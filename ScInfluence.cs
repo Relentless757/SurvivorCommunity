@@ -8,6 +8,7 @@ namespace SurvivorCommunity
     // round IN1, 2026-11-29: Influence, the core - a currency of the community's opinion of each player. This round holds the
     // balances, saves them, moves them through the MP7 lifecycle and gives the admin a console; nothing earns or spends yet (IN2
     // earns, IN3 spends, IN4 shows it to players and sends it to clients).
+    // round IN2: the earns are ScInfluenceEarn's (it calls Earn and Penalize here, through the EntityPlayer overloads).
     //
     // The user's decisions (2026-11-28 and 2026-11-29, the Influence plan's section 7) are the spec:
     // - Per player per community (option B): CommunityState.Influence maps a platform id to an Entry (the balance and whether the
@@ -776,6 +777,7 @@ namespace SurvivorCommunity
         internal static void OnRegistryLoaded()
         {
             history.Clear();
+            ScInfluenceEarn.OnRegistryLoaded();      // round IN2: who played today and the daily cap's counts start over with the session
             try
             {
                 int granted = 0, pools = 0;
@@ -1166,7 +1168,7 @@ namespace SurvivorCommunity
         /// A player for the log and the console: "Name (platform id)", the id alone when no name is known, "the host (no platform id)" for
         /// this machine's own player when the platform gives none (Shared mode keeps that player's entry under the empty id).
         /// </summary>
-        private static string Who(string pid)
+        internal static string Who(string pid)      // round IN2: internal (ScInfluenceEarn's log lines)
         {
             if (string.IsNullOrEmpty(pid)) return "the host (no platform id)";
             string n = ScMembership.NameOf(pid);

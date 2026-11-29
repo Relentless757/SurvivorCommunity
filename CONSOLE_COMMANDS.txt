@@ -427,7 +427,7 @@ One day's fade now: every member's Bond 1 toward 0.
 
 sc influence [READ]
 ~~~~~~~~~~~~~~~~~~~
-Influence (round IN1, coming: nothing earns or spends it yet): the balances of the community this console acts in
+Influence (rounds IN1 and IN2, coming: players earn it, nothing spends it yet): the balances of the community this console acts in
 ("sc community use <id>" picks one; else your own, else community 0). It shows whether Influence is on, the starting
 grant, and the shared pool if "InfluenceShared" has one. Then one line per player with an entry: the balance, whether
 the starting grant was given, and whether they are in the community now (a leaver's balance is kept there). Its players
@@ -452,7 +452,9 @@ add 25"
 sc influence log [player] [READ]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 This session's changes (at most "InfluenceHistory" per player): one player's, in every community, or every player's in
-the console's community. Each line has the day, the community, the change, the reason and the balance after.
+the console's community. Each line has the day, the community, the change, the reason and the balance after. Round
+IN2: each earn is a line with its reason (a deposit's units, a request, a favor, a rescue, the stipend's day; the
+Leadership bonus and anything past "InfluenceDailyCap" are noted in it).
 
 ("sc morale", "sc drinks" and "sc day" are in section 1.)
 

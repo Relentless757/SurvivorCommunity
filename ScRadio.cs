@@ -824,6 +824,10 @@ namespace SurvivorCommunity
             RemoveStandIn(w, m);
             ScQuestNet.CloseRescueAll(m, true);       // round MP4: the first to complete it closes it for everyone - the host's own, every client's
             ScCommunity.TellKey(player, "scRescued", "", m.Name);
+            // round IN2: everyone at the call earns Influence - the player there (a community player: the anchor, or the first one at
+            // the spot) and every other one told below
+            var atCall = new List<EntityPlayer>();
+            if (player != null && ScPlayers.InCommunity(player)) atCall.Add(player);
             // round MP5 (part N): every other living community player at the call fought it too - told as well (within twice the
             // trigger range, TickDistress' judging range for a hidden run's call)
             Vector3 call = new Vector3(m.RunSpawn.x + 0.5f, m.RunSpawn.y, m.RunSpawn.z + 0.5f);
@@ -834,8 +838,12 @@ namespace SurvivorCommunity
                 EntityPlayer q = others[i];
                 if (q == null || ReferenceEquals(q, player) || q.IsDead() || !ScPlayers.InCommunity(q)) continue;
                 if (Vector2.Distance(new Vector2(q.position.x, q.position.z), new Vector2(call.x, call.z)) <= ScConfig.RescueTriggerRange * 2f)
+                {
                     ScCommunity.TellKey(q, "scRescued", "", m.Name);
+                    atCall.Add(q);
+                }
             }
+            ScInfluenceEarn.Rescue(atCall, m.Name);       // round IN2: InfluenceRescue to each of them
             ScLog.Out(m.Name + " rescued at " + m.RunPoiName + " - the run comes home safe");
             ScSkills.AddXp(m, Skill.Wits, ScConfig.RunWitsXp);
             if (ScRunners.IsPhysical(m) && m.RunLeg == RunLeg.AtSite)

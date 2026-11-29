@@ -2231,6 +2231,7 @@ namespace SurvivorCommunity
             ScOutposts.NoteLedger(string.Format(Localization.Get("scEncLedgerThreat"), e.Name, what));
             ScLog.Out("enclave " + e.Id + " '" + e.Name + "': " + player.EntityName + " threatened " + p.Name + " and took " + given + " medium bundle(s) (" + what + ")");
             ScEnclaves.TurnHostile(e, "threatened by " + player.EntityName, ScConfig.EnclaveThreatGrace);
+            ScInfluenceEarn.Threat(player, e);      // round IN2: robbing an enclave costs the threatener Influence (InfluenceThreat, never below 0)
         }
 
         // ------------------------------------------------------------------ wild spawns kept off ----

@@ -1136,8 +1136,14 @@ namespace SurvivorCommunity
             c.AttackNotBefore = w.worldTime + (ulong)(Math.Max(0f, ScConfig.BaseAttackGapDays) * TicksPerDay);
             // round MP5 (part W): Leadership's event for every community player at the fight (single player: the one player, as before)
             List<EntityPlayer> all = ScPlayers.All;
+            var atFight = new List<EntityPlayer>();      // round IN2: the same players earn Influence (InfluenceBaseHeld)
             for (int i = 0; i < all.Count; i++)
-                if (ScPlayers.InCommunity(all[i]) && OutsideZone(all[i].position) <= ScConfig.BaseAttackLeaveRange) ScLeadership.Count(DefendEvent, all[i]);
+                if (ScPlayers.InCommunity(all[i]) && OutsideZone(all[i].position) <= ScConfig.BaseAttackLeaveRange)
+                {
+                    ScLeadership.Count(DefendEvent, all[i]);
+                    atFight.Add(all[i]);
+                }
+            ScInfluenceEarn.BaseHeld(atFight);
             if (player != null) TellInFightKey("scBaseHeld", "", killed, ammo);   // round MP0: everyone at the fight
             // vo4: the guard on watch calls the all clear (its own tooltip, and their voice) - not when a timeout let stragglers go
             if (!(dispersed && left > 0)) ScWatch.CalloutClear(player);

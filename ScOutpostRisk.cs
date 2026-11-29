@@ -280,6 +280,16 @@ namespace SurvivorCommunity
         /// </summary>
         private static void TellAtKey(Outpost o, EntityPlayer first, string key, string sound, params object[] args)
         {
+            List<EntityPlayer> to = AtFight(o, first);
+            for (int i = 0; i < to.Count; i++) ScCommunity.TellKey(to[i], key, sound, args);
+        }
+
+        /// <summary>
+        /// Round IN2 (TellAtKey's list, moved out): everyone at the outpost's fight - first (when given), then every community player
+        /// within twice RescueTriggerRange of its footprint. A new list.
+        /// </summary>
+        private static List<EntityPlayer> AtFight(Outpost o, EntityPlayer first)
+        {
             var to = new List<EntityPlayer>();
             if (first != null) to.Add(first);
             float range = ScConfig.RescueTriggerRange * 2f;
@@ -290,7 +300,7 @@ namespace SurvivorCommunity
                 if (p == null || to.Contains(p) || !ScPlayers.InCommunity(p) || ScOutposts.DistanceToBox(o, p.position) > range) continue;
                 to.Add(p);
             }
-            for (int i = 0; i < to.Count; i++) ScCommunity.TellKey(to[i], key, sound, args);
+            return to;
         }
 
         /// <summary>Game hours (rounded up) left until an open attack's deadline.</summary>
@@ -702,6 +712,9 @@ namespace SurvivorCommunity
             ScRegistry.Community.OutpostTriumph = Math.Min(10f, ScRegistry.Community.OutpostTriumph + ScConfig.OutpostWinMorale);
             ScLeadership.Count(ScLeadership.RescueEvent);
             if (player != null) TellAtKey(o, player, "scRiskHeld", "", o.Name);     // round MP5 (part O): everyone at the fight
+            // round IN2: InfluenceOutpostHeld to each community player at the fight (the player who held it is one: a community player there)
+            List<EntityPlayer> atFight = AtFight(o, player != null && ScPlayers.InCommunity(player) ? player : null);
+            ScInfluenceEarn.OutpostHeld(atFight, o.Name);
             ScOutposts.NoteLedger(string.Format(Localization.Get("scRiskLedgerHeld"), o.Name));
             ScLog.Out("outpost " + o.Id + " (" + o.Name + ") held against the attack");
             if (o.AttackRaiders) ScEncRaids.End(o, player, true, "won");       // E10: an enclave's raid - their losses, the rest home

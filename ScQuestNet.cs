@@ -913,7 +913,7 @@ namespace SurvivorCommunity
                 Prospect pr = OwnProspect(e.Id);         // round MP6 (part N): the sender's community's favour (the report's scope)
                 if (pr == null || pr.Favour != FavourKind.Poi || pr.Done || pr.Id == rep.Talking) continue;
                 if (!ScEnclaveDeals.FavourMayCount(pr)) continue;       // round er1: an enclave person's favor below Allied leads to no join
-                ScFavours.MarkDone(ScCommunity.FindNpc(pr.Id), pr);
+                ScFavours.MarkDone(ScCommunity.FindNpc(pr.Id), pr, p);       // round IN2: the journal's owner finished it (their Influence)
                 if (!pr.Done) continue;
                 changed = true;
                 // the quest stays open: its phase 2 ("return to <name>") completes when the player talks to them

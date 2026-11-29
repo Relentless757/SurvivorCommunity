@@ -54,6 +54,71 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - `sc influence` lists the Influence balances of the community this console acts in (`sc community use <id>` picks one);
   `sc influence <player>` shows one player's, in every community; `sc influence <player> add <n>` or `set <n>` changes what
   they spend from now; `sc influence log [player]` lists this session's changes. Admin only.
+- Round IN2: every earn is a line in `sc influence log` with its reason, and an `influence:` line in the log. `sc morale <n>`
+  then `sc day` pays the day's stipend at once (once a day).
+
+## Round IN2 (2026-11-29): Influence, earning
+
+Why: players now earn Influence (the user's IN2 decisions of 2026-11-29). Deposits at a packing station or an outpost box,
+finished enclave requests (their standing gain, to the player who accepted; a siege also pays each player at the fight), survivors'
+favors, rescues, outposts and the home held, a contested outpost cleared again, and a daily stipend at good morale to each player
+seen online that day. Threatening an enclave costs 25. With Survivor Origins each earn is multiplied by 1 + 0.05 x the earning
+player's own Leadership level (x1.5 at level 10, x6 at level 100). `InfluenceDailyCap` (0 = none, the default) caps what one player
+earns in a day. Nothing spends it yet (IN3) and the balance is not shown (IN4): each earn is a message ("Deposited 6 bundles: +18
+Influence."), the log has an `influence:` line, and `sc influence` / `sc influence log` show the balances. Build `sc34_in2`, **not
+deployed**, untested in game. **No protocol change (still 12) and no new save key:** a client on the deployed build still connects
+(the new messages need this build's Localization on every machine), and the deployed build reads and writes an IN2 save unchanged. Checked offline:
+- the Influence harness: 323 checks, 0 failures - IN1's 272 (the deployed IN1 build now writes the save back byte for byte), plus
+  each earn's math, the Leadership multiplier, the cap, the stipend's who-played rule, the threat's floor, a personal favor merging
+  on a join, and the paths through `MarkDone` and the request's payout.
+
+Defaults: deposit 3 a unit (4 for Meds, Ammo, Luxury; a small bundle is 1 unit, a medium 2, a large 3); a request its standing gain
+(resource 10, generator 15, missing 15 alive or 8 dead, infestation 15, siege 25, a gun its points); favor 15; rescue 20; outpost
+held 20; home held 20; outpost retaken 10; stipend 5 at morale 60+, 10 at 75+; threat -25.
+
+**Single player** (a test save with a community, members and a packing station; `sc influence` before each step)
+- [ ] Deposit 2 small Food bundles and 1 small Meds bundle at the packing station: "Deposited 3 bundles: +10 Influence."
+      `sc influence` is 10 higher; `sc influence log` has "deposited 3 bundle(s): 2 food, 1 meds". One medium Ammo bundle alone:
+      "Deposited 1 bundle: +8 Influence."
+- [ ] Deposit at an outpost's claim box: the same message and earn.
+- [ ] Do a survivor's favor to the end (a POI or supplies): "<name>'s favor is done: +15 Influence.", once - talking to them again,
+      or the journal's next check, pays nothing more.
+- [ ] Accept an enclave request and hand it over: "<enclave>'s request is done: +N Influence.", N the request's standing gain (the
+      ledger line's "+N"). A gun request: the gun's points.
+- [ ] Answer a runner's distress call and kill the attackers: "You helped bring <name> home safe: +20 Influence."
+- [ ] Hold an outpost attack: "Outpost <name> held: +20 Influence." Hold a home attack: "The home held: +20 Influence."
+- [ ] A contested outpost: clear its last sleeper while you stand in or near it: "You cleared outpost <name> again: +10 Influence."
+      Found clear at the day's rollover with nobody near: nothing (the log says nobody was near).
+- [ ] `sc morale 65`, then `sc day`: "Morale 65: the community's thanks, +5 Influence." `sc morale 80` and `sc day` again: nothing
+      this time (the log: "paid already (sc day)"), and the real end of today pays nothing for today either. At the next real
+      rollover with morale 75 or more: +10. `sc morale 50`: no stipend (the log says why). `sc morale -1` clears the override.
+- [ ] Threaten an enclave's leader ("I'm not asking."): "Threatening <enclave> cost you 25 Influence." With less than 25 it takes what
+      is there (the log says "25 due, N there") and the balance stays at 0.
+- [ ] With Survivor Origins: Leadership level 10 (`$soLeadXpMult` 1.1): a favor pays 23, and the log line says "(Leadership 10: 15
+      x1.5)". Without Survivor Origins: the plain amounts.
+- [ ] `InfluenceDailyCap` 30 in `Config/blocks.xml`, restart: earn past 30 in one day: "Today's Influence cap of 30 is reached: N more
+      was not earned." and the log's "past today's cap" line. The next day earns again. Set it back to 0.
+- [ ] `InfluenceDeposit` and `InfluenceDepositValuable` 0, restart: deposits pay nothing (and say nothing).
+- [ ] `Influence` false, restart: nothing earns, no messages, and a threat costs nothing.
+- [ ] A new save in PerPlayer, before starting a community: finish a favor (+15 on your own relations: `sc influence`). Start a
+      community: 65 (your 15 plus the 50).
+
+**Dedicated server, PerParty** (owner A and player B in A's community; player C on their own relations)
+- [ ] B deposits: B gets the message and the Influence (`sc influence B`), A gets nothing.
+- [ ] B accepts an enclave request and A hands the goods over: B (the acceptor) earns it, A nothing. Again with B logged off when it
+      closes: B still earns it (the log: "offline: no Leadership bonus read").
+- [ ] A siege that B accepted, A and B both at the fight when it is won: B gets "<enclave>'s request is done: +25 Influence.", A
+      "You helped <enclave> hold off the horde: +25 Influence." A player far from the fight gets nothing.
+- [ ] A home attack held with A and B in the base: both +20. With B away beyond `BaseAttackLeaveRange`: only A.
+- [ ] A rescue and an outpost attack with both there: both +20; with one away, only the one there.
+- [ ] The stipend: A and B both online during a day, B logs off before it ends. At the rollover A gets the message, and the log's
+      stipend line lists B with their amount and "(offline)" (`sc influence B` shows it). A player of A's community who did not log in
+      that day gets nothing.
+- [ ] C (no community yet) finishes a favor: +15 on their own relations. C joins A's party: `sc influence C` shows 65 in A's
+      community.
+- [ ] B threatens an enclave: only B loses 25.
+- [ ] Each player reads their own messages in their own language. A client on the deployed build still connects (it shows the new
+      messages as their keys, `scIn2...`, until it has this build's Localization too).
 
 ## Round vo11 (2026-11-29): more greetings, by mood, for members and strangers
 

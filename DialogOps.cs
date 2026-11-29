@@ -104,7 +104,7 @@ namespace SurvivorCommunity
         {
             // round MP1: marking it done is the server's - on a client (a copy of the prospect) this stays the read it is there
             // round er1: never an enclave person's favor while their group is not Allied (ScEnclaveDeals.FavourMayCount)
-            if (ScCommunity.IsHost && p != null && !p.Done && ScQuests.FavourQuestDone(player, p.Id) && ScEnclaveDeals.FavourMayCount(p)) MarkDone(npc, p);
+            if (ScCommunity.IsHost && p != null && !p.Done && ScQuests.FavourQuestDone(player, p.Id) && ScEnclaveDeals.FavourMayCount(p)) MarkDone(npc, p, player);
             return p != null && p.Done;
         }
 
@@ -112,8 +112,10 @@ namespace SurvivorCommunity
         /// Round MP2: the favour is done - the mark CheckDone, "already cleared", the hand-over and a client's journal verdict
         /// (ScTalkContext, member.join) share: Done, sc_favourDone (force-sent: E9), the leadership count. The caller saves when it
         /// did before (CheckDone never did: the next save takes it). Server only.
+        /// Round IN2: by - the player who finished it (every caller knows them: the talker, an op's sender, a journal's owner), who earns
+        /// InfluenceFavor (ScInfluenceEarn.FavorDone) - only when it is marked done here, once, past er1's FavourMayCount gate.
         /// </summary>
-        internal static void MarkDone(EntityAlive npc, Prospect p)
+        internal static void MarkDone(EntityAlive npc, Prospect p, EntityPlayer by)
         {
             if (p == null || p.Done || !ScRegistry.Loaded) return;
             // round er1 (re-check): every path - an enclave person's favor while their group is not Allied never counts (no join can follow)
@@ -121,6 +123,7 @@ namespace SurvivorCommunity
             p.Done = true;
             if (npc != null) ScCommunity.SetSynced(npc, "sc_favourDone", 1f);
             ScLeadership.Count(ScLeadership.FavourEvent);
+            ScInfluenceEarn.FavorDone(by, p);      // round IN2: the player who finished it earns Influence (their own relations too: decision 4)
         }
 
         /// <summary>

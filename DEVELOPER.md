@@ -2121,6 +2121,8 @@ The two mods talk only through CVars on the local player; without SurvivorOrigin
   again (only on a building with sleeper volumes; paid by SurvivorOrigins c8c9266 and later).
 - **Applied**: `$soLeadXpMult` multiplies every member's skill and specialty XP; `$soLeadMorale` is a
   "Leadership +N" morale part; `$soLeadShield` shrinks every negative morale part by N, never past 0.
+- **Round IN2, read per player**: `$soLeadXpMult` is `1 + level / 100`, so `ScLeadership.LevelOf(player)` turns each player's
+  own copy back into their Leadership level (0 to 100), which multiplies their Influence earnings (section "Influence earnings").
 
 ## Configuration (`Config/blocks.xml`, block `ConfigSurvivorCommunity`)
 
@@ -2195,7 +2197,11 @@ and `EnclaveRadioRange` (commented in the block). Enclave people (E2): `EnclaveG
 `EnclaveBarterGet` and `EnclaveBarterDays` (commented in the block). Streamer names (round 30, `ScStreamerNames.cs`,
 `ScConfigNames.cs`): `StreamerNames`, `StreamerNamesFile` and `StreamerNamesFor` (commented in the block; the round's
 entry in the 3.4 port notes has the hook and the rules). Influence (round IN1, `ScConfigInfluence.cs`): `Influence`, `InfluenceStart`,
-`InfluenceShared` and `InfluenceHistory` (commented in the block; section "Influence" below).
+`InfluenceShared` and `InfluenceHistory` (commented in the block; section "Influence" below). Influence earnings (round IN2, the same
+file): `InfluenceDeposit`, `InfluenceDepositValuable`, `InfluenceRequestPercent`, `InfluenceFavor`, `InfluenceRescue`,
+`InfluenceOutpostHeld`, `InfluenceBaseHeld`, `InfluenceOutpostRetaken`, `InfluenceStipend`, `InfluenceStipendHigh`,
+`InfluenceStipendMorale`, `InfluenceThreat`, `InfluenceLeadership` and `InfluenceDailyCap` (commented in the block; section
+"Influence earnings" below).
 
 A full game restart is needed after editing `Config/Localization.csv`.
 
@@ -4417,6 +4423,59 @@ IN3 the spends, and IN4 shows players their balance and sends it to clients. `Sc
   - Pay through `Earn` and `Penalize`, and charge through `TrySpend` inside the server op that does the thing.
   - Pass the player who acted (the op's sender), never the host's own.
   - Use `History(pid)` for the UI's last changes. A client's own balance belongs in `ScCommunityView.ReceiverLines` (IN4).
+
+## Influence earnings (round IN2)
+
+Round IN2 (2026-11-29) pays Influence at the moments the Influence plan's section 3b lists, by the user's IN2 decisions of
+2026-11-29. `ScInfluenceEarn.cs` holds all of it and `ScConfigInfluence.cs` the keys. Server only (`ScCommunity.IsHost`, the
+registry loaded, Influence on). **No protocol change (still 12) and no new save key**: balances still never reach a client, and
+the deployed IN1 build writes an IN2 save back byte for byte. Players see each earn as a tell; IN3 adds the spends and IN4 the UI.
+
+- **The earns** (each hook is marked `// round IN2`; the amounts are the defaults):
+
+  | Earn | Hook | Amount | Who |
+  |---|---|---|---|
+  | Deposit | `ScActionsStock.Deposit` (op `stock.deposit`), after `ScStockpile.CreditDeposit` | `InfluenceDeposit` 3 a unit, `InfluenceDepositValuable` 4 for Meds, Ammo, Luxury | the sender |
+  | Enclave request done | `ScEncRequests.Close`, outcome Done, beside Leadership's event | its standing gain (`gain`: `GainFor`, a gun's points) x `InfluenceRequestPercent` 100% | the acceptor (`AcceptedBy`; "" is the host's own player), while still of the request's community; a siege also each community player within twice `EnclaveSiegeArriveRange` of the enclave |
+  | Favor done | `ScFavours.MarkDone(npc, p, by)` (`DialogOps.cs`), after er1's `FavourMayCount` gate and the Leadership count | `InfluenceFavor` 15 | `by`, the player who finished it |
+  | Rescue | `ScRadio.Rescued` | `InfluenceRescue` 20 | the player there plus every living community player within twice `RescueTriggerRange` of the call (the tells' list) |
+  | Outpost held | `ScOutpostRisk.Won` | `InfluenceOutpostHeld` 20 | `AtFight` (TellAtKey's list, moved out): the holder plus every community player within twice `RescueTriggerRange` of the footprint |
+  | Home held | `ScBaseAttack.Held` | `InfluenceBaseHeld` 20 | every community player within `BaseAttackLeaveRange` (Leadership's `sc_ev_defend` list) |
+  | Outpost retaken | `ScOutposts.Retake`, only on a building with sleeper volumes (as `sc_ev_outpost_retaken`) | `InfluenceOutpostRetaken` 10 | the living community player nearest the footprint, within twice `RescueTriggerRange`; nobody that near: nobody (logged) |
+  | Stipend | `ScDaily.Run`, after `ScMorale.Daily` | `InfluenceStipend` 5 at morale `InfluenceStipendMorale` 60+, `InfluenceStipendHigh` 10 at `HighMoraleThreshold` 75+; none with no members or on a personal record | each player of the community seen online on the day that ended |
+  | Threat (a penalty) | `ScEnclavePeople.ThreatenScoped`, after `TurnHostile` | `InfluenceThreat` 25 through `Penalize` (takes what is there, never below 0) | the threatener |
+
+- **`MarkDone` takes the player now.** Every caller passes the one who finished it: `CheckDone` (the talker), `member.join`,
+  `favour.poicleared` and `favour.given` (the sender), `enc.recruit` (the sender), `ScQuestNet.FavoursDone` (the journal's owner),
+  `ScQuests.SyncCompleted` (the host's own player) and `ScTalkContext.Build` (the talker). It pays only when it marks the favor done
+  (once), so a favor already done never pays again.
+- **Paying** (`Pay(EntityPlayer, base, reason, tellKey, args)`): the player's own Leadership bonus (`Scaled`), the daily cap, then
+  `ScInfluence.Earn(EntityPlayer)` (their community or their personal record), then one tell by key with the amount as `{0}`
+  (`scIn2Deposit`, `scIn2DepositOne`, `scIn2Request`, `scIn2Siege`, `scIn2Favor`, `scIn2Rescue`, `scIn2OutpostHeld`,
+  `scIn2BaseHeld`, `scIn2Retaken`, `scIn2Stipend`; `scIn2Threat` for the penalty), and `scIn2Capped` when the cap cut it.
+  `PayEach` pays a list, each player once. The log's `influence:` line and `sc influence log` carry the reason, the bonus and any
+  amount past the cap.
+- **A player who is not online** is paid by `PayOffline(pid, ...)`: the stipend for one who played that day and logged off before the
+  rollover, and a request's acceptor who is away. It goes through `ScInfluence.Earn(string)`, the one place IN2 uses a string
+  overload: the id is the stored one (never empty: the empty id is only this machine's own player with no platform id, who is
+  online whenever the server ticks; `PayOffline` refuses it anyway). No Leadership bonus (no entity to read it from) and no tell.
+- **Survivor Origins Leadership** (decision 11): `Scaled(amount, level)` = amount x (1 + `InfluenceLeadership` x level), rounded half
+  away from zero. The level is `ScLeadership.LevelOf(player)`: SO publishes no level cvar, only `$soLeadXpMult` = 1 + level / 100
+  on each player's own machine; a remote player's copy reaches the server with the stats sync. So 0.05 a level is x1.5 at level 10
+  and x6 at level 100 (SO's cap). Without SO the cvar is absent: level 0, x1. Penalties are never multiplied.
+- **The daily cap** (decision 20, `InfluenceDailyCap`, 0 = none): what each player (platform id) earned on the world day
+  (`ScCommunity.Today`), every earn together; past it the rest is dropped, logged, and the player told. Session only: a restart
+  starts the day's count over. Only the IN2 earns count (not the starting grant, a merge or the console).
+- **Who played today** (the stipend's): `NoteOnline(cid, day)` at the top of each community's ticker pass (`ScTicker.TickCommunity`,
+  before its rollover) notes its players online by platform id for the world day (a client whose id did not resolve is skipped).
+  Session only, the last 3 days per community; a world day going back drops what was noted after it. The stipend for rollover
+  `day` reads `day - 1`, or the world's own day when `sc day` runs ahead of it, and pays each such day once per community (so
+  `sc day` pays today's early, once, and the real rollover then finds it paid). A player seen that day who is no longer of the
+  community gets nothing there. One log line lists every player and what they got.
+- **Personal records** (decision 4): a player with no community earns from favors and requests into their own relations (Earn finds
+  the record), which IN1's merge adds to their balance when they found or join. The other earns need a home, members or the
+  stockpile, so they happen only to players of a founded community; the stipend skips personal records outright.
+- **Not earned:** supply and mining runs, outposts' production, allies' bundles (nobody brought them), and the console.
 
 ## How it hangs together (for modders)
 

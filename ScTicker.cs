@@ -191,6 +191,7 @@ namespace SurvivorCommunity
             {
                 Community c = ScRegistry.Community;
                 ScWorldState ws = ScRegistry.WorldState;
+                ScInfluenceEarn.NoteOnline(cid, day);     // round IN2: who played today (the stipend's), before a rollover reads the day that ended
                 // round MP6 (fix H-M2): back from a pause, its open fights pick up where they stood (never with one community)
                 ulong seenNow = w.worldTime, seenBefore = c.SeenTime;
                 c.SeenTime = seenNow;                    // round MP6 (fix F-n1): before PauseShift saves, so the gap is never shifted twice
@@ -818,6 +819,7 @@ namespace SurvivorCommunity
                 ScBond.Daily(day);                       // round U4: every member's Bond fades toward 0 (before the moods are recomputed)
 #endif
                 ScMorale.Daily(day, player, summary);     // fades the death penalty, recomputes, threat / departure
+                ScInfluenceEarn.Stipend(day);             // round IN2: the day's stipend at today's morale, to each player seen online on the day that ended
                 string line = "day " + day + ": " + ScRegistry.Members.Count + " member(s)" + (summary.Length > 0 ? " - " + summary : "");
                 c.Ledger.Insert(0, line);
                 while (c.Ledger.Count > 7) c.Ledger.RemoveAt(c.Ledger.Count - 1);

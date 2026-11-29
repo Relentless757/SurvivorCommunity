@@ -1630,13 +1630,14 @@
 			<!-- MaxCommunities (PerPlayer / PerParty): the most communities players may start on this server. 0 = no
 			     limit. A player's own relations before they start one never count. -->
 			<property name="MaxCommunities" value="0" />
-			<!-- Influence (round IN1, coming): the community's opinion of each player, a currency later versions will let
-			     you earn (deposits, favors, requests, defending) and spend (taking from the stockpile, a member's own gear).
-			     This version only keeps the balances: nothing earns or spends yet, and players don't see it (admins: the
-			     console's "sc influence"). Each player has their own balance with each community: it stays with the
-			     community when they leave and is there again if they rejoin, and it is lost if the community is
-			     disbanded (its players online are told how much) - except an extra community in Shared mode, whose
-			     players take theirs with them into the shared community. A player with no community holds theirs until they
+			<!-- Influence (rounds IN1 and IN2, coming): the community's opinion of each player, a currency players earn
+			     (deposits, favors, requests, defending, a daily stipend) and later versions will let them spend (taking from
+			     the stockpile, a member's own gear). This version keeps the balances and pays the earnings below: each earn
+			     shows as a message ("Deposited 6 bundles: +18 Influence"), but nothing spends it yet and players don't see
+			     their balance (admins: the console's "sc influence"). Each player has their own balance with each
+			     community: it stays with the community when they leave and is there again if they rejoin, and it is lost
+			     if the community is disbanded (its players online are told how much) - except an extra community in Shared
+			     mode, whose players take theirs with them into the shared community. A player with no community holds theirs until they
 			     start or join one, when it is added to their balance there. It never goes below 0, and the owner
 			     pays like everyone else.
 			     Influence: true (default) keeps it on. false: nothing is granted, earned or charged; balances are kept.
@@ -1654,6 +1655,41 @@
 			<property name="InfluenceStart" value="50" />
 			<property name="InfluenceShared" value="false" />
 			<property name="InfluenceHistory" value="8" />
+			<!-- Influence earnings (round IN2). Each amount is paid to the player who earned it, into their balance with their
+			     community; 0 turns that earn off. A player with no community earns from favors and requests into their own
+			     balance, which is added to their balance when they start or join one.
+			     InfluenceDeposit / InfluenceDepositValuable: per unit deposited at a packing station or an outpost's claim
+			     box, to the depositor (a small bundle is 1 unit, a medium 2, a large 3); the second for Meds, Ammo and Luxury.
+			     InfluenceRequestPercent: a finished enclave request pays its standing gain (10 to 30; a gun request its own
+			     points) times this percent, to the player who accepted it. A siege also pays each player present at the fight.
+			     InfluenceFavor: a survivor's favor done, to the player who finished it.
+			     InfluenceRescue: a runner's distress call answered, to each community player at the call.
+			     InfluenceOutpostHeld: an outpost held against an attack, to each community player at the fight.
+			     InfluenceBaseHeld: the home held against an attack, to each community player within BaseAttackLeaveRange.
+			     InfluenceOutpostRetaken: a contested outpost cleared again, to the community player nearest it.
+			     InfluenceStipend / InfluenceStipendHigh / InfluenceStipendMorale: each day, to each player of the community
+			     seen online that day: InfluenceStipend at morale InfluenceStipendMorale or more, InfluenceStipendHigh at
+			     HighMoraleThreshold or more. None below it, or with no members.
+			     InfluenceThreat: threatening an enclave (robbing it) costs the threatener this much (never below 0).
+			     InfluenceLeadership: with Survivor Origins, every earn is multiplied by 1 + this times the earning player's own
+			     Leadership level (0 to 100): 0.05 gives x1.5 at level 10 and x6 at level 100. Without Survivor Origins: no
+			     change. 0 = no bonus.
+			     InfluenceDailyCap: the most Influence one player can earn in a game day, every earn together; anything past
+			     it is not earned (they are told, and the log says so). 0 = no cap. -->
+			<property name="InfluenceDeposit" value="3" />
+			<property name="InfluenceDepositValuable" value="4" />
+			<property name="InfluenceRequestPercent" value="100" />
+			<property name="InfluenceFavor" value="15" />
+			<property name="InfluenceRescue" value="20" />
+			<property name="InfluenceOutpostHeld" value="20" />
+			<property name="InfluenceBaseHeld" value="20" />
+			<property name="InfluenceOutpostRetaken" value="10" />
+			<property name="InfluenceStipend" value="5" />
+			<property name="InfluenceStipendHigh" value="10" />
+			<property name="InfluenceStipendMorale" value="60" />
+			<property name="InfluenceThreat" value="25" />
+			<property name="InfluenceLeadership" value="0.05" />
+			<property name="InfluenceDailyCap" value="0" />
 			<!-- CraftFromBaseStorage (with 0-SCore's Craft from Storage on): true = while you stand inside the community's
 			     home zone, crafting also finds ingredients in every box linked storage links (player-placed storage in the
 			     base, never the packing station or the land claim block's own storage), wherever it stands in the base and

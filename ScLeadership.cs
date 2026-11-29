@@ -13,6 +13,8 @@ namespace SurvivorCommunity
     ///   events we count (+1; it drains)  sc_ev_favour  (a recruit favour done),  sc_ev_rescue  (a runner rescued)
     ///   bonuses we apply (it publishes)  $soLeadXpMult (member XP x),  $soLeadMorale (+N morale part),
     ///                                    $soLeadShield (each negative morale part shrinks by N, never past 0)
+    ///   round IN2: $soLeadXpMult is also read per player (LevelOf) - 1 + level / 100 gives the level that multiplies that
+    ///   player's own Influence earnings (ScInfluenceEarn, InfluenceLeadership)
     ///
     /// The leader is the local player: SP / host, the player the registry belongs to.
     /// </summary>
@@ -158,6 +160,32 @@ namespace SurvivorCommunity
         public static int Shielded(int part, int shield)
         {
             return part >= 0 ? part : Math.Min(0, part + shield);
+        }
+
+        /// <summary>
+        /// Round IN2: this player's own Survivor Origins Leadership level, 0-100 - SO publishes no level cvar, only $soLeadXpMult =
+        /// 1 + level / 100 (LeadershipSkill.XpMultFor), on each player's own machine; a remote player's reaches the server with the
+        /// stats sync (EntityBuffs.Write: every cvar but '.'), seconds after it changes. 0 without SO (the cvar is absent), for a
+        /// value at or below 1, and for one that is not a number. Server: the player's own entity (never the host's: Read).
+        /// </summary>
+        public static int LevelOf(EntityPlayer player)
+        {
+            try
+            {
+                if (player == null || player.Buffs == null) return 0;
+                return LevelFromMult(player.Buffs.GetCustomVar(XpMultCvar));
+            }
+            catch (Exception)
+            {
+                return 0;
+            }
+        }
+
+        /// <summary>Round IN2: $soLeadXpMult's value as a Leadership level (rounded, 0-100).</summary>
+        internal static int LevelFromMult(float mult)
+        {
+            if (float.IsNaN(mult) || float.IsInfinity(mult) || mult <= 1f) return 0;
+            return Mathf.Clamp(Mathf.RoundToInt((mult - 1f) * 100f), 0, 100);
         }
     }
 }

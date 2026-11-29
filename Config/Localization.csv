@@ -2358,6 +2358,19 @@ scMoraleBreaking_8Said,UI,Tooltip,,,,I used to believe in this place.
 # round IN1 - Influence: the core (a disbanded community's Influence is lost and its players are told how much)
 scIn1Lost,UI,Tooltip,,,,The community of {1} was disbanded: your {0} Influence with it is lost.
 scIn1LostShared,UI,Tooltip,,,,The community of {1} was disbanded: its shared {0} Influence is lost.
+# round IN2 - Influence: earning (each earn tells the player how much; the amount is always {0})
+scIn2Deposit,UI,Tooltip,,,,Deposited {1} bundles: +{0} Influence.
+scIn2DepositOne,UI,Tooltip,,,,Deposited 1 bundle: +{0} Influence.
+scIn2Request,UI,Tooltip,,,,{1}'s request is done: +{0} Influence.
+scIn2Siege,UI,Tooltip,,,,You helped {1} hold off the horde: +{0} Influence.
+scIn2Favor,UI,Tooltip,,,,{1}'s favor is done: +{0} Influence.
+scIn2Rescue,UI,Tooltip,,,,You helped bring {1} home safe: +{0} Influence.
+scIn2OutpostHeld,UI,Tooltip,,,,Outpost {1} held: +{0} Influence.
+scIn2BaseHeld,UI,Tooltip,,,,The home held: +{0} Influence.
+scIn2Retaken,UI,Tooltip,,,,You cleared outpost {1} again: +{0} Influence.
+scIn2Stipend,UI,Tooltip,,,,"Morale {1}: the community's thanks, +{0} Influence."
+scIn2Threat,UI,Tooltip,,,,Threatening {1} cost you {0} Influence.
+scIn2Capped,UI,Tooltip,,,,Today's Influence cap of {0} is reached: {1} more was not earned.
 # round vo11 - greetings and talk openers by mood for members and strangers and prospects and enclave people (the captions; the recordings say the same)
 scGreetMember_7Said,UI,Tooltip,,,,Look who's back! We were starting to wonder.
 scGreetMember_8Said,UI,Tooltip,,,,Welcome back! We kept the place standing.

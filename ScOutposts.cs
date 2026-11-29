@@ -1167,7 +1167,11 @@ namespace SurvivorCommunity
         private static void Retake(Outpost o, PrefabInstance pi, EntityPlayer player)
         {
             o.State = OutpostState.Active;
-            if (pi.sleeperVolumes != null && pi.sleeperVolumes.Count > 0) ScLeadership.Count(ScLeadership.OutpostRetakenEvent);
+            if (pi.sleeperVolumes != null && pi.sleeperVolumes.Count > 0)
+            {
+                ScLeadership.Count(ScLeadership.OutpostRetakenEvent);
+                ScInfluenceEarn.OutpostRetaken(o);        // round IN2: the clearer (the community player nearest it) earns Influence
+            }
             if (player != null) ScPlayers.TellCommunityKey("scOpRetaken", "", o.Name);   // round MP0: community news
             NoteLedger(string.Format(Localization.Get("scOpRetaken"), o.Name));
             ScLog.Out("outpost " + o.Id + " at " + o.Name + " is ours again");

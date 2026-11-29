@@ -272,6 +272,7 @@ namespace SurvivorCommunity
                 return;
             }
             ScStockpile.CreditDeposit(counts, moved, sender is EntityPlayerLocal ? null : Who(sender));
+            ScInfluenceEarn.Deposit(sender, counts, moved);      // round IN2: the depositor earns Influence for each unit that went in
             reply.Done();
             SetStockHint(reply);
         }

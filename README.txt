@@ -2181,8 +2181,28 @@ Community
 - StreamerNamesFor = survivors: Who gets the names: "survivors", "raiders" or "all"
 - DebugLogging = false: More detail in the log for bug reports
 - Influence / InfluenceStart / InfluenceShared = true / 50 / false: Coming: Influence, the community's opinion of each
-  player, a currency later versions will let you earn and spend. This version only keeps each player's balance (50 to
-  start in each community); "InfluenceShared" true gives each community one shared balance instead
+  player, a currency you earn now and later versions will let you spend. This version keeps each player's balance (50
+  to start in each community) and pays the earnings below, each with a message ("Deposited 6 bundles: +18 Influence");
+  nothing spends it yet and the balance isn't shown. "InfluenceShared" true gives each community one shared balance
+  instead
+- InfluenceDeposit / InfluenceDepositValuable = 3 / 4: Coming (Influence): earned per unit you deposit at a packing
+  station or an outpost's claim box (a small bundle is 1 unit, a medium 2, a large 3); the second for Meds, Ammo and
+  Luxury
+- InfluenceRequestPercent = 100: Coming (Influence): a finished enclave request pays this percent of its standing gain to
+  the player who accepted it; a siege also pays each player at the fight
+- InfluenceFavor / InfluenceRescue = 15 / 20: Coming (Influence): a survivor's favor done (to the player who finished
+  it); a runner's distress call answered (to each community player at the call)
+- InfluenceOutpostHeld / InfluenceBaseHeld / InfluenceOutpostRetaken = 20 / 20 / 10: Coming (Influence): an outpost held
+  against an attack (each player at the fight), the home held (each player near it), a contested outpost cleared again
+  (the player nearest it)
+- InfluenceStipend / InfluenceStipendHigh / InfluenceStipendMorale = 5 / 10 / 60: Coming (Influence): each day, to each
+  player of the community seen online that day: the first at this morale or more, the second at "HighMoraleThreshold"
+  (75) or more. None below it, or with no members
+- InfluenceThreat = 25: Coming (Influence): threatening an enclave costs the threatener this much (never below 0)
+- InfluenceLeadership = 0.05: Coming (Influence): with Survivor Origins, every earn is multiplied by 1 + this times your
+  own Leadership level (x1.5 at level 10, x6 at level 100). 0 = no bonus
+- InfluenceDailyCap = 0: Coming (Influence): the most one player can earn in a game day; anything past it is not
+  earned. 0 = no cap
 
 Needs and morale
 ~~~~~~~~~~~~~~~~

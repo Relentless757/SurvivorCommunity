@@ -988,7 +988,7 @@ namespace SurvivorCommunity
             // round er1: never an enclave person's favor while their group is not Allied (no join can follow: no leadership count)
             if (pr != null && !pr.Done && journalDone && pr.Favour == FavourKind.Poi && ScEnclaveDeals.FavourMayCount(pr))
             {
-                ScFavours.MarkDone(npc, pr);
+                ScFavours.MarkDone(npc, pr, p);       // round IN2: the talker finished it (their Influence)
                 changed = true;
                 ScLog.Out("favour done: " + pr.PoiName + " for " + pr.Name + " - " + p.PlayerDisplayName + "'s quest is past the clearing");
             }

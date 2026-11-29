@@ -902,6 +902,8 @@ namespace SurvivorCommunity
                 if (bandChanged && !e.IsHostile) ScPlayers.TellCommunityKey("scEncReqBandTell", "", e.Name, ScCommunity.LocArg(ScEnclaves.StandingWordKey(e)));   // review tells m4
             }
             if (outcome == Done) ScLeadership.Count(ev ?? ScLeadership.FavourEvent);
+            // round IN2: its standing gain in Influence to the acceptor (AcceptedBy), and for a siege to each community player present
+            if (outcome == Done) ScInfluenceEarn.RequestDone(r, e, gain);
             KindClosed(r, outcome);
             ScLog.Out("enclave " + r.EnclaveId + (e != null ? " '" + e.Name + "'" : "") + ": request #" + r.Id + " (" + Describe(r) + ", " + r.State + ") " + outcome
                       + (moved != 0 ? ", standing " + (moved > 0 ? "+" : "") + moved + (e != null ? " (" + ScEnclaves.StandingKey(e) + ")" : "") : "")

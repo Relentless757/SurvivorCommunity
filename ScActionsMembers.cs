@@ -275,7 +275,7 @@ namespace SurvivorCommunity
             // host when the row is evaluated (the host's own requirements did it already: nothing new for it)
             if (p != null && !p.Done && p.Favour == FavourKind.Poi && args.Int(1, 0) != 0 && !(sender is EntityPlayerLocal))
             {
-                ScFavours.MarkDone(npc, p);
+                ScFavours.MarkDone(npc, p, sender);       // round IN2: the sender finished it (their Influence)
                 if (p.Done)     // round er1 (delta check n2): MarkDone refuses an enclave person's favor below Allied - no line, no save then
                 {
                     ScRegistry.SaveAtomic();
@@ -331,7 +331,7 @@ namespace SurvivorCommunity
                     reply.Fail(Fmt("scFavourPoiNotClear", p.PoiName, why));
                     return;
                 }
-                ScFavours.MarkDone(ScCommunity.FindNpc(npcId), p);
+                ScFavours.MarkDone(ScCommunity.FindNpc(npcId), p, sender);       // round IN2: the sender finished it (their Influence)
                 ScRegistry.SaveAtomic();
                 ScLog.Out("favour done: " + p.PoiName + " was already clear (the player said so to " + p.Name + ")");
             }
@@ -380,7 +380,7 @@ namespace SurvivorCommunity
             string why = HandOverRefusal(sender, p, args.Int(1, 0) != 0, out silent);
             if (why != null) { reply.Fail(why).SetHint(HintRefund, 1); return; }
             if (!FavourInReach(sender, npcId)) { reply.Fail("").SetHint(HintRefund, 1); return; }     // round MP2 (review members MINOR 5): the items go back
-            ScFavours.MarkDone(ScCommunity.FindNpc(npcId), p);
+            ScFavours.MarkDone(ScCommunity.FindNpc(npcId), p, sender);       // round IN2: the sender handed the goods over (their Influence)
             ScRegistry.SaveAtomic();
             CloseFavourFor(sender, p.Id, true, reply);
             ScLog.Out(p.Name + " received " + args.Int(3, p.ItemCount) + " " + p.ItemCategory + " item(s)");

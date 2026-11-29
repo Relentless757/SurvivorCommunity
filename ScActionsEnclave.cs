@@ -761,7 +761,7 @@ namespace SurvivorCommunity
             if (pr != null && !pr.Done && pr.Favour == FavourKind.Poi && args.Int(1, 0) != 0 && !(sender is EntityPlayerLocal)
                 && ScEnclaveDeals.FavourMayCount(pr))
             {
-                ScFavours.MarkDone(npc, pr);
+                ScFavours.MarkDone(npc, pr, sender);       // round IN2: the sender finished it (their Influence)
                 ScRegistry.SaveAtomic();
                 ScLog.Out("favour done: " + pr.PoiName + " for " + pr.Name + " - " + sender.PlayerDisplayName + "'s quest is past the clearing");
             }
