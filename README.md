@@ -662,7 +662,11 @@ What goes into each resource:
 | Fuel | Gasoline | 600 |
 | Luxuries | Beer and Grandpa's moonshine, Awesome Sauce and Learning Elixir | 300 (about three beers) |
 
-Points are the items' trade value. Craftsmen in the community lower the points needed (section 4).
+Points are the items' trade value **per piece**. The game prices bulk goods by the bundle (wood 25 for 50, clay 6 for 150,
+scrap iron 10 for 10), so one wood is worth 0.5 points and one clay 0.04, and the fractions add up. One Materials unit is
+about 1000 small stones, 2000 wood, 400 concrete mix or 84 forged iron; one Fuel unit is 2000 gas. Whatever is short of a
+whole unit stays in the box, and the message says what the box was worth. Type `sc value <item>` in the console to see what
+one piece of anything is worth. Craftsmen in the community lower the points needed (section 4).
 
 **Luxuries** are never used up by the day; they pay for the **round of drinks** at the campfire (section 4). Stews and
 canned soups hydrate but count as food.
@@ -1675,7 +1679,7 @@ catalog, and real armor pieces in their equipment slots.
 - A new survivor starts with **30 rounds** of their gun's basic ammo (or **20 arrows or bolts**). What they shoot is gone.
 - **Refills come from the stockpile, only at home or at an outpost:** a member whose gun is down to fewer than **10
   rounds** while inside the base or at one of your outposts gets **30 rounds** (or 20 arrows), at most once a minute. The
-  stockpile pays in packing points (one ammo bundle is about 220 9 mm rounds or 165 stone arrows).
+  stockpile pays in packing points (one ammo bundle is about 220 9 mm rounds or 830 stone arrows).
 - Out in the world nobody refills them: once dry they fight with their melee weapon until you bring them home or hand them
   ammo through **Equipment...**.
 - **Ammo type.** For a gun that takes more than one kind of ammo (9 mm, HP and AP rounds; shells, slugs and breaching
@@ -2040,7 +2044,7 @@ These are the ones you are most likely to change. The file has many more.
 | `MemberWaterPerDay` | 1 | Water units each member drinks a day (a whole number) |
 | `CookStarsPerFood` / `CropsPerFood` | 2 / 5 | The cook saves 1 food a day per this many stars (rounded up); the garden makes 1 food per this many crops |
 | `GardenerCropsPerFood` | 4:4,7:3 | `level:crops` pairs: from that level, the best gardener at home lowers the crops one food takes to that many (empty: no gardener bonus) |
-| `PointsPerBundleFood` (and `...Water`, `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Luxury`) | 400 (200, 300, 2000, 1000, 600, 300) | Trade value that makes one bundle unit |
+| `PointsPerBundleFood` (and `...Water`, `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Luxury`) | 400 (200, 300, 2000, 1000, 600, 300) | Trade value that makes one bundle unit (each piece counts the game's price divided by its bundle size: one wood is 0.5) |
 | `LuxuryItems` | beer, Grandpa's drinks | Items that pack as luxuries |
 | `BundleOpen` | true | Bundles can be opened into goods (false: they cannot, as before) |
 | `BundleOpenValueShare` | 0.75 | What an opened bundle is worth, as a share of what packing it took (at most 0.85) |

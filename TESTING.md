@@ -49,6 +49,59 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   MP7 once. Round db1: `disband <id>` says what disbanding it would do, `disband <id> confirm` does it (`confirm force` with a member away: she goes with no body and her handed items are lost). Round en1: `leave [player]`
   in PerPlayer/PerParty gives the player their own relations with a copy of the community's (the output counts it).
 
+## Round pv1 (2026-11-28): bulk materials pack at their real value
+
+Why: the packing station counted every piece at the game's whole price, but the game prices bulk goods by the bundle (wood is
+25 for 50, clay 6 for 150, scrap iron 10 for 10). So 20 small stones made a Materials unit while it took 84 forged iron, and
+packing stone and opening the bundle into forged iron was a loop. Now one piece is worth the price divided by the bundle size,
+fractions included, everywhere items turn into points or points into items: packing, opening a bundle, the ammo resupply and
+the followers' drinks. Build `sc34_pv1` (DLL f37bd6d0), **not deployed**, untested in game. No save change: the stockpile and the
+open ammo bundle keep their numbers. Checked offline: the value math on the built DLL (prices, fractions, overrides, rounding,
+the opening assortment at the new scale).
+
+The numbers below assume no Craftsmanship member at home (a craftsman lowers the 1000; the shortfall message shows the real
+threshold).
+
+**The console and the log**
+- [ ] Loading a world: `Player.log` has one line "packing values (round pv1): N item class(es) and B block item(s) have a bundle
+      size above 1, M of them pack into a resource" - about 49 items (vanilla plus 0-XNPCCore), nearly all of which pack; the
+      block count is large (building blocks and their shapes are sold by the stack) and they do not pack.
+- [ ] `sc value resourceRockSmall`: "price 50 for 50 pieces", "1 point(s) a piece now, 50 before round pv1 (the old value was 50x
+      the new)", packs as Materials, one unit takes 1000 (before round pv1: 20).
+- [ ] `sc value resourceClayLump`: 0.04 a piece now, 6 before; one unit takes 25000.
+- [ ] `sc value resourceForgedIron`: 12 now and before; one unit takes 84.
+- [ ] `sc value ammoArrowStone`: 2.4 now, 12 before. `sc value ammoGasCan`: 0.3 now, 30 before; one Fuel unit takes 2000.
+- [ ] `sc value nosuchthing`: "no item named 'nosuchthing'". `sc value` alone: the usage line.
+
+**Packing (Pack Mats at the packing station)**
+- [ ] Stone: 999 small stones: "Not enough building material in the box for a bundle (999 of 1000 points)", the stones stay.
+      Add one more: 1 Small Materials bundle, the box is empty.
+- [ ] Wood: 1000 wood: "(500 of 1000 points)". 2000 wood: 1 Small bundle.
+- [ ] Clay: 10 clay: "(0.4 of 1000 points)", and the 10 clay stay in the box (nothing lost, nothing rounded up).
+- [ ] Forged iron: 83: "(996 of 1000 points)". 84: 1 Small bundle (1008 points, the 8 over is accepted as before).
+- [ ] A mixed box: 20 forged iron, 500 small stones, 600 wood and 1000 clay: 1 Small bundle. The forged iron and the stones go,
+      520 wood go; 80 wood and all 1000 clay stay. The log: "packed 1 Materials unit(s) ... from 1080 points".
+- [ ] Fuel: 1999 gas: "(599.7 of 600 points)"; 2000 gas: 1 Small Fuel bundle.
+
+**Opening a bundle: the round trip**
+- [ ] Take a Small Materials bundle and open it: the log says "opened scBundleMaterialsSmall: ... = X points (target 750 = 0.75 of
+      1000)", X between 750 and 825. Wood, scrap iron and cloth come in hundreds now (they are 0.5 or 1 point a piece); forged
+      iron and parts come as before.
+- [ ] Put everything it gave back in the box and Pack Mats: short of a unit (about 750-825 of 1000), never a new bundle.
+- [ ] Open a Small Fuel bundle: 1500 gas (was 15). A Large one: 4500.
+- [ ] Open a Small Ammo bundle: arrows and bolts, if picked, come about 5 times as many as before (one stack, 150, at most);
+      9 mm, 7.62 mm, shells and .44 the same as before.
+
+**What the stockpile pays out**
+- [ ] A member with a bow, below 10 arrows, at home: she gets 20 stone arrows; the log says "at 2.4 point(s) each, 48 in all" and
+      "(N point(s) left in the open bundle)". A 9 mm gun: "at 9 point(s) each, 270 in all", as before.
+- [ ] `sc xnpc <id|name>` on her: "ammoArrowStone costs 2.4 point(s) a round".
+- [ ] A follower at home with fewer than 1 boiled water is topped up from the Water stockpile, as before (40 points a jar).
+
+**Old saves and multiplayer**
+- [ ] Load a save from before this round: `sc status` shows the same stockpile, and the open ammo bundle's points are the same.
+- [ ] A client on the dedicated server packing at the station gets the same results and messages as the host.
+
 ## Round en1 (2026-11-28): an ENCLAVES tab; a leaver keeps a copy
 
 Why (testing PerParty on the dedicated server): leaving the party seemed to wipe the enclaves the player knew, and the user asked

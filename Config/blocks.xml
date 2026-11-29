@@ -171,9 +171,13 @@
 			     -10, buffSCThirsty on them (the hunger rules again, on top of hunger). -->
 			<property name="MemberWaterPerDay" value="1" />
 
-			<!-- packing: EconomicValue x count that makes one bundle UNIT of each resource. A Small bundle is one unit, a
-			     Medium two, a Large three; the station packs Large first. Water: drinks that hydrate (not alcohol), 200 =
-			     five boiled waters. Luxury: the LuxuryItems below, 300 = three beers. -->
+			<!-- packing: the points that make one bundle UNIT of each resource. A Small bundle is one unit, a Medium two, a
+			     Large three; the station packs Large first. An item's points are the game's price PER PIECE: its EconomicValue
+			     divided by its EconomicBundleSize (round pv1). The game prices bulk goods per bundle - wood is 25 for 50, so one
+			     wood is 0.5 points; clay is 6 for 150, 0.04 points - and fractions count (ten clay are 0.4 points). Materials
+			     1000 = about 1000 small stones, 2000 wood, 400 concrete mix or 84 forged iron; Fuel 600 = 2000 gas. Water: drinks
+			     that hydrate (not alcohol), 200 = five boiled waters. Luxury: the LuxuryItems below, 300 = three beers.
+			     "sc value <item>" in the console shows what one piece is worth. -->
 			<property name="PointsPerBundleFood" value="400" />
 			<property name="PointsPerBundleMeds" value="300" />
 			<property name="PointsPerBundleAmmo" value="2000" />
@@ -184,7 +188,8 @@
 			<!-- alcohol: these are Luxuries, never Food or Water (vanilla has no alcohol tag; these four give a drunk buff).
 			     An empty value = no luxuries from packing. -->
 			<property name="LuxuryItems" value="drinkJarBeer,drinkJarGrandpasMoonshine,drinkJarGrandpasAwesomeSauce,drinkJarGrandpasLearningElixir" />
-			<!-- per-item point overrides: item:points,item:points -->
+			<!-- per-item point overrides: item:points,item:points - whole points for ONE piece. The game's bundle size is not
+			     applied to an item named here (round pv1): resourceWood:1 makes every wood worth 1 point. 0 = never packed. -->
 			<property name="ValueOverrides" value="" />
 			<!-- Fuel bundles: items tagged gasoline plus this list. FuelValue is NOT used (wood, coal, cloth burn but are materials). -->
 			<property name="FuelItems" value="ammoGasCan" />
@@ -780,10 +785,10 @@
 			     crossbow) from the stockpile - only inside the home zone or at one of your outposts, at most once every
 			     XnpcResupplyCooldown seconds. Anywhere else they fight on with what they carry, and with their melee weapon
 			     once the gun is dry. Strangers are never resupplied, and there is no daily ammo upkeep.
-			     The stockpile pays in packing points: a round costs what it is worth at the packing station (its
-			     EconomicValue, or its ValueOverrides entry) times XnpcResupplyPointsMult, and an ammo bundle holds
-			     PointsPerBundleAmmo points - a bundle is opened only when the last one is used up. At the defaults a bundle
-			     is about 220 9 mm rounds or 165 stone arrows.
+			     The stockpile pays in packing points: a round costs what it is worth at the packing station (its price per
+			     piece, EconomicValue / EconomicBundleSize, or its ValueOverrides entry) times XnpcResupplyPointsMult, and an
+			     ammo bundle holds PointsPerBundleAmmo points - a bundle is opened only when the last one is used up. At the
+			     defaults a bundle is about 220 9 mm rounds or 830 stone arrows (arrows are sold 5 at a time).
 			     With Locked & Loaded, a member who carries magazines counts their rounds too, and a resupply loads up to
 			     XnpcResupplyAmmo rounds into those magazines: the stockpile pays only for what goes in, and nothing when
 			     they are full. A member whose gun takes magazines but who has none is first given empty ones there. -->

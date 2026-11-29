@@ -7,8 +7,9 @@ namespace SurvivorCommunity
     /// <summary>
     /// The stockpile (one number per resource in the registry, counted in bundle UNITS) and the packing station's
     /// verbs on its container:
-    ///   Pack     - turns the loose items of one category in the box into whole units (points = EconomicValue
-    ///              x count, PointsPerBundle&lt;Resource&gt; per unit; the highest-value stacks go first and
+    ///   Pack     - turns the loose items of one category in the box into whole units (points = the price per
+    ///              piece, EconomicValue / EconomicBundleSize (round pv1: ScCategories.MilliEach, counted in thousandths
+    ///              of a point), x count, PointsPerBundle&lt;Resource&gt; per unit; the highest-value stacks go first and
     ///              anything not needed for a whole unit stays in the box; a small overshoot on the last
     ///              stack is accepted), handed out as Large bundles (3 units) first, then one Medium (2) or Small (1)
     ///   Deposit  - moves every bundle in the box into the stockpile at its size (bundles only exist in transit;
@@ -107,7 +108,7 @@ namespace SurvivorCommunity
         {
             public int Index;
             public int Count;
-            public int PointsEach;
+            public long MilliEach;          // round pv1: one piece's value in thousandths of a point (ScCategories.MilliEach)
         }
 
         /// <summary>The Craftsmanship pack threshold for a resource: PointsPerBundle x (1 - PackBonusPerStar x stars), floor 0.6, at least 1.</summary>
@@ -140,41 +141,49 @@ namespace SurvivorCommunity
 #endif
                 if (items == null) { message = Localization.Get("scInternal"); return 0; }
 
+                // round pv1: every sum here is in thousandths of a point (ScCategories.MilliEach: the price per piece,
+                // EconomicValue / EconomicBundleSize), so 10 clay (0.04 each) add 0.4 of a point - neither 10 points (the old
+                // floor of 1 a piece) nor 0. Nothing is carried over between packs: what is short of a whole unit stays in the
+                // box as items, and a piece worth 0 (no price, or a ValueOverrides entry of 0) is never taken.
                 var slots = new List<Slot>();
-                long total = 0;
+                long totalMilli = 0;
                 for (int i = 0; i < items.Length; i++)
                 {
                     ItemStack s = items[i];
                     if (s == null || s.IsEmpty() || s.itemValue == null) continue;
                     if (!ScCategories.Is(s.itemValue.ItemClass, r)) continue;
-                    int each = ScCategories.PointsEach(s.itemValue.ItemClass);
+                    long each = ScCategories.MilliEach(s.itemValue.ItemClass);
                     if (each <= 0) continue;
-                    slots.Add(new Slot { Index = i, Count = s.count, PointsEach = each });
-                    total += (long)each * s.count;
+                    slots.Add(new Slot { Index = i, Count = s.count, MilliEach = each });
+                    totalMilli += each * s.count;
                 }
                 // Craftsmanship: stationed craftsmen pack tighter (threshold x (1 - PackBonusPerStar x stars), floor 0.6)
                 // round MP3: on a client the members are the server's copy (status, specialty and stars: a pure read of it)
                 int craftStars = ScSkills.SpecialistStars(Specialty.Craftsmanship);
                 int threshold = PackThreshold(r, craftStars);
-                int bundles = (int)(total / threshold);
+                long thresholdMilli = threshold * ScCategories.MilliPerPoint;       // round pv1
+                int bundles = (int)Math.Min(int.MaxValue, totalMilli / thresholdMilli);
                 if (bundles <= 0)
                 {
-                    message = string.Format(Localization.Get("scPackShort"), Localization.Get(ScNames.LocKey(r)), total, threshold);
+                    // round pv1: the box's worth as points with their fraction ("0.4 of 1000 points"), so a stack worth under a
+                    // point is shown, not lost
+                    message = string.Format(Localization.Get("scPackShort"), Localization.Get(ScNames.LocKey(r)), ScCategories.PointsText(totalMilli), threshold);
                     return 0;
                 }
 
-                // take the most valuable items first until the whole bundles are covered
-                slots.Sort((a, b) => b.PointsEach.CompareTo(a.PointsEach));
-                long need = (long)bundles * threshold;
+                // take the most valuable items first until the whole bundles are covered; the piece that finishes it may
+                // overshoot by less than its own value (round pv1: in thousandths of a point, so a cheap piece overshoots little)
+                slots.Sort((a, b) => b.MilliEach.CompareTo(a.MilliEach));
+                long need = (long)bundles * thresholdMilli;
                 for (int k = 0; k < slots.Count && need > 0; k++)
                 {
                     Slot sl = slots[k];
-                    int take = (int)Math.Min(sl.Count, (need + sl.PointsEach - 1) / sl.PointsEach);
+                    int take = (int)Math.Min(sl.Count, (need + sl.MilliEach - 1) / sl.MilliEach);
                     if (take <= 0) continue;
                     ItemStack s = items[sl.Index];
                     if (take >= s.count) st.UpdateSlot(sl.Index, ItemStack.Empty.Clone());
                     else { s.count -= take; st.UpdateSlot(sl.Index, s); }
-                    need -= (long)take * sl.PointsEach;
+                    need -= take * sl.MilliEach;
                 }
 
                 int large, medium, small;
@@ -189,7 +198,7 @@ namespace SurvivorCommunity
                 // where it runs right here as it always did
                 if (made > 0) ScActionsStock.RequestPacked(st, r, made, gotLarge, gotMedium, gotSmall, threshold);
                 message = string.Format(Localization.Get("scPackedInto"), made, Localization.Get(ScNames.LocKey(r)), SizesText(large, medium, small));
-                ScLog.Out("packed " + made + " " + r + " unit(s) (" + large + " large, " + medium + " medium, " + small + " small) from " + total + " points at the station");
+                ScLog.Out("packed " + made + " " + r + " unit(s) (" + large + " large, " + medium + " medium, " + small + " small) from " + ScCategories.PointsText(totalMilli) + " points at the station");   // round pv1: points with their fraction
                 return made;
             }
             catch (Exception e)

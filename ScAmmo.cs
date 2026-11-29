@@ -26,8 +26,10 @@ namespace SurvivorCommunity
     /// failover restores the gun by itself once its reserve is above 0 again (FailoverRestoreRules.ShouldRestoreRanged).
     ///
     /// The conversion from the stockpile's ammo to rounds is the packing station's own arithmetic run backwards: a round
-    /// costs its packing points (ScCategories.PointsEach: EconomicValue, or its ValueOverrides entry) times
-    /// XnpcResupplyPointsMult, and an ammo bundle holds PointsPerBundleAmmo points. A bundle is opened - taken off the
+    /// costs its packing value (round pv1: ScCategories.MilliEach, the price per piece EconomicValue / EconomicBundleSize -
+    /// a stone arrow, priced 12 for 5, is 2.4 points - or its ValueOverrides entry) times XnpcResupplyPointsMult, and an ammo
+    /// bundle holds PointsPerBundleAmmo points. Round pv1: a resupply's whole cost is rounded up to whole points (the saved
+    /// AmmoOpenPoints and WatchPrepaid stay whole points), never each round's. A bundle is opened - taken off the
     /// stockpile - only when the points left in the last one (Community.AmmoOpenPoints, saved) do not cover the resupply,
     /// so a bundle is used up round by round instead of being lost to one top-up. That is the only way the stockpile's
     /// ammo reaches the survivors (there is no daily upkeep), and the daily ledger's "ammo used" is the bundles opened.
@@ -215,10 +217,24 @@ namespace SurvivorCommunity
             return best;
         }
 
-        /// <summary>Stockpile points one round costs: its packing value times XnpcResupplyPointsMult, at least 1.</summary>
-        public static int PointsPerRound(ItemClass ammo)
+        /// <summary>
+        /// Round pv1: what one round costs the stockpile, in thousandths of a point: its packing value per piece
+        /// (ScCategories.MilliEach) times XnpcResupplyPointsMult, at least a thousandth. A round the station counts as worth
+        /// nothing still costs 1 point, as before round pv1 (PointsPerRound's floor), so no ammo is ever free. Charge a
+        /// resupply with ScCategories.PointsUp(this, rounds) and size it with ScCategories.PiecesFor(points, this).
+        /// </summary>
+        public static long MilliPerRound(ItemClass ammo)
         {
-            return Math.Max(1, (int)Math.Round(ScCategories.PointsEach(ammo) * ScConfig.XnpcResupplyPointsMult));
+            long each = ScCategories.MilliEach(ammo);
+            if (each <= 0) return ScCategories.MilliPerPoint;
+            return Math.Max(1L, (long)Math.Round(each * (double)ScConfig.XnpcResupplyPointsMult));
+        }
+
+        /// <summary>Round pv1: of a resupply's rounds, how many the stockpile's points paid for (for the attack's bill): rounded up, at most all.</summary>
+        private static int RoundsPaid(long pointsFromStock, long each, int rounds)
+        {
+            if (pointsFromStock <= 0 || each <= 0) return 0;
+            return (int)Math.Min(rounds, (pointsFromStock * ScCategories.MilliPerPoint + each - 1) / each);
         }
 
         // ------------------------------------------------------------------ the record (P1) ----
@@ -1568,22 +1584,24 @@ namespace SurvivorCommunity
                 return;
             }
             Community c = ScRegistry.Community;
-            int each = PointsPerRound(ammo.ItemClass);
+            long each = MilliPerRound(ammo.ItemClass);     // round pv1: thousandths of a point a round
             int perBundle = Math.Max(1, ScConfig.PointsPerBundle[(int)Resource.Ammo]);
             // a guard on watch spends what the shift prepaid first (base defence D3, decision Q10); 0 for everyone else
             int pre = ScWatch.Prepaid(m);
             int opened = 0;
-            while (pre + c.AmmoOpenPoints < want * each && c.Get(Resource.Ammo) > 0)
+            long wantCost = ScCategories.PointsUp(each, want);     // round pv1: the whole resupply's cost, rounded up once
+            while ((long)pre + c.AmmoOpenPoints < wantCost && c.Get(Resource.Ammo) > 0)
             {
                 c.Add(Resource.Ammo, -1);
                 c.AmmoOpenPoints += perBundle;
                 opened++;
             }
-            int give = Math.Min(want, (pre + c.AmmoOpenPoints) / each);
+            int give = (int)Math.Min(want, ScCategories.PiecesFor((long)pre + c.AmmoOpenPoints, each));
             if (give < want) c.AmmoShort = true;        // tonight's ledger: the stockpile could not cover a resupply
             int added = give > 0 ? AddRounds(e, ammo, give) : 0;
-            int fromShift = ScWatch.SpendPrepaid(m, added * each);
-            int fromStock = added * each - fromShift;
+            int cost = (int)ScCategories.PointsUp(each, added);   // round pv1: never above pre + AmmoOpenPoints (PiecesFor)
+            int fromShift = ScWatch.SpendPrepaid(m, cost);
+            int fromStock = cost - fromShift;
             c.AmmoOpenPoints = Math.Max(0, c.AmmoOpenPoints - fromStock);
             c.AmmoOpened += opened;
             bundlesOpened += opened;
@@ -1598,10 +1616,10 @@ namespace SurvivorCommunity
             resupplies++;
             roundsGiven += added;
             // a home attack's bill (base defence D2): what the stockpile paid now, not what a watch shift paid at its start
-            if (where == "home" && fromStock > 0) ScBaseAttack.NoteResupply((fromStock + each - 1) / each, fromStock);
+            if (where == "home" && fromStock > 0) ScBaseAttack.NoteResupply(RoundsPaid(fromStock, each, added), fromStock);   // round pv1
             Record(m, e);       // the stockpile just paid for these: a body that unloads before the next tick keeps them
             ScLog.Out((standIn ? m.Name + "'s stand-in" : m.Name) + " (id " + e.entityId + ") resupplied " + (where == "home" ? "at home" : "at " + where) + ": "
-                      + added + " " + ammo.ItemClass.GetItemName() + " for " + gun.GetItemName() + " at " + each + " point(s) each"
+                      + added + " " + ammo.ItemClass.GetItemName() + " for " + gun.GetItemName() + " at " + ScCategories.PointsText(each) + " point(s) each, " + cost + " in all"
                       + (fromShift > 0 ? " - " + fromShift + " point(s) from the watch shift, " + m.WatchPrepaid + " left" : "")
                       + (opened > 0 ? " - opened " + opened + " ammo bundle(s), " + c.Get(Resource.Ammo) + " left" : "")
                       + " (" + c.AmmoOpenPoints + " point(s) left in the open bundle)");
@@ -1618,12 +1636,12 @@ namespace SurvivorCommunity
         private static void ResupplyMagazines(Member m, EntityAlive e, ItemClass gun, ItemValue ammo, bool standIn, string where, float now)
         {
             Community c = ScRegistry.Community;
-            int each = PointsPerRound(ammo.ItemClass);
+            long each = MilliPerRound(ammo.ItemClass);     // round pv1: thousandths of a point a round
             int perBundle = Math.Max(1, ScConfig.PointsPerBundle[(int)Resource.Ammo]);
             int want = ScConfig.XnpcResupplyAmmo;
             // a guard on watch spends what the shift prepaid first (base defence D3, decision Q10); 0 for everyone else
             long canPay = (long)ScWatch.Prepaid(m) + (long)c.AmmoOpenPoints + (long)Math.Max(0, c.Get(Resource.Ammo)) * perBundle;
-            int give = (int)Math.Min(want, canPay / each);
+            int give = (int)Math.Min(want, ScCategories.PiecesFor(canPay, each));
             nextResupply[e.entityId] = now + ScConfig.XnpcResupplyCooldown;
             string who = (standIn ? m.Name + "'s stand-in" : m.Name) + " (id " + e.entityId + ")";
             if (give <= 0)
@@ -1641,7 +1659,7 @@ namespace SurvivorCommunity
                 return;
             }
             if (added == give && give < want) c.AmmoShort = true;    // the stockpile, not the magazines, set the limit
-            int cost = added * each, opened = 0;
+            int cost = (int)ScCategories.PointsUp(each, added), opened = 0;   // round pv1: rounded up once, never above canPay
             int fromShift = ScWatch.SpendPrepaid(m, cost);
             int fromStock = cost - fromShift;
             while (c.AmmoOpenPoints < fromStock && c.Get(Resource.Ammo) > 0)
@@ -1658,10 +1676,10 @@ namespace SurvivorCommunity
             refills++;
             refillRounds += added;
             // a home attack's bill (base defence D2): what the stockpile paid now, not what a watch shift paid at its start
-            if (where == "home" && fromStock > 0) ScBaseAttack.NoteResupply((fromStock + each - 1) / each, fromStock);
+            if (where == "home" && fromStock > 0) ScBaseAttack.NoteResupply(RoundsPaid(fromStock, each, added), fromStock);   // round pv1
             Record(m, e);
             ScLog.Out(who + " resupplied " + (where == "home" ? "at home" : "at " + where) + ": " + added + " " + ammo.ItemClass.GetItemName()
-                      + " into their " + gun.GetItemName() + " magazines at " + each + " point(s) each"
+                      + " into their " + gun.GetItemName() + " magazines at " + ScCategories.PointsText(each) + " point(s) each, " + cost + " in all"
                       + (fromShift > 0 ? " - " + fromShift + " point(s) from the watch shift, " + m.WatchPrepaid + " left" : "")
                       + (opened > 0 ? " - opened " + opened + " ammo bundle(s), " + c.Get(Resource.Ammo) + " left" : "")
                       + " (" + c.AmmoOpenPoints + " point(s) left in the open bundle)");
@@ -1777,7 +1795,7 @@ namespace SurvivorCommunity
                   .Append(mags.Length > 0 ? " (" + Loose(e, r) + " loose, " + mags + ")" : "")
                   .Append(" (resupplied below ").Append(ScConfig.XnpcResupplyBelow).Append(')');
                 if (ammo != null && !ammo.IsEmpty() && ammo.ItemClass != null)
-                    sb.Append(", ").Append(ammo.ItemClass.GetItemName()).Append(" costs ").Append(PointsPerRound(ammo.ItemClass)).Append(" point(s)");
+                    sb.Append(", ").Append(ammo.ItemClass.GetItemName()).Append(" costs ").Append(ScCategories.PointsText(MilliPerRound(ammo.ItemClass))).Append(" point(s) a round");   // round pv1
             }
             string why;
             bool eligible = Eligible(m, e, standIn, out why);
