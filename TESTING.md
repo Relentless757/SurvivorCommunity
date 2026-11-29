@@ -60,8 +60,8 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 Why: "Welcome home, boss." played at Uneasy morale, and "Hello friend, how can I help you?" opened most talks. Members now
 greet from 28 lines by the worse of their own mood and community morale, open their talks with 10 lines of their own,
 strangers and prospects have 10 more lines (greetings and openers), another community's members greet an outsider as a
-visitor, enclave people greet by standing, and a trusted drifter band greets as friends. Build `sc34_vo11` (with the
-review's fixes), **not deployed**, untested in game. No save change; the protocol stays 12 (nothing new travels: the key and
+visitor, enclave people greet by standing, and a trusted drifter band greets as friends. Build `sc34_vo11dp` (with the
+review's and re-checks' fixes and the docs cleanup), **deployed 2026-11-29** (`port-3.4` f821373f, DLL d6ab3f21), untested in game. No save change; the protocol stays 12 (nothing new travels: the key and
 the voice, as before). The recordings are placed: all 46 lines in all 16 voices (776 per voice), so every line plays aloud
 with its caption (no `VoiceBarkDebug` needed). Bands: Steady is 50 and up, Uneasy from 25 to 49, Breaking below 25. Turn
 on `Verbose` for the log lines. Stand inside the base near residents.
