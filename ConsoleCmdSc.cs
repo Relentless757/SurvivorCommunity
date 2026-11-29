@@ -13,7 +13,7 @@ namespace SurvivorCommunity
     public class ConsoleCmdSc : ConsoleCmdAbstract
     {
         public override string[] getCommands() { return new[] { "sc", "survivorcommunity" }; }
-        public override string getDescription() { return "SurvivorCommunity: status, members, day, morale <n>, give <food|meds|ammo|mats|fuel|water|luxury> <n>, value <item>, facility [list | tab] | facility level <x y z> <1-5>, drinks [on|off], lightsout [on|off], xp <id|name> <cardio|wits|fighting|shooting|spec> <n>, injure <id|name>, scan, run <id|name> <res|mine|clay> | run <id|name> <recall|home|skip|offline|hurt [share]>, runners, distress <id|name>, spawn [hostile] [male|female] [T1|T2|T3] [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] [Set] (sc weapons lists them; melee|bow|firearm pick one of that family), raiders [r], weapons, loadout <id|name> [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] | loadout near [r] | loadout sim [n] [hostile] [T1|T2|T3] [any], skills sim [T1|T2|T3] [n], voice [play <line> [id|name] | stop | rescan | gate | sayline [line] [seconds] | context [id|name] | who [id|name] | greet [id|name] | chatter [id|name] | taunt <event> [id|name] | barks | line <words> | morale [uneasy|breaking|drop|threat] [id|name]], arms <id|name> [melee|ranged], look <id|name> [tone], paint <id|name> [body <id> | face <id> | tattoo <shape>[/ink] | none | roll], gear <id|name> <Set|Outfit|none> | gear sim [n] [hostile] [T1|T2|T3] [any] [male|female], anim <id|name>, aim [id|name], portrait <id|name|all> | portrait frame [fov dist yaw eyelift aimlift], poi [near <r> | classify <prefab> | census], outpost [list | add [row] | remove <id> | yield | pending <id> <n> | reclassify <id> | state <id> <state> | post <id> <member> | recall <member> | skip <member> | upgrade <id> | level <id> <1-3> | mode <id> <normal|quiet|push> | security <id> | attack <id> [raid] | overrun <id> | demand <id> | pay <id> | refuse <id> | repair <id>], enclave [list | info <id> | people <id> | spawn <id> | despawn <id> | standing <id> <points> | hostile <id> | kill <id> [<person id>|all] | trade <id> | release <id> | requests | request <id> [offer <resource|generator|gun|missing|infestation> [res] [size] [force] | accept | complete [points] | fail | lapse | clear | fate <alive|dead>] | siege <id> [now [force] | win | lose | clear] | refill [now] | gift <id> [give <res> [size] [force]] | barter <id> [<give> [get]] | call <id> [fighter|drop [force] [now] | cancel] | raid <id> [<outpost id> [demand|now]] | move <id> [sim|now] | join <id> [sim|now [force]] | arrivals [now] | reveal <id|all> | hide <id|all> | sim [late] | names [n] [hostile] | reseed confirm], band [list | info <id> | spawn [drifters|raiders] [trouble] | here <id> | advance <id> [hours] | kill <id> [<person id>|all] | clear <id|all> | trust <id> | roll], infest [list | info <id> | add [<x> <z>] | clear <id|all> | spread <id> | roll | reveal <id|all> | hide <id|all>], sleepers [status | scan | repair], scout <res>, barter <give> <get>, radio, restore <member>, repost <member>, stuck [list | clear], relink, home [set], dump, save, sleep, downed [id|name], down <id|name>, revive <id|name>, chat [<a> <b> [force] | meet <a> <b> | gather [end] | lines [id|name]], craft [table | station [radius] | <id|name> [spec <Specialty> | end]], ui [reset], xnpc [id|name], mags [id|name [trim [confirm]]], team [id|name [auto | hurt [share]]], meds [id|name [give]], retreat [id|name | shelters [n | rescan]], saferoom [id|name], trust <id|name> [forgive], recruit <id|name>, names [reload | reset | test [n] [male|female]], noise [add <n> | clear], attention <0-100>, attack [now] [size] | attack status | attack end | attack settle [held|damaged|overrun], defence [horde], siege [held|damaged|overrun], watch [list] | watch assign <post> <member> | watch relieve <post|member> | watch end <post|member> | watch rest <member> [clear] | watch place <post|member> | watch scan | watch fatigue, tower [info] | tower check [rot] | tower stamp [rot] | tower repaint [radius], bond [id|name [add <n> | set <n> | event <gift [points]|revive|bloodmoon|down|kill>] | decay], perks [id|name [apply]], party, traits [sim [n] | <id|name> [set <trait> [trait ...] [force] | add <trait> [force] | remove <trait>]], spec [sim [n] | <id|name> [set <Specialty> [stars] [force]]], community [list | new <name> | join <id> [player] | leave [player] | use [id] | owner <id> <player> | mode <PerPlayer|PerParty> confirm | disband <id> confirm [force]], influence [[player] <player> [add <n> | set <n>] | log [player]]"; }   // round db1: disband (round db1 (review): force); round IN1: influence
+        public override string getDescription() { return "SurvivorCommunity: status, members, day, morale <n>, give <food|meds|ammo|mats|fuel|water|luxury> <n>, value <item>, facility [list | tab] | facility level <x y z> <1-5>, drinks [on|off], lightsout [on|off], xp <id|name> <cardio|wits|fighting|shooting|spec> <n>, injure <id|name>, scan, run <id|name> <res|mine|clay> | run <id|name> <recall|home|skip|offline|hurt [share]>, runners, distress <id|name>, spawn [hostile] [male|female] [T1|T2|T3] [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] [Set] (sc weapons lists them; melee|bow|firearm pick one of that family), raiders [r], weapons, loadout <id|name> [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] | loadout near [r] | loadout sim [n] [hostile] [T1|T2|T3] [any], skills sim [T1|T2|T3] [n], voice [play <line> [id|name] | stop | rescan | gate | sayline [line] [seconds] | context [id|name] | who [id|name] | greet [id|name] | chatter [id|name] | taunt <event> [id|name] | barks | line <words> | morale [uneasy|breaking|drop|threat] [id|name] | hello [<pool> [id|name] | back [on|off]] | opener [id|name]], arms <id|name> [melee|ranged], look <id|name> [tone], paint <id|name> [body <id> | face <id> | tattoo <shape>[/ink] | none | roll], gear <id|name> <Set|Outfit|none> | gear sim [n] [hostile] [T1|T2|T3] [any] [male|female], anim <id|name>, aim [id|name], portrait <id|name|all> | portrait frame [fov dist yaw eyelift aimlift], poi [near <r> | classify <prefab> | census], outpost [list | add [row] | remove <id> | yield | pending <id> <n> | reclassify <id> | state <id> <state> | post <id> <member> | recall <member> | skip <member> | upgrade <id> | level <id> <1-3> | mode <id> <normal|quiet|push> | security <id> | attack <id> [raid] | overrun <id> | demand <id> | pay <id> | refuse <id> | repair <id>], enclave [list | info <id> | people <id> | spawn <id> | despawn <id> | standing <id> <points> | hostile <id> | kill <id> [<person id>|all] | trade <id> | release <id> | requests | request <id> [offer <resource|generator|gun|missing|infestation> [res] [size] [force] | accept | complete [points] | fail | lapse | clear | fate <alive|dead>] | siege <id> [now [force] | win | lose | clear] | refill [now] | gift <id> [give <res> [size] [force]] | barter <id> [<give> [get]] | call <id> [fighter|drop [force] [now] | cancel] | raid <id> [<outpost id> [demand|now]] | move <id> [sim|now] | join <id> [sim|now [force]] | arrivals [now] | reveal <id|all> | hide <id|all> | sim [late] | names [n] [hostile] | reseed confirm], band [list | info <id> | spawn [drifters|raiders] [trouble] | here <id> | advance <id> [hours] | kill <id> [<person id>|all] | clear <id|all> | trust <id> | roll], infest [list | info <id> | add [<x> <z>] | clear <id|all> | spread <id> | roll | reveal <id|all> | hide <id|all>], sleepers [status | scan | repair], scout <res>, barter <give> <get>, radio, restore <member>, repost <member>, stuck [list | clear], relink, home [set], dump, save, sleep, downed [id|name], down <id|name>, revive <id|name>, chat [<a> <b> [force] | meet <a> <b> | gather [end] | lines [id|name]], craft [table | station [radius] | <id|name> [spec <Specialty> | end]], ui [reset], xnpc [id|name], mags [id|name [trim [confirm]]], team [id|name [auto | hurt [share]]], meds [id|name [give]], retreat [id|name | shelters [n | rescan]], saferoom [id|name], trust <id|name> [forgive], recruit <id|name>, names [reload | reset | test [n] [male|female]], noise [add <n> | clear], attention <0-100>, attack [now] [size] | attack status | attack end | attack settle [held|damaged|overrun], defence [horde], siege [held|damaged|overrun], watch [list] | watch assign <post> <member> | watch relieve <post|member> | watch end <post|member> | watch rest <member> [clear] | watch place <post|member> | watch scan | watch fatigue, tower [info] | tower check [rot] | tower stamp [rot] | tower repaint [radius], bond [id|name [add <n> | set <n> | event <gift [points]|revive|bloodmoon|down|kill>] | decay], perks [id|name [apply]], party, traits [sim [n] | <id|name> [set <trait> [trait ...] [force] | add <trait> [force] | remove <trait>]], spec [sim [n] | <id|name> [set <Specialty> [stars] [force]]], community [list | new <name> | join <id> [player] | leave [player] | use [id] | owner <id> <player> | mode <PerPlayer|PerParty> confirm | disband <id> confirm [force]], influence [[player] <player> [add <n> | set <n>] | log [player]]"; }   // round db1: disband (round db1 (review): force); round IN1: influence; round vo11: voice hello, voice opener
         public override string getHelp() { return getDescription(); }
 
         /// <summary>
@@ -1388,7 +1388,12 @@ namespace SurvivorCommunity
         /// barks - the V2 switches and this session's counters; sc voice line &lt;words&gt; - the key Voice Control's words map to
         /// and whether the nearest survivor has its clip. Round vo10: sc voice morale - the low-morale lines' counts, community
         /// morale's band and drop tracker, the chatter gap and each member's band; sc voice morale &lt;uneasy|breaking|drop|threat&gt;
-        /// [id|name] - that member (or the nearest free one) says such a line now (ScMoraleVoice.ForceNow).
+        /// [id|name] - that member (or the nearest free one) says such a line now (ScMoraleVoice.ForceNow). Round vo11: sc voice
+        /// hello - the greetings by mood: the switches, the sender's homecoming window, the pools and each member's greeting
+        /// band, and this machine's talk openers; sc voice hello &lt;steady|uneasy|away|opener|stranger|recruit|visitor|band|
+        /// neutral|friendly|allied&gt; [id|name] - a line of that pool on that survivor (or the nearest within 20 m) now, to the
+        /// sender (ScGreetings.ForceNow); sc voice hello back [on|off] - the sender's homecoming window opens or closes now; sc
+        /// voice opener [id|name] - what that survivor's next talk would open with (ScOpeners.Preview), nothing played.
         /// </summary>
         private static void VoiceCmd(List<string> p)
         {
@@ -1433,7 +1438,8 @@ namespace SurvivorCommunity
                 VoiceLocalCmd(p, false);
                 return;
             }
-            Output("[SC] voice [play <line> [id|name] | stop | rescan | gate | sayline [line] [seconds] | context [id|name] | who [id|name] | greet [id|name] | chatter [id|name] | taunt <event> [id|name] | barks | line <words> | morale [uneasy|breaking|drop|threat] [id|name]]");   // round vo10: morale
+            Output("[SC] voice [play <line> [id|name] | stop | rescan | gate | sayline [line] [seconds] | context [id|name] | who [id|name] | greet [id|name] | chatter [id|name] | taunt <event> [id|name] | barks | line <words> | morale [uneasy|breaking|drop|threat] [id|name]"
+                   + " | hello [" + string.Join("|", ScGreetings.HelloPools) + "] [id|name] | hello back [on|off] | opener [id|name]]");   // round vo10: morale; round vo11: hello, opener
         }
 
         /// <summary>
@@ -1470,7 +1476,7 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>V2's sc voice subcommands (who, greet, chatter, taunt, barks, line; round vo10: morale); false when a is none of them.</summary>
+        /// <summary>V2's sc voice subcommands (who, greet, chatter, taunt, barks, line; round vo10: morale; round vo11: hello, opener); false when a is none of them.</summary>
         private static bool VoiceV2Cmd(string a, List<string> p)
         {
             EntityPlayer lp = Me;                                    // round MP2: the sender's surroundings
@@ -1516,6 +1522,7 @@ namespace SurvivorCommunity
                            + " VoiceBarkDebug=" + ScConfig.VoiceBarkDebug + "; " + ScGreetings.Status() + "; " + ScTaunts.Status());
                     Output("[SC] voice barks: said / matched this session: " + ScBarks.Counters());
                     Output("[SC] voice barks: " + ScMoraleVoice.Status(false));      // round vo10: the low-morale lines
+                    Output("[SC] voice barks: " + ScOpeners.Status());           // round vo11: the talk openers on this machine
                     Output("[SC] voice barks: " + ScVoiceRoutes.Status());       // round m1w
                     Output("[SC] voice barks: " + ScClipCache.Describe());
                     Output("[SC] voice barks: " + ScVoice.NetStatus());          // round MP4: the server's sends (a client's own: scl voice)
@@ -1529,6 +1536,38 @@ namespace SurvivorCommunity
                     if (p.Count > 3 && npc == null) { Output("[SC] voice morale: no NPC matches " + p[3]); return true; }
                     string said = ScMoraleVoice.ForceNow(what, npc);
                     Output("[SC] voice morale: " + (said ?? "sc voice morale [uneasy|breaking|drop|threat] [id|name]"));
+                    return true;
+                }
+                case "hello":
+                {
+                    // round vo11: the greetings and openers by mood - their state, the homecoming window, or a pool's line now (a test aid)
+                    string what = p.Count > 2 ? p[2].ToLowerInvariant() : "";
+                    if (what == "")
+                    {
+                        Output("[SC] voice hello: " + ScGreetings.HelloStatus(lp));
+                        Output("[SC] voice hello: " + ScOpeners.Status() + (senderRemote ? " (the server's own talks; your openers are your game's: scl has none)" : ""));
+                        return true;
+                    }
+                    if (what == "back")
+                    {
+                        string arg = p.Count > 3 ? p[3].ToLowerInvariant() : "on";
+                        if (arg != "on" && arg != "off") { Output("[SC] voice hello back [on|off]"); return true; }
+                        Output("[SC] voice hello back: " + ScGreetings.SetBack(lp, arg == "on"));
+                        return true;
+                    }
+                    if (Array.IndexOf(ScGreetings.HelloPools, what) < 0) { Output("[SC] voice hello [" + string.Join("|", ScGreetings.HelloPools) + "] [id|name] | hello back [on|off]"); return true; }
+                    EntityAlive npc = p.Count > 3 ? FindBodyNpc(p[3]) : lp != null ? ScVoice.Nearest(lp.position, 20f) : null;
+                    if (npc == null) { Output("[SC] voice hello: " + (p.Count > 3 ? "no NPC matches " + p[3] : "no survivor with a voice within 20 m")); return true; }
+                    Output("[SC] voice hello: " + ScGreetings.ForceNow(what, npc, lp));   // the sender hears it (a remote one on their machine)
+                    return true;
+                }
+                case "opener":
+                {
+                    // round vo11: a preview of a survivor's next talk opener - nothing is played, rolled or noted
+                    EntityAlive npc = p.Count > 2 ? FindBodyNpc(p[2]) : lp != null ? ScVoice.Nearest(lp.position, 20f) : null;
+                    if (npc == null) { Output("[SC] voice opener: " + (p.Count > 2 ? "no NPC matches " + p[2] : "no survivor with a voice within 20 m")); return true; }
+                    Output("[SC] voice opener: " + ScOpeners.Preview(npc, lp));
+                    if (senderRemote) Output("[SC] voice opener: seen from the server - your own talks are decided by your game (its copy of the registry), the quiet window too");
                     return true;
                 }
                 case "line":

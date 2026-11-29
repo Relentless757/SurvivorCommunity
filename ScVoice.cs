@@ -650,11 +650,18 @@ namespace SurvivorCommunity
         /// A new line is on screen (XUiC_ScDialogLine); lineKey is the Localization key of a line picked at runtime (vo2:
         /// ScEncRequests' {req...} tokens), else null. Whatever SC was playing stops, unless this is that very line still
         /// being said; then this line plays when the survivor has a clip for it and has not started it in the last
-        /// RepeatSeconds.
+        /// RepeatSeconds. Round vo11: silent - the line shows but is not voiced (ScOpeners: a quick re-talk shows her last
+        /// opener again, a debug pick has no recording); whatever SC was playing still stops, and the statement's own clip
+        /// (ClipFor's fallback, 0-XNPCCore's "Hello friend") does not play under the other line's words.
         /// </summary>
-        public static void OnLine(EntityAlive npc, Dialog dialog, BaseStatement st, string lineKey)
+        public static void OnLine(EntityAlive npc, Dialog dialog, BaseStatement st, string lineKey, bool silent = false)
         {
             if (npc == null || st == null) return;
+            if (silent)
+            {
+                Stop();
+                return;
+            }
             string key = null;
             Voice used;
             string path = ScConfig.VoiceLines ? ClipFor(TalkChain(npc), dialog, st, lineKey, out key, out used) : null;
@@ -904,6 +911,7 @@ namespace SurvivorCommunity
             ScBarks.Reset();
             ScGreetings.Reset();
             ScMoraleVoice.Reset();           // round vo10
+            ScOpeners.Reset();               // round vo11: the talk openers' per-talk state and quiet windows
             ScTaunts.Reset();
         }
 

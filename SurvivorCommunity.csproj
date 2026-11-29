@@ -246,6 +246,7 @@
     <Compile Include="ScBarks.cs" />
     <Compile Include="ScGreetings.cs" />
     <Compile Include="ScMoraleVoice.cs" />     <!-- round vo10: members speak when morale is low - chatter, the talk opener, the drop line, the threat -->
+    <Compile Include="ScOpeners.cs" />         <!-- round vo11: the talk's first line - the morale line, then a member's, stranger's, prospect's or visitor's own -->
     <Compile Include="ScTaunts.cs" />
     <Compile Include="Patches_Voices.cs" />
     <Compile Include="ScConfigVoices.cs" />

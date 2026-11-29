@@ -65,15 +65,37 @@ namespace SurvivorCommunity
         private static Dictionary<string, List<string>> byWords;                // normalised words -> keys
         /// <summary>Round m1w (P3): SC's own lines Voice Control speaks (ScVoiceLines.Own), keyed by their Localization key.</summary>
         private static HashSet<string> own;
-        /// <summary>Round vo10: each low-morale line's tags (ScVoiceLines.Morale: chatter, talk, drop, threat), by key.</summary>
+        /// <summary>
+        /// Round vo10: each low-morale line's tags (ScVoiceLines.Morale: chatter, talk, drop, threat), by key. Round vo11: and
+        /// each greeting's and talk opener's (ScVoiceLines.Hello and GreetTags: up, any, low, home, back, greet, talk, visitor,
+        /// band, neutral, friendly, allied) - trimmed and lowercased.
+        /// </summary>
         private static Dictionary<string, string[]> tagsOf;
         /// <summary>Round vo10: KeysTagged's answers, by "family|tag" (built with the lines).</summary>
         private static Dictionary<string, List<string>> tagged;
+        /// <summary>Round vo11: ScGreetings' and ScOpeners' pools (TryPool / StorePool), by their query; built again with the lines.</summary>
+        private static readonly Dictionary<string, List<string>> pools = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        private static readonly string[] NoTags = new string[0];
         /// <summary>
         /// Round vo10: the shuffle bags - the families whose lines are each said once before any repeats (RandomOf only avoids
         /// the last one, and eight lines repeat quickly at random), and the keys said since each bag was last refilled.
         /// </summary>
         private static readonly HashSet<string> Bagged = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ScMoraleVoice.Uneasy, ScMoraleVoice.Breaking };
+        /// <summary>
+        /// Round vo11 (V11_PLAN.md section 2.3): with GreetMoodLines, the greeting families and the members' openers are shuffle
+        /// bags too - with 21 member lines, RandomOf's "not the last one" would repeat lines within a few greetings. Each mood or
+        /// standing pool is a subset of its family and shares the family's one bag (FromBag).
+        /// </summary>
+        private static readonly HashSet<string> HelloBagged = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "greet.member", "greet.stranger", "greet.recruit", "greet.enclave", ScOpeners.MemberFamily
+        };
+
+        /// <summary>Round vo11: a family drawn from a shuffle bag (vo10's morale families; with GreetMoodLines the greetings and openers).</summary>
+        private static bool IsBagged(string family)
+        {
+            return family != null && (Bagged.Contains(family) || (ScConfig.GreetMoodLines && HelloBagged.Contains(family)));
+        }
         private static readonly Dictionary<string, HashSet<string>> bags = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
         private static readonly List<string> bagScratch = new List<string>();
         /// <summary>Round m1w (P6): SC's last line on an NPC in Voice Control's place - its frame, its time, and its caption.</summary>
@@ -126,6 +148,7 @@ namespace SurvivorCommunity
             own = null;
             tagsOf = null;                 // round vo10
             tagged = null;
+            pools.Clear();                 // round vo11
             bags.Clear();
             saidAt.Clear();
             ScVoiceRoutes.Reset();
@@ -317,12 +340,41 @@ namespace SurvivorCommunity
                     ScLog.Once("voice-morale-loc", e);     // the English stands
                 }
                 t[key] = words;
-                tg[key] = (morale[i + 2] ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                tg[key] = SplitTags(morale[i + 2]);
                 string fam = FamilyOf(key);
                 List<string> list;
                 if (!f.TryGetValue(fam, out list)) f[fam] = list = new List<string>();
                 list.Add(key);
             }
+            // round vo11: the greetings and talk openers by mood (ScVoiceLines.Hello: key, Localization row, tags, English) - more
+            // lines of the greet families, after the V2 ones, and the family opener.member. Their words as the morale lines':
+            // the row's (each machine captions in its own language), the English with no row; kept out of the words index
+            // (Voice Control never speaks them).
+            string[] hello = ScVoiceLines.Hello;
+            for (int i = 0; i + 3 < hello.Length; i += 4)
+            {
+                string key = hello[i], row = hello[i + 1], words = hello[i + 3];
+                if (string.IsNullOrEmpty(key) || t.ContainsKey(key)) continue;
+                try
+                {
+                    string loc = Localization.Get(row);
+                    if (!string.IsNullOrEmpty(loc) && loc != row && loc.IndexOf('{') < 0) words = loc;
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("voice-hello-loc", e);      // the English stands
+                }
+                t[key] = words;
+                tg[key] = SplitTags(hello[i + 2]);
+                string fam = FamilyOf(key);
+                List<string> list;
+                if (!f.TryGetValue(fam, out list)) f[fam] = list = new List<string>();
+                list.Add(key);
+            }
+            // round vo11: the V2 greet lines' tags (ScVoiceLines.GreetTags: key, tags), the same vocabulary
+            string[] greetTags = ScVoiceLines.GreetTags;
+            for (int i = 0; i + 1 < greetTags.Length; i += 2)
+                if (!string.IsNullOrEmpty(greetTags[i]) && t.ContainsKey(greetTags[i])) tg[greetTags[i]] = SplitTags(greetTags[i + 1]);
             own = o;
             families = f;
             byWords = w;
@@ -353,6 +405,51 @@ namespace SurvivorCommunity
             return list;
         }
 
+        /// <summary>Round vo11: a tags column ("up,home,back") as trimmed, lowercased tags.</summary>
+        private static string[] SplitTags(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return NoTags;
+            string[] parts = s.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            var list = new List<string>(parts.Length);
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string p = parts[i].Trim().ToLowerInvariant();
+                if (p.Length > 0) list.Add(p);
+            }
+            return list.ToArray();
+        }
+
+        /// <summary>Round vo11: a line's tags (Morale, Hello, GreetTags), or none. The same array each time - never change it.</summary>
+        internal static string[] TagsOf(string key)
+        {
+            Build();
+            string[] tags;
+            return key != null && tagsOf.TryGetValue(key, out tags) ? tags : NoTags;
+        }
+
+        /// <summary>Round vo11: the line carries this tag (lowercase).</summary>
+        internal static bool HasTag(string key, string tag)
+        {
+            string[] tags = TagsOf(key);
+            for (int i = 0; i < tags.Length; i++) if (tags[i] == tag) return true;
+            return false;
+        }
+
+        /// <summary>Round vo11: a pool ScGreetings or ScOpeners built for this query before (since the lines were last built).</summary>
+        internal static bool TryPool(string query, out List<string> keys)
+        {
+            Build();
+            return pools.TryGetValue(query, out keys);
+        }
+
+        /// <summary>Round vo11: keep a pool for its query (until the lines are built again, per world).</summary>
+        internal static void StorePool(string query, List<string> keys)
+        {
+            Build();
+            if (pools.Count > 512) pools.Clear();          // a bound only: there are a few dozen queries
+            pools[query] = keys;
+        }
+
         /// <summary>Round vo10: the line this family said last (sc voice chatter's answer), or null.</summary>
         internal static string LastOf(string family)
         {
@@ -368,7 +465,7 @@ namespace SurvivorCommunity
         {
             if (family == null || key == null) return;
             lastKey[family] = key;
-            if (!Bagged.Contains(family)) return;
+            if (!IsBagged(family)) return;                 // round vo11: IsBagged (the greetings too)
             HashSet<string> used;
             if (!bags.TryGetValue(family, out used)) bags[family] = used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             used.Add(key);
@@ -499,7 +596,7 @@ namespace SurvivorCommunity
             if (keys.Count == 1) return keys[0];
             string last;
             lastKey.TryGetValue(family, out last);
-            if (Bagged.Contains(family)) return FromBag(keys, family, last);   // round vo10: the shuffle bag
+            if (IsBagged(family)) return FromBag(keys, family, last);   // round vo10: the shuffle bag (round vo11: IsBagged)
             for (int tries = 0; tries < 4; tries++)
             {
                 string k = keys[rnd.Next(keys.Count)];
@@ -1151,7 +1248,8 @@ namespace SurvivorCommunity
             string[] fams = raider
                 ? new[] { "taunt.spot", "taunt.search", "taunt.lost", "taunt.hit", "taunt.killed", "taunt.idle", "taunt.dying", "taunt.retreat" }
                 : new[] { "greet.stranger", "greet.recruit", "greet.member", "greet.follower", "greet.enclave", "chatter",
-                          ScMoraleVoice.Uneasy, ScMoraleVoice.Breaking };     // round vo10: the low-morale lines
+                          ScMoraleVoice.Uneasy, ScMoraleVoice.Breaking,       // round vo10: the low-morale lines
+                          ScOpeners.MemberFamily };                            // round vo11: the members' talk openers
             var sb = new StringBuilder(raider ? "taunts: " : "greetings and chatter: ");
             for (int i = 0; i < fams.Length; i++)
             {

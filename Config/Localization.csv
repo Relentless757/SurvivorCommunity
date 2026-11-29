@@ -2358,3 +2358,50 @@ scMoraleBreaking_8Said,UI,Tooltip,,,,I used to believe in this place.
 # round IN1 - Influence: the core (a disbanded community's Influence is lost and its players are told how much)
 scIn1Lost,UI,Tooltip,,,,The community of {1} was disbanded: your {0} Influence with it is lost.
 scIn1LostShared,UI,Tooltip,,,,The community of {1} was disbanded: its shared {0} Influence is lost.
+# round vo11 - greetings and talk openers by mood for members and strangers and prospects and enclave people (the captions; the recordings say the same)
+scGreetMember_7Said,UI,Tooltip,,,,Look who's back! We were starting to wonder.
+scGreetMember_8Said,UI,Tooltip,,,,Welcome back! We kept the place standing.
+scGreetMember_9Said,UI,Tooltip,,,,"Hey, you're home! Come sit a while."
+scGreetMember_10Said,UI,Tooltip,,,,"Things are going well around here, for once."
+scGreetMember_11Said,UI,Tooltip,,,,There's the boss. Everything's running smoothly.
+scGreetMember_12Said,UI,Tooltip,,,,Place feels better with you around.
+scGreetMember_13Said,UI,Tooltip,,,,Spirits are up. Folks are almost smiling.
+scGreetMember_14Said,UI,Tooltip,,,,Feels like we finally caught a break.
+scGreetMember_15Said,UI,Tooltip,,,,All quiet on my end.
+scGreetMember_16Said,UI,Tooltip,,,,Anything new out there I should know?
+scGreetMember_17Said,UI,Tooltip,,,,Still here. Still standing.
+scGreetMember_18Said,UI,Tooltip,,,,"Hey, chief. Need anything from me?"
+scGreetMember_19Said,UI,Tooltip,,,,Take a load off while it's quiet.
+scGreetMember_20Said,UI,Tooltip,,,,There you are. Thought I heard you.
+scGreetMember_21Said,UI,Tooltip,,,,"Keeping busy, same as always."
+scGreetMember_22Said,UI,Tooltip,,,,You made it back. Good. That's something.
+scGreetMember_23Said,UI,Tooltip,,,,Not much to smile about lately.
+scGreetMember_24Said,UI,Tooltip,,,,You're back. Tell me it went better out there.
+scGreetMember_25Said,UI,Tooltip,,,,"Hey, boss. Everyone's running on fumes."
+scGreetMember_26Said,UI,Tooltip,,,,Glad you're here. People are getting jumpy.
+scGreetMember_27Said,UI,Tooltip,,,,"Holding up. Barely, but holding."
+scGreetMember_28Said,UI,Tooltip,,,,"Could use some good news, if you've got any."
+scOpenerMember_1Said,UI,Tooltip,,,,Good to see you. What can I do for you?
+scOpenerMember_2Said,UI,Tooltip,,,,"Hey, good timing! What's the plan?"
+scOpenerMember_3Said,UI,Tooltip,,,,Glad you came by. What's on the list?
+scOpenerMember_4Said,UI,Tooltip,,,,Hey. What do you need?
+scOpenerMember_5Said,UI,Tooltip,,,,"Sure, I've got a minute. What's up?"
+scOpenerMember_6Said,UI,Tooltip,,,,"You need something, chief?"
+scOpenerMember_7Said,UI,Tooltip,,,,Talk to me. What's on your mind?
+scOpenerMember_8Said,UI,Tooltip,,,,Yeah? What is it?
+scOpenerMember_9Said,UI,Tooltip,,,,"Sorry, miles away. What did you need?"
+scOpenerMember_10Said,UI,Tooltip,,,,"Whatever it is, I'll manage. Go ahead."
+scGreetStranger_7Said,UI,Tooltip,,,,Hold it there. What do you want?
+scGreetStranger_8Said,UI,Tooltip,,,,I don't know you. Let's keep it friendly.
+scGreetStranger_9Said,UI,Tooltip,,,,Slow down. Nobody needs to get hurt.
+scGreetStranger_10Said,UI,Tooltip,,,,Easy. I've got nothing worth taking.
+scGreetStranger_11Said,UI,Tooltip,,,,You're not one of them. Good. Talk.
+scGreetStranger_12Said,UI,Tooltip,,,,Didn't expect company. What brings you by?
+scGreetRecruit_5Said,UI,Tooltip,,,,"Oh, it's you. Come on over."
+scGreetRecruit_6Said,UI,Tooltip,,,,Back again. I figured you'd turn up.
+scGreetRecruit_7Said,UI,Tooltip,,,,I remember you. What's the word?
+scGreetRecruit_8Said,UI,Tooltip,,,,Nice to see a face I recognize.
+scGreetEnclave_5Said,UI,Tooltip,,,,There's our friend. Come on in.
+scGreetEnclave_6Said,UI,Tooltip,,,,"Hey, friend. Stay as long as you like."
+scGreetEnclave_7Said,UI,Tooltip,,,,Our people still talk about what you did.
+scGreetEnclave_8Said,UI,Tooltip,,,,We're keeping an eye on you.

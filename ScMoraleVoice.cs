@@ -17,7 +17,8 @@ namespace SurvivorCommunity
     ///    "talk" line of her band instead of 0-XNPCCore's "Hello friend, how can I help you?" (SdcsNPC / start), with the chance
     ///    MoraleTalkUneasy (0.35) or MoraleTalkBreaking (0.7); the member threatening to leave always, with her "threat" line;
     ///    the same member at most every MoraleTalkSeconds (600 s). One pick per talk: back at the root the same line shows (the
-    ///    repeat rule keeps its clip from replaying). The menu is unchanged.
+    ///    repeat rule keeps its clip from replaying). The menu is unchanged. Round vo11: this is the first step of
+    ///    ScOpeners.TalkOpener (MoraleOpener), which keeps the per-talk state; when it gives way an ordinary opener follows.
     ///  - The drop line (ScMorale.Recompute, TrackBand): when community morale drops into Uneasy or Breaking and stays there
     ///    MoraleDropHoldSeconds (60 s), the nearest free member at home or following, within ScChatterRange of a player, says a
     ///    "drop" line of that band - once per band per in-game day for the community; nobody near, no line (not queued).
@@ -49,10 +50,8 @@ namespace SurvivorCommunity
         private static readonly Dictionary<int, float> lastLine = new Dictionary<int, float>();
         /// <summary>When each member last opened a talk with a morale line (real time), on this machine, by person (PersonKey).</summary>
         private static readonly Dictionary<string, float> talkAt = new Dictionary<string, float>(StringComparer.Ordinal);
-        /// <summary>The talk open now: its respondent (entity id), whether its opener was rolled, and the pick (null: the usual greeting).</summary>
-        private static int talkNpc = -1;
-        private static bool talkRolled;
-        private static string talkKey, talkWords;
+        // round vo11: the talk open now (its respondent, whether its opener was rolled, the pick) moved to ScOpeners, which asks
+        // MoraleOpener first; this file keeps the morale opener's own cooldown (talkAt)
 
         /// <summary>The drop line's band tracker, one per community (ScHomeState, as the HUD's timers).</summary>
         private sealed class BandState
@@ -74,12 +73,11 @@ namespace SurvivorCommunity
         {
             lastLine.Clear();
             talkAt.Clear();
-            TalkClosed();
-            bands.Reset();
+            bands.Reset();                 // round vo11: the talk's own state is ScOpeners' (ScOpeners.Reset)
             nChatter = nTalk = nDrop = nThreat = nDropNobody = nDropToday = nThreatAway = nTalkWait = 0;
         }
 
-        private static string WordOf(int band)
+        internal static string WordOf(int band)        // round vo11: internal (ScGreetings, ScOpeners)
         {
             return band == ScMorale.BandBreaking ? "breaking" : band == ScMorale.BandUneasy ? "uneasy" : "steady";
         }
@@ -153,8 +151,8 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the talk opener ----
 
-        /// <summary>The statement is 0-XNPCCore's talk opener: start in its dialog SdcsNPC (the dialog found as ScVoice.ClipFor finds it).</summary>
-        private static bool IsGreeting(Dialog dialog, BaseStatement st)
+        /// <summary>The statement is 0-XNPCCore's talk opener: start in its dialog SdcsNPC (the dialog found as ScVoice.ClipFor finds it). Round vo11: internal (ScOpeners).</summary>
+        internal static bool IsGreeting(Dialog dialog, BaseStatement st)
         {
             if (st == null || !string.Equals(st.ID, GreetingStatement, StringComparison.OrdinalIgnoreCase)) return false;
             Dialog owner = st.OwnerDialog;
@@ -167,26 +165,19 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// XUiC_ScDialogLine, a statement shown: true when the talk opens with a morale line instead - key (for the voice, tried
-        /// first as a request line's: ScVoice.OnLine) and words (the panel's line and MothUI's card). Only for 0-XNPCCore's
-        /// opener on one of the talking player's own members (another community's member is talk-only and keeps hers). Rolled
-        /// once per talk; back at the root the same answer. Clip-only: with no recording in any of her voices the usual
-        /// greeting shows (VoiceBarkDebug: the words of a silent one). Any machine: the talking player's own.
+        /// The morale step of a talk's opener (round vo11: ScOpeners.TalkOpener asks it first, once per talk; it keeps the
+        /// per-talk state): true when the talk opens with a morale line instead - key (for the voice, tried first as a request
+        /// line's: ScVoice.OnLine), words (the panel's line and MothUI's card) and whether one of her voices has it (recorded;
+        /// false only with VoiceBarkDebug). Only for one of the talking player's own members (another community's member is
+        /// talk-only). Clip-only: with no recording in any of her voices it gives way (VoiceBarkDebug: the words of a silent one).
+        /// Any machine: the talking player's own.
         /// </summary>
-        internal static bool TalkOpener(EntityAlive npc, Dialog dialog, BaseStatement st, out string key, out string words)
+        internal static bool MoraleOpener(EntityAlive npc, out string key, out string words, out bool recorded)
         {
             key = null;
             words = null;
-            if (npc == null || st == null || !IsGreeting(dialog, st)) return false;
-            if (talkRolled && talkNpc == npc.entityId)
-            {
-                key = talkKey;
-                words = talkWords;
-                return key != null;
-            }
-            talkNpc = npc.entityId;
-            talkRolled = true;
-            talkKey = talkWords = null;
+            recorded = false;
+            if (npc == null) return false;
             if (!ScConfig.MoraleVoiceLines || !(ScConfig.VoiceLines || ScConfig.VoiceBarkDebug) || !ScRegistry.Ready) return false;
             try
             {
@@ -219,14 +210,13 @@ namespace SurvivorCommunity
                 // round vo10 (review): on the host an opener counts for the community's chatter gap too, so no morale chatter
                 // follows it seconds later (a client's own talk is its own: the server never hears of it)
                 if (ScCommunity.IsHost) lastLine[m.CommunityId] = Time.unscaledTime;
-                talkKey = p.Key;
-                talkWords = p.Words;
                 nTalk++;
                 if (ScConfig.Verbose || ScConfig.VoiceBarkDebug)
                     ScLog.Out("voice talk opener: " + ScCommunity.DisplayName(npc) + " (" + npc.entityId + ") (" + (threat ? "threatens to leave" : WordOf(band))
                               + ", mood " + m.Mood + "): " + p.Key + (p.Path != null ? " in " + p.Voice : " (silent, no recording)"));
-                key = talkKey;
-                words = talkWords;
+                key = p.Key;
+                words = p.Words;
+                recorded = p.Path != null;
                 return true;
             }
             catch (Exception e)
@@ -236,12 +226,24 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>The talk closed (XUiC_ScDialogLine.OnClose): the next talk rolls its opener again (the cooldown stays).</summary>
-        internal static void TalkClosed()
+        /// <summary>
+        /// Round vo11: sc voice opener's preview of the morale step for this member - whether it could open her next talk and at
+        /// what chance, or why not (null: not one of the talking player's own members). Nothing is rolled or noted.
+        /// </summary>
+        internal static string MoralePreview(EntityAlive npc, Member m)
         {
-            talkNpc = -1;
-            talkRolled = false;
-            talkKey = talkWords = null;
+            if (npc == null || m == null) return null;
+            if (!ScConfig.MoraleVoiceLines) return "morale opener off (MoraleVoiceLines)";
+            bool threat = ScMorale.Threatens(m);
+            int band = ScMorale.SpeakerBand(m);
+            if (band == ScMorale.BandSteady) return "no morale opener (her own mood " + m.Mood + " is steady)";
+            float at;
+            if (talkAt.TryGetValue(PersonKey(m), out at) && Time.unscaledTime - at < ScConfig.MoraleTalkSeconds)
+                return "morale opener held for " + (ScConfig.MoraleTalkSeconds - (Time.unscaledTime - at)).ToString("0") + " s (MoraleTalkSeconds)";
+            double chance = threat ? 1.0 : band == ScMorale.BandBreaking ? ScConfig.MoraleTalkBreaking : ScConfig.MoraleTalkUneasy;
+            List<string> keys = ScBarks.KeysTagged(FamilyFor(band), threat ? TagThreat : TagTalk);
+            return "morale opener first, at " + chance.ToString("0.##") + " (" + (threat ? "threatens to leave" : WordOf(band)) + ", " + keys.Count + " line(s), "
+                   + (ScBarks.HasAnyClip(npc, keys) ? "recorded" : "no recording") + ")";
         }
 
         // ------------------------------------------------------------------ the drop line ----

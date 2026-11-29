@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 
 namespace SurvivorCommunity
@@ -43,6 +44,22 @@ namespace SurvivorCommunity
     /// heard by everyone in earshot. On a client, OwnsGreeting answers from server-synced facts (the copy of the registry,
     /// the synced cvars), the same facts the server greets that player by - so a client hears SC's greeting or Voice
     /// Control's, never neither.
+    ///
+    /// Round vo11 (2026-11-29, research\voices_v11\V11_PLAN.md sections 2.1-2.8 and the user's decisions in its section 9;
+    /// GreetMoodLines): the greeting lines carry tags (ScVoiceLines.Hello / GreetTags, ScBarks.TagsOf) and each greeting draws
+    /// from a pool (Pool, GreetKeys, SayKeys):
+    ///  - your member at home or away by ScMorale.GreetBand (the worse of her mood and community morale): Steady up + any;
+    ///    Uneasy any + low, GreetLowShare (0.5) of them from the low lines; away from home none of the home or back lines;
+    ///    the "you came back" (back) lines only within ScGreetBackSeconds of the player coming home (the homecoming tracker,
+    ///    TrackHome: back into the home zone after ScGreetAwaySeconds outside it, or just joined);
+    ///  - strangers and prospects: their lines tagged greet (an opener-only line is never a greeting); a drifter band that
+    ///    trusts the player (band): the prospect lines tagged band; another community's member to an outsider (visitor): the
+    ///    two stranger lines tagged visitor (before, she said member lines, "Welcome home, boss." included);
+    ///  - an enclave's people by the standing toward the player's community (neutral, friendly, allied);
+    ///  - your member following you at Breaking is silent too (ScGreetColdFollowers).
+    /// Every greeting family is a shuffle bag. Multiplayer: the server picks from the real registry and relays the key as
+    /// before (nothing new travels); a client's OwnsGreeting asks with every line it could not rule out (the homecoming
+    /// window, an enclave's standing, a band's trust are the server's), so Voice Control greets only where SC has nothing.
     /// </summary>
     public static class ScGreetings
     {
@@ -76,6 +93,7 @@ namespace SurvivorCommunity
 #if SC_V34
             strangerGreets.Clear();                                    // round U3
 #endif
+            homes.Clear();                                             // round vo11: the homecoming tracker
             greetings = 0;
             chatters = 0;
         }
@@ -99,7 +117,9 @@ namespace SurvivorCommunity
                     for (int i = 0; i < all.Count; i++)
                     {
                         EntityPlayer p = all[i];
-                        if (!Listens(p) || (p is EntityPlayerLocal && ScVoice.TalkOpen)) continue;
+                        if (!Listens(p)) continue;
+                        TrackHome(p, now);                             // round vo11: the homecoming window, in a talk too
+                        if (p is EntityPlayerLocal && ScVoice.TalkOpen) continue;
                         TickGreetings(w, p, now);
                     }
                 }
@@ -130,7 +150,9 @@ namespace SurvivorCommunity
         /// How this survivor stands with the player, as the greeting family's middle part: stranger, recruit, member,
         /// follower, enclave; round m1w: "away" for a member away from home (a runner, at an outpost, arriving), with
         /// ScGreetingsOwnAll (GreetKeys: the member lines that fit anywhere); null for nobody SC greets for (hostile, a
-        /// stand-in, a missing enclave person; a member away without ScGreetingsOwnAll).
+        /// stand-in, a missing enclave person; a member away without ScGreetingsOwnAll). Round vo11 (GreetMoodLines): "visitor"
+        /// for another community's member (ScGreetVisitors; else null), "band" for one of a drifter band that trusts this
+        /// player's community (server only), and null for your member following you at Breaking (ScGreetColdFollowers).
         /// </summary>
         public static string Relation(EntityAlive npc, EntityPlayer player)
         {
@@ -141,6 +163,11 @@ namespace SurvivorCommunity
             // round MP6 (part relations): an enclave hostile to this player's community (its own cvar)
             if (ScTrust.IsHostileTo(npc, player) || ScEnclavePeople.IsHostileBodyTo(npc, player)) return null;
             if (npc.Buffs != null && npc.Buffs.HasCustomVar(ScRadio.StandInCvar)) return null;
+            // round vo11 (the user's decision 9): another community's member greeting an outsider - Relation never compared
+            // communities and ScRegistry.GetMember answers across all of them, so she said member lines ("Welcome home, boss.")
+            // to someone who isn't hers. Now the visitor lines (ScGreetVisitors), else nothing; with GreetMoodLines off nothing
+            // too (the fix stays). Any machine: the server's record or the synced sc_member cvar against the player's community.
+            if (ScGates.IsForeignMember(npc, player)) return ScConfig.GreetMoodLines && ScConfig.ScGreetVisitors ? Visitor : null;
             // round MP1: the real registry only - on a client (TriggerProactiveGreeting runs there) a copy's answer would change
             // which of Voice Control's greetings plays, which stays as before until the voices travel (round MP4).
             // Round MP4: the client's copy too (ScRegistry.Ready) - the server now greets that client by these same facts, so
@@ -148,7 +175,11 @@ namespace SurvivorCommunity
             Member m = ScRegistry.Ready ? ScRegistry.GetMember(npc.entityId) : null;
             if (m != null)
             {
-                if (m.Status == MemberStatus.Following || m.Status == MemberStatus.PendingStation) return "follower";
+                // round vo11 (the user's decision 8): your member following you at Breaking is silent too, as at home
+                // (ScGreetColdFollowers; with ScGreetingsOwnAll Voice Control stays silent as well). A hire or an enlisted ally is
+                // no member and keeps greeting (below).
+                if (m.Status == MemberStatus.Following || m.Status == MemberStatus.PendingStation)
+                    return ScConfig.GreetMoodLines && ScConfig.ScGreetColdFollowers && ScMoraleVoice.Cold(m) ? null : "follower";
                 // round vo10 (the user's decision 5): a member at home whose mood is Breaking (or who threatens to leave) no
                 // longer greets you - with ScGreetingsOwnAll Voice Control stays silent too, and the silence reads as cold
                 if (m.Status == MemberStatus.Resident) return ScMoraleVoice.Cold(m) ? null : "member";
@@ -170,8 +201,36 @@ namespace SurvivorCommunity
                 return "enclave";
             }
             if (ScCommunity.HiredBy(npc) == player.entityId) return "follower";
+            // round vo11 (the user's decision 13): one of a drifter band that trusts this player's community greets with the
+            // friendly prospect lines tagged band. Server only: a client keeps no band records, so it asks as for a stranger -
+            // and the server says the stranger greetings while none of the band lines is recorded in her voices (SayKeys)
+            if (ScConfig.GreetMoodLines && TrustedBand(npc, player)) return BandRel;
             if (ScRegistry.Ready && ScRegistry.GetProspect(npc.entityId) != null) return "recruit";   // round MP1: as above (round MP4: the copy too)
             return "stranger";
+        }
+
+        /// <summary>Round vo11: Relation's middle part for another community's member greeting an outsider (the visitor lines).</summary>
+        internal const string Visitor = "visitor";
+        /// <summary>Round vo11: Relation's middle part for one of a drifter band that trusts the player's community.</summary>
+        internal const string BandRel = "band";
+
+        /// <summary>
+        /// Round vo11: one of a drifter band (alive, not raiders) whose trust toward this player's community is won (ScBands'
+        /// "trusted": its Trust above 0, read in the player's scope). Server only (false on a client: no band records).
+        /// </summary>
+        private static bool TrustedBand(EntityAlive npc, EntityPlayer player)
+        {
+            if (!ScRegistry.Loaded || !ScBands.IsBandNpc(npc)) return false;
+            BandPerson p = ScBands.PersonOf(npc);
+            Band b = p != null && p.Alive ? ScBands.ById(p.BandId) : null;
+            if (b == null || b.IsRaiders) return false;
+            using (ScRegistry.Use(player)) return b.Trust > 0;
+        }
+
+        /// <summary>Round vo11 (U3's rule): the relations whose "meet" greeting one stranger says for a group - strangers and a band.</summary>
+        private static bool GroupRel(string rel)
+        {
+            return rel == "stranger" || rel == BandRel;
         }
 
         /// <summary>
@@ -192,11 +251,11 @@ namespace SurvivorCommunity
             {
                 // round m1w (P4): deliberate silence (with the switch off Relation is null for these too, and Voice Control greets)
                 if (rel == null) return true;
-                List<string> keys = GreetKeys(rel);
+                List<string> keys = GreetKeys(rel, npc, player);     // round vo11: the same pool the greeting is said from
                 if (keys.Count == 0) return true;              // a member away: no member line fits away from home
                 return ScBarks.HasAnyClip(npc, keys);
             }
-            return rel != null && ScBarks.HasAnyClip(npc, GreetKeys(rel));
+            return rel != null && ScBarks.HasAnyClip(npc, GreetKeys(rel, npc, player));
         }
 
         /// <summary>Round m1w: Relation's middle part for a member away from home (ScGreetingsOwnAll).</summary>
@@ -213,15 +272,18 @@ namespace SurvivorCommunity
             "greet.member.1", "greet.member.3", "greet.member.4", "greet.member.5", "greet.member.6"
         };
 
-        /// <summary>The greeting family a relation draws from (a member away draws from the members').</summary>
+        /// <summary>The greeting family a relation draws from (a member away draws from the members'; round vo11: a visitor from the strangers', a band from the prospects').</summary>
         private static string GreetFamily(string rel)
         {
+            if (rel == Visitor) return "greet.stranger";
+            if (rel == BandRel) return "greet.recruit";
             return "greet." + (rel == Away ? "member" : rel);
         }
 
         /// <summary>
         /// The greeting lines a relation may say: its family's; round m1w: for a member away from home, the member lines that
-        /// fit anywhere (HomeOnly left out) - empty when none is left, and then they say nothing.
+        /// fit anywhere (HomeOnly left out) - empty when none is left, and then they say nothing. Round vo11: vo10's rule, used
+        /// with GreetMoodLines off (and for followers); GreetKeys(rel, npc, player) is the round's.
         /// </summary>
         internal static List<string> GreetKeys(string rel)
         {
@@ -246,6 +308,244 @@ namespace SurvivorCommunity
         {
             for (int i = 0; i < keys.Count; i++) if (Retired.Contains(keys[i])) return true;
             return false;
+        }
+
+        // ------------------------------------------------------------------ round vo11: the pools ----
+
+        /// <summary>Round vo11: Pool's mood masks - the mood tags that pass (a line with no mood tag is "any").</summary>
+        internal const int MoodUp = 1, MoodAny = 2, MoodLow = 4, MoodAll = 7;
+        /// <summary>Round vo11: Pool's moments for the families that tell them apart (stranger, prospect): a greeting or a talk opener.</summary>
+        internal const string MomentGreet = "greet", MomentTalk = "talk";
+
+        private static readonly List<string> NoKeys = new List<string>();
+
+        /// <summary>Round vo11: a line's mood (ScBarks.TagsOf): up, low, else any.</summary>
+        private static int MoodOf(string key)
+        {
+            if (ScBarks.HasTag(key, "up")) return MoodUp;
+            if (ScBarks.HasTag(key, "low")) return MoodLow;
+            return MoodAny;
+        }
+
+        /// <summary>Round vo11: the mood mask of a member's greetings at this band (ScMorale.GreetBand): Steady up + any; Uneasy (and Breaking, away from home) any + low.</summary>
+        private static int GreetMoods(int band)
+        {
+            return band == ScMorale.BandSteady ? MoodUp | MoodAny : MoodAny | MoodLow;
+        }
+
+        /// <summary>
+        /// Round vo11 (V11_PLAN.md sections 2.2-2.3): the lines of a family that fit, in order, cached per query (never change
+        /// the list). moods: the mood tags that pass (MoodUp | MoodAny | MoodLow). away: none of the home or back lines. back:
+        /// the back lines may play. moment: MomentGreet (tagged greet, or neither greet nor talk) or MomentTalk (tagged talk) for
+        /// the stranger and prospect families, null for any. need: a tag every line must carry (visitor, band), or null.
+        /// standing: an enclave standing - a line tagged with standings must name it - or null for every standing. A retired
+        /// line never.
+        /// </summary>
+        internal static List<string> Pool(string family, int moods, bool away, bool back, string moment, string need, string standing)
+        {
+            string q = family + "|" + moods + "|" + (away ? "a" : "h") + (back ? "b" : "-") + "|" + moment + "|" + need + "|" + standing;
+            List<string> list;
+            if (ScBarks.TryPool(q, out list)) return list;
+            list = new List<string>();
+            foreach (string k in ScBarks.KeysOf(family))
+            {
+                if (Retired.Contains(k) || (MoodOf(k) & moods) == 0) continue;
+                bool isBack = ScBarks.HasTag(k, "back"), isHome = isBack || ScBarks.HasTag(k, "home");   // back implies home
+                if ((away && isHome) || (!back && isBack)) continue;
+                if (moment != null)
+                {
+                    bool g = ScBarks.HasTag(k, MomentGreet), t = ScBarks.HasTag(k, MomentTalk);
+                    if (moment == MomentTalk ? !t : !(g || !t)) continue;
+                }
+                if (need != null && !ScBarks.HasTag(k, need)) continue;
+                if (standing != null && (ScBarks.HasTag(k, "neutral") || ScBarks.HasTag(k, "friendly") || ScBarks.HasTag(k, "allied"))
+                    && !ScBarks.HasTag(k, standing)) continue;
+                list.Add(k);
+            }
+            ScBarks.StorePool(q, list);
+            return list;
+        }
+
+        /// <summary>
+        /// Round vo11: the greeting lines this survivor may greet this player with - every line the greeting could be said from
+        /// (the checks: TickGreetings, OwnsGreeting, sc voice greet; SayKeys narrows it). GreetMoodLines off: vo10's GreetKeys.
+        ///  - member / away: by GreetBand (Steady up + any; Uneasy, and Breaking away from home, any + low); away leaves out the
+        ///    home and back lines; at home the back lines only while the player's homecoming window is open (BackOpen);
+        ///  - stranger / recruit: their greetings (MomentGreet); visitor: the stranger greetings tagged visitor; band: the
+        ///    prospect greetings tagged band and the stranger greetings (said while none of hers is recorded);
+        ///  - enclave: by the standing toward this player's community (a client: every standing - the server's to know);
+        ///  - follower: all of greet.follower.
+        /// band: the member's GreetBand (-1 for anyone else).
+        /// </summary>
+        internal static List<string> GreetKeys(string rel, EntityAlive npc, EntityPlayer player)
+        {
+            int band;
+            return GreetKeys(rel, npc, player, out band);
+        }
+
+        private static List<string> GreetKeys(string rel, EntityAlive npc, EntityPlayer player, out int band)
+        {
+            band = -1;
+            if (rel == null) return NoKeys;
+            if (!ScConfig.GreetMoodLines) return GreetKeys(rel);
+            switch (rel)
+            {
+                case "member":
+                case Away:
+                {
+                    Member m = npc != null && ScRegistry.Ready ? ScRegistry.GetMember(npc.entityId) : null;
+                    band = ScMorale.GreetBand(m);
+                    bool away = rel == Away;
+                    return Pool("greet.member", GreetMoods(band), away, !away && BackOpen(player), null, null, null);
+                }
+                case "stranger": return Pool("greet.stranger", MoodAll, false, true, MomentGreet, null, null);
+                case "recruit": return Pool("greet.recruit", MoodAll, false, true, MomentGreet, null, null);
+                case Visitor: return Pool("greet.stranger", MoodAll, false, true, MomentGreet, Visitor, null);
+                case BandRel: return BandAndStrangerGreets();
+                case "enclave": return Pool("greet.enclave", MoodAll, false, true, null, null, StandingOf(npc, player));
+            }
+            return GreetKeys(rel);
+        }
+
+        /// <summary>
+        /// Round vo11: the lines this greeting is said from - GreetKeys', except that a member at Uneasy (or Breaking, away)
+        /// greets GreetLowShare of the time from the low lines and otherwise from the any lines (Half), and a trusted band
+        /// from its own lines while one of them is recorded in her voices, else the stranger greetings.
+        /// </summary>
+        private static List<string> SayKeys(string rel, EntityAlive npc, EntityPlayer player, out int band)
+        {
+            List<string> all = GreetKeys(rel, npc, player, out band);
+            if (!ScConfig.GreetMoodLines || all.Count == 0) return all;
+            if (rel == BandRel)
+            {
+                List<string> own = Pool("greet.recruit", MoodAll, false, true, MomentGreet, BandRel, null);
+                List<string> strangers = Pool("greet.stranger", MoodAll, false, true, MomentGreet, null, null);
+                if (ScBarks.HasAnyClip(npc, own) || !ScBarks.HasAnyClip(npc, strangers)) return own;
+                return strangers;
+            }
+            if ((rel == "member" || rel == Away) && band != ScMorale.BandSteady)
+            {
+                bool away = rel == Away, back = !away && BackOpen(player);
+                return Half(npc, Pool("greet.member", MoodLow, away, back, null, null, null), Pool("greet.member", MoodAny, away, back, null, null, null));
+            }
+            return all;
+        }
+
+        /// <summary>
+        /// Round vo11 (the user's decision 3): the subdued half with GreetLowShare, else the other; the half rolled with no
+        /// recording in any of her voices gives way to the other (with neither recorded, the rolled one: VoiceBarkDebug shows
+        /// a silent line, else nothing is said). Greetings and ScOpeners' openers.
+        /// </summary>
+        internal static List<string> Half(EntityAlive npc, List<string> low, List<string> any)
+        {
+            bool lowFirst = rnd.NextDouble() < ScConfig.GreetLowShare;
+            List<string> first = lowFirst ? low : any, second = lowFirst ? any : low;
+            if (first.Count == 0) return second;
+            if (second.Count == 0 || ScBarks.HasAnyClip(npc, first)) return first;
+            return ScBarks.HasAnyClip(npc, second) ? second : first;
+        }
+
+        /// <summary>Round vo11: a trusted band's every possible greeting - its own (prospect lines tagged band) and the stranger greetings (the checks only).</summary>
+        private static List<string> BandAndStrangerGreets()
+        {
+            const string q = "band+stranger";
+            List<string> list;
+            if (ScBarks.TryPool(q, out list)) return list;
+            list = new List<string>(Pool("greet.recruit", MoodAll, false, true, MomentGreet, BandRel, null));
+            list.AddRange(Pool("greet.stranger", MoodAll, false, true, MomentGreet, null, null));
+            ScBarks.StorePool(q, list);
+            return list;
+        }
+
+        /// <summary>
+        /// Round vo11 (the user's decision 11): the standing of this enclave person's group toward the player's community
+        /// (neutral, friendly, allied), or null - on a client, which keeps no enclave people (every standing: the server
+        /// greets by it), or for someone whose group is gone.
+        /// </summary>
+        private static string StandingOf(EntityAlive npc, EntityPlayer player)
+        {
+            if (!ScRegistry.Loaded || npc == null) return null;
+            Enclave e = ScEnclavePeople.EnclaveOf(ScEnclavePeople.PersonOf(npc));
+            if (e == null) return null;
+            using (ScRegistry.Use(player)) return ScEnclaves.StandingKey(e);
+        }
+
+        // ------------------------------------------------------------------ round vo11: the homecoming window ----
+
+        /// <summary>Round vo11: one player's homecoming tracker - inside their home zone at the last look, since when outside, and when they came home.</summary>
+        private sealed class HomeTrack
+        {
+            public bool Inside;
+            public float OutSince = -1f, BackAt;
+        }
+
+        /// <summary>Round vo11: the homecoming trackers, by player entity id (server; per session).</summary>
+        private static readonly Dictionary<int, HomeTrack> homes = new Dictionary<int, HomeTrack>();
+
+        /// <summary>
+        /// Round vo11 (the user's decision 7, V11_PLAN.md section 2.4), server, every greeting tick for every listening player:
+        /// "came home" is back inside their own community's home zone (ScZone.Contains under ScRegistry.Use(player), as the
+        /// Facilities tab's PlayerAtHome) after at least ScGreetAwaySeconds outside it, or the first look at a player who just
+        /// joined. The back lines play only within ScGreetBackSeconds of that (BackOpen).
+        /// </summary>
+        private static void TrackHome(EntityPlayer p, float now)
+        {
+            if (!ScConfig.GreetMoodLines || !ScConfig.ScGreetBackRule || p == null) return;
+            bool inside;
+            using (ScRegistry.Use(p)) inside = ScZone.HasHome && ScZone.Contains(p.GetBlockPosition());
+            HomeTrack t;
+            if (!homes.TryGetValue(p.entityId, out t))
+            {
+                homes[p.entityId] = new HomeTrack { Inside = inside, OutSince = inside ? -1f : now, BackAt = now };   // just joined
+                return;
+            }
+            if (inside == t.Inside) return;
+            t.Inside = inside;
+            if (!inside)
+            {
+                t.OutSince = now;
+                return;
+            }
+            if (t.OutSince >= 0f && now - t.OutSince >= ScConfig.ScGreetAwaySeconds)
+            {
+                t.BackAt = now;
+                ScLog.Verbose("greetings: " + (p is EntityPlayerLocal ? "you" : p.PlayerDisplayName) + " came home after " + (now - t.OutSince).ToString("0")
+                              + " s away - the \"you came back\" lines for " + ScConfig.ScGreetBackSeconds.ToString("0") + " s");
+            }
+        }
+
+        /// <summary>
+        /// Round vo11: the "you came back" lines may play for this player now - their homecoming window is open, the rule is off,
+        /// or this is a client (the window is the server's: OwnsGreeting asks with every line).
+        /// </summary>
+        internal static bool BackOpen(EntityPlayer p)
+        {
+            if (!ScConfig.GreetMoodLines || !ScConfig.ScGreetBackRule || ScNet.IsClient) return true;
+            HomeTrack t;
+            if (p == null || !homes.TryGetValue(p.entityId, out t)) return true;     // not looked at yet: as just joined
+            return Time.unscaledTime - t.BackAt < ScConfig.ScGreetBackSeconds;
+        }
+
+        /// <summary>Round vo11: the homecoming window's state for sc voice hello / greet - open with N s left, closed, or off.</summary>
+        private static string BackWord(EntityPlayer p)
+        {
+            if (!ScConfig.GreetMoodLines || !ScConfig.ScGreetBackRule) return "the homecoming rule is off";
+            if (ScNet.IsClient) return "the homecoming window is the server's";
+            HomeTrack t;
+            if (p == null || !homes.TryGetValue(p.entityId, out t)) return "homecoming window open (not looked at yet)";
+            float left = ScConfig.ScGreetBackSeconds - (Time.unscaledTime - t.BackAt);
+            return left > 0f ? "homecoming window open, " + left.ToString("0") + " s left" : "homecoming window closed (" + (t.Inside ? "at home" : "away from home") + ")";
+        }
+
+        /// <summary>Round vo11: sc voice hello back on|off (a test aid): the player just came home, or their window closes now.</summary>
+        internal static string SetBack(EntityPlayer p, bool open)
+        {
+            if (p == null) return "no player";
+            if (!ScCommunity.IsHost) return "the homecoming window is the server's";
+            HomeTrack t;
+            if (!homes.TryGetValue(p.entityId, out t)) homes[p.entityId] = t = new HomeTrack();
+            t.BackAt = open ? Time.unscaledTime : -999999f;
+            return BackWord(p);
         }
 
         private static void TickGreetings(World w, EntityPlayer lp, float now)     // round MP4: any player (was the host's own)
@@ -285,9 +585,9 @@ namespace SurvivorCommunity
                 string rel = Relation(npc, lp);
                 if (rel == null || ScVoice.Holds(npc) || ScVoice.Busy(npc) || ScCommunity.LiveFoe(npc, FightRange) != null) continue;
 #if SC_V34
-                if (!walkUp && rel == "stranger" && StrangerGroupQuiet(npc, lp, now)) continue;   // round U3: one stranger greets a group
+                if (!walkUp && GroupRel(rel) && StrangerGroupQuiet(npc, lp, now)) continue;   // round U3: one stranger greets a group (round vo11: a band too)
 #endif
-                if (!ScConfig.VoiceBarkDebug && !ScBarks.HasAnyClip(npc, GreetKeys(rel))) continue;
+                if (!ScConfig.VoiceBarkDebug && !ScBarks.HasAnyClip(npc, GreetKeys(rel, npc, lp))) continue;   // round vo11: her pool
                 if (!Sees(w, lp, npc)) continue;                      // the raycast last (a walk-up too: N4, not through a wall)
                 string how = walkUp ? "walk-up" : "meet";
                 best = npc;
@@ -300,7 +600,7 @@ namespace SurvivorCommunity
             {
                 metDay[pk + PersonKey(best)] = day;                  // round MP4: this player's memory
 #if SC_V34
-                if (bestRel == "stranger" && bestHow == "meet") MetWithGroup(w, best, lp, day, now);   // round U3
+                if (GroupRel(bestRel) && bestHow == "meet") MetWithGroup(w, best, lp, day, now);   // round U3 (round vo11: a band too)
 #endif
             }
         }
@@ -355,7 +655,7 @@ namespace SurvivorCommunity
             {
                 EntityAlive e = list[i] as EntityAliveSDXV4;
                 if (e == null || e == greeter || e.IsDead() || (e.position - greeter.position).sqrMagnitude > r2 || !ScXnpc.IsSurvivorBody(e)) continue;
-                if (Relation(e, lp) != "stranger") continue;
+                if (!GroupRel(Relation(e, lp))) continue;             // round vo11: a trusted band's people too
                 metDay[pk + PersonKey(e)] = day;
                 n++;
             }
@@ -382,9 +682,15 @@ namespace SurvivorCommunity
         /// <summary>Round MP4: lp - the player greeted, any player; the line is said for them alone (a remote one's on their machine).</summary>
         private static bool Greet(EntityAlive npc, EntityPlayer lp, string rel, string how)
         {
-            string why = how + " greeting (" + rel + ")" + (lp is EntityPlayerLocal ? "" : " to " + lp.PlayerDisplayName);
-            bool said = ScBarks.SayFrom(npc, GreetFamily(rel), GreetKeys(rel), why, true, false, lp, lp);
+            // round vo11: said from her pool (SayKeys: the Uneasy half rolled, a band's own lines while recorded); the log names
+            // the band a member greets from - "walk-up greeting (member, uneasy): greet.member.26 in <voice>"
+            int band;
+            List<string> keys = SayKeys(rel, npc, lp, out band);
+            string fam = keys.Count > 0 ? ScBarks.FamilyOf(keys[0]) : GreetFamily(rel);
+            string why = how + " greeting (" + rel + (band >= 0 ? ", " + ScMoraleVoice.WordOf(band) : "") + ")" + (lp is EntityPlayerLocal ? "" : " to " + lp.PlayerDisplayName);
+            bool said = ScBarks.SayFrom(npc, fam, keys, why, true, false, lp, lp);
             if (!said) return false;
+            lastGreetFamily = fam;                                       // round vo11
             float now = Time.unscaledTime;
             greetedAt[PlayerKey(lp) + PersonKey(npc)] = now;             // round MP4: this player's memory
             greetedPlayer[lp.entityId] = now;
@@ -607,15 +913,117 @@ namespace SurvivorCommunity
             string rel = Relation(npc, lp);
             if (rel == null) return who + " is no one SC greets for (out of sight on a posting or a hidden run, hostile to you, an outpost stand-in, a missing enclave person, "
                                     + "a member at home at Breaking morale"                                         // round vo10
+                                    + (ScConfig.GreetMoodLines ? ", a member following you at Breaking (ScGreetColdFollowers), another community's member (ScGreetVisitors off)" : "")   // round vo11
                                     + (ScConfig.ScGreetingsOwnAll ? ") - they say nothing: SC owns their greeting (ScGreetingsOwnAll)" : ", or a member away) - Voice Control's greeting stays theirs");
-            ScBarks.Pick p = ScBarks.Resolve(npc, GreetKeys(rel));
-            string what = who + " (" + rel + ")";
+            // round vo11: the pool her greeting is drawn from - the band, its size, the homecoming window
+            int band;
+            List<string> pool = GreetKeys(rel, npc, lp, out band);
+            ScBarks.Pick p = ScBarks.Resolve(npc, pool);
+            string what = who + " (" + rel + PoolNote(rel, npc, lp, band, pool) + ")";
             if (p == null) return what + (rel == Away ? ": no member greeting that fits away from home - silent" : " has no voice");
             if (p.Path == null && !ScConfig.VoiceBarkDebug)
                 return what + ": " + GreetFamily(rel) + " has no recording in " + (p.Voice ?? "any voice")
                        + " - silent, and Voice Control greets them as before (VoiceBarkDebug shows a silent one)";
-            Greet(npc, lp, rel, "console");
-            return what + " says " + p.Key + (p.Path != null ? " in " + p.Voice : " (silent: no recording, VoiceBarkDebug)") + ": \"" + p.Words + "\"";
+            if (!Greet(npc, lp, rel, "console")) return what + " said nothing (asleep or down?)";
+            // round vo11: what was said (SayKeys may draw from one half of the pool, a band from the strangers') - that family's last line
+            string key = (lastGreetFamily != null ? ScBarks.LastOf(lastGreetFamily) : null) ?? p.Key;
+            ScBarks.Pick said = ScBarks.Resolve(npc, new[] { key });
+            return what + " says " + key + (said != null && said.Path != null ? " in " + said.Voice : " (silent: no recording, VoiceBarkDebug)") + ": \"" + ScBarks.WordsOf(key) + "\"";
+        }
+
+        /// <summary>Round vo11: the family of the last greeting said (sc voice greet's and hello's answer).</summary>
+        private static string lastGreetFamily;
+
+        /// <summary>Round vo11: sc voice greet / hello's note on a pool - a member's band (her mood, community morale), its size, the homecoming window, an enclave's standing.</summary>
+        private static string PoolNote(string rel, EntityAlive npc, EntityPlayer lp, int band, List<string> pool)
+        {
+            if (!ScConfig.GreetMoodLines) return "";
+            string s = "";
+            if (band >= 0)
+            {
+                Member m = ScRegistry.GetMember(npc.entityId);
+                s += ", " + ScMoraleVoice.WordOf(band) + (m != null ? " - her mood " + m.Mood + ", community morale " + ScMorale.CommunityMoraleOf(m) : "");
+                if (rel == "member") s += ", " + BackWord(lp);
+            }
+            if (rel == "enclave") s += ", " + (StandingOf(npc, lp) ?? "every standing");
+            return s + ", " + pool.Count + " line(s) in the pool";
+        }
+
+        /// <summary>
+        /// Round vo11: sc voice hello (a status): the switches, the sender's homecoming window, each pool's size, and each member's
+        /// greeting band (her mood, community morale). lp: the console's sender.
+        /// </summary>
+        public static string HelloStatus(EntityPlayer lp)
+        {
+            var sb = new StringBuilder();
+            sb.Append("greetings by mood ").Append(ScConfig.GreetMoodLines ? "on" : "off (vo10's greetings and openers)");
+            if (!ScConfig.GreetMoodLines) return sb.ToString();
+            sb.Append(" (band by community ").Append(ScConfig.GreetBandByCommunity ? "on" : "off").Append(", low share ").Append(ScConfig.GreetLowShare.ToString("0.##"))
+              .Append(", visitors ").Append(ScConfig.ScGreetVisitors ? "on" : "off").Append(", cold followers ").Append(ScConfig.ScGreetColdFollowers ? "on" : "off").Append(')');
+            sb.Append("; ").Append(BackWord(lp)).Append(lp == null || lp is EntityPlayerLocal ? "" : " for " + lp.PlayerDisplayName);
+            sb.Append("; pools: member steady ").Append(Pool("greet.member", MoodUp | MoodAny, false, true, null, null, null).Count)
+              .Append(" (").Append(Pool("greet.member", MoodUp | MoodAny, false, false, null, null, null).Count).Append(" outside the window), uneasy low ")
+              .Append(Pool("greet.member", MoodLow, false, true, null, null, null).Count).Append(" + any ").Append(Pool("greet.member", MoodAny, false, true, null, null, null).Count)
+              .Append(", away steady ").Append(Pool("greet.member", MoodUp | MoodAny, true, false, null, null, null).Count).Append(" / uneasy ")
+              .Append(Pool("greet.member", MoodAny | MoodLow, true, false, null, null, null).Count)
+              .Append(", stranger ").Append(Pool("greet.stranger", MoodAll, false, true, MomentGreet, null, null).Count)
+              .Append(", prospect ").Append(Pool("greet.recruit", MoodAll, false, true, MomentGreet, null, null).Count)
+              .Append(", visitor ").Append(Pool("greet.stranger", MoodAll, false, true, MomentGreet, Visitor, null).Count)
+              .Append(", band ").Append(Pool("greet.recruit", MoodAll, false, true, MomentGreet, BandRel, null).Count)
+              .Append(", enclave neutral/friendly/allied ").Append(Pool("greet.enclave", MoodAll, false, true, null, null, "neutral").Count).Append('/')
+              .Append(Pool("greet.enclave", MoodAll, false, true, null, null, "friendly").Count).Append('/')
+              .Append(Pool("greet.enclave", MoodAll, false, true, null, null, "allied").Count);
+            int n = 0;
+            foreach (Member m in ScRegistry.Members.Values)
+            {
+                if (n++ >= 16) { sb.Append(", ..."); break; }
+                int band = ScMorale.GreetBand(m);
+                sb.Append(n == 1 ? "; members (greeting band): " : ", ").Append(m.Name).Append(' ').Append(ScMoraleVoice.WordOf(band))
+                  .Append(" (mood ").Append(m.Mood).Append(", community ").Append(ScMorale.CommunityMoraleOf(m)).Append(')');
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>Round vo11: sc voice hello's pools by name (ForceNow), in its usage's order.</summary>
+        public static readonly string[] HelloPools = { "steady", "uneasy", "away", "opener", "stranger", "recruit", "visitor", "band", "neutral", "friendly", "allied" };
+
+        /// <summary>
+        /// Round vo11: sc voice hello &lt;pool&gt; [id|name] (a test aid): a line of that pool on this survivor now, said to the
+        /// sender as a greeting - her relation, the pacing and the homecoming window aside (steady and uneasy: the member lines
+        /// at home, back lines included; uneasy rolls its half; away: her band's lines away from home; opener: her band's
+        /// openers; neutral, friendly, allied: an enclave standing's). A recording is still needed (VoiceBarkDebug: a silent one
+        /// shows). Null for an unknown pool.
+        /// </summary>
+        public static string ForceNow(string what, EntityAlive npc, EntityPlayer lp)
+        {
+            if (Array.IndexOf(HelloPools, what) < 0) return null;
+            if (npc == null || lp == null) return "no survivor";
+            string who = ScCommunity.DisplayName(npc) + " (" + npc.entityId + ")";
+            if (!ScXnpc.IsSurvivorBody(npc)) return who + " is not one of the community's survivors - SC greets only those";
+            Member m = ScRegistry.Ready ? ScRegistry.GetMember(npc.entityId) : null;
+            int band = m != null ? ScMorale.GreetBand(m) : ScMorale.BandSteady;
+            List<string> keys;
+            switch (what)
+            {
+                case "steady": keys = Pool("greet.member", MoodUp | MoodAny, false, true, null, null, null); break;
+                case "uneasy": keys = Half(npc, Pool("greet.member", MoodLow, false, true, null, null, null), Pool("greet.member", MoodAny, false, true, null, null, null)); break;
+                case "away": keys = Pool("greet.member", GreetMoods(band), true, false, null, null, null); break;
+                case "opener": keys = ScOpeners.MemberKeys(npc, band, true); break;
+                case "stranger": keys = Pool("greet.stranger", MoodAll, false, true, MomentGreet, null, null); break;
+                case "recruit": keys = Pool("greet.recruit", MoodAll, false, true, MomentGreet, null, null); break;
+                case "visitor": keys = Pool("greet.stranger", MoodAll, false, true, MomentGreet, Visitor, null); break;
+                case "band": keys = Pool("greet.recruit", MoodAll, false, true, MomentGreet, BandRel, null); break;
+                default: keys = Pool("greet.enclave", MoodAll, false, true, null, null, what); break;
+            }
+            if (keys.Count == 0) return "no line in the " + what + " pool";
+            if (!ScConfig.VoiceBarkDebug && !ScBarks.HasAnyClip(npc, keys))
+                return who + ": none of her voices has a line of the " + what + " pool recorded yet - silent (VoiceBarkDebug shows a silent one)";
+            string fam = ScBarks.FamilyOf(keys[0]);
+            if (!ScBarks.SayFrom(npc, fam, keys, "console (hello " + what + (what == "away" || what == "opener" ? ", " + ScMoraleVoice.WordOf(band) : "") + ")", true, false, lp, lp))
+                return who + " said nothing (asleep or down?)";
+            string key = ScBarks.LastOf(fam);
+            ScBarks.Pick said = ScBarks.Resolve(npc, new[] { key });
+            return who + " says " + key + (said != null && said.Path != null ? " in " + said.Voice : " (silent: no recording, VoiceBarkDebug)") + ": \"" + ScBarks.WordsOf(key) + "\"";
         }
 
         /// <summary>

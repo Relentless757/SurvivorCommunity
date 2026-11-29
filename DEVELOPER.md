@@ -2027,6 +2027,64 @@ The audit of the update and the user's decisions D1-D6 are in the round's report
   - **Console:** `sc voice morale` (the counts, community morale's band and its tracker, the chatter gap, each member's
     band and talk cooldown), `sc voice morale <uneasy|breaking|drop|threat> [id|name]` (a line now, pacing aside);
     `sc voice barks` counts `said morale.uneasy`, `said morale.breaking` and the talk openers (`talk morale.uneasy` ...).
+- **Greetings and talk openers by mood (round vo11, `GreetMoodLines`, `ScGreetings`, `ScOpeners`).** 46 lines
+  (`voice_lines.py`'s HELLO, written to `ScVoiceLines.Hello` by `gencs`; captions from the `scGreetMember_<n>Said`,
+  `scOpenerMember_<n>Said`, `scGreetStranger_<n>Said`, `scGreetRecruit_<n>Said` and `scGreetEnclave_<n>Said` rows, the English
+  when a row is missing): `greet.member.7-28`, `greet.stranger.7-12`, `greet.recruit.5-8` and `greet.enclave.5-8` extend the V2
+  families (so `FamilyOf`, the `said greet.*` counters and the `KindGreeting` relay keep working), and `opener.member.1-10`
+  is a new family that is never relayed. Every greeting and opener line carries tags (HELLO's, and `GREET_TAGS` /
+  `ScVoiceLines.GreetTags` for the 24 V2 greet lines, no recording): `up` (Steady only), `any` (the default), `low` (Uneasy;
+  openers also Breaking), `home`, `back` ("you came back", implies `home`), `greet` / `talk` (a stranger's or prospect's
+  greeting or opener; untagged is a greeting), `visitor`, `band`, and the enclave standings `neutral` / `friendly` /
+  `allied` (none: every standing). `ScBarks.Build` loads them like the morale lines (kept out of the words index);
+  `ScGreetings.Pool(family, moods, away, back, moment, need, standing)` filters a family by tag, cached per query in
+  `ScBarks` (built again per world). The greeting families and `opener.member` are shuffle bags while `GreetMoodLines` is
+  on (`ScBarks.IsBagged`); each pool is a subset sharing its family's bag.
+  - **The band:** `ScMorale.GreetBand(m)`: Breaking when `SpeakerBand` is; else Uneasy when her own band is, or
+    (`GreetBandByCommunity`) her community's morale is under 50; else Steady. Community morale never makes her Breaking. The
+    low-morale lines keep `SpeakerBand`.
+  - **Member greetings** (`GreetKeys(rel, npc, player)` for every check: TickGreetings, `OwnsGreeting`, `sc voice greet`;
+    `SayKeys` for the line said): Steady `up` + `any`; Uneasy `any` + `low`, the line said from the `low` half with
+    `GreetLowShare` (0.5), else the `any` half, and the rolled half with no recording in her chain gives way to the other
+    (`Half`). A member away from home (`away`) leaves out `home` and `back`; at Breaking away she greets as at Uneasy. At
+    home `back` lines play only while the greeted player's homecoming window is open (`TrackHome`, `BackOpen`): server-side,
+    per player, every greeting tick, under `ScRegistry.Use(player)`, back inside their community's home zone after
+    `ScGreetAwaySeconds` (300) outside it, or the first look at a player who just joined, opens it for `ScGreetBackSeconds`
+    (300). The log: `walk-up greeting (member, uneasy): greet.member.26 in <voice>`.
+  - **Relation:** another community's member (`ScGates.IsForeignMember`) is `visitor` with `ScGreetVisitors` (the stranger
+    lines tagged `visitor`), else none - before, Relation never compared communities and she said member lines to an
+    outsider; with `GreetMoodLines` off she is silent too. Your member following you at Breaking is none
+    (`ScGreetColdFollowers`; hires and enlisted allies are no members and keep greeting). One of a drifter band whose trust
+    toward the player's community is won is `band` (server only): the prospect greetings tagged `band`, else the stranger
+    greetings while none of hers is recorded (a client keeps no band records and asks as for a stranger). A band shares the
+    strangers' one-greeting-per-group rule. Enclave people greet from their standing's lines
+    (`ScEnclaves.StandingKey` under `ScRegistry.Use(player)`); a client has no enclave people, so its `OwnsGreeting` asks
+    with every standing.
+  - **Talk openers (`ScOpeners.TalkOpener`, called by `XUiC_ScDialogLine` for 0-XNPCCore's `SdcsNPC`/`start` only; it keeps
+    the per-talk state that moved from `ScMoraleVoice`):** (1) your member: vo10's morale step first, unchanged and with its
+    priority (`ScMoraleVoice.MoraleOpener`, its own 600 s cooldown, never reused by the quiet rule); (2) within
+    `OpenerQuietSeconds` (120) of the last ordinary opener the same survivor voiced on this machine, that line again,
+    unvoiced (`ScVoice.OnLine`'s `silent`, so `ClipFor` does not fall back to the statement's own "Hello friend" clip;
+    measured from the voiced one); (3) your member: an `opener.member` line by `GreetBand` (Steady `up` + `any`; Uneasy
+    `low` with `GreetLowShare`, else `any`; Breaking `low`) with `MemberOpenerChance` (1.0); (4) another community's member:
+    the `visitor` + `talk` lines with `ScGreetVisitors`; (5) a wild survivor or a prospect: their `talk` lines with
+    `StrangerOpenerChance` (0.75). Anyone else, a missed chance or no
+    recording in any of her voices: the stock line. The cooldowns are not shared: while the morale opener is held back an
+    Uneasy member still opens with one of hers. Counters: `talk opener.member`, `talk greet.stranger`, `talk greet.recruit`,
+    `talk quiet`, `talk stock <who>`, `talk silent <family>`. `GreetMoodLines` false: the morale step alone, as vo10.
+  - **Multiplayer:** greetings are the server's (the real registry, the homecoming windows, standings, trust) and travel
+    as before: `NetPackageScVoice` carries the key and the voice, and each client captions from its own Localization
+    (`ScBarks.WordsOf`). A client's `OwnsGreeting` answers from its copy and asks with every line it cannot rule out (the
+    homecoming window, a standing). Openers are the talking machine's own. Nothing new travels: the protocol stays 12.
+  - **Console:** `sc voice hello` (the switches, the sender's homecoming window, each pool's size, each member's greeting
+    band; this machine's opener counts), `sc voice hello <steady|uneasy|away|opener|stranger|recruit|visitor|band|neutral|
+    friendly|allied> [id|name]` (a line of that pool now, to the sender), `sc voice hello back [on|off]` (open or close the
+    sender's homecoming window), `sc voice opener [id|name]` (what that survivor's next talk would open with, nothing
+    played); `sc voice greet` reports the band, the pool size and the homecoming window; `sc voice who` lists
+    `opener.member`.
+  - **Recordings:** `python -I Tools/voice_lines.py check` counts them as the family `hello`; once they are placed, every
+    voice has 776 of 776 lines. Until then nothing fails: the lines that are recorded play, and the stock opener stays where
+    none of a member's openers is.
 - **0-XNPCCore's lines in SC's voices (V2, `ScBarks`).** Where Voice Control is about to speak one of 0-XNPCCore's job
   lines ("I'm out of ammo."), an order reply ("Right behind you."; one generic set of replies for every weapon swap and
   every formation instead of one per weapon or side) or one of its own fixed lines ("I don't take orders from just

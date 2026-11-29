@@ -22,6 +22,8 @@ namespace SurvivorCommunity
     /// for ScMothUI.Patch_MothStatement (TryFilled), whatever DialogLine is set to, and MothUI's row is woken after a fill.
     /// Round vo10: a member whose mood is low may open the talk with a low-morale line in place of 0-XNPCCore's greeting
     /// (ScMoraleVoice.TalkOpener): the line and the voice key are swapped here, the statement and its menu are left alone.
+    /// Round vo11: ScOpeners.TalkOpener decides the opener (the morale line first, then a member's, a stranger's, a prospect's
+    /// or a visitor's own); a quick re-talk shows the last one again unvoiced (OnLine's silent).
     /// </summary>
     [Preserve]
     public class XUiC_ScDialogLine : XUiController
@@ -56,7 +58,7 @@ namespace SurvivorCommunity
         {
             base.OnClose();
             ScVoice.OnTalkClosed();
-            ScMoraleVoice.TalkClosed();     // round vo10: the next talk rolls its opener again
+            ScOpeners.TalkClosed();         // round vo10: the next talk rolls its opener again (round vo11: ScOpeners keeps the talk's state)
             Clear();
         }
 
@@ -94,12 +96,16 @@ namespace SurvivorCommunity
                 // round vo10: one of your members whose mood is low may open the talk with a low-morale line instead of
                 // 0-XNPCCore's "Hello friend, how can I help you?" - one pick per talk; its key goes to the voice first, as a
                 // request line's does, and its words to the panel and MothUI's card (the menu is unchanged)
-                string moraleKey, moraleWords;
-                if (text.Length > 0 && voiceKey == null && ScMoraleVoice.TalkOpener(npc, dialog, st, out moraleKey, out moraleWords))
+                // round vo11: ScOpeners decides - the morale line first, then the member's, stranger's, prospect's or visitor's own
+                // opener; silent: shown, not voiced (a quick re-talk's same line, a debug pick with no recording)
+                string openKey, openWords;
+                bool openSilent = false;
+                if (text.Length > 0 && voiceKey == null && ScOpeners.TalkOpener(npc, dialog, st, out openKey, out openWords, out openSilent))
                 {
-                    line = moraleWords;
-                    voiceKey = moraleKey;
+                    line = openWords;
+                    voiceKey = openKey;
                 }
+                else openSilent = false;
                 // round ui2: before the DialogLine clear, so MothUI's statement row gets the filled line either way
                 filledFor = st;
                 filledText = line;
@@ -107,7 +113,7 @@ namespace SurvivorCommunity
                 visible = line.Length > 0;
                 RefreshBindings();
                 if (ScMothUI.Active) WakeMothStatement();
-                if (newStatement && st != null && npc != null) ScVoice.OnLine(npc, dialog, st, voiceKey);
+                if (newStatement && st != null && npc != null) ScVoice.OnLine(npc, dialog, st, voiceKey, openSilent);   // round vo11: openSilent
             }
             catch (Exception e)
             {

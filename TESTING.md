@@ -55,6 +55,84 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc influence <player>` shows one player's, in every community; `sc influence <player> add <n>` or `set <n>` changes what
   they spend from now; `sc influence log [player]` lists this session's changes. Admin only.
 
+## Round vo11 (2026-11-29): more greetings, by mood, for members and strangers
+
+Why: "Welcome home, boss." played at Uneasy morale, and "Hello friend, how can I help you?" opened most talks. Members now
+greet from 28 lines by the worse of their own mood and community morale, open their talks with 10 lines of their own,
+strangers and prospects have 10 more lines (greetings and openers), another community's members greet an outsider as a
+visitor, enclave people greet by standing, and a trusted drifter band greets as friends. Build `sc34_vo11`, **not
+deployed**, untested in game. No save change; the protocol stays 12 (nothing new travels: the key and the voice, as
+before). **The 46 recordings are not placed yet**: until they are, the lines that are recorded play (members say only the
+old six greetings that fit, strangers and prospects already open talks with their old recorded lines, members keep "Hello
+friend"), and `VoiceBarkDebug` true shows a silent new line's words. Bands: Steady is 50 and up, Uneasy from 25 to 49,
+Breaking below 25. Turn on `Verbose` for the log lines. Stand inside the base near residents.
+
+Before the recordings (any time):
+
+- [ ] `python -I Tools/voice_lines.py check` passes with every voice at 730 of 776 lines (`hello 0/46`, each listed as
+      "not recorded yet") and no stray clip.
+- [ ] `sc voice hello`: "greetings by mood on", your homecoming window, the pool sizes (member steady 21, uneasy low 7 +
+      any 11, away steady 9 / uneasy 11, stranger 10, prospect 6, visitor 2, band 3, enclave 4/3/5) and each member's
+      greeting band with her mood and community morale.
+- [ ] `sc morale 40`, walk up to residents at home: no "Welcome home, boss." and no "There's coffee. Well, there's hot
+      water."; the log shows `walk-up greeting (member, uneasy): greet.member.N`.
+- [ ] `sc morale 80`, stay home over 5 minutes after loading, walk up to residents: "Good to see you back in one piece.",
+      "Welcome home, boss." and "Any luck out there?" don't play (`sc voice hello` shows the window closed). `sc voice hello
+      back on` (or leave the home zone for 5+ minutes and come back): they can play for 5 minutes.
+- [ ] Talk to a wild survivor several times: about 3 talks in 4 open with "Easy now. I'm not looking for trouble.", "Hey.
+      You on your own out here?" or "Stay back a bit, okay? Just till I know you." (the log: `voice talk opener: ...
+      (stranger)`); the rest "Hello friend". A prospect the same with her recorded prospect lines.
+- [ ] Talk to the same survivor again within 2 minutes: the same line shows, not spoken (the log: `again, unvoiced`;
+      `sc voice barks` counts `talk quiet`). After 2 minutes a new line is spoken.
+- [ ] Talk to a member at 80: "Hello friend" as before (no opener of hers is recorded yet), `sc voice barks` counts
+      `talk silent opener.member`. At 40: about 1 talk in 3 opens with a low-morale line (vo10), the rest "Hello friend".
+- [ ] `sc morale 15`: residents silent (vo10), and a member following you silent too (`ScGreetColdFollowers`); a hire
+      still greets. `sc voice greet <follower>` says "a member following you at Breaking".
+- [ ] An Allied enclave (`sc enclave standing <id> 80`): its people never say "You're on our ground. Mind your manners."
+      or "Don't touch what isn't yours."; at Neutral (`... 0`) never "Friend of ours? Then you're welcome."
+- [ ] `sc band spawn drifters trouble`, help them and talk until they trust you (`sc band trust <id>`): they greet you
+      with the stranger lines until the band lines are recorded; one of them greets for the group.
+- [ ] `sc voice opener <name>` on a member, a stranger and a prospect: the quiet window, the morale opener's chance (or
+      why it is held), the pool with its chance, how many are recorded and in which voice, and an example.
+- [ ] `sc voice hello steady`, `uneasy`, `away`, `opener`, `stranger`, `recruit`, `visitor`, `band`, `neutral`,
+      `friendly`, `allied` near a survivor: a recorded line of that pool, or "none of her voices has a line of the ... pool
+      recorded yet" (with `VoiceBarkDebug` the silent line's words).
+- [ ] `GreetMoodLines` false: greetings, openers and the bag behave as in vo10 (at 40 "Welcome home, boss." can play again,
+      strangers open with "Hello friend", a member following you greets at Breaking); another community's member says
+      nothing to an outsider.
+
+After the recordings are placed (`python -I Tools/voice_lines.py check`: every voice 776 of 776, `hello 46/46`):
+
+- [ ] `sc morale 80`, walk up to residents at home: lines from the upbeat and neutral groups ("Things are going well around
+      here, for once.", "All quiet on my end.") and the old six; never a subdued one. The log: `(member, steady)`.
+- [ ] `sc morale 40`: neutral and subdued lines, about half subdued ("Not much to smile about lately."); never an upbeat
+      one, "Welcome home, boss." or "There's coffee.".
+- [ ] `sc morale 60` with a member whose own mood is under 50 (injured: `sc injure <name>`): she uses the Uneasy pool, the
+      others don't. `sc morale 47` with a member whose mood is over 50 (a Bond or trait): Uneasy pool; with
+      `GreetBandByCommunity` false, Steady.
+- [ ] Over many greetings no member line repeats before the others of her pool have played.
+- [ ] A runner met away from home never says a line about home ("Take a load off while it's quiet.", "You're back. Tell me
+      it went better out there.").
+- [ ] Talk to a member 4 times, 3 minutes apart, at 80: each talk opens with one of her own lines ("Good to see you. What
+      can I do for you?", "Hey. What do you need?"), never "Hello friend". At 40: about 1 in 3 a low-morale line, the rest
+      from "Hey. What do you need?" ... "Whatever it is, I'll manage. Go ahead.", about half of those tired. At 15 (her own
+      mood): only the tired three, or vo10's Breaking lines.
+- [ ] A wild survivor's openers include "Hold it there. What do you want?" and "You're not one of them. Good. Talk.", a
+      prospect's "I remember you. What's the word?"; neither of those two is ever a greeting.
+- [ ] A trusted drifter band greets with "Oh, it's you. Come on over.", "Back again. I figured you'd turn up." or "Nice to
+      see a face I recognize."; a wary band with the stranger lines.
+- [ ] An Allied enclave also says "Hey, friend. Stay as long as you like." and "Our people still talk about what you
+      did."; a Neutral one "We're keeping an eye on you."
+- [ ] Two communities (`sc community new`, a second player in it): that community's resident greets you with "I don't
+      know you. Let's keep it friendly." or "Didn't expect company. What brings you by?", never "Welcome home, boss.", and
+      opens your talk with one of them. `ScGreetVisitors` false: nothing.
+- [ ] Dedicated server, a client: the client hears its greetings with captions in its language, by the same mood rules;
+      its own talk openers follow the moods its window shows; the homecoming window is the server's (`sc voice hello` typed
+      by the client shows it).
+- [ ] `sc voice who <name>` lists `opener.member` with its count; `sc voice barks` counts `talk opener.member`, `talk
+      greet.stranger`, `talk greet.recruit` and `talk quiet`.
+- [ ] `sc morale -1`: back to normal.
+
 ## Round IN1 (2026-11-29): Influence, the core (no earning or spending yet)
 
 Why: the core of a new currency, Influence: the community's opinion of each player (the user's decisions of 2026-11-28 and

@@ -228,6 +228,30 @@ namespace SurvivorCommunity
             return Band(m.Mood);
         }
 
+        /// <summary>
+        /// Round vo11 (the user's decision 1, research\voices_v11\V11_PLAN.md section 2.1): the band a member's greetings and
+        /// talk openers are picked by. Breaking when SpeakerBand is (her mood under LowMoraleThreshold, or she threatens to
+        /// leave); otherwise Uneasy when her own band is, or (GreetBandByCommunity) her community's morale is under 50; else
+        /// Steady. Community morale can pull her from Steady to Uneasy, never to Breaking, so the upbeat lines need both her mood
+        /// and the HUD's morale at 50 or more. The low-morale lines keep SpeakerBand. Any machine (a client: its copy).
+        /// </summary>
+        public static int GreetBand(Member m)
+        {
+            if (m == null) return BandSteady;
+            int own = SpeakerBand(m);
+            if (own != BandSteady || !ScConfig.GreetBandByCommunity) return own;
+            int morale;
+            using (ScRegistry.Use(m)) morale = ScRegistry.Community.Morale;
+            return Band(morale) == BandSteady ? BandSteady : BandUneasy;
+        }
+
+        /// <summary>Round vo11: her community's morale (the HUD's number), read in her community's scope. Any machine.</summary>
+        public static int CommunityMoraleOf(Member m)
+        {
+            if (m == null) return ScRegistry.Community.Morale;
+            using (ScRegistry.Use(m)) return ScRegistry.Community.Morale;
+        }
+
         /// <summary>Round vo10: this member is the one threatening to leave her community (its ThreatMemberId).</summary>
         public static bool Threatens(Member m)
         {

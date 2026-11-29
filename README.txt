@@ -1930,14 +1930,17 @@ Recorded voices
   a magazine, the
   refusals about the work kit, field jobs, trading and a full party, a mining runner's radio lines, an enclave's request
   announcements and siege calls on the radio, 0-XNPCCore 3.4.06's newer lines (thanks for a gift, going down, crafting,
-  ammo and books) and the role and emote replies.
+  ammo and books) and the role and emote replies. The 46 newest greetings and talk openers (below) are still to be
+  recorded: until their recordings are in, the greetings that are recorded play, and members open their talks with
+  "Hello friend, how can I help you?" as before.
 - Voices play through Voice Control's player with lip sync when Voice Control is set up on that NPC.
 
 Greetings, chatter and taunts
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 - Greetings: survivors greet you in a line that fits who they are to you (a stranger, a recruit, a member at home, a
-  follower, one of an enclave's people), the first time each day you see them within 12 m, and when you walk up to them.
+  follower, one of an enclave's people) and, for members, their mood (below), the first time each day you see them
+  within 12 m, and when you walk up to them.
   Strangers in a group greet you once: when one of them greets you, the others around them do not greet you one after
   another (walking up to one and looking at them still gets you their greeting).
 - Small talk: residents and enclave people talk with each other where you can overhear them (section 4), in their own
@@ -1952,6 +1955,24 @@ Greetings, chatter and taunts
   leaving." when she is near you, and opens her talks with it. At Breaking, members at home stop greeting you. Each
   member speaks for her own mood; the one threatening to leave counts as Breaking. "MoraleVoiceLines" (section 20)
   turns it off.
+- Greetings follow the mood. Members greet you from more than 30 lines, picked by the worse of their own mood and the
+  community's morale: while both are 50 or more (the morale icon green) they can sound upbeat ("Look who's back! We were
+  starting to wonder."); while either is lower, half of what they say is tired or worried ("Hey, boss. Everyone's running
+  on fumes.") and the cheerful lines, "Welcome home, boss." and "There's coffee. Well, there's hot water." included, are
+  gone. A member whose own mood is Breaking doesn't greet you, at home or following you; community morale alone never
+  silences her. The "you came back" lines ("Welcome home, boss.", "Any luck out there?") come only in the first 5 minutes
+  after you come home from at least 5 minutes away, or after you join the game. A member you meet away from home never
+  says a line about home.
+- Talks open in the survivor's own words. Your members open a talk with one of their own lines instead of "Hello
+  friend, how can I help you?" ("Hey. What do you need?"; at low morale "Sorry, miles away. What did you need?"), after
+  the low-morale opener above, which keeps its own chance. Wild survivors open about 3 talks in 4 warily ("Hold it there.
+  What do you want?") and prospects in a friendly way ("I remember you. What's the word?"); the rest keep "Hello friend".
+  Talk to the same survivor again within 2 minutes and the same line shows without being said again.
+- Strangers, visitors, enclaves and bands. Wild survivors and prospects have more greetings. On a server with several
+  communities, another community's member greets you as a visitor ("Didn't expect company. What brings you by?") instead
+  of with a member's line. An enclave's people greet you by their standing: the guarded lines only while it is Neutral,
+  the warm ones only once it is Friendly or Allied. A drifter band that trusts you greets you as friends.
+  "GreetMoodLines" (section 20) turns all of this off and brings back the greetings and openers of the previous version.
 - SC greets all of its people itself wherever it has a recording of their greeting (Voice Control greets the rest as
   before): a runner you meet on the road and one on the way to the base greet you with a member's line that fits away
   from home ("Quiet day. I'll take it.", never "Welcome home, boss."), and an outpost stand-in, a member out of sight on
@@ -2414,6 +2435,24 @@ NPCs and voices
 - MoraleVoiceLines = true: Members speak when morale is low (section 16): grumbling in their chatter, a low-morale line
   opening a talk, a line when morale drops, the threat to leave said aloud, and no greeting at Breaking; the "Morale..."
   settings beside it in blocks.xml set the shares, the chances and the waits
+- GreetMoodLines = true: Greetings and talk openers follow the mood (section 16): members' greetings by mood, the "you
+  came back" rule, the survivors' own talk openers, visitors', enclaves' and trusted bands' greetings; false: the
+  greetings and openers of the previous version
+- GreetBandByCommunity = true: The worse of a member's own mood and community morale picks her greetings and openers
+  (community morale alone never silences her); false: her own mood alone
+- GreetLowShare = 0.5: At Uneasy, the share of a member's greetings and openers that are tired or worried
+- ScGreetBackRule / ScGreetAwaySeconds / ScGreetBackSeconds = true / 300 / 300: The "you came back" lines only within
+  the third (seconds) of coming home after at least the second away, or of joining the game
+- MemberOpeners / MemberOpenerChance = true / 1: Your members open a talk with one of their own lines, with this
+  chance; "Hello friend, how can I help you?" stays only where none of their lines is recorded
+- StrangerOpeners / StrangerOpenerChance = true / 0.75: Wild survivors and prospects open a talk with a line of their
+  own, with this chance; the rest keep "Hello friend, how can I help you?"
+- OpenerQuietSeconds = 120: A new talk with the same survivor within this many seconds of their last opener shows that
+  line again without saying it; 0: off
+- ScGreetVisitors = true: On a server with several communities, another community's members greet an outsider with a
+  visitor's line; false: they say nothing
+- ScGreetColdFollowers = true: Your member following you does not greet you at Breaking, as at home; hires and
+  enlisted allies still do
 - ScGreetOnePerGroup / ScGreetGroupRange = true / 30: One stranger greets you for the group around them (within this
   many meters)
 - RaiderTaunts = true: Raider taunts

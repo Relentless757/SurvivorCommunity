@@ -67,6 +67,34 @@ namespace SurvivorCommunity
         /// <summary>Round vo10: the member threatening to leave says so aloud when she is near a player.</summary>
         public static bool MoraleThreatLine = true;
 
+        // round vo11: greetings and talk openers by mood (ScGreetings, ScOpeners; research\voices_v11\V11_PLAN.md section 2.9)
+        /// <summary>Round vo11: the master switch - the mood and standing pools, the homecoming rule, the new openers, the visitors' and trusted bands' lines (false: the greetings and openers of vo10).</summary>
+        public static bool GreetMoodLines = true;
+        /// <summary>Round vo11: the worse of her own mood and community morale picks a member's greeting pool (never Breaking from community morale alone).</summary>
+        public static bool GreetBandByCommunity = true;
+        /// <summary>Round vo11: at Uneasy, the share of a member's greetings and openers taken from the subdued lines.</summary>
+        public static float GreetLowShare = 0.5f;
+        /// <summary>Round vo11: "you came back" lines only right after the player came home ...</summary>
+        public static bool ScGreetBackRule = true;
+        /// <summary>... after at least this long outside the home zone (real seconds) ...</summary>
+        public static float ScGreetAwaySeconds = 300f;
+        /// <summary>... for this long (real seconds; also the first this long after the player joined).</summary>
+        public static float ScGreetBackSeconds = 300f;
+        /// <summary>Round vo11: your members open a talk with one of their own lines instead of "Hello friend, how can I help you?" ...</summary>
+        public static bool MemberOpeners = true;
+        /// <summary>... with this chance (the stock line stays only where none of her voices has the clip).</summary>
+        public static float MemberOpenerChance = 1f;
+        /// <summary>Round vo11: wild survivors and prospects open a talk with a wary or friendly line ...</summary>
+        public static bool StrangerOpeners = true;
+        /// <summary>... with this chance (the rest keep the stock line).</summary>
+        public static float StrangerOpenerChance = 0.75f;
+        /// <summary>Round vo11: a new talk with the same survivor within this many real seconds of her last voiced opener shows that line again, unvoiced (0: off).</summary>
+        public static float OpenerQuietSeconds = 120f;
+        /// <summary>Round vo11: another community's members greet an outsider with the visitor lines (false: they say nothing).</summary>
+        public static bool ScGreetVisitors = true;
+        /// <summary>Round vo11: your member following you does not greet you at Breaking, as at home (hires and enlisted allies still do).</summary>
+        public static bool ScGreetColdFollowers = true;
+
         /// <summary>0-XNPCCore's say-lines, Voice Control's order acks and its fixed lines play SC's recording in the survivor's voice when SC has one.</summary>
         public static bool ScBarks = true;
 
@@ -120,6 +148,19 @@ namespace SurvivorCommunity
             MoraleDropLine = true;
             MoraleDropHoldSeconds = 60f;
             MoraleThreatLine = true;
+            GreetMoodLines = true;          // round vo11
+            GreetBandByCommunity = true;
+            GreetLowShare = 0.5f;
+            ScGreetBackRule = true;
+            ScGreetAwaySeconds = 300f;
+            ScGreetBackSeconds = 300f;
+            MemberOpeners = true;
+            MemberOpenerChance = 1f;
+            StrangerOpeners = true;
+            StrangerOpenerChance = 0.75f;
+            OpenerQuietSeconds = 120f;
+            ScGreetVisitors = true;
+            ScGreetColdFollowers = true;
             ScBarks = true;
             RaiderTaunts = true;
             RaiderTauntCooldown = 15f;
@@ -167,6 +208,19 @@ namespace SurvivorCommunity
             ParseBoolKey(p, "MoraleDropLine", ref MoraleDropLine);
             ParseFloat(p, "MoraleDropHoldSeconds", ref MoraleDropHoldSeconds, 0f, 600f);
             ParseBoolKey(p, "MoraleThreatLine", ref MoraleThreatLine);
+            ParseBoolKey(p, "GreetMoodLines", ref GreetMoodLines);                          // round vo11
+            ParseBoolKey(p, "GreetBandByCommunity", ref GreetBandByCommunity);
+            ParseFloat(p, "GreetLowShare", ref GreetLowShare, 0f, 1f);
+            ParseBoolKey(p, "ScGreetBackRule", ref ScGreetBackRule);
+            ParseFloat(p, "ScGreetAwaySeconds", ref ScGreetAwaySeconds, 0f, 7200f);
+            ParseFloat(p, "ScGreetBackSeconds", ref ScGreetBackSeconds, 10f, 7200f);
+            ParseBoolKey(p, "MemberOpeners", ref MemberOpeners);
+            ParseFloat(p, "MemberOpenerChance", ref MemberOpenerChance, 0f, 1f);
+            ParseBoolKey(p, "StrangerOpeners", ref StrangerOpeners);
+            ParseFloat(p, "StrangerOpenerChance", ref StrangerOpenerChance, 0f, 1f);
+            ParseFloat(p, "OpenerQuietSeconds", ref OpenerQuietSeconds, 0f, 3600f);
+            ParseBoolKey(p, "ScGreetVisitors", ref ScGreetVisitors);
+            ParseBoolKey(p, "ScGreetColdFollowers", ref ScGreetColdFollowers);
             ParseBoolKey(p, "ScBarks", ref ScBarks);
             ParseBoolKey(p, "RaiderTaunts", ref RaiderTaunts);
             ParseFloat(p, "RaiderTauntCooldown", ref RaiderTauntCooldown, 2f, 300f);
@@ -196,6 +250,13 @@ namespace SurvivorCommunity
                                                       + "s, talk " + f(MoraleTalkUneasy) + "/" + f(MoraleTalkBreaking) + " every " + f(MoraleTalkSeconds)
                                                       + "s, drop " + (MoraleDropLine ? "after " + f(MoraleDropHoldSeconds) + "s" : "off")
                                                       + ", threat " + (MoraleThreatLine ? "on" : "off") : "off")
+                   // round vo11: greetings and talk openers by mood
+                   + " hello=" + (GreetMoodLines ? "byCommunity " + GreetBandByCommunity + ", low " + f(GreetLowShare)
+                                                    + ", back " + (ScGreetBackRule ? f(ScGreetBackSeconds) + "s after " + f(ScGreetAwaySeconds) + "s away" : "off")
+                                                    + ", openers member " + (MemberOpeners ? f(MemberOpenerChance) : "off")
+                                                    + " stranger " + (StrangerOpeners ? f(StrangerOpenerChance) : "off")
+                                                    + " quiet " + f(OpenerQuietSeconds) + "s, visitors " + ScGreetVisitors
+                                                    + ", coldFollowers " + ScGreetColdFollowers : "off")
                    + " barks=" + ScBarks
                    + " taunts=" + (RaiderTaunts ? "cooldown " + f(RaiderTauntCooldown) + "s/" + f(RaiderTauntGlobalCooldown) + "s, idle ~" + f(RaiderTauntIdleSeconds)
                                                   + "s, hit " + f(RaiderTauntHitChance) + ", retreat below " + f(RaiderTauntRetreatHealth) + ", within "

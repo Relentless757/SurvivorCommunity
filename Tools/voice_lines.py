@@ -32,6 +32,11 @@ beside it holding the words it says (for whoever records it):
    machine's language) in Localization.csv's scMorale<Uneasy|Breaking>_<n>Said rows; check says when the two differ. Each
    carries tags saying where it may play (chatter, talk, drop, threat). A statement that says another statement's words
    (ALIASES) has no clip of its own: ScVoice plays the other one's.
+   vo11 (2026-11-29, research/voices_v11): more greetings and the talk openers (family "hello", HELLO), by mood, for
+   members, strangers, prospects and enclave people (ScGreetings, ScOpeners) - keyed greet.<member|stranger|recruit|
+   enclave>.<n> (extending the V2 greet families) and opener.member.<n>, their words in this table and in Localization.csv's
+   scGreet<Member|Stranger|Recruit|Enclave>_<n>Said / scOpenerMember_<n>Said rows (check says when the two differ). Each
+   carries HELLO_TAGS saying who may say it and when; GREET_TAGS gives the V2 greet lines the same tags (no recording).
 2. The V2 lines ("new"), grouped in families so a recording round can run one family at a time (NEW, in this order):
    - greet    SC's own greetings, greet.<stranger|recruit|member|follower|enclave>.<n> (ScGreetings);
    - chatter  members at home talking to nobody in particular, chatter.<n> (ScGreetings);
@@ -48,7 +53,7 @@ The voices are Config/blocks.xml's Voices list (two per race and sex), plus any 
 
     python -I Tools/voice_lines.py list [--new] [--family F[,F]] [--voice FOLDER] [--tsv]
         every line's key and the words it says; --new only the V2 lines; --family only those families (dialog, radio,
-        horde, smalltalk, own, morale, greet, chatter, taunt, xn, ack, vc); --voice only the lines that voice has no clip
+        horde, smalltalk, own, morale, hello, greet, chatter, taunt, xn, ack, vc); --voice only the lines that voice has no clip
         for yet; --tsv key<TAB>words
     python -I Tools/voice_lines.py check [--keys]
         the lines (a token with no spoken part, a key used twice), ScVoiceLines.cs, then per voice: the lines not
@@ -61,7 +66,7 @@ The voices are Config/blocks.xml's Voices list (two per race and sex), plus any 
     python -I Tools/voice_lines.py sidecars [--new] [--family F[,F]] [--voice FOLDER]
         write <key>.txt (the words it says) into every voice folder that exists (--voice: that one, made if missing)
     python -I Tools/voice_lines.py gencs
-        write ScVoiceLines.cs from NEW, OWN, MORALE and ALIASES
+        write ScVoiceLines.cs from NEW, OWN, MORALE, HELLO, GREET_TAGS and ALIASES
 """
 import csv
 import io
@@ -664,9 +669,105 @@ MORALE = [
     ("morale.breaking.8", "scMoraleBreaking_8Said", "chatter,talk", "I used to believe in this place."),
 ]
 
+# Round vo11 (2026-11-29, research/voices_v11): greetings and talk openers by mood (ScGreetings, ScOpeners). The tags say
+# who may say a line and when (ScBarks.Build reads them; a line with no mood tag counts as "any"):
+#   up       a member at Steady only (her mood and, with GreetBandByCommunity, community morale 50 or more);
+#   any      a member at Steady or Uneasy (the default);
+#   low      a member at Uneasy only (greetings); Uneasy and Breaking (openers);
+#   home     only from a member at home (a member away from home never says it);
+#   back     "you came back": implies home; with ScGreetBackRule only right after the player came home;
+#   greet    a stranger's or prospect's line said as a greeting (an untagged one is a greeting too);
+#   talk     a stranger's or prospect's line that may open a talk (instead of "Hello friend, how can I help you?");
+#   visitor  also another community's member greeting an outsider;
+#   band     also a drifter band that trusts the player;
+#   neutral / friendly / allied   the enclave standings a line fits (none of them: every standing).
+# (key, Localization row, tags, words): the words are the caption and the sidecar; the row holds the same English (check
+# says when they differ). Recorded with a tone tag in front, which never reaches the words.
+HELLO_TAGS = ("up", "any", "low", "home", "back", "greet", "talk", "visitor", "band", "neutral", "friendly", "allied")
+HELLO_MOODS = ("up", "any", "low")
+HELLO = [
+    # A. members, upbeat: Steady only
+    ("greet.member.7", "scGreetMember_7Said", "up,home,back", "Look who's back! We were starting to wonder."),
+    ("greet.member.8", "scGreetMember_8Said", "up,home,back", "Welcome back! We kept the place standing."),
+    ("greet.member.9", "scGreetMember_9Said", "up,home,back", "Hey, you're home! Come sit a while."),
+    ("greet.member.10", "scGreetMember_10Said", "up,home", "Things are going well around here, for once."),
+    ("greet.member.11", "scGreetMember_11Said", "up", "There's the boss. Everything's running smoothly."),
+    ("greet.member.12", "scGreetMember_12Said", "up,home", "Place feels better with you around."),
+    ("greet.member.13", "scGreetMember_13Said", "up", "Spirits are up. Folks are almost smiling."),
+    ("greet.member.14", "scGreetMember_14Said", "up", "Feels like we finally caught a break."),
+    # B. members, neutral: Steady or Uneasy
+    ("greet.member.15", "scGreetMember_15Said", "any", "All quiet on my end."),
+    ("greet.member.16", "scGreetMember_16Said", "any,home,back", "Anything new out there I should know?"),
+    ("greet.member.17", "scGreetMember_17Said", "any", "Still here. Still standing."),
+    ("greet.member.18", "scGreetMember_18Said", "any", "Hey, chief. Need anything from me?"),
+    ("greet.member.19", "scGreetMember_19Said", "any,home", "Take a load off while it's quiet."),
+    ("greet.member.20", "scGreetMember_20Said", "any", "There you are. Thought I heard you."),
+    ("greet.member.21", "scGreetMember_21Said", "any", "Keeping busy, same as always."),
+    # C. members, subdued: Uneasy only
+    ("greet.member.22", "scGreetMember_22Said", "low,home,back", "You made it back. Good. That's something."),
+    ("greet.member.23", "scGreetMember_23Said", "low", "Not much to smile about lately."),
+    ("greet.member.24", "scGreetMember_24Said", "low,home,back", "You're back. Tell me it went better out there."),
+    ("greet.member.25", "scGreetMember_25Said", "low", "Hey, boss. Everyone's running on fumes."),
+    ("greet.member.26", "scGreetMember_26Said", "low", "Glad you're here. People are getting jumpy."),
+    ("greet.member.27", "scGreetMember_27Said", "low", "Holding up. Barely, but holding."),
+    ("greet.member.28", "scGreetMember_28Said", "low", "Could use some good news, if you've got any."),
+    # D. members' talk openers, instead of "Hello friend, how can I help you?"
+    ("opener.member.1", "scOpenerMember_1Said", "up", "Good to see you. What can I do for you?"),
+    ("opener.member.2", "scOpenerMember_2Said", "up", "Hey, good timing! What's the plan?"),
+    ("opener.member.3", "scOpenerMember_3Said", "up", "Glad you came by. What's on the list?"),
+    ("opener.member.4", "scOpenerMember_4Said", "any", "Hey. What do you need?"),
+    ("opener.member.5", "scOpenerMember_5Said", "any", "Sure, I've got a minute. What's up?"),
+    ("opener.member.6", "scOpenerMember_6Said", "any", "You need something, chief?"),
+    ("opener.member.7", "scOpenerMember_7Said", "any", "Talk to me. What's on your mind?"),
+    ("opener.member.8", "scOpenerMember_8Said", "low", "Yeah? What is it?"),
+    ("opener.member.9", "scOpenerMember_9Said", "low", "Sorry, miles away. What did you need?"),
+    ("opener.member.10", "scOpenerMember_10Said", "low", "Whatever it is, I'll manage. Go ahead."),
+    # E. strangers (wild survivors) and prospects
+    ("greet.stranger.7", "scGreetStranger_7Said", "talk", "Hold it there. What do you want?"),
+    ("greet.stranger.8", "scGreetStranger_8Said", "greet,talk,visitor", "I don't know you. Let's keep it friendly."),
+    ("greet.stranger.9", "scGreetStranger_9Said", "greet", "Slow down. Nobody needs to get hurt."),
+    ("greet.stranger.10", "scGreetStranger_10Said", "greet,talk", "Easy. I've got nothing worth taking."),
+    ("greet.stranger.11", "scGreetStranger_11Said", "talk", "You're not one of them. Good. Talk."),
+    ("greet.stranger.12", "scGreetStranger_12Said", "greet,talk,visitor", "Didn't expect company. What brings you by?"),
+    ("greet.recruit.5", "scGreetRecruit_5Said", "greet,band", "Oh, it's you. Come on over."),
+    ("greet.recruit.6", "scGreetRecruit_6Said", "greet,talk,band", "Back again. I figured you'd turn up."),
+    ("greet.recruit.7", "scGreetRecruit_7Said", "talk", "I remember you. What's the word?"),
+    ("greet.recruit.8", "scGreetRecruit_8Said", "greet,talk,band", "Nice to see a face I recognize."),
+    # F. enclave people, by standing
+    ("greet.enclave.5", "scGreetEnclave_5Said", "friendly,allied", "There's our friend. Come on in."),
+    ("greet.enclave.6", "scGreetEnclave_6Said", "allied", "Hey, friend. Stay as long as you like."),
+    ("greet.enclave.7", "scGreetEnclave_7Said", "allied", "Our people still talk about what you did."),
+    ("greet.enclave.8", "scGreetEnclave_8Said", "neutral", "We're keeping an eye on you."),
+]
+
+# Round vo11: the V2 greet lines' tags (the same vocabulary; no recording). A greet line not listed has none: a member line
+# is then "any" and fits anywhere, a stranger's or prospect's line is a greeting and no opener, an enclave line fits every
+# standing. "Welcome home, boss." and "There's coffee..." are Steady only (the user's decision 2).
+GREET_TAGS = {
+    "greet.member.1": "any,home,back",
+    "greet.member.2": "any",
+    "greet.member.3": "any,home",
+    "greet.member.4": "up,home",
+    "greet.member.5": "up,home,back",
+    "greet.member.6": "any,home,back",
+    "greet.stranger.1": "greet,talk",
+    "greet.stranger.2": "greet",
+    "greet.stranger.3": "greet",
+    "greet.stranger.4": "greet,talk",
+    "greet.stranger.5": "greet",
+    "greet.stranger.6": "greet,talk",
+    "greet.recruit.1": "greet,talk",
+    "greet.recruit.2": "greet,talk",
+    "greet.recruit.4": "greet,talk",
+    "greet.enclave.1": "neutral",
+    "greet.enclave.2": "neutral,friendly,allied",
+    "greet.enclave.3": "friendly,allied",
+    "greet.enclave.4": "neutral",
+}
+
 NEW = [("greet", GREET), ("chatter", CHATTER), ("taunt", TAUNT), ("xn", XN), ("ack", ACK), ("vc", VC)]
-FAMILIES = ["dialog", "radio", "horde", "smalltalk", "own", "morale"] + [f for f, _ in NEW]   # round vo10: morale
-NOT_V2 = ("dialog", "radio", "horde", "smalltalk", "own", "morale")   # the families --new and cost's "new (V2)" leave out
+FAMILIES = ["dialog", "radio", "horde", "smalltalk", "own", "morale", "hello"] + [f for f, _ in NEW]   # round vo10: morale; vo11: hello
+NOT_V2 = ("dialog", "radio", "horde", "smalltalk", "own", "morale", "hello")   # the families --new and cost's "new (V2)" leave out
 
 
 # ------------------------------------------------------------------------------------------------------- the lines ----
@@ -798,6 +899,49 @@ def morale_lines(problems):
     return out
 
 
+def tag_problems(k, tags, problems):
+    """Round vo11: a HELLO or GREET_TAGS entry's tags - each one of HELLO_TAGS, at most one mood tag."""
+    ts = [t for t in tags.split(",") if t] if tags else []
+    bad = [t for t in ts if t not in HELLO_TAGS]
+    if bad:
+        problems.append("%s has an unknown tag: %s (tags are %s)" % (k, ", ".join(bad), ", ".join(HELLO_TAGS)))
+    if len([t for t in ts if t in HELLO_MOODS]) > 1:
+        problems.append("%s has more than one mood tag: %s" % (k, tags))
+    if len(set(ts)) != len(ts):
+        problems.append("%s has a tag twice: %s" % (k, tags))
+
+
+def hello_lines(problems):
+    """Round vo11: key -> the words said, for every greeting and talk opener of HELLO. A key outside greet.<member|stranger|
+    recruit|enclave>.<n> / opener.member.<n>, one that is also a V2 greet line, an unknown tag, a token, or a Localization
+    row missing or with other words than the table's goes to problems; so does a GREET_TAGS key that is no V2 greet line."""
+    words = english()
+    greet = {k for k, _ in GREET}
+    out = {}
+    for k, row, tags, said in HELLO:
+        if not re.match(r"^(greet\.(member|stranger|recruit|enclave)|opener\.member)\.\d+$", k):
+            problems.append("%s is not greet.<member|stranger|recruit|enclave>.<n> or opener.member.<n>" % k)
+        elif k in greet:
+            problems.append("%s is both a hello line and a V2 greet line" % k)
+        elif k in out:
+            problems.append("%s is two lines" % k)
+        elif "{" in said:
+            problems.append("%s has a token: %s" % (k, said))
+        else:
+            out[k] = said
+        tag_problems(k, tags, problems)
+        loc = words.get(row)
+        if loc is None:
+            problems.append("no Localization row %s for the hello line %s" % (row, k))
+        elif loc != said:
+            problems.append("%s's words differ from its Localization row %s: \"%s\" / \"%s\"" % (k, row, said, loc))
+    for k, tags in sorted(GREET_TAGS.items()):
+        if k not in greet:
+            problems.append("GREET_TAGS names %s, which is no V2 greet line" % k)
+        tag_problems(k, tags, problems)
+    return out
+
+
 def new_lines(problems):
     """key -> (family, words) for every V2 line, in family order. A key used twice, or with a token, goes to problems."""
     out = {}
@@ -816,7 +960,7 @@ def new_lines(problems):
 
 def every_line(problems):
     """key -> (family, words): the dialog lines, the radio lines (R2), the horde warnings (vo4), the small talk (U3), SC's
-    own lines (m1w), the low-morale lines (vo10), then the V2 lines."""
+    own lines (m1w), the low-morale lines (vo10), the greetings and openers (vo11), then the V2 lines."""
     out = {k: ("dialog", v) for k, v in lines(problems).items()}
     for k, v in radio_lines(problems).items():
         if k in out:
@@ -843,6 +987,11 @@ def every_line(problems):
             problems.append("%s is both a morale line and another line" % k)
         else:
             out[k] = ("morale", v)
+    for k, v in hello_lines(problems).items():    # round vo11
+        if k in out:
+            problems.append("%s is both a hello line and another line" % k)
+        else:
+            out[k] = ("hello", v)
     for k, v in new_lines(problems).items():
         if k in out:
             problems.append("%s is both a dialog line and a V2 line" % k)
@@ -914,7 +1063,7 @@ def cs_table():
     """ScVoiceLines.cs as gencs writes it."""
     o = []
     o.append("// <auto-generated>")
-    o.append("// Written by Tools/voice_lines.py gencs from its V2 families, OWN, MORALE and ALIASES. Edit the lines there and run it again;")
+    o.append("// Written by Tools/voice_lines.py gencs from its V2 families, OWN, MORALE, HELLO, GREET_TAGS and ALIASES. Edit the lines there and run it again;")
     o.append("// \"python -I Tools/voice_lines.py check\" says when this file is stale.")
     o.append("// </auto-generated>")
     o.append("namespace SurvivorCommunity")
@@ -949,6 +1098,27 @@ def cs_table():
     o.append("        {")
     for k, row, tags, said in MORALE:
         o.append("            %s, %s, %s, %s," % (cs_string(k), cs_string(row), cs_string(tags), cs_string(said)))
+    o.append("        };")
+    o.append("")
+    # round vo11: the greetings and talk openers by mood, and the V2 greet lines' tags
+    o.append("        /// <summary>")
+    o.append("        /// Round vo11: the greetings and talk openers by mood (ScGreetings, ScOpeners), as key, Localization row, tags,")
+    o.append("        /// English, ... - more lines of the families greet.member, greet.stranger, greet.recruit and greet.enclave, and the")
+    o.append("        /// family opener.member. ScBarks captions them from the row (each machine in its own language), the English when")
+    o.append("        /// the row is missing. Tags: up, any, low, home, back, greet, talk, visitor, band, neutral, friendly, allied.")
+    o.append("        /// </summary>")
+    o.append("        public static readonly string[] Hello =")
+    o.append("        {")
+    for k, row, tags, said in HELLO:
+        o.append("            %s, %s, %s, %s," % (cs_string(k), cs_string(row), cs_string(tags), cs_string(said)))
+    o.append("        };")
+    o.append("")
+    o.append("        /// <summary>Round vo11: the V2 greet lines' tags (the same vocabulary as Hello's), as key, tags, ...</summary>")
+    o.append("        public static readonly string[] GreetTags =")
+    o.append("        {")
+    for k, _ in GREET:
+        if k in GREET_TAGS:
+            o.append("            %s, %s," % (cs_string(k), cs_string(GREET_TAGS[k])))
     o.append("        };")
     o.append("")
     o.append("        /// <summary>")
@@ -1180,8 +1350,8 @@ def main():
     elif cmd == "gencs":
         with io.open(CS_TABLE, "w", encoding="utf-8", newline="\n") as f:
             f.write(cs_table())
-        print("ScVoiceLines.cs: %d V2 lines in %d families, %d own lines, %d morale lines, %d aliases"
-              % (sum(len(r) for _, r in NEW), len(NEW), len(OWN), len(MORALE), len(ALIASES)))
+        print("ScVoiceLines.cs: %d V2 lines in %d families, %d own lines, %d morale lines, %d hello lines, %d greet tags, %d aliases"
+              % (sum(len(r) for _, r in NEW), len(NEW), len(OWN), len(MORALE), len(HELLO), len(GREET_TAGS), len(ALIASES)))
         for p in problems:
             print("PROBLEM " + p)
     else:

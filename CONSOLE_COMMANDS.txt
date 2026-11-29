@@ -1149,16 +1149,34 @@ Other voice subcommands:
   outside 1-16 (or with "VoiceRaceByFace" false, which adds "; VoiceRaceByFace off") the tone's race from
   "VoiceRaceBySkin" ("skin Espresso, face 20 (no face race) -> Black (VoiceRaceBySkin)"), or that the tone is not in it
   (any voice of their sex).
-- "sc voice greet [id|name]", "sc voice chatter [id|name]": make a greeting or chatter line play now.
+- "sc voice greet [id|name]", "sc voice chatter [id|name]": make a greeting or chatter line play now. The greeting's
+  answer names who they are to you and, with "GreetMoodLines", the pool it came from: a member's greeting band with her
+  mood and community morale, your homecoming window, an enclave's standing, and how many lines the pool has.
 - "sc voice taunt <spot|search|lost|hit|killed|idle|dying|retreat> [id|name]": the nearest raider (40 m) taunts now.
 - "sc voice morale" [READ]: the low-morale lines' counts this session, community morale's band and its drop
   tracker, the chatter gap and each member's mood, band and talk cooldown.
 - "sc voice morale <uneasy|breaking|drop|threat> [id|name]": that member (a community member only), or the nearest
   free one near a player, says such a line now (a chatter line of that family, the drop line of morale's band, the
   threat line), the pacing ignored; a recording is still needed ("VoiceBarkDebug" shows a silent one).
-- "sc voice barks" [READ]: bark switches and counters, the voice routes (the order wheel's replies, one line at a time,
-  spoken refusals and greetings: their switches and this session's counts), and SC's loaded clips: how many, about how
-  many MB, the limits ("VoiceClipCache", "VoiceClipCacheMB", "VoiceClipIdleMinutes") and how many were dropped.
+- "sc voice hello" [READ]: the greetings and talk openers by mood: the switches ("GreetMoodLines" and its settings),
+  your homecoming window (open with the seconds left, or closed), how many lines each pool has (a member's at Steady and
+  Uneasy, at home and away, the strangers', prospects', visitors', a trusted band's and each enclave standing's), each
+  member's greeting band with her mood and community morale, and this machine's talk openers this session (member,
+  stranger, prospect, visitor, quiet re-talks, the stock line kept by chance, no recording).
+- "sc voice hello <steady|uneasy|away|opener|stranger|recruit|visitor|band|neutral|friendly|allied> [id|name]": that
+  survivor (or the nearest with a voice within 20 m) says a line of that pool to you now, whoever they are to you and
+  whatever the pacing ("uneasy" rolls its subdued half; "away" and "opener" use her own greeting band); a recording is
+  still needed ("VoiceBarkDebug" shows a silent one).
+- "sc voice hello back [on|off]": your homecoming window opens now ("on", the default: the "you came back" lines may
+  play for "ScGreetBackSeconds") or closes ("off"). Host only.
+- "sc voice opener [id|name]" [READ]: what that survivor's (or the nearest one's) next talk with you would open with: a
+  quiet re-talk's line, the low-morale opener's chance or why it is held, the pool of lines with its chance, how many are
+  recorded and in which voice, and an example. Nothing is played. A client's own talks are decided on its own machine.
+- "sc voice barks" [READ]: bark switches and counters (with "GreetMoodLines" also "talk opener.member", "talk
+  greet.stranger", "talk greet.recruit", "talk quiet" and "talk stock ...", and a line of this machine's talk openers),
+  the voice routes (the order wheel's replies, one line at a time, spoken refusals and greetings: their switches and
+  this session's counts), and SC's loaded clips: how many, about how many MB, the limits ("VoiceClipCache",
+  "VoiceClipCacheMB", "VoiceClipIdleMinutes") and how many were dropped.
 - "sc voice line <words>" [READ]: the clip key a phrase maps to (case, punctuation and any "emote" aside) and whether
   the nearest survivor has it.
 
