@@ -40,6 +40,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc dump` | `status` plus `members` plus a config line. Paste this into bug reports. |
 | `sc day` | Simulates one day rollover (upkeep, morale, outposts, runs). [CHEAT] |
 | `sc give <res> <n>` | Add to the stockpile (`sc give mats 10`; negative takes). [CHEAT] |
+| `sc value <item>` | What one piece is worth at the packing station, now and before round pv1. [READ] |
 | `sc morale [n]` | Morale breakdown; `n` overrides it for the session (`-1` clears). |
 | `sc spawn [hostile] [male\|female] [T1\|T2\|T3] [weapon]` | A survivor stranger, or a raider, in front of you. [CHEAT] |
 | `sc recruit <id\|name>` | Join a loaded survivor to the community without the favor. [CHEAT] |
@@ -165,6 +166,13 @@ Example: `sc facility level 812 60 -144 3`
 
 ### `sc facility tab` [READ]
 The community window's Facilities tab as text: every entry in order with its status, its facts and its buttons (a dim one could not act now; "picks a resident" opens the member pick).
+
+### `sc value <item>` [READ]
+What one piece of an item is worth at the packing station (round pv1): the game's price and bundle size, the points a
+piece now (the price divided by the bundle size: wood is priced 25 for 50, so 0.5) and before round pv1 (the whole price),
+any `ValueOverrides` entry, what it packs as and how many pieces make one unit (before Craftsmanship lowers it). The item
+name is not case sensitive. Any player can use `scl value <item>` (section 16), which reads their own game.
+Example: `sc value resourceClayLump`
 
 ### `sc drinks [on|off]`
 Prints the round-of-drinks state (cost, morale, whether you can pour now). `on` pours one free and marks today; `off` ends it and allows another today. [CHEAT for on/off]
@@ -796,6 +804,7 @@ Examples: `lcbu near 3`, `lcbu set 2`, `lcbu verify`
 | `scl voice` [READ] | Your game's voice switches, the voices found and the voice gate. |
 | `scl voice play <line> [id\|name]` | A survivor (that one, or the nearest with a voice within 20 m) says a clip now, in your game only. |
 | `scl voice stop`, `scl voice rescan` | Stops the line playing; re-reads your voice folder without a restart. |
+| `scl value <item>` [READ] | As `sc value`: what one piece of an item is worth at the packing station, from your own game. |
 
 On a client, `sc ui`, `sc portrait` and `sc voice play|stop|rescan` answer "type scl ... instead" and change nothing. On a dedicated server's own console `scl` only says that it belongs in a player's game.
 

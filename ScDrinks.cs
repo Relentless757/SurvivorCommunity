@@ -75,11 +75,15 @@ namespace SurvivorCommunity
                 int want = ScConfig.MemberDrinks - have;
                 if (want <= 0) return;
                 Community c = ScRegistry.Community;
-                int each = Math.Max(1, ScCategories.PointsEach(drink.ItemClass));
+                // round pv1: a jar's packing value per piece in thousandths of a point (ScCategories.MilliEach, the price per
+                // piece); worth nothing still costs 1 point, as before. The hand-out's cost is rounded up once (PointsUp), so
+                // the opened points stay whole.
+                long each = ScCategories.MilliEach(drink.ItemClass);
+                if (each <= 0) each = ScCategories.MilliPerPoint;
                 int perUnit = Math.Max(1, ScConfig.PointsPerBundle[(int)Resource.Water]);
                 int reserve = ScEconomy.WaterShortfall();                           // tonight's rollover drinks first (round ie1: whole)
                 int spare = Math.Max(0, c.Get(Resource.Water) - reserve);
-                int give = (int)Math.Min((long)want, ((long)openPoints + (long)spare * perUnit) / each);
+                int give = (int)Math.Min((long)want, ScCategories.PiecesFor((long)openPoints + (long)spare * perUnit, each));
                 if (give <= 0)
                 {
                     Refuse(m, c.Get(Resource.Water) <= 0 ? "the stockpile has no Water" : "the stockpile has no Water to spare (" + reserve + " kept for tonight)");
@@ -87,7 +91,7 @@ namespace SurvivorCommunity
                 }
                 int placed = Place(e, drink, give);
                 if (placed <= 0) { Refuse(m, "there is no room in " + ScMedic.Her(m) + " pack"); return; }
-                int cost = placed * each, opened = 0;
+                int cost = (int)ScCategories.PointsUp(each, placed), opened = 0;     // round pv1: never above what give was sized on
                 while (openPoints < cost && c.Get(Resource.Water) > 0) { c.Add(Resource.Water, -1); openPoints += perUnit; opened++; }
                 openPoints = Math.Max(0, openPoints - cost);
                 lastAt[m.Id] = now;

@@ -10,7 +10,8 @@ namespace SurvivorCommunity
     /// tagged food and stay Food); Food = tags food/drinks; Meds = medical; Ammo = ammo; Fuel = the gasoline tag or a
     /// FuelItems entry (NOT FuelValue: wood, coal, cloth and leather all burn but are building materials); Materials =
     /// Group "Resources" or a resource* name (empty jars included). Bundles themselves never count. Points =
-    /// EconomicValue x count unless ValueOverrides names the item.
+    /// EconomicValue / EconomicBundleSize per piece (round pv1: vanilla's price per piece, MilliEach) x count, unless
+    /// ValueOverrides names the item (whole points per piece).
     /// </summary>
     public static class ScCategories
     {
@@ -118,14 +119,138 @@ namespace SurvivorCommunity
             return yes;
         }
 
-        /// <summary>Packing points for ONE item of this class.</summary>
-        public static int PointsEach(ItemClass ic)
+        // ---- round pv1: the packing value of one piece ----
+
+        /// <summary>
+        /// Round pv1: packing values are counted in thousandths of a point, so a piece worth less than a point (clay is 0.04)
+        /// still counts for what it is worth - never rounded up to a whole point, never dropped to 0.
+        /// </summary>
+        public const long MilliPerPoint = 1000;
+
+        /// <summary>
+        /// Round pv1: vanilla's price and bundle size for an item, read as the trader reads them (XUiM_Trader.GetBuyPrice): a
+        /// block item's from its Block, any other item's from its ItemClass. EconomicValue is the price of EconomicBundleSize
+        /// pieces (wood: 25 for 50, clay: 6 for 150); a bundle size of 0 or less counts as 1.
+        /// </summary>
+        public static void PriceOf(ItemClass ic, out float value, out int bundleSize)
+        {
+            value = 0f;
+            bundleSize = 1;
+            if (ic == null) return;
+            Block block = null;
+            try { block = ic.IsBlock() ? ic.GetBlock() : null; }
+            catch (Exception) { block = null; }
+            if (block != null) { value = block.EconomicValue; bundleSize = block.EconomicBundleSize; }
+            else { value = ic.EconomicValue; bundleSize = ic.EconomicBundleSize; }
+            if (bundleSize < 1) bundleSize = 1;
+        }
+
+        /// <summary>
+        /// Round pv1: the packing value of ONE piece of this class, in thousandths of a point (MilliPerPoint): vanilla's price
+        /// per piece, EconomicValue / EconomicBundleSize - wood 25 / 50 = 0.5 point (500), clay 6 / 150 = 0.04 (40), forged
+        /// iron 12 / 1 = 12 (12000) - rounded down, so nothing is ever worth more than its price. A ValueOverrides entry is whole
+        /// points per piece and skips the bundle size. 0 = worth nothing (a price of 0 or below): the station leaves it in the
+        /// box. Before round pv1 this was max(1, EconomicValue) whole points a piece, so the bulk goods vanilla prices per
+        /// bundle counted 10 to 150 times over (20 small stones made a Materials unit). Every items-to-points and
+        /// points-to-items path reads this one value: packing (ScStockpile.Pack), opening a bundle (ScBundleOpen), the ammo
+        /// resupply (ScAmmo.MilliPerRound) and the followers' drinks (ScDrinks).
+        /// </summary>
+        public static long MilliEach(ItemClass ic)
+        {
+            if (ic == null) return 0;
+            int v;
+            if (ScConfig.ValueOverrides.TryGetValue(ic.Name ?? "", out v)) return Math.Min(int.MaxValue, Math.Max(0, v) * MilliPerPoint);   // round pv1 (review): capped as below
+            try
+            {
+                float value;
+                int size;
+                PriceOf(ic, out value, out size);
+                if (!(value > 0f)) return 0;            // no price (NaN included): worth nothing
+                // float -> decimal keeps the 7 digits the price was written with (12.7f is 12.6999998..., as a decimal 12.7),
+                // so a price is never floored a thousandth under itself. Capped to an int so ScBundleOpen's int sums hold.
+                decimal milli = (decimal)Math.Min(value, 1e15f) * MilliPerPoint / size;
+                return (long)Math.Min(int.MaxValue, decimal.Floor(milli));
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("milli-each", e);
+                return 0;
+            }
+        }
+
+        /// <summary>Round pv1: whole points 'count' pieces of milliEach each are worth, rounded down (a stack never counts more than it is worth).</summary>
+        public static long PointsDown(long milliEach, long count)
+        {
+            if (milliEach <= 0 || count <= 0) return 0;
+            return milliEach * count / MilliPerPoint;
+        }
+
+        /// <summary>
+        /// Round pv1: whole points 'count' pieces of milliEach each cost from the stockpile, rounded up - the stockpile's saved
+        /// remainders (Community.AmmoOpenPoints, Member.WatchPrepaid) stay whole points, and a hand-out never costs less than
+        /// it is worth. At most one point over, per hand-out (not per piece).
+        /// </summary>
+        public static long PointsUp(long milliEach, long count)
+        {
+            if (milliEach <= 0 || count <= 0) return 0;
+            return (milliEach * count + MilliPerPoint - 1) / MilliPerPoint;
+        }
+
+        /// <summary>Round pv1: how many pieces of milliEach each 'points' whole points pay for, rounded down (their PointsUp is never above points).</summary>
+        public static long PiecesFor(long points, long milliEach)
+        {
+            if (points <= 0 || milliEach <= 0) return 0;
+            return points * MilliPerPoint / milliEach;
+        }
+
+        /// <summary>Round pv1: thousandths of a point as text: "12", "2.5", "0.04" (invariant culture).</summary>
+        public static string PointsText(long milli)
+        {
+            if (milli % MilliPerPoint == 0) return (milli / MilliPerPoint).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return (milli / (double)MilliPerPoint).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Round pv1: the value before round pv1 - max(1, EconomicValue) whole points, or the ValueOverrides entry. Only sc value shows it.</summary>
+        public static int PointsEachBeforePv1(ItemClass ic)
         {
             if (ic == null) return 0;
             int v;
             if (ScConfig.ValueOverrides.TryGetValue(ic.Name ?? "", out v)) return Math.Max(0, v);
             try { return Math.Max(1, (int)ic.EconomicValue); }
             catch (Exception) { return 1; }
+        }
+
+        /// <summary>
+        /// Round pv1: one line at world start (GameStartDone, after vanilla's recipe pass filled in the prices it calculates): how
+        /// many item classes vanilla prices per bundle (EconomicBundleSize above 1), and how many of them pack into a resource.
+        /// </summary>
+        public static void LogBundleSizes()
+        {
+            try
+            {
+                ItemClass[] list = ItemClass.list;
+                if (list == null) return;
+                int sized = 0, blocks = 0, packs = 0;
+                for (int i = 0; i < list.Length; i++)
+                {
+                    ItemClass ic = list[i];
+                    if (ic == null) continue;
+                    float value;
+                    int size;
+                    PriceOf(ic, out value, out size);
+                    if (size <= 1) continue;
+                    if (ic.IsBlock()) blocks++;         // building blocks and their shapes, sold by the stack
+                    else sized++;
+                    Resource r;
+                    if (Classify(ic, out r)) packs++;
+                }
+                ScLog.Out("packing values (round pv1): " + sized + " item class(es) and " + blocks + " block item(s) have a bundle size above 1, "
+                          + packs + " of them pack into a resource - each piece counts EconomicValue / EconomicBundleSize (sc value <item> shows one)");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("pv1-bundle-sizes", e);
+            }
         }
 
         /// <summary>Counts items of a category across the player's backpack and toolbelt.</summary>

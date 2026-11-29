@@ -30,7 +30,9 @@ namespace SurvivorCommunity
     /// <summary>
     /// Round 33b (B33): opening a bundle. One bundle becomes a random assortment of its resource's items from that resource's
     /// pool (BundleOpen&lt;Resource&gt;), worth about BundleOpenValueShare x the bundle's packing value (units x
-    /// PointsPerBundle&lt;Resource&gt;) by the measure the packing station counts (ScCategories.PointsEach), never more than
+    /// PointsPerBundle&lt;Resource&gt;) by the measure the packing station counts (round pv1: ScCategories.MilliEach, the price
+    /// per piece EconomicValue / EconomicBundleSize in thousandths of a point - the very value packing counts, so packing
+    /// one good and opening into another can never gain), never more than
     /// OverTarget above that and at least one item. Items reach the player as vanilla's bundles give them
     /// (ItemActionOpenBundle.ExecuteInstantAction): the player's inventory (XUiM_PlayerInventory.AddItem, which shows the
     /// collected-items list and plays the pick-up sound), and on the ground at their feet what does not fit - on the client
@@ -39,6 +41,11 @@ namespace SurvivorCommunity
     /// </summary>
     public static class ScBundleOpen
     {
+        /// <summary>
+        /// Round pv1: the most an assortment's target may be, in thousandths of a point (a million points), so Assemble's int
+        /// sums hold with any PointsPerBundle a config sets.
+        /// </summary>
+        public const int MaxTargetMilli = 1000000000;
         /// <summary>An assortment may come out this share above its target, never more (the item values are coarse).</summary>
         public const float OverTarget = 0.10f;
         /// <summary>Each pick asks for this share of the target (a random point between the two), in one item's stack.</summary>
@@ -51,7 +58,7 @@ namespace SurvivorCommunity
         {
             public readonly List<string> Names = new List<string>();
             public readonly List<ItemValue> Items = new List<ItemValue>();
-            public int[] Points;
+            public int[] Points;            // round pv1: per piece, in thousandths of a point (ScCategories.MilliEach)
             public float[] Weights;
             public int[] StackMax;
             public int Count { get { return Names.Count; } }
@@ -93,6 +100,8 @@ namespace SurvivorCommunity
         /// one only what finishes it (rounded up the same way when that still fits), every entry at most one stack
         /// (stackMax). Attempts assortments; the first in range wins, else the closest under the target. Nothing fits at all
         /// (every entry above the ceiling): one of the cheapest. Returns the count per entry; value = their points.
+        /// Round pv1: scale-free - Open passes points and target in thousandths of a point (ScCategories.MilliPerPoint), so a
+        /// piece worth under a point (wood 0.5, clay 0.04) has its true weight here.
         /// </summary>
         public static int[] Assemble(int[] points, float[] weights, int[] stackMax, int target, Func<float> next01, out int value)
         {
@@ -221,7 +230,7 @@ namespace SurvivorCommunity
                 else if (ic.CreativeMode == EnumCreativeMode.Dev || ic.CreativeMode == EnumCreativeMode.Test || ic.CreativeMode == EnumCreativeMode.None) why = "it is a dev, test or hidden item (CreativeMode " + ic.CreativeMode + ")";
                 else if (IsQuestItem(ic)) why = "it is a quest item";
                 else if (ic.HasQuality) why = "it has a quality (a tool, weapon or armor, not a supply)";
-                else if (ScCategories.PointsEach(ic) <= 0) why = "it is worth 0 points (ValueOverrides)";
+                else if (ScCategories.MilliEach(ic) <= 0) why = "it is worth 0 points (no price, or ValueOverrides)";   // round pv1
                 if (why != null)
                 {
                     ScLog.Once("bundleopen-skip-" + key + names[i], "config " + key + ": '" + names[i] + "' is skipped - " + why);
@@ -231,7 +240,7 @@ namespace SurvivorCommunity
                 if (at >= 0) { wts[at] += weights[i]; continue; }
                 pool.Names.Add(ic.Name);
                 pool.Items.Add(new ItemValue(ic.Id));
-                points.Add(ScCategories.PointsEach(ic));
+                points.Add((int)ScCategories.MilliEach(ic));      // round pv1: thousandths of a point (MilliEach caps at int.MaxValue)
                 wts.Add(weights[i]);
                 max.Add(Math.Max(1, ic.Stacknumber != null ? ic.Stacknumber.Value : 1));
             }
@@ -384,9 +393,11 @@ namespace SurvivorCommunity
                 int pack = Math.Max(1, units) * ScConfig.PointsPerBundle[(int)r];
                 float share = ShareNow();
                 int target = TargetPoints(units, ScConfig.PointsPerBundle[(int)r], share);
+                // round pv1: the pool's points are thousandths of a point, so the target is too
+                int targetMilli = (int)Math.Min(MaxTargetMilli, (long)target * ScCategories.MilliPerPoint);
                 GameRandom rand = ent.rand;
                 int value;
-                int[] counts = Assemble(pool.Points, pool.Weights, pool.StackMax, target, () => rand.RandomFloat, out value);
+                int[] counts = Assemble(pool.Points, pool.Weights, pool.StackMax, targetMilli, () => rand.RandomFloat, out value);
 
                 ent.MinEventContext.ItemValue = stack.itemValue;
                 ent.MinEventContext.ItemValue.FireEvent(MinEventTypes.onSelfPrimaryActionStart, ent.MinEventContext);
@@ -423,7 +434,7 @@ namespace SurvivorCommunity
                         }
                     }
                 }
-                ScLog.Out("opened " + bundleName + ": " + got + " = " + value + " points (target " + target + " = "
+                ScLog.Out("opened " + bundleName + ": " + got + " = " + ScCategories.PointsText(value) + " points (target " + target + " = "   // round pv1: value in thousandths
                           + share.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " of " + pack + ")"
                           + (dropped > 0 ? ", " + dropped + " item(s) on the ground (inventory full)" : ""));
 #if SC_V34

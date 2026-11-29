@@ -28,6 +28,7 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
 |---|---|
 | `sc spawn [hostile] [male\|female] [T1\|T2\|T3] [weapon] [weapon] [meleeonly] [ranged-lead\|melee-lead] [Set]` | Spawn to order. **Two** weapon tokens (one ranged, one melee) plus a trailing armor-set name; `sc weapons` lists the tokens |
 | `sc give <food\|meds\|ammo\|mats\|fuel\|water\|luxury> <n>` | Fill the stockpile |
+| `sc value <item>` | What one piece of an item is worth at the packing station (round pv1: the price divided by the bundle size), and before |
 | `sc morale [n]` | Session-only morale override; bare prints the breakdown, `-1` clears it |
 | `sc xp <id\|name> <cardio\|wits\|fighting\|shooting\|spec> <n>` | Grant skill xp |
 | `sc injure <id\|name>` | **Toggles** the injured flag - run it on an injured member and it heals them |

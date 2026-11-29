@@ -116,7 +116,7 @@ NPCs but cannot manage a community (v2).
 - **Packing Station** (`scPackingStation`, workbench recipe: 30 wood, 5 forged iron, 2 duct tape). It is
   a lockable crate with an 8x4 box. Open it and a strip appears under the grid: **Pack** food / water /
   medical / ammo / materials / fuel / luxuries turns what is in the box into **bundle units** (points = the
-  items' economic value, `PointsPerBundle<Resource>` per unit; the most valuable stacks go first and anything
+  items' price per piece, see *Packing values* below, `PointsPerBundle<Resource>` per unit; the most valuable stacks go first and anything
   short of a whole unit stays in the box), handed out biggest first (see *Water, luxuries and bundle sizes*),
   **Deposit bundles** moves every bundle in the box into the community **stockpile** at its size, and **Take**
   puts one Small bundle back in the box. The strip only shows on a station.
@@ -150,12 +150,32 @@ NPCs but cannot manage a community (v2).
   `ExecuteInstantAction` is SC's: one bundle becomes weighted picks from its resource's pool (`BundleOpen<Res>`,
   `item[:weight]`; entries that do not classify into that resource, are dev/test/hidden/quest items or have a quality
   are warned about once and skipped) worth `BundleOpenValueShare` (0.75) x units x `PointsPerBundle<Res>` points
-  (`ScCategories.PointsEach`, the packing measure), at most 10% over, each item one stack at most, at least one item;
+  (`ScCategories.MilliEach`, the packing measure, in thousandths of a point), at most 10% over, each item one stack at most, at least one item;
   the share is cut to 0.85 x the packing multiplier of every craftsman member (`ShareCap`), so an open never pays
   back what packing took. Items go in through `XUiM_PlayerInventory.AddItem` (the collected-items list), the rest is
   dropped, on the opening client, as vanilla. `BundleOpen` false (or an empty pool): `ScBundleOpen.Apply` at
   GameStartDone takes the action off (`Actions[0] = null`) and puts the `<name>Desc` text back (the XML's keys are
   `<name>DescOpen`).
+- **Packing values** (round pv1, `ScCategories.MilliEach`): one piece is worth vanilla's price PER PIECE,
+  `EconomicValue / EconomicBundleSize` (a block item's from its `Block`, as `XUiM_Trader` reads them; a bundle size of 0
+  or less counts as 1), in thousandths of a point (`MilliPerPoint` 1000), rounded down - wood 25 / 50 = 500, clay 6 / 150 =
+  40, forged iron 12 / 1 = 12000; a `ValueOverrides` entry is whole points per piece with no bundle size; no price = 0
+  (never packed, it stays in the box, and the pack message names it: `scPackWorthless`). Before pv1 it was `max(1, (int)EconomicValue)` whole points, so the bulk goods vanilla
+  prices per bundle counted 10-150x over (20 small stones made a Materials unit, an exploit loop through opening: pack
+  stone, open into forged iron). Every items-to-points and points-to-items path reads this one value, so they agree:
+  `ScStockpile.Pack` sums thousandths (the shortfall message shows "0.4 of 1000 points"; nothing is carried between packs,
+  the remainder stays in the box as items), `ScBundleOpen` builds its pools and target in thousandths (`Assemble` is
+  scale-free; `MaxTargetMilli` caps the target), and the ammo resupply (`ScAmmo.MilliPerRound`) and the followers'
+  drinks (`ScDrinks`) size a hand-out with `PiecesFor` and charge it with `PointsUp` - rounded up once per hand-out, so
+  the saved remainders (`Community.AmmoOpenPoints`, `Member.WatchPrepaid`) stay whole points and the save format is
+  unchanged. Worthless ammo or drinks still cost 1 point each, as before. Not packing values, left alone: the enclave gun
+  tier (`ScEncRequests.TierOf`, a gun's `EconomicValue` against `EnclaveGunValueBands`; guns have no bundle size), the
+  enclave trade prices (vanilla's own price functions, bundle size included) and the favors' "hand over N items of a
+  category" (counts pieces, not points). `sc value <item>` (admins) and `scl value <item>` (any player, the client's own
+  items and config copy) print both values; GameStartDone logs how many item classes have a bundle size above 1. The
+  user's Fuel decision: `PointsPerBundleFuel` 60 (was 600), about 200 gas a unit at 0.3 a can; a Small Fuel bundle opens
+  into about 150 gas. **Protocol 12**: a client packs and opens bundles itself, and `stock.packed` / `stock.deposit` see
+  only unit counts, so a client on an older build would pack at the old values and be credited.
 
 ## Water, luxuries and bundle sizes (round wl)
 

@@ -13,7 +13,7 @@ namespace SurvivorCommunity
     public class ConsoleCmdSc : ConsoleCmdAbstract
     {
         public override string[] getCommands() { return new[] { "sc", "survivorcommunity" }; }
-        public override string getDescription() { return "SurvivorCommunity: status, members, day, morale <n>, give <food|meds|ammo|mats|fuel|water|luxury> <n>, facility [list | tab] | facility level <x y z> <1-5>, drinks [on|off], lightsout [on|off], xp <id|name> <cardio|wits|fighting|shooting|spec> <n>, injure <id|name>, scan, run <id|name> <res|mine|clay> | run <id|name> <recall|home|skip|offline|hurt [share]>, runners, distress <id|name>, spawn [hostile] [male|female] [T1|T2|T3] [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] [Set] (sc weapons lists them; melee|bow|firearm pick one of that family), raiders [r], weapons, loadout <id|name> [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] | loadout near [r] | loadout sim [n] [hostile] [T1|T2|T3] [any], skills sim [T1|T2|T3] [n], voice [play <line> [id|name] | stop | rescan | gate | sayline [line] [seconds] | context [id|name] | who [id|name] | greet [id|name] | chatter [id|name] | taunt <event> [id|name] | barks | line <words>], arms <id|name> [melee|ranged], look <id|name> [tone], paint <id|name> [body <id> | face <id> | tattoo <shape>[/ink] | none | roll], gear <id|name> <Set|Outfit|none> | gear sim [n] [hostile] [T1|T2|T3] [any] [male|female], anim <id|name>, aim [id|name], portrait <id|name|all> | portrait frame [fov dist yaw eyelift aimlift], poi [near <r> | classify <prefab> | census], outpost [list | add [row] | remove <id> | yield | pending <id> <n> | reclassify <id> | state <id> <state> | post <id> <member> | recall <member> | skip <member> | upgrade <id> | level <id> <1-3> | mode <id> <normal|quiet|push> | security <id> | attack <id> [raid] | overrun <id> | demand <id> | pay <id> | refuse <id> | repair <id>], enclave [list | info <id> | people <id> | spawn <id> | despawn <id> | standing <id> <points> | hostile <id> | kill <id> [<person id>|all] | trade <id> | release <id> | requests | request <id> [offer <resource|generator|gun|missing|infestation> [res] [size] [force] | accept | complete [points] | fail | lapse | clear | fate <alive|dead>] | siege <id> [now [force] | win | lose | clear] | refill [now] | gift <id> [give <res> [size] [force]] | barter <id> [<give> [get]] | call <id> [fighter|drop [force] [now] | cancel] | raid <id> [<outpost id> [demand|now]] | move <id> [sim|now] | join <id> [sim|now [force]] | arrivals [now] | reveal <id|all> | hide <id|all> | sim [late] | names [n] [hostile] | reseed confirm], band [list | info <id> | spawn [drifters|raiders] [trouble] | here <id> | advance <id> [hours] | kill <id> [<person id>|all] | clear <id|all> | trust <id> | roll], infest [list | info <id> | add [<x> <z>] | clear <id|all> | spread <id> | roll | reveal <id|all> | hide <id|all>], sleepers [status | scan | repair], scout <res>, barter <give> <get>, radio, restore <member>, repost <member>, stuck [list | clear], relink, home [set], dump, save, sleep, downed [id|name], down <id|name>, revive <id|name>, chat [<a> <b> [force] | meet <a> <b> | gather [end] | lines [id|name]], craft [table | station [radius] | <id|name> [spec <Specialty> | end]], ui [reset], xnpc [id|name], mags [id|name [trim [confirm]]], team [id|name [auto | hurt [share]]], meds [id|name [give]], retreat [id|name | shelters [n | rescan]], saferoom [id|name], trust <id|name> [forgive], recruit <id|name>, names [reload | reset | test [n] [male|female]], noise [add <n> | clear], attention <0-100>, attack [now] [size] | attack status | attack end | attack settle [held|damaged|overrun], defence [horde], siege [held|damaged|overrun], watch [list] | watch assign <post> <member> | watch relieve <post|member> | watch end <post|member> | watch rest <member> [clear] | watch place <post|member> | watch scan | watch fatigue, tower [info] | tower check [rot] | tower stamp [rot] | tower repaint [radius], bond [id|name [add <n> | set <n> | event <gift [points]|revive|bloodmoon|down|kill>] | decay], perks [id|name [apply]], party, traits [sim [n] | <id|name> [set <trait> [trait ...] [force] | add <trait> [force] | remove <trait>]], spec [sim [n] | <id|name> [set <Specialty> [stars] [force]]], community [list | new <name> | join <id> [player] | leave [player] | use [id] | owner <id> <player> | mode <PerPlayer|PerParty> confirm | disband <id> confirm [force]]"; }   // round db1: disband (round db1 (review): force)
+        public override string getDescription() { return "SurvivorCommunity: status, members, day, morale <n>, give <food|meds|ammo|mats|fuel|water|luxury> <n>, value <item>, facility [list | tab] | facility level <x y z> <1-5>, drinks [on|off], lightsout [on|off], xp <id|name> <cardio|wits|fighting|shooting|spec> <n>, injure <id|name>, scan, run <id|name> <res|mine|clay> | run <id|name> <recall|home|skip|offline|hurt [share]>, runners, distress <id|name>, spawn [hostile] [male|female] [T1|T2|T3] [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] [Set] (sc weapons lists them; melee|bow|firearm pick one of that family), raiders [r], weapons, loadout <id|name> [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] | loadout near [r] | loadout sim [n] [hostile] [T1|T2|T3] [any], skills sim [T1|T2|T3] [n], voice [play <line> [id|name] | stop | rescan | gate | sayline [line] [seconds] | context [id|name] | who [id|name] | greet [id|name] | chatter [id|name] | taunt <event> [id|name] | barks | line <words>], arms <id|name> [melee|ranged], look <id|name> [tone], paint <id|name> [body <id> | face <id> | tattoo <shape>[/ink] | none | roll], gear <id|name> <Set|Outfit|none> | gear sim [n] [hostile] [T1|T2|T3] [any] [male|female], anim <id|name>, aim [id|name], portrait <id|name|all> | portrait frame [fov dist yaw eyelift aimlift], poi [near <r> | classify <prefab> | census], outpost [list | add [row] | remove <id> | yield | pending <id> <n> | reclassify <id> | state <id> <state> | post <id> <member> | recall <member> | skip <member> | upgrade <id> | level <id> <1-3> | mode <id> <normal|quiet|push> | security <id> | attack <id> [raid] | overrun <id> | demand <id> | pay <id> | refuse <id> | repair <id>], enclave [list | info <id> | people <id> | spawn <id> | despawn <id> | standing <id> <points> | hostile <id> | kill <id> [<person id>|all] | trade <id> | release <id> | requests | request <id> [offer <resource|generator|gun|missing|infestation> [res] [size] [force] | accept | complete [points] | fail | lapse | clear | fate <alive|dead>] | siege <id> [now [force] | win | lose | clear] | refill [now] | gift <id> [give <res> [size] [force]] | barter <id> [<give> [get]] | call <id> [fighter|drop [force] [now] | cancel] | raid <id> [<outpost id> [demand|now]] | move <id> [sim|now] | join <id> [sim|now [force]] | arrivals [now] | reveal <id|all> | hide <id|all> | sim [late] | names [n] [hostile] | reseed confirm], band [list | info <id> | spawn [drifters|raiders] [trouble] | here <id> | advance <id> [hours] | kill <id> [<person id>|all] | clear <id|all> | trust <id> | roll], infest [list | info <id> | add [<x> <z>] | clear <id|all> | spread <id> | roll | reveal <id|all> | hide <id|all>], sleepers [status | scan | repair], scout <res>, barter <give> <get>, radio, restore <member>, repost <member>, stuck [list | clear], relink, home [set], dump, save, sleep, downed [id|name], down <id|name>, revive <id|name>, chat [<a> <b> [force] | meet <a> <b> | gather [end] | lines [id|name]], craft [table | station [radius] | <id|name> [spec <Specialty> | end]], ui [reset], xnpc [id|name], mags [id|name [trim [confirm]]], team [id|name [auto | hurt [share]]], meds [id|name [give]], retreat [id|name | shelters [n | rescan]], saferoom [id|name], trust <id|name> [forgive], recruit <id|name>, names [reload | reset | test [n] [male|female]], noise [add <n> | clear], attention <0-100>, attack [now] [size] | attack status | attack end | attack settle [held|damaged|overrun], defence [horde], siege [held|damaged|overrun], watch [list] | watch assign <post> <member> | watch relieve <post|member> | watch end <post|member> | watch rest <member> [clear] | watch place <post|member> | watch scan | watch fatigue, tower [info] | tower check [rot] | tower stamp [rot] | tower repaint [radius], bond [id|name [add <n> | set <n> | event <gift [points]|revive|bloodmoon|down|kill>] | decay], perks [id|name [apply]], party, traits [sim [n] | <id|name> [set <trait> [trait ...] [force] | add <trait> [force] | remove <trait>]], spec [sim [n] | <id|name> [set <Specialty> [stars] [force]]], community [list | new <name> | join <id> [player] | leave [player] | use [id] | owner <id> <player> | mode <PerPlayer|PerParty> confirm | disband <id> confirm [force]]"; }   // round db1: disband (round db1 (review): force)
         public override string getHelp() { return getDescription(); }
 
         /// <summary>
@@ -425,6 +425,7 @@ namespace SurvivorCommunity
                     case "day": Day(); break;
                     case "morale": Morale(_params); break;
                     case "give": Give(_params); break;
+                    case "value": ValueCmd(_params); break;            // round pv1: value <item> - its packing points a piece, old and new [READ]
                     case "facility": case "facilities": FacilityCmd(_params); break;
                     case "drinks": DrinksCmd(_params); break;
                     case "feast": FeastCmd(_params); break;            // round fd1
@@ -573,6 +574,7 @@ namespace SurvivorCommunity
 #endif
                     case "portrait": PortraitCmd(p); return true;
                     case "voice": return VoiceLocalCmd(p, true);
+                    case "value": ValueCmd(p); return true;      // round pv1 (review): any player, this game's own items and config
                 }
                 return false;
             }
@@ -1083,6 +1085,47 @@ namespace SurvivorCommunity
                    + ", last poured day " + c.DrinksDay + " (today " + ScCommunity.Today + "); cost " + ScConfig.DrinksLuxury + " luxury + " + ScConfig.DrinksFood
                    + " food (stock " + c.Get(Resource.Luxury) + " / " + c.Get(Resource.Food) + "); " + (why == null ? "can pour now" : "cannot: " + why)
                    + "; morale " + c.Morale);
+        }
+
+        /// <summary>
+        /// Round pv1: sc value &lt;item&gt; - what one piece of an item is worth at the packing station: vanilla's price and bundle
+        /// size, the points a piece now (EconomicValue / EconomicBundleSize, ScCategories.MilliEach) and before round pv1
+        /// (max(1, EconomicValue)), what it packs as and how many make one unit of it. Read only; works without a registry.
+        /// Round pv1 (review): also "scl value" for any player (this machine's own item classes and config copy).
+        /// </summary>
+        private static void ValueCmd(List<string> p)
+        {
+            if (p.Count < 2) { Output("[SC] usage: " + cmdName + " value <item name>"); return; }
+            string name = p[1];
+            ItemClass ic = ItemClass.GetItemClass(name, true);
+            if (ic == null) { Output("[SC] value: no item named '" + name + "'"); return; }
+            ScConfig.EnsureParsed();
+            float price;
+            int size;
+            ScCategories.PriceOf(ic, out price, out size);
+            int overridden;
+            bool over = ScConfig.ValueOverrides.TryGetValue(ic.Name ?? "", out overridden);
+            long milli = ScCategories.MilliEach(ic);
+            int old = ScCategories.PointsEachBeforePv1(ic);
+            Resource r;
+            bool packs = ScCategories.Classify(ic, out r);
+            var sb = new System.Text.StringBuilder();
+            sb.Append("[SC] value of ").Append(ic.Name).Append(": price ").Append(price.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))
+              .Append(" for ").Append(size).Append(size == 1 ? " piece" : " pieces").Append(" (EconomicBundleSize ").Append(size).Append(ic.IsBlock() ? ", the block's" : "").Append(')');
+            sb.Append(" - ").Append(ScCategories.PointsText(milli)).Append(" point(s) a piece now, ").Append(old).Append(" before round pv1");
+            if (milli > 0 && old > 0 && milli != (long)old * ScCategories.MilliPerPoint)
+                sb.Append(" (the old value was ").Append(((double)old * ScCategories.MilliPerPoint / milli).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)).Append("x the new)");
+            if (over) sb.Append("; ValueOverrides sets it to ").Append(overridden).Append(" a piece (no bundle size)");
+            if (!packs) sb.Append("; it packs as no resource");
+            else
+            {
+                int unit = ScConfig.PointsPerBundle[(int)r];
+                sb.Append("; packs as ").Append(r).Append(": one unit (").Append(unit).Append(" points, before Craftsmanship) takes ");   // round pv1 (review): craftsmen lower it
+                if (milli <= 0) sb.Append("- it is worth 0, the station leaves it in the box");
+                else sb.Append((((long)unit * ScCategories.MilliPerPoint + milli - 1) / milli).ToString(System.Globalization.CultureInfo.InvariantCulture))
+                       .Append(" (before round pv1: ").Append(old > 0 ? ((unit + old - 1) / old).ToString(System.Globalization.CultureInfo.InvariantCulture) : "-").Append(')');
+            }
+            Output(sb.ToString());
         }
 
         /// <summary>Round fd1: sc feast [on|off] - the feast's state; on = start one free (the cook's level), off = end it.</summary>

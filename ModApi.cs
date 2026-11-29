@@ -284,6 +284,8 @@ namespace SurvivorCommunity
 #endif
             // the well kit places Level 1 only; levels 2-5 are upgrades (round wl). Every machine: placement is local.
             ScFacilities.RestrictWellKit();
+            // round pv1: one line - how many item classes vanilla prices per bundle (packing counts each piece at its share)
+            ScCategories.LogBundleSizes();
             // round 33b: the bundles' Open action kept (with a usable pool) or taken off (BundleOpen false), once per world
             ScBundleOpen.Apply();
             // round md1: MedsResupplyMix validated against this game's items like the pools above (one line, warnings once)
