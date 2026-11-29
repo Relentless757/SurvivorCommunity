@@ -62,7 +62,8 @@ Why: the core of a new currency, Influence: the community's opinion of each play
 relations. The starting grant is 50, once per player per community. A leaver's balance stays with the community, and a disband
 loses it, except in Shared mode, where an extra community's players take theirs into community 0 (the user's decision on the
 review). The shared pool is `InfluenceShared`. Nothing earns or spends yet and players see nothing: these steps use the
-console. Build `sc34_in1`, **not deployed**, untested in game. **No protocol change (still 12):** a client on the deployed build
+console. Build `sc34_in1` (with the review's and re-checks' fixes), **deployed 2026-11-29** (`port-3.4` 2412bcb1, DLL b8817853), untested in
+game. **No protocol change (still 12):** a client on the deployed build
 still connects. Checked offline:
 - the Influence harness: 272 checks, 0 failures (the lifecycle in PerPlayer, PerParty and Shared, the pool on and off, the
   floor, the save on 12 real saves, the deployed build reading an IN1 save). Round IN1 (review): the Shared fold with pools, a
