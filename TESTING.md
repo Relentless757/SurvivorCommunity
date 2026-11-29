@@ -2420,7 +2420,7 @@ host's screen.
 
 ## Round MP4 results so far (2026-11-25): one client on the dedicated server
 
-Self-test with one client (Elisk) on the dedicated server, protocol 5, build `sc34_mp4fix` (DLL 1efe55e7). No SC exception
+Self-test with one client (player A) on the dedicated server, protocol 5, build `sc34_mp4fix` (DLL 1efe55e7). No SC exception
 on either side; the server logged no SC warning.
 
 - Passed: the hello (protocol 5 both ways); the map markers (the server's whole set of 4, all 4 on the client's map); a
@@ -2724,7 +2724,7 @@ given back to a full bag is no longer worn and doubled. Build `sc34_mp3`, **depl
 **Results so far (2026-11-25)**
 - [x] The user: single-player checks of the packing stations, linked storage and the member panel's gear slots.
 - [x] My run on the dedicated test server (the 3.4 client joined through DevLink): both logs say protocol 4. The window's Open
-      storage made `linked storage: session 1 for Elisk claims 0 box(es)` on the server, and the client's view opened beside
+      storage made `linked storage: session 1 for player A claims 0 box(es)` on the server, and the client's view opened beside
       its inventory with the RE Inventory grid note; closing it ended the session (`session 1 ended (closed), 0 claim(s)
       released`). The test save has no storage boxes in its base and the test character carries nothing, so no item moved.
 - [ ] Still to check on a server: items moved both ways in linked storage, the packing station, a member's gear, a station
@@ -2942,7 +2942,7 @@ Self-tested 2026-11-24 (my run: the dedicated test server on a copy of a test sa
 the window's buttons clicked through DevLink):
 - [x] Join: both logs say protocol 3; the client got the community (2 members, 3 outposts, 2659 bytes); the server logged
       `actions: 25 op(s) registered`.
-- [x] Members tab, Call to work pressed twice at once: `member.work by Elisk: done (Lena is coming to work ...)`, then
+- [x] Members tab, Call to work pressed twice at once: `member.work by player A: done (Lena is coming to work ...)`, then
       `refused (scActionChanged)` - the client showed "That changed in the meantime. Look again and try once more." The row
       then read End work, and End work sent her back to her post.
 - [x] A role (Cook) on; Send on supply run (Food): she left, and the client's window showed "Supply run - back day 6" with
@@ -3246,9 +3246,9 @@ dialogs, markers, quests and voices for clients come in later rounds. Build `sc3
       connected after a minute; the line is in the log, no exceptions.)
 
 **Dedicated server** (a copy of a save with a community; you join with your 3.4 client)
-Self-tested 2026-11-23 (my run: the test server on a copy of ClaudeTest34, the 3.4 client joined through DevLink):
-- [x] Join: your log says `server runs the same SurvivorCommunity protocol (1)`; the server's says `player Elisk runs
-      SurvivorCommunity protocol 1`, then `community owner Elisk recorded by platform id` (the old save's owner id filled in).
+Self-tested 2026-11-23 (my run: the test server on a copy of a test save, the 3.4 client joined through DevLink):
+- [x] Join: your log says `server runs the same SurvivorCommunity protocol (1)`; the server's says `player A runs
+      SurvivorCommunity protocol 1`, then `community owner player A recorded by platform id` (the old save's owner id filled in).
 - [x] With you at home the day rolls over at midnight: the server's `daily tick day 5` used 4 food and 3 water, the
       outpost, enclave and band dailies ran, the morale buff is on the client's player, and the community's news reached
       the client ("Walt has had enough ...").
@@ -3567,7 +3567,7 @@ glass: the cosmetic pass (analysis section 6.7) isn't part of this round.
 
 **Steelshot UI Hybrid:**
 - [ ] **Tabs:** the Community and Radio tabs are smaller (30 units) and sit between Steelshot's glass bar and its party
-      list, so the first party entry (a following member, or Zoe in ClaudeTest34) is no longer covered. Both still open
+      list, so the first party entry (a following member, or Zoe in a test save) is no longer covered. Both still open
       their pages.
 
 **Without MothUI:**
@@ -3575,7 +3575,7 @@ glass: the cosmetic pass (analysis section 6.7) isn't part of this round.
       (The XML replays are byte-identical to the last build's; this is the in-game check.) (With Ashfall UI Minimalist,
       self-tested: the Community tab and Home Status as before. Talking and no UI mod not checked.)
 
-Self-tested 2026-11-21 on ClaudeTest34 with MothUI 0.14.16 (both Ashfall UI editions out, RE Inventory in); you checked
+Self-tested 2026-11-21 on a test save with MothUI 0.14.16 (both Ashfall UI editions out, RE Inventory in); you checked
 the talk card and the member inventory. No exceptions in the log. Not SC's: under MothUI, Survivor Origins' Background
 picker ignores clicks on Confirm (SO's MothUI skin), and Packwisely's and RE Inventory's character-window patches miss.
 
@@ -3593,14 +3593,14 @@ outside the repo. Each needs Quartz and Gears where the mod says so, and Ashfall
       no handheld radio was carried. It is the same vanilla branch as before.)
 - [x] **No dead slot lock:** Alt+click on a member inventory slot paints no yellow lock frame.
 
-Self-tested 2026-11-20 on ClaudeTest34 with CATUI 3.1.1 alone (Ashfall UI out): all three pass, no SC errors in the log.
+Self-tested 2026-11-20 on a test save with CATUI 3.1.1 alone (Ashfall UI out): all three pass, no SC errors in the log.
 
 **Steelshot UI Hybrid** (folder `SteelshotUi`; test without RE Inventory first - its loot window conflicts with
 Steelshot):
 - [x] **Tabs:** the Community tab sits in the top-left corner under Steelshot's glass bar (glass button, map-cabin icon,
       name in the tooltip) and opens the Community page; with a handheld radio carried the Radio tab shows beside it and
       opens the radio. **Finding:** the tabs cover the top of the first entry in Steelshot's party list (top-left) while
-      anyone is in it - a following member, or Zoe in ClaudeTest34. Cosmetic; a fix is proposed for the next round.
+      anyone is in it - a following member, or Zoe in a test save. Cosmetic; a fix is proposed for the next round.
 - [x] **Member inventory and linked storage** draw over Steelshot's dark backdrop (not dimmed behind it) and take
       clicks. Tested with RE Inventory installed: the member inventory is SC's own window (pass); linked storage
       opens in RE Inventory's loot window, which Steelshot also rewrites (no "Linked storage" title, the filter row moves
@@ -3615,7 +3615,7 @@ Steelshot):
       content; LB / RB paging reaches Community (and Radio, when shown); after `sc ui reset` the member inventory still
       draws over the backdrop. (Not self-tested: needs a resolution / UI scale change and a gamepad.)
 
-Self-tested 2026-11-20 on ClaudeTest34 with Steelshot UI Hybrid (3.4) alone plus Quartz 10.0.0: the five checks above
+Self-tested 2026-11-20 on a test save with Steelshot UI Hybrid (3.4) alone plus Quartz 10.0.0: the five checks above
 pass, the survivor dialog (snapshot, line, responses) works, no SC errors in the log. Survivor Origins' three header
 patches don't apply under Steelshot (its own compatibility, not SC's).
 
@@ -3636,7 +3636,7 @@ patches don't apply under Steelshot (its own compatibility, not SC's).
 - [ ] **Without the companion folder** (move `zzzz_SteelUI_SurvivorCommunity` out): no SC tabs, but the ESC menu,
       the land claim radial and member dialogs still open the Community window. (Not self-tested.)
 
-Self-tested 2026-11-20 on ClaudeTest34 with SteelUI 2.4.3 alone (Ashfall UI out): the checks above pass, the survivor
+Self-tested 2026-11-20 on a test save with SteelUI 2.4.3 alone (Ashfall UI out): the checks above pass, the survivor
 dialog and the ESC menu's Community work, no SC errors. With RE Inventory installed the log has about 10,000 XUi errors
 (`cell_size` undefined in `gridLiveIcon`): RE Inventory appends its live-icon texture to `item_stack`, and SteelUI's
 replacement template has no `cell_size`. Every window with slots is affected (SC's linked storage window only because
@@ -3672,15 +3672,15 @@ DebugLogging on, the log shows the credit as "leadership event sc_ev_outpost_ret
 - [x] **Retaken over the limit:** with more outposts than slots, `sc outpost state <newest id> Contested` on a cleared
       outpost: within about 10 s "(outpost) is clear again - the outpost is yours." and then "1 outpost(s) went idle: the
       community can only hold N now."; the ledger has the clear-again line, the log has the leadership event, the row
-      says idle, and (with Survivor Origins) the Skills page shows Leadership 100 XP further on. *(Claude's self-test, 2026-11-20, ClaudeTest34, build 8375b931: 3 outposts, 2 slots, idle Sizzle Shack: both messages on screen about 2 s after the command, in that order; the log's leadership event, 'is ours again' and 'goes idle' in the same second; ledger line; row idle. Survivor Origins is not installed in 3.4, so the XP part is untested.)*
+      says idle, and (with Survivor Origins) the Skills page shows Leadership 100 XP further on. *(Claude's self-test, 2026-11-20, a test save, build 8375b931: 3 outposts, 2 slots, idle Sizzle Shack: both messages on screen about 2 s after the command, in that order; the log's leadership event, 'is ours again' and 'goes idle' in the same second; ledger line; row idle. Survivor Origins is not installed in 3.4, so the XP part is untested.)*
 - [x] **A real one stays contested:** `sc outpost overrun <id>` on an outpost over the limit (it works on an idle one
       too; its sleepers come back): its row keeps saying contested for more than 10 s - it does not go idle - and the
       detail's Produces line says what is left ("Retake: ..."). Clear the rooms: the same two messages, the ledger line
-      and the leadership event. *(Claude's self-test, 2026-11-20, ClaudeTest34, build 8375b931: overrun on the idle Sizzle Shack: contested in red for 47 s, 'Retake: 3 sleepers alive'; killall on the 4 zombies inside: both messages and the event.)*
+      and the leadership event. *(Claude's self-test, 2026-11-20, a test save, build 8375b931: overrun on the idle Sizzle Shack: contested in red for 47 s, 'Retake: 3 sleepers alive'; killall on the 4 zombies inside: both messages and the event.)*
 - [x] **At the rollover:** `sc outpost state <newest id> Contested` on a cleared outpost over the limit and `sc day` right
       after it, within 10 s (if the 10 s check gets there first you see the first step's result instead: try again):
       it is retaken and goes idle in the same rollover, and that day delivers nothing from it. The log tells the two
-      paths apart: on the rollover's, "is ours again" and "goes idle" carry the same timestamp as "outposts day N". *(Claude's self-test, 2026-11-20, ClaudeTest34, build 8375b931: first try: all four lines at 18:45:35.760, delivered +5 food, +1 building material, nothing from the fire station.)*
+      paths apart: on the rollover's, "is ours again" and "goes idle" carry the same timestamp as "outposts day N". *(Claude's self-test, 2026-11-20, a test save, build 8375b931: first try: all four lines at 18:45:35.760, delivered +5 food, +1 building material, nothing from the fire station.)*
 
 ## Round fx2 (2026-11-20): outpost slots live, row resources, journey line, sc run's reason
 
@@ -3692,19 +3692,19 @@ all 213 targets patched`.
       or one dies) so a slot goes. Within about 10 s: "1 outpost(s) went idle: the community can only hold N now.", the
       newest outpost's row says idle, `sc outpost yield` says "[Idle] makes nothing and pays no upkeep", and the Costs
       line and the Home Status panel drop its upkeep. `sc day` then delivers and charges exactly what `sc outpost
-      yield` said beforehand. The log says "outpost N at (name) goes idle: N held, N slot(s)". *(Claude's self-test, 2026-11-20, ClaudeTest34, build 8375b931: 8 -> 7 members by Ask to leave: idle 2-3 s later with the message; Costs 4 -> 3 mats; sc day 'delivered +5 food, +1 building material, upkeep paid 3 of 3 mats, haulage paid 1 of 1 fuel' = the yield.)*
+      yield` said beforehand. The log says "outpost N at (name) goes idle: N held, N slot(s)". *(Claude's self-test, 2026-11-20, a test save, build 8375b931: 8 -> 7 members by Ask to leave: idle 2-3 s later with the message; Costs 4 -> 3 mats; sc day 'delivered +5 food, +1 building material, upkeep paid 3 of 3 mats, haulage paid 1 of 1 fuel' = the yield.)*
 - [x] **And back:** recruit someone (`sc spawn`, `sc recruit <id>`) to get the slot back: within about 10 s "(outpost) is
       working again: the community can hold N outpost(s) now." and its row reads its yield again. If sleepers came back
-      into its building while it was idle, it turns contested at once (with the usual message) instead. *(Claude's self-test, 2026-11-20, ClaudeTest34, build 8375b931: recruited Iris: 'Sizzle Shack is working again: the community can hold 3 outpost(s) now.' 8 s later. The contested-at-once branch was not reproduced.)*
+      into its building while it was idle, it turns contested at once (with the usual message) instead. *(Claude's self-test, 2026-11-20, a test save, build 8375b931: recruited Iris: 'Sizzle Shack is working again: the community can hold 3 outpost(s) now.' 8 s later. The contested-at-once branch was not reproduced.)*
 - **Contested over the limit:** replaced by round fx3 (above): it stays contested until it is retaken.
 - [x] **Row resources:** an outpost making two resources (a fire station at level 2: `sc outpost level <id> 2`) reads
-      "+1 meds, +1 fuel/day" in its row, biggest first; one resource still reads "+3 food/day". *(Claude's self-test, 2026-11-20, ClaudeTest34, build 8375b931: Sizzle Shack as a level 2 fire station: '+1 meds, +1 fuel/day'; the farm '+5 food/day'.)*
+      "+1 meds, +1 fuel/day" in its row, biggest first; one resource still reads "+3 food/day". *(Claude's self-test, 2026-11-20, a test save, build 8375b931: Sizzle Shack as a level 2 fire station: '+1 meds, +1 fuel/day'; the farm '+5 food/day'.)*
 - [x] **Journey line:** select someone on the way to an outpost in the Members tab: under the mood it reads "On the way
       to (outpost) - about N h, N m from home" in gold; walking home "Walking home from (outpost) - N m out, about N h";
       a supply runner shows where their run is. When the community is hungry or thirsty (or they are the threat), the
-      warning follows the line, in red. An injured one stays gold with no "Injured" after it: the header says "+ Injured". *(Claude's self-test, 2026-11-20, ClaudeTest34, build 8375b931: Walt 'On the way to 7 Hour Park - about 1 h, 89 m from home - Thirsty' in red, then gold after a watered rollover; Kate 'Walking to Grumpy's Pub for food - 52 m out, back around day 3'. Walking home and injured not checked.)*
+      warning follows the line, in red. An injured one stays gold with no "Injured" after it: the header says "+ Injured". *(Claude's self-test, 2026-11-20, a test save, build 8375b931: Walt 'On the way to 7 Hour Park - about 1 h, 89 m from home - Thirsty' in red, then gold after a watered rollover; Kate 'Walking to Grumpy's Pub for food - 52 m out, back around day 3'. Walking home and injured not checked.)*
 - [x] **sc run's reason:** `sc run <someone on the way> food` answers "refused: They are on the road to or from an
-      outpost." (not "scOpOnTheWay"); `sc run <someone> food` with three runs out says why in words too. *(Claude's self-test, 2026-11-20, ClaudeTest34, build 8375b931: 'refused: They are on the road to or from an outpost.' and 'refused: They are too far away right now.'; three runs out not tried.)*
+      outpost." (not "scOpOnTheWay"); `sc run <someone> food` with three runs out says why in words too. *(Claude's self-test, 2026-11-20, a test save, build 8375b931: 'refused: They are on the road to or from an outpost.' and 'refused: They are too far away right now.'; three runs out not tried.)*
 
 ## Round op1 (2026-11-19): members travel to their outposts
 
@@ -3722,38 +3722,38 @@ current leg of a walk now; `sc outpost overrun <id>` overruns an outpost now. Th
       body at home is not loaded - loading the 9 chunks round ..." and, a few seconds later, "their body was loaded and
       taken - they walk the road now". Note any hitch while it loads. `sc outpost list`: "[on the way: (name) ~N h
       offline]" (not "parked"). The garrison shows them in gold, "on the way to (outpost), about N h"; the Members tab
-      says "On the way to (outpost)", and the selected member's line "On the way to (outpost) - about N h, N m from home". *(Claude's self-test, 2026-11-20, ClaudeTest34: Assign at Sizzle Shack: the toast, the 9-chunk load and 'loaded and taken' 0.6 s later, '[on the way: Dave ~1 h offline]', gold garrison line; the Members tab says 'On the way to Sizzle Shack' but nowhere shows '- about N h, N m from home'.)*
+      says "On the way to (outpost)", and the selected member's line "On the way to (outpost) - about N h, N m from home". *(Claude's self-test, 2026-11-20, a test save: Assign at Sizzle Shack: the toast, the 9-chunk load and 'loaded and taken' 0.6 s later, '[on the way: Dave ~1 h offline]', gold garrison line; the Members tab says 'On the way to Sizzle Shack' but nowhere shows '- about N h, N m from home'.)*
 - [x] **No over-assigning:** while they are on the way to a level 1 outpost, **Assign** there again says "That outpost
-      has all the people it can take". *(Claude's self-test, 2026-11-20, ClaudeTest34: 'That outpost has all the people it can take (upgrade it for a second post).')*
+      has all the people it can take". *(Claude's self-test, 2026-11-20, a test save: 'That outpost has all the people it can take (upgrade it for a second post).')*
 - [x] **Busy on the way:** select someone on the way in the Members tab: there is no **Send on supply run**, and the
       **Follow me** button reads **Recall home** (it turns them back: leave it for the last steps). The Outposts tab's
       **Assign** list (people at home) doesn't offer them. In the console, `sc run (name) food`, `sc outpost post (another
-      outpost's id) (name)` and `sc watch assign (post) (name)` each answer "They are on the road to or from an outpost." *(Claude's self-test, 2026-11-20, ClaudeTest34: Recall home in place of Follow me, supply run greyed; sc outpost post and sc watch assign refuse as written, but sc run prints the raw key 'refused: scOpOnTheWay'.)*
+      outpost's id) (name)` and `sc watch assign (post) (name)` each answer "They are on the road to or from an outpost." *(Claude's self-test, 2026-11-20, a test save: Recall home in place of Follow me, supply run greyed; sc outpost post and sc watch assign refuse as written, but sc run prints the raw key 'refused: scOpOnTheWay'.)*
 - [x] **Safe journey:** on the way there is no distress call, no "under attack" radio message and nothing about risk or
       dice in the log. Attacked near you, they fight. `sc run (name) hurt 0.2` while they are in the world: "a posting
-      journey: they keep walking", and they do (a runner would turn home). *(Claude's self-test, 2026-11-20, ClaudeTest34: no distress, dice or radio line for any traveler; sc run Lena hurt 0.2: 'a posting journey: they keep walking' and she did. Near me they fight for real: Dave died to a zombie lumberjack.)*
+      journey: they keep walking", and they do (a runner would turn home). *(Claude's self-test, 2026-11-20, a test save: no distress, dice or radio line for any traveler; sc run Lena hurt 0.2: 'a posting journey: they keep walking' and she did. Near me they fight for real: Dave died to a zombie lumberjack.)*
 - [x] **Walking out for real:** at home, post a resident who is standing near you. They leave their post running toward
-      the outpost. `sc members` shows "journey Outbound online". Follow them for a while. *(Claude's self-test, 2026-11-20, ClaudeTest34: Hank posted from home with me there: '[on the way: Hank ~1 h ONLINE]'.)*
+      the outpost. `sc members` shows "journey Outbound online". Follow them for a while. *(Claude's self-test, 2026-11-20, a test save: Hank posted from home with me there: '[on the way: Hank ~1 h ONLINE]'.)*
 - [x] **Out of sight and back:** let them get far ahead: the log says "went offline", `sc members` "journey Outbound
       offline". Go to the outpost ahead of them (or meet the one you posted from far away on their road): they come back
       into the world near you ("is back in the world") and walk in. When they reach the claim, the walker becomes the
-      stand-in on the same spot. *(Claude's self-test, 2026-11-20, ClaudeTest34: Dave, Ned and Lena came back into the world near me on their roads ('is back in the world ... built in 161 ms'); the walker turning into the stand-in at the claim not watched.)*
+      stand-in on the same spot. *(Claude's self-test, 2026-11-20, a test save: Dave, Ned and Lena came back into the world near me on their roads ('is back in the world ... built in 161 ms'); the walker turning into the stand-in at the claim not watched.)*
 - [x] **They arrive:** wait out the hours (or `sc outpost skip <name>`): "(name) has reached (outpost) and holds it
       now." Their stand-in appears by the claim, the garrison shows "+N a day", and `sc outpost yield` counts their
-      "+ staff 1" only now (before, it did not). *(Claude's self-test, 2026-11-20, ClaudeTest34: sc outpost skip: 'Kate reached outpost 3 at Sizzle Shack and holds it now', stand-in by the claim, '+ staff 1' only from then.)*
+      "+ staff 1" only now (before, it did not). *(Claude's self-test, 2026-11-20, a test save: sc outpost skip: 'Kate reached outpost 3 at Sizzle Shack and holds it now', stand-in by the claim, '+ staff 1' only from then.)*
 - [x] **Recall at the outpost:** at the outpost, the **x** on a staffer's post: "(name) leaves (outpost) and walks home."
       The stand-in goes and the member steps in on the same spot within a second or two, then walks off home. The
-      Members tab says "Walking home from (outpost)". *(Claude's self-test, 2026-11-20, ClaudeTest34: 'Kate leaves Sizzle Shack and walks home.', back in the world 6 m from me a second later, row 'Home from Sizzle Shack'.)*
+      Members tab says "Walking home from (outpost)". *(Claude's self-test, 2026-11-20, a test save: 'Kate leaves Sizzle Shack and walks home.', back in the world 6 m from me a second later, row 'Home from Sizzle Shack'.)*
 - [ ] **Recall from the outpost, body at home:** load a save with a staffer posted by the previous build and, before you
       have been home, recall them at the outpost: the stand-in keeps its spot for a few seconds
       (log: "loading the 9 chunks round ... their stand-in keeps its spot meanwhile"), then the member steps in on that
       spot and walks off. `sc outpost list` doesn't say "(parked)".
 - [x] **Home only on arrival:** follow one home (or go home ahead of them): they are not a resident until they walk in
       ("(name) is back home from (outpost)."). With you away from home, `sc outpost list` shows them at the edge of the
-      base ("Back at the edge of the base from (outpost) - walking in") until you come home. *(Claude's self-test, 2026-11-20, ClaudeTest34: 'Back at the edge of the base from Sizzle Shack - walking in (offline)', not a resident until 'Kate is home from Sizzle Shack'. Once their bodies load near you they walk the last stretch in themselves.)*
+      base ("Back at the edge of the base from (outpost) - walking in") until you come home. *(Claude's self-test, 2026-11-20, a test save: 'Back at the edge of the base from Sizzle Shack - walking in (offline)', not a resident until 'Kate is home from Sizzle Shack'. Once their bodies load near you they walk the last stretch in themselves.)*
 - [x] **Save mid-journey:** save and quit with one walking out (in the world) and one walking home (out of sight). Load:
       `sc outpost list` and `sc members` show both where they were, and both arrive. Open the save's
-      `survivor_community.txt`: their `postsnap=` lines start with "2:" and are about 4 to 6 thousand characters long. *(Claude's self-test, 2026-11-20, ClaudeTest34: Hank walking out in the world: after loading he was further along his road offline and arrived; postsnap '2:', 4538 characters. Nobody was walking home out of sight at the save.)*
+      `survivor_community.txt`: their `postsnap=` lines start with "2:" and are about 4 to 6 thousand characters long. *(Claude's self-test, 2026-11-20, a test save: Hank walking out in the world: after loading he was further along his road offline and arrived; postsnap '2:', 4538 characters. Nobody was walking home out of sight at the save.)*
 - [ ] **Staff posted by the previous build:** load a save with staff posted before this build and go home once: the log
       says "(name)'s parked body was taken into a snapshot (posted at (outpost))".
 - [ ] **(Optional) body gone:** if a resident's body is gone from home but the Members tab doesn't show them Missing yet,
@@ -3762,13 +3762,13 @@ current leg of a walk now; `sc outpost overrun <id>` overruns an outpost now. Th
       never dropped for not being seen.
 - [ ] **Turn them back:** **Recall home** (Members tab) or the **x** on their garrison post while they are on the way:
       "(name) turns back for home before reaching (outpost)."; their line becomes "Walking home from (outpost) - N m
-      out, about N h", and the post is free again. *(Claude's self-test, 2026-11-20, ClaudeTest34: not with the Recall home button; turning back on an overrun and a disband was seen.)*
+      out, about N h", and the post is free again. *(Claude's self-test, 2026-11-20, a test save: not with the Recall home button; turning back on an overrun and a disband was seen.)*
 - [x] **Overrun:** with a staffer posted and someone else on the way there, `sc outpost overrun <id>` on an outpost
       that has sleeper rooms: the staffer walks home hurt ("Walking home hurt from (outpost)"; injured), the other turns
       back, and neither is a resident until they walk in. On a building with no sleeper rooms, or trigger rooms only, it
-      answers "not overrun" and why. *(Claude's self-test, 2026-11-20, ClaudeTest34: Ned 'walks home (273 m, about 1 h, hurt)', injured; Hank 'turned back for home before reaching 7 Hour Park'.)*
+      answers "not overrun" and why. *(Claude's self-test, 2026-11-20, a test save: Ned 'walks home (273 m, about 1 h, hurt)', injured; Hank 'turned back for home before reaching 7 Hour Park'.)*
 - [x] **Disbanded or lost:** disband an outpost (or remove its claim) with one posted and one on the way: "(name) walks
-      home: (outpost) is no longer ours." and "(name) turns back for home: (outpost) is no longer ours." *(Claude's self-test, 2026-11-20, ClaudeTest34: Lena 'leaves outpost 3 ... walks home', Walt 'turned back for home'; the two toasts not seen on screen.)*
+      home: (outpost) is no longer ours." and "(name) turns back for home: (outpost) is no longer ours." *(Claude's self-test, 2026-11-20, a test save: Lena 'leaves outpost 3 ... walks home', Walt 'turned back for home'; the two toasts not seen on screen.)*
 - [ ] **(Optional) older build:** with a backup save, load a registry from this build with the previous DLL. Everyone
       posted at an outpost after your first visit home with this build, and everyone on the road, shows as a missing
       resident. **Call back** brings each one home with a new body: their bag, health and buffs are lost, and their look,
@@ -3785,16 +3785,16 @@ verification: all 213 targets patched`.
 - [ ] **Your save:** load it: within about 10 s "The Crow Residence is clear again - the outpost is yours." shows, and
       the Outposts tab has it active again (all five of its rooms read cleared in the save, checked offline).
 - [x] **What's left:** on a contested outpost (see below), the selected outpost's Produces line reads e.g. "Retake: 1
-      room not entered, 2 sleepers alive", and `sc outpost list` prints the long form under it as "contested: ...". *(Claude's self-test, 2026-11-20, ClaudeTest34: after sc outpost overrun 4: 'Retake: 1 room not entered', then 'contested: 2 sleepers alive' once I walked in.)*
+      room not entered, 2 sleepers alive", and `sc outpost list` prints the long form under it as "contested: ...". *(Claude's self-test, 2026-11-20, a test save: after sc outpost overrun 4: 'Retake: 1 room not entered', then 'contested: 2 sleepers alive' once I walked in.)*
 - [x] **Retake:** walk through the rooms it names and kill what wakes: within 10 s of the last one the message shows,
-      it is active again, the map marker comes back, and the ledger has the line. The next `sc day` delivers from it. *(Claude's self-test, 2026-11-20, ClaudeTest34: retaken 9 s after the last kill, 'Container Lot is clear again - the outpost is yours.' in the ledger; map marker not checked; the next sc day didn't deliver from it only because it was over the slot cap.)*
+      it is active again, the map marker comes back, and the ledger has the line. The next `sc day` delivers from it. *(Claude's self-test, 2026-11-20, a test save: retaken 9 s after the last kill, 'Container Lot is clear again - the outpost is yours.' in the ledger; map marker not checked; the next sc day didn't deliver from it only because it was over the slot cap.)*
 - [x] **Make one contested:** `sc outpost state <id> Contested` on a cleared outpost: within 10 s it is retaken by itself,
       as its building is still clear (since round fx3, one over the slot limit then goes idle at once). For a real one, let a blood moon overrun it, or try `sc outpost attack <id>` and
-      stay away (the result is rolled: held, damaged or overrun). *(Claude's self-test, 2026-11-20, ClaudeTest34: sc outpost state 3 Contested on a cleared lot: 'outpost 3 at Sizzle Shack is ours again' within about 10 s.)*
+      stay away (the result is rolled: held, damaged or overrun). *(Claude's self-test, 2026-11-20, a test save: sc outpost state 3 Contested on a cleared lot: 'outpost 3 at Sizzle Shack is ours again' within about 10 s.)*
 - [ ] **Door-triggered rooms:** overrun (or `sc outpost state <id> Contested` and let squatters come) an outpost whose
       building has a room that only opens with a door or switch: that room's sleepers stay gone, and walking the other
-      rooms retakes it. *(Claude's self-test, 2026-11-20, ClaudeTest34: not run: it needs a building cleared by hand, door rooms included, before a claim fits.)*
-- [x] **Quitting:** quit to the menu with survivors around: the log has no "sdcs-release threw NullReferenceException". *(Claude's self-test, 2026-11-20, ClaudeTest34: quit to the menu twice with members loaded: no 'sdcs-release' line, no exception.)*
+      rooms retakes it. *(Claude's self-test, 2026-11-20, a test save: not run: it needs a building cleared by hand, door rooms included, before a claim fits.)*
+- [x] **Quitting:** quit to the menu with survivors around: the log has no "sdcs-release threw NullReferenceException". *(Claude's self-test, 2026-11-20, a test save: quit to the menu twice with members loaded: no 'sdcs-release' line, no exception.)*
 
 ## Round ie1 (2026-11-19): whole-number economy
 
@@ -3811,53 +3811,53 @@ so they must always agree. Start-up must say `patch verification: all 213 target
 - [x] **Food doubles:** F1, `sc status`: the "next rollover: food N (N eaten)" line, N = the members who have arrived (a
       Bottomless Stomach member counts 2). `sc give food 10`, then `sc day`: the day's message says "used N food" and
       `sc status` shows the stock 10 - N lower (plus any garden). The Home Status panel shows the food red while the stock
-      is under N. *(Claude's self-test, 2026-11-20, ClaudeTest34: 4 eaten with the cook -1 = 3, 10 -> 7; Bottomless Stomach counts 2; food red at 2 of 3.)*
+      is under N. *(Claude's self-test, 2026-11-20, a test save: 4 eaten with the cook -1 = 3, 10 -> 7; Bottomless Stomach counts 2; food red at 2 of 3.)*
 - [x] **A hungry day, whole:** `sc give food -999` (empties it), `sc day`: "NOT ENOUGH FOOD, your survivors went
       hungry". `sc members`: every mood is lower (the morale's food drop plus 10), except an Eats Like a Bird
       member's, which drops only by the days-of-food change (+16 at 6 days of food to -8 at none: 24 points, and only a few when the larder was nearly empty already) (`sc traits <name> set
       EatsLikeABird` makes one). `sc give food 20`, `sc day`: not
-      hungry, and the stock went down by exactly N. *(Claude's self-test, 2026-11-20, ClaudeTest34: morale 54 -> 18, moods -46, Eats Like a Bird -24 = the food days only.)*
+      hungry, and the stock went down by exactly N. *(Claude's self-test, 2026-11-20, a test save: morale 54 -> 18, moods -46, Eats Like a Bird -24 = the food days only.)*
 - [x] **The cook:** `sc spec <member at home> set Cooking 3`, `sc status`: "cook <name> -2" (1 at 1 or 2 stars, 4 at 7);
-      the saving is never more than half of what is eaten. `sc day`: "used" is that much lower. *(Claude's self-test, 2026-11-20, ClaudeTest34: 1, 1, 2, 2 at 1-4 stars; 7 stars = 4 with 9 eaten, 2 (half) with 4 eaten.)*
+      the saving is never more than half of what is eaten. `sc day`: "used" is that much lower. *(Claude's self-test, 2026-11-20, a test save: 1, 1, 2, 2 at 1-4 stars; 7 stars = 4 with 9 eaten, 2 (half) with 4 eaten.)*
 - [ ] **The garden:** a gardener at home (`sc spec <member> set Gardening 2`) and at least 20 living crops in the base
       (`sc scan` counts them): `sc status` shows "garden +2" (1 per 10 crops, at most 1 per star); `sc day`: "the garden
-      gave 2 food". With 9 crops it gives nothing. *(Claude's self-test, 2026-11-20, ClaudeTest34: stars cap and sum (Gardening 2 = +2, plus a 1-star gardener = +3) and 1 crop = +0 seen; an exact 10 / 20 crops count not checked yet.)*
+      gave 2 food". With 9 crops it gives nothing. *(Claude's self-test, 2026-11-20, a test save: stars cap and sum (Gardening 2 = +2, plus a 1-star gardener = +3) and 1 crop = +0 seen; an exact 10 / 20 crops count not checked yet.)*
 - [x] **Days left are whole:** `sc morale`: the food line ends " (N days left)" with N whole, " (1 day left)" for one, and
-      counts the cook (a cook makes it longer). The community window's "N days remaining" says the same. *(Claude's self-test, 2026-11-20, ClaudeTest34: 3 days, '1 day left', 0 with a weaker cook; the window says '3 days remaining' / '1 day remaining'.)*
+      counts the cook (a cook makes it longer). The community window's "N days remaining" says the same. *(Claude's self-test, 2026-11-20, a test save: 3 days, '1 day left', 0 with a weaker cook; the window says '3 days remaining' / '1 day remaining'.)*
 - [ ] **Members on the way eat nothing:** `sc enclave join <id> now` with an enclave that would join: `sc status` says
-      "N on the way eat nothing yet" and its food and water count only those who have arrived; `sc day` takes only that. *(Claude's self-test, 2026-11-20, ClaudeTest34: not run: `sc enclave join 1 now force` answers 'Their group is still settling in' on a day-2 world.)*
+      "N on the way eat nothing yet" and its food and water count only those who have arrived; `sc day` takes only that. *(Claude's self-test, 2026-11-20, a test save: not run: `sc enclave join 1 now force` answers 'Their group is still settling in' on a day-2 world.)*
 - [x] **Outpost steps:** `sc outpost yield` shows each outpost as "level 1: 1 = 1 -> tonight +1 food a day, upkeep 1".
       `sc outpost level <id> 2`: "level 2: 2", upkeep 1; `sc outpost level <id> 3`: "level 3: 3", upkeep 2. `sc outpost
       post <id> <member>`: "+ staff 1", and "+ match 1" for a fitting specialty (a gardener at a water outpost too).
       `sc outpost mode <id> push`: "+ push 1"; `quiet` on a level 1: "- quiet 1 = 0 -> tonight nothing". A tier 4 or 5
-      building shows "+ tier 1". *(Claude's self-test, 2026-11-20, ClaudeTest34: 1/2/3, upkeep 1/1/2, staff, match, push, quiet all as written; '+ tier 1' not checked (no tier 4-5 outpost).)*
+      building shows "+ tier 1". *(Claude's self-test, 2026-11-20, a test save: 1/2/3, upkeep 1/1/2, staff, match, push, quiet all as written; '+ tier 1' not checked (no tier 4-5 outpost).)*
 - [x] **The window agrees:** on the Outposts tab the row (e.g. "+3 food/day"), the detail ("+3 food a day"), each staffer's
       "+1 a day" (the matching one "+2 a day"), "Level 2 - 2 a day" and the Costs line "N building material, N fuel a
       day" are the numbers `sc outpost yield` printed. Then `sc day`: the outposts' line delivers exactly that and pays
       "(upkeep N building material, haulage N fuel)" as the Costs line said; the Home Status panel's materials and fuel
-      went red beforehand if the stock was short. *(Claude's self-test, 2026-11-20, ClaudeTest34: rows, detail, garrison shares and the Costs line match; with the home radio forced on in the save (radioday=9999, no powered radio), the paid day delivered +20 food, +2 medical, +2 building material, upkeep 4, haulage 4 for 24.)*
+      went red beforehand if the stock was short. *(Claude's self-test, 2026-11-20, a test save: rows, detail, garrison shares and the Costs line match; with the home radio forced on in the save (radioday=9999, no powered radio), the paid day delivered +20 food, +2 medical, +2 building material, upkeep 4, haulage 4 for 24.)*
 - [x] **A second resource:** a fire station (or an army site, a gas station) at level 2 makes "+1 medical, +1 fuel a day"
-      (its second resource once it makes 2 or more); at level 1 only its first. *(Claude's self-test, 2026-11-20, ClaudeTest34: fire station level 2 '+1 medical, +1 fuel', level 1 medical only.)*
-- [x] **Outposts of a kind:** with two food outposts, the weaker one makes 1 less (never below 1) in `sc outpost yield`. *(Claude's self-test, 2026-11-20, ClaudeTest34: the second food outpost makes 1 less; its line reads 'level 2: 2 = 2 -> tonight +1' without a step for the 1.)*
+      (its second resource once it makes 2 or more); at level 1 only its first. *(Claude's self-test, 2026-11-20, a test save: fire station level 2 '+1 medical, +1 fuel', level 1 medical only.)*
+- [x] **Outposts of a kind:** with two food outposts, the weaker one makes 1 less (never below 1) in `sc outpost yield`. *(Claude's self-test, 2026-11-20, a test save: the second food outpost makes 1 less; its line reads 'level 2: 2 = 2 -> tonight +1' without a step for the 1.)*
 - [x] **No upkeep while contested:** `sc outpost state <id> Contested`: `sc outpost yield` says "makes nothing and pays no
       upkeep", and the network's upkeep drops by its level's 1 or 2. (At the next rollover a cleared building turns
-      Active again by itself.) `sc outpost state <id> Active` puts it back (since round fx2, only within the slot limit). *(Claude's self-test, 2026-11-20, ClaudeTest34: network upkeep 4 -> 3; the cleared building was retaken within 10 s by oc1's check.)*
+      Active again by itself.) `sc outpost state <id> Active` puts it back (since round fx2, only within the slot limit). *(Claude's self-test, 2026-11-20, a test save: network upkeep 4 -> 3; the cleared building was retaken within 10 s by oc1's check.)*
 - [x] **Run-down, no debt:** `sc give mats -999`, `sc day`: "Outposts are run-down ... Each makes 1 less a day";
       `sc outpost yield` shows "(run-down: -1 each)" and every outpost 1 less (a level 1 makes nothing). `sc give mats
       20`, `sc day`: "Outposts are back to full work" (that day's delivery is still the run-down one), and the next `sc
-      day` delivers in full. Nothing more is taken than the day's upkeep. *(Claude's self-test, 2026-11-20, ClaudeTest34: from a real rollover: 'upkeep paid 3 of 4 mats (run-down)', then 4 of 4 and full again.)*
+      day` delivers in full. Nothing more is taken than the day's upkeep. *(Claude's self-test, 2026-11-20, a test save: from a real rollover: 'upkeep paid 3 of 4 mats (run-down)', then 4 of 4 and full again.)*
 - [x] **On foot:** `sc outpost pending <id> 9` (so at least 5 bundles come home), `sc give fuel -999`, `sc day`: "the
       outposts carry on foot (at most 2 a day each)"; `sc outpost yield` shows "(on foot: at most 2 each)". `sc give fuel
-      10`, `sc day`, `sc day`: back to full. *(Claude's self-test, 2026-11-20, ClaudeTest34: 'haulage paid 0 of 3 (on foot)', then at most 2 each; one on-foot day after refuelling, then full.)*
+      10`, `sc day`, `sc day`: back to full. *(Claude's self-test, 2026-11-20, a test save: 'haulage paid 0 of 3 (on foot)', then at most 2 each; one on-foot day after refuelling, then full.)*
 - [ ] **Salvage yard:** with a producing materials outpost, the Outposts tab's next level reads "Next: 3 building material, 2
       fuel" at level 1 (7 and 4 at level 2), a damaged outpost's button "Repair (1)", and a new outpost costs 1 building
-      material and 1 fuel. *(Claude's self-test, 2026-11-20, ClaudeTest34: not checked: the junkyard's upgrade still read 'Can grow in 2 day(s)'.)*
+      material and 1 fuel. *(Claude's self-test, 2026-11-20, a test save: not checked: the junkyard's upgrade still read 'Can grow in 2 day(s)'.)*
 - [x] **Supply runs:** `sc run <member> food` prints "(expected 2)" at 1 or 2 Wits stars. `sc xp <member> wits 60` (3
       stars): 3. `sc traits <member> add Hoarder`: +1. Tinkerer: +1 on `mats` and `fuel`, nothing on `food`. Scavenger: +1
       only when the run would bring 4 or more. Above 75 morale (`sc morale 80`, then `sc morale -1`): +1. The run comes
-      back with that number (half, rounded down, when hurt). *(Claude's self-test, 2026-11-20, ClaudeTest34: 2, 3 at 3 Wits stars, Hoarder 3, Tinkerer 3 on mats and 2 on food, Scavenger 2 at base and 5 on a 4 haul, morale 80 = 3.)*
+      back with that number (half, rounded down, when hurt). *(Claude's self-test, 2026-11-20, a test save: 2, 3 at 3 Wits stars, Hoarder 3, Tinkerer 3 on mats and 2 on food, Scavenger 2 at base and 5 on a 4 haul, morale 80 = 3.)*
 - [x] **Save and reload:** save, quit, load: the stock, the outposts' "+N/day" rows and the run-down / on-foot state are
-      as they were, and `sc outpost list` has no fractions anywhere. *(Claude's self-test, 2026-11-20, ClaudeTest34: stock, morale, rows and waiting bundles kept; neither run-down nor on foot was active at the save.)*
+      as they were, and `sc outpost list` has no fractions anywhere. *(Claude's self-test, 2026-11-20, a test save: stock, morale, rows and waiting bundles kept; neither run-down nor on foot was active at the save.)*
 
 ## Round fx1 (2026-11-19): outposts and wanderers, Shooting XP, the watch post arrow, one greeting
 
@@ -3868,20 +3868,20 @@ keep hearing good things about your place." Start-up must say `patch verificatio
 
 - [x] **Outpost with a wanderer inside:** clear a building, then let a zombie walk in (or `spawnentity` one inside).
       **Establish outpost** goes ahead; `sc poi near 50` says the building is cleared. One of its own sleepers still
-      alive keeps it "not cleared ... sleeper alive", and so does a raider or hostile survivor standing inside. *(Claude's self-test, 2026-11-20, ClaudeTest34: 'sc poi' inside Quick Cup: its own sleeper alive = 'no - 1 enemy inside, 1 sleeper alive'; killed = 'yes'; a spawnentity zombie inside = still 'yes'; a raider inside = 'no - 1 enemy inside'. Establish outpost from the radial not tried.)*
-- [ ] **The old rule:** with `PoiClearIgnoresWanderers` false, the wandering zombie makes it "1 enemy inside" again. *(Claude's self-test, 2026-11-20, ClaudeTest34: not run (needs the config switch).)*
+      alive keeps it "not cleared ... sleeper alive", and so does a raider or hostile survivor standing inside. *(Claude's self-test, 2026-11-20, a test save: 'sc poi' inside Quick Cup: its own sleeper alive = 'no - 1 enemy inside, 1 sleeper alive'; killed = 'yes'; a spawnentity zombie inside = still 'yes'; a raider inside = 'no - 1 enemy inside'. Establish outpost from the radial not tried.)*
+- [ ] **The old rule:** with `PoiClearIgnoresWanderers` false, the wandering zombie makes it "1 enemy inside" again. *(Claude's self-test, 2026-11-20, a test save: not run (needs the config switch).)*
 - [x] **Shooting XP:** in the community window, a member's Shooting bar stays where it was after loading this build
       (their XP was converted). `sc members` shows their Shooting XP ("shooting N(Mxp)") three times what it was.
-      Gun kills now take about three times as long to earn the next star; Fighting is unchanged. *(Claude's self-test, 2026-11-20, ClaudeTest34: 60 XP gives Fighting 3 stars, Shooting 1; Shooting 2 at 75 and 3 at 180, both bars at 3/7 the same width. Converting an older save is yours to see.)*
-- [x] **Save and reload:** the Shooting bars stay where they were (the XP isn't multiplied again). *(Claude's self-test, 2026-11-20, ClaudeTest34: Lena's 75 and Dave's 5 Shooting XP unchanged over two reloads.)*
+      Gun kills now take about three times as long to earn the next star; Fighting is unchanged. *(Claude's self-test, 2026-11-20, a test save: 60 XP gives Fighting 3 stars, Shooting 1; Shooting 2 at 75 and 3 at 180, both bars at 3/7 the same width. Converting an older save is yours to see.)*
+- [x] **Save and reload:** the Shooting bars stay where they were (the XP isn't multiplied again). *(Claude's self-test, 2026-11-20, a test save: Lena's 75 and Dave's 5 Shooting XP unchanged over two reloads.)*
 - [ ] **Watch post arrow, placing:** hold a Watch Post (any shape) and aim at the floor: a yellow arrow lies on top of
       the ghost, pointing the way you face. Place it, assign a guard: they look the way the arrow pointed.
 - [x] **Placed post:** look at a Watch post from up close: the arrow shows on it, and the tooltip ends "- faces east"
-      (or whichever way). Look away: the arrow goes. *(Claude's self-test, 2026-11-20, ClaudeTest34: arrow on top pointing north, prompt '... no guard on watch - faces north'; gone when I turned away.)*
+      (or whichever way). Look away: the arrow goes. *(Claude's self-test, 2026-11-20, a test save: arrow on top pointing north, prompt '... no guard on watch - faces north'; gone when I turned away.)*
 - [ ] **Guard Tower kit:** hold the kit with its ghost up: the arrow sits over the tower's post, pointing away from the
-      ladder; turn it with R and the arrow turns too. Build it: the guard looks that way. *(Claude's self-test, 2026-11-20, ClaudeTest34: not seen: the kit's ghost needs a clear spot at home to look down on.)*
+      ladder; turn it with R and the arrow turns too. Build it: the guard looks that way. *(Claude's self-test, 2026-11-20, a test save: not seen: the kit's ghost needs a clear spot at home to look down on.)*
 - [ ] **Recruits:** talk to a prospect a few times over a few days: they never say "I keep hearing good things about
-      your place.", but still use their other three greetings. *(Claude's self-test, 2026-11-20, ClaudeTest34: not run: a prospect only comes from a conversation.)*
+      your place.", but still use their other three greetings. *(Claude's self-test, 2026-11-20, a test save: not run: a prospect only comes from a conversation.)*
 
 ## Round tw1 (2026-11-18): the Guard Tower's paint
 
