@@ -161,7 +161,9 @@ threshold).
 - [ ] Load a save from before this round: `sc status` shows the same stockpile, and the open ammo bundle's points are the same.
 - [ ] A client on the dedicated server packing at the station gets the same results and messages as the host.
 - [ ] A client still on the en1 build joins the pv1 server: the server log warns that the player runs protocol 11, and the client
-      is told SC does not match (its packing would use the old values).
+      is told SC does not match (its packing would use the old values). Opening a bundle is refused the same way.
+- Known, by design: bundles and stockpile units made before pv1 open at the new values, so a Fuel unit packed from 20 cans
+  opens into about 150 gas once. Stone-packed Materials units likewise open into fair-value goods.
 
 ## Round en1 (2026-11-28): an ENCLAVES tab; a leaver keeps a copy
 

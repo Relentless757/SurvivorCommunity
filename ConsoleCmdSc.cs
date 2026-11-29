@@ -1123,7 +1123,7 @@ namespace SurvivorCommunity
                 sb.Append("; packs as ").Append(r).Append(": one unit (").Append(unit).Append(" points, before Craftsmanship) takes ");   // round pv1 (review): craftsmen lower it
                 if (milli <= 0) sb.Append("- it is worth 0, the station leaves it in the box");
                 else sb.Append((((long)unit * ScCategories.MilliPerPoint + milli - 1) / milli).ToString(System.Globalization.CultureInfo.InvariantCulture))
-                       .Append(" (before round pv1: ").Append(old > 0 ? ((unit + old - 1) / old).ToString(System.Globalization.CultureInfo.InvariantCulture) : "-").Append(')');
+                       .Append(" (at the old per-piece price: ").Append(old > 0 ? ((unit + old - 1) / old).ToString(System.Globalization.CultureInfo.InvariantCulture) : "-").Append(')');
             }
             Output(sb.ToString());
         }
