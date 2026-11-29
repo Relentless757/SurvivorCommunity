@@ -41,14 +41,15 @@ namespace SurvivorCommunity
                     if (ScEnclaveDeals.CanAskEnlist(p)) flags |= ScTalkFacts.EncEnlistShow;
                     f.EncEnlistWhy = ScEnclaveDeals.EnlistBlocked(p, player, player is EntityPlayerLocal) ?? "";
                     f.EncEnlistCost = ScEnclaveDeals.EnlistCost(e);
-                    // E3: recruit - and the favour row's roll, which the host's ScEncFavour makes once show, open and favour pass
+                    // E3: recruit (round er1: the client's refusal row reads EncRecruitShow and EncStanding)
                     bool ask = ScEnclaveDeals.CanAskRecruit(p);
                     if (ask) flags |= ScTalkFacts.EncRecruitShow;
                     string why = ScEnclaveDeals.RecruitBlocked(p, npc, player);
                     f.EncRecruitWhy = why ?? "";
                     bool needs = ScEnclaveDeals.NeedsFavour(p, npc, player);
                     if (needs) flags |= ScTalkFacts.EncNeedsFavour;
-                    if (ask && why == null && needs) ScEnclaveDeals.EnsureFavour(p, npc);
+                    // round er1: the favor row's roll (EnsureFavour when every gate passed and a favor was needed) is gone - every
+                    // gate passing means Allied, where no favor is needed, so it could never run
                     // E4, E7, E12: the leader at home of an enclave that is not hostile
                     Enclave le;
                     EnclaveRequest r;
@@ -754,8 +755,11 @@ namespace SurvivorCommunity
             if (npc == null) { reply.Fail("scEncStays", "ui_denied"); return; }
             EncPerson p = ScEnclavePeople.PersonOf(npc);
             Prospect pr = p != null ? ScEnclaveDeals.ProspectByPerson(p.Id) : null;
-            // a client's journal verdict: its POI favour quest is past the clearing - marked done first, as member.join does
-            if (pr != null && !pr.Done && pr.Favour == FavourKind.Poi && args.Int(1, 0) != 0 && !(sender is EntityPlayerLocal))
+            // a client's journal verdict: its POI favour quest is past the clearing - marked done first, as member.join does.
+            // Round er1: only while their group stands Allied with the sender's community - below it Recruit refuses, and a favor
+            // marked done would count for leadership with no join
+            if (pr != null && !pr.Done && pr.Favour == FavourKind.Poi && args.Int(1, 0) != 0 && !(sender is EntityPlayerLocal)
+                && ScEnclaveDeals.FavourMayCount(pr))
             {
                 ScFavours.MarkDone(npc, pr);
                 ScRegistry.SaveAtomic();

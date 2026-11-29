@@ -613,19 +613,20 @@
 	     trade." opens vanilla's trade window (Trader trade, as vanilla's traders: a non-hostile enclave's leader names a real
 	     trader, ScEncCanTrade). A member's "Can you come with me?" leads to the terms ({terms}: the fee and the days at the
 	     standing now) or shows greyed with the reason (one of them with you already, the follower limit, the dukes).
-	     "Would you join us?" is one of three rows: scEncRecruitAsk to the confirm ({recruitcost}) or greyed with the reason
-	     (a gate: SC's usual ones, the group still being made, the people left, the cooldown); at Neutral, before their favour
-	     is done, scEncRecruitPoi / scEncRecruitSupplies into SC's own favour statements (their favour, rolled the first time,
-	     unpinned and kept per person: ScEncFavour). SC's join rows in those statements need ScCanRecruit, which one of an
-	     enclave's people never passes, so the enclave's own join rows go in beside them. One enlisted with the player has
-	     their own statement (the phase scEncEnlisted): "Go home now." and the recruit rows (D9: a hire may join).
+	     "Would you join us?" (round er1, the user's decision of 2026-11-28: only an enclave Allied with your community lets
+	     one of its people join, for EnclaveRecruitStanding standing): below Allied it is scEncRecruitNo (ScEncRecruit
+	     value="refuse"), which leads to their answer (scEncRecruitRefuse: "We look after our own. ...") and back to their
+	     greeting, as the bands' "Come to our place." refusal does; at Allied it is scEncRecruitAsk, to the confirm
+	     ({recruitcost}: the standing it costs) or grayed with the reason (SC's usual gates, the group still being made, the
+	     people left, the cooldown). A hostile group's people have neither. The server refuses a recruit below Allied whatever
+	     the rows say (ScEnclaveDeals.RecruitBlocked). Before er1 a Neutral group's person asked a favor first:
+	     scEncRecruitPoi / scEncRecruitSupplies into SC's own favor statements, and the enclave's own join rows there
+	     (scEncGiveSupplies, scEncPoiClearedJoin; SC's own join rows need ScCanRecruit, which one of an enclave's people never
+	     passes). Those rows stay but need every gate passed, so Allied, where no favor is asked: they never show now, and a
+	     favor taken before er1 is dropped (ScEnclaveDeals.DropUnalliedFavours). One enlisted with the player has their own
+	     statement (the phase scEncEnlisted): "Go home now." and the recruit rows (D9: a hire may join).
 	     A greyed row shows its FIRST requirement's description (DialogResponse.GetRequiredDescription) and a row's
-	     requirements stop at the first that fails: value="show" (Hide) comes first and gives the reason, then the others.
-	     Round er1 (the user's decision of 2026-11-28): only an enclave Allied with your community lets one of its people
-	     join, and the join costs EnclaveRecruitStanding at Allied too. Below Allied "Would you join us?" is scEncRecruitNo
-	     (value="refuse"), as the bands' "Come to our place." refusal: it leads to their answer (scEncRecruitRefuse) and back.
-	     scEncRecruitAsk shows only at Allied (ScEncStanding allied), so the favor rows, which need every gate passed, never
-	     show any more. The server refuses the recruit below Allied whatever the rows say (ScEnclaveDeals.RecruitBlocked). -->
+	     requirements stop at the first that fails: value="show" (Hide) comes first and gives the reason, then the others. -->
 	<append xpath="/dialogs/dialog[@id='SdcsNPC']">
 		<phase id="scEncEnlisted" startstatementid="scEncEnlisted">
 			<requirement type="ScEncRole, SurvivorCommunity" value="enlisted" />

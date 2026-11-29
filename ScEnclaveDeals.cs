@@ -37,15 +37,18 @@ namespace SurvivorCommunity
     /// Recruiting (Q9 a). "Would you join us?" to a member, at home or enlisted: never the leader, the enclave keeps
     /// EnclaveRecruitMinLeft living, one every EnclaveRecruitCooldownDays, and SC's usual gates (CanRecruit's enclave path,
     /// a home, roster room). Round er1 (the user's decision of 2026-11-28): only an enclave Allied with the recruiting
-    /// player's community - the relation row in scope, which is the player's own record when they have only their own
-    /// relations (MP7) - lets one of its people go (StandsAllied, first among RecruitBlocked's gates, so enc.recruit and every
-    /// other path to Recruit refuse it too); below Allied the talk's "Would you join us?" leads to their refusal instead
-    /// (RefusesRecruit: scEncRecruitRefuse). The join costs EnclaveRecruitStanding at Allied as well (before er1: at Neutral
-    /// and Friendly, free at Allied), so a recruit can take the group from Allied down to Friendly. The favor that came
-    /// first at Neutral (SC's recruit favor, rolled unpinned and kept per person: the prospect and the favor quest's giver
-    /// follow each new body, ParkedKey while they have none) is never asked any more: its rows need every gate passed, so
-    /// Allied, where NeedsFavour is false. The person's own Member record joins (ScCommunity.Admit): the same face, weapons,
-    /// rounds, skills, traits and name; they leave the enclave's records.
+    /// player's community (the relation row in scope) lets one of its people go (StandsAllied, first among RecruitBlocked's
+    /// gates, so enc.recruit and every other path to Recruit refuse it too); below Allied the talk's "Would you join us?"
+    /// leads to their refusal instead (RefusesRecruit: scEncRecruitRefuse). A player with only their own relations (MP7's
+    /// personal record) hears that refusal by their own standing but never recruits: enc.recruit is not one of ScActions'
+    /// PersonalOps (scNoCommunity), and RecruitBlocked wants a home. The join costs EnclaveRecruitStanding at Allied as well
+    /// (before er1: at Neutral and Friendly, free at Allied), so a recruit can take the group from Allied down to Friendly.
+    /// The favor that came first at Neutral (SC's recruit favor, rolled unpinned and kept per person: the prospect and the
+    /// favor quest's giver follow each new body, ParkedKey while they have none) is never asked any more: its rows need every
+    /// gate passed, so Allied, where NeedsFavour is false. One taken before er1 is dropped once a session while its group is
+    /// not Allied with that community (DropUnalliedFavours), and none counts as done below Allied (FavourMayCount). The
+    /// person's own Member record joins (ScCommunity.Admit): the same face, weapons, rounds, skills, traits and name; they
+    /// leave the enclave's records.
     ///
     /// Round MP5 (part E): any community player trades, enlists and recruits. A client's trade window scales its prices by its
     /// copy of the enclave's standing (ScalePrice: the body's %sc_enc). A client's enlist fee leaves its own bag first and
@@ -76,6 +79,15 @@ namespace SurvivorCommunity
         private static readonly Dictionary<int, float> enlisterGone = new Dictionary<int, float>();
         /// <summary>Round MP5 (review E-m2): how long an enlisted person waits for a remote player who went offline (a reconnect keeps the deal).</summary>
         private const float EnlisterGoneSeconds = 300f;
+        /// <summary>Round er1: the session's pass over the favors of groups not Allied (DropUnalliedFavours) ran.</summary>
+        private static bool unalliedDropped;
+        /// <summary>
+        /// Round er1: the favors that pass dropped this session, by DroppedKey (community, person id): the group's and the person's
+        /// names, for the tell a remote player gets when their next journal report closes the quest (TellDroppedFavour).
+        /// </summary>
+        private static readonly Dictionary<long, string[]> droppedFavours = new Dictionary<long, string[]>();
+        /// <summary>Round er1: who was told of which dropped favor this session ("player|community|person"): once each.</summary>
+        private static readonly HashSet<string> droppedTold = new HashSet<string>(StringComparer.Ordinal);
 
         public static void Reset()
         {
@@ -83,6 +95,9 @@ namespace SurvivorCommunity
             synced = false;
             staleHires.Clear();
             enlisterGone.Clear();       // round MP5 (re-check F-n9)
+            unalliedDropped = false;    // round er1
+            droppedFavours.Clear();
+            droppedTold.Clear();
         }
 
         private static string Loc(string key) { return Localization.Get(key); }
@@ -98,6 +113,7 @@ namespace SurvivorCommunity
         public static void OnRegistryChanged()
         {
             synced = false;
+            unalliedDropped = false;        // round er1: the pass runs again over the records as they are now
             staleHires.Clear();
             var byId = new Dictionary<int, EncPerson>();
             foreach (EncPerson p in ScRegistry.EncPeople)
@@ -157,6 +173,108 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("encdeals-sync", e);
             }
+        }
+
+        /// <summary>
+        /// Round er1, server, once a session (ScEnclavePeople.Tick, before SyncOnce): every community's favor of one of an
+        /// enclave's people whose group is not Allied with that community is dropped. Before er1 a Neutral group's person asked
+        /// one first; now nothing below Allied can finish it (the join needs Allied, where no favor is asked). Its prospect goes
+        /// from that community's table only - another community's favor for the same person, a favor whose group is Allied
+        /// with its community, and every wild survivor's favor stay. The host's own quest closes here, with a tell, when the host
+        /// is of that community; a remote player's closes at their next journal report (ScQuestNet.StaleFavours: the prospect is
+        /// gone), with the same tell (TellDroppedFavour), so a player offline now is told when they come back this session. A
+        /// person gone or dead is left to OnRegistryChanged and DropFavour, as before. lp: the host's own player (null on a
+        /// dedicated server); the pass waits until its journal is there.
+        /// </summary>
+        internal static void DropUnalliedFavours(EntityPlayerLocal lp)
+        {
+            if (unalliedDropped || !ScCommunity.IsHost || !ScRegistry.Loaded) return;
+            if (lp != null && lp.QuestJournal == null) return;       // the host's journal first: its quests close here
+            unalliedDropped = true;
+            try
+            {
+                int dropped = 0, closed = 0;
+                int hostCid = lp != null ? ScPlayers.CommunityOf(lp) : int.MinValue;
+                foreach (CommunityState cs in ScCommunities.All)
+                using (ScRegistry.Use(cs.Id))
+                {
+                    List<Prospect> off = null;
+                    foreach (Prospect pr in ScRegistry.Prospects.Values)
+                    {
+                        if (pr.EncPersonId <= 0) continue;
+                        EncPerson p = PersonById(pr.EncPersonId);
+                        Enclave e = ScEnclavePeople.EnclaveOf(p);
+                        if (p == null || !p.Alive || e == null || StandsAllied(e)) continue;
+                        (off ?? (off = new List<Prospect>())).Add(pr);
+                    }
+                    if (off == null) continue;
+                    foreach (Prospect pr in off)
+                    {
+                        EncPerson p = PersonById(pr.EncPersonId);
+                        Enclave e = ScEnclavePeople.EnclaveOf(p);
+                        ScRegistry.Prospects.Remove(pr.Id);
+                        droppedFavours[DroppedKey(cs.Id, pr.EncPersonId)] = new[] { e.Name, p.Name };
+                        dropped++;
+                        bool host = lp != null && cs.Id == hostCid && ScQuests.CloseEnclaveFavourOf(lp, pr.EncPersonId) > 0;
+                        if (host)
+                        {
+                            closed++;
+                            droppedTold.Add(TellKeyOf(lp, cs.Id, pr.EncPersonId));
+                            ScCommunity.TellKey(lp, "scEr1FavourDropped", "", e.Name, p.Name);
+                        }
+                        ScLog.Out("round er1: the favor of " + p.Name + " (p" + p.Id + ") of enclave " + e.Id + " '" + e.Name + "' is dropped - "
+                                  + ScEnclaves.StandingKey(e) + " " + e.Standing + " with " + cs.Label + ", not Allied" + (host ? "; the host's quest closed" : ""));
+                    }
+                }
+                if (dropped == 0) return;
+                ScRegistry.SaveAtomic();
+                ScLog.Out("round er1: " + dropped + " enclave favor(s) dropped (their group is not Allied with that community), " + closed
+                          + " quest(s) closed in the host's journal; a remote player's closes at their next journal report");
+            }
+            catch (Exception ex)
+            {
+                ScLog.Once("encdeals-er1-drop", ex);
+            }
+        }
+
+        /// <summary>
+        /// Round er1, server (ScQuestNet.StaleFavours, in the reporting player's community): their quest for this person's favor
+        /// was just closed because its prospect is gone; when DropUnalliedFavours dropped it this session they are told why, once.
+        /// </summary>
+        internal static void TellDroppedFavour(EntityPlayer player, int personId)
+        {
+            string[] names;
+            int cid = ScRegistry.CurrentId;
+            if (player == null || !droppedFavours.TryGetValue(DroppedKey(cid, personId), out names)) return;
+            if (!droppedTold.Add(TellKeyOf(player, cid, personId))) return;
+            ScCommunity.TellKey(player, "scEr1FavourDropped", "", names[0], names[1]);
+        }
+
+        /// <summary>
+        /// Round er1: may this favor be marked done (the leadership count, the "they will join" tell)? Any favor but one of an
+        /// enclave's people always; theirs only while their group stands Allied with the community in scope - below Allied
+        /// nothing they ask for leads to a join (enc.recruit, the talk's open, a journal's report, the host's journal tick).
+        /// </summary>
+        internal static bool FavourMayCount(Prospect pr)
+        {
+            if (pr == null || pr.EncPersonId <= 0) return true;
+            return StandsAllied(ScEnclavePeople.EnclaveOf(PersonById(pr.EncPersonId)));
+        }
+
+        /// <summary>Round er1: one of the enclaves' people by their person id (a scan: the records hold a few dozen), or null.</summary>
+        private static EncPerson PersonById(int id)
+        {
+            if (id <= 0) return null;
+            foreach (EncPerson p in ScRegistry.EncPeople) if (p.Id == id) return p;
+            return null;
+        }
+
+        private static long DroppedKey(int cid, int personId) { return ((long)cid << 32) | (uint)personId; }
+
+        private static string TellKeyOf(EntityPlayer player, int cid, int personId)
+        {
+            string id = ScPlayers.IdOf(player);
+            return (string.IsNullOrEmpty(id) ? "entity:" + player.entityId : id) + "|" + cid + "|" + personId;
         }
 
         // ------------------------------------------------------------------ trade ----
@@ -836,9 +954,10 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round er1: the enclave is Allied with the community in scope - the recruiting player's community, or their own record
-        /// when they have only their own relations (MP7; ScActions' dispatch and the talk's facts set that scope, the host's own
-        /// talk reads the host's). Only then does one of its people join (RecruitBlocked's first gate).
+        /// Round er1: the enclave is Allied with the community in scope - the recruiting player's (ScActions' dispatch and the
+        /// talk's facts set that scope, the host's own talk reads the host's). Only then does one of its people join
+        /// (RecruitBlocked's first gate). A player with only their own relations reads their own record's standing here, but
+        /// never recruits: enc.recruit is not one of PersonalOps, and RecruitBlocked wants a home.
         /// </summary>
         public static bool StandsAllied(Enclave e)
         {

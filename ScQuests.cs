@@ -710,6 +710,37 @@ namespace SurvivorCommunity
             return n;
         }
 
+        /// <summary>
+        /// Round er1 (ScEnclaveDeals.DropUnalliedFavours): every in-progress favor quest of this enclave person (EncPersonVar,
+        /// whatever giver id it still names) in this machine's journal is closed as failed. Returns how many.
+        /// </summary>
+        public static int CloseEnclaveFavourOf(EntityPlayer player, int personId)
+        {
+            int n = 0;
+            try
+            {
+                QuestJournal j = Journal(player);
+                if (j == null || j.quests == null || personId <= 0) return 0;
+                var off = new List<Quest>();
+                for (int i = 0; i < j.quests.Count; i++)
+                {
+                    Quest q = j.quests[i];
+                    string v;
+                    int pid;
+                    if (q == null || q.CurrentState != Quest.QuestState.InProgress || !IsFavourQuest(q) || q.DataVariables == null
+                        || !q.DataVariables.TryGetValue(EncPersonVar, out v) || !int.TryParse(v, out pid) || pid != personId) continue;
+                    off.Add(q);
+                }
+                foreach (Quest q in off) Close(player, q, false);
+                n = off.Count;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("quest-er1-close", e);
+            }
+            return n;
+        }
+
         // ------------------------------------------------------------------ enclave requests (E4) ----
 
         /// <summary>
@@ -1286,7 +1317,7 @@ namespace SurvivorCommunity
                 foreach (var p in ScRegistry.Prospects.Values)
                 {
                     if (p.Favour != FavourKind.Poi || p.Done || p.Id == talking) continue;
-                    if (FavourQuestDone(lp, p.Id)) doneScratch.Add(p);
+                    if (FavourQuestDone(lp, p.Id) && ScEnclaveDeals.FavourMayCount(p)) doneScratch.Add(p);     // round er1: not an enclave favor below Allied
                 }
                 for (int i = 0; i < doneScratch.Count; i++)
                 {

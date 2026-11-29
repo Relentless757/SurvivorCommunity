@@ -541,6 +541,9 @@ namespace SurvivorCommunity
                 // cvars. MP4: quests to the right player. Round MP6 (part relations): the host's own player whichever community's
                 // pass this is, against its own community's favours
                 EntityPlayerLocal lp = ScRelations.Several ? ScCommunity.LocalPlayer : player as EntityPlayerLocal;
+                // round er1: first, once a session on any server, the favors of groups not Allied with their community go (the
+                // host's own quests close there; the host's own player, whichever player anchors this tick)
+                ScEnclaveDeals.DropUnalliedFavours(ScCommunity.LocalPlayer);
                 if (lp != null) using (ScRegistry.Use(lp)) ScEnclaveDeals.SyncOnce(lp);
                 SweepOrphans(w);
                 if (!ScConfig.Enclaves)
@@ -2315,8 +2318,9 @@ namespace SurvivorCommunity
         {
             into.Add("#" + e.Id + " " + e.Name + ": " + Summary(e));
             int wait = ScEnclaveDeals.CooldownLeft(e);
-            // round er1: only while Allied with the community in scope, and each join costs EnclaveRecruitStanding
-            into.Add("  recruiting: " + (e.IsHostile ? "never (hostile)" : !ScEnclaveDeals.StandsAllied(e) ? "not until Allied (" + ScEnclaves.StandingKey(e) + ", standing " + e.Standing + ")"
+            // round er1: only while Allied with the community in scope, and each join costs EnclaveRecruitStanding. Which community's
+            // standing it is (a dedicated server's console reads community 0's unless sc community use says otherwise)
+            into.Add("  recruiting (community " + ScRelations.Cid + "'s standing): " + (e.IsHostile ? "never (hostile)" : !ScEnclaveDeals.StandsAllied(e) ? "not until Allied (" + ScEnclaves.StandingKey(e) + ", standing " + e.Standing + ")"
                      : !e.PeopleRolled ? "not while the group is being made" : wait > 0 ? "the next one from day "
                      + (e.LastRecruitDay + ScConfig.EnclaveRecruitCooldownDays) + " (" + wait + " day(s))" : "open") + (e.LastRecruitDay >= 0 ? ", the last on day " + e.LastRecruitDay : "")
                      + ", at least " + Math.Max(1, ScConfig.EnclaveRecruitMinLeft) + " stay, -" + Math.Max(0, ScConfig.EnclaveRecruitStanding) + " standing each");

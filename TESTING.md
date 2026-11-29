@@ -71,16 +71,27 @@ Set a standing with `sc enclave standing <id> <points>` (Neutral below 30, Frien
 - [ ] The leader never has the row. A hostile group cannot be talked to (no row).
 - [ ] At Allied, on the confirm, type `sc enclave standing <id> 50` in the console, then pick "Welcome to the community.":
       she stays, with "They let their people go only to their allies" (the row may already be gray with those words).
-- [ ] `sc enclave people <id>`: "recruiting: not until Allied (friendly, standing 50)" below Allied, "open" at Allied, and
-      "-10 standing each" on the line.
+- [ ] `sc enclave people <id>`: "recruiting (community 0's standing): not until Allied (friendly, standing 50)" below
+      Allied, "open" at Allied, and "-10 standing each" on the line. Round er1 (review): on the dedicated server's console the
+      community is 0 unless `sc community use <id>` picked another.
 - [ ] Dedicated server, a client: the same refusal below Allied, and at Allied the client's recruit joins her community and
       costs 10. Two players at a group at 72: the client opens the confirm, the host recruits another of them first (the group
       drops to 62), then the client says "Welcome to the community.": the talk closes, she stays, and the tooltip says "They
       let their people go only to their allies". Talk to her again: the refusal row.
 - [ ] PerPlayer with two communities: a group Allied with A and Friendly with B. A's player can recruit; B's player gets the
-      refusal.
-- [ ] A favor taken from one of an enclave's people before this build: done below Allied, she still refuses (abandon the
-      quest). At Allied the join needs no favor.
+      refusal. A player with only their own relations gets the refusal by their own standing, and cannot recruit even with an
+      Allied group of their own: the row is grayed (no home).
+- [ ] Round er1 (review): a favor taken from one of a Neutral or Friendly group's people with the build before this one (the
+      quest in the journal). Load with this build: the quest closes as failed and the tooltip says "<group> won't let anyone
+      go until you're allied: <name>'s favor is dropped." The log has "round er1: 1 enclave favor(s) dropped ...". Other
+      favors (wild survivors') stay.
+- [ ] Round er1 (review): the same on the dedicated server: a client who holds such a quest gets it closed and the tooltip
+      within about 30 seconds of joining (or of the server's start, if online). Another player who was offline then gets it
+      when they come back in the same session.
+- [ ] Round er1 (review): a favor taken from one of a group that is Allied now stays (at Allied the join needs no favor).
+- [ ] Round er1 (review): no leadership credit below Allied: with a POI favor kept because its group was Allied at the load,
+      lower the group (`sc enclave standing <id> 50`), then clear the building (host, and a client): no "... is clear - go back
+      to ... and they will join" tooltip, and the leadership count does not move.
 - [ ] `EnclaveRecruitStanding` 0 in `Config/blocks.xml`: the confirm says "... will let me go with their blessing." and the
       standing stays.
 - [ ] Unchanged: "Would your people join ours?" still needs the leader of an Allied group at standing 90 or more.

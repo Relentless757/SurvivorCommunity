@@ -745,11 +745,14 @@ community for good.
 - If they die while with you, the enclave's standing drops by 5 (`EnclaveEnlistDeathPenalty`) and the ledger says so.
 
 **Recruit one of them** (*"Would you join us?"*, to anyone but the leader, at home or with you)
-- Round er1: only an enclave that is **Allied** with your community (or with your own record, when you have only your own
-  relations) lets one of its people join. Below Allied the row leads to their refusal (*"We look after our own. When your
-  people and mine stand together, maybe."*); a hostile enclave's people have no recruit row at all. Each join costs 10
-  standing (`EnclaveRecruitStanding`) at Allied too, so a recruit can drop the group to Friendly. (Before er1: a favor
-  first at Neutral, 10 standing at Neutral and Friendly, free at Allied; that favor is never asked any more.)
+- Round er1: only an enclave that is **Allied** with your community lets one of its people join. Below Allied the row
+  leads to their refusal (*"We look after our own. When your people and mine stand together, maybe."*); a hostile
+  enclave's people have no recruit row at all. A player with only their own relations (PerPlayer/PerParty, no community)
+  gets the refusal by their own standing but cannot recruit at any standing: `enc.recruit` is not one of `PersonalOps`
+  (`scNoCommunity`), and the row is grayed for want of a home. Each join costs 10 standing (`EnclaveRecruitStanding`) at
+  Allied too, so a recruit can drop the group to Friendly. (Before er1: a favor first at Neutral, 10 standing at Neutral
+  and Friendly, free at Allied; that favor is never asked any more, and one taken before er1 is dropped at the next load
+  while its group is not Allied.)
 - The enclave always keeps at least 2 people (`EnclaveRecruitMinLeft`), lets one go every 7 days
   (`EnclaveRecruitCooldownDays`), and not while its group is still being made; your community needs a home and room.
   At Allied the row is grayed with the reason when one of these is not met.
@@ -4132,8 +4135,10 @@ Round MP0 is the groundwork:
 - **Round er1, only an Allied enclave lets one of its people join** (the user's decision of 2026-11-28: "Allied, with a cost").
   No protocol change, no save change.
   - **The gate** (`ScEnclaveDeals.StandsAllied`): `ScEnclaves.StandingKey(e) == "allied"` in the relation row in scope - the
-    recruiting player's community, or their own record in PerPlayer/PerParty (ScActions' dispatch scopes `enc.recruit` to the
-    sender's community, the talk's facts are built in the talking player's, the host's own talk reads the host's). It is
+    recruiting player's community (ScActions' dispatch scopes `enc.recruit` to the sender's community, the talk's facts are
+    built in the talking player's, the host's own talk reads the host's). A player with only their own relations reads their
+    own record's standing (the refusal row follows it) but never recruits: `enc.recruit` is not in `PersonalOps`
+    (`scNoCommunity`) and `RecruitBlocked` wants a home. It is
     `RecruitBlocked`'s first gate, so `Recruit` refuses below Allied on every path (`scEncRecruitNotAllied`, a tooltip): the
     host's own talk, a client's `enc.recruit` on a dedicated server and anything later that calls `Recruit`.
   - **The cost:** `EnclaveRecruitStanding` (10) at every standing, Allied included (`Recruit`, `RecruitCostText`); 0 is free.
@@ -4146,13 +4151,28 @@ Round MP0 is the groundwork:
     "Nevermind.". That is the bands' "Come to our place." refusal shape. `scEncRecruitAsk` gained a Hide on `ScEncStanding`
     allied, so it shows only at Allied (grayed with the reason when another gate fails). A hostile group has no row
     (`CanAskRecruit`, unchanged). The favor rows (`scEncRecruitPoi`, `scEncRecruitSupplies`, `scEncGiveSupplies`,
-    `scEncPoiClearedJoin`) need every gate passed, so they never show now: no new enclave favor is rolled, and one taken
-    before er1 leads to no join below Allied (it stays in the journal until abandoned; at Allied the join needs no favor).
+    `scEncPoiClearedJoin`) need every gate passed, so they never show now: no new enclave favor is rolled (`ScEncFacts.Fill`'s
+    `EnsureFavour` call is gone; `ScEncFavour`'s stays on those rows, unreachable).
+  - **Favors taken before er1** (round er1 (review)): `ScEnclaveDeals.DropUnalliedFavours`, once a session on any server
+    (`ScEnclavePeople.Tick`, before `SyncOnce`, after the host's journal is there), drops from each community's table every
+    enclave person's favor whose group is not Allied with that community (an Allied group's favor, another community's and
+    every wild survivor's stay; a person gone is left to `OnRegistryChanged` / `DropFavour`). The host's own quest closes
+    there (`ScQuests.CloseEnclaveFavourOf`, by `EncPersonVar`) when the host is of that community; a remote player's closes
+    at their next journal report (`ScQuestNet.StaleFavours`: the prospect is gone), within 30 s online or when they come back
+    this session. Both get the tell `scEr1FavourDropped` once (`TellDroppedFavour`, by community and person; session only).
+    The log has "round er1: N enclave favor(s) dropped ...". No ops of its own: it uses the quest close paths that were there.
+  - **No leadership credit below Allied** (round er1 (review)): `ScEnclaveDeals.FavourMayCount` (any favor but an enclave
+    person's; theirs only while their group stands Allied with the community in scope) gates every place a journal verdict
+    marks a favor done: `enc.recruit` (before `Recruit` refuses), the talk's open (`ScTalkContext.Build`), a client's report
+    (`ScQuestNet.FavoursDone`, which also told "they will join"), the host's journal tick (`ScQuests.SyncCompleted`) and
+    `ScFavours.CheckDone`. The `favor.*` hand-over ops are not gated: their rows are the hidden favor rows, and refusing a
+    mark after the items left would lose them.
   - **Other paths, unchanged:** the radio has no single-person recruit (its enclave calls are a fighter and a supply drop;
     radio contacts are wild survivors); `sc recruit` and `member.join` refuse enclave people (`CanRecruit`'s non-enclave path:
     `scEncStays`); Voice Control's hire and pick-up are refused for them (`scEncVoiceNoHire`, `scEncVoiceStays`). There is no
     admin command that recruits one person of an enclave: to test, raise the standing (`sc enclave standing <id> 70`) and ask.
-    `sc enclave people <id>` says "not until Allied (...)" and the cost per join.
+    `sc enclave people <id>` says "not until Allied (...)" and the cost per join, and whose standing that is ("community N's
+    standing": a dedicated server's console reads community 0's unless `sc community use` picks another).
   - **The whole-enclave join (E12, `ScEncJoin`) is unchanged:** its row shows only for the leader of a group that is Allied
     and at `EnclaveJoinStanding` (90) or more with room for all of them (`HiddenWhy`), grays while one of theirs is out,
     missing or raiding, a request or radio call of theirs is open, the group is still being made or there is no home

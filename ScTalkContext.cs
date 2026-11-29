@@ -978,14 +978,15 @@ namespace SurvivorCommunity
             f.HasHome = ScZone.EnsureHomeFor(p);
             bool changed = hadHome != ScRegistry.Community.HasHome;
             // round MP5 (part E): one of an enclave's people - their rows' verdicts and their line's tokens (ScEncFacts.Fill), before
-            // the favour below: the favour row's roll (ScEnclaveDeals.EnsureFavour) is theirs, so the prospect read next sees it
+            // the favor below (round er1: Fill no longer rolls an enclave favor - none is asked any more)
             ScEncFacts.Fill(f, p, npc);
             // round MP6 (fix R-M2): the talker's community's own favour (the package's scope is the sender's) - GetProspect fell back
             // to another community's, so a second community never rolled its own and could recruit on the first one's finished favour
             Prospect pr = ScRegistry.OwnProspect(npc.entityId);
             // E4: the roll is the server's (it saves). Round MP7 (part U): for a player with only their own relations too (decision 4)
             if (pr == null && ((f.Recruit && f.HasHome) || ownRelations)) pr = ScFavours.Ensure(npc, p);
-            if (pr != null && !pr.Done && journalDone && pr.Favour == FavourKind.Poi)
+            // round er1: never an enclave person's favor while their group is not Allied (no join can follow: no leadership count)
+            if (pr != null && !pr.Done && journalDone && pr.Favour == FavourKind.Poi && ScEnclaveDeals.FavourMayCount(pr))
             {
                 ScFavours.MarkDone(npc, pr);
                 changed = true;

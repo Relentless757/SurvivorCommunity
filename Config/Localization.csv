@@ -2335,3 +2335,5 @@ scEn1KeptCopy,UI,Tooltip,,,,"You keep a copy of what the community knew: {0} enc
 # round er1 - only an enclave Allied with your community lets one of its people join you
 scEncRecruitRefuse_text,Dialog,Statement,,,,"We look after our own. When your people and mine stand together, maybe."
 scEncRecruitNotAllied,UI,Tooltip,,,,They let their people go only to their allies
+# round er1 (review) - a favor taken from one of a group's people that is not allied with you is dropped
+scEr1FavourDropped,UI,Tooltip,,,,{0} won't let anyone go until you're allied: {1}'s favor is dropped.

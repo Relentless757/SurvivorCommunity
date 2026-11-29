@@ -912,6 +912,7 @@ namespace SurvivorCommunity
                 if (e.Kind != ScJournalReport.KindPoiFavour || !e.Done) continue;
                 Prospect pr = OwnProspect(e.Id);         // round MP6 (part N): the sender's community's favour (the report's scope)
                 if (pr == null || pr.Favour != FavourKind.Poi || pr.Done || pr.Id == rep.Talking) continue;
+                if (!ScEnclaveDeals.FavourMayCount(pr)) continue;       // round er1: an enclave person's favor below Allied leads to no join
                 ScFavours.MarkDone(ScCommunity.FindNpc(pr.Id), pr);
                 if (!pr.Done) continue;
                 changed = true;
@@ -981,7 +982,11 @@ namespace SurvivorCommunity
                 if (e.EncPerson > 0)
                 {
                     Prospect pp = ScEnclaveDeals.ProspectByPerson(e.EncPerson);
-                    if (pp == null) CloseFavourFor(p, id, false);
+                    if (pp == null)
+                    {
+                        CloseFavourFor(p, id, false);
+                        ScEnclaveDeals.TellDroppedFavour(p, e.EncPerson);       // round er1: dropped this session (not Allied): why, once
+                    }
                     else if (pp.Id != id)
                     {
                         int to = pp.Id;

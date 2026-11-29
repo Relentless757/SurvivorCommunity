@@ -103,7 +103,8 @@ namespace SurvivorCommunity
         public static bool CheckDone(EntityAlive npc, EntityPlayer player, Prospect p)
         {
             // round MP1: marking it done is the server's - on a client (a copy of the prospect) this stays the read it is there
-            if (ScCommunity.IsHost && p != null && !p.Done && ScQuests.FavourQuestDone(player, p.Id)) MarkDone(npc, p);
+            // round er1: never an enclave person's favor while their group is not Allied (ScEnclaveDeals.FavourMayCount)
+            if (ScCommunity.IsHost && p != null && !p.Done && ScQuests.FavourQuestDone(player, p.Id) && ScEnclaveDeals.FavourMayCount(p)) MarkDone(npc, p);
             return p != null && p.Done;
         }
 
