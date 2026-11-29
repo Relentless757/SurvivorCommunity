@@ -160,7 +160,7 @@ NPCs but cannot manage a community (v2).
   `EconomicValue / EconomicBundleSize` (a block item's from its `Block`, as `XUiM_Trader` reads them; a bundle size of 0
   or less counts as 1), in thousandths of a point (`MilliPerPoint` 1000), rounded down - wood 25 / 50 = 500, clay 6 / 150 =
   40, forged iron 12 / 1 = 12000; a `ValueOverrides` entry is whole points per piece with no bundle size; no price = 0
-  (never packed, it stays in the box). Before pv1 it was `max(1, (int)EconomicValue)` whole points, so the bulk goods vanilla
+  (never packed, it stays in the box, and the pack message names it: `scPackWorthless`). Before pv1 it was `max(1, (int)EconomicValue)` whole points, so the bulk goods vanilla
   prices per bundle counted 10-150x over (20 small stones made a Materials unit, an exploit loop through opening: pack
   stone, open into forged iron). Every items-to-points and points-to-items path reads this one value, so they agree:
   `ScStockpile.Pack` sums thousandths (the shortfall message shows "0.4 of 1000 points"; nothing is carried between packs,
@@ -171,8 +171,11 @@ NPCs but cannot manage a community (v2).
   unchanged. Worthless ammo or drinks still cost 1 point each, as before. Not packing values, left alone: the enclave gun
   tier (`ScEncRequests.TierOf`, a gun's `EconomicValue` against `EnclaveGunValueBands`; guns have no bundle size), the
   enclave trade prices (vanilla's own price functions, bundle size included) and the favors' "hand over N items of a
-  category" (counts pieces, not points). `sc value <item>` prints both values; GameStartDone logs how many item classes
-  have a bundle size above 1.
+  category" (counts pieces, not points). `sc value <item>` (admins) and `scl value <item>` (any player, the client's own
+  items and config copy) print both values; GameStartDone logs how many item classes have a bundle size above 1. The
+  user's Fuel decision: `PointsPerBundleFuel` 60 (was 600), about 200 gas a unit at 0.3 a can; a Small Fuel bundle opens
+  into about 150 gas. **Protocol 12**: a client packs and opens bundles itself, and `stock.packed` / `stock.deposit` see
+  only unit counts, so a client on an older build would pack at the old values and be credited.
 
 ## Water, luxuries and bundle sizes (round wl)
 

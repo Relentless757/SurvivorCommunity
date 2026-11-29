@@ -175,14 +175,14 @@
 			     Large three; the station packs Large first. An item's points are the game's price PER PIECE: its EconomicValue
 			     divided by its EconomicBundleSize (round pv1). The game prices bulk goods per bundle - wood is 25 for 50, so one
 			     wood is 0.5 points; clay is 6 for 150, 0.04 points - and fractions count (ten clay are 0.4 points). Materials
-			     1000 = about 1000 small stones, 2000 wood, 400 concrete mix or 84 forged iron; Fuel 600 = 2000 gas. Water: drinks
+			     1000 = about 1000 small stones, 2000 wood, 400 concrete mix or 84 forged iron; Fuel 60 = 200 gas. Water: drinks
 			     that hydrate (not alcohol), 200 = five boiled waters. Luxury: the LuxuryItems below, 300 = three beers.
 			     "sc value <item>" in the console shows what one piece is worth. -->
 			<property name="PointsPerBundleFood" value="400" />
 			<property name="PointsPerBundleMeds" value="300" />
 			<property name="PointsPerBundleAmmo" value="2000" />
 			<property name="PointsPerBundleMaterials" value="1000" />
-			<property name="PointsPerBundleFuel" value="600" />
+			<property name="PointsPerBundleFuel" value="60" />
 			<property name="PointsPerBundleWater" value="200" />
 			<property name="PointsPerBundleLuxury" value="300" />
 			<!-- alcohol: these are Luxuries, never Food or Water (vanilla has no alcohol tag; these four give a drunk buff).

@@ -659,14 +659,15 @@ What goes into each resource:
 | Medical | Medical items | 300 |
 | Ammo | Ammunition | 2000 |
 | Materials | Resources (wood and coal count here, even though they burn; empty jars too) | 1000 |
-| Fuel | Gasoline | 600 |
+| Fuel | Gasoline | 60 (about 200 gas) |
 | Luxuries | Beer and Grandpa's moonshine, Awesome Sauce and Learning Elixir | 300 (about three beers) |
 
 Points are the items' trade value **per piece**. The game prices bulk goods by the bundle (wood 25 for 50, clay 6 for 150,
 scrap iron 10 for 10), so one wood is worth 0.5 points and one clay 0.04, and the fractions add up. One Materials unit is
-about 1000 small stones, 2000 wood, 400 concrete mix or 84 forged iron; one Fuel unit is 2000 gas. Whatever is short of a
-whole unit stays in the box, and the message says what the box was worth. Type `sc value <item>` in the console to see what
-one piece of anything is worth. Craftsmen in the community lower the points needed (section 4).
+about 1000 small stones, 2000 wood, 400 concrete mix or 84 forged iron; one Fuel unit is about 200 gas. Whatever is short
+of a whole unit stays in the box, and the message says what the box was worth. An item with no trade value at all is never
+packed: it stays in the box and the message names it. Type `scl value <item>` in the console (any player; admins can also use
+`sc value`) to see what one piece of anything is worth. Craftsmen in the community lower the points needed (section 4).
 
 **Luxuries** are never used up by the day; they pay for the **round of drinks** at the campfire (section 4). Stews and
 canned soups hydrate but count as food.
@@ -692,7 +693,7 @@ list of collected items shows them) and anything that does not fit lands at your
 | Medical | Bandages and first aid bandages most often, aloe cream, splints, painkillers, vitamins, herbal and regular antibiotics, first aid kits |
 | Ammo | 9 mm most often, 7.62 mm, shotgun shells, .44 rounds, stone and iron arrows and crossbow bolts |
 | Materials | Wood and forged iron most often, scrap iron, cloth, duct tape, mechanical and electrical parts, glue, springs, leather, metal pipes |
-| Fuel | Gas cans (15 in a Small bundle) |
+| Fuel | Gas cans (about 150 in a Small bundle) |
 | Luxuries | Beer most often, Grandpa's Awesome Sauce, Learning Elixir and Moonshine |
 
 - For scale: a Small ammo bundle holds about 150 rounds (often of two or three calibers), a Small food bundle about as
@@ -2044,7 +2045,7 @@ These are the ones you are most likely to change. The file has many more.
 | `MemberWaterPerDay` | 1 | Water units each member drinks a day (a whole number) |
 | `CookStarsPerFood` / `CropsPerFood` | 2 / 5 | The cook saves 1 food a day per this many stars (rounded up); the garden makes 1 food per this many crops |
 | `GardenerCropsPerFood` | 4:4,7:3 | `level:crops` pairs: from that level, the best gardener at home lowers the crops one food takes to that many (empty: no gardener bonus) |
-| `PointsPerBundleFood` (and `...Water`, `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Luxury`) | 400 (200, 300, 2000, 1000, 600, 300) | Trade value that makes one bundle unit (each piece counts the game's price divided by its bundle size: one wood is 0.5) |
+| `PointsPerBundleFood` (and `...Water`, `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Luxury`) | 400 (200, 300, 2000, 1000, 60, 300) | Trade value that makes one bundle unit (each piece counts the game's price divided by its bundle size: one wood is 0.5) |
 | `LuxuryItems` | beer, Grandpa's drinks | Items that pack as luxuries |
 | `BundleOpen` | true | Bundles can be opened into goods (false: they cannot, as before) |
 | `BundleOpenValueShare` | 0.75 | What an opened bundle is worth, as a share of what packing it took (at most 0.85) |

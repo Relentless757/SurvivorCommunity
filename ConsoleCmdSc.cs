@@ -574,6 +574,7 @@ namespace SurvivorCommunity
 #endif
                     case "portrait": PortraitCmd(p); return true;
                     case "voice": return VoiceLocalCmd(p, true);
+                    case "value": ValueCmd(p); return true;      // round pv1 (review): any player, this game's own items and config
                 }
                 return false;
             }
@@ -1090,6 +1091,7 @@ namespace SurvivorCommunity
         /// Round pv1: sc value &lt;item&gt; - what one piece of an item is worth at the packing station: vanilla's price and bundle
         /// size, the points a piece now (EconomicValue / EconomicBundleSize, ScCategories.MilliEach) and before round pv1
         /// (max(1, EconomicValue)), what it packs as and how many make one unit of it. Read only; works without a registry.
+        /// Round pv1 (review): also "scl value" for any player (this machine's own item classes and config copy).
         /// </summary>
         private static void ValueCmd(List<string> p)
         {
@@ -1118,7 +1120,7 @@ namespace SurvivorCommunity
             else
             {
                 int unit = ScConfig.PointsPerBundle[(int)r];
-                sb.Append("; packs as ").Append(r).Append(": one unit (").Append(unit).Append(" points) takes ");
+                sb.Append("; packs as ").Append(r).Append(": one unit (").Append(unit).Append(" points, before Craftsmanship) takes ");   // round pv1 (review): craftsmen lower it
                 if (milli <= 0) sb.Append("- it is worth 0, the station leaves it in the box");
                 else sb.Append((((long)unit * ScCategories.MilliPerPoint + milli - 1) / milli).ToString(System.Globalization.CultureInfo.InvariantCulture))
                        .Append(" (before round pv1: ").Append(old > 0 ? ((unit + old - 1) / old).ToString(System.Globalization.CultureInfo.InvariantCulture) : "-").Append(')');

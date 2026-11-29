@@ -146,6 +146,7 @@ namespace SurvivorCommunity
                 // floor of 1 a piece) nor 0. Nothing is carried over between packs: what is short of a whole unit stays in the
                 // box as items, and a piece worth 0 (no price, or a ValueOverrides entry of 0) is never taken.
                 var slots = new List<Slot>();
+                var worthless = new List<string>();     // round pv1 (review): stacks of this kind with no trade value, named in the message
                 long totalMilli = 0;
                 for (int i = 0; i < items.Length; i++)
                 {
@@ -153,7 +154,7 @@ namespace SurvivorCommunity
                     if (s == null || s.IsEmpty() || s.itemValue == null) continue;
                     if (!ScCategories.Is(s.itemValue.ItemClass, r)) continue;
                     long each = ScCategories.MilliEach(s.itemValue.ItemClass);
-                    if (each <= 0) continue;
+                    if (each <= 0) { NoteWorthless(worthless, s.itemValue.ItemClass); continue; }
                     slots.Add(new Slot { Index = i, Count = s.count, MilliEach = each });
                     totalMilli += each * s.count;
                 }
@@ -167,7 +168,8 @@ namespace SurvivorCommunity
                 {
                     // round pv1: the box's worth as points with their fraction ("0.4 of 1000 points"), so a stack worth under a
                     // point is shown, not lost
-                    message = string.Format(Localization.Get("scPackShort"), Localization.Get(ScNames.LocKey(r)), ScCategories.PointsText(totalMilli), threshold);
+                    message = string.Format(Localization.Get("scPackShort"), Localization.Get(ScNames.LocKey(r)), ScCategories.PointsText(totalMilli), threshold)
+                              + WorthlessText(worthless);
                     return 0;
                 }
 
@@ -197,7 +199,8 @@ namespace SurvivorCommunity
                 // round MP3: the craftsmen's XP (made > 0 and stars > 0, as before) is paid by the server - inline on the host,
                 // where it runs right here as it always did
                 if (made > 0) ScActionsStock.RequestPacked(st, r, made, gotLarge, gotMedium, gotSmall, threshold);
-                message = string.Format(Localization.Get("scPackedInto"), made, Localization.Get(ScNames.LocKey(r)), SizesText(large, medium, small));
+                message = string.Format(Localization.Get("scPackedInto"), made, Localization.Get(ScNames.LocKey(r)), SizesText(large, medium, small))
+                          + WorthlessText(worthless);          // round pv1 (review)
                 ScLog.Out("packed " + made + " " + r + " unit(s) (" + large + " large, " + medium + " medium, " + small + " small) from " + ScCategories.PointsText(totalMilli) + " points at the station");   // round pv1: points with their fraction
                 return made;
             }
@@ -207,6 +210,28 @@ namespace SurvivorCommunity
                 message = Localization.Get("scInternal");
                 return 0;
             }
+        }
+
+        /// <summary>
+        /// Round pv1 (review): an item of the packed kind with no trade value (ScCategories.MilliEach 0: no price, or a
+        /// ValueOverrides entry of 0) is left in the box - before round pv1 it counted 1 point a piece. Its name is noted once.
+        /// </summary>
+        private static void NoteWorthless(List<string> names, ItemClass ic)
+        {
+            string n;
+            try { n = ic.GetLocalizedItemName(); }
+            catch (Exception) { n = null; }
+            if (string.IsNullOrEmpty(n)) n = ic.Name ?? "?";
+            if (!names.Contains(n)) names.Add(n);
+        }
+
+        /// <summary>Round pv1 (review): " Left in the box, worth nothing in trade: a, b, c +2." - or "" when every stack had a value.</summary>
+        private static string WorthlessText(List<string> names)
+        {
+            if (names == null || names.Count == 0) return "";
+            string list = names.Count <= 3 ? string.Join(", ", names.ToArray())
+                                           : string.Join(", ", names.GetRange(0, 3).ToArray()) + " +" + (names.Count - 3);
+            return " " + string.Format(Localization.Get("scPackWorthless"), list);
         }
 
         /// <summary>

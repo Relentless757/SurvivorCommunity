@@ -159,7 +159,7 @@ namespace SurvivorCommunity
         {
             if (ic == null) return 0;
             int v;
-            if (ScConfig.ValueOverrides.TryGetValue(ic.Name ?? "", out v)) return Math.Max(0, v) * MilliPerPoint;
+            if (ScConfig.ValueOverrides.TryGetValue(ic.Name ?? "", out v)) return Math.Min(int.MaxValue, Math.Max(0, v) * MilliPerPoint);   // round pv1 (review): capped as below
             try
             {
                 float value;

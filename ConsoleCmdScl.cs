@@ -6,7 +6,8 @@ namespace SurvivorCommunity
     /// <summary>
     /// Round MP2 (multiplayer): "scl" - SurvivorCommunity's console command for the typing player's OWN game: ui [reset] (the
     /// talk card and the member inventory panel), portrait &lt;id|name|all&gt; | portrait frame [...] (the community window's
-    /// pictures), voice [play &lt;line&gt; [id|name] | stop | rescan] (this machine's audio). "sc" runs on the server for every
+    /// pictures), voice [play &lt;line&gt; [id|name] | stop | rescan] (this machine's audio), value &lt;item&gt; (round pv1: what one
+    /// piece packs for, read from this machine's item classes and config copy). "sc" runs on the server for every
     /// player (a console command runs on the client only as a whole - IsExecuteOnClient), so those would act on the server's
     /// machine there; scl is a client command: the server only checks the permission and sends the line back to run here.
     /// Any player may use it (permission level 1000): it changes nothing but this game's own windows, pictures and sounds, and
@@ -15,7 +16,7 @@ namespace SurvivorCommunity
     /// </summary>
     public class ConsoleCmdScl : ConsoleCmdAbstract
     {
-        private const string Usage = "SurvivorCommunity in your own game (any player): ui [reset] | portrait <id|name|all> | portrait frame [fov dist yaw eyelift aimlift] | voice [play <line> [id|name] | stop | rescan]";
+        private const string Usage = "SurvivorCommunity in your own game (any player): ui [reset] | portrait <id|name|all> | portrait frame [fov dist yaw eyelift aimlift] | voice [play <line> [id|name] | stop | rescan] | value <item>";   // round pv1 (review): value
 
         public override string[] getCommands() { return new[] { "scl", "survivorcommunitylocal" }; }
         public override string getDescription() { return Usage; }

@@ -136,7 +136,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static float AmmoPerRangedDay = 0.25f;
         /// <summary>Points (the price per piece x count - round pv1: EconomicValue / EconomicBundleSize, ScCategories.MilliEach) that make one bundle unit, per resource (a Medium bundle is two units, a Large three).</summary>
-        public static readonly int[] PointsPerBundle = { 400, 300, 2000, 1000, 600, 200, 300 };
+        public static readonly int[] PointsPerBundle = { 400, 300, 2000, 1000, 60, 200, 300 };     // round pv1: Fuel 60 = about 200 gas at 0.3 a can (was 600 = 20 cans at 30)
         /// <summary>
         /// Water bundles each member drinks a day (round wl: 1 = a Level 1 well, 2 a day, keeps two survivors). Round ie1: a whole
         /// number under a new name (it was WaterPerMemberDay, a float).
@@ -1478,7 +1478,7 @@ namespace SurvivorCommunity
             MemberFoodPerDay = 1;                  // round ie1: whole numbers (ScEconomy)
             CookStarsPerFood = 2; CropsPerFood = 5; GardenerCropLevels = new[] { 4, 7 }; GardenerCrops = new[] { 4, 3 };   // round fd1
             AmmoPerRangedDay = 0.25f;
-            PointsPerBundle[0] = 400; PointsPerBundle[1] = 300; PointsPerBundle[2] = 2000; PointsPerBundle[3] = 1000; PointsPerBundle[4] = 600;
+            PointsPerBundle[0] = 400; PointsPerBundle[1] = 300; PointsPerBundle[2] = 2000; PointsPerBundle[3] = 1000; PointsPerBundle[4] = 60;     // round pv1: Fuel 60
             PointsPerBundle[5] = 200; PointsPerBundle[6] = 300;
             ResetBundles();                        // round 33b (ScConfigBundles.cs): opening bundles
             MemberWaterPerDay = 1;

@@ -227,6 +227,8 @@ namespace SurvivorCommunity
         {
             long each = ScCategories.MilliEach(ammo);
             if (each <= 0) return ScCategories.MilliPerPoint;
+            // round pv1 (review): the floor is 1 thousandth of a point a round (0.001), hit only by a round priced under
+            // 0.0005 points after XnpcResupplyPointsMult (vanilla has none): such a round is near free, never free
             return Math.Max(1L, (long)Math.Round(each * (double)ScConfig.XnpcResupplyPointsMult));
         }
 
