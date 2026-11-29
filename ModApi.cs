@@ -208,6 +208,8 @@ namespace SurvivorCommunity
                         if (_d.ClientInfo != null) ScNet.ForgetClient(_d.ClientInfo.entityId);   // round MP0
                         // round MP7 (final check): M1 + M2 - their party invites (either way) and verified party join end
                         if (_d.ClientInfo != null) ScParties.ForgetPlayer(_d.ClientInfo.entityId, _d.ClientInfo.InternalId != null ? _d.ClientInfo.InternalId.CombinedString : null);
+                        // round vo11 (review): their homecoming window (a rejoin is a fresh join)
+                        if (_d.ClientInfo != null) ScGreetings.ForgetPlayer(_d.ClientInfo.entityId);
 #if SC_V34
                         // round mt1 (part H): their talk holds and work shifts end now (she walks back to her post), not at the
                         // heartbeat's grace; nothing at a shutdown (shifts live in memory, the resident rule stations her at the next load)

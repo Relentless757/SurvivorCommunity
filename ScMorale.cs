@@ -229,7 +229,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round vo11 (the user's decision 1, research\voices_v11\V11_PLAN.md section 2.1): the band a member's greetings and
+        /// Round vo11 (the user's decision 1 of 2026-11-29): the band a member's greetings and
         /// talk openers are picked by. Breaking when SpeakerBand is (her mood under LowMoraleThreshold, or she threatens to
         /// leave); otherwise Uneasy when her own band is, or (GreetBandByCommunity) her community's morale is under 50; else
         /// Steady. Community morale can pull her from Steady to Uneasy, never to Breaking, so the upbeat lines need both her mood

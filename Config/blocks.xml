@@ -1315,8 +1315,8 @@
 			<property name="MoraleDropHoldSeconds" value="60" />
 			<property name="MoraleThreatLine" value="true" />
 			<!-- Round vo11, greetings and talk openers by mood. GreetMoodLines turns all of it on or off (false: the
-			     greetings and talk openers as before this round). Recorded lines only: until a line's recording is in,
-			     the lines that are recorded play, and "Hello friend, how can I help you?" where none is.
+			     greetings and talk openers as before this round). Recorded lines only, as all greetings (all of them are
+			     recorded in every voice).
 			     Whose band: a member's greetings and openers follow the worse of her own mood and community morale
 			     (GreetBandByCommunity; false: her mood alone). Community morale alone never makes her Breaking.
 			     Steady (50 and up): the upbeat and neutral lines, "Welcome home, boss." and "There's coffee..." only here.

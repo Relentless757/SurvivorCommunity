@@ -32,7 +32,7 @@ beside it holding the words it says (for whoever records it):
    machine's language) in Localization.csv's scMorale<Uneasy|Breaking>_<n>Said rows; check says when the two differ. Each
    carries tags saying where it may play (chatter, talk, drop, threat). A statement that says another statement's words
    (ALIASES) has no clip of its own: ScVoice plays the other one's.
-   vo11 (2026-11-29, research/voices_v11): more greetings and the talk openers (family "hello", HELLO), by mood, for
+   vo11 (2026-11-29): more greetings and the talk openers (family "hello", HELLO), by mood, for
    members, strangers, prospects and enclave people (ScGreetings, ScOpeners) - keyed greet.<member|stranger|recruit|
    enclave>.<n> (extending the V2 greet families) and opener.member.<n>, their words in this table and in Localization.csv's
    scGreet<Member|Stranger|Recruit|Enclave>_<n>Said / scOpenerMember_<n>Said rows (check says when the two differ). Each
@@ -669,7 +669,7 @@ MORALE = [
     ("morale.breaking.8", "scMoraleBreaking_8Said", "chatter,talk", "I used to believe in this place."),
 ]
 
-# Round vo11 (2026-11-29, research/voices_v11): greetings and talk openers by mood (ScGreetings, ScOpeners). The tags say
+# Round vo11 (2026-11-29): greetings and talk openers by mood (ScGreetings, ScOpeners). The tags say
 # who may say a line and when (ScBarks.Build reads them; a line with no mood tag counts as "any"):
 #   up       a member at Steady only (her mood and, with GreetBandByCommunity, community morale 50 or more);
 #   any      a member at Steady or Uneasy (the default);

@@ -73,8 +73,13 @@ namespace SurvivorCommunity
         private static Dictionary<string, string[]> tagsOf;
         /// <summary>Round vo10: KeysTagged's answers, by "family|tag" (built with the lines).</summary>
         private static Dictionary<string, List<string>> tagged;
-        /// <summary>Round vo11: ScGreetings' and ScOpeners' pools (TryPool / StorePool), by their query; built again with the lines.</summary>
-        private static readonly Dictionary<string, List<string>> pools = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        /// <summary>
+        /// Round vo11 (review): the keys of ScVoiceLines.Hello - with GreetMoodLines off, ScGreetings' vo10 rule leaves them out of
+        /// the greet families, so the switch really brings the old greetings back.
+        /// </summary>
+        private static HashSet<string> helloKeys;
+        /// <summary>Round vo11 (review): goes up each time the lines are built again (per world), so ScGreetings' pool cache knows to start over.</summary>
+        internal static int Generation { get; private set; }
         private static readonly string[] NoTags = new string[0];
         /// <summary>
         /// Round vo10: the shuffle bags - the families whose lines are each said once before any repeats (RandomOf only avoids
@@ -82,7 +87,7 @@ namespace SurvivorCommunity
         /// </summary>
         private static readonly HashSet<string> Bagged = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ScMoraleVoice.Uneasy, ScMoraleVoice.Breaking };
         /// <summary>
-        /// Round vo11 (V11_PLAN.md section 2.3): with GreetMoodLines, the greeting families and the members' openers are shuffle
+        /// Round vo11: with GreetMoodLines, the greeting families and the members' openers are shuffle
         /// bags too - with 21 member lines, RandomOf's "not the last one" would repeat lines within a few greetings. Each mood or
         /// standing pool is a subset of its family and shares the family's one bag (FromBag).
         /// </summary>
@@ -148,7 +153,8 @@ namespace SurvivorCommunity
             own = null;
             tagsOf = null;                 // round vo10
             tagged = null;
-            pools.Clear();                 // round vo11
+            helloKeys = null;              // round vo11
+            Generation++;
             bags.Clear();
             saidAt.Clear();
             ScVoiceRoutes.Reset();
@@ -351,10 +357,12 @@ namespace SurvivorCommunity
             // the row's (each machine captions in its own language), the English with no row; kept out of the words index
             // (Voice Control never speaks them).
             string[] hello = ScVoiceLines.Hello;
+            var hk = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i + 3 < hello.Length; i += 4)
             {
                 string key = hello[i], row = hello[i + 1], words = hello[i + 3];
                 if (string.IsNullOrEmpty(key) || t.ContainsKey(key)) continue;
+                hk.Add(key);
                 try
                 {
                     string loc = Localization.Get(row);
@@ -379,6 +387,8 @@ namespace SurvivorCommunity
             families = f;
             byWords = w;
             tagsOf = tg;
+            helloKeys = hk;                // round vo11 (review)
+            Generation++;
             tagged = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
             textOf = t;
         }
@@ -435,19 +445,17 @@ namespace SurvivorCommunity
             return false;
         }
 
-        /// <summary>Round vo11: a pool ScGreetings or ScOpeners built for this query before (since the lines were last built).</summary>
-        internal static bool TryPool(string query, out List<string> keys)
+        /// <summary>Round vo11 (review): one of this round's lines (ScVoiceLines.Hello), which vo10's greetings never said.</summary>
+        internal static bool IsHello(string key)
         {
             Build();
-            return pools.TryGetValue(query, out keys);
+            return key != null && helloKeys != null && helloKeys.Contains(key);
         }
 
-        /// <summary>Round vo11: keep a pool for its query (until the lines are built again, per world).</summary>
-        internal static void StorePool(string query, List<string> keys)
+        /// <summary>Round vo11 (review): the lines are built (Build) - ScGreetings' pool cache checks Generation after this.</summary>
+        internal static void EnsureBuilt()
         {
             Build();
-            if (pools.Count > 512) pools.Clear();          // a bound only: there are a few dozen queries
-            pools[query] = keys;
         }
 
         /// <summary>Round vo10: the line this family said last (sc voice chatter's answer), or null.</summary>

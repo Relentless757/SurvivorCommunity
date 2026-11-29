@@ -6,22 +6,23 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round vo11 (2026-11-29, research\voices_v11\V11_PLAN.md section 2.5; the user's decisions 4, 5, 6 and 9 in its section 9):
-    /// the talk's first line. XUiC_ScDialogLine asks TalkOpener for 0-XNPCCore's opener (SdcsNPC / start, "Hello friend, how
-    /// can I help you?") once per talk; back at the root the same answer (the repeat rule keeps its clip from replaying). In order:
-    ///  1. Your member (ScGates.IsOwnMember): vo10's morale opener first, unchanged and with its priority
+    /// Round vo11 (2026-11-29; the user's decisions 4, 5, 6 and 9 of that day): the talk's first line. XUiC_ScDialogLine asks
+    /// TalkOpener for 0-XNPCCore's opener (SdcsNPC / start, "Hello friend, how can I help you?") once per talk; back at the
+    /// root the same answer (the repeat rule keeps its clip from replaying). Only for your members, another community's members,
+    /// wild survivors and prospects; anyone else (a hire; an enclave's or a drifter band's person, whose phases replace the
+    /// opener: the synced cvars say so on any machine) keeps the stock line, as before. In order:
+    ///  1. The quiet re-talk (round vo11 review: whatever the last opener was): within OpenerQuietSeconds (120 s) of the last
+    ///     opener this survivor voiced on this machine - a morale line, one of the lines below, or the stock line - a new talk
+    ///     shows that same line again, unvoiced (ScVoice.OnLine's silent). Measured from the voiced one.
+    ///  2. Your member (ScGates.IsOwnMember): vo10's morale opener, unchanged and first among the fresh picks
     ///     (ScMoraleVoice.MoraleOpener: Uneasy 35%, Breaking 70%, the threatener always, the same member at most every 600 s).
-    ///  2. The quiet re-talk: within OpenerQuietSeconds (120 s) of the last ordinary opener this survivor voiced on this machine,
-    ///     a new talk shows that line again, unvoiced (ScVoice.OnLine's silent). A morale line is never reused this way: its own
-    ///     600 s rule decides.
     ///  3. Your member: with MemberOpeners and MemberOpenerChance (1.0), an opener.member line by ScMorale.GreetBand - Steady
     ///     up + any, Uneasy low (GreetLowShare) else any, Breaking low. The cooldowns are not shared: while the morale opener is
     ///     held back, an Uneasy member still opens with one of hers, never the stock line.
     ///  4. Another community's member (ScGates.IsForeignMember): with ScGreetVisitors a stranger line tagged visitor and talk.
     ///  5. A wild survivor or a prospect (ScGreetings.Relation: stranger, recruit): with StrangerOpeners and StrangerOpenerChance
     ///     (0.75) a greet.stranger / greet.recruit line tagged talk.
-    ///  Anyone else (a hire; an enclave's or a band's person, whose phases replace the opener anyway), a missed chance, or no
-    ///  recording in any of her voices: the stock line, as before.
+    ///  A missed chance, or no recording in any of her voices: the stock line.
     /// Clip-only, as every bark: a pick with no recording in her chain falls through (VoiceBarkDebug: the silent pick shows,
     /// unvoiced). The pools are ScGreetings.Pool's; each family is a shuffle bag (ScBarks.IsBagged). GreetMoodLines false: the
     /// morale step alone, as vo10. Any machine: the talking player's own (its copy of the registry and the prospects, the synced
@@ -34,12 +35,15 @@ namespace SurvivorCommunity
 
         private static readonly System.Random rnd = new System.Random();
 
-        /// <summary>The talk open now: its respondent (entity id), whether its opener was decided, the pick (null: the stock line), and whether it shows unvoiced.</summary>
+        /// <summary>
+        /// The talk open now: its respondent (entity id), whether its opener was decided, whether SC handles it (false: the stock
+        /// line, voiced as before), the pick (key null: the stock line's own text) and whether it shows unvoiced.
+        /// </summary>
         private static int talkNpc = -1;
-        private static bool talkRolled, talkSilent;
+        private static bool talkRolled, talkHandled, talkSilent;
         private static string talkKey, talkWords;
 
-        /// <summary>The last ordinary opener a survivor voiced on this machine: when (real time) and which line.</summary>
+        /// <summary>The last opener a survivor voiced on this machine: when (real time) and which line (null: the stock line).</summary>
         private sealed class Last
         {
             public float At;
@@ -64,6 +68,7 @@ namespace SurvivorCommunity
         {
             talkNpc = -1;
             talkRolled = false;
+            talkHandled = false;
             talkSilent = false;
             talkKey = talkWords = null;
         }
@@ -77,9 +82,10 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ the opener ----
 
         /// <summary>
-        /// XUiC_ScDialogLine, a statement shown: true when the talk opens with another line than 0-XNPCCore's stock one - key (for
-        /// the voice, tried first in every voice of her chain: ScVoice.OnLine), words (the panel's line and MothUI's card) and
-        /// silent (show it, don't voice it: the quiet re-talk, or a debug pick with no recording). Decided once per talk.
+        /// XUiC_ScDialogLine, a statement shown: true when SC decides the talk's first line - key (for the voice, tried first in
+        /// every voice of her chain: ScVoice.OnLine) and words (the panel's line and MothUI's card), or both null for the stock
+        /// line's own text; silent: show it, don't voice it (the quiet re-talk, or a debug pick with no recording). False: the
+        /// stock line, voiced as before. Decided once per talk.
         /// </summary>
         internal static bool TalkOpener(EntityAlive npc, Dialog dialog, BaseStatement st, out string key, out string words, out bool silent)
         {
@@ -92,17 +98,20 @@ namespace SurvivorCommunity
                 key = talkKey;
                 words = talkWords;
                 silent = talkSilent;
-                return key != null;
+                return talkHandled;
             }
             talkNpc = npc.entityId;
             talkRolled = true;
+            talkHandled = talkSilent = false;
             talkKey = talkWords = null;
-            talkSilent = false;
             try
             {
                 string k, w;
                 bool s;
-                if (!Decide(npc, out k, out w, out s) || string.IsNullOrEmpty(k) || string.IsNullOrEmpty(w)) return false;
+                if (!Decide(npc, out k, out w, out s)) return false;
+                if (k != null && string.IsNullOrEmpty(w)) return false;      // a line with no words: the stock line
+                if (k == null && !s) return false;                           // the stock line, voiced: as before
+                talkHandled = true;
                 talkKey = key = k;
                 talkWords = words = w;
                 talkSilent = silent = s;
@@ -115,7 +124,10 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>The steps of the class summary, once per talk. False: the stock line.</summary>
+        /// <summary>
+        /// The steps of the class summary, once per talk. False: the stock line, voiced. True with key null and silent: the stock
+        /// line's own text, unvoiced (a quiet re-talk after a stock opener).
+        /// </summary>
         private static bool Decide(EntityAlive npc, out string key, out string words, out bool silent)
         {
             key = null;
@@ -133,24 +145,45 @@ namespace SurvivorCommunity
                 return true;
             }
             if (!(ScConfig.VoiceLines || ScConfig.VoiceBarkDebug) || !ScRegistry.Ready || !ScXnpc.IsSurvivorBody(npc)) return false;
+            // round vo11 (review): an enclave's or a drifter band's person - their phases replace the opener, but on a client
+            // 0-XNPCCore's start shows before the phase lands (a band person reads as a stranger there: no band records), so a
+            // stranger line would start and be cut. The synced cvars tell on any machine.
+            if (ScBands.IsBandNpc(npc) || ScEnclavePeople.IsEnclaveNpc(npc)) return false;
             EntityPlayer lp = ScCommunity.LocalPlayer;
             if (lp == null) return false;
             Member m = ScRegistry.GetMember(npc.entityId);
             bool own = m != null && ScGates.IsOwnMember(npc, lp);
+            bool foreign = !own && ScGates.IsForeignMember(npc, lp);
+            string rel = own || foreign ? null : ScGreetings.Relation(npc, lp);
+            if (!own && !foreign && rel != "stranger" && rel != "recruit") return false;     // a hire and the like: as before
             string person = PersonKey(npc, m);
-            // 1. your member: vo10's morale opener keeps its priority (its own chance and 600 s cooldown; never reused below)
-            if (own && ScMoraleVoice.MoraleOpener(npc, out mk, out mw, out recorded))
-            {
-                last.Remove(person);
-                key = mk;
-                words = mw;
-                silent = !recorded;
-                return true;
-            }
-            // 2. the quiet re-talk: the last ordinary opener she voiced here again, unvoiced
+            // 1. the quiet re-talk: whatever she voiced last here, again, unvoiced
             if (Quiet(npc, person, out key, out words))
             {
                 silent = true;
+                return true;
+            }
+            // 2-5. a fresh pick; what was voiced (its line, or the stock line) opens her quiet window
+            bool handled = Fresh(npc, m, own, foreign, rel, out key, out words, out silent);
+            if (!handled) Remember(person, null);
+            else if (!silent) Remember(person, key);
+            return handled;
+        }
+
+        /// <summary>Steps 2-5 of the class summary. False: the stock line.</summary>
+        private static bool Fresh(EntityAlive npc, Member m, bool own, bool foreign, string rel, out string key, out string words, out bool silent)
+        {
+            key = null;
+            words = null;
+            silent = false;
+            string mk, mw;
+            bool recorded;
+            // 2. your member: vo10's morale opener first among the fresh picks (its own chance and 600 s cooldown)
+            if (own && ScMoraleVoice.MoraleOpener(npc, out mk, out mw, out recorded))
+            {
+                key = mk;
+                words = mw;
+                silent = !recorded;
                 return true;
             }
             // 3. your member's own opener by her greeting band
@@ -159,27 +192,33 @@ namespace SurvivorCommunity
                 if (!ScConfig.MemberOpeners || rnd.NextDouble() >= ScConfig.MemberOpenerChance) return Stock("member");
                 int band = ScMorale.GreetBand(m);
                 string why = ScMoraleVoice.WordOf(band) + ", mood " + m.Mood + ", community " + ScMorale.CommunityMoraleOf(m);
-                return Pick(npc, MemberKeys(npc, band, true), person, why, ref nMember, out key, out words, out silent);
+                return Pick(npc, MemberKeys(npc, band, true), why, ref nMember, out key, out words, out silent);
             }
             // 4. another community's member: the visitor lines
-            if (ScGates.IsForeignMember(npc, lp))
+            if (foreign)
             {
                 if (!ScConfig.ScGreetVisitors) return false;
-                return Pick(npc, VisitorKeys(), person, "another community's member", ref nVisitor, out key, out words, out silent);
+                return Pick(npc, VisitorKeys(), "another community's member", ref nVisitor, out key, out words, out silent);
             }
             // 5. a wild survivor or a prospect, 3 talks in 4
-            string rel = ScGreetings.Relation(npc, lp);
-            if (rel != "stranger" && rel != "recruit") return false;
             if (!ScConfig.StrangerOpeners || rnd.NextDouble() >= ScConfig.StrangerOpenerChance) return Stock(rel);
             return rel == "recruit"
-                ? Pick(npc, TalkKeys("greet.recruit"), person, "prospect", ref nRecruit, out key, out words, out silent)
-                : Pick(npc, TalkKeys("greet.stranger"), person, "stranger", ref nStranger, out key, out words, out silent);
+                ? Pick(npc, TalkKeys("greet.recruit"), "prospect", ref nRecruit, out key, out words, out silent)
+                : Pick(npc, TalkKeys("greet.stranger"), "stranger", ref nStranger, out key, out words, out silent);
+        }
+
+        /// <summary>The opener this survivor just voiced (key null: the stock line) opens her quiet window.</summary>
+        private static void Remember(string person, string key)
+        {
+            if (ScConfig.OpenerQuietSeconds <= 0f) return;
+            if (last.Count > 64) Prune();
+            last[person] = new Last { At = Time.unscaledTime, Key = key };
         }
 
         /// <summary>
-        /// The quiet re-talk (the user's decision 6): within OpenerQuietSeconds of the last ordinary opener this survivor voiced on
-        /// this machine, that line (key, words) shows again, unvoiced. Measured from the voiced one, so a run of quick talks
-        /// does not keep her quiet for good.
+        /// The quiet re-talk (the user's decision 6; round vo11 review: whatever the last opener was): within OpenerQuietSeconds
+        /// of the last opener this survivor voiced on this machine, that line shows again, unvoiced - key and words, or both null
+        /// for the stock line's own text. Measured from the voiced one, so a run of quick talks does not keep her quiet for good.
         /// </summary>
         private static bool Quiet(EntityAlive npc, string person, out string key, out string words)
         {
@@ -187,13 +226,13 @@ namespace SurvivorCommunity
             words = null;
             Last l;
             if (ScConfig.OpenerQuietSeconds <= 0f || !last.TryGetValue(person, out l) || Time.unscaledTime - l.At >= ScConfig.OpenerQuietSeconds) return false;
-            string again = ScBarks.WordsOf(l.Key);
-            if (string.IsNullOrEmpty(again)) return false;
+            string again = l.Key != null ? ScBarks.WordsOf(l.Key) : null;
+            if (l.Key != null && string.IsNullOrEmpty(again)) return false;
             nQuiet++;
             ScBarks.Count("talk quiet");
             if (ScConfig.Verbose || ScConfig.VoiceBarkDebug)
-                ScLog.Out("voice talk opener: " + Who(npc) + ": " + l.Key + " again, unvoiced (a re-talk within " + ScConfig.OpenerQuietSeconds.ToString("0")
-                          + " s of her last opener: OpenerQuietSeconds)");
+                ScLog.Out("voice talk opener: " + Who(npc) + ": " + (l.Key ?? "the stock line") + " again, unvoiced (a re-talk within "
+                          + ScConfig.OpenerQuietSeconds.ToString("0") + " s of her last opener: OpenerQuietSeconds)");
             key = l.Key;
             words = again;
             return true;
@@ -210,9 +249,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// A line of these keys in her voices (ScBarks.Resolve: the first voice of her chain with any of them, the family's bag).
         /// With no recording in any of her voices: false - the stock line - except with VoiceBarkDebug, which shows the words
-        /// unvoiced. A voiced pick opens her quiet window.
+        /// unvoiced.
         /// </summary>
-        private static bool Pick(EntityAlive npc, List<string> keys, string person, string why, ref int counter, out string key, out string words, out bool silent)
+        private static bool Pick(EntityAlive npc, List<string> keys, string why, ref int counter, out string key, out string words, out bool silent)
         {
             key = null;
             words = null;
@@ -230,11 +269,6 @@ namespace SurvivorCommunity
             ScBarks.NoteSaid(fam, p.Key);
             ScBarks.Count("talk " + fam);
             counter++;
-            if (p.Path != null)
-            {
-                if (last.Count > 64) Prune();
-                last[person] = new Last { At = Time.unscaledTime, Key = p.Key };
-            }
             if (ScConfig.Verbose || ScConfig.VoiceBarkDebug)
                 ScLog.Out("voice talk opener: " + Who(npc) + " (" + why + "): " + p.Key + (p.Path != null ? " in " + p.Voice : " (silent, no recording)"));
             key = p.Key;
@@ -313,18 +347,20 @@ namespace SurvivorCommunity
                 string mp = own ? ScMoraleVoice.MoralePreview(npc, m) : null;
                 return who + ": GreetMoodLines off - " + (mp != null ? mp + "; else " : "") + "the stock line";
             }
+            if (ScBands.IsBandNpc(npc) || ScEnclavePeople.IsEnclaveNpc(npc))
+                return who + ": an enclave's or a drifter band's person - the stock line (their phases replace it)";   // round vo11 (review)
             var sb = new StringBuilder(who);
             Last l;
-            string quiet = null;
+            // round vo11 (review): the quiet re-talk comes first, whatever the last opener was (the stock line too)
             if (ScConfig.OpenerQuietSeconds > 0f && last.TryGetValue(PersonKey(npc, m), out l) && Time.unscaledTime - l.At < ScConfig.OpenerQuietSeconds)
-                quiet = "a re-talk shows " + l.Key + " \"" + ScBarks.WordsOf(l.Key) + "\" again, unvoiced, for "
-                        + (ScConfig.OpenerQuietSeconds - (Time.unscaledTime - l.At)).ToString("0") + " s more; after that ";
+                sb.Append(": a re-talk shows ").Append(l.Key != null ? l.Key + " \"" + ScBarks.WordsOf(l.Key) + "\"" : "the stock line").Append(" again, unvoiced, for ")
+                  .Append((ScConfig.OpenerQuietSeconds - (Time.unscaledTime - l.At)).ToString("0")).Append(" s more; after that");
             List<string> keys;
             string chance;
             if (own)
             {
                 int band = ScMorale.GreetBand(m);
-                sb.Append(": your member - ").Append(ScMoraleVoice.MoralePreview(npc, m)).Append("; then ").Append(quiet ?? "")
+                sb.Append(": your member - ").Append(ScMoraleVoice.MoralePreview(npc, m)).Append("; then ")
                   .Append("opener.member (").Append(ScMoraleVoice.WordOf(band))
                   .Append(", mood ").Append(m.Mood).Append(", community ").Append(ScMorale.CommunityMoraleOf(m)).Append(')');
                 if (band == ScMorale.BandUneasy)
@@ -336,7 +372,7 @@ namespace SurvivorCommunity
             }
             else if (ScGates.IsForeignMember(npc, lp))
             {
-                sb.Append(": another community's member - ").Append(quiet ?? "").Append("the visitor lines");
+                sb.Append(": another community's member - the visitor lines");
                 keys = VisitorKeys();
                 chance = ScConfig.ScGreetVisitors ? "1" : "off (ScGreetVisitors)";
             }
@@ -344,8 +380,7 @@ namespace SurvivorCommunity
             {
                 string rel = ScGreetings.Relation(npc, lp);
                 if (rel != "stranger" && rel != "recruit") return sb.Append(": ").Append(rel ?? "no one SC greets for").Append(" - the stock line (no opener of SC's)").ToString();
-                sb.Append(": ").Append(rel == "recruit" ? "a prospect - " : "a wild survivor - ").Append(quiet ?? "")
-                  .Append(rel == "recruit" ? "greet.recruit" : "greet.stranger").Append(" lines tagged talk");
+                sb.Append(": ").Append(rel == "recruit" ? "a prospect - greet.recruit" : "a wild survivor - greet.stranger").Append(" lines tagged talk");
                 keys = TalkKeys(rel == "recruit" ? "greet.recruit" : "greet.stranger");
                 chance = ScConfig.StrangerOpeners ? ScConfig.StrangerOpenerChance.ToString("0.##") : "off (StrangerOpeners)";
             }

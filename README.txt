@@ -1931,9 +1931,7 @@ Recorded voices
   a magazine, the
   refusals about the work kit, field jobs, trading and a full party, a mining runner's radio lines, an enclave's request
   announcements and siege calls on the radio, 0-XNPCCore 3.4.06's newer lines (thanks for a gift, going down, crafting,
-  ammo and books) and the role and emote replies. The 46 newest greetings and talk openers (below) are still to be
-  recorded: until their recordings are in, the greetings that are recorded play, and members open their talks with
-  "Hello friend, how can I help you?" as before.
+  ammo and books) and the role and emote replies.
 - Voices play through Voice Control's player with lip sync when Voice Control is set up on that NPC.
 
 Greetings, chatter and taunts
@@ -1956,7 +1954,7 @@ Greetings, chatter and taunts
   leaving." when she is near you, and opens her talks with it. At Breaking, members at home stop greeting you. Each
   member speaks for her own mood; the one threatening to leave counts as Breaking. "MoraleVoiceLines" (section 20)
   turns it off.
-- Greetings follow the mood. Members greet you from more than 30 lines, picked by the worse of their own mood and the
+- Greetings follow the mood. Members greet you from 28 lines, picked by the worse of their own mood and the
   community's morale: while both are 50 or more (the morale icon green) they can sound upbeat ("Look who's back! We were
   starting to wonder."); while either is lower, half of what they say is tired or worried ("Hey, boss. Everyone's running
   on fumes.") and the cheerful lines, "Welcome home, boss." and "There's coffee. Well, there's hot water." included, are

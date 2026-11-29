@@ -67,7 +67,7 @@ namespace SurvivorCommunity
         /// <summary>Round vo10: the member threatening to leave says so aloud when she is near a player.</summary>
         public static bool MoraleThreatLine = true;
 
-        // round vo11: greetings and talk openers by mood (ScGreetings, ScOpeners; research\voices_v11\V11_PLAN.md section 2.9)
+        // round vo11: greetings and talk openers by mood (ScGreetings, ScOpeners; the user's decisions of 2026-11-29)
         /// <summary>Round vo11: the master switch - the mood and standing pools, the homecoming rule, the new openers, the visitors' and trusted bands' lines (false: the greetings and openers of vo10).</summary>
         public static bool GreetMoodLines = true;
         /// <summary>Round vo11: the worse of her own mood and community morale picks a member's greeting pool (never Breaking from community morale alone).</summary>

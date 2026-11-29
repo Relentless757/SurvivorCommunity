@@ -45,9 +45,8 @@ namespace SurvivorCommunity
     /// the synced cvars), the same facts the server greets that player by - so a client hears SC's greeting or Voice
     /// Control's, never neither.
     ///
-    /// Round vo11 (2026-11-29, research\voices_v11\V11_PLAN.md sections 2.1-2.8 and the user's decisions in its section 9;
-    /// GreetMoodLines): the greeting lines carry tags (ScVoiceLines.Hello / GreetTags, ScBarks.TagsOf) and each greeting draws
-    /// from a pool (Pool, GreetKeys, SayKeys):
+    /// Round vo11 (2026-11-29, the user's decisions of that day; GreetMoodLines): the greeting lines carry tags
+    /// (ScVoiceLines.Hello / GreetTags, ScBarks.TagsOf) and each greeting draws from a pool (Pool, GreetKeys, SayKeys):
     ///  - your member at home or away by ScMorale.GreetBand (the worse of her mood and community morale): Steady up + any;
     ///    Uneasy any + low, GreetLowShare (0.5) of them from the low lines; away from home none of the home or back lines;
     ///    the "you came back" (back) lines only within ScGreetBackSeconds of the player coming home (the homecoming tracker,
@@ -287,10 +286,16 @@ namespace SurvivorCommunity
         /// </summary>
         internal static List<string> GreetKeys(string rel)
         {
-            List<string> all = ScBarks.KeysOf(GreetFamily(rel));
-            if (rel != Away && !HasRetired(all)) return all;
-            var keys = new List<string>();
-            foreach (string k in all) if (!Retired.Contains(k) && (rel != Away || !HomeOnly.Contains(k))) keys.Add(k);
+            // round vo11 (review): never this round's lines (ScBarks.IsHello: they joined the greet families), so GreetMoodLines
+            // off really is vo10's greetings; cached per relation (Legacy) like the round's pools
+            if (rel == null) return NoKeys;
+            PoolKey q = new PoolKey(GreetFamily(rel), Legacy, rel == Away, false, null, null, null);
+            List<string> keys;
+            if (TryCached(q, out keys)) return keys;
+            keys = new List<string>();
+            foreach (string k in ScBarks.KeysOf(q.Family))
+                if (!Retired.Contains(k) && !ScBarks.IsHello(k) && (rel != Away || !HomeOnly.Contains(k))) keys.Add(k);
+            pools[q] = keys;
             return keys;
         }
 
@@ -304,11 +309,7 @@ namespace SurvivorCommunity
             "greet.recruit.3"
         };
 
-        private static bool HasRetired(List<string> keys)
-        {
-            for (int i = 0; i < keys.Count; i++) if (Retired.Contains(keys[i])) return true;
-            return false;
-        }
+        // round vo11 (review): HasRetired went with the cached vo10 rule (GreetKeys(rel) filters Retired itself)
 
         // ------------------------------------------------------------------ round vo11: the pools ----
 
@@ -334,7 +335,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round vo11 (V11_PLAN.md sections 2.2-2.3): the lines of a family that fit, in order, cached per query (never change
+        /// Round vo11: the lines of a family that fit, in order, cached per query (never change
         /// the list). moods: the mood tags that pass (MoodUp | MoodAny | MoodLow). away: none of the home or back lines. back:
         /// the back lines may play. moment: MomentGreet (tagged greet, or neither greet nor talk) or MomentTalk (tagged talk) for
         /// the stranger and prospect families, null for any. need: a tag every line must carry (visitor, band), or null.
@@ -343,9 +344,10 @@ namespace SurvivorCommunity
         /// </summary>
         internal static List<string> Pool(string family, int moods, bool away, bool back, string moment, string need, string standing)
         {
-            string q = family + "|" + moods + "|" + (away ? "a" : "h") + (back ? "b" : "-") + "|" + moment + "|" + need + "|" + standing;
+            // round vo11 (review): a struct key - no string is built per call (TickGreetings asks twice a second per candidate)
+            PoolKey q = new PoolKey(family, moods, away, back, moment, need, standing);
             List<string> list;
-            if (ScBarks.TryPool(q, out list)) return list;
+            if (TryCached(q, out list)) return list;
             list = new List<string>();
             foreach (string k in ScBarks.KeysOf(family))
             {
@@ -362,8 +364,71 @@ namespace SurvivorCommunity
                     && !ScBarks.HasTag(k, standing)) continue;
                 list.Add(k);
             }
-            ScBarks.StorePool(q, list);
+            pools[q] = list;
             return list;
+        }
+
+        /// <summary>Round vo11 (review): Pool's moods value for the vo10 rule's lists (GreetKeys(rel)).</summary>
+        private const int Legacy = -1;
+        /// <summary>Round vo11 (review): BandAndStrangerGreets' moods value.</summary>
+        private const int BandUnion = -2;
+
+        /// <summary>Round vo11 (review): a pool's query, as a dictionary key (no string built per call).</summary>
+        private struct PoolKey : IEquatable<PoolKey>
+        {
+            public readonly string Family, Moment, Need, Standing;
+            public readonly int Moods;
+            public readonly bool Away, Back;
+
+            public PoolKey(string family, int moods, bool away, bool back, string moment, string need, string standing)
+            {
+                Family = family;
+                Moods = moods;
+                Away = away;
+                Back = back;
+                Moment = moment;
+                Need = need;
+                Standing = standing;
+            }
+
+            public bool Equals(PoolKey o)
+            {
+                return Moods == o.Moods && Away == o.Away && Back == o.Back && string.Equals(Family, o.Family, StringComparison.Ordinal)
+                       && string.Equals(Moment, o.Moment, StringComparison.Ordinal) && string.Equals(Need, o.Need, StringComparison.Ordinal)
+                       && string.Equals(Standing, o.Standing, StringComparison.Ordinal);
+            }
+
+            public override bool Equals(object obj) { return obj is PoolKey && Equals((PoolKey)obj); }
+
+            public override int GetHashCode()
+            {
+                unchecked
+                {
+                    int h = Family != null ? StringComparer.Ordinal.GetHashCode(Family) : 0;
+                    h = h * 31 + Moods;
+                    h = h * 31 + (Away ? 1 : 0) + (Back ? 2 : 0);
+                    h = h * 31 + (Moment != null ? StringComparer.Ordinal.GetHashCode(Moment) : 0);
+                    h = h * 31 + (Need != null ? StringComparer.Ordinal.GetHashCode(Need) : 0);
+                    h = h * 31 + (Standing != null ? StringComparer.Ordinal.GetHashCode(Standing) : 0);
+                    return h;
+                }
+            }
+        }
+
+        /// <summary>Round vo11 (review): the pools built so far, by query; started over when ScBarks builds its lines again (Generation).</summary>
+        private static readonly Dictionary<PoolKey, List<string>> pools = new Dictionary<PoolKey, List<string>>();
+        private static int poolsGeneration = -1;
+
+        /// <summary>Round vo11 (review): a pool built before for this query since the lines were last built.</summary>
+        private static bool TryCached(PoolKey q, out List<string> list)
+        {
+            ScBarks.EnsureBuilt();
+            if (poolsGeneration != ScBarks.Generation)
+            {
+                pools.Clear();
+                poolsGeneration = ScBarks.Generation;
+            }
+            return pools.TryGetValue(q, out list);
         }
 
         /// <summary>
@@ -448,12 +513,12 @@ namespace SurvivorCommunity
         /// <summary>Round vo11: a trusted band's every possible greeting - its own (prospect lines tagged band) and the stranger greetings (the checks only).</summary>
         private static List<string> BandAndStrangerGreets()
         {
-            const string q = "band+stranger";
+            PoolKey q = new PoolKey(BandRel, BandUnion, false, true, MomentGreet, null, null);
             List<string> list;
-            if (ScBarks.TryPool(q, out list)) return list;
+            if (TryCached(q, out list)) return list;
             list = new List<string>(Pool("greet.recruit", MoodAll, false, true, MomentGreet, BandRel, null));
             list.AddRange(Pool("greet.stranger", MoodAll, false, true, MomentGreet, null, null));
-            ScBarks.StorePool(q, list);
+            pools[q] = list;
             return list;
         }
 
@@ -483,7 +548,7 @@ namespace SurvivorCommunity
         private static readonly Dictionary<int, HomeTrack> homes = new Dictionary<int, HomeTrack>();
 
         /// <summary>
-        /// Round vo11 (the user's decision 7, V11_PLAN.md section 2.4), server, every greeting tick for every listening player:
+        /// Round vo11 (the user's decision 7), server, every greeting tick for every listening player:
         /// "came home" is back inside their own community's home zone (ScZone.Contains under ScRegistry.Use(player), as the
         /// Facilities tab's PlayerAtHome) after at least ScGreetAwaySeconds outside it, or the first look at a player who just
         /// joined. The back lines play only within ScGreetBackSeconds of that (BackOpen).
@@ -535,6 +600,12 @@ namespace SurvivorCommunity
             if (p == null || !homes.TryGetValue(p.entityId, out t)) return "homecoming window open (not looked at yet)";
             float left = ScConfig.ScGreetBackSeconds - (Time.unscaledTime - t.BackAt);
             return left > 0f ? "homecoming window open, " + left.ToString("0") + " s left" : "homecoming window closed (" + (t.Inside ? "at home" : "away from home") + ")";
+        }
+
+        /// <summary>Round vo11 (review): a player left (ModEvents.PlayerDisconnected): their homecoming tracker goes; a rejoin counts as a fresh join.</summary>
+        internal static void ForgetPlayer(int entityId)
+        {
+            homes.Remove(entityId);
         }
 
         /// <summary>Round vo11: sc voice hello back on|off (a test aid): the player just came home, or their window closes now.</summary>

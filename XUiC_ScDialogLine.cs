@@ -102,8 +102,12 @@ namespace SurvivorCommunity
                 bool openSilent = false;
                 if (text.Length > 0 && voiceKey == null && ScOpeners.TalkOpener(npc, dialog, st, out openKey, out openWords, out openSilent))
                 {
-                    line = openWords;
-                    voiceKey = openKey;
+                    // round vo11 (review): no words - the stock line's own text, unvoiced (a quick re-talk after a stock opener)
+                    if (!string.IsNullOrEmpty(openWords))
+                    {
+                        line = openWords;
+                        voiceKey = openKey;
+                    }
                 }
                 else openSilent = false;
                 // round ui2: before the DialogLine clear, so MothUI's statement row gets the filled line either way
