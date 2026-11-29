@@ -485,8 +485,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// The clip for this line in this NPC's voices (the first voice of the chain that has it), the key it was found
         /// under and that voice; null when the line is not voiced. A line picked at runtime (vo2: lineKey, an enclave
-        /// request's Localization key) is looked up by that key first. Then the statement: the dialog in the key is the
-        /// statement's own (a child dialog SCore opened has its own id), else the innermost open one.
+        /// request's Localization key; vo10: a morale talk opener) is looked up by that key first, in every voice of the
+        /// chain. Then the statement: the dialog in the key is the statement's own (a child dialog SCore opened has its own
+        /// id), else the innermost open one.
         /// </summary>
         private static string ClipFor(List<Voice> chain, Dialog dialog, BaseStatement st, string lineKey, out string key, out Voice used)
         {
@@ -501,10 +502,15 @@ namespace SurvivorCommunity
             }
             string ownKey = owner != null && !string.IsNullOrEmpty(owner.ID) ? owner.ID + "." + st.ID : null;
             string alias = AliasOf(st.ID);      // round vo10: a statement that says another one's words plays its clip
+            string path;
+            // round vo10 (review): a line picked at runtime is looked up in the whole chain before the statement's own keys - the
+            // morale opener's caption is its words, and the voice whose clip ScBarks.Resolve found must say them, not an earlier
+            // voice's "Hello friend" (for a request line nothing changes: its statement has no clip of its own)
+            if (!string.IsNullOrEmpty(lineKey))
+                foreach (Voice v in chain)
+                    if (v.Lines.TryGetValue(lineKey, out path)) { key = lineKey; used = v; return path; }
             foreach (Voice v in chain)
             {
-                string path;
-                if (!string.IsNullOrEmpty(lineKey) && v.Lines.TryGetValue(lineKey, out path)) { key = lineKey; used = v; return path; }
                 if (ownKey != null && v.Lines.TryGetValue(ownKey, out path)) { key = ownKey; used = v; return path; }
                 if (v.Lines.TryGetValue(st.ID, out path)) { key = st.ID; used = v; return path; }
                 if (alias != null && v.Lines.TryGetValue(alias, out path)) { key = alias; used = v; return path; }

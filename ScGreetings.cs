@@ -541,17 +541,23 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round vo10: this member's body may say one of these keys now - alive, awake, not down, not held by a talk, not already
         /// speaking, not fighting, not in an exchange with a neighbor, with a recording of one of them (VoiceBarkDebug: any) -
-        /// and within ScChatterRange of a living player who hears SC's lines (not near the host while the host's talk is open).
-        /// sq: the squared distance to the nearest such player.
+        /// and within ScChatterRange of a living player of her community who hears SC's lines (not near the host while the host's
+        /// talk is open). sq: the squared distance to the nearest such player.
         /// </summary>
         internal static bool FreeToSpeak(EntityAlive npc, IList<string> keys, out float sq)
         {
             sq = float.MaxValue;
             if (npc == null || npc.IsDead() || !ScXnpc.IsSurvivorBody(npc) || keys == null || keys.Count == 0) return false;
+#if SC_V34
+            // round vo10 (review): these three compile for game 3.4 only, as in Candidates
             if (ScSleep.IsAsleep(npc) || ScDowned.IsDown(npc) || ScSocial.InExchange(npc)) return false;
+#endif
             if (ScVoice.Holds(npc) || ScVoice.Busy(npc) || ScCommunity.LiveFoe(npc, FightRange) != null) return false;
             float r2 = ScConfig.ScChatterRange * ScConfig.ScChatterRange;
             bool hostTalk = ScVoice.TalkOpen;
+            // round vo10 (review): only a player of her own community counts as her listener (PerPlayer/PerParty: another
+            // community's player must not use up her community's drop line); everyone in earshot still hears it
+            int cid = ScGates.MemberCommunityOf(npc);
             List<EntityPlayer> all = ScPlayers.All;
             for (int i = 0; i < all.Count; i++)
             {
@@ -560,6 +566,7 @@ namespace SurvivorCommunity
                 float d = (npc.position - p.position).sqrMagnitude;
                 if (d > r2) continue;
                 if (hostTalk && p is EntityPlayerLocal) return false;     // not within earshot of the host's open talk (as chatter)
+                if (cid >= 0 && ScPlayers.CommunityOf(p) != cid) continue;
                 if (d < sq) sq = d;
             }
             if (sq > r2) return false;

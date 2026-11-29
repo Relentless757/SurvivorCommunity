@@ -54,8 +54,8 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 Why: nothing a member said ever showed her mood. Sixteen new lines (eight Uneasy, eight Breaking) now play in four places:
 in place of some chatter at home, as a talk's first line, when community morale drops into a band, and from the member who
 threatens to leave. Build `sc34_vo10`, **not deployed**, untested in game. No save change; the protocol stays 12 (nothing new
-travels). The recordings are placed in a later step: until then only `VoiceBarkDebug` true in `Config/blocks.xml` shows the
-lines (as silent captions; the log says "silent, no recording"). Each member speaks from her own mood (the window's mood bar):
+travels). The recordings are placed: all 16 lines in all 16 voices, so every line plays aloud with its caption (no
+`VoiceBarkDebug` needed). Each member speaks from her own mood (the window's mood bar):
 Uneasy from 25 to 49, Breaking below 25; the member threatening to leave counts as Breaking. Turn on `Verbose` for the log
 lines. Stand inside the base near residents.
 

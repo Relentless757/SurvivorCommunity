@@ -2007,9 +2007,12 @@ The audit of the update and the user's decisions D1-D6 are in the round's report
   - **Drop line:** a band tracker per community (`ScHomeState`) in `ScMorale.Recompute`: when community morale drops into
     Uneasy or Breaking and holds `MoraleDropHoldSeconds` (60) - a rise cancels it, and it waits while another line is
     being said - the nearest free member at home or following within `ScChatterRange` of a player says a `drop` line, once
-    per band per in-game day. Nobody near: no line, not queued. The first look after a load only notes the band.
+    per band per in-game day. Nobody near: no line, not queued. The first look after a load only notes the band. Only a
+    player of the member's own community counts as her listener. The day each band's line was said is session state
+    (not saved), so after a reload the same day may hear a band's drop line a second time - accepted.
   - **Threat:** `ScMorale.Daily` right after the `scThreatens` tell: the threatener says `morale.breaking.2` when she is
-    free to speak within `ScChatterRange` of a player (`MoraleThreatLine`).
+    free to speak within `ScChatterRange` of a player and nobody else has just spoken (`MoraleThreatLine`); otherwise the
+    tell alone. A talk opener on the host starts the community's chatter gap too.
   - **Whose band:** chatter, the talk and the greeting rule use the speaker's own mood (`ScMorale.SpeakerBand`; the
     threatener is Breaking whatever her mood), the drop line community morale. At Breaking a member at home greets no one
     (`ScGreetings.Relation` returns none; with `ScGreetingsOwnAll` Voice Control stays silent too).

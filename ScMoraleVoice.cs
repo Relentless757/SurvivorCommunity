@@ -22,7 +22,8 @@ namespace SurvivorCommunity
     ///    MoraleDropHoldSeconds (60 s), the nearest free member at home or following, within ScChatterRange of a player, says a
     ///    "drop" line of that band - once per band per in-game day for the community; nobody near, no line (not queued).
     ///  - The threat (ScMorale.Daily, OnThreat): the member who threatens to leave at the rollover says her "threat" line
-    ///    (morale.breaking.2) right after the tell, when she is free to speak within ScChatterRange of a player.
+    ///    (morale.breaking.2) right after the tell, when she is free to speak within ScChatterRange of a player and nobody
+    ///    else has just spoken (ScGreetings.QuietNow).
     /// And a member at home at Breaking greets no one (ScGreetings.Relation, Cold).
     /// Whose band: chatter, the talk opener and the greeting rule read the speaker's own (ScMorale.SpeakerBand: her mood; the
     /// threatener is Breaking), the drop line community morale (ScMorale.Band of Community.Morale) - one number, one speaker.
@@ -88,10 +89,10 @@ namespace SurvivorCommunity
             return band == ScMorale.BandBreaking ? Breaking : Uneasy;
         }
 
-        /// <summary>Who the talk cooldown is about: a member by name (a re-created body has a new entity id), else by id.</summary>
+        /// <summary>Who the talk cooldown is about: the member, by her member id (round vo10 review: two members may share a name).</summary>
         private static string PersonKey(Member m)
         {
-            return !string.IsNullOrEmpty(m.Name) ? "m:" + m.Name : "e:" + m.Id;
+            return "m:" + m.Id;
         }
 
         // ------------------------------------------------------------------ the greeting rule ----
@@ -215,6 +216,9 @@ namespace SurvivorCommunity
                 ScBarks.NoteSaid(fam, p.Key);
                 ScBarks.Count("talk " + fam);
                 talkAt[person] = Time.unscaledTime;
+                // round vo10 (review): on the host an opener counts for the community's chatter gap too, so no morale chatter
+                // follows it seconds later (a client's own talk is its own: the server never hears of it)
+                if (ScCommunity.IsHost) lastLine[m.CommunityId] = Time.unscaledTime;
                 talkKey = p.Key;
                 talkWords = p.Words;
                 nTalk++;
@@ -316,7 +320,8 @@ namespace SurvivorCommunity
         /// <summary>
         /// ScMorale.Daily, right after the scThreatens tell (server, the community in scope): the member who threatens to leave
         /// says her threat line, when her body is free to speak within ScChatterRange of a player (ScGreetings.FreeToSpeak: awake,
-        /// not down, not busy, not fighting, not in a talk). Otherwise the tell alone, as before.
+        /// not down, not busy, not fighting, not in a talk) and nobody has just spoken (ScGreetings.QuietNow: no overlap with
+        /// a drop line or chatter). Otherwise the tell alone, as before.
         /// </summary>
         internal static void OnThreat(Member worst)
         {
@@ -332,6 +337,13 @@ namespace SurvivorCommunity
                     ScLog.Verbose("morale voice: " + worst.Name + " threatens to leave - not free to say it near a player (asleep, away, busy or no recording): the tell alone");
                     return;
                 }
+                if (!ScGreetings.QuietNow())
+                {
+                    // round vo10 (review): someone has just spoken (chatter, a drop line at the same rollover) - not over them
+                    nThreatAway++;
+                    ScLog.Verbose("morale voice: " + worst.Name + " threatens to leave - another line was just said: the tell alone");
+                    return;
+                }
                 ScGreetings.SayMorale(npc, Breaking, keys, "threatens to leave", TagThreat);
             }
             catch (Exception e)
@@ -343,7 +355,8 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ console ----
 
         /// <summary>
-        /// sc voice morale &lt;uneasy|breaking|drop|threat&gt; [id|name] (a test aid): a line now on that member, or the nearest member
+        /// sc voice morale &lt;uneasy|breaking|drop|threat&gt; [id|name] (a test aid): a line now on that member (a community member's
+        /// body only), or the nearest member
         /// free to say it (the chatter's rules: near a player, awake, not busy) - uneasy / breaking a chatter line of that family,
         /// drop the drop line of community morale's band (Uneasy while it is Steady), threat the threat line. The share, the
         /// gap, the hold and the day are ignored; a recording is still needed (VoiceBarkDebug: a silent one shows).
@@ -368,6 +381,9 @@ namespace SurvivorCommunity
             }
             List<string> keys = ScBarks.KeysTagged(fam, tag);
             if (keys.Count == 0) return "no " + fam + " line is tagged " + tag;
+            // round vo10 (review): only a community member's body speaks these lines
+            if (npc != null && ScRegistry.GetMember(npc.entityId) == null)
+                return ScCommunity.DisplayName(npc) + " (" + npc.entityId + ") is not a community member - only members say the low-morale lines";
             if (npc == null && tag == TagThreat)
             {
                 Member t = ScRegistry.GetMember(ScRegistry.Community.ThreatMemberId);
