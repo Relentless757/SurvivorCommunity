@@ -1633,7 +1633,7 @@
 			<!-- Influence (rounds IN1 and IN2, coming): the community's opinion of each player, a currency players earn
 			     (deposits, favors, requests, defending, a daily stipend) and later versions will let them spend (taking from
 			     the stockpile, a member's own gear). This version keeps the balances and pays the earnings below: each earn
-			     shows as a message ("Deposited 6 bundles: +18 Influence"), but nothing spends it yet and players don't see
+			     shows as a message ("The home held: +20 Influence"), but nothing spends it yet and players don't see
 			     their balance (admins: the console's "sc influence"). Each player has their own balance with each
 			     community: it stays with the community when they leave and is there again if they rejoin, and it is lost
 			     if the community is disbanded (its players online are told how much) - except an extra community in Shared
@@ -1660,6 +1660,8 @@
 			     balance, which is added to their balance when they start or join one.
 			     InfluenceDeposit / InfluenceDepositValuable: per unit deposited at a packing station or an outpost's claim
 			     box, to the depositor (a small bundle is 1 unit, a medium 2, a large 3); the second for Meds, Ammo and Luxury.
+			     Deposits start earning with round IN3, when taking from the stockpile starts to cost Influence: until then
+			     taking a bundle and depositing it again would earn for nothing, so deposits pay nothing yet.
 			     InfluenceRequestPercent: a finished enclave request pays its standing gain (10 to 30; a gun request its own
 			     points) times this percent, to the player who accepted it. A siege also pays each player present at the fight.
 			     InfluenceFavor: a survivor's favor done, to the player who finished it.
@@ -1672,10 +1674,11 @@
 			     HighMoraleThreshold or more. None below it, or with no members.
 			     InfluenceThreat: threatening an enclave (robbing it) costs the threatener this much (never below 0).
 			     InfluenceLeadership: with Survivor Origins, every earn is multiplied by 1 + this times the earning player's own
-			     Leadership level (0 to 100): 0.05 gives x1.5 at level 10 and x6 at level 100. Without Survivor Origins: no
+			     Leadership level (0 to 100): 0.005 gives x1.05 at level 10 and x1.5 at level 100. Without Survivor Origins: no
 			     change. 0 = no bonus.
 			     InfluenceDailyCap: the most Influence one player can earn in a game day, every earn together; anything past
-			     it is not earned (they are told, and the log says so). 0 = no cap. -->
+			     it is not earned (they are told, and the log says so). 0 = no cap. The server trusts what a player's game
+			     reports (a deposit's bundles, a favor's quest), so a public dedicated server should set one, such as 150. -->
 			<property name="InfluenceDeposit" value="3" />
 			<property name="InfluenceDepositValuable" value="4" />
 			<property name="InfluenceRequestPercent" value="100" />
@@ -1688,7 +1691,7 @@
 			<property name="InfluenceStipendHigh" value="10" />
 			<property name="InfluenceStipendMorale" value="60" />
 			<property name="InfluenceThreat" value="25" />
-			<property name="InfluenceLeadership" value="0.05" />
+			<property name="InfluenceLeadership" value="0.005" />
 			<property name="InfluenceDailyCap" value="0" />
 			<!-- CraftFromBaseStorage (with 0-SCore's Craft from Storage on): true = while you stand inside the community's
 			     home zone, crafting also finds ingredients in every box linked storage links (player-placed storage in the

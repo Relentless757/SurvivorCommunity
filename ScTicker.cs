@@ -325,6 +325,8 @@ namespace SurvivorCommunity
             int to = Math.Min(ws.LastDay, day);
             ScLog.Out(ScRegistry.Current.Label + " resumes on day " + day + ": none of its players was online since day " + c.LastDay
                       + " - days " + (c.LastDay + 1) + " to " + to + " do not count for it (paused, no catch-up)");
+            // round IN2 (review): the rollovers skipped here would have paid the stipend of the last day its players played: that day pays once now
+            ScInfluenceEarn.ResumeStipend(ScRegistry.CurrentId, c.LastDay, to);
             c.LastDay = to;
             ScRegistry.SaveAtomic();
         }

@@ -2182,12 +2182,13 @@ Community
 - DebugLogging = false: More detail in the log for bug reports
 - Influence / InfluenceStart / InfluenceShared = true / 50 / false: Coming: Influence, the community's opinion of each
   player, a currency you earn now and later versions will let you spend. This version keeps each player's balance (50
-  to start in each community) and pays the earnings below, each with a message ("Deposited 6 bundles: +18 Influence");
+  to start in each community) and pays the earnings below, each with a message ("+20 Influence");
   nothing spends it yet and the balance isn't shown. "InfluenceShared" true gives each community one shared balance
   instead
 - InfluenceDeposit / InfluenceDepositValuable = 3 / 4: Coming (Influence): earned per unit you deposit at a packing
   station or an outpost's claim box (a small bundle is 1 unit, a medium 2, a large 3); the second for Meds, Ammo and
-  Luxury
+  Luxury. Deposits start earning in a later version, once taking from the stockpile costs Influence (until then taking
+  and depositing again would earn for nothing)
 - InfluenceRequestPercent = 100: Coming (Influence): a finished enclave request pays this percent of its standing gain to
   the player who accepted it; a siege also pays each player at the fight
 - InfluenceFavor / InfluenceRescue = 15 / 20: Coming (Influence): a survivor's favor done (to the player who finished
@@ -2199,10 +2200,12 @@ Community
   player of the community seen online that day: the first at this morale or more, the second at "HighMoraleThreshold"
   (75) or more. None below it, or with no members
 - InfluenceThreat = 25: Coming (Influence): threatening an enclave costs the threatener this much (never below 0)
-- InfluenceLeadership = 0.05: Coming (Influence): with Survivor Origins, every earn is multiplied by 1 + this times your
-  own Leadership level (x1.5 at level 10, x6 at level 100). 0 = no bonus
+- InfluenceLeadership = 0.005: Coming (Influence): with a leadership-skill mod that publishes your Leadership level,
+  every earn is multiplied by 1 + this times your own level (x1.05 at level 10, x1.5 at level 100). Without one, nothing
+  changes. 0 = no bonus
 - InfluenceDailyCap = 0: Coming (Influence): the most one player can earn in a game day; anything past it is not
-  earned. 0 = no cap
+  earned. 0 = no cap. The server trusts what each player's game reports (a deposit's bundles, a favor's quest), so on a
+  public dedicated server set a cap, such as 150
 
 Needs and morale
 ~~~~~~~~~~~~~~~~

@@ -10,7 +10,8 @@ namespace SurvivorCommunity
     // round IN1's balances (ScInfluence). The Influence plan's section 3b holds the numbers and the user's IN2 decisions (its section 7)
     // are the spec:
     // - Deposit (stock.deposit, after CreditDeposit): InfluenceDeposit (3) a unit, InfluenceDepositValuable (4) for Meds, Ammo and
-    //   Luxury, to the depositor.
+    //   Luxury, to the depositor - round IN2 (review): only while Take is charged (ScInfluence.TakeCharged, false until round IN3):
+    //   until then Take 1 / deposit it / repeat would bank free Influence with the stockpile unchanged, so a deposit pays nothing.
     // - A finished enclave request (ScEncRequests.Close, Done): its standing gain (GainFor: 10-30; a gun's its own points) x
     //   InfluenceRequestPercent, to its acceptor (AcceptedBy; "" is the host's own player). A siege also pays each community player
     //   present at the fight (within twice EnclaveSiegeArriveRange of the enclave: where the fight is still theirs).
@@ -22,14 +23,17 @@ namespace SurvivorCommunity
     //   player nearest its building, within the outpost fight's reach (twice RescueTriggerRange of the footprint).
     // - The daily stipend (ScDaily.Run, after ScMorale.Daily): InfluenceStipend (5) at morale InfluenceStipendMorale (60)+, or
     //   InfluenceStipendHigh (10) at HighMoraleThreshold (75)+, to each player of the community seen online on the day that ended;
-    //   none below 60, with no members, or on a personal record.
+    //   none below 60, with no members, or on a personal record. Round IN2 (review): each day pays once (Community's InfluencePaidDay,
+    //   saved: a restart never pays it again), and a community paused while others ran the world (ScTicker.Resume, no catch-up) pays
+    //   its last played day once when it resumes.
     // - Threatening an enclave (ScEnclavePeople.Threaten): InfluenceThreat (25) taken from the threatener (Penalize: never below 0).
-    // - Survivor Origins (the user's decision 11): every earn x (1 + InfluenceLeadership (0.05) x the earning player's own Leadership
-    //   level), rounded; the level is read from their own $soLeadXpMult (ScLeadership.LevelOf). No SO: level 0, x1.
+    // - Survivor Origins (the user's decision 11): every earn x (1 + InfluenceLeadership x the earning player's own Leadership level
+    //   0-100), rounded; the level is read from their own $soLeadXpMult (ScLeadership.LevelOf). No SO: level 0, x1. Round IN2
+    //   (review), the user's decision: at most x1.5 - InfluenceLeadership 0.005 a level (x1.05 at 10, x1.5 at 100).
     // - InfluenceDailyCap (decision 20; 0 = no cap, the default): the most one player earns in a game day, every earn together; what
     //   goes past it is dropped and logged, and they are told.
     // - Who played today (for the stipend): each community's players online, by platform id, per world day (the ticker's pass,
-    //   NoteOnline). Session only, never saved, like the cap's counts.
+    //   NoteOnline). Session only, never saved, like the cap's counts (the last paid day is saved: InfluencePaidDay).
     // - Tells: one per player per action, by localization key (ScCommunity.TellKey: each in their own language), the amount always
     //   {0}. Balances still never reach a client (protocol 12); IN4 adds the UI.
     // - Personal records (decision 4): a player with no community earns from favors and requests into their own relations (Earn finds
@@ -47,8 +51,11 @@ namespace SurvivorCommunity
                             TellFavor = "scIn2Favor", TellRescue = "scIn2Rescue", TellOutpostHeld = "scIn2OutpostHeld", TellBaseHeld = "scIn2BaseHeld",
                             TellRetaken = "scIn2Retaken", TellStipend = "scIn2Stipend", TellThreat = "scIn2Threat", TellCapped = "scIn2Capped";
 
-        /// <summary>Days of "who played" kept per community (the stipend reads yesterday's; a world day going back drops the later ones).</summary>
-        private const int SeenDaysKept = 3;
+        /// <summary>
+        /// The most recent days of "who played" kept per community - by count, not age (round IN2 (review)): after a time jump of days
+        /// the last day played is still there for the catch-up rollover (or a resume) to pay.
+        /// </summary>
+        private const int SeenDaysKept = 4;
 
         /// <summary>The server, its registry loaded, Influence on.</summary>
         private static bool Ready
@@ -62,9 +69,18 @@ namespace SurvivorCommunity
         internal static int Scaled(int amount, int level)
         {
             if (amount <= 0) return 0;
-            double f = 1.0 + Math.Max(0.0, ScConfig.InfluenceLeadership) * Mathf.Clamp(level, 0, 100);
+            double f = 1.0 + PerLevel * Mathf.Clamp(level, 0, 100);
             double v = Math.Round(amount * f, MidpointRounding.AwayFromZero);
             return v >= ScInfluence.MaxBalance ? ScInfluence.MaxBalance : (int)v;
+        }
+
+        /// <summary>
+        /// Round IN2 (review): InfluenceLeadership as the decimal it was written as (0.005f is 0.00499999988 as a float - a level 100
+        /// half-way amount would round down), never below 0.
+        /// </summary>
+        private static double PerLevel
+        {
+            get { return Math.Max(0.0, Math.Round((double)ScConfig.InfluenceLeadership, 6)); }
         }
 
         /// <summary>A deposit's earn before the bonus: InfluenceDeposit a unit, InfluenceDepositValuable for Meds, Ammo and Luxury.</summary>
@@ -152,10 +168,8 @@ namespace SurvivorCommunity
 
         private sealed class Seen
         {
-            /// <summary>World day -> the platform ids of this community's players seen online that day.</summary>
+            /// <summary>World day -> the platform ids of this community's players seen online that day (the last SeenDaysKept days noted).</summary>
             public readonly Dictionary<int, HashSet<string>> Days = new Dictionary<int, HashSet<string>>();
-            /// <summary>The days whose stipend was paid (once each, "sc day" included).</summary>
-            public readonly HashSet<int> Paid = new HashSet<int>();
             public int Last = int.MinValue;
         }
 
@@ -191,7 +205,11 @@ namespace SurvivorCommunity
             catch (Exception e) { ScLog.Once("in2-seen", e); }
         }
 
-        /// <summary>One player (platform id) seen online in community cid on world day 'day'. A day earlier than the last one noted (the world day went back) drops what was noted after it.</summary>
+        /// <summary>
+        /// One player (platform id) seen online in community cid on world day 'day'. A day earlier than the last one noted (the world day
+        /// went back) drops what was noted after it, and the community's last paid stipend day comes back to it at most (that day is not
+        /// paid twice; the days after it are lived again). Keeps the last SeenDaysKept days noted, whatever the gap between them.
+        /// </summary>
         internal static void NoteSeen(int cid, string pid, int day)
         {
             if (pid == null) return;
@@ -200,15 +218,20 @@ namespace SurvivorCommunity
             if (day < s.Last)
             {
                 foreach (int d in new List<int>(s.Days.Keys)) if (d > day) s.Days.Remove(d);
-                s.Paid.RemoveWhere(d => d > day);
+                CommunityState cs = ScCommunities.ById(cid);
+                if (cs != null && cs.InfluencePaidDay > day) cs.InfluencePaidDay = day;
             }
             s.Last = day;
             HashSet<string> set;
             if (!s.Days.TryGetValue(day, out set))
             {
                 s.Days[day] = set = new HashSet<string>(StringComparer.Ordinal);
-                foreach (int d in new List<int>(s.Days.Keys)) if (d < day - SeenDaysKept) s.Days.Remove(d);
-                s.Paid.RemoveWhere(d => d < day - SeenDaysKept);
+                if (s.Days.Count > SeenDaysKept)
+                {
+                    var days = new List<int>(s.Days.Keys);
+                    days.Sort();
+                    for (int i = 0; i < days.Count - SeenDaysKept; i++) s.Days.Remove(days[i]);
+                }
             }
             set.Add(pid);
         }
@@ -323,7 +346,7 @@ namespace SurvivorCommunity
         private static string LeadershipNote(int baseAmount, int scaled, int level)
         {
             if (level <= 0 || scaled == baseAmount) return "";
-            return " (Leadership " + level + ": " + baseAmount + " x" + (1.0 + ScConfig.InfluenceLeadership * level).ToString("0.##", CultureInfo.InvariantCulture) + ")";
+            return " (Leadership " + level + ": " + baseAmount + " x" + (1.0 + PerLevel * Mathf.Clamp(level, 0, 100)).ToString("0.###", CultureInfo.InvariantCulture) + ")";
         }
 
         /// <summary>A resource count line for the log, in English ("2 food, 4 meds").</summary>
@@ -341,16 +364,27 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the earns ----
 
-        /// <summary>stock.deposit, after CreditDeposit (the sender's community's scope): the depositor earns for each unit that went in.</summary>
-        internal static void Deposit(EntityPlayer sender, int[] counts, int moved)
+        /// <summary>
+        /// stock.deposit, after CreditDeposit (the sender's community's scope): the depositor earns for each unit that went in - round IN2
+        /// (review): only while Take is charged (ScInfluence.TakeCharged; false until round IN3). Until then a deposit pays nothing (a log
+        /// line): Take 1, deposit it, repeat nets the stockpile 0 and would bank free Influence. Returns what was earned.
+        /// </summary>
+        internal static int Deposit(EntityPlayer sender, int[] counts, int moved)
         {
             try
             {
                 int b = DepositBase(counts);
-                if (b <= 0 || sender == null) return;
-                Pay(sender, b, "deposited " + moved + " bundle(s): " + CountsText(counts), moved == 1 ? TellDepositOne : TellDeposit, moved);
+                if (b <= 0 || sender == null || !Ready) return 0;
+                string why = "deposited " + moved + " bundle(s): " + CountsText(counts);
+                if (!ScInfluence.TakeCharged)
+                {
+                    ScLog.Out("influence: " + ScInfluence.Who(ScPlayers.IdOf(sender)) + " " + why + " - no Influence (it would be " + b
+                              + "): deposits earn only while Take is charged, from round IN3 (else Take and deposit again would be a free farm)");
+                    return 0;
+                }
+                return Pay(sender, b, why, moved == 1 ? TellDepositOne : TellDeposit, moved);
             }
-            catch (Exception e) { ScLog.Once("in2-deposit", e); }
+            catch (Exception e) { ScLog.Once("in2-deposit", e); return 0; }
         }
 
         /// <summary>
@@ -480,12 +514,46 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The stipend for rollover 'day' in the community in scope: StipendFor(its morale now, its members) to each player seen online on
-        /// the day that ended (day - 1; "sc day" runs ahead of the world: the world's own day then), once per such day. A player online is
-        /// paid through Pay (their bonus, a tell); one who logged off since, by platform id (PayOffline). A player seen that day who is no
-        /// longer of the community gets nothing here. Never on a personal record (no members). One log line. Returns how many earned.
+        /// The stipend for rollover 'day' in the community in scope: for the day that ended (day - 1; "sc day" runs ahead of the world: the
+        /// world's own day then) - PayStipend. Returns how many earned.
         /// </summary>
         internal static int Stipend(int day, int worldDay)
+        {
+            return PayStipend(Math.Min(day - 1, worldDay), "");
+        }
+
+        /// <summary>
+        /// Round IN2 (review): ScTicker.Resume - a community paused while other communities ran the world picks up from today with no
+        /// catch-up rollover, so the days from its last rollover (lastDay) to before the rebased one (to) never pay their stipend there.
+        /// The last of them its players were seen on, when not paid yet, pays once now (at today's morale). The community's scope.
+        /// Returns how many earned.
+        /// </summary>
+        internal static int ResumeStipend(int cid, int lastDay, int to)
+        {
+            try
+            {
+                if (!Ready) return 0;
+                Seen s;
+                if (!seen.TryGetValue(cid, out s)) return 0;
+                int best = int.MinValue;
+                foreach (KeyValuePair<int, HashSet<string>> d in s.Days)
+                    if (d.Key >= lastDay && d.Key < to && d.Value.Count > 0 && d.Key > best) best = d.Key;
+                return best == int.MinValue ? 0 : PayStipend(best, " (paused since, paid on resuming)");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("in2-stipend-resume", e);
+                return 0;
+            }
+        }
+
+        /// <summary>
+        /// The stipend for world day 'from' in the community in scope: StipendFor(its morale now, its members) to each player seen online
+        /// that day, once - a day at or before the community's InfluencePaidDay (saved) never pays again. A player online is paid through
+        /// Pay (their bonus, a tell); one who logged off since, by platform id (PayOffline). A player seen that day who is no longer of the
+        /// community gets nothing here. Never on a personal record (no members). One log line. Returns how many earned.
+        /// </summary>
+        private static int PayStipend(int from, string note)
         {
             try
             {
@@ -494,26 +562,25 @@ namespace SurvivorCommunity
                 if (cs == null || cs.Id < 0 || cs.Personal) return 0;
                 int members = ScRegistry.Members.Count, morale = ScRegistry.Community.Morale;
                 int amount = StipendFor(morale, members);
-                int from = Math.Min(day - 1, worldDay);
                 List<string> ids = SeenOn(cs.Id, from);
                 if (amount <= 0)
                 {
-                    ScLog.Out("influence: no stipend in " + cs.Label + " for day " + from + " (morale " + morale + ", " + members + " member(s); it pays "
+                    ScLog.Out("influence: no stipend in " + cs.Label + " for day " + from + note + " (morale " + morale + ", " + members + " member(s); it pays "
                               + ScConfig.InfluenceStipend + " from morale " + ScConfig.InfluenceStipendMorale + " and " + ScConfig.InfluenceStipendHigh + " from "
                               + ScConfig.HighMoraleThreshold + ", with members)");
                     return 0;
                 }
                 if (ids.Count == 0)
                 {
-                    ScLog.Out("influence: no stipend in " + cs.Label + " for day " + from + ": none of its players was seen online that day");
+                    ScLog.Out("influence: no stipend in " + cs.Label + " for day " + from + note + ": none of its players was seen online that day");
                     return 0;
                 }
-                Seen s = seen[cs.Id];
-                if (!s.Paid.Add(from))
+                if (from <= cs.InfluencePaidDay)
                 {
-                    ScLog.Out("influence: the stipend in " + cs.Label + " for day " + from + " was paid already (sc day)");
+                    ScLog.Out("influence: the stipend in " + cs.Label + " for day " + from + " was paid already (the last day paid: " + cs.InfluencePaidDay + ")");
                     return 0;
                 }
+                cs.InfluencePaidDay = from;
                 string why = "stipend for day " + from + " (morale " + morale + ")";
                 int paid = 0;
                 var parts = new List<string>();
@@ -535,7 +602,8 @@ namespace SurvivorCommunity
                     if (got > 0) paid++;
                     parts.Add(ScInfluence.Who(pid) + " " + got + (p == null ? " (offline)" : ""));
                 }
-                ScLog.Out("influence: the stipend in " + cs.Label + " for day " + from + " (morale " + morale + ", " + members + " member(s)): " + amount
+                ScRegistry.SaveAtomic();    // the paid day, even when every share was capped away
+                ScLog.Out("influence: the stipend in " + cs.Label + " for day " + from + note + " (morale " + morale + ", " + members + " member(s)): " + amount
                           + " each to the " + ids.Count + " player(s) seen that day - " + string.Join(", ", parts.ToArray()));
                 return paid;
             }

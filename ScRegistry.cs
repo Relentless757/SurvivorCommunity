@@ -1825,7 +1825,8 @@ namespace SurvivorCommunity
                 case "grudge": ScRelations.ParseGrudge(c, val); break;           // round MP6 (part relations): a player its people hold a grudge against
                 // round IN1: each player's Influence with the community (infl=pid:balance[:g]) and its shared pool while on (inflpool=N);
                 // an older build has no case for them (this switch has no default), so it ignores them and drops them at its next save
-                case "infl": case "inflpool": ScInfluence.Parse(c, key, val); break;
+                // round IN2 (review): inflpaid=N, the last stipend day paid (the same: an older build ignores and drops it)
+                case "infl": case "inflpool": case "inflpaid": ScInfluence.Parse(c, key, val); break;
                 // enclaves (E1): the day of the next radio reveal (round MP6 (core): the id counter and the seeding are ParseWorld's)
                 case "enclaveradio": c.EnclaveRadioDay = I(val); break;
                 // P2: the world's day of the last call for help and how many came that day

@@ -21,7 +21,10 @@ namespace SurvivorCommunity
         public static int InfluenceHistory = 8;
 
         // ---- round IN2: what each earn pays (ScInfluenceEarn; the Influence plan's section 3b, the user's decisions of 2026-11-29) ----
-        /// <summary>Round IN2: Influence per unit deposited at a packing station or an outpost box (Food, Materials, Fuel, Water). 0: none.</summary>
+        /// <summary>
+        /// Round IN2: Influence per unit deposited at a packing station or an outpost box (Food, Materials, Fuel, Water). 0: none. Round IN2
+        /// (review): paid only while Take is charged (ScInfluence.TakeCharged: from round IN3) - both deposit keys wait until then.
+        /// </summary>
         public static int InfluenceDeposit = 3;
         /// <summary>Round IN2: Influence per unit of Meds, Ammo or Luxury deposited. 0: none.</summary>
         public static int InfluenceDepositValuable = 4;
@@ -47,9 +50,10 @@ namespace SurvivorCommunity
         public static int InfluenceThreat = 25;
         /// <summary>
         /// Round IN2, the user's decision 11: with Survivor Origins, each earn is multiplied by 1 + this x the earning player's own
-        /// Leadership level (0-100, from the $soLeadXpMult cvar SO publishes). Without SO the level reads 0 (x1). 0: no bonus.
+        /// Leadership level (0-100, from the $soLeadXpMult cvar SO publishes). Without SO the level reads 0 (x1). 0: no bonus. Round IN2
+        /// (review), the user's decision: 0.005 a level - at most x1.5 (level 100); x1.05 at level 10.
         /// </summary>
-        public static float InfluenceLeadership = 0.05f;
+        public static float InfluenceLeadership = 0.005f;
         /// <summary>
         /// Round IN2, the user's decision 20: the most Influence one player may earn in a game day (every earn together); past it the
         /// rest is dropped and logged. 0: no cap (default).
@@ -75,7 +79,7 @@ namespace SurvivorCommunity
             InfluenceStipendHigh = 10;
             InfluenceStipendMorale = 60;
             InfluenceThreat = 25;
-            InfluenceLeadership = 0.05f;
+            InfluenceLeadership = 0.005f;
             InfluenceDailyCap = 0;
         }
 

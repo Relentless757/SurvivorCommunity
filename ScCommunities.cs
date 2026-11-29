@@ -144,6 +144,11 @@ namespace SurvivorCommunity
         /// </summary>
         public bool InfluencePoolOn;
         public int InfluencePool;
+        /// <summary>
+        /// Round IN2 (review): the last world day whose Influence stipend this community paid (-1: none yet) - a day at or before it never
+        /// pays again, across a restart too ("sc day" pays today's early). Saved as [community] inflpaid=; never sent to a client.
+        /// </summary>
+        public int InfluencePaidDay = -1;
     }
 
     /// <summary>

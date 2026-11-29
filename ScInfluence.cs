@@ -78,6 +78,13 @@ namespace SurvivorCommunity
         /// <summary>The master switch (Influence): off, nothing is granted, earned or charged (every spend passes); the balances are kept.</summary>
         public static bool On { get { return ScConfig.Influence; } }
 
+        /// <summary>
+        /// Round IN2 (review): Take at a packing station (stock.withdraw) charges Influence. False in IN2: nothing charges it yet, so a
+        /// deposit pays nothing (ScInfluenceEarn.Deposit) - Take 1, deposit it, repeat would net the stockpile 0 and bank free Influence
+        /// that IN3 makes spendable. Round IN3 sets this true where it adds the Take charge, and the deposit earn starts with it.
+        /// </summary>
+        internal static bool TakeCharged = false;
+
         /// <summary>The server, its registry loaded, on the main thread: where the balances live and may change.</summary>
         private static bool ServerReady
         {
@@ -1073,7 +1080,7 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ the save ----
 
         /// <summary>
-        /// [community] inflpool=N (while its pool is on) and infl=&lt;platform id&gt;:&lt;balance&gt;[:g] - one line per entry with a balance or a
+        /// [community] inflpool=N (while its pool is on), round IN2 (review): inflpaid=N (the last stipend day paid, once one was), and infl=&lt;platform id&gt;:&lt;balance&gt;[:g] - one line per entry with a balance or a
         /// grant (every entry while the pool is on: they are its players), sorted by id; g = the starting grant was given. Never to a client (forClients). Ids are escaped (% : = ; and line breaks as
         /// %XX), so a line splits at its colons whatever a platform id holds. Nothing for a community with no entry (a save without Influence
         /// writes nothing new).
@@ -1084,6 +1091,8 @@ namespace SurvivorCommunity
             CommunityState cs = ScCommunities.ById(c.Id);
             if (cs == null || !ReferenceEquals(cs.Community, c)) return;
             if (cs.InfluencePoolOn) sb.AppendLine("inflpool=" + cs.InfluencePool.ToString(CultureInfo.InvariantCulture));
+            // round IN2 (review): the last day whose stipend was paid (never before one was): a restart never pays that day twice
+            if (cs.InfluencePaidDay >= 0) sb.AppendLine("inflpaid=" + cs.InfluencePaidDay.ToString(CultureInfo.InvariantCulture));
             if (cs.Influence.Count == 0) return;
             var ids = new List<string>(cs.Influence.Keys);
             ids.Sort(StringComparer.Ordinal);
@@ -1101,11 +1110,18 @@ namespace SurvivorCommunity
         /// </summary>
         internal static bool Parse(Community c, string key, string val)
         {
-            if (key != "infl" && key != "inflpool") return false;
+            if (key != "infl" && key != "inflpool" && key != "inflpaid") return false;      // round IN2 (review): inflpaid
             CommunityState cs = c != null ? ScCommunities.ById(c.Id) : null;
             if (cs == null) return true;
             val = (val ?? "").Trim();
             int n;
+            if (key == "inflpaid")
+            {
+                // round IN2 (review): the last stipend day paid (ScInfluenceEarn); an older build ignores the key and drops it at its next save
+                if (!int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out n) || n < 0) { ScLog.Warn("registry: skipped an Influence line it cannot read: inflpaid=" + val); return true; }
+                cs.InfluencePaidDay = n;
+                return true;
+            }
             if (key == "inflpool")
             {
                 if (!int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out n) || n < 0) { ScLog.Warn("registry: skipped an Influence line it cannot read: inflpool=" + val); return true; }
