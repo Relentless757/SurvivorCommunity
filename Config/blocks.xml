@@ -1673,9 +1673,9 @@
 			     seen online that day: InfluenceStipend at morale InfluenceStipendMorale or more, InfluenceStipendHigh at
 			     HighMoraleThreshold or more. None below it, or with no members.
 			     InfluenceThreat: threatening an enclave (robbing it) costs the threatener this much (never below 0).
-			     InfluenceLeadership: with Survivor Origins, every earn is multiplied by 1 + this times the earning player's own
-			     Leadership level (0 to 100): 0.005 gives x1.05 at level 10 and x1.5 at level 100. Without Survivor Origins: no
-			     change. 0 = no bonus.
+			     InfluenceLeadership: with a leadership-skill mod that publishes the player's Leadership level, every earn is
+			     multiplied by 1 + this times the earning player's own level (0 to 100): 0.005 gives x1.05 at level 10 and x1.5
+			     at level 100. Without one: no change. 0 = no bonus; at most 0.05.
 			     InfluenceDailyCap: the most Influence one player can earn in a game day, every earn together; anything past
 			     it is not earned (they are told, and the log says so). 0 = no cap. The server trusts what a player's game
 			     reports (a deposit's bundles, a favor's quest), so a public dedicated server should set one, such as 150. -->

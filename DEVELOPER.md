@@ -4483,8 +4483,10 @@ adds the spends and IN4 the UI.
   is no longer of the community gets nothing there. One log line lists every player and what they got.
 - **Each day pays once** (round IN2 (review)): `CommunityState.InfluencePaidDay`, the last day paid, saved as `[community]
   inflpaid=N` (never `forClients`; an older build ignores it and drops it at its next save). A day at or before it never pays again,
-  across a restart too, so `sc day` (today's stipend early) then a restart then the real rollover pays today once. A world day going
-  back brings it back to that day at most.
+  across a restart too, so `sc day` (today's stipend early) then a restart then the real rollover pays today once. Round IN2
+  (re-check): a paid day later than the world's day (the clock set back, an older world save) comes back to today - 1, logged
+  (`PaidNotAfter`): at load, when the community's players are first seen on a day (an in-session rewind too), and at the rollover.
+  So the day lived again pays; a paid day of today (`sc day`'s) stays.
 - **A paused community** (round IN2 (review)): with several communities, `ScTicker.Resume` rebases a community whose players were all
   offline while others ran the world, with no catch-up `Run`. Before the rebase, `ResumeStipend` pays the last day its players were
   seen on that those skipped rollovers would have paid (from its last rollover to before the rebased day), once, at today's morale.

@@ -102,7 +102,7 @@ namespace SurvivorCommunity
             ParseInt(p, "InfluenceStipendHigh", ref InfluenceStipendHigh, 0, 10000);
             ParseInt(p, "InfluenceStipendMorale", ref InfluenceStipendMorale, 0, 100);
             ParseInt(p, "InfluenceThreat", ref InfluenceThreat, 0, 100000);
-            ParseFloat(p, "InfluenceLeadership", ref InfluenceLeadership, 0f, 1f);
+            ParseFloat(p, "InfluenceLeadership", ref InfluenceLeadership, 0f, 0.05f);      // round IN2 (re-check): at most x6 even when raised
             ParseInt(p, "InfluenceDailyCap", ref InfluenceDailyCap, 0, 1000000);
         }
 

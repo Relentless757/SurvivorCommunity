@@ -181,6 +181,30 @@ namespace SurvivorCommunity
             seen.Clear();
             earnedToday.Clear();
             capDay = int.MinValue;
+            // round IN2 (re-check): an older world save, or a clock set back while the server was down - a paid day past today comes back
+            try
+            {
+                World w = ScCommunity.World;
+                if (w == null) return;
+                int today = GameUtils.WorldTimeToDays(w.worldTime);
+                foreach (CommunityState cs in ScCommunities.All) PaidNotAfter(cs, today, "at load");
+            }
+            catch (Exception e) { ScLog.Once("in2-paid-load", e); }
+        }
+
+        /// <summary>
+        /// Round IN2 (re-check): the community's last paid stipend day is never later than today - one that is (the world day went back,
+        /// an older world save was loaded, an admin set the clock back) comes back to today - 1, logged, so today and the days after it
+        /// pay again as they are lived. A paid day of today ("sc day" paid it early) stays. True when it changed.
+        /// </summary>
+        internal static bool PaidNotAfter(CommunityState cs, int today, string when)
+        {
+            if (cs == null || cs.InfluencePaidDay <= today) return false;
+            int was = cs.InfluencePaidDay;
+            cs.InfluencePaidDay = today - 1;
+            ScLog.Out("influence: " + cs.Label + "'s last stipend day paid was day " + was + ", after today (day " + today + ": the world day went back, or an older save) "
+                      + when + " - now day " + (today - 1) + ", so day " + today + " pays again");
+            return true;
         }
 
         /// <summary>
@@ -207,8 +231,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// One player (platform id) seen online in community cid on world day 'day'. A day earlier than the last one noted (the world day
-        /// went back) drops what was noted after it, and the community's last paid stipend day comes back to it at most (that day is not
-        /// paid twice; the days after it are lived again). Keeps the last SeenDaysKept days noted, whatever the gap between them.
+        /// went back) drops what was noted after it; round IN2 (re-check): on a new day noted, the community's last paid stipend day past
+        /// it comes back to the day before (PaidNotAfter). Keeps the last SeenDaysKept days noted, whatever the gap between them.
         /// </summary>
         internal static void NoteSeen(int cid, string pid, int day)
         {
@@ -216,11 +240,10 @@ namespace SurvivorCommunity
             Seen s;
             if (!seen.TryGetValue(cid, out s)) seen[cid] = s = new Seen();
             if (day < s.Last)
-            {
                 foreach (int d in new List<int>(s.Days.Keys)) if (d > day) s.Days.Remove(d);
-                CommunityState cs = ScCommunities.ById(cid);
-                if (cs != null && cs.InfluencePaidDay > day) cs.InfluencePaidDay = day;
-            }
+            // round IN2 (re-check): on first sight this session and after an in-session rewind alike, a paid day past today comes back
+            // to today - 1 (PaidNotAfter): the day lived again pays its stipend
+            if (day != s.Last) PaidNotAfter(ScCommunities.ById(cid), day, "when its players were seen");
             s.Last = day;
             HashSet<string> set;
             if (!s.Days.TryGetValue(day, out set))
@@ -519,7 +542,7 @@ namespace SurvivorCommunity
         /// </summary>
         internal static int Stipend(int day, int worldDay)
         {
-            return PayStipend(Math.Min(day - 1, worldDay), "");
+            return PayStipend(Math.Min(day - 1, worldDay), worldDay, "");
         }
 
         /// <summary>
@@ -528,7 +551,7 @@ namespace SurvivorCommunity
         /// The last of them its players were seen on, when not paid yet, pays once now (at today's morale). The community's scope.
         /// Returns how many earned.
         /// </summary>
-        internal static int ResumeStipend(int cid, int lastDay, int to)
+        internal static int ResumeStipend(int cid, int lastDay, int to, int today)
         {
             try
             {
@@ -538,7 +561,7 @@ namespace SurvivorCommunity
                 int best = int.MinValue;
                 foreach (KeyValuePair<int, HashSet<string>> d in s.Days)
                     if (d.Key >= lastDay && d.Key < to && d.Value.Count > 0 && d.Key > best) best = d.Key;
-                return best == int.MinValue ? 0 : PayStipend(best, " (paused since, paid on resuming)");
+                return best == int.MinValue ? 0 : PayStipend(best, today, " (paused since, paid on resuming)");
             }
             catch (Exception e)
             {
@@ -549,11 +572,12 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The stipend for world day 'from' in the community in scope: StipendFor(its morale now, its members) to each player seen online
-        /// that day, once - a day at or before the community's InfluencePaidDay (saved) never pays again. A player online is paid through
+        /// that day, once - a day at or before the community's InfluencePaidDay (saved) never pays again (round IN2 (re-check): one past
+        /// today, the world's day, comes back first: PaidNotAfter; int.MaxValue: today unknown). A player online is paid through
         /// Pay (their bonus, a tell); one who logged off since, by platform id (PayOffline). A player seen that day who is no longer of the
         /// community gets nothing here. Never on a personal record (no members). One log line. Returns how many earned.
         /// </summary>
-        private static int PayStipend(int from, string note)
+        private static int PayStipend(int from, int today, string note)
         {
             try
             {
@@ -575,6 +599,7 @@ namespace SurvivorCommunity
                     ScLog.Out("influence: no stipend in " + cs.Label + " for day " + from + note + ": none of its players was seen online that day");
                     return 0;
                 }
+                if (today != int.MaxValue) PaidNotAfter(cs, today, "at the rollover");      // round IN2 (re-check)
                 if (from <= cs.InfluencePaidDay)
                 {
                     ScLog.Out("influence: the stipend in " + cs.Label + " for day " + from + " was paid already (the last day paid: " + cs.InfluencePaidDay + ")");

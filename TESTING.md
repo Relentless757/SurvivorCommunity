@@ -71,7 +71,7 @@ shown (IN4): each earn is a message ("The home held: +20 Influence."), the log h
 change (still 12):** a client on the deployed build still connects (the new messages need this build's Localization on every
 machine). One new save line, `[community] inflpaid=N` (the last stipend day paid; never sent to a client): the deployed build reads
 an IN2 save and drops only that line. Checked offline:
-- the Influence harness: 342 checks, 0 failures - IN1's 272 (the deployed IN1 build reads an IN2 save, dropping only `inflpaid=`),
+- the Influence harness: 346 checks, 0 failures - IN1's 272 (the deployed IN1 build reads an IN2 save, dropping only `inflpaid=`),
   plus each earn's math, the Leadership multiplier (x1.5 at most), the cap, the deposit gate (a Take and deposit loop gains 0), the
   stipend's who-played rule (after a time jump too), each day paid once across a save and load, a paused community's stipend on
   resuming, the threat's floor, a personal favor merging on a join, and the paths through `MarkDone` and the request's payout.
@@ -98,6 +98,8 @@ deposit 3 a unit (4 for Meds, Ammo, Luxury) from round IN3.
       real rollover with morale 75 or more: +10. `sc morale 50`: no stipend (the log says why). `sc morale -1` clears the override.
 - [ ] Sleep or `settime` several days ahead in one go: the rollover pays the stipend of the day you played (once), not the skipped
       days.
+- [ ] After a stipend has paid (`inflpaid=N` in the save), `settime` back a few days, or load an older copy of the world with this
+      save file: the log says the last stipend day paid "was day N, after today ... now day T-1", and the next rollover pays again.
 - [ ] Threaten an enclave's leader ("I'm not asking."): "Threatening <enclave> cost you 25 Influence." With less than 25 it takes what
       is there (the log says "25 due, N there") and the balance stays at 0.
 - [ ] With Survivor Origins: Leadership level 10 (`$soLeadXpMult` 1.1): a rescue pays 21 (20 x 1.05), and the log line says
