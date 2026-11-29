@@ -975,7 +975,13 @@ namespace SurvivorCommunity
             // round IN1: Influence adds up like the stockpile (the user's decision 4) - the record's balance goes into the player's entry with
             // the community (its shared pool while that is on) and the record's is 0 after; Move then gives the starting grant once
             try { infl = ScInfluence.MergeInto(from, into); }
-            catch (Exception ex) { failed++; ScLog.Once("in1-merge-" + ex.GetType().Name, ex); }
+            catch (Exception ex)
+            {
+                // round IN1 (re-check): MergeInto changes nothing when it throws - the balances move as they are (the record retires next)
+                failed++;
+                ScLog.Once("in1-merge-" + ex.GetType().Name, ex);
+                infl = ScInfluence.MergeFallback(from, into);
+            }
             // relation rows: the better value wins
             foreach (Enclave e in ScRegistry.Enclaves)
             {
@@ -1802,13 +1808,14 @@ namespace SurvivorCommunity
         private static void DisbandMerged(CommunityState cs, List<string> pids, string whose, DisbandResult res)
         {
             CommunityState into = ScCommunities.Zero;
+            // round IN1 (re-check): the user's decision - the players' Influence folds into community 0 first, all or nothing (MergeInto plans,
+            // then applies): a throw here stops the disband before anything else of this step and before the retire, the community and its
+            // balances intact for a retry. The real amount moved is reported; Merge's own step then finds nothing left to move
+            res.InfluenceMoved = ScInfluence.MergeInto(cs, into);
             res.Scouts = MoveScouts(cs.Community, into.Community);
             res.Contacts = cs.Contacts.Count;
             var favs = new List<Prospect>(cs.Prospects.Values);
             var reqs = new List<EnclaveRequest>(cs.EncRequests);
-            // round IN1 (review), the user's decision: each player's Influence folds with them into their community 0 entry (its pool while
-            // that is on; a pool of this community's splits over its entries first) - Merge's MergeInto step
-            res.InfluenceMoved = ScInfluence.Total(cs);
             res.MergeNote = Merge(cs, into, "", null, whose);
             // round db1 (review): n4 - counted after the merge: a favor or request a clash dropped is not "moved"
             foreach (Prospect p in favs) { Prospect t; if (into.Prospects.TryGetValue(p.Id, out t) && ReferenceEquals(t, p)) res.FavoursMoved++; else res.FavoursDropped++; }

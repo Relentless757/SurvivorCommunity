@@ -4258,7 +4258,9 @@ IN3 the spends, and IN4 shows players their balance and sends it to clients. `Sc
 - **The empty id** (round IN1 (review), `IdOk`, `PidOf`): it is only ever this machine's own player when the platform gives them
   no id (single player, a listen host). `ScPlayers.IdOf` also answers "" for a client whose `ClientInfo` did not resolve, so the
   API, the spawn hook (a remote spawn with a null `InternalId`) and the console refuse the empty id otherwise, with a log line
-  once, and never reach the host's balance.
+  once, and never reach the host's balance. Round IN1 (re-check): the string overloads never take the empty id; only the
+  `EntityPlayer` overloads can show that a player is local. **IN2 and IN3 callers pass the `EntityPlayer` (the op's sender)**; the
+  string overloads are for an id the caller already holds (an offline player's).
 - **The API** (server or host only: `ScCommunity.IsHost`, the registry loaded, the main thread). Each change logs a line
   (`influence: ...`), adds to the player's session history (`History(pid)`: the last `InfluenceHistory` changes, with the
   community, delta, balance after, reason and day; never saved) and saves (`SaveAtomic`).
@@ -4295,7 +4297,12 @@ IN3 the spends, and IN4 shows players their balance and sends it to clients. `Sc
     0 and their balances fold with them. `DisbandMerged`'s `Merge` runs `MergeInto`: a pool of the disbanded community's splits over
     its entries first (the switch rule), then each player's balance is added to their community 0 entry, or to community 0's pool
     while that is on. Nothing is lost (`DisbandResult.InfluenceMoved`). `OnArrived` then gives community 0's grant only to a player
-    who never had it there. `MergeInto` credits each balance before it zeroes it, so a throw loses none.
+    who never had it there. Round IN1 (re-check): `DisbandMerged` folds first, before anything else of its step. `MergeInto` is all
+    or nothing: it plans every move, then applies them as plain assignments, so a throw changes nothing and stops the disband before
+    the retire, with the community and its balances intact for a retry. `InfluenceMoved` is the amount really moved. A community's
+    entries and their grant flags stay at 0 until it retires (a personal record's go at once), so a disband that stops later never
+    grants its players twice. In a join (`Move`), a `MergeInto` that throws falls back to `MergeFallback`, which moves the balances as
+    they are before the record retires.
   - **Mode switch** (`SwitchMode`): entries stay with their communities, and a player moved out gets theirs back by rejoining.
     `OnModeSwitched` grants the owners now listed and the other listed players.
   - **Admin hand-over** (`SetOwner`): no balance moves. The new owner's came with `Move`.
@@ -4341,7 +4348,9 @@ IN3 the spends, and IN4 shows players their balance and sends it to clients. `Sc
   - The player is `FindPlayer`'s, in order: nothing (the sender); an entity id online; an exact name (online, then this machine's
     own player with no id, then a player with an entry), so an exact name always beats a part of one; a platform id the server
     knows (`KnownId`: online, listed, an owner, an entry, or the game's player list); else the only player online or with an entry
-    whose name contains it. A mistyped platform id is refused, never made into a record or an entry.
+    whose name contains it. A mistyped platform id is refused, never made into a record or an entry. Round IN1 (re-check): a typed
+    platform id is keyed by its canonical form (`CanonicalId`: the parsed identifier's `CombinedString`, so `steam_7656...` is
+    `Steam_7656...`); one that does not parse counts only when it is already a key exactly.
 - **For IN2 to IN4:**
   - Pay through `Earn` and `Penalize`, and charge through `TrySpend` inside the server op that does the thing.
   - Pass the player who acted (the op's sender), never the host's own.

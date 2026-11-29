@@ -64,10 +64,11 @@ loses it, except in Shared mode, where an extra community's players take theirs 
 review). The shared pool is `InfluenceShared`. Nothing earns or spends yet and players see nothing: these steps use the
 console. Build `sc34_in1`, **not deployed**, untested in game. **No protocol change (still 12):** a client on the deployed build
 still connects. Checked offline:
-- the Influence harness: 257 checks, 0 failures (the lifecycle in PerPlayer, PerParty and Shared, the pool on and off, the
+- the Influence harness: 272 checks, 0 failures (the lifecycle in PerPlayer, PerParty and Shared, the pool on and off, the
   floor, the save on 12 real saves, the deployed build reading an IN1 save). Round IN1 (review): the Shared fold with pools, a
   non-member's kept entry, unknown platform ids, the empty id, overflow, the grant flags kept through a failed disband, the
-  console's words;
+  console's words. Round IN1 (re-check): a fold that throws changes nothing and stops the disband (the retry moves it all once), a
+  folded community keeps its grant flags, the canonical platform id, the string overloads refusing the empty id;
 - the disband, MP7 and save round-trip harnesses: the same results as the deployed build.
 
 **Single player**

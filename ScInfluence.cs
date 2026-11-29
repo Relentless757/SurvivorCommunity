@@ -84,6 +84,10 @@ namespace SurvivorCommunity
         }
 
         // ------------------------------------------------------------------ the API ----
+        // Round IN1 (review): IN2 and IN3 callers pass the player who acted as an EntityPlayer (the op's sender) - the EntityPlayer
+        // overloads. The string overloads are for a platform id the caller already holds (an offline player's, a record's): they never take
+        // the empty id, which only this machine's own player with no platform id has, and only an EntityPlayer can show that it is local
+        // (a client whose ClientInfo did not resolve also answers "" from ScPlayers.IdOf).
 
         /// <summary>
         /// The balance the player spends from now: their entry with their community (or personal record), or the community's pool while
@@ -91,6 +95,11 @@ namespace SurvivorCommunity
         /// would see. 0 off the server, for an empty id in PerPlayer/PerParty, and for a player in no community.
         /// </summary>
         public static int Get(string pid)
+        {
+            return PublicId(pid, "Get") ? GetId(pid) : 0;
+        }
+
+        private static int GetId(string pid)
         {
             if (!ServerReady || !IdOk(pid, "Get")) return 0;
             CommunityState cs = Locate(pid, false);
@@ -103,7 +112,7 @@ namespace SurvivorCommunity
         public static int Get(EntityPlayer p)
         {
             string pid = PidOf(p, "Get");
-            return pid != null ? Get(pid) : 0;
+            return pid != null ? GetId(pid) : 0;
         }
 
         /// <summary>
@@ -112,6 +121,11 @@ namespace SurvivorCommunity
         /// community (a player online always has a record in PerPlayer/PerParty: one is made here when they have none).
         /// </summary>
         public static bool Earn(string pid, int amount, string reason)
+        {
+            return PublicId(pid, "Earn") && EarnId(pid, amount, reason);
+        }
+
+        private static bool EarnId(string pid, int amount, string reason)
         {
             if (!ServerReady || !On || amount <= 0 || !IdOk(pid, "Earn")) return false;
             CommunityState cs = Locate(pid, true);
@@ -126,7 +140,7 @@ namespace SurvivorCommunity
         public static bool Earn(EntityPlayer p, int amount, string reason)
         {
             string pid = PidOf(p, "Earn");
-            return pid != null && Earn(pid, amount, reason);
+            return pid != null && EarnId(pid, amount, reason);
         }
 
         /// <summary>
@@ -136,6 +150,12 @@ namespace SurvivorCommunity
         /// Logs (a refusal too), keeps the session history, saves.
         /// </summary>
         public static bool TrySpend(string pid, int amount, string reason, out int shortfall)
+        {
+            if (amount > 0 && !PublicId(pid, "TrySpend")) { shortfall = amount; return false; }
+            return TrySpendId(pid, amount, reason, out shortfall);
+        }
+
+        private static bool TrySpendId(string pid, int amount, string reason, out int shortfall)
         {
             shortfall = 0;
             if (amount <= 0) return true;
@@ -163,7 +183,7 @@ namespace SurvivorCommunity
         {
             string pid = PidOf(p, "TrySpend");
             if (pid == null) { shortfall = Math.Max(0, amount); return amount <= 0; }
-            return TrySpend(pid, amount, reason, out shortfall);
+            return TrySpendId(pid, amount, reason, out shortfall);
         }
 
         /// <summary>
@@ -172,6 +192,11 @@ namespace SurvivorCommunity
         /// history, saves.
         /// </summary>
         public static int Penalize(string pid, int amount, string reason)
+        {
+            return PublicId(pid, "Penalize") ? PenalizeId(pid, amount, reason) : 0;
+        }
+
+        private static int PenalizeId(string pid, int amount, string reason)
         {
             if (!ServerReady || !On || amount <= 0 || !IdOk(pid, "Penalize")) return 0;
             CommunityState cs = Locate(pid, true);
@@ -188,7 +213,7 @@ namespace SurvivorCommunity
         public static int Penalize(EntityPlayer p, int amount, string reason)
         {
             string pid = PidOf(p, "Penalize");
-            return pid != null ? Penalize(pid, amount, reason) : 0;
+            return pid != null ? PenalizeId(pid, amount, reason) : 0;
         }
 
         /// <summary>
@@ -210,6 +235,18 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool Grant(string pid)
         {
+            return PublicId(pid, "Grant") && GrantId(pid);
+        }
+
+        /// <summary>Grant for a player online.</summary>
+        public static bool Grant(EntityPlayer p)
+        {
+            string pid = PidOf(p, "Grant");
+            return pid != null && GrantId(pid);
+        }
+
+        private static bool GrantId(string pid)
+        {
             if (!ServerReady || !On || !IdOk(pid, "Grant")) return false;
             CommunityState cs = Locate(pid, true);
             if (cs == null) return false;
@@ -227,6 +264,19 @@ namespace SurvivorCommunity
         }
 
         // ------------------------------------------------------------------ round IN1 (review): who may hold a balance ----
+
+        /// <summary>
+        /// Round IN1 (review): a string overload's platform id - never null, never empty (the empty id is this machine's own player's, and
+        /// reaches the API only through the EntityPlayer overloads; see the API's note). A refused empty id is logged once per call.
+        /// </summary>
+        private static bool PublicId(string pid, string what)
+        {
+            if (pid == null) return false;
+            if (pid.Length > 0) return true;
+            ScLog.Once("in1-emptyid-string-" + what, "influence: " + what + " with an empty platform id refused - this machine's own player with no id"
+                       + " goes through the EntityPlayer overload; a client whose id did not resolve is never the host");
+            return false;
+        }
 
         /// <summary>
         /// Round IN1 (review): the platform id may hold a balance - any non-empty id, and the empty id only while this machine's own player
@@ -270,6 +320,9 @@ namespace SurvivorCommunity
         /// </summary>
         internal static bool KnownId(string pid)
         {
+            // round IN1 (re-check): the id as the game writes it (a differently typed form of a known id is known as that id)
+            string canon = pid != null && pid.IndexOf('_') > 0 ? CanonicalId(pid) : null;
+            if (canon != null) pid = canon;
             if (string.IsNullOrEmpty(pid)) return false;
             if (ScPlayers.ById(pid) != null || ScRegistry.WorldState.Membership.ContainsKey(pid)) return true;
             foreach (CommunityState cs in ScCommunities.All)
@@ -282,6 +335,22 @@ namespace SurvivorCommunity
             }
             catch (Exception e) { ScLog.Once("in1-known-id", e); }
             return false;
+        }
+
+        /// <summary>Round IN1 (re-check): a typed platform id's canonical form (PlatformUserIdentifierAbs' CombinedString), or null when it does not parse.</summary>
+        internal static string CanonicalId(string typed)
+        {
+            try
+            {
+                PlatformUserIdentifierAbs uid;
+                if (!string.IsNullOrEmpty(typed) && PlatformUserIdentifierAbs.TryFromCombinedString(typed.Trim(), out uid) && uid != null)
+                {
+                    string c = uid.CombinedString;
+                    return string.IsNullOrEmpty(c) ? null : c;
+                }
+            }
+            catch (Exception e) { ScLog.Once("in1-canonical-id", e); }
+            return null;
         }
 
         // ------------------------------------------------------------------ the store's rules ----
@@ -518,7 +587,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// ScMembership.Merge: every balance on record from adds into the same player's entry with community into (its pool while that is
-        /// on), and from's goes to 0. Two callers: a personal record joining a community (Move), and round IN1 (review)'s Shared-mode disband
+        /// on), and from's goes to 0 (round IN1 (re-check): all or nothing - planned first, then applied; a community's entries and their grant
+        /// flags stay at 0 until it retires). Two callers: a personal record joining a community (Move), and round IN1 (review)'s Shared-mode disband
         /// of an extra community (1+) folding into community 0 (DisbandMerged; the user's decision: the balances fold with the players) -
         /// a pool of from's is split over its entries first (the switch rule), so every player's share folds with them. A sum, never "the
         /// better value": a fresh personal record starts at 0, so nothing is counted twice. from's grant flags mean nothing in into and are
@@ -533,20 +603,78 @@ namespace SurvivorCommunity
             if (from.Influence.Count == 0) return 0;
             if (On) SyncPool(into);
             string reason = from.Personal ? ReasonMerge : "brought from " + from.Label + " (disbanded)";
-            long moved = 0;
+            bool pool = into.InfluencePoolOn;
+            // round IN1 (re-check): all or nothing - 1. the plan, nothing changed yet (a throw here leaves both records as they were)
             var ids = new List<string>(from.Influence.Keys);
             ids.Sort(StringComparer.Ordinal);
+            var moves = new List<KeyValuePair<string, int>>();
+            long sum = 0;
             foreach (string pid in ids)
             {
-                Entry e = from.Influence[pid];
-                int amount = e.Balance;
+                int amount = from.Influence[pid].Balance;
                 if (amount <= 0) continue;
-                Credit(into, pid, amount, reason);
-                e.Balance = 0;
-                moved += amount;
-                Note(pid, from, -amount, 0, "to " + into.Label, false);
+                moves.Add(new KeyValuePair<string, int>(pid, amount));
+                sum += amount;
             }
-            from.Influence.Clear();
+            var targets = new List<Entry>();
+            var afters = new List<int>();
+            int poolAfter = into.InfluencePool;
+            if (pool) poolAfter = Clamp(into.InfluencePool + sum, into, null);
+            foreach (KeyValuePair<string, int> mv in moves)
+            {
+                Entry t = EntryOf(into, mv.Key, false) ?? new Entry();
+                targets.Add(t);
+                afters.Add(pool ? 0 : Clamp((long)t.Balance + mv.Value, into, mv.Key));
+            }
+            // 2. the moves: plain assignments
+            if (pool) into.InfluencePool = poolAfter;
+            for (int i = 0; i < moves.Count; i++)
+            {
+                if (!into.Influence.ContainsKey(moves[i].Key)) into.Influence[moves[i].Key] = targets[i];      // a pool's player (its split) or a new entry
+                if (!pool) targets[i].Balance = afters[i];
+                from.Influence[moves[i].Key].Balance = 0;
+            }
+            // 3. a personal record's entries go (it retires next); a community's stay, at 0 with their grant flags, until it retires - a
+            //    disband that stops before its Retire never grants its players again (round IN1 (re-check), as OnDisbanded)
+            if (from.Personal) from.Influence.Clear();
+            // 4. the history and the log (what moved has moved)
+            try
+            {
+                for (int i = 0; i < moves.Count; i++)
+                {
+                    Note(moves[i].Key, from, -moves[i].Value, 0, "to " + into.Label, false);
+                    Note(moves[i].Key, into, moves[i].Value, pool ? poolAfter : afters[i], reason, pool);
+                    ScLog.Out("influence: " + Who(moves[i].Key) + " +" + moves[i].Value + " (" + reason + ") in " + into.Label
+                              + (pool ? " - the shared pool holds " + poolAfter : " - now " + afters[i]));
+                }
+            }
+            catch (Exception e) { ScLog.Once("in1-merge-log", e); }
+            return Cap(sum);
+        }
+
+        /// <summary>
+        /// Round IN1 (re-check): ScMembership.Merge's fallback when MergeInto threw (it changed nothing then) - every balance on from moves to
+        /// the same player's entry with into as it is (no pool, no log line per player), each on its own, so a record about to retire loses
+        /// none. Returns what moved.
+        /// </summary>
+        internal static int MergeFallback(CommunityState from, CommunityState into)
+        {
+            if (from == null || into == null || from == into) return 0;
+            long moved = 0;
+            foreach (string pid in new List<string>(from.Influence.Keys))
+            {
+                try
+                {
+                    Entry e = from.Influence[pid];
+                    if (e == null || e.Balance <= 0) continue;
+                    if (into.InfluencePoolOn) { into.InfluencePool = Clamp((long)into.InfluencePool + e.Balance, into, null); EntryOf(into, pid, true); }
+                    else { Entry t = EntryOf(into, pid, true); t.Balance = Clamp((long)t.Balance + e.Balance, into, pid); }
+                    moved += e.Balance;
+                    e.Balance = 0;
+                }
+                catch (Exception ex) { ScLog.Once("in1-merge-fallback-" + ex.GetType().Name, ex); }
+            }
+            ScLog.Warn("influence: " + from.Label + "'s balances moved to " + into.Label + " as they were (" + Cap(moved) + ") after the merge step failed - see the error above");
             return Cap(moved);
         }
 
@@ -596,9 +724,16 @@ namespace SurvivorCommunity
                         foreach (string pid in pids)
                         {
                             Note(pid, cs, -pool, 0, "lost: the community was disbanded (the shared pool)", true);
-                            EntityPlayer p = pid.Length == 0 ? LocalWithNoId() : ScPlayers.ById(pid);
+                            EntityPlayer p = ScPlayers.ById(pid);
                             if (p != null) ScCommunity.TellKey(p, "scIn1LostShared", "", pool, whose ?? "");
                         }
+                    // round IN1 (re-check): DisbandPlayers never lists the host with no platform id (the empty id): told here when they are of it
+                    EntityPlayer host = LocalWithNoId();
+                    if (host != null && ScPlayers.CommunityOf(host) == cs.Id)
+                    {
+                        Note("", cs, -pool, 0, "lost: the community was disbanded (the shared pool)", true);
+                        ScCommunity.TellKey(host, "scIn1LostShared", "", pool, whose ?? "");
+                    }
                 }
                 if (lost > 0 || cs.Influence.Count > 0)
                     ScLog.Out("influence: " + cs.Label + " disbanded - " + Cap(lost) + " Influence lost with it" + (parts.Count > 0 ? " (" + string.Join(", ", parts.ToArray()) + ")" : "")
@@ -813,7 +948,10 @@ namespace SurvivorCommunity
             entryIds.Sort(StringComparer.Ordinal);
             foreach (string id in entryIds)
                 if (string.Equals(id, arg, StringComparison.Ordinal) || string.Equals(ScMembership.NameOf(id), arg, StringComparison.OrdinalIgnoreCase)) { pid = id; who = ScMembership.NameOf(id); return true; }
-            if (arg.IndexOf('_') > 0 && KnownId(arg)) { pid = arg; who = ScMembership.NameOf(arg); return true; }
+            // round IN1 (re-check): a typed platform id is keyed by its canonical form (the parsed identifier's CombinedString), never as typed;
+            // one that does not parse counts only as an id the server already holds exactly (a key, so it can make no new one)
+            string canon = arg.IndexOf('_') > 0 ? (CanonicalId(arg) ?? arg) : null;
+            if (canon != null && KnownId(canon)) { pid = canon; who = ScMembership.NameOf(canon); return true; }
             string partial = null, partialName = null;
             int partials = 0;
             var counted = new HashSet<string>(StringComparer.Ordinal);
