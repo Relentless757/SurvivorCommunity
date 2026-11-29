@@ -303,6 +303,9 @@ namespace SurvivorCommunity
             if (started) ScMembership.LockMode();
             // round db1 (review): m5 - a player started community 0 again: AutoHomeFirstClaim may adopt for it once more
             if (started && ScRegistry.CurrentId == ScPlayers.SharedCommunity) ScRegistry.WorldState.ZeroNoAutoHome = false;
+            // round IN1: a community started (every way a first home is set: "Start a community here", home.set, sc home set, the
+            // adoption) - its players get Influence's starting grant once; a founder's personal balance is already their entry here
+            if (started) ScInfluence.OnFounded(ScRegistry.Current);
         }
 
         public static bool HasHome { get { return ScRegistry.Community.HasHome; } }

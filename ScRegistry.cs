@@ -131,6 +131,9 @@ namespace SurvivorCommunity
     ///                [infestation] rel=cid:known:knownday, [band] rel=cid:known:knownday:trust (ScRelations). [community] grudge=&lt;platform
     ///                id&gt;, one line per player its people hold a grudge against (never to a client). A client's snapshot writes the
     ///                scope's row into the record's keys and no rel= line.
+    ///   Round IN1 (ScInfluence; keys an older build ignores and drops at its next save; never to a client): [community]
+    ///                infl=&lt;platform id&gt;:&lt;balance&gt;[:g], one line per player with a balance or the starting grant given (g), ids escaped
+    ///                (% : = ; and line breaks as %XX); inflpool=N while the community's shared pool is on (InfluenceShared).
     /// Main thread only.
     /// </summary>
     public static class ScRegistry
@@ -1820,6 +1823,9 @@ namespace SurvivorCommunity
                 // round m1f: the Facilities tab's sites, Lights out, the last attack, the Guard Towers (keys an older build ignores)
                 case "scansites": case "lightsout": case "lastattack": case "towers": ScFacilityTab.ParseKey(c, key, val); break;
                 case "grudge": ScRelations.ParseGrudge(c, val); break;           // round MP6 (part relations): a player its people hold a grudge against
+                // round IN1: each player's Influence with the community (infl=pid:balance[:g]) and its shared pool while on (inflpool=N);
+                // an older build has no case for them (this switch has no default), so it ignores them and drops them at its next save
+                case "infl": case "inflpool": ScInfluence.Parse(c, key, val); break;
                 // enclaves (E1): the day of the next radio reveal (round MP6 (core): the id counter and the seeding are ParseWorld's)
                 case "enclaveradio": c.EnclaveRadioDay = I(val); break;
                 // P2: the world's day of the last call for help and how many came that day
@@ -2434,6 +2440,7 @@ namespace SurvivorCommunity
             if (c.RationDay >= 0) sb.AppendLine("rationday=" + c.RationDay);
             ScFacilityTab.WriteKeys(c, sb);       // round m1f: scansites=, lightsout=, lastattack=, towers=
             ScRelations.WriteGrudges(sb, c, forClients);    // round MP6 (part relations): grudge= (never to a client)
+            ScInfluence.Write(sb, c, forClients);           // round IN1: inflpool= and infl= (never to a client)
             if (legacy) WriteEnclaveIds(sb, WorldState);                   // round MP6 (core): enclaveid=, enclaveseed= (the world's)
             sb.AppendLine("enclaveradio=" + c.EnclaveRadioDay);
             if (legacy) WriteWorldIds(sb, WorldState);                     // round MP6 (core): infestid= ... encreqday= (the world's)

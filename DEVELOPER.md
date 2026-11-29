@@ -2132,7 +2132,8 @@ and `EnclaveRadioRange` (commented in the block). Enclave people (E2): `EnclaveG
 (E7): `EnclaveGifts`, `EnclaveGiftStanding`, `EnclaveGiftDays`, `EnclaveGiftCap`, `EnclaveBarter`, `EnclaveBarterGive`,
 `EnclaveBarterGet` and `EnclaveBarterDays` (commented in the block). Streamer names (round 30, `ScStreamerNames.cs`,
 `ScConfigNames.cs`): `StreamerNames`, `StreamerNamesFile` and `StreamerNamesFor` (commented in the block; the round's
-entry in `PORT_34.md` has the hook and the rules).
+entry in `PORT_34.md` has the hook and the rules). Influence (round IN1, `ScConfigInfluence.cs`): `Influence`, `InfluenceStart`,
+`InfluenceShared` and `InfluenceHistory` (commented in the block; section "Influence" below).
 
 A full game restart is needed after editing `Config/Localization.csv`.
 
@@ -4238,6 +4239,91 @@ Round MP0 is the groundwork:
     and at `EnclaveJoinStanding` (90) or more with room for all of them (`HiddenWhy`), grays while one of theirs is out,
     missing or raiding, a request or radio call of theirs is open, the group is still being made or there is no home
     (`Blocked`), and `sc enclave join <id> now force` skips the Allied and standing rule.
+
+## Influence (round IN1, the core)
+
+Influence is a currency: the community's opinion of each player. Round IN1 (2026-11-29) is its core. It holds the balances,
+saves them, moves them through MP7's lifecycle and gives admins a console. **Nothing earns or spends yet**: IN2 adds the earns,
+IN3 the spends, and IN4 shows players their balance and sends it to clients. `ScInfluence.cs` holds all of it, and
+`ScConfigInfluence.cs` holds the keys. No protocol change (still 12): nothing reaches a client.
+
+- **The store** (per player per community, the user's decision 1): `CommunityState.Influence` maps a platform id to a
+  `ScInfluence.Entry`, the balance and `Granted`, which says the starting grant was given with this community. A player with no
+  community keeps theirs on their personal record (MP7's `CommunityState` with `Personal`): that record's own entry.
+  `InfluencePoolOn` and `InfluencePool` are the shared pool (`InfluenceShared`).
+- **Whose balance** (`ScInfluence.Locate`): `ScPlayers.CommunityOfId`. In Shared mode an unlisted player is in community 0, and
+  this machine's own player with no platform id is the empty id. In PerPlayer and PerParty it is their community, the one they
+  own, or their personal record (one is made for a player online with none, as `CommunityOf` does). The balance they spend from
+  is their entry there, or the community's pool while that is on.
+- **The API** (server or host only: `ScCommunity.IsHost`, the registry loaded, the main thread). Each change logs a line
+  (`influence: ...`), adds to the player's session history (`History(pid)`: the last `InfluenceHistory` changes, with the
+  community, delta, balance after, reason and day; never saved) and saves (`SaveAtomic`).
+  - `Get(pid)` returns the balance. It settles a due starting grant first, so the number is the one a spend would see.
+  - `Earn(pid, n, reason)` adds a positive amount. False with Influence off, a non-positive amount, or no community.
+  - `TrySpend(pid, n, reason, out shortfall)` refuses if short: nothing is taken and `shortfall` says what is missing. It never
+    clamps. With Influence off it passes and charges nothing.
+  - `Penalize(pid, n, reason)` takes up to what is there and returns what it took.
+  - `Add(pid, delta, reason, out shortfall)` is the floor-0 rule in one call: positive earns, negative is `TrySpend`.
+  - `Grant(pid)` gives the starting grant in the player's community, once.
+  - Each call also has an `EntityPlayer` overload. The owner pays like everyone else: nothing checks the owner.
+- **The starting grant** (`EnsureGranted`): `InfluenceStart`, once per player per community, given only in a founded community
+  (`ScMembership.IsFounded`: never a personal record, nor Shared's community 0 before it starts). It goes into the pool while that
+  is on. The flag is set even when `InfluenceStart` is 0.
+- **The lifecycle** (the hooks, each marked `// round IN1`):
+  - **Found** (`ScZone.SetHome`'s first home: "Start a community here" in every mode, `home.set`, `sc home set`, the adoption):
+    `OnFounded` grants the community's players (`ScMembership.DisbandPlayers`: the owner, listed players, players online in it).
+    In PerPlayer and PerParty the personal record becomes the community, so the founder's balance is already their entry there.
+  - **Join** (`ScMembership.Merge`): `MergeInto` adds every balance on the record into the same player's entry with the community
+    (or its pool). The record's goes to 0, and the record's grant flag is not carried. It runs with Influence off too.
+    `MoveResult.MergeNote` ends with "N Influence added".
+  - **Any move into a community** (`ScMembership.Move`, after the move): `OnArrived` gives the grant when it is due. A rejoin finds
+    the entry granted, so there is no second grant.
+  - **Leave** (Move to none): nothing moves. The entry stays with the community, and the new personal record starts empty.
+  - **Disband**: `ScMembership.Disband`'s step 4, after the stockpile is lost, calls `OnDisbanded` on every path (separate,
+    merged, zero shared). Every balance and the pool are lost. Each player online who had some is told how much (`scIn1Lost`, or
+    `scIn1LostShared` for the pool), a leaver whose entry stayed included. `DisbandResult.InfluenceLost` reaches the log line and
+    the console. `DisbandMerged` then calls `OnArrived` into community 0 for each player: their own community 0 entry, or its
+    grant. The disbanded community's balances are never merged into community 0 (the user's decision 3). Shared community 0
+    resets in place, so a restart grants again.
+  - **Mode switch** (`SwitchMode`): entries stay with their communities, and a player moved out gets theirs back by rejoining.
+    `OnModeSwitched` grants the owners now listed and the other listed players.
+  - **Admin hand-over** (`SetOwner`): no balance moves. The new owner's came with `Move`.
+  - **Load** (`ScMembership.OnRegistryLoaded`): `OnRegistryLoaded` starts a new session's history and syncs each pool with
+    `InfluenceShared`. It grants every known player of each founded community (owner, listed players) who never had the grant:
+    this is the "existing saves" grant, once, because the flag is saved. It does not save (the next save carries it; a crash
+    repeats the same steps).
+  - **Spawn** (`ScMembership.OnPlayerSpawned`, after the MP7 record and the allies reconcile): `OnPlayerSpawned` settles the
+    player's grant and pool. This is how Shared community 0's unlisted players get theirs.
+  - **Pruning** (`HoldsNothing`): a personal record holding a balance is never pruned at load (`Holds`).
+- **`InfluenceShared`** (`SyncPool`; founded communities only; checked at load, at founding, on arrival and before every change).
+  When it turns on, the pool starts as the sum of every entry of the community, and each entry goes to 0. While it is on,
+  anything that would land on an entry lands in the pool (a grant, a joiner's personal balance, a stray entry balance, which
+  `Prepare` folds in). When it turns off, the pool splits evenly over the community's entries; the remainder goes one each from
+  the owner down, then by platform id. Nothing is created or lost either way. With no entry left, the owner's entry gets it. Single
+  player: one entry, so the pool is their balance and comes back whole. Personal records and unstarted communities never pool.
+- **The save** (`Write` / `Parse`, from `WriteCommunityKeys` / `ParseCommunity`):
+  - `[community] infl=<platform id>:<balance>[:g]`, one line per entry with a balance or a grant (every entry while the pool is
+    on), sorted by id. `g` means the starting grant was given.
+  - `inflpool=N` while the pool is on.
+  - Ids are escaped as `ScJoins` escapes them (`%`, `:`, `=`, `;` and line breaks as `%XX`), so Steam (`Steam_7656...`), EOS
+    (`EOS_0002...`) and odd ids split cleanly at the colons. Example: `infl=Steam_76561198000000001:50:g`.
+  - Never written `forClients`: no client snapshot or derived block carries them.
+  - A save without them writes nothing new. Its text is byte for byte the previous build's until a balance exists.
+  - **Older builds**: `ParseCommunity` has no default case, so they ignore both keys. The load is not degraded, and they drop the
+    keys at their next save. A downgrade loses only Influence, and coming back grants the starting balance again.
+  - A line that does not read is skipped with a warning.
+- **The console** (`ConsoleCmdSc.InfluenceCmd`; admin, server side):
+  - `sc influence [list]` lists the console's community: `sc community use <id>` scoping, else the sender's own, else community 0.
+  - `sc influence <player>` shows what they spend from now and every community's entry for them.
+  - `sc influence <player> add <n>` / `set <n>` changes what they spend from (`AdminChange`). The target is the community this
+    console uses when `sc community use` named one, else the community they are in. The grant is settled first, so a set is
+    final, and a negative add below 0 is refused.
+  - `sc influence log [<player>]` shows this session's changes.
+  - The player is a name or entity id online, a platform id, or the name of a player who has an entry.
+- **For IN2 to IN4:**
+  - Pay through `Earn` and `Penalize`, and charge through `TrySpend` inside the server op that does the thing.
+  - Pass the player who acted (the op's sender), never the host's own.
+  - Use `History(pid)` for the UI's last changes. A client's own balance belongs in `ScCommunityView.ReceiverLines` (IN4).
 
 ## How it hangs together (for modders)
 

@@ -2050,6 +2050,7 @@ These are the ones you are most likely to change. The file has many more.
 | `StreamerNamesFile` | StreamerNames.txt | The names file, in `%APPDATA%\7DaysToDie\SurvivorCommunity\` (or a full path) |
 | `StreamerNamesFor` | survivors | Who gets the names: `survivors`, `raiders` or `all` |
 | `DebugLogging` | false | More detail in the log for bug reports |
+| `Influence` / `InfluenceStart` / `InfluenceShared` | true / 50 / false | Coming: Influence, the community's opinion of each player, a currency later versions will let you earn and spend. This version only keeps each player's balance (50 to start in each community); `InfluenceShared` true gives each community one shared balance instead |
 
 ### Needs and morale
 

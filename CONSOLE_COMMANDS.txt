@@ -425,6 +425,32 @@ sc bond decay [CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~
 One day's fade now: every member's Bond 1 toward 0.
 
+sc influence [READ]
+~~~~~~~~~~~~~~~~~~~
+Influence (round IN1, coming: nothing earns or spends it yet): the balances of the community this console acts in
+("sc community use <id>" picks one; else your own, else community 0). It shows whether Influence is on, the starting
+grant, and the shared pool if "InfluenceShared" has one. Then one line per player with an entry: the balance, whether
+the starting grant was given, and whether they are in the community now (a leaver's balance is kept there). Players
+online with no entry yet are listed too. Also "sc influence list".
+
+sc influence <player> [READ]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+What the player spends from now (their own balance, or the community's shared pool), and their balance in every
+community that holds one: admins see them all. The player is a name or entity id of someone online, a platform id
+("Steam_...", "EOS_..."), or the name of a player who has a balance. Example: "sc influence Amy"
+
+sc influence <player> add <n> and set <n> [CHEAT]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Changes what the player spends from now: the community this console uses when "sc community use" named one, else the
+one they are in. Their starting grant is settled first, so "set" is final. A balance never goes below 0: an "add" that
+would take more than is there is refused (it says how much is missing), and "set 0" empties it. Example: "sc influence
+Amy add 25"
+
+sc influence log [player] [READ]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+This session's changes (at most "InfluenceHistory" per player): one player's, in every community, or every player's in
+the console's community. Each line has the day, the community, the change, the reason and the balance after.
+
 ("sc morale", "sc drinks" and "sc day" are in section 1.)
 
 

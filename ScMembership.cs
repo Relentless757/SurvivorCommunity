@@ -157,6 +157,9 @@ namespace SurvivorCommunity
                 // owed from here, run at GameStartDone or the first spawn (the game does not hold the ally store read here yet)
                 ScAllies.OnRegistryLoaded();
                 ScParties.OnRegistryLoaded();           // round MP7 (review AP/F): m5 - the mixed-party tells of a new session
+                // round IN1: Influence at load - each community's shared pool follows InfluenceShared, and every known player of each
+                // founded community (owner, listed players) gets the starting grant when they never had it (a save from before IN1)
+                ScInfluence.OnRegistryLoaded();
             }
             catch (Exception e)
             {
@@ -167,7 +170,8 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round MP7 (core review): m1, m5 - the record holds nothing worth keeping: no home, members, outposts, favors, requests,
         /// radio contacts, scouting marks, radios or watch posts, grudges, stock, and no saved relation row with any enclave,
-        /// infestation or band (what SC's markers and the held rewards are built from). Any mode; reads no scope.
+        /// infestation or band (what SC's markers and the held rewards are built from). Round IN1: and no Influence balance. Any mode;
+        /// reads no scope.
         /// </summary>
         internal static bool HoldsNothing(CommunityState cs)
         {
@@ -176,6 +180,7 @@ namespace SurvivorCommunity
             if (c.HasHome || cs.Members.Count > 0 || cs.Outposts.Count > 0 || cs.Prospects.Count > 0 || cs.EncRequests.Count > 0 || cs.Contacts.Count > 0
                 || cs.Grudges.Count > 0 || c.Scouts.Count > 0 || c.Radios.Count > 0 || c.Relays.Count > 0 || c.WatchPosts.Count > 0 || c.Towers.Count > 0) return false;
             for (int i = 0; i < ScNames.ResourceCount; i++) if (c.Stock[i] > 0) return false;
+            if (ScInfluence.Holds(cs)) return false;        // round IN1: a balance held (a personal record's is never pruned at load)
             foreach (Enclave e in ScRegistry.Enclaves) { EncRel r = e.Rels.Peek(cs.Id); if (r != null && r.HasSaved) return false; }
             foreach (Infestation inf in ScRegistry.Infestations) { InfRel r = inf.Rels.Peek(cs.Id); if (r != null && r.HasSaved) return false; }
             foreach (Band b in ScRegistry.Bands) { BandRel r = b.Rels.Peek(cs.Id); if (r != null && r.HasSaved) return false; }
@@ -431,6 +436,9 @@ namespace SurvivorCommunity
                 }
                 // round MP7 (part AP): PerPlayer - the allies reconcile for this player at each spawn (allies change while they are offline)
                 if (Separate) ScAllies.OnPlayerSpawned(ScAllies.SpawnedId(entityId, ci, local));
+                // round IN1: their Influence where they are now (after the reconcile): the shared pool settled and the starting grant
+                // when they never had it with this community (every mode; Shared mode's community 0 players get theirs here)
+                ScInfluence.OnPlayerSpawned(ScAllies.SpawnedId(entityId, ci, local));
             }
             catch (Exception e)
             {
@@ -687,6 +695,10 @@ namespace SurvivorCommunity
                     }
                 }
                 res.To = target != null ? target.Id : ScPlayers.NoCommunity;
+                // round IN1: Influence - in a community (not their own relations) they get the starting grant once (a rejoin finds their
+                // entry granted: no second one). Leaving, their entry stays with the old community at its value, and their new personal
+                // record starts empty: nothing is copied (the user's decision 2). A merge already added the record's balance (Merge)
+                if (target != null && !target.Personal) ScInfluence.OnArrived(target, platformId);
                 // 5. the new community's grudge against them ends - its members do not fight their own player (round MP6 (fix R-m5))
                 if (target != null) res.Forgiven = ScRelations.Forgive(target.Id, platformId);
                 // round MP7 (part AP): how the player joined is recorded (admin, ally with its link, party) - an admin-joined player is
@@ -903,7 +915,8 @@ namespace SurvivorCommunity
         /// - enclave requests move; where both hold one from the same group the one further along stays (accepted over offered; the
         ///   community's on a tie) and the other is withdrawn (no standing lost), with a tell;
         /// - radio contacts move (and, unreachable by construction, members and outposts, with a warning);
-        /// - the stockpile adds up (what allies sent the player waits there: the held rewards);
+        /// - the stockpile adds up (what allies sent the player waits there: the held rewards); round IN1: Influence adds up too
+        ///   (ScInfluence.MergeInto);
         /// - every relation row (enclave, infestation, band) the record has a saved value in: enclave standing max, known OR (the
         ///   earlier known day), the community's hostility kept (a war the community earned never ends by a player joining; the
         ///   record's own hostility is dropped), thanks owed kept; infestation known OR; band known OR and trust max; the record's own
@@ -914,7 +927,7 @@ namespace SurvivorCommunity
         /// </summary>
         internal static string Merge(CommunityState from, CommunityState into, string pid, EntityPlayer mover, string who)
         {
-            int favors = 0, favorsKept = 0, requests = 0, requestsKept = 0, encs = 0, infs = 0, bands = 0, forgiven = 0, failed = 0;
+            int favors = 0, favorsKept = 0, requests = 0, requestsKept = 0, encs = 0, infs = 0, bands = 0, forgiven = 0, failed = 0, infl = 0;
             // favors (before the relation rows: a withdrawal below writes the record's row, which the rows step then drops).
             // Round MP7 (core review): m10 - each record's step on its own: one that throws is logged and skipped, never splits the merge
             foreach (Prospect pp in new List<Prospect>(from.Prospects.Values))
@@ -959,6 +972,10 @@ namespace SurvivorCommunity
                     if (from.Community.Stock[i] > 0) { into.Community.Add((Resource)i, from.Community.Stock[i]); from.Community.Stock[i] = 0; }
             }
             catch (Exception ex) { failed++; ScLog.Once("mp7-merge-stock-" + ex.GetType().Name, ex); }
+            // round IN1: Influence adds up like the stockpile (the user's decision 4) - the record's balance goes into the player's entry with
+            // the community (its shared pool while that is on) and the record's is 0 after; Move then gives the starting grant once
+            try { infl = ScInfluence.MergeInto(from, into); }
+            catch (Exception ex) { failed++; ScLog.Once("in1-merge-" + ex.GetType().Name, ex); }
             // relation rows: the better value wins
             foreach (Enclave e in ScRegistry.Enclaves)
             {
@@ -1031,6 +1048,7 @@ namespace SurvivorCommunity
             return favors + " favor(s) and " + requests + " request(s) moved" + (favorsKept + requestsKept > 0 ? " (" + favorsKept + " favor(s) and " + requestsKept + " request(s) clashed: the one further along kept)" : "")
                    + ", " + encs + " enclave, " + infs + " infestation and " + bands + " band relation(s) merged"
                    + (forgiven > 0 ? ", " + forgiven + " wild survivor grudge(s) dropped" : "")
+                   + (infl > 0 ? ", " + infl + " Influence added" : "")              // round IN1
                    + (failed > 0 ? "; " + failed + " step(s) failed - what they held was moved as it was (see the log)" : "");
         }
 
@@ -1185,6 +1203,8 @@ namespace SurvivorCommunity
             string before = string.IsNullOrEmpty(cs.Community.Owner) ? (string.IsNullOrEmpty(cs.Community.OwnerId) ? "nobody" : cs.Community.OwnerId) : cs.Community.Owner;
             // the old owner stays a player of it: listed now when only the owner rule kept them in (PerPlayer/PerParty)
             string oldOwner = cs.Community.OwnerId;
+            // round IN1: a hand-over moves no Influence - each player's entry stays as it is (the new owner's came with Move above, the old
+            // owner keeps theirs); the owner pays like anyone, so being owner changes nothing about a balance
             if (Separate && !string.IsNullOrEmpty(oldOwner) && !ScRegistry.WorldState.Membership.ContainsKey(oldOwner)) ScRegistry.WorldState.Membership[oldOwner] = cs.Id;
             EntityPlayer online = ScPlayers.ById(pid);
             cs.Community.OwnerId = pid;
@@ -1352,6 +1372,9 @@ namespace SurvivorCommunity
                 foreach (Prospect pr in cs.Prospects.Values)
                     if (pr != null && !pr.Done && pr.Started && pr.Favour != FavourKind.None && !ScQuestNet.AnyOtherHoldsFavour(cid, pr.Id, null)) { pr.Started = false; freed++; }
             }
+            // round IN1: every Influence entry stays with its community (a player moved out gets theirs back if they rejoin; their own
+            // relations start at 0); the owners listed now and the other listed players get the starting grant once
+            ScInfluence.OnModeSwitched();
             ScRegistry.SaveAtomic();
             ScLog.Out("community mode switched to " + ModeName(to) + " by an admin (a save from before MP7): " + owners + " owner(s) listed, "
                       + handed + " accepted request(s) passed to their community's owner, " + made + " player(s) online given their own relations, "
@@ -1410,6 +1433,8 @@ namespace SurvivorCommunity
             internal bool Retired;
             /// <summary>Round db1 (review): M1 - the communities (an ally's, a party's) the former owner now stays out of.</summary>
             public int OwnerOptOuts;
+            /// <summary>Round IN1: the Influence lost with it (every player's entry, its shared pool).</summary>
+            public int InfluenceLost;
         }
 
         /// <summary>
@@ -1599,7 +1624,8 @@ namespace SurvivorCommunity
         ///    removed, no longer following anyone. One that could not leave stops it here (scDb1Stopped: run it again to finish);
         /// 3. every outpost goes through ScOutposts.Disband (its garrison and those on the way turn home, raid demands and raids
         ///    off, markers off); one left stops it here;
-        /// 4. lights out ends (the generators it switched off go back on), and the stockpile is lost;
+        /// 4. lights out ends (the generators it switched off go back on), and the stockpile is lost; round IN1: and its Influence
+        ///    (ScInfluence.OnDisbanded: each player online who had some is told how much);
         /// 5. Shared 1+ (DisbandMerged): merged into community 0 as the MP7 merge, then retired - its players are community 0's.
         ///    Shared community 0 (DisbandZeroShared): reset in place, unstarted and ownerless, its players stay with its relations.
         ///    PerPlayer/PerParty (DisbandSeparate): each player of it gets their own relations with a copy of its relations; accepted
@@ -1700,6 +1726,11 @@ namespace SurvivorCommunity
                         Community c = cs.Community;
                         for (int i = 0; i < ScNames.ResourceCount; i++) { res.StockLost += c.Stock[i]; c.Stock[i] = 0; }
                         c.AmmoOpenPoints = 0;
+                        // round IN1: its Influence is lost with it, every path (the user's decision 3) - each player online who had some is
+                        // told how much (a leaver whose entry stayed here too); Shared 1+ players then start in community 0 with their own entry
+                        // there, or the starting grant (DisbandMerged)
+                        step = "the Influence";
+                        res.InfluenceLost = ScInfluence.OnDisbanded(cs, pids, whose);
                     }
                     // 5. its players keep what it knew, by mode
                     step = "the relations";
@@ -1736,7 +1767,8 @@ namespace SurvivorCommunity
                     ScLog.Out("community disbanded: " + res.Label + " (" + whose + ") by " + (by.Length > 0 ? by : "an admin") + (force ? " (forced)" : "") + " - "
                               + (separate ? ModeName(Mode) : "Shared") + ", " + res.How + ": " + res.Members + " member(s) back to the wild"
                               + (res.Away.Count > 0 ? " (" + res.Away.Count + " away, gone with no body)" : "") + ", " + res.Outposts + " outpost(s) abandoned, "
-                              + res.StockLost + " stockpile unit(s) lost, " + res.Players + " player(s) (" + res.Online + " online)"
+                              + res.StockLost + " stockpile unit(s) lost, " + (res.InfluenceLost > 0 ? res.InfluenceLost + " Influence lost, " : "")     // round IN1
+                              + res.Players + " player(s) (" + res.Online + " online)"
                               + (separate ? ", " + res.Records + " given their own relations with " + res.Enclaves + " enclave, " + res.Infestations + " infestation and "
                                             + res.Bands + " band relation(s)" : "")
                               + ", " + res.Scouts + " scouting mark(s) and " + res.Contacts + " radio contact(s) kept; requests: " + res.RequestsMoved
@@ -1774,7 +1806,13 @@ namespace SurvivorCommunity
             foreach (EnclaveRequest r in reqs) { if (into.EncRequests.Contains(r)) res.RequestsMoved++; else res.RequestsWithdrawn++; }
             Retire(cs, true);
             res.Retired = true;
-            foreach (string pid in pids) ScRelations.Forgive(into.Id, pid);
+            foreach (string pid in pids)
+            {
+                ScRelations.Forgive(into.Id, pid);
+                // round IN1: community 0's own entry for them (kept from before), else the starting grant there once; the disbanded
+                // community's balances were lost before the merge (Disband's step 4), never added
+                ScInfluence.OnArrived(into, pid);
+            }
         }
 
         /// <summary>

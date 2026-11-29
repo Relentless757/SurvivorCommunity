@@ -49,6 +49,58 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   MP7 once. Round db1: `disband <id>` says what disbanding it would do, `disband <id> confirm` does it (`confirm force` with a member away: she goes with no body and her handed items are lost). Round en1: `leave [player]`
   in PerPlayer/PerParty gives the player their own relations with a copy of the community's (the output counts it).
 
+**Influence (round IN1)**
+
+- `sc influence` lists the Influence balances of the community this console acts in (`sc community use <id>` picks one);
+  `sc influence <player>` shows one player's, in every community; `sc influence <player> add <n>` or `set <n>` changes what
+  they spend from now; `sc influence log [player]` lists this session's changes. Admin only.
+
+## Round IN1 (2026-11-29): Influence, the core (no earning or spending yet)
+
+Why: the core of a new currency, Influence: the community's opinion of each player (the user's decisions of 2026-11-28 and
+2026-11-29). Each player has their own balance with each community, and a player with no community holds theirs on their own
+relations. The starting grant is 50, once per player per community. A leaver's balance stays with the community, a disband
+loses it, and the shared pool is `InfluenceShared`. Nothing earns or spends yet and players see nothing: these steps use the
+console. Build `sc34_in1`, **not deployed**, untested in game. **No protocol change (still 12):** a client on the deployed build
+still connects. Checked offline:
+- the Influence harness: 234 checks, 0 failures (the lifecycle in PerPlayer, PerParty and Shared, the pool on and off, the
+  floor, the save on 12 real saves, the deployed build reading an IN1 save);
+- the disband, MP7 and save round-trip harnesses: the same results as the deployed build.
+
+**Single player**
+- [ ] Load a save from before IN1 that has a community: the log has `influence: ... the starting grant (50) given now to 1
+      player(s)`. `sc influence` lists you with 50, "starting grant given". Quit and load again: no grant line now, still 50.
+- [ ] `sc influence <you> add 20`: 70. `sc influence <you> add -100`: refused, it says how far below 0 that would go.
+      `sc influence <you> set 5`: 5. `sc influence log` lists those changes with the day. `sc influence <you>` shows the same 5.
+- [ ] `sc save`, then open `survivor_communities.txt` in the save folder: the `[community]` section has
+      `infl=<your platform id>:5:g`.
+- [ ] A new save in PerPlayer (`CommunityMode` PerPlayer): before you start a community, `sc influence <you> add 10` (your own
+      relations: 10, no grant). Start a community on your claim: `sc influence` shows 60 (your 10 plus the 50).
+- [ ] `sc community disband 0 confirm` (every member home): the tell "The community of ... was disbanded: your 60 Influence with
+      it is lost." `sc influence` shows nothing. Start again at a new claim: 50.
+- [ ] `InfluenceShared` true in `Config/blocks.xml`, restart: the log says a shared pool was switched on. `sc influence` shows
+      "shared pool" with your balance, and your own line holds 0. Set it back to false and restart: the balance is yours again,
+      all of it.
+- [ ] `Influence` false, restart: `sc influence`'s first line says OFF, and starting a community gives no grant.
+
+**Dedicated server, PerParty** (owner A, players B and C; `sc community use <id>` on the server's console picks a community)
+- [ ] A starts a community: `sc influence A` shows 50 in it.
+- [ ] B, still on their own: `sc influence B add 15` (their own relations: 15). B accepts A's party invite and joins: the log has
+      `influence: B ... +15 (brought from their own relations)` and then `+50 (starting grant)`. `sc influence B` shows 65 in A's
+      community, and their own relations are gone.
+- [ ] B leaves the party (they lose access): `sc influence B` shows their own relations with 0, and A's community still lists B
+      with 65, "not in it now ... kept here, back if they rejoin". B joins again by a new party invite: 65, and no "starting
+      grant" line this time.
+- [ ] C joins and logs out and in twice: one starting grant only.
+- [ ] `sc influence B add -100`: refused (the floor). `sc influence B set 0`: 0.
+- [ ] A disbands: A and B (online) each get the tell with their own amount. The log has `influence: community N disbanded - X
+      Influence lost with it (...)`, and the disband line counts it. `sc influence B` shows no entry in that community.
+- [ ] `InfluenceShared` true on the server, restart: each community's pool is the sum of its players' balances. Set it to false
+      and restart: the pool splits evenly over them (any odd remainder goes to the owner first). The total is unchanged.
+- [ ] A client sees nothing new (no UI yet), and a client on the deployed build still connects.
+- [ ] Save compatibility: load a copy of an IN1 save with the deployed build. It loads with no "unreadable line" warning, and
+      after its next save the `infl=` lines are gone (only Influence is lost).
+
 ## Round vo10 (2026-11-28): members speak when morale is low
 
 Why: nothing a member said ever showed her mood. Sixteen new lines (eight Uneasy, eight Breaking) now play in four places:

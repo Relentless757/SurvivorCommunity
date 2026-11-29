@@ -1596,6 +1596,29 @@
 			<!-- MaxCommunities (PerPlayer / PerParty): the most communities players may start on this server. 0 = no
 			     limit. A player's own relations before they start one never count. -->
 			<property name="MaxCommunities" value="0" />
+			<!-- Influence (round IN1, coming): the community's opinion of each player, a currency later versions will let
+			     you earn (deposits, favors, requests, defending) and spend (taking from the stockpile, a member's own gear).
+			     This version only keeps the balances: nothing earns or spends yet, and players don't see it (admins: the
+			     console's "sc influence"). Each player has their own balance with each community: it stays with the
+			     community when they leave and is there again if they rejoin, and it is lost if the community is
+			     disbanded (its players online are told how much). A player with no community holds theirs until they
+			     start or join one, when it is added to their balance there. It never goes below 0, and the owner
+			     pays like everyone else.
+			     Influence: true (default) keeps it on. false: nothing is granted, earned or charged; balances are kept.
+			     InfluenceStart: the starting balance, given once per player per community, to founders and joiners alike
+			     (rejoining gives nothing again). A save from before this version gives it once to every current player of
+			     each started community (those the save does not list, such as a Shared community's players, at their
+			     next login). 0 = none.
+			     InfluenceShared: false (default) = each player has their own balance. true = each community has one shared
+			     balance that all its players earn into and spend from. Switched on in a save, the shared balance starts as
+			     the sum of the players' balances; switched off, it is split evenly among them (the owner gets any odd
+			     remainder first), so nothing is created or lost either way. A player's own relations never share.
+			     InfluenceHistory: how many of each player's recent changes the session remembers (the console's
+			     "sc influence log"; 0 = none). -->
+			<property name="Influence" value="true" />
+			<property name="InfluenceStart" value="50" />
+			<property name="InfluenceShared" value="false" />
+			<property name="InfluenceHistory" value="8" />
 			<!-- CraftFromBaseStorage (with 0-SCore's Craft from Storage on): true = while you stand inside the community's
 			     home zone, crafting also finds ingredients in every box linked storage links (player-placed storage in the
 			     base, never the packing station or the land claim block's own storage), wherever it stands in the base and

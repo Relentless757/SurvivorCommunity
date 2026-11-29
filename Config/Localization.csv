@@ -2355,3 +2355,6 @@ scMoraleBreaking_5Said,UI,Tooltip,,,,I can't keep doing this. Something has to g
 scMoraleBreaking_6Said,UI,Tooltip,,,,"I lie awake at night, waiting for them to get in."
 scMoraleBreaking_7Said,UI,Tooltip,,,,You keep asking more of us. What do we get back?
 scMoraleBreaking_8Said,UI,Tooltip,,,,I used to believe in this place.
+# round IN1 - Influence: the core (a disbanded community's Influence is lost and its players are told how much)
+scIn1Lost,UI,Tooltip,,,,The community of {1} was disbanded: your {0} Influence with it is lost.
+scIn1LostShared,UI,Tooltip,,,,The community of {1} was disbanded: its shared {0} Influence is lost.

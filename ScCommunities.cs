@@ -130,6 +130,20 @@ namespace SurvivorCommunity
         /// Shared mode. Saved as [community] personal=1.
         /// </summary>
         public bool Personal;
+
+        // ---- round IN1 ----
+        /// <summary>
+        /// Round IN1, the user's decision 1 (option B): each player's Influence with this community, by platform id - the balance and
+        /// whether the starting grant was given (ScInfluence). On a personal record its player's own entry: what they hold before they
+        /// found or join a community. A leaver's entry stays here (back if they rejoin). Saved as [community] infl=; never sent to a client.
+        /// </summary>
+        public readonly Dictionary<string, ScInfluence.Entry> Influence = new Dictionary<string, ScInfluence.Entry>(StringComparer.Ordinal);
+        /// <summary>
+        /// Round IN1, the user's decision 22: the community's one shared balance while InfluenceShared has it on (InfluencePoolOn) - every
+        /// player of it earns into it and spends from it, and their entries hold 0. Saved as [community] inflpool= while on.
+        /// </summary>
+        public bool InfluencePoolOn;
+        public int InfluencePool;
     }
 
     /// <summary>

@@ -1637,6 +1637,7 @@ namespace SurvivorCommunity
             MemberInventoryPanel = true;
             ResetVoices();                         // V2 (ScConfigVoices.cs)
             ResetStuck();                          // round 29b (ScConfigStuck.cs)
+            ResetInfluence();                      // round IN1 (ScConfigInfluence.cs): Influence, the core
             ResetTeam();                           // round tm1 (ScConfigTeam.cs): team strength decides melee
             ResetRetreat();                        // round rt1 (ScConfigRetreat.cs): hurt members retreat inside / kite (round k5)
             ResetFacilities();                     // round m1f (ScConfigFacilities.cs): Lights out, Watch fatigue, Salvage
@@ -2867,6 +2868,7 @@ namespace SurvivorCommunity
                 MemberInventoryPanel = memberInv;
                 ParseVoices(p);                    // V2 (ScConfigVoices.cs)
                 ParseStuck(p);                     // round 29b (ScConfigStuck.cs)
+                ParseInfluence(p);                 // round IN1 (ScConfigInfluence.cs): Influence, the core
                 ParseTeam(p);                      // round tm1 (ScConfigTeam.cs): team strength decides melee
                 ParseRetreat(p);                   // round rt1 (ScConfigRetreat.cs): hurt members retreat inside / kite (round k5)
                 ParseFacilities(p);                // round m1f (ScConfigFacilities.cs): Lights out, Watch fatigue, Salvage
@@ -3175,6 +3177,7 @@ namespace SurvivorCommunity
                           + ", tattoo " + SurvivorTattooChance + "/" + RaiderTattooChance + " of " + SurvivorTattoos.Count + "/" + RaiderTattoos.Count + " " + TattooMode);
                 ScLog.Out("config: voices " + VoicesLine());   // V2 (ScConfigVoices.cs)
                 ScLog.Out("config: stuck rescue " + StuckLine());   // round 29b (ScConfigStuck.cs)
+                ScLog.Out("config: influence " + InfluenceLine());   // round IN1 (ScConfigInfluence.cs)
                 ScLog.Out("config: team strength " + TeamLine());   // round tm1 (ScConfigTeam.cs)
                 ScLog.Out("config: posture " + PostureLine());      // round k4 (ScConfigTeam.cs, ScPosture, ScInvestigate)
                 ScLog.Out("config: retreat " + RetreatLine());   // round rt1 (ScConfigRetreat.cs)
