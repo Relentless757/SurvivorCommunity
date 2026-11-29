@@ -4,7 +4,7 @@ using System.Globalization;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Rounds U4, U5 and U6 (2026-11-16, research/npc306/FEATURES_306.md sections 3, 5, 6 and 7 - the user's decisions D7 to
+    /// Rounds U4, U5 and U6 (2026-11-16, the 0-XNPCCore 3.4.06 feature audit - the user's decisions D7 to
     /// D10 and D12): the config keys of 0-XNPCCore 3.4.06's relationships, gifts, weapon perks and party cap as SC adapts them.
     /// Kept apart from ScConfig.cs's long lists, as ScConfigTeam. Config/blocks.xml, block ConfigSurvivorCommunity, after
     /// RegenNearRadius; each key is commented there. ResetNpc306 also clears ScBond's, ScPerks' and ScDrinks' per-world state

@@ -47,7 +47,7 @@ namespace SurvivorCommunity
     /// bandage, heal, douse or party-medic clip) no use starts here; its party medic waits for one running here; and a
     /// body of ours that its party medic treated gets the regen speed the item's "other" effects leave at 0 on an NPC.
     ///
-    /// Round md1 (research/flee_meds/DESIGN.md Part B, decisions 14-23): a member who runs out restocks from the stockpile.
+    /// Round md1 (the flee-and-meds design, decisions 14-23): a member who runs out restocks from the stockpile.
     /// At home (ScAmmo.Tick's 5 s member loop, HomeTick) a resident, follower or member on the way to her post with fewer
     /// than MedsResupplyBelow heal items gets 1 Meds' worth - a top-up to MedsResupplyMix, by default 1 first aid kit, 2 first
     /// aid bandages and 2 cloth bandages - instantly, at most once per MedsResupplyCooldownHours (her record's meds=), never
@@ -55,7 +55,7 @@ namespace SurvivorCommunity
     /// MedsResupplyRunBelow, the cooldown ignored. All of the top-up fits her window and bag or nothing is given; nothing is
     /// ever dropped. MedsResupply false: never. sc meds shows it.
     ///
-    /// Round k2 (2026-11-15, research/combat/SC_VS_NPCCORE.md root causes 2 and 5, section 4.4): members heal sensibly.
+    /// Round k2 (2026-11-15, the SC-vs-NPCCore combat analysis, root causes 2 and 5): members heal sensibly.
     /// (1) At home a member with no heal item at all, nothing still healing her and under MedsResupplyEmergencyBelow of her
     /// health is restocked with her cooldown ignored and started, as before a run, at most once per
     /// MedsResupplyEmergencyCooldownHours (Evaluate's Emergency and EmergencyLeft; meds-restock-emergency). (2) A member - or
@@ -740,7 +740,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round k2 (research/combat/SC_VS_NPCCORE.md root cause 5): TryHeal's last test for a member or a stand-in who has
+        /// Round k2 (the SC-vs-NPCCore combat analysis, root cause 5): TryHeal's last test for a member or a stand-in who has
         /// picked an item. The item takes her weapon out of her hand for about 2.5 s, and every use in the fight that killed
         /// Gina and Paul was made with a zombie 0.9-1.3 m away and cost 14-27 health in hits - a first aid bandage gives 30.
         /// So no use starts while an awake enemy that is after her (its attack or revenge target) is within MedicSafeDistance:
@@ -1676,7 +1676,7 @@ namespace SurvivorCommunity
 #endif
 
         // ---------------------------------------------------------------------------------------------------------
-        // restock from the stockpile (round md1, research/flee_meds/DESIGN.md Part B, decisions 14-23)
+        // restock from the stockpile (round md1, the flee-and-meds design, decisions 14-23)
         // ---------------------------------------------------------------------------------------------------------
 
         /// <summary>World ticks in one in-game hour (a day is 24000).</summary>
@@ -1864,7 +1864,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round k2 (research/combat/SC_VS_NPCCORE.md root cause 2): no heal item at all (heal: HealItemCount) and under
+        /// Round k2 (the SC-vs-NPCCore combat analysis, root cause 2): no heal item at all (heal: HealItemCount) and under
         /// MedsResupplyEmergencyBelow of her max health - the case in which md1's 24 h cooldown left Paul fighting 5.5 minutes
         /// with nothing that heals. Not while an item is still healing her (Fable review 2: a kit queues up to 180 health over
         /// 90 s - medicalRegHealthAmount, and foodHealthAmount as RegenBlock counts it): she is not out of healing then. False

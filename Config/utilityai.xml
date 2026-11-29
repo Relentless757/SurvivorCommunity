@@ -241,7 +241,7 @@
 				<consideration class="TargetDistance" min="0" max="15" curve="threshold" />
 				<consideration class="SelfVisible" />
 			</action>
-			<!-- Round rt1 (research/flee_meds/DESIGN.md Part A, decisions 1-13): a member at home who is hurt with nothing to heal
+			<!-- Round rt1 (the flee-and-meds design, decisions 1-13): a member at home who is hurt with nothing to heal
 			     with - or Cowardly and not hanging back (tm1) - and has an enemy within 15 m that is after her or sees her
 			     SHELTERS: she runs to a roofed, walled spot inside the home zone away from the threat (ScShelter's cache: beside
 			     the beds and work stations, the posts, the claim block, the zone's floors), the open doors she passes are shut
@@ -534,8 +534,8 @@
 			<!-- Round n07 appended ScNotHoldingGunUpClose here: inside 4 m BackupKeepDistance (8) outranks 0-XNPCCore's own shot
 			     (6) and its task holds no shot, so a member SC kept on the gun up close (the overwhelmed rule) could neither fire
 			     nor swing; scoring the back-off 0 for her made her STAND AND FIRE point-blank. Round k1 (2026-11-15) removed it:
-			     that was one of the three gates that kept every gun holder inside 4 m still (research/combat/SC_VS_NPCCORE.md
-			     1.4). Its reason is solved the other way, further down: a member's BackupKeepDistance band is 0-2.5 m
+			     that was one of the three gates that kept every gun holder inside 4 m still (the SC-vs-NPCCore
+			     combat analysis). Its reason is solved the other way, further down: a member's BackupKeepDistance band is 0-2.5 m
 			     (round k4: ScPosture action="keep"; it was ScBackupKeepBand), so from 2.5 to 4 m the shot wins and closer in she
 			     backs off - inside the base at home. -->
 			<!-- Round tm1 (I5) appended ScNotTeamMelee here (a melee-led member did not back away from a lone walker while
@@ -568,7 +568,7 @@
 	</conditional>
 
 	<!--
-	  Round k4 (2026-11-15, research/combat/SC_VS_NPCCORE.md 4.1 and 4.2: "one posture, one gate"): ONE SC consideration on each of
+	  Round k4 (2026-11-15, the SC-vs-NPCCore combat analysis: "one posture, one gate"): ONE SC consideration on each of
 	  0-XNPCCore's moving actions, reading the member's posture (ScPosture: MELEE, KITE, HOLD, SHELTER, INVESTIGATE - kept by SC's
 	  X5 tick, read here). Only where each action exists (trap 4: 3.4.05 moved an action between packages and an unguarded append
 	  no-oped silently). 0-XNPCCore keeps every mechanic; SC only says which of its moves fits the posture.
@@ -617,7 +617,7 @@
 		</if>
 	</conditional>
 	<!--
-	  Round k5 (research/combat/SC_VS_NPCCORE.md 4.4: "stand-off folded into KITE, graded steps"): a hurt member with nothing to
+	  Round k5 (the SC-vs-NPCCore combat analysis: "stand-off folded into KITE, graded steps"): a hurt member with nothing to
 	  heal with and a gun that has rounds (no armed enemy about) is KITE with the WIDE band (ScRetreat's Kite mode). SCResident's
 	  ScKiteWide runs 0-XNPCCore's own back-off task (Voice Control's BackupFromTargetPaced, the same parameters as
 	  BackupKeepDistance), so every rule of round k1 judges it: at home SC's bounded point (10, 6, 3 m steps inside the base, out

@@ -8,8 +8,8 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// V2: SC's voiced lines outside a talk ("barks"; research\voices\REPORT.md sections 2.2 and 4, SC_Ideas_and_Voices_Plan.md
-    /// section 4). The lines and their words are ScVoiceLines (written by Tools/voice_lines.py); a key's family is the key
+    /// V2: SC's voiced lines outside a talk ("barks"; the voice research report and the ideas-and-voices
+    /// plan). The lines and their words are ScVoiceLines (written by Tools/voice_lines.py); a key's family is the key
     /// without its trailing number (greet.member.3 -> greet.member, ack.setengage.1.2 -> ack.setengage.1, xn.ammo.dry is its
     /// own family). Every bark is clip-only: a line plays when one of the NPC's voices (ScVoice.Chain: their own, the other
     /// of their race and sex, then any recorded voice of their sex) has its clip, else nothing is said - except with
@@ -32,8 +32,8 @@ namespace SurvivorCommunity
     ///    whose words are a named weapon or side takes the generic family by PhraseTriggerHandler.LastMatchedTriggerName.
     ///    Voice Control's onComplete is handed to the clip, so its state ends as after its own sentence.
     ///  - Never while Voice Control is saying something on that NPC (it would stop its own queue first, which SC never
-    ///    does: research\voices\REPORT.md 1.5), never on the NPC the talk is open on (V1's gate runs first and wins).
-    /// Round m1w (2026-11-17, research\voices_v9\VOICE_INVENTORY.md section 3.1):
+    ///    does: the voice research report), never on the NPC the talk is open on (V1's gate runs first and wins).
+    /// Round m1w (2026-11-17, the v9 voice inventory):
     ///  - P1: a say-line's id (AcknowledgeCommand's lineId, Voice Control 3.4.03+) names its family first, xn.&lt;id&gt; - an
     ///    argument line's id without its ":&lt;argument&gt;" (book.recipe:forgedIron is xn.book.recipe) - so variants
     ///    (xn.gift.thanks.1-3) and lines with names or numbers in them map to SC's clips; a family SC has no lines for falls

@@ -13,3 +13,6 @@ ModInfo.xml.off
 Resources/SCLandClaim.unity3d
 UIAtlases/ItemIconAtlas/scLandClaim.png
 art/landclaim/preview_*.png
+
+# A machine's own game install for the build (see the top of SurvivorCommunity.csproj); never committed.
+SurvivorCommunity.local.props

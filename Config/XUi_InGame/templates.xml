@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <configs>
-	<!-- Round ui1 (research/uicompat/steelui.md 6.3). sc_item_stack: vanilla 3.4's item_stack (its templates.xml:117-159)
+	<!-- Round ui1 (the SteelUI compatibility audit). sc_item_stack: vanilla 3.4's item_stack (its templates.xml:117-159)
 	     under SC's own name, for the member inventory's SteelUI branch (Tools/generate_member_inventory_ui.py). SteelUI replaces
 	     item_stack with a fixed 75x75 slot that overlaps in 50 and 46 cells; this one keeps cell_size, container_slots and
 	     matches_search. Its frames are parameters so SteelUI's template-wide restyle (keyed on the sprite name) leaves them. -->

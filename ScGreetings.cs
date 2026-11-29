@@ -6,8 +6,8 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// V2: SC's own greetings and the members' chatter (research\voices\REPORT.md section 4, option (b); SC_Ideas_and_Voices_Plan.md
-    /// 4.4). A tick for the local player (ModEvents.GameUpdate, twice a second), host / single player, outside SC's talk.
+    /// V2: SC's own greetings and the members' chatter (the voice research report, option (b), and the ideas-and-voices
+    /// plan). A tick for the local player (ModEvents.GameUpdate, twice a second), host / single player, outside SC's talk.
     ///
     /// Greetings (ScGreetings), on the community's survivors (ScXnpc.IsSurvivorBody), by how they stand with you
     /// (Relation): greet.stranger (a wild survivor), greet.recruit (a prospect), greet.member (a resident at home),

@@ -3516,8 +3516,8 @@ cfffcfd1, DLL 63ddd702).
 ## Round ui2 (2026-11-21): MothUI, and Steelshot's tabs
 
 Why: you asked for SC to work with MothUI (round 2 of the UI-mod work), and round ui1 found Steelshot's tabs covering
-the first party-list entry. The analysis and its XML replays are in `Port33\research\uicompat\mothui.md` (section 7
-is this list). Deployed 2026-11-21 (port-3.4 f248c2b9, DLL bb46156c). Test MothUI (folder `iiMothMan_MothUI`, 0.14.16)
+the first party-list entry. This list comes from the MothUI compatibility audit and its XML
+replays. Deployed 2026-11-21 (port-3.4 f248c2b9, DLL bb46156c). Test MothUI (folder `iiMothMan_MothUI`, 0.14.16)
 without Ashfall UI: the two can't run together.
 
 **MothUI:**
@@ -3581,8 +3581,8 @@ picker ignores clicks on Confirm (SO's MothUI skin), and Packwisely's and RE Inv
 
 ## Round ui1 (2026-11-20): CATUI, Steelshot UI Hybrid and SteelUI
 
-Why: you asked for SC to work with these UI mods. Analyses (one per mod, with the XML replays) are in
-`Port33\research\uicompat\`. Each needs Quartz and Gears where the mod says so, and Ashfall UI (both editions) out of
+Why: you asked for SC to work with these UI mods. Analyses (one per mod, with the XML replays) are kept
+outside the repo. Each needs Quartz and Gears where the mod says so, and Ashfall UI (both editions) out of
 `Mods` while it is tested. Without any of them SC's merged UI is byte-identical to before (replayed).
 
 **CATUI** (folder `ZZZ_CATUI`):
@@ -3712,7 +3712,7 @@ Why: your request of 2026-11-19 - "members shouldn't have to be close to an outp
 travel to it from base similar to how they did supply runs." Your decisions: a safe journey (they walk for real, seen and
 fighting when you are near, but no off-screen dice and no distress), they walk home on a recall and whenever the game
 sends staff home, residents only when they arrive, and (the review's M1) a body that is not loaded is loaded briefly so
-they really walk the road. The design is `research/outposts/POSTING_TRAVEL.md`. The DLL ships with
+they really walk the road. The DLL ships with
 `Config/Localization.csv` (new rows). Start-up must say `patch verification: all 213 targets patched`. Helpers: `sc
 outpost list` shows each outpost's "[on the way: ...]" and everyone walking home; `sc outpost skip <member>` ends the
 current leg of a walk now; `sc outpost overrun <id>` overruns an outpost now. The steps that turn someone back come last.
@@ -3798,7 +3798,7 @@ verification: all 213 targets patched`.
 
 ## Round ie1 (2026-11-19): whole-number economy
 
-Why: your decisions on the integer economy (`research/balance/INTEGER_ECONOMY.md`, section 7). Every daily change to the
+Why: your decisions on the integer economy (the integer-economy design). Every daily change to the
 stockpile is a whole number: 1 food and 1 water a member, outposts 1 / 2 / 3 a day by level plus whole steps, upkeep 1 /
 1 / 2 building material by level, 1 fuel per 5 bundles hauled, no hidden fractions and no debt. The rollover, the
 windows, the Home Status panel, `sc status`, `sc outpost yield` and morale now read the same functions (`ScEconomy.cs`),
@@ -3975,7 +3975,7 @@ NightOwl force` (and `add Insomniac force` for the third step).
 
 ## Round m1w (2026-11-17): Voice Control's speech in SC's own voices
 
-Why: the v9 voice inventory (`research/voices_v9/VOICE_INVENTORY.md`, section 3.1, P1-P7). Gifts, the order wheel's
+Why: the v9 voice inventory (P1-P7). Gifts, the order wheel's
 formation and position slots and several other lines were still said in 0-XNPCCore's text-to-speech voice. The user chose
 "Build all of them". P8 (the enclave siege and help calls) belongs to another round.
 
@@ -4191,7 +4191,7 @@ counters say which way each line went (`vc swapped`, `vc kept`, `vc one-line`, `
 
 ## Round m1p (2026-11-17): the M1 polish bundle
 
-Why: roadmap item 1 (`research/roadmap/ROADMAP.md`, section 3) - six small leftovers from the notes. None changes
+Why: roadmap item 1 - six small leftovers from the notes. None changes
 gameplay.
 
 What it does now:
@@ -4688,7 +4688,7 @@ collector, a radio station, a generator with fuel powering something visible (a 
 ## Round U1 (2026-11-16): 0-XNPCCore 3.4.06 - equipment window, ammo type, tool quality
 
 Why: 0-XNPCCore 3.4.06 (installed 2026-11-16; its ModInfo still says 3.4.05) broke five things in SC
-(`research/npc306/FEATURES_306.md` section 1) and brought an equipment window that would have replaced SC's member panel.
+(the 0-XNPCCore 3.4.06 feature audit) and brought an equipment window that would have replaced SC's member panel.
 And your report: "Whenever I take/swap a member's ranged weapon or melee weapon, every tool's quality gets re rolled."
 
 What it does now:
@@ -4836,7 +4836,7 @@ third, so both of SC's patches on them were off (two `MISSING PATCH` lines at ev
 
 ## Round U2 (2026-11-16): downed, not dead - home and watch downs, resident medics, the guards
 
-Why: 0-XNPCCore 3.4.06 knocks a hire down instead of killing her (research/npc306/part_downed.md). Your decisions: shift and
+Why: 0-XNPCCore 3.4.06 knocks a hire down instead of killing her (the 0-XNPCCore 3.4.06 knockdown audit). Your decisions: shift and
 talk residents stay downable with their link held (D4); residents at home and guards on watch go down too, and resident
 medics revive them, "Do it now" (D5); an "X is down" message and a roster status (D6).
 
@@ -5011,7 +5011,7 @@ blocks.xml for the `small talk:` / `campfire:` log lines. `sc chat` explains eve
 ## Round U4 (2026-11-16): Bond - 0-XNPCCore 3.4.06's relationships owned by SC; gifts
 
 Why: 0-XNPCCore 3.4.06 added relationships (trust, affinity, gifts). Your decisions D7 ("SC owns it"), D8 and D9
-(`research/npc306/FEATURES_306.md` section 7). For SC's people its own trust and affinity writes are skipped; its events
+(the 0-XNPCCore 3.4.06 feature audit). For SC's people its own trust and affinity writes are skipped; its events
 feed each member's **Bond**, a part of her mood: a gift by its points (0-XNPCCore's count, at most 6 a day), revived +3
 (by anyone), a blood moon survived with you +4, down -2, an enemy on her you kill +1; capped at +-15, fading 1 a day.
 Its Progress line "Trust: x  Feels: y" comes from SC (Feels from her mood, Trust from her Bond). Coins are refused,
@@ -5127,7 +5127,7 @@ The user: "A bundle should be guaranteed" in the store crates. Loot Abundance at
 
 ## Round k5+k6 (2026-11-15): hurt members kite with the one back-off; shelters always end; cleanup
 
-Why: the plan (`research/combat/SC_VS_NPCCORE.md` 4.4, rounds 5 and 6; your "Start k3-k6"). rt1's stand-off was a second
+Why: the plan (the SC-vs-NPCCore combat analysis, rounds 5 and 6; your "Start k3-k6"). rt1's stand-off was a second
 back-off system beside 0-XNPCCore's (k1/k4) - its own walk, its own point picker, its own "cornered" clock - and a
 shelter had no exit for a member who could not heal: she stayed in it as long as anything was about.
 
@@ -5405,8 +5405,8 @@ and the new `put away (round lr1):` line.
 
 Why: in the session where Gina and Paul died, three rules owned the hand at once (tm2's gun first, 0-XNPCCore's 3 m swap,
 tm1's melee first and kept bout) - Gina changed weapons 10 times in 2 min 45 s - and a fight only just matched (F 1.0 x T,
-with you counted while you stood by) put a 7-star shooter on his mace. The plan is `research/combat/SC_VS_NPCCORE.md`
-(4.1, 4.2, 4.4 k3-k4). Your report the same day: "Several times zombies have been lurking inside and members don't do
+with you counted while you stood by) put a 7-star shooter on his mace. The plan is the SC-vs-NPCCore combat
+analysis (rounds k3-k4). Your report the same day: "Several times zombies have been lurking inside and members don't do
 anything about it. If a zombie not engaged with any member or the player is inside the base, members should investigate."
 Then the Fable review of k3+k4 (F1-F9) and your decision on the margin: "Exact parity, lone member melees".
 
@@ -5762,7 +5762,7 @@ Round k2's section below is updated for this round: its step 2 ("No bandaging wi
 
 ## Round k2 (2026-11-15): members heal sensibly
 
-Why: in the play session where Gina and Paul died at home (`research/combat/SC_VS_NPCCORE.md`, root causes 2 and 5),
+Why: in the play session where Gina and Paul died at home (the SC-vs-NPCCore combat analysis, root causes 2 and 5),
 md1's 24 h restock cooldown left Paul with nothing that heals for 5.5 minutes, every bandage was used with a zombie
 0.9-1.3 m away (14-27 health lost during each 2.5 s use), a first aid bandage was used before the kit, and with no
 regeneration at all Paul sat at 26% for three minutes. The regeneration below helps after a fight and, since the Fable
@@ -5910,8 +5910,8 @@ backs off to use it (round k2b)".
 
 Why: in the session where Gina and Paul died, some SC rule switched 0-XNPCCore's two back-offs (`BackupKeepDistance`,
 `BackupRanged`) off in every state Paul held his gun in, so a gun holder inside 4 m never moved; and rt1's stand-off only
-took a perfect point 15 m off, so it called him "cornered" five times. The analysis is `research/combat/SC_VS_NPCCORE.md`
-(sections 1.4, 1.6, 4.1, 4.2, 4.4); the scope is the one you approved.
+took a perfect point 15 m off, so it called him "cornered" five times. It comes from the SC-vs-NPCCore combat
+analysis; the scope is the one you approved.
 
 What it does now:
 
@@ -6078,7 +6078,7 @@ shelter itself, the cowards, the runners and the gates are as below.
 
 The request: "They shouldn't flee away from home, they should retreat inside, closing doors etc. If they have a ranged
 weapon, they should create distance and continue engaging so they aren't just leaving others to fend for themselves."
-The design you approved: `research/flee_meds/DESIGN.md` Part A, decisions 1-13.
+The design you approved: the flee-and-meds plan, decisions 1-13.
 
 What it does now:
 
@@ -6285,7 +6285,7 @@ everyone; `sc retreat <name>` shows one in full, with the gates as the AI reads 
 ## Round md1 (2026-11-15): members restock medical supplies from the stockpile
 
 The request: members who run out of medical supplies should restock at the base for 1 medical resource, and before a supply
-run if they don't have enough; a setting turns it off. The design you approved: `research/flee_meds/DESIGN.md` Part B,
+run if they don't have enough; a setting turns it off. The design you approved: the flee-and-meds plan,
 decisions 14-23.
 
 What it does now:
@@ -6484,7 +6484,7 @@ The report (the base test, 12:37-12:45): Gina (Fighting 2, full health) swung at
 used his crossbow on a lone walker at full health; a zombie spawned in front of Paul, he drew his .44 at 8.2 m ("Paul
 (id 2476) takes the gunHandgunT2Magnum44 (gun first: target at 8.2 m)") and backed a long way off instead of using his
 mace. Wanted: "5 members vs 5 zombies should not use ranged unless HP is low". The design you approved:
-`research/combat/TEAM_MELEE_REPORT.md`, every recommendation.
+the team-melee report, every recommendation.
 
 **Rewritten for rounds k3 and k4 (above).** The verdict stays; its margins changed (k3) and its rules for the hand were
 folded into the one posture (k4): tm1's "melee first", its kept close-range bout, its gun-first hold and the
@@ -7741,8 +7741,8 @@ Settings for the new weapon mods are in `Config/blocks.xml` (`SurvivorWeaponModC
 
 ## Game 3.4 port (stages 1-2 and the review fixes, 2026-10-29)
 
-The 3.4 build only: the install in `F:\7 Days to Die Version Control\3.4` with 0-SCore 3.4.3.826, 0-XNPCCore 3.4.01 and
-1-XNPCVoiceControl-Complete 3.4.01 (plan and decisions: `PORT_34.md`). **Test on a new world or a copy of a save**: the
+The 3.4 build only: a 3.4 install with 0-SCore 3.4.3.826, 0-XNPCCore 3.4.01 and
+1-XNPCVoiceControl-Complete 3.4.01 (plan and decisions: the 3.4 port notes). **Test on a new world or a copy of a save**: the
 saves folder is shared with 3.2, and 3.4 converts a save it loads. The RE Inventory bridge (`zzzz_GridInv_SurvivorCommunity`)
 has a 3.4 build since round 3 (group I). Set `DebugLogging` to true in the 3.4 install's SC `Config/blocks.xml` for the
 `medic:`, `creator face` and `linked storage` lines. `sc xnpc` prints every counter named below; `sc xnpc <name or id>` shows one NPC.
@@ -7914,7 +7914,7 @@ drop into.
 63. Move All from the backpack into linked storage: crates fill in order; what no crate takes stays in the backpack; no
     item ends up both in a crate and in the backpack.
 
-(The Home Status strip's vanilla supply icons are AshfallUI's to fix, in its own session - see PORT_34.md round 4.)
+(The Home Status strip's vanilla supply icons are AshfallUI's to fix, in its own session - see the 3.4 port notes, round 4.)
 
 **K. Linked storage, round 5: Sort leaves the boxes alone, and the grid draws only real cells (3.4)**
 
@@ -9184,7 +9184,7 @@ no visible ScCommunity) - the window opens on its own, without the bar`.
 
 **X1. Round 20: NPCCore 3.4.02 compatibility (3.4)**
 
-Built 2026-11-05 on branch `ms/x1` (SC 3.4 DLL `92fee5b0980d855f5b4c9712e354e4dd`, `Port33\build\sc34_x1`; steps
+Built 2026-11-05 on branch `ms/x1` (SC 3.4 DLL `92fee5b0980d855f5b4c9712e354e4dd`; steps
 315-319 are the second part of the round), **not installed**: these steps wait for the install. For 0-XNPCCore 3.4.02 and Vanity Vault 3.3.0, both already in the 3.4
 install. What changed: 0-XNPCCore's own bandits, character-creator survivors and pickpocket get their look, armour, weapon,
 bag, bandages and names back (SC's takeover of the six survivor classes had cascaded onto them); SC's survivors and raiders
@@ -9284,7 +9284,7 @@ on a Voice Control contract. The spawn menu is F6
 
 **R1. Round 21: raiders as 0-XNPCCore's bandits (3.4)**
 
-Built 2026-11-05 on branch `ms/r1`, on top of X1 (SC 3.4 DLL `e1858e5e6651d939bfe285ab0cd13cae` with the review fixes, `Port33\build\sc34_r1`),
+Built 2026-11-05 on branch `ms/r1`, on top of X1 (SC 3.4 DLL `e1858e5e6651d939bfe285ab0cd13cae` with the review fixes),
 **not installed**: these steps wait for the install (with X1's review fixes merged). Game 3.4 with 0-XNPCCore 3.4.02. What
 changed: SC's six raider classes are now children of 0-XNPCCore's bandits (men on `npcSdcsBanditMelee`, women on
 `npcSdcsBanditRanged`). 0-XNPCCore arms each raider with ONE weapon rolled from its class's list (SC's odds: a gun or bow
@@ -9370,7 +9370,7 @@ for step 345 before installing.
 
 **C1. Round 22: community crafting (3.4)**
 
-Built 2026-11-05 on branch `ms/c1` (SC 3.4 DLL `dc9f4eb32eb4ced03fec0c22dfebcecc`, with the Fable review's fixes; `Port33\build\sc34_c1`), **not installed**: these steps wait for
+Built 2026-11-05 on branch `ms/c1` (SC 3.4 DLL `dc9f4eb32eb4ced03fec0c22dfebcecc`, with the Fable review's fixes), **not installed**: these steps wait for
 the install. Members craft through 0-XNPCCore 3.4.02's own crafting (E > Craft..., its station tabs, counts and roles) with
 their specialty stars as their skills; residents too, on a work shift. Your calls: the mapping (Cooking: food, Cook role;
 Medicine: medical, Cook + Chemist; Gardening: seeds, no role; Chemistry: explosives, medical, electrical, Chemist + Crafter;
@@ -9516,7 +9516,7 @@ Residents on a work shift (round 28: "I have work for you." below is now Craft..
 
 **W2. Round 23: wild raiders when another mod turns biome enemies off (3.4)**
 
-Built 2026-11-05 on branch `ms/w2` (SC 3.4 DLL `b89f03de7f6415810d1c1ace79406aa2`, `Port33\build\sc34_w2`), **not
+Built 2026-11-05 on branch `ms/w2` (SC 3.4 DLL `b89f03de7f6415810d1c1ace79406aa2`), **not
 reviewed, not installed**: these steps wait for the install. WalkerSim2 switches off the game's enemy biome spawns to
 place its own zombies, and that took SC's wild raiders (spawning.xml's scRaiderWild, scRaiderTown and scRaiderCity
 entries, by day and by night) with them: none had spawned in your 3.4 games. Now, when another mod has turned the enemy
@@ -9579,7 +9579,7 @@ WalkerSim2 is in the 3.4 install; keep it enabled for 420-430. Test on a new wor
 
 **H1. Round 24: residents frozen by 0-XNPCCore's HoldEngaged (3.4)**
 
-Built 2026-11-06 on branch `ms/h1` (SC 3.4 DLL `b1207ab2c993882784b843173dbe684f`, `Port33\build\sc34_h1`), **not
+Built 2026-11-06 on branch `ms/h1` (SC 3.4 DLL `b1207ab2c993882784b843173dbe684f`), **not
 reviewed, not installed**: these steps wait for the install. Your report: a community member stood still in the HoldEngaged
 action, facing zombies he could not see far outside the base, neither moving nor attacking. 0-XNPCCore 3.4.02's HoldEngaged
 (its "never idle mid-fight" action) stands an NPC facing any enemy within 40 m, seen or not, and never stops by itself; it
@@ -9705,7 +9705,7 @@ Cowardly members only flee by SC's rules, and a guard on watch is not walked off
 
 **X2c. Round 25b: crafting with 0-XNPCCore 3.4.03 (3.4)**
 
-Built 2026-11-09 on branch `ms/x2c` (SC 3.4 DLL `50a1c71c9e7ca6ed83b5e52936ae2ed4`, `Port33\build\sc34_x2c`), **not
+Built 2026-11-09 on branch `ms/x2c` (SC 3.4 DLL `50a1c71c9e7ca6ed83b5e52936ae2ed4`), **not
 reviewed, not installed**: these steps wait for the install, with 0-XNPCCore 3.4.03. 0-XNPCCore 3.4.03 lets an NPC read
 books (E > "Read..."; with 0-XNPCCore 3.4.04 E > "Jobs and gear" > Read, or hold E > Read; or "read your books" by voice).
 (Round 28: with 3.4.04 a step's "E > Read..." is E > Jobs and gear > Read, "Your progress" is Jobs and gear > Progress, and
@@ -9838,7 +9838,7 @@ new calls for help from enclaves (offers and siege calls together) come on one w
 
 **R2. Round 27: the handheld radio (3.4)**
 
-Built 2026-11-09 on branch `ms/radio` (SC 3.4 DLL `6f15ecec761d5ecc888ef8861c250675`, `Port33\build\sc34_radio`), **not
+Built 2026-11-09 on branch `ms/radio` (SC 3.4 DLL `6f15ecec761d5ecc888ef8861c250675`), **not
 reviewed, not installed**: these steps wait for the install. Your decisions (2026-11-09): a **Handheld Radio** item. Carried
 anywhere in your backpack or toolbelt, it shows a **Radio** tab left of the Community tab that opens the radio station's window
 from anywhere - relayed through a radio station at home with power; without one the window opens and says so. A member who
@@ -9985,7 +9985,7 @@ throwaway world, as W1's 296-298.
 
 **X3. Round 28: NPCCore 3.4.04 and the talk page (3.4)**
 
-Built 2026-11-10 on branch `ms/x3` (SC 3.4 DLL `32474de4161592a304e5ad242fe095d1`, `Port33\build\sc34_x3`), **not reviewed, not installed**: these
+Built 2026-11-10 on branch `ms/x3` (SC 3.4 DLL `32474de4161592a304e5ad242fe095d1`), **not reviewed, not installed**: these
 steps wait for the install, with 0-SCore 3.4.14 and 0-XNPCCore / Voice Control 3.4.04. Your decisions (2026-11-10): talking to
 a resident at home links her to you while the talk or a window opened from it is open (the dialog, her craft window, her
 inventory, the order wheel / her hold-E ring), so 0-XNPCCore's own Craft..., Jobs and gear and Show me your inventory work for
@@ -10175,7 +10175,7 @@ Jobs and gear > Jobs. Test on a new world or a copy; `dm` for the creative menu.
 
 **M29. Round 29b: wreck-aware spots, residents' stuck rescue, runners call when attacked, console in the log (3.4)**
 
-Built 2026-11-11 on branch `ms/m29` (SC 3.4 DLL `a47c0da5c8ae7249851d18a67505eb40`, `Port33\build\sc34_m29`), **not reviewed,
+Built 2026-11-11 on branch `ms/m29` (SC 3.4 DLL `a47c0da5c8ae7249851d18a67505eb40`), **not reviewed,
 not installed**: these steps wait for the install, with 0-SCore 3.4.14 and 0-XNPCCore / Voice Control 3.4.04. Your decisions
 (2026-11-10/11): residents never get a roam spot, a post or a home inside or right beside a truck wreck (any oversized block); a
 resident who keeps trying to move without getting anywhere is rescued even when they jitter instead of standing still, and the
@@ -10265,7 +10265,7 @@ put it back. Test on a new world or a copy; `dm` for F6 and the creative menu.
 
 **S30. Round 30: streamer names (both games; test on 3.4)**
 
-Built 2026-11-11 on branch `ms/r30` (SC 3.4 DLL `2e45337268b9e0b27b67a9281ad1c65d`, `Port33\build\sc34_r30`, with the Fable
+Built 2026-11-11 on branch `ms/r30` (SC 3.4 DLL `2e45337268b9e0b27b67a9281ad1c65d`, with the Fable
 review's fixes), **not installed**: these steps wait for the install. Your spec (2026-11-11): a streamer pastes viewers' names
 into a text file and SC gives them to the new survivors it makes, in the file's order and matched to the body's sex, each name
 once per save, except that the name of an NPC that leaves the world without being met goes back on the list (700);
@@ -10365,7 +10365,7 @@ that option, to make test survivors.
 
 **V31. Round 31: skin-matched voices and hair colors (both games; test on 3.4)**
 
-Built 2026-11-12 on branch `ms/r31` (SC 3.4 DLL `a15146a3717d64e5fa2558fc87caee65`, `Port33\build\sc34_r31`), **not
+Built 2026-11-12 on branch `ms/r31` (SC 3.4 DLL `a15146a3717d64e5fa2558fc87caee65`), **not
 installed**: these steps wait for the install. Your spec (2026-11-12): with Vanity Vault a survivor's race is one of its skin
 tones, and SC knew voices only for White, Black, Asian and Native, so every Vanity Vault survivor spoke in any voice of their
 sex; and natural blond or red hair turned up on dark skin. Now each tone speaks with one race's voices (`VoiceRaceBySkin`):
@@ -10439,7 +10439,7 @@ logs `xnpc body for <class> id <id>: <sex> <skin>/<variant> hair <style> (<color
 
 **H32. Round 32a: the community home is opt-in; enclaves' doors unlocked (both games; test on 3.4)**
 
-Built 2026-11-12 on branch `ms/r32a` (SC 3.4 DLL `220612ab0a04dedcb7efdd786ad3f63e`, `Port33\build\sc34_r32a`), **not
+Built 2026-11-12 on branch `ms/r32a` (SC 3.4 DLL `220612ab0a04dedcb7efdd786ad3f63e`), **not
 installed**: these steps wait for the install. Your reports (2026-11-12): "Although the first Land Claim placed
 automatically becomes a community, the option to start a community is still present (I thought it was opt-in only, not
 automatic)" and "For enclaves, all the doors in the POI should be unlocked so it's easier to navigate and meet the people."
@@ -10515,7 +10515,7 @@ enclave info <id>`, `sc enclave reveal <id>`, `sc status`. Set `DebugLogging` to
 
 **F32. Round 32c: voices and hair follow the face; new survivors get a tone that suits their face (both games; test on 3.4)**
 
-Built 2026-11-12 on branch `ms/r32c` (SC 3.4 DLL `6336704f6cbeffceef8a7905ad2a003c`, `Port33\build\sc34_r32c`), **not installed**: these
+Built 2026-11-12 on branch `ms/r32c` (SC 3.4 DLL `6336704f6cbeffceef8a7905ad2a003c`), **not installed**: these
 steps wait for the install. From the investigation of 2026-11-12 (your Jack: light skin with Black features): with Vanity
 Vault a look has two parts - the skin **tone** (Alabaster ... Espresso) sets how light or dark the face, body and hands are,
 and the **face** (variant 1-16: 1-4 White, 5-8 Native, 9-12 Black, 13-16 Asian) sets the features you read as ethnicity.
@@ -10632,7 +10632,7 @@ are replaced by 808's.
 
 **U32. Round 32b: window fixes and vanilla look (both games; test on 3.4)**
 
-Built 2026-11-12 on branch `ms/r32b` (SC 3.4 DLL `4927b115d7b742e99dd5d9692a8a3f46`, `Port33\build\sc34_r32b`), **not
+Built 2026-11-12 on branch `ms/r32b` (SC 3.4 DLL `4927b115d7b742e99dd5d9692a8a3f46`), **not
 installed**: these steps wait for the install. Your reports (2026-11-12): the packing station's strip ran past the loot
 window (with Ashfall UI and RE Inventory: 55-unit cells, so the grid is 443 wide and the strip's 14 buttons needed 600), its
 background did not match and the stock line ran off; the snapshot card's name box ran under the portrait; without Ashfall UI
@@ -10700,7 +10700,7 @@ look steps twice where they say so: once without `zzzzz_AshfallUI` in `Mods`, on
 
 **Q33. Round 33a: queued fixes from the reviews (3.4; 828-829 both games, test on 3.4)**
 
-Built 2026-11-13 on branch `ms/r33a` (SC 3.4 DLL `6da573954a53402df30ea915f0928b51`, `Port33\build\sc34_r33a`), **not
+Built 2026-11-13 on branch `ms/r33a` (SC 3.4 DLL `6da573954a53402df30ea915f0928b51`), **not
 reviewed, not installed**: these steps wait for the install. Four small fixes: a member chopping wood no longer swaps axe and
 weapon at every tree while a zombie lingers out of reach; what a resident makes at a station reaches the home crates even when
 you open the station meanwhile or her inventory was full; a member whose work kit cannot be checked yet is asked less and
@@ -10764,7 +10764,7 @@ loadout <name>`. Test on a new world or a copy; `dm` for the creative menu, F6 t
 
 **B33. Round 33b: openable bundles (both games; test on 3.4)**
 
-Built 2026-11-13 on branch `ms/r33b` (SC 3.4 DLL `8b4146d0832c2e257fa22c48e001421a`, `Port33\build\sc34_r33b`), **not installed**: these steps wait for
+Built 2026-11-13 on branch `ms/r33b` (SC 3.4 DLL `8b4146d0832c2e257fa22c48e001421a`), **not installed**: these steps wait for
 the install. Your request: players can open bundles for an assortment of the bundle's goods. Every SC bundle now has the
 game's own Open action: hold it and click, or pick Open on it, and ONE bundle becomes goods of its resource worth about 0.75
 of what packing it took (`BundleOpenValueShare`), never more than 10% above that. Each open writes one log line: `opened
@@ -10816,7 +10816,7 @@ of what packing it took (`BundleOpenValueShare`), never more than 10% above that
 
 **M33. Round 33c: mining runs - Mine and Dig clay as runs (3.4)**
 
-Built 2026-11-13 on branch `ms/r33c` (SC 3.4 DLL `eb2e337a3259679c053481a6a4dc3a8a`, `Port33\build\sc34_r33c`), **not installed**: these steps
+Built 2026-11-13 on branch `ms/r33c` (SC 3.4 DLL `eb2e337a3259679c053481a6a4dc3a8a`), **not installed**: these steps
 wait for the install. Your decision (2026-11-13): residents don't do 0-XNPCCore's Mine / Dig clay at home; pick them like a
 supply run instead - the runner walks to a real spot away from home, works it for a few game hours, walks back, and what they
 dig goes into the home crates as real items. They need a mining tool or a shovel (the work kit's stone axe and stone shovel
@@ -12100,7 +12100,7 @@ Steps:
 `scGuardTower` block and recipe, the `GuardTower*` keys, the localization, the Watch post's `CreativeMode`) and the new
 `Prefabs` folder (`scGuardTower.tts`, `.blocks.nim`, `.xml`: your `LocalPrefabs\Guard_Tower` with its Watch post turned to
 look away from the ladder). Plan: `BaseDefence_Plan.md` (section 6, Q8 and the Guard Tower answers; milestone 6);
-research `_research\base_defence\prefab_tower_report.md`. **One new Harmony target: 77** (70 without Voice Control),
+research: the Guard Tower prefab report. **One new Harmony target: 77** (70 without Voice Control),
 `RenderDisplacedCube::Update`, for the ghost (visual only). No save format change: once up, the tower is ordinary blocks,
 and its Watch post registers like a hand-placed one.
 
@@ -12188,7 +12188,7 @@ at, and why not; rot 0-3, default: as the kit would face), `sc tower stamp [rot]
 
 **Deployed 2026-10-06** (Fable review + re-check: deployable). DLL md5 `db1ddf2e28336d4fbbdf4c3601f763b2`, deployed **together with** the same tree's Config (the `BaseAttacksAway`,
 `BaseAway*`, `BaseSiege*` and `BaseDefence*` keys in `blocks.xml`, and the localization). Plan: `BaseDefence_Plan.md` in
-the game root (section 6, with the D4 answers of 2026-10-06); report and reviews in `_research\base_defence\`
+the game root (section 6, with the D4 answers of 2026-10-06); report and reviews in the base-defense notes
 (D4_REPORT.md, fable_review_d4.md, fable_recheck_d4.md). No new Harmony target (still **76**, 69 without Voice Control).
 No save format change: new keys in the existing `[community]` section (`attackaway`, `awayused`, `defloss`, `homedef`,
 `scandef`, `bmhome`, `awaynews`), which older builds ignore; an older build drops an attack that is being fought without
@@ -12268,7 +12268,7 @@ line `base attack without the player ...` / `base SIEGE ...` lists the roll and 
 `scWatchPost` block and the `Watch*` keys in `blocks.xml`, its recipe, the `sc_base_attack` marker in `nav_objects.xml`,
 the AI gates in `utilityai.xml` (the gates name a class in the DLL: the two must ship together) and the localization.
 Plan: `BaseDefence_Plan.md` in the game root (section 6, with the D3 answers of 2026-10-06); report and reviews in
-`_research\base_defence\` (D3_REPORT.md, fable_review_d3.md, fable_recheck_d3.md). No new Harmony target (still **76**,
+the base-defense notes (D3_REPORT.md, fable_review_d3.md, fable_recheck_d3.md). No new Harmony target (still **76**,
 69 without Voice Control). No save format change: new keys in existing sections - `[community]` `watchposts`,
 `attackwarn`; `[member]` `watch`, `watchrest` - which older builds ignore (an older build sees a guard as an ordinary
 resident whose post is the tower top).
@@ -12363,7 +12363,7 @@ A post is its number in the list or `x,y,z`. Config: `WatchPosts` and the `Watch
 
 **Deployed 2026-10-06** (Fable review + re-check: deployable). DLL md5 `44050e6e2643eb10e29933b2a5878e75`, 679424
 bytes, deployed **together with** the same tree's Config (`blocks.xml` keys, localization). Plan: `BaseDefence_Plan.md`
-in the game root (section 6, with the D2 answers of 2026-10-06); report and reviews in `_research\base_defence\`
+in the game root (section 6, with the D2 answers of 2026-10-06); report and reviews in the base-defense notes
 (D2_REPORT.md, fable_review_d2.md, fable_recheck_d2.md). No new Harmony target
 (still **76**, 69 without Voice Control). No save format change: three new keys in the registry's `[community]` section
 (`baseattack`, `attacknext`, `defended`), which older builds ignore.
@@ -12459,7 +12459,7 @@ in `Config/blocks.xml` (ConfigSurvivorCommunity).
 
 **Deployed 2026-10-05** (Fable review + re-check: deployable). **First look by the user 2026-10-06: panel, red numbers and noise levels work;** the rows still open were not reported either way. DLL md5 `c035ed57eee3402a3cd467472a43b536`, 655360
 bytes, deployed **together with** the same tree's Config (`blocks.xml` keys, the XUi window, localization). Plan:
-`BaseDefence_Plan.md` in the game root; report and reviews in `_research\base_defence\` (D1_REPORT.md,
+`BaseDefence_Plan.md` in the game root; report and reviews in the base-defense notes (D1_REPORT.md,
 fable_review_d1.md, fable_recheck_d1.md). Two new Harmony targets: **76** (69 without
 Voice Control). No save format change: three new keys in the registry's `[community]` section (`noiseev`, `attention`,
 `noisestamp`), which older builds ignore. Nothing attacks yet: D1 only shows and measures; the hordes come with D2.
@@ -12848,7 +12848,7 @@ What changed:
 **Deployed 2026-10-02** (DLL md5 `56614e13b1f1a5d5468ef2b2c89665f4`, 587776 bytes; Fable review + two re-checks, all findings fixed).
 Needs Locked & Loaded 1.4.0 (`zzzz_2_LockedAndLoaded`, commit 4d18bb2) for the magazine rows;
 without it everything is as in round 3. No Config change but comments in `blocks.xml`; an existing world is fine (see
-the old-save rows). Report: `_research\xnpc_migration\migrate\M11_REPORT.md`; L&L's side: `LnL_NPC_Magazines_API.md`.
+the old-save rows). Report: the M11 migration report; L&L's side: `LnL_NPC_Magazines_API.md`.
 
 What changed:
 - **Magazines at spawn.** With L&L loaded, a new survivor's or raider's gun that takes magazines gets L&L's loaded
@@ -13194,7 +13194,7 @@ What changed:
 
 **Deployed 2026-10-01** (DLL md5 `6fa158fe465374f392a4b36e5167cae5`). **Needs a new game**: the old per-weapon raider
 classes (`scRaider<Sex><Weapon>`) no longer exist, so a console raider saved in an old world cannot load (kill old raiders
-first if you must keep a test world). Design: `_research\xnpc_migration\migrate\DESIGN_M10_RAIDERS.md`; decisions M10-D1..D9
+first if you must keep a test world). Design: the M10 raider design; decisions M10-D1..D9
 in SurvivorCommunity_Tasks_Migration.md. The old model shim (Patches_Sdcs' EModelSDCS hooks, `Patch_RaiderPostInit`) and
 the old `meleeNPCSC*` / `gunNPCSC*` items were still in this round's build; round 2 (above) removes them.
 

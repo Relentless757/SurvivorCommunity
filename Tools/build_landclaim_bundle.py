@@ -3,11 +3,15 @@
     python -I Tools/build_landclaim_bundle.py [--no-copy] [--inputs <folder>]
                                               [--unity <Unity.exe>] [--project <Unity project>]
 
+Each folder can come from an environment variable instead (no machine-specific defaults; this repo is public):
+    --inputs   SC_LANDCLAIM_INPUTS   one or the other is required
+    --project  SC_UNITY_PROJECT      one or the other is required
+    --unity    SC_UNITY_EXE          default: Unity 2022.3.62f2 in Unity Hub's usual place under Program Files
+
 The model is four of the game's own block models (a tall locker, an office desk, a desk lamp and a
 book pile) baked into one mesh, so ITS INPUTS ARE NOT IN THIS REPO - they are The Fun Pimps' assets
-and this repo is public. They live in a working folder outside it, --inputs, which by default is
-    F:\\Game Related Programs\\Creation Stuff\\SC_LandClaim_assets\\unity_in
-and holds SC_LandClaim.fbx plus <material>_d/_n/_rmom(/_e).png, written by make_maps.py beside it.
+and this repo is public. They live in a working folder outside it, --inputs (or SC_LANDCLAIM_INPUTS),
+which holds SC_LandClaim.fbx plus <material>_d/_n/_rmom(/_e).png, written by make_maps.py beside it.
 The built bundle and the rendered icon are TFP geometry too, so .gitignore keeps both out.
 
 What it does, in order:
@@ -36,9 +40,10 @@ import subprocess
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-UNITY = r"C:\Program Files\Unity\Hub\Editor\2022.3.62f2\Editor\Unity.exe"
-PROJECT = r"F:\SpikeZombieUnity"
-INPUTS = r"F:\Game Related Programs\Creation Stuff\SC_LandClaim_assets\unity_in"
+UNITY = os.environ.get("SC_UNITY_EXE") or os.path.join(
+    os.environ.get("ProgramFiles", "Program Files"), "Unity", "Hub", "Editor", "2022.3.62f2", "Editor", "Unity.exe")
+PROJECT = os.environ.get("SC_UNITY_PROJECT")
+INPUTS = os.environ.get("SC_LANDCLAIM_INPUTS")
 BUNDLE = "sclandclaim"
 BUILT = "BuiltScLandClaim"
 DEPLOYED = os.path.join(REPO, "Resources", "SCLandClaim.unity3d")
@@ -394,10 +399,15 @@ def icon(img, size=160, margin=6):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--no-copy", action="store_true", help="build and check, but leave Resources/ alone")
-    ap.add_argument("--inputs", default=INPUTS, help="the folder with the FBX and the textures (not in this repo)")
-    ap.add_argument("--unity", default=UNITY)
-    ap.add_argument("--project", default=PROJECT)
+    ap.add_argument("--inputs", default=INPUTS,
+                    help="the folder with the FBX and the textures (not in this repo); default: SC_LANDCLAIM_INPUTS")
+    ap.add_argument("--unity", default=UNITY, help="Unity.exe; default: SC_UNITY_EXE, else 2022.3.62f2 under Program Files")
+    ap.add_argument("--project", default=PROJECT, help="the shared Unity project; default: SC_UNITY_PROJECT")
     args = ap.parse_args()
+    if not args.inputs:
+        ap.error("no input folder: pass --inputs or set SC_LANDCLAIM_INPUTS")
+    if not args.project:
+        ap.error("no Unity project: pass --project or set SC_UNITY_PROJECT")
 
     if not os.path.isfile(args.unity):
         sys.exit("no Unity at " + args.unity)

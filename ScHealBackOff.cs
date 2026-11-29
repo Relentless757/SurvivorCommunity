@@ -36,7 +36,7 @@ namespace SurvivorCommunity
     ///     (heal-cornered-fights-on), the action stays out of her way and looks for room again every CorneredRecheckSeconds (4 s),
     ///     and MedicMaxWait's "anyway" waits too (CorneredFightsOn); at or below the line the next look heals her at once
     ///     (heal-now-cornered). The enemy keeping up, sheltering, on watch and a Stay order are not "cornered": as before.
-    ///   - Round hr1 (2026-11-27, research/combat/HR1_DESIGN.md; the user: "members inside the base ... should try to run away first
+    ///   - Round hr1 (2026-11-27, the hr1 design; the user: "members inside the base ... should try to run away first
     ///     to heal. If they are in an enclosed space with doors closed and no zombies inside they should be considered safe to
     ///     heal."): at home (region Home) the order is (1) in a safe room (ScSafeRoom.SafeToHeal) she heals where she stands, (2)
     ///     k1's straight point as above, (3) a walk into an enclosable room within RoomWalkMax (ScShelter.PickRoom; doors shut behind

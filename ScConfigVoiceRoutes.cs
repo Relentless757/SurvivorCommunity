@@ -3,7 +3,7 @@ using System.Globalization;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round m1w (2026-11-17, research/voices_v9/VOICE_INVENTORY.md section 3.1): the switches of Voice Control's speech routed
+    /// Round m1w (2026-11-17, the v9 voice inventory): the switches of Voice Control's speech routed
     /// into SC's own recorded voices (ScVoiceRoutes, ScBarks, ScGreetings). Kept apart from ScConfigVoices.cs, which calls
     /// ResetVoiceRoutes, ParseVoiceRoutes and VoiceRoutesLine. Config/blocks.xml, block ConfigSurvivorCommunity, after
     /// VoiceClipIdleMinutes; each key is commented there. The say-line ids (P1), SC's own lines indexed (P3) and the

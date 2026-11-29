@@ -7,8 +7,8 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Hurt members at home retreat inside, and with a gun keep their distance (rounds rt1 and k5; research/flee_meds/DESIGN.md
-    /// Part A, research/combat/SC_VS_NPCCORE.md 4.4). The user's request (rt1): "They shouldn't flee away from home, they should
+    /// Hurt members at home retreat inside, and with a gun keep their distance (rounds rt1 and k5; the flee-and-meds design
+    /// and the SC-vs-NPCCore combat analysis). The user's request (rt1): "They shouldn't flee away from home, they should
     /// retreat inside, closing doors etc. If they have a ranged weapon, they should create distance and continue engaging so they
     /// aren't just leaving others to fend for themselves."
     ///
@@ -248,7 +248,7 @@ namespace SurvivorCommunity
                 bool calm = !st.Targeted && st.NotTargetSince > 0f && now - st.NotTargetSince >= RestockExitSeconds;
                 if (st.Mode == Mode.Shelter && calm)
                 {
-                    // round k5 (research/combat/SC_VS_NPCCORE.md 4.2, "an exit for cannot heal"): md1's restock (k2's emergency one
+                    // round k5 (the SC-vs-NPCCore combat analysis, "an exit for cannot heal"): md1's restock (k2's emergency one
                     // inside the cooldown) reaches her while she shelters at home; with a heal item again and nothing after her she
                     // leaves to heal (ScMedic, k2b's back-off first if one comes) and goes back to her routine
                     if (st.Hurt && ScMedic.CanTreatSelf(e))

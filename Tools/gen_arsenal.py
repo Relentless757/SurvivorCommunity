@@ -35,13 +35,22 @@
 import io, os, re, sys, textwrap
 from lxml import etree as ET
 
-GAME32 = r"F:\SteamLibrary\steamapps\common\7 Days To Die"
-# SC_GEN_GAME reads another game install (round X1; the 3.4 port: F:\7 Days to Die Version Control\3.4): its vanilla
-# Data\Config (VAN), its IZY Classic and Combat Sandbox packs and its 0-XNPCCore (unless SC_GEN_XNPC says otherwise). The
-# output never follows it: without SC_GEN_CONFIG it is still the 3.2 install's SurvivorCommunity Config.
-GAME = os.environ.get("SC_GEN_GAME") or GAME32
-# SC_GEN_CONFIG points the output at a staged COPY of Config (items.xml and Localization.csv are read back too)
-MOD = os.environ.get("SC_GEN_CONFIG") or os.path.join(GAME32, r"Mods\SurvivorCommunity\Config")   # blocks.xml too
+# Where it reads and writes (environment variables; no machine-specific defaults):
+#   SC_GEN_GAME    the game install it reads (round X1): its vanilla Data\Config (VAN), its IZY Classic and Combat
+#                  Sandbox packs and its 0-XNPCCore (unless SC_GEN_XNPC says otherwise). Without it, the install this
+#                  repo sits in when checked out as <game>\Mods\SurvivorCommunity; anywhere else the script stops.
+#   SC_GEN_CONFIG  the Config folder it writes, e.g. a staged COPY (items.xml, blocks.xml and Localization.csv are read
+#                  back too). Without it, this repo's own Config. The output never follows SC_GEN_GAME.
+#   SC_GEN_XNPC    the framework's Config, read from somewhere else (see below)
+#       set SC_GEN_GAME=<7 Days To Die install> & python -I Tools/gen_arsenal.py
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GAME = os.environ.get("SC_GEN_GAME")
+if not GAME:
+    GAME = os.path.dirname(os.path.dirname(REPO))
+    if not os.path.isdir(os.path.join(GAME, "Data", "Config")):
+        raise SystemExit("set SC_GEN_GAME to the game install to read (its Data\\Config, Mods\\0-XNPCCore, the packs): "
+                         "this repo is not inside a game's Mods folder")
+MOD = os.environ.get("SC_GEN_CONFIG") or os.path.join(REPO, "Config")
 # SC_GEN_XNPC reads the framework's Config from somewhere else (e.g. a new 0-XNPCCore download before installing it)
 XNPC = os.environ.get("SC_GEN_XNPC") or os.path.join(GAME, r"Mods\0-XNPCCore\Config")
 VAN = os.path.join(GAME, r"Data\Config")
@@ -266,7 +275,7 @@ def xnpc_child_ops():
                    % (xp.replace("'", "&quot;"), xp, xml))
     return "".join(out), children
 
-# E9 (research/ideas/DESIGN.md section 2, radio commands): the supply crate an Allied enclave drops when the player calls
+# E9 (the ideas design, radio commands): the supply crate an Allied enclave drops when the player calls
 # it on the radio, one class per kind of group (ScEnclaves.Kinds; ScEncCalls.CrateClass names them, Config/loot.xml holds
 # their containers). Hand-written like XNPC_SURVIVOR_OPS: this script rewrites the whole entityclasses.xml, and the game
 # reads entity classes only from Config/entityclasses.xml. Vanilla's air drop crate is the base (VANILLA_CRATE).
@@ -275,7 +284,7 @@ VANILLA_CRATE = "sc_General"
 ENCLAVE_DROP_HEAD = """
 \t<!-- HAND-WRITTEN BLOCK, emitted verbatim by Tools/gen_arsenal.py (ENCLAVE_DROP_CLASSES): edit it there, not here.
 
-\t     E9's supply crates (research/ideas/DESIGN.md section 2, radio commands): an Allied enclave called on the radio
+\t     E9's supply crates (the ideas design, radio commands): an Allied enclave called on the radio
 \t     drops one of these near the player, the class of its kind of group (ScEncCalls.CrateClass). Each is vanilla's air
 \t     drop crate (%(base)s: EntitySupplyCrate, its parachute, smoke and supply_drop map marker) with its own LootList,
 \t     the container of the same name in Config/loot.xml: what that kind makes and a medium bundle of their resource.
@@ -876,8 +885,8 @@ io.open(bp, "w", encoding="utf-8", newline="\n").write(src)
 # blocks.xml, optional: IZY Classic's guns (IGP_Classic, whose items only exist with Combat_Sandbox_FLTR) for any
 # survivor or raider while that pack is installed. The user's rule (2026-10-08), by the tier in the gun's name (Tminus1
 # counts as T0): T1 NPCs carry T0/T1 guns, T1 a little rarer; T2 NPCs T1/T2, T2 a little rarer; T3 NPCs T2/T3/T4, T4
-# rarer - the rule every weapon row above follows (tier_value). Left out (research 2026-10-08, scratch
-# mig\mw\izy_weapons_research.md): IZY's melee weapons (the user's call), the duals (HoldType 67: no aim or reload pose on
+# rarer - the rule every weapon row above follows (tier_value). Left out (the IZY weapons research of
+# 2026-10-08): IZY's melee weapons (the user's call), the duals (HoldType 67: no aim or reload pose on
 # a body), the grenade launchers, the M134, the flamethrower, the Broken AR-15 (no ranged tag), the nailgun (nail ammo)
 # and Combat Sandbox's not-ready items. IZY's 13 vanilla replacers keep their rows above (with the pack installed those
 # names are IZY's guns, which Combat Sandbox names "AK-47 Machine Gun (T1)"). A top-level conditional, so without the

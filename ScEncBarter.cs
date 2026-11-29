@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Ally barter, milestone E7 (research\ideas\DESIGN.md section 7; the user's Q6: 2 of yours for 1 of theirs, once a day per
+    /// Ally barter, milestone E7 (the ideas design; the user's Q6: 2 of yours for 1 of theirs, once a day per
     /// ally, their own resource). The radio window's Allies panel (XUiC_ScRadio, Tools/generate_radio_ui.py's allies()) picks
     /// one Allied enclave (ScEncAllies.IsAlly), nearest first; Give cycles through what the radio barters (ScBarter.Kinds: the
     /// five classic supplies and water) but what you get, Get is the ally's own resource by kind (growers food, medics

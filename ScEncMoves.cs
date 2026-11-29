@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Enclaves move, milestone E11 (research\ideas\DESIGN.md section 8, with the user's decision Q9: a Neutral or hostile group
+    /// Enclaves move, milestone E11 (the ideas design, with the user's decision Q9: a Neutral or hostile group
     /// that moves drops off the map until found again, a Friendly or Allied one tells you where; both reasons apply).
     ///
     /// The reasons, on the request clock (ScEncRequests.Now: "sc day" moves them):

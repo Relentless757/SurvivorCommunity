@@ -22,7 +22,7 @@ namespace SurvivorCommunity
     /// body and a hand tattoo at once, which SC does not roll yet: the one tattoo goes into each 3.3 slot it has a part for),
     /// applied last so it sits on top of a paint. Never loads Vanity Vault's bundles itself: a bundle held open would break
     /// Vanity Vault's own loads.
-    /// Research: scratchpad mig\nf\vv_paint_research.md.
+    /// From the Vanity Vault paint research.
     ///
     /// Bound at world start (Warm, from GameStartDone, inside the loading screen) through ScTypes: the first binding of
     /// 2026-10-13 ran in the build of the first painted survivor and, with Harmony's AccessTools.TypeByName, took 0.4 s of

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Gifts, milestone E7 (research\ideas\DESIGN.md section 6; the user's Q5: yes, +3 for any bundle, once a day, capped at
+    /// Gifts, milestone E7 (the ideas design; the user's Q5: yes, +3 for any bundle, once a day, capped at
     /// 69). An enclave leader's greeting gains "I brought you something." (Config/dialogs.xml, DialogOpsEnclaves.cs): it lists
     /// up to Rows bundles the player carries, the smallest of each resource - the ones the group does not live on first, then
     /// their own, then luxuries - and the one picked is handed over for +EnclaveGiftStanding standing whatever its size, never

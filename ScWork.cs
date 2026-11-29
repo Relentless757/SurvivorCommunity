@@ -1391,7 +1391,7 @@ namespace SurvivorCommunity
         /// is no longer owed, so items of that kind handed over later (repair materials for a duty) are not swept to the crates.
         /// Deposit runs it whenever the window is closed, so the first Deposit after the player closes it (at most DepositSeconds
         /// later) trims what they took. Entries at 0 go. Not covered: taking her gathered items out and handing over as many of
-        /// the same item in one visit to her window (PORT_34, round 29 review). Round 33a (round 29 glance LOW 2): only items
+        /// the same item in one visit to her window (the 3.4 port notes, round 29 review). Round 33a (round 29 glance LOW 2): only items
         /// already in her window are on Made - station output noted while it is still in the station (C1d, C1e) waits on
         /// Pending until it arrives (NoteArrived), so the clamp no longer drops it on the way.
         /// </summary>

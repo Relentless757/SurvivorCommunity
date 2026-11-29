@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// A band on the road, milestone E13a (research\ideas\DESIGN.md section 10, idea 9, the first cut of Q12: drifters and
+    /// A band on the road, milestone E13a (the ideas design, idea 9, the first cut of Q12: drifters and
     /// raider bands): a registry record - who they are (BandPerson), the building they set out from and the one they head
     /// for, and where the current stretch of their walk began and when. Their place is worked out from the world clock
     /// (ScBands.VirtualPos), never stored, and their people have bodies only near a player (ScBands). Saved as [band]
@@ -149,7 +149,7 @@ namespace SurvivorCommunity
     }
 
     /// <summary>
-    /// Bands on the road, milestone E13a (research\ideas\DESIGN.md section 10, idea 9; the user's Q12: drifters and raider
+    /// Bands on the road, milestone E13a (the ideas design, idea 9; the user's Q12: drifters and raider
     /// bands first, errands, traders and E10/E11 bands later; single player).
     ///
     /// Trips (Daily, from ScDaily.Run, once per request-clock day). With Bands on and fewer than BandMax on the road, a rollover

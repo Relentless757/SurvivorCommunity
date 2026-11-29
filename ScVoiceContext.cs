@@ -4,7 +4,7 @@ using System.Text;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// E8, Voice Control's chat knows the enclave (research\ideas\DESIGN.md section 11; the user's decisions: single player,
+    /// E8, Voice Control's chat knows the enclave (the ideas design; the user's decisions: single player,
     /// the host; a hostile enclave's people refuse the spoken trade and the prompt makes them refuse to talk, chat is never
     /// blocked). Patches_VoiceControl's prefix on LLMService.SendStreamingChatRequest appends For(npc) to the system prompt
     /// of every LLM chat request with one of an enclave's people: push-to-talk, typed @ chat and Voice Control's console

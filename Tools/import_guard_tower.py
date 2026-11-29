@@ -23,7 +23,8 @@ is the most common marked value, and no reading or two different ones stop the s
     python import_guard_tower.py [--ocb | --no-ocb] [source name] [mod folder]
 
 Defaults: Guard_Tower from %APPDATA%/7DaysToDie/LocalPrefabs, and the mod folder this script sits in (Tools/..).
-Needs poi_gen's .tts reader/writer (it round-trips every vanilla prefab byte for byte).
+Needs poi_gen's .tts reader/writer (it round-trips every vanilla prefab byte for byte): set SC_POI_GEN to the poi_gen
+folder (the one holding its tts package), e.g.  set SC_POI_GEN=<poi_gen folder> & python import_guard_tower.py
 """
 import collections
 import os
@@ -31,7 +32,9 @@ import pathlib
 import struct
 import sys
 
-POI_GEN = r"F:\Game Related Programs\Creation Stuff\poi_gen"
+POI_GEN = os.environ.get("SC_POI_GEN")
+if not POI_GEN:
+    sys.exit("set SC_POI_GEN to the poi_gen folder (the one holding its tts package)")
 sys.path.insert(0, POI_GEN)
 try:
     from tts.prefab import TTSPrefab  # noqa: E402

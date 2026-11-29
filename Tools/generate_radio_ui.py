@@ -29,7 +29,7 @@ siege call with its countdown and two buttons (both only while it is called, bef
 window as it was; the window grew from 760 to 1384 wide - still narrower than the community window (1500), so it fits
 wherever that does.
 
-E7 (2026-11-03, research/ideas/DESIGN.md sections 2 and 7) added the Allies panel between the requests and the siege
+E7 (2026-11-03, the ideas design) added the Allies panel between the requests and the siege
 calls, as the design's layout plan says: the Enclaves list went from 15 rows to 10 and the requests from 4 to 3 to make
 room, the siege section lost 8 units of slack, and its bottom stays level with the barter section's. The panel picks one
 Allied enclave with a cycling button (nearest first) and shows what they do for you and where; under it the barter with
@@ -37,7 +37,7 @@ that ally - Give, Get (a scavengers' group only: theirs is fixed otherwise) and 
 buttons and icons are the same scui_* names and vanilla symbols as the rest, so AshfallUI's premium art and brass icons
 apply to it with no patch.
 
-E9 (2026-11-03, research/ideas/DESIGN.md section 2) added the radio commands' row to the Allies panel, between the pick
+E9 (2026-11-03, the ideas design) added the radio commands' row to the Allies panel, between the pick
 and the barter: Send a fighter (the run icon) and Supply drop (the air drop icon), each half the row, each greyed with
 the reason in its label as the station's own calls are. The room came from the Enclaves list again (10 rows to 8, 44
 units): the requests and the Allies panel moved up, the panel grew from 150 to 194, and the siege section is where it

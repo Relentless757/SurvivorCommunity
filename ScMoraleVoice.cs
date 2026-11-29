@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round vo10 (2026-11-28, research\voices_v10\V10_PLAN.md): members speak when morale is low. Sixteen recorded lines
+    /// Round vo10 (2026-11-28, the vo10 plan): members speak when morale is low. Sixteen recorded lines
     /// (ScVoiceLines.Morale, written by Tools/voice_lines.py: the families morale.uneasy and morale.breaking, 8 each), each
     /// tagged with where it may play, said at four moments - the user's decisions of 2026-11-28 (the plan's section 8):
     ///  - Chatter (ScGreetings.Chatter, ChatterPick): when the chatter tick has picked a resident whose band is low, the line is

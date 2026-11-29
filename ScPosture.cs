@@ -10,7 +10,7 @@ namespace SurvivorCommunity
     public enum Posture { None = 0, Melee = 1, Kite = 2, Hold = 3, Shelter = 4, Investigate = 5 }
 
     /// <summary>
-    /// Round k4 (2026-11-15, research/combat/SC_VS_NPCCORE.md 4.1 and 4.2, the plan the user approved): ONE posture per member,
+    /// Round k4 (2026-11-15, the SC-vs-NPCCore combat analysis, the plan the user approved): ONE posture per member,
     /// computed once per X5 tick (Patches_Xnpc.Patch_NoSwapWhileUsing, on SdcsCloseRangeTick, 5 Hz) right after ScTeam.Recount
     /// and ScRetreat.Update, and only READ everywhere else - by the one hand rule (ScArms.Hand) and by the one SC consideration
     /// on each of 0-XNPCCore's moving actions (UAIConsiderationScPosture: BackupKeepDistance, BackupRanged, MeleeApproach). It
@@ -551,7 +551,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round hr1 (research/combat/HR1_DESIGN.md, "Last stand"; Nora died at home with a crossbow and a sledge, seven zombies on
+        /// Round hr1 (the hr1 design, "Last stand"; Nora died at home with a crossbow and a sledge, seven zombies on
         /// her, without one swing): the last stand's state, from the X5 tick (in her community's scope). On: at home (round hl1's
         /// AtHome), in a fight posture or sheltering, StandMin or more enemies after her within StandRadius (or overwhelmed), and
         /// no room - steps 2-5 of the heal order found nothing for her current wait (ScHealBackOff.NoRoomNow), or she has no heal

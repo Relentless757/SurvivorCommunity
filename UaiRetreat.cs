@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using SurvivorCommunity;
 using UnityEngine;
 
-// The retreat's UAI classes (rounds rt1 and k5, research/flee_meds/DESIGN.md Part A): four considerations, each a PURE READ
+// The retreat's UAI classes (rounds rt1 and k5, the flee-and-meds design): four considerations, each a PURE READ
 // of the state ScRetreat.Update keeps in the X5 tick (trap 1: UAI runs every consideration for every candidate several times
 // a second, whatever the gates above it scored), each with a logged-once try/catch that falls back to the behavior before
 // rt1; and the shelter task, a shared singleton with per-entity state (UaiOps.cs's note), whose Start resumes rather than

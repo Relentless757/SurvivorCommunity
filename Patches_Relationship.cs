@@ -7,7 +7,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round U4 (2026-11-16, decisions D7, D8 and D9; research/npc306/part_relationship.md): 0-XNPCCore 3.4.06's relationships on
+    /// Round U4 (2026-11-16, decisions D7, D8 and D9; the 3.4.06 relationship audit): 0-XNPCCore 3.4.06's relationships on
     /// SC's people, "SC owns it" (ScBond has the why of each event).
     ///
     ///  - Patch_Apply, RelationshipState.Apply (public static, 502 IL bytes): for a member, a stand-in or an enlisted enclave

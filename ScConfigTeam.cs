@@ -5,7 +5,7 @@ using System.Globalization;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round tm1 (2026-11-15, research/combat/TEAM_MELEE_REPORT.md, every recommendation approved): the config keys of the
+    /// Round tm1 (2026-11-15, the team-melee report, every recommendation approved): the config keys of the
     /// team strength rule (ScTeam) and, since round k4, of the one posture per member (ScPosture, ScArms.Hand) and the
     /// investigation of idle intruders (ScInvestigate). Kept apart from ScConfig.cs's long lists, as ScConfigStuck.
     /// Config/blocks.xml, block ConfigSurvivorCommunity, after OverwhelmedGunSeconds; each key is commented there. ResetTeam
@@ -29,7 +29,7 @@ namespace SurvivorCommunity
         /// <summary>Friends and enemies within this many meters of a member are counted (a live base attack: the whole defended area).</summary>
         public static float TeamRadius = 15f;
         /// <summary>
-        /// Matched when F >= TeamMargin x T. Round k3 tried 1.25 (research/combat/SC_VS_NPCCORE.md 4.2); the user's decision
+        /// Matched when F >= TeamMargin x T. Round k3 tried 1.25 (the SC-vs-NPCCore combat analysis); the user's decision
         /// after the Fable review of k3+k4: "Exact parity, lone member melees" - 1.0, so a healthy member alone matches one walker.
         /// </summary>
         public static float TeamMargin = 1f;
@@ -74,7 +74,7 @@ namespace SurvivorCommunity
         public static float TeamHealthFullAt = 0.9f;
         /// <summary>
         /// Below this health share a member is no longer melee-led; she is again from TeamLowHealthBack. Round k3: 0.6 / 0.7 (were
-        /// 0.5 / 0.6) - the MELEE posture needs 60% (research/combat/SC_VS_NPCCORE.md 4.1).
+        /// 0.5 / 0.6) - the MELEE posture needs 60% (the SC-vs-NPCCore combat analysis).
         /// </summary>
         public static float TeamLowHealth = 0.6f;
         /// <summary>

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round U6 (2026-11-16, decision D12; research/npc306/FEATURES_306.md section 5): SC's own Follow - the talk row "Come with
+    /// Round U6 (2026-11-16, decision D12; the 0-XNPCCore 3.4.06 feature audit): SC's own Follow - the talk row "Come with
     /// me.", the spoken "follow me" and the community window's Follow me, which all run ScCommunity.Follow - honors 0-XNPCCore
     /// 3.4.06's party cap (Settings.xml PartyMaxMembers, 8). Its party is every NPC whose Leader (or Owner) cvar names you and
     /// whose order is Follow or follow-and-loot: paid hires and SC's followers share it (SdcsParty.Members). Before this, SC's

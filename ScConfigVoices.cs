@@ -45,7 +45,7 @@ namespace SurvivorCommunity
         /// <summary>... by a member at home within this many metres of you.</summary>
         public static float ScChatterRange = 15f;
 
-        // round vo10: the low-morale voice lines (ScMoraleVoice; research\voices_v10\V10_PLAN.md section 2.6)
+        // round vo10: the low-morale voice lines (ScMoraleVoice; the vo10 plan)
         /// <summary>Round vo10: members speak the low-morale lines (chatter, the talk opener, the drop line, the threat) and stop greeting you at Breaking.</summary>
         public static bool MoraleVoiceLines = true;
         /// <summary>Round vo10: the share of chatter lines that are morale lines for a speaker at Uneasy ...</summary>

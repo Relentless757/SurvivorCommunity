@@ -4,7 +4,7 @@ using System.Globalization;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round U2 (2026-11-16, research/npc306/part_downed.md; the user's decisions D4, D5 and D6): the config keys of the downed
+    /// Round U2 (2026-11-16, the 0-XNPCCore 3.4.06 knockdown audit; the user's decisions D4, D5 and D6): the config keys of the downed
     /// state on the community's people (ScDowned, Patches_Downed, UaiDowned.cs). Kept apart from ScConfig.cs's long lists, as
     /// ScConfigRetreat. Config/blocks.xml, block ConfigSurvivorCommunity, right after RegenCapShare; each key is commented
     /// there. ResetDowned also clears ScDowned's per-world state (ScConfig.Reset runs at GameStarting). 3.4 only.

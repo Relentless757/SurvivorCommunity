@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// V2: raider taunts (research\voices\REPORT.md section 4; SC_Ideas_and_Voices_Plan.md 4.4). SC's raiders carry Voice
+    /// V2: raider taunts (the voice research report and the ideas-and-voices plan). SC's raiders carry Voice
     /// Control's no_voice tag, so nothing of Voice Control's runs on them: SC has its own triggers and plays the clip from
     /// its own AudioSource on a child of the raider (ScVoice.PlayBark, no lip sync), in the raider's voice (ScVoice.Chain:
     /// their race and sex, dealt by name and id). Clip-only (VoiceBarkDebug: a silent one is shown and logged). Single

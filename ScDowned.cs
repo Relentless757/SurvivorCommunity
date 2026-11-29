@@ -8,7 +8,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round U2 (2026-11-16, research/npc306/part_downed.md, FEATURES_306.md 3.2; the user's decisions D4, D5 and D6): 0-XNPCCore
+    /// Round U2 (2026-11-16, the 0-XNPCCore 3.4.06 knockdown and feature audits; the user's decisions D4, D5 and D6): 0-XNPCCore
     /// 3.4.06's downed state on the community's own people. A killing hit knocks her down instead of killing her; she lies
     /// invulnerable and ignored by the AI with 0-XNPCCore's red marker and countdown (SurviveSeconds, 60), and anyone revives her
     /// with E or a revive item (a first aid bandage or kit). If nobody does, she bleeds out and dies for real - and only then does

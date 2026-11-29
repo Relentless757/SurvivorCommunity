@@ -2194,7 +2194,7 @@ and `EnclaveRadioRange` (commented in the block). Enclave people (E2): `EnclaveG
 (E7): `EnclaveGifts`, `EnclaveGiftStanding`, `EnclaveGiftDays`, `EnclaveGiftCap`, `EnclaveBarter`, `EnclaveBarterGive`,
 `EnclaveBarterGet` and `EnclaveBarterDays` (commented in the block). Streamer names (round 30, `ScStreamerNames.cs`,
 `ScConfigNames.cs`): `StreamerNames`, `StreamerNamesFile` and `StreamerNamesFor` (commented in the block; the round's
-entry in `PORT_34.md` has the hook and the rules). Influence (round IN1, `ScConfigInfluence.cs`): `Influence`, `InfluenceStart`,
+entry in the 3.4 port notes has the hook and the rules). Influence (round IN1, `ScConfigInfluence.cs`): `Influence`, `InfluenceStart`,
 `InfluenceShared` and `InfluenceHistory` (commented in the block; section "Influence" below).
 
 A full game restart is needed after editing `Config/Localization.csv`.
@@ -2202,8 +2202,8 @@ A full game restart is needed after editing `Config/Localization.csv`.
 ## UI mods (rounds ui1, ui2)
 
 SC's XUi carries a branch per supported UI mod; the analyses behind them (XML replays of every SC patch with and without
-each mod, and what each mod's DLL does to the HUD, tab bar and window groups) are in `Port33\research\uicompat\`, with
-the replay harness `tools\replay_ui.py` (`SC_PATH=<tree> python -I replay_ui.py base,steelshot <outdir>`).
+each mod, and what each mod's DLL does to the HUD, tab bar and window groups) are kept outside this repo, with their
+replay harness.
 
 - **Load order** is the folder names through `Array.Sort` (culture compare: `__` first, case and `-` ignored).
   `SteelshotUi` loads before SC, so SC's patches see its layout; `ZZZ_CATUI` and `ZZZxSteel-UI` load after SC.
@@ -2216,7 +2216,7 @@ the replay harness `tools\replay_ui.py` (`SC_PATH=<tree> python -I replay_ui.py 
   depth 40 on `windowScMemberInv` / `windowScLinkedStorage`.
 - **SteelUI** removes `windowPagingHeader` and builds its own after SC, so SC's header branch for it is empty and the tabs
   come from `Compat/zzzz_SteelUI_SurvivorCommunity` (an XML-only mod folder that sorts after `ZZZxSteel-UI`).
-  `Port33\tools\deploy_sc34.py` installs every `Compat/<name>` with a ModInfo.xml as its own `Mods\<name>`; a release
+  The deploy script installs every `Compat/<name>` with a ModInfo.xml as its own `Mods\<name>`; a release
   zip carries it as a third top-level folder next to `SurvivorCommunity` and `LandClaimUpgrade` - build the zip from the
   repo, not from the installed folder, which also holds an inert copy under `SurvivorCommunity\Compat`. SteelUI's fixed 75x75
   `item_stack` is why the member inventory's SteelUI branch uses SC's own `sc_item_stack`
@@ -2226,8 +2226,8 @@ the replay harness `tools\replay_ui.py` (`SC_PATH=<tree> python -I replay_ui.py 
 - **CATUI** and the Home Status position branches only touch SC's own windows, so they need nothing after the UI mod.
 - **Steelshot's tabs** (round ui2) are 30 tall, in the gap between its glass bar (the fill ends 54 down) and vanilla's
   party list (`windowGroupBars`, from 88 down; Steelshot leaves it there).
-- **MothUI** (round ui2; `mothui.md`, replay `research\uicompat\tools\mothui\replay_sc_mothui.py <moth|vanilla|ash>
-  <outdir>` with `SC_ROOT=<tree>`) loads before SC, so SC patches its replacement windows; its C# (PageBar, MenuLayout,
+- **MothUI** (round ui2; the MothUI compatibility audit and its XML replay) loads before SC, so SC patches its
+  replacement windows; its C# (PageBar, MenuLayout,
   HudLayout, ModCompat) runs after. Branch order in each look conditional: Ashfall UI, MothUI, vanilla; a block with no
   Ashfall UI branch guards MothUI's with `and not mod_loaded('zzzzz_AshfallUI')`.
   - **Tabs:** PageBar re-centers every visible tab button by the x it first saw (window space; its bar is 6000 wide from
@@ -4467,10 +4467,11 @@ rebuild it: `art/landclaim/BuildScLandClaim.cs` (the Unity editor script) and `T
 driver — copies the inputs into the shared Unity project, checks the tag list, runs Unity in batch mode, verifies the
 result with UnityPy, renders the icon, and copies the bundle into `Resources/`).
 
-Its inputs — the FBX and the textures — live outside the repo, by default in
-`F:\Game Related Programs\Creation Stuff\SC_LandClaim_assets\unity_in` (`--inputs` overrides it). The folder above it
-holds the extraction and the working files, with a README giving the derivation of the placement; `make_maps.py` there
-rebuilds `unity_in` from them.
+Its inputs — the FBX and the textures — live outside the repo, in a working folder named with `--inputs` (or the
+`SC_LANDCLAIM_INPUTS` environment variable). The folder above it holds the extraction and the working files, with a
+README giving the derivation of the placement; `make_maps.py` there rebuilds `unity_in` from them. The shared Unity
+project comes from `--project` (or `SC_UNITY_PROJECT`), and the editor from `--unity` (or `SC_UNITY_EXE`; by default
+Unity 2022.3.62f2 in Unity Hub's usual place under Program Files).
 
     python -I Tools/build_landclaim_bundle.py           # build, check, copy into Resources/
     python -I Tools/build_landclaim_bundle.py --no-copy  # build and check only

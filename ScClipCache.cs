@@ -7,7 +7,7 @@ using UnityEngine.Networking;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// V2 (research\voices\REPORT.md 5.6): SC's own clips, loaded by SC, at most ScConfig.VoiceClipCache of them, the least
+    /// V2 (the voice research report): SC's own clips, loaded by SC, at most ScConfig.VoiceClipCache of them, the least
     /// recently used dropped (destroyed) first - never one still playing. Every SC clip goes through here: the talk's lines,
     /// greetings, chatter, taunts and the XNPCCore lines in SC's voices. Voice Control's own loader keeps every clip it
     /// loads, decompressed, for the session (VoiceClipLoader._cache); SC hands Voice Control's player a clip it loaded here

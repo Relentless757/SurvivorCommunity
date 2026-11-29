@@ -1227,7 +1227,7 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ V1: the voice gate ----
         //
         // While SC's talk is open on one of the community's survivors, or SC's line still plays on them, Voice Control keeps
-        // quiet on that NPC (ScVoice.HoldsVoice, MuteVcInTalk; Port33\research\voices\REPORT.md 1.5 B). Every one of its
+        // quiet on that NPC (ScVoice.HoldsVoice, MuteVcInTalk; the voice research report). Every one of its
         // utterances and its queued sentences is refused at the sinks it reaches - with the call's own callback invoked, so
         // its speech queue drains, onAllDone fires, s_proactiveGreetingBusy and _isWaitingForResponse clear as after a played
         // line. SC never calls Voice Control's StopSpeaking (it drops the queue without onAllDone and can wedge the greeting
@@ -1617,7 +1617,7 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ V2: SC's greetings, XNPCCore's lines in SC's voices ----
         //
-        // research\voices\REPORT.md 2.2 and 4 (b). Three prefixes, bound by name with the exact 3.4 signatures (Prepare false
+        // The voice research report, option (b). Three prefixes, bound by name with the exact 3.4 signatures (Prepare false
         // without Voice Control or on a changed signature; ModApi then logs MISSING PATCH), each try/catch + ScLog.Once
         // letting Voice Control run on any error:
         //  - NPCChatComponent.TriggerProactiveGreeting(EntityPlayer player), public instance void (VC34 NPCChatComponent.cs
@@ -1777,7 +1777,7 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ E8: voice chat context ----
         //
-        // Voice Control's LLM chat knows the enclave an NPC belongs to (research\ideas\DESIGN.md section 11; ScVoiceContext).
+        // Voice Control's LLM chat knows the enclave an NPC belongs to (the ideas design; ScVoiceContext).
         // Its system prompt is VC's cached BuildSystemPrompt (built at Initialize, so it could not carry a standing that
         // changes), its action-tag list, then per message the RAG memories, the sense block and the player's name, and goes
         // out in LLMService.SendStreamingChatRequest - called only from NPCChatComponent's chat coroutine on the main thread
@@ -1903,7 +1903,7 @@ namespace SurvivorCommunity
         /// <summary>
         /// Voice Control's ExecuteMatch (PhraseTriggerHandler.cs:1059-1073 in 3.4.06) speaks what the action returned but shows
         /// the trigger's own reply as the subtitle unless ActionSubtitleOverride is set - so SC's answer to a spoken trade or
-        /// inventory (round 28, E8) and, since round m1p (PORT_34.md:880-885), to a spoken dismiss, pick-up or hire sets it too:
+        /// inventory (round 28, E8) and, since round m1p (the 3.4 port notes), to a spoken dismiss, pick-up or hire sets it too:
         /// the line shown is the line spoken. Never throws (it runs in those prefixes' catch blocks as well).
         /// </summary>
         private static void SetActionSubtitle(object handler, string text)

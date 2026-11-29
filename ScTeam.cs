@@ -8,7 +8,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round tm1 (2026-11-15, research/combat/TEAM_MELEE_REPORT.md; the user approved every recommendation): team strength
+    /// Round tm1 (2026-11-15, the team-melee report; the user approved every recommendation): team strength
     /// decides melee. The play test that asked for it: Gina (Fighting 2, full health) swung at one zombie and then went for
     /// her bow, Rob used his crossbow on a lone walker, and Paul drew his .44 on a walker 8 m off and backed away from it -
     /// "5 members vs 5 zombies should not use ranged unless HP is low".

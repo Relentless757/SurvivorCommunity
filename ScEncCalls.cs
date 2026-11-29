@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Radio commands, milestone E9 (research\ideas\DESIGN.md section 2, with the user's decisions: calls only at a radio block,
+    /// Radio commands, milestone E9 (the ideas design, with the user's decisions: calls only at a radio block,
     /// so only from the radio window as it opens today - no Radio button in the community window, no remote calling, Q7 b -
     /// and a cooldown as the only cost, Q7 a). The radio window's Allies panel (XUiC_ScRadio, Tools/generate_radio_ui.py)
     /// calls the picked Allied enclave (ScEncAllies.IsAlly) for one of two things:

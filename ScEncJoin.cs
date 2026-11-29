@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Whole-enclave join, milestone E12 (research\ideas\DESIGN.md section 9, idea 8, with the user's decision Q10: they make
+    /// Whole-enclave join, milestone E12 (the ideas design, idea 8, with the user's decision Q10: they make
     /// their own way and turn up at home when you're next there; Allied, standing 90 and room for everyone - when the community
     /// has no room for all of them the option is not offered at all; a refill is still owed and there is no Enclave-lost
     /// morale).

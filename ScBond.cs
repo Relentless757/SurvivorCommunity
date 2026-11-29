@@ -7,7 +7,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round U4 (2026-11-16, decision D7 "SC owns it"; research/npc306/part_relationship.md section 4.3): each member's Bond with
+    /// Round U4 (2026-11-16, decision D7 "SC owns it"; the 3.4.06 relationship audit): each member's Bond with
     /// the community, a term of her mood (ScMorale.Recompute) fed by 0-XNPCCore 3.4.06's relationship events.
     ///
     /// The events and their sizes (the user's, ScConfig.Bond*): a gift, its 0-XNPCCore points 1:1 (log2 of the gift's value, at

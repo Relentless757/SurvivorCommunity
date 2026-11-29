@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round ui2: the C# half of SC's MothUI support (iiMothMan_MothUI; the analysis is Port33\research\uicompat\mothui.md,
+    /// Round ui2: the C# half of SC's MothUI support (iiMothMan_MothUI; the analysis is the MothUI compatibility audit,
     /// the XML half is in Config/XUi_InGame/windows.xml under mod_loaded('iiMothMan_MothUI')). Nothing here runs or
     /// patches anything without MothUI, and nothing references a MothUI type at compile time.
     ///

@@ -17,7 +17,7 @@ namespace SurvivorCommunity
     ///               Embodied (Snap set): their body walked out like a runner's - the walker near you, the snapshot further out
     ///               (IsPhysical). Parked (no Snap): posted while their body was not loaded, it waits hidden at home, saved with its
     ///               chunk, and the legs run on the world clock here (TickJourneys); the first time it is loaded it is taken into a
-    ///               snapshot (ScRunners.Embody) and they are embodied from then on. See research/outposts/POSTING_TRAVEL.md.
+    ///               snapshot (ScRunners.Embody) and they are embodied from then on.
     ///   Garrison  - a member who reached the outpost (MemberStatus.Garrison). Their body is the snapshot when they walked there
     ///               (ScRunners.HeldOffline: no world body), or waits hidden and parked at home (posted by an older build, or
     ///               parked on the way and not loaded since - taken into a snapshot the first time it loads). Staff still eat.

@@ -49,5 +49,5 @@ The captions are these texts (Localization.csv keys `<key>Said`, as SC's other s
 - The radio effect: Unity AudioLowPassFilter / AudioHighPassFilter / AudioDistortionFilter on a 2D AudioSource, or a
   per-clip DSP pass; must not change how the same clip plays in person.
 - The tab's looks for vanilla, SurvivorOrigins, AshfallUI and AshfallUI + SurvivorOrigins exactly as W1 did for the
-  Community tab (PORT_34.md Round 19), placed left of the Community plate; AshfallUI itself is never edited.
+  Community tab (the 3.4 port notes, round 19), placed left of the Community plate; AshfallUI itself is never edited.
 - A placeholder icon until the user picks the final one from GPT concept sheets.

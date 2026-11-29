@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// I2, the zombie-cap quirk (research\ideas\DESIGN.md section 12). Vanilla's SleeperVolume.UpdateSpawn spawns a room's
+    /// I2, the zombie-cap quirk (the ideas design). Vanilla's SleeperVolume.UpdateSpawn spawns a room's
     /// sleepers only while AIDirector.CanSpawn(2.1f) holds: EnemyCount, counted world-wide every 20 ticks, below
     /// MaxSpawnedZombies x 2.1 (about 134 at the default 64). A room whose step meets a full cap before anything spawned
     /// closes cleared with nobody spawned ("None spawned, canSpawn False", V:SleeperVolume.cs:1087-1100) and nothing ever

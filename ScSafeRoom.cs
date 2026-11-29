@@ -9,7 +9,7 @@ namespace SurvivorCommunity
 {
     /// <summary>
     /// Round hr1 (2026-11-27; the user: "If they are in an enclosed space with doors closed and no zombies inside they should be
-    /// considered safe to heal."; research/combat/HR1_DESIGN.md, decision 3): is the room a hurt member stands in a safe place to
+    /// considered safe to heal."; the hr1 design, decision 3): is the room a hurt member stands in a safe place to
     /// heal? Server only, pure reads (the shared scratch below is main thread only).
     ///
     /// The fill: a 3D breadth-first fill from her feet and head cells through every cell whose crossed face does not block

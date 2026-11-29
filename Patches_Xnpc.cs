@@ -665,7 +665,7 @@ namespace SurvivorCommunity
         /// melee-lead raiders' switch to their gun for a target out of reach (M10-D1, ScArms.RaiderLead); the re-arm is held
         /// off for a melee-lead raider (ScArms.WorldEntryRearm). One prefix, so the medical-use skip always comes first and
         /// the order of the rules never depends on how Harmony chains prefixes.
-        /// Round k4 (research/combat/SC_VS_NPCCORE.md 4.1): the close-range tick runs RaiderLead -> the team recount
+        /// Round k4 (the SC-vs-NPCCore combat analysis): the close-range tick runs RaiderLead -> the team recount
         /// (ScTeam.Recount) -> the retreat (ScRetreat.Update) -> the posture (ScPosture.Update) - none of them swaps - and then
         /// the one hand rule (ScArms.Hand: the posture's weapon, one change per TeamSwapHoldSeconds; strangers, enclave people
         /// and raiders keep the overwhelmed rule, ScArms.CloseRange). It replaced round tm1's MeleeFirst, round n08's GunFirst

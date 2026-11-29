@@ -5,7 +5,7 @@ using HarmonyLib;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// V2: the vanilla and SCore hooks behind the raider taunts (ScTaunts; research\voices\REPORT.md section 4). The hit and
+    /// V2: the vanilla and SCore hooks behind the raider taunts (ScTaunts; the voice research report). The hit and
     /// the death ride SC's existing postfixes (Patches_Trust.Patch_DamageResponse, Patches_Npc.Patch_SetDead). All four
     /// here are listed in ModApi's expected targets, each class off by Prepare (with an error line) when its target is gone.
     ///  - EntityAlive.SetAttackTarget(EntityAlive, int) (3.4 EntityAlive.cs:5978, public, not virtual; SCore's V4 hides it

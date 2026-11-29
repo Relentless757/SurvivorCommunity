@@ -22,12 +22,12 @@ beside it holding the words it says (for whoever records it):
    U3 (2026-11-16): the small talk (family "smalltalk"), the pairs two residents say to each other at home (ScSocial) -
    keyed scTalkOpen_<nn> / scTalkReply_<nn>, their words in Localization.csv's <key>Said rows. Their one source is
    Tools/smalltalk_lines.py (its gen writes those rows); this script reads them from Localization, as the horde lines.
-   m1w (2026-11-17, research/voices_v9): SC's own lines that Voice Control speaks for it (family "own", OWN) - an order's
+   m1w (2026-11-17, the v9 voice inventory): SC's own lines that Voice Control speaks for it (family "own", OWN) - an order's
    answer SC hands Voice Control (a refused dismiss, hire or trade), the training line, and SC's refusals it now says
    aloud itself (a field job, the work kit, no room in the party) - keyed by their Localization key, their words that
    row's text with any *emote* left out (as ScBarks reads them; ScVoiceLines.Own is this list). V-b's enclave radio lines
    join RUNTIME_FIXED; until the round that wires them adds their Localization rows, PENDING's drafts stand in.
-   vo10 (2026-11-28, research/voices_v10): the low-morale lines (family "morale", MORALE), what a member says while her
+   vo10 (2026-11-28, the vo10 plan): the low-morale lines (family "morale", MORALE), what a member says while her
    mood is low (ScMoraleVoice) - keyed morale.<uneasy|breaking>.<n>, their words in this table and (the caption, in each
    machine's language) in Localization.csv's scMorale<Uneasy|Breaking>_<n>Said rows; check says when the two differ. Each
    carries tags saying where it may play (chatter, talk, drop, threat). A statement that says another statement's words
@@ -149,7 +149,7 @@ RUNTIME_FIXED = ["scEncReqNothingLine", "scEncReqGone", "scEncReqNotCleared", "s
                  # plays it once recorded), and "Call to work" from the Community tab (a tell: text only, the voicing round wires
                  # its playback)
                  "scWorkEndSaid", "scWorkCallSaid",
-                 # round m1w (2026-11-17, research/voices_v9): V-b's enclave radio lines - the siege call (three) and its
+                 # round m1w (2026-11-17, the v9 voice inventory): V-b's enclave radio lines - the siege call (three) and its
                  # half-time hurry, and a request heard on the air (one per kind, ScEncRequests' kinds). Registered now so
                  # their recordings are expected; the round that wires them (ScEncSiege, ScEncRequests) adds their
                  # Localization rows - until then PENDING's draft words stand in
@@ -177,7 +177,7 @@ PENDING = {
 RADIO = ["scRadioRunOut_1", "scRadioRunOut_2", "scRadioRunArrived_1", "scRadioRunArrived_2", "scRadioRunFound_1",
          "scRadioRunFound_2", "scRadioRunEmpty_1", "scRadioRunEmpty_2", "scRadioRunTrouble_1", "scRadioRunTrouble_2",
          "scRadioRunHome_1", "scRadioRunHome_2", "scRadioRunNear_1", "scRadioRecallAck_1",
-         # round m1w (2026-11-17, research/voices_v9): the lines that were captions only - giving the run up hurt (round r2)
+         # round m1w (2026-11-17, the v9 voice inventory): the lines that were captions only - giving the run up hurt (round r2)
          # and a mining run's own arrival and poor haul (round 33c); ScRadioTalk already keys them, so they play once recorded
          "scRadioRunHurtHome_1", "scRadioRunMineArrived_1", "scRadioRunClayArrived_1", "scRadioRunDigEmpty_1"]
 
@@ -207,7 +207,7 @@ def smalltalk_keys():
 
 
 # ---------------------------------------------------------------------------------------------------- the V2 lines ----
-# No names or numbers, so every voice can say them. Drafts: SC_Ideas_and_Voices_Plan.md section 4.4 (2026-11-03).
+# No names or numbers, so every voice can say them. Drafts: the ideas-and-voices plan (2026-11-03).
 
 GREET = [
     # a survivor you don't know (wild)
@@ -328,7 +328,7 @@ XN = [
     ("xn.vehicle.noroom", "No room."),
     ("xn.vehicle.far", "I'm too far away."),
     ("xn.basekeep.need", "I need more materials for that."),
-    # Round m1w (2026-11-17, research/voices_v9): 0-XNPCCore 3.4.06's say-lines SC had not voiced. ScBarks finds a say-line by
+    # Round m1w (2026-11-17, the v9 voice inventory): 0-XNPCCore 3.4.06's say-lines SC had not voiced. ScBarks finds a say-line by
     # its id first (P1: xn.<line id>; an argument line's id without its ":<argument>"), so the variants (.2, .3), the
     # argument lines (the last six) and xn.gift.thanks.1 (the user's wording, longer than Voice Control's "Thank you.") say
     # SC's own words, and the caption shows them; the others keep Voice Control 3.4.06's English, so their words match as
@@ -537,7 +537,7 @@ ACK = [
     ("ack.setformation.4", "Moving into position."),
     ("ack.setformation.5", "Holding my sector."),
     ("ack.setformation.6", "Formation, got it."),
-    # Round m1w (2026-11-17, research/voices_v9): 0-XNPCCore 3.4.06's role and emote replies (phrasetriggers.xml's English).
+    # Round m1w (2026-11-17, the v9 voice inventory): 0-XNPCCore 3.4.06's role and emote replies (phrasetriggers.xml's English).
     # Spoken orders find them by their words; the order wheel's Roles and Emotes pages by the order (ScVoiceRoutes, P2).
     ("ack.roleon.cook.1", "I'll handle the cooking."),
     ("ack.roleon.cook.2", "Kitchen duty, got it."),
@@ -619,7 +619,7 @@ VC = [
     ("vc.action.heal", "Let me patch you up."),
     ("vc.action.refuse", "I can't do that."),
     ("vc.bag.empty", "I am not carrying any supplies."),
-    # Round m1w (2026-11-17, research/voices_v9): Voice Control 3.4.06's craft page with nothing to make, and its go-there
+    # Round m1w (2026-11-17, the v9 voice inventory): Voice Control 3.4.06's craft page with nothing to make, and its go-there
     # refusals ("I'm in your way - point past me." is vc.gothere.inway: matched without its punctuation since round m1w)
     ("vc.craft.none", "I can't make anything with what's here."),
     ("vc.gothere.cantsee", "I can't see where you mean."),
@@ -628,7 +628,7 @@ VC = [
     ("vc.gothere.cantclimb", "I can't get up there."),
 ]
 
-# Round m1w (2026-11-17, research/voices_v9, P3 and P7): SC's own lines that Voice Control speaks for it - an order's answer
+# Round m1w (2026-11-17, the v9 voice inventory, P3 and P7): SC's own lines that Voice Control speaks for it - an order's answer
 # SC hands it (a refused dismiss, pick-up, hire, follow or trade; a resident's "loot" refused), the training line after a
 # magazine - and SC's refusals it now says aloud itself (ScVoiceRoutes.SayRefusal: a field job, the work kit, no room in the
 # party). Keyed by their Localization key, each its own family; the words are that row's text with any *emote* left out, as
@@ -639,7 +639,7 @@ OWN = ["scBookPracticeSaid", "scKitToolNotWeaponSaid", "scJobResidentField", "sc
        "scVoiceNoTradeHostile", "scFollowFullSaid"]
 EMOTE = re.compile(r"\*[^*]+\*")
 
-# Round vo10 (2026-11-28, research/voices_v10): the low-morale lines (ScMoraleVoice). Uneasy: a mood from LowMoraleThreshold
+# Round vo10 (2026-11-28, the vo10 plan): the low-morale lines (ScMoraleVoice). Uneasy: a mood from LowMoraleThreshold
 # to 49; Breaking: below it (a member threatening to leave counts as Breaking). (key, Localization row, tags, words): the
 # words are the caption and the sidecar; the row holds the same English for Localization (check says when they differ).
 # Recorded with a tone tag in front ([tired], [bitter]), which never reaches the words. The tags say where a line plays:
@@ -1015,17 +1015,17 @@ def voice_table():
     return list(DEFAULT_VOICES)
 
 
-def disk_voices():
+def voices_on_disk():
     if not os.path.isdir(VOICES):
         return []
     return sorted(d for d in os.listdir(VOICES) if os.path.isdir(os.path.join(VOICES, d)))
 
 
-def all_voices():
+def every_voice():
     """The table's voices in its order, then any other folder on disk."""
     table = voice_table()
     seen = {v.lower() for v in table}
-    return table + [d for d in disk_voices() if d.lower() not in seen]
+    return table + [d for d in voices_on_disk() if d.lower() not in seen]
 
 
 def name_ok(d):
@@ -1246,7 +1246,7 @@ def cmd_check(every, problems, args):
     for k, (fam, _) in every.items():
         by_fam.setdefault(fam, []).append(k)
     total = len(every)
-    for d in all_voices():
+    for d in every_voice():
         listed = "" if d in table else " (not in the table)"
         if not name_ok(d):
             print("%s%s: not named <male|female>_<Race>_<Name> with Race one of %s - the game skips it" % (d, listed, "/".join(RACES)))
@@ -1302,7 +1302,7 @@ def cmd_cost(every, problems):
     print("  %-10s %6d %7d" % ("full set", sum(r[1] for r in rows), sum(r[2] for r in rows)))
     print("Still to record, per voice (from the folders):")
     all_c = 0
-    for d in all_voices():
+    for d in every_voice():
         have = clips(d) or set()
         miss = [(k, f, t) for k, (f, t) in every.items() if k not in have]
         mn = sum(1 for _, f, _ in miss if f not in NOT_V2)
@@ -1318,7 +1318,7 @@ def cmd_cost(every, problems):
 def cmd_sidecars(every, problems, args):
     voice = option(args, "--voice")
     rows, _ = pick(every, args)          # --new / --family only: every key, clip or not
-    targets = [voice] if voice else [d for d in disk_voices()]
+    targets = [voice] if voice else [d for d in voices_on_disk()]
     for d in targets:
         if not name_ok(d):
             print("%s: not a voice folder name - skipped" % d)

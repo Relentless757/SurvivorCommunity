@@ -26,7 +26,7 @@ grid (8 columns of 55, 443 wide) onto INSPECT, and the stock line ran off. Now:
         window's plate (AshfallUI's ashfallPlate stands 8 outside the window, the window 10 right of the grid's right
         edge and 6 left of its left edge: so -14 / +18) and below it (its plate ends 8 to 17 under the grid's last row:
         the strip starts 21 under it), scui_btn buttons, AshfallUI's text colors.
-    MothUI loaded (round ui2, research/uicompat/mothui.md 6.6): MothUI's loot window is a fixed 526-unit card with its
+    MothUI loaded (round ui2, the MothUI compatibility audit): MothUI's loot window is a fixed 526-unit card with its
         key hints near the bottom (mui_loothints, -478..-510), which the strip under the grid covered. So the strip is a
         glass card of its own 8 under that card, as wide as it (MothUI's width binding), with MothUI's own plate and rim
         (mui_box, theme / rim fills that follow the player's Look settings) and its card buttons (mui_card).

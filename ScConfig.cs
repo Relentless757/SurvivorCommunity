@@ -855,7 +855,7 @@ namespace SurvivorCommunity
         public static int EnclaveAllyMorale = 2, EnclaveAllyMoraleCap = 6, EnclaveLostMorale = 5;
         /// <summary>A lost enclave's refill comes EnclaveRefillDays later; an ally tells of one more on becoming Allied, then every EnclaveAllyRevealDays.</summary>
         public static int EnclaveRefillDays = 5, EnclaveAllyRevealDays = 7;
-        // ---- gifts and ally barter (E7: ScEncGifts, ScEncBarter; research\ideas\DESIGN.md sections 6-7, Q5, Q6) ----
+        // ---- gifts and ally barter (E7: ScEncGifts, ScEncBarter; the ideas design, Q5, Q6) ----
         /// <summary>
         /// Gifts (EnclaveGifts: the leader's "I brought you something." row): any SC bundle, +EnclaveGiftStanding standing
         /// whatever its size, one every EnclaveGiftDays request-clock days per enclave (0: no wait), never lifting standing
@@ -869,7 +869,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool EnclaveBarter = true;
         public static int EnclaveBarterGive = 2, EnclaveBarterGet = 1, EnclaveBarterDays = 1;
-        // ---- radio commands (E9: ScEncCalls; research\ideas\DESIGN.md section 2, Q7: at a radio block only, a cooldown only) ----
+        // ---- radio commands (E9: ScEncCalls; the ideas design, Q7: at a radio block only, a cooldown only) ----
         /// <summary>
         /// Radio calls (EnclaveCalls: the radio window's Allies panel): an Allied enclave answers one call every
         /// EnclaveCallCooldownDays request-clock days (0: no wait). A fighter comes EnclaveCallFighterDelay game minutes later,
@@ -879,7 +879,7 @@ namespace SurvivorCommunity
         public static bool EnclaveCalls = true;
         public static int EnclaveCallCooldownDays = 3, EnclaveCallFighterHours = 12, EnclaveCallFighterDelay = 30, EnclaveCallSpawnMin = 40, EnclaveCallSpawnMax = 90;
         public static int EnclaveDropDelay = 20, EnclaveDropRangeMin = 20, EnclaveDropRangeMax = 50, EnclaveDropHeight = 60;
-        // ---- raider enclaves raid (E10: ScEncRaids; research\ideas\DESIGN.md section 4, Q8 a; OutpostAttacks off turns them off) ----
+        // ---- raider enclaves raid (E10: ScEncRaids; the ideas design, Q8 a; OutpostAttacks off turns them off) ----
         /// <summary>
         /// Enclave raids (EnclaveRaids, with OutpostAttacks and Enclaves): an outpost's raider demand comes from the nearest hostile
         /// enclave within EnclaveRaidRange m (footprint to footprint) that can raid, at EnclaveRaidChance a rollover (a group turned
@@ -889,7 +889,7 @@ namespace SurvivorCommunity
         public static bool EnclaveRaids = true;
         public static int EnclaveRaidRange = 2000, EnclaveRaidPartyMax = 4, EnclaveRaidRestDays = 3, EnclaveRaidLossHeld = 1;
         public static float EnclaveRaidChance = 0.04f, EnclaveRaidTurnedFactor = 0.5f;
-        // ---- enclaves move (E11: ScEncMoves; research\ideas\DESIGN.md section 8, Q9) ----
+        // ---- enclaves move (E11: ScEncMoves; the ideas design, Q9) ----
         /// <summary>
         /// Enclave moves (EnclaveMoves, with Enclaves): a group that lost EnclaveMoveLostShare of its people (EnclaveMoveWaitDays
         /// after the last death), or has had an infestation within EnclaveMoveInfestRange m for EnclaveMoveInfestDays days, rolls
@@ -899,7 +899,7 @@ namespace SurvivorCommunity
         public static bool EnclaveMoves = true;
         public static float EnclaveMoveChance = 0.2f, EnclaveMoveLostShare = 0.5f;
         public static int EnclaveMoveWaitDays = 2, EnclaveMoveInfestRange = 300, EnclaveMoveInfestDays = 3, EnclaveMoveMin = 300, EnclaveMoveMax = 1500;
-        // ---- whole-enclave join (E12: ScEncJoin; research\ideas\DESIGN.md section 9, Q10) ----
+        // ---- whole-enclave join (E12: ScEncJoin; the ideas design, Q10) ----
         /// <summary>
         /// Whole-enclave join (EnclaveJoin, with Enclaves): an Allied leader at EnclaveJoinStanding standing or more offers their
         /// whole group when the community has room for all of them (MaxMembers). Each person brings EnclaveJoinBundles units of
@@ -909,7 +909,7 @@ namespace SurvivorCommunity
         public static bool EnclaveJoin = true;
         public static int EnclaveJoinStanding = 90, EnclaveJoinBundles = 2, EnclaveJoinArriveHours = 6;
         public static string EnclaveJoinArrive = "own";
-        // ---- bands on the road (E13a: ScBands; research\ideas\DESIGN.md section 10, Q12) ----
+        // ---- bands on the road (E13a: ScBands; the ideas design, Q12) ----
         /// <summary>
         /// Bands on the road (Bands): a rollover rolls BandDailyChance for a new band while fewer than BandMax are out - raiders
         /// with BandRaiderShare, else drifters - of BandSizeMin..BandSizeMax people, between two buildings BandTripMin..BandTripMax
@@ -1181,7 +1181,7 @@ namespace SurvivorCommunity
         /// points: about 220 9 mm rounds or 830 stone arrows). Above 1 ammo costs more to hand out than it was worth in the box.
         /// </summary>
         public static float XnpcResupplyPointsMult = 1f;
-        // ---- medical restock (ScMedic.Restock, round md1, research/flee_meds/DESIGN.md Part B) ----
+        // ---- medical restock (ScMedic.Restock, round md1, the flee-and-meds design) ----
         /// <summary>
         /// Members restock their own medical supplies from the stockpile: 1 Meds tops her up to MedsResupplyMix, at home
         /// when she runs out and before a run (decision 22: on by default). False: never - you manage them by hand.
@@ -1198,7 +1198,7 @@ namespace SurvivorCommunity
         public static float MedsResupplyCooldownHours = 24f;
         /// <summary>Never take a Meds the next rollover needs for injured members (ScStockpile.MedsForRollover).</summary>
         public static bool MedsResupplyKeepForInjured = true;
-        // ---- round k2 (2026-11-15): members heal sensibly (ScMedic; research/combat/SC_VS_NPCCORE.md 4.4) ----
+        // ---- round k2 (2026-11-15): members heal sensibly (ScMedic; the SC-vs-NPCCore combat analysis) ----
         /// <summary>
         /// At home a member with no heal item at all and health under this share of her max is restocked at the next 5 s check
         /// with her cooldown ignored (and started), as before a run; every other md1 rule still applies (0: off).

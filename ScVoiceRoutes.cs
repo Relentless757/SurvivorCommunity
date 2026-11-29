@@ -9,7 +9,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round m1w (2026-11-17, research/voices_v9/VOICE_INVENTORY.md section 3.1, the user's decision "Build all of them"):
+    /// Round m1w (2026-11-17, the v9 voice inventory, the user's decision "Build all of them"):
     /// Voice Control's speech routed into SC's own recorded voices - the two parts that are not ScBarks' own matching.
     ///
     /// P2, the order wheel. For almost every slot Voice Control's wheel speaks the slot's English label as her reply

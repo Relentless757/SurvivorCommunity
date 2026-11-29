@@ -8,7 +8,7 @@ using HarmonyLib;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round U2 (2026-11-16, research/npc306/part_downed.md sections 1, 2 and 5; the user's decision D5, "Do it now"): 0-XNPCCore
+    /// Round U2 (2026-11-16, the 0-XNPCCore 3.4.06 knockdown audit; the user's decision D5, "Do it now"): 0-XNPCCore
     /// 3.4.06's downed state for the community's people at home. 0-XNPCCore downs an NPC only while it has a player leader
     /// (SdcsDowned.HasPlayerLeader: the Leader or Owner cvar), counts her bleed-out only while that leader is present
     /// (LeaderPresent) and tells only that leader (TellLeader). A resident at home and a guard on watch have neither cvar, so
@@ -166,7 +166,7 @@ namespace SurvivorCommunity
                     State = "OFF - not as expected: " + string.Join("; ", bad.ToArray());
                     ScLog.Err(Feature + ": 0-XNPCCore's downed code is not what SC expects - " + string.Join("; ", bad.ToArray())
                               + " - the feature is OFF (0-XNPCCore's own rules exactly: residents at home and guards on watch die at once). "
-                              + "0-XNPCCore update? Check research/npc306/part_downed.md against the new build.");
+                              + "0-XNPCCore update? Check Patches_Downed.Expected against the new build.");
                     return;
                 }
                 Active = true;
@@ -247,7 +247,7 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>What each target is expected to hold (read in 3.4.06's IL: research/npc306/part_downed.md and this round's IL dump).</summary>
+        /// <summary>What each target is expected to hold (read in 3.4.06's IL: the knockdown audit and this round's IL dump).</summary>
         private static void Expected(MethodBase m, out int lead, out int present, out int tell)
         {
             lead = -1; present = 0; tell = 0;

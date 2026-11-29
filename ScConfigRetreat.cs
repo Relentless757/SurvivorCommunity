@@ -5,7 +5,7 @@ using System.Globalization;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round rt1 (2026-11-15, research/flee_meds/DESIGN.md Part A, every recommendation approved): the config keys of the
+    /// Round rt1 (2026-11-15, the flee-and-meds design, every recommendation approved): the config keys of the
     /// retreat (ScRetreat, ScShelter, the UAI classes in UaiRetreat.cs). Kept apart from ScConfig.cs's long lists, as
     /// ScConfigTeam. Config/blocks.xml, block ConfigSurvivorCommunity, right after FleeBelowHealth; each key is commented
     /// there. ResetRetreat also clears the per-world state (ScRetreat, ScShelter): ScConfig.Reset runs at GameStarting.

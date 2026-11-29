@@ -362,7 +362,7 @@
 	     (the last one she worked at) within 60 m of her when none of that kind is near you - so talk to her at the station;
 	     elsewhere she offers what she can make from her pack. On a shift "That's all for now." ends it; the supply run and
 	     "Ask to leave" wait until it is over (sc_shift; a talk hold sets none). The rows each member state shows with 0-XNPCCore
-	     3.4.04: PORT_34.md round 28 (a follower 9, a resident at home 8, on a shift 7); a longer page splits (ScDialogPager).
+	     3.4.04: the 3.4 port notes, round 28 (a follower 9, a resident at home 8, on a shift 7); a longer page splits (ScDialogPager).
 	     SC's scShowMe for a member with no link to you - a guard on watch, a resident while no talk hold could start: SCore's
 	     OpenInventory needs no leader, only 0-XNPCCore's row asks for one. It opens her member inventory panel. Round U1 (B1):
 	     anchored on 0-XNPCCore's "Show me your inventory" row up to 3.4.05, or on 3.4.06's "Equipment..." row, which replaced
@@ -932,7 +932,7 @@
 		</response>
 	</append>
 
-	<!-- Gifts (E7, research/ideas/DESIGN.md section 6; ScEncGifts, DialogOpsEnclaves.cs). The leader's greeting gains "I
+	<!-- Gifts (E7, the ideas design; ScEncGifts, DialogOpsEnclaves.cs). The leader's greeting gains "I
 	     brought you something." (ScEncGift: value="show" first - its description is the greyed row's words - then "open"):
 	     greyed with the reason when gifts can't be given now - "They'd rather you helped with what they need." at
 	     EnclaveGiftCap standing (69: gifts never make an ally), "Come back tomorrow." within EnclaveGiftDays of the last one
@@ -996,7 +996,7 @@
 		</response>
 	</append>
 
-	<!-- Whole-enclave join (E12, research/ideas/DESIGN.md section 9 with the user's Q10; ScEncJoin, DialogOpsEnclaves.cs). The
+	<!-- Whole-enclave join (E12, the ideas design with the user's Q10; ScEncJoin, DialogOpsEnclaves.cs). The
 	     Allied leader's greeting gains "Would your people join ours?" (ScEncJoin: value="show" first - its description is the
 	     greyed row's words - then "open"). It is offered only at EnclaveJoinStanding standing or more with room in your
 	     community for every one of them (MaxMembers): otherwise it does not show at all. Greyed with the reason - "Not while
@@ -1023,7 +1023,7 @@
 		</response>
 	</append>
 
-	<!-- Bands on the road (E13a, research/ideas/DESIGN.md section 10 with the user's Q12; ScBands, DialogOpsBands.cs). A drifter
+	<!-- Bands on the road (E13a, the ideas design with the user's Q12; ScBands, DialogOpsBands.cs). A drifter
 	     band's people talk through 0-XNPCCore's SdcsNPC too: these phases pick their first statement (after E2's, which never
 	     match one of a band) - a greeting by how far they trust you: wary, or grateful once you helped them fight off the dead.
 	     "Where are you headed?" answers in words with no name or number, then the facts ({bandwhere}: where they head, how far

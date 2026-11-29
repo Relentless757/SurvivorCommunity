@@ -10,7 +10,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round U5 (2026-11-16, decision D10; research/npc306/FEATURES_306.md section 5): 0-XNPCCore 3.4.06's weapon-class perks for
+    /// Round U5 (2026-11-16, decision D10; the 0-XNPCCore 3.4.06 feature audit): 0-XNPCCore 3.4.06's weapon-class perks for
     /// community members, from SC's stars. 0-XNPCCore raises a hire's perks with her level (SdcsLevelTick), which SC skips on its
     /// bodies (decision D8 of round X3: SC's skills only), so its perk growth never reached SC's people.
     ///

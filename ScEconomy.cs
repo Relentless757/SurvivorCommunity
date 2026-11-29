@@ -5,7 +5,7 @@ using System.Text;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round ie1 (2026-11-19, research/balance/INTEGER_ECONOMY.md section 7, the user's decisions): the whole-number economy.
+    /// Round ie1 (2026-11-19, the integer-economy design, the user's decisions): the whole-number economy.
     /// Every daily change to the stockpile is a whole number worked out from whole numbers, with no hidden fraction carried to
     /// the next day and no debt: a day the stockpile cannot pay is a short day (hungry, thirsty, run-down, on foot), as hunger
     /// always was. Modifiers are steps (+1 / -1), thresholds or "per N" with the remainder dropped.

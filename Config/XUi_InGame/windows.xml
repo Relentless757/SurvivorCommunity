@@ -180,7 +180,7 @@
 	<insertAfter xpath="/windows/window[@name='ingameMenu']/grid[@name='buttons']/simplebutton[@name='btnNPCView']">
 		<simplebutton name="btnScCommunity" depth="3" width="250" height="46" caption_key="xuiScCommunity" font_size="34" visible="{# !is_prefab_editor}"/>
 	</insertAfter>
-	<!-- Round ui1 (research/uicompat/steelshot.md 6.4): Steelshot UI styles its menu buttons before SC inserts this one, so
+	<!-- Round ui1 (the Steelshot UI compatibility audit): Steelshot UI styles its menu buttons before SC inserts this one, so
 	     it gets Steelshot's look here - the same eight values Steelshot gives its own (its windows.xml:3850-3857). -->
 	<conditional>
 		<if cond="mod_loaded('SteelshotUi') and not mod_loaded('zzzzz_AshfallUI')">
@@ -265,7 +265,7 @@
 				</rect>
 			</append>
 		</if>
-		<!-- Round ui2 (research/uicompat/mothui.md 6.1): MothUI's PageBar (a postfix on XUiC_WindowSelector.Update) re-centers
+		<!-- Round ui2 (the MothUI compatibility audit): MothUI's PageBar (a postfix on XUiC_WindowSelector.Update) re-centers
 		     every visible tab button by the x it first saw, in window space, and its bar is 6000 wide from x -3000. So the
 		     rects sit at 0,0 and the buttons at MothUI's own spacing after its last tab (Players 3150, Creative 3210):
 		     Community, then Radio while a handheld radio is carried; the bar re-centers when Radio hides. MothUI's button
@@ -281,7 +281,7 @@
 				</rect>
 			</append>
 		</if>
-		<!-- Round ui1 (research/uicompat/steelshot.md 6.1): Steelshot UI re-lays windowPagingHeader every frame (screen width
+		<!-- Round ui1 (the Steelshot UI compatibility audit): Steelshot UI re-lays windowPagingHeader every frame (screen width
 		     + 320 wide, its x=0 160 units off the left edge), which puts tabs at negative x off the screen. These anchor to
 		     the screen's top-left corner (#cam, as vanilla's XUi_Menu does) under its glass bar, in its iconbutton look:
 		     Community first, Radio beside it while a handheld radio is carried. No lb_shown / lb_hidden and no LB_Icon move:
@@ -300,7 +300,7 @@
 				</rect>
 			</append>
 		</if>
-		<!-- Round ui1 (research/uicompat/steelui.md 6.1): SteelUI loads after SC and replaces windowPagingHeader, so tabs
+		<!-- Round ui1 (the SteelUI compatibility audit): SteelUI loads after SC and replaces windowPagingHeader, so tabs
 		     appended here would be deleted; the companion folder zzzz_SteelUI_SurvivorCommunity (Compat/) adds them to
 		     SteelUI's bar instead. An empty branch applies as a success. -->
 		<if cond="mod_loaded('SteelUI')">
@@ -3172,7 +3172,7 @@
 	     fill of the same sprite in 50 gray at 220; the strip a darker inset of it rather than SC's teal. The rim goes
 	     under the fill (depth -1), the strip and its icon stay over it. -->
 	<conditional>
-		<!-- Round ui1 (research/uicompat/steelshot.md 6.3): below Steelshot UI's 700-wide compass and its location / game
+		<!-- Round ui1 (the Steelshot UI compatibility audit): below Steelshot UI's 700-wide compass and its location / game
 		     stage row (to y -90), on its glass plate with a thin red inset strip like its accents. First, so the vanilla
 		     look's fill (scPlateFill) is not laid over the glass. -->
 		<if cond="mod_loaded('SteelshotUi') and not mod_loaded('zzzzz_AshfallUI')">
@@ -3186,7 +3186,7 @@
 			<setattribute xpath="/windows/window[@name='windowScHomeStatus']/rect[@name='panel']/sprite[@name='strip']" name="color">142,1,1,149</setattribute>
 			<setattribute xpath="/windows/window[@name='windowScHomeStatus']/rect[@name='panel']/sprite[@name='stripIcon']" name="pos">24,-54</setattribute>
 		</if>
-		<!-- Round ui2 (research/uicompat/mothui.md 6.3): a MothUI HUD widget (its ModWidgets API, README "mod widgets"): the
+		<!-- Round ui2 (the MothUI compatibility audit): a MothUI HUD widget (its ModWidgets API, README "mod widgets"): the
 		     window's mothui_widget / mothui_id attributes land in the controller's CustomAttributes and do nothing without
 		     MothUI; with it the panel is listed in Edit HUD as "Home Status" (the Localization key) and can be moved,
 		     resized and hidden there, saved in MothUI's layouts. Its default place: top right, left of MothUI's minimap
@@ -3229,7 +3229,7 @@
 			<setattribute xpath="/windows/window[@name='windowScHomeStatus']/rect[@name='panel']/sprite[@name='stripIcon']" name="pos">24,-54</setattribute>
 		</if>
 	</conditional>
-	<!-- Round ui1 (research/uicompat/steelui.md 6.4): SteelUI's top HUD (compass clock, game stage line, quest tracker
+	<!-- Round ui1 (the SteelUI compatibility audit): SteelUI's top HUD (compass clock, game stage line, quest tracker
 	     plate) covers x 214..608, so the panel goes under its location row, left of center, on a black plate like its
 	     quest tracker's (scPlateFill is the vanilla look's fill above - hence the same guard). A starting point to check on
 	     screen: at 16:10 it can touch the party list's distance labels. -->
@@ -3244,7 +3244,7 @@
 			<setattribute xpath="/windows/window[@name='windowScHomeStatus']/rect[@name='panel']/sprite[@name='strip']" name="color">20,20,20,230</setattribute>
 		</if>
 	</conditional>
-	<!-- Round ui1 (research/uicompat/catui.md 6.1): CATUI's compass adds a clock box (x 212..354) and an enemy-alert bar
+	<!-- Round ui1 (the CATUI compatibility audit): CATUI's compass adds a clock box (x 212..354) and an enemy-alert bar
 	     (y -44..-68) right of center, over this panel's top-left; below them instead (y -76..-184), 10 clear of its
 	     location panel and quest tracker at 16:9. Only SC's own window, so CATUI loading after SC does not matter. -->
 	<conditional>
@@ -3472,7 +3472,7 @@
 		</else>
 	</conditional>
 	<!-- GENERATED:END scsnapshot -->
-	<!-- Round ui2 (research/uicompat/mothui.md 6.4), hand-written (after the generated snapshot it moves). MothUI moves the
+	<!-- Round ui2 (the MothUI compatibility audit), hand-written (after the generated snapshot it moves). MothUI moves the
 	     dialog card to the bottom left (windowResponses BottomLeft 80,637, 840x470) and shows the NPC's statement inside
 	     it (rect mui_statement):
 	     - the talk card goes right of it (it covered the statement and the replies' left half), still Bottom-anchored so a
@@ -4133,7 +4133,7 @@
 	<!-- Round ui1, hand-written (after the generated windows it edits). Steelshot UI appends a full-screen glass backdrop
 	     (depth 0) to the "backpack" group, which opens beside the member inventory and the linked storage window; groups
 	     after "backpack" in xui.xml (ours) lose the depth tie, so Steelshot itself puts such windows at 40
-	     (research/uicompat/steelshot.md 6.2). -->
+	     (the Steelshot UI compatibility audit). -->
 	<conditional>
 		<if cond="mod_loaded('SteelshotUi')">
 			<setattribute xpath="/windows/window[@name='windowScMemberInv']" name="depth">40</setattribute>
@@ -4141,7 +4141,7 @@
 		</if>
 	</conditional>
 	<!-- CATUI's Alt+click slot lock only works in vanilla's loot window; on the member inventory it would paint a lock frame
-	     that does nothing (research/uicompat/catui.md 6.2). allow_clicklock is a parameter of CATUI's item_stack only. -->
+	     that does nothing (the CATUI compatibility audit). allow_clicklock is a parameter of CATUI's item_stack only. -->
 	<conditional>
 		<if cond="mod_loaded('CATUI')">
 			<setattribute xpath="/windows/window[@name='windowScMemberInv']//item_stack" name="allow_clicklock">false</setattribute>

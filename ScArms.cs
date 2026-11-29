@@ -53,7 +53,7 @@ namespace SurvivorCommunity
     /// back in reach within 5 m, so a melee-lead raider never stays a gun user. The melee weapon of every swap is the
     /// pair's (X6). Run from the X5 prefixes (Patches_Xnpc), on the private state Bind binds.
     ///
-    /// The one posture's hand (round k4, ScPosture; research/combat/SC_VS_NPCCORE.md 4.1). A member's hand follows her posture
+    /// The one posture's hand (round k4, ScPosture; the SC-vs-NPCCore combat analysis). A member's hand follows her posture
     /// through one rule (Hand) with one clock: MELEE takes her melee weapon (a gun holder's one swap), KITE draws her gun and
     /// holds 0-XNPCCore's 3 m swap (her back-offs and the shot instead; cornered and reloading or with no shot, R2's melee until
     /// room - never at a target she cannot swing at or a melee-unsafe one, and ended by 0-XNPCCore's own bout exit), HOLD
@@ -1060,7 +1060,7 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ the one hand rule (round k4) ----
 
         /// <summary>
-        /// Round k4 (research/combat/SC_VS_NPCCORE.md 4.1; the X5 prefix after ScPosture.Update): true runs 0-XNPCCore's own
+        /// Round k4 (the SC-vs-NPCCore combat analysis; the X5 prefix after ScPosture.Update): true runs 0-XNPCCore's own
         /// close-range tick, false skips it. A member's hand follows her posture (ScPosture) with one clock - after any change of
         /// her hand, SC's or 0-XNPCCore's, SC swaps nothing for TeamSwapHoldSeconds, and nothing while a switch of stance waits
         /// for the dwell. Every other body (a stranger, an enclave's person, a raider) keeps the overwhelmed rule (CloseRange).

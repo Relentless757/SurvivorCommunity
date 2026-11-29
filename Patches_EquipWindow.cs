@@ -5,7 +5,7 @@ using HarmonyLib;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round U1 (2026-11-16, 0-XNPCCore 3.4.06; research/npc306/FEATURES_306.md sections 1 and 4): Voice Control's new
+    /// Round U1 (2026-11-16, 0-XNPCCore 3.4.06; its feature audit): Voice Control's new
     /// equipment window and its debug Remove, for the community's people.
     ///
     /// Patch_EquipWindowOpen: 3.4.06's "Equipment..." talk row, the hold-E ring's Equipment entry and the "Jobs and gear" page

@@ -10,7 +10,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round U3 (2026-11-16, the user's decision D11 "SC layer, SC voices"; research npc306\part_social.md Q5 option A): the
+    /// Round U3 (2026-11-16, the user's decision D11 "SC layer, SC voices"; the 0-XNPCCore 3.4.06 social audit, Q5 option A): the
     /// community's social life. 0-XNPCCore 3.4.06 gave its POI residents small talk, walks over to a neighbor and an evening
     /// campfire, but all of it hangs off its resident routine, which SC's people only enter at night to sleep (round n06's
     /// lease, phase 3) - so for members and enclave people every piece was inert. This is SC's own layer, at home and in an

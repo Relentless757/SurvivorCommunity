@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Builds the community window's own sprites, scui_*, into UIAtlases/UIAtlas from the Survivor UI kit
-at UIDesigner/survivor-ui-assets/survivor-ui. Run:  python Tools/import_ui_assets.py
+(its survivor-ui folder, outside this repo). Run:
+    set SURVIVOR_UI_KIT=<the kit's survivor-ui folder> & python Tools/import_ui_assets.py
 
 WHY THIS MOD HAS AN ATLAS AT ALL (2026-09-25): the community window was rebuilt on the user's
 premium reference (Tools/generate_community_ui.py). It picks every plate by a scui_* name, so it is
@@ -23,9 +24,7 @@ from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(HERE)
 ATLAS = os.path.join(MOD, "UIAtlases", "UIAtlas")
-KIT = os.environ.get("SURVIVOR_UI_KIT", os.path.join(
-    "F:", os.sep, "Game Related Programs", "Creation Stuff", "7 days to die mods",
-    "UIDesigner", "survivor-ui-assets", "survivor-ui"))
+KIT = os.environ.get("SURVIVOR_UI_KIT")   # the kit's survivor-ui folder (no default: it lives outside this repo)
 
 # sprite -> (kit asset or None when drawn, why)
 SPRITES = [
@@ -78,6 +77,8 @@ def _frame(w=64, h=16, rim=2):
 
 
 def main():
+    if not KIT:
+        raise SystemExit("set SURVIVOR_UI_KIT to the Survivor UI kit's survivor-ui folder")
     if not os.path.isdir(KIT):
         raise SystemExit("kit not found at %s\n(set SURVIVOR_UI_KIT to its survivor-ui folder)" % KIT)
     by_id = {a["id"]: a for a in json.load(io.open(os.path.join(KIT, "manifest.json"), encoding="utf-8"))["assets"]}

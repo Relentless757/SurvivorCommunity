@@ -7,7 +7,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Raider enclaves raid, milestone E10 (research\ideas\DESIGN.md section 4, with the user's decisions: the raiders are the
+    /// Raider enclaves raid, milestone E10 (the ideas design, with the user's decisions: the raiders are the
     /// hostile enclave's own people and their deaths count, Q8 a; OutpostAttacks off turns enclave raids off too; no raider
     /// demands where no hostile enclave is in range; a group that turned hostile raids at half the rate; no raids on the home
     /// base).

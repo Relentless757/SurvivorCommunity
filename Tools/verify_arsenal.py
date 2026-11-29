@@ -1,10 +1,23 @@
+"""Replays the framework's and this mod's XML patches and checks what Tools/gen_arsenal.py generated.
+
+    set SC_GEN_GAME=<7 Days To Die install> & python -I Tools/verify_arsenal.py
+
+Environment variables (the same switches gen_arsenal.py reads; no machine-specific defaults):
+    SC_GEN_GAME     the game install whose vanilla Config and packs are replayed (round R1). Without it, the install
+                    this repo sits in when checked out as <game>\\Mods\\SurvivorCommunity; anywhere else it stops.
+    SC_GEN_CONFIG   the SurvivorCommunity Config checked, e.g. a staged copy. Without it, this repo's own Config.
+    SC_GEN_XNPC     another 0-XNPCCore Config to replay against.
+    SC_VERIFY_MODS  the mods mod_loaded() sees (below).
+"""
 import io, os, csv, re, ast
 from lxml import etree as ET
-G32 = r"F:\SteamLibrary\steamapps\common\7 Days To Die"
-# SC_GEN_GAME replays another game install's vanilla Config and packs (the same switch gen_arsenal.py reads; round R1)
-G = os.environ.get("SC_GEN_GAME") or G32
-# SC_GEN_CONFIG checks a staged copy of Config (the same switch gen_arsenal.py writes to)
-SC = os.environ.get("SC_GEN_CONFIG") or G32 + r"\Mods\SurvivorCommunity\Config"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+G = os.environ.get("SC_GEN_GAME")
+if not G:
+    G = os.path.dirname(os.path.dirname(REPO))
+    if not os.path.isdir(os.path.join(G, "Data", "Config")):
+        raise SystemExit("set SC_GEN_GAME to the game install to replay: this repo is not inside a game's Mods folder")
+SC = os.environ.get("SC_GEN_CONFIG") or os.path.join(REPO, "Config")
 # SC_GEN_XNPC replays against another 0-XNPCCore Config (the same switch gen_arsenal.py reads)
 XNPC = os.environ.get("SC_GEN_XNPC") or G + r"\Mods\0-XNPCCore\Config"
 # Round R1: conditionals are evaluated as the game does - mod_loaded() against SC_VERIFY_MODS (comma-separated mod names;

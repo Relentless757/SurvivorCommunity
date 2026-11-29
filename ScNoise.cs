@@ -21,7 +21,7 @@ namespace SurvivorCommunity
     ///               fight's own gunfire never calls the next horde). At 100 ScBaseAttack calls a horde (D2); until it
     ///               can (the player away, the 2-day gap, the blood moon, an outpost fight) a full meter stays full.
     /// Vanilla's own heat map is not used as the meter: it wipes an area to 0 at 25, exists only near a player and
-    /// never hears NPCs (_research\base_defence\engine_report.md).
+    /// never hears NPCs (the base-defense engine report).
     /// Round MP6 (part H): one meter per community - an event counts for the community whose home zone it lands in, and each
     /// community's steady part, attention and clocks are its own (a community that was paused picks up with no catch-up).
     /// </summary>

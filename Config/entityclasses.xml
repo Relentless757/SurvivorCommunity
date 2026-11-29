@@ -386,7 +386,7 @@
 
 	<!-- HAND-WRITTEN BLOCK, emitted verbatim by Tools/gen_arsenal.py (ENCLAVE_DROP_CLASSES): edit it there, not here.
 
-	     E9's supply crates (research/ideas/DESIGN.md section 2, radio commands): an Allied enclave called on the radio
+	     E9's supply crates (the ideas design, radio commands): an Allied enclave called on the radio
 	     drops one of these near the player, the class of its kind of group (ScEncCalls.CrateClass). Each is vanilla's air
 	     drop crate (sc_General: EntitySupplyCrate, its parachute, smoke and supply_drop map marker) with its own LootList,
 	     the container of the same name in Config/loot.xml: what that kind makes and a medium bundle of their resource.

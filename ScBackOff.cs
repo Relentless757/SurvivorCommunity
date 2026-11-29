@@ -9,7 +9,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round k1 (2026-11-15, research/combat/SC_VS_NPCCORE.md sections 1.4, 1.6, 4.1, 4.2 and 4.4; the scope the user approved):
+    /// Round k1 (2026-11-15, the SC-vs-NPCCore combat analysis; the scope the user approved):
     /// back-offs work again, inside the base. In the session that asked for it Paul stood and shot point-blank in every state he
     /// held his .44 in - some SC gate scored 0-XNPCCore's two back-offs (BackupKeepDistance 8, BackupRanged 5) to 0 in each of
     /// them - and rt1's stand-off, which only took a perfect point about 15 m off, called him "cornered" five times.

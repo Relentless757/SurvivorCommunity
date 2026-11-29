@@ -5,19 +5,34 @@
        Files are listed explicitly (EnableDefaultCompileItems=false): a new .cs file that is not
        added below is silently NOT compiled; always ilspy the deployed DLL after a build.
 
-       (2026-10-29) One source, two builds - the ScGame property (PORT_34.md):
+       (2026-10-29) One source, two builds - the ScGame property (the 3.4 port notes):
          no ScGame, the default: game 3.2, in place, as above. Its DLL is byte for byte the one this
            project always built: every 3.4 line is under #if SC_V34 (the 3.2 code kept verbatim in
            the #else) or in a file compiled only for 3.4.
          ScGame=34: game 3.4 (b6, with 0-SCore 3.4.3.826 and 0-XNPCCore 3.4.01) with the SC_V34 define,
-           against the 3.4 install (or -p:GameDir=...), intermediates in obj34\, written to
+           against the 3.4 install that GameDir names (below), intermediates in obj34\, written to
            -p:OutputPath=<folder>. ScGameCheck refuses an output inside any folder named Mods (a 3.4 DLL
            that a game loads is deployed by hand, on the usual routine) and this folder itself (its
            SurvivorCommunity.dll is the 3.2 build, kept in git):
            dotnet build -c Release (no-dependencies) -p:ScGame=34 -p:OutputPath=<folder outside Mods> -->
+
+  <!-- GameDir: the 7 Days To Die 3.4 install the references below resolve against. This repo is public, so no
+       machine-specific default is kept here; the first of these that gives one wins:
+         1. -p:GameDir=<the 3.4 install> on the command line;
+         2. a GameDir environment variable;
+         3. SurvivorCommunity.local.props, the first one found in this folder or any folder above it (gitignored,
+            never shipped). One file above all of a machine's checkouts and worktrees serves every one of them:
+              <Project><PropertyGroup>
+                <GameDir Condition="'$(GameDir)'==''">(the 3.4 install)</GameDir>
+              </PropertyGroup></Project>
+         4. the install this folder sits in, when it is checked out as <game>\Mods\SurvivorCommunity.
+       ScGameCheck stops the build with this list when none of them leads to Assembly-CSharp.dll. -->
   <PropertyGroup>
-    <!-- 3.4: the 3.4 install, before the 3.2 probe below can claim the property -->
-    <GameDir Condition="'$(ScGame)'=='34' AND '$(GameDir)'==''">F:\7 Days to Die Version Control\3.4</GameDir>
+    <ScLocalProps>$([MSBuild]::GetPathOfFileAbove('SurvivorCommunity.local.props', '$(MSBuildProjectDirectory)'))</ScLocalProps>
+  </PropertyGroup>
+  <Import Project="$(ScLocalProps)" Condition="'$(ScLocalProps)'!=''" />
+
+  <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>SurvivorCommunity</AssemblyName>
     <RootNamespace>SurvivorCommunity</RootNamespace>
@@ -31,8 +46,8 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <Deterministic>true</Deterministic>
     <NoStdLib>true</NoStdLib>
+    <!-- GameDir's last resort (4 above): after the command line, the environment and SurvivorCommunity.local.props -->
     <GameDir Condition="'$(GameDir)'=='' AND Exists('$(MSBuildProjectDirectory)\..\..\7DaysToDie_Data\Managed\Assembly-CSharp.dll')">$(MSBuildProjectDirectory)\..\..</GameDir>
-    <GameDir Condition="'$(GameDir)'==''">F:\SteamLibrary\steamapps\common\7 Days To Die</GameDir>
     <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
   </PropertyGroup>
 
@@ -57,6 +72,8 @@
            Text="A 3.4 build (ScGame=34) never lands in a Mods folder: '$(_ScOutDir)'. Build to a folder outside Mods with -p:OutputPath=... and deploy by hand." />
     <Error Condition="'$(ScGame)'=='34' AND '$(_ScOutDir)'=='$(_ScProjectDir)'"
            Text="A 3.4 build (ScGame=34) needs -p:OutputPath=... : in place it would overwrite this folder's SurvivorCommunity.dll, the 3.2 build." />
+    <Error Condition="'$(ScGame)'=='34' AND !Exists('$(GameDir)\7DaysToDie_Data\Managed\Assembly-CSharp.dll')"
+           Text="No 7 Days To Die install at GameDir '$(GameDir)'. Name the 3.4 install with -p:GameDir=..., a GameDir environment variable, or a SurvivorCommunity.local.props in this folder or a folder above it (the comment at the top of SurvivorCommunity.csproj shows one)." />
   </Target>
 
   <ItemGroup>

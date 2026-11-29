@@ -7,7 +7,7 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round U4 (2026-11-16, decision D9; research/npc306/part_relationship.md section 3.2): a follower's drinks for putting out
+    /// Round U4 (2026-11-16, decision D9; the 3.4.06 relationship audit): a follower's drinks for putting out
     /// fire. 0-XNPCCore 3.4.06 lets a burning survivor douse herself; one with a Leader (a hired companion, and so SC's follower)
     /// spends a drink from her stores to do it (SdcsHealSeqApplyDouse; SdcsHasWater says she has one), anyone else douses for
     /// free. SC never stocked drinks on members, so a follower could burn once 0-XNPCCore's two seeded jars were gone. Drinks
