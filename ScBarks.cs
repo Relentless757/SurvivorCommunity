@@ -65,6 +65,17 @@ namespace SurvivorCommunity
         private static Dictionary<string, List<string>> byWords;                // normalised words -> keys
         /// <summary>Round m1w (P3): SC's own lines Voice Control speaks (ScVoiceLines.Own), keyed by their Localization key.</summary>
         private static HashSet<string> own;
+        /// <summary>Round vo10: each low-morale line's tags (ScVoiceLines.Morale: chatter, talk, drop, threat), by key.</summary>
+        private static Dictionary<string, string[]> tagsOf;
+        /// <summary>Round vo10: KeysTagged's answers, by "family|tag" (built with the lines).</summary>
+        private static Dictionary<string, List<string>> tagged;
+        /// <summary>
+        /// Round vo10: the shuffle bags - the families whose lines are each said once before any repeats (RandomOf only avoids
+        /// the last one, and eight lines repeat quickly at random), and the keys said since each bag was last refilled.
+        /// </summary>
+        private static readonly HashSet<string> Bagged = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ScMoraleVoice.Uneasy, ScMoraleVoice.Breaking };
+        private static readonly Dictionary<string, HashSet<string>> bags = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        private static readonly List<string> bagScratch = new List<string>();
         /// <summary>Round m1w (P6): SC's last line on an NPC in Voice Control's place - its frame, its time, and its caption.</summary>
         private struct Said
         {
@@ -113,6 +124,9 @@ namespace SurvivorCommunity
             families = null;
             byWords = null;
             own = null;
+            tagsOf = null;                 // round vo10
+            tagged = null;
+            bags.Clear();
             saidAt.Clear();
             ScVoiceRoutes.Reset();
         }
@@ -284,10 +298,80 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("voice-own-lines", e);         // Localization not readable: the V2 lines still match
             }
+            // round vo10: the low-morale lines (ScVoiceLines.Morale: key, Localization row, tags, English), families
+            // morale.uneasy and morale.breaking. Their words are the row's - each machine captions in its own language - or the
+            // English with no row. Kept out of the words index: Voice Control never speaks them, so no words of its map to them.
+            var tg = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+            string[] morale = ScVoiceLines.Morale;
+            for (int i = 0; i + 3 < morale.Length; i += 4)
+            {
+                string key = morale[i], row = morale[i + 1], words = morale[i + 3];
+                if (string.IsNullOrEmpty(key) || t.ContainsKey(key)) continue;
+                try
+                {
+                    string loc = Localization.Get(row);
+                    if (!string.IsNullOrEmpty(loc) && loc != row && loc.IndexOf('{') < 0) words = loc;
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("voice-morale-loc", e);     // the English stands
+                }
+                t[key] = words;
+                tg[key] = (morale[i + 2] ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                string fam = FamilyOf(key);
+                List<string> list;
+                if (!f.TryGetValue(fam, out list)) f[fam] = list = new List<string>();
+                list.Add(key);
+            }
             own = o;
             families = f;
             byWords = w;
+            tagsOf = tg;
+            tagged = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
             textOf = t;
+        }
+
+        /// <summary>
+        /// Round vo10: the keys of a family that carry this tag (ScVoiceLines.Morale's: chatter, talk, drop, threat), in order;
+        /// empty when none. The same list each time - never change it.
+        /// </summary>
+        internal static List<string> KeysTagged(string family, string tag)
+        {
+            Build();
+            if (family == null || tag == null) return NoKeys;
+            string ck = family + "|" + tag;
+            List<string> list;
+            if (tagged.TryGetValue(ck, out list)) return list;
+            list = new List<string>();
+            foreach (string k in KeysOf(family))
+            {
+                string[] tags;
+                if (!tagsOf.TryGetValue(k, out tags)) continue;
+                for (int i = 0; i < tags.Length; i++) if (string.Equals(tags[i].Trim(), tag, StringComparison.OrdinalIgnoreCase)) { list.Add(k); break; }
+            }
+            tagged[ck] = list;
+            return list;
+        }
+
+        /// <summary>Round vo10: the line this family said last (sc voice chatter's answer), or null.</summary>
+        internal static string LastOf(string family)
+        {
+            string k;
+            return family != null && lastKey.TryGetValue(family, out k) ? k : null;
+        }
+
+        /// <summary>
+        /// Round vo10: a line of this family was said (or, debug, shown): it is the family's last, and in a bagged family it is
+        /// out of the bag until every other line of the family has been said once (ScMoraleVoice's talk opener says it too).
+        /// </summary>
+        internal static void NoteSaid(string family, string key)
+        {
+            if (family == null || key == null) return;
+            lastKey[family] = key;
+            if (!Bagged.Contains(family)) return;
+            HashSet<string> used;
+            if (!bags.TryGetValue(family, out used)) bags[family] = used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            used.Add(key);
         }
 
         /// <summary>Round m1w (P3): a line's words as Voice Control speaks them - every *emote* left out, whitespace collapsed.</summary>
@@ -415,12 +499,36 @@ namespace SurvivorCommunity
             if (keys.Count == 1) return keys[0];
             string last;
             lastKey.TryGetValue(family, out last);
+            if (Bagged.Contains(family)) return FromBag(keys, family, last);   // round vo10: the shuffle bag
             for (int tries = 0; tries < 4; tries++)
             {
                 string k = keys[rnd.Next(keys.Count)];
                 if (!string.Equals(k, last, StringComparison.OrdinalIgnoreCase)) return k;
             }
             return keys[rnd.Next(keys.Count)];
+        }
+
+        /// <summary>
+        /// Round vo10: a random one of these keys not said since the family's bag was refilled (NoteSaid); when all of them have
+        /// been, they go back in the bag - all but the last one said, so the refill never starts with a repeat. keys may be a
+        /// subset of the family (a tag's, or the ones her voice has): each subset shares the family's one bag.
+        /// </summary>
+        private static string FromBag(IList<string> keys, string family, string last)
+        {
+            HashSet<string> used;
+            if (!bags.TryGetValue(family, out used)) bags[family] = used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            bagScratch.Clear();
+            for (int i = 0; i < keys.Count; i++) if (!used.Contains(keys[i])) bagScratch.Add(keys[i]);
+            if (bagScratch.Count == 0)
+            {
+                for (int i = 0; i < keys.Count; i++)
+                {
+                    used.Remove(keys[i]);
+                    if (!string.Equals(keys[i], last, StringComparison.OrdinalIgnoreCase)) bagScratch.Add(keys[i]);
+                }
+                if (bagScratch.Count == 0) return keys[0];
+            }
+            return bagScratch[rnd.Next(bagScratch.Count)];
         }
 
         /// <summary>Does one of this NPC's voices have a clip of this family?</summary>
@@ -482,14 +590,14 @@ namespace SurvivorCommunity
             {
                 Count("silent " + family);
                 if (!ScConfig.VoiceBarkDebug) return false;
-                lastKey[family] = p.Key;
+                NoteSaid(family, p.Key);           // round vo10: the family's last, and out of a shuffle bag
                 ScLog.Out("voice bark (silent, no recording): " + who + " " + why + ": " + p.Key + " in " + (p.Voice ?? "no voice") + ": \"" + p.Words + "\"");
                 if (here) Caption(npc, ScCommunity.DisplayName(npc), p.Words, 2f + 0.06f * (p.Words ?? "").Length);
                 Relay(npc, family, p, lipSync, allowDead, to);     // round MP4: the debug caption on the other machines too
                 if (faceTo != null) Face(npc, faceTo);
                 return true;
             }
-            lastKey[family] = p.Key;
+            NoteSaid(family, p.Key);               // round vo10: the family's last, and out of a shuffle bag
             Count("said " + family);
             string words = p.Words;
             if (ScConfig.Verbose || ScConfig.VoiceBarkDebug)
@@ -1042,7 +1150,8 @@ namespace SurvivorCommunity
             Build();
             string[] fams = raider
                 ? new[] { "taunt.spot", "taunt.search", "taunt.lost", "taunt.hit", "taunt.killed", "taunt.idle", "taunt.dying", "taunt.retreat" }
-                : new[] { "greet.stranger", "greet.recruit", "greet.member", "greet.follower", "greet.enclave", "chatter" };
+                : new[] { "greet.stranger", "greet.recruit", "greet.member", "greet.follower", "greet.enclave", "chatter",
+                          ScMoraleVoice.Uneasy, ScMoraleVoice.Breaking };     // round vo10: the low-morale lines
             var sb = new StringBuilder(raider ? "taunts: " : "greetings and chatter: ");
             for (int i = 0; i < fams.Length; i++)
             {

@@ -1122,6 +1122,11 @@ Other voice subcommands:
   (any voice of their sex).
 - "sc voice greet [id|name]", "sc voice chatter [id|name]": make a greeting or chatter line play now.
 - "sc voice taunt <spot|search|lost|hit|killed|idle|dying|retreat> [id|name]": the nearest raider (40 m) taunts now.
+- "sc voice morale" [READ]: the low-morale lines' counts this session, community morale's band and its drop
+  tracker, the chatter gap and each member's mood, band and talk cooldown. "sc voice morale
+  <uneasy|breaking|drop|threat> [id|name]": that member, or the nearest free one near a player, says such a line now
+  (a chatter line of that family, the drop line of morale's band, the threat line), the pacing ignored; a recording
+  is still needed ("VoiceBarkDebug" shows a silent one).
 - "sc voice barks" [READ]: bark switches and counters, the voice routes (the order wheel's replies, one line at a time,
   spoken refusals and greetings: their switches and this session's counts), and SC's loaded clips: how many, about how
   many MB, the limits ("VoiceClipCache", "VoiceClipCacheMB", "VoiceClipIdleMinutes") and how many were dropped.

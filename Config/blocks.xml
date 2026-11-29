@@ -1287,6 +1287,33 @@
 			<property name="ScChatterSeconds" value="90" />
 			<property name="ScChatterChance" value="0.5" />
 			<property name="ScChatterRange" value="15" />
+			<!-- Round vo10, members speak when morale is low. MoraleVoiceLines turns all of it on or off. A member speaks
+			     from her own mood's band: Uneasy from LowMoraleThreshold to 49, Breaking below it (the member threatening
+			     to leave counts as Breaking whatever her mood). Recorded lines only, as all chatter.
+			     Chatter: of the chatter lines a resident at home says, MoraleChatterUneasy (at Uneasy) or
+			     MoraleChatterBreaking (at Breaking: Breaking and Uneasy lines 3 to 1) are low-morale lines instead - no
+			     extra lines, only other ones - and after any low-morale line the community's chatter is ordinary for
+			     MoraleChatterGapSeconds (real seconds).
+			     Talk: a talk with one of your members at Uneasy opens with a low-morale line instead of "Hello friend, how
+			     can I help you?" with the chance MoraleTalkUneasy, at Breaking MoraleTalkBreaking, the member threatening
+			     to leave always with "If things don't change soon, I'm leaving."; the same member at most every
+			     MoraleTalkSeconds (real seconds). The menu is unchanged.
+			     MoraleDropLine: when community morale drops into Uneasy or Breaking and stays there MoraleDropHoldSeconds
+			     (real seconds), the nearest member at home or following you within ScChatterRange meters of a player says
+			     a line - once per band per in-game day, nothing when nobody is near.
+			     MoraleThreatLine: the member who threatens to leave at the day's rollover says so aloud when she is within
+			     ScChatterRange meters of a player.
+			     At Breaking a member at home no longer greets you (with ScGreetingsOwnAll, Voice Control doesn't either). -->
+			<property name="MoraleVoiceLines" value="true" />
+			<property name="MoraleChatterUneasy" value="0.4" />
+			<property name="MoraleChatterBreaking" value="0.6" />
+			<property name="MoraleChatterGapSeconds" value="300" />
+			<property name="MoraleTalkUneasy" value="0.35" />
+			<property name="MoraleTalkBreaking" value="0.7" />
+			<property name="MoraleTalkSeconds" value="600" />
+			<property name="MoraleDropLine" value="true" />
+			<property name="MoraleDropHoldSeconds" value="60" />
+			<property name="MoraleThreatLine" value="true" />
 			<!-- Round U3, the community's social life (the user's decision D11). Two free residents standing within
 			     SmallTalkRange meters of each other now and then exchange a line and an answer: they turn to each other,
 			     gesture, and each line plays in the speaker's own recorded voice, or shows as a caption until that line is

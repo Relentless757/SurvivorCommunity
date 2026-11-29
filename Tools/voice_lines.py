@@ -27,6 +27,11 @@ beside it holding the words it says (for whoever records it):
    aloud itself (a field job, the work kit, no room in the party) - keyed by their Localization key, their words that
    row's text with any *emote* left out (as ScBarks reads them; ScVoiceLines.Own is this list). V-b's enclave radio lines
    join RUNTIME_FIXED; until the round that wires them adds their Localization rows, PENDING's drafts stand in.
+   vo10 (2026-11-28, research/voices_v10): the low-morale lines (family "morale", MORALE), what a member says while her
+   mood is low (ScMoraleVoice) - keyed morale.<uneasy|breaking>.<n>, their words in this table and (the caption, in each
+   machine's language) in Localization.csv's scMorale<Uneasy|Breaking>_<n>Said rows; check says when the two differ. Each
+   carries tags saying where it may play (chatter, talk, drop, threat). A statement that says another statement's words
+   (ALIASES) has no clip of its own: ScVoice plays the other one's.
 2. The V2 lines ("new"), grouped in families so a recording round can run one family at a time (NEW, in this order):
    - greet    SC's own greetings, greet.<stranger|recruit|member|follower|enclave>.<n> (ScGreetings);
    - chatter  members at home talking to nobody in particular, chatter.<n> (ScGreetings);
@@ -43,8 +48,8 @@ The voices are Config/blocks.xml's Voices list (two per race and sex), plus any 
 
     python -I Tools/voice_lines.py list [--new] [--family F[,F]] [--voice FOLDER] [--tsv]
         every line's key and the words it says; --new only the V2 lines; --family only those families (dialog, radio,
-        horde, smalltalk, own, greet, chatter, taunt, xn, ack, vc); --voice only the lines that voice has no clip for yet;
-        --tsv key<TAB>words
+        horde, smalltalk, own, morale, greet, chatter, taunt, xn, ack, vc); --voice only the lines that voice has no clip
+        for yet; --tsv key<TAB>words
     python -I Tools/voice_lines.py check [--keys]
         the lines (a token with no spoken part, a key used twice), ScVoiceLines.cs, then per voice: the lines not
         recorded yet, family by family, and clips no line uses (--keys also lists the keys of a voice with no folder yet).
@@ -56,7 +61,7 @@ The voices are Config/blocks.xml's Voices list (two per race and sex), plus any 
     python -I Tools/voice_lines.py sidecars [--new] [--family F[,F]] [--voice FOLDER]
         write <key>.txt (the words it says) into every voice folder that exists (--voice: that one, made if missing)
     python -I Tools/voice_lines.py gencs
-        write ScVoiceLines.cs from NEW
+        write ScVoiceLines.cs from NEW, OWN, MORALE and ALIASES
 """
 import csv
 import io
@@ -102,6 +107,14 @@ SPOKEN = {
 # Statements that hold only a line picked at runtime ({reqask}, {reqwait}, {reqreply}, {reqnone}; E7's {giftreply}): no
 # clip of their own.
 RUNTIME_STATEMENTS = {"scEncReqNothing", "scEncReqOffer", "scEncReqWaiting", "scEncReqReply", "scEncGiftReply"}
+
+# Round vo10 (2026-11-28): statements that say another statement's words, so they play that one's clip (ScVoice.ClipFor
+# tries the alias after the statement's own keys; gencs writes this as ScVoiceLines.Aliases). An alias is no line of its
+# own: it has no clip and no sidecar, and a clip of it in a voice folder is a stray clip (check fails), so a recording is
+# never copied under its name. Round MP7's wild-survivor favor reuses the community favor's "It's on your map." line.
+ALIASES = {
+    "scMp7PoiMarkedSt": "scPoiMarked",
+}
 # ScEncRequests' runtime lines: every Localization key of these stems (the stem itself, or stem_...) whose row is a dialog
 # statement (a UI key named alike is no line), and the fixed ones.
 RUNTIME_FAMILIES = ["scEncAsk", "scEncWait", "scEncAccepted", "scEncFound", "scEncThanks", "scEncDeclined", "scEncThink",
@@ -621,9 +634,39 @@ OWN = ["scBookPracticeSaid", "scKitToolNotWeaponSaid", "scJobResidentField", "sc
        "scVoiceNoTradeHostile", "scFollowFullSaid"]
 EMOTE = re.compile(r"\*[^*]+\*")
 
+# Round vo10 (2026-11-28, research/voices_v10): the low-morale lines (ScMoraleVoice). Uneasy: a mood from LowMoraleThreshold
+# to 49; Breaking: below it (a member threatening to leave counts as Breaking). (key, Localization row, tags, words): the
+# words are the caption and the sidecar; the row holds the same English for Localization (check says when they differ).
+# Recorded with a tone tag in front ([tired], [bitter]), which never reaches the words. The tags say where a line plays:
+#   chatter  in place of an ordinary chatter line at home, while her mood is in that band;
+#   talk     her talk's first line instead of "Hello friend, how can I help you?";
+#   drop     the moment community morale drops into that band (the nearest member says it);
+#   threat   the member threatening to leave, as she threatens and as her talk's first line.
+# morale.breaking.1 and .7 speak to "you", so they are talk lines only (the user's decision 6).
+MORALE_TAGS = ("chatter", "talk", "drop", "threat")
+MORALE = [
+    ("morale.uneasy.1", "scMoraleUneasy_1Said", "chatter,talk",
+     "We're stretched too thin. I'll keep going, but it's wearing on me."),
+    ("morale.uneasy.2", "scMoraleUneasy_2Said", "chatter,talk,drop", "Every day feels longer than the one before."),
+    ("morale.uneasy.3", "scMoraleUneasy_3Said", "chatter,talk,drop", "Is it just me, or is everyone on edge lately?"),
+    ("morale.uneasy.4", "scMoraleUneasy_4Said", "chatter", "We make do with a little less every week."),
+    ("morale.uneasy.5", "scMoraleUneasy_5Said", "chatter,talk", "I'll do my part. I just wish it felt like enough."),
+    ("morale.uneasy.6", "scMoraleUneasy_6Said", "chatter,talk", "We're going to be okay, right?"),
+    ("morale.uneasy.7", "scMoraleUneasy_7Said", "chatter", "Nobody's said a kind word around here in days."),
+    ("morale.uneasy.8", "scMoraleUneasy_8Said", "chatter,drop", "We keep scraping by. One of these days, we won't."),
+    ("morale.breaking.1", "scMoraleBreaking_1Said", "talk", "Do you even have a plan anymore?"),
+    ("morale.breaking.2", "scMoraleBreaking_2Said", "threat", "If things don't change soon, I'm leaving."),
+    ("morale.breaking.3", "scMoraleBreaking_3Said", "chatter,drop", "I didn't survive this long to die here like this."),
+    ("morale.breaking.4", "scMoraleBreaking_4Said", "chatter,talk", "Why are we still here? Give me one good reason."),
+    ("morale.breaking.5", "scMoraleBreaking_5Said", "chatter,talk,drop", "I can't keep doing this. Something has to give."),
+    ("morale.breaking.6", "scMoraleBreaking_6Said", "chatter,drop", "I lie awake at night, waiting for them to get in."),
+    ("morale.breaking.7", "scMoraleBreaking_7Said", "talk", "You keep asking more of us. What do we get back?"),
+    ("morale.breaking.8", "scMoraleBreaking_8Said", "chatter,talk", "I used to believe in this place."),
+]
+
 NEW = [("greet", GREET), ("chatter", CHATTER), ("taunt", TAUNT), ("xn", XN), ("ack", ACK), ("vc", VC)]
-FAMILIES = ["dialog", "radio", "horde", "smalltalk", "own"] + [f for f, _ in NEW]
-NOT_V2 = ("dialog", "radio", "horde", "smalltalk", "own")   # the families --new and cost's "new (V2)" leave out
+FAMILIES = ["dialog", "radio", "horde", "smalltalk", "own", "morale"] + [f for f, _ in NEW]   # round vo10: morale
+NOT_V2 = ("dialog", "radio", "horde", "smalltalk", "own", "morale")   # the families --new and cost's "new (V2)" leave out
 
 
 # ------------------------------------------------------------------------------------------------------- the lines ----
@@ -663,11 +706,22 @@ def lines(problems):
         else:
             out[key] = said
 
+    aliased = {}
     for m in re.finditer(r"<statement\b([^>]*)>", xml):
         attrs = dict(re.findall(r'(\w+)\s*=\s*"([^"]*)"', m.group(1)))
         sid, key = attrs.get("id"), attrs.get("text")
-        if sid and key and sid not in RUNTIME_STATEMENTS:
+        if sid and key and sid in ALIASES:
+            aliased[sid] = key           # round vo10: it plays its alias's clip (checked below)
+        elif sid and key and sid not in RUNTIME_STATEMENTS:
             add(sid, SPOKEN.get(sid, words.get(key, key)))
+    # round vo10: an alias must name a dialog line that says the same words
+    for sid, target in sorted(ALIASES.items()):
+        if sid not in aliased:
+            problems.append("the alias %s is no statement in dialogs.xml" % sid)
+        elif target not in out:
+            problems.append("the alias %s names %s, which is no dialog line" % (sid, target))
+        elif SPOKEN.get(sid, words.get(aliased[sid], aliased[sid])) != out[target]:
+            problems.append("the alias %s does not say the same words as %s" % (sid, target))
     for stem in RUNTIME_FAMILIES:
         for k in sorted(words):
             if (k == stem or k.startswith(stem + "_")) and loc[k][:2] == ("Dialog", "Statement"):
@@ -719,6 +773,31 @@ def own_lines(problems):
     return out
 
 
+def morale_lines(problems):
+    """Round vo10: key -> the words said, for every low-morale line (MORALE). A row missing from Localization.csv, or with
+    other words than the table's, an unknown tag, a token, or a key outside morale.<uneasy|breaking>.<n> goes to problems."""
+    words = english()
+    out = {}
+    for k, row, tags, said in MORALE:
+        if not re.match(r"^morale\.(uneasy|breaking)\.\d+$", k):
+            problems.append("%s is not morale.<uneasy|breaking>.<n>" % k)
+        elif k in out:
+            problems.append("%s is two lines" % k)
+        elif "{" in said:
+            problems.append("%s has a token: %s" % (k, said))
+        else:
+            out[k] = said
+        bad = [t for t in tags.split(",") if t not in MORALE_TAGS]
+        if bad or not tags:
+            problems.append("%s has an unknown tag: %s (tags are %s)" % (k, tags, ", ".join(MORALE_TAGS)))
+        loc = words.get(row)
+        if loc is None:
+            problems.append("no Localization row %s for the morale line %s" % (row, k))
+        elif loc != said:
+            problems.append("%s's words differ from its Localization row %s: \"%s\" / \"%s\"" % (k, row, said, loc))
+    return out
+
+
 def new_lines(problems):
     """key -> (family, words) for every V2 line, in family order. A key used twice, or with a token, goes to problems."""
     out = {}
@@ -736,7 +815,8 @@ def new_lines(problems):
 
 
 def every_line(problems):
-    """key -> (family, words): the dialog lines, the radio lines (R2), the horde warnings (vo4), then the V2 lines."""
+    """key -> (family, words): the dialog lines, the radio lines (R2), the horde warnings (vo4), the small talk (U3), SC's
+    own lines (m1w), the low-morale lines (vo10), then the V2 lines."""
     out = {k: ("dialog", v) for k, v in lines(problems).items()}
     for k, v in radio_lines(problems).items():
         if k in out:
@@ -758,6 +838,11 @@ def every_line(problems):
             problems.append("%s is both an own line and another line" % k)
         else:
             out[k] = ("own", v)
+    for k, v in morale_lines(problems).items():   # round vo10
+        if k in out:
+            problems.append("%s is both a morale line and another line" % k)
+        else:
+            out[k] = ("morale", v)
     for k, v in new_lines(problems).items():
         if k in out:
             problems.append("%s is both a dialog line and a V2 line" % k)
@@ -829,7 +914,7 @@ def cs_table():
     """ScVoiceLines.cs as gencs writes it."""
     o = []
     o.append("// <auto-generated>")
-    o.append("// Written by Tools/voice_lines.py gencs from its V2 families and OWN. Edit the lines there and run it again;")
+    o.append("// Written by Tools/voice_lines.py gencs from its V2 families, OWN, MORALE and ALIASES. Edit the lines there and run it again;")
     o.append("// \"python -I Tools/voice_lines.py check\" says when this file is stale.")
     o.append("// </auto-generated>")
     o.append("namespace SurvivorCommunity")
@@ -852,6 +937,28 @@ def cs_table():
     o.append("        {")
     for k in OWN:
         o.append("            %s," % cs_string(k))
+    o.append("        };")
+    o.append("")
+    # round vo10: the low-morale lines and the statement aliases
+    o.append("        /// <summary>")
+    o.append("        /// Round vo10: the low-morale lines (ScMoraleVoice), as key, Localization row, tags, English, ... - the families")
+    o.append("        /// morale.uneasy and morale.breaking. ScBarks captions them from the row (each machine in its own language), the")
+    o.append("        /// English when the row is missing. Tags: chatter, talk, drop, threat (where a line may play).")
+    o.append("        /// </summary>")
+    o.append("        public static readonly string[] Morale =")
+    o.append("        {")
+    for k, row, tags, said in MORALE:
+        o.append("            %s, %s, %s, %s," % (cs_string(k), cs_string(row), cs_string(tags), cs_string(said)))
+    o.append("        };")
+    o.append("")
+    o.append("        /// <summary>")
+    o.append("        /// Round vo10: statements that say another statement's words, as statement, the line whose clip it plays, ... - no")
+    o.append("        /// clip of their own (ScVoice.ClipFor).")
+    o.append("        /// </summary>")
+    o.append("        public static readonly string[] Aliases =")
+    o.append("        {")
+    for k in sorted(ALIASES):
+        o.append("            %s, %s," % (cs_string(k), cs_string(ALIASES[k])))
     o.append("        };")
     o.append("")
     o.append("        public static readonly string[] Lines =")
@@ -998,6 +1105,10 @@ def cmd_check(every, problems, args):
         if unknown:
             for line in wrap("  no such line: ", unknown):
                 print(line)
+            # round vo10: a copy of an alias's clip - ScVoice already plays the line it names
+            for k in unknown:
+                if k in ALIASES:
+                    print("  %s is an alias of %s (ALIASES): it plays that clip - remove %s.ogg" % (k, ALIASES[k], k))
             bad += len(unknown)
     sys.exit(1 if bad else 0)
 
@@ -1069,7 +1180,8 @@ def main():
     elif cmd == "gencs":
         with io.open(CS_TABLE, "w", encoding="utf-8", newline="\n") as f:
             f.write(cs_table())
-        print("ScVoiceLines.cs: %d V2 lines in %d families, %d own lines" % (sum(len(r) for _, r in NEW), len(NEW), len(OWN)))
+        print("ScVoiceLines.cs: %d V2 lines in %d families, %d own lines, %d morale lines, %d aliases"
+              % (sum(len(r) for _, r in NEW), len(NEW), len(OWN), len(MORALE), len(ALIASES)))
         for p in problems:
             print("PROBLEM " + p)
     else:

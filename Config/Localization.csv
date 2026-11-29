@@ -2338,3 +2338,20 @@ scEncRecruitRefuse_text,Dialog,Statement,,,,"We look after our own. When your pe
 scEncRecruitNotAllied,UI,Tooltip,,,,They let their people go only to their allies
 # round er1 (review) - a favor taken from one of a group's people that is not allied with you is dropped
 scEr1FavourDropped,UI,Tooltip,,,,{0} won't let anyone go until you're allied: {1}'s favor is dropped.
+# round vo10 - the low-morale voice lines: a member's words when her mood is low (the captions; the recordings say the same)
+scMoraleUneasy_1Said,UI,Tooltip,,,,"We're stretched too thin. I'll keep going, but it's wearing on me."
+scMoraleUneasy_2Said,UI,Tooltip,,,,Every day feels longer than the one before.
+scMoraleUneasy_3Said,UI,Tooltip,,,,"Is it just me, or is everyone on edge lately?"
+scMoraleUneasy_4Said,UI,Tooltip,,,,We make do with a little less every week.
+scMoraleUneasy_5Said,UI,Tooltip,,,,I'll do my part. I just wish it felt like enough.
+scMoraleUneasy_6Said,UI,Tooltip,,,,"We're going to be okay, right?"
+scMoraleUneasy_7Said,UI,Tooltip,,,,Nobody's said a kind word around here in days.
+scMoraleUneasy_8Said,UI,Tooltip,,,,"We keep scraping by. One of these days, we won't."
+scMoraleBreaking_1Said,UI,Tooltip,,,,Do you even have a plan anymore?
+scMoraleBreaking_2Said,UI,Tooltip,,,,"If things don't change soon, I'm leaving."
+scMoraleBreaking_3Said,UI,Tooltip,,,,I didn't survive this long to die here like this.
+scMoraleBreaking_4Said,UI,Tooltip,,,,Why are we still here? Give me one good reason.
+scMoraleBreaking_5Said,UI,Tooltip,,,,I can't keep doing this. Something has to give.
+scMoraleBreaking_6Said,UI,Tooltip,,,,"I lie awake at night, waiting for them to get in."
+scMoraleBreaking_7Said,UI,Tooltip,,,,You keep asking more of us. What do we get back?
+scMoraleBreaking_8Said,UI,Tooltip,,,,I used to believe in this place.

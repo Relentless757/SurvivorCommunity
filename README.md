@@ -1853,6 +1853,15 @@ When you talk to a survivor, **their line shows in a panel above your responses*
 - **Small talk:** residents and enclave people talk with each other where you can overhear them (section 4), in their
   own voices.
 - **Chatter:** every minute and a half or so, a resident at home near you says something to nobody in particular.
+- **When morale is low, members say so.** A member whose mood is Uneasy or Breaking (the community window's words) now
+  and then grumbles in place of her chatter line ("Every day feels longer than the one before."), with no more lines than
+  before. Talk to one and she may open with it instead of "Hello friend, how can I help you?": about one talk in three at
+  Uneasy, two in three at Breaking, the same member at most every 10 minutes; the menu is unchanged. When community
+  morale drops into Uneasy or Breaking (the morale icon turns amber or red) and stays there a minute, the nearest member
+  says one line, once per band per day. The member who threatens to leave says "If things don't change soon, I'm
+  leaving." when she is near you, and opens her talks with it. At Breaking, members at home stop greeting you. Each
+  member speaks for her own mood; the one threatening to leave counts as Breaking. `MoraleVoiceLines` (section 20)
+  turns it off.
 - **SC greets all of its people itself** wherever it has a recording of their greeting (Voice Control greets the rest as
   before): a runner you meet on the road and one on the way to the base greet you with a member's line that fits away
   from home ("Quiet day. I'll take it.", never "Welcome home, boss."), and an outpost stand-in, a member out of sight on
@@ -2221,6 +2230,7 @@ These are the ones you are most likely to change. The file has many more.
 | `DialogPager` | true | Split long talk pages |
 | `VoiceLines` | true | Play recorded voice lines |
 | `ScGreetings` / `ScChatter` | true / true | Greetings and residents' chatter |
+| `MoraleVoiceLines` | true | Members speak when morale is low (section 16): grumbling in their chatter, a low-morale line opening a talk, a line when morale drops, the threat to leave said aloud, and no greeting at Breaking; the `Morale...` settings beside it in blocks.xml set the shares, the chances and the waits |
 | `ScGreetOnePerGroup` / `ScGreetGroupRange` | true / 30 | One stranger greets you for the group around them (within this many meters) |
 | `RaiderTaunts` | true | Raider taunts |
 | `ScGreetingsOwnAll` | true | SC greets all of its people itself where it has their greeting recorded, and keeps stand-ins, members out of sight on a posting or a run, and anyone hostile to you silent; false: Voice Control greets the ones SC has no greeting for (a runner, a stand-in, someone hostile to you) |

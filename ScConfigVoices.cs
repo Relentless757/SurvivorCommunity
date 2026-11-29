@@ -45,6 +45,28 @@ namespace SurvivorCommunity
         /// <summary>... by a member at home within this many metres of you.</summary>
         public static float ScChatterRange = 15f;
 
+        // round vo10: the low-morale voice lines (ScMoraleVoice; research\voices_v10\V10_PLAN.md section 2.6)
+        /// <summary>Round vo10: members speak the low-morale lines (chatter, the talk opener, the drop line, the threat) and stop greeting you at Breaking.</summary>
+        public static bool MoraleVoiceLines = true;
+        /// <summary>Round vo10: the share of chatter lines that are morale lines for a speaker at Uneasy ...</summary>
+        public static float MoraleChatterUneasy = 0.4f;
+        /// <summary>... and at Breaking (then Breaking and Uneasy lines 3 to 1).</summary>
+        public static float MoraleChatterBreaking = 0.6f;
+        /// <summary>Round vo10: after any morale line the community's chatter is ordinary for this many real seconds.</summary>
+        public static float MoraleChatterGapSeconds = 300f;
+        /// <summary>Round vo10: the chance a talk with a member at Uneasy opens with a morale line ...</summary>
+        public static float MoraleTalkUneasy = 0.35f;
+        /// <summary>... and at Breaking (the member threatening to leave: always, with her own line).</summary>
+        public static float MoraleTalkBreaking = 0.7f;
+        /// <summary>Round vo10: a member opens a talk with a morale line at most this often (real seconds).</summary>
+        public static float MoraleTalkSeconds = 600f;
+        /// <summary>Round vo10: the nearest member says a line when community morale drops into Uneasy or Breaking ...</summary>
+        public static bool MoraleDropLine = true;
+        /// <summary>... once morale has stayed in that band this many real seconds.</summary>
+        public static float MoraleDropHoldSeconds = 60f;
+        /// <summary>Round vo10: the member threatening to leave says so aloud when she is near a player.</summary>
+        public static bool MoraleThreatLine = true;
+
         /// <summary>0-XNPCCore's say-lines, Voice Control's order acks and its fixed lines play SC's recording in the survivor's voice when SC has one.</summary>
         public static bool ScBarks = true;
 
@@ -88,6 +110,16 @@ namespace SurvivorCommunity
             ScChatterSeconds = 90f;
             ScChatterChance = 0.5f;
             ScChatterRange = 15f;
+            MoraleVoiceLines = true;        // round vo10
+            MoraleChatterUneasy = 0.4f;
+            MoraleChatterBreaking = 0.6f;
+            MoraleChatterGapSeconds = 300f;
+            MoraleTalkUneasy = 0.35f;
+            MoraleTalkBreaking = 0.7f;
+            MoraleTalkSeconds = 600f;
+            MoraleDropLine = true;
+            MoraleDropHoldSeconds = 60f;
+            MoraleThreatLine = true;
             ScBarks = true;
             RaiderTaunts = true;
             RaiderTauntCooldown = 15f;
@@ -125,6 +157,16 @@ namespace SurvivorCommunity
             ParseFloat(p, "ScChatterSeconds", ref ScChatterSeconds, 15f, 3600f);
             ParseFloat(p, "ScChatterChance", ref ScChatterChance, 0f, 1f);
             ParseFloat(p, "ScChatterRange", ref ScChatterRange, 3f, 40f);
+            ParseBoolKey(p, "MoraleVoiceLines", ref MoraleVoiceLines);                      // round vo10
+            ParseFloat(p, "MoraleChatterUneasy", ref MoraleChatterUneasy, 0f, 1f);
+            ParseFloat(p, "MoraleChatterBreaking", ref MoraleChatterBreaking, 0f, 1f);
+            ParseFloat(p, "MoraleChatterGapSeconds", ref MoraleChatterGapSeconds, 0f, 7200f);
+            ParseFloat(p, "MoraleTalkUneasy", ref MoraleTalkUneasy, 0f, 1f);
+            ParseFloat(p, "MoraleTalkBreaking", ref MoraleTalkBreaking, 0f, 1f);
+            ParseFloat(p, "MoraleTalkSeconds", ref MoraleTalkSeconds, 0f, 7200f);
+            ParseBoolKey(p, "MoraleDropLine", ref MoraleDropLine);
+            ParseFloat(p, "MoraleDropHoldSeconds", ref MoraleDropHoldSeconds, 0f, 600f);
+            ParseBoolKey(p, "MoraleThreatLine", ref MoraleThreatLine);
             ParseBoolKey(p, "ScBarks", ref ScBarks);
             ParseBoolKey(p, "RaiderTaunts", ref RaiderTaunts);
             ParseFloat(p, "RaiderTauntCooldown", ref RaiderTauntCooldown, 2f, 300f);
@@ -149,6 +191,11 @@ namespace SurvivorCommunity
                    + " greetings=" + (ScGreetings ? "meet " + f(ScGreetMeetRange) + "m, walk-up " + f(ScGreetWalkUpRange) + "m every " + f(ScGreetWalkUpSeconds)
                                                     + "s, gap " + f(ScGreetGapSeconds) + "s" : "off")
                    + " chatter=" + (ScChatter ? "every " + f(ScChatterSeconds) + "s at " + f(ScChatterChance) + " within " + f(ScChatterRange) + "m" : "off")
+                   // round vo10: the low-morale lines
+                   + " morale=" + (MoraleVoiceLines ? "chatter " + f(MoraleChatterUneasy) + "/" + f(MoraleChatterBreaking) + " gap " + f(MoraleChatterGapSeconds)
+                                                      + "s, talk " + f(MoraleTalkUneasy) + "/" + f(MoraleTalkBreaking) + " every " + f(MoraleTalkSeconds)
+                                                      + "s, drop " + (MoraleDropLine ? "after " + f(MoraleDropHoldSeconds) + "s" : "off")
+                                                      + ", threat " + (MoraleThreatLine ? "on" : "off") : "off")
                    + " barks=" + ScBarks
                    + " taunts=" + (RaiderTaunts ? "cooldown " + f(RaiderTauntCooldown) + "s/" + f(RaiderTauntGlobalCooldown) + "s, idle ~" + f(RaiderTauntIdleSeconds)
                                                   + "s, hit " + f(RaiderTauntHitChance) + ", retreat below " + f(RaiderTauntRetreatHealth) + ", within "

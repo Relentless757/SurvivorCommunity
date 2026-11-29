@@ -49,6 +49,61 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   MP7 once. Round db1: `disband <id>` says what disbanding it would do, `disband <id> confirm` does it (`confirm force` with a member away: she goes with no body and her handed items are lost). Round en1: `leave [player]`
   in PerPlayer/PerParty gives the player their own relations with a copy of the community's (the output counts it).
 
+## Round vo10 (2026-11-28): members speak when morale is low
+
+Why: nothing a member said ever showed her mood. Sixteen new lines (eight Uneasy, eight Breaking) now play in four places:
+in place of some chatter at home, as a talk's first line, when community morale drops into a band, and from the member who
+threatens to leave. Build `sc34_vo10`, **not deployed**, untested in game. No save change; the protocol stays 12 (nothing new
+travels). The recordings are placed in a later step: until then only `VoiceBarkDebug` true in `Config/blocks.xml` shows the
+lines (as silent captions; the log says "silent, no recording"). Each member speaks from her own mood (the window's mood bar):
+Uneasy from 25 to 49, Breaking below 25; the member threatening to leave counts as Breaking. Turn on `Verbose` for the log
+lines. Stand inside the base near residents.
+
+- [ ] Run this one first (each band's drop line is said once per in-game day): `sc morale 60`, then `sc morale 40`, then
+      `sc morale 60` within 60 seconds: no member says a drop line.
+- [ ] `sc morale 60`, then `sc morale 40`, within 15 m of members at home: after about 60 seconds the nearest member at home
+      or following you says one drop line ("Every day feels longer than the one before.", "Is it just me, or is everyone on
+      edge lately?" or "We keep scraping by. One of these days, we won't."); the log has `morale drop (uneasy, community
+      morale 40)`. `sc morale 60` and `sc morale 40` again: no second line today (`sc voice morale` counts it as "said
+      already that day"; `sc day` does not start a new day for this, the world's midnight does).
+- [ ] Stay at 40 within 15 m of residents at home: within about 10 minutes a morale line comes among the chatter. The log
+      shows `voice bark: <name> (<id>) chatter at home (uneasy): morale.uneasy.N in <voice>`. Chatter keeps its pace (about
+      one line in 3 minutes), and for 5 minutes after a morale line the chatter is ordinary.
+- [ ] Over several morale lines, no line repeats before the others of its family have played.
+- [ ] Talk to a member several times at 40: about 1 talk in 3 opens with an Uneasy line instead of "Hello friend, how can I
+      help you?" (the log: `voice talk opener: ...`). The menu is unchanged. Going into a submenu and back shows the same
+      line. The same member doesn't open with one again within 10 minutes (`sc voice morale` shows "talk opener in N s").
+- [ ] Walk more than 15 m from every member, `sc morale 15`, wait over a minute, walk back: no line (it is not queued).
+- [ ] `sc morale 40`, then, within 15 m of members, `sc morale 15`: after about 60 seconds a Breaking drop line ("I didn't
+      survive this long to die here like this.", "I can't keep doing this. Something has to give." or "I lie awake at
+      night, waiting for them to get in."). Then Breaking chatter (with an Uneasy line now and then) and talk openers about
+      2 in 3.
+- [ ] At 15: members at home no longer greet you, not even Voice Control's greeting (with `ScGreetingsOwnAll` true). A
+      follower still greets you. `sc voice greet <name>` on a resident says "a member at home at Breaking morale".
+- [ ] "Do you even have a plan anymore?" and "You keep asking more of us. What do we get back?" only ever come as talk
+      openers, never as chatter or a drop line.
+- [ ] `sc morale 10`, then `sc day` twice (host, cheat): the threat tell. If that member is within 15 m of you and awake,
+      she says "If things don't change soon, I'm leaving." aloud (the log: `threatens to leave`); her talks open with it (at
+      most once per 10 minutes), even if a trait keeps her own mood above 25. If she is away or asleep: the tell alone.
+- [ ] `sc morale -1`: back to normal; no line on the way up; greetings at home come back.
+- [ ] `sc voice barks`: the counters `said morale.uneasy` and `said morale.breaking` (and `talk morale.uneasy`, `talk
+      morale.breaking` for the talk openers), and a "morale lines on (...)" line with this session's counts.
+- [ ] `sc voice morale` lists the counts, community morale's band and the tracker ("dropping to ... for N s"), the chatter
+      gap and each member's mood and band. `sc voice morale uneasy`, `breaking`, `drop` and `threat [name]` make the nearest
+      free member (or that one) say such a line now.
+- [ ] `sc voice who <name>` lists `morale.uneasy` and `morale.breaking` with their counts.
+- [ ] The community window's mood words, colors and bars are unchanged (Thriving, Steady, Uneasy, Breaking at the same
+      values).
+- [ ] `MoraleVoiceLines` false: none of the above, and members at Breaking greet you again.
+- [ ] With no community home, a wild survivor's building favor (round MP7) for a building that already reads clear: "Mark
+      it" gives "It's on your map ...", voiced with the same recording as the community favor's line (it has no clip of its
+      own; `sc voice play scMp7PoiMarkedSt` near her plays it too).
+- [ ] Dedicated server, a client near residents: the morale chatter, the drop line and the threat are heard on the client
+      with their captions. The client's own talks open with morale lines by the moods the window shows. At Breaking no
+      member at home greets the client.
+- [ ] After the recordings are placed: `python -I Tools/voice_lines.py check` passes, every voice 729 of 730 lines (morale
+      16/16; the one not recorded yet is `scEncRecruitRefuse`), and no stray clips.
+
 ## Round er1 (2026-11-28): only an Allied enclave lets its people join you
 
 Why: the user could recruit an enclave's people one at a time at any standing, which should not be allowed. Their decision:

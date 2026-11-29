@@ -1991,6 +1991,39 @@ The audit of the update and the user's decisions D1-D6 are in the round's report
 - **Chatter (V2, `ScChatter`).** Every minute and a half or so (`ScChatterSeconds`, `ScChatterChance`), one resident at
   home within 15 m of you says something to nobody in particular ("Somebody check the traps."): recorded lines only,
   one speaker at a time.
+- **Low-morale lines (round vo10, `MoraleVoiceLines`, `ScMoraleVoice`).** Sixteen lines, `morale.uneasy.1-8` and
+  `morale.breaking.1-8` (`voice_lines.py`'s MORALE, written to `ScVoiceLines.Morale` by `gencs`; captions from the
+  `scMoraleUneasy_<n>Said` / `scMoraleBreaking_<n>Said` Localization rows, the English when a row is missing), each tagged
+  with where it may play: `chatter`, `talk`, `drop`, `threat`. The bands are `ScMorale.Band` (Uneasy from
+  `LowMoraleThreshold` to 49, Breaking below), which the community window's word, color and fill now read too.
+  - **Chatter:** once the chatter tick has picked a resident, a low band makes the line a morale one with
+    `MoraleChatterUneasy` (0.4) or `MoraleChatterBreaking` (0.6, Breaking and Uneasy lines 3 to 1) - no new timer, so the
+    pace is unchanged - and after any morale line the community's chatter is ordinary for `MoraleChatterGapSeconds`
+    (300). Each family is a shuffle bag: every line once before a repeat (`ScBarks.FromBag`).
+  - **Talk opener:** `XUiC_ScDialogLine` swaps 0-XNPCCore's `SdcsNPC`/`start` line and its voice key for a `talk` line when
+    the respondent is one of the talking player's own members: `MoraleTalkUneasy` (0.35), `MoraleTalkBreaking` (0.7), the
+    member threatening to leave always with her `threat` line (`morale.breaking.2`); one pick per talk, the same member at
+    most every `MoraleTalkSeconds` (600). The menu is unchanged; MothUI's card gets the same text.
+  - **Drop line:** a band tracker per community (`ScHomeState`) in `ScMorale.Recompute`: when community morale drops into
+    Uneasy or Breaking and holds `MoraleDropHoldSeconds` (60) - a rise cancels it, and it waits while another line is
+    being said - the nearest free member at home or following within `ScChatterRange` of a player says a `drop` line, once
+    per band per in-game day. Nobody near: no line, not queued. The first look after a load only notes the band.
+  - **Threat:** `ScMorale.Daily` right after the `scThreatens` tell: the threatener says `morale.breaking.2` when she is
+    free to speak within `ScChatterRange` of a player (`MoraleThreatLine`).
+  - **Whose band:** chatter, the talk and the greeting rule use the speaker's own mood (`ScMorale.SpeakerBand`; the
+    threatener is Breaking whatever her mood), the drop line community morale. At Breaking a member at home greets no one
+    (`ScGreetings.Relation` returns none; with `ScGreetingsOwnAll` Voice Control stays silent too).
+  - **Clip-only,** as every bark: with no recording in any of her voices nothing changes (`VoiceBarkDebug` shows a silent
+    one's words). `morale.breaking.1` and `.7` speak to "you", so they are talk lines only.
+  - **Multiplayer:** chatter, the drop line and the threat are said on the server and relayed as any bark (the key and
+    the voice; each client captions from its own Localization); the talk opener is the talking machine's, read from its
+    copy of the registry. Nothing new travels: the protocol stays 12.
+  - **Aliases:** a statement that says another one's words plays that one's clip (`ScVoiceLines.Aliases`, from
+    `voice_lines.py`'s ALIASES; `ScVoice.ClipFor`): round MP7's `scMp7PoiMarkedSt` plays `scPoiMarked`. An alias has no clip
+    of its own, so no copy is placed; `check` reports one as a stray clip.
+  - **Console:** `sc voice morale` (the counts, community morale's band and its tracker, the chatter gap, each member's
+    band and talk cooldown), `sc voice morale <uneasy|breaking|drop|threat> [id|name]` (a line now, pacing aside);
+    `sc voice barks` counts `said morale.uneasy`, `said morale.breaking` and the talk openers (`talk morale.uneasy` ...).
 - **0-XNPCCore's lines in SC's voices (V2, `ScBarks`).** Where Voice Control is about to speak one of 0-XNPCCore's job
   lines ("I'm out of ammo."), an order reply ("Right behind you."; one generic set of replies for every weapon swap and
   every formation instead of one per weapon or side) or one of its own fixed lines ("I don't take orders from just

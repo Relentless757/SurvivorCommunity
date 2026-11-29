@@ -1745,15 +1745,18 @@ namespace SurvivorCommunity
         public static string BandWord(int v)
         {
             if (v >= ScConfig.HighMoraleThreshold) return Localization.Get("scBandThriving");
-            if (v >= 50) return Localization.Get("scBandSteady");
-            if (v >= ScConfig.LowMoraleThreshold) return Localization.Get("scBandUneasy");
+            // round vo10: the bands are ScMorale.Band's, shared with the low-morale voice lines (the same thresholds as before)
+            int band = ScMorale.Band(v);
+            if (band == ScMorale.BandSteady) return Localization.Get("scBandSteady");
+            if (band == ScMorale.BandUneasy) return Localization.Get("scBandUneasy");
             return Localization.Get("scBandBreaking");
         }
 
         public static string BandColor(int v)
         {
-            if (v >= 50) return "120,180,90,255";
-            if (v >= ScConfig.LowMoraleThreshold) return "220,170,70,255";
+            int band = ScMorale.Band(v);       // round vo10: ScMorale.Band
+            if (band == ScMorale.BandSteady) return "120,180,90,255";
+            if (band == ScMorale.BandUneasy) return "220,170,70,255";
             return "210,80,70,255";
         }
 
@@ -1765,8 +1768,9 @@ namespace SurvivorCommunity
         /// </summary>
         public static string BandFillSprite(int v)
         {
-            if (v >= 50) return "scui_fill_good";
-            if (v >= ScConfig.LowMoraleThreshold) return "scui_fill_skill";
+            int band = ScMorale.Band(v);       // round vo10: ScMorale.Band
+            if (band == ScMorale.BandSteady) return "scui_fill_good";
+            if (band == ScMorale.BandUneasy) return "scui_fill_skill";
             return "scui_fill_health";
         }
 

@@ -20,6 +20,8 @@ namespace SurvivorCommunity
     /// talk is open on one of the community's survivors, Voice Control keeps quiet on them (ScVoice.HoldsVoice).
     /// Round ui2: under MothUI the box is hidden (its card shows the line); the filled text of the statement shown is kept
     /// for ScMothUI.Patch_MothStatement (TryFilled), whatever DialogLine is set to, and MothUI's row is woken after a fill.
+    /// Round vo10: a member whose mood is low may open the talk with a low-morale line in place of 0-XNPCCore's greeting
+    /// (ScMoraleVoice.TalkOpener): the line and the voice key are swapped here, the statement and its menu are left alone.
     /// </summary>
     [Preserve]
     public class XUiC_ScDialogLine : XUiController
@@ -54,6 +56,7 @@ namespace SurvivorCommunity
         {
             base.OnClose();
             ScVoice.OnTalkClosed();
+            ScMoraleVoice.TalkClosed();     // round vo10: the next talk rolls its opener again
             Clear();
         }
 
@@ -88,6 +91,15 @@ namespace SurvivorCommunity
                 raw = text;
                 string voiceKey = null;
                 line = text.IndexOf('{') >= 0 ? ScEncDialog.Fill(text, npc, ScCommunity.LocalPlayer, out voiceKey) : text;
+                // round vo10: one of your members whose mood is low may open the talk with a low-morale line instead of
+                // 0-XNPCCore's "Hello friend, how can I help you?" - one pick per talk; its key goes to the voice first, as a
+                // request line's does, and its words to the panel and MothUI's card (the menu is unchanged)
+                string moraleKey, moraleWords;
+                if (text.Length > 0 && voiceKey == null && ScMoraleVoice.TalkOpener(npc, dialog, st, out moraleKey, out moraleWords))
+                {
+                    line = moraleWords;
+                    voiceKey = moraleKey;
+                }
                 // round ui2: before the DialogLine clear, so MothUI's statement row gets the filled line either way
                 filledFor = st;
                 filledText = line;

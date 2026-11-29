@@ -500,14 +500,37 @@ namespace SurvivorCommunity
                 for (int depth = 0; owner.ChildDialog != null && depth < 8; depth++) owner = owner.ChildDialog;
             }
             string ownKey = owner != null && !string.IsNullOrEmpty(owner.ID) ? owner.ID + "." + st.ID : null;
+            string alias = AliasOf(st.ID);      // round vo10: a statement that says another one's words plays its clip
             foreach (Voice v in chain)
             {
                 string path;
                 if (!string.IsNullOrEmpty(lineKey) && v.Lines.TryGetValue(lineKey, out path)) { key = lineKey; used = v; return path; }
                 if (ownKey != null && v.Lines.TryGetValue(ownKey, out path)) { key = ownKey; used = v; return path; }
                 if (v.Lines.TryGetValue(st.ID, out path)) { key = st.ID; used = v; return path; }
+                if (alias != null && v.Lines.TryGetValue(alias, out path)) { key = alias; used = v; return path; }
             }
             return null;
+        }
+
+        /// <summary>Round vo10: ScVoiceLines.Aliases (Tools/voice_lines.py's ALIASES), by statement id.</summary>
+        private static Dictionary<string, string> aliases;
+
+        /// <summary>
+        /// Round vo10: the line whose clip this statement plays because it says the same words (round MP7's
+        /// scMp7PoiMarkedSt plays scPoiMarked's "It's on your map ..."), or null. Such a statement has no clip of its own.
+        /// </summary>
+        internal static string AliasOf(string statementId)
+        {
+            if (string.IsNullOrEmpty(statementId)) return null;
+            if (aliases == null)
+            {
+                var a = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                string[] pairs = ScVoiceLines.Aliases;
+                for (int i = 0; i + 1 < pairs.Length; i += 2) if (!string.IsNullOrEmpty(pairs[i])) a[pairs[i]] = pairs[i + 1];
+                aliases = a;
+            }
+            string target;
+            return aliases.TryGetValue(statementId, out target) ? target : null;
         }
 
 #if SC_V34
@@ -874,6 +897,7 @@ namespace SurvivorCommunity
             netSent = netHeard = netNoBody = netHeld = netNoClip = 0;   // round MP4
             ScBarks.Reset();
             ScGreetings.Reset();
+            ScMoraleVoice.Reset();           // round vo10
             ScTaunts.Reset();
         }
 
@@ -1621,6 +1645,11 @@ namespace SurvivorCommunity
             if (chain == null || chain.Count == 0) return ScCommunity.DisplayName(npc) + " has no voice (not one of the community's survivors, or no voice of their sex)";
             var found = new List<string>();
             Voice v = FirstWith(chain, new[] { key }, found);
+            if (v == null && AliasOf(key) != null)
+            {
+                key = AliasOf(key);              // round vo10: a statement with no clip of its own plays its alias's
+                v = FirstWith(chain, new[] { key }, found);
+            }
             string path;
             if (v == null || !v.Lines.TryGetValue(key, out path))
                 return "none of " + ScCommunity.DisplayName(npc) + "'s voices (" + Names(chain, 4) + ") has a line " + key;

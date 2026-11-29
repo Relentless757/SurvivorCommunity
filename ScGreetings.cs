@@ -34,6 +34,8 @@ namespace SurvivorCommunity
     ///
     /// Chatter (ScChatter): every ScChatterSeconds (90 s, a quarter either way), with ScChatterChance (0.5), one resident at
     /// home within ScChatterRange (15 m) of you, not fighting, not talking, says a chatter line - only one with a clip.
+    /// Round vo10: while her mood is low the line is now and then one of the low-morale lines instead (ScMoraleVoice), and a
+    /// member at home at Breaking greets no one; the drop line and the threat are said through SayMorale.
     ///
     /// Round MP4 (multiplayer): the server greets every player for themselves - the same rules, each player's own memory of
     /// who met them today and when (PlayerKey), one greeting at a time per player - and a remote player's greeting is said on
@@ -147,7 +149,9 @@ namespace SurvivorCommunity
             if (m != null)
             {
                 if (m.Status == MemberStatus.Following || m.Status == MemberStatus.PendingStation) return "follower";
-                if (m.Status == MemberStatus.Resident) return "member";
+                // round vo10 (the user's decision 5): a member at home whose mood is Breaking (or who threatens to leave) no
+                // longer greets you - with ScGreetingsOwnAll Voice Control stays silent too, and the silence reads as cold
+                if (m.Status == MemberStatus.Resident) return ScMoraleVoice.Cold(m) ? null : "member";
                 // round m1w (P4): a runner on the road, one arriving - one of yours all the same, but away from home: none of the
                 // home-only lines (GreetKeys). One posted to an outpost or on a hidden run is out of sight (above).
                 return ScConfig.ScGreetingsOwnAll ? Away : null;
@@ -483,12 +487,103 @@ namespace SurvivorCommunity
 
         private static bool Chatter(EntityAlive npc)
         {
-            bool said = ScBarks.Say(npc, "chatter", "chatter at home", true, false, null);   // round MP4: heard by everyone in earshot
+            string family;
+            return Chatter(npc, out family);
+        }
+
+        /// <summary>
+        /// A chatter line on this resident. Round vo10: while her mood is low, now and then one of the low-morale lines instead
+        /// (ScMoraleVoice.ChatterPick: her band, the share, the community's gap; only one she has a recording of) - the same tick,
+        /// so the chatter's pace is unchanged. family: the family said (chatter, morale.uneasy, morale.breaking).
+        /// </summary>
+        private static bool Chatter(EntityAlive npc, out string family)
+        {
+            List<string> keys;
+            string why;
+            bool morale = ScMoraleVoice.ChatterPick(npc, out family, out keys, out why);
+            if (!morale) family = "chatter";
+            bool said = morale
+                ? ScBarks.SayFrom(npc, family, keys, why, true, false, null)          // round vo10: heard by everyone in earshot
+                : ScBarks.Say(npc, "chatter", "chatter at home", true, false, null);  // round MP4: heard by everyone in earshot
             if (!said) return false;
             lastSpoke = Time.unscaledTime;
             lastChatter = lastSpoke;                                   // round MP4: every player's greetings keep their gap after it
             chatters++;
+            if (morale) ScMoraleVoice.NoteLine(npc, ScMoraleVoice.TagChatter);   // round vo10: the community's gap, the counters
             return true;
+        }
+
+        // ------------------------------------------------------------------ round vo10: the low-morale lines ----
+
+        /// <summary>
+        /// Round vo10: nobody has spoken a greeting or chatter line within the one-speaker gap (max(4 s, ScGreetGapSeconds)), so
+        /// a drop line said now does not talk over another speaker (ScMoraleVoice waits for it).
+        /// </summary>
+        internal static bool QuietNow()
+        {
+            return Time.unscaledTime - lastSpoke >= Math.Max(4f, ScConfig.ScGreetGapSeconds);
+        }
+
+        /// <summary>
+        /// Round vo10: a morale line (the drop line, the threat) on this member, heard by everyone in earshot. It counts as the last
+        /// line spoken, so no chatter or greeting follows right after it. tag: what it was, for ScMoraleVoice's counters.
+        /// </summary>
+        internal static bool SayMorale(EntityAlive npc, string family, IList<string> keys, string why, string tag)
+        {
+            if (npc == null || keys == null || keys.Count == 0) return false;
+            if (!ScBarks.SayFrom(npc, family, keys, why, true, false, null)) return false;
+            lastSpoke = Time.unscaledTime;
+            lastChatter = lastSpoke;
+            ScMoraleVoice.NoteLine(npc, tag);
+            return true;
+        }
+
+        /// <summary>
+        /// Round vo10: this member's body may say one of these keys now - alive, awake, not down, not held by a talk, not already
+        /// speaking, not fighting, not in an exchange with a neighbor, with a recording of one of them (VoiceBarkDebug: any) -
+        /// and within ScChatterRange of a living player who hears SC's lines (not near the host while the host's talk is open).
+        /// sq: the squared distance to the nearest such player.
+        /// </summary>
+        internal static bool FreeToSpeak(EntityAlive npc, IList<string> keys, out float sq)
+        {
+            sq = float.MaxValue;
+            if (npc == null || npc.IsDead() || !ScXnpc.IsSurvivorBody(npc) || keys == null || keys.Count == 0) return false;
+            if (ScSleep.IsAsleep(npc) || ScDowned.IsDown(npc) || ScSocial.InExchange(npc)) return false;
+            if (ScVoice.Holds(npc) || ScVoice.Busy(npc) || ScCommunity.LiveFoe(npc, FightRange) != null) return false;
+            float r2 = ScConfig.ScChatterRange * ScConfig.ScChatterRange;
+            bool hostTalk = ScVoice.TalkOpen;
+            List<EntityPlayer> all = ScPlayers.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                EntityPlayer p = all[i];
+                if (!Listens(p)) continue;
+                float d = (npc.position - p.position).sqrMagnitude;
+                if (d > r2) continue;
+                if (hostTalk && p is EntityPlayerLocal) return false;     // not within earshot of the host's open talk (as chatter)
+                if (d < sq) sq = d;
+            }
+            if (sq > r2) return false;
+            return ScConfig.VoiceBarkDebug || ScBarks.HasAnyClip(npc, keys);
+        }
+
+        /// <summary>
+        /// Round vo10: the drop line's speaker - of the community in scope's members at home or following, the one nearest a
+        /// listening player who is free to say one of these keys (FreeToSpeak), or null.
+        /// </summary>
+        internal static EntityAlive NearestFree(IList<string> keys)
+        {
+            EntityAlive best = null;
+            float bestSq = float.MaxValue;
+            foreach (Member m in ScRegistry.Members.Values)
+            {
+                if (m.Status != MemberStatus.Resident && m.Status != MemberStatus.Following && m.Status != MemberStatus.PendingStation) continue;
+                EntityAlive npc = ScCommunity.FindNpc(m.Id);
+                float sq;
+                if (npc == null || ScNpc.IsOnMission(npc) || !npc.enabled || !FreeToSpeak(npc, keys, out sq) || sq >= bestSq) continue;
+                best = npc;
+                bestSq = sq;
+            }
+            return best;
         }
 
         // ------------------------------------------------------------------ console ----
@@ -503,7 +598,8 @@ namespace SurvivorCommunity
             string who = ScCommunity.DisplayName(npc) + " (" + npc.entityId + ")";
             if (!ScXnpc.IsSurvivorBody(npc)) return who + " is not one of the community's survivors - SC greets only those";
             string rel = Relation(npc, lp);
-            if (rel == null) return who + " is no one SC greets for (out of sight on a posting or a hidden run, hostile to you, an outpost stand-in, a missing enclave person"
+            if (rel == null) return who + " is no one SC greets for (out of sight on a posting or a hidden run, hostile to you, an outpost stand-in, a missing enclave person, "
+                                    + "a member at home at Breaking morale"                                         // round vo10
                                     + (ScConfig.ScGreetingsOwnAll ? ") - they say nothing: SC owns their greeting (ScGreetingsOwnAll)" : ", or a member away) - Voice Control's greeting stays theirs");
             ScBarks.Pick p = ScBarks.Resolve(npc, GreetKeys(rel));
             string what = who + " (" + rel + ")";
@@ -534,8 +630,12 @@ namespace SurvivorCommunity
             ScBarks.Pick p = ScBarks.Resolve(npc, ScBarks.KeysOf("chatter"));
             string who = ScCommunity.DisplayName(npc) + " (" + npc.entityId + ")";
             if (p == null) return who + " has no voice (not one of the community's survivors)";
-            if (!Chatter(npc)) return who + ": no chatter recording in " + (p.Voice ?? "any voice") + " - silent (VoiceBarkDebug shows a silent one)";
-            return who + " says " + p.Key + (p.Path != null ? " in " + p.Voice : " (silent: no recording)") + ": \"" + p.Words + "\"";
+            string family;
+            if (!Chatter(npc, out family)) return who + ": no chatter recording in " + (p.Voice ?? "any voice") + " - silent (VoiceBarkDebug shows a silent one)";
+            // round vo10: what was said - a low-morale line in place of the chatter line, now and then, while her mood is low
+            string key = ScBarks.LastOf(family) ?? p.Key;
+            ScBarks.Pick said = ScBarks.Resolve(npc, new[] { key });
+            return who + " says " + key + (said != null && said.Path != null ? " in " + said.Voice : " (silent: no recording)") + ": \"" + ScBarks.WordsOf(key) + "\"";
         }
 
         /// <summary>sc voice barks: the greeting and chatter counts this session.</summary>

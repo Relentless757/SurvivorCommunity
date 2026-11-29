@@ -189,6 +189,7 @@ namespace SurvivorCommunity
                     }
                     ScRegistry.SaveAtomic();
                 }
+                ScMoraleVoice.TrackBand(c);   // round vo10: the line said when morale first drops into Uneasy or Breaking
                 return c.Morale;
             }
             catch (Exception e)
@@ -196,6 +197,42 @@ namespace SurvivorCommunity
                 ScLog.Once("morale", e);
                 return ScRegistry.Community.Morale;
             }
+        }
+
+        // ---- round vo10: the morale bands, shared by the community window and the low-morale voice lines ----
+
+        /// <summary>Round vo10: Band's values, worst first (a lower value is a worse band).</summary>
+        public const int BandBreaking = 0, BandUneasy = 1, BandSteady = 2;
+
+        /// <summary>
+        /// Round vo10: the band of a morale or a mood - Steady from 50 (Thriving above HighMoraleThreshold is part of it), Uneasy
+        /// from LowMoraleThreshold, Breaking below. The community window's word, color and fill (XUiC_ScCommunity.BandWord,
+        /// BandColor, BandFillSprite) and the low-morale voice lines (ScMoraleVoice) all read it, so they agree.
+        /// </summary>
+        public static int Band(int v)
+        {
+            if (v >= 50) return BandSteady;
+            if (v >= ScConfig.LowMoraleThreshold) return BandUneasy;
+            return BandBreaking;
+        }
+
+        /// <summary>
+        /// Round vo10 (the user's decision 1): the band a member speaks from - her own mood's, except that the member threatening
+        /// to leave counts as Breaking whatever her mood (a trait can lift it over the line while morale is low). Any machine (a
+        /// client reads its copy of the registry: the mood every 5 s, the threat with the snapshot).
+        /// </summary>
+        public static int SpeakerBand(Member m)
+        {
+            if (m == null) return BandSteady;
+            if (Threatens(m)) return BandBreaking;
+            return Band(m.Mood);
+        }
+
+        /// <summary>Round vo10: this member is the one threatening to leave her community (its ThreatMemberId).</summary>
+        public static bool Threatens(Member m)
+        {
+            if (m == null) return false;
+            using (ScRegistry.Use(m)) return ScRegistry.Community.ThreatMemberId == m.Id;
         }
 
         public static string Breakdown()
@@ -290,6 +327,7 @@ namespace SurvivorCommunity
                     summary.Append(' ').Append(string.Format(Localization.Get("scDailyThreat"), worst.Name));
                     ScPlayers.TellCommunityKey("scThreatens", "ui_denied", worst.Name);     // round MP0: the community's news
                     ScLog.Out(worst.Name + " threatens to leave (morale " + morale + " for " + c.LowMoraleDays + " days)");
+                    ScMoraleVoice.OnThreat(worst);   // round vo10: and says so aloud when she is near a player
                 }
             }
             else if (morale > ScConfig.HighMoraleThreshold)
