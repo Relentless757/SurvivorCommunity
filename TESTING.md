@@ -89,6 +89,11 @@ Set a standing with `sc enclave standing <id> <points>` (Neutral below 30, Frien
       within about 30 seconds of joining (or of the server's start, if online). Another player who was offline then gets it
       when they come back in the same session.
 - [ ] Round er1 (review): a favor taken from one of a group that is Allied now stays (at Allied the join needs no favor).
+- [ ] Round er1 (re-check): a favor already done goes too: a POI favor whose quest is in its "return to <name>" phase closes
+      with the same "favor is dropped" tooltip (intended: no join can follow below Allied).
+- [ ] Round er1 (re-check): a favor kept at the load because its group was Allied (70-79), then recruit another of them (the
+      group drops to Friendly): within a second or two the kept favor's quest closes with the "favor is dropped" tooltip, in
+      the same session (a client: at its next journal report). The same when the group turns hostile.
 - [ ] Round er1 (review): no leadership credit below Allied: with a POI favor kept because its group was Allied at the load,
       lower the group (`sc enclave standing <id> 50`), then clear the building (host, and a client): no "... is clear - go back
       to ... and they will join" tooltip, and the leadership count does not move.

@@ -238,6 +238,18 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round er1 (re-check): a group left Allied with the community in scope (ScEnclaves.AddStanding's band change - a recruit's
+        /// cost, any loss - or TurnHostile): DropUnalliedFavours runs again at the next tick, so a favor kept because the group was
+        /// Allied is dropped, and its player told, this session rather than the next.
+        /// </summary>
+        internal static void OnLeftAllied(Enclave e)
+        {
+            if (!unalliedDropped) return;
+            unalliedDropped = false;
+            ScLog.Verbose("round er1: " + (e != null ? "enclave " + e.Id + " '" + e.Name + "'" : "a group") + " is no longer Allied - the favor pass runs again");
+        }
+
+        /// <summary>
         /// Round er1, server (ScQuestNet.StaleFavours, in the reporting player's community): their quest for this person's favor
         /// was just closed because its prospect is gone; when DropUnalliedFavours dropped it this session they are told why, once.
         /// </summary>
@@ -1095,6 +1107,7 @@ namespace SurvivorCommunity
         /// The favour of one of an enclave's people, rolled the first time the player asks at Neutral (ScFavours.Roll, as a
         /// wild survivor's) - never pinned: no Persist, no StaticSpawner, no wait order (their enclave keeps them at their
         /// spot) - and keyed by their body now (OnDressed / OnUnbodied keep it on the current one).
+        /// Round er1 (re-check): no caller now - no favor is asked any more (kept for a later round that asks one again).
         /// </summary>
         public static Prospect EnsureFavour(EncPerson p, EntityAlive npc)
         {

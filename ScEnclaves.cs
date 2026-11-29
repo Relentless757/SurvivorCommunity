@@ -1686,6 +1686,7 @@ namespace SurvivorCommunity
             if (ledger) ScOutposts.NoteLedger(string.Format(Localization.Get("scEncLedgerStanding"), e.Name, (e.Standing > old ? "+" : "") + (e.Standing - old), StandingWord(e)));
             ScLog.Out("enclave " + e.Id + " '" + e.Name + "': standing " + old + " -> " + e.Standing + " (" + after + ", " + reason + ")");
             if (after != before) ScEncAllies.OnBandChanged(e, before, after);      // E6: the benefit on or off, an ally's first word of another
+            if (before == "allied" && after != before) ScEnclaveDeals.OnLeftAllied(e);   // round er1 (re-check): their favors kept for Allied go
             ScRegistry.SaveAtomic();
         }
 
@@ -1715,6 +1716,7 @@ namespace SurvivorCommunity
             ScLog.Out("enclave " + e.Id + " '" + e.Name + "' turned hostile for good (" + cause + ")" + (grace > 0f ? ", " + grace.ToString("0.#", CultureInfo.InvariantCulture) + " s grace" : "")
                       + (ScRelations.Several ? " - toward " + ScRegistry.Current.Label : ""));      // round MP6 (part relations)
             ScEncAllies.OnBandChanged(e, before, StandingKey(e));      // E6: an ally's benefit stops
+            if (before == "allied") ScEnclaveDeals.OnLeftAllied(e);   // round er1 (re-check): their favors kept for Allied go
             ScRegistry.SaveAtomic();
         }
 

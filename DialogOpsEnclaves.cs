@@ -286,7 +286,8 @@ public class DialogRequirementScEncRecruit : BaseDialogRequirement
 
 /// <summary>
 /// E3, value="poi" | "supplies": the favour one of an enclave's people asks first (rolled the first time: ScEnclaveDeals.
-/// EnsureFavour, unpinned, kept per person) is that kind. Host only.
+/// EnsureFavour, unpinned, kept per person) is that kind. Host only. Round er1 (re-check): it only reads the favor now - its
+/// rows need every gate passed, so Allied, where none is asked, and they never show.
 /// </summary>
 public class DialogRequirementScEncFavour : BaseDialogRequirement
 {
@@ -306,7 +307,8 @@ public class DialogRequirementScEncFavour : BaseDialogRequirement
             EntityAlive npc;
             EncPerson p;
             if (!ScEncDialog.Talking(player, talkingTo, out npc, out p)) return false;
-            Prospect pr = ScEnclaveDeals.EnsureFavour(p, npc);
+            // round er1 (re-check): a read, no roll (was EnsureFavour) - these rows need every gate passed, so Allied, where no favor is asked
+            Prospect pr = ScEnclaveDeals.ProspectByPerson(p.Id);
             if (pr == null) return false;
             return v == "poi" ? pr.Favour == FavourKind.Poi : v == "supplies" && pr.Favour == FavourKind.Supplies;
         }

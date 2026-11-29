@@ -116,6 +116,8 @@ namespace SurvivorCommunity
         internal static void MarkDone(EntityAlive npc, Prospect p)
         {
             if (p == null || p.Done || !ScRegistry.Loaded) return;
+            // round er1 (re-check): every path - an enclave person's favor while their group is not Allied never counts (no join can follow)
+            if (!ScEnclaveDeals.FavourMayCount(p)) return;
             p.Done = true;
             if (npc != null) ScCommunity.SetSynced(npc, "sc_favourDone", 1f);
             ScLeadership.Count(ScLeadership.FavourEvent);

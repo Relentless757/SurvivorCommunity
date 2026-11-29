@@ -316,6 +316,7 @@ namespace SurvivorCommunity
             int npcId = args.Int(0, -1);
             Prospect p = ScRegistry.OwnProspect(npcId);      // round MP6 (part relations): the sender's community's own
             if (p == null || p.Favour != FavourKind.Poi) { reply.Fail(""); return; }
+            if (!ScEnclaveDeals.FavourMayCount(p)) { reply.Fail(""); return; }               // round er1 (re-check): an enclave favor below Allied
             if (!FavourInReach(sender, npcId)) { reply.Fail(""); return; }                  // round MP2 (review members MINOR 5)
             if (!p.Done)
             {
@@ -340,6 +341,8 @@ namespace SurvivorCommunity
         {
             silent = false;
             if (p == null || p.Favour != FavourKind.Supplies || p.Done) { silent = true; return "scFavourGone"; }
+            // round er1 (re-check): an enclave person's favor while their group is not Allied leads to no join - the goods stay (refunded)
+            if (!ScEnclaveDeals.FavourMayCount(p)) { silent = true; return "scFavourGone"; }
             // value="any": handed over in the talk that named them, before taking the favour on (ScHasFavourItems "any")
             if (!p.Started && !any) { silent = true; return "scFavourGone"; }
             // round MP7 (core), the user's decision 4: a player with only their own relations (PerPlayer/PerParty) does the favor

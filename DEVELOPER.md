@@ -4161,12 +4161,17 @@ Round MP0 is the groundwork:
     at their next journal report (`ScQuestNet.StaleFavours`: the prospect is gone), within 30 s online or when they come back
     this session. Both get the tell `scEr1FavourDropped` once (`TellDroppedFavour`, by community and person; session only).
     The log has "round er1: N enclave favor(s) dropped ...". No ops of its own: it uses the quest close paths that were there.
+    A favor already done (a POI quest in its "return to" phase) is dropped too. Round er1 (re-check): the pass runs again in
+    the same session whenever a group leaves Allied (`ScEnclaveDeals.OnLeftAllied`, from `ScEnclaves.AddStanding`'s band
+    change and `TurnHostile`), so a favor kept for an Allied group goes when a recruit drops the group to Friendly.
   - **No leadership credit below Allied** (round er1 (review)): `ScEnclaveDeals.FavourMayCount` (any favor but an enclave
     person's; theirs only while their group stands Allied with the community in scope) gates every place a journal verdict
     marks a favor done: `enc.recruit` (before `Recruit` refuses), the talk's open (`ScTalkContext.Build`), a client's report
     (`ScQuestNet.FavoursDone`, which also told "they will join"), the host's journal tick (`ScQuests.SyncCompleted`) and
-    `ScFavours.CheckDone`. The `favor.*` hand-over ops are not gated: their rows are the hidden favor rows, and refusing a
-    mark after the items left would lose them.
+    `ScFavours.CheckDone`. Round er1 (re-check): the check is inside `ScFavours.MarkDone` itself, so every path holds it
+    (`SyncCompleted` now marks through it); `favour.poicleared` refuses such a favor first, and the supplies hand-over
+    (`favour.items`, `favour.given`) refuses it as `scFavourGone` with the goods refunded. `ScEncFavour` only reads the favor
+    now (`EnsureFavour` has no caller).
   - **Other paths, unchanged:** the radio has no single-person recruit (its enclave calls are a fighter and a supply drop;
     radio contacts are wild survivors); `sc recruit` and `member.join` refuse enclave people (`CanRecruit`'s non-enclave path:
     `scEncStays`); Voice Control's hire and pick-up are refused for them (`scEncVoiceNoHire`, `scEncVoiceStays`). There is no

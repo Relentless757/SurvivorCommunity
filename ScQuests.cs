@@ -1322,11 +1322,11 @@ namespace SurvivorCommunity
                 for (int i = 0; i < doneScratch.Count; i++)
                 {
                     Prospect p = doneScratch[i];
-                    p.Done = true;
-                    ScLeadership.Count(ScLeadership.FavourEvent);
-                    // the quest stays open: its phase 2 ("return to <name>") completes when the player talks to them
-                    EntityAlive npc = ScCommunity.FindNpc(p.Id);
-                    if (npc != null) ScCommunity.SetSynced(npc, "sc_favourDone", 1f);      // round MP2 (E9): force-sent
+                    // the quest stays open: its phase 2 ("return to <name>") completes when the player talks to them.
+                    // Round er1 (re-check): through ScFavours.MarkDone (Done, sc_favourDone force-sent - round MP2 (E9) - and the
+                    // leadership count, as before here), so its FavourMayCount check holds on this path too
+                    ScFavours.MarkDone(ScCommunity.FindNpc(p.Id), p);
+                    if (!p.Done) continue;
                     // round MP4 (part: tells): this file's tells go by localization key (ScCommunity.TellKey / ScPlayers.TellCommunityKey), so each player reads them in their own language
                     ScCommunity.TellKey(lp, "scFavourPoiDone", "", p.PoiName, p.Name);
                     ScLog.Out("favour done: " + p.PoiName + " is clear - return to " + p.Name + " and they will join");
