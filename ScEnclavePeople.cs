@@ -2315,9 +2315,11 @@ namespace SurvivorCommunity
         {
             into.Add("#" + e.Id + " " + e.Name + ": " + Summary(e));
             int wait = ScEnclaveDeals.CooldownLeft(e);
-            into.Add("  recruiting: " + (e.IsHostile ? "never (hostile)" : !e.PeopleRolled ? "not while the group is being made" : wait > 0 ? "the next one from day "
+            // round er1: only while Allied with the community in scope, and each join costs EnclaveRecruitStanding
+            into.Add("  recruiting: " + (e.IsHostile ? "never (hostile)" : !ScEnclaveDeals.StandsAllied(e) ? "not until Allied (" + ScEnclaves.StandingKey(e) + ", standing " + e.Standing + ")"
+                     : !e.PeopleRolled ? "not while the group is being made" : wait > 0 ? "the next one from day "
                      + (e.LastRecruitDay + ScConfig.EnclaveRecruitCooldownDays) + " (" + wait + " day(s))" : "open") + (e.LastRecruitDay >= 0 ? ", the last on day " + e.LastRecruitDay : "")
-                     + ", at least " + Math.Max(1, ScConfig.EnclaveRecruitMinLeft) + " stay");
+                     + ", at least " + Math.Max(1, ScConfig.EnclaveRecruitMinLeft) + " stay, -" + Math.Max(0, ScConfig.EnclaveRecruitStanding) + " standing each");
             World w = ScCommunity.World;
             foreach (EncPerson p in PeopleOf(e))
             {

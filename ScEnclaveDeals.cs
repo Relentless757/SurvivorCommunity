@@ -36,10 +36,16 @@ namespace SurvivorCommunity
     ///
     /// Recruiting (Q9 a). "Would you join us?" to a member, at home or enlisted: never the leader, the enclave keeps
     /// EnclaveRecruitMinLeft living, one every EnclaveRecruitCooldownDays, and SC's usual gates (CanRecruit's enclave path,
-    /// a home, roster room). At Neutral their own favour comes first - SC's recruit favour, rolled unpinned and kept per
-    /// person: the prospect and the favour quest's giver follow each new body (ParkedKey while they have none). The join
-    /// costs EnclaveRecruitStanding at Neutral and Friendly, nothing at Allied. The person's own Member record joins
-    /// (ScCommunity.Admit): the same face, weapons, rounds, skills, traits and name; they leave the enclave's records.
+    /// a home, roster room). Round er1 (the user's decision of 2026-11-28): only an enclave Allied with the recruiting
+    /// player's community - the relation row in scope, which is the player's own record when they have only their own
+    /// relations (MP7) - lets one of its people go (StandsAllied, first among RecruitBlocked's gates, so enc.recruit and every
+    /// other path to Recruit refuse it too); below Allied the talk's "Would you join us?" leads to their refusal instead
+    /// (RefusesRecruit: scEncRecruitRefuse). The join costs EnclaveRecruitStanding at Allied as well (before er1: at Neutral
+    /// and Friendly, free at Allied), so a recruit can take the group from Allied down to Friendly. The favor that came
+    /// first at Neutral (SC's recruit favor, rolled unpinned and kept per person: the prospect and the favor quest's giver
+    /// follow each new body, ParkedKey while they have none) is never asked any more: its rows need every gate passed, so
+    /// Allied, where NeedsFavour is false. The person's own Member record joins (ScCommunity.Admit): the same face, weapons,
+    /// rounds, skills, traits and name; they leave the enclave's records.
     ///
     /// Round MP5 (part E): any community player trades, enlists and recruits. A client's trade window scales its prices by its
     /// copy of the enclave's standing (ScalePrice: the body's %sc_enc). A client's enlist fee leaves its own bag first and
@@ -829,6 +835,22 @@ namespace SurvivorCommunity
             return e != null && !p.IsLeader && p.Alive && !e.IsHostile;
         }
 
+        /// <summary>
+        /// Round er1: the enclave is Allied with the community in scope - the recruiting player's community, or their own record
+        /// when they have only their own relations (MP7; ScActions' dispatch and the talk's facts set that scope, the host's own
+        /// talk reads the host's). Only then does one of its people join (RecruitBlocked's first gate).
+        /// </summary>
+        public static bool StandsAllied(Enclave e)
+        {
+            return e != null && ScEnclaves.StandingKey(e) == "allied";
+        }
+
+        /// <summary>Round er1: "Would you join us?" leads to their refusal (scEncRecruitRefuse): the recruit rows are there, the enclave not Allied.</summary>
+        public static bool RefusesRecruit(EncPerson p)
+        {
+            return CanAskRecruit(p) && !StandsAllied(ScEnclavePeople.EnclaveOf(p));
+        }
+
         /// <summary>Days until the enclave lets another of its people go (0: now).</summary>
         public static int CooldownLeft(Enclave e)
         {
@@ -837,15 +859,19 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Why they cannot join now (null when they can): SC's usual gates first (CanRecruit's enclave path: a grudge, someone
-        /// else's hire, a full roster ...; a home), then the enclave's - its group still being made, EnclaveRecruitMinLeft
-        /// living left afterwards, one every EnclaveRecruitCooldownDays. The favour is not a gate here (NeedsFavour).
+        /// Why they cannot join now (null when they can): round er1's standing first (the enclave Allied with the community in
+        /// scope: StandsAllied), then SC's usual gates (CanRecruit's enclave path: a grudge, someone else's hire, a full roster
+        /// ...; a home), then the enclave's - its group still being made, EnclaveRecruitMinLeft living left afterwards, one every
+        /// EnclaveRecruitCooldownDays. The favour is not a gate here (NeedsFavour).
         /// </summary>
         public static string RecruitBlocked(EncPerson p, EntityAlive npc, EntityPlayer player)
         {
             if (!ScCommunity.IsHost) return Loc("scHostOnly");
             Enclave e = ScEnclavePeople.EnclaveOf(p);
             if (e == null || npc == null) return Loc("scEncStays");
+            // round er1: only an Allied enclave lets one of its people go - the server's gate for the talk, enc.recruit and any
+            // other path to Recruit (the talk's refusal row, RefusesRecruit, only explains it)
+            if (!StandsAllied(e)) return Loc("scEncRecruitNotAllied");
             string why;
             if (!ScCommunity.CanRecruit(npc, player, out why, true)) return Loc(why ?? "scNotHireable");
             // round MP5 (part E): a remote player's talk never adopts their claim as the home (EnsureHomeFor: a read for them, the
@@ -858,7 +884,10 @@ namespace SurvivorCommunity
             return null;
         }
 
-        /// <summary>At Neutral their own favour comes first, until it is done (ScFavours.CheckDone marks it the moment its quest is).</summary>
+        /// <summary>
+        /// At Neutral their own favour comes first, until it is done (ScFavours.CheckDone marks it the moment its quest is).
+        /// Round er1: RecruitBlocked refuses below Allied first, so the favor rows (which need every gate passed) never show.
+        /// </summary>
         public static bool NeedsFavour(EncPerson p, EntityAlive npc, EntityPlayer player)
         {
             Enclave e = ScEnclavePeople.EnclaveOf(p);
@@ -869,20 +898,20 @@ namespace SurvivorCommunity
             return !ScFavours.CheckDone(npc, player, ProspectByPerson(p.Id));
         }
 
-        /// <summary>{recruitcost} in the recruit offer: what the join costs with the enclave at its standing now.</summary>
+        /// <summary>{recruitcost} in the recruit offer: what the join costs the standing (round er1: EnclaveRecruitStanding at Allied too; free only at 0).</summary>
         public static string RecruitCostText(Enclave e)
         {
             if (e == null) return "";
-            int cost = ScEnclaves.StandingKey(e) == "allied" ? 0 : ScConfig.EnclaveRecruitStanding;
+            int cost = Math.Max(0, ScConfig.EnclaveRecruitStanding);     // round er1: the cost at every standing (was free at Allied)
             return cost > 0 ? string.Format(Loc("scEncRecruitCost"), e.Name, cost) : string.Format(Loc("scEncRecruitFree"), e.Name);
         }
 
         /// <summary>
-        /// "Welcome to the community.": every gate again, the favour at Neutral; one enlisted with the player is released
-        /// first (D9: a hire may join). Their own Member record joins - the face, skills, traits, name and specialty they have,
-        /// the body's id and birth, the pair and rounds the body carries now (as MemberFromBody reads them) - after they left
-        /// the enclave's records (ScEnclavePeople.LeaveEnclave); then the standing cost, the cooldown, a ledger line, the log,
-        /// a save. False with the reason (a tooltip).
+        /// "Welcome to the community.": every gate again (round er1: Allied first), the favour at Neutral; one enlisted with the
+        /// player is released first (D9: a hire may join). Their own Member record joins - the face, skills, traits, name and
+        /// specialty they have, the body's id and birth, the pair and rounds the body carries now (as MemberFromBody reads them)
+        /// - after they left the enclave's records (ScEnclavePeople.LeaveEnclave); then the standing cost (round er1: at Allied
+        /// too, so it may drop them to Friendly), the cooldown, a ledger line, the log, a save. False with the reason (a tooltip).
         /// </summary>
         public static bool Recruit(EntityPlayer player, EntityAlive npc, out string reason)      // round MP5 (part E): any player (was EntityPlayerLocal)
         {
@@ -894,7 +923,7 @@ namespace SurvivorCommunity
             if (reason != null) return false;
             if (NeedsFavour(p, npc, player)) { reason = Loc("scFavourNotDone"); return false; }
             string standing = ScEnclaves.StandingKey(e);
-            int cost = standing == "allied" ? 0 : ScConfig.EnclaveRecruitStanding;
+            int cost = Math.Max(0, ScConfig.EnclaveRecruitStanding);       // round er1: Allied pays it too (RecruitBlocked let only Allied through)
             if (p.Enlisted) EndEnlist(p, npc, null, "joining the community", false);
             Member m = p.Who;
             m.Id = npc.entityId;
@@ -924,7 +953,8 @@ namespace SurvivorCommunity
             if (cost > 0) ScEnclaves.AddStanding(e, -cost, m.Name + " left them to join " + player.EntityName);
             ScOutposts.NoteLedger(string.Format(Loc("scEncLedgerRecruited"), m.Name, e.Name));
             ScLog.Out("enclave " + e.Id + " '" + e.Name + "': " + m.Name + " (p" + p.Id + ", entity " + npc.entityId + ") left to join the community (" + standing
-                      + (cost > 0 ? ", -" + cost + " standing" : ", free") + ") - the next one can go from day " + (e.LastRecruitDay + ScConfig.EnclaveRecruitCooldownDays));
+                      + (cost > 0 ? ", -" + cost + " standing" : ", free") + ", now " + ScEnclaves.StandingKey(e) + " " + e.Standing      // round er1: Allied may drop to Friendly
+                      + ") - the next one can go from day " + (e.LastRecruitDay + ScConfig.EnclaveRecruitCooldownDays));
             ScRegistry.SaveAtomic();
             return true;
         }

@@ -506,7 +506,7 @@ You aren't the only survivors (`Enclaves_Plan.md`, milestones E1-E6; E7 on from 
 - **Their people (E2):** a leader and the rest of the group, 3-5 people (3-6 for raiders), made the first time you come
   near and kept as records from then on. They defend their building, and attacking them makes them hostile for good.
 - **Trade, enlist, recruit (E3):** the leader trades from the group's own stock; the others come along for a couple of
-  days or join your community - for less the better you stand with them.
+  days - for less the better you stand with them - or, once the group is your ally (round er1), join your community.
 - **Requests (E4, E5):** the leader asks for supplies, a gun, a generator, a missing person found, an infestation
   cleared, or help when the dead come over their walls. How you answer moves your **standing**: Neutral, Friendly from
   30, Allied from 70.
@@ -745,12 +745,14 @@ community for good.
 - If they die while with you, the enclave's standing drops by 5 (`EnclaveEnlistDeathPenalty`) and the ledger says so.
 
 **Recruit one of them** (*"Would you join us?"*, to anyone but the leader, at home or with you)
-- At **Neutral** they want their own favour first, as wild survivors do (a POI to clear or supplies to bring: SC's own
-  favour statements and journal quest), and the join costs 10 standing (`EnclaveRecruitStanding`). At **Friendly** no
-  favour, 10 standing. At **Allied** no favour and no cost.
+- Round er1: only an enclave that is **Allied** with your community (or with your own record, when you have only your own
+  relations) lets one of its people join. Below Allied the row leads to their refusal (*"We look after our own. When your
+  people and mine stand together, maybe."*); a hostile enclave's people have no recruit row at all. Each join costs 10
+  standing (`EnclaveRecruitStanding`) at Allied too, so a recruit can drop the group to Friendly. (Before er1: a favor
+  first at Neutral, 10 standing at Neutral and Friendly, free at Allied; that favor is never asked any more.)
 - The enclave always keeps at least 2 people (`EnclaveRecruitMinLeft`), lets one go every 7 days
   (`EnclaveRecruitCooldownDays`), and not while its group is still being made; your community needs a home and room.
-  The row is greyed with the reason when one of these is not met.
+  At Allied the row is grayed with the reason when one of these is not met.
 - They join with the same face, name, weapons, skills and traits you saw, and leave their enclave's records for good.
   The ledger notes who left whom.
 
@@ -4126,6 +4128,35 @@ Round MP0 is the groundwork:
     - Left as they are: each leave and rejoin makes a new record id, so a war copied to it leaves one more hostile cvar at 0 on the
       live bodies and one more retired id (session-bounded for bodies; n4); an offline leaver is not told of the copy (n9: SC has no
       deferred tell), and sees it on the no-community page.
+
+- **Round er1, only an Allied enclave lets one of its people join** (the user's decision of 2026-11-28: "Allied, with a cost").
+  No protocol change, no save change.
+  - **The gate** (`ScEnclaveDeals.StandsAllied`): `ScEnclaves.StandingKey(e) == "allied"` in the relation row in scope - the
+    recruiting player's community, or their own record in PerPlayer/PerParty (ScActions' dispatch scopes `enc.recruit` to the
+    sender's community, the talk's facts are built in the talking player's, the host's own talk reads the host's). It is
+    `RecruitBlocked`'s first gate, so `Recruit` refuses below Allied on every path (`scEncRecruitNotAllied`, a tooltip): the
+    host's own talk, a client's `enc.recruit` on a dedicated server and anything later that calls `Recruit`.
+  - **The cost:** `EnclaveRecruitStanding` (10) at every standing, Allied included (`Recruit`, `RecruitCostText`); 0 is free.
+    A recruit from 70-79 leaves the group Friendly (`AddStanding` does the level change as for any loss). The log line ends
+    with the standing after it.
+  - **The talk** (`Config/dialogs.xml`): a fourth "Would you join us?" row, `scEncRecruitNo` (`ScEncRecruit` value
+    `refuse`: `RefusesRecruit` = the rows are there and the group is not Allied; a client reads the facts' show half and
+    standing key), leads to their answer, the statement `scEncRecruitRefuse` (`scEncRecruitRefuse_text`, unvoiced until a
+    recording is made: `Tools/voice_lines.py` lists it), then "Forget it." back to the greeting they give now, or
+    "Nevermind.". That is the bands' "Come to our place." refusal shape. `scEncRecruitAsk` gained a Hide on `ScEncStanding`
+    allied, so it shows only at Allied (grayed with the reason when another gate fails). A hostile group has no row
+    (`CanAskRecruit`, unchanged). The favor rows (`scEncRecruitPoi`, `scEncRecruitSupplies`, `scEncGiveSupplies`,
+    `scEncPoiClearedJoin`) need every gate passed, so they never show now: no new enclave favor is rolled, and one taken
+    before er1 leads to no join below Allied (it stays in the journal until abandoned; at Allied the join needs no favor).
+  - **Other paths, unchanged:** the radio has no single-person recruit (its enclave calls are a fighter and a supply drop;
+    radio contacts are wild survivors); `sc recruit` and `member.join` refuse enclave people (`CanRecruit`'s non-enclave path:
+    `scEncStays`); Voice Control's hire and pick-up are refused for them (`scEncVoiceNoHire`, `scEncVoiceStays`). There is no
+    admin command that recruits one person of an enclave: to test, raise the standing (`sc enclave standing <id> 70`) and ask.
+    `sc enclave people <id>` says "not until Allied (...)" and the cost per join.
+  - **The whole-enclave join (E12, `ScEncJoin`) is unchanged:** its row shows only for the leader of a group that is Allied
+    and at `EnclaveJoinStanding` (90) or more with room for all of them (`HiddenWhy`), grays while one of theirs is out,
+    missing or raiding, a request or radio call of theirs is open, the group is still being made or there is no home
+    (`Blocked`), and `sc enclave join <id> now force` skips the Allied and standing rule.
 
 ## How it hangs together (for modders)
 

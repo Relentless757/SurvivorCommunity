@@ -49,6 +49,42 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   MP7 once. Round db1: `disband <id>` says what disbanding it would do, `disband <id> confirm` does it (`confirm force` with a member away: she goes with no body and her handed items are lost). Round en1: `leave [player]`
   in PerPlayer/PerParty gives the player their own relations with a copy of the community's (the output counts it).
 
+## Round er1 (2026-11-28): only an Allied enclave lets its people join you
+
+Why: the user could recruit an enclave's people one at a time at any standing, which should not be allowed. Their decision:
+only while the group is Allied with your community, and each join still costs standing. Build `sc34_er1`, **not deployed**,
+untested in game. No protocol change and no save change: a client and the server only need the same build for the new row.
+Set a standing with `sc enclave standing <id> <points>` (Neutral below 30, Friendly 30-69, Allied 70+).
+
+- [ ] Neutral (10): a member's "Would you join us?" is a normal row. It leads to "We look after our own. When your people and
+      mine stand together, maybe." "Forget it." goes back to their greeting, "Nevermind." ends the talk. No favor is offered.
+- [ ] Friendly (50): the same refusal.
+- [ ] One of a Friendly group enlisted with you: "Would you join us?" on her own statement gives the refusal, and "Forget it."
+      goes back to "Right behind you ...".
+- [ ] Allied (75): "Would you join us?" leads to "Leave my people? ... won't like losing one of theirs: standing -10." and
+      "Welcome to the community." makes her a member. The group is at 65 now, Friendly: its marker turns green, its ally
+      benefit stops, and the ledger and the log say so (the log's recruit line ends "now friendly 65"). The next member's row
+      refuses again.
+- [ ] Allied (90): a recruit leaves 80, still Allied. The next member's row is grayed "One of them left recently: 7 more
+      day(s)". With only the leader and the one asked still alive (`sc enclave kill <id> <person id>`), "They can't spare
+      anyone else".
+- [ ] The leader never has the row. A hostile group cannot be talked to (no row).
+- [ ] At Allied, on the confirm, type `sc enclave standing <id> 50` in the console, then pick "Welcome to the community.":
+      she stays, with "They let their people go only to their allies" (the row may already be gray with those words).
+- [ ] `sc enclave people <id>`: "recruiting: not until Allied (friendly, standing 50)" below Allied, "open" at Allied, and
+      "-10 standing each" on the line.
+- [ ] Dedicated server, a client: the same refusal below Allied, and at Allied the client's recruit joins her community and
+      costs 10. Two players at a group at 72: the client opens the confirm, the host recruits another of them first (the group
+      drops to 62), then the client says "Welcome to the community.": the talk closes, she stays, and the tooltip says "They
+      let their people go only to their allies". Talk to her again: the refusal row.
+- [ ] PerPlayer with two communities: a group Allied with A and Friendly with B. A's player can recruit; B's player gets the
+      refusal.
+- [ ] A favor taken from one of an enclave's people before this build: done below Allied, she still refuses (abandon the
+      quest). At Allied the join needs no favor.
+- [ ] `EnclaveRecruitStanding` 0 in `Config/blocks.xml`: the confirm says "... will let me go with their blessing." and the
+      standing stays.
+- [ ] Unchanged: "Would your people join ours?" still needs the leader of an Allied group at standing 90 or more.
+
 ## Round en1 (2026-11-28): an ENCLAVES tab; a leaver keeps a copy
 
 Why (testing PerParty on the dedicated server): leaving the party seemed to wipe the enclaves the player knew, and the user asked

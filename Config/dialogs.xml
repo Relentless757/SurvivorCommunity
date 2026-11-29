@@ -535,13 +535,15 @@
 		<statement id="scEncThreatPaid" text="scEncThreatPaid_text">
 			<response_entry id="done" />
 		</statement>
-		<!-- the members' greetings (E3: "Can you come with me?" and "Would you join us?", one of its three variants) -->
+		<!-- the members' greetings (E3: "Can you come with me?" and "Would you join us?", one of its four variants - round er1:
+		     scEncRecruitNo, their refusal below Allied) -->
 		<statement id="scEncMemberNeutral" text="scEncMemberNeutral_text">
 			<response_entry id="scEncWhereLeader" />
 			<response_entry id="scEncEnlist" />
 			<response_entry id="scEncRecruitAsk" />
 			<response_entry id="scEncRecruitPoi" />
 			<response_entry id="scEncRecruitSupplies" />
+			<response_entry id="scEncRecruitNo" />
 			<response_entry id="done" />
 		</statement>
 		<statement id="scEncMemberFriendly" text="scEncMemberFriendly_text">
@@ -550,6 +552,7 @@
 			<response_entry id="scEncRecruitAsk" />
 			<response_entry id="scEncRecruitPoi" />
 			<response_entry id="scEncRecruitSupplies" />
+			<response_entry id="scEncRecruitNo" />
 			<response_entry id="done" />
 		</statement>
 		<statement id="scEncMemberAllied" text="scEncMemberAllied_text">
@@ -558,6 +561,7 @@
 			<response_entry id="scEncRecruitAsk" />
 			<response_entry id="scEncRecruitPoi" />
 			<response_entry id="scEncRecruitSupplies" />
+			<response_entry id="scEncRecruitNo" />
 			<response_entry id="done" />
 		</statement>
 		<!-- "Where's your leader?" -->
@@ -616,7 +620,12 @@
 	     enclave's people never passes, so the enclave's own join rows go in beside them. One enlisted with the player has
 	     their own statement (the phase scEncEnlisted): "Go home now." and the recruit rows (D9: a hire may join).
 	     A greyed row shows its FIRST requirement's description (DialogResponse.GetRequiredDescription) and a row's
-	     requirements stop at the first that fails: value="show" (Hide) comes first and gives the reason, then the others. -->
+	     requirements stop at the first that fails: value="show" (Hide) comes first and gives the reason, then the others.
+	     Round er1 (the user's decision of 2026-11-28): only an enclave Allied with your community lets one of its people
+	     join, and the join costs EnclaveRecruitStanding at Allied too. Below Allied "Would you join us?" is scEncRecruitNo
+	     (value="refuse"), as the bands' "Come to our place." refusal: it leads to their answer (scEncRecruitRefuse) and back.
+	     scEncRecruitAsk shows only at Allied (ScEncStanding allied), so the favor rows, which need every gate passed, never
+	     show any more. The server refuses the recruit below Allied whatever the rows say (ScEnclaveDeals.RecruitBlocked). -->
 	<append xpath="/dialogs/dialog[@id='SdcsNPC']">
 		<phase id="scEncEnlisted" startstatementid="scEncEnlisted">
 			<requirement type="ScEncRole, SurvivorCommunity" value="enlisted" />
@@ -628,6 +637,7 @@
 			<response_entry id="scEncRecruitAsk" />
 			<response_entry id="scEncRecruitPoi" />
 			<response_entry id="scEncRecruitSupplies" />
+			<response_entry id="scEncRecruitNo" />
 			<response_entry id="done" />
 		</statement>
 		<!-- "Can you come with me?" -->
@@ -644,6 +654,14 @@
 			<response_entry id="scEncForgetMemberFriendly" />
 			<response_entry id="scEncForgetMemberAllied" />
 			<response_entry id="scEncForgetEnlisted" />
+		</statement>
+		<!-- round er1: "Would you join us?" below Allied - their refusal, then back to the greeting they give now -->
+		<statement id="scEncRecruitRefuse" text="scEncRecruitRefuse_text">
+			<response_entry id="scEncForgetMemberNeutral" />
+			<response_entry id="scEncForgetMemberFriendly" />
+			<response_entry id="scEncForgetMemberAllied" />
+			<response_entry id="scEncForgetEnlisted" />
+			<response_entry id="done" />
 		</statement>
 
 		<response id="scEncTrade" text="scEncTrade">
@@ -664,11 +682,15 @@
 			<requirement type="ScEncRole, SurvivorCommunity" requirementtype="Hide" value="enlisted" />
 			<action type="ScEncGoHome, SurvivorCommunity" />
 		</response>
-		<!-- "Would you join us?": one of the three shows -->
+		<!-- "Would you join us?": one of the four shows (round er1: scEncRecruitAsk only at Allied, scEncRecruitNo below it) -->
 		<response id="scEncRecruitAsk" text="scEncRecruit" nextstatementid="scEncRecruitConfirm">
 			<requirement type="ScEncRecruit, SurvivorCommunity" requirementtype="Hide" value="show" />
+			<requirement type="ScEncStanding, SurvivorCommunity" requirementtype="Hide" value="allied" />
 			<requirement type="ScEncRecruit, SurvivorCommunity" requirementtype="Hide" value="ask" />
 			<requirement type="ScEncRecruit, SurvivorCommunity" value="open" />
+		</response>
+		<response id="scEncRecruitNo" text="scEncRecruit" nextstatementid="scEncRecruitRefuse">
+			<requirement type="ScEncRecruit, SurvivorCommunity" requirementtype="Hide" value="refuse" />
 		</response>
 		<response id="scEncRecruitPoi" text="scEncRecruit" nextstatementid="scFavourPoi">
 			<requirement type="ScEncRecruit, SurvivorCommunity" requirementtype="Hide" value="show" />

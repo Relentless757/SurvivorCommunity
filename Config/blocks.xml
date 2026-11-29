@@ -2050,9 +2050,10 @@
 			     EnclaveSellNeutral / EnclaveSellFriendly / EnclaveSellAllied times vanilla's; your barter perks apply on top.
 			     One of their people (never the leader) comes with you for EnclaveEnlistDays days for EnclaveEnlistCostNeutral /
 			     EnclaveEnlistCostFriendly / EnclaveEnlistCostAllied dukes - one per enclave, counted toward MaxFollowers - and
-			     their death meanwhile costs EnclaveEnlistDeathPenalty standing. One of them joins your community: never the
-			     leader, at least EnclaveRecruitMinLeft stay, one every EnclaveRecruitCooldownDays days; at Neutral their favour
-			     first, and EnclaveRecruitStanding standing at Neutral and Friendly (free at Allied). -->
+			     their death meanwhile costs EnclaveEnlistDeathPenalty standing. One of them joins your community only while
+			     their enclave is Allied with it (round er1; below Allied they refuse, and a hostile one is never asked): never
+			     the leader, at least EnclaveRecruitMinLeft stay, one every EnclaveRecruitCooldownDays days, and each join costs
+			     EnclaveRecruitStanding standing (0: free), which can drop them from Allied to Friendly. -->
 			<property name="EnclaveTraderIdBase" value="200" />
 			<property name="EnclaveBuyNeutral" value="1" />
 			<property name="EnclaveBuyFriendly" value="1" />

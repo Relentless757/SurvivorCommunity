@@ -749,7 +749,7 @@ namespace SurvivorCommunity
         /// <summary>Enlisting one of their people: dukes by standing, for EnclaveEnlistDays days; their death meanwhile costs EnclaveEnlistDeathPenalty standing.</summary>
         public static int EnclaveEnlistCostNeutral = 500, EnclaveEnlistCostFriendly = 250, EnclaveEnlistCostAllied = 0;
         public static int EnclaveEnlistDays = 2, EnclaveEnlistDeathPenalty = 5;
-        /// <summary>Recruiting: at least EnclaveRecruitMinLeft stay, one every EnclaveRecruitCooldownDays days, EnclaveRecruitStanding standing at Neutral and Friendly.</summary>
+        /// <summary>Recruiting (round er1: only while Allied): at least EnclaveRecruitMinLeft stay, one every EnclaveRecruitCooldownDays days, EnclaveRecruitStanding standing each.</summary>
         public static int EnclaveRecruitMinLeft = 2, EnclaveRecruitCooldownDays = 7, EnclaveRecruitStanding = 10;
         // ---- enclave requests (ScEncRequests, E4: standing changes, pacing, the resource, generator and gun requests) ----
         /// <summary>The day's chance of a new request from an enclave, by its band (Q17); at most EnclaveRequestMaxOpen open across the map.</summary>
@@ -3116,7 +3116,7 @@ namespace SurvivorCommunity
                           + " enclaveDeals=" + (Enclaves ? "traders " + EnclaveTraderIdBase + "-" + (EnclaveTraderIdBase + 5) + ", buy x" + F2(EnclaveBuyNeutral) + "/" + F2(EnclaveBuyFriendly) + "/"
                                                 + F2(EnclaveBuyAllied) + ", sell x" + F2(EnclaveSellNeutral) + "/" + F2(EnclaveSellFriendly) + "/" + F2(EnclaveSellAllied) + ", enlist "
                                                 + EnclaveEnlistCostNeutral + "/" + EnclaveEnlistCostFriendly + "/" + EnclaveEnlistCostAllied + " dukes for " + EnclaveEnlistDays + "d (death -"
-                                                + EnclaveEnlistDeathPenalty + "), recruit -" + EnclaveRecruitStanding + " (" + EnclaveRecruitMinLeft + " stay, every " + EnclaveRecruitCooldownDays + "d)" : "off")
+                                                + EnclaveEnlistDeathPenalty + "), recruit allied only -" + EnclaveRecruitStanding + " (" + EnclaveRecruitMinLeft + " stay, every " + EnclaveRecruitCooldownDays + "d)" : "off")
                           + " enclaveRequests=" + (Enclaves ? F2(EnclaveRequestChanceNeutral) + "/" + F2(EnclaveRequestChanceFriendly) + "/" + F2(EnclaveRequestChanceAllied)
                                                 + " a day, " + EnclaveRequestMaxOpen + " open, " + EnclaveRequestMaxPerDay + " new a day, cooldown " + EnclaveRequestCooldownDays + "d, offers stand " + EnclaveOfferLapseDays
                                                 + "d, due in " + EnclaveDueDaysItems + "d, generators from day " + EnclaveGeneratorFromDay + ", kinds " + WeightsText(EnclaveRequestKindWeights)

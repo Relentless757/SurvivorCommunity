@@ -2332,3 +2332,6 @@ scUiEncUnmark,UI,Menu,,,,Remove map mark
 scUiEncMarked,UI,Menu,,,,{0} is marked on your map and compass. Click it again to remove the mark.
 scUiEncUnmarked,UI,Menu,,,,The mark on {0} is gone.
 scEn1KeptCopy,UI,Tooltip,,,,"You keep a copy of what the community knew: {0} enclave(s) with your standing, and its map marks."
+# round er1 - only an enclave Allied with your community lets one of its people join you
+scEncRecruitRefuse_text,Dialog,Statement,,,,"We look after our own. When your people and mine stand together, maybe."
+scEncRecruitNotAllied,UI,Tooltip,,,,They let their people go only to their allies

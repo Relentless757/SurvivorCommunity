@@ -135,7 +135,7 @@ player menu's tab bar (Crafting, Character, Map and so on). See section 17.
   night. While SC is installed, they (and SC's raiders) are the only wild NPCs that turn up; character packs' NPCs that
   are already in your world stay as they are.
 - **Radio contacts:** a powered radio station can call for survivors looking for a home (section 10).
-- **Enclaves:** groups living in buildings. You can recruit some of their people (section 12).
+- **Enclaves:** groups living in buildings. Once a group is your ally, you can recruit some of their people (section 12).
 - **Drifters on the road:** whole bands can come to live with you (section 13).
 - **Hired companions:** someone you hired the normal way can be asked to join too. Joining ends the paid hire; members
   are never billed.
@@ -1416,9 +1416,11 @@ road crew fuel and vehicle parts, scavengers a bit of everything. Each enclave k
 - **Enlist** (*"Can you come with me?"*): they follow and fight for **2 days**, for **500 dukes** at Neutral, **250** at
   Friendly, **free** at Allied. One per enclave at a time, and they count toward your 2 followers. **"Go home now."** sends
   them back. If they die with you, standing drops by 5.
-- **Recruit** (*"Would you join us?"*): at **Neutral** they want a favor first and joining costs 10 standing; at
-  **Friendly** no favor, 10 standing; at **Allied** no favor and no cost. An enclave always keeps at least 2 people and
-  lets one go every 7 days. They join with the same face, name, weapons and skills.
+- **Recruit** (*"Would you join us?"*): only a group that is **Allied** with your community lets one of its people join
+  you. Below Allied they turn you down: *"We look after our own. When your people and mine stand together, maybe."* Each
+  join costs **10 standing**, so a recruit can take a group from Allied back to Friendly (raise it to 70 again before the
+  next). An enclave always keeps at least 2 people and lets one go every 7 days. They join with the same face, name,
+  weapons and skills.
 
 ### Requests
 
@@ -1475,6 +1477,7 @@ An enclave at **standing 70 or more** is **Allied**, and does something for your
 - Allies also lift morale: **+2 per ally** (at most +6). Losing a Friendly or Allied enclave costs **5 morale**, fading a
   point a day.
 - Allies tell you about the enclave nearest to them that you do not know, when you become allies and every 7 days after.
+- Only an ally lets one of its people join your community (*"Would you join us?"*, see Enlist and recruit above).
 - **Ally barter** (radio window, Allies panel): pick an ally, **Give** what you send from the stockpile, **Get** what they
   make, and **Trade** swaps **2 of yours for 1 of theirs**, once a day per ally (1 for 1 with a Bartering member at home).
 - **Radio calls** (Allies panel), each ally once every 3 days:
@@ -2246,6 +2249,7 @@ These are the ones you are most likely to change. The file has many more.
 | `Enclaves` | true | Enclaves on the map |
 | `EnclavesPerKm2` | 0.3 | How many enclaves |
 | `EnclaveDoorsUnlocked` | true | Enclaves' locked doors are unlocked when you come near (false: they stay as they are) |
+| `EnclaveRecruitStanding` / `EnclaveRecruitMinLeft` / `EnclaveRecruitCooldownDays` | 10 / 2 / 7 | Recruiting one of an Allied group's people: the standing each join costs (it can drop them to Friendly; 0: free), how many always stay, and the days between two |
 | `EnclaveRequestMaxOpen` / `EnclaveRequestMaxPerDay` | 3 / 3 | Open requests, and new calls for help a day |
 | `EnclaveRaids` / `EnclaveMoves` / `EnclaveJoin` | true / true / true | Raider enclaves raid outposts; enclaves move; whole enclaves join |
 | `EnclaveGifts` / `EnclaveBarter` / `EnclaveCalls` | true / true / true | Gifts, ally barter, ally radio calls |

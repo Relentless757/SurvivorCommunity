@@ -214,7 +214,9 @@ public class DialogRequirementScEncEnlist : BaseDialogRequirement
 /// E3, "Would you join us?": value="show" - a member (never the leader), at home or enlisted, of an enclave that is not
 /// hostile (first: its description is the greyed row's reason); "open" - every gate passes (ScEnclaveDeals.RecruitBlocked);
 /// "favour" - their favour comes first (Neutral, not done yet: NeedsFavour); "ask" - the row that leads to the confirm or
-/// shows the reason: no favour needed, or a gate fails. Host only.
+/// shows the reason: no favour needed, or a gate fails. Round er1: "refuse" - the row that leads to their refusal
+/// (scEncRecruitRefuse): show passes and the enclave is not Allied with the player's community (ScEnclaveDeals.RefusesRecruit;
+/// a client reads the facts' show half and standing key). Host only.
 /// </summary>
 public class DialogRequirementScEncRecruit : BaseDialogRequirement
 {
@@ -233,6 +235,7 @@ public class DialogRequirementScEncRecruit : BaseDialogRequirement
                     case "open": return f.EncRecruitWhy.Length == 0;
                     case "favour": return ScEncTalk.NeedsFavour(f, player);
                     case "ask": return f.EncRecruitWhy.Length > 0 || !ScEncTalk.NeedsFavour(f, player);
+                    case "refuse": return f.Enc(ScTalkFacts.EncRecruitShow) && f.EncStanding != "allied";     // round er1: the server's standing key
                     default: return false;
                 }
             }
@@ -245,6 +248,7 @@ public class DialogRequirementScEncRecruit : BaseDialogRequirement
                 case "open": return ScEnclaveDeals.RecruitBlocked(p, npc, player) == null;
                 case "favour": return ScEnclaveDeals.NeedsFavour(p, npc, player);
                 case "ask": return ScEnclaveDeals.RecruitBlocked(p, npc, player) != null || !ScEnclaveDeals.NeedsFavour(p, npc, player);
+                case "refuse": return ScEnclaveDeals.RefusesRecruit(p);         // round er1: below Allied, their refusal
                 default: return false;
             }
         }
