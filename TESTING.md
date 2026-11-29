@@ -52,8 +52,9 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 ## Round er1 (2026-11-28): only an Allied enclave lets its people join you
 
 Why: the user could recruit an enclave's people one at a time at any standing, which should not be allowed. Their decision:
-only while the group is Allied with your community, and each join still costs standing. Build `sc34_er1`, **not deployed**,
-untested in game. No protocol change and no save change: a client and the server only need the same build for the new row.
+only while the group is Allied with your community, and each join still costs standing. Build `sc34_er1pv1` (with round pv1),
+**deployed 2026-11-28** (`port-3.4` 24732dd6, DLL 055aae22), untested in game. No save change. er1 itself changes no protocol,
+but it went out with pv1, which raises it to 12: every client needs this build.
 Set a standing with `sc enclave standing <id> <points>` (Neutral below 30, Friendly 30-69, Allied 70+).
 
 - [ ] Neutral (10): a member's "Would you join us?" is a normal row. It leads to "We look after our own. When your people and
@@ -107,7 +108,8 @@ Why: the packing station counted every piece at the game's whole price, but the 
 25 for 50, clay 6 for 150, scrap iron 10 for 10). So 20 small stones made a Materials unit while it took 84 forged iron, and
 packing stone and opening the bundle into forged iron was a loop. Now one piece is worth the price divided by the bundle size,
 fractions included, everywhere items turn into points or points into items: packing, opening a bundle, the ammo resupply and
-the followers' drinks. Build `sc34_pv1` (DLL 4786cedf), **not deployed**, untested in game. **Protocol 12: every client needs this
+the followers' drinks. Build `sc34_er1pv1` (with round er1 and the re-check's fixes), **deployed 2026-11-28** (`port-3.4` 24732dd6, DLL 055aae22),
+untested in game. **Protocol 12: every client needs this
 build** (a client packs and opens bundles itself, so an older one would pack at the old values). No save change: the stockpile
 and the open ammo bundle keep their numbers. The user's Fuel decision: `PointsPerBundleFuel` is 60, about 200 gas a unit (gas is
 0.3 points a can). Checked offline: the value math on the built DLL (prices, fractions, overrides, rounding, the opening
