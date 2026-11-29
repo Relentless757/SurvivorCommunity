@@ -67,7 +67,8 @@ bundle, deposit it again" would be a free farm - the review's major). With Survi
 the earning player's own Leadership level (x1.05 at level 10, at most x1.5 at level 100: the user's decision on the review).
 `InfluenceDailyCap` (0 = none, the default) caps what one player earns in a day. Nothing spends it yet (IN3) and the balance is not
 shown (IN4): each earn is a message ("The home held: +20 Influence."), the log has an `influence:` line, and `sc influence` /
-`sc influence log` show the balances. Build `sc34_in2` (with the review's fixes), **not deployed**, untested in game. **No protocol
+`sc influence log` show the balances. Build `sc34_in2` (with the review's and re-checks' fixes), **deployed 2026-11-29** (`port-3.4` 3652d994, DLL e0181d13),
+untested in game. **No protocol
 change (still 12):** a client on the deployed build still connects (the new messages need this build's Localization on every
 machine). One new save line, `[community] inflpaid=N` (the last stipend day paid; never sent to a client): the deployed build reads
 an IN2 save and drops only that line. Checked offline:
