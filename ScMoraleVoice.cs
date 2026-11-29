@@ -337,9 +337,12 @@ namespace SurvivorCommunity
                     ScLog.Verbose("morale voice: " + worst.Name + " threatens to leave - not free to say it near a player (asleep, away, busy or no recording): the tell alone");
                     return;
                 }
-                if (!ScGreetings.QuietNow())
+                float justAt;
+                if (lastLine.TryGetValue(worst.CommunityId, out justAt) && Time.unscaledTime - justAt < 4f)
                 {
-                    // round vo10 (review): someone has just spoken (chatter, a drop line at the same rollover) - not over them
+                    // round vo10 (review): her own community's low-morale line has just been said (a drop line at the same rollover) -
+                    // not over it. (delta check m2: only that community's line - the host-wide QuietNow would let any player's
+                    // greeting or another community's chatter drop this one-shot line on a busy server)
                     nThreatAway++;
                     ScLog.Verbose("morale voice: " + worst.Name + " threatens to leave - another line was just said: the tell alone");
                     return;
