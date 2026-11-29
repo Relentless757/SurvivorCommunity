@@ -101,8 +101,9 @@ lines. Stand inside the base near residents.
 - [ ] Dedicated server, a client near residents: the morale chatter, the drop line and the threat are heard on the client
       with their captions. The client's own talks open with morale lines by the moods the window shows. At Breaking no
       member at home greets the client.
-- [ ] After the recordings are placed: `python -I Tools/voice_lines.py check` passes, every voice 729 of 730 lines (morale
-      16/16; the one not recorded yet is `scEncRecruitRefuse`), and no stray clips.
+- [x] The recordings are placed: `python -I Tools/voice_lines.py check` passes, every voice 730 of 730 lines (morale 16/16,
+      the four talk lines and round er1's `scEncRecruitRefuse` too), and no stray clips.
+- [ ] Below Allied, an enclave member's refusal ("We look after our own. ...") is spoken in her voice.
 
 ## Round er1 (2026-11-28): only an Allied enclave lets its people join you
 
