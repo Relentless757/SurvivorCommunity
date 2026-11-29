@@ -312,19 +312,22 @@ One day's fade now: every member's Bond 1 toward 0.
 Influence (round IN1, coming: nothing earns or spends it yet): the balances of the community this console acts in
 (`sc community use <id>` picks one; else your own, else community 0). It shows whether Influence is on, the starting grant, and
 the shared pool if `InfluenceShared` has one. Then one line per player with an entry: the balance, whether the starting grant was
-given, and whether they are in the community now (a leaver's balance is kept there). Players online with no entry yet are listed
-too. Also `sc influence list`.
+given, and whether they are in the community now (a leaver's balance is kept there). Its players with no entry yet (the owner,
+the players it lists and those online in it) are listed too. Also `sc influence list`.
 
-### `sc influence <player>` [READ]
+### `sc influence [player] <player>` [READ]
 What the player spends from now (their own balance, or the community's shared pool), and their balance in every community that
-holds one: admins see them all. The player is a name or entity id of someone online, a platform id (`Steam_...`, `EOS_...`), or
-the name of a player who has a balance.
+holds one: admins see them all. The player is a name or entity id of someone online, the name of a player who has a balance, or a
+platform id (`Steam_...`, `EOS_...`) the server knows; an exact name beats a part of one. Put `player` first for a player named
+`log` or `list` (`sc influence player log`).
 Example: `sc influence Amy`
 
-### `sc influence <player> add <n>` and `set <n>` [CHEAT]
-Changes what the player spends from now: the community this console uses when `sc community use` named one, else the one they
-are in. Their starting grant is settled first, so `set` is final. A balance never goes below 0: an `add` that would take more
-than is there is refused (it says how much is missing), and `set 0` empties it.
+### `sc influence [player] <player> add <n>` and `set <n>` [CHEAT]
+Changes the player's balance in the community this console uses when `sc community use` named one, else the one they are in. In
+their own community: what they spend from, their starting grant settled first, so `set` is final. In a community they are not in:
+only the balance kept there for them changes (no starting grant, never the shared pool); with none kept there it is refused. A
+balance never goes below 0: an `add` that would take more than is there is refused (it says how much is missing), and `set 0`
+empties it. A balance never passes 1,000,000,000.
 Example: `sc influence Amy add 25`
 
 ### `sc influence log [player]` [READ]

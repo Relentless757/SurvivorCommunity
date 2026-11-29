@@ -438,7 +438,7 @@ namespace SurvivorCommunity
                 if (Separate) ScAllies.OnPlayerSpawned(ScAllies.SpawnedId(entityId, ci, local));
                 // round IN1: their Influence where they are now (after the reconcile): the shared pool settled and the starting grant
                 // when they never had it with this community (every mode; Shared mode's community 0 players get theirs here)
-                ScInfluence.OnPlayerSpawned(ScAllies.SpawnedId(entityId, ci, local));
+                ScInfluence.OnPlayerSpawned(ScAllies.SpawnedId(entityId, ci, local), local);
             }
             catch (Exception e)
             {
@@ -1435,6 +1435,8 @@ namespace SurvivorCommunity
             public int OwnerOptOuts;
             /// <summary>Round IN1: the Influence lost with it (every player's entry, its shared pool).</summary>
             public int InfluenceLost;
+            /// <summary>Round IN1 (review): Shared 1+, the Influence its players took with them into community 0 (folded, not lost).</summary>
+            public int InfluenceMoved;
         }
 
         /// <summary>
@@ -1625,7 +1627,8 @@ namespace SurvivorCommunity
         /// 3. every outpost goes through ScOutposts.Disband (its garrison and those on the way turn home, raid demands and raids
         ///    off, markers off); one left stops it here;
         /// 4. lights out ends (the generators it switched off go back on), and the stockpile is lost; round IN1: and its Influence
-        ///    (ScInfluence.OnDisbanded: each player online who had some is told how much);
+        ///    (ScInfluence.OnDisbanded: each player online who had some is told how much) - except Shared 1+, whose players take theirs
+        ///    into community 0 (round IN1 (review): MergeInto in step 5);
         /// 5. Shared 1+ (DisbandMerged): merged into community 0 as the MP7 merge, then retired - its players are community 0's.
         ///    Shared community 0 (DisbandZeroShared): reset in place, unstarted and ownerless, its players stay with its relations.
         ///    PerPlayer/PerParty (DisbandSeparate): each player of it gets their own relations with a copy of its relations; accepted
@@ -1726,11 +1729,13 @@ namespace SurvivorCommunity
                         Community c = cs.Community;
                         for (int i = 0; i < ScNames.ResourceCount; i++) { res.StockLost += c.Stock[i]; c.Stock[i] = 0; }
                         c.AmmoOpenPoints = 0;
-                        // round IN1: its Influence is lost with it, every path (the user's decision 3) - each player online who had some is
-                        // told how much (a leaver whose entry stayed here too); Shared 1+ players then start in community 0 with their own entry
-                        // there, or the starting grant (DisbandMerged)
+                        // round IN1: its Influence is lost with it where its players lose their community (the user's decision 3:
+                        // PerPlayer/PerParty, and Shared mode's community 0 reset in place) - each player online who had some is told how much
+                        // (a leaver whose entry stayed here too). Round IN1 (review): the balances go to 0 now, the entries and their grant flags
+                        // only with the record (Retire / ResetZero), so a disband that fails before then never grants anyone twice. Shared 1+
+                        // (the user's decision): the balances fold with the players into community 0 (DisbandMerged's Merge), never lost
                         step = "the Influence";
-                        res.InfluenceLost = ScInfluence.OnDisbanded(cs, pids, whose);
+                        if (separate || zero) res.InfluenceLost = ScInfluence.OnDisbanded(cs, pids, whose);
                     }
                     // 5. its players keep what it knew, by mode
                     step = "the relations";
@@ -1768,6 +1773,7 @@ namespace SurvivorCommunity
                               + (separate ? ModeName(Mode) : "Shared") + ", " + res.How + ": " + res.Members + " member(s) back to the wild"
                               + (res.Away.Count > 0 ? " (" + res.Away.Count + " away, gone with no body)" : "") + ", " + res.Outposts + " outpost(s) abandoned, "
                               + res.StockLost + " stockpile unit(s) lost, " + (res.InfluenceLost > 0 ? res.InfluenceLost + " Influence lost, " : "")     // round IN1
+                              + (res.InfluenceMoved > 0 ? res.InfluenceMoved + " Influence taken into community 0 by its players, " : "")             // round IN1 (review)
                               + res.Players + " player(s) (" + res.Online + " online)"
                               + (separate ? ", " + res.Records + " given their own relations with " + res.Enclaves + " enclave, " + res.Infestations + " infestation and "
                                             + res.Bands + " band relation(s)" : "")
@@ -1800,6 +1806,9 @@ namespace SurvivorCommunity
             res.Contacts = cs.Contacts.Count;
             var favs = new List<Prospect>(cs.Prospects.Values);
             var reqs = new List<EnclaveRequest>(cs.EncRequests);
+            // round IN1 (review), the user's decision: each player's Influence folds with them into their community 0 entry (its pool while
+            // that is on; a pool of this community's splits over its entries first) - Merge's MergeInto step
+            res.InfluenceMoved = ScInfluence.Total(cs);
             res.MergeNote = Merge(cs, into, "", null, whose);
             // round db1 (review): n4 - counted after the merge: a favor or request a clash dropped is not "moved"
             foreach (Prospect p in favs) { Prospect t; if (into.Prospects.TryGetValue(p.Id, out t) && ReferenceEquals(t, p)) res.FavoursMoved++; else res.FavoursDropped++; }
@@ -1809,8 +1818,8 @@ namespace SurvivorCommunity
             foreach (string pid in pids)
             {
                 ScRelations.Forgive(into.Id, pid);
-                // round IN1: community 0's own entry for them (kept from before), else the starting grant there once; the disbanded
-                // community's balances were lost before the merge (Disband's step 4), never added
+                // round IN1: community 0's starting grant only for a player who never had it there (round IN1 (review): their balance from
+                // the disbanded community was already added to their community 0 entry by the merge, on top of what that entry held)
                 ScInfluence.OnArrived(into, pid);
             }
         }

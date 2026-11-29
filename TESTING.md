@@ -59,12 +59,15 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 Why: the core of a new currency, Influence: the community's opinion of each player (the user's decisions of 2026-11-28 and
 2026-11-29). Each player has their own balance with each community, and a player with no community holds theirs on their own
-relations. The starting grant is 50, once per player per community. A leaver's balance stays with the community, a disband
-loses it, and the shared pool is `InfluenceShared`. Nothing earns or spends yet and players see nothing: these steps use the
+relations. The starting grant is 50, once per player per community. A leaver's balance stays with the community, and a disband
+loses it, except in Shared mode, where an extra community's players take theirs into community 0 (the user's decision on the
+review). The shared pool is `InfluenceShared`. Nothing earns or spends yet and players see nothing: these steps use the
 console. Build `sc34_in1`, **not deployed**, untested in game. **No protocol change (still 12):** a client on the deployed build
 still connects. Checked offline:
-- the Influence harness: 234 checks, 0 failures (the lifecycle in PerPlayer, PerParty and Shared, the pool on and off, the
-  floor, the save on 12 real saves, the deployed build reading an IN1 save);
+- the Influence harness: 257 checks, 0 failures (the lifecycle in PerPlayer, PerParty and Shared, the pool on and off, the
+  floor, the save on 12 real saves, the deployed build reading an IN1 save). Round IN1 (review): the Shared fold with pools, a
+  non-member's kept entry, unknown platform ids, the empty id, overflow, the grant flags kept through a failed disband, the
+  console's words;
 - the disband, MP7 and save round-trip harnesses: the same results as the deployed build.
 
 **Single player**
@@ -93,10 +96,20 @@ still connects. Checked offline:
       grant" line this time.
 - [ ] C joins and logs out and in twice: one starting grant only.
 - [ ] `sc influence B add -100`: refused (the floor). `sc influence B set 0`: 0.
+- [ ] Round IN1 (review): `sc community use <A's id>`, then `sc influence C add 5` for a player C who was never in A's community:
+      refused, and no starting grant appears for C there. For B after a leave (their 65 kept there): `sc influence B add 5` makes it
+      70, with no grant and the community's shared pool (when on) untouched. `sc community use none` afterward.
+- [ ] Round IN1 (review): `sc influence Steam_123` (an id the server never saw): "no such player", and `sc community list` shows no
+      new record. A player named `log`: `sc influence player log` shows them.
 - [ ] A disbands: A and B (online) each get the tell with their own amount. The log has `influence: community N disbanded - X
       Influence lost with it (...)`, and the disband line counts it. `sc influence B` shows no entry in that community.
 - [ ] `InfluenceShared` true on the server, restart: each community's pool is the sum of its players' balances. Set it to false
       and restart: the pool splits evenly over them (any odd remainder goes to the owner first). The total is unchanged.
+
+**Dedicated server, Shared mode with an extra community** (round IN1 (review), the user's decision)
+- [ ] `sc community new Hill`, `sc community join <id> R` and `... S`; `sc influence R add 10` there (R 60). R also had 50 in
+      community 0 from before (or none). Disband the extra community: nothing is lost (the disband line says "taken into community
+      0"), and in community 0 R holds their old entry plus 60, with community 0's 50 added only when R never had it there.
 - [ ] A client sees nothing new (no UI yet), and a client on the deployed build still connects.
 - [ ] Save compatibility: load a copy of an IN1 save with the deployed build. It loads with no "unreadable line" warning, and
       after its next save the `infl=` lines are gone (only Influence is lost).

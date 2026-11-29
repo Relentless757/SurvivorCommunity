@@ -1601,7 +1601,8 @@
 			     This version only keeps the balances: nothing earns or spends yet, and players don't see it (admins: the
 			     console's "sc influence"). Each player has their own balance with each community: it stays with the
 			     community when they leave and is there again if they rejoin, and it is lost if the community is
-			     disbanded (its players online are told how much). A player with no community holds theirs until they
+			     disbanded (its players online are told how much) - except an extra community in Shared mode, whose
+			     players take theirs with them into the shared community. A player with no community holds theirs until they
 			     start or join one, when it is added to their balance there. It never goes below 0, and the owner
 			     pays like everyone else.
 			     Influence: true (default) keeps it on. false: nothing is granted, earned or charged; balances are kept.

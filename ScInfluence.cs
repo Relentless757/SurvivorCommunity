@@ -17,7 +17,10 @@ namespace SurvivorCommunity
     //   record's balance adds into their entry with the community joined (the record retires: its balance is 0 after).
     // - Leave (Move to none): the entry stays with the community; it is there again if they rejoin, with no new grant. Their new
     //   personal record starts empty. No copy goes with them.
-    // - Disband (every path): the community's balances are lost; each player online who had some is told how much.
+    // - Disband: where its players lose their community (PerPlayer/PerParty: back to their own relations; Shared mode's community 0
+    //   reset in place) its balances are lost, and each player online who had some is told how much. Round IN1 (review), the user's
+    //   decision: in Shared mode an extra community (1+) folds into community 0, and each player's balance folds with them into their
+    //   community 0 entry (its pool while that is on), with no second community 0 grant for a player who had one there.
     // - Starting grant: InfluenceStart (50) once per player per community, joiners included (Entry.Granted). At every load the
     //   known players of each founded community (owner, listed players) get theirs when they have none yet - so a save from before
     //   IN1 grants every current player once; the others get theirs at their next spawn (or their first change).
@@ -30,6 +33,8 @@ namespace SurvivorCommunity
     //   ever created or lost by a switch. Personal records never pool.
     // - Visibility: nothing goes to a client in IN1 ([community] infl= and inflpool= are never written forClients); admins see every
     //   balance with "sc influence". No transfers.
+    // - Round IN1 (review): the empty platform id is only ever this machine's own player when the platform gives them none (IdOk): a
+    //   client whose id did not resolve also answers "" from ScPlayers.IdOf, and is refused rather than reaching the host's balance.
     // Server, main thread.
 
     /// <summary>Round IN1: the Influence balances - the store's rules, the API later rounds call, the lifecycle hooks and the save (see the file's top).</summary>
@@ -87,7 +92,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static int Get(string pid)
         {
-            if (!ServerReady || pid == null) return 0;
+            if (!ServerReady || !IdOk(pid, "Get")) return 0;
             CommunityState cs = Locate(pid, false);
             if (cs == null) return 0;
             if (On && Prepare(cs, pid)) ScRegistry.SaveAtomic();
@@ -97,7 +102,8 @@ namespace SurvivorCommunity
         /// <summary>Get for a player online.</summary>
         public static int Get(EntityPlayer p)
         {
-            return p != null ? Get(ScPlayers.IdOf(p)) : 0;
+            string pid = PidOf(p, "Get");
+            return pid != null ? Get(pid) : 0;
         }
 
         /// <summary>
@@ -107,7 +113,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool Earn(string pid, int amount, string reason)
         {
-            if (!ServerReady || !On || amount <= 0 || pid == null) return false;
+            if (!ServerReady || !On || amount <= 0 || !IdOk(pid, "Earn")) return false;
             CommunityState cs = Locate(pid, true);
             if (cs == null) return false;
             Prepare(cs, pid);
@@ -119,7 +125,8 @@ namespace SurvivorCommunity
         /// <summary>Earn for a player online.</summary>
         public static bool Earn(EntityPlayer p, int amount, string reason)
         {
-            return p != null && Earn(ScPlayers.IdOf(p), amount, reason);
+            string pid = PidOf(p, "Earn");
+            return pid != null && Earn(pid, amount, reason);
         }
 
         /// <summary>
@@ -132,7 +139,7 @@ namespace SurvivorCommunity
         {
             shortfall = 0;
             if (amount <= 0) return true;
-            if (!ServerReady || pid == null) { shortfall = amount; return false; }
+            if (!ServerReady || !IdOk(pid, "TrySpend")) { shortfall = amount; return false; }
             if (!On) return true;
             CommunityState cs = Locate(pid, true);
             if (cs == null) { shortfall = amount; return false; }
@@ -154,8 +161,9 @@ namespace SurvivorCommunity
         /// <summary>TrySpend for a player online.</summary>
         public static bool TrySpend(EntityPlayer p, int amount, string reason, out int shortfall)
         {
-            if (p == null) { shortfall = Math.Max(0, amount); return amount <= 0; }
-            return TrySpend(ScPlayers.IdOf(p), amount, reason, out shortfall);
+            string pid = PidOf(p, "TrySpend");
+            if (pid == null) { shortfall = Math.Max(0, amount); return amount <= 0; }
+            return TrySpend(pid, amount, reason, out shortfall);
         }
 
         /// <summary>
@@ -165,7 +173,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static int Penalize(string pid, int amount, string reason)
         {
-            if (!ServerReady || !On || amount <= 0 || pid == null) return 0;
+            if (!ServerReady || !On || amount <= 0 || !IdOk(pid, "Penalize")) return 0;
             CommunityState cs = Locate(pid, true);
             if (cs == null) return 0;
             bool changed = Prepare(cs, pid);
@@ -179,7 +187,8 @@ namespace SurvivorCommunity
         /// <summary>Penalize for a player online.</summary>
         public static int Penalize(EntityPlayer p, int amount, string reason)
         {
-            return p != null ? Penalize(ScPlayers.IdOf(p), amount, reason) : 0;
+            string pid = PidOf(p, "Penalize");
+            return pid != null ? Penalize(pid, amount, reason) : 0;
         }
 
         /// <summary>
@@ -190,7 +199,8 @@ namespace SurvivorCommunity
         {
             shortfall = 0;
             if (delta > 0) return Earn(pid, delta, reason);
-            if (delta < 0) return TrySpend(pid, -delta, reason, out shortfall);
+            // round IN1 (review): -int.MinValue overflows to itself (a spend of "nothing"): asked as the most there is, which no balance covers
+            if (delta < 0) return TrySpend(pid, delta == int.MinValue ? int.MaxValue : -delta, reason, out shortfall);
             return true;
         }
 
@@ -200,7 +210,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool Grant(string pid)
         {
-            if (!ServerReady || !On || pid == null) return false;
+            if (!ServerReady || !On || !IdOk(pid, "Grant")) return false;
             CommunityState cs = Locate(pid, true);
             if (cs == null) return false;
             SyncPool(cs);
@@ -214,6 +224,64 @@ namespace SurvivorCommunity
         {
             List<Change> l;
             return pid != null && history.TryGetValue(pid, out l) ? (IReadOnlyList<Change>)l : new Change[0];
+        }
+
+        // ------------------------------------------------------------------ round IN1 (review): who may hold a balance ----
+
+        /// <summary>
+        /// Round IN1 (review): the platform id may hold a balance - any non-empty id, and the empty id only while this machine's own player
+        /// has no platform id (single player, a listen host; Shared mode keeps their entry under it). A client whose ClientInfo did not
+        /// resolve also answers "" from ScPlayers.IdOf: refused (logged once per caller), so it never earns into or spends from the host's.
+        /// </summary>
+        internal static bool IdOk(string pid, string what)
+        {
+            if (pid == null) return false;
+            if (pid.Length > 0 || LocalWithNoId() != null) return true;
+            ScLog.Once("in1-emptyid-" + what, "influence: " + what + " refused for an empty platform id that is not this machine's own player"
+                       + " (a client whose id did not resolve) - nothing changed");
+            return false;
+        }
+
+        /// <summary>Round IN1 (review): this machine's own player when the platform gives them no id (their entry is the empty id's), else null.</summary>
+        internal static EntityPlayer LocalWithNoId()
+        {
+            EntityPlayerLocal lp = ScCommunity.LocalPlayer;
+            return lp != null && ScPlayers.IdOf(lp).Length == 0 ? lp : null;
+        }
+
+        /// <summary>
+        /// Round IN1 (review): the EntityPlayer overloads' platform id - null (refused, logged once per body) for a remote player whose id did
+        /// not resolve; this machine's own player keeps theirs, "" included.
+        /// </summary>
+        private static string PidOf(EntityPlayer p, string what)
+        {
+            if (p == null) return null;
+            string id = ScPlayers.IdOf(p);
+            if (id.Length > 0 || p is EntityPlayerLocal) return id;
+            ScLog.Once("in1-noid-" + p.entityId, "influence: " + what + " refused for " + (p.PlayerDisplayName ?? "a player") + " (entity " + p.entityId
+                       + "): no platform id resolved for them");
+            return null;
+        }
+
+        /// <summary>
+        /// Round IN1 (review): a platform id the server knows - a player online, one the membership map lists, the owner of a record, one
+        /// with an Influence entry, or one in the game's player list (players.xml). The console names no other: a mistyped id would make a
+        /// personal record for good (PerPlayer/PerParty) or a community 0 entry that takes a share of every pool split (Shared).
+        /// </summary>
+        internal static bool KnownId(string pid)
+        {
+            if (string.IsNullOrEmpty(pid)) return false;
+            if (ScPlayers.ById(pid) != null || ScRegistry.WorldState.Membership.ContainsKey(pid)) return true;
+            foreach (CommunityState cs in ScCommunities.All)
+                if (cs.Influence.ContainsKey(pid) || string.Equals(cs.Community.OwnerId, pid, StringComparison.Ordinal)) return true;
+            try
+            {
+                PlatformUserIdentifierAbs uid;
+                PersistentPlayerList pp = GameManager.Instance != null ? GameManager.Instance.persistentPlayers : null;
+                if (pp != null && pid.IndexOf('_') > 0 && PlatformUserIdentifierAbs.TryFromCombinedString(pid, out uid) && uid != null && pp.GetPlayerData(uid) != null) return true;
+            }
+            catch (Exception e) { ScLog.Once("in1-known-id", e); }
+            return false;
         }
 
         // ------------------------------------------------------------------ the store's rules ----
@@ -268,8 +336,8 @@ namespace SurvivorCommunity
                 if (e != null && e.Balance > 0)
                 {
                     int moved = e.Balance;
+                    cs.InfluencePool = Clamp((long)cs.InfluencePool + moved, cs, null);
                     e.Balance = 0;
-                    cs.InfluencePool = Cap((long)cs.InfluencePool + moved);
                     Note(pid, cs, -moved, 0, ReasonPoolOn, false);
                     ScLog.Out("influence: " + Who(pid) + "'s " + moved + " joined " + cs.Label + "'s shared pool - the pool holds " + cs.InfluencePool);
                     changed = true;
@@ -302,13 +370,13 @@ namespace SurvivorCommunity
             int after;
             if (cs.InfluencePoolOn)
             {
-                cs.InfluencePool = after = Cap((long)cs.InfluencePool + amount);
+                cs.InfluencePool = after = Clamp((long)cs.InfluencePool + amount, cs, null);
                 EntryOf(cs, pid, true);                 // the player is one of the pool's (its split when it is switched off)
             }
             else
             {
                 Entry e = EntryOf(cs, pid, true);
-                e.Balance = after = Cap((long)e.Balance + amount);
+                e.Balance = after = Clamp((long)e.Balance + amount, cs, pid);
             }
             Note(pid, cs, amount, after, reason, cs.InfluencePoolOn);
             ScLog.Out("influence: " + Who(pid) + " +" + amount + " (" + Clean(reason) + ") in " + cs.Label + (cs.InfluencePoolOn ? " - the shared pool holds " : " - now ") + after);
@@ -329,6 +397,15 @@ namespace SurvivorCommunity
         }
 
         private static int Cap(long v) { return v < 0 ? 0 : v > MaxBalance ? MaxBalance : (int)v; }
+
+        /// <summary>Round IN1 (review): Cap for a balance being set - what goes past MaxBalance is logged, never dropped silently.</summary>
+        private static int Clamp(long v, CommunityState cs, string pid)
+        {
+            if (v <= MaxBalance) return v < 0 ? 0 : (int)v;
+            ScLog.Warn("influence: " + (pid != null ? Who(pid) + "'s balance" : "the shared pool") + " in " + (cs != null ? cs.Label : "?") + " would be " + v
+                       + " - capped at " + MaxBalance + " (" + (v - MaxBalance) + " not kept)");
+            return MaxBalance;
+        }
 
         // ------------------------------------------------------------------ the shared pool (InfluenceShared) ----
 
@@ -358,7 +435,7 @@ namespace SurvivorCommunity
                     e.Balance = 0;
                 }
                 cs.InfluencePoolOn = true;
-                cs.InfluencePool = Cap(cs.InfluencePool + sum);    // a pool parsed off with a value keeps it (never with this build)
+                cs.InfluencePool = Clamp(cs.InfluencePool + sum, cs, null);    // a pool parsed off with a value keeps it (never with this build)
                 ScLog.Out("influence: " + cs.Label + " has one shared balance now (InfluenceShared) - the pool starts at " + cs.InfluencePool + ", the sum of its "
                           + ids.Count + " player entr" + (ids.Count == 1 ? "y" : "ies"));
             }
@@ -398,7 +475,7 @@ namespace SurvivorCommunity
             {
                 int give = share + (i < rest ? 1 : 0);
                 Entry e = cs.Influence[order[i]];
-                e.Balance = Cap((long)e.Balance + give);
+                e.Balance = Clamp((long)e.Balance + give, cs, order[i]);
                 if (give > 0) Note(order[i], cs, give, e.Balance, ReasonPoolOff, false);
             }
             ScLog.Out("influence: " + cs.Label + "'s shared pool of " + pool + " split evenly over its " + order.Count + " player entr" + (order.Count == 1 ? "y" : "ies")
@@ -440,15 +517,22 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// ScMembership.Merge (a personal record joins community into): every balance on the record adds into the same player's entry with
-        /// into (its pool while that is on), and the record's goes to 0. A sum, never "the better value": a fresh personal record starts at
-        /// 0, so nothing is counted twice. The record's grant flag means nothing in into and is not carried. Runs with Influence off too
-        /// (the balances must never be lost with a retired record). Returns the Influence moved.
+        /// ScMembership.Merge: every balance on record from adds into the same player's entry with community into (its pool while that is
+        /// on), and from's goes to 0. Two callers: a personal record joining a community (Move), and round IN1 (review)'s Shared-mode disband
+        /// of an extra community (1+) folding into community 0 (DisbandMerged; the user's decision: the balances fold with the players) -
+        /// a pool of from's is split over its entries first (the switch rule), so every player's share folds with them. A sum, never "the
+        /// better value": a fresh personal record starts at 0, so nothing is counted twice. from's grant flags mean nothing in into and are
+        /// not carried (Move and DisbandMerged give into's grant only to a player who never had it there). Runs with Influence off too (the
+        /// balances must never be lost with a retired record). Round IN1 (review): each balance is credited before it is zeroed, so a throw
+        /// loses none. Returns the Influence moved.
         /// </summary>
         internal static int MergeInto(CommunityState from, CommunityState into)
         {
-            if (from == null || into == null || from == into || from.Influence.Count == 0) return 0;
+            if (from == null || into == null || from == into) return 0;
+            if (from.InfluencePoolOn) SplitPool(from);
+            if (from.Influence.Count == 0) return 0;
             if (On) SyncPool(into);
+            string reason = from.Personal ? ReasonMerge : "brought from " + from.Label + " (disbanded)";
             long moved = 0;
             var ids = new List<string>(from.Influence.Keys);
             ids.Sort(StringComparer.Ordinal);
@@ -456,21 +540,33 @@ namespace SurvivorCommunity
             {
                 Entry e = from.Influence[pid];
                 int amount = e.Balance;
-                e.Balance = 0;
                 if (amount <= 0) continue;
+                Credit(into, pid, amount, reason);
+                e.Balance = 0;
                 moved += amount;
-                Note(pid, from, -amount, 0, "joined " + into.Label, false);
-                Credit(into, pid, amount, ReasonMerge);
+                Note(pid, from, -amount, 0, "to " + into.Label, false);
             }
             from.Influence.Clear();
             return Cap(moved);
         }
 
+        /// <summary>Round IN1 (review): everything community cs holds - its entries' balances and its pool (the console, the disband's counts).</summary>
+        internal static int Total(CommunityState cs)
+        {
+            if (cs == null) return 0;
+            long t = cs.InfluencePool;
+            foreach (Entry e in cs.Influence.Values) t += e.Balance;
+            return Cap(t);
+        }
+
         /// <summary>
-        /// Round db1's Disband, once nothing can stop it (after the stockpile is lost): every balance of community cs is lost with it (the
-        /// user's decision 3), its pool too. Each player online who had some is told how much (scIn1Lost; scIn1LostShared names the shared
-        /// pool to its players online), a leaver whose entry stayed with it included. One log line with every amount. Runs with Influence off
-        /// too. Returns the total lost.
+        /// Round db1's Disband where its players lose their community (PerPlayer/PerParty, Shared mode's community 0 reset in place), once
+        /// nothing can stop it (after the stockpile is lost): every balance of community cs is lost with it (the user's decision 3), its pool
+        /// too. Each player online who had some is told how much (scIn1Lost; scIn1LostShared names the shared pool to its players online), a
+        /// leaver whose entry stayed with it included. One log line with every amount. Runs with Influence off too. Returns the total lost.
+        /// Round IN1 (review): the balances go to 0 here, but the entries and their grant flags stay until the record itself goes (Retire or
+        /// ResetZero) - a disband that fails before that leaves a community whose players are never granted twice. Shared mode's extra
+        /// communities never come here: their balances fold into community 0 (MergeInto).
         /// </summary>
         internal static int OnDisbanded(CommunityState cs, List<string> pids, string whose)
         {
@@ -488,7 +584,7 @@ namespace SurvivorCommunity
                     lost += had;
                     parts.Add(Who(pid) + " " + had);
                     Note(pid, cs, -had, 0, "lost: the community was disbanded", false);
-                    EntityPlayer p = ScPlayers.ById(pid);
+                    EntityPlayer p = pid.Length == 0 ? LocalWithNoId() : ScPlayers.ById(pid);       // round IN1 (review): the host with no id too
                     if (p != null) ScCommunity.TellKey(p, "scIn1Lost", "", had, whose ?? "");
                 }
                 if (cs.InfluencePoolOn && cs.InfluencePool > 0)
@@ -500,16 +596,16 @@ namespace SurvivorCommunity
                         foreach (string pid in pids)
                         {
                             Note(pid, cs, -pool, 0, "lost: the community was disbanded (the shared pool)", true);
-                            EntityPlayer p = ScPlayers.ById(pid);
+                            EntityPlayer p = pid.Length == 0 ? LocalWithNoId() : ScPlayers.ById(pid);
                             if (p != null) ScCommunity.TellKey(p, "scIn1LostShared", "", pool, whose ?? "");
                         }
                 }
                 if (lost > 0 || cs.Influence.Count > 0)
                     ScLog.Out("influence: " + cs.Label + " disbanded - " + Cap(lost) + " Influence lost with it" + (parts.Count > 0 ? " (" + string.Join(", ", parts.ToArray()) + ")" : "")
-                              + "; " + cs.Influence.Count + " entr" + (cs.Influence.Count == 1 ? "y" : "ies") + " and their grants gone");
+                              + "; its " + cs.Influence.Count + " entr" + (cs.Influence.Count == 1 ? "y goes" : "ies go") + " with the record (the grant flags too)");
             }
             catch (Exception e) { ScLog.Once("in1-disband", e); }
-            cs.Influence.Clear();
+            foreach (Entry e in cs.Influence.Values) e.Balance = 0;
             cs.InfluencePool = 0;
             cs.InfluencePoolOn = false;
             return Cap(lost);
@@ -577,13 +673,16 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// ScMembership.OnPlayerSpawned (server): the spawning player's pool and starting grant are settled in the community they are in now
-        /// (after MP7 made their record). Saves when anything changed.
+        /// (after MP7 made their record). Saves when anything changed. local: this machine's own player (the only one the empty id may be).
         /// </summary>
-        internal static void OnPlayerSpawned(string pid)
+        internal static void OnPlayerSpawned(string pid, bool local)
         {
             try
             {
                 if (!ServerReady || !On || pid == null) return;
+                // round IN1 (review): a remote spawn whose id did not resolve (a null InternalId) is never the host's empty id
+                if (pid.Length == 0 && !local) { ScLog.Once("in1-spawn-noid", "influence: a player spawned with no platform id resolved - no starting grant for them (the empty id is the host's own)"); return; }
+                if (!IdOk(pid, "the spawn")) return;
                 CommunityState cs = Locate(pid, false);
                 if (cs != null && Prepare(cs, pid)) ScRegistry.SaveAtomic();
             }
@@ -602,31 +701,137 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ the admin's console (sc influence) ----
 
         /// <summary>
-        /// sc influence &lt;player&gt; add|set: the admin changes what the player spends from in cs (the pool while it is on). The starting
-        /// grant is settled first (so a set is final). add: a negative n is refused when the balance cannot cover it (the floor; set 0 takes
-        /// all). Logs, notes, saves. Works with Influence off too (it says so). Returns the console's line.
+        /// sc influence &lt;player&gt; add|set: the admin changes the player's balance in cs. A player of cs: what they spend from (the pool
+        /// while it is on), their starting grant settled first (so a set is final). Round IN1 (review): a player NOT in cs (sc community use
+        /// named another community): their kept entry there changes directly - no grant, never the pool, so they never join its split - and
+        /// with no entry there it is refused. add: a negative n is refused when the balance cannot cover it (the floor; set 0 takes all);
+        /// long math, so no n overflows, and a result past MaxBalance is capped (logged). Logs, notes, saves. Works with Influence off too (it
+        /// says so). Returns the console's line.
         /// </summary>
-        internal static string AdminChange(CommunityState cs, string pid, bool set, int n)
+        internal static string AdminChange(CommunityState cs, string pid, bool set, long n)
         {
             if (cs == null || pid == null) return "no such community";
             if (!ScRegistry.Loaded) return "the community data is not loaded here";
+            if (!IdOk(pid, "the console")) return "refused: an empty platform id is only this machine's own player";
             if (set && n < 0) return "refused: a balance is never below 0 (set 0 empties it)";
-            Prepare(cs, pid);
-            int before = BalanceOf(cs, pid);
-            int target = set ? Math.Min(n, MaxBalance) : before + n;
-            if (!set && target < 0)
-            {
-                ScRegistry.SaveAtomic();
-                return "refused: " + Who(pid) + " holds " + before + (cs.InfluencePoolOn ? " (the shared pool)" : "") + " - taking " + (-n) + " would go " + (-target)
+            if (n > 1000L * MaxBalance || n < -1000L * MaxBalance) return "refused: " + n + " is far beyond any balance (at most " + MaxBalance + ")";
+            bool member = Locate(pid, false) == cs;
+            Entry kept = member ? null : EntryOf(cs, pid, false);
+            if (!member && kept == null)
+                return "refused: " + Who(pid) + " is not in " + cs.Label + " and has no balance kept there - nothing to change (sc community use none: the community they are in)";
+            if (member && Prepare(cs, pid)) ScRegistry.SaveAtomic();
+            long before = member ? BalanceOf(cs, pid) : kept.Balance;
+            long target = set ? n : before + n;
+            if (target < 0)
+                return "refused: " + Who(pid) + " holds " + before + (member && cs.InfluencePoolOn ? " (the shared pool)" : "") + " - taking " + (-n) + " would go " + (-target)
                        + " below 0 (the floor). sc influence <player> set 0 empties it";
+            int to = Clamp(target, cs, member && cs.InfluencePoolOn ? null : pid);
+            int delta = (int)(to - before);
+            if (!member)
+            {
+                kept.Balance = to;
+                Note(pid, cs, delta, to, ReasonAdmin + " (kept entry: not in it)", false);
+                ScLog.Out("influence: " + Who(pid) + " " + (delta >= 0 ? "+" : "") + delta + " (" + ReasonAdmin + ") on their entry kept in " + cs.Label + " (not in it now) - now " + to);
             }
-            int delta = target - before;
-            if (delta > 0) Credit(cs, pid, delta, ReasonAdmin);
+            else if (delta > 0) Credit(cs, pid, delta, ReasonAdmin);
             else if (delta < 0) Debit(cs, pid, -delta, ReasonAdmin);
             else EntryOf(cs, pid, true);
             ScRegistry.SaveAtomic();
-            return Who(pid) + ": " + before + " -> " + BalanceOf(cs, pid) + " in " + cs.Label + (cs.InfluencePoolOn ? " (the shared pool: every player of it spends from it)" : "")
+            return Who(pid) + ": " + before + " -> " + (member ? BalanceOf(cs, pid) : kept.Balance) + " in " + cs.Label
+                   + (!member ? " (their entry kept there: they are not in it now, so no starting grant and no shared pool)"
+                      : cs.InfluencePoolOn ? " (the shared pool: every player of it spends from it)" : "")
                    + (On ? "" : " - note: Influence is off (Influence false): nothing is granted, earned or charged until it is on");
+        }
+
+        /// <summary>
+        /// Round IN1 (review): "sc influence"'s words - list (none, or "list" alone), log [player] ("log" first), show &lt;player&gt;, or change
+        /// &lt;player&gt; add|set &lt;n&gt; (the last two words; n read invariantly, as a long). "player" first takes every word after it as the
+        /// player's (sc influence player log addresses a player named log). False: no player named where one is needed (usage).
+        /// </summary>
+        internal static bool ParseCommand(List<string> p, out string verb, out string player, out bool set, out long n)
+        {
+            verb = "list"; player = ""; set = false; n = 0;
+            if (p == null || p.Count <= 1) return true;
+            string first = p[1].ToLowerInvariant();
+            if (first == "list" && p.Count == 2) return true;
+            if (first == "log")
+            {
+                verb = "log";
+                player = string.Join(" ", p.GetRange(2, p.Count - 2).ToArray()).Trim();
+                return true;
+            }
+            int start = first == "player" ? 2 : 1;
+            int words = p.Count - start;
+            long v;
+            bool change = words >= 3 && long.TryParse(p[p.Count - 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out v)
+                          && (p[p.Count - 2].Equals("add", StringComparison.OrdinalIgnoreCase) || p[p.Count - 2].Equals("set", StringComparison.OrdinalIgnoreCase));
+            if (change)
+            {
+                long.TryParse(p[p.Count - 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out n);
+                set = p[p.Count - 2].Equals("set", StringComparison.OrdinalIgnoreCase);
+            }
+            player = words > 0 ? string.Join(" ", p.GetRange(start, words - (change ? 2 : 0)).ToArray()).Trim() : "";
+            verb = change ? "change" : "show";
+            return player.Length > 0;
+        }
+
+        /// <summary>
+        /// Round IN1 (review): the player "sc influence" names. In order - nothing: the sender (this machine's own player with no id: the empty
+        /// id); an entity id online; an exact name online, then this machine's own player's with no id, then a player's with an entry (an exact
+        /// match always beats a part of a name); a platform id the server knows (KnownId: never a mistyped one); else the only player online or
+        /// with an entry whose name contains it.
+        /// </summary>
+        internal static bool FindPlayer(string arg, EntityPlayer sender, out string pid, out string who)
+        {
+            pid = ""; who = "";
+            arg = (arg ?? "").Trim();
+            EntityPlayer local = LocalWithNoId();
+            if (arg.Length == 0)
+            {
+                if (sender == null) return false;
+                pid = ScPlayers.IdOf(sender);
+                who = sender.PlayerDisplayName ?? "";
+                return pid.Length > 0 || ReferenceEquals(sender, local);
+            }
+            int eid;
+            if (int.TryParse(arg, NumberStyles.Integer, CultureInfo.InvariantCulture, out eid))
+            {
+                EntityPlayer byId = ScPlayers.ByEntity(eid);
+                if (byId != null && (ScPlayers.IdOf(byId).Length > 0 || ReferenceEquals(byId, local))) { pid = ScPlayers.IdOf(byId); who = byId.PlayerDisplayName ?? ""; return true; }
+            }
+            foreach (EntityPlayer pl in ScPlayers.All)
+            {
+                if (pl == null || !string.Equals(pl.PlayerDisplayName, arg, StringComparison.OrdinalIgnoreCase)) continue;
+                string id = ScPlayers.IdOf(pl);
+                if (id.Length > 0 || ReferenceEquals(pl, local)) { pid = id; who = pl.PlayerDisplayName; return true; }
+            }
+            var entryIds = new List<string>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (CommunityState cs in ScCommunities.All)
+                foreach (string id in cs.Influence.Keys)
+                    if (id.Length > 0 && seen.Add(id)) entryIds.Add(id);
+            entryIds.Sort(StringComparer.Ordinal);
+            foreach (string id in entryIds)
+                if (string.Equals(id, arg, StringComparison.Ordinal) || string.Equals(ScMembership.NameOf(id), arg, StringComparison.OrdinalIgnoreCase)) { pid = id; who = ScMembership.NameOf(id); return true; }
+            if (arg.IndexOf('_') > 0 && KnownId(arg)) { pid = arg; who = ScMembership.NameOf(arg); return true; }
+            string partial = null, partialName = null;
+            int partials = 0;
+            var counted = new HashSet<string>(StringComparer.Ordinal);
+            foreach (EntityPlayer pl in ScPlayers.All)
+            {
+                if (pl == null || pl.PlayerDisplayName == null || pl.PlayerDisplayName.IndexOf(arg, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                string id = ScPlayers.IdOf(pl);
+                if ((id.Length == 0 && !ReferenceEquals(pl, local)) || !counted.Add(id)) continue;
+                partial = id; partialName = pl.PlayerDisplayName; partials++;
+            }
+            foreach (string id in entryIds)
+            {
+                string nm = ScMembership.NameOf(id);
+                if (nm.IndexOf(arg, StringComparison.OrdinalIgnoreCase) < 0 || !counted.Add(id)) continue;
+                partial = id; partialName = nm; partials++;
+            }
+            if (partials == 1) { pid = partial; who = partialName; return true; }
+            return false;
         }
 
         /// <summary>

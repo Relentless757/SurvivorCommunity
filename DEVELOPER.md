@@ -4255,6 +4255,10 @@ IN3 the spends, and IN4 shows players their balance and sends it to clients. `Sc
   this machine's own player with no platform id is the empty id. In PerPlayer and PerParty it is their community, the one they
   own, or their personal record (one is made for a player online with none, as `CommunityOf` does). The balance they spend from
   is their entry there, or the community's pool while that is on.
+- **The empty id** (round IN1 (review), `IdOk`, `PidOf`): it is only ever this machine's own player when the platform gives them
+  no id (single player, a listen host). `ScPlayers.IdOf` also answers "" for a client whose `ClientInfo` did not resolve, so the
+  API, the spawn hook (a remote spawn with a null `InternalId`) and the console refuse the empty id otherwise, with a log line
+  once, and never reach the host's balance.
 - **The API** (server or host only: `ScCommunity.IsHost`, the registry loaded, the main thread). Each change logs a line
   (`influence: ...`), adds to the player's session history (`History(pid)`: the last `InfluenceHistory` changes, with the
   community, delta, balance after, reason and day; never saved) and saves (`SaveAtomic`).
@@ -4263,7 +4267,8 @@ IN3 the spends, and IN4 shows players their balance and sends it to clients. `Sc
   - `TrySpend(pid, n, reason, out shortfall)` refuses if short: nothing is taken and `shortfall` says what is missing. It never
     clamps. With Influence off it passes and charges nothing.
   - `Penalize(pid, n, reason)` takes up to what is there and returns what it took.
-  - `Add(pid, delta, reason, out shortfall)` is the floor-0 rule in one call: positive earns, negative is `TrySpend`.
+  - `Add(pid, delta, reason, out shortfall)` is the floor-0 rule in one call: positive earns, negative is `TrySpend`
+    (`int.MinValue` is asked as the most there is, so it is refused).
   - `Grant(pid)` gives the starting grant in the player's community, once.
   - Each call also has an `EntityPlayer` overload. The owner pays like everyone else: nothing checks the owner.
 - **The starting grant** (`EnsureGranted`): `InfluenceStart`, once per player per community, given only in a founded community
@@ -4279,12 +4284,18 @@ IN3 the spends, and IN4 shows players their balance and sends it to clients. `Sc
   - **Any move into a community** (`ScMembership.Move`, after the move): `OnArrived` gives the grant when it is due. A rejoin finds
     the entry granted, so there is no second grant.
   - **Leave** (Move to none): nothing moves. The entry stays with the community, and the new personal record starts empty.
-  - **Disband**: `ScMembership.Disband`'s step 4, after the stockpile is lost, calls `OnDisbanded` on every path (separate,
-    merged, zero shared). Every balance and the pool are lost. Each player online who had some is told how much (`scIn1Lost`, or
-    `scIn1LostShared` for the pool), a leaver whose entry stayed included. `DisbandResult.InfluenceLost` reaches the log line and
-    the console. `DisbandMerged` then calls `OnArrived` into community 0 for each player: their own community 0 entry, or its
-    grant. The disbanded community's balances are never merged into community 0 (the user's decision 3). Shared community 0
-    resets in place, so a restart grants again.
+  - **Disband, where its players lose their community** (PerPlayer/PerParty, and Shared community 0 reset in place):
+    `ScMembership.Disband`'s step 4, after the stockpile is lost, calls `OnDisbanded`. Every balance and the pool are lost. Each
+    player online who had some is told how much (`scIn1Lost`, or `scIn1LostShared` for the pool), a leaver whose entry stayed
+    included, and the host with no platform id too. `DisbandResult.InfluenceLost` reaches the log line and the console. Round IN1
+    (review): the balances go to 0 there, but the entries and their grant flags stay until the record itself goes (`Retire`,
+    `ResetZero`), so a disband that fails before that never grants anyone twice. Shared community 0 resets in place, so a restart
+    grants again.
+  - **Disband in Shared mode, an extra community (1+)** (round IN1 (review), the user's decision): its players fold into community
+    0 and their balances fold with them. `DisbandMerged`'s `Merge` runs `MergeInto`: a pool of the disbanded community's splits over
+    its entries first (the switch rule), then each player's balance is added to their community 0 entry, or to community 0's pool
+    while that is on. Nothing is lost (`DisbandResult.InfluenceMoved`). `OnArrived` then gives community 0's grant only to a player
+    who never had it there. `MergeInto` credits each balance before it zeroes it, so a throw loses none.
   - **Mode switch** (`SwitchMode`): entries stay with their communities, and a player moved out gets theirs back by rejoining.
     `OnModeSwitched` grants the owners now listed and the other listed players.
   - **Admin hand-over** (`SetOwner`): no balance moves. The new owner's came with `Move`.
@@ -4301,6 +4312,8 @@ IN3 the spends, and IN4 shows players their balance and sends it to clients. `Sc
   `Prepare` folds in). When it turns off, the pool splits evenly over the community's entries; the remainder goes one each from
   the owner down, then by platform id. Nothing is created or lost either way. With no entry left, the owner's entry gets it. Single
   player: one entry, so the pool is their balance and comes back whole. Personal records and unstarted communities never pool.
+- **The cap** (`MaxBalance`, 1,000,000,000): a balance or pool that would pass it is capped, with a warning naming what was not
+  kept (`Clamp`).
 - **The save** (`Write` / `Parse`, from `WriteCommunityKeys` / `ParseCommunity`):
   - `[community] infl=<platform id>:<balance>[:g]`, one line per entry with a balance or a grant (every entry while the pool is
     on), sorted by id. `g` means the starting grant was given.
@@ -4314,12 +4327,21 @@ IN3 the spends, and IN4 shows players their balance and sends it to clients. `Sc
   - A line that does not read is skipped with a warning.
 - **The console** (`ConsoleCmdSc.InfluenceCmd`; admin, server side):
   - `sc influence [list]` lists the console's community: `sc community use <id>` scoping, else the sender's own, else community 0.
-  - `sc influence <player>` shows what they spend from now and every community's entry for them.
-  - `sc influence <player> add <n>` / `set <n>` changes what they spend from (`AdminChange`). The target is the community this
-    console uses when `sc community use` named one, else the community they are in. The grant is settled first, so a set is
-    final, and a negative add below 0 is refused.
+  - `sc influence [player] <player>` shows what they spend from now and every community's entry for them.
+  - `sc influence [player] <player> add <n>` / `set <n>` changes the balance (`AdminChange`). The target is the community this
+    console uses when `sc community use` named one, else the community they are in.
+    - A player of the target: what they spend from, their grant settled first, so a set is final.
+    - Round IN1 (review): a player NOT in the target: only their kept entry there changes. There is no grant, and the pool is never
+      touched, so they never join its split. With no entry there, it is refused.
+    - A negative add below 0 is refused. `n` is read invariantly as a long, so no value overflows, and a result past the cap is
+      capped with a warning.
   - `sc influence log [<player>]` shows this session's changes.
-  - The player is a name or entity id online, a platform id, or the name of a player who has an entry.
+  - The words are `ParseCommand`'s: `player` first takes every word after it as the player's, so a player named `log` or `list` can
+    be addressed.
+  - The player is `FindPlayer`'s, in order: nothing (the sender); an entity id online; an exact name (online, then this machine's
+    own player with no id, then a player with an entry), so an exact name always beats a part of one; a platform id the server
+    knows (`KnownId`: online, listed, an owner, an entry, or the game's player list); else the only player online or with an entry
+    whose name contains it. A mistyped platform id is refused, never made into a record or an entry.
 - **For IN2 to IN4:**
   - Pay through `Earn` and `Penalize`, and charge through `TrySpend` inside the server op that does the thing.
   - Pass the player who acted (the op's sender), never the host's own.

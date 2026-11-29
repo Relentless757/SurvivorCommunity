@@ -13,7 +13,7 @@ namespace SurvivorCommunity
     public class ConsoleCmdSc : ConsoleCmdAbstract
     {
         public override string[] getCommands() { return new[] { "sc", "survivorcommunity" }; }
-        public override string getDescription() { return "SurvivorCommunity: status, members, day, morale <n>, give <food|meds|ammo|mats|fuel|water|luxury> <n>, value <item>, facility [list | tab] | facility level <x y z> <1-5>, drinks [on|off], lightsout [on|off], xp <id|name> <cardio|wits|fighting|shooting|spec> <n>, injure <id|name>, scan, run <id|name> <res|mine|clay> | run <id|name> <recall|home|skip|offline|hurt [share]>, runners, distress <id|name>, spawn [hostile] [male|female] [T1|T2|T3] [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] [Set] (sc weapons lists them; melee|bow|firearm pick one of that family), raiders [r], weapons, loadout <id|name> [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] | loadout near [r] | loadout sim [n] [hostile] [T1|T2|T3] [any], skills sim [T1|T2|T3] [n], voice [play <line> [id|name] | stop | rescan | gate | sayline [line] [seconds] | context [id|name] | who [id|name] | greet [id|name] | chatter [id|name] | taunt <event> [id|name] | barks | line <words> | morale [uneasy|breaking|drop|threat] [id|name]], arms <id|name> [melee|ranged], look <id|name> [tone], paint <id|name> [body <id> | face <id> | tattoo <shape>[/ink] | none | roll], gear <id|name> <Set|Outfit|none> | gear sim [n] [hostile] [T1|T2|T3] [any] [male|female], anim <id|name>, aim [id|name], portrait <id|name|all> | portrait frame [fov dist yaw eyelift aimlift], poi [near <r> | classify <prefab> | census], outpost [list | add [row] | remove <id> | yield | pending <id> <n> | reclassify <id> | state <id> <state> | post <id> <member> | recall <member> | skip <member> | upgrade <id> | level <id> <1-3> | mode <id> <normal|quiet|push> | security <id> | attack <id> [raid] | overrun <id> | demand <id> | pay <id> | refuse <id> | repair <id>], enclave [list | info <id> | people <id> | spawn <id> | despawn <id> | standing <id> <points> | hostile <id> | kill <id> [<person id>|all] | trade <id> | release <id> | requests | request <id> [offer <resource|generator|gun|missing|infestation> [res] [size] [force] | accept | complete [points] | fail | lapse | clear | fate <alive|dead>] | siege <id> [now [force] | win | lose | clear] | refill [now] | gift <id> [give <res> [size] [force]] | barter <id> [<give> [get]] | call <id> [fighter|drop [force] [now] | cancel] | raid <id> [<outpost id> [demand|now]] | move <id> [sim|now] | join <id> [sim|now [force]] | arrivals [now] | reveal <id|all> | hide <id|all> | sim [late] | names [n] [hostile] | reseed confirm], band [list | info <id> | spawn [drifters|raiders] [trouble] | here <id> | advance <id> [hours] | kill <id> [<person id>|all] | clear <id|all> | trust <id> | roll], infest [list | info <id> | add [<x> <z>] | clear <id|all> | spread <id> | roll | reveal <id|all> | hide <id|all>], sleepers [status | scan | repair], scout <res>, barter <give> <get>, radio, restore <member>, repost <member>, stuck [list | clear], relink, home [set], dump, save, sleep, downed [id|name], down <id|name>, revive <id|name>, chat [<a> <b> [force] | meet <a> <b> | gather [end] | lines [id|name]], craft [table | station [radius] | <id|name> [spec <Specialty> | end]], ui [reset], xnpc [id|name], mags [id|name [trim [confirm]]], team [id|name [auto | hurt [share]]], meds [id|name [give]], retreat [id|name | shelters [n | rescan]], saferoom [id|name], trust <id|name> [forgive], recruit <id|name>, names [reload | reset | test [n] [male|female]], noise [add <n> | clear], attention <0-100>, attack [now] [size] | attack status | attack end | attack settle [held|damaged|overrun], defence [horde], siege [held|damaged|overrun], watch [list] | watch assign <post> <member> | watch relieve <post|member> | watch end <post|member> | watch rest <member> [clear] | watch place <post|member> | watch scan | watch fatigue, tower [info] | tower check [rot] | tower stamp [rot] | tower repaint [radius], bond [id|name [add <n> | set <n> | event <gift [points]|revive|bloodmoon|down|kill>] | decay], perks [id|name [apply]], party, traits [sim [n] | <id|name> [set <trait> [trait ...] [force] | add <trait> [force] | remove <trait>]], spec [sim [n] | <id|name> [set <Specialty> [stars] [force]]], community [list | new <name> | join <id> [player] | leave [player] | use [id] | owner <id> <player> | mode <PerPlayer|PerParty> confirm | disband <id> confirm [force]], influence [<player> [add <n> | set <n>] | log [player]]"; }   // round db1: disband (round db1 (review): force); round IN1: influence
+        public override string getDescription() { return "SurvivorCommunity: status, members, day, morale <n>, give <food|meds|ammo|mats|fuel|water|luxury> <n>, value <item>, facility [list | tab] | facility level <x y z> <1-5>, drinks [on|off], lightsout [on|off], xp <id|name> <cardio|wits|fighting|shooting|spec> <n>, injure <id|name>, scan, run <id|name> <res|mine|clay> | run <id|name> <recall|home|skip|offline|hurt [share]>, runners, distress <id|name>, spawn [hostile] [male|female] [T1|T2|T3] [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] [Set] (sc weapons lists them; melee|bow|firearm pick one of that family), raiders [r], weapons, loadout <id|name> [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] | loadout near [r] | loadout sim [n] [hostile] [T1|T2|T3] [any], skills sim [T1|T2|T3] [n], voice [play <line> [id|name] | stop | rescan | gate | sayline [line] [seconds] | context [id|name] | who [id|name] | greet [id|name] | chatter [id|name] | taunt <event> [id|name] | barks | line <words> | morale [uneasy|breaking|drop|threat] [id|name]], arms <id|name> [melee|ranged], look <id|name> [tone], paint <id|name> [body <id> | face <id> | tattoo <shape>[/ink] | none | roll], gear <id|name> <Set|Outfit|none> | gear sim [n] [hostile] [T1|T2|T3] [any] [male|female], anim <id|name>, aim [id|name], portrait <id|name|all> | portrait frame [fov dist yaw eyelift aimlift], poi [near <r> | classify <prefab> | census], outpost [list | add [row] | remove <id> | yield | pending <id> <n> | reclassify <id> | state <id> <state> | post <id> <member> | recall <member> | skip <member> | upgrade <id> | level <id> <1-3> | mode <id> <normal|quiet|push> | security <id> | attack <id> [raid] | overrun <id> | demand <id> | pay <id> | refuse <id> | repair <id>], enclave [list | info <id> | people <id> | spawn <id> | despawn <id> | standing <id> <points> | hostile <id> | kill <id> [<person id>|all] | trade <id> | release <id> | requests | request <id> [offer <resource|generator|gun|missing|infestation> [res] [size] [force] | accept | complete [points] | fail | lapse | clear | fate <alive|dead>] | siege <id> [now [force] | win | lose | clear] | refill [now] | gift <id> [give <res> [size] [force]] | barter <id> [<give> [get]] | call <id> [fighter|drop [force] [now] | cancel] | raid <id> [<outpost id> [demand|now]] | move <id> [sim|now] | join <id> [sim|now [force]] | arrivals [now] | reveal <id|all> | hide <id|all> | sim [late] | names [n] [hostile] | reseed confirm], band [list | info <id> | spawn [drifters|raiders] [trouble] | here <id> | advance <id> [hours] | kill <id> [<person id>|all] | clear <id|all> | trust <id> | roll], infest [list | info <id> | add [<x> <z>] | clear <id|all> | spread <id> | roll | reveal <id|all> | hide <id|all>], sleepers [status | scan | repair], scout <res>, barter <give> <get>, radio, restore <member>, repost <member>, stuck [list | clear], relink, home [set], dump, save, sleep, downed [id|name], down <id|name>, revive <id|name>, chat [<a> <b> [force] | meet <a> <b> | gather [end] | lines [id|name]], craft [table | station [radius] | <id|name> [spec <Specialty> | end]], ui [reset], xnpc [id|name], mags [id|name [trim [confirm]]], team [id|name [auto | hurt [share]]], meds [id|name [give]], retreat [id|name | shelters [n | rescan]], saferoom [id|name], trust <id|name> [forgive], recruit <id|name>, names [reload | reset | test [n] [male|female]], noise [add <n> | clear], attention <0-100>, attack [now] [size] | attack status | attack end | attack settle [held|damaged|overrun], defence [horde], siege [held|damaged|overrun], watch [list] | watch assign <post> <member> | watch relieve <post|member> | watch end <post|member> | watch rest <member> [clear] | watch place <post|member> | watch scan | watch fatigue, tower [info] | tower check [rot] | tower stamp [rot] | tower repaint [radius], bond [id|name [add <n> | set <n> | event <gift [points]|revive|bloodmoon|down|kill>] | decay], perks [id|name [apply]], party, traits [sim [n] | <id|name> [set <trait> [trait ...] [force] | add <trait> [force] | remove <trait>]], spec [sim [n] | <id|name> [set <Specialty> [stars] [force]]], community [list | new <name> | join <id> [player] | leave [player] | use [id] | owner <id> <player> | mode <PerPlayer|PerParty> confirm | disband <id> confirm [force]], influence [[player] <player> [add <n> | set <n>] | log [player]]"; }   // round db1: disband (round db1 (review): force); round IN1: influence
         public override string getHelp() { return getDescription(); }
 
         /// <summary>
@@ -290,12 +290,11 @@ namespace SurvivorCommunity
                     if (!confirm)
                     {
                         bool sep = ScMembership.Separate;
-                        // round IN1: and the Influence its players hold with it
-                        int inflHeld = cs.InfluencePool;
-                        foreach (ScInfluence.Entry ie in cs.Influence.Values) inflHeld += ie.Balance;
+                        // round IN1: and the Influence its players hold with it (round IN1 (review): Shared 1+ players take theirs along)
+                        int inflHeld = ScInfluence.Total(cs);
                         Output("[SC] " + cs.Label + " (" + ScMembership.Whose(cs) + "): " + cs.Members.Count + " member(s) go back to the wild, " + cs.Outposts.Count
                                + " outpost(s) are abandoned, its stockpile is lost and its home cleared; its storage boxes keep their items. "
-                               + (inflHeld > 0 ? "Its players' " + inflHeld + " Influence with it is lost. " : "")
+                               + (inflHeld > 0 ? "Its players' " + inflHeld + " Influence with it " + (!sep && cs.Id != ScPlayers.SharedCommunity ? "goes with them into community 0. " : "is lost. ") : "")
                                + (sep ? "Each of its " + ScMembership.DisbandPlayers(cs).Count + " player(s) gets their own relations with a copy of its relations."
                                   : cs.Id == ScPlayers.SharedCommunity ? "It resets in place: its players stay in it, with its relations."
                                   : "Its players go to community 0, with its relations merged into community 0's."));
@@ -327,6 +326,7 @@ namespace SurvivorCommunity
                     }
                     Output("[SC] " + r.Label + " disbanded (" + r.How + "): " + r.Members + " member(s) back to the wild, " + r.Outposts + " outpost(s) abandoned, "
                            + r.StockLost + " stockpile unit(s) lost; " + (r.InfluenceLost > 0 ? r.InfluenceLost + " Influence lost; " : "")     // round IN1
+                           + (r.InfluenceMoved > 0 ? r.InfluenceMoved + " Influence taken into community 0 by its players; " : "")             // round IN1 (review)
                            + r.Players + " player(s)" + (r.Records > 0 ? ", " + r.Records + " given their own relations" : "")
                            + "; " + r.RequestsMoved + " request(s) and " + r.FavoursMoved + " favor(s) passed on or kept, " + (r.RequestsWithdrawn + r.RequestsClosed)
                            + " request(s) closed, " + r.FavoursDropped + " favor(s) dropped"
@@ -409,41 +409,35 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round IN1: "sc influence" (admin, as all of sc) - the console's community's balances (sc community use scoping, as every sc
-        /// command: else the sender's own, else community 0); "sc influence &lt;player&gt;" - what they spend from now and every community's
-        /// entry for them; "&lt;player&gt; add &lt;n&gt;" / "set &lt;n&gt;" - change what they spend from now (in the community this console uses
-        /// when "sc community use" named one, else where they are); "log [player]" - this session's changes. The player: a name or entity
-        /// id online, a platform id (Steam_..., EOS_...), or the name of a player who has an entry.
+        /// command: else the sender's own, else community 0); "sc influence [player] &lt;player&gt;" - what they spend from now and every
+        /// community's entry for them; "... add &lt;n&gt;" / "set &lt;n&gt;" - change it (in the community this console uses when "sc community use"
+        /// named one, else where they are; round IN1 (review): a player not in that community has only their kept entry changed, no grant,
+        /// never its pool - none there: refused); "log [player]" - this session's changes. Round IN1 (review): the words are
+        /// ScInfluence.ParseCommand's ("player" first addresses a player named log or list), the player ScInfluence.FindPlayer's (an exact
+        /// name beats a part of one; a platform id only when the server knows it).
         /// </summary>
         private static void InfluenceCmd(List<string> p)
         {
             if (!ScRegistry.Loaded) { Output("[SC] the community data is not loaded here (sc influence runs on the server)"); return; }
-            string first = p.Count > 1 ? p[1].ToLowerInvariant() : "list";
-            if (first == "list")
+            const string usage = "[SC] usage: sc influence [list] | sc influence [player] <player> [add <n> | set <n>] | sc influence log [player] - the player: a name or entity id online, the name of a player with a balance, or a platform id the server knows (Steam_..., EOS_...); \"player\" first names a player called log or list";
+            string verb, arg, pid, who;
+            bool set;
+            long n;
+            if (!ScInfluence.ParseCommand(p, out verb, out arg, out set, out n)) { Output(usage); return; }
+            if (verb == "list")
             {
                 foreach (string line in ScInfluence.ListLines(ScRegistry.Current)) Output("[SC] " + line);
                 return;
             }
-            if (first == "log")
+            if (verb == "log")
             {
-                string who = p.Count > 2 ? string.Join(" ", p.GetRange(2, p.Count - 2).ToArray()) : "";
-                string lpid = null, lname;
-                if (who.Length > 0 && !InfluencePlayer(who, out lpid, out lname)) { Output("[SC] no such player: " + who + " (a name or entity id online, a platform id, or a name with an entry)"); return; }
-                foreach (string line in ScInfluence.LogLines(lpid, lpid == null ? ScRegistry.Current : null)) Output("[SC] " + line);
+                pid = null;
+                if (arg.Length > 0 && !ScInfluence.FindPlayer(arg, sender, out pid, out who)) { Output("[SC] no such player: " + arg + " (a name or entity id online, the name of a player with a balance, or a platform id the server knows)"); return; }
+                foreach (string line in ScInfluence.LogLines(pid, pid == null ? ScRegistry.Current : null)) Output("[SC] " + line);
                 return;
             }
-            // <player> [add|set <n>] - the player's words may have spaces; add|set <n> are the last two
-            int n = 0;
-            bool change = p.Count >= 4 && int.TryParse(p[p.Count - 1], out n)
-                          && (p[p.Count - 2].Equals("add", StringComparison.OrdinalIgnoreCase) || p[p.Count - 2].Equals("set", StringComparison.OrdinalIgnoreCase));
-            bool set = change && p[p.Count - 2].Equals("set", StringComparison.OrdinalIgnoreCase);
-            string arg = string.Join(" ", p.GetRange(1, p.Count - (change ? 3 : 1)).ToArray());
-            string pid, name;
-            if (!InfluencePlayer(arg, out pid, out name))
-            {
-                Output("[SC] usage: sc influence [list] | sc influence <player> [add <n> | set <n>] | sc influence log [player] - the player: a name or entity id online, a platform id (Steam_..., EOS_...), or the name of a player with an entry");
-                return;
-            }
-            if (!change)
+            if (!ScInfluence.FindPlayer(arg, sender, out pid, out who)) { Output("[SC] no such player: " + arg); Output(usage); return; }
+            if (verb == "show")
             {
                 foreach (string line in ScInfluence.PlayerLines(pid)) Output("[SC] " + line);
                 return;
@@ -452,48 +446,8 @@ namespace SurvivorCommunity
             int used;
             var use = ScRegistry.WorldState.ConsoleUse;
             CommunityState cs = use.TryGetValue(ConsoleKey(), out used) && ScCommunities.ById(used) != null ? ScCommunities.ById(used) : ScInfluence.Locate(pid, true);
-            if (cs == null) { Output("[SC] " + name + " is in no community now - sc community use <id> picks the community whose entry to change"); return; }
+            if (cs == null) { Output("[SC] " + (who.Length > 0 ? who : pid) + " is in no community now - sc community use <id> picks the community whose entry to change"); return; }
             Output("[SC] " + ScInfluence.AdminChange(cs, pid, set, n));
-        }
-
-        /// <summary>
-        /// Round IN1: the player "sc influence" names - CommunityPlayer's (empty: the sender; a name or entity id online; a platform id),
-        /// else a player who has an Influence entry somewhere whose name is this (exact, else the only one containing it).
-        /// </summary>
-        private static bool InfluencePlayer(string arg, out string pid, out string who)
-        {
-            if (CommunityPlayer(arg, out pid, out who)) return true;
-            arg = (arg ?? "").Trim();
-            // Shared mode: this machine's own player with no platform id has the empty id (their entry is kept under it) - named by
-            // nothing (when they typed it), their entity id or their name
-            EntityPlayerLocal lp = ScCommunity.LocalPlayer;
-            if (lp != null && !ScMembership.Separate && ScPlayers.IdOf(lp).Length == 0)
-            {
-                string ln = lp.PlayerDisplayName ?? "";
-                int eid;
-                if ((arg.Length == 0 && ReferenceEquals(sender, lp)) || (int.TryParse(arg, out eid) && eid == lp.entityId)
-                    || (arg.Length > 0 && ln.IndexOf(arg, StringComparison.OrdinalIgnoreCase) >= 0))
-                {
-                    pid = "";
-                    who = ln.Length > 0 ? ln : "the host";
-                    return true;
-                }
-            }
-            if (arg.Length == 0) return false;
-            string partial = null;
-            int partials = 0;
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (CommunityState cs in ScCommunities.All)
-                foreach (string id in cs.Influence.Keys)
-                {
-                    if (!seen.Add(id)) continue;
-                    if (string.Equals(id, arg, StringComparison.Ordinal)) { pid = id; who = ScMembership.NameOf(id); return true; }
-                    string n = ScMembership.NameOf(id);
-                    if (string.Equals(n, arg, StringComparison.OrdinalIgnoreCase)) { pid = id; who = n; return true; }
-                    if (n.IndexOf(arg, StringComparison.OrdinalIgnoreCase) >= 0) { partial = id; partials++; }
-                }
-            if (partials == 1) { pid = partial; who = ScMembership.NameOf(partial); return true; }
-            return false;
         }
 
         public override void Execute(List<string> _params, CommandSenderInfo _senderInfo)
@@ -628,7 +582,7 @@ namespace SurvivorCommunity
                     case "spec": case "specialty": ScTraitConsole.SpecCmd(_params, Output); break;    // round m1t: spec [sim [n] | <id|name> [set <Specialty> [stars]]]
 #endif
                     case "trust": TrustCmd(_params); break;
-                    case "influence": InfluenceCmd(_params); break;      // round IN1: influence [<player> [add <n> | set <n>] | log [player]]
+                    case "influence": InfluenceCmd(_params); break;      // round IN1: influence [[player] <player> [add <n> | set <n>] | log [player]]
                     case "names": ScStreamerNames.ConsoleCmd(_params, Output); break;   // round 30: names [reload | reset | test [n] [male|female]]
                     case "home": Home(_params); break;
                     case "dump": Dump(); break;
