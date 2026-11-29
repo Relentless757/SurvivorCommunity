@@ -593,8 +593,9 @@ namespace SurvivorCommunity
         /// a pool of from's is split over its entries first (the switch rule), so every player's share folds with them. A sum, never "the
         /// better value": a fresh personal record starts at 0, so nothing is counted twice. from's grant flags mean nothing in into and are
         /// not carried (Move and DisbandMerged give into's grant only to a player who never had it there). Runs with Influence off too (the
-        /// balances must never be lost with a retired record). Round IN1 (review): each balance is credited before it is zeroed, so a throw
-        /// loses none. Returns the Influence moved.
+        /// balances must never be lost with a retired record). Round IN1 (re-check): the moves are planned first and then applied as plain
+        /// assignments, so a throw in the plan changes no balance (from's pool may already be split over its entries - the total is kept,
+        /// and SyncPool pools it again). Returns the Influence moved (the sum before any MaxBalance clamp, which is logged).
         /// </summary>
         internal static int MergeInto(CommunityState from, CommunityState into)
         {
@@ -654,8 +655,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round IN1 (re-check): ScMembership.Merge's fallback when MergeInto threw (it changed nothing then) - every balance on from moves to
-        /// the same player's entry with into as it is (no pool, no log line per player), each on its own, so a record about to retire loses
-        /// none. Returns what moved.
+        /// the same player's entry with into as it is (into's pool when that is on; no log line per player), each on its own, so a record about
+        /// to retire loses none. Returns what moved (before any MaxBalance clamp, which is logged).
         /// </summary>
         internal static int MergeFallback(CommunityState from, CommunityState into)
         {
