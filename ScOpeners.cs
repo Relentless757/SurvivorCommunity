@@ -148,17 +148,21 @@ namespace SurvivorCommunity
             // round vo11 (review): an enclave's or a drifter band's person - their phases replace the opener, but on a client
             // 0-XNPCCore's start shows before the phase lands (a band person reads as a stranger there: no band records), so a
             // stranger line would start and be cut. The synced cvars tell on any machine.
-            if (ScBands.IsBandNpc(npc) || ScEnclavePeople.IsEnclaveNpc(npc)) return false;
             EntityPlayer lp = ScCommunity.LocalPlayer;
             if (lp == null) return false;
             Member m = ScRegistry.GetMember(npc.entityId);
             bool own = m != null && ScGates.IsOwnMember(npc, lp);
             bool foreign = !own && ScGates.IsForeignMember(npc, lp);
+            // round vo11 (delta check m1): only for someone who is no community's member - LeaveEnclave sends clients a 0 for
+            // %sc_enc but its removal never reaches them, so a member recruited from an enclave still HAS the cvar there
+            if (!own && !foreign && (ScBands.IsBandNpc(npc) || ScEnclavePeople.IsEnclaveNpc(npc))) return false;
             string rel = own || foreign ? null : ScGreetings.Relation(npc, lp);
             if (!own && !foreign && rel != "stranger" && rel != "recruit") return false;     // a hire and the like: as before
             string person = PersonKey(npc, m);
-            // 1. the quiet re-talk: whatever she voiced last here, again, unvoiced
-            if (Quiet(npc, person, out key, out words))
+            // 1. the quiet re-talk: whatever she voiced last here, again, unvoiced - except that a member who has begun to threaten
+            // to leave since then says her threat line (round vo11, delta check m2: vo10's "always" for the threatener)
+            bool newThreat = own && m != null && ScMorale.Threatens(m) && !LastWasThreat(person);
+            if (!newThreat && Quiet(npc, person, out key, out words))
             {
                 silent = true;
                 return true;
@@ -220,6 +224,13 @@ namespace SurvivorCommunity
         /// of the last opener this survivor voiced on this machine, that line shows again, unvoiced - key and words, or both null
         /// for the stock line's own text. Measured from the voiced one, so a run of quick talks does not keep her quiet for good.
         /// </summary>
+        /// <summary>Round vo11 (delta check m2): her last remembered opener was a threat line.</summary>
+        private static bool LastWasThreat(string person)
+        {
+            Last l;
+            return person != null && last.TryGetValue(person, out l) && l.Key != null && ScBarks.HasTag(l.Key, ScMoraleVoice.TagThreat);
+        }
+
         private static bool Quiet(EntityAlive npc, string person, out string key, out string words)
         {
             key = null;
@@ -347,7 +358,7 @@ namespace SurvivorCommunity
                 string mp = own ? ScMoraleVoice.MoralePreview(npc, m) : null;
                 return who + ": GreetMoodLines off - " + (mp != null ? mp + "; else " : "") + "the stock line";
             }
-            if (ScBands.IsBandNpc(npc) || ScEnclavePeople.IsEnclaveNpc(npc))
+            if (!own && !ScGates.IsForeignMember(npc, lp) && (ScBands.IsBandNpc(npc) || ScEnclavePeople.IsEnclaveNpc(npc)))   // round vo11 (delta check m1)
                 return who + ": an enclave's or a drifter band's person - the stock line (their phases replace it)";   // round vo11 (review)
             var sb = new StringBuilder(who);
             Last l;
