@@ -276,8 +276,11 @@ namespace SurvivorCommunity
             if (p != null && !p.Done && p.Favour == FavourKind.Poi && args.Int(1, 0) != 0 && !(sender is EntityPlayerLocal))
             {
                 ScFavours.MarkDone(npc, p);
-                ScRegistry.SaveAtomic();
-                ScLog.Out("favour done: " + p.PoiName + " for " + p.Name + " - " + sender.PlayerDisplayName + "'s quest is past the clearing");
+                if (p.Done)     // round er1 (delta check n2): MarkDone refuses an enclave person's favor below Allied - no line, no save then
+                {
+                    ScRegistry.SaveAtomic();
+                    ScLog.Out("favour done: " + p.PoiName + " for " + p.Name + " - " + sender.PlayerDisplayName + "'s quest is past the clearing");
+                }
             }
             if (p != null && !p.Done) { reply.Fail("scFavourNotDone"); return; }
             // round MP6 (fix R-M2): no favour of the sender's community while another community courts them - the sender's own

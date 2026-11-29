@@ -270,7 +270,11 @@ namespace SurvivorCommunity
         internal static bool FavourMayCount(Prospect pr)
         {
             if (pr == null || pr.EncPersonId <= 0) return true;
-            return StandsAllied(ScEnclavePeople.EnclaveOf(PersonById(pr.EncPersonId)));
+            // round er1 (delta check m1): someone no longer among the enclaves' people (left them - a failed join leaves a stranger
+            // with a favour - or their group is gone) is no enclave's to hold back: their favor counts as any stranger's does
+            EncPerson who = PersonById(pr.EncPersonId);
+            if (who == null) return true;
+            return StandsAllied(ScEnclavePeople.EnclaveOf(who));
         }
 
         /// <summary>Round er1: one of the enclaves' people by their person id (a scan: the records hold a few dozen), or null.</summary>
