@@ -69,8 +69,8 @@ Breaking below 25. Turn on `Verbose` for the log lines. Stand inside the base ne
 
 Before the recordings (any time):
 
-- [ ] `python -I Tools/voice_lines.py check` passes with every voice at 730 of 776 lines (`hello 0/46`, each listed as
-      "not recorded yet") and no stray clip.
+- [x] The recordings are placed: `python -I Tools/voice_lines.py check` passes with every voice at 776 of 776 lines
+      (`hello 46/46`) and no stray clip.
 - [ ] `sc voice hello`: "greetings by mood on", your homecoming window, the pool sizes (member steady 21, uneasy low 7 +
       any 11, away steady 9 / uneasy 11, stranger 10, prospect 6, visitor 2, band 3, enclave 4/3/5) and each member's
       greeting band with her mood and community morale.
