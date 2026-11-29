@@ -1925,9 +1925,9 @@ Recorded voices
   "VoiceDarkTonesFemale" (section 20); with "VoiceRaceByFace" off, the skin tone alone decides ("VoiceRaceBySkin"), as
   in the previous version.
 - Lines with a name or a number in them say only the part without it; the panel shows the whole line.
-- Every line but one has its recording in all 16 voices (729 of 730 each; an enclave's refusal to let one of its people
-  go below Allied is still silent): with the low-morale lines and the talk lines about favors for players with no home, the
-  training line after reading a magazine, the
+- Every line has its recording in all 16 voices (730 each): with the low-morale lines, an enclave's refusal to let
+  one of its people go below Allied, the talk lines about favors for players with no home, the training line after reading
+  a magazine, the
   refusals about the work kit, field jobs, trading and a full party, a mining runner's radio lines, an enclave's request
   announcements and siege calls on the radio, 0-XNPCCore 3.4.06's newer lines (thanks for a gift, going down, crafting,
   ammo and books) and the role and emote replies.
