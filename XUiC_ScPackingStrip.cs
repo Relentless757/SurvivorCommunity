@@ -14,6 +14,10 @@ namespace SurvivorCommunity
     /// Round MP3 (part T): every machine. The box is this machine's own open grid, so the items move here; the stockpile and
     /// the XP are the server's, asked through ScActionsStock (inline on the host: the same lines, in the same order, as before).
     /// A client's stock line is the server's copy (MP1), shown from a request's answer at once until the copy catches up.
+    /// Round IN4 (Influence): the stock line ends with the player's own Influence (ScInfluenceView: the registry on the host, the server's
+    /// receiver lines or a newer reply on a client); each Take button's tooltip names what it costs ({sctaketip...}); a Take's, a refund's
+    /// and a deposit's line say the Influence paid, given back or earned (the reply's infpaid / infback / infearn, the server's numbers -
+    /// the same as its tells). A refusal for too little Influence is the server's words with the shortfall (scIn3TakeShort).
     /// </summary>
     [Preserve]
     public class XUiC_ScPackingStrip : XUiController
@@ -110,7 +114,7 @@ namespace SurvivorCommunity
                 nextRefresh = now + RefreshSeconds;
                 TEFeatureStorage st = Station();
                 bool v = st != null;
-                string s = v ? CurrentStock(now) : "";
+                string s = v ? WithInfluence(CurrentStock(now)) : "";
                 if (message.Length > 0 && now > messageUntil) message = "";
                 if (v != visible || s != stock)
                 {
@@ -149,6 +153,22 @@ namespace SurvivorCommunity
 
         // ---- round MP3: requests, and what an answer finds ----
 
+        /// <summary>Round IN4: the stock line and, while Influence is on and known, the player's own balance after it ("... - Influence 48").</summary>
+        private string WithInfluence(string line)
+        {
+            int n = ScInfluenceView.MyBalance(Player);
+            return n < 0 ? line : line + "  -  " + string.Format(Localization.Get("scIn4StripInfluence"), ScInfluenceView.Num(n));
+        }
+
+        /// <summary>Round IN4: a line and the Influence an answer says moved (key: scIn4StripPaid / Back / Earned, {0} the amount), when any did.</summary>
+        private static string AndInfluence(string text, ScActionReply reply, string hint, string key)
+        {
+            int n = reply != null ? reply.HintInt(hint, 0) : 0;
+            if (n <= 0) return text;
+            string more = string.Format(Localization.Get(key), ScInfluenceView.Num(n));
+            return string.IsNullOrEmpty(text) ? more : text + " " + more;
+        }
+
         /// <summary>Round MP3: the stock line - the stockpile (the host) or the copy, or a client's last answer until the copy changes.</summary>
         private string CurrentStock(float now)
         {
@@ -165,9 +185,9 @@ namespace SurvivorCommunity
                 pushed = ScStockpile.StockText(n);
                 pushedVersion = ScMirror.Version;
                 pushedUntil = Time.unscaledTime + PushedSeconds;
-                stock = pushed;
+                stock = WithInfluence(pushed);
             }
-            else stock = CurrentStock(Time.unscaledTime);       // the host: ScStockpile.StockText(), as before
+            else stock = WithInfluence(CurrentStock(Time.unscaledTime));       // the host: ScStockpile.StockText(), as before
         }
 
         /// <summary>
@@ -247,7 +267,7 @@ namespace SurvivorCommunity
                 if (StillOpen(st) && ScStockpile.AddSmall(st, r))
                 {
                     RefreshGrid(st);
-                    SayFor(st, string.Format(Localization.Get("scWithdrawn"), ResName(r)));
+                    SayFor(st, AndInfluence(string.Format(Localization.Get("scWithdrawn"), ResName(r)), reply, ScInfluenceView.HintPaid, "scIn4StripPaid"));
                     return;
                 }
                 int ticket = reply.HintInt(ScActionsStock.HintTicket, 0);
@@ -256,12 +276,12 @@ namespace SurvivorCommunity
                     if (back.Ok)
                     {
                         TakeStock(back);
-                        SayFor(st, Localization.Get("scBoxFull"));
+                        SayFor(st, AndInfluence(Localization.Get("scBoxFull"), back, ScInfluenceView.HintBack, "scIn4StripBack"));
                         return;
                     }
                     ItemStack one = ScStockpile.SmallStack(r);
                     if (one != null) ScItemTx.GiveToLocal(Player, new List<ItemStack> { one });
-                    SayFor(st, string.Format(Localization.Get("scWithdrawnBag"), ResName(r)));
+                    SayFor(st, AndInfluence(string.Format(Localization.Get("scWithdrawnBag"), ResName(r)), reply, ScInfluenceView.HintPaid, "scIn4StripPaid"));
                 });
             });
         }
@@ -280,7 +300,7 @@ namespace SurvivorCommunity
             RefreshGrid(st);
             if (moved <= 0)
             {
-                stock = CurrentStock(Time.unscaledTime);
+                stock = WithInfluence(CurrentStock(Time.unscaledTime));
                 Say(msg);
                 return;
             }
@@ -289,7 +309,8 @@ namespace SurvivorCommunity
                 if (reply.Ok)
                 {
                     TakeStock(reply);
-                    SayFor(st, string.Format(Localization.Get("scDepositedUnits"), moved, ScOutposts.Amounts(counts)));
+                    SayFor(st, AndInfluence(string.Format(Localization.Get("scDepositedUnits"), moved, ScOutposts.Amounts(counts)), reply,
+                                            ScInfluenceView.HintEarned, "scIn4StripEarned"));
                     return;
                 }
                 bool open = StillOpen(st);
@@ -302,6 +323,14 @@ namespace SurvivorCommunity
             });
         }
 
+        /// <summary>Round IN4: a Take button's tooltip - its words and what one unit costs (the server's config on every machine).</summary>
+        private static string TakeTip(Resource r, string key)
+        {
+            int cost = ScInfluenceView.TakeCost(r);
+            string words = Localization.Get(key);
+            return cost > 0 ? string.Format(Localization.Get("scIn4TakeTip"), words, ScInfluenceView.Num(cost)) : words;
+        }
+
         public override bool GetBindingValueInternal(ref string _value, string _bindingName)
         {
             switch (_bindingName)
@@ -309,6 +338,14 @@ namespace SurvivorCommunity
                 case "scvisible": _value = visible ? "true" : "false"; return true;
                 case "scstock": _value = stock ?? ""; return true;
                 case "scmessage": _value = message ?? ""; return true;
+                // round IN4: each Take's tooltip with its Influence cost (the plain words with Influence off or a free Take)
+                case "sctaketipfood": _value = TakeTip(Resource.Food, "scTakeFood"); return true;
+                case "sctaketipwater": _value = TakeTip(Resource.Water, "scTakeWater"); return true;
+                case "sctaketipmeds": _value = TakeTip(Resource.Meds, "scTakeMeds"); return true;
+                case "sctaketipammo": _value = TakeTip(Resource.Ammo, "scTakeAmmo"); return true;
+                case "sctaketipmaterials": _value = TakeTip(Resource.Materials, "scTakeMaterials"); return true;
+                case "sctaketipfuel": _value = TakeTip(Resource.Fuel, "scTakeFuel"); return true;
+                case "sctaketipluxury": _value = TakeTip(Resource.Luxury, "scTakeLuxury"); return true;
             }
             return base.GetBindingValueInternal(ref _value, _bindingName);
         }

@@ -1646,10 +1646,12 @@
 			<!-- MaxCommunities (PerPlayer / PerParty): the most communities players may start on this server. 0 = no
 			     limit. A player's own relations before they start one never count. -->
 			<property name="MaxCommunities" value="0" />
-			<!-- Influence (rounds IN1 to IN3): the community's opinion of each player, a currency players earn (deposits,
+			<!-- Influence (rounds IN1 to IN4): the community's opinion of each player, a currency players earn (deposits,
 			     favors, requests, defending, a daily stipend) and spend (taking from the stockpile, radio calls, a member's own
-			     gear). Each earn and spend shows as a message ("The home held: +20 Influence"); a later version shows players
-			     their balance (admins: the console's "sc influence"). Each player has their own balance with each
+			     gear). Each player sees their own balance in the community window's header (press it for their recent changes,
+			     the prices and how to earn), on the Home Status panel and at the packing station; each earn and spend also
+			     shows as a message ("The home held: +20 Influence"). Admins see every balance with the console's
+			     "sc influence". Each player has their own balance with each
 			     community: it stays with the community when they leave and is there again if they rejoin, and it is lost
 			     if the community is disbanded (its players online are told how much) - except an extra community in Shared
 			     mode, whose players take theirs with them into the shared community. A player with no community holds theirs until they
@@ -1666,7 +1668,7 @@
 			     the sum of the players' balances; switched off, it is split evenly among them (the owner gets any odd
 			     remainder first), so nothing is created or lost either way. A player's own relations never share.
 			     InfluenceHistory: how many of each player's recent changes the session remembers (the console's
-			     "sc influence log"; 0 = none). -->
+			     "sc influence log"; the community window shows the last 8 at most; 0 = none). -->
 			<property name="Influence" value="true" />
 			<property name="InfluenceStart" value="50" />
 			<property name="InfluenceShared" value="false" />

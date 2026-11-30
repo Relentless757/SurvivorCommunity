@@ -514,6 +514,11 @@ namespace SurvivorCommunity
             public bool AmmoShow;
             public string AmmoKey = "", AmmoItem = "";
             public int AmmoCount;
+            /// <summary>
+            /// Round IN4: her own gear - bit s set when slot s (ScHanded's order: ranged, melee, head, chest, hands, feet) holds what she is
+            /// entitled to (ScInfluenceGear.HersMask: taking it costs Influence). 0 with Influence off or member gear free.
+            /// </summary>
+            public int Hers;
 
             /// <summary>The armor slots' key (XUiC_ScMemberInv rebuilds them when it changes).</summary>
             public string ArmorKey()
@@ -532,6 +537,7 @@ namespace SurvivorCommunity
         private const string VTool = "vt";                               // vt<job> "store,slot"; vt<job>s the stack
         private const string VLine = "vl";                               // 0/1; vlk the key, vla the ammo item, vln the count
         private const string VNpc = "vn";                                // round mt1 (review fix G-n3): the NPC's entity id
+        private const string VHers = "vh";                               // round IN4: her own gear's slots (GearView.Hers), a bit mask
 
         /// <summary>Round mt1 (part G), the server: her equipment column now (main thread).</summary>
         internal static GearView BuildView(EntityAlive npc)
@@ -555,6 +561,7 @@ namespace SurvivorCommunity
                 v.AmmoItem = ammo ?? "";
                 v.AmmoCount = n;
             }
+            v.Hers = ScInfluenceGear.HersMask(ScRegistry.GetMember(npc.entityId), npc);      // round IN4: the hers marks
             return v;
         }
 
@@ -572,6 +579,7 @@ namespace SurvivorCommunity
                 var core = new ScActionReply();
                 core.SetHint(VKey, VVersion);
                 core.SetHint(VNpc, v.NpcId);           // round mt1 (review fix G-n3): whose view it is (ReadView checks it)
+                if (v.Hers != 0) core.SetHint(VHers, v.Hers);      // round IN4: her own gear's slots (absent: none)
                 for (int w = 0; w < 2; w++) PutWeapon(core, VWeapon[w], v.Weapons[w]);
                 if (v.AmmoShow && Safe(v.AmmoKey) && Safe(v.AmmoItem))
                     core.SetHint(VLine, 1).SetHint(VLine + "k", v.AmmoKey).SetHint(VLine + "a", v.AmmoItem).SetHint(VLine + "n", v.AmmoCount);
@@ -648,6 +656,7 @@ namespace SurvivorCommunity
                 int whose = HInt(h, VNpc, npcId);
                 if (whose != npcId) return null;
                 var v = new GearView { NpcId = npcId };
+                v.Hers = Math.Max(0, HInt(h, VHers, 0));               // round IN4
                 for (int w = 0; w < 2; w++) v.Weapons[w] = ReadWeapon(h, VWeapon[w]);
                 v.ArmorState = HInt(h, VArmor, GearView.ArmorLeftOut);
                 if (v.ArmorState == GearView.ArmorSent)

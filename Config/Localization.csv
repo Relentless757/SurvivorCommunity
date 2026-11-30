@@ -2395,6 +2395,67 @@ scIn3KeepNotYours,UI,Tooltip,,,,{1} keeps their own weapon: only their own commu
 scIn3RadioRefund,UI,Tooltip,,,,{1} could not get it to you: {0} Influence back.
 scIn3GearUpdate,UI,Menu,,,,"This leaves {1} worse equipped than when they joined, which costs {0} Influence, and your copy of SurvivorCommunity is too old to pay it. Update the mod to make this change. Changes that cost nothing still work."
 scIn3KeepAuto,UI,Tooltip,,,,"{1} keeps their own {2}: the {3} would cost {0} Influence. To pay for it, drop it on their Ranged or Melee slot in their inventory panel."
+scIn4StripInfluence,UI,Packing,,,,Influence {0}
+scIn4StripPaid,UI,Packing,,,,-{0} Influence.
+scIn4StripBack,UI,Packing,,,,{0} Influence back.
+scIn4StripEarned,UI,Packing,,,,+{0} Influence.
+scIn4TakeTip,UI,Packing,,,,{0}: {1} Influence
+scIn4InvHers,UI,Menu,,,,Own gear: taking it costs Influence
+scIn4Word,UI,Menu,,,,Influence
+scIn4WordShared,UI,Menu,,,,Influence (shared)
+scIn4WordHeld,UI,Menu,,,,Influence (held)
+scIn4Tip,UI,Menu,,,,"Your Influence with the community. Press it to see what it buys, how to earn it and your last changes."
+scIn4Title,UI,Menu,,,,Influence
+scIn4NoteYours,UI,Menu,,,,"The community's opinion of you. You spend it to take from the stockpile, call on the radio and take a member's own gear."
+scIn4NotePool,UI,Menu,,,,The community's shared Influence: every player of it earns into it and spends from it.
+scIn4NoteHeld,UI,Menu,,,,Held until you start or join a community. Then it is added to your Influence there.
+scIn4Recent,UI,Menu,,,,Recent changes
+scIn4Session,UI,Menu,,,,this session
+scIn4NoRows,UI,Menu,,,,No changes yet this session.
+scIn4Shared,UI,Menu,,,,(shared)
+scIn4Prices,UI,Menu,,,,Prices
+scIn4PriceTake,UI,Menu,,,,Take a unit: {0}; Meds and Ammo {1}; Luxury {2}
+scIn4PriceRadio,UI,Menu,,,,"Radio: air drop {0}, scouting {1}, an ally's call {2}"
+scIn4PriceRadioAllies,UI,Menu,,,,"Radio: air drop {0}, scouting {1}, ally fighter {2}, ally drop {3}"
+scIn4PriceRadioFree,UI,Menu,,,,Radio: free
+scIn4PriceGear,UI,Menu,,,,A member's own gear: {0} x the score lost
+scIn4PriceGearFree,UI,Menu,,,,A member's own gear: free
+scIn4Earn,UI,Menu,,,,How to earn
+scIn4EarnDeposit,UI,Menu,,,,"Deposit bundles: +{0} a unit, +{1} for Meds, Ammo, Luxury"
+scIn4EarnRequest,UI,Menu,,,,Enclave requests done: their standing gain
+scIn4EarnRequestPct,UI,Menu,,,,Enclave requests done: {0}% of their standing gain
+scIn4EarnFavor,UI,Menu,,,,A survivor's favor done: +{0}
+scIn4EarnFights,UI,Menu,,,,"Rescues +{0}, outposts held +{1}, the home held +{2}"
+scIn4EarnRetaken,UI,Menu,,,,An outpost cleared again: +{0}
+scIn4EarnStipend,UI,Menu,,,,"Each day you play: +{0} at morale {1}+, +{2} at {3}+"
+scIn4EarnThreat,UI,Menu,,,,Threatening an enclave: -{0}
+scIn4StipendPays,UI,Menu,,,,"Tomorrow's stipend: +{0} for each player seen today, at today's morale of {1}."
+scIn4StipendLow,UI,Menu,,,,Tomorrow's stipend: none. Morale {0} is under {1}.
+scIn4StipendNoMembers,UI,Menu,,,,Tomorrow's stipend: none. The community has no members.
+scIn4StipendNone,UI,Menu,,,,No stipend until you start or join a community.
+scIn4H_grant,UI,Menu,,,,Starting grant
+scIn4H_merge,UI,Menu,,,,Brought from your own relations
+scIn4H_admin,UI,Menu,,,,Changed by an admin
+scIn4H_poolin,UI,Menu,,,,Into the shared pool
+scIn4H_poolout,UI,Menu,,,,Your share of the shared pool
+scIn4H_lost,UI,Menu,,,,Lost: the community was disbanded
+scIn4H_dep,UI,Menu,,,,Deposited bundles
+scIn4H_req,UI,Menu,,,,Enclave request done: {0}
+scIn4H_siege,UI,Menu,,,,Helped hold the siege at {0}
+scIn4H_favor,UI,Menu,,,,Favor done for {0}
+scIn4H_rescue,UI,Menu,,,,Rescued {0}
+scIn4H_ophold,UI,Menu,,,,Outpost {0} held
+scIn4H_home,UI,Menu,,,,The home held
+scIn4H_retake,UI,Menu,,,,Outpost {0} cleared again
+scIn4H_stip,UI,Menu,,,,Daily stipend (morale {0})
+scIn4H_threat,UI,Menu,,,,Threatened {0}
+scIn4H_take,UI,Menu,,,,Took a small {0} bundle
+scIn4H_takeback,UI,Menu,,,,A small {0} bundle went back
+scIn4H_refund,UI,Menu,,,,A taken bundle went back
+scIn4H_radio,UI,Menu,,,,Radio: {0}
+scIn4H_radioback,UI,Menu,,,,{0} could not come: given back
+scIn4H_gear,UI,Menu,,,,{0}'s own gear
+scIn4H_other,UI,Menu,,,,Other change
 # round vo11 - greetings and talk openers by mood for members and strangers and prospects and enclave people (the captions; the recordings say the same)
 scGreetMember_7Said,UI,Tooltip,,,,Look who's back! We were starting to wonder.
 scGreetMember_8Said,UI,Tooltip,,,,Welcome back! We kept the place standing.

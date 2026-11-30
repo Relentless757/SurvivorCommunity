@@ -70,6 +70,13 @@ RULES THAT MATTER:
   the enclave on the map (XUiC_ScCommunityEnclaves.cs, ScEnclaveList.cs). The no-community page's enclave list is the same rows
   (ncenc, btnNcEnc1..6; a marked row is lit), six to a page where it had eight plainer ones. Round en1 (review): the tab is hidden
   with Enclaves off ({enclavestabvisible}), and a row's kind, size and distance line is wider (ENC_BADGE_W for the badge).
+- Round IN4 (2026-11-30, Influence): the header carries the player's own Influence left of the PLAYERS button (btnInfluence, {infvisible}:
+  SC's Influence icon scui_influence, the balance {infbalance} over its word {infword}, a tooltip {inftip}). Pressing it swaps the morale
+  panel's content for the Influence view ({showinfluence}, influence_view(): the balance and what it is, the last INF_ROWS changes with their
+  reasons, the prices, how to earn one line each, and what tomorrow's stipend pays at today's morale) - the players view's swap; on the
+  no-community page the same view takes the right panel's place ({ncfavview}), where the balance is held until a community starts or is
+  joined. The title and the community name are clamped to NAME_W (a long name ends in "...", a long title shrinks), so they never run
+  into the buttons on their right.
 """
 
 import io
@@ -185,6 +192,26 @@ ENC_MARK_W = 240
 # what a player with no community can do now: (icon, label key)
 NC_NOW = (("ui_game_symbol_talk", "scUiNcTalk"), ("ui_game_symbol_quest", "scUiNcFavors"), ("ui_game_symbol_map", "scUiNcMarkers"))
 
+# round IN4: the header, right to left - X, OPEN STORAGE, PLAYERS, the Influence group - and the title and community name clamped to the
+# room left of the Influence group (a long name ends in "..."), so nothing can run into anything at any name length
+CLOSE_W = 56
+CLOSE_X = WIN_W - M - CLOSE_W                 # 1420
+STORE_W = 250
+STORE_X = CLOSE_X - 12 - STORE_W              # 1158
+PL_X = STORE_X - 12 - PL_BTN_W                # 936
+INF_W = 196                                   # round IN4: the icon, the balance over the word INFLUENCE
+INF_X = PL_X - 12 - INF_W                     # 728
+NAME_X = 106
+NAME_W = INF_X - 16 - NAME_X                  # 606: the community name (and the title above it) end 16 before the Influence group
+NAME_CLAMP = 'overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"'
+# round IN4: the Influence view (in the morale panel, and in the no-community page's right panel)
+INF_ROWS, INF_ROW_TOP, INF_ROW_H = 8, 180, 21
+INF_PRICE_TOP, INF_PRICES = 354, 3
+INF_EARN_TOP, INF_EARNS = 446, 7
+INF_LINE_H = 19
+INF_STIPEND_Y = 614
+
+
 
 def plate(sprite, x, y, w, h, depth=0, extra=""):
     return ('<sprite depth="%d" sprite="%s" type="sliced" color="[white]" pos="%d,%d" width="%d" height="%d"%s/>'
@@ -227,14 +254,25 @@ def bar(x, y, w, h, fill, value, depth=2):
 
 
 def header():
-    sx = WIN_W - M - 56 - 12 - 250
-    px = sx - 12 - PL_BTN_W
+    sx = STORE_X
+    px = PL_X
     return [icon("ui_game_symbol_map_cabin", 60, -44, 64),
-            label(104, -6, 700, 52, 48, TITLE, key="scUiTitle", extra='upper_case="true"'),
-            label(106, -56, 700, 26, 22, GOLD, text="{communityname}", extra='upper_case="true"'),
+            # round IN4: the title and the community name end 16 before the Influence group (a long name is cut with "...", a long title shrinks)
+            label(NAME_X - 2, -6, NAME_W + 2, 52, 48, TITLE, key="scUiTitle", extra='upper_case="true"'),
+            label(NAME_X, -56, NAME_W, 26, 22, GOLD, text="{communityname}", extra='upper_case="true" ' + NAME_CLAMP),
+            # round IN4: the player's own Influence - the icon, the balance over its word; pressed, the Influence view (lit while it shows)
+            '<rect depth="0" pos="0,0" width="%d" height="%d" visible="{infvisible}">' % (WIN_W, RES_Y),
+            "\t" + button("btnInfluence", INF_X, -18, INF_W, 48, extra='tooltip="{inftip}"'),
+            '\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{showinfluence}">' % (WIN_W, RES_Y),
+            "\t\t" + plate("scui_tab_selected", INF_X, -18, INF_W, 48, depth=3),
+            "\t</rect>",
+            "\t" + icon("scui_influence", INF_X + 28, -42, 30, depth=4),
+            "\t" + label(INF_X + 52, -20, INF_W - 60, 26, 24, GOLD, text="{infbalance}", extra=NAME_CLAMP),
+            "\t" + label(INF_X + 52, -45, INF_W - 60, 18, 13, DIM, text="{infword}", extra='upper_case="true" ' + NAME_CLAMP),
+            "</rect>",
             # round MP7 (part U): no Open storage for a player with only their own relations (no community: no linked storage)
             '<rect depth="0" pos="0,0" width="%d" height="%d" visible="{storagevisible}">' % (WIN_W, RES_Y),
-            "\t" + button("btnStorage", sx, -18, 250, 48),
+            "\t" + button("btnStorage", sx, -18, STORE_W, 48),
             "\t" + icon("ui_game_symbol_store_all_up", sx + 34, -42, 30, depth=4),
             "\t" + centred(sx + 56, -18, 180, 48, 20, BODY, key="scUiOpenStorage", extra='justify="center" upper_case="true"'),
             "</rect>",
@@ -245,8 +283,8 @@ def header():
             "\t" + icon("ui_game_symbol_players", px + 30, -42, 28, depth=4),
             "\t" + centred(px + 50, -18, PL_BTN_W - 60, 48, 18, BODY, text="{playersbtnlabel}", extra='justify="center" upper_case="true"'),
             "</rect>",
-            button("btnClose", WIN_W - M - 56, -18, 56, 48),
-            icon("ui_game_symbol_x", WIN_W - M - 28, -42, 24, depth=4)]
+            button("btnClose", CLOSE_X, -18, CLOSE_W, 48),
+            icon("ui_game_symbol_x", CLOSE_X + CLOSE_W // 2, -42, 24, depth=4)]
 
 
 def resources():
@@ -780,8 +818,45 @@ def morale():
           "\t\t" + label(92, -618, w - 90, 26, 21, DANGER_TEXT, text="{bedscalltitle}"),
           "\t\t" + label(92, -648, w - 90, 22, 16, BODY, text="{bedscallhint}"),
           "\t</rect>"]
-    # round MP7 (part U): the morale view's lines one tab in (its rect opened above), then the players view
-    o = o[:3] + ["\t" + line for line in o[3:]] + ["\t</rect>"] + ["\t" + line for line in players()] + ["</rect>"]
+    # round MP7 (part U): the morale view's lines one tab in (its rect opened above), then the players view; round IN4: and the Influence view
+    o = (o[:3] + ["\t" + line for line in o[3:]] + ["\t</rect>"] + ["\t" + line for line in players()]
+         + ["\t" + line for line in influence_view()] + ["</rect>"])
+    return o
+
+
+def influence_view():
+    """Round IN4: the Influence view - the morale panel's content while {showinfluence} (and the no-community page's right panel): the
+    title and SC's Influence icon, the balance and what it is ({infnote}: yours / the shared pool / held until a community), the last
+    INF_ROWS changes newest first (the amount in its color, the reason), the prices, how to earn (one line each) and tomorrow's stipend.
+    Every line is one label that clamps (a long translation ends in "..." rather than shrinking)."""
+    w = MOR_W - 40
+    o = ['<rect depth="0" name="influenceView" pos="0,0" width="%d" height="%d" visible="{showinfluence}">' % (MOR_W, PAN_H),
+         "\t" + label(20, -14, w - 50, 34, 28, TITLE, key="scIn4Title", extra='upper_case="true"'),
+         "\t" + icon("scui_influence", MOR_W - 40, -31, 30),
+         "\t" + icon("scui_influence", 44, -82, 44),
+         "\t" + label(78, -56, w - 58, 56, 48, GOLD, text="{infbalance}", extra=NAME_CLAMP),
+         "\t" + label(20, -110, w, 38, 15, BODY, text="{infnote}"),
+         "\t" + label(20, -(INF_ROW_TOP - 28), w - 150, 20, 17, TITLE, key="scIn4Recent", extra='upper_case="true"'),
+         "\t" + label(20 + w - 150, -(INF_ROW_TOP - 26), 150, 18, 13, DIM, key="scIn4Session", extra='justify="right"'),
+         "\t" + plate("scui_divider", 20, -(INF_ROW_TOP - 6), w, 2, depth=1),
+         "\t" + label(20, -INF_ROW_TOP, w, 40, 15, DIM, text="{infnorows}")]
+    for k in range(1, INF_ROWS + 1):
+        y = INF_ROW_TOP + (k - 1) * INF_ROW_H
+        o += ['\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{infrow%dvisible}">' % (MOR_W, PAN_H, k),
+              "\t\t" + label(20, -y, 56, 20, 15, "{infrow%dcolor}" % k, text="{infrow%ddelta}" % k, extra='justify="right"'),
+              "\t\t" + label(86, -y, w - 66, 20, 15, BODY, text="{infrow%dtext}" % k, extra=NAME_CLAMP),
+              "\t</rect>"]
+    o += ["\t" + label(20, -INF_PRICE_TOP, w, 20, 17, TITLE, key="scIn4Prices", extra='upper_case="true"'),
+          "\t" + plate("scui_divider", 20, -(INF_PRICE_TOP + 22), w, 2, depth=1)]
+    for k in range(1, INF_PRICES + 1):
+        o.append("\t" + label(20, -(INF_PRICE_TOP + 28 + (k - 1) * INF_LINE_H), w, 18, 14, BODY, text="{infprice%d}" % k, extra=NAME_CLAMP))
+    o += ["\t" + label(20, -INF_EARN_TOP, w, 20, 17, TITLE, key="scIn4Earn", extra='upper_case="true"'),
+          "\t" + plate("scui_divider", 20, -(INF_EARN_TOP + 22), w, 2, depth=1)]
+    for k in range(1, INF_EARNS + 1):
+        o.append("\t" + label(20, -(INF_EARN_TOP + 28 + (k - 1) * INF_LINE_H), w, 18, 14, "{infearn%dcolor}" % k, text="{infearn%d}" % k,
+                               extra=NAME_CLAMP))
+    o += ["\t" + label(20, -INF_STIPEND_Y, w, 40, 15, GOLD, text="{infstipend}"),
+          "</rect>"]
     return o
 
 
@@ -887,8 +962,10 @@ def nocommunity():
           "\t</rect>"]
     w = MOR_W - 40
     o += ['\t<rect depth="1" name="ncFavourPanel" pos="%d,-%d" width="%d" height="%d">' % (MOR_X, PAN_Y, MOR_W, PAN_H),
-          "\t\t" + plate("scui_window", 0, 0, MOR_W, PAN_H),
-          "\t\t" + label(20, -14, w, 34, 28, TITLE, key="scUiNcFavours", extra='upper_case="true"')]
+          "\t\t" + plate("scui_window", 0, 0, MOR_W, PAN_H)]
+    o += ["\t\t" + line for line in influence_view()]          # round IN4: the Influence view in the favors' place ({showinfluence})
+    fav_at = len(o)
+    o += ["\t\t" + label(20, -14, w, 34, 28, TITLE, key="scUiNcFavours", extra='upper_case="true"')]
     for k in range(1, NC_FAV_ROWS + 1):
         y = NC_FAV_TOP + (k - 1) * (NC_ROW_H + NC_ROW_GAP)
         o += ["\t\t" + line for line in nc_row("ncfav", k, 20, y, w, MOR_W)]
@@ -909,10 +986,12 @@ def nocommunity():
           "\t\t</rect>",
           "\t\t" + label(20, -(ry + 2), w - PAGER_W, 22, 16, DIM, text="{ncreqshowing}")]
     o += ["\t\t" + line for line in pager("NcReq", 20 + w, ry, 26, MOR_W, "ncreqpagevisible")]
-    o += ["\t\t" + label(20, -(ry + 30), w, 40, 15, DIM, key="scUiNcFavNote"),
-          "\t</rect>",
-          "</rect>"]
+    o += ["\t\t" + label(20, -(ry + 30), w, 40, 15, DIM, key="scUiNcFavNote")]
+    # round IN4: the favors and requests in a wrapper the Influence view hides ({ncfavview}); depth 0, so every depth inside is as before
+    o = (o[:fav_at] + ['\t\t<rect depth="0" name="ncFavourView" pos="0,0" width="%d" height="%d" visible="{ncfavview}">' % (MOR_W, PAN_H)]
+         + ["\t" + line for line in o[fav_at:]] + ["\t\t</rect>", "\t</rect>", "</rect>"])
     return o
+
 
 
 def footer():
@@ -987,8 +1066,17 @@ def main():
     assert min(c[3] for c in cells) >= 44, "a run button is too narrow for a 4-letter label at 13 px"
     assert FOOT_Y + 28 <= WIN_H, "the footer runs past the window"
     assert 3 + HEADER_H <= RES_Y - 4, "the vanilla header bar runs into the resources"
-    # round MP7 (part U)
-    assert WIN_W - M - 56 - 12 - 250 - 12 - PL_BTN_W >= 106 + 700, "the PLAYERS button runs into the community name"
+    # round MP7 (part U); round IN4: the header's row, right to left, never overlaps (the name and title are clamped to NAME_W)
+    assert NAME_X + NAME_W + 16 <= INF_X, "the community name runs into the Influence group"
+    assert INF_X + INF_W + 12 <= PL_X, "the Influence group runs into the PLAYERS button"
+    assert PL_X + PL_BTN_W + 12 <= STORE_X and STORE_X + STORE_W + 12 <= CLOSE_X, "PLAYERS, OPEN STORAGE and X overlap"
+    assert NAME_W >= 420, "the community name has under 420 units (THE TJ MORALES RESIDENCE needs about 360 at 22 px)"
+    assert INF_W >= 180, "the Influence group is too narrow for its words"
+    # round IN4: the Influence view fits its panel
+    assert INF_ROW_TOP + INF_ROWS * INF_ROW_H <= INF_PRICE_TOP - 4, "the Influence changes run into the prices"
+    assert INF_PRICE_TOP + 28 + INF_PRICES * INF_LINE_H <= INF_EARN_TOP - 4, "the prices run into how to earn"
+    assert INF_EARN_TOP + 28 + INF_EARNS * INF_LINE_H <= INF_STIPEND_Y - 4, "how to earn runs into the stipend line"
+    assert INF_STIPEND_Y + 40 <= PAN_H - 2, "the stipend line runs past the panel"
     # round MP7 (review U): the pagers and the taller role line
     assert 54 + PL_YOU_H <= PL_TOP - 4, "the player's own role line runs into the players rows"
     assert PL_TOP + PL_ROWS * (PL_ROW_H + PL_ROW_GAP) + 4 + 34 <= LEAVE_Y - 4, "the players rows and their pager run into Leave community"

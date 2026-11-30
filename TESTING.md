@@ -65,6 +65,78 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `TauntMaxDistance`, say a line now: it prints how far away and in which direction they are, the path (Voice Control's player
   or SC's own source), the range and about how loud it is where you stand, and the log prints the source's settings.
 
+## Round IN4 (2026-11-30): Influence, what players see
+
+Why: Influence could be earned and spent (rounds IN1-IN3) but a player only saw it in messages. Now it shows where it is used (the
+Influence plan's section 4, the user's IN4 decisions of 2026-11-30). **The community window's header** has SC's new Influence icon (a
+solid star touching a ring: the user's pick, variant E), the player's own balance and the word INFLUENCE, left of the PLAYERS button;
+pressing it turns the morale panel into the **Influence view**: the balance and what it is, the last 8 changes this session with what
+each was for, the prices (a unit's Take, the radio's calls, a member's own gear), how to earn it (one line each) and what tomorrow's
+stipend pays at today's morale. Pressing it again, or PLAYERS, turns it back. With no community yet the same group says "Influence
+(held)" and the view takes the favors panel's place. **The Home Status panel** has one more cell (the icon and the number, between the
+members and the noise). **The packing station**: the stock line ends with "Influence N", each Take button's tooltip names its cost
+("Take one small food bundle from the stockpile: 10 Influence"), and the message under the buttons adds "-10 Influence." to a Take,
+"10 Influence back." to a refund and "+N Influence." to a deposit (the server's numbers, the same as its tells). **The member panel** marks
+a weapon or armor slot holding her own gear (what she is entitled to: taking it costs Influence) with a small gold Influence icon in its
+corner, and a legend on the WEAPONS heading while any is marked; IN3's quote and confirm are unchanged. **In multiplayer** each client gets
+its own balance and its own recent changes only (never another player's), the community's shared pool where `InfluenceShared` makes one,
+and the balance after any request that changed it, so the strip and the header show it at once. Build `sc34_in4`, **not deployed**.
+**Protocol 13** (was 12): a client on the deployed IN3 build is told the versions differ when it joins (as with every protocol change) and
+gets no community copy, so it can't use SC's windows on that server until it updates. No save change: an IN4 save is byte for byte what
+the IN3 build writes. Checked offline: the Influence harness, 547 checks, 0 failures (IN1-IN3's, the deployed IN3 build reading the
+saves byte for byte, plus round IN4's: each receiver's lines carry only its own balance and changes, never a platform id; a player on
+their own relations sees their own; the history bounded at 8 and only the community they are in; the pool line only while
+`InfluenceShared` is on; nothing with Influence off or for a client whose id did not resolve; every reason of rounds IN1-IN3 read as its
+words; a request that changed the balance answers it, one that did not answers nothing; the gear view's hers mask; the prices, earn lines
+and stipend line from the config), the save round trip ALL PASS, 241 of 241 patch targets, voices 776/776.
+
+**Single player** (a test save with a community, members, a packing station and a radio station; `sc influence <you> set 120` first)
+- [ ] Open the community window: left of PLAYERS (or of OPEN STORAGE), the Influence icon, "120" in gold and "INFLUENCE" under it. Nothing
+      overlaps the community name, even with a long one (the name ends in "..." when it runs out of room).
+- [ ] Hold the pointer over it: a tooltip says what it is. Press it: the button lights and the morale panel shows INFLUENCE with the
+      balance, "The community's opinion of you...", RECENT CHANGES (the admin set, newest first, green for a gain and red for a spend),
+      PRICES (10; 15; 20 / air drop 100, scouting 25, an ally's call 50 / 2 x the score lost), HOW TO EARN (seven lines, the threat in red)
+      and "Tomorrow's stipend: ..." at today's morale. Press it again: morale is back. Press it, then PLAYERS (owner): the players
+      panel, and the Influence button is no longer lit.
+- [ ] Take one Food at the packing station: the strip says "One small food bundle taken from the stockpile. -10 Influence.", the stock
+      line ends "Influence 110", and the window's header and its RECENT CHANGES show it ("Took a small food bundle", -10) within 2 seconds.
+- [ ] Hold the pointer over each Take button: "Take one small food bundle from the stockpile: 10 Influence" (15 for Meds and Ammo, 20
+      for Luxury).
+- [ ] `sc influence <you> set 5`, Take Food: the server's refusal with the shortfall in the strip ("Not enough Influence ... (5 short)").
+- [ ] Deposit bundles: "N bundle(s) added to the stockpile: .... +M Influence." and the stock line's Influence goes up by M.
+- [ ] Walk into the home zone: the Home Status panel shows the icon and your balance between the members and the noise; it changes
+      with a Take or a deposit.
+- [ ] `sc morale 65`: the view's last line says the stipend is +5; `sc morale 80`: +10; `sc morale 40`: none, morale under 60.
+      `sc morale -1` after.
+- [ ] Earn and spend more than 8 times: the view lists the last 8, newest first. A favor, a request, a rescue, a radio call and a gear
+      change each read as what they were (for example "Favor done for Ana", "Radio: an air drop", "Mia's own gear").
+- [ ] Open a member's inventory panel (a member who joined carrying a gun and wearing armor): the Ranged slot and each armor slot she
+      joined with show a small gold Influence icon in the top-right corner, and "Own gear: taking it costs Influence" on the WEAPONS
+      line. Click the marked gun: the quote as before; pay it: the gun comes off and the mark goes. Drop a worse gun there and pay: the
+      worse gun is marked (paying made it hers). A slot she joined bare, or a gun you handed her that is better: no mark.
+- [ ] The marks do not get in the way: clicking or dragging on the marked corner of a slot works as anywhere else on it.
+- [ ] `InfluenceShared` true in `Config/blocks.xml`, restart: the header word says "Influence (shared)", the view says it is the
+      community's shared Influence. Set it back.
+- [ ] `Influence` false, restart: no Influence group in the header, no HUD cell, the Take tooltips have no cost, no marks in the member
+      panel, and the strip's stock line has no Influence.
+- [ ] MothUI (if you use it): the HUD cell shows inside its glass panel; the community window still scales into MothUI's frame.
+      AshfallUI: the cell shows in plain text until AshfallUI adds its color (its own session's work).
+
+**Dedicated server, PerParty** (owner A and player B in A's community; player C on their own relations; every machine on this build)
+- [ ] A and B open the window: each sees their own balance in the header (different numbers), never the other's. `sc influence` (admin)
+      shows both, and each matches.
+- [ ] B takes Food: B's strip says "-10 Influence." and B's header and HUD drop by 10 at once; A's do not change.
+- [ ] B presses the header Influence button: only B's own changes are listed (none of A's), with the prices from the server's config
+      (set `InfluenceTake` 12 on the server and restart it: B's tooltips and prices say 12 though B's own config says 10).
+- [ ] C (no community) opens the window: the no-community page, the header group says "Influence (held)"; pressing it shows the view in
+      the favors panel's place with C's own balance (a favor C finished shows there) and "No stipend until you start or join a
+      community." C joins A's party: C's header shows C's balance in A's community (the held balance plus the starting grant).
+- [ ] A earns at the rollover's stipend while B is online: each one's header and RECENT CHANGES show their own stipend line.
+- [ ] B opens a member's panel: the hers marks show from the server's view (the same slots A sees on that member).
+- [ ] `InfluenceShared` true on the server, restart: A's and B's headers show the same number (the pool), "Influence (shared)".
+- [ ] A client on the deployed IN3 build joins: it is told the SurvivorCommunity versions differ (protocol 12 against 13), its community
+      window and HUD panel stay empty, and its SC requests answer the same mismatch. The server log names the player and both protocols.
+
 ## Round IN3 (2026-11-29): Influence, spending
 
 Why: players now spend Influence (the user's IN3 decisions of 2026-11-29). **Taking from the stockpile** at a packing station or

@@ -34,6 +34,9 @@ grid (8 columns of 55, 443 wide) onto INSPECT, and the stock line ran off. Now:
         3 under the grid's box and exactly its width, vanilla's button (simplebutton's clickable: menu_empty
         [mediumGrey], ui_game_select_row under the pointer, a menu_empty2px [black] rim), white outlined labels.
 - Control names are the controllers' (XUiC_ScPackingStrip / XUiC_ScLinkedStrip hook each <button>'s OnPress by name).
+- Round IN4 (Influence): each Take button's tooltip is bound ({sctaketip<category>}: "Take one small food bundle from the stockpile: 10
+  Influence", the plain words with Influence off) - "Take (10)" does not fit a 51-wide button, so the cost is in the tooltip; the stock
+  line ends with the player's Influence (XUiC_ScPackingStrip).
 """
 
 import io
@@ -112,10 +115,11 @@ def plate(look, h):
             'globalopacitymod="0" %s/>' % fill]
 
 
-def button(look, name, where, key, tip=None, font=None):
-    """A <button> on anchors `where`, its rim (vanilla) and its label centered on it."""
+def button(look, name, where, key, tip=None, font=None, tipbind=None):
+    """A <button> on anchors `where`, its rim (vanilla) and its label centered on it. tip: a tooltip's localization key; tipbind (round
+    IN4): a bound tooltip ({binding}) instead."""
     sprite, hover, color, hcolor = look["btn"]
-    tip = (' tooltip_key="%s"' % tip) if tip else ""
+    tip = (' tooltip="{%s}"' % tipbind) if tipbind else (' tooltip_key="%s"' % tip) if tip else ""
     o = ['<button depth="2" name="%s" sprite="%s" hoversprite="%s" defaultcolor="%s" hovercolor="%s" type="sliced" '
          'hoverscale="1.0" sound="[default_click]"%s %s/>' % (name, sprite, hover, color, hcolor, tip, where)]
     if look["rim"]:
@@ -140,7 +144,9 @@ def category_row(look, verb, y):
                              ' upper_case="true"' if look["upper"] else "")]
     for i, (suffix, key) in enumerate(CATEGORIES):
         where = anchors(frac(i, n), int(round(x0 + i * k)), frac(i + 1, n), int(round(x0 + (i + 1) * k - GAP)), y, y + ROW_H)
-        o += button(look, "btn%s%s" % (verb, suffix), where, key, tip="sc%s%s" % (verb, suffix))
+        # round IN4: a Take's tooltip names its Influence cost (bound: the server's price, the plain words with Influence off)
+        tipbind = ("sctaketip" + suffix.lower()) if verb == "Take" else None
+        o += button(look, "btn%s%s" % (verb, suffix), where, key, tip="sc%s%s" % (verb, suffix), tipbind=tipbind)
     return o
 
 

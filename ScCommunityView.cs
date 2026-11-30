@@ -202,9 +202,17 @@ namespace SurvivorCommunity
         /// <summary>
         /// Server, ScMirror.Send: the receiver's own lines after its community's block - role= (RoleOf) and ownops=1 (ScOwnerRule.May:
         /// it may use the Owner ops). From the client's platform id and body on the server, never from a number it sent. "" while
-        /// KeysOn is false.
+        /// KeysOn is false. Round IN4: then its own Influence (inf=, infh=; ScInfluenceView.ReceiverLines), in every mode.
         /// </summary>
         internal static string ReceiverLines(ClientInfo ci, int cid)
+        {
+            // round IN4: and the receiver's own Influence after them (inf=, infh=: ScInfluenceView), in every mode - Shared with one community
+            // included; nothing with Influence off, so those bytes are as before
+            return RoleLines(ci, cid) + ScInfluenceView.ReceiverLines(ci);
+        }
+
+        /// <summary>ReceiverLines' role part (round MP7 (part U); round db1's dsb=): role= and ownops=, or dsb=1 with the MP7 keys off.</summary>
+        private static string RoleLines(ClientInfo ci, int cid)
         {
             try
             {

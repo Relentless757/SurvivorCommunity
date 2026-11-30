@@ -641,8 +641,8 @@ luxuries**. You fill it with **bundles**.
 
 Craft a **Packing Station** from your backpack (30 wood, 5 forged iron, 2 duct tape). It is a lockable crate with an
 8x4 box. Open it and a strip appears under the grid, as wide as the grid. Its buttons carry short names (Food, Water,
-Meds, Ammo, Mats, Fuel, Lux); hold the pointer over one to see what it does. Under them, the stockpile's stock and the
-last action's message.
+Meds, Ammo, Mats, Fuel, Lux); hold the pointer over one to see what it does (a Take button's also says what it costs).
+Under them, the stockpile's stock with your Influence at the end, and the last action's message.
 
 - **Pack** (food, water, medical, ammo, materials, fuel, luxuries) turns what is in the box into bundles. Large bundles
   are made first, then one Medium or Small for the rest. The most valuable stacks go first, and anything short of a whole
@@ -741,10 +741,25 @@ window showing every stack in every storage box you placed inside the home zone,
 ### Influence
 
 **Influence** is what your community thinks of **you**: you earn it by working for the community and spend it when you
-take from the community for yourself. Each player has their own balance with each community (the `InfluenceShared` setting
-gives each community one shared balance instead). There is no display for it yet, a later version adds one: for now every
-earn and every spend shows as a message ("Deposited 6 bundles: +18 Influence."), and a refusal says how much you are short.
-Admins can see every balance with `sc influence` in the console.
+take from the community for yourself. Each player has their own balance with each community (the `InfluenceShared`
+setting gives each community one shared balance instead). Every earn and every spend also shows as a message ("Deposited
+6 bundles: +18 Influence."), and a refusal says how much you are short. Admins can see every balance with `sc influence`
+in the console.
+
+**Where you see it:**
+
+- **The community window's header,** left of the Players button: the Influence icon (a star in a ring) and your balance.
+  Press it and the morale panel shows your Influence instead: your last 8 changes this session and what each was for,
+  the prices, how to earn it, and what tomorrow's stipend pays at today's morale. Press it again, or Players, to go
+  back.
+- **With no community yet,** the same place says your Influence is held: it is added to your balance when you start or
+  join one, and the Influence view takes the favors panel's place.
+- **The Home Status panel** (section 9), beside the member count.
+- **The packing station:** the stock line ends with your Influence, each Take button's tooltip says what one bundle
+  costs, and the message under the buttons says what a Take cost, what a refund gave back and what a deposit earned.
+- **The member inventory panel** (section 15): a gold Influence mark in the corner of a slot that holds the member's own
+  gear. Taking that off costs Influence.
+- In multiplayer you see your own balance and changes only: the server never sends anyone another player's.
 
 **Starting out:** you get **50** the first time you are part of a community, whether you start it or join it. That is once
 per world: starting a new community after a disband, joining another one or rejoining gives nothing more. A save from
@@ -1095,6 +1110,7 @@ While you stand inside the home zone, a **Home Status** panel shows at the top o
 - food, water, medical, ammo, materials and fuel in the stockpile, each **red when it is below what the next day's rollover
   needs**;
 - the member count;
+- your **Influence** (the star in a ring);
 - the base's **noise**.
 
 It hides while a menu is open, and with the HUD (F7).
@@ -1789,9 +1805,10 @@ You change their gear by dropping items on the slots (single player, or the host
   back a tool you gave them; the work kit stays with them, each tool at its own fixed quality.
 - **Exactly as you gave it:** a weapon or armor piece you hand over keeps its quality, attachments and wear (it doesn't
   wear down while they carry it) and comes back exactly so. No loaded round or seated magazine is lost in a swap.
-- **Their own gear costs Influence** (section 5): what they joined with is theirs. Taking it, or swapping it for something
-  worse, costs twice what their gear score drops. The first click says the cost, a second click within 5 seconds pays it.
-  Something as good or better, anything on a slot they joined without, and job tools are free.
+- **Their own gear costs Influence** (section 5): what they joined with is theirs, and a gold Influence mark in the
+  corner of a weapon or armor slot shows it. Taking it, or swapping it for something worse, costs twice what their gear
+  score drops. The first click says the cost, a second click within 5 seconds pays it. Something as good or better,
+  anything on a slot they joined without, and job tools are free.
 - If they die, what you handed over drops with their backpack; if they leave the community, it goes into their pack.
 - A refused item stays on your cursor and a message says why: a launcher or explosive, dual pistols, an item a mod marks
   as unfinished, a tool on a weapon slot, armor for another slot. Slots take one item at a time.
@@ -2002,6 +2019,10 @@ crafting, the activities and ammo (spent only by shooting and as watch shifts st
 Under the food and the water, the days left count what comes in too: the stock lasts as many days as it covers what
 is used beyond the outposts, allies, garden or wells (an ordinary day, without tonight's rationing). When what comes in
 covers it all, the line reads "+N a day spare" or "Covered by what comes in".
+
+**Your Influence** is in the header, left of the Players button: the star in a ring and your balance. Press it and the
+morale panel shows the Influence view (section 5): your last changes, the prices, how to earn it and tomorrow's stipend.
+Press it again, or Players, to go back to morale.
 
 ### Members
 

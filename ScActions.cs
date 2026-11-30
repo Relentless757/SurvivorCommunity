@@ -310,6 +310,7 @@ namespace SurvivorCommunity
             Pending p;
             if (!pending.TryGetValue(requestId, out p)) return;
             pending.Remove(requestId);
+            ScInfluenceView.NoteReply(reply);       // round IN4: a balance the op changed shows at once
             Deliver(p.Callback, reply);
         }
 
@@ -370,6 +371,7 @@ namespace SurvivorCommunity
                 // round MP7 (core): a player with only their own relations is refused with scNoCommunity (WhyNot)
                 string why = WhyNot(p, op, e.Access);
                 if (why != null) return r.Fail(why);
+                int infBefore = ScInfluenceView.Peek(p);       // round IN4: the sender's balance, read only
                 try
                 {
                     e.Handler(p, args ?? new ScActionArgs(null, null), r);
@@ -380,6 +382,10 @@ namespace SurvivorCommunity
                     r.Fail("scActionFailed");
                     r.Hint = "";                // the review's n4: no follow-up from a half-run handler
                 }
+                // round IN4: an op that changed the sender's Influence answers the balance after it (the client's strip, window and HUD show
+                // it before its next block); a spend refused, a read and every op with Influence off answer nothing new
+                int infAfter = ScInfluenceView.Peek(p);
+                if (infAfter >= 0 && infAfter != infBefore) r.SetHint(ScInfluenceView.HintBalance, infAfter);
                 if (ScConfig.Verbose && !e.Quiet)
                     ScLog.Verbose("action " + op + " by " + p.PlayerDisplayName + ": " + (r.Ok ? "done" : "refused") + (string.IsNullOrEmpty(r.Message) ? "" : " (" + r.Message + ")"));
             }

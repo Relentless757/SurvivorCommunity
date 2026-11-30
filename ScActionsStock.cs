@@ -44,7 +44,8 @@ namespace SurvivorCommunity
     ///   stock.refund    ticket                                                       the unit back (box full or closed); hint stock
     ///   bundle.opened   s: the bundle's item name                                    the Logistics member's XP (ScLifeSkills)
     /// Hints: stock = the stockpile after the op ("food,meds,ammo,mats,fuel,water,luxury"), shown by a client's strip until its
-    /// copy catches up; ticket = the withdrawal's refund ticket.
+    /// copy catches up; ticket = the withdrawal's refund ticket. Round IN4: infearn (a deposit's Influence earned), infpaid (a Take's
+    /// cost), infback (a refund's Influence given back) for the strip's line, and inf (the balance after: ScActions.Dispatch).
     /// </summary>
     public static class ScActionsStock
     {
@@ -278,9 +279,10 @@ namespace SurvivorCommunity
                 return;
             }
             ScStockpile.CreditDeposit(counts, moved, sender is EntityPlayerLocal ? null : Who(sender));
-            ScInfluenceEarn.Deposit(sender, counts, moved);      // round IN2: the depositor earns Influence for each unit that went in
+            int earned = ScInfluenceEarn.Deposit(sender, counts, moved);      // round IN2: the depositor earns Influence for each unit that went in
             reply.Done();
             SetStockHint(reply);
+            if (earned > 0) reply.SetHint(ScInfluenceView.HintEarned, earned);     // round IN4: the strip's line says what it earned
         }
 
         /// <summary>
@@ -320,6 +322,7 @@ namespace SurvivorCommunity
             reply.Done();
             reply.SetHint(HintTicket, Issue(sender, r, payer, charged));
             SetStockHint(reply);
+            if (charged > 0) reply.SetHint(ScInfluenceView.HintPaid, charged);     // round IN4: the strip's line says what it cost
             ScInfluenceSpend.TellTaken(sender, r, charged);
         }
 
@@ -341,9 +344,10 @@ namespace SurvivorCommunity
                 ScRegistry.Community.Add(t.Res, 1);
             ScRegistry.SaveAtomic();
             // round IN3: and the Influence it cost back to its payer, into the community it was charged in (as the unit)
-            if (t.Charge > 0) ScInfluenceSpend.RefundTake(sender, t.Community, t.Payer, t.Charge, t.Res);
+            int back = t.Charge > 0 ? ScInfluenceSpend.RefundTake(sender, t.Community, t.Payer, t.Charge, t.Res) : 0;
             reply.Done();
             SetStockHint(reply);
+            if (back > 0) reply.SetHint(ScInfluenceView.HintBack, back);           // round IN4: the strip's line says what came back
         }
 
         /// <summary>
