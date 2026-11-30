@@ -427,11 +427,13 @@ One day's fade now: every member's Bond 1 toward 0.
 
 sc influence [READ]
 ~~~~~~~~~~~~~~~~~~~
-Influence (rounds IN1 and IN2, coming: players earn it, nothing spends it yet): the balances of the community this console acts in
+Influence (players earn it and spend it; README section 5): the balances of the community this console acts in
 ("sc community use <id>" picks one; else your own, else community 0). It shows whether Influence is on, the starting
-grant, and the shared pool if "InfluenceShared" has one. Then one line per player with an entry: the balance, whether
+grant (once per player per world: how many have had it), what the spends cost, and the shared pool if "InfluenceShared"
+has one. Then one line per player with an entry: the balance, whether
 the starting grant was given, and whether they are in the community now (a leaver's balance is kept there). Its players
-with no entry yet (the owner, the players it lists and those online in it) are listed too. Also "sc influence list".
+with no entry yet (the owner, the players it lists and those online in it) are listed too, with whether their starting
+grant is still due or was given in this world before. Also "sc influence list".
 
 sc influence [player] <player> [READ]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -454,7 +456,8 @@ sc influence log [player] [READ]
 This session's changes (at most "InfluenceHistory" per player): one player's, in every community, or every player's in
 the console's community. Each line has the day, the community, the change, the reason and the balance after. Round
 IN2: each earn is a line with its reason (a request, a favor, a rescue, the stipend's day; the
-Leadership bonus and anything past "InfluenceDailyCap" are noted in it).
+Leadership bonus and anything past "InfluenceDailyCap" are noted in it). Round IN3: each spend too (a bundle taken, a
+refund, a radio call, a member's gear change with her score before and after and what she joined with).
 
 ("sc morale", "sc drinks" and "sc day" are in section 1.)
 

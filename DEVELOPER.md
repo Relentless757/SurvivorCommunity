@@ -4378,7 +4378,8 @@ IN3 the spends, and IN4 shows players their balance and sends it to clients. `Sc
   - Each call also has an `EntityPlayer` overload. The owner pays like everyone else: nothing checks the owner.
 - **The starting grant** (`EnsureGranted`): `InfluenceStart`, once per player per community, given only in a founded community
   (`ScMembership.IsFounded`: never a personal record, nor Shared's community 0 before it starts). It goes into the pool while that
-  is on. The flag is set even when `InfluenceStart` is 0.
+  is on. The flag is set even when `InfluenceStart` is 0. **Round IN3: once per player per world** (`WorldGranted`, the world
+  record `[world] inflgranted=`): see Influence spending (round IN3); the "a restart grants again" notes below no longer hold.
 - **The lifecycle** (the hooks, each marked `// round IN1`):
   - **Found** (`ScZone.SetHome`'s first home: "Start a community here" in every mode, `home.set`, `sc home set`, the adoption):
     `OnFounded` grants the community's players (`ScMembership.DisbandPlayers`: the owner, listed players, players online in it).
@@ -4485,7 +4486,8 @@ adds the spends and IN4 the UI.
   0 and would bank 3 Influence a loop, which IN3 makes spendable. The plan's closure (-10 a Take, +3 a deposit) exists only once
   Take is charged. So `ScInfluenceEarn.Deposit` pays only while `ScInfluence.TakeCharged` is true; it is false in IN2, and a deposit
   logs `influence: ... no Influence (it would be N): deposits earn only while Take is charged`. **IN3 sets `TakeCharged` true where
-  it adds the charge to `stock.withdraw`**, and the deposit earn starts with it. The config keys stay.
+  it adds the charge to `stock.withdraw`**, and the deposit earn starts with it. The config keys stay. Round IN3: done - `TakeCharged`
+  is true, and `DepositCeiling` keeps a deposited unit below its Take cost (Influence spending, below).
 - **`MarkDone` takes the player now.** Every caller passes the one who finished it: `CheckDone` (the talker), `member.join`,
   `favour.poicleared` and `favour.given` (the sender), `enc.recruit` (the sender), `ScQuestNet.FavoursDone` (the journal's owner),
   `ScQuests.SyncCompleted` (the host's own player) and `ScTalkContext.Build` (the talker). It pays only when it marks the favor done
@@ -4529,6 +4531,97 @@ adds the spends and IN4 the UI.
   the record), which IN1's merge adds to their balance when they found or join. The other earns need a home, members or the
   stockpile, so they happen only to players of a founded community; the stipend skips personal records outright.
 - **Not earned:** supply and mining runs, outposts' production, allies' bundles (nobody brought them), and the console.
+
+## Influence spending (round IN3)
+
+Round IN3 (2026-11-29) makes Influence spendable, by the user's IN3 decisions of 2026-11-29 (the Influence plan's section 7) and
+the plan's sections 1b, 1d, 1e, 3b, 3c and 3d. `ScInfluenceSpend.cs` holds the Take, the radio and the paying helpers;
+`ScInfluenceGear.cs` (3.4 only, beside `ScHanded`) the member gear entitlement; `ScConfigInfluence.cs` the keys. Server only: every
+charge is made inside the op that does the thing, from the op's sender (`ScInfluence`'s `EntityPlayer` overloads), so a client's
+balance is never trusted (none is sent). Ops run one after another on the main thread, so a check and its charge in one op see no
+other change in between. **No protocol change (still 12)**: the quote is a new op and its cost a reply hint; results show as
+tells by key, refusals as the reply's words (formatted on the server, as SC's other refusals).
+
+- **The spends** (each hook is marked `// round IN3`; the amounts are the defaults):
+
+  | Spend | Hook | Cost | Refusal |
+  |---|---|---|---|
+  | Take one unit | `ScActionsStock.WithdrawFrom` (op `stock.withdraw`, after `StationFor`) | `TakeCost`: `InfluenceTake` 10 (Food, Water, Materials, Fuel), `InfluenceTakeValuable` 15 (Meds, Ammo), `InfluenceTakeLuxury` 20 | `ScStockpile.WithdrawRefusal` first (empty stock, the bundle item, a full box: nothing charged), then `ChargeTake` (`scIn3TakeShort`: cost, held, shortfall, the resource), then the debit |
+  | Refund | `ScActionsStock.Refund` (op `stock.refund`) | gives back the ticket's `Charge` to its `Payer`, into the ticket's `Community` (`ScInfluence.Refund`: that community's entry or pool, wherever the payer is now; no grant, cap or bonus) | the ticket's own rules (single use, the sender's, 120 s) |
+  | Air drop | `ScActionsRadio.Drop` | `InfluenceRadioDrop` 100 | `RadioAfford` once `ScRadio.CanDrop` passes (`scIn3RadioShort`); `RadioCharge` only when `RequestDrop` succeeded |
+  | Scouting | `ScActionsRadio.Scout` | `InfluenceRadioScout` 25 | the same, once `ScScouting.CanScout` passes (a classic resource) |
+  | Ally fighter / supply drop | `ScActionsRadio.AllyCall` | `InfluenceRadioFighter` / `InfluenceRadioAllyDrop` 50 | the same, once `ScEncCalls.CanCall` passes |
+  | A member's own gear (panel) | `ScMemberEquip.Drop` / `Take` (ops `member.geardrop` / `member.geartake`), the weapon and armor cases | `ScInfluenceGear.Cost`: `InfluenceGearFactor` 2 x the shortfall added | `ScInfluenceGear.Check` after `Gate` and the slot's refusals (`scIn3GearShort`, `scIn3GearQuote`, `scIn3GearRose`); `Settle` after the commit |
+  | A member's own gear (voice) | `ScArms.Keep` (Voice Control's "use X", AnyWeapon, the weapon dialog) | the same | `KeepRefusal` before anything changes; `Settle` after `SetGuarded` |
+
+  `InfluenceRadio` false makes all four radio calls free; each key 0 makes that spend free; Influence off charges nothing. The
+  console's `sc scout` and `sc enclave call` stay free (admin).
+- **The Take's ticket** (`ScActionsStock.Ticket`) records `Payer` (the sender's platform id; "" is this machine's own player with
+  none) and `Charge` (0 when it was free: Influence off, cost 0). A debit that failed after the charge (it cannot: the checks just
+  passed) gives the charge back at once. The tickets' clock is a `Stopwatch` now (the same real seconds as
+  `Time.realtimeSinceStartup`; the offline harness can issue and refund tickets).
+- **Deposits earn** (`ScInfluence.TakeCharged` true): `ScInfluenceEarn.PerUnit` is capped by `ScInfluenceSpend.DepositCeiling` -
+  the largest whole number d with `Scaled(d, 100) < TakeCost(r)`, at most the configured key. Then any deposit of n units of any
+  mix earns less than taking them cost (each unit's earn x the highest bonus is below its cost - 1/2, so the sum rounded once is
+  below the sum of the costs), and a free Take earns nothing back. The defaults are well under it (3 against 10: the ceiling is 6;
+  4 against 15 and 20: 9 and 13). A key set higher is cut, logged once. The harness proves it for every resource at Leadership 0,
+  50 and 100, and over 9,396 deposits on a 324-config grid.
+- **The starting grant once per player per world** (the user's revised decision): `ScInfluence.EnsureGranted` refuses a player
+  `WorldGranted` already - `ScWorldState.InfluenceGranted` holds them, or any community's entry carries the IN1 grant flag (still
+  written and read). No entry is made for them then. A grant given adds them to the world record. `KeepGrantFlags` copies a
+  community's flags into it before the record can go (`OnDisbanded`, a non-personal `MergeInto`), and `OnRegistryLoaded` copies
+  every community's flags first (an IN1/IN2 save's granted players count as granted - the migration, logged once). So refounding
+  after a disband, joining another community and Shared community 0's restart grant nothing; the IN1 harness checks that expected
+  a grant there now expect none.
+  - **The save:** `[world] inflgranted=id,id,...` (`WriteWorld` / `ParseWorld`, `BuildSaveText` only - never a client's
+    snapshot), sorted, ids `%`-escaped as `infl=` escapes them plus `,` and `-`; the empty id is written `-`. Nothing while nobody
+    was granted, so a save without Influence writes nothing new. A save is byte for byte the IN2 build's until the load hook runs.
+- **The member gear entitlement** (decision 14, the plan's section 3c):
+  - `Member.Own`: per `ScHanded` slot (ranged, melee, head, chest, hands, feet) an `Own` (score, item, quality) - what she joined
+    with. `RecordOnJoin` beside wq1's `RecordQualities` in `ScCommunity.Admit`, `ScEncJoin.JoinArriving` and the band join, from
+    the body (logged). Null for a member from before IN3 (or one who joined with no body): `Ensure` records it the first time it is
+    needed from her current gear (`Now`), with a slot holding a valid handed item (`ScHanded.Weapon` / `ScHanded.Armor`) or a
+    Wardrobe pick counted 0 (the player's), logged. Saved as `[member] own=slot:score:item:quality,...` (`own=none`: recorded,
+    nothing), never `forClients`, beside `wq=`.
+  - Scores (section 1e): a weapon `tier x 10 + quality` (`ScEncRequests.TierOf`); armor `3 x quality + 4 x class` (`ArmorClass`:
+    vanilla's `heavyArmor` 2, `mediumArmor` 1, else 0); quality 1-6 (no quality: 1); empty 0. What she has now (`Now`): her pair's
+    weapon of that half with the quality of the exact handed item, else her carried copy (`ScLoadout.CopyOf`, now internal), else
+    her recorded wq= quality; the armor her look wears there.
+  - `Cost(ent, before, after)` = factor x (max(0, ent - after) - max(0, ent - before)) when positive. An equal or better swap is
+    free, anything on a slot she joined bare is free, and a change already below her entitlement is charged only for the extra drop.
+    **Paying settles it**: `Settle` charges and lowers her entitlement on that slot to the new item. Free changes leave it.
+  - Not charged: tools (`QuoteChange` answers "" for them, the ops never price them), her pack and bag, the console, the Wardrobe,
+    her death.
+- **The panel's two presses** (`member.gearquote`, db1's Disband pattern):
+  - `XUiC_ScMemberInv.SlotDrop` / `SlotTake` (weapon and armor slots, host and client alike): a press that is not the armed second
+    one asks `member.gearquote` (ints npc, kind, index, mode 0 drop / 1 take; a remote drop's stack in the strings, never taken off
+    the cursor for a quote). `ScActionsGear.GearQuote` runs `ScMemberEquip.QuoteChange` (Gate, the slot's own quick refusals, then
+    `ScInfluenceGear.For`) and `Answer`: Done with hint `infcost` (0 = free: the panel makes the change at once; a drop only while
+    the cursor still holds that item), the quote's words for a charged one, or refused with the shortfall.
+  - A charged quote arms the panel for 5 s (`Confirmed`: the same member, slot, drop or take, item type). The second press sends
+    the change with `maxCost` = the quote (a new last int on `member.geardrop` / `member.geartake`; absent reads 0).
+  - `ScInfluenceGear.Check` in the act refuses a change that costs more than `maxCost` (`scIn3GearRose`, or `scIn3GearQuote` when
+    none was quoted) with hint `infcost` = the cost now, which arms the panel again (`ArmFrom`); a short player gets the shortfall.
+    A cost lower than quoted is charged at the lower amount.
+  - A server on an older build answers `scActionUnknown` to the quote: the panel then makes the change as before (it charges
+    nothing). A client on the deployed IN2 build sends no `maxCost`: its free changes work, a charged one is refused with the
+    quote's words every time.
+- **Keep** cannot ask twice (it runs off the swap event, the item already in her hand): with a cost, `KeepRefusal` refuses when
+  there is no payer (no leader), the payer is not of her community (`scIn3KeepNotYours`), or they cannot cover it
+  (`scIn3KeepShort`: the cost, held, shortfall, her name, her own weapon, the handed one) - before anything changes, like Keep's
+  other early returns, so the weapon stays held, not kept, and her own stays in her pair. Otherwise it goes ahead and `Settle`
+  charges once `SetGuarded` committed the swap (`scIn3KeepPaid`).
+- **Tells and words** (`Config/Localization.csv`, `scIn3*`): `scIn3Take`, `scIn3TakeRefund`, `scIn3RadioDrop`, `scIn3RadioScout`,
+  `scIn3RadioFighter`, `scIn3RadioAllyDrop`, `scIn3GearPaid`, `scIn3KeepPaid` (each `{0}` the amount); the refusals
+  `scIn3TakeShort`, `scIn3RadioShort` (with `scIn3What*`), `scIn3GearShort`, `scIn3GearQuote`, `scIn3GearRose`, `scIn3KeepShort`,
+  `scIn3KeepNotYours` (`{0}` the cost, `{1}` held, `{2}` the shortfall where they have one).
+- **Known gaps (the plan's section 3d, accepted):** the medic restock and the ammo resupply into a member's pack are uncharged
+  stockpile-to-player pipes (cooldown-bound, small); the outpost stash (off by default) is free; members' job and mining hauls in
+  linked crates can be packed and deposited; a forged cursor stack in a remote gear request or a forged deposit is co-op trust, as
+  MP3 decided (`InfluenceDailyCap` bounds the earn side).
+- **For IN4:** a client's own balance in `ScCommunityView.ReceiverLines`, the prices in the derived block, `inf` reply hints for the
+  strip and the panel (the quote's `infcost` already travels), the "hers" mark on slots from `Member.Own` (server side: send what
+  the slot holds against its entitlement), and the strip's tooltips with the Take cost.
 
 ## How it hangs together (for modders)
 

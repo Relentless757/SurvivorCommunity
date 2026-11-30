@@ -1555,7 +1555,7 @@ namespace SurvivorCommunity
         /// inventory window (0-XNPCCore equips by cloning it), else the first in her toolbelt, else in her bag; null when she
         /// carries none.
         /// </summary>
-        private static ItemValue CopyOf(EntityAlive e, string item, ItemValue held)
+        internal static ItemValue CopyOf(EntityAlive e, string item, ItemValue held)      // round IN3: internal (ScInfluenceGear reads her pair weapon's quality)
         {
             if (string.IsNullOrEmpty(item)) return null;
             ItemClass ic = ItemClass.GetItemClass(item, true);

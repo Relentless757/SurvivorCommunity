@@ -25,6 +25,12 @@ namespace SurvivorCommunity
     // - Starting grant: InfluenceStart (50) once per player per community, joiners included (Entry.Granted). At every load the
     //   known players of each founded community (owner, listed players) get theirs when they have none yet - so a save from before
     //   IN1 grants every current player once; the others get theirs at their next spawn (or their first change).
+    //   Round IN3, the user's decision: once per player per WORLD - the first community a player is ever in grants it; founding again,
+    //   joining another or Shared community 0's restart never does (the found/disband/refound loop is closed). ScWorldState.InfluenceGranted
+    //   ([world] inflgranted=, never to a client) remembers who was granted; at load every community's grant flags join it (an older save's
+    //   granted players count as granted), and the per-community flags are still written and read.
+    // - Round IN3: the spends are ScInfluenceSpend's (the stockpile's Take, the radio) and ScInfluenceGear's (a member's own gear); a Take
+    //   given back (stock.refund) comes back through Refund, into the community it was charged in.
     // - Floor 0: TrySpend refuses a spend the balance cannot cover and reports the shortfall; Penalize takes up to what is there.
     //   The owner pays like everyone else (no exemption anywhere).
     // - InfluenceShared (a host setting, off by default): one pool per community (CommunityState.InfluencePool) everyone earns into
@@ -82,8 +88,10 @@ namespace SurvivorCommunity
         /// Round IN2 (review): Take at a packing station (stock.withdraw) charges Influence. False in IN2: nothing charges it yet, so a
         /// deposit pays nothing (ScInfluenceEarn.Deposit) - Take 1, deposit it, repeat would net the stockpile 0 and bank free Influence
         /// that IN3 makes spendable. Round IN3 sets this true where it adds the Take charge, and the deposit earn starts with it.
+        /// Round IN3: true - stock.withdraw charges (ScActionsStock.WithdrawFrom, ScInfluenceSpend.TakeCost), so deposits earn; a deposited
+        /// unit never earns as much as taking it costs (ScInfluenceSpend.DepositCeiling), so a take-then-deposit loop always loses.
         /// </summary>
-        internal static bool TakeCharged = false;
+        internal static bool TakeCharged = true;
 
         /// <summary>The server, its registry loaded, on the main thread: where the balances live and may change.</summary>
         private static bool ServerReady
@@ -239,7 +247,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The starting grant (InfluenceStart) for the player in their current community, when it is a founded community and they never
-        /// had it there. True when given now. Saves.
+        /// had it there - round IN3: nor anywhere else in this world (EnsureGranted). True when given now. Saves.
         /// </summary>
         public static bool Grant(string pid)
         {
@@ -428,16 +436,119 @@ namespace SurvivorCommunity
         /// The starting grant: InfluenceStart to the player in cs (the pool while it is on), once - when Influence is on, cs is a founded
         /// community (never a personal record, nor an unstarted one) and the player's entry there was never granted. The flag is set even
         /// when InfluenceStart is 0 (the moment passed). Logged. True when given now. The caller saves.
+        /// Round IN3, the user's decision: once per player per WORLD - a player granted in any community (WorldGranted: the world record,
+        /// or a grant flag on any community's entry) is never granted again, so founding again after a disband, joining another community
+        /// or Shared community 0's restart gives nothing (the found/disband/refound loop is closed). No entry is made for them then (an
+        /// empty one while the shared pool is on: they are one of its players). A grant given now is noted in the world record
+        /// (ScWorldState.InfluenceGranted), and the per-community flag is still set.
         /// </summary>
         internal static bool EnsureGranted(CommunityState cs, string pid)
         {
             if (!On || cs == null || pid == null || cs.Id < 0 || !ScMembership.IsFounded(cs)) return false;
-            Entry e = EntryOf(cs, pid, true);
-            if (e.Granted) return false;
+            Entry e = EntryOf(cs, pid, false);
+            if (e != null && e.Granted) return false;
+            if (WorldGranted(pid))
+            {
+                // round IN3: granted in this world already (another community, or one gone since) - nothing given; while the shared pool is on
+                // they still count as one of its players (an empty entry: their share when it splits), as a grant would have made them
+                if (cs.InfluencePoolOn) EntryOf(cs, pid, true);
+                return false;
+            }
+            e = EntryOf(cs, pid, true);
             e.Granted = true;
+            NoteWorldGrant(pid);                        // round IN3
             int amount = Math.Max(0, ScConfig.InfluenceStart);
             if (amount > 0) Credit(cs, pid, amount, ReasonGrant);
             else ScLog.Out("influence: " + Who(pid) + "'s starting grant in " + cs.Label + " is 0 (InfluenceStart 0) - marked given");
+            return true;
+        }
+
+        // ------------------------------------------------------------------ round IN3: the starting grant once per player per world ----
+
+        /// <summary>
+        /// Round IN3: the player was given the starting grant in this world already - the world record (ScWorldState.InfluenceGranted) holds
+        /// them, or any community's entry for them carries the grant flag (IN1's per-community flags stay readable: a save from before IN3
+        /// counts its granted players as granted, before the load's migration writes them into the world record too).
+        /// </summary>
+        internal static bool WorldGranted(string pid)
+        {
+            if (pid == null) return false;
+            if (ScRegistry.WorldState.InfluenceGranted.Contains(pid)) return true;
+            foreach (CommunityState cs in ScCommunities.All)
+            {
+                Entry e;
+                if (cs.Influence.TryGetValue(pid, out e) && e != null && e.Granted) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Round IN3: a grant given (or its moment passed) - the player goes into the world record.</summary>
+        private static void NoteWorldGrant(string pid)
+        {
+            if (pid != null) ScRegistry.WorldState.InfluenceGranted.Add(pid);
+        }
+
+        /// <summary>
+        /// Round IN3: every grant flag of community cs goes into the world record - before a record goes (a disband, a fold into community 0),
+        /// so its players stay granted in this world after their entries are gone. Returns how many were new there.
+        /// </summary>
+        internal static int KeepGrantFlags(CommunityState cs)
+        {
+            if (cs == null) return 0;
+            int added = 0;
+            foreach (KeyValuePair<string, Entry> kv in cs.Influence)
+                if (kv.Value != null && kv.Value.Granted && ScRegistry.WorldState.InfluenceGranted.Add(kv.Key)) added++;
+            return added;
+        }
+
+        /// <summary>Round IN3: how the world record writes the empty id (this machine's own player with no platform id; a real id is never "-").</summary>
+        private const string EmptyIdToken = "-";
+
+        /// <summary>
+        /// Round IN3: [world] inflgranted=id,id,... - who had the starting grant in this world, sorted; ids %-escaped (commas too), the empty
+        /// id as "-". Nothing while nobody was granted (a save without Influence writes nothing new). Only the save's [world]
+        /// (ScRegistry.BuildSaveText): never in a client's snapshot.
+        /// </summary>
+        internal static void WriteWorld(StringBuilder sb, ScWorldState ws)
+        {
+            if (sb == null || ws == null || ws.InfluenceGranted.Count == 0) return;
+            var ids = new List<string>(ws.InfluenceGranted);
+            ids.Sort(StringComparer.Ordinal);
+            var line = new StringBuilder();
+            foreach (string id in ids)
+            {
+                if (line.Length > 0) line.Append(',');
+                line.Append(id.Length == 0 ? EmptyIdToken : Esc(id).Replace(",", "%2C").Replace("-", "%2D"));
+            }
+            sb.AppendLine("inflgranted=" + line);
+        }
+
+        /// <summary>Round IN3: an inflgranted= line into the world record (more than one line adds up; an empty part is a stray comma).</summary>
+        internal static void ParseWorld(ScWorldState ws, string val)
+        {
+            if (ws == null || string.IsNullOrEmpty(val)) return;
+            foreach (string part in val.Split(','))
+            {
+                string id = part.Trim();
+                if (id.Length == 0) continue;
+                ws.InfluenceGranted.Add(id == EmptyIdToken ? "" : Unesc(id));
+            }
+        }
+
+        /// <summary>
+        /// Round IN3: a charge given back (stock.refund) - into the payer's balance with the community it was charged in (cid: its pool while
+        /// that is on), wherever the payer is now; with that community gone, where they are now. No grant, no daily cap, no Leadership bonus:
+        /// exactly what was taken comes back. Runs with Influence off too (what was taken is given back). Logs, notes, saves. True when given.
+        /// </summary>
+        internal static bool Refund(int cid, string pid, int amount, string reason)
+        {
+            if (!ServerReady || amount <= 0 || pid == null || !IdOk(pid, "Refund")) return false;
+            CommunityState cs = cid >= 0 ? ScCommunities.ById(cid) : null;
+            if (cs == null) cs = Locate(pid, true);
+            if (cs == null) return false;
+            if (On) SyncPool(cs);
+            Credit(cs, pid, amount, reason);
+            ScRegistry.SaveAtomic();
             return true;
         }
 
@@ -608,6 +719,7 @@ namespace SurvivorCommunity
         internal static int MergeInto(CommunityState from, CommunityState into)
         {
             if (from == null || into == null || from == into) return 0;
+            if (!from.Personal) KeepGrantFlags(from);       // round IN3: its players stay granted in this world after it retires
             if (from.InfluencePoolOn) SplitPool(from);
             if (from.Influence.Count == 0) return 0;
             if (On) SyncPool(into);
@@ -708,6 +820,7 @@ namespace SurvivorCommunity
         internal static int OnDisbanded(CommunityState cs, List<string> pids, string whose)
         {
             if (cs == null) return 0;
+            KeepGrantFlags(cs);         // round IN3: its players stay granted in this world (no grant when they found or join again)
             long lost = 0;
             var parts = new List<string>();
             try
@@ -787,6 +900,12 @@ namespace SurvivorCommunity
             ScInfluenceEarn.OnRegistryLoaded();      // round IN2: who played today and the daily cap's counts start over with the session
             try
             {
+                // round IN3: the world record of who was granted takes every grant flag of every community (a save from before IN3: its
+                // granted players count as granted - the user's decision), before anything can grant
+                int migrated = 0;
+                foreach (CommunityState cs in ScCommunities.All) migrated += KeepGrantFlags(cs);
+                if (migrated > 0)
+                    ScLog.Out("influence: " + migrated + " player(s) with a starting grant on record in a community count as granted in this world (the grant is once per player per world now)");
                 int granted = 0, pools = 0;
                 if (On)
                     foreach (CommunityState cs in ScCommunities.All)
@@ -1019,7 +1138,10 @@ namespace SurvivorCommunity
             foreach (string pid in players)
             {
                 if (cs.Influence.ContainsKey(pid)) continue;
-                lines.Add("  " + Who(pid) + ": no entry yet" + (On && ScMembership.IsFounded(cs) ? " - the starting grant is due (their next spawn or change)" : ""));
+                // round IN3: once per player per world - a player granted before (elsewhere, or in a community gone since) is not due
+                lines.Add("  " + Who(pid) + ": no entry yet" + (!On || !ScMembership.IsFounded(cs) ? ""
+                          : WorldGranted(pid) ? " - their starting grant was given in this world before (once per world)"
+                          : " - the starting grant is due (their next spawn or change)"));
             }
             return lines;
         }
@@ -1033,7 +1155,7 @@ namespace SurvivorCommunity
             var lines = new List<string>();
             CommunityState cur = Locate(pid, false);
             Entry ce = cur != null ? EntryOf(cur, pid, false) : null;
-            bool due = cur != null && On && ScMembership.IsFounded(cur) && (ce == null || !ce.Granted);
+            bool due = cur != null && On && ScMembership.IsFounded(cur) && (ce == null || !ce.Granted) && !WorldGranted(pid);    // round IN3: once per world
             lines.Add(Who(pid) + " " + (cur != null
                       ? "is in " + cur.Label + (cur.Personal ? " (their own relations)" : "") + ": spends from " + (cur.InfluencePoolOn ? "its shared pool, " : "their entry, ") + BalanceOf(cur, pid)
                         + (due ? " (the starting grant " + ScConfig.InfluenceStart + " is due: their next spawn or change)" : "")
@@ -1074,7 +1196,10 @@ namespace SurvivorCommunity
         /// <summary>The settings in one phrase (the console's header).</summary>
         internal static string SettingsText()
         {
-            return (On ? "on" : "OFF (Influence false)") + ", starting grant " + ScConfig.InfluenceStart + ", " + (ScConfig.InfluenceShared ? "one shared pool per community (InfluenceShared)" : "per player (InfluenceShared false)");
+            return (On ? "on" : "OFF (Influence false)") + ", starting grant " + ScConfig.InfluenceStart + " (once per player per world: "
+                   + ScRegistry.WorldState.InfluenceGranted.Count + " granted so far)"           // round IN3
+                   + ", " + (ScConfig.InfluenceShared ? "one shared pool per community (InfluenceShared)" : "per player (InfluenceShared false)")
+                   + ", " + ScInfluenceSpend.CostsText();                                          // round IN3: what the spends cost
         }
 
         // ------------------------------------------------------------------ the save ----

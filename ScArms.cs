@@ -2490,6 +2490,9 @@ namespace SurvivorCommunity
         /// zeroes the window copy's Meta); before n12 they were lost with the window copy. 0-XNPCCore's banked rounds for the
         /// gun that left the pair become loose rounds (ScAmmo.ReleaseXnpcTable). A stale stored item of that slot comes back
         /// with the rest. Anyone without a member record (a hired stranger) keeps the old behavior.
+        /// Round IN3 (decision 14): for a member, a weapon that leaves her below what she joined with on that half of her pair costs the
+        /// player who gave the order Influence (ScInfluenceGear: 2 x the score lost; a weapon as good or better is free). Paid when they can
+        /// (told how much), else refused before anything changes - the weapon stays held, not kept, and they are told why.
         /// </summary>
         private static bool Keep(EntityAlive npc, string name, string token, int slot, EntityPlayer player, string route)
         {
@@ -2516,6 +2519,21 @@ namespace SurvivorCommunity
                 ScLog.Warn(name + ": could not keep the handed " + token + " - it has a Locked & Loaded magazine in it that SC cannot give back to her bag (take the magazine out first)");
                 return false;
             }
+            // round IN3 (decision 14): her own gear costs Influence - a weapon that leaves her below what she joined with on this half of
+            // her pair is charged to the player who gave the order. Keep runs after the swap event (she already holds it): it cannot ask
+            // twice, so it charges when they can pay and refuses otherwise - before anything changes, as the returns above: the weapon
+            // stays held, not kept, her own stays in her pair, and the player is told why (KeepRefusal)
+            ScInfluenceGear.Quote cost = exact ? ScInfluenceGear.For(m, npc, hslot, handed) : null;
+            if (cost != null && cost.Cost > 0)
+            {
+                string refused = ScInfluenceGear.KeepRefusal(player, m, cost, ItemLabel(old ?? token), ItemLabel(token));
+                if (refused != null)
+                {
+                    Patches_Xnpc.Count("in3-keep-refused");
+                    ScLog.Out(name + ": did not keep the handed " + token + " (" + route + ") - " + refused + "; it stays in her hand, not in her pair");
+                    return false;
+                }
+            }
             if (exact) ScHanded.Put(m, hslot, ScHanded.Clean(handed, ranged));
             var change = new Loadout();
             change.Set(ranged, token);
@@ -2528,6 +2546,9 @@ namespace SurvivorCommunity
                 return false;
             }
             if (exact) ScHanded.RecordWeaponQuality(m, hslot);      // round wq1 (review, WQ1-n1): only once the swap is committed
+            // round IN3: the swap is committed - the player pays (KeepRefusal said they could, nothing changed in between) and her entitlement
+            // on this half drops to the weapon she keeps now
+            if (cost != null && cost.Cost > 0) ScInfluenceGear.Settle(player, m, cost, route, ScInfluenceGear.TellKeepPaid, name, ItemLabel(token));
             RetargetRemembered(npc, old, token);
             var back = new List<ItemStack>();
             // the handed item lives in the pair now; a non-member's mods come back, a member's stay on it (n12). Its own loose

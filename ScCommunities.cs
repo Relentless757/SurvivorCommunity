@@ -248,6 +248,15 @@ namespace SurvivorCommunity
         /// Saved as [membership] optout=pid:cid.
         /// </summary>
         public readonly Dictionary<string, SortedSet<int>> OptOuts = new Dictionary<string, SortedSet<int>>(StringComparer.Ordinal);
+
+        // ---- round IN3 ----
+        /// <summary>
+        /// Round IN3, the user's decision: the platform ids that were given Influence's starting grant in this world - once per player per
+        /// world, so founding again, joining another community or a disband never grants twice (ScInfluence.EnsureGranted). Filled at
+        /// load from every community's grant flags (a save from before IN3) and at each grant. Server only: saved as [world]
+        /// inflgranted=id,id,... (ids %-escaped), never in a client's snapshot.
+        /// </summary>
+        public readonly HashSet<string> InfluenceGranted = new HashSet<string>(StringComparer.Ordinal);
     }
 
     /// <summary>

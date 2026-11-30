@@ -56,12 +56,96 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   they spend from now; `sc influence log [player]` lists this session's changes. Admin only.
 - Round IN2: every earn is a line in `sc influence log` with its reason, and an `influence:` line in the log. `sc morale <n>`
   then `sc day` pays the day's stipend at once (once a day).
+- Round IN3: every spend is a line too (a bundle taken, a refund, a radio call, a member's gear change). `sc influence`'s header
+  shows the prices and how many players had the starting grant in this world; `sc influence <player> set <n>` sets up a shortfall.
 
 **Voices (round vo12)**
 
 - `sc voice where [id|name]` (`scl voice where` on a client) makes that NPC, or the nearest survivor within 20 m or raider within
   `TauntMaxDistance`, say a line now: it prints how far away and in which direction they are, the path (Voice Control's player
   or SC's own source), the range and about how loud it is where you stand, and the log prints the source's settings.
+
+## Round IN3 (2026-11-29): Influence, spending
+
+Why: players now spend Influence (the user's IN3 decisions of 2026-11-29). **Taking from the stockpile** at a packing station or
+an outpost's claim box costs 10 a unit (Food, Water, Materials, Fuel), 15 (Meds, Ammo) or 20 (Luxury); a bundle that goes back
+to the stockpile (stock.refund) gives its Influence back. With Take charged, **deposits earn** (3 a unit, 4 for Meds, Ammo and
+Luxury), and a take-then-deposit loop always loses (a deposited unit never earns as much as taking it costs, even at Leadership
+100). **The radio** costs the caller: air drop 100, scouting 25, an ally's fighter 50, an ally's supply drop 50 (`InfluenceRadio`,
+on), charged only when the call goes through. **A member's own gear**: what she joined with (weapons and armor, not tools) is
+recorded per slot; a change that leaves a slot below it costs 2 x the score drop (a weapon tier x 10 + quality, armor 3 x
+quality + 4 medium / + 8 heavy), anything as good or better is free, paying makes the new item hers. The member panel asks
+twice: the first press quotes the cost (`member.gearquote`), the second within 5 s pays it, and the server refuses if the cost
+rose. Voice Control's "use X" charges at once when the player can pay, and otherwise she keeps her own weapon and the player is
+told why. **The starting grant is once per player per world** now: the first community a player is ever in gives the 50;
+refounding after a disband, joining another or Shared community 0's restart never does. Linked storage, crafting from storage
+and the outpost stash stay free; no dukes conversion; the owner pays like everyone else; a spend that cannot be covered is
+refused with the shortfall. Build `sc34_in3`, **not deployed**, untested in game. **No protocol change (still 12):** the quote
+is an op and its cost a reply hint; balances still never reach a client (IN4). New save lines, never sent to a client and
+dropped by the deployed build at its next save: `[world] inflgranted=` (who had the grant) and `[member] own=` (her gear
+entitlement). Checked offline: the Influence harness, 449 checks, 0 failures - IN1's and IN2's (updated for the world grant
+and the deployed IN2 build) plus the Take's charge, refusals and their order, the refund into the community the unit came from,
+the loop over every resource and Leadership level and 9,396 deposits over a grid of 324 configs, the grant once per world with a pre-IN3 save's
+migration, the radio's costs, and the gear entitlement (equal and better swaps free, a downgrade charged and settled, the
+quote then confirm, the cost-rose refusal, the shortfall, the lazy record from her non-handed gear, Keep's refusals).
+
+**Single player** (a test save with a community, members, a packing station and a radio station; `sc influence` before each step)
+- [ ] Load a save played with IN1 or IN2: the log has `influence: N player(s) with a starting grant on record in a community count
+      as granted in this world`. `sc save`: the save's `[world]` has `inflgranted=<your platform id>`.
+- [ ] Take one small Food bundle at the packing station: the strip says it was taken, and a message "You took a small food bundle
+      from the stockpile: -10 Influence." `sc influence` shows 10 less. Meds: -15; Luxury: -20.
+- [ ] `sc influence <you> set 5`, then Take Food: refused in the strip, "Not enough Influence to take a small food bundle: it costs
+      10, you hold 5 (5 short)."; the stockpile keeps the unit.
+- [ ] With 5 Influence, Take a resource the stockpile has none of: "The stockpile has no ... bundles." (the stock's own refusal
+      comes first). With the box full: "The box is full." Nothing is charged either time.
+- [ ] Take at an outpost's claim box: the same prices.
+- [ ] Deposit bundles: "Deposited N bundles: +M Influence." (3 a unit, 4 for Meds, Ammo, Luxury). Take one Food and deposit it
+      again: -10, then +3.
+- [ ] Linked storage (take and put items), crafting from storage, and an outpost's own stash: no Influence message, no change.
+- [ ] The radio's air drop with less than 100: the window says "Not enough Influence for an air drop: it costs 100, you hold N (M
+      short)." and no plane comes. With 100 or more: the planes come and "Air drop called in: -100 Influence." Ask again while it
+      is waiting for its time: the usual wait message, nothing charged.
+- [ ] Scouting: -25 ("Scouting over the radio: -25 Influence."). An ally's fighter and supply drop: -50 each, only once the ally
+      answers (a refused call costs nothing).
+- [ ] `InfluenceRadio` false in `Config/blocks.xml`, restart: the four radio calls are free. Set it back.
+- [ ] Recruit a survivor who carries a gun and wears armor: the log has `influence: <name> (id N) joined with ranged ... - her gear
+      entitlement`. `sc save`: her `[member]` section has `own=ranged:...`.
+- [ ] Her inventory panel: drop a better gun of yours on Ranged: no Influence message, it swaps at once (her gun to your cursor).
+      Drop her own gun back: free too (as good as what she joined with).
+- [ ] Click her own gun on Ranged to take it: a message "<name> would be worse equipped than when they joined: this costs N
+      Influence. Do it again within 5 seconds to pay." and nothing changes (N = 2 x (tier x 10 + quality)). Click again within 5 s:
+      the gun comes to your cursor and "<name> is worse equipped than when they joined: -N Influence." Wait longer than 5 s
+      between the clicks: it asks again.
+- [ ] Drop a worse gun on Ranged: quoted at 2 x the drop; pay it. Then take that worse gun off: quoted only from the worse gun's
+      score (she agreed to the trade), never her old gun's again.
+- [ ] Armor: take a piece she joined with off its slot: quoted 2 x (3 x quality, + 4 medium, + 8 heavy); pay, and it comes off.
+      A piece as good or better: free.
+- [ ] With too little Influence, the first click on a charged change already says "Not enough Influence: ... (N short)."
+- [ ] Job tools: never charged.
+- [ ] A member who joined before this build: the first charged change logs `had no gear entitlement on record (a member from
+      before round IN3)`; a slot holding a weapon or piece you handed her earlier counts 0 (taking it back is free).
+- [ ] Voice Control: put a worse weapon in her pack and say "use <weapon>": with enough Influence she keeps it, "<name> keeps the
+      <weapon> in place of their own: -N Influence."; with too little, "<name> keeps their own <weapon>: the <weapon> would cost N
+      Influence and you hold M (K short)." and she goes back to her own (the log: `did not keep the handed ...`). A better weapon:
+      free, as before.
+- [ ] A new save in PerPlayer: start a community (+50), disband it, start another: no second 50 (`sc influence` 0). A player who
+      joins another community later: no 50 there either; `sc influence` lists them "their starting grant was given in this world
+      before" until they have an entry.
+- [ ] `Influence` false, restart: nothing is charged anywhere (Take, radio, gear), and deposits earn nothing.
+
+**Dedicated server, PerParty** (owner A and player B in A's community; player C on their own relations; every machine on this build)
+- [ ] B takes a bundle: B's balance drops, A's does not (the log line names B). B with too little: refused in B's strip with B's
+      shortfall.
+- [ ] B calls an air drop and an ally's supply drop: B pays (100, 50), A nothing.
+- [ ] B opens A's member's panel: the first click on a charged change shows the quote within a moment; the second click within 5 s
+      pays from B's balance, and B's cursor gets the item. A free change goes through on the first click (after the quick quote).
+- [ ] B voice-orders a member to use a worse weapon: B pays, or B is told why not.
+- [ ] C (no community) at A's packing station: refused as before (no community), nothing charged.
+- [ ] C joins A's party: 50 (their first community). C leaves and starts their own: no second 50.
+- [ ] Each player reads their own Influence messages in their own language (refusals are in the server's language, as SC's
+      other refusals).
+- [ ] A client on the deployed build (IN2) still connects. Its free gear changes work; a charged one answers the quote's words
+      every time (it cannot send the second press): update that client.
 
 ## Round vo12 (2026-11-29): voices come from where the speaker is
 

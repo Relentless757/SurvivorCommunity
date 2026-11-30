@@ -19,6 +19,9 @@ namespace SurvivorCommunity
     ///   Small bundle into its grid. When the box filled up or was closed in between, stock.refund (the ticket) gives the unit
     ///   back to the stockpile; a refused refund puts the bundle into the player's bag instead (ScItemTx.GiveToLocal). Exact
     ///   either way: the stockpile or the player has it.
+    ///   Round IN3: the unit costs the sender Influence (ScInfluenceSpend.TakeCost: 10, 15 for Meds and Ammo, 20 for Luxury), charged
+    ///   on the server after the withdrawal's own checks (WithdrawFrom; short: refused with the shortfall, nothing taken). The ticket
+    ///   records the payer and the charge, and stock.refund gives back both. Deposits earn Influence (ScInfluenceEarn.Deposit).
     /// On the host and in single player the handler runs inline, with the host's own box, so both halves run back to back with
     /// the old checks, lines and order. Requests are handled one after the other on the server's main thread, so two players
     /// (two stations, or the last unit) are judged against the stockpile the first one left: the second gets scStockEmpty.
@@ -61,6 +64,9 @@ namespace SurvivorCommunity
             public World World;
             /// <summary>Round MP6 (part G): the community whose stockpile the unit came out of (the refund goes back there).</summary>
             public int Community;
+            /// <summary>Round IN3: who paid for the unit (platform id; "" is this machine's own player with none) and what it cost (0: free).</summary>
+            public string Payer;
+            public int Charge;
         }
 
         /// <summary>The server's open withdrawal tickets, by id (main thread).</summary>
@@ -287,11 +293,34 @@ namespace SurvivorCommunity
             if (StationFor(sender, args.Pos(0), reply) == null) return;
             Resource r;
             if (!ResourceArg(args.Int(3, -1), out r)) { reply.Fail("scInternal", ""); return; }
-            string why;
-            if (!ScStockpile.DebitWithdraw(r, args.Int(4) != 0, out why)) { reply.Fail(why, ""); return; }
+            WithdrawFrom(sender, r, args.Int(4) != 0, reply);       // round IN3: the rest (the charge) on its own, after the station's checks
+        }
+
+        /// <summary>
+        /// Round IN3: stock.withdraw past the station's checks (the sender's community's scope) - the withdrawal's own refusals first
+        /// (ScStockpile.WithdrawRefusal: an empty stock, the bundle item, a full box - nothing is charged), then the Take's Influence
+        /// (ScInfluenceSpend.ChargeTake: refused with the shortfall, nothing taken), then one unit debited. The ticket records the payer and
+        /// the charge, so stock.refund gives back both; the sender is told the cost. Should the debit fail after the charge (it cannot: the
+        /// checks just passed and nothing changed in between), the charge comes back at once.
+        /// </summary>
+        internal static void WithdrawFrom(EntityPlayer sender, Resource r, bool room, ScActionReply reply)
+        {
+            string why = ScStockpile.WithdrawRefusal(r, room);
+            if (why != null) { reply.Fail(why, ""); return; }
+            int charged;
+            string refusal;
+            if (!ScInfluenceSpend.ChargeTake(sender, r, out charged, out refusal)) { reply.Fail(refusal); return; }
+            string payer = ScPlayers.IdOf(sender);
+            if (!ScStockpile.DebitWithdraw(r, room, out why))
+            {
+                if (charged > 0) ScInfluence.Refund(ScRegistry.CurrentId, payer, charged, "the withdrawal failed after the charge");
+                reply.Fail(why, "");
+                return;
+            }
             reply.Done();
-            reply.SetHint(HintTicket, Issue(sender, r));
+            reply.SetHint(HintTicket, Issue(sender, r, payer, charged));
             SetStockHint(reply);
+            ScInfluenceSpend.TellTaken(sender, r, charged);
         }
 
         /// <summary>stock.refund: a withdrawn unit that did not fit (or found the box closed) goes back, once per ticket.</summary>
@@ -311,6 +340,8 @@ namespace SurvivorCommunity
             using (ScRegistry.Use(ScCommunities.ById(t.Community) != null ? t.Community : ScRegistry.CurrentId))
                 ScRegistry.Community.Add(t.Res, 1);
             ScRegistry.SaveAtomic();
+            // round IN3: and the Influence it cost back to its payer, into the community it was charged in (as the unit)
+            if (t.Charge > 0) ScInfluenceSpend.RefundTake(sender, t.Community, t.Payer, t.Charge, t.Res);
             reply.Done();
             SetStockHint(reply);
         }
@@ -331,20 +362,28 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ withdrawal tickets (the server) ----
 
-        private static int Issue(EntityPlayer sender, Resource r)
+        private static int Issue(EntityPlayer sender, Resource r, string payer, int charge)
         {
             Purge();
             int id = ++nextTicket;
             if (id <= 0) id = nextTicket = 1;
-            tickets[id] = new Ticket { EntityId = sender.entityId, Res = r, At = Time.realtimeSinceStartup, World = ScCommunity.World,
-                                       Community = ScRegistry.CurrentId };      // round MP6 (part G)
+            tickets[id] = new Ticket { EntityId = sender.entityId, Res = r, At = Clock(), World = ScCommunity.World,
+                                       Community = ScRegistry.CurrentId,      // round MP6 (part G)
+                                       Payer = payer ?? "", Charge = Math.Max(0, charge) };     // round IN3
             return id;
         }
+
+        /// <summary>
+        /// Round IN3: a ticket's real seconds - a Stopwatch, the same real time Time.realtimeSinceStartup gave (a ticket lives TicketSeconds
+        /// either way), and one the offline harness can run (Unity's clock is native).
+        /// </summary>
+        private static readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+        private static float Clock() { return (float)clock.Elapsed.TotalSeconds; }
 
         private static void Purge()
         {
             if (tickets.Count == 0) return;
-            float now = Time.realtimeSinceStartup;
+            float now = Clock();
             World w = ScCommunity.World;
             expired.Clear();
             foreach (var kv in tickets)
