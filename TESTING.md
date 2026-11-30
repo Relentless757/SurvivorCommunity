@@ -144,19 +144,19 @@ on `Verbose` for the log lines. Stand inside the base near residents.
 
 - [x] The recordings are placed: `python -I Tools/voice_lines.py check` passes with every voice at 776 of 776 lines
       (`hello 46/46`) and no stray clip.
-- [ ] `sc voice hello`: "greetings by mood on", your homecoming window, the pool sizes (member steady 21, uneasy low 7 +
+- [x] `sc voice hello`: "greetings by mood on", your homecoming window, the pool sizes (member steady 21, uneasy low 7 +
       any 11, away steady 9 / uneasy 11, stranger 10, prospect 6, visitor 2, band 3, enclave 4/3/5) and each member's
       greeting band with her mood and community morale.
-- [ ] `sc morale 80`, walk up to residents at home: lines from the upbeat and neutral groups ("Things are going well around
+- [x] `sc morale 80`, walk up to residents at home: lines from the upbeat and neutral groups ("Things are going well around
       here, for once.", "All quiet on my end.") and the old six; never a subdued one. The log: `walk-up greeting (member,
       steady): greet.member.N`.
-- [ ] `sc morale 40`: neutral and subdued lines, about half subdued ("Not much to smile about lately."); never an upbeat
+- [x] `sc morale 40`: neutral and subdued lines, about half subdued ("Not much to smile about lately."); never an upbeat
       one, "Welcome home, boss." or "There's coffee. Well, there's hot water.". The log: `(member, uneasy)`.
-- [ ] `sc morale 60` with a member whose own mood is under 50 (injured: `sc injure <name>`): she uses the Uneasy pool, the
+- [x] `sc morale 60` with a member whose own mood is under 50 (injured: `sc injure <name>`): she uses the Uneasy pool, the
       others don't. `sc morale 47` with a member whose mood is over 50 (a Bond or trait): Uneasy pool; with
       `GreetBandByCommunity` false, Steady.
-- [ ] Over many greetings no member line repeats before the others of her pool have played.
-- [ ] Stay home over 5 minutes after loading, walk up to residents: no "you came back" line ("Good to see you back in one
+- [x] Over many greetings no member line repeats before the others of her pool have played.
+- [x] Stay home over 5 minutes after loading, walk up to residents: no "you came back" line ("Good to see you back in one
       piece.", "Welcome home, boss.", "Any luck out there?", "Look who's back! We were starting to wonder.", "You made it
       back. Good. That's something."); `sc voice hello` shows the window closed. Leave the home zone for 5+ minutes and come
       back (or `sc voice hello back on`): they can play for 5 minutes.
@@ -188,7 +188,7 @@ on `Verbose` for the log lines. Stand inside the base near residents.
 - [ ] `sc voice opener <name>` on a member, a stranger and a prospect: the quiet window, the morale opener's chance (or
       why it is held), the pool with its chance, how many are recorded and in which voice, and an example. On an enclave's
       or a band's person: the stock line.
-- [ ] `sc voice hello steady`, `uneasy`, `away`, `opener`, `stranger`, `recruit`, `visitor`, `band`, `neutral`,
+- [x] `sc voice hello steady`, `uneasy`, `away`, `opener`, `stranger`, `recruit`, `visitor`, `band`, `neutral`,
       `friendly`, `allied` near a survivor: a line of that pool, in her voice.
 - [ ] `GreetMoodLines` false: the greetings and openers of vo10 and none of this round's lines (a Happy member never says
       "Not much to smile about lately.", a runner never "Hey, you're home! Come sit a while.", a stranger never "Hold it
@@ -221,11 +221,11 @@ still connects. Checked offline:
 - the disband, MP7 and save round-trip harnesses: the same results as the deployed build.
 
 **Single player**
-- [ ] Load a save from before IN1 that has a community: the log has `influence: ... the starting grant (50) given now to 1
+- [x] Load a save from before IN1 that has a community: the log has `influence: ... the starting grant (50) given now to 1
       player(s)`. `sc influence` lists you with 50, "starting grant given". Quit and load again: no grant line now, still 50.
-- [ ] `sc influence <you> add 20`: 70. `sc influence <you> add -100`: refused, it says how far below 0 that would go.
+- [x] `sc influence <you> add 20`: 70. `sc influence <you> add -100`: refused, it says how far below 0 that would go.
       `sc influence <you> set 5`: 5. `sc influence log` lists those changes with the day. `sc influence <you>` shows the same 5.
-- [ ] `sc save`, then open `survivor_communities.txt` in the save folder: the `[community]` section has
+- [x] `sc save`, then open `survivor_communities.txt` in the save folder: the `[community]` section has
       `infl=<your platform id>:5:g`.
 - [ ] A new save in PerPlayer (`CommunityMode` PerPlayer): before you start a community, `sc influence <you> add 10` (your own
       relations: 10, no grant). Start a community on your claim: `sc influence` shows 60 (your 10 plus the 50).
