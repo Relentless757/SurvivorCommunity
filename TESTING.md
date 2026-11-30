@@ -76,7 +76,8 @@ the max distance), and a survivor's line through Voice Control's player played w
 AudioSource. Now that source is SC's 3D voice while SC's line
 plays on it, and Voice Control's own settings come back right after, so Voice Control's own speech is unchanged. With
 `VoiceGameMixer` (on) SC's voices go through the game's voice mixer group (vanilla's trader voice-over), so underwater, stunned
-and deafened muffle them. The radio stays 2D. Build `sc34_vo12`, **not deployed**, untested in game. No save change; **the
+and deafened muffle them. The radio stays 2D. Build `sc34_vo12` (with the review's and re-checks' fixes), **deployed 2026-11-29** (`port-3.4`
+a254a37d, DLL edd39661), untested in game. No save change; **the
 protocol stays 12**: nothing new travels (the server only sends a taunt to players up to 80 m away now), so a client on the
 deployed build still connects and plays the lines as it did. Settings: `VoiceMinDistance` 3, `VoiceMaxDistance` 40 (at least
 40), `TauntMinDistance` 10, `TauntMaxDistance` 80, `VoiceGameMixer` true.
