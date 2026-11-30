@@ -32,8 +32,9 @@ namespace SurvivorCommunity
     ///                                                      would cost in Influence, nothing changed (hint infcost; 0 = free).
     ///   Round IN3: maxCost is the Influence cost the player agreed to on the panel's second press (the quote; 0 or absent: none).
     ///   A change that costs more is refused with the quote's or "the cost rose" words and hint infcost = the cost now; one the
-    ///   player cannot pay is refused with the shortfall. An older client sends no maxCost: a charged change is refused with
-    ///   the quote's words, a free one goes through as before.
+    ///   player cannot pay is refused with the shortfall. Round IN3 (review m2): an older client sends no maxCost (fewer ints: MaxCostOf)
+    ///   and can never pay - a charged change is refused with the update words (scIn3GearUpdate, formatted here: that client has no
+    ///   such row) and no cost hint; a free one goes through as before.
     ///   member.ammo       npc, step (1 / -1)               ScAmmoChoice.Cycle; the reply's text is the refusal, or a done note.
     ///   member.ammoline   npc                              a read: the ammo line's parts (hints show, key, ammo, n).
     ///   member.gearview   npc                              round mt1 (part G, F2): a quiet read - the equipment column as the
@@ -107,7 +108,7 @@ namespace SurvivorCommunity
         private static void GearDrop(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
         {
             int npcId = args.Int(0, -1), index = args.Int(2, -1);
-            int maxCost = args.Int(3, 0);          // round IN3: the quoted Influence cost the player agreed to (0: none quoted)
+            int maxCost = MaxCostOf(sender, args, 3);      // round IN3: the quoted Influence cost the player agreed to (0: none quoted; review m2: an older client)
             ScMemberEquip.GearKind kind = KindOf(args.Int(1, 0));
             EntityPlayerLocal local = sender as EntityPlayerLocal;
             if (local != null)
@@ -143,6 +144,19 @@ namespace SurvivorCommunity
             finally { ScMemberEquip.EndRemote(); }
         }
 
+        /// <summary>
+        /// Round IN3 (review m2): a gear request's maxCost - the int at index at (member.geardrop 3, member.geartake 4). A remote request
+        /// with fewer ints came from an older (IN2) client, which never sends one and cannot pay: ScInfluenceGear.OldClient (a charged
+        /// change refused with the update words, a free one as before). The host's own panel is always this build; a negative from a
+        /// current client counts as none quoted.
+        /// </summary>
+        internal static int MaxCostOf(EntityPlayer sender, ScActionArgs args, int at)
+        {
+            if (args == null) return 0;
+            if (!(sender is EntityPlayerLocal) && args.Ints.Length <= at) return ScInfluenceGear.OldClient;
+            return Math.Max(0, args.Int(at, 0));
+        }
+
         /// <summary>Round IN3: a refusal - and, when it was for the Influence cost (none quoted, or it rose), the cost now (HintCost) for the panel's next press.</summary>
         private static void Refuse(ScActionReply reply, string why, int askCost)
         {
@@ -156,7 +170,7 @@ namespace SurvivorCommunity
             int npcId = args.Int(0, -1), index = args.Int(2, -1);
             ScMemberEquip.GearKind kind = KindOf(args.Int(1, 0));
             bool toBackpack = args.Int(3, 0) != 0;
-            int maxCost = args.Int(4, 0);          // round IN3: the quoted Influence cost the player agreed to (0: none quoted)
+            int maxCost = MaxCostOf(sender, args, 4);      // round IN3: the quoted Influence cost the player agreed to (0: none quoted; review m2: an older client)
             EntityPlayerLocal local = sender as EntityPlayerLocal;
             if (local != null)
             {

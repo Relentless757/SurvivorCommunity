@@ -72,22 +72,28 @@ an outpost's claim box costs 10 a unit (Food, Water, Materials, Fuel), 15 (Meds,
 to the stockpile (stock.refund) gives its Influence back. With Take charged, **deposits earn** (3 a unit, 4 for Meds, Ammo and
 Luxury), and a take-then-deposit loop always loses (a deposited unit never earns as much as taking it costs, even at Leadership
 100). **The radio** costs the caller: air drop 100, scouting 25, an ally's fighter 50, an ally's supply drop 50 (`InfluenceRadio`,
-on), charged only when the call goes through. **A member's own gear**: what she joined with (weapons and armor, not tools) is
+on), charged only when the call goes through; scouting that marks nothing is free, and an ally's call is charged when the ally
+answers and given back if it falls through before it arrives (the review's fixes). **A member's own gear**: what she joined with (weapons and armor, not tools) is
 recorded per slot; a change that leaves a slot below it costs 2 x the score drop (a weapon tier x 10 + quality, armor 3 x
 quality + 4 medium / + 8 heavy), anything as good or better is free, paying makes the new item hers. The member panel asks
 twice: the first press quotes the cost (`member.gearquote`), the second within 5 s pays it, and the server refuses if the cost
 rose. Voice Control's "use X" charges at once when the player can pay, and otherwise she keeps her own weapon and the player is
-told why. **The starting grant is once per player per world** now: the first community a player is ever in gives the 50;
+told why; 0-XNPCCore's AnyWeapon (which cannot say who handed the weapon over) never charges - a charged keep there is refused
+and the leader told to use her panel. An older (IN2) client's charged gear change is refused with a message to update. **The starting grant is once per player per world** now: the first community a player is ever in gives the 50;
 refounding after a disband, joining another or Shared community 0's restart never does. Linked storage, crafting from storage
 and the outpost stash stay free; no dukes conversion; the owner pays like everyone else; a spend that cannot be covered is
-refused with the shortfall. Build `sc34_in3`, **not deployed**, untested in game. **No protocol change (still 12):** the quote
+refused with the shortfall. Build `sc34_in3_fix` (with the review's fixes), **not deployed**, untested in game. **No protocol change (still 12):** the quote
 is an op and its cost a reply hint; balances still never reach a client (IN4). New save lines, never sent to a client and
-dropped by the deployed build at its next save: `[world] inflgranted=` (who had the grant) and `[member] own=` (her gear
-entitlement). Checked offline: the Influence harness, 449 checks, 0 failures - IN1's and IN2's (updated for the world grant
+dropped by the deployed build at its next save: `[world] inflgranted=` (who had the grant), `[member] own=` (her gear
+entitlement) and `[enclave] callpaid=` (an ally's call in flight: who paid, how much, where). Checked offline: the Influence
+harness, 491 checks, 0 failures - IN1's and IN2's (updated for the world grant
 and the deployed IN2 build) plus the Take's charge, refusals and their order, the refund into the community the unit came from,
 the loop over every resource and Leadership level and 9,396 deposits over a grid of 324 configs, the grant once per world with a pre-IN3 save's
 migration, the radio's costs, and the gear entitlement (equal and better swaps free, a downgrade charged and settled, the
-quote then confirm, the cost-rose refusal, the shortfall, the lazy record from her non-handed gear, Keep's refusals).
+quote then confirm, the cost-rose refusal, the shortfall, the lazy record from her non-handed gear, Keep's refusals), and the
+review's fixes (an ally's call refunded exactly once on a cancel or a failure and kept on arrival, its record through a save and
+never in a client's snapshot; scouting that finds nothing is free; an older client's charged gear change refused with the
+update words, its free change unaffected; an automatic keep refused with the leader told).
 
 **Single player** (a test save with a community, members, a packing station and a radio station; `sc influence` before each step)
 - [ ] Load a save played with IN1 or IN2: the log has `influence: N player(s) with a starting grant on record in a community count
@@ -107,6 +113,19 @@ quote then confirm, the cost-rose refusal, the shortfall, the lazy record from h
       is waiting for its time: the usual wait message, nothing charged.
 - [ ] Scouting: -25 ("Scouting over the radio: -25 Influence."). An ally's fighter and supply drop: -50 each, only once the ally
       answers (a refused call costs nothing).
+- [ ] Scouting a resource nothing within range makes (or scout everything nearby first): "No chatter about ... within N m." and no Influence
+      message; `sc influence` is unchanged, and the radio still says scouting is used for today (the log: `the radio's scouting
+      found nothing for ... - nothing charged`).
+- [ ] Call an ally's fighter from the radio (-50), then, while they are still on the way, `sc enclave call <id> cancel`: "<ally>
+      can't answer your call after all." and "<ally> could not get it to you: 50 Influence back." `sc influence` is back where it
+      was. Again, but hire followers until you lead all you can while the fighter is on the way: the same when they are due. A
+      supply drop with no open ground near you (stand in a tight space): "We couldn't get through to you...", then the 50 back.
+      The log has `fell through` once for each, and never a second refund.
+- [ ] Call an ally's fighter (-50), then `sc save` while it is still on the way: the save's `[enclave]` section has
+      `callpaid=...:50:<your platform id>`. Restart, then make it fall through (as above): the 50 comes back once; `sc influence log`
+      shows a single refund line.
+- [ ] A fighter who comes, or a supply crate that lands: no refund, ever (the log: `arrived - its 50 stays spent`); `sc save`
+      has no `callpaid=` for that ally any more.
 - [ ] `InfluenceRadio` false in `Config/blocks.xml`, restart: the four radio calls are free. Set it back.
 - [ ] Recruit a survivor who carries a gun and wears armor: the log has `influence: <name> (id N) joined with ranged ... - her gear
       entitlement`. `sc save`: her `[member]` section has `own=ranged:...`.
@@ -128,6 +147,11 @@ quote then confirm, the cost-rose refusal, the shortfall, the lazy record from h
       <weapon> in place of their own: -N Influence."; with too little, "<name> keeps their own <weapon>: the <weapon> would cost N
       Influence and you hold M (K short)." and she goes back to her own (the log: `did not keep the handed ...`). A better weapon:
       free, as before.
+- [ ] 0-XNPCCore's AnyWeapon: hand a worse weapon to a follower member through their equipment window and close it, so AnyWeapon
+      equips it on its own: nothing is charged, and the leader gets "<name> keeps their own <weapon>: the <weapon> would cost N
+      Influence. To pay for it, drop it on their Ranged or Melee slot in their inventory panel." (the log: `did not keep the handed
+      ... (any-weapon) - ... an automatic swap cannot tell who made it`). Do that through her panel: quoted and paid as above. A
+      better weapon through AnyWeapon: kept, free.
 - [ ] A new save in PerPlayer: start a community (+50), disband it, start another: no second 50 (`sc influence` 0). A player who
       joins another community later: no 50 there either; `sc influence` lists them "their starting grant was given in this world
       before" until they have an entry.
@@ -144,8 +168,12 @@ quote then confirm, the cost-rose refusal, the shortfall, the lazy record from h
 - [ ] C joins A's party: 50 (their first community). C leaves and starts their own: no second 50.
 - [ ] Each player reads their own Influence messages in their own language (refusals are in the server's language, as SC's
       other refusals).
-- [ ] A client on the deployed build (IN2) still connects. Its free gear changes work; a charged one answers the quote's words
-      every time (it cannot send the second press): update that client.
+- [ ] A client on the deployed build (IN2) still connects. Its free gear changes work; a charged one is refused every time with
+      "This leaves <name> worse equipped than when they joined, which costs N Influence, and your copy of SurvivorCommunity is too
+      old to pay it. Update the mod to make this change. Changes that cost nothing still work." (in the server's language), and
+      nothing changes. The server log: `from an older SurvivorCommunity that cannot pay: refused, told to update`.
+- [ ] B calls an ally's fighter (-50 from B), and the call falls through (A runs `sc enclave call <id> cancel` while it is on the
+      way): B gets the 50 back and the message, A nothing.
 
 ## Round vo12 (2026-11-29): voices come from where the speaker is
 

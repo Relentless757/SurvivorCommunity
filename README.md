@@ -768,15 +768,21 @@ With a leadership-skill mod that publishes your Leadership level, every earn gro
 
 - **Taking from the stockpile** (Take at a packing station or an outpost's claim box): **10** a unit of food, water,
   materials or fuel, **15** of medical or ammo, **20** of luxuries. A bundle that could not go into the box goes back to the
-  stockpile, and its Influence back to you. Taking a bundle and depositing it again always loses Influence.
+  stockpile, and its Influence back to you. Taking a bundle and depositing it again always loses Influence. A bundle that
+  never reaches you (in multiplayer, you disconnect before it lands in the box) is lost with its Influence.
 - **Radio calls:** an air drop **100**, scouting **25**, an ally's fighter **50**, an ally's supply drop **50**. You pay only
-  when the call goes through; a call still waiting for its time says so, as before.
+  when the call goes through, and scouting that finds nothing to mark is free (it still uses the day's scouting). An ally's
+  call is charged when the ally answers and given back if it falls through before it arrives (it is canceled, or their
+  fighter or crate can't reach you). A call still waiting for its time says so, as before.
 - **A member's own gear** (section 15): what a member wore and carried when they joined (weapons and armor, not tools) is
   theirs. Swapping it for something as good or better is free, and so is anything on a slot they joined without. A change
   that leaves them worse equipped than when they joined costs twice what their gear score drops (a weapon scores its tier
   x 10 + its quality; an armor piece 3 x its quality, plus 4 for medium armor or 8 for heavy). In the member inventory panel
   the first click on such a change says what it costs, and a second click within 5 seconds pays. Paying makes the new item
-  theirs, so the same drop is never charged twice.
+  theirs, so the same drop is never charged twice. A player on an older copy of SurvivorCommunity can still make free
+  changes but is told to update for one that costs Influence.
+- **A weapon 0-XNPCCore's AnyWeapon equips on its own** is never charged, because nothing says who handed it over: when
+  keeping it would cost Influence they keep their own, and the leader is told to drop it on their Ranged or Melee slot.
 - **Free:** linked storage, crafting from storage, an outpost's own stash, opening bundles, and everything the community
   spends for itself (meals, upkeep, facilities, barter, the raiders' demands).
 
@@ -2144,7 +2150,7 @@ These are the ones you are most likely to change. The file has many more.
 | `InfluenceDailyCap` | 0 | The most Influence one player can earn in a game day; anything past it is not earned. 0 = no cap. The server trusts what each player's game reports (a deposit's bundles, a favor's quest), so on a public dedicated server set a cap, such as 150 |
 | `InfluenceTake` / `InfluenceTakeValuable` / `InfluenceTakeLuxury` | 10 / 15 / 20 | Influence for taking one unit (a small bundle) from the stockpile: food, water, materials and fuel; medical and ammo; luxuries. 0 = free |
 | `InfluenceRadio` | true | The radio's air drop, scouting and an ally's fighter or supply drop cost Influence (the next four). false: all four free |
-| `InfluenceRadioDrop` / `InfluenceRadioScout` / `InfluenceRadioFighter` / `InfluenceRadioAllyDrop` | 100 / 25 / 50 / 50 | What each radio call costs the player who makes it, charged only when it goes through. 0 = that one free |
+| `InfluenceRadioDrop` / `InfluenceRadioScout` / `InfluenceRadioFighter` / `InfluenceRadioAllyDrop` | 100 / 25 / 50 / 50 | What each radio call costs the player who makes it, charged only when it goes through: scouting only when it marks a site, an ally's call when the ally answers (given back if it falls through before it arrives). 0 = that one free |
 | `InfluenceGearFactor` | 2 | A member's own gear: a change that leaves a weapon or armor slot below what they joined with costs this many times the drop in gear score (section 5). 0 = free |
 
 ### Needs and morale

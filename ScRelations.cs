@@ -51,6 +51,15 @@ namespace SurvivorCommunity
         public int CallPid;
         public ulong CallUntil;
         /// <summary>
+        /// Round IN3 (review M1): the Influence the pending call cost - who paid (platform id; "" is this machine's own player with none),
+        /// how much (0: none charged) and the community it was charged in. Given back when the call falls through before it arrives
+        /// (ScEncCalls.Cancel / Fail: ScInfluenceSpend.RefundCall), cleared when it arrives (kept). Server only: [enclave]
+        /// callpaid=cid:chargecid:amount:payer, never in a client's snapshot.
+        /// </summary>
+        public string CallPayer = "";
+        public int CallCharge;
+        public int CallChargeCid = -1;
+        /// <summary>
         /// Round en1 (review): EN1-M1 - a leaver's copy (ScMembership.CopyRelations): the community this row was copied from (-1: the
         /// record's own row) and the standing it was copied at. Merging back into that community brings only the gain above it, so the
         /// community's losses meanwhile stand. Saved as [enclave] relbase=cid:from:base (only while set: older saves are unchanged).
@@ -66,7 +75,8 @@ namespace SurvivorCommunity
             get
             {
                 return Standing != 0 || Known || KnownDay != -1 || TurnedHostile || HostileDay != -1 || NextRequestDay != 0 || Thanks.Length > 0
-                       || AllyRevealDay != 0 || GiftDay != 0 || BarterDay != 0 || CallDay != 0 || CallKind.Length > 0;
+                       || AllyRevealDay != 0 || GiftDay != 0 || BarterDay != 0 || CallDay != 0 || CallKind.Length > 0
+                       || CallCharge > 0;       // round IN3 (review M1): a pending call's charge (its callpaid= line follows the rel= line)
             }
         }
     }

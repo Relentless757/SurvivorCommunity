@@ -1717,8 +1717,9 @@
 			     stockpile and its Influence back to the player. Linked storage, crafting from storage and an outpost's own
 			     stash never cost Influence. 0 = free.
 			     InfluenceRadio: true (default) = the radio's air drop, scouting and an ally's fighter or supply drop cost the
-			     amounts below (charged only when the call goes through; a call still waiting for its time says so as before).
-			     false = all four free. InfluenceRadioDrop / InfluenceRadioScout / InfluenceRadioFighter /
+			     amounts below (charged only when the call goes through: scouting only when it marks a site, an ally's call
+			     when the ally answers and given back if it falls through before it arrives; a call still waiting for its time
+			     says so as before). false = all four free. InfluenceRadioDrop / InfluenceRadioScout / InfluenceRadioFighter /
 			     InfluenceRadioAllyDrop: each one's cost; 0 = that one free.
 			     InfluenceGearFactor: a member's own gear. What a member wore and carried when they joined (weapons and armor;
 			     tools don't count) is theirs: a change in the member panel, or a weapon handed over with "use", that leaves a

@@ -2422,6 +2422,9 @@ namespace SurvivorCommunity
             return t != null ? AccessTools.DeclaredMethod(t, "MutateSwapWeapon", new[] { typeof(EntityAlive), typeof(string) }) : null;
         }
 
+        /// <summary>Round IN3 (review m3): the route of 0-XNPCCore's AnyWeapon equip (Patches_Xnpc X16) - no player made that change.</summary>
+        internal const string RouteAnyWeapon = "any-weapon";
+
         /// <summary>
         /// After the NPC was told to use an item (it is already in their hand, from the window): a member's handed weapon
         /// joins the pair and the one it replaces comes back as a real item. route is "dialog" or "voice" (3.4: also
@@ -2526,7 +2529,10 @@ namespace SurvivorCommunity
             ScInfluenceGear.Quote cost = exact ? ScInfluenceGear.For(m, npc, hslot, handed) : null;
             if (cost != null && cost.Cost > 0)
             {
-                string refused = ScInfluenceGear.KeepRefusal(player, m, cost, ItemLabel(old ?? token), ItemLabel(token));
+                // round IN3 (review m3): 0-XNPCCore's AnyWeapon swap (route "any-weapon") cannot tell who handed her the weapon - its
+                // player is just her leader, and Keep runs only once nobody has her window open - so a charged keep there is refused and the
+                // leader told to swap it through her inventory panel (which asks the player making the change, and charges them)
+                string refused = ScInfluenceGear.KeepRefusal(player, m, cost, ItemLabel(old ?? token), ItemLabel(token), route == RouteAnyWeapon);
                 if (refused != null)
                 {
                     Patches_Xnpc.Count("in3-keep-refused");

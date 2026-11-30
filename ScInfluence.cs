@@ -1267,7 +1267,7 @@ namespace SurvivorCommunity
             return true;
         }
 
-        private static string Esc(string s)
+        internal static string Esc(string s)       // round IN3 (review M1): internal (ScInfluenceSpend's callpaid= escapes its payer the same way)
         {
             if (string.IsNullOrEmpty(s)) return "";
             StringBuilder sb = null;
@@ -1283,7 +1283,7 @@ namespace SurvivorCommunity
             return sb != null ? sb.ToString() : s;
         }
 
-        private static string Unesc(string s)
+        internal static string Unesc(string s)
         {
             if (string.IsNullOrEmpty(s) || s.IndexOf('%') < 0) return s ?? "";
             return Uri.UnescapeDataString(s);

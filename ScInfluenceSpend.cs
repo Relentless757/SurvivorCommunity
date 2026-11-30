@@ -206,6 +206,138 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>
+        /// Round IN3 (review m1, the user's decision): scouting is paid only when it marked something - Scout's own result says how many
+        /// sites (found); none found still uses the day's scouting, but costs nothing. Returns what was charged.
+        /// </summary>
+        internal static int ScoutCharge(EntityPlayer sender, int found)
+        {
+            if (found <= 0)
+            {
+                ScLog.Out("influence: the radio's scouting found nothing for " + ScInfluence.Who(ScPlayers.IdOf(sender)) + " - nothing charged");
+                return 0;
+            }
+            return RadioCharge(sender, RadioScout, "");
+        }
+
+        // ------------------------------------------------------------------ round IN3 (review M1): an ally's call, refunded if it falls through ----
+
+        /// <summary>The tell when a call that cost Influence fell through before it arrived ({0} the amount back, {1} the ally).</summary>
+        public const string TellCallRefund = "scIn3RadioRefund";
+
+        /// <summary>
+        /// Round IN3 (review M1): the ally answered (ScEncCalls.Call made the call, in the sender's community's scope) and the sender was
+        /// charged: the pending call (the scope's row) records who paid, how much and the community it was charged in, so a call that falls
+        /// through before it arrives gives it back (RefundCall). Saved (server only). Nothing when nothing was charged.
+        /// </summary>
+        internal static void NoteCallCharge(Enclave e, EntityPlayer payer, int charged)
+        {
+            if (e == null || charged <= 0) return;
+            string pid = ScPlayers.IdOf(payer);
+            CommunityState cs = ScInfluence.Locate(pid, false);
+            e.CallPayer = pid;
+            e.CallCharge = charged;
+            e.CallChargeCid = cs != null ? cs.Id : ScRegistry.CurrentId;
+            ScLog.Out("influence: the radio call to " + e.Name + " (" + e.CallKind + ") cost " + ScInfluence.Who(pid) + " " + charged + " in community " + e.CallChargeCid
+                      + " - given back if it falls through before it arrives");
+            ScRegistry.SaveAtomic();
+        }
+
+        /// <summary>Round IN3 (review M1): the call arrived (a fighter came, a crate fell): its charge stays spent - the record goes.</summary>
+        internal static void KeepCallCharge(Enclave e)
+        {
+            EncRel row = e != null ? e.Rels.Peek(ScRelations.Cid) : null;
+            if (row == null || (row.CallCharge <= 0 && row.CallPayer.Length == 0 && row.CallChargeCid < 0)) return;
+            if (row.CallCharge > 0) ScLog.Out("influence: the radio call to " + e.Name + " arrived - its " + row.CallCharge + " stays spent");
+            row.CallCharge = 0;
+            row.CallPayer = "";
+            row.CallChargeCid = -1;
+        }
+
+        /// <summary>
+        /// Round IN3 (review M1): the pending call of the scope's row fell through before it arrived (ScEncCalls.Cancel / Fail): its charge
+        /// back to its payer (RefundRow). The caller saves.
+        /// </summary>
+        internal static int RefundCall(Enclave e, string why)
+        {
+            return e != null ? RefundRow(e.Rels.Peek(ScRelations.Cid), e.Name, why) : 0;
+        }
+
+        /// <summary>Round IN3 (review M1): an enclave about to be dropped (its building gone, a reseed) - every row's pending charge back. The caller saves.</summary>
+        internal static int RefundCalls(Enclave e, string why)
+        {
+            int n = 0;
+            if (e == null) return 0;
+            for (int i = 0; i < e.Rels.Count; i++) n += RefundRow(e.Rels.At(i), e.Name, why);
+            return n;
+        }
+
+        /// <summary>
+        /// Round IN3 (review M1): one row's charge back to its payer, into the community it was charged in (ScInfluence.Refund: wherever the
+        /// payer is now; that community gone, where they are now - as the stockpile's refund), the payer told when online. At most once: the
+        /// record is cleared before the refund (a Cancel then a Fail, a restart in between: the saved record is already 0). Returns what came back.
+        /// </summary>
+        private static int RefundRow(EncRel row, string name, string why)
+        {
+            if (row == null || row.CallCharge <= 0) return 0;
+            int amount = row.CallCharge, cid = row.CallChargeCid;
+            string payer = row.CallPayer ?? "";
+            row.CallCharge = 0;
+            row.CallPayer = "";
+            row.CallChargeCid = -1;
+            try
+            {
+                if (!ScInfluence.Refund(cid, payer, amount, "the radio call to " + name + " fell through (" + why + ")"))
+                {
+                    ScLog.Warn("influence: the radio call to " + name + " fell through (" + why + ") - its " + amount + " could not go back to " + ScInfluence.Who(payer) + " (not the server?)");
+                    return 0;
+                }
+                EntityPlayer p = payer.Length == 0 ? ScInfluence.LocalWithNoId() : ScPlayers.ById(payer);
+                if (p != null) ScCommunity.TellKey(p, TellCallRefund, "", amount, name ?? "");
+                return amount;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("in3-call-refund", e);
+                return 0;
+            }
+        }
+
+        /// <summary>
+        /// Round IN3 (review M1): [enclave] callpaid=cid:chargecid:amount:payer - one per row with a pending call's charge (community 0's too),
+        /// after the rel= lines; the payer %-escaped as infl= escapes ids. Never in a client's snapshot (the caller writes it for the save only).
+        /// </summary>
+        internal static void WriteCallCharges(System.Text.StringBuilder sb, Enclave e)
+        {
+            if (sb == null || e == null) return;
+            for (int i = 0; i < e.Rels.Count; i++)
+            {
+                EncRel r = e.Rels.At(i);
+                if (r.CallCharge <= 0) continue;
+                sb.AppendLine("callpaid=" + Num(e.Rels.IdAt(i)) + ":" + Num(r.CallChargeCid) + ":" + Num(r.CallCharge) + ":" + ScInfluence.Esc(r.CallPayer ?? ""));
+            }
+        }
+
+        /// <summary>Round IN3 (review M1): one callpaid= line into its row (read after the row's own keys and rel= line). A line that does not read is skipped, logged.</summary>
+        internal static void ParseCallCharge(Enclave e, string val)
+        {
+            string[] f = (val ?? "").Split(new[] { ':' }, 4);
+            int cid, ccid, amount;
+            if (e == null || f.Length < 4 || !int.TryParse(f[0].Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out cid)
+                || !int.TryParse(f[1].Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out ccid)
+                || !int.TryParse(f[2].Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out amount) || cid < 0 || amount <= 0)
+            {
+                ScLog.Warn("registry: skipped an Influence line it cannot read: callpaid=" + val);
+                return;
+            }
+            EncRel r = e.Rels.Get(cid);
+            r.CallCharge = Math.Min(amount, ScInfluence.MaxBalance);
+            r.CallChargeCid = ccid;
+            r.CallPayer = ScInfluence.Unesc(f[3]);
+        }
+
+        private static string Num(int n) { return n.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+
         // ------------------------------------------------------------------ the stockpile's Take ----
 
         /// <summary>

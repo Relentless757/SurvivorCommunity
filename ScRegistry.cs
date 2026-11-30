@@ -1128,6 +1128,7 @@ namespace SurvivorCommunity
                 // round MP6 (part relations): another community's relation to them (the keys above are community 0's)
                 case "rel": ScRelations.ParseEnclaveRow(e, val); break;
                 case "relbase": ScRelations.ParseEnclaveBase(e, val); break;     // round en1 (review): EN1-M1 - a leaver's copy's base
+                case "callpaid": ScInfluenceSpend.ParseCallCharge(e, val); break; // round IN3 (review M1): a pending call's Influence (after its row)
                 // round en1 (review): EN1-n3 - a client's snapshot says an enclave this load did not find (the server's Lost; never in a save)
                 case "lost": e.Lost = val.Trim() == "1"; break;
             }
@@ -2685,6 +2686,7 @@ namespace SurvivorCommunity
             if (en.NestDay >= 0) sb.AppendLine("nestday=" + en.NestDay.ToString(CultureInfo.InvariantCulture));
             if (!forClients) ScRelations.WriteEnclaveRows(sb, en);        // round MP6 (part relations): rel= for communities 1+
             if (!forClients) ScRelations.WriteEnclaveBases(sb, en);       // round en1 (review): EN1-M1 - relbase= (only while a copy has one)
+            if (!forClients) ScInfluenceSpend.WriteCallCharges(sb, en);   // round IN3 (review M1): callpaid= (a pending call's Influence; never to a client)
             if (forClients && en.Lost) sb.AppendLine("lost=1");          // round en1 (review): EN1-n3 - the client's ENCLAVES tab skips it
         }
 

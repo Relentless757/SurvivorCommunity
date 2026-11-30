@@ -64,6 +64,19 @@ namespace SurvivorCommunity
         // ---- the words (Config/Localization.csv): {0} is always the cost ----
         public const string KeyQuote = "scIn3GearQuote", KeyRose = "scIn3GearRose", KeyShort = "scIn3GearShort", TellPaid = "scIn3GearPaid",
                             TellKeepShort = "scIn3KeepShort", TellKeepPaid = "scIn3KeepPaid", TellKeepNotYours = "scIn3KeepNotYours";
+        /// <summary>
+        /// Round IN3 (review m2): a charged change asked for by an older (IN2) client, which can never send the quoted cost - formatted on
+        /// the server (that client has no such row) with the cost {0} and her name {1}.
+        /// </summary>
+        public const string KeyUpdate = "scIn3GearUpdate";
+        /// <summary>Round IN3 (review m3): a charged keep from an automatic swap (0-XNPCCore's AnyWeapon) - the leader is told to use her panel.</summary>
+        public const string TellKeepAuto = "scIn3KeepAuto";
+
+        /// <summary>
+        /// Round IN3 (review m2): the maxCost ScActionsGear passes for a remote request from an older client (fewer ints than an IN3 client
+        /// sends): Check refuses a charged change with the update words (KeyUpdate) and no cost hint; a free change goes through as before.
+        /// </summary>
+        public const int OldClient = -1;
 
         private static readonly FastTags<TagGroup.Global> HeavyTag = FastTags<TagGroup.Global>.Parse("heavyArmor");
         private static readonly FastTags<TagGroup.Global> MediumTag = FastTags<TagGroup.Global>.Parse("mediumArmor");
@@ -293,11 +306,19 @@ namespace SurvivorCommunity
         /// the shortfall when the payer cannot cover it (scIn3GearShort); the quote's words when it was sent with no quote (maxCost 0:
         /// scIn3GearQuote), or "the cost rose" when it costs more than quoted (scIn3GearRose) - with askCost the cost now, for the reply's
         /// hint (the panel's next press within 5 s pays it). Nothing is charged here.
+        /// Round IN3 (review m2): maxCost OldClient (an older client, which can never send a quote) - a charged change is refused with the
+        /// update words (scIn3GearUpdate, formatted here) and no askCost, whether or not the player could pay.
         /// </summary>
         internal static string Check(EntityPlayer payer, Quote q, int maxCost, out int askCost)
         {
             askCost = 0;
             if (q == null || q.Cost <= 0 || !ScInfluence.On) return null;
+            if (maxCost < 0)
+            {
+                ScLog.Out("influence: " + ScInfluence.Who(ScPlayers.IdOf(payer)) + " asked for " + q.Name + "'s " + SlotKeys[q.Slot] + " change (" + q.Before + " -> " + q.After
+                          + ", joined with " + q.Ent + ", costs " + q.Cost + ") from an older SurvivorCommunity that cannot pay: refused, told to update");
+                return Text(KeyUpdate, q.Cost, q.Name);
+            }
             int have, shortfall;
             if (!ScInfluenceSpend.CanPay(payer, q.Cost, out have, out shortfall))
             {
@@ -377,11 +398,20 @@ namespace SurvivorCommunity
         /// the log, and the payer (when there is one) was told why - the weapon stays held, not kept, and her own stays in her pair. Refused:
         /// a charged keep with nobody to charge, by a player of another community, or one the payer cannot cover (scIn3KeepShort: the cost,
         /// what they hold, the shortfall, her name, her own weapon's and the handed weapon's names).
+        /// Round IN3 (review m3): automatic (0-XNPCCore's AnyWeapon equip: the route names no player who made the change - Keep runs only
+        /// once nobody has her window open, and the payer passed is just her leader) - a charged keep is refused, the leader (payer) told to
+        /// swap it through her inventory panel, which can ask the player who makes the change and charge them (scIn3KeepAuto). Free keeps go on.
         /// </summary>
-        internal static string KeepRefusal(EntityPlayer payer, Member m, Quote q, string ownLabel, string newLabel)
+        internal static string KeepRefusal(EntityPlayer payer, Member m, Quote q, string ownLabel, string newLabel, bool automatic = false)
         {
             if (q == null || q.Cost <= 0 || !ScInfluence.On) return null;
             string name = m != null ? m.Name ?? "" : "";
+            if (automatic)
+            {
+                if (payer != null) ScCommunity.TellKey(payer, TellKeepAuto, "ui_denied", q.Cost, name, ownLabel ?? "", newLabel ?? "");
+                return "it would cost " + q.Cost + " Influence (her " + SlotKeys[q.Slot] + " " + q.Before + " -> " + q.After + ", joined with " + q.Ent
+                       + ") and an automatic swap cannot tell who made it - swap it through her inventory panel to pay";
+            }
             if (payer == null) return "it would cost " + q.Cost + " Influence and there is no player to charge (no leader)";
             if (m != null && ScPlayers.CommunityOf(payer) != m.CommunityId)
             {

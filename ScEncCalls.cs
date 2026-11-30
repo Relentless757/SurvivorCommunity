@@ -43,6 +43,9 @@ namespace SurvivorCommunity
     /// record keeps no caller), the anchor as before round MP5 (ScPlayers.Anchor, the ticker's player).
     /// Round MP6 (part relations): per community - the call fields are the community's row (Enclave.Call*), and the sessions and
     /// callers are keyed by (community, enclave) (CallKey, the scope's community: Tick runs in each community's pass).
+    /// Round IN3 (review M1): a radio call costs its caller Influence when the ally answers (ScActionsRadio.AllyCall), recorded on the
+    /// pending call (Enclave.CallPayer / CallCharge / CallChargeCid, [enclave] callpaid=, server only). Cancel and Fail give it back
+    /// (ScInfluenceSpend.RefundCall, at most once); the call arriving (Join, the crate landing: Clear) keeps it.
     /// </summary>
     public static class ScEncCalls
     {
@@ -300,14 +303,19 @@ namespace SurvivorCommunity
             e.CallAt = 0UL;
             e.CallPid = 0;
             e.CallUntil = 0UL;
+            ScInfluenceSpend.KeepCallCharge(e);       // round IN3 (review M1): the record of its Influence goes (Cancel and Fail gave it back first)
             sessions.Remove(CallKey(e.Id));
             callers.Remove(CallKey(e.Id));          // round MP5 (part R)
         }
 
-        /// <summary>A pending call off before it came: the cooldown refunded, a tell, the log. The caller saves.</summary>
+        /// <summary>
+        /// A pending call off before it came: the cooldown refunded, a tell, the log. The caller saves. Round IN3 (review M1): the Influence
+        /// it cost back to whoever paid (ScInfluenceSpend.RefundCall), before the record goes.
+        /// </summary>
         private static void Cancel(Enclave e, EntityPlayer player, string why)
         {
             string kind = e.CallKind;
+            ScInfluenceSpend.RefundCall(e, why);      // round IN3 (review M1)
             Clear(e);
             e.CallDay = 0;
             // round MP4 (part: tells): this file's tells go by localization key (ScCommunity.TellKey / ScPlayers.TellCommunityKey), so each player reads them in their own language
@@ -315,10 +323,14 @@ namespace SurvivorCommunity
             ScLog.Out("radio call to enclave " + e.Id + " '" + e.Name + "' (" + kind + ") is off: " + why + " - the cooldown is refunded");
         }
 
-        /// <summary>A pending call that found no way through (no spot, no body): their words, the cooldown refunded. The caller saves.</summary>
+        /// <summary>
+        /// A pending call that found no way through (no spot, no body): their words, the cooldown refunded. The caller saves. Round IN3
+        /// (review M1): the Influence it cost back to whoever paid, before the record goes.
+        /// </summary>
         private static void Fail(Enclave e, EntityPlayer player, string why)
         {
             string kind = e.CallKind;
+            ScInfluenceSpend.RefundCall(e, why);      // round IN3 (review M1)
             Clear(e);
             e.CallDay = 0;
             if (player != null) ScCommunity.Tell(player, Radio(e, "scEncCallFailSaid"), "ui_denied");
@@ -469,6 +481,7 @@ namespace SurvivorCommunity
             ScEnclaveDeals.EnlistBody(p, npc, player, until);
             e.CallPid = p.Id;
             e.CallUntil = until;
+            ScInfluenceSpend.KeepCallCharge(e);       // round IN3 (review M1): the fighter came - the call's Influence stays spent
             s.Body = npc.entityId;
             s.CameAt = now;
             s.Greeted = resume;

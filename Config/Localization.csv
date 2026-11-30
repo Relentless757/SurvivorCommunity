@@ -2391,6 +2391,10 @@ scIn3GearPaid,UI,Tooltip,,,,{1} is worse equipped than when they joined: -{0} In
 scIn3KeepShort,UI,Tooltip,,,,"{3} keeps their own {4}: the {5} would cost {0} Influence and you hold {1} ({2} short)."
 scIn3KeepPaid,UI,Tooltip,,,,{1} keeps the {2} in place of their own: -{0} Influence.
 scIn3KeepNotYours,UI,Tooltip,,,,{1} keeps their own weapon: only their own community can trade it down.
+# round IN3 (review) - a radio call that falls through gives its Influence back; an older client cannot pay for gear; an automatic swap cannot be charged
+scIn3RadioRefund,UI,Tooltip,,,,{1} could not get it to you: {0} Influence back.
+scIn3GearUpdate,UI,Menu,,,,"This leaves {1} worse equipped than when they joined, which costs {0} Influence, and your copy of SurvivorCommunity is too old to pay it. Update the mod to make this change. Changes that cost nothing still work."
+scIn3KeepAuto,UI,Tooltip,,,,"{1} keeps their own {2}: the {3} would cost {0} Influence. To pay for it, drop it on their Ranged or Melee slot in their inventory panel."
 # round vo11 - greetings and talk openers by mood for members and strangers and prospects and enclave people (the captions; the recordings say the same)
 scGreetMember_7Said,UI,Tooltip,,,,Look who's back! We were starting to wonder.
 scGreetMember_8Said,UI,Tooltip,,,,Welcome back! We kept the place standing.

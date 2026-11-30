@@ -4549,13 +4549,26 @@ tells by key, refusals as the reply's words (formatted on the server, as SC's ot
   | Take one unit | `ScActionsStock.WithdrawFrom` (op `stock.withdraw`, after `StationFor`) | `TakeCost`: `InfluenceTake` 10 (Food, Water, Materials, Fuel), `InfluenceTakeValuable` 15 (Meds, Ammo), `InfluenceTakeLuxury` 20 | `ScStockpile.WithdrawRefusal` first (empty stock, the bundle item, a full box: nothing charged), then `ChargeTake` (`scIn3TakeShort`: cost, held, shortfall, the resource), then the debit |
   | Refund | `ScActionsStock.Refund` (op `stock.refund`) | gives back the ticket's `Charge` to its `Payer`, into the ticket's `Community` (`ScInfluence.Refund`: that community's entry or pool, wherever the payer is now; no grant, cap or bonus) | the ticket's own rules (single use, the sender's, 120 s) |
   | Air drop | `ScActionsRadio.Drop` | `InfluenceRadioDrop` 100 | `RadioAfford` once `ScRadio.CanDrop` passes (`scIn3RadioShort`); `RadioCharge` only when `RequestDrop` succeeded |
-  | Scouting | `ScActionsRadio.Scout` | `InfluenceRadioScout` 25 | the same, once `ScScouting.CanScout` passes (a classic resource) |
-  | Ally fighter / supply drop | `ScActionsRadio.AllyCall` | `InfluenceRadioFighter` / `InfluenceRadioAllyDrop` 50 | the same, once `ScEncCalls.CanCall` passes |
+  | Scouting | `ScActionsRadio.Scout` | `InfluenceRadioScout` 25 | the same, once `ScScouting.CanScout` passes (a classic resource); review m1: `ScoutCharge` only when `Scout`'s new `out int marked` is above 0 - a scouting that found nothing still uses the day's cooldown but costs nothing |
+  | Ally fighter / supply drop | `ScActionsRadio.AllyCall` | `InfluenceRadioFighter` / `InfluenceRadioAllyDrop` 50 | the same, once `ScEncCalls.CanCall` passes; charged when the ally answers, recorded on the pending call, given back if it falls through (review M1, below) |
   | A member's own gear (panel) | `ScMemberEquip.Drop` / `Take` (ops `member.geardrop` / `member.geartake`), the weapon and armor cases | `ScInfluenceGear.Cost`: `InfluenceGearFactor` 2 x the shortfall added | `ScInfluenceGear.Check` after `Gate` and the slot's refusals (`scIn3GearShort`, `scIn3GearQuote`, `scIn3GearRose`); `Settle` after the commit |
   | A member's own gear (voice) | `ScArms.Keep` (Voice Control's "use X", AnyWeapon, the weapon dialog) | the same | `KeepRefusal` before anything changes; `Settle` after `SetGuarded` |
 
   `InfluenceRadio` false makes all four radio calls free; each key 0 makes that spend free; Influence off charges nothing. The
   console's `sc scout` and `sc enclave call` stay free (admin).
+- **An ally's call that falls through** (review M1): `ScEncCalls.Call` makes the call (the ally answered) and `AllyCall` charges
+  then; the call can still end in `Cancel` (the fighter can't come: someone of theirs is with you already, you lead all you can,
+  nobody can go) or `Fail` (no body, no spot, no open ground, no crate). `ScInfluenceSpend.NoteCallCharge` records the payer's
+  platform id, the amount and the community it was charged in on the enclave's relation row for the scope (`EncRel.CallPayer` /
+  `CallCharge` / `CallChargeCid`, `Enclave` proxies). `Cancel` and `Fail` call `RefundCall` before `Clear`: the record is cleared
+  first, then `ScInfluence.Refund` into that community (where the payer is now when it is gone), and the payer is told
+  (`scIn3RadioRefund`) when online - so at most once (a `Cancel` then a `Fail`, a restart in between). Arrival keeps the charge:
+  `Join` (the fighter joined) and `Clear` (the crate landed, or any other end) call `KeepCallCharge`, which only drops the record.
+  An enclave dropped at load (its building gone) or reseeded refunds every row's record (`RefundCalls`). A row dropped with its
+  community (disband, a personal record retired) loses the charge with that community's balances.
+  - **The save:** `[enclave] callpaid=cid:chargecid:amount:payer` after the `rel=` lines, one per row with a charge, payer
+    `%`-escaped as `infl=`; `BuildSaveText` only, never a client's snapshot (`WriteEnclave`'s `forClients`). An older build ignores
+    the key (`ParseEnclave` has no default case), and `HasSaved` counts a charge so a row holding only one is still written.
 - **The Take's ticket** (`ScActionsStock.Ticket`) records `Payer` (the sender's platform id; "" is this machine's own player with
   none) and `Charge` (0 when it was free: Influence off, cost 0). A debit that failed after the charge (it cannot: the checks just
   passed) gives the charge back at once. The tickets' clock is a `Stopwatch` now (the same real seconds as
@@ -4604,21 +4617,32 @@ tells by key, refusals as the reply's words (formatted on the server, as SC's ot
     none was quoted) with hint `infcost` = the cost now, which arms the panel again (`ArmFrom`); a short player gets the shortfall.
     A cost lower than quoted is charged at the lower amount.
   - A server on an older build answers `scActionUnknown` to the quote: the panel then makes the change as before (it charges
-    nothing). A client on the deployed IN2 build sends no `maxCost`: its free changes work, a charged one is refused with the
-    quote's words every time.
+    nothing). A client on the deployed IN2 build sends no `maxCost` (review m2: `ScActionsGear.MaxCostOf` - a remote request with
+    fewer ints than an IN3 client sends, 4 for a drop and 5 for a take, passes `ScInfluenceGear.OldClient`): its free changes work,
+    a charged one is refused by `Check` with `scIn3GearUpdate` (formatted on the server: that client has no such row) and no
+    `infcost` hint, whether or not it could pay.
 - **Keep** cannot ask twice (it runs off the swap event, the item already in her hand): with a cost, `KeepRefusal` refuses when
   there is no payer (no leader), the payer is not of her community (`scIn3KeepNotYours`), or they cannot cover it
   (`scIn3KeepShort`: the cost, held, shortfall, her name, her own weapon, the handed one) - before anything changes, like Keep's
   other early returns, so the weapon stays held, not kept, and her own stays in her pair. Otherwise it goes ahead and `Settle`
   charges once `SetGuarded` committed the swap (`scIn3KeepPaid`).
+  - Review m3: 0-XNPCCore's AnyWeapon route (`ScArms.RouteAnyWeapon`, Patches_Xnpc X16) passes `GetLeaderOrOwner` as the payer,
+    which is not who handed the weapon over: `OnSwap` reaches `Keep` only once nobody has her window open (`ScAmmo.IsWindowOpen`),
+    and AnyWeapon equips on its own afterwards, so nothing identifies the player who made the change. A charged keep on that route
+    is refused before anything changes (`KeepRefusal`'s `automatic`), and the leader is told to drop it on her Ranged or Melee slot
+    in the member panel, which asks and charges the player making the change (`scIn3KeepAuto`). Free keeps go ahead; the dialog
+    (the talker) and voice (the leader's order) routes keep charging their player.
 - **Tells and words** (`Config/Localization.csv`, `scIn3*`): `scIn3Take`, `scIn3TakeRefund`, `scIn3RadioDrop`, `scIn3RadioScout`,
   `scIn3RadioFighter`, `scIn3RadioAllyDrop`, `scIn3GearPaid`, `scIn3KeepPaid` (each `{0}` the amount); the refusals
   `scIn3TakeShort`, `scIn3RadioShort` (with `scIn3What*`), `scIn3GearShort`, `scIn3GearQuote`, `scIn3GearRose`, `scIn3KeepShort`,
-  `scIn3KeepNotYours` (`{0}` the cost, `{1}` held, `{2}` the shortfall where they have one).
+  `scIn3KeepNotYours` (`{0}` the cost, `{1}` held, `{2}` the shortfall where they have one). Review: `scIn3RadioRefund` (`{0}` back,
+  `{1}` the ally), `scIn3GearUpdate` (`{0}` the cost, `{1}` her name), `scIn3KeepAuto` (`{0}` the cost, `{1}` her name, `{2}` her
+  own weapon, `{3}` the handed one).
 - **Known gaps (the plan's section 3d, accepted):** the medic restock and the ammo resupply into a member's pack are uncharged
   stockpile-to-player pipes (cooldown-bound, small); the outpost stash (off by default) is free; members' job and mining hauls in
   linked crates can be packed and deposited; a forged cursor stack in a remote gear request or a forged deposit is co-op trust, as
-  MP3 decided (`InfluenceDailyCap` bounds the earn side).
+  MP3 decided (`InfluenceDailyCap` bounds the earn side). A Take whose bundle never arrives (the client disconnects between the
+  reply and placing it, so no `stock.refund` comes) loses its Influence along with the unit.
 - **For IN4:** a client's own balance in `ScCommunityView.ReceiverLines`, the prices in the derived block, `inf` reply hints for the
   strip and the panel (the quote's `infcost` already travels), the "hers" mark on slots from `Member.Own` (server side: send what
   the slot holds against its entitlement), and the strip's tooltips with the Take cost.
