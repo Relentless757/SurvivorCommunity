@@ -1185,6 +1185,10 @@ namespace SurvivorCommunity
                 }
             }
             else vcPaths.Add(path);
+            // round vo12 (re-check fix 1): the clip on the source before the call - a ByTime hold waits for a clip other than this one
+            // (read after the call it would be SC's own line when Voice Control starts it at once from its own cache)
+            AudioSource before = fSource != null ? fSource.GetValue(player) as AudioSource : null;
+            AudioClip seen = before != null ? before.clip : null;
             SelfCall = true;              // V1: the gate's PlayClipFile prefix lets SC's own call through
             try { mPlayClipFile.Invoke(player, new object[] { entry, onComplete }); }
             finally
@@ -1208,13 +1212,15 @@ namespace SurvivorCommunity
             {
                 // round vo12: the clip on the source is not known yet (its loader loads the file itself): held by time, made 3D
                 // only once a clip of SC's line's length lands on the source (WatchVcSource)
-                if (src != null) HoldVcSource(src, clip, true, clip.length, taunt, player.transform);
+                if (src != null) HoldVcSource(src, clip, true, clip.length, taunt, player.transform, seen, 1.5f);
                 return clip;
             }
             // round vo12 (review fix 3): held only while SC's own clip is on the source. When PlayClipFile did not start it (queued
-            // or refused), src.clip is Voice Control's previous clip: no hold - nothing is made 3D, and SC does not play its own
-            // source as well (Voice Control may still play the line later: never two voices) - and the line counts as SC's clip,
-            // so a later Stop or busy test never mistakes Voice Control's own speech for it
+            // or refused), src.clip is Voice Control's previous clip: not made 3D now, and SC does not play its own source as well
+            // (Voice Control may still play the line later: never two voices) - and the line counts as SC's clip, so a later Stop
+            // or busy test never mistakes Voice Control's own speech for it. Re-check fix 2: a queued line is caught as it starts -
+            // a ByTime hold (its length + 15 s) adopts the next clip of SC's line's length (Voice Control loads its own copy: the
+            // seeded entry is gone) and ends at once on any other
             AudioClip on = src != null ? src.clip : null;
             if (on != null && ((object)on == (object)expected || (object)on == (object)clip))
             {
@@ -1224,7 +1230,8 @@ namespace SurvivorCommunity
             if (src != null)
             {
                 vcNotStarted++;
-                ScLog.OnceOut("voice-vc-not-started", "voice (round vo12): Voice Control's player did not start SC's line at once (queued or refused) - not made 3D, so none of Voice Control's own speech is");
+                ScLog.OnceOut("voice-vc-not-started", "voice (round vo12): Voice Control's player did not start SC's line at once (queued or refused) - made 3D only if it starts within its length and 15 s, so none of Voice Control's own speech is");
+                HoldVcSource(src, clip, true, clip.length, taunt, player.transform, on, 15f);
             }
             return clip;
         }
@@ -1538,11 +1545,12 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round vo12: SC's clip now plays on Voice Control's AudioSource: its own settings are kept (once, while it is not held
         /// already) and it gets SC's 3D voice; a watcher gives them back when the clip leaves it (WatchVcSource). byTime: the clip
-        /// on the source is not known yet (Voice Control's loader loads the file itself): nothing is changed until a clip of SC's
-        /// clip's length lands on the source within its length and 1.5 s (review nit: never whatever else plays meanwhile). The
-        /// first hold each world logs Voice Control's own settings.
+        /// on the source is not known yet (Voice Control's loader loads the file itself, or the line was queued): nothing is
+        /// changed until a clip other than seen (the one on the source before the call), of SC's clip's length, lands on the source
+        /// within its length and wait seconds (review nit: never whatever else plays meanwhile). The first hold each world logs
+        /// Voice Control's own settings.
         /// </summary>
-        private static void HoldVcSource(AudioSource src, AudioClip clip, bool byTime, float length, bool taunt, Transform speaker)
+        private static void HoldVcSource(AudioSource src, AudioClip clip, bool byTime, float length, bool taunt, Transform speaker, AudioClip seen = null, float wait = 1.5f)
         {
             try
             {
@@ -1582,9 +1590,9 @@ namespace SurvivorCommunity
                 if (byTime)
                 {
                     h.Clip = null;
-                    h.Seen = src.clip;
+                    h.Seen = seen;                    // re-check fix 1: the clip on the source before the call (the caller's)
                     h.ExpectLength = length;
-                    h.Until = Time.unscaledTime + length + 1.5f;
+                    h.Until = Time.unscaledTime + length + wait;
                 }
                 else
                 {
@@ -1779,7 +1787,7 @@ namespace SurvivorCommunity
                    + "; Voice Control's source made 3D for " + vcHeldLines + " line(s) this session, its settings given back " + vcGivenBack + " time(s), "
                    + vcHolds.Count + " held now" + (vcFought > 0 ? ", set back by Voice Control mid-line " + vcFought + " time(s)" : "")
                    + (vcLeftAsSet > 0 ? ", " + vcLeftAsSet + " time(s) some left as Voice Control set them" : "")
-                   + (vcNotStarted > 0 ? ", " + vcNotStarted + " line(s) its player did not start at once (not made 3D)" : "");
+                   + (vcNotStarted > 0 ? ", " + vcNotStarted + " line(s) its player did not start at once (made 3D only if it starts within 15 s)" : "");
         }
 
         private static readonly System.Random whereRnd = new System.Random();

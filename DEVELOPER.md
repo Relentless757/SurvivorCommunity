@@ -1963,11 +1963,13 @@ The audit of the update and the user's decisions D1-D6 are in the round's report
   `Stop`, a new world) - only the fields still as SC set them: one Voice Control changed since (its own speech took the
   source) stays as it set it (counted, logged once). Should Voice Control set the source back mid-line SC sets it again that
   frame (counted). The hold needs SC's clip on the source (`expected`: SC's clip, or Voice Control's own cached copy of the
-  file): when `PlayClipFile` did not start it (queued or refused) nothing is held and SC's own source does not play it too
-  (the safer of the two: never a second voice, never Voice Control's speech made 3D), and the line counts as SC's clip so
-  `Stop` and the busy test never take Voice Control's speech for it. Without Voice Control's loader cache the clip on the
-  source is not known at the call: the hold waits (its length + 1.5 s) without changing anything, adopts the first new clip of
-  that length, and ends at once on any other. The first hold each world logs Voice Control's own
+  file): when `PlayClipFile` did not start it (queued or refused) nothing is made 3D at once and SC's own source does not play
+  it too (the safer of the two: never a second voice, never Voice Control's speech made 3D), and the line counts as SC's clip
+  so `Stop` and the busy test never take Voice Control's speech for it; a waiting hold (its length + 15 s) still catches a
+  queued line as it starts. Without Voice Control's loader cache the clip on the source is not known at the call: the hold
+  waits (its length + 1.5 s) without changing anything. A waiting hold adopts the first clip other than the one on the source
+  before the call (read before `PlayClipFile`, which may start the line inside the call) with SC's clip's length, and ends
+  at once on any other. The first hold each world logs Voice Control's own
   settings (`Voice Control's player plays SC's lines from an AudioSource set to ...`), which is how the user's log tells
   whether its own speech is 2D: SC never decompiles Voice Control, it reads and sets Unity properties of that AudioSource.
   `VoiceGameMixer`: both sources route to vanilla `AudioSource_VO.prefab`'s `outputAudioMixerGroup` (read once through
