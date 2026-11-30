@@ -163,6 +163,7 @@ namespace SurvivorCommunity
                 HookOptional("btnStaff2Recall", () => OnStaffRecall(1));
                 InitPlayers();                      // round MP7 (part U): the PLAYERS button and Leave community
                 InitInfluence();                    // round IN4: the header's Influence group and its view
+                InitGuide();                        // round gd1: the Community Guide's page
                 searchInput = GetChildById("searchInput") as XUiC_TextInput;
                 if (searchInput != null) searchInput.OnChangeHandler += OnSearchChanged;
                 XUiController sp = GetChildById("selPortrait");
@@ -210,6 +211,7 @@ namespace SurvivorCommunity
                 ResetEnclaves();                    // round en1
                 ResetPlayers();                     // round MP7 (part U)
                 ResetInfluence();                   // round IN4
+                ResetGuide();                       // round gd1
                 if (PendingOutpost > 0) opSelectedId = PendingOutpost;
                 PendingOutpost = 0;
                 // opened by a Watch post's "Assign guard": the residents, picking one (Select -> TryAssignWatch)
@@ -289,6 +291,7 @@ namespace SurvivorCommunity
                 ScLog.Once("community-window-update", e);
             }
             base.Update(_dt);
+            GuideTick();                            // round gd1: a new topic's text from its top (after the views updated)
             ScMothUI.FitPage(this, PageWidth, PageHeight, ScMothUI.FrameOpen(xui));   // round ui2: after the view's updateData
         }
 
@@ -1302,6 +1305,7 @@ namespace SurvivorCommunity
             Member sel = Selected;
             if (PlayersBinding(_bindingName, ref _value)) return true;     // round MP7 (part U)
             if (InfluenceBinding(_bindingName, ref _value)) return true;   // round IN4
+            if (GuideBinding(_bindingName, ref _value)) return true;       // round gd1
             if (PartBinding(_bindingName, "help", helping, ref _value)) return true;
             if (PartBinding(_bindingName, "hurt", hurting, ref _value)) return true;
             if (TraitBinding(_bindingName, sel, ref _value)) return true;

@@ -4725,6 +4725,43 @@ the XML. **Protocol 13** (`ScNet.Protocol`, was 12). No save change and no new H
   unresolved id, every reason form, the real deposit / Take / refund rows and their hints, `Dispatch`'s `inf` hint (a test op registered
   by reflection), the gear view's `vh=`, `HersMask` with and without a record (not recording), and the view's numbers from the config.
 
+## The Community Guide (round gd1)
+
+Round gd1 (2026-11-30, the user's request) puts SC's how-to in the game: the community window's GUIDE button opens the Community Guide.
+`XUiC_ScCommunityGuide.cs` (the other part of `XUiC_ScCommunity`) is its controller, `Tools/generate_community_ui.py` draws it
+(`guide_page()`, in both looks) and `Tools/guide_import.py` writes its words. No protocol change (still 13), no save change, no new
+Harmony target (241), nothing sent: every word is the machine's own Localization.
+
+- **The words** (Localization, File `UI`, Type `Guide`): `scGuide_order` lists the topics' keys in order (NoTranslate: read, never
+  shown); each topic has `scGuide_<key>_title` (its row and the page's heading) and `scGuide_<key>_body` (its text: `\n` for a line
+  break, which the game's CSV reader turns into a new line; NGUI's `[CEB278]...[-]` gold for the list lines' dashes and the draft's
+  bold). A key in the order without a title row is left out and logged once. The window's own words: `scUiGuide` (GUIDE),
+  `scUiGuideClose`, `scUiGuideTitle`, `scUiGuideHint`, `scUiGuideEmpty`.
+- **`python Tools/guide_import.py <draft.md> [--check]`**: the draft is Markdown, `## <key> | <Title>` per topic, a blank line between
+  paragraphs, `- ` list lines, `**bold**`; `<!-- -->` comments, anything before the first topic and everything from a
+  `## Notes for the reviewer` section on are never shipped. It owns every `scGuide_` row and writes them where they are (the first
+  time after `scUiGuideEmpty`); the same draft gives the same file byte for byte, so a reviewed draft can be imported again at any time.
+  `--check` writes nothing and exits 1 when the file is not up to date. Round gd1 imported the user's approved draft unchanged: 16
+  topics, 3,847 words, 33 rows. A translation translates the rows like any other; a new topic is a new section in the draft (the list
+  shows `GuideRows`, 16, to a page and pages past that).
+- **The header** (right to left): X, OPEN STORAGE, PLAYERS, the Influence group (round IN4), GUIDE (`btnGuide`: vanilla's
+  `ui_game_symbol_book` and `{guidebtnlabel}`, GUIDE or CLOSE GUIDE, lit while open). The title and the community name are clamped to
+  `NAME_W` (424, `ClampContent` with an ellipsis), so nothing can overlap at any name length; `main()`'s asserts check every gap and that
+  CLOSE GUIDE fits beside its icon at 18 px.
+- **The page** (`guidePage`, `{showguide}`): while it shows, the resources strip (`{resvisible}`: a wrapper at depth 0, so the depths
+  inside are as before), the three panels (`{hascommunity}`) and the no-community page (`{nocommunity}`) hide. Left: `GuideRows` rows
+  `btnGuideTopic1..16` (`{guidetopicN}`, `{guidetopicNvisible}`, `{guidetopicNselected}`) and a pager (`btnGuidePrev` / `Next`,
+  `{guideshowing}`, `{guidepagevisible}`: only past 16). Right: the topic's title (`{guidetopictitle}`) and its text (`{guidebody}`, one
+  label with `overflow="resizeheight"`) in vanilla's scroll pattern: a rect with `on_scroll`, a `defaultscrollbar` (its
+  `scrollbarthumb`) and the `scrollview` `guideScroll`, at depth 8 inside rects at 1 so it draws over the window's own panel. AshfallUI's
+  look has its narrow inset bar; the vanilla look swaps in vanilla's colors (`guide_scrollbar_vanilla()`).
+- **The state** (`showGuide`, `guideSel`, `guidePage`): GUIDE toggles the page, and opening it closes the players and Influence views.
+  PLAYERS or the Influence group pressed over the guide close it and show their view (never a toggle of a view that cannot be seen). The
+  window's OnOpen closes it (`ResetGuide`) and reloads the order; the topic picked last stays picked. Opening the guide or picking
+  another topic puts the text back at its top for 3 frames after `base.Update` (`GuideTick` -> `XUiV_ScrollView.ResetPosition()`),
+  since the label sizes itself a frame late; the mirror's redraws give the same text and leave the scroll where it is.
+- **Multiplayer:** nothing to send; each player's guide is their own (picking a topic changes nobody else's).
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

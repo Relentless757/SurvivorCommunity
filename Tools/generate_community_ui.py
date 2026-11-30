@@ -77,6 +77,13 @@ RULES THAT MATTER:
   no-community page the same view takes the right panel's place ({ncfavview}), where the balance is held until a community starts or is
   joined. The title and the community name are clamped to NAME_W (a long name ends in "...", a long title shrinks), so they never run
   into the buttons on their right.
+- Round gd1 (2026-11-30, the Community Guide): a GUIDE button right of the community name (btnGuide, {guidebtnlabel}) opens the guide as a
+  full page over the window's body ({showguide}: the resources strip, the three panels and the no-community page hide - {resvisible},
+  {hascommunity}, {nocommunity}): a topic list on the left (GUIDE_ROWS rows btnGuideTopic1.., a pager), the topic's title and its text on
+  the right in a scroll view (vanilla's pattern: a rect on_scroll with a defaultscrollbar - its scrollbarthumb - and the scrollview,
+  guideScroll, at a depth over the window's panel). Every word is Localization's (scGuide_<key>_title / _body, the order in scGuide_order:
+  Tools/guide_import.py writes them). The header's layout: the title and the community name clamp to NAME_W (a long name ends in "..."), so
+  GUIDE sits at a fixed x after them, then the Influence group, PLAYERS, OPEN STORAGE and X - none of them can overlap (main()'s asserts).
 """
 
 import io
@@ -192,8 +199,8 @@ ENC_MARK_W = 240
 # what a player with no community can do now: (icon, label key)
 NC_NOW = (("ui_game_symbol_talk", "scUiNcTalk"), ("ui_game_symbol_quest", "scUiNcFavors"), ("ui_game_symbol_map", "scUiNcMarkers"))
 
-# round IN4: the header, right to left - X, OPEN STORAGE, PLAYERS, the Influence group - and the title and community name clamped to the
-# room left of the Influence group (a long name ends in "..."), so nothing can run into anything at any name length
+# round IN4 / gd1: the header, right to left - X, OPEN STORAGE, PLAYERS, the Influence group, GUIDE - and the title and community name
+# clamped to the room left of GUIDE (a long name ends in "..."), so nothing can run into anything at any name length
 CLOSE_W = 56
 CLOSE_X = WIN_W - M - CLOSE_W                 # 1420
 STORE_W = 250
@@ -201,8 +208,11 @@ STORE_X = CLOSE_X - 12 - STORE_W              # 1158
 PL_X = STORE_X - 12 - PL_BTN_W                # 936
 INF_W = 196                                   # round IN4: the icon, the balance over the word INFLUENCE
 INF_X = PL_X - 12 - INF_W                     # 728
+GUIDE_W = 170                                 # round gd1: "GUIDE" / "CLOSE GUIDE" at 18 px beside the book icon
+GUIDE_X = INF_X - 12 - GUIDE_W                # 546
+GUIDE_ICON_X, GUIDE_ICON, GUIDE_LABEL_X = 24, 24, 42      # the book icon's center and the label's left, from GUIDE_X
 NAME_X = 106
-NAME_W = INF_X - 16 - NAME_X                  # 606: the community name (and the title above it) end 16 before the Influence group
+NAME_W = GUIDE_X - 16 - NAME_X                # 424: the community name (and the title above it) end 16 before GUIDE
 NAME_CLAMP = 'overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"'
 # round IN4: the Influence view (in the morale panel, and in the no-community page's right panel)
 INF_ROWS, INF_ROW_TOP, INF_ROW_H = 8, 180, 21
@@ -210,7 +220,16 @@ INF_PRICE_TOP, INF_PRICES = 354, 3
 INF_EARN_TOP, INF_EARNS = 446, 7
 INF_LINE_H = 19
 INF_STIPEND_Y = 614
-
+# round gd1: the guide page over the window's body (from the resources strip to the panels' foot)
+GUIDE_TOP = RES_Y
+GUIDE_H = PAN_Y + PAN_H - RES_Y               # 796
+GL_W = 360                                    # the topic list
+GC_X = M + GL_W + 12
+GC_W = WIN_W - M - GC_X                       # 1080: the topic's text
+GUIDE_ROWS, GUIDE_ROW_TOP, GUIDE_ROW_H, GUIDE_ROW_GAP = 16, 76, 38, 4      # the draft has 16 topics: all on one page
+GUIDE_TEXT_TOP = 76
+GUIDE_TEXT_H = GUIDE_H - GUIDE_TEXT_TOP - 16  # 704
+GUIDE_BAR_W = 16
 
 
 def plate(sprite, x, y, w, h, depth=0, extra=""):
@@ -257,9 +276,16 @@ def header():
     sx = STORE_X
     px = PL_X
     return [icon("ui_game_symbol_map_cabin", 60, -44, 64),
-            # round IN4: the title and the community name end 16 before the Influence group (a long name is cut with "...", a long title shrinks)
+            # round gd1: the title and the community name end 16 before GUIDE (a long name is cut with "...", a long title shrinks)
             label(NAME_X - 2, -6, NAME_W + 2, 52, 48, TITLE, key="scUiTitle", extra='upper_case="true"'),
             label(NAME_X, -56, NAME_W, 26, 22, GOLD, text="{communityname}", extra='upper_case="true" ' + NAME_CLAMP),
+            # round gd1: GUIDE, right of the name - the Community Guide's full page (lit while it shows); on every page, no community too
+            button("btnGuide", GUIDE_X, -18, GUIDE_W, 48),
+            '<rect depth="0" pos="0,0" width="%d" height="%d" visible="{showguide}">' % (WIN_W, RES_Y),
+            "\t" + plate("scui_tab_selected", GUIDE_X, -18, GUIDE_W, 48, depth=3),
+            "</rect>",
+            icon("ui_game_symbol_book", GUIDE_X + GUIDE_ICON_X, -42, GUIDE_ICON, depth=4),
+            centred(GUIDE_X + GUIDE_LABEL_X, -18, GUIDE_W - GUIDE_LABEL_X - 6, 48, 18, BODY, text="{guidebtnlabel}", extra='justify="center" upper_case="true"'),
             # round IN4: the player's own Influence - the icon, the balance over its word; pressed, the Influence view (lit while it shows)
             '<rect depth="0" pos="0,0" width="%d" height="%d" visible="{infvisible}">' % (WIN_W, RES_Y),
             "\t" + button("btnInfluence", INF_X, -18, INF_W, 48, extra='tooltip="{inftip}"'),
@@ -290,7 +316,9 @@ def header():
 def resources():
     """Seven cells of (1500 - 48) / 7 = 207: the icon on the left, label / number / delta / extra line beside it."""
     gw = (WIN_W - 2 * M) // len(RESOURCES)
-    o = [plate("scui_window", M, -RES_Y, WIN_W - 2 * M, RES_H)]
+    # round gd1: in a wrapper the guide's page hides ({resvisible}); depth 0, so every depth inside is as before
+    o = ['<rect depth="0" name="resourceStrip" pos="0,0" width="%d" height="%d" visible="{resvisible}">' % (WIN_W, WIN_H),
+         plate("scui_window", M, -RES_Y, WIN_W - 2 * M, RES_H)]
     for i, (sprite, key, binding, extra) in enumerate(RESOURCES):
         x0 = M + i * gw
         if i:
@@ -302,7 +330,7 @@ def resources():
         o.append(label(x0 + 120, -(RES_Y + 39), gw - 128, 22, 17, "{op%scolor}" % binding[3:], text="{op%s}" % binding[3:], extra='justify="right"'))
         if extra:
             o.append(label(x0 + 66, -(RES_Y + 66), gw - 72, 18, 13, DIM, text="{%s}" % extra))
-    return o
+    return [o[0]] + ["\t" + line for line in o[1:]] + ["</rect>"]
 
 
 def member_row(i):
@@ -993,6 +1021,61 @@ def nocommunity():
     return o
 
 
+def guide_scrollbar():
+    """Round gd1: the guide text's scroll bar (AshfallUI's narrow inset one; vanilla_bar below for vanilla's look)."""
+    return ('<defaultscrollbar pos="%d,0" barheight="%d" thumbheight="%d" ash_narrow="true" ash_inset="true" ash_track_idle="0,0,0,0"/>'
+            % (GC_W - 48 - GUIDE_BAR_W, GUIDE_TEXT_H, GUIDE_TEXT_H - 8))
+
+
+def guide_scrollbar_vanilla():
+    return ('<defaultscrollbar pos="%d,0" barheight="%d" thumbheight="%d" thumb_color_hover="[hoverColor]" thumb_color_active="[white]" '
+            'thumb_color_inactive="[darkGrey]" border_color_active="[black]" border_color_inactive="[black]" '
+            'background_color_active="[mediumGrey]" background_color_inactive="[mediumGrey]"/>' % (GC_W - 48 - GUIDE_BAR_W, GUIDE_TEXT_H, GUIDE_TEXT_H - 8))
+
+
+def guide_page():
+    """Round gd1: the Community Guide's page over the window's body ({showguide}) - the topics on the left (GUIDE_ROWS rows, a pager), the
+    selected topic's title and text on the right. The text is one label (overflow resizeheight) in vanilla's scroll pattern: the rect takes
+    the wheel (on_scroll), its defaultscrollbar is found by the scrollview as a sibling (its scrollbarthumb sprite: without one 3.3+'s
+    in-game UI never loads), and the scrollview's depth (8, inside rects at 1) puts its panel over the window's own."""
+    tw = GL_W - 40
+    o = ['<rect depth="0" name="guidePage" pos="0,0" width="%d" height="%d" visible="{showguide}">' % (WIN_W, WIN_H),
+         '\t<rect depth="1" name="guideTopics" pos="%d,-%d" width="%d" height="%d">' % (M, GUIDE_TOP, GL_W, GUIDE_H),
+         "\t\t" + plate("scui_window", 0, 0, GL_W, GUIDE_H),
+         "\t\t" + icon("ui_game_symbol_book", 38, -31, 28),
+         "\t\t" + label(64, -14, tw - 44, 34, 28, TITLE, key="scUiGuideTitle", extra='upper_case="true" ' + NAME_CLAMP),
+         "\t\t" + label(20, -52, tw, 20, 15, DIM, key="scUiGuideHint", extra=NAME_CLAMP)]
+    for k in range(1, GUIDE_ROWS + 1):
+        y = GUIDE_ROW_TOP + (k - 1) * (GUIDE_ROW_H + GUIDE_ROW_GAP)
+        o += ['\t\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{guidetopic%dvisible}">' % (GL_W, GUIDE_H, k),
+              "\t\t\t" + button("btnGuideTopic%d" % k, 20, -y, tw, GUIDE_ROW_H, sprite="scui_row", hover="scui_row_hover"),
+              '\t\t\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{guidetopic%dselected}">' % (GL_W, GUIDE_H, k),
+              "\t\t\t\t" + plate("scui_row_selected", 20, -y, tw, GUIDE_ROW_H, depth=3),
+              "\t\t\t</rect>",
+              "\t\t\t" + centred(34, -y, tw - 28, GUIDE_ROW_H, 18, TITLE, text="{guidetopic%d}" % k, extra=NAME_CLAMP),
+              "\t\t</rect>"]
+    fy = GUIDE_ROW_TOP + GUIDE_ROWS * (GUIDE_ROW_H + GUIDE_ROW_GAP)
+    o += ["\t\t" + label(20, -(fy + 6), tw - PAGER_W, 22, 16, DIM, text="{guideshowing}")]
+    o += ["\t\t" + line for line in pager("Guide", 20 + tw, fy, 30, GL_W, "guidepagevisible")]
+    o += ["\t</rect>"]
+    cw = GC_W - 48
+    o += ['\t<rect depth="1" name="guideContent" pos="%d,-%d" width="%d" height="%d">' % (GC_X, GUIDE_TOP, GC_W, GUIDE_H),
+          "\t\t" + plate("scui_window", 0, 0, GC_W, GUIDE_H),
+          "\t\t" + label(24, -16, cw, 42, 34, TITLE, text="{guidetopictitle}", extra='upper_case="true" ' + NAME_CLAMP),
+          "\t\t" + plate("scui_divider", 24, -(GUIDE_TEXT_TOP - 10), cw, 3, depth=1),
+          '\t\t<rect depth="1" name="guideText" pos="24,-%d" width="%d" height="%d" on_scroll="true" on_press="true" snap="false" '
+          'gamepad_selectable="false">' % (GUIDE_TEXT_TOP, cw, GUIDE_TEXT_H),
+          "\t\t\t" + guide_scrollbar(),
+          '\t\t\t<scrollview name="guideScroll" pos="0,0" width="%d" height="%d" depth="8" clippingsoftness="0,10">'
+          % (cw - GUIDE_BAR_W - 4, GUIDE_TEXT_H),
+          '\t\t\t\t<label depth="1" name="guideBody" pos="0,0" width="%d" height="40" font_size="19" color="%s" text="{guidebody}" '
+          'overflow="resizeheight" pivot="topleft" justify="left"/>' % (cw - GUIDE_BAR_W - 16, BODY),
+          "\t\t\t</scrollview>",
+          "\t\t</rect>",
+          "\t</rect>",
+          "</rect>"]
+    return o
+
 
 def footer():
     return [plate("scui_row_thin", M, -FOOT_Y, 58, 28, depth=1),
@@ -1012,7 +1095,7 @@ def window():
          '\t\t<window name="windowScCommunity" anchor="Center" pos="-%d,%d" width="%d" height="%d" depth="%d" '
          'controller="%s" cursor_area="true">' % (WIN_W // 2, WIN_H // 2, WIN_W, WIN_H, DEPTH, CONTROLLER),
          "\t\t\t" + plate("scui_window", 0, 0, WIN_W, WIN_H)]
-    for line in header() + resources() + members() + detail() + morale() + nocommunity() + footer():
+    for line in header() + resources() + members() + detail() + morale() + nocommunity() + guide_page() + footer():
         o.append("\t\t\t" + line.replace("\n", "\n\t\t\t"))
     o += ["\t\t</window>", "\t</append>"]
     return "\n".join(o).split("\n")
@@ -1021,8 +1104,12 @@ def window():
 def build():
     ash = window()
     main = "\t\t\t" + plate("scui_window", 0, 0, WIN_W, WIN_H)
-    van = vanilla_look.vanilla(ash, overrides={main: vanilla_look.window_plate("\t\t\t", WIN_W, WIN_H)
-                                               + vanilla_look.header_bar("\t\t\t", WIN_W, HEADER_H)})
+    overrides = {main: vanilla_look.window_plate("\t\t\t", WIN_W, WIN_H) + vanilla_look.header_bar("\t\t\t", WIN_W, HEADER_H)}
+    for line in ash:                                        # round gd1: the guide's scroll bar in vanilla's colors
+        body = line.lstrip("\t")
+        if body == guide_scrollbar():
+            overrides[line] = [line[:len(line) - len(body)] + guide_scrollbar_vanilla()]
+    van = vanilla_look.vanilla(ash, overrides=overrides)
     o = ['\t<!-- The community window, GENERATED by Tools/generate_community_ui.py - edit that, not this. Opened by',
          '\t     ScCommunity.OpenWindow (ESC menu entry, land claim radial, member dialog). anchor="Center" still',
          '\t     needs pos="-width/2,+height/2": the anchor only sets the pivot. Two looks (round 32b): AshfallUI\'s',
@@ -1066,17 +1153,23 @@ def main():
     assert min(c[3] for c in cells) >= 44, "a run button is too narrow for a 4-letter label at 13 px"
     assert FOOT_Y + 28 <= WIN_H, "the footer runs past the window"
     assert 3 + HEADER_H <= RES_Y - 4, "the vanilla header bar runs into the resources"
-    # round MP7 (part U); round IN4: the header's row, right to left, never overlaps (the name and title are clamped to NAME_W)
-    assert NAME_X + NAME_W + 16 <= INF_X, "the community name runs into the Influence group"
+    # round MP7 (part U); round IN4 / gd1: the header's row, right to left, never overlaps (the name and title are clamped to NAME_W)
+    assert NAME_X + NAME_W + 16 <= GUIDE_X, "the community name runs into GUIDE"
+    assert GUIDE_X + GUIDE_W + 12 <= INF_X, "GUIDE runs into the Influence group"
     assert INF_X + INF_W + 12 <= PL_X, "the Influence group runs into the PLAYERS button"
     assert PL_X + PL_BTN_W + 12 <= STORE_X and STORE_X + STORE_W + 12 <= CLOSE_X, "PLAYERS, OPEN STORAGE and X overlap"
     assert NAME_W >= 420, "the community name has under 420 units (THE TJ MORALES RESIDENCE needs about 360 at 22 px)"
-    assert INF_W >= 180, "the Influence group is too narrow for its words"
+    assert GUIDE_W - GUIDE_LABEL_X - 6 >= 120 and INF_W >= 180, "GUIDE (CLOSE GUIDE at 18 px) or the Influence group is too narrow for its words"
+    assert GUIDE_ICON_X + GUIDE_ICON // 2 + 4 <= GUIDE_LABEL_X, "GUIDE's label runs into its book icon"
     # round IN4: the Influence view fits its panel
     assert INF_ROW_TOP + INF_ROWS * INF_ROW_H <= INF_PRICE_TOP - 4, "the Influence changes run into the prices"
     assert INF_PRICE_TOP + 28 + INF_PRICES * INF_LINE_H <= INF_EARN_TOP - 4, "the prices run into how to earn"
     assert INF_EARN_TOP + 28 + INF_EARNS * INF_LINE_H <= INF_STIPEND_Y - 4, "how to earn runs into the stipend line"
     assert INF_STIPEND_Y + 40 <= PAN_H - 2, "the stipend line runs past the panel"
+    # round gd1: the guide's page
+    assert GUIDE_ROW_TOP + GUIDE_ROWS * (GUIDE_ROW_H + GUIDE_ROW_GAP) + 30 <= GUIDE_H - 4, "the guide's topics and their pager run past the panel"
+    assert GUIDE_TEXT_TOP + GUIDE_TEXT_H <= GUIDE_H - 4, "the guide's text runs past its panel"
+    assert GC_X + GC_W == WIN_W - M and GUIDE_TOP + GUIDE_H == PAN_Y + PAN_H, "the guide's page is not the window's body"
     # round MP7 (review U): the pagers and the taller role line
     assert 54 + PL_YOU_H <= PL_TOP - 4, "the player's own role line runs into the players rows"
     assert PL_TOP + PL_ROWS * (PL_ROW_H + PL_ROW_GAP) + 4 + 34 <= LEAVE_Y - 4, "the players rows and their pager run into Leave community"

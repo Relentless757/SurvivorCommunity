@@ -12,7 +12,7 @@ namespace SurvivorCommunity
     /// - pressed, the Influence view in the morale panel's place (the players view's swap; on the no-community page in the favors' place):
     ///   the balance and what it is (theirs, the community's shared pool, or held until they start or join a community), their last
     ///   ScInfluenceView.HistoryShown changes newest first with the reasons, the prices, how to earn one line each, and what tomorrow's
-    ///   stipend pays at today's morale. Pressed again (or PLAYERS), the view goes.
+    ///   stipend pays at today's morale. Pressed again (or PLAYERS, or the guide), the view goes.
     /// What it reads is ScInfluenceView.Take: the registry on the host and in single player, the receiver lines (inf=, infh=) and the block's
     /// infp= on a client, a newer reply's balance over them. Prices and amounts are ScConfig's - the server's config on every machine.
     /// Every field is set here, not in Init: the bindings are read while the XML is parsed (xui-gotchas).
@@ -74,10 +74,13 @@ namespace SurvivorCommunity
         private void OnInfluenceToggle()
         {
             if (!influence.Known) return;
-            showInfluence = !showInfluence;
+            // over the guide's page: the guide goes and the view shows (a press never just closes a view that cannot be seen)
+            if (showGuide) showInfluence = true;
+            else showInfluence = !showInfluence;
             if (showInfluence)
             {
                 showPlayers = false;                // the one panel shows one view
+                showGuide = false;                  // round gd1: the guide's page gives the body back
                 confirmLeaveCommunityUntil = 0f;
                 confirmDisbandCommunityUntil = 0f;
                 leaveHint = disbandCommunityHint = false;
@@ -110,7 +113,7 @@ namespace SurvivorCommunity
                     value = Localization.Get(view.Personal ? "scIn4WordHeld" : influence.Pooled ? "scIn4WordShared" : "scIn4Word");
                     return true;
                 case "inftip": value = view.Personal ? Localization.Get("scIn4NoteHeld") : Localization.Get("scIn4Tip"); return true;
-                case "showinfluence": value = (showInfluence && influence.Known).ToString(); return true;
+                case "showinfluence": value = (showInfluence && influence.Known && !showGuide).ToString(); return true;
                 case "ncfavview": value = (!(showInfluence && influence.Known)).ToString(); return true;
                 case "infnote": value = influence.Known ? InfluenceNote() : ""; return true;
                 case "infnorows": value = influence.Rows.Count == 0 ? Localization.Get("scIn4NoRows") : ""; return true;

@@ -298,6 +298,7 @@
     <Compile Include="XUiC_ScCommunity.cs" />
     <Compile Include="XUiC_ScCommunityPlayers.cs" />   <!-- round MP7 (part U): the window's no-community page, players list and Leave community -->
     <Compile Include="XUiC_ScCommunityInfluence.cs" /> <!-- round IN4: the header's Influence group and the Influence view -->
+    <Compile Include="XUiC_ScCommunityGuide.cs" />     <!-- round gd1: the Community Guide's page -->
     <Compile Include="XUiC_ScPageGroup.cs" />
     <Compile Include="Patches_Menu.cs" />
     <Compile Include="XUiC_ScPackingStrip.cs" />

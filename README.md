@@ -91,6 +91,8 @@ This is a test build. Expect bugs, and please play it on a new save made for tes
 Your community lives inside your land claim. That area is the **home zone**: the claim's normal square, or the whole
 grown claim if you use the included Upgradable Land Claim Block (section 19).
 
+The community window's **GUIDE** (section 17) explains all of this in the game, before you have a community too.
+
 - **Starting a community is up to you.** No land claim becomes home by itself: hold **E** on a land claim block you own
   and pick **Start a community here**. That claim is the home from then on. You can move home later: hold **E** on
   another land claim block you own and pick **Set as community home**. (The old way, where your first land claim
@@ -2023,6 +2025,11 @@ covers it all, the line reads "+N a day spare" or "Covered by what comes in".
 **Your Influence** is in the header, left of the Players button: the star in a ring and your balance. Press it and the
 morale panel shows the Influence view (section 5): your last changes, the prices, how to earn it and tomorrow's stipend.
 Press it again, or Players, to go back to morale.
+
+**GUIDE**, right of the community name, opens the **Community Guide** over the window: its topics on the left, from
+getting started to the settings, and the picked topic's text on the right, which scrolls with the mouse wheel or its
+scroll bar. It is there before you have a community too. Press it again (it reads CLOSE GUIDE then), Players or your
+Influence to go back.
 
 ### Members
 

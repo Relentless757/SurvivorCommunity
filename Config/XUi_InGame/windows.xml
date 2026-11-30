@@ -333,8 +333,14 @@
 				<window name="windowScCommunity" anchor="Center" pos="-750,462" width="1500" height="924" depth="20" controller="SurvivorCommunity.ScCommunity, SurvivorCommunity" cursor_area="true">
 					<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="0,0" width="1500" height="924"/>
 					<sprite depth="3" sprite="ui_game_symbol_map_cabin" pos="60,-44" width="64" height="64" pivot="center" color="[white]"/>
-					<label depth="4" pos="104,-6" width="608" height="52" font_size="48" text_key="scUiTitle" color="226,219,203,255" upper_case="true"/>
-					<label depth="4" pos="106,-56" width="606" height="26" font_size="22" text="{communityname}" color="206,178,120,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+					<label depth="4" pos="104,-6" width="426" height="52" font_size="48" text_key="scUiTitle" color="226,219,203,255" upper_case="true"/>
+					<label depth="4" pos="106,-56" width="424" height="26" font_size="22" text="{communityname}" color="206,178,120,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+					<button depth="2" name="btnGuide" pos="546,-18" width="170" height="48" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+					<rect depth="0" pos="0,0" width="1500" height="88" visible="{showguide}">
+						<sprite depth="3" sprite="scui_tab_selected" type="sliced" color="[white]" pos="546,-18" width="170" height="48"/>
+					</rect>
+					<sprite depth="4" sprite="ui_game_symbol_book" pos="570,-42" width="24" height="24" pivot="center" color="[white]"/>
+					<label depth="4" pos="588,-33" width="122" height="24" font_size="18" text="{guidebtnlabel}" color="226,220,208,255" justify="center" upper_case="true"/>
 					<rect depth="0" pos="0,0" width="1500" height="88" visible="{infvisible}">
 						<button depth="2" name="btnInfluence" pos="728,-18" width="196" height="48" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip="{inftip}"/>
 						<rect depth="0" pos="0,0" width="1500" height="88" visible="{showinfluence}">
@@ -356,43 +362,45 @@
 					</rect>
 					<button depth="2" name="btnClose" pos="1420,-18" width="56" height="48" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
 					<sprite depth="4" sprite="ui_game_symbol_x" pos="1448,-42" width="24" height="24" pivot="center" color="[white]"/>
-					<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-88" width="1452" height="88"/>
-					<sprite depth="3" sprite="ui_game_symbol_fork" pos="62,-132" width="36" height="36" pivot="center" color="[white]"/>
-					<label depth="4" pos="90,-98" width="135" height="20" font_size="15" text_key="scRunFood" color="190,182,166,255" upper_case="true"/>
-					<label depth="4" pos="90,-118" width="80" height="34" font_size="30" text="{resfood}" color="226,219,203,255"/>
-					<label depth="4" pos="144,-127" width="79" height="22" font_size="17" text="{opfood}" color="{opfoodcolor}" justify="right"/>
-					<label depth="4" pos="90,-154" width="135" height="18" font_size="13" text="{fooddays}" color="190,182,166,255"/>
-					<sprite depth="2" pos="231,-102" width="2" height="60" color="196,168,112,70"/>
-					<sprite depth="3" sprite="ui_game_symbol_water" pos="269,-132" width="36" height="36" pivot="center" color="[white]"/>
-					<label depth="4" pos="297,-98" width="135" height="20" font_size="15" text_key="scRunWater" color="190,182,166,255" upper_case="true"/>
-					<label depth="4" pos="297,-118" width="80" height="34" font_size="30" text="{reswater}" color="226,219,203,255"/>
-					<label depth="4" pos="351,-127" width="79" height="22" font_size="17" text="{opwater}" color="{opwatercolor}" justify="right"/>
-					<label depth="4" pos="297,-154" width="135" height="18" font_size="13" text="{waterdays}" color="190,182,166,255"/>
-					<sprite depth="2" pos="438,-102" width="2" height="60" color="196,168,112,70"/>
-					<sprite depth="3" sprite="ui_game_symbol_medical" pos="476,-132" width="36" height="36" pivot="center" color="[white]"/>
-					<label depth="4" pos="504,-98" width="135" height="20" font_size="15" text_key="scRunMeds" color="190,182,166,255" upper_case="true"/>
-					<label depth="4" pos="504,-118" width="80" height="34" font_size="30" text="{resmeds}" color="226,219,203,255"/>
-					<label depth="4" pos="558,-127" width="79" height="22" font_size="17" text="{opmeds}" color="{opmedscolor}" justify="right"/>
-					<sprite depth="2" pos="645,-102" width="2" height="60" color="196,168,112,70"/>
-					<sprite depth="3" sprite="ui_game_symbol_brick" pos="683,-132" width="36" height="36" pivot="center" color="[white]"/>
-					<label depth="4" pos="711,-98" width="135" height="20" font_size="15" text_key="scRunMaterials" color="190,182,166,255" upper_case="true"/>
-					<label depth="4" pos="711,-118" width="80" height="34" font_size="30" text="{resmats}" color="226,219,203,255"/>
-					<label depth="4" pos="765,-127" width="79" height="22" font_size="17" text="{opmats}" color="{opmatscolor}" justify="right"/>
-					<sprite depth="2" pos="852,-102" width="2" height="60" color="196,168,112,70"/>
-					<sprite depth="3" sprite="ui_game_symbol_shape_ammo" pos="890,-132" width="36" height="36" pivot="center" color="[white]"/>
-					<label depth="4" pos="918,-98" width="135" height="20" font_size="15" text_key="scRunAmmo" color="190,182,166,255" upper_case="true"/>
-					<label depth="4" pos="918,-118" width="80" height="34" font_size="30" text="{resammo}" color="226,219,203,255"/>
-					<label depth="4" pos="972,-127" width="79" height="22" font_size="17" text="{opammo}" color="{opammocolor}" justify="right"/>
-					<sprite depth="2" pos="1059,-102" width="2" height="60" color="196,168,112,70"/>
-					<sprite depth="3" sprite="ui_game_symbol_gas" pos="1097,-132" width="36" height="36" pivot="center" color="[white]"/>
-					<label depth="4" pos="1125,-98" width="135" height="20" font_size="15" text_key="scRunFuel" color="190,182,166,255" upper_case="true"/>
-					<label depth="4" pos="1125,-118" width="80" height="34" font_size="30" text="{resfuel}" color="226,219,203,255"/>
-					<label depth="4" pos="1179,-127" width="79" height="22" font_size="17" text="{opfuel}" color="{opfuelcolor}" justify="right"/>
-					<sprite depth="2" pos="1266,-102" width="2" height="60" color="196,168,112,70"/>
-					<sprite depth="3" sprite="ui_game_symbol_beer" pos="1304,-132" width="36" height="36" pivot="center" color="[white]"/>
-					<label depth="4" pos="1332,-98" width="135" height="20" font_size="15" text_key="scRunLuxury" color="190,182,166,255" upper_case="true"/>
-					<label depth="4" pos="1332,-118" width="80" height="34" font_size="30" text="{resluxury}" color="226,219,203,255"/>
-					<label depth="4" pos="1386,-127" width="79" height="22" font_size="17" text="{opluxury}" color="{opluxurycolor}" justify="right"/>
+					<rect depth="0" name="resourceStrip" pos="0,0" width="1500" height="924" visible="{resvisible}">
+						<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="24,-88" width="1452" height="88"/>
+						<sprite depth="3" sprite="ui_game_symbol_fork" pos="62,-132" width="36" height="36" pivot="center" color="[white]"/>
+						<label depth="4" pos="90,-98" width="135" height="20" font_size="15" text_key="scRunFood" color="190,182,166,255" upper_case="true"/>
+						<label depth="4" pos="90,-118" width="80" height="34" font_size="30" text="{resfood}" color="226,219,203,255"/>
+						<label depth="4" pos="144,-127" width="79" height="22" font_size="17" text="{opfood}" color="{opfoodcolor}" justify="right"/>
+						<label depth="4" pos="90,-154" width="135" height="18" font_size="13" text="{fooddays}" color="190,182,166,255"/>
+						<sprite depth="2" pos="231,-102" width="2" height="60" color="196,168,112,70"/>
+						<sprite depth="3" sprite="ui_game_symbol_water" pos="269,-132" width="36" height="36" pivot="center" color="[white]"/>
+						<label depth="4" pos="297,-98" width="135" height="20" font_size="15" text_key="scRunWater" color="190,182,166,255" upper_case="true"/>
+						<label depth="4" pos="297,-118" width="80" height="34" font_size="30" text="{reswater}" color="226,219,203,255"/>
+						<label depth="4" pos="351,-127" width="79" height="22" font_size="17" text="{opwater}" color="{opwatercolor}" justify="right"/>
+						<label depth="4" pos="297,-154" width="135" height="18" font_size="13" text="{waterdays}" color="190,182,166,255"/>
+						<sprite depth="2" pos="438,-102" width="2" height="60" color="196,168,112,70"/>
+						<sprite depth="3" sprite="ui_game_symbol_medical" pos="476,-132" width="36" height="36" pivot="center" color="[white]"/>
+						<label depth="4" pos="504,-98" width="135" height="20" font_size="15" text_key="scRunMeds" color="190,182,166,255" upper_case="true"/>
+						<label depth="4" pos="504,-118" width="80" height="34" font_size="30" text="{resmeds}" color="226,219,203,255"/>
+						<label depth="4" pos="558,-127" width="79" height="22" font_size="17" text="{opmeds}" color="{opmedscolor}" justify="right"/>
+						<sprite depth="2" pos="645,-102" width="2" height="60" color="196,168,112,70"/>
+						<sprite depth="3" sprite="ui_game_symbol_brick" pos="683,-132" width="36" height="36" pivot="center" color="[white]"/>
+						<label depth="4" pos="711,-98" width="135" height="20" font_size="15" text_key="scRunMaterials" color="190,182,166,255" upper_case="true"/>
+						<label depth="4" pos="711,-118" width="80" height="34" font_size="30" text="{resmats}" color="226,219,203,255"/>
+						<label depth="4" pos="765,-127" width="79" height="22" font_size="17" text="{opmats}" color="{opmatscolor}" justify="right"/>
+						<sprite depth="2" pos="852,-102" width="2" height="60" color="196,168,112,70"/>
+						<sprite depth="3" sprite="ui_game_symbol_shape_ammo" pos="890,-132" width="36" height="36" pivot="center" color="[white]"/>
+						<label depth="4" pos="918,-98" width="135" height="20" font_size="15" text_key="scRunAmmo" color="190,182,166,255" upper_case="true"/>
+						<label depth="4" pos="918,-118" width="80" height="34" font_size="30" text="{resammo}" color="226,219,203,255"/>
+						<label depth="4" pos="972,-127" width="79" height="22" font_size="17" text="{opammo}" color="{opammocolor}" justify="right"/>
+						<sprite depth="2" pos="1059,-102" width="2" height="60" color="196,168,112,70"/>
+						<sprite depth="3" sprite="ui_game_symbol_gas" pos="1097,-132" width="36" height="36" pivot="center" color="[white]"/>
+						<label depth="4" pos="1125,-98" width="135" height="20" font_size="15" text_key="scRunFuel" color="190,182,166,255" upper_case="true"/>
+						<label depth="4" pos="1125,-118" width="80" height="34" font_size="30" text="{resfuel}" color="226,219,203,255"/>
+						<label depth="4" pos="1179,-127" width="79" height="22" font_size="17" text="{opfuel}" color="{opfuelcolor}" justify="right"/>
+						<sprite depth="2" pos="1266,-102" width="2" height="60" color="196,168,112,70"/>
+						<sprite depth="3" sprite="ui_game_symbol_beer" pos="1304,-132" width="36" height="36" pivot="center" color="[white]"/>
+						<label depth="4" pos="1332,-98" width="135" height="20" font_size="15" text_key="scRunLuxury" color="190,182,166,255" upper_case="true"/>
+						<label depth="4" pos="1332,-118" width="80" height="34" font_size="30" text="{resluxury}" color="226,219,203,255"/>
+						<label depth="4" pos="1386,-127" width="79" height="22" font_size="17" text="{opluxury}" color="{opluxurycolor}" justify="right"/>
+					</rect>
 					<rect depth="1" name="membersPanel" pos="24,-188" width="440" height="696" visible="{hascommunity}">
 						<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="0,0" width="440" height="696"/>
 						<button depth="2" name="btnTabMembers" pos="20,-12" width="94" height="44" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
@@ -1563,6 +1571,144 @@
 							</rect>
 						</rect>
 					</rect>
+					<rect depth="0" name="guidePage" pos="0,0" width="1500" height="924" visible="{showguide}">
+						<rect depth="1" name="guideTopics" pos="24,-88" width="360" height="796">
+							<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="0,0" width="360" height="796"/>
+							<sprite depth="3" sprite="ui_game_symbol_book" pos="38,-31" width="28" height="28" pivot="center" color="[white]"/>
+							<label depth="4" pos="64,-14" width="276" height="34" font_size="28" text_key="scUiGuideTitle" color="226,219,203,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							<label depth="4" pos="20,-52" width="320" height="20" font_size="15" text_key="scUiGuideHint" color="190,182,166,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic1visible}">
+								<button depth="2" name="btnGuideTopic1" pos="20,-76" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic1selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-76" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-86" width="292" height="24" font_size="18" text="{guidetopic1}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic2visible}">
+								<button depth="2" name="btnGuideTopic2" pos="20,-118" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic2selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-118" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-128" width="292" height="24" font_size="18" text="{guidetopic2}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic3visible}">
+								<button depth="2" name="btnGuideTopic3" pos="20,-160" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic3selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-160" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-170" width="292" height="24" font_size="18" text="{guidetopic3}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic4visible}">
+								<button depth="2" name="btnGuideTopic4" pos="20,-202" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic4selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-202" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-212" width="292" height="24" font_size="18" text="{guidetopic4}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic5visible}">
+								<button depth="2" name="btnGuideTopic5" pos="20,-244" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic5selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-244" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-254" width="292" height="24" font_size="18" text="{guidetopic5}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic6visible}">
+								<button depth="2" name="btnGuideTopic6" pos="20,-286" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic6selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-286" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-296" width="292" height="24" font_size="18" text="{guidetopic6}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic7visible}">
+								<button depth="2" name="btnGuideTopic7" pos="20,-328" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic7selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-328" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-338" width="292" height="24" font_size="18" text="{guidetopic7}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic8visible}">
+								<button depth="2" name="btnGuideTopic8" pos="20,-370" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic8selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-370" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-380" width="292" height="24" font_size="18" text="{guidetopic8}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic9visible}">
+								<button depth="2" name="btnGuideTopic9" pos="20,-412" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic9selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-412" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-422" width="292" height="24" font_size="18" text="{guidetopic9}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic10visible}">
+								<button depth="2" name="btnGuideTopic10" pos="20,-454" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic10selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-454" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-464" width="292" height="24" font_size="18" text="{guidetopic10}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic11visible}">
+								<button depth="2" name="btnGuideTopic11" pos="20,-496" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic11selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-496" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-506" width="292" height="24" font_size="18" text="{guidetopic11}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic12visible}">
+								<button depth="2" name="btnGuideTopic12" pos="20,-538" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic12selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-538" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-548" width="292" height="24" font_size="18" text="{guidetopic12}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic13visible}">
+								<button depth="2" name="btnGuideTopic13" pos="20,-580" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic13selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-580" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-590" width="292" height="24" font_size="18" text="{guidetopic13}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic14visible}">
+								<button depth="2" name="btnGuideTopic14" pos="20,-622" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic14selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-622" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-632" width="292" height="24" font_size="18" text="{guidetopic14}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic15visible}">
+								<button depth="2" name="btnGuideTopic15" pos="20,-664" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic15selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-664" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-674" width="292" height="24" font_size="18" text="{guidetopic15}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic16visible}">
+								<button depth="2" name="btnGuideTopic16" pos="20,-706" width="320" height="38" sprite="scui_row" hoversprite="scui_row_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic16selected}">
+									<sprite depth="3" sprite="scui_row_selected" type="sliced" color="[white]" pos="20,-706" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-716" width="292" height="24" font_size="18" text="{guidetopic16}" color="226,219,203,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<label depth="4" pos="20,-754" width="220" height="22" font_size="16" text="{guideshowing}" color="190,182,166,255"/>
+							<rect depth="2" pos="0,0" width="360" height="696" visible="{guidepagevisible}">
+								<button depth="2" name="btnGuidePrev" pos="256,-748" width="38" height="30" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="4" sprite="ui_game_symbol_arrow_left" pos="275,-763" width="18" height="18" pivot="center" color="[white]"/>
+								<button depth="2" name="btnGuideNext" pos="302,-748" width="38" height="30" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="321,-763" width="18" height="18" pivot="center" color="[white]"/>
+							</rect>
+						</rect>
+						<rect depth="1" name="guideContent" pos="396,-88" width="1080" height="796">
+							<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="0,0" width="1080" height="796"/>
+							<label depth="4" pos="24,-16" width="1032" height="42" font_size="34" text="{guidetopictitle}" color="226,219,203,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="24,-66" width="1032" height="3"/>
+							<rect depth="1" name="guideText" pos="24,-76" width="1032" height="704" on_scroll="true" on_press="true" snap="false" gamepad_selectable="false">
+								<defaultscrollbar pos="1016,0" barheight="704" thumbheight="696" ash_narrow="true" ash_inset="true" ash_track_idle="0,0,0,0"/>
+								<scrollview name="guideScroll" pos="0,0" width="1012" height="704" depth="8" clippingsoftness="0,10">
+									<label depth="1" name="guideBody" pos="0,0" width="1000" height="40" font_size="19" color="226,220,208,255" text="{guidebody}" overflow="resizeheight" pivot="topleft" justify="left"/>
+								</scrollview>
+							</rect>
+						</rect>
+					</rect>
 					<sprite depth="1" sprite="scui_row_thin" type="sliced" color="[white]" pos="24,-892" width="58" height="28"/>
 					<label depth="4" pos="24,-898" width="58" height="22" font_size="16" text="ESC" color="226,220,208,255" justify="center"/>
 					<label depth="4" pos="92,-895" width="80" height="22" font_size="19" text_key="scUiBack" color="226,220,208,255"/>
@@ -1579,8 +1725,15 @@
 					<sprite depth="1" sprite="menu_empty2px" type="sliced" fillcenter="false" color="64,64,64,255" pos="0,0" width="1500" height="924" globalopacitymod="0"/>
 					<sprite depth="1" sprite="ui_game_panel_header" type="sliced" color="128,128,128,255" pos="3,-3" width="1494" height="78" globalopacitymod="0"/>
 					<sprite depth="3" sprite="ui_game_symbol_map_cabin" pos="60,-44" width="64" height="64" pivot="center" color="[white]"/>
-					<label depth="4" pos="104,-6" width="608" height="52" font_size="48" text_key="scUiTitle" color="255,255,255,255" upper_case="true"/>
-					<label depth="4" pos="106,-56" width="606" height="26" font_size="22" text="{communityname}" color="222,206,163,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+					<label depth="4" pos="104,-6" width="426" height="52" font_size="48" text_key="scUiTitle" color="255,255,255,255" upper_case="true"/>
+					<label depth="4" pos="106,-56" width="424" height="26" font_size="22" text="{communityname}" color="222,206,163,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+					<button depth="2" name="btnGuide" pos="546,-18" width="170" height="48" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="546,-18" width="170" height="48"/>
+					<rect depth="0" pos="0,0" width="1500" height="88" visible="{showguide}">
+						<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="546,-18" width="170" height="48"/>
+					</rect>
+					<sprite depth="4" sprite="ui_game_symbol_book" pos="570,-42" width="24" height="24" pivot="center" color="[white]"/>
+					<label depth="4" pos="588,-33" width="122" height="24" font_size="18" text="{guidebtnlabel}" color="255,255,255,255" justify="center" upper_case="true"/>
 					<rect depth="0" pos="0,0" width="1500" height="88" visible="{infvisible}">
 						<button depth="2" name="btnInfluence" pos="728,-18" width="196" height="48" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip="{inftip}"/>
 						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="728,-18" width="196" height="48"/>
@@ -1606,44 +1759,46 @@
 					<button depth="2" name="btnClose" pos="1420,-18" width="56" height="48" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
 					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="1420,-18" width="56" height="48"/>
 					<sprite depth="4" sprite="ui_game_symbol_x" pos="1448,-42" width="24" height="24" pivot="center" color="[white]"/>
-					<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-88" width="1452" height="88" globalopacitymod="0"/>
-					<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-88" width="1452" height="88" globalopacitymod="0"/>
-					<sprite depth="3" sprite="ui_game_symbol_fork" pos="62,-132" width="36" height="36" pivot="center" color="[white]"/>
-					<label depth="4" pos="90,-98" width="135" height="20" font_size="15" text_key="scRunFood" color="180,180,180,255" upper_case="true"/>
-					<label depth="4" pos="90,-118" width="80" height="34" font_size="30" text="{resfood}" color="255,255,255,255"/>
-					<label depth="4" pos="144,-127" width="79" height="22" font_size="17" text="{opfood}" color="{opfoodcolor}" justify="right"/>
-					<label depth="4" pos="90,-154" width="135" height="18" font_size="13" text="{fooddays}" color="180,180,180,255"/>
-					<sprite depth="2" pos="231,-102" width="2" height="60" color="128,128,128,128"/>
-					<sprite depth="3" sprite="ui_game_symbol_water" pos="269,-132" width="36" height="36" pivot="center" color="[white]"/>
-					<label depth="4" pos="297,-98" width="135" height="20" font_size="15" text_key="scRunWater" color="180,180,180,255" upper_case="true"/>
-					<label depth="4" pos="297,-118" width="80" height="34" font_size="30" text="{reswater}" color="255,255,255,255"/>
-					<label depth="4" pos="351,-127" width="79" height="22" font_size="17" text="{opwater}" color="{opwatercolor}" justify="right"/>
-					<label depth="4" pos="297,-154" width="135" height="18" font_size="13" text="{waterdays}" color="180,180,180,255"/>
-					<sprite depth="2" pos="438,-102" width="2" height="60" color="128,128,128,128"/>
-					<sprite depth="3" sprite="ui_game_symbol_medical" pos="476,-132" width="36" height="36" pivot="center" color="[white]"/>
-					<label depth="4" pos="504,-98" width="135" height="20" font_size="15" text_key="scRunMeds" color="180,180,180,255" upper_case="true"/>
-					<label depth="4" pos="504,-118" width="80" height="34" font_size="30" text="{resmeds}" color="255,255,255,255"/>
-					<label depth="4" pos="558,-127" width="79" height="22" font_size="17" text="{opmeds}" color="{opmedscolor}" justify="right"/>
-					<sprite depth="2" pos="645,-102" width="2" height="60" color="128,128,128,128"/>
-					<sprite depth="3" sprite="ui_game_symbol_brick" pos="683,-132" width="36" height="36" pivot="center" color="[white]"/>
-					<label depth="4" pos="711,-98" width="135" height="20" font_size="15" text_key="scRunMaterials" color="180,180,180,255" upper_case="true"/>
-					<label depth="4" pos="711,-118" width="80" height="34" font_size="30" text="{resmats}" color="255,255,255,255"/>
-					<label depth="4" pos="765,-127" width="79" height="22" font_size="17" text="{opmats}" color="{opmatscolor}" justify="right"/>
-					<sprite depth="2" pos="852,-102" width="2" height="60" color="128,128,128,128"/>
-					<sprite depth="3" sprite="ui_game_symbol_shape_ammo" pos="890,-132" width="36" height="36" pivot="center" color="[white]"/>
-					<label depth="4" pos="918,-98" width="135" height="20" font_size="15" text_key="scRunAmmo" color="180,180,180,255" upper_case="true"/>
-					<label depth="4" pos="918,-118" width="80" height="34" font_size="30" text="{resammo}" color="255,255,255,255"/>
-					<label depth="4" pos="972,-127" width="79" height="22" font_size="17" text="{opammo}" color="{opammocolor}" justify="right"/>
-					<sprite depth="2" pos="1059,-102" width="2" height="60" color="128,128,128,128"/>
-					<sprite depth="3" sprite="ui_game_symbol_gas" pos="1097,-132" width="36" height="36" pivot="center" color="[white]"/>
-					<label depth="4" pos="1125,-98" width="135" height="20" font_size="15" text_key="scRunFuel" color="180,180,180,255" upper_case="true"/>
-					<label depth="4" pos="1125,-118" width="80" height="34" font_size="30" text="{resfuel}" color="255,255,255,255"/>
-					<label depth="4" pos="1179,-127" width="79" height="22" font_size="17" text="{opfuel}" color="{opfuelcolor}" justify="right"/>
-					<sprite depth="2" pos="1266,-102" width="2" height="60" color="128,128,128,128"/>
-					<sprite depth="3" sprite="ui_game_symbol_beer" pos="1304,-132" width="36" height="36" pivot="center" color="[white]"/>
-					<label depth="4" pos="1332,-98" width="135" height="20" font_size="15" text_key="scRunLuxury" color="180,180,180,255" upper_case="true"/>
-					<label depth="4" pos="1332,-118" width="80" height="34" font_size="30" text="{resluxury}" color="255,255,255,255"/>
-					<label depth="4" pos="1386,-127" width="79" height="22" font_size="17" text="{opluxury}" color="{opluxurycolor}" justify="right"/>
+					<rect depth="0" name="resourceStrip" pos="0,0" width="1500" height="924" visible="{resvisible}">
+						<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="24,-88" width="1452" height="88" globalopacitymod="0"/>
+						<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-88" width="1452" height="88" globalopacitymod="0"/>
+						<sprite depth="3" sprite="ui_game_symbol_fork" pos="62,-132" width="36" height="36" pivot="center" color="[white]"/>
+						<label depth="4" pos="90,-98" width="135" height="20" font_size="15" text_key="scRunFood" color="180,180,180,255" upper_case="true"/>
+						<label depth="4" pos="90,-118" width="80" height="34" font_size="30" text="{resfood}" color="255,255,255,255"/>
+						<label depth="4" pos="144,-127" width="79" height="22" font_size="17" text="{opfood}" color="{opfoodcolor}" justify="right"/>
+						<label depth="4" pos="90,-154" width="135" height="18" font_size="13" text="{fooddays}" color="180,180,180,255"/>
+						<sprite depth="2" pos="231,-102" width="2" height="60" color="128,128,128,128"/>
+						<sprite depth="3" sprite="ui_game_symbol_water" pos="269,-132" width="36" height="36" pivot="center" color="[white]"/>
+						<label depth="4" pos="297,-98" width="135" height="20" font_size="15" text_key="scRunWater" color="180,180,180,255" upper_case="true"/>
+						<label depth="4" pos="297,-118" width="80" height="34" font_size="30" text="{reswater}" color="255,255,255,255"/>
+						<label depth="4" pos="351,-127" width="79" height="22" font_size="17" text="{opwater}" color="{opwatercolor}" justify="right"/>
+						<label depth="4" pos="297,-154" width="135" height="18" font_size="13" text="{waterdays}" color="180,180,180,255"/>
+						<sprite depth="2" pos="438,-102" width="2" height="60" color="128,128,128,128"/>
+						<sprite depth="3" sprite="ui_game_symbol_medical" pos="476,-132" width="36" height="36" pivot="center" color="[white]"/>
+						<label depth="4" pos="504,-98" width="135" height="20" font_size="15" text_key="scRunMeds" color="180,180,180,255" upper_case="true"/>
+						<label depth="4" pos="504,-118" width="80" height="34" font_size="30" text="{resmeds}" color="255,255,255,255"/>
+						<label depth="4" pos="558,-127" width="79" height="22" font_size="17" text="{opmeds}" color="{opmedscolor}" justify="right"/>
+						<sprite depth="2" pos="645,-102" width="2" height="60" color="128,128,128,128"/>
+						<sprite depth="3" sprite="ui_game_symbol_brick" pos="683,-132" width="36" height="36" pivot="center" color="[white]"/>
+						<label depth="4" pos="711,-98" width="135" height="20" font_size="15" text_key="scRunMaterials" color="180,180,180,255" upper_case="true"/>
+						<label depth="4" pos="711,-118" width="80" height="34" font_size="30" text="{resmats}" color="255,255,255,255"/>
+						<label depth="4" pos="765,-127" width="79" height="22" font_size="17" text="{opmats}" color="{opmatscolor}" justify="right"/>
+						<sprite depth="2" pos="852,-102" width="2" height="60" color="128,128,128,128"/>
+						<sprite depth="3" sprite="ui_game_symbol_shape_ammo" pos="890,-132" width="36" height="36" pivot="center" color="[white]"/>
+						<label depth="4" pos="918,-98" width="135" height="20" font_size="15" text_key="scRunAmmo" color="180,180,180,255" upper_case="true"/>
+						<label depth="4" pos="918,-118" width="80" height="34" font_size="30" text="{resammo}" color="255,255,255,255"/>
+						<label depth="4" pos="972,-127" width="79" height="22" font_size="17" text="{opammo}" color="{opammocolor}" justify="right"/>
+						<sprite depth="2" pos="1059,-102" width="2" height="60" color="128,128,128,128"/>
+						<sprite depth="3" sprite="ui_game_symbol_gas" pos="1097,-132" width="36" height="36" pivot="center" color="[white]"/>
+						<label depth="4" pos="1125,-98" width="135" height="20" font_size="15" text_key="scRunFuel" color="180,180,180,255" upper_case="true"/>
+						<label depth="4" pos="1125,-118" width="80" height="34" font_size="30" text="{resfuel}" color="255,255,255,255"/>
+						<label depth="4" pos="1179,-127" width="79" height="22" font_size="17" text="{opfuel}" color="{opfuelcolor}" justify="right"/>
+						<sprite depth="2" pos="1266,-102" width="2" height="60" color="128,128,128,128"/>
+						<sprite depth="3" sprite="ui_game_symbol_beer" pos="1304,-132" width="36" height="36" pivot="center" color="[white]"/>
+						<label depth="4" pos="1332,-98" width="135" height="20" font_size="15" text_key="scRunLuxury" color="180,180,180,255" upper_case="true"/>
+						<label depth="4" pos="1332,-118" width="80" height="34" font_size="30" text="{resluxury}" color="255,255,255,255"/>
+						<label depth="4" pos="1386,-127" width="79" height="22" font_size="17" text="{opluxury}" color="{opluxurycolor}" justify="right"/>
+					</rect>
 					<rect depth="1" name="membersPanel" pos="24,-188" width="440" height="696" visible="{hascommunity}">
 						<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="0,0" width="440" height="696" globalopacitymod="0"/>
 						<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="440" height="696" globalopacitymod="0"/>
@@ -2902,6 +3057,164 @@
 									<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="389,-635" width="18" height="18" pivot="center" color="[white]"/>
 								</rect>
 								<label depth="4" pos="20,-652" width="388" height="40" font_size="15" text_key="scUiNcFavNote" color="180,180,180,255"/>
+							</rect>
+						</rect>
+					</rect>
+					<rect depth="0" name="guidePage" pos="0,0" width="1500" height="924" visible="{showguide}">
+						<rect depth="1" name="guideTopics" pos="24,-88" width="360" height="796">
+							<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="0,0" width="360" height="796" globalopacitymod="0"/>
+							<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="360" height="796" globalopacitymod="0"/>
+							<sprite depth="3" sprite="ui_game_symbol_book" pos="38,-31" width="28" height="28" pivot="center" color="[white]"/>
+							<label depth="4" pos="64,-14" width="276" height="34" font_size="28" text_key="scUiGuideTitle" color="255,255,255,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							<label depth="4" pos="20,-52" width="320" height="20" font_size="15" text_key="scUiGuideHint" color="180,180,180,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic1visible}">
+								<button depth="2" name="btnGuideTopic1" pos="20,-76" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-76" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic1selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-76" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-86" width="292" height="24" font_size="18" text="{guidetopic1}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic2visible}">
+								<button depth="2" name="btnGuideTopic2" pos="20,-118" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-118" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic2selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-118" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-128" width="292" height="24" font_size="18" text="{guidetopic2}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic3visible}">
+								<button depth="2" name="btnGuideTopic3" pos="20,-160" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-160" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic3selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-160" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-170" width="292" height="24" font_size="18" text="{guidetopic3}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic4visible}">
+								<button depth="2" name="btnGuideTopic4" pos="20,-202" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-202" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic4selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-202" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-212" width="292" height="24" font_size="18" text="{guidetopic4}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic5visible}">
+								<button depth="2" name="btnGuideTopic5" pos="20,-244" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-244" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic5selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-244" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-254" width="292" height="24" font_size="18" text="{guidetopic5}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic6visible}">
+								<button depth="2" name="btnGuideTopic6" pos="20,-286" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-286" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic6selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-286" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-296" width="292" height="24" font_size="18" text="{guidetopic6}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic7visible}">
+								<button depth="2" name="btnGuideTopic7" pos="20,-328" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-328" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic7selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-328" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-338" width="292" height="24" font_size="18" text="{guidetopic7}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic8visible}">
+								<button depth="2" name="btnGuideTopic8" pos="20,-370" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-370" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic8selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-370" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-380" width="292" height="24" font_size="18" text="{guidetopic8}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic9visible}">
+								<button depth="2" name="btnGuideTopic9" pos="20,-412" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-412" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic9selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-412" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-422" width="292" height="24" font_size="18" text="{guidetopic9}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic10visible}">
+								<button depth="2" name="btnGuideTopic10" pos="20,-454" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-454" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic10selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-454" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-464" width="292" height="24" font_size="18" text="{guidetopic10}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic11visible}">
+								<button depth="2" name="btnGuideTopic11" pos="20,-496" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-496" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic11selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-496" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-506" width="292" height="24" font_size="18" text="{guidetopic11}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic12visible}">
+								<button depth="2" name="btnGuideTopic12" pos="20,-538" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-538" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic12selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-538" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-548" width="292" height="24" font_size="18" text="{guidetopic12}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic13visible}">
+								<button depth="2" name="btnGuideTopic13" pos="20,-580" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-580" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic13selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-580" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-590" width="292" height="24" font_size="18" text="{guidetopic13}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic14visible}">
+								<button depth="2" name="btnGuideTopic14" pos="20,-622" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-622" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic14selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-622" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-632" width="292" height="24" font_size="18" text="{guidetopic14}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic15visible}">
+								<button depth="2" name="btnGuideTopic15" pos="20,-664" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-664" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic15selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-664" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-674" width="292" height="24" font_size="18" text="{guidetopic15}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic16visible}">
+								<button depth="2" name="btnGuideTopic16" pos="20,-706" width="320" height="38" sprite="menu_empty" hoversprite="menu_empty" defaultcolor="64,64,64,255" hovercolor="96,96,96,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-706" width="320" height="38"/>
+								<rect depth="0" pos="0,0" width="360" height="796" visible="{guidetopic16selected}">
+									<sprite depth="3" sprite="ui_game_select_row" type="sliced" color="255,255,255,255" pos="20,-706" width="320" height="38"/>
+								</rect>
+								<label depth="4" pos="34,-716" width="292" height="24" font_size="18" text="{guidetopic16}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							</rect>
+							<label depth="4" pos="20,-754" width="220" height="22" font_size="16" text="{guideshowing}" color="180,180,180,255"/>
+							<rect depth="2" pos="0,0" width="360" height="696" visible="{guidepagevisible}">
+								<button depth="2" name="btnGuidePrev" pos="256,-748" width="38" height="30" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="256,-748" width="38" height="30"/>
+								<sprite depth="4" sprite="ui_game_symbol_arrow_left" pos="275,-763" width="18" height="18" pivot="center" color="[white]"/>
+								<button depth="2" name="btnGuideNext" pos="302,-748" width="38" height="30" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="302,-748" width="38" height="30"/>
+								<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="321,-763" width="18" height="18" pivot="center" color="[white]"/>
+							</rect>
+						</rect>
+						<rect depth="1" name="guideContent" pos="396,-88" width="1080" height="796">
+							<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="0,0" width="1080" height="796" globalopacitymod="0"/>
+							<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="1080" height="796" globalopacitymod="0"/>
+							<label depth="4" pos="24,-16" width="1032" height="42" font_size="34" text="{guidetopictitle}" color="255,255,255,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="24,-66" width="1032" height="3"/>
+							<rect depth="1" name="guideText" pos="24,-76" width="1032" height="704" on_scroll="true" on_press="true" snap="false" gamepad_selectable="false">
+								<defaultscrollbar pos="1016,0" barheight="704" thumbheight="696" thumb_color_hover="[hoverColor]" thumb_color_active="[white]" thumb_color_inactive="[darkGrey]" border_color_active="[black]" border_color_inactive="[black]" background_color_active="[mediumGrey]" background_color_inactive="[mediumGrey]"/>
+								<scrollview name="guideScroll" pos="0,0" width="1012" height="704" depth="8" clippingsoftness="0,10">
+									<label depth="1" name="guideBody" pos="0,0" width="1000" height="40" font_size="19" color="255,255,255,255" text="{guidebody}" overflow="resizeheight" pivot="topleft" justify="left"/>
+								</scrollview>
 							</rect>
 						</rect>
 					</rect>

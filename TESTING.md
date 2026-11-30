@@ -65,6 +65,51 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `TauntMaxDistance`, say a line now: it prints how far away and in which direction they are, the path (Voice Control's player
   or SC's own source), the range and about how loud it is where you stand, and the log prints the source's settings.
 
+## Round gd1 (2026-11-30): the Community Guide
+
+Why: how SC works was only written in the README, outside the game. The user asked for a guide in the community window (round gd1).
+**GUIDE** (a book icon and the word) is in the header right of the community name, left of the Influence group; nothing overlaps it at
+any name length (the title and the name end in "..." before it). Pressing it opens the **Community Guide** over the window's body: the
+16 topics on the left (Getting started, Recruiting survivors, Your members, Orders, jobs and supply runs, Gear and the inventory panel,
+Morale, The stockpile and packing station, Influence, Outposts, Enclaves and relations, The radio, Raiders, attacks and defense, The land
+claim, Multiplayer communities, Talking to survivors, Settings) and the picked topic's title and text on the right, which scrolls (the
+mouse wheel over it, or its scroll bar) when it is longer than the page. The button then says CLOSE GUIDE; pressing it again, PLAYERS or
+the Influence group closes the guide. It is on the no-community page too. The words are the guide the user approved, imported unchanged
+(3,847 words) into the Localization, so each machine shows its own copy and a client needs nothing from the server. Built in `sc34_in4`
+with round IN4 (protocol 13), **not deployed**; no save change, no new patch. Checked offline: the import is up to date with the approved
+draft and running it again changes nothing; every topic in the order has its title and text rows; the header's gaps (the generator's
+asserts, the mockup); the Influence harness 547 checks, 0 failures; the save round trip ALL PASS; 241 of 241 patch targets; voices
+776/776.
+
+**Single player** (a save with a community)
+- [ ] Open the community window: GUIDE with a book icon right of the community name, then the Influence group, PLAYERS, OPEN STORAGE and
+      X, none touching. With a long community name, the name ends in "..." before GUIDE.
+- [ ] Press GUIDE: the button lights and says CLOSE GUIDE; the resources strip, the tabs and the panels go. The left lists the 16
+      topics, Getting started first and Settings last, every title whole, no page arrows; Getting started is lit and its title and text
+      show on the right.
+- [ ] Pick each topic: its title and text show, from the top. Gold dashes start the list lines, a few words are gold, paragraphs have a
+      blank line between them, and no line runs past the page's right edge.
+- [ ] Every topic can be read to its last line: where one is longer than the page, the mouse wheel over the text and dragging the scroll
+      bar both scroll it, and the text is cut cleanly at the page's top and bottom. Pick another topic while scrolled down: it starts at
+      its top.
+- [ ] Press CLOSE GUIDE: the window as you left it (the same tab and selection), morale in the right panel. Press GUIDE again: the topic
+      you read last is still picked.
+- [ ] With the guide open, press the Influence group: the guide closes and the Influence view shows. With the guide open, press PLAYERS:
+      the guide closes and the players panel (or, with no other players, Disband community) shows. Press GUIDE while either shows: the
+      guide opens; close it: morale is back.
+- [ ] Close the window with the guide open (ESC or X) and open it again: the window's own page, not the guide.
+- [ ] No community (a new save, or after Disband community): the no-community page has GUIDE in the same place; it opens and closes the
+      same way and the no-community page comes back.
+- [ ] Without AshfallUI: the guide in the vanilla look (a gray scroll bar). With AshfallUI: its look and its narrow scroll bar. With
+      MothUI: the window, with the guide open, still scales into MothUI's frame.
+
+**Dedicated server** (owner A and player B in A's community; player C with no community; every machine on this build)
+- [ ] A, B and C each open GUIDE (C from the no-community page): the same 16 topics and words on each.
+- [ ] A picks a topic and scrolls: B's guide does not change.
+- [ ] B reads a long topic scrolled down while the community changes (A deposits bundles, a member is hurt or comes home): B's text stays
+      where B scrolled it.
+- [ ] B presses PLAYERS over the guide: the players list (with Leave community) shows as in round MP7.
+
 ## Round IN4 (2026-11-30): Influence, what players see
 
 Why: Influence could be earned and spent (rounds IN1-IN3) but a player only saw it in messages. Now it shows where it is used (the
