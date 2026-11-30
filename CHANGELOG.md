@@ -1,3 +1,14 @@
+# Unreleased
+
+Changes since pre-release 4 that will go into the next release. This list is not complete yet.
+
+- **LandClaimUpgrade 1.6.0** (bundled; 1.2.1 in pre-release 4): its zones, Claim Menu, secured check marks, secure
+  quests and red placement preview work for every player in multiplayer (since 1.3.0 to 1.5.0); 1.6.0 adds texts in each
+  player's own language, and the server takes back a land claim block placed where the rules forbid it
+  (`RevertIllegalPlacement`, default true). In multiplayer every player needs the server's LandClaimUpgrade version
+  (README section 19).
+
+
 # Survivor Community 0.1.0 pre-release 4
 
 Everything that changed since pre-release 3 of this 7 Days to Die 3.4 test build; section numbers refer to the included

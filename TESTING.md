@@ -110,6 +110,20 @@ asserts, the mockup); the Influence harness 547 checks, 0 failures; the save rou
       where B scrolled it.
 - [ ] B presses PLAYERS over the guide: the players list (with Leave community) shows as in round MP7.
 
+**LandClaimUpgrade 1.6.0 with SC** (the bundled LandClaimUpgrade is now 1.6.0, in review; SC's home zone follows its zones:
+`ScZone` reads them by reflection, `LcbuRegistry.Covers` / `GetZone`, `LcbuZone.Bounds` / `Pieces` and `LcbuRect`, public and
+unchanged in 1.6.0, and on a client from LandClaimUpgrade's own copy of the server's zones. A dedicated server and a client, both on
+LandClaimUpgrade 1.6.0 and this SC build; a community whose home claim has grown well past the 41x41 square: a claimed POI with the
+street to it, and an "Expand into open ground" step)
+- [ ] `lcbuc` on the client: protocol 4, the server's answer, and as many zones held as `lcbu list` reports on the server.
+- [ ] The client walks from the claim block out to the far end of each outer part of the claim (the claimed POI's far side, the street
+      to it, the expanded edge): the Home Status panel shows the whole way, also far beyond the 41x41 square, and goes as soon as
+      the client steps out of the zone. It comes back on stepping in again.
+- [ ] The client leaves the game standing in an outer part, far from the claim block, and joins again: the panel shows there once
+      the client is in the game, without going near the claim block first.
+- [ ] The owner claims one more POI (or an admin types `lcbu set <level>` one level higher): within a few seconds the client's
+      panel shows in the new part too.
+
 ## Round IN4 (2026-11-30): Influence, what players see
 
 Why: Influence could be earned and spent (rounds IN1-IN3) but a player only saw it in messages. Now it shows where it is used (the

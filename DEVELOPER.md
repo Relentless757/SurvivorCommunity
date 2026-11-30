@@ -5,10 +5,16 @@ have **skills and traits**, share a **morale** that reflects how well the base i
 from a **stockpile of resource bundles**, and can be sent out or taken along.
 
 **Requires** `0-SCore` and `0-XNPCCore` (the mod stays inert, with an error in the log, when either is
-missing). On game 3.4: `0-SCore` 3.4.14 or newer and `0-XNPCCore` 3.4.04 with its Voice Control 3.4.04. Works with any NPC character pack built on the XNPCCore templates. Optional: `LandClaimUpgrade`
-(the community then lives in the upgraded claim zone instead of the plain 41x41 square).
-Harmony mod: EAC must be off. **Single player / host only in this version** - a remote player sees the
-NPCs but cannot manage a community (v2).
+missing). On game 3.4: `0-SCore` 3.4.14 or newer and `0-XNPCCore` 3.4.04 with its Voice Control 3.4.04. Works with any NPC character pack built on the XNPCCore templates.
+**Bundled: `LandClaimUpgrade` 1.6.0** (the community then lives in the upgraded claim zone instead of the plain 41x41 square; `ScZone`
+reads its zones by reflection - `LcbuRegistry.Covers` / `GetZone`, `LcbuZone.Bounds` / `Pieces`, `LcbuRect` - public and unchanged in
+1.6.0, and on a client from LandClaimUpgrade's own copy of the server's zones). Optional in single player only. In multiplayer every
+player needs the server's LandClaimUpgrade version: it has its own network protocol (4 in 1.6.0), and a mismatch cannot join or is
+kicked (only warned with its server setting `KickProtocolMismatch` false). Since 1.3.0-1.5.0 its zones, Claim Menu, secured check
+marks, secure quests and red placement preview work for every player; 1.6.0 adds texts in each player's own language and the server
+taking back a land claim block placed where the rules forbid it (`RevertIllegalPlacement`, default true).
+Harmony mod: EAC must be off. **Multiplayer** (rounds MP0 onward): a dedicated server or a hosted game, every machine on the same SC
+build (`ScNet.Protocol`, 13 since round IN4); see "Multiplayer" below and README section 21.
 
 ## Milestone 1 - what works now
 

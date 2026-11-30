@@ -2109,9 +2109,9 @@ Everything is shown from what was counted when you were last home, so the tab re
 
 ## 19. Included: Upgradable Land Claim Block
 
-The zip has a second mod folder, **LandClaimUpgrade**, made to pair with Survivor Community: your community lives inside your
-land claim, and this lets the claim grow to take in the buildings around it. With it installed, SC's home zone is the
-whole grown claim.
+The zip has a second mod folder, **LandClaimUpgrade** (version 1.6.0), made to pair with Survivor Community: your
+community lives inside your land claim, and this lets the claim grow to take in the buildings around it. With it
+installed, SC's home zone is the whole grown claim.
 
 - **Claim Menu:** hold **E** on your own land claim block and pick **Claim Menu**. It lists the POIs next to your claim
   (within about 40 blocks of its edge) with their state: Ready, Not secured, Quest active, Need materials, Blocked or Out
@@ -2122,14 +2122,23 @@ whole grown claim.
 - **Start secure quest** adds an optional journal quest that marks what is left inside. It never resets the POI.
 - **Expand into open ground** grows the claim 1.5x when no POI is in reach (up to level 5; each step costs more forged
   iron or steel and concrete mix).
-- **Placing a claim inside a POI:** you cannot place one inside a POI until that POI is cleared. Placed in a cleared POI,
-  the claim covers the whole POI from the start.
+- **Placing a claim inside a POI:** you cannot place one inside a POI until that POI is cleared; the placement preview
+  turns red as you aim into one. Placed in a cleared POI, the claim covers the whole POI from the start.
 - **Locked doors inside your claim become yours** when you try them. Cleared POIs get a **green check mark** on the map.
 - You get a "Your Land Claim" buff while standing inside your own claim.
 - Settings are in `Mods\LandClaimUpgrade\Config\blocks.xml`.
 
-It is optional: delete the `LandClaimUpgrade` folder before you start the game if you do not want it. Taken out of a save
-later, its claims shrink back to the usual 41x41.
+**In multiplayer** (a dedicated server or a hosted game) it works for every player: the zones and their protection
+across the whole claim, the Claim Menu, the green check marks, the secure quests and the red placement preview, with its
+texts in each player's own language. The server checks every land claim block another player places against the claim
+spacing rules and takes one placed where they forbid it back into that player's bag, saying why (its setting
+`RevertIllegalPlacement`, default true). **Every player needs the server's LandClaimUpgrade version** (it has its own
+network protocol): a player without it, or with an older version, cannot join, and one with a newer version is kicked,
+or only warned when the server's `KickProtocolMismatch` is false.
+
+In single player it is optional: delete the `LandClaimUpgrade` folder before you start the game if you do not want it.
+Taken out of a save later, its claims shrink back to the usual 41x41. In multiplayer keep it on the server and in every
+player's game.
 
 ---
 
@@ -2436,9 +2445,9 @@ each player's game shows what concerns them.
 
 ### Setting it up
 
-- **The same build everywhere:** the server and every player need this same SC build, with 0-SCore and 0-XNPCCore, and
-  Easy Anti-Cheat off. A player on another SC build is told the versions differ when they join, and SC's windows stay
-  empty for them until they update.
+- **The same build everywhere:** the server and every player need this same SC build and its LandClaimUpgrade (section
+  19), with 0-SCore and 0-XNPCCore, and Easy Anti-Cheat off. A player on another SC build is told the versions differ
+  when they join, and SC's windows stay empty for them until they update.
 - **The server's settings count:** the game sends the server's `Config/blocks.xml` to every player, so the limits and
   prices are the server's (section 20).
 
