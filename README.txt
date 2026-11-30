@@ -1,7 +1,7 @@
 Survivor Community
 ==================
 
-Version 0.1.0-pre.4, for 7 Days to Die 3.4. Single player. Download it from the Releases page
+Version 0.1.0-pre.4, for 7 Days to Die 3.4. Download it from the Releases page
 (https://github.com/Relentless757/SurvivorCommunity/releases). Console commands for testing are in CONSOLE_COMMANDS.txt.
 
 Survivor Community (SC) is a community-building mod in the spirit of State of Decay. The survivors you recruit live in
@@ -36,8 +36,9 @@ Contents
 18. Blocks and items SC adds
 19. Included: Upgradable Land Claim Block
 20. Settings
-21. Known limitations
-22. Credits
+21. Multiplayer
+22. Known limitations
+23. Credits
 
 
 1. Before you start
@@ -50,7 +51,7 @@ Requirements
 - 0-SCore 3.4.25.925 or newer (an older one makes residents notice enemies only half as far away).
 - 0-XNPCCore 3.4.06 (final) with its Voice Control (the Voice Control DLL is included in the 0-XNPCCore folder).
 - Easy Anti-Cheat off (SC is a Harmony mod).
-- Single player only for now.
+- Multiplayer: the server and every player need this same build (section 21).
 
 Installing
 ~~~~~~~~~~
@@ -810,8 +811,8 @@ Earning:
 
 - Depositing bundles at a packing station or an outpost's claim box - Influence: 3 a unit (4 for medical, ammo and
   luxuries)
-- An enclave request you accepted, finished - Influence: Its standing gain (10 to 30); a siege also pays each player at
-  the fight
+- An enclave request you accepted, finished - Influence: Its standing gain, 3 to 30 (a gun request pays its points, from
+  3; a missing survivor reported dead pays 8); a siege also pays each player at the fight
 - A survivor's favor, done - Influence: 15
 - A runner's distress call answered, an outpost held, the home held - Influence: 20 to each community player there
 - A contested outpost cleared again - Influence: 10
@@ -1370,7 +1371,8 @@ Establishing an outpost
    own sleepers, raiders and hostile survivors do.
 2. Place a land claim inside it and pick Establish outpost on the claim's radial, or place an Outpost Claim Block, which
    establishes itself when placed.
-3. It needs the home radio station powered and a fee of 2 materials and 1 fuel from the stockpile.
+3. It needs a powered radio station, the one at home or one inside the building itself, and a fee of 2 materials and 1
+   fuel from the stockpile.
 
 You can hold 1 outpost, plus 1 per 4 members, at most 4. Outposts over the limit go idle; nothing is destroyed. One
 overrun by sleepers stays contested until you clear it, then idles. Your home and outposts are never switched off by the
@@ -1877,9 +1879,10 @@ recruits, raiders and enclave people still get those). It holds:
 - Armor: Head, Chest, Hands and Feet;
 - Job tools: their best tool for Chop, Mine, Dig, Butcher and Repair (a tool that serves several jobs shows as
   "shared");
-- Pack: their inventory, where you hand things over and take them back; and Bag: where they keep ammo and magazines.
+- Pack: their inventory, where you hand things over and take them back; and Bag: where they keep ammo and magazines. In
+  multiplayer the bag shows only on the host's screen: the game does not send a survivor's bag to other players.
 
-You change their gear by dropping items on the slots (single player, or the host):
+You change their gear by dropping items on the slots (in multiplayer, any player of the community can):
 
 - Weapons: drop a gun or bow on Ranged, or a melee weapon on Melee, and it becomes the weapon they fight with; the one
   it replaces comes back to you. Take the gun off Ranged and they fight with their melee weapon only. Melee only swaps:
@@ -2099,7 +2102,10 @@ How to open it: the Community tab left of the player menu's tab bar, the ESC men
 (Community), a member's talk ("Let's talk about the community."), a watch post's Assign guard, or an outpost's Outpost
 radial. With the tab bar showing, the gamepad bumpers page to it like any other tab.
 
-The window has three tabs: Members, Outposts and Facilities.
+The window has four tabs: Members, Outposts, Facilities and Enclaves (the enclaves you know, with your standing with
+each as a bar). Across the header, right to left: the close button, Open storage, Players (the community's players,
+Leave community and the owner's Disband community, section 21; in single player only you and Disband community), your
+Influence and GUIDE (both below).
 
 Across the top is the stockpile: each resource's count, and beside it what the next day's end will add or take, +N in
 green, -N in red, ±0 when it adds and takes as much. It counts everything that happens every day: the outposts'
@@ -2280,6 +2286,10 @@ Community
 - StreamerNamesFile = StreamerNames.txt: The names file, in "%APPDATA%\7DaysToDie\SurvivorCommunity\" (or a full path)
 - StreamerNamesFor = survivors: Who gets the names: "survivors", "raiders" or "all"
 - DebugLogging = false: More detail in the log for bug reports
+- CommunityMode = Shared: Multiplayer: how players get communities, Shared, PerPlayer or PerParty (section 21)
+- MaxCommunities = 0: PerPlayer and PerParty: the most communities players may start (0: no limit)
+- SharedOwnerOnly = false: Shared mode: true lets only the owner and admins dismiss members, disband outposts, move the
+  home and order rationing
 - Influence / InfluenceStart / InfluenceShared = true / 50 / false: Influence, the community's opinion of each player: a
   currency you earn and spend (section 5). Each player starts with 50, once per world: the first community they are ever
   in gives it. "InfluenceShared" true gives each community one shared balance instead. "Influence" false: nothing is
@@ -2652,11 +2662,79 @@ Raiders, outposts and the world
 For console commands (testing and fixing), see CONSOLE_COMMANDS.txt.
 
 
-21. Known limitations
+21. Multiplayer
+---------------
+
+SC runs on a dedicated server and in a game hosted by a player. The server keeps every community and decides everything;
+each player's game shows what concerns them.
+
+Setting it up
+~~~~~~~~~~~~~
+
+- The same build everywhere: the server and every player need this same SC build, with 0-SCore and 0-XNPCCore, and Easy
+  Anti-Cheat off. A player on another SC build is told the versions differ when they join, and SC's windows stay empty
+  for them until they update.
+- The server's settings count: the game sends the server's "Config/blocks.xml" to every player, so the limits and prices
+  are the server's (section 20).
+
+How players get communities
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The server's "CommunityMode" setting picks one of three:
+
+- Shared (the default): everyone on the server belongs to one community.
+- PerPlayer: each player starts their own with Start a community here on their own land claim (section 2). To join
+  someone's, ask its owner to add you as a land claim ally; removing the ally takes you out.
+- PerParty: the same, and joining the party of one of a community's players brings you in while you have no community.
+  Leaving the party, or being kicked from it, takes you out (never the founder).
+
+"MaxCommunities" caps how many communities players may start (0, the default: no cap). The mode is fixed into the save
+when its first community starts. A save from an older SC build stays Shared unless an admin switches it once with
+"sc community mode PerPlayer confirm" (or "PerParty").
+
+Before you have a community
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+In PerPlayer and PerParty you keep your own relations until you start or join one: talking, trading, survivors' favors
+(ask a survivor "Is there anything I can do for you?"), enclave requests and standing, and map markers. The community
+window shows its no-community page, and your Influence is held (section 5). All of it carries over when you start or
+join a community.
+
+In a community
+~~~~~~~~~~~~~~
+
+- Players, in the community window's header, lists the community's players and who is online. Press it again for morale.
+- Leave community, under the list, takes you out: press it twice within 5 seconds. You keep a copy of what the community
+  knew about the enclaves, and your Influence with it waits there in case you come back. The owner cannot leave (they
+  disband, or an admin hands the community over), and in Shared mode nobody can leave the shared community.
+- Disband community is the owner's, also under Players, and also takes two presses. Call everyone home first; it is
+  refused during a blood moon, a siege or a base attack. Members go back to the wild; the outposts, the stockpile and
+  the Influence held with the community are lost (its players online are told how much); storage boxes keep their items,
+  and every player keeps the community's relations with the enclaves.
+- The owner's orders: in PerPlayer and PerParty only the owner and the server's admins dismiss members, disband
+  outposts, move the home and order rationing. In PerParty the leader of a party holding one of the community's players
+  may too while the owner is offline. In Shared mode every player may, unless "SharedOwnerOnly" is true (then only the
+  owner, the player who started it, and admins). Moving the home never changes the owner.
+- Admins manage communities from the console: "sc community list" lists them; "sc community join <id> <player>" and
+  "sc community leave <player>" move a player in or out (a player an admin moved in is never taken out by an ally or
+  party change); "sc community owner <id> <player>" hands a community over; "sc community disband <id> confirm" disbands
+  one.
+- Followers: each player leads their own, up to "MaxFollowers" (2) each.
+- Influence is each player's own with each community (or one shared balance with "InfluenceShared"), and your game only
+  ever gets your own (section 5).
+- Every player of the community gives orders, changes members' gear and uses the packing station, the radio and linked
+  storage as in single player. A member's bag shows only on the host's screen: the game does not send it to other
+  players.
+
+In single player
+~~~~~~~~~~~~~~~~
+
+There is always one community, whatever the mode. Players shows only you and your Disband community.
+
+
+22. Known limitations
 ---------------------
 
-- Single player only. In multiplayer, only the host can manage a community, and other players would see SC's survivors
-  without their clothes.
 - Game 3.4 only. This build does not run on 3.2 or 3.3.
 - Do not remove the mod from a save that used it. Loading that save without SC can damage the chunks its blocks are in.
 - Going back to an older build drops the newer life skills (Construction to Entertainment): those members are left with
@@ -2686,7 +2764,7 @@ For console commands (testing and fixing), see CONSOLE_COMMANDS.txt.
   enclaves kept clear stay empty until something resets those buildings.
 
 
-22. Credits
+23. Credits
 -----------
 
 - sphereii for 0-SCore and Dave Taylor for 0-XNPCCore, which this mod is built on.
