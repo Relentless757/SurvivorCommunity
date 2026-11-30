@@ -243,6 +243,14 @@ namespace SurvivorCommunity
         /// </summary>
         public Dictionary<string, int> WeaponQuality;
         /// <summary>
+        /// Round IN3 (decision 14, the Influence plan's section 3c): her gear entitlement - per ScHanded slot (ranged, melee, head, chest,
+        /// hands, feet) the score of what she joined with (ScInfluenceGear.RecordOnJoin: Admit, JoinArriving, the band join), lowered only
+        /// when a player pays to leave her with less. Taking her below it costs Influence. Null = not recorded yet (a member from before
+        /// IN3, or one who joined with no body): filled from her current gear that no player handed her, the first time it is needed.
+        /// Saved as own=slot:score:item:quality,... (own=none: recorded, nothing); never to a client.
+        /// </summary>
+        public ScInfluenceGear.Own[] Own;
+        /// <summary>
         /// Round n12 review: handed items with no slot of their own - one whose slot was filled again while its item was
         /// missing from the game (a mod uninstalled for a session) - waiting to be put into her pack the next time her body is
         /// loaded (ScHanded.KeepCopies). Saved as handed=spare|... lines. Null = none.

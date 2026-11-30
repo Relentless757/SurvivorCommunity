@@ -49,6 +49,13 @@ namespace SurvivorCommunity
     ///    session of their own (their panel open).
     /// The host's own panel and single player go through ScActionsGear too, with the host's own cursor and container in place
     /// (no encoding), so they behave exactly as before.
+    ///
+    /// Round IN3 (decision 14): RANGED, MELEE and the armor slots cost the player Influence when a change leaves her further
+    /// below what she joined with (ScInfluenceGear: her entitlement per slot, 2 x the score lost). Priced and checked in the
+    /// check phase (after Gate and the slot's own refusals; refused with the shortfall, or with the quote's words when the
+    /// press carried no quote or a lower one), charged once the change is made, in the same op. The panel asks first
+    /// (member.gearquote: QuoteChange) and sends the quoted cost as the change's ceiling on its second press. Job tools are
+    /// never charged.
     /// </summary>
     internal static class ScMemberEquip
     {
@@ -88,10 +95,16 @@ namespace SurvivorCommunity
         /// <summary>
         /// The cursor's stack dropped on a slot. Null when done, with back the stack the cursor holds now (what the slot held,
         /// or empty); else the refusal for the player ("" for nothing to do), nothing changed and the cursor kept.
+        /// Round IN3: a weapon or armor change that leaves her below what she joined with costs the player Influence
+        /// (ScInfluenceGear): priced and checked after the slot's own refusals, charged once the change is made. maxCost: the
+        /// ceiling the panel's second press carries (the quoted cost; 0: none quoted). askCost: on a refusal for the cost (none
+        /// quoted, or it rose), the cost now - the op sends it back so the next press can pay it.
         /// </summary>
-        internal static string Drop(EntityPlayer player, EntityAlive npc, TEFeatureStorage pack, GearKind kind, int index, ItemStack cursor, out ItemStack back)
+        internal static string Drop(EntityPlayer player, EntityAlive npc, TEFeatureStorage pack, GearKind kind, int index, ItemStack cursor, out ItemStack back,
+                                    int maxCost, out int askCost)
         {
             back = ItemStack.Empty.Clone();
+            askCost = 0;
             if (cursor == null || cursor.IsEmpty() || cursor.itemValue == null || cursor.itemValue.ItemClass == null) return "";
             if (remote != null && kind == GearKind.Tool) return "";      // round MP3: a client's tools move in its own copy of her pack
             Member m;
@@ -107,16 +120,21 @@ namespace SurvivorCommunity
                     if (!ScXnpc.IsBody(npc)) return Text("scInvRefuseNoPair", m.Name);
                     why = WeaponRefusal(iv.ItemClass, ranged);
                     if (why != null) return why;
+                    // round IN3: her own gear - priced and checked before anything changes, charged once the change is made
+                    ScInfluenceGear.Quote q = ScInfluenceGear.For(m, npc, ScHanded.WeaponSlot(ranged), iv);
+                    why = ScInfluenceGear.Check(player, q, maxCost, out askCost);
+                    if (why != null) return why;
                     ItemValue b;
                     // round MP3: ScArms.PanelWeapon takes EntityPlayerLocal - null for a remote player on purpose: its one use, a stale
                     // weapon for the player, comes back through GiveToPlayer into the reply (RemoteGear)
                     why = ScArms.PanelWeapon(player as EntityPlayerLocal, npc, m, pack, ranged, iv, out b);
                     if (why != null) return why;
+                    ScInfluenceGear.Settle(player, m, q, "member panel", ScInfluenceGear.TellPaid, m.Name);      // round IN3
                     back = b != null ? new ItemStack(b, 1) : ItemStack.Empty.Clone();
                     return null;
                 }
                 case GearKind.Armor:
-                    return Armor(player, npc, m, pack, index, iv, false, out back);
+                    return Armor(player, npc, m, pack, index, iv, false, maxCost, out askCost, out back);
                 case GearKind.Tool:
                     return DropTool(npc, m.Name, pack, index, cursor, out back);
             }
@@ -126,10 +144,13 @@ namespace SurvivorCommunity
         /// <summary>
         /// The slot's item taken with an empty cursor (toBackpack: shift-click, into the player's backpack). Null when done,
         /// with taken the stack for the cursor (empty when it all went into the backpack); else the refusal ("" for nothing).
+        /// Round IN3: maxCost and askCost as Drop's (taking her own gun or piece leaves her below what she joined with).
         /// </summary>
-        internal static string Take(EntityPlayer player, EntityAlive npc, TEFeatureStorage pack, GearKind kind, int index, bool toBackpack, out ItemStack taken)
+        internal static string Take(EntityPlayer player, EntityAlive npc, TEFeatureStorage pack, GearKind kind, int index, bool toBackpack, out ItemStack taken,
+                                    int maxCost, out int askCost)
         {
             taken = ItemStack.Empty.Clone();
+            askCost = 0;
             if (remote != null && kind == GearKind.Tool) return "";      // round MP3: a client's tools move in its own copy of her pack
             Member m;
             string why = Gate(player, npc, out m);
@@ -143,15 +164,20 @@ namespace SurvivorCommunity
                     if (cur == null || !cur.HasRanged) return "";
                     ItemClass gun = ItemClass.GetItemClass(cur.Ranged, true);
                     if (toBackpack && gun != null && !BackpackRoom(player, new ItemStack(new ItemValue { type = gun.Id }, 1))) return Text("scInvRefuseBackpackFull");
+                    // round IN3: taking her gun leaves the slot bare - priced and checked first, charged once it is taken
+                    ScInfluenceGear.Quote q = ScInfluenceGear.For(m, npc, ScHanded.Ranged, null);
+                    why = ScInfluenceGear.Check(player, q, maxCost, out askCost);
+                    if (why != null) return why;
                     ItemValue b;
                     // round MP3: ScArms.PanelWeapon takes EntityPlayerLocal - null for a remote player on purpose (see Drop)
                     why = ScArms.PanelWeapon(player as EntityPlayerLocal, npc, m, pack, true, null, out b);
                     if (why != null) return why;
+                    ScInfluenceGear.Settle(player, m, q, "member panel", ScInfluenceGear.TellPaid, m.Name);      // round IN3
                     taken = b != null ? new ItemStack(b, 1) : ItemStack.Empty.Clone();
                     break;
                 }
                 case GearKind.Armor:
-                    why = Armor(player, npc, m, pack, index, null, toBackpack, out taken);
+                    why = Armor(player, npc, m, pack, index, null, toBackpack, maxCost, out askCost, out taken);
                     if (why != null) return why;
                     break;
                 case GearKind.Tool:
@@ -162,6 +188,39 @@ namespace SurvivorCommunity
                     return "";
             }
             if (toBackpack) ToBackpack(player, ref taken);
+            return null;
+        }
+
+        /// <summary>
+        /// Round IN3, member.gearquote (the panel's first press): the change a drop (cursor: the stack) or a take (cursor null or empty)
+        /// on a weapon or armor slot would make, priced (ScInfluenceGear.For), with nothing changed - after Gate and the slot's own quick
+        /// refusals (the wrong weapon kind, a piece for another slot), so the quote answers with those words as the change would. Null with
+        /// q; else the refusal ("" for nothing to do: a tool slot, a bare slot - tools are never charged).
+        /// </summary>
+        internal static string QuoteChange(EntityPlayer player, EntityAlive npc, GearKind kind, int index, ItemStack cursor, out ScInfluenceGear.Quote q)
+        {
+            q = null;
+            if (kind != GearKind.Weapon && kind != GearKind.Armor) return "";
+            Member m;
+            string why = Gate(player, npc, out m);
+            if (why != null) return why;
+            bool drop = cursor != null && !cursor.IsEmpty() && cursor.itemValue != null && cursor.itemValue.ItemClass != null;
+            if (drop && cursor.count != 1) return Text("scInvRefuseStack");
+            ItemValue iv = drop ? cursor.itemValue.Clone() : null;
+            if (kind == GearKind.Weapon)
+            {
+                bool ranged = index == 0;
+                if (!ScXnpc.IsBody(npc)) return Text("scInvRefuseNoPair", m.Name);
+                if (drop) { why = WeaponRefusal(iv.ItemClass, ranged); if (why != null) return why; }
+                else if (!ranged) return Text("scInvMeleeKeep");
+                q = ScInfluenceGear.For(m, npc, ScHanded.WeaponSlot(ranged), iv);
+                return null;
+            }
+            Look look = ScXnpc.IsBody(npc) ? ScLooks.Get(npc) : null;
+            if (look == null || index < 0 || index > 3) return Text("scInvRefuseNoLook", m.Name);
+            if (drop) { why = ArmorRefusal(look, index, iv.ItemClass); if (why != null) return why; }
+            else if ((look.Gear[index] ?? "").Length == 0) return "";
+            q = ScInfluenceGear.For(m, npc, ScHanded.ArmorSlot(index), iv);
             return null;
         }
 
@@ -246,9 +305,11 @@ namespace SurvivorCommunity
         /// look's name and quality; empty for a bare slot. A stale stored piece of the slot goes into her pack. toBackpack:
         /// the room for back is checked first (Take puts it there).
         /// </summary>
-        private static string Armor(EntityPlayer player, EntityAlive npc, Member m, TEFeatureStorage pack, int slot, ItemValue handed, bool toBackpack, out ItemStack back)
+        private static string Armor(EntityPlayer player, EntityAlive npc, Member m, TEFeatureStorage pack, int slot, ItemValue handed, bool toBackpack,
+                                    int maxCost, out int askCost, out ItemStack back)
         {
             back = ItemStack.Empty.Clone();
+            askCost = 0;
             string name = m.Name;
             Look look = ScXnpc.IsBody(npc) ? ScLooks.Get(npc) : null;
             if (look == null || slot < 0 || slot > 3) return Text("scInvRefuseNoLook", name);
@@ -278,6 +339,10 @@ namespace SurvivorCommunity
             bool freesSlot = !copyTake && fromStore == ScMemberGear.StoreWindow && pack.ItemGrid[fromSlot].count <= 1;
             if (stale != null && !freesSlot && !PackRoom(pack, new ItemStack(stale, 1))) return Text("scInvRefuseStaleRoom", Label(stale));
             if (toBackpack && backIv != null && !BackpackRoom(player, new ItemStack(backIv, 1))) return Text("scInvRefuseBackpackFull");
+            // round IN3: her own armor - the last check before the commit (priced on her look as it is now), charged once it is made
+            ScInfluenceGear.Quote q = ScInfluenceGear.For(m, npc, ScHanded.ArmorSlot(slot), handed);
+            string cost = ScInfluenceGear.Check(player, q, maxCost, out askCost);
+            if (cost != null) return cost;
 
             // commit - the Wardrobe's real piece first: nothing else changes unless it really left her pack or bag (fix 2)
             if (fromStore >= 0 && !copyTake && !TakeOne(npc, pack, fromStore, fromSlot)) return Text("scInvRefuseFailed", Label(backIv));
@@ -290,6 +355,7 @@ namespace SurvivorCommunity
             m.Look = next;
             if (stale != null) Step("armor-stale", () => PutInPack(npc, pack, new ItemStack(stale.Clone(), 1), "a piece she no longer wore"));
             Step("armor-apply", () => ScLooks.Apply(npc, next));
+            Step("armor-pay", () => ScInfluenceGear.Settle(player, m, q, "member panel", ScInfluenceGear.TellPaid, name));     // round IN3
             Step("armor-save", ScRegistry.SaveAtomic);
             if (copyTake)
             {

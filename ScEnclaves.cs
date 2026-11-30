@@ -111,6 +111,13 @@ namespace SurvivorCommunity
         public int CallPid { get { return R.CallPid; } set { W.CallPid = value; } }
         public ulong CallUntil { get { return R.CallUntil; } set { W.CallUntil = value; } }
         /// <summary>
+        /// Round IN3 (review M1): what the pending call cost in Influence, who paid it and where (the scope's row; ScInfluenceSpend.NoteCallCharge
+        /// and RefundCall). Saved as [enclave] callpaid= (server only).
+        /// </summary>
+        public string CallPayer { get { return R.CallPayer; } set { W.CallPayer = value ?? ""; } }
+        public int CallCharge { get { return R.CallCharge; } set { W.CallCharge = value; } }
+        public int CallChargeCid { get { return R.CallChargeCid; } set { W.CallChargeCid = value; } }
+        /// <summary>
         /// E10: the first day (the request clock's) this hostile group may lean on an outpost again - set EnclaveRaidRestDays
         /// ahead when a demand of theirs is paid or a raid of theirs ends (0: any day). Saved as [enclave] raidday=N. ScEncRaids.
         /// </summary>
@@ -1043,6 +1050,7 @@ namespace SurvivorCommunity
                         continue;
                     }
                     ScEncRequests.Withdraw(e, "their building is gone");    // E4: their open request with them
+                    ScInfluenceSpend.RefundCalls(e, "their building is gone");   // round IN3 (review M1): a pending call's Influence back
                     RemoveMarker(e);
                     ScEnclavePeople.DropPeople(e);          // E2: its people's records go with it
                     All.Remove(e);
@@ -1737,6 +1745,7 @@ namespace SurvivorCommunity
             // community's open request is withdrawn (with one community: community 0, exactly as before)
             List<int> knew = KnewOf(e);
             ScEncRequests.WithdrawEverywhere(e, "the group is gone (" + cause + ")");     // E4: before the record goes
+            ScInfluenceSpend.RefundCalls(e, "the group is gone (" + cause + ")");          // round IN3 (re-check): a pending call's Influence back, every community's
             ScEnclavePeople.DropPeople(e);
             RemoveMarker(e);
             int released = Release(PoiOf(e), w);
@@ -1773,6 +1782,7 @@ namespace SurvivorCommunity
             if (e == null || !All.Contains(e)) return 0;
             World w = ScCommunity.World;
             ScEncRequests.WithdrawEverywhere(e, "the group is gone (" + cause + ")");     // round MP6 (part relations): every community's
+            ScInfluenceSpend.RefundCalls(e, "the group is gone (" + cause + ")");          // round IN3 (re-check): a pending call's Influence back, every community's
             ScEnclavePeople.DropPeople(e);
             RemoveMarker(e);
             int released = Release(PoiOf(e), w);
@@ -1963,6 +1973,7 @@ namespace SurvivorCommunity
             foreach (Enclave e in All)
             {
                 ScEncRequests.Withdraw(e, "the enclaves were reseeded");    // E4: their requests (and journal quests) close first
+                ScInfluenceSpend.RefundCalls(e, "the enclaves were reseeded");   // round IN3 (review M1): a pending call's Influence back
                 ScEnclavePeople.DropPeople(e);       // E2: bodies out of the world, records gone (a hostile one too: reseed is the only way back)
                 RemoveMarker(e);
                 released += Release(PoiOf(e), w);

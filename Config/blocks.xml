@@ -1646,10 +1646,9 @@
 			<!-- MaxCommunities (PerPlayer / PerParty): the most communities players may start on this server. 0 = no
 			     limit. A player's own relations before they start one never count. -->
 			<property name="MaxCommunities" value="0" />
-			<!-- Influence (rounds IN1 and IN2, coming): the community's opinion of each player, a currency players earn
-			     (deposits, favors, requests, defending, a daily stipend) and later versions will let them spend (taking from
-			     the stockpile, a member's own gear). This version keeps the balances and pays the earnings below: each earn
-			     shows as a message ("The home held: +20 Influence"), but nothing spends it yet and players don't see
+			<!-- Influence (rounds IN1 to IN3): the community's opinion of each player, a currency players earn (deposits,
+			     favors, requests, defending, a daily stipend) and spend (taking from the stockpile, radio calls, a member's own
+			     gear). Each earn and spend shows as a message ("The home held: +20 Influence"); a later version shows players
 			     their balance (admins: the console's "sc influence"). Each player has their own balance with each
 			     community: it stays with the community when they leave and is there again if they rejoin, and it is lost
 			     if the community is disbanded (its players online are told how much) - except an extra community in Shared
@@ -1657,10 +1656,11 @@
 			     start or join one, when it is added to their balance there. It never goes below 0, and the owner
 			     pays like everyone else.
 			     Influence: true (default) keeps it on. false: nothing is granted, earned or charged; balances are kept.
-			     InfluenceStart: the starting balance, given once per player per community, to founders and joiners alike
-			     (rejoining gives nothing again). A save from before this version gives it once to every current player of
-			     each started community (those the save does not list, such as a Shared community's players, at their
-			     next login). 0 = none.
+			     InfluenceStart: the starting balance, given once per player per world: the first community a player is ever
+			     in gives it, whether they start it or join it. Starting another after a disband, joining another or rejoining
+			     never gives it again. A save from before Influence gives it once to every current player of each started
+			     community (those the save does not list, such as a Shared community's players, at their next login); a
+			     player who already had it in a save from before this version counts as having had it. 0 = none.
 			     InfluenceShared: false (default) = each player has their own balance. true = each community has one shared
 			     balance that all its players earn into and spend from. Switched on in a save, the shared balance starts as
 			     the sum of the players' balances; switched off, it is split evenly among them (the owner gets any odd
@@ -1676,8 +1676,8 @@
 			     balance, which is added to their balance when they start or join one.
 			     InfluenceDeposit / InfluenceDepositValuable: per unit deposited at a packing station or an outpost's claim
 			     box, to the depositor (a small bundle is 1 unit, a medium 2, a large 3); the second for Meds, Ammo and Luxury.
-			     Deposits start earning with round IN3, when taking from the stockpile starts to cost Influence: until then
-			     taking a bundle and depositing it again would earn for nothing, so deposits pay nothing yet.
+			     A deposited unit always earns less than taking it costs (below), even with the highest leadership bonus: a
+			     value set higher is lowered (the log says so), so taking a bundle and depositing it again always loses.
 			     InfluenceRequestPercent: a finished enclave request pays its standing gain (10 to 30; a gun request its own
 			     points) times this percent, to the player who accepted it. A siege also pays each player present at the fight.
 			     InfluenceFavor: a survivor's favor done, to the player who finished it.
@@ -1709,6 +1709,33 @@
 			<property name="InfluenceThreat" value="25" />
 			<property name="InfluenceLeadership" value="0.005" />
 			<property name="InfluenceDailyCap" value="0" />
+			<!-- Influence spending (round IN3). A spend the player's balance cannot cover is refused, and the message says how
+			     much is missing; the owner pays like everyone else. A player with no community cannot take from a stockpile.
+			     InfluenceTake / InfluenceTakeValuable / InfluenceTakeLuxury: taking one unit (one small bundle) from the
+			     stockpile at a packing station or an outpost's claim box: the first for Food, Water, Materials and Fuel, the
+			     second for Meds and Ammo, the third for Luxury. A bundle that could not go into the box goes back to the
+			     stockpile and its Influence back to the player. Linked storage, crafting from storage and an outpost's own
+			     stash never cost Influence. 0 = free.
+			     InfluenceRadio: true (default) = the radio's air drop, scouting and an ally's fighter or supply drop cost the
+			     amounts below (charged only when the call goes through: scouting only when it marks a site, an ally's call
+			     when the ally answers and given back if it falls through before it arrives; a call still waiting for its time
+			     says so as before). false = all four free. InfluenceRadioDrop / InfluenceRadioScout / InfluenceRadioFighter /
+			     InfluenceRadioAllyDrop: each one's cost; 0 = that one free.
+			     InfluenceGearFactor: a member's own gear. What a member wore and carried when they joined (weapons and armor;
+			     tools don't count) is theirs: a change in the member panel, or a weapon handed over with "use", that leaves a
+			     slot below what they joined with costs this many times the drop in the gear score (a weapon: tier x 10 +
+			     quality; armor: 3 x quality, + 4 for medium, + 8 for heavy). Swapping for something as good or better is free,
+			     and so is anything on a slot they joined bare. Paying makes the new item theirs. In the panel the first click
+			     says the cost and the second, within 5 seconds, pays it. 0 = free. -->
+			<property name="InfluenceTake" value="10" />
+			<property name="InfluenceTakeValuable" value="15" />
+			<property name="InfluenceTakeLuxury" value="20" />
+			<property name="InfluenceRadio" value="true" />
+			<property name="InfluenceRadioDrop" value="100" />
+			<property name="InfluenceRadioScout" value="25" />
+			<property name="InfluenceRadioFighter" value="50" />
+			<property name="InfluenceRadioAllyDrop" value="50" />
+			<property name="InfluenceGearFactor" value="2" />
 			<!-- CraftFromBaseStorage (with 0-SCore's Craft from Storage on): true = while you stand inside the community's
 			     home zone, crafting also finds ingredients in every box linked storage links (player-placed storage in the
 			     base, never the packing station or the land claim block's own storage), wherever it stands in the base and

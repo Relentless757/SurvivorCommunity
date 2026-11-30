@@ -123,7 +123,18 @@ namespace SurvivorCommunity
         /// <summary>The radio window's scout button for one resource.</summary>
         public static bool Scout(Resource r, EntityPlayer player, out string message)     // round MP5 (part R): any player (the marker: this machine's own; ScMarkers for the rest)
         {
+            int marked;
+            return Scout(r, player, out message, out marked);
+        }
+
+        /// <summary>
+        /// Round IN3 (review m1): Scout, saying how many sites it marked (marked; 0 when it found none - it still used the day's scouting
+        /// and answered scScoutNone) - the radio's op charges its Influence only for a scouting that marked something.
+        /// </summary>
+        public static bool Scout(Resource r, EntityPlayer player, out string message, out int marked)
+        {
             message = null;
+            marked = 0;
             if ((int)r >= ScNames.ClassicCount) { message = Localization.Get("scScoutClassicOnly"); return false; }
             if (!CanScout(out message, player)) return false;
             // round MP5 (part R): the markers are this machine's own player's - a listen host's own map too when a client scouted
@@ -194,6 +205,7 @@ namespace SurvivorCommunity
                 if (recon != null && n > Math.Max(1, ScConfig.RadioScoutCount)) ScLifeSkills.OnScouted(recon);   // round m1t: she found the extra ones
 #endif
                 ScRegistry.SaveAtomic();
+                marked = n;         // round IN3 (review m1)
                 message = string.Format(Localization.Get("scScoutFound"), Localization.Get(ScNames.LocKey(r)), sb);
 #if SC_V34
                 if (recon != null && n > Math.Max(1, ScConfig.RadioScoutCount)) message += " " + string.Format(Localization.Get("scScoutRecon"), recon.Name);

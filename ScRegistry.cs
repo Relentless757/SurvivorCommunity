@@ -134,6 +134,9 @@ namespace SurvivorCommunity
     ///   Round IN1 (ScInfluence; keys an older build ignores and drops at its next save; never to a client): [community]
     ///                infl=&lt;platform id&gt;:&lt;balance&gt;[:g], one line per player with a balance or the starting grant given (g), ids escaped
     ///                (% : = ; and line breaks as %XX); inflpool=N while the community's shared pool is on (InfluenceShared).
+    ///   Round IN3 (the same rules: an older build ignores and drops them; never to a client): [world] inflgranted=id,id,... (who had the
+    ///                starting grant in this world, ids %-escaped, commas too: ScInfluence.WriteWorld) and [member] own=slot:score:item:quality,...
+    ///                (her gear entitlement per weapon and armor slot, ScInfluenceGear; own=none: recorded, nothing).
     /// Main thread only.
     /// </summary>
     public static class ScRegistry
@@ -1125,6 +1128,7 @@ namespace SurvivorCommunity
                 // round MP6 (part relations): another community's relation to them (the keys above are community 0's)
                 case "rel": ScRelations.ParseEnclaveRow(e, val); break;
                 case "relbase": ScRelations.ParseEnclaveBase(e, val); break;     // round en1 (review): EN1-M1 - a leaver's copy's base
+                case "callpaid": ScInfluenceSpend.ParseCallCharge(e, val); break; // round IN3 (review M1): a pending call's Influence (after its row)
                 // round en1 (review): EN1-n3 - a client's snapshot says an enclave this load did not find (the server's Lost; never in a save)
                 case "lost": e.Lost = val.Trim() == "1"; break;
             }
@@ -1556,6 +1560,7 @@ namespace SurvivorCommunity
                 }
                 case "retired": { int rid = I(val); if (rid > 0) ws.Retired.Add(rid); break; }
                 case "noautohome": ws.ZeroNoAutoHome = val.Trim() == "1"; break;      // round db1 (review): m5
+                case "inflgranted": ScInfluence.ParseWorld(ws, val); break;           // round IN3: who had Influence's starting grant in this world
                 case "contactid": ws.NextContactId = I(val); break;
                 case "outpostid": ws.NextOutpostId = I(val); break;
                 // enclaves (E1): the id counter, the seeding stamp ver:day:mode:seed:count
@@ -1949,6 +1954,7 @@ namespace SurvivorCommunity
                     break;
                 }
                 case "wq": ScLoadout.ReadQualities(m, val); break;                     // round wq1: the quality her weapons really have
+                case "own": ScInfluenceGear.Read(m, val); break;                       // round IN3: her gear entitlement (ScInfluenceGear)
 #endif
                 case "ammo": m.Ammo = ScAmmo.Decode(val, out m.Mags); break;
                 case "outpost": m.OutpostId = I(val); break;
@@ -2273,6 +2279,7 @@ namespace SurvivorCommunity
             if (ws.ModeLocked && ws.ModeWritten) sb.AppendLine("mode=" + ScMembership.ModeName(ws.Mode));
             foreach (int rid in ws.Retired) sb.AppendLine("retired=" + rid.ToString(CultureInfo.InvariantCulture));
             if (ws.ZeroNoAutoHome) sb.AppendLine("noautohome=1");      // round db1 (review): m5 - written only while set (an old save's text stays)
+            ScInfluence.WriteWorld(sb, ws);                             // round IN3: inflgranted= (only once someone was granted; never in a client's snapshot)
             sb.AppendLine("contactid=" + ws.NextContactId);
             sb.AppendLine("outpostid=" + ws.NextOutpostId);
             WriteEnclaveIds(sb, ws);
@@ -2679,6 +2686,7 @@ namespace SurvivorCommunity
             if (en.NestDay >= 0) sb.AppendLine("nestday=" + en.NestDay.ToString(CultureInfo.InvariantCulture));
             if (!forClients) ScRelations.WriteEnclaveRows(sb, en);        // round MP6 (part relations): rel= for communities 1+
             if (!forClients) ScRelations.WriteEnclaveBases(sb, en);       // round en1 (review): EN1-M1 - relbase= (only while a copy has one)
+            if (!forClients) ScInfluenceSpend.WriteCallCharges(sb, en);   // round IN3 (review M1): callpaid= (a pending call's Influence; never to a client)
             if (forClients && en.Lost) sb.AppendLine("lost=1");          // round en1 (review): EN1-n3 - the client's ENCLAVES tab skips it
         }
 
@@ -2969,6 +2977,8 @@ namespace SurvivorCommunity
                     sb.AppendLine("ammopick=" + Clean(m.AmmoGun) + "|" + Clean(m.AmmoPick));
                 string wq = ScLoadout.EncodeQualities(m);                                   // round wq1: her weapons' real qualities
                 if (wq != null) sb.AppendLine("wq=" + Clean(wq));
+                string own = ScInfluenceGear.Encode(m);                                     // round IN3: her gear entitlement (what she joined with)
+                if (own != null) sb.AppendLine("own=" + Clean(own));
             }
 #endif
             if (!forClients && m.Ammo != null) sb.AppendLine("ammo=" + Clean(ScAmmo.Encode(m.Ammo, m.Mags)));   // magazines %-escaped inside (M11); MP1: not to a client

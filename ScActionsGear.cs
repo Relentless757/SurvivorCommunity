@@ -25,9 +25,16 @@ namespace SurvivorCommunity
     ///  - The bag stays the host's (no copy of an NPC's bag on a client; the panel says so).
     ///
     /// Ops (ints unless marked s:; "npc" is the member's entity id; kind = ScMemberEquip.GearKind: 1 weapon, 2 armor, 3 tool):
-    ///   member.geardrop   npc, kind, index; s: the stack     the cursor's stack dropped on a slot. Hints cur, give, pt.
-    ///   member.geartake   npc, kind, index, toBackpack (0/1) a slot's item taken. Hints cur, give, pt; placed=1 (the host's:
-    ///                                                      it all went into the backpack - the place sound).
+    ///   member.geardrop   npc, kind, index[, maxCost]; s: the stack   the cursor's stack dropped on a slot. Hints cur, give, pt.
+    ///   member.geartake   npc, kind, index, toBackpack (0/1)[, maxCost]   a slot's item taken. Hints cur, give, pt; placed=1 (the
+    ///                                                      host's: it all went into the backpack - the place sound).
+    ///   member.gearquote  npc, kind, index, mode (0 drop / 1 take); s: the stack (a remote drop)   round IN3: what the change
+    ///                                                      would cost in Influence, nothing changed (hint infcost; 0 = free).
+    ///   Round IN3: maxCost is the Influence cost the player agreed to on the panel's second press (the quote; 0 or absent: none).
+    ///   A change that costs more is refused with the quote's or "the cost rose" words and hint infcost = the cost now; one the
+    ///   player cannot pay is refused with the shortfall. Round IN3 (review m2): an older client sends no maxCost (fewer ints: MaxCostOf)
+    ///   and can never pay - a charged change is refused with the update words (scIn3GearUpdate, formatted here: that client has no
+    ///   such row) and no cost hint; a free one goes through as before.
     ///   member.ammo       npc, step (1 / -1)               ScAmmoChoice.Cycle; the reply's text is the refusal, or a done note.
     ///   member.ammoline   npc                              a read: the ammo line's parts (hints show, key, ammo, n).
     ///   member.gearview   npc                              round mt1 (part G, F2): a quiet read - the equipment column as the
@@ -43,6 +50,12 @@ namespace SurvivorCommunity
         public const string OpDrop = "member.geardrop", OpTake = "member.geartake", OpAmmo = "member.ammo", OpAmmoLine = "member.ammoline";
         /// <summary>Round mt1 (part G, F2): the server's view of her equipment column (a quiet read; ScMemberGear.GearView).</summary>
         public const string OpGearView = "member.gearview";
+        /// <summary>Round IN3: what a weapon or armor change would cost in Influence (the panel's first press; GearQuote).</summary>
+        public const string OpQuote = "member.gearquote";
+        /// <summary>Round IN3: the Influence cost a quote answers, or a refusal for the cost names (the panel's next press sends it as the ceiling).</summary>
+        public const string HintCost = "infcost";
+        /// <summary>Round IN3: member.gearquote's mode - the change is a drop (the stack in the request, or the host's cursor) or a take.</summary>
+        public const int QuoteDrop = 0, QuoteTake = 1;
 
         /// <summary>
         /// Round mt1 (part G): the most characters a reply's hint gets from the gear view - a view alone (MaxViewChars), and a
@@ -95,6 +108,7 @@ namespace SurvivorCommunity
         private static void GearDrop(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
         {
             int npcId = args.Int(0, -1), index = args.Int(2, -1);
+            int maxCost = MaxCostOf(sender, args, 3);      // round IN3: the quoted Influence cost the player agreed to (0: none quoted; review m2: an older client)
             ScMemberEquip.GearKind kind = KindOf(args.Int(1, 0));
             EntityPlayerLocal local = sender as EntityPlayerLocal;
             if (local != null)
@@ -104,8 +118,9 @@ namespace SurvivorCommunity
                 XUiC_DragAndDropWindow dnd = Cursor(local);
                 if (panel == null || dnd == null) { reply.Fail("", ""); return; }
                 ItemStack back;
-                string why = ScMemberEquip.Drop(local, panel.Shown, panel.Container, kind, index, dnd.CurrentStack, out back);
-                if (why != null) { reply.Fail(why, ""); return; }
+                int ask;
+                string why = ScMemberEquip.Drop(local, panel.Shown, panel.Container, kind, index, dnd.CurrentStack, out back, maxCost, out ask);
+                if (why != null) { Refuse(reply, why, ask); return; }
                 // the cursor first (the review's fix 2): the dropped stack is spent - she has it now - whatever the sound does
                 dnd.SetCurrentStack(back ?? ItemStack.Empty.Clone());
                 dnd.PickUpType = XUiC_ItemStack.StackLocationTypes.LootContainer;
@@ -121,11 +136,32 @@ namespace SurvivorCommunity
             try
             {
                 ItemStack back;
-                string why = ScMemberEquip.Drop(sender, npc, pack, kind, index, cursor, out back);
-                if (why != null) { reply.Fail(why, ""); return; }
+                int ask;
+                string why = ScMemberEquip.Drop(sender, npc, pack, kind, index, cursor, out back, maxCost, out ask);
+                if (why != null) { Refuse(reply, why, ask); return; }
                 Answer(sender, reply, back, rg, npc);
             }
             finally { ScMemberEquip.EndRemote(); }
+        }
+
+        /// <summary>
+        /// Round IN3 (review m2): a gear request's maxCost - the int at index at (member.geardrop 3, member.geartake 4). A remote request
+        /// with fewer ints came from an older (IN2) client, which never sends one and cannot pay: ScInfluenceGear.OldClient (a charged
+        /// change refused with the update words, a free one as before). The host's own panel is always this build; a negative from a
+        /// current client counts as none quoted.
+        /// </summary>
+        internal static int MaxCostOf(EntityPlayer sender, ScActionArgs args, int at)
+        {
+            if (args == null) return 0;
+            if (!(sender is EntityPlayerLocal) && args.Ints.Length <= at) return ScInfluenceGear.OldClient;
+            return Math.Max(0, args.Int(at, 0));
+        }
+
+        /// <summary>Round IN3: a refusal - and, when it was for the Influence cost (none quoted, or it rose), the cost now (HintCost) for the panel's next press.</summary>
+        private static void Refuse(ScActionReply reply, string why, int askCost)
+        {
+            reply.Fail(why, "");
+            if (askCost > 0) reply.SetHint(HintCost, askCost);
         }
 
         [ScAction(OpTake, ScActionAccess.Community)]
@@ -134,6 +170,7 @@ namespace SurvivorCommunity
             int npcId = args.Int(0, -1), index = args.Int(2, -1);
             ScMemberEquip.GearKind kind = KindOf(args.Int(1, 0));
             bool toBackpack = args.Int(3, 0) != 0;
+            int maxCost = MaxCostOf(sender, args, 4);      // round IN3: the quoted Influence cost the player agreed to (0: none quoted; review m2: an older client)
             EntityPlayerLocal local = sender as EntityPlayerLocal;
             if (local != null)
             {
@@ -142,8 +179,9 @@ namespace SurvivorCommunity
                 XUiC_DragAndDropWindow dnd = Cursor(local);
                 if (panel == null || dnd == null || !dnd.CurrentStack.IsEmpty()) { reply.Fail("", ""); return; }
                 ItemStack taken;
-                string why = ScMemberEquip.Take(local, panel.Shown, panel.Container, kind, index, toBackpack, out taken);
-                if (why != null) { reply.Fail(why, ""); return; }
+                int ask;
+                string why = ScMemberEquip.Take(local, panel.Shown, panel.Container, kind, index, toBackpack, out taken, maxCost, out ask);
+                if (why != null) { Refuse(reply, why, ask); return; }
                 if (taken != null && !taken.IsEmpty())
                 {
                     dnd.SetCurrentStack(taken);
@@ -160,11 +198,50 @@ namespace SurvivorCommunity
             try
             {
                 ItemStack taken;
-                string why = ScMemberEquip.Take(sender, npc, pack, kind, index, toBackpack, out taken);
-                if (why != null) { reply.Fail(why, ""); return; }
+                int ask;
+                string why = ScMemberEquip.Take(sender, npc, pack, kind, index, toBackpack, out taken, maxCost, out ask);
+                if (why != null) { Refuse(reply, why, ask); return; }
                 Answer(sender, reply, taken, rg, npc);
             }
             finally { ScMemberEquip.EndRemote(); }
+        }
+
+        /// <summary>
+        /// Round IN3: member.gearquote - the panel's first press on a weapon or armor slot asks what the change would cost; nothing changes
+        /// (ScMemberEquip.QuoteChange, then ScInfluenceGear.Answer). Done with HintCost: 0 = free, the panel makes the change at once; more = the
+        /// quote's words, and the panel's next press within 5 s sends the change with that cost as its ceiling. Refused: the slot's own
+        /// words, or the shortfall when the player cannot pay. The host's own panel: its own cursor; a remote player's: the stack in the
+        /// request (never taken off their cursor for a quote).
+        /// </summary>
+        [ScAction(OpQuote, ScActionAccess.Community)]
+        private static void GearQuote(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
+        {
+            int npcId = args.Int(0, -1), index = args.Int(2, -1);
+            ScMemberEquip.GearKind kind = KindOf(args.Int(1, 0));
+            bool drop = args.Int(3, 0) == QuoteDrop;
+            if (kind != ScMemberEquip.GearKind.Weapon && kind != ScMemberEquip.GearKind.Armor) { reply.Done("", ""); reply.SetHint(HintCost, 0); return; }
+            EntityAlive npc;
+            ItemStack cursor = null;
+            EntityPlayerLocal local = sender as EntityPlayerLocal;
+            if (local != null)
+            {
+                XUiC_ScMemberInv panel = HostPanel(npcId);
+                XUiC_DragAndDropWindow dnd = Cursor(local);
+                if (panel == null || dnd == null) { reply.Fail("", ""); return; }
+                npc = panel.Shown;
+                if (drop) cursor = dnd.CurrentStack;
+            }
+            else
+            {
+                TEFeatureStorage pack;
+                npc = RemoteNpc(npcId, out pack);
+                if (drop) cursor = ScItemTx.Decode(args.Str(0));
+            }
+            if (drop && (cursor == null || cursor.IsEmpty())) { reply.Fail("", ""); return; }
+            ScInfluenceGear.Quote q;
+            string why = ScMemberEquip.QuoteChange(sender, npc, kind, index, drop ? cursor : null, out q);
+            if (why != null) { reply.Fail(why, ""); return; }
+            ScInfluenceGear.Answer(sender, q, reply, HintCost);
         }
 
         /// <summary>

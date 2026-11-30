@@ -1728,7 +1728,7 @@ namespace SurvivorCommunity
                     ScLoadout.ModsAfterEquip(e);
                     if (site != AnyWeaponSite) return;
                     Count("x16-anyweapon-equip");
-                    ScArms.OnSwap(e, itemName, EntityUtilities.GetLeaderOrOwner(e.entityId) as EntityPlayer, "any-weapon");
+                    ScArms.OnSwap(e, itemName, EntityUtilities.GetLeaderOrOwner(e.entityId) as EntityPlayer, ScArms.RouteAnyWeapon);   // round IN3 (review m3): the route constant
                 }
                 catch (Exception ex)
                 {

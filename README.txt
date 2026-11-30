@@ -679,8 +679,9 @@ action's message.
 - Pack (food, water, medical, ammo, materials, fuel, luxuries) turns what is in the box into bundles. Large bundles are
   made first, then one Medium or Small for the rest. The most valuable stacks go first, and anything short of a whole
   unit stays in the box.
-- Take puts one Small bundle of that resource from the stockpile back in the box, to carry.
-- Deposit bundles moves every bundle in the box into the stockpile.
+- Take puts one Small bundle of that resource from the stockpile back in the box, to carry. It costs Influence (below):
+  10, or 15 for medical and ammo, 20 for luxuries.
+- Deposit bundles moves every bundle in the box into the stockpile, and earns you Influence.
 
 What goes into each resource:
 
@@ -774,6 +775,66 @@ showing every stack in every storage box you placed inside the home zone, as one
   and every free slot shows. With RE Inventory, its own grid shows linked storage.
 - The packing station and the land claim block's own storage are not part of it. Boxes in chunks that are not loaded are
   out of reach (the strip says how many chunks were skipped).
+
+Influence
+~~~~~~~~~
+
+Influence is what your community thinks of you: you earn it by working for the community and spend it when you take from
+the community for yourself. Each player has their own balance with each community (the "InfluenceShared" setting gives
+each community one shared balance instead). There is no display for it yet, a later version adds one: for now every earn
+and every spend shows as a message ("Deposited 6 bundles: +18 Influence."), and a refusal says how much you are short.
+Admins can see every balance with "sc influence" in the console.
+
+Starting out: you get 50 the first time you are part of a community, whether you start it or join it. That is once per
+world: starting a new community after a disband, joining another one or rejoining gives nothing more. A save from before
+Influence gives every current player their 50 once.
+
+Earning:
+
+- Depositing bundles at a packing station or an outpost's claim box - Influence: 3 a unit (4 for medical, ammo and
+  luxuries)
+- An enclave request you accepted, finished - Influence: Its standing gain (10 to 30); a siege also pays each player at
+  the fight
+- A survivor's favor, done - Influence: 15
+- A runner's distress call answered, an outpost held, the home held - Influence: 20 to each community player there
+- A contested outpost cleared again - Influence: 10
+- Each day, while morale is 60 or more (75 or more) - Influence: 5 (10) to each player of the community who played that
+  day
+- Threatening an enclave - Influence: It costs you 25
+
+With a leadership-skill mod that publishes your Leadership level, every earn grows with it, up to x1.5.
+
+Spending:
+
+- Taking from the stockpile (Take at a packing station or an outpost's claim box): 10 a unit of food, water, materials
+  or fuel, 15 of medical or ammo, 20 of luxuries. A bundle that could not go into the box goes back to the stockpile,
+  and its Influence back to you. Taking a bundle and depositing it again always loses Influence. A bundle that never
+  reaches you (in multiplayer, you disconnect before it lands in the box) is lost with its Influence.
+- Radio calls: an air drop 100, scouting 25, an ally's fighter 50, an ally's supply drop 50. You pay only when the call
+  goes through, and scouting that finds nothing to mark is free (it still uses the day's scouting). An ally's call is
+  charged when the ally answers and given back if it falls through before it arrives (it is canceled, or their fighter
+  or crate can't reach you). A call still waiting for its time says so, as before.
+- A member's own gear (section 15): what a member wore and carried when they joined (weapons and armor, not tools) is
+  theirs. Swapping it for something as good or better is free, and so is anything on a slot they joined without. A
+  change that leaves them worse equipped than when they joined costs twice what their gear score drops (a weapon scores
+  its tier x 10 + its quality; an armor piece 3 x its quality, plus 4 for medium armor or 8 for heavy). In the member
+  inventory panel the first click on such a change says what it costs, and a second click within 5 seconds pays. Paying
+  makes the new item theirs, so the same drop is never charged twice. A player on an older copy of SurvivorCommunity can
+  still make free changes but is told to update for one that costs Influence.
+- A weapon 0-XNPCCore's AnyWeapon equips on its own is never charged, because nothing says who handed it over: when
+  keeping it would cost Influence they keep their own, and the leader is told to drop it on their Ranged or Melee slot.
+- Free: linked storage, crafting from storage, an outpost's own stash, opening bundles, and everything the community
+  spends for itself (meals, upkeep, facilities, barter, the raiders' demands).
+
+The rules:
+
+- A balance never goes below 0: a spend you can't cover is refused, and the message says how much is missing. The owner
+  pays like everyone else.
+- A player with no community yet earns from favors and enclave requests and keeps it until they start or join one (it is
+  added there), but can't take from a stockpile.
+- Leaving a community leaves your balance with it, waiting for you if you come back. A disband loses it (in Shared mode,
+  an extra community's players keep theirs: it folds into the shared community with them).
+- In multiplayer the server keeps every balance and checks and charges each spend itself.
 
 
 6. Talking to members
@@ -1243,7 +1304,8 @@ powered block: wire it like a light. Hold E and pick Use the radio while it has 
 The radio window has these sections:
 
 - Request an air drop. With SC installed, vanilla's scheduled air drops never come: the radio requests one instead. The
-  sandbox air drop frequency is its cooldown. Turn that setting off and the radio cannot call a plane.
+  sandbox air drop frequency is its cooldown. Turn that setting off and the radio cannot call a plane. It costs the
+  player who calls it 100 Influence (section 5); scouting costs 25, and an ally's fighter or supply drop 50.
 - Call for survivors. One call every 2 days. A survivor looking for a home answers from a real building 300 to 1500 m
   from home and is marked on your map. They wait 7 days, and at most 3 contacts are out at once. When you get near, they
   are standing in the building with a favor to ask, like any recruit.
@@ -1810,6 +1872,9 @@ You change their gear by dropping items on the slots (single player, or the host
   back a tool you gave them; the work kit stays with them, each tool at its own fixed quality.
 - Exactly as you gave it: a weapon or armor piece you hand over keeps its quality, attachments and wear (it doesn't wear
   down while they carry it) and comes back exactly so. No loaded round or seated magazine is lost in a swap.
+- Their own gear costs Influence (section 5): what they joined with is theirs. Taking it, or swapping it for something
+  worse, costs twice what their gear score drops. The first click says the cost, a second click within 5 seconds pays
+  it. Something as good or better, anything on a slot they joined without, and job tools are free.
 - If they die, what you handed over drops with their backpack; if they leave the community, it goes into their pack.
 - A refused item stays on your cursor and a message says why: a launcher or explosive, dual pistols, an item a mod marks
   as unfinished, a tool on a weapon slot, armor for another slot. Slots take one item at a time.
@@ -1830,6 +1895,9 @@ Giving a member a better weapon
   explosives, dual pistols, tools, or items a mod marks as unfinished (such as Combat Sandbox's unfinished IZY Classic
   guns).
 - They keep it in place of their weapon of that kind, and at home the stockpile refills its ammo (Ammo, above).
+- Telling them to use a weapon you put in their pack ("use ..." by voice) works the same way: free when it is as good as
+  their own or better; when it is worse than what they joined with, it costs Influence (section 5) and you pay at once.
+  If you can't pay, they keep their own weapon and a message says why.
 
 Healing and armor
 ~~~~~~~~~~~~~~~~~
@@ -2184,32 +2252,40 @@ Community
 - StreamerNamesFile = StreamerNames.txt: The names file, in "%APPDATA%\7DaysToDie\SurvivorCommunity\" (or a full path)
 - StreamerNamesFor = survivors: Who gets the names: "survivors", "raiders" or "all"
 - DebugLogging = false: More detail in the log for bug reports
-- Influence / InfluenceStart / InfluenceShared = true / 50 / false: Coming: Influence, the community's opinion of each
-  player, a currency you earn now and later versions will let you spend. This version keeps each player's balance (50
-  to start in each community) and pays the earnings below, each with a message ("+20 Influence");
-  nothing spends it yet and the balance isn't shown. "InfluenceShared" true gives each community one shared balance
-  instead
-- InfluenceDeposit / InfluenceDepositValuable = 3 / 4: Coming (Influence): earned per unit you deposit at a packing
-  station or an outpost's claim box (a small bundle is 1 unit, a medium 2, a large 3); the second for Meds, Ammo and
-  Luxury. Deposits start earning in a later version, once taking from the stockpile costs Influence (until then taking
-  and depositing again would earn for nothing)
-- InfluenceRequestPercent = 100: Coming (Influence): a finished enclave request pays this percent of its standing gain to
-  the player who accepted it; a siege also pays each player at the fight
-- InfluenceFavor / InfluenceRescue = 15 / 20: Coming (Influence): a survivor's favor done (to the player who finished
-  it); a runner's distress call answered (to each community player at the call)
-- InfluenceOutpostHeld / InfluenceBaseHeld / InfluenceOutpostRetaken = 20 / 20 / 10: Coming (Influence): an outpost held
+- Influence / InfluenceStart / InfluenceShared = true / 50 / false: Influence, the community's opinion of each player: a
+  currency you earn and spend (section 5). Each player starts with 50, once per world: the first community they are ever
+  in gives it. "InfluenceShared" true gives each community one shared balance instead. "Influence" false: nothing is
+  earned or charged (balances are kept)
+- InfluenceDeposit / InfluenceDepositValuable = 3 / 4: Influence earned per unit you deposit at a packing station or an
+  outpost's claim box (a small bundle is 1 unit, a medium 2, a large 3); the second for Meds, Ammo and Luxury. Always
+  less than taking that unit costs: a higher value is lowered (the log says so), so taking and depositing again always
+  loses
+- InfluenceRequestPercent = 100: A finished enclave request pays this percent of its standing gain to the player who
+  accepted it; a siege also pays each player at the fight
+- InfluenceFavor / InfluenceRescue = 15 / 20: Influence for a survivor's favor done (to the player who finished it) and
+  a runner's distress call answered (to each community player at the call)
+- InfluenceOutpostHeld / InfluenceBaseHeld / InfluenceOutpostRetaken = 20 / 20 / 10: Influence for an outpost held
   against an attack (each player at the fight), the home held (each player near it), a contested outpost cleared again
   (the player nearest it)
-- InfluenceStipend / InfluenceStipendHigh / InfluenceStipendMorale = 5 / 10 / 60: Coming (Influence): each day, to each
-  player of the community seen online that day: the first at this morale or more, the second at "HighMoraleThreshold"
-  (75) or more. None below it, or with no members
-- InfluenceThreat = 25: Coming (Influence): threatening an enclave costs the threatener this much (never below 0)
-- InfluenceLeadership = 0.005: Coming (Influence): with a leadership-skill mod that publishes your Leadership level,
-  every earn is multiplied by 1 + this times your own level (x1.05 at level 10, x1.5 at level 100). Without one, nothing
-  changes. 0 = no bonus
-- InfluenceDailyCap = 0: Coming (Influence): the most one player can earn in a game day; anything past it is not
-  earned. 0 = no cap. The server trusts what each player's game reports (a deposit's bundles, a favor's quest), so on a
-  public dedicated server set a cap, such as 150
+- InfluenceStipend / InfluenceStipendHigh / InfluenceStipendMorale = 5 / 10 / 60: Influence each day, to each player of
+  the community seen online that day: the first at this morale or more, the second at "HighMoraleThreshold" (75) or
+  more. None below it, or with no members
+- InfluenceThreat = 25: Threatening an enclave costs the threatener this much Influence (never below 0)
+- InfluenceLeadership = 0.005: With a leadership-skill mod that publishes your Leadership level, every Influence earn is
+  multiplied by 1 + this times your own level (x1.05 at level 10, x1.5 at level 100). Without one, nothing changes. 0 =
+  no bonus
+- InfluenceDailyCap = 0: The most Influence one player can earn in a game day; anything past it is not earned. 0 = no
+  cap. The server trusts what each player's game reports (a deposit's bundles, a favor's quest), so on a public
+  dedicated server set a cap, such as 150
+- InfluenceTake / InfluenceTakeValuable / InfluenceTakeLuxury = 10 / 15 / 20: Influence for taking one unit (a small
+  bundle) from the stockpile: food, water, materials and fuel; medical and ammo; luxuries. 0 = free
+- InfluenceRadio = true: The radio's air drop, scouting and an ally's fighter or supply drop cost Influence (the next
+  four). false: all four free
+- InfluenceRadioDrop / InfluenceRadioScout / InfluenceRadioFighter / InfluenceRadioAllyDrop = 100 / 25 / 50 / 50: What
+  each radio call costs the player who makes it, charged only when it goes through: scouting only when it marks a site,
+  an ally's call when the ally answers (given back if it falls through before it arrives). 0 = that one free
+- InfluenceGearFactor = 2: A member's own gear: a change that leaves a weapon or armor slot below what they joined with
+  costs this many times the drop in gear score (section 5). 0 = free
 
 Needs and morale
 ~~~~~~~~~~~~~~~~

@@ -408,13 +408,24 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool DebitWithdraw(Resource r, bool room, out string why)
         {
-            why = null;
-            if (ScRegistry.Community.Get(r) <= 0) { why = "scStockEmpty"; return false; }
-            if (BundleValue(r, BundleSize.Small) == null) { why = "scInternal"; return false; }
-            if (!room) { why = "scBoxFull"; return false; }
+            why = WithdrawRefusal(r, room);       // round IN3: the checks on their own (stock.withdraw charges Influence between them and the debit)
+            if (why != null) return false;
             ScRegistry.Community.Add(r, -1);
             ScRegistry.SaveAtomic();
             return true;
+        }
+
+        /// <summary>
+        /// Round IN3: why one unit of r cannot be withdrawn now (a localization key), or null - DebitWithdraw's checks in their old order: the
+        /// stock, the bundle item, the box's room (as the asking machine saw it). stock.withdraw asks first, so Influence is charged only for
+        /// a withdrawal that will be made.
+        /// </summary>
+        public static string WithdrawRefusal(Resource r, bool room)
+        {
+            if (ScRegistry.Community.Get(r) <= 0) return "scStockEmpty";
+            if (BundleValue(r, BundleSize.Small) == null) return "scInternal";
+            if (!room) return "scBoxFull";
+            return null;
         }
 
         /// <summary>Withdraw, the item side (the machine that has the box open, after the server's debit): one Small bundle in.</summary>

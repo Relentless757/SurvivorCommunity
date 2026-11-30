@@ -12,6 +12,8 @@ namespace SurvivorCommunity
     // - Deposit (stock.deposit, after CreditDeposit): InfluenceDeposit (3) a unit, InfluenceDepositValuable (4) for Meds, Ammo and
     //   Luxury, to the depositor - round IN2 (review): only while Take is charged (ScInfluence.TakeCharged, false until round IN3):
     //   until then Take 1 / deposit it / repeat would bank free Influence with the stockpile unchanged, so a deposit pays nothing.
+    //   Round IN3: Take is charged now (10 / 15 / 20 a unit), so deposits earn; a unit never earns as much as taking it costs
+    //   (ScInfluenceSpend.DepositCeiling, the Leadership bonus included).
     // - A finished enclave request (ScEncRequests.Close, Done): its standing gain (GainFor: 10-30; a gun's its own points) x
     //   InfluenceRequestPercent, to its acceptor (AcceptedBy; "" is the host's own player). A siege also pays each community player
     //   present at the fight (within twice EnclaveSiegeArriveRange of the enclave: where the fight is still theirs).
@@ -96,10 +98,15 @@ namespace SurvivorCommunity
             return sum >= ScInfluence.MaxBalance ? ScInfluence.MaxBalance : (int)sum;
         }
 
-        /// <summary>One deposited unit's earn: InfluenceDepositValuable for Meds, Ammo and Luxury, else InfluenceDeposit.</summary>
+        /// <summary>
+        /// One deposited unit's earn: InfluenceDepositValuable for Meds, Ammo and Luxury, else InfluenceDeposit. Round IN3: never more than
+        /// ScInfluenceSpend.DepositCeiling - below what taking that unit costs, even at the highest Leadership bonus - so a take-then-deposit
+        /// loop always loses, whatever the keys say (the defaults are well under it: 3 against 10, 4 against 15 and 20).
+        /// </summary>
         internal static int PerUnit(Resource r)
         {
-            return r == Resource.Meds || r == Resource.Ammo || r == Resource.Luxury ? ScConfig.InfluenceDepositValuable : ScConfig.InfluenceDeposit;
+            int configured = r == Resource.Meds || r == Resource.Ammo || r == Resource.Luxury ? ScConfig.InfluenceDepositValuable : ScConfig.InfluenceDeposit;
+            return ScInfluenceSpend.DepositCeiling(r, configured);      // round IN3
         }
 
         /// <summary>A finished request's earn before the bonus: its standing gain x InfluenceRequestPercent / 100 (rounded down).</summary>
@@ -389,8 +396,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// stock.deposit, after CreditDeposit (the sender's community's scope): the depositor earns for each unit that went in - round IN2
-        /// (review): only while Take is charged (ScInfluence.TakeCharged; false until round IN3). Until then a deposit pays nothing (a log
-        /// line): Take 1, deposit it, repeat nets the stockpile 0 and would bank free Influence. Returns what was earned.
+        /// (review): only while Take is charged (ScInfluence.TakeCharged; false until round IN3, true since). While it is off a deposit pays
+        /// nothing (a log line): Take 1, deposit it, repeat nets the stockpile 0 and would bank free Influence. Returns what was earned.
         /// </summary>
         internal static int Deposit(EntityPlayer sender, int[] counts, int moved)
         {
@@ -402,7 +409,7 @@ namespace SurvivorCommunity
                 if (!ScInfluence.TakeCharged)
                 {
                     ScLog.Out("influence: " + ScInfluence.Who(ScPlayers.IdOf(sender)) + " " + why + " - no Influence (it would be " + b
-                              + "): deposits earn only while Take is charged, from round IN3 (else Take and deposit again would be a free farm)");
+                              + "): deposits earn only while Take is charged (else Take and deposit again would be a free farm)");
                     return 0;
                 }
                 return Pay(sender, b, why, moved == 1 ? TellDepositOne : TellDeposit, moved);

@@ -2371,6 +2371,30 @@ scIn2Retaken,UI,Tooltip,,,,You cleared outpost {1} again: +{0} Influence.
 scIn2Stipend,UI,Tooltip,,,,"Morale {1}: the community's thanks, +{0} Influence."
 scIn2Threat,UI,Tooltip,,,,Threatening {1} cost you {0} Influence.
 scIn2Capped,UI,Tooltip,,,,Today's Influence cap of {0} is reached: {1} more was not earned.
+# round IN3 - Influence: spending (taking from the stockpile and radio calls and a member's own gear cost Influence; {0} is always the amount)
+scIn3Take,UI,Tooltip,,,,You took a small {1} bundle from the stockpile: -{0} Influence.
+scIn3TakeRefund,UI,Tooltip,,,,The small {1} bundle went back to the stockpile: {0} Influence back.
+scIn3TakeShort,UI,Packing,,,,"Not enough Influence to take a small {3} bundle: it costs {0}, you hold {1} ({2} short)."
+scIn3RadioShort,UI,Menu,,,,"Not enough Influence for {3}: it costs {0}, you hold {1} ({2} short)."
+scIn3WhatDrop,UI,Menu,,,,an air drop
+scIn3WhatScout,UI,Menu,,,,scouting
+scIn3WhatFighter,UI,Menu,,,,an ally's fighter
+scIn3WhatAllyDrop,UI,Menu,,,,an ally's supply drop
+scIn3RadioDrop,UI,Tooltip,,,,Air drop called in: -{0} Influence.
+scIn3RadioScout,UI,Tooltip,,,,Scouting over the radio: -{0} Influence.
+scIn3RadioFighter,UI,Tooltip,,,,{1} sends a fighter: -{0} Influence.
+scIn3RadioAllyDrop,UI,Tooltip,,,,{1} sends a supply drop: -{0} Influence.
+scIn3GearQuote,UI,Menu,,,,"{1} would be worse equipped than when they joined: this costs {0} Influence. Do it again within 5 seconds to pay."
+scIn3GearRose,UI,Menu,,,,"The cost went up to {0} Influence (it was {1}). Do it again within 5 seconds to pay {0}."
+scIn3GearShort,UI,Menu,,,,"Not enough Influence: this leaves {3} worse equipped than when they joined, which costs {0}. You hold {1} ({2} short)."
+scIn3GearPaid,UI,Tooltip,,,,{1} is worse equipped than when they joined: -{0} Influence.
+scIn3KeepShort,UI,Tooltip,,,,"{3} keeps their own {4}: the {5} would cost {0} Influence and you hold {1} ({2} short)."
+scIn3KeepPaid,UI,Tooltip,,,,{1} keeps the {2} in place of their own: -{0} Influence.
+scIn3KeepNotYours,UI,Tooltip,,,,{1} keeps their own weapon: only their own community can trade it down.
+# round IN3 (review) - a radio call that falls through gives its Influence back; an older client cannot pay for gear; an automatic swap cannot be charged
+scIn3RadioRefund,UI,Tooltip,,,,{1} could not get it to you: {0} Influence back.
+scIn3GearUpdate,UI,Menu,,,,"This leaves {1} worse equipped than when they joined, which costs {0} Influence, and your copy of SurvivorCommunity is too old to pay it. Update the mod to make this change. Changes that cost nothing still work."
+scIn3KeepAuto,UI,Tooltip,,,,"{1} keeps their own {2}: the {3} would cost {0} Influence. To pay for it, drop it on their Ranged or Melee slot in their inventory panel."
 # round vo11 - greetings and talk openers by mood for members and strangers and prospects and enclave people (the captions; the recordings say the same)
 scGreetMember_7Said,UI,Tooltip,,,,Look who's back! We were starting to wonder.
 scGreetMember_8Said,UI,Tooltip,,,,Welcome back! We kept the place standing.

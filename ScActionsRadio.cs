@@ -137,6 +137,10 @@ namespace SurvivorCommunity
     /// atr/atw (trade), afr/afw (fighter), adr/adw (drop), ac (the call that is on), an/am (terms); si (open siege id, -1),
     /// sc (its clock), sa (answered "on our way"); ri the runner answered, rr/rw (recall).
     /// Nothing here moves an item: every trade is the stockpile's (MP3's no-loss rules have nothing to hold).
+    /// Round IN3 (decision 9, InfluenceRadio on by default): radio.drop (100), radio.scout (25) and radio.allycall (a fighter 50, a supply
+    /// drop 50) cost the sender Influence - checked once the act's own rules pass (a cooldown still answers with its own words), refused
+    /// with the shortfall before the act, charged only when it was made (ScInfluenceSpend.RadioAfford / RadioCharge). The console's
+    /// sc scout and sc enclave call stay free.
     /// </summary>
     public static class ScActionsRadio
     {
@@ -290,7 +294,15 @@ namespace SurvivorCommunity
         private static void Drop(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
         {
             if (!Radio(sender, args, true, reply)) return;
-            if (ScRadio.RequestDrop(sender)) reply.Done();
+            // round IN3 (decision 9): the air drop costs Influence - checked once its own rules pass (a cooldown says so itself), charged
+            // only when the planes are sent
+            string why;
+            if (ScRadio.CanDrop(out why) && !ScInfluenceSpend.RadioAfford(sender, ScInfluenceSpend.RadioDrop, reply)) return;
+            if (ScRadio.RequestDrop(sender))
+            {
+                ScInfluenceSpend.RadioCharge(sender, ScInfluenceSpend.RadioDrop, "");
+                reply.Done();
+            }
             else reply.Fail("", "");
         }
 
@@ -310,8 +322,16 @@ namespace SurvivorCommunity
             if (!Radio(sender, args, true, reply)) return;
             Resource r;
             if (!ResourceArg(args, 4, ScNames.ResourceCount, out r)) { reply.Fail(Localization.Get("scScoutClassicOnly")); return; }
-            string msg;
-            if (ScScouting.Scout(r, sender, out msg)) reply.Done(msg ?? "");
+            // round IN3 (decision 9): scouting costs Influence - checked once its own rules pass, charged only when it was made. Round IN3
+            // (review m1, the user's decision): and only when it marked a site - nothing found uses the day's scouting but costs nothing
+            string msg, why;
+            int found;
+            if ((int)r < ScNames.ClassicCount && ScScouting.CanScout(out why, sender) && !ScInfluenceSpend.RadioAfford(sender, ScInfluenceSpend.RadioScout, reply)) return;
+            if (ScScouting.Scout(r, sender, out msg, out found))
+            {
+                ScInfluenceSpend.ScoutCharge(sender, found);
+                reply.Done(msg ?? "");
+            }
             else reply.Fail(msg ?? "");
         }
 
@@ -399,8 +419,19 @@ namespace SurvivorCommunity
             if (!Radio(sender, args, true, reply)) return;
             int id = args.Int(4, -1);
             Enclave e = id >= 0 ? ScEnclaves.ById(id) : null;
-            string msg;
-            if (ScEncCalls.Call(e, args.Int(5, 0) == 1 ? ScEncCalls.Drop : ScEncCalls.Fighter, sender, false, false, out msg)) reply.Done();
+            string kind = args.Int(5, 0) == 1 ? ScEncCalls.Drop : ScEncCalls.Fighter;
+            // round IN3 (decision 9): an ally's fighter or supply drop costs Influence - checked once the call's own rules pass, charged
+            // when the ally answers. Round IN3 (review M1): the charge is recorded on the pending call and given back if the call falls
+            // through before it arrives (ScEncCalls.Cancel / Fail: ScInfluenceSpend.RefundCall)
+            string cost = kind == ScEncCalls.Drop ? ScInfluenceSpend.RadioAllyDrop : ScInfluenceSpend.RadioFighter;
+            string msg, why;
+            if (ScEncCalls.CanCall(e, kind, false, out why, sender) && !ScInfluenceSpend.RadioAfford(sender, cost, reply)) return;
+            if (ScEncCalls.Call(e, kind, sender, false, false, out msg))
+            {
+                int charged = ScInfluenceSpend.RadioCharge(sender, cost, e != null ? e.Name ?? "" : "");
+                ScInfluenceSpend.NoteCallCharge(e, sender, charged);
+                reply.Done();
+            }
             else reply.Fail(msg ?? "");
         }
 

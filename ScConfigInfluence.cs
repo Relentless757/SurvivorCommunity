@@ -2,14 +2,18 @@ namespace SurvivorCommunity
 {
     /// <summary>
     /// Round IN1: the config keys of Influence (ScInfluence) - the master switch, the starting grant, the shared pool and the session
-    /// history's length. Round IN2: what each earn pays, the Survivor Origins Leadership bonus and the daily cap (ScInfluenceEarn). Kept apart from ScConfig.cs's long lists, as ScConfigStuck. Config/blocks.xml, block ConfigSurvivorCommunity,
+    /// history's length. Round IN2: what each earn pays, the Survivor Origins Leadership bonus and the daily cap (ScInfluenceEarn). Round IN3: what
+    /// each spend costs - the stockpile's Take, the radio's acts, a member's own gear (ScInfluenceSpend, ScInfluenceGear). Kept apart from ScConfig.cs's long lists, as ScConfigStuck. Config/blocks.xml, block ConfigSurvivorCommunity,
     /// after MaxCommunities; each key is commented there.
     /// </summary>
     public static partial class ScConfig
     {
         /// <summary>Round IN1: Influence on (default). false: nothing is granted, earned or charged (every spend passes); balances are kept.</summary>
         public static bool Influence = true;
-        /// <summary>Round IN1: the starting grant - once per player per community, founders and joiners alike (0: none).</summary>
+        /// <summary>
+        /// Round IN1: the starting grant (0: none). Round IN3, the user's decision: once per player per WORLD - the first community a player is
+        /// ever in gives it; founding again or joining another never does (ScInfluence.EnsureGranted).
+        /// </summary>
         public static int InfluenceStart = 50;
         /// <summary>
         /// Round IN1, the user's decision 22: true = one shared balance per community that every player of it earns into and spends from;
@@ -60,6 +64,29 @@ namespace SurvivorCommunity
         /// </summary>
         public static int InfluenceDailyCap = 0;
 
+        // ---- round IN3: what each spend costs (ScInfluenceSpend, ScInfluenceGear; the user's IN3 decisions of 2026-11-29) ----
+        /// <summary>Round IN3: taking one unit of Food, Water, Materials or Fuel from the stockpile (stock.withdraw). 0: free.</summary>
+        public static int InfluenceTake = 10;
+        /// <summary>Round IN3: taking one unit of Meds or Ammo. 0: free.</summary>
+        public static int InfluenceTakeValuable = 15;
+        /// <summary>Round IN3: taking one unit of Luxury. 0: free.</summary>
+        public static int InfluenceTakeLuxury = 20;
+        /// <summary>Round IN3, the user's decision 9: the radio's acts cost Influence (on by default; false: all four free).</summary>
+        public static bool InfluenceRadio = true;
+        /// <summary>Round IN3: the radio's air drop. 0: free.</summary>
+        public static int InfluenceRadioDrop = 100;
+        /// <summary>Round IN3: scouting over the radio. 0: free.</summary>
+        public static int InfluenceRadioScout = 25;
+        /// <summary>Round IN3: an ally's fighter called over the radio. 0: free.</summary>
+        public static int InfluenceRadioFighter = 50;
+        /// <summary>Round IN3: an ally's supply drop called over the radio. 0: free.</summary>
+        public static int InfluenceRadioAllyDrop = 50;
+        /// <summary>
+        /// Round IN3, decision 14: a member's own gear - a change that leaves a weapon or armor slot further below what she joined with
+        /// costs this many times the score it drops (ScInfluenceGear). 0: member gear is free.
+        /// </summary>
+        public static int InfluenceGearFactor = 2;
+
         private static void ResetInfluence()
         {
             Influence = true;
@@ -81,6 +108,16 @@ namespace SurvivorCommunity
             InfluenceThreat = 25;
             InfluenceLeadership = 0.005f;
             InfluenceDailyCap = 0;
+            // round IN3: the spends
+            InfluenceTake = 10;
+            InfluenceTakeValuable = 15;
+            InfluenceTakeLuxury = 20;
+            InfluenceRadio = true;
+            InfluenceRadioDrop = 100;
+            InfluenceRadioScout = 25;
+            InfluenceRadioFighter = 50;
+            InfluenceRadioAllyDrop = 50;
+            InfluenceGearFactor = 2;
         }
 
         private static void ParseInfluence(DynamicProperties p)
@@ -104,6 +141,16 @@ namespace SurvivorCommunity
             ParseInt(p, "InfluenceThreat", ref InfluenceThreat, 0, 100000);
             ParseFloat(p, "InfluenceLeadership", ref InfluenceLeadership, 0f, 0.05f);      // round IN2 (re-check): at most x6 even when raised
             ParseInt(p, "InfluenceDailyCap", ref InfluenceDailyCap, 0, 1000000);
+            // round IN3: the spends
+            ParseInt(p, "InfluenceTake", ref InfluenceTake, 0, 100000);
+            ParseInt(p, "InfluenceTakeValuable", ref InfluenceTakeValuable, 0, 100000);
+            ParseInt(p, "InfluenceTakeLuxury", ref InfluenceTakeLuxury, 0, 100000);
+            ParseBoolKey(p, "InfluenceRadio", ref InfluenceRadio);
+            ParseInt(p, "InfluenceRadioDrop", ref InfluenceRadioDrop, 0, 100000);
+            ParseInt(p, "InfluenceRadioScout", ref InfluenceRadioScout, 0, 100000);
+            ParseInt(p, "InfluenceRadioFighter", ref InfluenceRadioFighter, 0, 100000);
+            ParseInt(p, "InfluenceRadioAllyDrop", ref InfluenceRadioAllyDrop, 0, 100000);
+            ParseInt(p, "InfluenceGearFactor", ref InfluenceGearFactor, 0, 100);
         }
 
         /// <summary>The config line's Influence part.</summary>
@@ -117,7 +164,11 @@ namespace SurvivorCommunity
                    + ", base held " + InfluenceBaseHeld + ", outpost retaken " + InfluenceOutpostRetaken + ", stipend " + InfluenceStipend + " at morale "
                    + InfluenceStipendMorale + "+ or " + InfluenceStipendHigh + " at " + HighMoraleThreshold + "+; threat -" + InfluenceThreat
                    + "; leadership x(1 + " + InfluenceLeadership.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " a level); daily cap "
-                   + (InfluenceDailyCap > 0 ? InfluenceDailyCap.ToString(System.Globalization.CultureInfo.InvariantCulture) : "none");
+                   + (InfluenceDailyCap > 0 ? InfluenceDailyCap.ToString(System.Globalization.CultureInfo.InvariantCulture) : "none")
+                   // round IN3: the spends
+                   + "; spends: take " + InfluenceTake + "/" + InfluenceTakeValuable + "/" + InfluenceTakeLuxury + " a unit (meds and ammo, luxury), radio "
+                   + (InfluenceRadio ? "drop " + InfluenceRadioDrop + ", scout " + InfluenceRadioScout + ", ally fighter " + InfluenceRadioFighter + ", ally drop " + InfluenceRadioAllyDrop : "free")
+                   + ", member gear " + InfluenceGearFactor + " x the score lost";
         }
     }
 }

@@ -388,6 +388,15 @@ namespace SurvivorCommunity
         private string armorKey;
 
         /// <summary>
+        /// Round IN3: the gear's two presses (member.gearquote, db1's Disband pattern) - a change the server priced (its member, slot,
+        /// drop or take, the item's type and the cost), armed for QuoteSeconds: the next press of the same change sends that cost as its
+        /// ceiling. quoteToken: a quote on the way (one at a time; given up after GearWaitSeconds).
+        /// </summary>
+        private const float QuoteSeconds = 5f;
+        private int quoteNpc = -1, quoteKind, quoteIndex, quoteMode, quoteType, quoteCost, quoteToken, quoteSeq;
+        private float quoteUntil, quoteWaitUntil;
+
+        /// <summary>
         /// Round mt1 (part G, F2), a client: the server's view of her equipment column (member.gearview; null until its first
         /// answer for this opening - the weapon slots show names only until then, never a placeholder), asked every ViewSeconds
         /// while the panel is open, one request at a time (ViewWaitSeconds: given up on an answer that never comes), and taken
@@ -480,6 +489,8 @@ namespace SurvivorCommunity
             npc = member;
             armorKey = null;
             gearRequest = 0;                 // round MP3: a request of an earlier opening settles its own items when it answers
+            ClearQuote();                    // round IN3: no quote carries over to another opening
+            quoteToken = 0;
             ResetView();                     // round mt1 (part G, F2): a new opening waits for its own view
             nearH = nearV = float.MaxValue;  // round mt1 (part G, H3)
             awaySince = -1f;
@@ -753,17 +764,34 @@ namespace SurvivorCommunity
         internal void SlotDrop(XUiC_ScGearSlot slot, ItemStack cursor)
         {
             if (slot == null || npc == null || te == null) return;
-            if (!ScCommunity.IsHost)
+            if (slot.Kind == ScMemberEquip.GearKind.Tool)
             {
-                if (slot.Kind == ScMemberEquip.GearKind.Tool) CopyToolDrop(slot, cursor);
-                else ClientDrop(slot, cursor);
+                if (!ScCommunity.IsHost) CopyToolDrop(slot, cursor);
+                else HostDrop(slot, cursor, 0);
                 return;
             }
+            // round IN3: a weapon or armor change is quoted first (it may cost Influence); the second press within 5 s pays the quote
+            int maxCost;
+            if (Confirmed(slot, ScActionsGear.QuoteDrop, TypeOf(cursor), out maxCost)) { DropNow(slot, cursor, maxCost); return; }
+            AskQuote(slot, ScActionsGear.QuoteDrop, cursor, false);
+        }
+
+        /// <summary>Round IN3: the drop itself (after its quote): the host's in place, a client's as a request (ClientDrop). maxCost: the quoted ceiling.</summary>
+        private void DropNow(XUiC_ScGearSlot slot, ItemStack cursor, int maxCost)
+        {
+            if (!ScCommunity.IsHost) ClientDrop(slot, cursor, maxCost);
+            else HostDrop(slot, cursor, maxCost);
+        }
+
+        /// <summary>The host's drop: its own cursor and container in place (ScActionsGear). Round IN3: with the quoted ceiling.</summary>
+        private void HostDrop(XUiC_ScGearSlot slot, ItemStack cursor, int maxCost)
+        {
             ItemStack before = cursor;
-            ScActions.Request(ScActionsGear.OpDrop, new[] { npc.entityId, (int)slot.Kind, slot.Index }, null, reply =>
+            int npcId = npc.entityId, type = TypeOf(cursor);
+            ScActions.Request(ScActionsGear.OpDrop, new[] { npcId, (int)slot.Kind, slot.Index, maxCost }, null, reply =>
             {
                 // the handler set the cursor already (the review's fix 2: the dropped stack is spent - she has it now)
-                if (!reply.Ok) { slot.Denied(reply.Text); return; }
+                if (!reply.Ok) { ArmFrom(reply, npcId, slot, ScActionsGear.QuoteDrop, type); slot.Denied(reply.Text); return; }
                 try { slot.PlayPlaceSound(before); }
                 catch (Exception e) { ScLog.Once("memberinv-place-sound", e); }
                 Refresh(true);
@@ -772,22 +800,144 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// An equipment slot's item taken with an empty cursor: onto the cursor, or (toBackpack, shift-click) into the player's
-        /// backpack - what the backpack had no room for lands on the cursor instead. Round MP3: a request, as SlotDrop.
+        /// backpack - what the backpack had no room for lands on the cursor instead. Round MP3: a request, as SlotDrop. Round IN3: a
+        /// weapon or armor take is quoted first, as SlotDrop.
         /// </summary>
         internal void SlotTake(XUiC_ScGearSlot slot, bool toBackpack)
         {
             if (slot == null || npc == null || te == null || !xui.DragAndDropWindow.CurrentStack.IsEmpty()) return;
-            if (!ScCommunity.IsHost)
+            if (slot.Kind == ScMemberEquip.GearKind.Tool)
             {
-                if (slot.Kind == ScMemberEquip.GearKind.Tool) CopyToolTake(slot, toBackpack);
-                else ClientTake(slot, toBackpack);
+                if (!ScCommunity.IsHost) CopyToolTake(slot, toBackpack);
+                else HostTake(slot, toBackpack, 0);
                 return;
             }
-            ScActions.Request(ScActionsGear.OpTake, new[] { npc.entityId, (int)slot.Kind, slot.Index, toBackpack ? 1 : 0 }, null, reply =>
+            int maxCost;
+            if (Confirmed(slot, ScActionsGear.QuoteTake, TypeOf(slot.ItemStack), out maxCost)) { TakeNow(slot, toBackpack, maxCost); return; }
+            AskQuote(slot, ScActionsGear.QuoteTake, null, toBackpack);
+        }
+
+        /// <summary>Round IN3: the take itself (after its quote).</summary>
+        private void TakeNow(XUiC_ScGearSlot slot, bool toBackpack, int maxCost)
+        {
+            if (!ScCommunity.IsHost) ClientTake(slot, toBackpack, maxCost);
+            else HostTake(slot, toBackpack, maxCost);
+        }
+
+        /// <summary>The host's take, in place (ScActionsGear). Round IN3: with the quoted ceiling.</summary>
+        private void HostTake(XUiC_ScGearSlot slot, bool toBackpack, int maxCost)
+        {
+            int npcId = npc.entityId, type = TypeOf(slot.ItemStack);
+            ScActions.Request(ScActionsGear.OpTake, new[] { npcId, (int)slot.Kind, slot.Index, toBackpack ? 1 : 0, maxCost }, null, reply =>
             {
-                if (!reply.Ok) { slot.Denied(reply.Text); return; }
+                if (!reply.Ok) { ArmFrom(reply, npcId, slot, ScActionsGear.QuoteTake, type); slot.Denied(reply.Text); return; }
                 if (reply.HintInt(ScActionsGear.HintPlaced, 0) > 0) slot.PlayPlaceSound();      // all of it went into the backpack
                 Refresh(true);
+            });
+        }
+
+        // ------------------------------------------------------------------ round IN3: the gear's two presses ----
+
+        /// <summary>Round IN3: the item a change is about - a drop's cursor stack, a take's slot item - by type (0: none).</summary>
+        private static int TypeOf(ItemStack s)
+        {
+            return s != null && !s.IsEmpty() && s.itemValue != null ? s.itemValue.type : 0;
+        }
+
+        /// <summary>
+        /// Round IN3: is this press the second of a quoted change - the same member, slot, drop or take and item, within QuoteSeconds of
+        /// its quote? Then maxCost is the quoted cost (the change's ceiling). Any press spends the armed quote.
+        /// </summary>
+        private bool Confirmed(XUiC_ScGearSlot slot, int mode, int type, out int maxCost)
+        {
+            maxCost = 0;
+            bool ok = npc != null && quoteCost > 0 && quoteNpc == npc.entityId && quoteKind == (int)slot.Kind && quoteIndex == slot.Index
+                      && quoteMode == mode && quoteType == type && Time.unscaledTime <= quoteUntil;
+            if (ok) maxCost = quoteCost;
+            ClearQuote();
+            return ok;
+        }
+
+        private void Arm(int npcId, XUiC_ScGearSlot slot, int mode, int type, int cost)
+        {
+            quoteNpc = npcId;
+            quoteKind = (int)slot.Kind;
+            quoteIndex = slot.Index;
+            quoteMode = mode;
+            quoteType = type;
+            quoteCost = cost;
+            quoteUntil = Time.unscaledTime + QuoteSeconds;
+        }
+
+        private void ClearQuote()
+        {
+            quoteNpc = -1;
+            quoteCost = 0;
+            quoteUntil = 0f;
+        }
+
+        /// <summary>Round IN3: a change refused for its cost (none quoted, or it rose) names the cost now: the next press within 5 s pays it.</summary>
+        private void ArmFrom(ScActionReply reply, int npcId, XUiC_ScGearSlot slot, int mode, int type)
+        {
+            int cost = reply != null ? reply.HintInt(ScActionsGear.HintCost, 0) : 0;
+            if (cost > 0 && npc != null && npc.entityId == npcId) Arm(npcId, slot, mode, type, cost);
+        }
+
+        /// <summary>
+        /// Round IN3: the first press of a weapon or armor change asks the server what it costs (member.gearquote; nothing changes there).
+        /// Free: the change is made at once, as the press always made it (a drop only while the cursor still holds that item). Charged:
+        /// the quote's words, and the change is armed for QuoteSeconds. Refused (the slot's own words, the shortfall): said. A server on
+        /// an older build does not know the op (scActionUnknown): the change is made as before (it charges nothing).
+        /// </summary>
+        private void AskQuote(XUiC_ScGearSlot slot, int mode, ItemStack cursor, bool toBackpack)
+        {
+            if (quoteToken != 0 && Time.unscaledTime < quoteWaitUntil) return;      // one quote at a time
+            bool drop = mode == ScActionsGear.QuoteDrop;
+            string[] strs = null;
+            if (drop)
+            {
+                if (cursor == null || cursor.IsEmpty()) return;
+                if (!ScCommunity.IsHost)
+                {
+                    if (GearBusy) return;
+                    if (cursor.count != 1) { slot.Denied(ScMemberEquip.Text("scInvRefuseStack")); return; }
+                    string enc = ScItemTx.Encode(cursor);
+                    if (string.IsNullOrEmpty(enc)) { slot.Denied(ScMemberEquip.Text("scInvRefuseTooBig", ScMemberEquip.Label(cursor.itemValue))); return; }
+                    strs = new[] { enc };
+                }
+            }
+            else if (!ScCommunity.IsHost && (slot.ItemStack == null || slot.ItemStack.IsEmpty()) && !ViewNamesItem(slot)) return;    // nothing there to take
+            int npcId = npc.entityId, type = drop ? TypeOf(cursor) : TypeOf(slot.ItemStack);
+            TEFeatureStorage copy = te;
+            int token = ++quoteSeq;
+            if (token == 0) token = ++quoteSeq;
+            quoteToken = token;
+            quoteWaitUntil = Time.unscaledTime + GearWaitSeconds;
+            ScActions.Request(ScActionsGear.OpQuote, new[] { npcId, (int)slot.Kind, slot.Index, mode }, strs, reply =>
+            {
+                if (quoteToken == token) quoteToken = 0;
+                try
+                {
+                    if (!StillShows(copy) || npc == null || npc.entityId != npcId) return;
+                    int cost = reply.HintInt(ScActionsGear.HintCost, 0);
+                    if (!reply.Ok && reply.Message != "scActionUnknown") { slot.Denied(reply.Text); return; }
+                    if (!reply.Ok) cost = 0;                 // an older server: it charges nothing
+                    if (cost <= 0)
+                    {
+                        if (drop)
+                        {
+                            ItemStack now = xui.DragAndDropWindow.CurrentStack;
+                            if (TypeOf(now) == type) DropNow(slot, now, 0);
+                        }
+                        else if (xui.DragAndDropWindow.CurrentStack.IsEmpty()) TakeNow(slot, toBackpack, 0);
+                        return;
+                    }
+                    Arm(npcId, slot, mode, type, cost);
+                    string text = reply.Text;
+                    if (!string.IsNullOrEmpty(text))
+                        GameManager.ShowTooltip(xui.playerUI.entityPlayer, text.Replace("{", "{{").Replace("}", "}}"), string.Empty, "");
+                }
+                catch (Exception e) { ScLog.Once("memberinv-quote", e); }
             });
         }
 
@@ -853,7 +1003,7 @@ namespace SurvivorCommunity
         /// A client's weapon or armor drop: the take half first (ScItemTx) - the stack leaves the cursor now and travels in the
         /// request; a refusal (or a server that cannot answer) gives it back, a done gives the cursor what the slot held.
         /// </summary>
-        private void ClientDrop(XUiC_ScGearSlot slot, ItemStack cursor)
+        private void ClientDrop(XUiC_ScGearSlot slot, ItemStack cursor, int maxCost)
         {
             if (cursor == null || cursor.IsEmpty() || GearBusy) return;
             if (cursor.count != 1) { slot.Denied(ScMemberEquip.Text("scInvRefuseStack")); return; }
@@ -862,9 +1012,11 @@ namespace SurvivorCommunity
             EntityPlayerLocal player = xui.playerUI.entityPlayer;
             TEFeatureStorage copy = te;
             ItemStack sent = cursor.Clone();
+            int npcId = npc.entityId;
             xui.DragAndDropWindow.SetCurrentStack(ItemStack.Empty.Clone());
             int token = BeginGear();
-            ScActions.Request(ScActionsGear.OpDrop, new[] { npc.entityId, (int)slot.Kind, slot.Index }, new[] { enc }, reply =>
+            // round IN3: maxCost - the quoted Influence cost this second press agreed to (0: none)
+            ScActions.Request(ScActionsGear.OpDrop, new[] { npcId, (int)slot.Kind, slot.Index, maxCost }, new[] { enc }, reply =>
             {
                 EndGear(token);
                 try
@@ -872,6 +1024,7 @@ namespace SurvivorCommunity
                     if (!reply.Ok)
                     {
                         ToPlayer(player, copy, sent, false);         // theirs again: the cursor, else the bag
+                        if (StillShows(copy)) ArmFrom(reply, npcId, slot, ScActionsGear.QuoteDrop, TypeOf(sent));     // round IN3: the cost rose
                         Deny(slot, copy, player, reply.Text);
                         return;
                     }
@@ -892,7 +1045,7 @@ namespace SurvivorCommunity
         /// A client's weapon or armor take: asked of the server; what comes back goes on the cursor, or (toBackpack) into the
         /// backpack - room checked here first, as the host checks it; what still does not fit lands on the cursor.
         /// </summary>
-        private void ClientTake(XUiC_ScGearSlot slot, bool toBackpack)
+        private void ClientTake(XUiC_ScGearSlot slot, bool toBackpack, int maxCost)
         {
             if (GearBusy) return;
             bool shown = slot.ItemStack != null && !slot.ItemStack.IsEmpty();
@@ -903,13 +1056,20 @@ namespace SurvivorCommunity
             EntityPlayerLocal player = xui.playerUI.entityPlayer;
             if (toBackpack && shown && !ScMemberEquip.BackpackRoom(player, slot.ItemStack)) { slot.Denied(ScMemberEquip.Text("scInvRefuseBackpackFull")); return; }
             TEFeatureStorage copy = te;
+            int npcId = npc.entityId, type = TypeOf(slot.ItemStack);
             int token = BeginGear();
-            ScActions.Request(ScActionsGear.OpTake, new[] { npc.entityId, (int)slot.Kind, slot.Index, toBackpack ? 1 : 0 }, null, reply =>
+            // round IN3: maxCost - the quoted Influence cost this second press agreed to (0: none)
+            ScActions.Request(ScActionsGear.OpTake, new[] { npcId, (int)slot.Kind, slot.Index, toBackpack ? 1 : 0, maxCost }, null, reply =>
             {
                 EndGear(token);
                 try
                 {
-                    if (!reply.Ok) { Deny(slot, copy, player, reply.Text); return; }
+                    if (!reply.Ok)
+                    {
+                        if (StillShows(copy)) ArmFrom(reply, npcId, slot, ScActionsGear.QuoteTake, type);       // round IN3: the cost rose
+                        Deny(slot, copy, player, reply.Text);
+                        return;
+                    }
                     bool onCursor = Settle(player, copy, reply, toBackpack);
                     if (StillShows(copy))
                     {
