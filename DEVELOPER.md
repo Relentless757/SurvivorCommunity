@@ -1946,25 +1946,34 @@ The audit of the update and the user's decisions D1-D6 are in the round's report
   compressed one), and a clip nobody asked for in `VoiceClipIdleMinutes` (10) is dropped by a sweep every 30 s. A clip
   is never dropped while it plays or in the 3 s after it was handed out. With 604 lines in 16 voices (2.5 s on average,
   9.7 s at most), 48 decompressed clips are about 10 MB, 34 MB at worst.
-- **Where a voice comes from (round vo12, `VoiceMinDistance`, `VoiceMaxDistance`, `TauntMaxDistance`, `VoiceGameMixer`;
-  `ScVoice.Apply3D`, `HoldVcSource`).** Every NPC line goes through `ScVoice.Play` (a talk's line) or `PlayBark` (everything
+- **Where a voice comes from (round vo12, `VoiceMinDistance`, `VoiceMaxDistance`, `TauntMinDistance`, `TauntMaxDistance`,
+  `VoiceGameMixer`; `ScVoice.Apply3D`, `HoldVcSource`).** Every NPC line goes through `ScVoice.Play` (a talk's line) or `PlayBark` (everything
   else: greetings, chatter, small talk, refusals, in-person horde and enclave lines, 0-XNPCCore's and Voice Control's lines in
   SC's voices, taunts), so through SC's own source or Voice Control's player; both now get SC's 3D voice: spatial blend 1, a
   point (spread 0), priority 48, and a custom rolloff (`VoiceGain`): 1 within `VoiceMinDistance` (3 m), then min/d, faded
-  linearly to 0 over the last quarter of the range, silent from `VoiceMaxDistance` (40 m) or, for a taunt (`PlayBark`'s
-  `taunt`: the `taunt.*` families, `KindTaunt` on a client), `TauntMaxDistance` (80 m). Unity's Logarithmic mode never goes
-  silent (past maxDistance it holds the level it had there), which is why the old fixed 2 m / 40 m own source carried a
+  linearly to 0 over the last quarter of the range, silent from `VoiceMaxDistance` (40 m, at least 40) or, for a taunt
+  (`PlayBark`'s `taunt`: the `taunt.*` families, `KindTaunt` on a client), 1 within `TauntMinDistance` (10 m: a shout, so 25%
+  at 40 m and 17% at 60 m instead of 3 m's 7% and 5%) and silent from `TauntMaxDistance` (80 m). Unity's Logarithmic mode
+  never goes silent (past maxDistance it holds the level it had there), which is why the old fixed 2 m / 40 m own source carried a
   quiet line forever. SC's own source is set on every play and moved to the mouth (`GetEyeHeight`, a little under, in world
   meters), no doppler. Voice Control's player keeps playing SC's clip on its own AudioSource (lip sync reads the clip's
   samples, so it is untouched); `PlayOnVc` holds that source (`HoldVcSource`: its spatial blend and spread curves, rolloff
-  mode and curve, distances, priority and mixer group kept), sets SC's 3D voice, and a coroutine (`WatchVcSource`) gives the
-  settings back once SC's clip is off it (another clip, stopped and past its end, `Stop`, a new world); should Voice Control
-  set the source back mid-line SC sets it again that frame (counted). The first hold each world logs Voice Control's own
+  mode and curve, distances, priority and mixer group kept), sets SC's 3D voice (`ApplyHeld`, which notes what it left), and
+  a coroutine (`WatchVcSource`) gives the settings back once SC's clip is off it (another clip, stopped and past its end,
+  `Stop`, a new world) - only the fields still as SC set them: one Voice Control changed since (its own speech took the
+  source) stays as it set it (counted, logged once). Should Voice Control set the source back mid-line SC sets it again that
+  frame (counted). The hold needs SC's clip on the source (`expected`: SC's clip, or Voice Control's own cached copy of the
+  file): when `PlayClipFile` did not start it (queued or refused) nothing is held and SC's own source does not play it too
+  (the safer of the two: never a second voice, never Voice Control's speech made 3D), and the line counts as SC's clip so
+  `Stop` and the busy test never take Voice Control's speech for it. Without Voice Control's loader cache the clip on the
+  source is not known at the call: the hold waits (its length + 1.5 s) without changing anything, adopts the first new clip of
+  that length, and ends at once on any other. The first hold each world logs Voice Control's own
   settings (`Voice Control's player plays SC's lines from an AudioSource set to ...`), which is how the user's log tells
   whether its own speech is 2D: SC never decompiles Voice Control, it reads and sets Unity properties of that AudioSource.
   `VoiceGameMixer`: both sources route to vanilla `AudioSource_VO.prefab`'s `outputAudioMixerGroup` (read once through
   `DataLoader`, nothing instantiated), so the mixer's underwater, stunned and deafened snapshots reach SC's voices; the
-  game's Overall volume is `AudioListener.volume` and reached them already (there is no dialog slider). Multiplayer: the
+  game's Overall volume is `AudioListener.volume` and reached them already (there is no dialog slider). A bark's caption
+  shows only where its line can be heard (`ScVoice.InEarshot`: this machine's player within the line's max). Multiplayer: the
   server's earshot (`ScVoice.EarshotRange`, `TauntEarshotRange`) is the same `VoiceMaxDistance` / `TauntMaxDistance`; the
   client plays from the speaker's body with the same 3D voice and plays nothing when that body is not loaded there. No layout
   or meaning changed: the protocol stays 12. The radio (`ScRadioTalk`) stays 2D. `RaiderTauntRange` (40 m) still decides
@@ -2178,7 +2187,7 @@ line and voices `DialogLine`, `VoiceLines`, `MuteVcInTalk`, `VoiceEnclaveContext
 `ScGreetMeetRange`, `ScGreetWalkUpRange`, `ScGreetWalkUpSeconds`, `ScGreetGapSeconds`, `ScChatter`, `ScChatterSeconds`,
 `ScChatterChance`, `ScChatterRange`, `ScBarks`, `RaiderTaunts`, `RaiderTauntCooldown`, `RaiderTauntGlobalCooldown`,
 `RaiderTauntIdleSeconds`, `RaiderTauntHitChance`, `RaiderTauntRange`, `RaiderTauntRetreatHealth`, round vo12's
-`VoiceMinDistance`, `VoiceMaxDistance`, `TauntMaxDistance` and `VoiceGameMixer`, `VoiceBarkSubtitles`, `VoiceBarkDebug`, `VoiceClipCache`, round m1p's `VoiceClipCacheMB` and `VoiceClipIdleMinutes` (`AmmoPerRangedDay` is no longer charged; the
+`VoiceMinDistance`, `VoiceMaxDistance`, `TauntMinDistance`, `TauntMaxDistance` and `VoiceGameMixer`, `VoiceBarkSubtitles`, `VoiceBarkDebug`, `VoiceClipCache`, round m1p's `VoiceClipCacheMB` and `VoiceClipIdleMinutes` (`AmmoPerRangedDay` is no longer charged; the
 outposts only use it to guess which resource runs out first). Outposts: every `Outpost*` and `Radio*` property in the block
 (commented there), the `OutpostRows` / `OutpostPrefabs` tables, and `OutpostAttacks` for the risk features. Enclaves (E1):
 `Enclaves`, `EnclavesPerKm2`, `EnclaveMin`, `EnclaveMax`, `EnclaveSpacingMin`, `EnclaveSpacingFactor`, `EnclaveSpacingFloor`,

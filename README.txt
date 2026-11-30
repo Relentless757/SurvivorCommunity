@@ -1935,8 +1935,8 @@ Recorded voices
 - Voices play through Voice Control's player with lip sync when Voice Control is set up on that NPC.
 - Voices come from where the speaker is: full volume up close, quieter with distance and from their direction, and
   silent beyond 40 m; a raider's taunt carries to 80 m, so you can tell where a raider is ("VoiceMinDistance",
-  "VoiceMaxDistance", "TauntMaxDistance", section 20). The radio is the exception: it sounds the same wherever you
-  turn.
+  "VoiceMaxDistance", "TauntMinDistance", "TauntMaxDistance", section 20). The radio is the exception: it sounds the
+  same wherever you turn.
 
 Greetings, chatter and taunts
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2484,8 +2484,8 @@ NPCs and voices
 - RaiderTaunts = true: Raider taunts
 - VoiceMinDistance / VoiceMaxDistance = 3 / 40: Voice lines come from where the speaker is: full volume within the
   first (meters), then quieter with distance, silent from the second (in multiplayer, also how far a line is sent)
-- TauntMaxDistance = 80: A raider's taunt carries this many meters instead, so you can tell where a raider is from
-  farther off
+- TauntMinDistance / TauntMaxDistance = 10 / 80: A raider's taunt is shouted: full volume within the first (meters),
+  silent from the second, so you can tell where a raider is from farther off
 - VoiceGameMixer = true: Voice lines go through the game's voice mixer, so being underwater, stunned or deafened
   muffles them as it does the traders' voices
 - ScGreetingsOwnAll = true: SC greets all of its people itself where it has their greeting recorded, and keeps

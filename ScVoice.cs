@@ -1170,15 +1170,18 @@ namespace SurvivorCommunity
             object entry = Activator.CreateInstance(tEntry);
             fPath.SetValue(entry, path);
             bool seeded = false;
+            AudioClip expected = clip;    // round vo12 (review): SC's line as it lands on the source - ours, or Voice Control's own cached copy
             if (BindVcCache())
             {
                 lock (vcCacheLock)
                 {
-                    if (!vcCache.ContainsKey(path))
+                    AudioClip have;
+                    if (!vcCache.TryGetValue(path, out have))
                     {
                         vcCache[path] = clip;
                         seeded = true;
                     }
+                    else if (have != null) expected = have;
                 }
             }
             else vcPaths.Add(path);
@@ -1203,13 +1206,27 @@ namespace SurvivorCommunity
                 ScLog.OnceOut("voice-vc-source-none", "voice (round vo12): Voice Control's player has no readable AudioSource (_audioSource) - SC's lines on it play as Voice Control sets its source up (Voice Control update?)");
             if (!BindVcCache())
             {
-                // round vo12: the clip on the source is not known yet (its loader loads the file itself): held by time
+                // round vo12: the clip on the source is not known yet (its loader loads the file itself): held by time, made 3D
+                // only once a clip of SC's line's length lands on the source (WatchVcSource)
                 if (src != null) HoldVcSource(src, clip, true, clip.length, taunt, player.transform);
                 return clip;
             }
-            AudioClip on = src != null && src.clip != null ? src.clip : clip;
-            if (src != null) HoldVcSource(src, on, false, on.length, taunt, player.transform);   // round vo12: 3D while SC's clip plays
-            return on;
+            // round vo12 (review fix 3): held only while SC's own clip is on the source. When PlayClipFile did not start it (queued
+            // or refused), src.clip is Voice Control's previous clip: no hold - nothing is made 3D, and SC does not play its own
+            // source as well (Voice Control may still play the line later: never two voices) - and the line counts as SC's clip,
+            // so a later Stop or busy test never mistakes Voice Control's own speech for it
+            AudioClip on = src != null ? src.clip : null;
+            if (on != null && ((object)on == (object)expected || (object)on == (object)clip))
+            {
+                HoldVcSource(src, on, false, on.length, taunt, player.transform);
+                return on;
+            }
+            if (src != null)
+            {
+                vcNotStarted++;
+                ScLog.OnceOut("voice-vc-not-started", "voice (round vo12): Voice Control's player did not start SC's line at once (queued or refused) - not made 3D, so none of Voice Control's own speech is");
+            }
+            return clip;
         }
 
         /// <summary>V2: Voice Control is saying something on this player (a clip, a sentence, or a queue still draining).</summary>
@@ -1318,11 +1335,28 @@ namespace SurvivorCommunity
 
         private static readonly RolloffCurve voiceRolloff = new RolloffCurve(), tauntRolloff = new RolloffCurve();
 
-        /// <summary>Round vo12: the meters a line carries - full volume within min, silent from max (a raider's taunt: TauntMaxDistance).</summary>
+        /// <summary>
+        /// Round vo12: the meters a line carries - full volume within min, silent from max. A raider's taunt (shouted, and the
+        /// way to find a raider) uses TauntMinDistance and TauntMaxDistance (review fix 1: with the voice's 3 m a taunt was 7% at
+        /// 40 m and 2% at 70 m; with 10 m it is 25% at 40 m, 17% at 60 m, 7% at 70 m).
+        /// </summary>
         internal static void Range3D(bool taunt, out float min, out float max)
         {
             max = taunt ? ScConfig.TauntMaxDistance : ScConfig.VoiceMaxDistance;
-            min = Mathf.Clamp(ScConfig.VoiceMinDistance, 0.5f, max * 0.5f);
+            min = Mathf.Clamp(taunt ? ScConfig.TauntMinDistance : ScConfig.VoiceMinDistance, 0.5f, max * 0.5f);
+        }
+
+        /// <summary>
+        /// Round vo12 (review): this machine's player is within the line's audible range of the speaker (3D), so its caption may
+        /// show - a caption never shows for a line that cannot be heard here. True with no local player (nothing to measure).
+        /// </summary>
+        internal static bool InEarshot(EntityAlive npc, bool taunt)
+        {
+            EntityPlayerLocal p = ScCommunity.LocalPlayer;
+            if (p == null || npc == null) return true;
+            float min, max;
+            Range3D(taunt, out min, out max);
+            return (p.position - npc.position).sqrMagnitude <= max * max;
         }
 
         /// <summary>
@@ -1473,9 +1507,11 @@ namespace SurvivorCommunity
         private sealed class VcHold
         {
             public AudioSource Src;
-            public AudioClip Clip;          // SC's clip on it (ByTime: not known)
-            public bool ByTime;             // its loader loads the file itself: held until Until
-            public float Until;             // Time.unscaledTime: the clip's end and a little more
+            public AudioClip Clip;          // SC's clip on it (ByTime: not known yet)
+            public bool ByTime;             // its loader loads the file itself: waiting for SC's clip to land, until Until
+            public AudioClip Seen;          // ByTime: the clip on the source when the hold began
+            public float ExpectLength;      // ByTime: SC's clip's length - a clip that lands with it is SC's line
+            public float Until;             // Time.unscaledTime: the clip's end and a little more (ByTime: the wait for it)
             public bool Taunt;
             public bool Done;
             public int Fought;              // frames Voice Control set its source back while SC's clip played
@@ -1485,19 +1521,26 @@ namespace SurvivorCommunity
             public AudioRolloffMode Mode;
             public int Priority;
             public AudioMixerGroup Group;
+            // review fix 2: what SC's 3D voice left on the source (read back after Apply3D); only a field still like this is given back
+            public bool Applied;
+            public AnimationCurve AppliedRolloff;
+            public float AppliedMin, AppliedMax;
+            public int AppliedPriority;
+            public AudioMixerGroup AppliedGroup;
         }
 
         /// <summary>Round vo12: Voice Control's sources SC holds now, by instance id.</summary>
         private static readonly Dictionary<int, VcHold> vcHolds = new Dictionary<int, VcHold>();
-        private static int vcHeldLines, vcGivenBack, vcFought;
+        private static int vcHeldLines, vcGivenBack, vcFought, vcNotStarted, vcLeftAsSet;
         /// <summary>Round vo12: the settings of SC's own source and of Voice Control's were logged this world (Reset clears them).</summary>
         private static bool ownSourceLogged, vcSourceLogged;
 
         /// <summary>
         /// Round vo12: SC's clip now plays on Voice Control's AudioSource: its own settings are kept (once, while it is not held
         /// already) and it gets SC's 3D voice; a watcher gives them back when the clip leaves it (WatchVcSource). byTime: the clip
-        /// on the source is not known (Voice Control's loader loads the file itself), so it is held for the clip's length and a
-        /// little more. The first hold each world logs Voice Control's own settings.
+        /// on the source is not known yet (Voice Control's loader loads the file itself): nothing is changed until a clip of SC's
+        /// clip's length lands on the source within its length and 1.5 s (review nit: never whatever else plays meanwhile). The
+        /// first hold each world logs Voice Control's own settings.
         /// </summary>
         private static void HoldVcSource(AudioSource src, AudioClip clip, bool byTime, float length, bool taunt, Transform speaker)
         {
@@ -1534,11 +1577,21 @@ namespace SurvivorCommunity
                     vcHolds[key] = h;
                     gm.StartCoroutine(WatchVcSource(h, key));
                 }
-                h.Clip = clip;
-                h.ByTime = byTime;
                 h.Taunt = taunt;
-                h.Until = Time.unscaledTime + length + (byTime ? 1.5f : 0.25f);
-                Apply3D(src, taunt, false);
+                h.ByTime = byTime;
+                if (byTime)
+                {
+                    h.Clip = null;
+                    h.Seen = src.clip;
+                    h.ExpectLength = length;
+                    h.Until = Time.unscaledTime + length + 1.5f;
+                }
+                else
+                {
+                    h.Clip = clip;
+                    h.Until = Time.unscaledTime + length + 0.25f;
+                    ApplyHeld(h);
+                }
                 vcHeldLines++;
             }
             catch (Exception e)
@@ -1547,10 +1600,25 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>Round vo12: SC's 3D voice on a held source, and what it left there noted (review fix 2: GiveBack's test).</summary>
+        private static void ApplyHeld(VcHold h)
+        {
+            AudioSource s = h.Src;
+            if (s == null) return;
+            Apply3D(s, h.Taunt, false);
+            h.Applied = true;
+            h.AppliedRolloff = s.GetCustomCurve(AudioSourceCurveType.CustomRolloff);
+            h.AppliedMin = s.minDistance;
+            h.AppliedMax = s.maxDistance;
+            h.AppliedPriority = s.priority;
+            h.AppliedGroup = s.outputAudioMixerGroup;
+        }
+
         /// <summary>
         /// Round vo12: once a frame while SC's clip is on Voice Control's source - the same clip, playing (or not yet past its
         /// end: a paused game) - it stays SC's 3D voice (set again should Voice Control set it back meanwhile); then Voice
-        /// Control's own settings come back.
+        /// Control's own settings come back. ByTime: the first other clip on the source is SC's line when its length is SC's
+        /// clip's (then held as above), else the source is Voice Control's again at once; none by Until ends the wait.
         /// </summary>
         private static IEnumerator WatchVcSource(VcHold h, int key)
         {
@@ -1565,15 +1633,33 @@ namespace SurvivorCommunity
                     if (s != null)                            // Unity null: the NPC is gone, nothing to give back
                     {
                         float now = Time.unscaledTime;
-                        ours = h.ByTime ? now < h.Until : (object)s.clip == (object)h.Clip && (s.isPlaying || now < h.Until);
-                        float min, max;
-                        Range3D(h.Taunt, out min, out max);
-                        if (ours && (s.spatialBlend < 0.999f || s.rolloffMode != AudioRolloffMode.Custom || Mathf.Abs(s.maxDistance - max) > 0.01f))
+                        if (h.ByTime)
                         {
-                            Apply3D(s, h.Taunt, false);
-                            vcFought++;
-                            if (h.Fought++ == 0)
-                                ScLog.OnceOut("voice-vc-fight", "voice (round vo12): Voice Control set its AudioSource back while SC's line played on it - SC sets its 3D voice again each frame it does");
+                            AudioClip c = s.clip;
+                            if ((object)c == (object)h.Seen) ours = now < h.Until;
+                            else if (c != null && Mathf.Abs(c.length - h.ExpectLength) < 0.05f)
+                            {
+                                // SC's line landed (Voice Control's loader finished): held by the clip from here
+                                h.ByTime = false;
+                                h.Clip = c;
+                                h.Until = now + c.length + 0.25f;
+                                ApplyHeld(h);
+                                ours = true;
+                            }
+                            else ours = false;                // another clip took the source: Voice Control's, not SC's line
+                        }
+                        else
+                        {
+                            ours = (object)s.clip == (object)h.Clip && (s.isPlaying || now < h.Until);
+                            float min, max;
+                            Range3D(h.Taunt, out min, out max);
+                            if (ours && (s.spatialBlend < 0.999f || s.rolloffMode != AudioRolloffMode.Custom || Mathf.Abs(s.maxDistance - max) > 0.01f))
+                            {
+                                ApplyHeld(h);
+                                vcFought++;
+                                if (h.Fought++ == 0)
+                                    ScLog.OnceOut("voice-vc-fight", "voice (round vo12): Voice Control set its AudioSource back while SC's line played on it - SC sets its 3D voice again each frame it does");
+                            }
                         }
                     }
                 }
@@ -1590,7 +1676,24 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Round vo12: Voice Control's own settings back on its source, and the hold ends.</summary>
+        /// <summary>Round vo12 (review fix 2): two curves with the same keys (time and value).</summary>
+        private static bool SameCurve(AnimationCurve a, AnimationCurve b)
+        {
+            if (a == null || b == null) return a == null && b == null;
+            if (a.length != b.length) return false;
+            for (int i = 0; i < a.length; i++)
+            {
+                Keyframe x = a[i], y = b[i];
+                if (Mathf.Abs(x.time - y.time) > 1e-4f || Mathf.Abs(x.value - y.value) > 1e-4f) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Round vo12: Voice Control's own settings back on its source, and the hold ends. Review fix 2: only the fields that are
+        /// still what SC's 3D voice set - one Voice Control changed since (its own speech took the source and set it up) stays as
+        /// Voice Control set it (counted, and logged once).
+        /// </summary>
         private static void GiveBack(VcHold h, int key)
         {
             if (h == null || h.Done) return;
@@ -1598,21 +1701,46 @@ namespace SurvivorCommunity
             VcHold cur;
             if (vcHolds.TryGetValue(key, out cur) && ReferenceEquals(cur, h)) vcHolds.Remove(key);
             AudioSource s = h.Src;
-            if (s == null) return;                            // Unity null: gone with its NPC
+            if (s == null || !h.Applied) return;              // Unity null: gone with its NPC; or nothing was changed (ByTime)
             try
             {
-                if (h.Mode == AudioRolloffMode.Custom && h.Rolloff != null && h.Rolloff.length > 0) s.SetCustomCurve(AudioSourceCurveType.CustomRolloff, h.Rolloff);
-                s.rolloffMode = h.Mode;
-                if (s.minDistance > h.Min) s.minDistance = h.Min;
-                s.maxDistance = h.Max;
-                s.minDistance = h.Min;
-                if (h.Blend != null && h.Blend.length > 1) s.SetCustomCurve(AudioSourceCurveType.SpatialBlend, h.Blend);
-                else s.spatialBlend = h.BlendValue;
-                if (h.Spread != null && h.Spread.length > 1) s.SetCustomCurve(AudioSourceCurveType.Spread, h.Spread);
-                else s.spread = h.SpreadValue;
-                s.priority = h.Priority;
-                s.outputAudioMixerGroup = h.Group;
+                int left = 0;
+                if (s.rolloffMode == AudioRolloffMode.Custom && SameCurve(s.GetCustomCurve(AudioSourceCurveType.CustomRolloff), h.AppliedRolloff))
+                {
+                    if (h.Mode == AudioRolloffMode.Custom && h.Rolloff != null && h.Rolloff.length > 0) s.SetCustomCurve(AudioSourceCurveType.CustomRolloff, h.Rolloff);
+                    s.rolloffMode = h.Mode;
+                }
+                else left++;
+                bool minOurs = Mathf.Abs(s.minDistance - h.AppliedMin) < 1e-3f, maxOurs = Mathf.Abs(s.maxDistance - h.AppliedMax) < 1e-3f;
+                if (minOurs && s.minDistance > h.Min) s.minDistance = h.Min;
+                if (maxOurs) s.maxDistance = h.Max;
+                else left++;
+                if (minOurs) s.minDistance = h.Min;
+                else left++;
+                AnimationCurve blendNow = s.GetCustomCurve(AudioSourceCurveType.SpatialBlend);
+                if ((blendNow == null || blendNow.length <= 1) && Mathf.Abs(s.spatialBlend - 1f) < 1e-3f)
+                {
+                    if (h.Blend != null && h.Blend.length > 1) s.SetCustomCurve(AudioSourceCurveType.SpatialBlend, h.Blend);
+                    else s.spatialBlend = h.BlendValue;
+                }
+                else left++;
+                AnimationCurve spreadNow = s.GetCustomCurve(AudioSourceCurveType.Spread);
+                if ((spreadNow == null || spreadNow.length <= 1) && Mathf.Abs(s.spread) < 1e-3f)
+                {
+                    if (h.Spread != null && h.Spread.length > 1) s.SetCustomCurve(AudioSourceCurveType.Spread, h.Spread);
+                    else s.spread = h.SpreadValue;
+                }
+                else left++;
+                if (s.priority == h.AppliedPriority) s.priority = h.Priority;
+                else left++;
+                if (s.outputAudioMixerGroup == h.AppliedGroup) s.outputAudioMixerGroup = h.Group;
+                else left++;
                 vcGivenBack++;
+                if (left > 0)
+                {
+                    vcLeftAsSet++;
+                    ScLog.OnceOut("voice-vc-left", "voice (round vo12): Voice Control set " + left + " of its AudioSource's settings itself while SC's line was on it - those stay as Voice Control set them");
+                }
             }
             catch (Exception e)
             {
@@ -1645,10 +1773,13 @@ namespace SurvivorCommunity
             float min, max, tmin, tmax;
             Range3D(false, out min, out max);
             Range3D(true, out tmin, out tmax);
-            return "3D voice (round vo12): full volume within " + min.ToString("0.#", ci) + " m, silent from " + max.ToString("0.#", ci) + " m (raider taunts "
-                   + tmax.ToString("0.#", ci) + " m); mixer group " + (!ScConfig.VoiceGameMixer ? "off (VoiceGameMixer false)" : voGroupLooked ? voGroupNote : "looked up at the first line")
+            return "3D voice (round vo12): full volume within " + min.ToString("0.#", ci) + " m, silent from " + max.ToString("0.#", ci) + " m (raider taunts: within "
+                   + tmin.ToString("0.#", ci) + " m, silent from " + tmax.ToString("0.#", ci) + " m); mixer group "
+                   + (!ScConfig.VoiceGameMixer ? "off (VoiceGameMixer false)" : voGroupLooked ? voGroupNote : "looked up at the first line")
                    + "; Voice Control's source made 3D for " + vcHeldLines + " line(s) this session, its settings given back " + vcGivenBack + " time(s), "
-                   + vcHolds.Count + " held now" + (vcFought > 0 ? ", set back by Voice Control mid-line " + vcFought + " time(s)" : "");
+                   + vcHolds.Count + " held now" + (vcFought > 0 ? ", set back by Voice Control mid-line " + vcFought + " time(s)" : "")
+                   + (vcLeftAsSet > 0 ? ", " + vcLeftAsSet + " time(s) some left as Voice Control set them" : "")
+                   + (vcNotStarted > 0 ? ", " + vcNotStarted + " line(s) its player did not start at once (not made 3D)" : "");
         }
 
         private static readonly System.Random whereRnd = new System.Random();
@@ -1664,6 +1795,7 @@ namespace SurvivorCommunity
             if (npc == null) return "no NPC";
             if (!PlaysHere) return "this machine plays no sound (a dedicated server): type scl voice where in your own game";
             string who = ScCommunity.DisplayName(npc) + " (" + npc.entityId + ")";
+            if (npc.IsDead()) return who + " is dead - nothing is said (sc voice where needs a living NPC)";   // review nit: PlayBark plays nothing on the dead
             bool raider = ScXnpc.IsRaider(npc);
             List<Voice> chain = Chain(npc);
             if (chain == null) return who + " is not one of the community's survivors or SC's raiders - SC gives them no voice";
@@ -2102,14 +2234,16 @@ namespace SurvivorCommunity
                 if (path == null)
                 {
                     if (!string.IsNullOrEmpty(d.Voice)) netNoClip++;
-                    if (words != null) ScBarks.RemoteCaption(npc, name, words, WordsSeconds(words) + 1f, vc);
+                    if (words != null && InEarshot(npc, d.Kind == NetPackageScVoice.KindTaunt)) ScBarks.RemoteCaption(npc, name, words, WordsSeconds(words) + 1f, vc);
                     return;
                 }
                 bool lip = d.Has(NetPackageScVoice.FlagLipSync) && !VcBusy(npc);   // never over Voice Control's own speech on this machine
                 // round vo12: from the speaker's body on this machine, 3D as on the host (a taunt to TauntMaxDistance); a speaker
                 // this machine has not loaded plays nothing (netNoBody above), so no line is ever heard "in the head"
-                PlayBark(npc, path, lip, d.Has(NetPackageScVoice.FlagAllowDead), clip => ScBarks.RemoteCaption(npc, name, words, clip.length + 1f, vc), null,
-                         d.Kind == NetPackageScVoice.KindTaunt);
+                // review nit: the caption only where the line can be heard (InEarshot: the same range as the 3D voice)
+                bool taunt = d.Kind == NetPackageScVoice.KindTaunt;
+                PlayBark(npc, path, lip, d.Has(NetPackageScVoice.FlagAllowDead), clip => { if (InEarshot(npc, taunt)) ScBarks.RemoteCaption(npc, name, words, clip.length + 1f, vc); }, null,
+                         taunt);
             }
             catch (Exception e)
             {

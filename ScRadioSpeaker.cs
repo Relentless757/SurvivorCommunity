@@ -336,7 +336,7 @@ namespace SurvivorCommunity
                 // alone - ScRadioTalk.PlayNext plays nothing there either). Round MP4: the remote players got theirs just above
                 EntityPlayerLocal local = player as EntityPlayerLocal ?? ScCommunity.LocalPlayer;
                 EntityAlive body = s.Body();
-                // the m1v review's fix 1: 3D - a bark is 3D audio cut off at VoiceMaxDistance (round vo12; 40 m, never under 30), so a body far above or
+                // the m1v review's fix 1: 3D - a bark is 3D audio cut off at VoiceMaxDistance (round vo12; 40 m at least), so a body far above or
                 // below (a tall building, a mine) is not "in person" however close it stands on the map
                 if (body != null && !body.IsDead() && local != null && Vector3.Distance(body.position, local.position) <= ScRadioTalk.InPersonRange)
                 {

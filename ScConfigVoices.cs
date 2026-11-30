@@ -118,6 +118,8 @@ namespace SurvivorCommunity
         public static float VoiceMinDistance = 3f;
         /// <summary>Round vo12: ... and are silent beyond this many meters (survivors, members, enclave and band people); also how far the server sends a line to other players.</summary>
         public static float VoiceMaxDistance = 40f;
+        /// <summary>Round vo12 (review fix 1): a raider's taunt (shouted) is at full volume within this many meters, so it stays clearly audible out to TauntMaxDistance.</summary>
+        public static float TauntMinDistance = 10f;
         /// <summary>Round vo12: a raider's taunt carries this far (meters) before it is silent, so a raider can be heard and located from farther off; also its network earshot.</summary>
         public static float TauntMaxDistance = 80f;
         /// <summary>Round vo12: SC's voice lines play through the game's voice mixer group (vanilla AudioSource_VO's): underwater, stunned and deafened muffle them as they do the traders.</summary>
@@ -181,6 +183,7 @@ namespace SurvivorCommunity
             RaiderTauntRetreatHealth = 0.3f;
             VoiceMinDistance = 3f;          // round vo12
             VoiceMaxDistance = 40f;
+            TauntMinDistance = 10f;
             TauntMaxDistance = 80f;
             VoiceGameMixer = true;
             VoiceBarkSubtitles = true;
@@ -243,10 +246,12 @@ namespace SurvivorCommunity
             ParseFloat(p, "RaiderTauntHitChance", ref RaiderTauntHitChance, 0f, 1f);
             ParseFloat(p, "RaiderTauntRange", ref RaiderTauntRange, 5f, 100f);
             ParseFloat(p, "RaiderTauntRetreatHealth", ref RaiderTauntRetreatHealth, 0f, 0.9f);
-            // round vo12: the 3D voice. VoiceMaxDistance never under ScRadioTalk.InPersonRange (30 m): a line handed to the voice
-            // in person within that range must be heard; the min is kept under half the max where it is used (ScVoice.Apply3D)
+            // round vo12: the 3D voice. VoiceMaxDistance at least 40, well above ScRadioTalk.InPersonRange (30 m): a line handed to
+            // the voice in person within that range must be heard (the review); each min is kept under half its max where it is
+            // used (ScVoice.Range3D)
             ParseFloat(p, "VoiceMinDistance", ref VoiceMinDistance, 0.5f, 15f);
-            ParseFloat(p, "VoiceMaxDistance", ref VoiceMaxDistance, 30f, 200f);
+            ParseFloat(p, "VoiceMaxDistance", ref VoiceMaxDistance, 40f, 200f);
+            ParseFloat(p, "TauntMinDistance", ref TauntMinDistance, 1f, 40f);
             ParseFloat(p, "TauntMaxDistance", ref TauntMaxDistance, 20f, 300f);
             ParseBoolKey(p, "VoiceGameMixer", ref VoiceGameMixer);
             ParseBoolKey(p, "VoiceBarkSubtitles", ref VoiceBarkSubtitles);
@@ -282,8 +287,8 @@ namespace SurvivorCommunity
                                                   + "s, hit " + f(RaiderTauntHitChance) + ", retreat below " + f(RaiderTauntRetreatHealth) + ", within "
                                                   + f(RaiderTauntRange) + "m" : "off")
                    // round vo12: the 3D voice
-                   + " voice3d=full within " + f(VoiceMinDistance) + "m, silent beyond " + f(VoiceMaxDistance) + "m (taunts " + f(TauntMaxDistance)
-                   + "m), gameMixer " + VoiceGameMixer
+                   + " voice3d=full within " + f(VoiceMinDistance) + "m, silent beyond " + f(VoiceMaxDistance) + "m (taunts " + f(TauntMinDistance)
+                   + "m/" + f(TauntMaxDistance) + "m), gameMixer " + VoiceGameMixer
                    + " subtitles=" + VoiceBarkSubtitles + " debug=" + VoiceBarkDebug + " clipCache=" + VoiceClipCache
                    + " clips/" + VoiceClipCacheMB + " MB, idle " + f(VoiceClipIdleMinutes) + " min"   // round m1p
                    + " " + VoiceRoutesLine();                                                          // round m1w
