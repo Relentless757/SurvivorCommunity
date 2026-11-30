@@ -82,7 +82,7 @@ told why; 0-XNPCCore's AnyWeapon (which cannot say who handed the weapon over) n
 and the leader told to use her panel. An older (IN2) client's charged gear change is refused with a message to update. **The starting grant is once per player per world** now: the first community a player is ever in gives the 50;
 refounding after a disband, joining another or Shared community 0's restart never does. Linked storage, crafting from storage
 and the outpost stash stay free; no dukes conversion; the owner pays like everyone else; a spend that cannot be covered is
-refused with the shortfall. Build `sc34_in3_fix2` (with the review's and the re-check's fixes), **not deployed**, untested in game. **No protocol change (still 12):** the quote
+refused with the shortfall. Build `sc34_in3_fix2` (with the review's and the re-check's fixes), **deployed 2026-11-30** (`port-3.4` 1a9f5481, DLL 49f244c1, protocol 12), untested in game. **No protocol change (still 12):** the quote
 is an op and its cost a reply hint; balances still never reach a client (IN4). New save lines, never sent to a client and
 dropped by the deployed build at its next save: `[world] inflgranted=` (who had the grant), `[member] own=` (her gear
 entitlement) and `[enclave] callpaid=` (an ally's call in flight: who paid, how much, where). Checked offline: the Influence
