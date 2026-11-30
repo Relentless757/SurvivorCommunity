@@ -1946,6 +1946,30 @@ The audit of the update and the user's decisions D1-D6 are in the round's report
   compressed one), and a clip nobody asked for in `VoiceClipIdleMinutes` (10) is dropped by a sweep every 30 s. A clip
   is never dropped while it plays or in the 3 s after it was handed out. With 604 lines in 16 voices (2.5 s on average,
   9.7 s at most), 48 decompressed clips are about 10 MB, 34 MB at worst.
+- **Where a voice comes from (round vo12, `VoiceMinDistance`, `VoiceMaxDistance`, `TauntMaxDistance`, `VoiceGameMixer`;
+  `ScVoice.Apply3D`, `HoldVcSource`).** Every NPC line goes through `ScVoice.Play` (a talk's line) or `PlayBark` (everything
+  else: greetings, chatter, small talk, refusals, in-person horde and enclave lines, 0-XNPCCore's and Voice Control's lines in
+  SC's voices, taunts), so through SC's own source or Voice Control's player; both now get SC's 3D voice: spatial blend 1, a
+  point (spread 0), priority 48, and a custom rolloff (`VoiceGain`): 1 within `VoiceMinDistance` (3 m), then min/d, faded
+  linearly to 0 over the last quarter of the range, silent from `VoiceMaxDistance` (40 m) or, for a taunt (`PlayBark`'s
+  `taunt`: the `taunt.*` families, `KindTaunt` on a client), `TauntMaxDistance` (80 m). Unity's Logarithmic mode never goes
+  silent (past maxDistance it holds the level it had there), which is why the old fixed 2 m / 40 m own source carried a
+  quiet line forever. SC's own source is set on every play and moved to the mouth (`GetEyeHeight`, a little under, in world
+  meters), no doppler. Voice Control's player keeps playing SC's clip on its own AudioSource (lip sync reads the clip's
+  samples, so it is untouched); `PlayOnVc` holds that source (`HoldVcSource`: its spatial blend and spread curves, rolloff
+  mode and curve, distances, priority and mixer group kept), sets SC's 3D voice, and a coroutine (`WatchVcSource`) gives the
+  settings back once SC's clip is off it (another clip, stopped and past its end, `Stop`, a new world); should Voice Control
+  set the source back mid-line SC sets it again that frame (counted). The first hold each world logs Voice Control's own
+  settings (`Voice Control's player plays SC's lines from an AudioSource set to ...`), which is how the user's log tells
+  whether its own speech is 2D: SC never decompiles Voice Control, it reads and sets Unity properties of that AudioSource.
+  `VoiceGameMixer`: both sources route to vanilla `AudioSource_VO.prefab`'s `outputAudioMixerGroup` (read once through
+  `DataLoader`, nothing instantiated), so the mixer's underwater, stunned and deafened snapshots reach SC's voices; the
+  game's Overall volume is `AudioListener.volume` and reached them already (there is no dialog slider). Multiplayer: the
+  server's earshot (`ScVoice.EarshotRange`, `TauntEarshotRange`) is the same `VoiceMaxDistance` / `TauntMaxDistance`; the
+  client plays from the speaker's body with the same 3D voice and plays nothing when that body is not loaded there. No layout
+  or meaning changed: the protocol stays 12. The radio (`ScRadioTalk`) stays 2D. `RaiderTauntRange` (40 m) still decides
+  whether a raider taunts at all. `sc voice where [id|name]` (`scl` on a client) plays a line on that NPC and prints the path,
+  the direction, the range and the source's settings; `sc voice` shows the ranges, the mixer group and the hold counts.
 - **The shipped voices** are the four White ones, `male_White_Vane`, `male_White_David`, `female_White_Jessica` and
   `female_White_Beth`: each says 147 lines, every survivor line in SC's talks up to E6, the enclaves' included, and
   0-XNPCCore's greeting. They are Vane, David, Jessica and Beth from the ElevenLabs Voice Library, generated with
@@ -2153,8 +2177,8 @@ stored look with an excluded hair is given another, a creator face excepted), an
 line and voices `DialogLine`, `VoiceLines`, `MuteVcInTalk`, `VoiceEnclaveContext`, V2's `VoiceByRace`, `Voices`, `ScGreetings`,
 `ScGreetMeetRange`, `ScGreetWalkUpRange`, `ScGreetWalkUpSeconds`, `ScGreetGapSeconds`, `ScChatter`, `ScChatterSeconds`,
 `ScChatterChance`, `ScChatterRange`, `ScBarks`, `RaiderTaunts`, `RaiderTauntCooldown`, `RaiderTauntGlobalCooldown`,
-`RaiderTauntIdleSeconds`, `RaiderTauntHitChance`, `RaiderTauntRange`, `RaiderTauntRetreatHealth`, `VoiceBarkSubtitles`,
-`VoiceBarkDebug`, `VoiceClipCache`, round m1p's `VoiceClipCacheMB` and `VoiceClipIdleMinutes` (`AmmoPerRangedDay` is no longer charged; the
+`RaiderTauntIdleSeconds`, `RaiderTauntHitChance`, `RaiderTauntRange`, `RaiderTauntRetreatHealth`, round vo12's
+`VoiceMinDistance`, `VoiceMaxDistance`, `TauntMaxDistance` and `VoiceGameMixer`, `VoiceBarkSubtitles`, `VoiceBarkDebug`, `VoiceClipCache`, round m1p's `VoiceClipCacheMB` and `VoiceClipIdleMinutes` (`AmmoPerRangedDay` is no longer charged; the
 outposts only use it to guess which resource runs out first). Outposts: every `Outpost*` and `Radio*` property in the block
 (commented there), the `OutpostRows` / `OutpostPrefabs` tables, and `OutpostAttacks` for the risk features. Enclaves (E1):
 `Enclaves`, `EnclavesPerKm2`, `EnclaveMin`, `EnclaveMax`, `EnclaveSpacingMin`, `EnclaveSpacingFactor`, `EnclaveSpacingFloor`,
@@ -2743,7 +2767,7 @@ Round MP0 is the groundwork:
   - **The server decides** that a line is said, which one (the clip's key) and in which voice (the voice folder's name), and
     sends it. No path travels: each client finds the file in its own copy (`ScVoice.PathIn`). Recipients:
     - barks, chatter, taunts, small talk and spoken refusals go to every matched remote player within 40 m of the speaker
-      (`ScVoice.EarshotRange`, `SendNear`);
+      (`ScVoice.EarshotRange`, `SendNear`; round vo12: `VoiceMaxDistance`, a taunt `TauntMaxDistance`, 80 m);
     - a greeting, a talk's parting line and a forced console line go to one player (`SendTo`);
     - a radio line goes to every community player (`SendCommunity`); each client judges whether it hears it.
   - **The host's own player is never sent one:** single player and the host play exactly as before. A dedicated server plays

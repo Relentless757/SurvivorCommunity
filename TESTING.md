@@ -57,6 +57,70 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round IN2: every earn is a line in `sc influence log` with its reason, and an `influence:` line in the log. `sc morale <n>`
   then `sc day` pays the day's stipend at once (once a day).
 
+**Voices (round vo12)**
+
+- `sc voice where [id|name]` (`scl voice where` on a client) makes that NPC, or the nearest survivor within 20 m or raider within
+  `TauntMaxDistance`, say a line now: it prints how far away and in which direction they are, the path (Voice Control's player
+  or SC's own source), the range and about how loud it is where you stand, and the log prints the source's settings.
+
+## Round vo12 (2026-11-29): voices come from where the speaker is
+
+Why: the user: "distance/direction doesn't effect survivor dialogue. This has made it difficult to pinpoint where raiders are."
+Every line SC plays on an NPC (a talk's line, a greeting, chatter, small talk, a refusal, a horde warning or an enclave's line in
+person, 0-XNPCCore's and Voice Control's lines in SC's voices, a raider's taunt) now comes from the speaker, on every machine:
+full volume within `VoiceMinDistance` (3 m), quieter with distance, silent from `VoiceMaxDistance` (40 m); a raider's taunt
+carries to `TauntMaxDistance` (80 m). Before, SC's own source (raiders, and survivors without Voice Control's player) was 3D but
+never went silent (Unity's logarithmic rolloff keeps the level it has at the max distance), and a survivor's line through Voice
+Control's player played with whatever Voice Control set up on its AudioSource. Now that source is SC's 3D voice while SC's line
+plays on it, and Voice Control's own settings come back right after, so Voice Control's own speech is unchanged. With
+`VoiceGameMixer` (on) SC's voices go through the game's voice mixer group (vanilla's trader voice-over), so underwater, stunned
+and deafened muffle them. The radio stays 2D. Build `sc34_vo12`, **not deployed**, untested in game. No save change; **the
+protocol stays 12**: nothing new travels (the server only sends a taunt to players up to 80 m away now), so a client on the
+deployed build still connects and plays the lines as it did. Settings: `VoiceMinDistance` 3, `VoiceMaxDistance` 40,
+`TauntMaxDistance` 80, `VoiceGameMixer` true.
+
+**Single player** (a save with members near you and Voice Control running; headphones make the direction easy to hear)
+- [ ] Get a member to say a line (`sc voice where <name>`, or walk up for a greeting). The log has, once: `voice (round vo12):
+      Voice Control's player plays SC's lines from an AudioSource set to spatialBlend ..., rolloff ..., min ... m, max ... m, ...`.
+      **Copy that line into the round's notes:** it says what Voice Control's own source is (spatialBlend 0 means its own speech is
+      2D). Also once: `SC's voices play through the game's mixer group '...'`, and, for a raider or a survivor without Voice
+      Control's player, `SC's own source plays from the speaker's mouth: spatialBlend 1, rolloff Custom, min 3 m, max 40 m ...`.
+- [ ] Stand 2 m from a member, `sc voice where <name>`: the answer names Voice Control's player and "about 100% of full volume
+      where you stand"; the log's `voice where:` line says `spatialBlend 1, rolloff Custom, min 3 m, max 40 m`. Full volume,
+      the lips move, the caption shows.
+- [ ] Turn so the member is on your left and repeat: the voice comes from the left. With them behind you: from behind.
+- [ ] Walk to about 10 m, 20 m and 35 m and repeat: quieter each time (the answer: about 30%, 15%, under 5%). Beyond 40 m: no
+      voice, the caption still shows.
+- [ ] Right after SC's line, have Voice Control speak on the same member (push-to-talk, or one of its own lines): it sounds as it
+      did before this build. `sc voice`'s first line ends with "Voice Control's source made 3D for N line(s) ..., its settings given
+      back N time(s), 0 held now".
+- [ ] Open a talk with a member and click through a few lines: full volume, lip sync and the dialog line as before; closing the
+      talk still stops the line.
+- [ ] Raiders: `sc spawn hostile`, then move about 30 m away behind cover. `sc voice where` (or `sc voice where <its id>`):
+      "a raider, 30.0 m <direction>, to your <side>: says taunt...", the voice from that side; the log says `SC's own
+      source: ... max 80 m ... on 'ScVoice' (1.3 m above its feet)` or so.
+- [ ] Let raiders find you on their own from 30 to 40 m: their spot, search and lost taunts come from where they are; turn toward
+      a taunt and find the raider.
+- [ ] Two members chatting at home 50 m away: not heard. Walk closer: heard from their side from 40 m in.
+- [ ] Put your head under water near a member and `sc voice where <name>`: muffled like the game's own sounds. `VoiceGameMixer`
+      false in `Config/blocks.xml`, restart: not muffled (and `sc voice` says "mixer group off").
+- [ ] `VoiceMaxDistance` 60 and `TauntMaxDistance` 120, restart: `sc voice where` and `sc voice` report the new ranges, and a member
+      is heard out to 60 m. Set them back.
+- [ ] The radio is unchanged: a runner's line or an enclave's call on the handheld sounds the same whichever way you turn.
+- [ ] A horde warning said in person by the guard on watch comes from the guard.
+
+**A client on the dedicated server** (the client and the server on this build)
+- [ ] Walk around a member who is talking (chatter, a greeting, `scl voice where <name>`): on your machine the voice comes from
+      where they stand and fades with distance; `scl voice where` prints the path and range of your own game.
+- [ ] Locate a raider by its taunts: player A stays within 40 m of some raiders (`sc spawn hostile`; a raider taunts only with
+      a player within `RaiderTauntRange`, 40 m), player B stands 50 to 70 m away out of sight. When one taunts (spot, search,
+      hit, idle), B hears it from its direction, quiet but clear, and can walk toward it and find the raider. Beyond 80 m: nothing
+      (with `Verbose` the server's log shows `voice: sent taunt ...` only to players within 80 m). Alone, raiders taunt only
+      within 40 m of you: they are then heard from where they are.
+- [ ] A second client 60 m from a chatting member hears nothing; within 40 m it hears the line from the member's side.
+- [ ] `sc voice where` typed on the client answers "type scl voice where instead"; `scl voice`'s first line ends with the 3D voice.
+- [ ] A client on the deployed build (without vo12) still connects and hears SC's lines as before.
+
 ## Round IN2 (2026-11-29): Influence, earning
 
 Why: players now earn Influence (the user's IN2 decisions of 2026-11-29): finished enclave requests (their standing gain, to the

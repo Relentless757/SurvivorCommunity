@@ -238,7 +238,8 @@ namespace SurvivorCommunity
                 Flags = (byte)((lipSync ? NetPackageScVoice.FlagLipSync : 0) | (allowDead ? NetPackageScVoice.FlagAllowDead : 0))
             };
             if (to != null) ScVoice.SendTo(to, line);
-            else ScVoice.SendNear(npc.position, line, ScVoice.EarshotRange);
+            // round vo12: as far as the line carries on a client - a taunt to TauntMaxDistance, the rest to VoiceMaxDistance
+            else ScVoice.SendNear(npc.position, line, line.Kind == NetPackageScVoice.KindTaunt ? ScVoice.TauntEarshotRange : ScVoice.EarshotRange);
         }
 
         /// <summary>
@@ -709,7 +710,8 @@ namespace SurvivorCommunity
                 ScLog.Out("voice bark: " + who + " " + why + ": " + p.Key + " in " + p.Voice + (p.Fallback ? " (borrowed: their own voice has none)" : ""));
             if (faceTo != null) Face(npc, faceTo);
             string name = ScCommunity.DisplayName(npc);
-            if (here) ScVoice.PlayBark(npc, p.Path, lipSync, allowDead, clip => Caption(npc, name, words, clip.length + 1f), null);
+            bool taunt = KindOf(family) == NetPackageScVoice.KindTaunt;  // round vo12: a raider's taunt carries to TauntMaxDistance
+            if (here) ScVoice.PlayBark(npc, p.Path, lipSync, allowDead, clip => Caption(npc, name, words, clip.length + 1f), null, taunt);
             else ScVoice.NoteBusy(npc, ScVoice.WordsSeconds(words));    // round MP4: said on another machine only - she is speaking all the same
             Relay(npc, family, p, lipSync, allowDead, to);              // round MP4: the players in earshot, or the one it is for
             return true;

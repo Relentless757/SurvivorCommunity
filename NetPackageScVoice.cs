@@ -38,6 +38,9 @@ namespace SurvivorCommunity
     ///   float  range     the meters the server measured earshot by (0: sent to one player)
     /// Everything is captured in Setup (a copy of the line); write() only copies (once per recipient, on a network thread).
     /// A line is a few hundred bytes. ScNet.Protocol counts this package from round MP4 on (the merge sets it).
+    /// Round vo12: earshot is VoiceMaxDistance (40 m) and, for a taunt, TauntMaxDistance (80 m) - where SC's 3D voice goes
+    /// silent - and the client plays the line from the speaker's body, 3D as on the host (nothing when that body is not loaded
+    /// there). The layout and the meaning of every field are unchanged, so the protocol stays 12.
     /// </summary>
     public class NetPackageScVoice : NetPackage
     {

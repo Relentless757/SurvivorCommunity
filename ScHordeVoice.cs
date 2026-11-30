@@ -187,7 +187,7 @@ namespace SurvivorCommunity
                 // review tells n5: a dedicated server (no player of this machine's) - the remote ones were sent it above; the host's
                 // radio rule below is not theirs, and would only count it as "unheard"
                 if (player == null && !force && ScCommunity.LocalPlayer == null) return near > 0 ? "sent to " + near + " player(s)" : "nobody near the guard or at home to hear it";
-                // m1v re-check N1: 3D, as ScRadioTalk.PlayInPerson checks it (a bark is 3D audio cut off at 40 m) - a guard high up a
+                // m1v re-check N1: 3D, as ScRadioTalk.PlayInPerson checks it (a bark is 3D audio cut off at VoiceMaxDistance, round vo12) - a guard high up a
                 // tower is on the radio by the rule below, decided and logged here, not dropped at play time
                 bool inPerson = player != null && Vector3.Distance(body.position, player.position) <= ScRadioTalk.InPersonRange;
                 string how = "in person";

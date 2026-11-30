@@ -642,7 +642,7 @@ namespace SurvivorCommunity
                 ScLog.Verbose(line.Name + "'s " + What(line) + " " + line.Key + " was not said: their body is gone");
                 return;                                                // nothing plays: the next line may go at once
             }
-            // the m1v review's fix 2: they may have walked off (or you) while the line waited - a bark is 3D audio cut off at 40 m,
+            // the m1v review's fix 2: they may have walked off (or you) while the line waited - a bark is 3D audio cut off at VoiceMaxDistance (round vo12),
             // so beyond InPersonRange (3D) the line goes on the radio when it can be heard there, else it is dropped (its text
             // showed when it was queued); never played out of earshot, holding the queue
             EntityPlayerLocal p = player ?? ScCommunity.LocalPlayer;

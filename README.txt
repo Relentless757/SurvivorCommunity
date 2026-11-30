@@ -1933,6 +1933,10 @@ Recorded voices
   announcements and siege calls on the radio, 0-XNPCCore 3.4.06's newer lines (thanks for a gift, going down, crafting,
   ammo and books) and the role and emote replies.
 - Voices play through Voice Control's player with lip sync when Voice Control is set up on that NPC.
+- Voices come from where the speaker is: full volume up close, quieter with distance and from their direction, and
+  silent beyond 40 m; a raider's taunt carries to 80 m, so you can tell where a raider is ("VoiceMinDistance",
+  "VoiceMaxDistance", "TauntMaxDistance", section 20). The radio is the exception: it sounds the same wherever you
+  turn.
 
 Greetings, chatter and taunts
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2478,6 +2482,12 @@ NPCs and voices
 - ScGreetOnePerGroup / ScGreetGroupRange = true / 30: One stranger greets you for the group around them (within this
   many meters)
 - RaiderTaunts = true: Raider taunts
+- VoiceMinDistance / VoiceMaxDistance = 3 / 40: Voice lines come from where the speaker is: full volume within the
+  first (meters), then quieter with distance, silent from the second (in multiplayer, also how far a line is sent)
+- TauntMaxDistance = 80: A raider's taunt carries this many meters instead, so you can tell where a raider is from
+  farther off
+- VoiceGameMixer = true: Voice lines go through the game's voice mixer, so being underwater, stunned or deafened
+  muffles them as it does the traders' voices
 - ScGreetingsOwnAll = true: SC greets all of its people itself where it has their greeting recorded, and keeps
   stand-ins, members out of sight on a posting or a run, and anyone hostile to you silent; false: Voice Control greets
   the ones SC has no greeting for (a runner, a stand-in, someone hostile to you)

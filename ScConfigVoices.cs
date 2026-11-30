@@ -113,6 +113,16 @@ namespace SurvivorCommunity
         /// <summary>Below this share of its health a hit makes a raider call the retreat (once).</summary>
         public static float RaiderTauntRetreatHealth = 0.3f;
 
+        // round vo12: a voice comes from where the speaker is (ScVoice's 3D voice, "round vo12: a voice comes from where the speaker is")
+        /// <summary>Round vo12: SC's voice lines are at full volume within this many meters of the speaker, then fall off with distance.</summary>
+        public static float VoiceMinDistance = 3f;
+        /// <summary>Round vo12: ... and are silent beyond this many meters (survivors, members, enclave and band people); also how far the server sends a line to other players.</summary>
+        public static float VoiceMaxDistance = 40f;
+        /// <summary>Round vo12: a raider's taunt carries this far (meters) before it is silent, so a raider can be heard and located from farther off; also its network earshot.</summary>
+        public static float TauntMaxDistance = 80f;
+        /// <summary>Round vo12: SC's voice lines play through the game's voice mixer group (vanilla AudioSource_VO's): underwater, stunned and deafened muffle them as they do the traders.</summary>
+        public static bool VoiceGameMixer = true;
+
         /// <summary>SC's greetings, chatter and taunts show their words in Voice Control's subtitle bar.</summary>
         public static bool VoiceBarkSubtitles = true;
         /// <summary>Test aid: a greeting, chatter line or taunt with no recording still shows its words and logs a line.</summary>
@@ -169,6 +179,10 @@ namespace SurvivorCommunity
             RaiderTauntHitChance = 0.4f;
             RaiderTauntRange = 40f;
             RaiderTauntRetreatHealth = 0.3f;
+            VoiceMinDistance = 3f;          // round vo12
+            VoiceMaxDistance = 40f;
+            TauntMaxDistance = 80f;
+            VoiceGameMixer = true;
             VoiceBarkSubtitles = true;
             VoiceBarkDebug = false;
             VoiceClipCache = 48;
@@ -229,6 +243,12 @@ namespace SurvivorCommunity
             ParseFloat(p, "RaiderTauntHitChance", ref RaiderTauntHitChance, 0f, 1f);
             ParseFloat(p, "RaiderTauntRange", ref RaiderTauntRange, 5f, 100f);
             ParseFloat(p, "RaiderTauntRetreatHealth", ref RaiderTauntRetreatHealth, 0f, 0.9f);
+            // round vo12: the 3D voice. VoiceMaxDistance never under ScRadioTalk.InPersonRange (30 m): a line handed to the voice
+            // in person within that range must be heard; the min is kept under half the max where it is used (ScVoice.Apply3D)
+            ParseFloat(p, "VoiceMinDistance", ref VoiceMinDistance, 0.5f, 15f);
+            ParseFloat(p, "VoiceMaxDistance", ref VoiceMaxDistance, 30f, 200f);
+            ParseFloat(p, "TauntMaxDistance", ref TauntMaxDistance, 20f, 300f);
+            ParseBoolKey(p, "VoiceGameMixer", ref VoiceGameMixer);
             ParseBoolKey(p, "VoiceBarkSubtitles", ref VoiceBarkSubtitles);
             ParseBoolKey(p, "VoiceBarkDebug", ref VoiceBarkDebug);
             ParseInt(p, "VoiceClipCache", ref VoiceClipCache, 8, 512);
@@ -261,6 +281,9 @@ namespace SurvivorCommunity
                    + " taunts=" + (RaiderTaunts ? "cooldown " + f(RaiderTauntCooldown) + "s/" + f(RaiderTauntGlobalCooldown) + "s, idle ~" + f(RaiderTauntIdleSeconds)
                                                   + "s, hit " + f(RaiderTauntHitChance) + ", retreat below " + f(RaiderTauntRetreatHealth) + ", within "
                                                   + f(RaiderTauntRange) + "m" : "off")
+                   // round vo12: the 3D voice
+                   + " voice3d=full within " + f(VoiceMinDistance) + "m, silent beyond " + f(VoiceMaxDistance) + "m (taunts " + f(TauntMaxDistance)
+                   + "m), gameMixer " + VoiceGameMixer
                    + " subtitles=" + VoiceBarkSubtitles + " debug=" + VoiceBarkDebug + " clipCache=" + VoiceClipCache
                    + " clips/" + VoiceClipCacheMB + " MB, idle " + f(VoiceClipIdleMinutes) + " min"   // round m1p
                    + " " + VoiceRoutesLine();                                                          // round m1w
