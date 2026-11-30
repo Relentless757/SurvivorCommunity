@@ -1745,6 +1745,7 @@ namespace SurvivorCommunity
             // community's open request is withdrawn (with one community: community 0, exactly as before)
             List<int> knew = KnewOf(e);
             ScEncRequests.WithdrawEverywhere(e, "the group is gone (" + cause + ")");     // E4: before the record goes
+            ScInfluenceSpend.RefundCalls(e, "the group is gone (" + cause + ")");          // round IN3 (re-check): a pending call's Influence back, every community's
             ScEnclavePeople.DropPeople(e);
             RemoveMarker(e);
             int released = Release(PoiOf(e), w);
@@ -1781,6 +1782,7 @@ namespace SurvivorCommunity
             if (e == null || !All.Contains(e)) return 0;
             World w = ScCommunity.World;
             ScEncRequests.WithdrawEverywhere(e, "the group is gone (" + cause + ")");     // round MP6 (part relations): every community's
+            ScInfluenceSpend.RefundCalls(e, "the group is gone (" + cause + ")");          // round IN3 (re-check): a pending call's Influence back, every community's
             ScEnclavePeople.DropPeople(e);
             RemoveMarker(e);
             int released = Release(PoiOf(e), w);

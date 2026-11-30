@@ -82,17 +82,18 @@ told why; 0-XNPCCore's AnyWeapon (which cannot say who handed the weapon over) n
 and the leader told to use her panel. An older (IN2) client's charged gear change is refused with a message to update. **The starting grant is once per player per world** now: the first community a player is ever in gives the 50;
 refounding after a disband, joining another or Shared community 0's restart never does. Linked storage, crafting from storage
 and the outpost stash stay free; no dukes conversion; the owner pays like everyone else; a spend that cannot be covered is
-refused with the shortfall. Build `sc34_in3_fix` (with the review's fixes), **not deployed**, untested in game. **No protocol change (still 12):** the quote
+refused with the shortfall. Build `sc34_in3_fix2` (with the review's and the re-check's fixes), **not deployed**, untested in game. **No protocol change (still 12):** the quote
 is an op and its cost a reply hint; balances still never reach a client (IN4). New save lines, never sent to a client and
 dropped by the deployed build at its next save: `[world] inflgranted=` (who had the grant), `[member] own=` (her gear
 entitlement) and `[enclave] callpaid=` (an ally's call in flight: who paid, how much, where). Checked offline: the Influence
-harness, 491 checks, 0 failures - IN1's and IN2's (updated for the world grant
+harness, 501 checks, 0 failures - IN1's and IN2's (updated for the world grant
 and the deployed IN2 build) plus the Take's charge, refusals and their order, the refund into the community the unit came from,
 the loop over every resource and Leadership level and 9,396 deposits over a grid of 324 configs, the grant once per world with a pre-IN3 save's
 migration, the radio's costs, and the gear entitlement (equal and better swaps free, a downgrade charged and settled, the
 quote then confirm, the cost-rose refusal, the shortfall, the lazy record from her non-handed gear, Keep's refusals), and the
 review's fixes (an ally's call refunded exactly once on a cancel or a failure and kept on arrival, its record through a save and
-never in a client's snapshot; scouting that finds nothing is free; an older client's charged gear change refused with the
+never in a client's snapshot, refunded too when the group is gone, for an unknown call kind, and before a Shared disband or a
+personal record's merge folds the balances; scouting that finds nothing is free; an older client's charged gear change refused with the
 update words, its free change unaffected; an automatic keep refused with the leader told).
 
 **Single player** (a test save with a community, members, a packing station and a radio station; `sc influence` before each step)
@@ -126,6 +127,8 @@ update words, its free change unaffected; an automatic keep refused with the lea
       shows a single refund line.
 - [ ] A fighter who comes, or a supply crate that lands: no refund, ever (the log: `arrived - its 50 stays spent`); `sc save`
       has no `callpaid=` for that ally any more.
+- [ ] Shared mode, a community 1+: call an ally's supply drop (-50), then disband that community before it lands: the log has
+      `fell through (the community was disbanded into community 0)` and the 50 is in your community 0 balance with the rest.
 - [ ] `InfluenceRadio` false in `Config/blocks.xml`, restart: the four radio calls are free. Set it back.
 - [ ] Recruit a survivor who carries a gun and wears armor: the log has `influence: <name> (id N) joined with ranged ... - her gear
       entitlement`. `sc save`: her `[member]` section has `own=ranged:...`.

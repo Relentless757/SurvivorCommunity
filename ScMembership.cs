@@ -972,6 +972,9 @@ namespace SurvivorCommunity
                     if (from.Community.Stock[i] > 0) { into.Community.Add((Resource)i, from.Community.Stock[i]); from.Community.Stock[i] = 0; }
             }
             catch (Exception ex) { failed++; ScLog.Once("mp7-merge-stock-" + ex.GetType().Name, ex); }
+            // round IN3 (re-check): a pending radio call of the record's (none normally: a personal record has no radio) stays behind with its
+            // rows - its Influence back to the payer in the record first, so it adds up below with the rest
+            ScInfluenceSpend.RefundCallsOf(from.Id, "the record joined " + into.Label);
             // round IN1: Influence adds up like the stockpile (the user's decision 4) - the record's balance goes into the player's entry with
             // the community (its shared pool while that is on) and the record's is 0 after; Move then gives the starting grant once
             try { infl = ScInfluence.MergeInto(from, into); }
@@ -1808,6 +1811,9 @@ namespace SurvivorCommunity
         private static void DisbandMerged(CommunityState cs, List<string> pids, string whose, DisbandResult res)
         {
             CommunityState into = ScCommunities.Zero;
+            // round IN3 (re-check): a pending radio call of this community's goes with its rows at the retire - its Influence back to the
+            // payer here first, in this community, so it folds into community 0 with the rest of the balances (never lost, the user's decision)
+            ScInfluenceSpend.RefundCallsOf(cs.Id, "the community was disbanded into community 0");
             // round IN1 (re-check): the user's decision - the players' Influence folds into community 0 first, all or nothing (MergeInto plans,
             // then applies): a throw here stops the disband before anything else of this step and before the retire, the community and its
             // balances intact for a retry. The real amount moved is reported; Merge's own step then finds nothing left to move

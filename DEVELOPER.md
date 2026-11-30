@@ -4564,8 +4564,11 @@ tells by key, refusals as the reply's words (formatted on the server, as SC's ot
   first, then `ScInfluence.Refund` into that community (where the payer is now when it is gone), and the payer is told
   (`scIn3RadioRefund`) when online - so at most once (a `Cancel` then a `Fail`, a restart in between). Arrival keeps the charge:
   `Join` (the fighter joined) and `Clear` (the crate landed, or any other end) call `KeepCallCharge`, which only drops the record.
-  An enclave dropped at load (its building gone) or reseeded refunds every row's record (`RefundCalls`). A row dropped with its
-  community (disband, a personal record retired) loses the charge with that community's balances.
+  An enclave dropped at load (its building gone) or reseeded, a group gone (`ScEnclaves.Fall`: its last person died, a lost siege)
+  or joined whole (`ScEnclaves.Disband`) refunds every row's record (`RefundCalls`), and so does `TickCall`'s guard for a call kind
+  this build does not know. A Shared-mode community 1+ disbanded into community 0 (`DisbandMerged`) and a personal record merging
+  into a community (`Merge`) get their rows' charges back first (`RefundCallsOf`, before `ScInfluence.MergeInto`), so the refund
+  folds with the balances; a Separate-mode or community 0 disband loses it with that community's balances.
   - **The save:** `[enclave] callpaid=cid:chargecid:amount:payer` after the `rel=` lines, one per row with a charge, payer
     `%`-escaped as `infl=`; `BuildSaveText` only, never a client's snapshot (`WriteEnclave`'s `forClients`). An older build ignores
     the key (`ParseEnclave` has no default case), and `HasSaved` counts a charge so a row holding only one is still written.

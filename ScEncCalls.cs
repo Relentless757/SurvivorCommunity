@@ -398,7 +398,12 @@ namespace SurvivorCommunity
         private static bool TickCall(World w, EntityPlayer player, Enclave e, float now)
         {
             player = CallerOf(e, player);
-            if (e.CallKind != Fighter && e.CallKind != Drop) { Clear(e); return true; }
+            if (e.CallKind != Fighter && e.CallKind != Drop)
+            {
+                ScInfluenceSpend.RefundCall(e, "a call of a kind this build does not know (" + e.CallKind + ")");     // round IN3 (re-check): never paid for nothing
+                Clear(e);
+                return true;
+            }
             Session s = SessionOf(e.Id);
             if (Live(e)) return TickLive(w, player, e, s, now);
             string why = PendingBlocked(e, s.Forced);

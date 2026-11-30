@@ -273,6 +273,19 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round IN3 (re-check): a community about to retire into another (Shared mode's DisbandMerged, a personal record's merge) - its row's
+        /// pending charge on every enclave back to the payer, in that community, before ScInfluence.MergeInto folds its balances (the call
+        /// itself stays behind with the rows). Returns what came back. The caller saves.
+        /// </summary>
+        internal static int RefundCallsOf(int cid, string why)
+        {
+            int n = 0;
+            if (cid < 0) return 0;
+            foreach (Enclave e in ScEnclaves.All) n += RefundRow(e.Rels.Peek(cid), e.Name, why);
+            return n;
+        }
+
+        /// <summary>
         /// Round IN3 (review M1): one row's charge back to its payer, into the community it was charged in (ScInfluence.Refund: wherever the
         /// payer is now; that community gone, where they are now - as the stockpile's refund), the payer told when online. At most once: the
         /// record is cleared before the refund (a Cancel then a Fail, a restart in between: the saved record is already 0). Returns what came back.
