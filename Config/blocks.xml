@@ -1413,6 +1413,22 @@
 			<property name="RaiderTauntHitChance" value="0.4" />
 			<property name="RaiderTauntRange" value="40" />
 			<property name="RaiderTauntRetreatHealth" value="0.3" />
+			<!-- Round vo12: every survivor, member, enclave, band and raider line comes from where the speaker is, on every
+			     machine, whether SC plays it itself or through Voice Control's player (lip sync); the radio stays a radio.
+			     VoiceMinDistance: full volume within this many meters of the speaker (0.5 to 15), then quieter with distance.
+			     VoiceMaxDistance: silent from this many meters (40 to 200); in multiplayer the server sends a line to the
+			     players this close, and a caption shows only this close. A raider's taunt is shouted: TauntMinDistance, full
+			     volume within this many meters (1 to 40), and TauntMaxDistance, silent from this many (20 to 300), so you can
+			     tell where a raider is from farther off (about 25% of full volume at 40 m, 17% at 60 m); whether a raider
+			     taunts at all is still RaiderTauntRange. VoiceGameMixer:
+			     SC's voices go through the game's voice mixer (the traders' voices), so being underwater, stunned or
+			     deafened muffles them too; false if that ever silences them. "sc voice where" makes the nearest survivor or
+			     raider say a line now and says where it comes from. -->
+			<property name="VoiceMinDistance" value="3" />
+			<property name="VoiceMaxDistance" value="40" />
+			<property name="TauntMinDistance" value="10" />
+			<property name="TauntMaxDistance" value="80" />
+			<property name="VoiceGameMixer" value="true" />
 			<!-- V2. VoiceBarkSubtitles: the words of SC's greetings, chatter and taunts show in Voice Control's subtitle bar
 			     (where Voice Control shows that NPC's text). VoiceBarkDebug: a test aid - a greeting, chatter line or taunt
 			     with no recording still shows its words and logs "voice bark (silent, no recording): ..." (Voice Control

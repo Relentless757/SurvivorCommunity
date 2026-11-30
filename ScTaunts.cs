@@ -32,6 +32,9 @@ namespace SurvivorCommunity
     /// hears it (ScBarks.Say, NetPackageScVoice). A remote player's death is never awarded on the server (EntityAlive
     /// .OnEntityDeath calls AwardKill on the player's own machine only), so "killed" comes from the raider whose target they
     /// were as it lets go of them (OnTargetChanged) - the killer when the server knows it.
+    /// Round vo12: a taunt is 3D at the raider's mouth on every machine and carries to TauntMaxDistance (80 m), farther than a
+    /// survivor's line, so a raider can be located by ear; the server sends it to every player that far (ScBarks.Relay). Whether
+    /// a raider taunts at all is still RaiderTauntRange (a player that close).
     /// </summary>
     public static class ScTaunts
     {

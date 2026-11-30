@@ -202,7 +202,8 @@ namespace SurvivorCommunity
             bool here = ScVoice.PlaysHere;                             // round MP4: a dedicated server only sends it
             if (path != null)
             {
-                if (here) ScVoice.PlayBark(npc, path, true, false, clip => Caption(npc, name, words, clip.length + 1f), null);
+                // round vo12 (review): the caption only where the line can be heard here (ScVoice.InEarshot: the 3D voice's range)
+                if (here) ScVoice.PlayBark(npc, path, true, false, clip => { if (ScVoice.InEarshot(npc, false)) Caption(npc, name, words, clip.length + 1f); }, null);
                 else ScVoice.NoteBusy(npc, secs);
                 how = "recorded, " + voice;
                 Count("clip");

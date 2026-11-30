@@ -1393,7 +1393,10 @@ namespace SurvivorCommunity
         /// band, and this machine's talk openers; sc voice hello &lt;steady|uneasy|away|opener|stranger|recruit|visitor|band|
         /// neutral|friendly|allied&gt; [id|name] - a line of that pool on that survivor (or the nearest within 20 m) now, to the
         /// sender (ScGreetings.ForceNow); sc voice hello back [on|off] - the sender's homecoming window opens or closes now; sc
-        /// voice opener [id|name] - what that survivor's next talk would open with (ScOpeners.Preview), nothing played.
+        /// voice opener [id|name] - what that survivor's next talk would open with (ScOpeners.Preview), nothing played. Round
+        /// vo12: sc voice where [id|name] - that NPC (or the nearest survivor within 20 m or raider within TauntMaxDistance) says
+        /// a line now on this machine (scl on a client), with where they stand from you, the path and the 3D voice's ranges; the
+        /// source's settings follow in the log as the line starts (ScVoice.Where).
         /// </summary>
         private static void VoiceCmd(List<string> p)
         {
@@ -1431,15 +1434,16 @@ namespace SurvivorCommunity
                 Output(text);
                 return;
             }
-            // round MP2: stop, rescan and play are this machine's audio - a client's sc would play them on the server: scl voice
-            if (a == "stop" || a == "rescan" || (a == "play" && p.Count > 2))
+            // round MP2: stop, rescan and play are this machine's audio - a client's sc would play them on the server: scl voice.
+            // Round vo12: where too (it plays a line here and reads this machine's sources)
+            if (a == "stop" || a == "rescan" || a == "where" || (a == "play" && p.Count > 2))
             {
                 if (ClientLocalOnly(string.Join(" ", p.ToArray()))) return;
                 VoiceLocalCmd(p, false);
                 return;
             }
-            Output("[SC] voice [play <line> [id|name] | stop | rescan | gate | sayline [line] [seconds] | context [id|name] | who [id|name] | greet [id|name] | chatter [id|name] | taunt <event> [id|name] | barks | line <words> | morale [uneasy|breaking|drop|threat] [id|name]"
-                   + " | hello [" + string.Join("|", ScGreetings.HelloPools) + "] [id|name] | hello back [on|off] | opener [id|name]]");   // round vo10: morale; round vo11: hello, opener
+            Output("[SC] voice [play <line> [id|name] | stop | rescan | where [id|name] | gate | sayline [line] [seconds] | context [id|name] | who [id|name] | greet [id|name] | chatter [id|name] | taunt <event> [id|name] | barks | line <words> | morale [uneasy|breaking|drop|threat] [id|name]"
+                   + " | hello [" + string.Join("|", ScGreetings.HelloPools) + "] [id|name] | hello back [on|off] | opener [id|name]]");   // round vo10: morale; round vo11: hello, opener; round vo12: where
         }
 
         /// <summary>
@@ -1471,8 +1475,29 @@ namespace SurvivorCommunity
                 Output("[SC] voice: " + ScVoice.PlayLine(npc, p[2]));
                 return true;
             }
+            if (a == "where")
+            {
+                // round vo12: the 3D voice's test aid - that NPC (or the nearest survivor with a voice within 20 m, or raider within
+                // TauntMaxDistance, whichever is nearer) says a line now on this machine, and where it comes from is printed
+                EntityPlayer player = Me;                            // the sender (scl: this machine's own player)
+                EntityAlive npc = p.Count > 2 ? FindBodyNpc(p[2]) : null;
+                if (npc == null && p.Count <= 2 && player != null)
+                {
+                    EntityAlive s = ScVoice.Nearest(player.position, 20f), r = ScTaunts.NearestRaider(player.position, ScConfig.TauntMaxDistance);
+                    npc = s == null ? r : r == null ? s : (s.position - player.position).sqrMagnitude <= (r.position - player.position).sqrMagnitude ? s : r;
+                }
+                if (npc == null)
+                {
+                    Output("[SC] voice where: " + (p.Count > 2 ? "no NPC matches " + p[2] : "no survivor with a voice within 20 m and no raider within "
+                           + ScConfig.TauntMaxDistance.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " m"));
+                    return true;
+                }
+                Output("[SC] voice where: " + ScVoice.Where(npc, player));
+                Output("[SC] voice where: " + ScVoice.Status3D());
+                return true;
+            }
             if (!scl) return false;
-            Output("[SC] scl voice [play <line> [id|name] | stop | rescan]");
+            Output("[SC] scl voice [play <line> [id|name] | stop | rescan | where [id|name]]");
             return true;
         }
 

@@ -1137,9 +1137,16 @@ Other voice subcommands:
 
 - "sc voice play <line> [id|name]": a survivor (that one, or the nearest with a voice within 20 m) says a clip now.
 - "sc voice stop", "sc voice rescan" (re-reads the voice folder without a restart), "sc voice gate" [READ].
-- On a client in multiplayer, "play", "stop" and "rescan" are "scl voice ..." (section 16): they are your own game's
-  sound. "sayline", "greet", "chatter" and "taunt" typed by a client still play on the server's machine (nothing on a
-  dedicated server) until SC's voices reach clients.
+- "sc voice where [id|name]": round vo12's test aid for where a voice comes from. That NPC, or the nearest survivor
+  with a voice within 20 m or raider within "TauntMaxDistance" (whichever is nearer), says a line now (a raider a
+  taunt, a survivor a greeting); the answer says how far away they are and in which direction (compass and ahead,
+  behind, left or right of you), which path plays it (Voice Control's player with lip sync, or SC's own source at
+  the mouth), how far it carries and about how loud it is where you stand, then a line of the 3D voice's
+  settings. As the line starts the log prints the source's own settings (spatial blend, rolloff, distances, mixer
+  group). On a client it is "scl voice where".
+- On a client in multiplayer, "play", "stop", "rescan" and "where" are "scl voice ..." (section 16): they are your own
+  game's sound. "sayline", "greet", "chatter" and "taunt" typed by a client still play on the server's machine
+  (nothing on a dedicated server) until SC's voices reach clients.
 - "sc voice sayline [line] [seconds]": the nearest survivor is given a say-line through Voice Control after a delay
   (default "ammo.dry", 5 s). A line with an argument works too ("book.recipe:forgedIron",
   "basekeep.need:resourceForgedIron").
@@ -1248,10 +1255,12 @@ player and for the host it does exactly what the "sc" twin does. "scl" alone pri
 - scl voice play <line> [id|name]: a survivor (that one, or the nearest with a voice within 20 m) says a clip now, in
   your game only.
 - scl voice stop, scl voice rescan: stops the line playing; re-reads your voice folder without a restart.
+- scl voice where [id|name]: as "sc voice where": that NPC (or the nearest survivor or raider) says a line now in your
+  game, and where it comes from.
 - scl value <item> [READ]: as "sc value": what one piece of an item is worth at the packing station, from your own game.
 
-On a client, "sc ui", "sc portrait" and "sc voice play|stop|rescan" answer "type scl ... instead" and change nothing. On
-a dedicated server's own console "scl" only says that it belongs in a player's game.
+On a client, "sc ui", "sc portrait" and "sc voice play|stop|rescan|where" answer "type scl ... instead" and change
+nothing. On a dedicated server's own console "scl" only says that it belongs in a player's game.
 
 
 Handy vanilla commands while testing
