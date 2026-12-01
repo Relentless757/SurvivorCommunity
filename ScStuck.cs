@@ -1062,6 +1062,46 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round nc4 (Q5, audit K): does the straight line from where she stands to this point run through one of her base's
+        /// remembered gaps? PathCrossesGap's sampling on one segment (the cell she stands in does not count, nor a sample on a
+        /// cell's edge), the height carried along the line. cell: the first gap cell on it. Main thread.
+        /// </summary>
+        internal static bool LineCrossesGap(EntityAlive npc, Vector3 to, out Vector3i cell)
+        {
+            cell = Vector3i.zero;
+            try
+            {
+                int key;
+                List<GapSpot> list;
+                if (npc == null || gaps.Count == 0 || !BaseOf(npc, out key) || !gaps.TryGetValue(key, out list) || !HasActive(list)) return false;
+                Vector3 a = npc.position;
+                Vector3i own = BodyCell(a);
+                float len = Mathf.Sqrt((to.x - a.x) * (to.x - a.x) + (to.z - a.z) * (to.z - a.z));
+                int steps = Mathf.Max(1, Mathf.CeilToInt(len / GapSampleStep));
+                for (int s = 1; s <= steps; s++)
+                {
+                    Vector3 q = Vector3.Lerp(a, to, (float)s / steps);
+                    Vector3i c = BodyCell(q);
+                    if (c == own) continue;
+                    float fx = q.x - c.x, fz = q.z - c.z;
+                    if (fx < GapEdge || fx > 1f - GapEdge || fz < GapEdge || fz > 1f - GapEdge) continue;
+                    for (int k = 0; k < list.Count; k++)
+                    {
+                        if (!list[k].Active || !list[k].Cells.Contains(c)) continue;
+                        cell = c;
+                        return true;
+                    }
+                }
+                return false;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("stuck-gap-line", e);
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Round nv1 (review): m2 - the planner refuses gaps only on a path it can tie to the body - a single-target path with no
         /// ending condition, or a multi-target one: ASPPathFinder hands A* its own callback for those (Refuses). Flee, random and
         /// ending-condition paths carry none; they are not dropped either, since the next plan would be the same path. SC's own

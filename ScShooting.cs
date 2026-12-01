@@ -54,14 +54,14 @@ namespace SurvivorCommunity
         /// <summary>The Shooting level ScSkills.StampCvars writes on members and stand-ins ("sc_shooting").</summary>
         private static readonly string StampedVar = "sc_" + ScNames.SkillKeys[(int)Skill.Shooting];
 
-        private static int aimed, aimedChest, launched, capped, returnFire, raidersRolled;
+        private static int aimed, aimedChest, launched, capped, returnFire, raidersRolled, watchReach;
         // one aim error per trigger pull (a point in the unit disc, scaled per ray): the rays of one shot share a frame
         private static int errId = -1, errFrame = -1;
         private static Vector2 err;
 
         public static void Reset()
         {
-            aimed = aimedChest = launched = capped = returnFire = raidersRolled = 0;
+            aimed = aimedChest = launched = capped = returnFire = raidersRolled = watchReach = 0;
             errId = errFrame = -1;
         }
 
@@ -118,7 +118,10 @@ namespace SurvivorCommunity
             return distance > range ? t * (distance / range) : t;
         }
 
-        /// <summary>The engage limit for this body's action at that index when it is a gun, else -1 (SCore's verdict stands).</summary>
+        /// <summary>
+        /// The engage limit for this body's action at that index when it is a gun, else -1 (SCore's verdict stands). Round nc4
+        /// (Q4): a guard on watch engages out to the gun's own range, at most WatchEngageMax (WatchCap).
+        /// </summary>
         public static float RangedCap(EntityAlive e, int index)
         {
             if (!Applies(e)) return -1f;
@@ -126,18 +129,46 @@ namespace SurvivorCommunity
             ItemAction[] acts = held != null ? held.Actions : null;
             if (acts == null || index < 0 || index >= acts.Length || !(acts[index] is ItemActionRanged)) return -1f;
             string source;
-            return EngageRange(Stars(e, out source));
+            float cap = EngageRange(Stars(e, out source));
+            if (OnWatchReach(e))
+            {
+                ItemActionData d = e.inventory.holdingItemData != null && e.inventory.holdingItemData.actionData != null
+                                   && index < e.inventory.holdingItemData.actionData.Count ? e.inventory.holdingItemData.actionData[index] : null;
+                float gun = d != null ? ((ItemActionRanged)acts[index]).GetRange(d) : acts[index].Range;
+                cap = WatchCap(cap, gun);
+            }
+            return cap;
         }
 
         /// <summary>
         /// A gun's range as far as this shooter engages target with it: the gun's own when the skill does not apply or the
-        /// target is shooting at it (ReturnsFire), else no farther than its engage range.
+        /// target is shooting at it (ReturnsFire), else no farther than its engage range. Round nc4 (Q4): on watch, WatchCap.
         /// </summary>
         public static float CapRange(EntityAlive e, float gunRange, EntityAlive target)
         {
             if (!Applies(e) || ReturnsFire(e, target)) return gunRange;
             string source;
-            return Mathf.Min(gunRange, EngageRange(Stars(e, out source)));
+            float cap = EngageRange(Stars(e, out source));
+            if (OnWatchReach(e)) cap = WatchCap(cap, gunRange);
+            return Mathf.Min(gunRange, cap);
+        }
+
+        /// <summary>
+        /// Round nc4 (the user's decision Q4): a guard on watch (ScWatch.Guarding: a watch post or a guard tower) opens fire out to
+        /// her gun's range, up to WatchEngageMax (80 m, 0-XNPCCore 3.4.07's sentry reach); WatchEngageMax 0 keeps the star cap.
+        /// Residents off watch, followers, strangers and raiders keep it.
+        /// </summary>
+        public static bool OnWatchReach(EntityAlive e)
+        {
+            return ScConfig.WatchEngageMax > 0f && e != null && ScRegistry.Loaded && ScWatch.Guarding(e.entityId);
+        }
+
+        /// <summary>Round nc4: the watch cap - the gun's range up to WatchEngageMax, never below the star cap.</summary>
+        private static float WatchCap(float starCap, float gunRange)
+        {
+            float reach = Mathf.Min(gunRange > 0f ? gunRange : starCap, ScConfig.WatchEngageMax);
+            if (reach > starCap) watchReach++;
+            return Mathf.Max(starCap, reach);
         }
 
         /// <summary>
@@ -293,7 +324,13 @@ namespace SurvivorCommunity
               .Append(" deg").Append(ScConfig.ShootingAimChest ? " at the chest" : " at the head")
               .Append("; shots aimed ").Append(aimed).Append(" (turned to the chest ").Append(aimedChest).Append("), launcher shots ").Append(launched)
               .Append(", engagements beyond range refused ").Append(capped).Append(", fire returned from beyond it ").Append(returnFire)
-              .Append(", raiders' stars rolled ").Append(raidersRolled);
+              .Append(", raiders' stars rolled ").Append(raidersRolled)
+              .Append("; guards on watch to ").Append(ScConfig.WatchEngageMax > 0f ? ScConfig.WatchEngageMax.ToString("0") + " m" : "their stars' range")
+              .Append(" (round nc4), reach past the stars asked ").Append(watchReach)
+#if SC_V34
+              .Append(", far targets added for guards ").Append(Patch_WatchFarTargets.Added)
+#endif
+              ;
             return sb.ToString();
         }
 

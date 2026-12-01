@@ -117,28 +117,52 @@ namespace SurvivorCommunity
         /// </summary>
         private static readonly Dictionary<int, OnceCallback> pendingDone = new Dictionary<int, OnceCallback>();
 
-        /// <summary>V2 review M1: a callback that runs at most once, whoever calls it first.</summary>
+        /// <summary>
+        /// V2 review M1: a callback that runs at most once, whoever calls it first. Round nc4 (Voice Control 3.4.07): it holds the
+        /// caller's onDropped beside its onComplete and runs exactly one of them - onComplete when SC's clip ended (Run), onDropped
+        /// when it was cut short (Drop; onComplete when the caller passed none, as before 3.4.07).
+        /// </summary>
         private sealed class OnceCallback
         {
-            private Action action;
+            private Action complete, dropped;
+            private bool done;
             public readonly int Npc;
+            /// <summary>Round nc4: what the counters call it (sc voice gate), or null for one of SC's own callbacks (not counted).</summary>
+            public readonly string Sink;
+            /// <summary>Round nc4: when SC's clip reaches its end (Time.unscaledTime); a cut before it is a drop. Not started yet: never.</summary>
+            public float EndsAt = float.MaxValue;
 
-            public OnceCallback(int npc, Action a)
+            public OnceCallback(int npc, Action onComplete, Action onDropped = null, string sink = null)
             {
                 Npc = npc;
-                action = a;
+                complete = onComplete;
+                dropped = onDropped;
+                Sink = sink;
             }
 
             /// <summary>Not run yet.</summary>
-            public bool Pending { get { return action != null; } }
+            public bool Pending { get { return !done; } }
 
-            public void Run()
+            /// <summary>SC's clip ended: onComplete.</summary>
+            public void Run() { Finish(false); }
+
+            /// <summary>Round nc4: SC's clip was cut short (Voice Control said so, or it never started): onDropped, else onComplete.</summary>
+            public void Drop() { Finish(true); }
+
+            /// <summary>Round nc4: another SC clip takes the speaker - a drop while this clip still had time to play, a completion after.</summary>
+            public void Cut() { Finish(Time.unscaledTime < EndsAt - 0.05f); }
+
+            private void Finish(bool drop)
             {
-                Action a = action;
-                if (a == null) return;
-                action = null;
+                if (done) return;
+                done = true;
+                Action a = drop && dropped != null ? dropped : complete;
+                bool hadDropped = dropped != null;
+                complete = dropped = null;
                 OnceCallback cur;
                 if (pendingDone.TryGetValue(Npc, out cur) && ReferenceEquals(cur, this)) pendingDone.Remove(Npc);
+                if (Sink != null) CountCallback(Sink + (drop ? (hadDropped ? " cut: onDropped" : " cut: onComplete (no onDropped)") : " ended: onComplete"));
+                if (a == null) return;
                 try { a(); }
                 catch (Exception e) { ScLog.Once("voice-vc-callback", e); }
             }
@@ -146,12 +170,104 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// V2 review M1: the Voice Control callback still waiting on this NPC's SC clip runs now - another SC clip is about
-        /// to start on them (Voice Control's PlayClipFile stops what plays, and its coroutine would never call it).
+        /// to start on them (Voice Control's PlayClipFile stops what plays, and its coroutine would never call it). Round nc4:
+        /// onDropped when that clip had not reached its end yet (OnceCallback.Cut).
         /// </summary>
         private static void FinishPending(int entityId)
         {
             OnceCallback pending;
-            if (pendingDone.TryGetValue(entityId, out pending)) pending.Run();
+            if (pendingDone.TryGetValue(entityId, out pending)) pending.Cut();
+        }
+
+        // ------------------------------------------------------------------ round nc4: Voice Control 3.4.07's onDropped ----
+
+        /// <summary>Round nc4: which callback SC ran for which sink (sc voice gate), under gateLock.</summary>
+        private static readonly Dictionary<string, int> callbackCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        internal static void CountCallback(string key)
+        {
+            lock (gateLock)
+            {
+                int n;
+                callbackCounts.TryGetValue(key, out n);
+                callbackCounts[key] = n + 1;
+            }
+        }
+
+        /// <summary>
+        /// Round nc4 (V2 of the 3.4.07 signature audit): a Voice Control line SC silenced without saying it in its place - the
+        /// voice gate's sinks, ScBarks' refused-order reply. Its caller hears it was dropped: onDropped when it passed one, else
+        /// onComplete (Voice Control before 3.4.07, or a caller that passed none) - exactly one, never both. Counted per sink.
+        /// </summary>
+        public static void RunSilenced(EntityAlive npc, string sink, Action onComplete, Action onDropped)
+        {
+            if (onComplete == null && onDropped == null) return;
+            Action a = onDropped ?? onComplete;
+            CountCallback(sink + " silenced: " + (onDropped != null ? "onDropped" : "onComplete (no onDropped)"));
+            ScLog.Verbose("voice gate: " + (npc != null ? ScCommunity.DisplayName(npc) + " (" + npc.entityId + ")" : "?") + " - a line silenced at " + sink
+                          + ", its " + (onDropped != null ? "onDropped" : "onComplete") + " run");
+            try { a(); }
+            catch (Exception e) { ScLog.Once("vc-gate-callback-" + sink, e); }
+        }
+
+        /// <summary>
+        /// Round nc4: one SC line handed to Voice Control's player through its 3.4.07 PlayClipFile, whose onDropped comes back here
+        /// (Dropped). A drop signaled inside SC's own call (the line never started there) only marks it: PlayOnVc then plays the
+        /// line from SC's own source instead.
+        /// </summary>
+        private sealed class VcLine
+        {
+            public int Npc, Serial, Token;
+            public bool Talk, DroppedInCall;
+            public OnceCallback Done;
+            public Component Player;
+            public AudioClip On;
+
+            public void Dropped() { OnVcDropped(this); }
+        }
+
+        private static int lineSerial, callSerial;
+        private static int vcCutTalk, vcCutBark, vcDroppedInCall;
+
+        /// <summary>
+        /// Round nc4: Voice Control cut SC's line (or stopped it): SC's hold on that NPC ends at once - the gate's "SC line
+        /// playing" for a talk line, the bark's busy mark, the 3D voice on its source - and a Voice Control callback SC took
+        /// over runs its dropped branch. SC's own Stop (the token moved on) and a newer line are left alone.
+        /// </summary>
+        private static void OnVcDropped(VcLine l)
+        {
+            try
+            {
+                if (SelfCall && l.Serial == callSerial)
+                {
+                    l.DroppedInCall = true;                   // inside SC's own call: it never started (PlayOnVc falls back)
+                    return;
+                }
+                if (l.Talk)
+                {
+                    if (token != l.Token || playingEntity != l.Npc) return;   // SC's own Stop, or a newer line
+                    playingEntity = -1;                       // the gate's hold ends: nothing of SC's plays on her now
+                    vcCutTalk++;
+                    ScLog.Verbose("voice: Voice Control cut SC's line on entity " + l.Npc + " - the voice gate's hold on it ends");
+                }
+                else
+                {
+                    AudioClip mine;
+                    if (barkOnVc.TryGetValue(l.Npc, out mine) && (object)mine == (object)l.On)
+                    {
+                        barkOnVc.Remove(l.Npc);
+                        barkUntil.Remove(l.Npc);
+                    }
+                    vcCutBark++;
+                    ScLog.Verbose("voice: Voice Control cut SC's bark on entity " + l.Npc);
+                }
+                EndHeldSource(l.Player, l.On);
+                if (l.Done != null) l.Done.Drop();
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("voice-vc-dropped", e);
+            }
         }
 
         // the line playing now
@@ -171,6 +287,8 @@ namespace SurvivorCommunity
         private static Type tPlayer, tEntry;
         private static MethodInfo mGetClip, mPlayClipFile, mStop;
         private static FieldInfo fPath, fSource;
+        /// <summary>Round nc4: mPlayClipFile is Voice Control 3.4.07's three-argument shape (onDropped).</summary>
+        private static bool vcTellsDrops;
 
         /// <summary>Every path SC has let Voice Control's loader load itself (only when its cache could not be seeded): it keeps them for the session (sc voice rescan).</summary>
         private static readonly HashSet<string> vcPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -908,7 +1026,10 @@ namespace SurvivorCommunity
                 swallowedBy.Clear();
                 swallowedTotal = 0;
                 letThrough = 0;
+                callbackCounts.Clear();          // round nc4
             }
+            vcCutTalk = vcCutBark = vcDroppedInCall = 0;
+            callSerial = 0;
             // V2: the voice table is read again for the new world's config; barks, greetings and taunts start over
             voices = null;
             chains.Clear();
@@ -960,7 +1081,18 @@ namespace SurvivorCommunity
                     sb.Append(')');
                 }
                 sb.Append("; let through by the answer pass: ").Append(letThrough);
+                // round nc4: which of Voice Control's callbacks SC ran for a line it silenced or said in its place, per sink
+                sb.Append("; Voice Control callbacks run: ");
+                if (callbackCounts.Count == 0) sb.Append("none yet");
+                else
+                {
+                    var ck = new List<string>(callbackCounts.Keys);
+                    ck.Sort(StringComparer.Ordinal);
+                    for (int i = 0; i < ck.Count; i++) sb.Append(i > 0 ? ", " : "").Append(ck[i]).Append('=').Append(callbackCounts[ck[i]]);
+                }
             }
+            sb.Append("; SC lines cut by Voice Control (3.4.07 onDropped: ").Append(vcTellsDrops ? "bound" : "not bound").Append("): talk ").Append(vcCutTalk)
+              .Append(", barks ").Append(vcCutBark).Append(", dropped as handed over ").Append(vcDroppedInCall);
             return sb.ToString();
         }
 
@@ -989,7 +1121,8 @@ namespace SurvivorCommunity
                     if (npc == null || npc.IsDead()) { PlayFailed(failed); return; }    // Unity null: gone while the clip loaded
                     FinishPending(id);                          // M1: a bark's taken-over callback, before this line cuts it
                     Component player = forVc ? VcPlayer(npc) : null;
-                    AudioClip on = player != null ? PlayOnVc(player, path, clip, null) : null;
+                    // round nc4: the talk line's token goes with it - a cut Voice Control reports (3.4.07) ends the gate's hold
+                    AudioClip on = player != null ? PlayOnVc(player, path, clip, new VcLine { Npc = id, Talk = true, Token = my }) : null;
                     if (on != null)
                     {
                         playingPlayer = player;
@@ -1098,7 +1231,12 @@ namespace SurvivorCommunity
                 }
                 fPath = tEntry.GetField("AudioPath", BindingFlags.Public | BindingFlags.Instance);
                 mGetClip = tLoader.GetMethod("GetClip", BindingFlags.Public | BindingFlags.Static, null, new[] { tEntry, typeof(Action<AudioClip>) }, null);
-                mPlayClipFile = tPlayer.GetMethod("PlayClipFile", BindingFlags.Public | BindingFlags.Instance, null, new[] { tEntry, typeof(Action) }, null);
+                // round nc4: Voice Control 3.4.07's (ClipEntry, Action onComplete, Action onDropped) first - it tells SC when it cuts
+                // SC's line (OnVcDropped) - then the (ClipEntry, Action) before it
+                mPlayClipFile = tPlayer.GetMethod("PlayClipFile", BindingFlags.Public | BindingFlags.Instance, null, new[] { tEntry, typeof(Action), typeof(Action) }, null);
+                vcTellsDrops = mPlayClipFile != null;
+                if (mPlayClipFile == null)
+                    mPlayClipFile = tPlayer.GetMethod("PlayClipFile", BindingFlags.Public | BindingFlags.Instance, null, new[] { tEntry, typeof(Action) }, null);
                 mStop = tPlayer.GetMethod("Stop", BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null);
                 fSource = tPlayer.GetField("_audioSource", BindingFlags.NonPublic | BindingFlags.Instance);
                 if (fPath == null || mGetClip == null || mPlayClipFile == null || mStop == null)
@@ -1116,6 +1254,7 @@ namespace SurvivorCommunity
                 if (fIsPlaying == null || fDraining == null)
                     ScLog.Warn("voice: Voice Control's NPCAudioPlayer._isPlaying / _draining not found (Voice Control update?) - SC's barks may start over its speech");
                 ScLog.Out("voice: clips play through Voice Control's player where it has one (lip sync)"
+                          + (vcTellsDrops ? "; it tells SC when it cuts SC's line (Voice Control 3.4.07's onDropped)" : "")
                           + (fSource == null ? "; its AudioSource is not readable, so a stop trusts the clip's length" : ""));
                 return true;
             }
@@ -1163,10 +1302,17 @@ namespace SurvivorCommunity
         /// Returns the clip now on the player's source (the cache's own copy when Voice Control already had one), or null
         /// when nothing was handed over. Round vo12: the player's AudioSource is SC's 3D voice while the clip plays
         /// (HoldVcSource; taunt: TauntMaxDistance), Voice Control's own settings given back after.
+        /// Round nc4: line - the NPC, the talk line's token or the bark's taken-over callback (onComplete is its Run). On Voice
+        /// Control 3.4.07 its onDropped is line.Dropped (OnVcDropped); a drop signaled inside this call means the line never
+        /// started on the player: null comes back and the caller plays it from SC's own source.
         /// </summary>
-        private static AudioClip PlayOnVc(Component player, string path, AudioClip clip, Action onComplete, bool taunt = false)
+        private static AudioClip PlayOnVc(Component player, string path, AudioClip clip, VcLine line, bool taunt = false)
         {
-            if (player == null || clip == null || !BindVc()) return null;
+            if (player == null || clip == null || line == null || !BindVc()) return null;
+            Action onComplete = line.Done != null ? (Action)line.Done.Run : null;
+            line.Serial = ++lineSerial;
+            line.Player = player;
+            line.On = clip;
             object entry = Activator.CreateInstance(tEntry);
             fPath.SetValue(entry, path);
             bool seeded = false;
@@ -1190,10 +1336,12 @@ namespace SurvivorCommunity
             AudioSource before = fSource != null ? fSource.GetValue(player) as AudioSource : null;
             AudioClip seen = before != null ? before.clip : null;
             SelfCall = true;              // V1: the gate's PlayClipFile prefix lets SC's own call through
-            try { mPlayClipFile.Invoke(player, new object[] { entry, onComplete }); }
+            callSerial = line.Serial;     // round nc4: a drop of this line inside the call only marks it
+            try { mPlayClipFile.Invoke(player, vcTellsDrops ? new object[] { entry, onComplete, (Action)line.Dropped } : new object[] { entry, onComplete }); }
             finally
             {
                 SelfCall = false;
+                callSerial = 0;
                 if (seeded)
                 {
                     lock (vcCacheLock)
@@ -1202,6 +1350,14 @@ namespace SurvivorCommunity
                         if (vcCache.TryGetValue(path, out c) && (object)c == (object)clip) vcCache.Remove(path);
                     }
                 }
+            }
+            if (line.DroppedInCall)
+            {
+                // round nc4: Voice Control 3.4.07 dropped it as it was handed over - it never started there and never will, so
+                // SC's own source says it (no two voices: Voice Control has given it up)
+                vcDroppedInCall++;
+                ScLog.OnceOut("voice-vc-dropped-in-call", "voice (round nc4): Voice Control dropped one of SC's lines as it was handed over - SC plays such a line from its own source");
+                return null;
             }
             // started inside the call from the cache (ours or Voice Control's own copy); without the cache its loader is still
             // loading the file, which plays as long as ours
@@ -1225,6 +1381,7 @@ namespace SurvivorCommunity
             if (on != null && ((object)on == (object)expected || (object)on == (object)clip))
             {
                 HoldVcSource(src, on, false, on.length, taunt, player.transform);
+                line.On = on;                 // round nc4: the clip a drop refers to (Voice Control's own cached copy, maybe)
                 return on;
             }
             if (src != null)
@@ -1608,6 +1765,20 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>
+        /// Round nc4: Voice Control cut SC's clip on its player (3.4.07's onDropped): that clip's hold on the source ends now
+        /// instead of at the clip's length - the watcher gives Voice Control its own settings back on its next frame unless the
+        /// clip still plays there. A ByTime hold (the clip not known yet) is left to its own wait.
+        /// </summary>
+        private static void EndHeldSource(Component player, AudioClip clip)
+        {
+            if (player == null || clip == null || fSource == null) return;
+            AudioSource src = fSource.GetValue(player) as AudioSource;
+            if (src == null) return;
+            VcHold h;
+            if (vcHolds.TryGetValue(src.GetInstanceID(), out h) && !h.Done && !h.ByTime && (object)h.Clip == (object)clip) h.Until = 0f;
+        }
+
         /// <summary>Round vo12: SC's 3D voice on a held source, and what it left there noted (review fix 2: GiveBack's test).</summary>
         private static void ApplyHeld(VcHold h)
         {
@@ -1948,21 +2119,31 @@ namespace SurvivorCommunity
         /// last words. started gets the clip once it plays; onComplete runs when it ends, or at once when it cannot play.
         /// Round vo12: 3D at the speaker either way; taunt (a raider's taunt) carries to TauntMaxDistance, the rest to
         /// VoiceMaxDistance.
+        /// Round nc4: onDropped (Voice Control 3.4.07's, from a line SC says in its place) runs instead of onComplete when SC's
+        /// clip is cut short - Voice Control reports the cut, another SC clip starts on them before its end, or it never plays;
+        /// exactly one of the two runs (OnceCallback). sink: what the counters call it (sc voice gate), null for SC's own callbacks.
         /// </summary>
-        internal static void PlayBark(EntityAlive npc, string path, bool lipSync, bool allowDead, Action<AudioClip> started, Action onComplete, bool taunt = false)
+        internal static void PlayBark(EntityAlive npc, string path, bool lipSync, bool allowDead, Action<AudioClip> started, Action onComplete, bool taunt = false,
+                                      Action onDropped = null, string sink = null)
         {
-            if (npc == null || string.IsNullOrEmpty(path)) { onComplete?.Invoke(); return; }
+            if (npc == null || string.IsNullOrEmpty(path))
+            {
+                Action a = onDropped ?? onComplete;          // round nc4: nothing was said
+                if (a != null) a();
+                return;
+            }
             int id = npc.entityId;
             // M1 (V2 review): a taken-over Voice Control callback runs exactly once - Voice Control's own call at the clip's
             // end, SC's timer at its length + 0.25 s when that call never comes (the clip cut: Voice Control's coroutine is
-            // stale then), or FinishPending when another SC clip starts on this NPC first; and at once when nothing plays
-            OnceCallback done = onComplete != null ? new OnceCallback(id, onComplete) : null;
+            // stale then), or FinishPending when another SC clip starts on this NPC first; and at once when nothing plays.
+            // Round nc4: a cut (Voice Control's onDropped, FinishPending before the clip's end) or no play runs its dropped branch
+            OnceCallback done = onComplete != null || onDropped != null ? new OnceCallback(id, onComplete, onDropped, sink) : null;
             FinishPending(id);                               // the one waiting on an earlier clip: this bark replaces it
             barkUntil[id] = Time.unscaledTime + 1f;          // while it loads: a second bark on them waits
             bool forVc = lipSync && VcPlayer(npc) != null;   // decompressed for Voice Control's lip sync, else compressed
             ScClipCache.Get(path, !forVc, clip =>
             {
-                bool handed = false;
+                bool handed = false, played = false;
                 try
                 {
                     if (clip == null || npc == null || (!allowDead && npc.IsDead()) || npc.transform == null)
@@ -1972,7 +2153,8 @@ namespace SurvivorCommunity
                     }
                     FinishPending(id);                       // an earlier bark's callback, before this clip cuts it
                     Component player = forVc ? VcPlayer(npc) : null;
-                    AudioClip on = player != null ? PlayOnVc(player, path, clip, done != null ? (Action)done.Run : null, taunt) : null;
+                    if (done != null) done.EndsAt = Time.unscaledTime + clip.length;   // round nc4: a cut before this is a drop
+                    AudioClip on = player != null ? PlayOnVc(player, path, clip, new VcLine { Npc = id, Done = done }, taunt) : null;
                     // round m1w (P6): what SC put on Voice Control's player is SC's, not Voice Control's speech (VcBusy)
                     if (barkOnVc.Count > 256) barkOnVc.Clear();
                     if (on != null) barkOnVc[id] = on;
@@ -1983,6 +2165,7 @@ namespace SurvivorCommunity
                         src.clip = clip;
                         src.Play();
                     }
+                    played = true;
                     if (done != null)
                     {
                         GameManager gm = GameManager.Instance;
@@ -2003,7 +2186,12 @@ namespace SurvivorCommunity
                 }
                 finally
                 {
-                    if (!handed && done != null) done.Run();
+                    // round nc4: a clip that never played is a dropped line (onDropped, else onComplete as before)
+                    if (!handed && done != null)
+                    {
+                        if (played) done.Run();
+                        else done.Drop();
+                    }
                 }
             });
         }

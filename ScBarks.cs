@@ -952,8 +952,11 @@ namespace SurvivorCommunity
         /// never the speech of an ack SC left to Voice Control (review fix 1) - swallowed with its onComplete run at once and
         /// SC's caption shown again; and (review fix 9) for a spoken order's reply right after SC refused that order, its caption
         /// taken down (re-check fix 4). Re-check fix 6: either only for the reply to the phrase Voice Control just matched on her.
+        /// Round nc4 (Voice Control 3.4.07's onDropped, null before it): exactly one callback runs. A line said in SC's voice -
+        /// the clip, or the second line of a moment SC's line already said - ends with onComplete, or with onDropped when SC's
+        /// clip is cut short; the refused order's reply, silenced and said by nobody, with onDropped (onComplete without one).
         /// </summary>
-        public static bool SubstituteSpeech(EntityAlive npc, string text, Action onComplete, bool isAck)
+        public static bool SubstituteSpeech(EntityAlive npc, string text, Action onComplete, bool isAck, Action onDropped = null)
         {
             if (!ScConfig.ScBarks || npc == null || string.IsNullOrWhiteSpace(text) || !ScXnpc.IsSurvivorBody(npc) || ScVoice.Holds(npc)) return false;
             bool passed = passNpc == npc.entityId && passFrame == Time.frameCount;     // the speech of an ack Voice Control says
@@ -964,9 +967,11 @@ namespace SurvivorCommunity
             Said said;
             if (reply && OneLine(npc, "speech", text, out said))
             {
-                Swallowed(npc, onComplete);
+                Swallowed(npc, onComplete, onDropped);
                 // Voice Control's caller showed its own words before it spoke and its callback just released them: SC's line's again
-                if (said.Caption != null && ShowsText(npc)) Subtitle(said.Name, said.Caption, 6f);
+                // (the nc4 review, m2: the callback ran - nothing after it may hand the line back to Voice Control)
+                try { if (said.Caption != null && ShowsText(npc)) Subtitle(said.Name, said.Caption, 6f); }
+                catch (Exception e) { ScLog.Once("voice-barks-oneline-tail", e); }
                 return true;
             }
             if (reply && ScVoiceRoutes.Refused(npc))
@@ -975,10 +980,12 @@ namespace SurvivorCommunity
                 // Voice Control's reply ("I'll clear this place out.") would say yes; the tooltip has said why not
                 Count("vc refused reply");
                 ScLog.Verbose("voice barks: " + ScCommunity.DisplayName(npc) + " (" + npc.entityId + ") \"" + text + "\": swallowed - SC refused that order");
-                Swallowed(npc, onComplete);
+                ScVoice.RunSilenced(npc, "refused reply", onComplete, onDropped);   // round nc4: nobody says it - a dropped line
                 // re-check fix 4: Voice Control showed the reply's words before it spoke, and its callback only lets them fade
                 // (SubtitleTailSeconds) - taken down now, so no "I'll clear this place out." flashes over her refusal
-                if (ShowsText(npc)) ClearSubtitle();
+                // (the nc4 review, m2: the callback ran - nothing after it may hand the line back to Voice Control)
+                try { if (ShowsText(npc)) ClearSubtitle(); }
+                catch (Exception e) { ScLog.Once("voice-barks-refused-tail", e); }
                 return true;
             }
             List<string> keys = KeysForWords(text);
@@ -1005,24 +1012,40 @@ namespace SurvivorCommunity
                 Count("vc busy " + Group(p.Key));
                 return false;
             }
-            // Voice Control's onComplete goes with the clip and runs exactly once (ScVoice.PlayBark, the V2 review's M1)
-            ScVoice.PlayBark(npc, p.Path, true, false, null, onComplete);
-            // the caller showed its own words already; a generic ack says other words
-            bool shown = ShowsText(npc);
-            if (generic && shown) Subtitle(npc.EntityName, p.Words, 8f);
-            RelayVc(npc, p, generic ? p.Words : text, null, text);  // round MP4 (D_npc 4.9 point 5): Voice Control's relay, restored
-            lastKey[FamilyOf(p.Key)] = p.Key;
-            MarkSaid(npc, npc.EntityName, shown ? (generic ? p.Words : text) : null);    // round m1w (P6)
-            Count("vc swapped " + Group(p.Key));
-            ScLog.Verbose("voice barks: " + ScCommunity.DisplayName(npc) + " (" + npc.entityId + ") \"" + text + "\": SC's " + p.Key + " in " + p.Voice
-                          + " instead of Voice Control's speech");
+            // Voice Control's onComplete goes with the clip and runs exactly once (ScVoice.PlayBark, the V2 review's M1); round nc4:
+            // its onDropped instead when the clip is cut short
+            ScVoice.PlayBark(npc, p.Path, true, false, null, onComplete, false, onDropped, "speech");
+            // the nc4 review (m2): from here SC's clip owns Voice Control's callbacks - whatever the rest does, the answer is "SC
+            // said it" (true), or Voice Control would speak too and both callbacks could run
+            try
+            {
+                // the caller showed its own words already; a generic ack says other words
+                bool shown = ShowsText(npc);
+                if (generic && shown) Subtitle(npc.EntityName, p.Words, 8f);
+                RelayVc(npc, p, generic ? p.Words : text, null, text);  // round MP4 (D_npc 4.9 point 5): Voice Control's relay, restored
+                lastKey[FamilyOf(p.Key)] = p.Key;
+                MarkSaid(npc, npc.EntityName, shown ? (generic ? p.Words : text) : null);    // round m1w (P6)
+                Count("vc swapped " + Group(p.Key));
+                ScLog.Verbose("voice barks: " + ScCommunity.DisplayName(npc) + " (" + npc.entityId + ") \"" + text + "\": SC's " + p.Key + " in " + p.Voice
+                              + " instead of Voice Control's speech");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("voice-barks-swap-tail", e);
+            }
             return true;
         }
 
-        /// <summary>Round m1w: a SpeakStreaming SC swallowed - its callback runs now, so Voice Control's state moves on as after its own sentence (V1's gate does the same).</summary>
-        private static void Swallowed(EntityAlive npc, Action onComplete)
+        /// <summary>
+        /// Round m1w: a SpeakStreaming SC swallowed because SC's own line of a moment ago already said it - its onComplete runs
+        /// now, so Voice Control's state moves on as after its own sentence. Round nc4: the line was said (in SC's voice), so
+        /// onComplete; the nc4 review (m1): a caller that gave only onDropped still gets exactly one callback - that one.
+        /// </summary>
+        private static void Swallowed(EntityAlive npc, Action onComplete, Action onDropped)
         {
-            try { if (onComplete != null) onComplete(); }
+            Action one = onComplete ?? onDropped;
+            if (one != null) ScVoice.CountCallback(onComplete != null ? "one line said: onComplete" : "one line said: onDropped");   // round nc4 (sc voice gate)
+            try { if (one != null) one(); }
             catch (Exception e) { ScLog.Once("voice-barks-oneline-callback", e); }
         }
 

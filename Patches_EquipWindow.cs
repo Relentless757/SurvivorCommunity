@@ -8,7 +8,7 @@ namespace SurvivorCommunity
     /// Round U1 (2026-11-16, 0-XNPCCore 3.4.06; its feature audit): Voice Control's new
     /// equipment window and its debug Remove, for the community's people.
     ///
-    /// Patch_EquipWindowOpen: 3.4.06's "Equipment..." talk row, the hold-E ring's Equipment entry and the "Jobs and gear" page
+    /// Patch_EquipWindowOpen: 3.4.06's "Equipment..." talk row, the hold-E ring's Equipment entry and the "Jobs and orders" page
     /// all open Voice Control's equipment window through one public static method, XUiC_NpcEquipWindow.Open(EntityPlayerLocal,
     /// EntityAlive). For one of the community's members, with MemberInventoryPanel on, that opens SC's member inventory panel
     /// instead (the user: "Opens SC's member inventory panel"), through SCore's own OpenInventory - the route every other

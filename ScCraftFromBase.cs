@@ -392,11 +392,45 @@ namespace SurvivorCommunity
     /// <summary>
     /// Round t2 (the user, 2026-11-27): UpgradeRepairFromStorage switches on 0-SCore's "BlockUpgradeRepair ReadFromContainers" (shipped
     /// off) where 0-SCore reads it - its config read, Configuration.CheckFeatureStatus(class, feature, cvarFirst) - so its block
-    /// upgrade and repair patches take materials from storage. Only that one feature; every other answer is 0-SCore's.
+    /// upgrade and repair patches take materials from storage. Round nc4 (the user's decision Q10): CraftFromBaseStorage does the
+    /// same for "AdvancedRecipes ReadFromContainers", 0-SCore's Craft from Storage that cfs1 rides on - a fresh 0-SCore install
+    /// ships it off (3.4.31.916 reset a local edit), which made the base's storage silently useless for crafting. Only those two
+    /// features; every other answer is 0-SCore's. NoteAtStart logs once a world when SC's answer differs from 0-SCore's own.
     /// </summary>
     [HarmonyPatch]
     public static class Patch_UpgradeRepairFromStorage
     {
+        /// <summary>Round nc4: while set, the postfix leaves 0-SCore's own answer alone (NoteAtStart reads it).</summary>
+        private static bool readingOwn;
+
+        /// <summary>
+        /// Round nc4, each world's start (ModApi's game-start steps): one line when SC turns on a feature 0-SCore's own config has
+        /// off (Craft from Storage for CraftFromBaseStorage, upgrade and repair from storage for UpgradeRepairFromStorage).
+        /// </summary>
+        public static void NoteAtStart()
+        {
+            try
+            {
+                if (Target() == null) return;
+                bool craftOwn, repairOwn;
+                readingOwn = true;
+                try
+                {
+                    craftOwn = Configuration.CheckFeatureStatus("AdvancedRecipes", "ReadFromContainers", false);
+                    repairOwn = Configuration.CheckFeatureStatus("BlockUpgradeRepair", "ReadFromContainers", false);
+                }
+                finally { readingOwn = false; }
+                if (ScConfig.CraftFromBaseStorage && !craftOwn)
+                    ScLog.Out("craft from storage (round nc4): 0-SCore's AdvancedRecipes ReadFromContainers is off in its own config - SC answers it"
+                              + " true (CraftFromBaseStorage), so crafting reads the base's storage and 0-SCore's nearby containers");
+                if (ScConfig.UpgradeRepairFromStorage && !repairOwn)
+                    ScLog.Verbose("upgrade/repair from storage: 0-SCore's BlockUpgradeRepair ReadFromContainers is off in its own config - SC answers it true (UpgradeRepairFromStorage)");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("craft-from-storage-note", e);
+            }
+        }
         public static MethodBase Target()
         {
             return AccessTools.DeclaredMethod(typeof(Configuration), "CheckFeatureStatus", new[] { typeof(string), typeof(string), typeof(bool) });
@@ -416,11 +450,13 @@ namespace SurvivorCommunity
         [HarmonyPostfix]
         public static void Postfix(string strClass, string strFeature, ref bool __result)
         {
-            if (__result || !ScConfig.UpgradeRepairFromStorage) return;
+            if (__result || readingOwn || !string.Equals(strFeature, "ReadFromContainers", StringComparison.Ordinal)) return;
+            bool repair = ScConfig.UpgradeRepairFromStorage && string.Equals(strClass, "BlockUpgradeRepair", StringComparison.Ordinal);
+            bool craft = ScConfig.CraftFromBaseStorage && string.Equals(strClass, "AdvancedRecipes", StringComparison.Ordinal);   // round nc4 (Q10)
+            if (!repair && !craft) return;
             // review T2-m2: a client only on a server that runs SC (it sent the copy) - never switched on against a server without SC
             if (!ScCommunity.IsHost && !ScRegistry.Mirrored) return;
-            if (string.Equals(strFeature, "ReadFromContainers", StringComparison.Ordinal) && string.Equals(strClass, "BlockUpgradeRepair", StringComparison.Ordinal))
-                __result = true;
+            __result = true;
         }
     }
 }

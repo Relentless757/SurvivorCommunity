@@ -812,13 +812,22 @@ public class DialogRequirementScFollowerVerb : BaseDialogRequirement
             EntityAlive npc = talkingTo;
             if (npc == null && player != null && player.Buffs != null && player.Buffs.HasCustomVar("CurrentNPC"))
                 npc = ScCommunity.World != null ? ScCommunity.World.GetEntity((int)player.Buffs.GetCustomVar("CurrentNPC")) as EntityAlive : null;
-            if (npc == null || npc.Buffs == null) return true;
-            if (npc.Buffs.HasCustomVar(ScRadio.StandInCvar) || ScEnclavePeople.IsEnclaveNpc(npc) || ScBands.IsBandNpc(npc)) return false;
-            if (ScGates.IsForeignMember(npc, player)) return false;     // round MP6 (part G): another community's member takes no orders
-            // round MP2 (E9): by the value - a client's copy keeps the 0 a dismissal sent it (ScCommunity.ClearSynced)
-            if (npc.Buffs.GetCustomVar("sc_member") <= 0f) return true;
-            return npc.Buffs.GetCustomVar("sc_following") > 0f;
+            return Allows(npc, player);
         }
         catch (Exception e) { ScLog.Once("req-followerverb", e); return true; }
+    }
+
+    /// <summary>
+    /// The rule itself, for any caller (round nc4: also the hold-E ring's and "Jobs and orders"' Orders entry, Patches_VoiceControl
+    /// HiddenRingEntry). Reads the body's cvars (any machine).
+    /// </summary>
+    public static bool Allows(EntityAlive npc, EntityPlayer player)
+    {
+        if (npc == null || npc.Buffs == null) return true;
+        if (npc.Buffs.HasCustomVar(ScRadio.StandInCvar) || ScEnclavePeople.IsEnclaveNpc(npc) || ScBands.IsBandNpc(npc)) return false;
+        if (ScGates.IsForeignMember(npc, player)) return false;     // round MP6 (part G): another community's member takes no orders
+        // round MP2 (E9): by the value - a client's copy keeps the 0 a dismissal sent it (ScCommunity.ClearSynced)
+        if (npc.Buffs.GetCustomVar("sc_member") <= 0f) return true;
+        return npc.Buffs.GetCustomVar("sc_following") > 0f;
     }
 }

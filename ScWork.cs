@@ -21,7 +21,7 @@ namespace SurvivorCommunity
     ///  - Round 28 (X3, the user's decision 1, 2026-11-10: "talk link"): talking to a resident at home links her to the
     ///    player the same way, in a fourth phase, Talk (StartTalk, from Patches_Craft's dialog-open postfix): the Owner link
     ///    and a Guard spot where she stands, no sc_shift (so "That's all for now." stays hidden and the supply run and "Ask to
-    ///    leave" stay offered). 0-XNPCCore's hired rows (Craft..., Jobs and gear, Show me your inventory) need that link. It
+    ///    leave" stay offered). 0-XNPCCore's hired rows (Craft..., Jobs and orders, Show me your inventory) need that link. It
     ///    lasts while the talk or a window opened from it is open (TalkOpen) and ends quietly TalkGraceSeconds after the last
     ///    of them closed (she walks back to her post), or TalkCapSeconds at the latest; a craft order or a job given meanwhile
     ///    makes it an ordinary shift (Promote). This replaced the dialog's "I have work for you." (decision 2: "Craft..." for
@@ -340,7 +340,7 @@ namespace SurvivorCommunity
             why = null;
             if (m == null || npc == null || player == null) { why = "no member, body or player"; return false; }
             // round MP6 (part G): another community's member is talk-only (the user's decision 4) - no hold: her Owner link would give
-            // an outsider 0-XNPCCore's hired rows (Craft..., Jobs and gear, her inventory) and Voice Control's orders. With it, the
+            // an outsider 0-XNPCCore's hired rows (Craft..., Jobs and orders, her inventory) and Voice Control's orders. With it, the
             // home-zone tests below read her community's home (the caller's scope is the talker's). Never refuses with one community
             if (m.CommunityId != ScPlayers.CommunityOf(player)) { why = "a member of another community"; return false; }
             if (m.Status != MemberStatus.Resident) { why = "not a resident at home (" + m.Status + ")"; return false; }

@@ -359,6 +359,13 @@
 			     the path is dropped so they try again - and goes when you look away, or after this many seconds anyway. 0: at
 			     once, in your sight, as before. A new post is given without waiting. -->
 			<property name="RoamNoProgressSeconds" value="8" />
+			<!-- StraightWalks (round nc4, 0-XNPCCore 3.4.07): true = residents, enclave people and runners walk straight across
+			     open ground, as 0-XNPCCore's own walks do: the roam, the walk to the campfire, the walk back to the post or home
+			     spot, and a run's legs. 0-XNPCCore's own line check decides (a floor every meter, a step of at most 1 m, room for
+			     a body, no hazard or vehicle, within 30 m and 1.5 m up or down), checked again every quarter second; a line that
+			     closes, or a survivor who stops getting closer, falls back to a planned route. A line through a gap the stuck
+			     rescue remembered (round nv1) counts as closed. Fights always take routes. false = every walk takes a route. -->
+			<property name="StraightWalks" value="true" />
 			<property name="RoamUnreachableMinutes" value="5" />
 			<property name="StuckNoGain" value="true" />
 			<property name="StuckSeenWaitSeconds" value="60" />
@@ -717,6 +724,12 @@
 			     false = aiming also tightens their spread and makes every hit a critical, as it does for a player. -->
 			<property name="SurvivorAimPose" value="true" />
 			<property name="SurvivorAimVisualOnly" value="true" />
+			<!-- SurvivorAds (round nc4, 0-XNPCCore 3.4.07): true = whether they count as aiming down the sights follows
+			     0-XNPCCore's own rule (a target 10 m or more away, a coin flip from 10 to 15 m, zombies only by its settings):
+			     an aimed shot gets its critical hit and stagger and the smaller kickback, and aim-only perks count. Their pose
+			     stays SC's (SurvivorAimPose) and their Shooting stars still decide where the shots land. Up close they hip-fire.
+			     false = aiming is only a pose again (SurvivorAimVisualOnly decides). -->
+			<property name="SurvivorAds" value="true" />
 			<property name="SurvivorAimHoldSeconds" value="2" />
 			<!-- Every survivor and every raider with the player's body carries two weapons, one melee and one ranged (a
 			     raider's lead, which of the two it relies on, is set by the raider keys below). Both are rolled from the
@@ -941,6 +954,10 @@
 			<property name="MemberDrinkItem" value="drinkJarBoiledWater" />
 			<property name="MemberDrinksCooldownHours" value="12" />
 			<property name="MemberWeaponPerks" value="true" />
+			<!-- RunnerMapArrows (round nc4, 0-XNPCCore 3.4.07): a member on a physical supply or mining run, or walking to an
+			     outpost, shows 0-XNPCCore's pale-blue hire arrow with her name on your map and compass while she is near enough
+			     to be loaded. false: no arrow for runners. Residents never get one during a work shift or a talk. -->
+			<property name="RunnerMapArrows" value="true" />
 			<property name="SharePartyCap" value="true" />
 			<!-- Overwhelmed: 0-XNPCCore's survivors swap the gun for their melee weapon when the enemy is within 3 m. With
 			     at least X enemies targeting them within OverwhelmedRadius metres they keep the gun instead (and go back
@@ -1132,6 +1149,12 @@
 			<property name="ShootingAimChest" value="true" />
 			<property name="ShootingDefaultStars" value="2" />
 			<property name="RaiderShootingStars" value="1-2,2-4,4-6" />
+			<!-- WatchEngageMax (round nc4): a guard on watch (a Watch Post or a Guard Tower) opens fire out to her gun's own
+			     range, at most this many meters (80, 0-XNPCCore's own sentry reach) and as far as she sees (a guard on watch sees
+			     50% farther) - not only to her Shooting stars' engage range. Her stars still decide where the shots land, so far
+			     shots mostly miss and use the stockpile's ammo. Residents off watch keep the star range. 0 = guards keep the star
+			     range too. -->
+			<property name="WatchEngageMax" value="80" />
 			<!-- XnpcAimSpread (3.4, round X1): 0-XNPCCore 3.4.02 widens an NPC's hip spread by its kill level (its aim tick
 			     writes the SdcsAimSpread cvar); SC skips that tick on its own survivors and raiders and holds the cvar at this
 			     value instead. -1 = the gun adds no spread of its own, so the Shooting stars above alone decide where a shot
@@ -1193,7 +1216,7 @@
 			     WorkCallSeconds after a call without an order. WorkDepositOutput: what she makes on a shift moves from her
 			     inventory window into the home crates. "sc craft <name>" shows a member's skills, roles, shift and XP.
 			     TalkHold (round 28): while you talk to a resident at home (both of you inside the base, she is not on watch) she
-			     is linked to you as on a work shift, so 0-XNPCCore's Craft..., Jobs and gear and Show me your inventory show and
+			     is linked to you as on a work shift, so 0-XNPCCore's Craft..., Jobs and orders and Show me your inventory show and
 			     work for her; the link lasts while the talk, her craft window, her inventory, the order wheel or her hold-E ring
 			     is open and ends 2 s after the last of them closes (she walks back to her post). A craft order or a job given
 			     meanwhile turns it into a work shift. false: no link while talking (residents then have no Craft... row). -->
@@ -1225,7 +1248,7 @@
 			<property name="WorkCallSeconds" value="180" />
 			<property name="WorkDepositOutput" value="true" />
 			<!-- Round 29a (J29; game 3.4 with 0-XNPCCore 3.4.04 - the 3.2 build reads none of these). 0-XNPCCore's jobs on members.
-			     Residents do home jobs only (Jobs and gear > Jobs, from her talk at home): Chop wood, Pick plants / crops, Butcher,
+			     Residents do home jobs only (Jobs and orders > Jobs, from her talk at home): Chop wood, Pick plants / crops, Butcher,
 			     Base repair, Combat repair and Craft; Follow + loot, Loot here, Mine and Dig clay are a follower's jobs - a resident
 			     says to take her along. WorkDepositOutput (above) also moves what she gathers on a home job (wood, crops, meat ...)
 			     into the home crates as she works, and a full pack is emptied there so the job carries on.
@@ -1738,13 +1761,14 @@
 			<property name="InfluenceRadioFighter" value="50" />
 			<property name="InfluenceRadioAllyDrop" value="50" />
 			<property name="InfluenceGearFactor" value="2" />
-			<!-- CraftFromBaseStorage (with 0-SCore's Craft from Storage on): true = while you stand inside the community's
+			<!-- CraftFromBaseStorage: true = SC switches on 0-SCore's Craft from Storage ("AdvancedRecipes ReadFromContainers",
+			     which a fresh 0-SCore ships off; round nc4) and, while you stand inside the community's
 			     home zone, crafting also finds ingredients in every box linked storage links (player-placed storage in the
 			     base, never the packing station or the land claim block's own storage), wherever it stands in the base and
 			     whether or not it broadcasts. Boxes locked against you stay out, and so does every box on another
 			     community's ground (its home or outposts); with an enemy near, 0-SCore's own rule (no crafting from storage)
 			     still holds. With UpgradeRepairFromStorage the same boxes count for block upgrades and repairs. false:
-			     0-SCore's own range only. -->
+			     0-SCore's own setting and range only. The log says once a world when SC turned 0-SCore's setting on. -->
 			<property name="CraftFromBaseStorage" value="true" />
 			<!-- UpgradeRepairFromStorage (round t2): true = block upgrades and repairs take their materials from storage as
 			     crafting does (SC switches on 0-SCore's own "BlockUpgradeRepair ReadFromContainers", which 0-SCore ships off;

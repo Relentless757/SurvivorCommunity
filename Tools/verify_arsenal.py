@@ -278,6 +278,13 @@ print("  raider classes checked: %d leaves, %d templates (%d AI packages defined
 # XNPCCore migration M3: 0-XNPCCore's own survivors carry SC's look, armor scale, names and no preset bag or stock
 # (gen_arsenal.py XNPC_SURVIVOR_OPS), every one of them, exactly once
 xnpc_survivors = _gen_const("XNPC_SURVIVORS") or []
+# the survivors' HarvestItems as gen_arsenal.py's XNPC_SURVIVOR_OPS sets it (the starter torch), and that it is a real item
+_harvest = re.search(r"property\[@name='HarvestItems'\]/@value\">([^<]+)</set>", _gen_src)
+survivor_harvest = _harvest.group(1).strip() if _harvest else None
+if survivor_harvest:
+    for part in survivor_harvest.split(","):
+        item = part.split("=")[0].strip()
+        if item not in items: errors.append("gen_arsenal.py's survivor HarvestItems names %s, which is not an item" % item)
 if len(xnpc_survivors) != 6: errors.append("gen_arsenal.py XNPC_SURVIVORS: %d classes, want 6" % len(xnpc_survivors))
 for n in xnpc_survivors:
     e = names.get(n)
@@ -285,9 +292,13 @@ for n in xnpc_survivors:
     if e.xpath("effect_group[@name='SDCS Look']"): errors.append(n + ": still has XNPC's 'SDCS Look' effect group")
     groups_ = e.xpath("effect_group[@name='SurvivorCommunity worn armor scale']")
     if len(groups_) != 1: errors.append("%s: %d 'SurvivorCommunity worn armor scale' groups, want 1" % (n, len(groups_)))
-    for prop in ("BagItems", "HarvestItems"):
-        v = e.xpath("property[@name=$p]/@value", p=prop)
-        if v != ["none"]: errors.append("%s: %s is %s, want none (the property must stay)" % (n, prop, v))
+    v = e.xpath("property[@name='BagItems']/@value")
+    if v != ["none"]: errors.append("%s: BagItems is %s, want none (the property must stay)" % (n, v))
+    # the user's decision "the starter torch goes back": HarvestItems keeps the one item gen_arsenal.py's survivor ops set (0-XNPCCore
+    # 3.4.05 lights a torch in the dark from the harvest window), exactly that and nothing more
+    v = e.xpath("property[@name='HarvestItems']/@value")
+    if not survivor_harvest: errors.append("gen_arsenal.py: no HarvestItems value in its survivor ops - cannot check %s" % n)
+    elif v != [survivor_harvest]: errors.append("%s: HarvestItems is %s, want [%r] (gen_arsenal.py's starter torch; the property must stay)" % (n, v, survivor_harvest))
     want = gen_names.get(("s", "Female" not in n))
     if e.xpath("property[@name='Names']/@value") != [want]: errors.append(n + ": Names is not SC's survivor pool")
     if "EntityAliveSDXV4" not in (resolved(n, "Class") or ""): errors.append("%s: Class %s, want EntityAliveSDXV4" % (n, resolved(n, "Class")))
@@ -648,8 +659,24 @@ def is_pack(n):
     if not n or n == "none" or is_ours(n) or "Template" in n or n not in names: return False
     c = resolved(n, "Class") or ""
     return "EntityAliveSDX" in c or "EntityNPCBandit" in c
+# The generator's W0 leaves some of 0-XNPCCore's own groups as they are (gen_arsenal.py is_sdcs_bandit_group and, since the nc4
+# review, is_sdcs_sentry_group): its bandit groups and bandit sentry groups (X2), and its friendly survivor sentry groups (3.4.07:
+# children of the six survivors SC owns, SdcsSentry true). The same rules here, from the replayed classes; those groups are
+# exempt from the pack rule only (every other group check still runs on them), any other group with a pack NPC still fails.
+def is_v4(n):
+    return bool(n) and n != "none" and n in names and (resolved(n, "Class") or "").startswith("EntityAliveSDXV4")
+def is_sdcs_bandit(n):
+    return is_v4(n) and "bandit" in [t.strip() for t in (resolved(n, "Tags") or "").split(",")]
+def is_sdcs_bandit_group(gname, ns):
+    if gname.startswith("npcSdcsBandit"): return True
+    return bool(ns) and all(is_sdcs_bandit(n) and "Sentry" in n for n in ns)
+def is_sdcs_survivor_child(n):
+    return is_v4(n) and not is_sdcs_bandit(n) and any(c in xnpc_survivors for c in chain(n)[1:])
+def is_sdcs_sentry_group(ns):
+    real = [n for n in ns if n and n != "none"]
+    return bool(real) and all(is_sdcs_survivor_child(n) and (resolved(n, "SdcsSentry") or "").strip().lower() == "true" for n in real)
 pack_classes = sorted(n for n in names if is_pack(n))
-holding, swapped, mixed = [], [], []
+holding, swapped, mixed, left = [], [], [], []
 for gn, grp in groups.items():
     es = [e for e in grp if isinstance(e.tag, str) and e.tag in ("e", "entity")]
     if not es and not (grp.text or "").strip(): errors.append("group %s is empty - the game throws at load" % gn)
@@ -659,7 +686,8 @@ for gn, grp in groups.items():
     if gn.startswith(("npc", "sc")) and ns and ns[0] == "none":
         errors.append("%s: 'none' is entry 0, IsEnemyGroup reads that one" % gn)
     packs = [n for n in ns if is_pack(n)]
-    if packs: holding.append(gn); errors.append("group %s still holds %d pack NPC(s) e.g. %s" % (gn, len(packs), packs[0]))
+    if packs and (is_sdcs_bandit_group(gn, ns) or is_sdcs_sentry_group(ns)): left.append(gn)      # the generator leaves these as they are
+    elif packs: holding.append(gn); errors.append("group %s still holds %d pack NPC(s) e.g. %s" % (gn, len(packs), packs[0]))
     sides = set("survivor" if n in xnpc_survivors else "raider" for n in ns if is_ours(n))
     if gn.startswith("npc") and sides:
         swapped.append(gn)
@@ -675,8 +703,8 @@ for gn, grp in groups.items():
             if n not in raiders: errors.append("W0: group %s swaps in %s, not one of the six raider classes" % (gn, n))
             w0_raiders[n] += 1
 print("  W0 raider swaps by class: %s" % ", ".join("%s %d" % kv for kv in sorted(w0_raiders.items())))
-print("  %d pack NPC classes; %d framework groups now carry ours; %d groups still hold pack NPCs" % (
-    len(pack_classes), len(swapped), len(holding)))
+print("  %d pack NPC classes; %d framework groups now carry ours; %d groups still hold pack NPCs; %d of 0-XNPCCore's own"
+      " bandit and sentry groups left as they are (the generator's W0 exemptions)" % (len(pack_classes), len(swapped), len(holding), len(left)))
 # localization
 with io.open(SC + r"\Localization.csv", encoding="utf-8") as f:
     rows = list(csv.reader(f))

@@ -20,7 +20,9 @@ namespace SurvivorCommunity
     /// 3P_2HBow_Fire, which then settled in 2HBowHold.
     ///
     /// These are our XNPC bodies (ScXnpc.IsBody: the survivor classes the community owns and SC's raiders; decision D12 -
-    /// XNPC itself never sets IsAiming).
+    /// XNPC set no IsAiming then. Round nc4: 0-XNPCCore 3.4.07 does - its own aim-down-sights rule, SdcsAdsFrame - and SC
+    /// keeps those writes off its bodies while this driver owns the pose; its decision drives the gameplay, see "aim down the
+    /// sights" below).
     ///
     /// When: SCore's attack task (UAITaskAttackTargetEntitySDX, which 0-XNPCCore's packages use, and its V4 sibling
     /// UAITaskAttackTargetEntitySDXV4 should a package use it) is stamped on every Start and Update with its
@@ -100,6 +102,9 @@ namespace SurvivorCommunity
         {
             states.Clear();
             stampCalls = driveCalls = getterCalls = 0;
+#if SC_V34
+            adsAnswers = adsWritesKept = 0;      // round nc4
+#endif
             holdStamps = backoffStamps = carryFixes = 0;
             carryAnimators.Clear();
             lastSweep = 0f;
@@ -600,12 +605,149 @@ namespace SurvivorCommunity
             [HarmonyPrefix]
             public static bool Prefix(EntityAlive __instance, ref bool __result)
             {
+#if SC_V34
+                // round nc4 (the user's decision Q1): the game's aiming flag follows 0-XNPCCore's own ADS decision on our bodies
+                if (ScConfig.SurvivorAds && ScXnpc.IsBody(__instance))
+                {
+                    bool ads;
+                    if (XnpcAds(__instance, out ads))
+                    {
+                        getterCalls++;
+                        if (ads) adsAnswers++;
+                        __result = ads;
+                        return false;
+                    }
+                }
+#endif
                 if (!ScConfig.SurvivorAimVisualOnly || !ScXnpc.IsBody(__instance)) return true;
                 getterCalls++;
                 __result = false;
                 return false;
             }
         }
+
+#if SC_V34
+        // ---- round nc4 (the user's decision Q1): 0-XNPCCore 3.4.07's aim down the sights on SC's bodies ----
+        //
+        // 0-XNPCCore 3.4.07 decides, per body, when a survivor aims down the sights (AvatarSdcsNpcController.SdcsAdsFrame, from its
+        // Update on the owner: a target 10 m or more away, a coin flip from 10 to 15 m, zombies only by its settings, no torch, reload
+        // or lean, the target seen within 0.5 s) and writes the animator's IsAiming on each change, re-asserting it every 0.25 s.
+        // SC's pose driver (Drive) writes IsAiming every frame after it, so the two fought (SC's pose up, 0-XNPCCore's down). SC keeps
+        // the pose: Patch_AdsPoseIsSc turns the frame's two IsAiming writes into nothing on our bodies while SurvivorAimPose is on
+        // (a transpiler on its UpdateBool calls, anchored by MethodInfo; fail-loud). The decision itself (its private sdcsAdsOn) is
+        // read for the gameplay: with SurvivorAds the game's aiming flag (EntityAlive.AimingGun, above) answers it - the aimed
+        // shot's critical and stagger, the smaller kickback, aim-only perks - while the accuracy stays the Shooting stars' (X18
+        // holds 0-XNPCCore's aimed spread cvar SdcsAimSpreadAds at XnpcAimSpread as it holds the hip one). Members, strangers and
+        // raiders alike; ZombiesOnly in 0-XNPCCore's Settings keeps them hip-firing at people.
+
+        private static AccessTools.FieldRef<AvatarSdcsNpcController, bool> adsOnRef;
+        private static bool adsBound;
+        private static int adsAnswers, adsWritesKept;
+
+        /// <summary>Round nc4: 0-XNPCCore's ADS decision for this body (its controller's sdcsAdsOn); false when it cannot be read.</summary>
+        internal static bool XnpcAds(EntityAlive e, out bool ads)
+        {
+            ads = false;
+            if (!adsBound)
+            {
+                adsBound = true;
+                try
+                {
+                    FieldInfo f = AccessTools.Field(typeof(AvatarSdcsNpcController), "sdcsAdsOn");
+                    if (f != null && f.FieldType == typeof(bool)) adsOnRef = AccessTools.FieldRefAccess<AvatarSdcsNpcController, bool>("sdcsAdsOn");
+                    else ScLog.Warn("aim (round nc4): 0-XNPCCore's AvatarSdcsNpcController.sdcsAdsOn not found (0-XNPCCore before 3.4.07?) - SurvivorAds does nothing, the aim stays visual only");
+                }
+                catch (Exception ex) { ScLog.Once("aim-ads-bind", ex); adsOnRef = null; }
+            }
+            if (adsOnRef == null || e == null || e.emodel == null) return false;
+            AvatarSdcsNpcController c = e.emodel.avatarController as AvatarSdcsNpcController;
+            if (c == null) return false;
+            ads = adsOnRef(c);
+            return true;
+        }
+
+        /// <summary>sc aim: the round nc4 line.</summary>
+        internal static string AdsReport()
+        {
+            return "ADS (round nc4): " + (ScConfig.SurvivorAds ? "on" : "off") + ", getter answered aimed " + adsAnswers + " time(s), 0-XNPCCore's IsAiming writes kept off SC's pose "
+                   + adsWritesKept + " (" + (Patch_AdsPoseIsSc.Anchors > 0 ? Patch_AdsPoseIsSc.Anchors + " call(s) rerouted" : "NOT rerouted") + ")";
+        }
+
+        /// <summary>
+        /// Round nc4 (Q1): 0-XNPCCore 3.4.07's SdcsAdsFrame writes IsAiming through AvatarController.UpdateBool(string, bool, bool)
+        /// (twice: on a change, and its 0.25 s re-assert). Each of those calls becomes PoseWrite, which drops it for one of SC's
+        /// bodies while SC's pose driver owns the pose (SurvivorAimPose) and passes it on otherwise. Stack-neutral (the same
+        /// arguments, the instance first); the frame's decision (sdcsAdsOn) is untouched. No anchor: one error line, no change.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_AdsPoseIsSc
+        {
+            internal static int Anchors;
+
+            public static MethodBase Target()
+            {
+                MethodInfo m = AccessTools.DeclaredMethod(typeof(AvatarSdcsNpcController), "SdcsAdsFrame", Type.EmptyTypes);
+                return m != null && !m.IsStatic && m.ReturnType == typeof(void) ? m : null;
+            }
+
+            private static MethodInfo UpdateBoolByName
+            {
+                get { return AccessTools.DeclaredMethod(typeof(AvatarController), "UpdateBool", new[] { typeof(string), typeof(bool), typeof(bool) }); }
+            }
+
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                if (Target() != null && UpdateBoolByName != null) return true;
+                ScLog.Warn("aim (round nc4): 0-XNPCCore's AvatarSdcsNpcController.SdcsAdsFrame not found (0-XNPCCore before 3.4.07?) - nothing to keep off SC's aim pose");
+                return false;
+            }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return Target(); }
+
+            [HarmonyTranspiler]
+            public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+            {
+                MethodInfo target = UpdateBoolByName;
+                MethodInfo gate = AccessTools.Method(typeof(Patch_AdsPoseIsSc), nameof(PoseWrite));
+                var list = new List<CodeInstruction>(instructions);
+                int n = 0;
+                foreach (CodeInstruction ci in list)
+                {
+                    if ((ci.opcode == System.Reflection.Emit.OpCodes.Call || ci.opcode == System.Reflection.Emit.OpCodes.Callvirt) && ci.operand is MethodInfo mi
+                        && mi.Name == target.Name && mi.DeclaringType == target.DeclaringType && mi.MetadataToken == target.MetadataToken)
+                    {
+                        ci.opcode = System.Reflection.Emit.OpCodes.Call;
+                        ci.operand = gate;
+                        n++;
+                    }
+                }
+                Anchors = n;
+                if (n == 0) ScLog.Err("aim (round nc4): no AvatarController.UpdateBool(string, bool, bool) call in 0-XNPCCore's SdcsAdsFrame (0-XNPCCore update?) - its IsAiming writes still fight SC's aim pose");
+                else ScLog.Out("aim (round nc4): 0-XNPCCore's aim-down-sights frame writes IsAiming through SC's gate (" + n + " call(s)) - SC's pose stays SC's");
+                return list;
+            }
+
+            /// <summary>The rerouted UpdateBool: nothing on one of SC's bodies while SC drives the pose, the original call otherwise.</summary>
+            public static void PoseWrite(AvatarController c, string property, bool value, bool netsync)
+            {
+                try
+                {
+                    if (c != null && ScConfig.SurvivorAimPose && ScXnpc.IsBody(c.entity))
+                    {
+                        adsWritesKept++;
+                        return;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    ScLog.Once("aim-ads-pose", ex);
+                }
+                if (c != null) c.UpdateBool(property, value, netsync);
+            }
+        }
+#endif
 
         // ---- diagnostics: sc aim [id|name] ----
 
@@ -617,6 +759,11 @@ namespace SurvivorCommunity
               .Append(" hold fire=").Append(holdStamps).Append(" back off=").Append(backoffStamps)
               .Append(" driver=").Append(driveCalls).Append(" AimingGun getter=").Append(getterCalls).Append(" carryFixes=").Append(carryFixes)
               .Append("; in a ranged fight: ").Append(states.Count);
+#if SC_V34
+            sb.Append("; ").Append(AdsReport());
+            bool adsNow;
+            if (e != null && XnpcAds(e, out adsNow)) sb.Append("; 0-XNPCCore aims her down the sights now: ").Append(adsNow);
+#endif
             float now = Time.time;
             if (e == null)
             {

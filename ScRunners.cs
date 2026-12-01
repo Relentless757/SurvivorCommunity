@@ -915,6 +915,10 @@ namespace SurvivorCommunity
             // a detour round a wide obstacle makes no progress toward the goal for a while either: only a runner that is
             // actually blocked (or has no path) is sent another way after the first try
             bool blocked = (npc.moveHelper != null && npc.moveHelper.BlockedTime > 1.5f) || npc.getNavigator() == null || npc.getNavigator().noPathAndNotPlanningOne();
+#if SC_V34
+            // round nc4 (Q5): a runner walking straight has no route and is not blocked for it (a blocked mover still is)
+            if (blocked && ScStraightWalk.Walking(npc) && (npc.moveHelper == null || npc.moveHelper.BlockedTime <= 1.5f)) blocked = false;
+#endif
             float every = s.Sidestep == 0 ? ScConfig.RunStuckRepathSeconds : ScConfig.RunStuckRepathSeconds * 2f;
             if (still >= ScConfig.RunStuckRepathSeconds && t - s.SidestepSince >= every && (s.Sidestep == 0 || blocked))
             {

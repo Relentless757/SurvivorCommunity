@@ -427,7 +427,7 @@ morale [uneasy|breaking|drop|threat] [id|name] | hello [<pool> [id|name] | back 
 ## Equipment window, ammo type and the work kit *(round U1, 0-XNPCCore 3.4.06)*
 
 - **`sc xnpc`** — counters `equip-window-to-panel` (0-XNPCCore's equipment window opened as SC's member inventory panel:
-  the Equipment... row, the hold-E ring's Equipment or Jobs and gear's), `admin-remove-refused` (the debug Admin page's
+  the Equipment... row, the hold-E ring's Equipment or Jobs and orders's), `admin-remove-refused` (the debug Admin page's
   Remove refused for one of SC's people), `equip-window-refused-away` (the equipment window asked for a runner on the road
   or a stand-in), `ammo-choice` (an ammo type picked in the panel), `ammo-choice-voice` (Voice Control's own ammo pick on a
   member, taken as her choice), `ammo-choice-again-try` (a switch back to the chosen type once she could load it again -

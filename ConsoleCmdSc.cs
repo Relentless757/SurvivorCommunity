@@ -2418,7 +2418,12 @@ namespace SurvivorCommunity
             if (!ScCommunity.IsHost) { Output("[SC] host only"); return; }
             switch (sub)
             {
-                case "list": ScEnclaves.ListLines(lines); break;
+                case "list":
+                    ScEnclaves.ListLines(lines);
+#if SC_V34
+                    lines.Add(Patches_Enclaves.LootGuardReport() + " (round nc4)");
+#endif
+                    break;
                 case "info":
                 {
                     Enclave e = EnclaveArg(p);
@@ -3336,6 +3341,8 @@ namespace SurvivorCommunity
             Output("[SC] melee: " + ScMelee.Report());
 #if SC_V34
             Output("[SC] melee-unreachable (0-XNPCCore): " + ScReach.Report());
+            Output("[SC] " + ScHireArrows.Report());
+            Output("[SC] " + ScStraightWalk.Report());
             Output("[SC] leave-area armed at home and disarmed (round hl1): " + UAI.UAIConsiderationScNotHomeMember.Disarmed + " time(s)");
 #endif
             Output("[SC] shooting skill: " + ScShooting.Report());

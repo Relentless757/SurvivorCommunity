@@ -671,4 +671,226 @@ namespace SurvivorCommunity
             return parts.Count > 0 ? string.Join(", ", parts.ToArray()) : "none";
         }
     }
+
+#if SC_V34
+    /// <summary>
+    /// Round nc4 (the user's decision Q7): 0-XNPCCore 3.4.07's hire arrows on SC's people.
+    ///  - Its own rule (SdcsHireMarker.Frame, every body's Update on each machine) shows the pale-blue arrow with the name for any
+    ///    body whose Leader or Owner is the local player and whose order is not Follow (1) or Loot (7). A resident in a work
+    ///    shift or a talk hold has Owner = you and her Guard order (9), so she got one for the length of the shift or talk and
+    ///    lost it after. Patch_NoResidentArrow keeps it off a member who is not following (sc_member, no sc_following) and an
+    ///    outpost stand-in: 0-XNPCCore's Remove for her, its frame skipped. Followers and hires keep 0-XNPCCore's rule.
+    ///  - A member on a physical supply or mining run, or walking to an outpost (ScRunners.IsPhysical), whose body is loaded here
+    ///    gets the same arrow from SC (Frame: X7's Update postfix): no leader, so 0-XNPCCore never shows one. SC registers its own
+    ///    nav object of 0-XNPCCore's class with the runner's id and position (refreshed every 0.25 s), for the local player of the
+    ///    runner's community, and unregisters exactly that object (by class and id, never all of the body's) when the run ends,
+    ///    the body unloads or dies. Without 0-XNPCCore's class (before 3.4.07) the game registers nothing.
+    /// RunnerMapArrows switches the runners' arrows off; the residents' are always kept off.
+    /// </summary>
+    public static class ScHireArrows
+    {
+        public const string NavClass = "sdcs_hire_marker";
+        private const float FrameSeconds = 0.25f, SweepSeconds = 1f;
+
+        private static readonly HashSet<int> shown = new HashSet<int>();
+        private static readonly Dictionary<int, float> nextAt = new Dictionary<int, float>();
+        private static float nextSweep;
+        private static int placed, removed, residentsHidden;
+        /// <summary>The nc4 review (m3): 0 not looked yet, 1 0-XNPCCore's nav class is there, -1 it is not (before 3.4.07: no runner arrows).</summary>
+        private static int navClassState;
+        /// <summary>The nc4 review: the residents whose 0-XNPCCore arrow is kept off now, and when its Remove is called again.</summary>
+        private static readonly Dictionary<int, float> hiddenUntil = new Dictionary<int, float>();
+        private const float HiddenRemoveSeconds = 2f;
+
+        public static void Reset()
+        {
+            shown.Clear();
+            nextAt.Clear();
+            nextSweep = 0f;
+            placed = removed = residentsHidden = 0;
+            navClassState = 0;
+            hiddenUntil.Clear();
+        }
+
+        /// <summary>
+        /// The nc4 review (m3): is 0-XNPCCore's nav class (sdcs_hire_marker, 3.4.07) loaded? Looked up once a world: without it
+        /// (an older 0-XNPCCore) the game cannot register the arrow and would throw on every try - runner arrows are off, said once.
+        /// </summary>
+        private static bool NavClassReady()
+        {
+            if (navClassState != 0) return navClassState > 0;
+            navClassState = NavObjectClass.GetNavObjectClass(NavClass) != null ? 1 : -1;
+            if (navClassState < 0)
+                ScLog.Out("hire arrows (round nc4): 0-XNPCCore's nav class " + NavClass + " is not loaded (0-XNPCCore before 3.4.07?) - no map arrows for runners");
+            return navClassState > 0;
+        }
+
+        /// <summary>sc xnpc: the counters.</summary>
+        public static string Report()
+        {
+            return "hire arrows (round nc4): " + (navClassState < 0 ? "runners' OFF (0-XNPCCore's nav class missing)" : "runners shown now " + shown.Count)
+                   + ", placed " + placed + ", removed " + removed + "; residents' kept off " + residentsHidden + " time(s), " + hiddenUntil.Count + " now";
+        }
+
+        /// <summary>A member of the local player's community on the runner legs, alive, here (the registry or its client copy).</summary>
+        private static bool Wants(EntityAlive e, EntityPlayerLocal me)
+        {
+            if (!ScConfig.RunnerMapArrows || e == null || me == null || e.IsDead() || !ScRegistry.Loaded) return false;
+            Member m = ScRegistry.GetMember(e.entityId);
+            return m != null && ScRunners.IsPhysical(m) && !ScGates.IsForeignMember(e, me);
+        }
+
+        /// <summary>X7's Update postfix, each SC body on this machine: the runner's arrow placed, moved or taken off (every 0.25 s).</summary>
+        public static void Frame(EntityAlive e)
+        {
+            try
+            {
+                if (e == null || GameManager.IsDedicatedServer) return;
+                float now = Time.time;
+                int id = e.entityId;
+                float at;
+                if (nextAt.TryGetValue(id, out at) && now < at) return;
+                if (nextAt.Count > 512) nextAt.Clear();
+                nextAt[id] = now + FrameSeconds;
+                NavObjectManager nav = NavObjectManager.Instance;
+                World w = ScCommunity.World;
+                EntityPlayerLocal me = w != null ? w.GetPrimaryPlayer() : null;
+                if (nav == null || me == null) return;
+                if (Wants(e, me) && NavClassReady())
+                {
+                    NavObject obj = nav.RegisterNavObject(NavClass, e.position, "", false, id);
+                    if (obj != null)
+                    {
+                        obj.TrackedPosition = e.position;
+                        string name = ScCommunity.DisplayName(e);
+                        if (obj.name != name) obj.name = name;
+                        if (shown.Add(id)) placed++;
+                    }
+                }
+                else if (shown.Contains(id)) Unplace(id, nav);
+                if (now >= nextSweep) Sweep(now, nav, w, me);
+            }
+            catch (Exception ex)
+            {
+                ScLog.Once("hire-arrows", ex);
+            }
+        }
+
+        /// <summary>A runner whose body unloaded or died, or whose run ended out of sight of Frame: the arrow goes.</summary>
+        private static void Sweep(float now, NavObjectManager nav, World w, EntityPlayerLocal me)
+        {
+            nextSweep = now + SweepSeconds;
+            if (shown.Count == 0) return;
+            foreach (int id in new List<int>(shown))
+            {
+                EntityAlive e = w.GetEntity(id) as EntityAlive;
+                if (e == null || !Wants(e, me)) Unplace(id, nav);
+            }
+        }
+
+        /// <summary>Unregisters SC's own arrow for this id - only the object of 0-XNPCCore's class with that id, nothing else of the body's.</summary>
+        private static void Unplace(int id, NavObjectManager nav)
+        {
+            shown.Remove(id);
+            removed++;
+            List<NavObject> list = nav.NavObjectList;
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                NavObject o = list[i];
+                if (o != null && o.EntityID == id && o.NavObjectClass != null && o.NavObjectClass.NavObjectClassName == NavClass)
+                {
+                    nav.UnRegisterNavObject(o);
+                    break;
+                }
+            }
+        }
+
+        /// <summary>Is 0-XNPCCore's arrow kept off this body? A member who is not following, or an outpost stand-in (their cvars, any machine).</summary>
+        internal static bool KeptOff(EntityAlive e)
+        {
+            if (e == null || e.Buffs == null) return false;
+            if (e.Buffs.HasCustomVar(ScRadio.StandInCvar)) return true;
+            return e.Buffs.GetCustomVar("sc_member") > 0f && e.Buffs.GetCustomVar("sc_following") <= 0f;
+        }
+
+        /// <summary>SdcsHireMarker.Frame(EntityAlive), internal static (0-XNPCCore 3.4.07).</summary>
+        public static System.Reflection.MethodBase FrameTarget()
+        {
+            Type t = typeof(AvatarSdcsNpcController).Assembly.GetType("SdcsHireMarker", false);
+            System.Reflection.MethodInfo m = t != null ? HarmonyLib.AccessTools.DeclaredMethod(t, "Frame", new[] { typeof(EntityAlive) }) : null;
+            return m != null && m.IsStatic && m.ReturnType == typeof(void) ? m : null;
+        }
+
+        /// <summary>
+        /// Round nc4 (Q7): no 0-XNPCCore hire arrow on a member who is not following (a resident in a shift or a talk hold) or on
+        /// a stand-in - its Remove for the body (its own marker set and nav object), its frame skipped. A runner's arrow is SC's
+        /// own (Frame above) and 0-XNPCCore's frame never had one for her: this does not touch it (a runner is neither).
+        /// </summary>
+        [HarmonyLib.HarmonyPatch]
+        public static class Patch_NoResidentArrow
+        {
+            private static Action<int, string> remove;
+
+            [HarmonyLib.HarmonyPrepare]
+            public static bool Prepare()
+            {
+                System.Reflection.MethodBase m = FrameTarget();
+                if (m == null)
+                {
+                    ScLog.Warn("0-XNPCCore's SdcsHireMarker.Frame not found (0-XNPCCore before 3.4.07?) - nothing to keep off residents");
+                    return false;
+                }
+                System.Reflection.MethodInfo r = HarmonyLib.AccessTools.DeclaredMethod(m.DeclaringType, "Remove", new[] { typeof(int), typeof(string) });
+                if (r == null || !r.IsStatic)
+                {
+                    ScLog.Warn("0-XNPCCore's SdcsHireMarker.Remove(int, string) not found (0-XNPCCore update?) - its arrow is not kept off residents in a shift or talk hold");
+                    return false;
+                }
+                remove = (Action<int, string>)Delegate.CreateDelegate(typeof(Action<int, string>), r);
+                return true;
+            }
+
+            [HarmonyLib.HarmonyTargetMethod]
+            public static System.Reflection.MethodBase TargetMethod() { return FrameTarget(); }
+
+            [HarmonyLib.HarmonyPrefix]
+            public static bool Prefix(EntityAlive __0)
+            {
+                try
+                {
+                    if (__0 == null) return true;
+                    int id = __0.entityId;
+                    if (!KeptOff(__0) || ScRunnerOnLegs(__0))
+                    {
+                        hiddenUntil.Remove(id);
+                        return true;
+                    }
+                    // the nc4 review: counted once per hide (not per frame); its Remove on the hide and every HiddenRemoveSeconds after
+                    float now = Time.time, until;
+                    bool was = hiddenUntil.TryGetValue(id, out until);
+                    if (!was || now >= until)
+                    {
+                        if (!was) residentsHidden++;
+                        if (hiddenUntil.Count > 512) hiddenUntil.Clear();
+                        hiddenUntil[id] = now + HiddenRemoveSeconds;
+                        remove(id, "SurvivorCommunity: a resident");
+                    }
+                    return false;
+                }
+                catch (Exception ex)
+                {
+                    ScLog.Once("hire-arrows-resident", ex);
+                    return true;
+                }
+            }
+
+            /// <summary>A runner on the legs is SC's arrow (Frame): 0-XNPCCore's frame runs as it would (no leader: no arrow of its own).</summary>
+            private static bool ScRunnerOnLegs(EntityAlive e)
+            {
+                Member m = ScRegistry.Loaded ? ScRegistry.GetMember(e.entityId) : null;
+                return m != null && ScRunners.IsPhysical(m);
+            }
+        }
+    }
+#endif
 }

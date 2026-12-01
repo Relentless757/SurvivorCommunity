@@ -74,6 +74,9 @@ namespace SurvivorCommunity
     ///                                                                  alone saves the held gun's rounds of SC's bodies:
     ///                                                                  0-XNPCCore's new save-time and unload copies into its
     ///                                                                  magazine table are skipped (one owner again)
+    ///   X27 UAI.UAIConsiderationSdcsNoLineOfFire.GetScore     postfix  (3.4 build, round nc4, 0-XNPCCore 3.4.07) X24's cap on
+    ///                                                                  the gun walks' exit (MarkApproach, AssistApproach): a
+    ///                                                                  follower walks on to where her stars let her shoot
     ///   (3.4 build) X7 also builds an adopted creator face and stands aside while the hand is holstered (D8)
     ///
     /// Every target is DECLARED on the type named (CLAUDE.md pattern #4: a base-class match would patch every player body),
@@ -856,8 +859,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// X7. SC's visible aiming (decision D12) on our bodies. XNPC's controller overrides Update, drives locomotion,
-        /// carry and the look pitch itself and never sets IsAiming; ScAim.Drive runs after the whole of it, so the aim pose
-        /// is the last thing written in the frame. Before it, ScAim.KeepCarry (the M11 fix 2) repairs the carry pose XNPC
+        /// carry and the look pitch itself (round nc4: since 0-XNPCCore 3.4.07 also IsAiming, by its own aim-down-sights rule,
+        /// SdcsAdsFrame); ScAim.Drive runs after the whole of it, so the aim pose is the last thing written in the frame. Before it, ScAim.KeepCarry (the M11 fix 2) repairs the carry pose XNPC
         /// writes only on a change - on every machine, as XNPC's own write; Drive itself acts only on the owner's. Before
         /// both, ScRelax lowers or raises the arms and hides or shows the weapon of a body out of danger. Then, in
         /// its own try, Patches_Sdcs.GetUp holds IsMoving off while a knocked-down body plays its get-up clip (and traces it).
@@ -883,6 +886,8 @@ namespace SurvivorCommunity
 #if SC_V34
                     // 3.4 (X17): a creator face a fresh body took at spawn is built now, a frame later, as XNPC builds its own
                     ScLooks.ApplyPendingFace(e);
+                    // round nc4 (Q7): a physical runner of this machine's player's community shows 0-XNPCCore's hire arrow
+                    ScHireArrows.Frame(e);
                     // 3.4 (decision D8): while the hand is holstered - Voice Control's chat holster (a dialog, trade or inventory
                     // window open on this NPC, or its chat pause) or 0-XNPCCore's own stow, both Hand.SelectHoldingMode(Bare) -
                     // SC's pose writers stand aside: no relax verdict applied, no carry pose re-asserted (KeepCarry would
@@ -2127,6 +2132,9 @@ namespace SurvivorCommunity
                     // World.SpawnEntityInWorld's prefix, before 0-XNPCCore's postfix calls this) or was read from a save (a list
                     // name of an earlier session lives in its save; review M1) keeps its name - the creator's face, its own name
                     if (ScStreamerNames.KeepsName(npc)) Count("x17-creator-name-kept-streamer-name");
+                    // round nc4 (Q8): the creator's name only when nobody around has it (0-XNPCCore's own rule); taken, the body
+                    // keeps its own, already free name (ScUniqueNames, from the spawn prefix)
+                    else if (v4 != null && !string.IsNullOrEmpty(c.Name) && ScUniqueNames.CreatorNameTaken(npc, c.Name)) Count("x17-creator-name-taken-kept-own");
                     else if (v4 != null && !string.IsNullOrEmpty(c.Name)) v4.FirstName = c.Name;
                     Count("x17-creator-face-taken");
                     ScLog.Verbose("creator face '" + c.Name + "' taken by stranger id " + npc.entityId + " (SC's clothes kept)");
@@ -2146,6 +2154,11 @@ namespace SurvivorCommunity
         public const string AimSpreadCvar = "SdcsAimSpread";
         /// <summary>XNPC's bandit spread cvar (3.4.02): npcSdcsBase's SdcsBanditAim adds it to the hip spread (perc_add).</summary>
         public const string BanditSpreadCvar = "SdcsBanditSpread";
+        /// <summary>
+        /// Round nc4: XNPC's aimed spread cvar (0-XNPCCore 3.4.07): npcSdcsBase adds it to SpreadMultiplierAiming (perc_add), which
+        /// counts while the game's aiming flag is on - SC's bodies' since SurvivorAds (ScAim, the user's decision Q1).
+        /// </summary>
+        public const string AimSpreadAdsCvar = "SdcsAimSpreadAds";
 
         /// <summary>X18: 0-XNPCCore 3.4.02's aim tick (private, 1 Hz from the controller's Update, after SdcsLevelTick).</summary>
         public static MethodBase AimTickTarget()
@@ -2188,8 +2201,9 @@ namespace SurvivorCommunity
         ///
         /// For our bodies (ScXnpc.IsBody: SC's survivor classes, strangers included, and SC's raiders) the tick is skipped and
         /// SdcsAimSpread held at ScConfig.XnpcAimSpread instead: -1 by default, which zeroes the hip multiplier, so the gun adds
-        /// no spread of its own and the Shooting stars alone place the shot (their bodies never aim down sights: ScAim keeps
-        /// AimingGun false, so the hip spread is the one that counts); 0 leaves the cvar off, which is a player's hip-fire spread
+        /// no spread of its own and the Shooting stars alone place the shot (round nc4: 0-XNPCCore 3.4.07's aimed spread,
+        /// SdcsAimSpreadAds, is held the same - with SurvivorAds the game's aiming flag follows 0-XNPCCore's ADS decision, so
+        /// the aimed spread counts at range and the hip one close in); 0 leaves the cvar off, which is a player's hip-fire spread
         /// with that gun (wider than level 1's for most guns: an AK 2.8 degrees against level 1's 1.85). Every other XNPC NPC
         /// keeps XNPC's tick. The method is ~450 bytes of IL (not inlined); the counter shows it runs.
         /// </summary>
@@ -2214,6 +2228,9 @@ namespace SurvivorCommunity
                     if (!ScConfig.ShootingSkill) { Count("x18-aim-tick-xnpc-skill-off"); return true; }
                     Count("x18-aim-tick-skipped");
                     if (HoldCvar(e.Buffs, AimSpreadCvar, ScConfig.XnpcAimSpread)) Count("x18-aim-spread-held");
+                    // round nc4 (Q1): the aimed spread too - with SurvivorAds the game's aiming flag is on at range, and the stars
+                    // alone still place the shot
+                    if (HoldCvar(e.Buffs, AimSpreadAdsCvar, ScConfig.XnpcAimSpread)) Count("x18-aim-spread-ads-held");
                     return false;
                 }
                 catch (Exception ex)
@@ -2614,6 +2631,64 @@ namespace SurvivorCommunity
                 catch (Exception ex)
                 {
                     ScLog.Once("xnpc-lineoffire", ex);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ X27: the same cap on the gun walks (3.4.07) ----
+
+        /// <summary>
+        /// X27 (round nc4): 0-XNPCCore 3.4.07's UAI.UAIConsiderationSdcsNoLineOfFire.GetScore(Context, object), by name - the exit
+        /// of its new gun walks (MarkApproach, AssistApproach in SdcsNpcRangedAdvanced): 1 while her gun cannot reach the enemy
+        /// with a clear line, the exact complement of the shot's gate (UAIConsiderationSdcsLineOfFire) at the gun's FULL range.
+        /// </summary>
+        public static MethodBase NoLineOfFireTarget()
+        {
+            Type t = ScTypes.Find("UAI.UAIConsiderationSdcsNoLineOfFire");
+            if (t == null) return null;
+            MethodInfo m = AccessTools.DeclaredMethod(t, "GetScore", new[] { typeof(UAI.Context), typeof(object) });
+            return m != null && m.ReturnType == typeof(float) ? m : null;
+        }
+
+        /// <summary>
+        /// X27. X24 caps the shot at the Shooting-star engage range (ScShooting.RangedCap), but the walk's exit was the gun's full
+        /// range: a 2-star follower with a hunting rifle walked to rifle range, stopped, and stood without firing. Here the exit
+        /// keeps the walk going (1) beyond the same cap, unless the target is shooting at her (ScShooting.ReturnsFire: X24 lets
+        /// that shot through at the gun's range), so she closes to a range she will shoot from. The twin of X24, counted.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_NoLineOfFireCap
+        {
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                if (NoLineOfFireTarget() != null) return true;
+                ScLog.Warn("0-XNPCCore UAIConsiderationSdcsNoLineOfFire.GetScore not found - its gun walks stop at the gun's full range, past SC's Shooting cap (0-XNPCCore before 3.4.07?)");
+                return false;
+            }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return NoLineOfFireTarget(); }
+
+            [HarmonyPostfix]
+            public static void Postfix(UAI.Context _context, object _target, ref float __result)
+            {
+                try
+                {
+                    if (__result > 0f) return;                       // no line yet: she walks anyway
+                    EntityAlive self = _context != null ? _context.Self : null;
+                    if (self == null || self.isEntityRemote || !ScXnpc.IsBody(self)) return;
+                    float cap = ScShooting.RangedCap(self, 0);
+                    if (cap < 0f) return;
+                    EntityAlive t = UAI.UAIUtils.ConvertToEntityAlive(_target);
+                    if (t == null || self.GetDistance(t) <= cap) return;
+                    if (ScShooting.ReturnsFire(self, t)) return;    // X24 lets that shot through: no need to close in
+                    __result = 1f;
+                    Count("x27-gun-walk-past-cap");
+                }
+                catch (Exception ex)
+                {
+                    ScLog.Once("xnpc-nolineoffire", ex);
                 }
             }
         }

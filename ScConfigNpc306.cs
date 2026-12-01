@@ -75,6 +75,30 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool SharePartyCap = true;
 
+        // ------------------------------------------------------------------ round nc4: 0-XNPCCore 3.4.07 (the user's decisions) ----
+
+        /// <summary>
+        /// Round nc4 (Q7): a member on a physical supply or mining run (or walking to an outpost) shows 0-XNPCCore's hire arrow on
+        /// the map and compass while her body is loaded (ScHireArrows). Residents never get one during a shift or a talk hold.
+        /// </summary>
+        public static bool RunnerMapArrows = true;
+
+        /// <summary>
+        /// Round nc4 (Q1): the game's aiming flag (EntityAlive.AimingGun) on SC's bodies - members, strangers, raiders - follows
+        /// 0-XNPCCore 3.4.07's aim-down-sights decision (from 10 m, a coin flip to 15 m, zombies only by its settings): the aimed
+        /// shot's critical and stagger, the smaller kickback, aim-only perks. SC's pose (ScAim) stays SC's and the Shooting stars
+        /// still decide where shots land. false: aiming stays a pose only (SurvivorAimVisualOnly).
+        /// </summary>
+        public static bool SurvivorAds = true;
+
+        /// <summary>
+        /// Round nc4 (Q5): SC's own walks - the roam, the walk to the campfire, the walk back to the post (residents, enclave
+        /// people) and a physical runner's legs - go straight across open ground when 0-XNPCCore 3.4.07's line check finds it
+        /// clear (ScStraightWalk), falling back to a route when the line closes or she stalls. Fights keep their routes.
+        /// false: every walk asks for its route as before.
+        /// </summary>
+        public static bool StraightWalks = true;
+
         private static void ResetNpc306()
         {
             MemberBond = true;
@@ -96,12 +120,18 @@ namespace SurvivorCommunity
             MemberDrinksCooldownHours = 12f;
             MemberWeaponPerks = true;
             SharePartyCap = true;
+            RunnerMapArrows = true;           // round nc4 (Q7)
+            SurvivorAds = true;               // round nc4 (Q1)
+            StraightWalks = true;             // round nc4 (Q5)
             // the per-world state of the three rounds: a new world starts with none of it
             ScBond.Reset();
             ScPerks.Reset();
             ScDrinks.Reset();
             ScPartyCap.Reset();
             Patches_Relationship.Reset();
+            ScHireArrows.Reset();             // round nc4
+            ScStraightWalk.Reset();           // round nc4 (Q5)
+            ScUniqueNames.Reset();            // round nc4 (Q8)
         }
 
         private static void ParseNpc306(DynamicProperties p)
@@ -126,6 +156,9 @@ namespace SurvivorCommunity
             ParseFloat(p, "MemberDrinksCooldownHours", ref MemberDrinksCooldownHours, 0f, 720f);
             ParseBoolKey(p, "MemberWeaponPerks", ref MemberWeaponPerks);
             ParseBoolKey(p, "SharePartyCap", ref SharePartyCap);
+            ParseBoolKey(p, "RunnerMapArrows", ref RunnerMapArrows);     // round nc4 (Q7)
+            ParseBoolKey(p, "SurvivorAds", ref SurvivorAds);             // round nc4 (Q1)
+            ParseBoolKey(p, "StraightWalks", ref StraightWalks);         // round nc4 (Q5)
         }
 
         /// <summary>The config line's U4-U6 part.</summary>
@@ -139,7 +172,10 @@ namespace SurvivorCommunity
                    + " drinks=" + (MemberDrinks > 0 ? "followers to " + MemberDrinks + " below " + MemberDrinksBelow + " (" + MemberDrinkItem + ", every "
                                                       + MemberDrinksCooldownHours.ToString("0.##", CultureInfo.InvariantCulture) + " h)" : "off")
                    + " weaponPerks=" + MemberWeaponPerks
-                   + " sharePartyCap=" + SharePartyCap;
+                   + " sharePartyCap=" + SharePartyCap
+                   + " runnerArrows=" + RunnerMapArrows
+                   + " survivorAds=" + SurvivorAds
+                   + " straightWalks=" + StraightWalks;
         }
 
         private static string Signed(int v) { return (v >= 0 ? "+" : "") + v.ToString(CultureInfo.InvariantCulture); }

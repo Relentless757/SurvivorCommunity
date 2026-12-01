@@ -82,9 +82,13 @@ namespace UAI
             if (!ScSocial.GatherSpotOf(self, out spot, out fire, out arrived)) { Stop(_context); return; }
             if (Near(self, spot)) { Stand(self); return; }
             self.moveHelper.CanBreakBlocks = false;
-            self.FindPath(spot, self.GetMoveSpeed(), false, null);
+            // round nc4 (Q5): straight to her place on open ground, else the route
+            if (!ScStraightWalk.TryGo(self, spot, self.GetMoveSpeed(), GatherLine)) self.FindPath(spot, self.GetMoveSpeed(), false, null);
             retryAt[id] = Time.time + 2f;
         }
+
+        /// <summary>Round nc4 (Q5): the walk to the fire's straight line (ScStraightWalk's owner name).</summary>
+        private const string GatherLine = "gather";
 
         public override void Update(Context _context)
         {
@@ -102,11 +106,13 @@ namespace UAI
                 self.RotateTo(look.x, look.y, look.z, 30f, 0f);
                 return;
             }
+            // round nc4 (Q5): walking straight there - no route to test (a closed line or a stall asks for it here)
+            if (ScStraightWalk.Tick(self, GatherLine, spot)) { self.SetLookPosition(spot); return; }
             float t;
             if (self.getNavigator().noPathAndNotPlanningOne() && (!retryAt.TryGetValue(id, out t) || Time.time >= t))
             {
                 retryAt[id] = Time.time + 2f;
-                self.FindPath(spot, self.GetMoveSpeed(), false, null);
+                if (!ScStraightWalk.TryGo(self, spot, self.GetMoveSpeed(), GatherLine)) self.FindPath(spot, self.GetMoveSpeed(), false, null);
             }
             self.SetLookPosition(spot);
         }
@@ -129,6 +135,7 @@ namespace UAI
             int id = self.entityId;
             standing.Remove(id);
             retryAt.Remove(id);
+            ScStraightWalk.End(self);     // round nc4 (Q5)
             self.getNavigator().clearPath();
             if (self.moveHelper != null) { self.moveHelper.Stop(); self.moveHelper.CanBreakBlocks = true; }
             if (!self.IsDead()) self.SetLookPosition(Vector3.zero);

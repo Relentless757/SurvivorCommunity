@@ -45,6 +45,9 @@ namespace SurvivorCommunity
     ///                                                                              only, the shift goes on (followers: its Stay)
     ///   C1o SdcsProgress.List(EntityAlive)                                postfix  "Your progress": a member's role rows show her
     ///                                                                              star level, no craft ladder
+    ///   C1p Progression.SetupData() (vanilla, private)                    postfix (last, after 0-XNPCCore's)  round nc4: a member's
+    ///                                                                              crafting skills and book perks back in her effect
+    ///                                                                              lists after 0-XNPCCore 3.4.07's perk prune
     ///
     /// X3 (round 28, 0-XNPCCore 3.4.04; vanilla's dialog window).
     ///   X3a XUiC_DialogWindowGroup.OnOpen()                               postfix  a talk with a resident at home links her to the
@@ -1239,7 +1242,7 @@ namespace SurvivorCommunity
         /// X3a (the user's decision 1, 2026-11-10). As a talk opens on a resident at home, ScWork.StartTalk links her to the
         /// player (the work shift's Owner link in its Talk phase), so 0-XNPCCore 3.4.04's hired rows - each gated on SCore's
         /// Leader requirement, which accepts the leader or the owner - show and work for her: Craft... (decision 2: the members'
-        /// only craft row), Jobs and gear, Show me your inventory. A postfix: OnOpen has set the dialog and its statement and
+        /// only craft row), Jobs and orders, Show me your inventory. A postfix: OnOpen has set the dialog and its statement and
         /// marked the response list dirty, which fills on its next Update - after this, so it sees the link (SCore's leader cache
         /// is dropped with it). Also the hold-E ring's jump into her dialog (Weapons, Read, Progress) opens here. The hold's end
         /// (2 s after the last talk window closed) and its turn into a shift are ScWork.Tick's. Host only (CanHold); a member who
@@ -1302,6 +1305,53 @@ namespace SurvivorCommunity
                 catch (Exception e)
                 {
                     ScLog.Once("craft-progress-rows", e);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ C1p (round nc4): 0-XNPCCore 3.4.07's perk prune ----
+
+        /// <summary>0-XNPCCore 3.4.07's Harmony id: its SdcsNpcPerkPrunePatch postfix on Progression.SetupData runs before C1p.</summary>
+        private const string XnpcHarmonyId = "com.npcsdcscharacters";
+
+        /// <summary>Vanilla's Progression.SetupData(), private void: every Progression's effect lists are built here (ScCraft's nc4 notes).</summary>
+        public static MethodBase SetupDataTarget()
+        {
+            MethodInfo m = AccessTools.DeclaredMethod(typeof(Progression), "SetupData", Type.EmptyTypes);
+            return m != null && m.ReturnType == typeof(void) && !m.IsStatic ? m : null;
+        }
+
+        /// <summary>
+        /// C1p (round nc4). After 0-XNPCCore's prune (its postfix on the same method, ordered before this one), a member's crafting
+        /// skills and book perks go back into her Progression's effect lists (ScCraft.RestoreIfMember); nobody else is touched.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_MemberPerkPruneUndone
+        {
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                if (SetupDataTarget() != null) return true;
+                ScLog.Warn("vanilla Progression.SetupData() not found (game update?) - SurvivorCommunity cannot undo 0-XNPCCore's perk prune on members at"
+                           + " setup; it still does it each second (ScCraft.OwnsProgression)");
+                return false;
+            }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return SetupDataTarget(); }
+
+            [HarmonyPostfix]
+            [HarmonyPriority(Priority.Last)]
+            [HarmonyAfter(XnpcHarmonyId)]
+            public static void Postfix(Progression __instance)
+            {
+                try
+                {
+                    ScCraft.RestoreIfMember(__instance);
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("craft-perkprune", e);
                 }
             }
         }

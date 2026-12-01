@@ -395,7 +395,7 @@ public class DialogRequirementScOwnMember : BaseDialogRequirement
 
 /// <summary>
 /// Round MP6 (part G): the NPC is a member of another community than the talker's (ScGates.IsForeignMember) - value="not" hides
-/// 0-XNPCCore's rows that act on her (her inventory, her Jobs and gear page) from an outsider, while a stranger, a hired
+/// 0-XNPCCore's rows that act on her (her inventory, her Jobs and orders page) from an outsider, while a stranger, a hired
 /// companion and the talker's own members keep them. Never true with one community. Any machine.
 /// </summary>
 public class DialogRequirementScForeignMember : BaseDialogRequirement

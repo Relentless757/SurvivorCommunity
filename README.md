@@ -47,8 +47,10 @@ This is a test build. Expect bugs, and please play it on a new save made for tes
 ### Requirements
 
 - 7 Days to Die **3.4** (this build is for 3.4 only).
-- **0-SCore** 3.4.25.925 or newer (an older one makes residents notice enemies only half as far away).
-- **0-XNPCCore** 3.4.06 (final) with its **Voice Control** (the Voice Control DLL is included in the 0-XNPCCore folder).
+- **0-SCore** 3.4.31.916 or newer (3.4.25.925 still works; an older one makes residents notice enemies only half as far
+  away).
+- **0-XNPCCore** 3.4.07 with its **Voice Control** (the Voice Control DLL is included in the 0-XNPCCore folder). 3.4.06
+  (final) still runs, without what this build adds for 3.4.07.
 - **Easy Anti-Cheat off** (SC is a Harmony mod).
 - **Multiplayer:** the server and every player need this same build (section 21).
 
@@ -187,6 +189,12 @@ until their favor is done.
 
 If a UI mod lays out the talk window so that the card covers your responses, drag the card by its name bar: it stays
 where you put it, also in later talks. Right-click the name bar, or type `sc ui reset` in the console, to put it back.
+
+### Names
+
+With 0-XNPCCore 3.4.07, a new survivor never gets a first name that someone near you, a member of a community, a
+survivor you have met or an enclave's person already has (women draw from 37 names, men from 44). People already in
+your world keep their names, also when two of them share one.
 
 ### Streamer names
 
@@ -465,7 +473,8 @@ The **Campfire** also hosts **Enact rationing**:
 
 - Members at home are **residents**. By day they walk about the whole base, stopping 10 to 20 seconds at each spot. At
   night, or with an enemy they can see within about 15 m, they go back to their post; at bedtime, if the base has beds,
-  those off duty go to bed instead (below).
+  those off duty go to bed instead (below). With 0-XNPCCore 3.4.07 they walk straight across open ground instead of
+  following a planned route, and take a route again where something is in the way (`StraightWalks`).
 - Residents **defend the base:** they go after any awake enemy inside the home zone within **22 m** of their post (or of
   themselves while roaming) that is after a member or you, even one they cannot see from there, fight it and walk back.
   Sleepers in a base built in a POI are left asleep, and Cowardly members stay put.
@@ -740,6 +749,9 @@ window showing every stack in every storage box you placed inside the home zone,
   and every free slot shows. With RE Inventory, its own grid shows linked storage.
 - The packing station and the land claim block's own storage are not part of it. Boxes in chunks that are not loaded are
   out of reach (the strip says how many chunks were skipped).
+- **Crafting and block upgrades use these boxes too** while you stand in the home (`CraftFromBaseStorage`,
+  `UpgradeRepairFromStorage`). SC turns 0-SCore's crafting and upgrading from storage on for this itself, so an 0-SCore
+  update that ships them off does not switch it off.
 
 ### Influence
 
@@ -825,15 +837,17 @@ are:
 
 | Member | Rows |
 |---|---|
-| **Resident at home** (you both inside the base) | Let's talk about the community. / Come with me. / I need you to go find supplies. / Equipment... / Craft... / Jobs and gear / It is time for you to leave the community. / Nevermind. |
+| **Resident at home** (you both inside the base) | Let's talk about the community. / Come with me. / I need you to go find supplies. / Equipment... / Craft... / Jobs and orders / It is time for you to leave the community. / Nevermind. |
 | **Resident, but you or they are outside the base** | Let's talk about the community. / Come with me. / I need you to go find supplies. / Equipment... / It is time for you to leave the community. / Nevermind. |
-| **Resident on a work shift** | Let's talk about the community. / Come with me. / That's all for now. / Equipment... / Craft... / Jobs and gear / Nevermind. |
+| **Resident on a work shift** | Let's talk about the community. / Come with me. / That's all for now. / Equipment... / Craft... / Jobs and orders / Nevermind. |
 | **Guard on watch** | As a resident outside the base (orders are refused until you relieve them at their post) |
-| **Follower** | Let's talk about the community. / Go back home. / Come here / Equipment... / Craft... / Order wheel / Jobs and gear / It is time for you to leave the community. / Nevermind. |
+| **Follower** | Let's talk about the community. / Go back home. / Come here / Equipment... / Craft... / Order wheel / Jobs and orders / It is time for you to leave the community. / Nevermind. |
 | **Runner met on the road** | Let's talk about the community. / Head home now. / It is time for you to leave the community. / Nevermind. |
 | **Outpost stand-in** | Nevermind. |
 
-- **Jobs and gear** opens 0-XNPCCore's hold-E ring on them: Jobs, Equipment, Read and Your progress.
+- **Jobs and orders** opens 0-XNPCCore's hold-E ring on them: Jobs, Orders, Roles, Emotes, Read and Your progress.
+  **Orders** (Crouch, Scout, Guard and return, the patrol and Clear building) is for followers: a member who is not
+  following does not get it, on this page or on the hold-E ring.
 - **Equipment...** opens the member inventory panel, where you also change their weapons, armor, job tools and the ammo
   type of their gun (section 15). The hold-E ring's **Equipment** opens the same panel, so the ring shows no separate
   **Inventory** on members. With 0-XNPCCore 3.4.05 the row is called "Show me your inventory".
@@ -843,7 +857,7 @@ are:
 
 When you talk to a **resident at home** (both of you inside the base, and they are not on watch), they are linked to you
 while the talk or anything you open from it is open: the craft window, their inventory, the order wheel or their hold-E
-ring. That is what lets 0-XNPCCore's **Craft...**, **Jobs and gear** and **Equipment...** work for a resident.
+ring. That is what lets 0-XNPCCore's **Craft...**, **Jobs and orders** and **Equipment...** work for a resident.
 
 - Give them a craft order or a job, and the link becomes a **work shift** (section 7).
 - Otherwise the link ends quietly **2 seconds** after the last of those windows closes, and they walk back to their post.
@@ -938,7 +952,7 @@ specialty's roles; after that, your changes on the order wheel's Roles page, by 
 **Crafting magazines are training.** A crafting magazine for one of their specialty's skills gives **10 specialty XP per
 level** it would have granted (so 55 magazines take a member from 1 to 7 stars, before bonuses). Magazines for other
 skills, and all magazines once their specialty has 7 stars, show as "won't help her" on their Read page and are never
-used up. Reading is under **Jobs and gear**.
+used up. Reading is under **Jobs and orders**.
 
 ### Work shifts (residents crafting at home)
 
@@ -960,11 +974,11 @@ A resident can craft at home on a **work shift**:
 
 ### Home jobs and the work kit
 
-Residents also do 0-XNPCCore's **home jobs**, picked from **Jobs and gear** (the Jobs page) during the talk:
+Residents also do 0-XNPCCore's **home jobs**, picked from **Jobs and orders** (the Jobs page) during the talk:
 
 - **Allowed for residents:** harvesting wood, picking plants and crops, Butcher, Base Repair, Combat Repair, and Craft.
-- **Followers only:** Mine (and clay), Loot here, and Follow + loot. A resident asked to do one of these says to take
-  them along instead. For Mine and Dig clay, a resident points you to a **mining run** (see [Mining runs](#mining-runs)),
+- **Followers only:** Mine (and clay), Loot here, Follow + loot, and 0-XNPCCore's **Clear building**. A resident asked to
+  do one of these says to take them along instead. For Mine and Dig clay, a resident points you to a **mining run** (see [Mining runs](#mining-runs)),
   which brings real ore, stone or clay into the home crates.
 
 How home jobs work:
@@ -1010,7 +1024,9 @@ walk back.
   post. The community window shows each leg ("Walking to...", "Searching...", "On the way home...", "At the gate").
 - **Near you** they are a real NPC: you can follow them, escort them, talk to them (**"Head home now."**) or watch them
   fight. **Far away** they are carried along their route on the game clock, and come back as the same person when you get
-  near.
+  near. While they are near enough to be a real NPC, a pale-blue **arrow with their name** shows them on your map and
+  compass (0-XNPCCore 3.4.07's hire arrow; `RunnerMapArrows`). Residents at home never get one, also not during a work
+  shift or a talk.
 - **Getting past trouble:** a runner who would run from a fight (Cowardly, or badly hurt with nothing to heal with) does
   not run from a zombie only to walk straight back into it. While something that is after them or can see them stands in
   their way, they step around it, or hold back and shoot. After 30 seconds of waiting on one leg of the trip they move
@@ -1213,8 +1229,10 @@ description shows the ones your settings use.
 - **A shift** lasts **12 game hours** and takes **3 ammo bundles** from the stockpile at its start (no shift with fewer).
   That ammo pays for the guard's refills first. After a full shift the guard **rests 12 hours**.
 - **On watch** the guard stays on the post: no roaming, no chasing, no fleeing, weapon always up. They face the post's
-  way, **see 50% farther**, and shoot whatever comes into range. If they have not reached the post about 30 seconds after
-  setting off, they are placed on it while you are not looking.
+  way, **see 50% farther**, and shoot whatever comes into range: out to their gun's own range, up to **80 m**
+  (`WatchEngageMax`), not only as far as their Shooting stars reach. Their stars still decide where the shots land, so far
+  shots mostly miss and use the stockpile's ammo. If they have not reached the post about 30 seconds after setting off,
+  they are placed on it while you are not looking.
 - **Call-outs:** while you are at the base, a guard on watch calls out a horde when it is called ("a horde is gathering to
   the north!") and when they first see it, and an orange skull marker shows its side on the compass and map. When the
   attack is held they call the all clear, unless it was a stalled fight that ended with zombies still standing (then the
@@ -1303,7 +1321,8 @@ both the outpost and your home are unloaded.
 ### Establishing an outpost
 
 1. Clear a building at least **150 m** from home. Zombies or animals that wander in after you cleared it don't count; its
-   own sleepers, raiders and hostile survivors do.
+   own sleepers, raiders and hostile survivors do. A building your followers cleared for you (0-XNPCCore's **Clear
+   building**) counts as cleared too, for outposts and for a survivor's "clear that building" favor.
 2. Place a land claim inside it and pick **Establish outpost** on the claim's radial, or place an **Outpost Claim Block**, which
    establishes itself when placed.
 3. It needs a **powered radio station**, the one at home or one inside the building itself, and a fee of **2 materials
@@ -1443,7 +1462,9 @@ raiders. Each group is an **enclave** with a name and a building of its own.
 - **Markers:** a gray fortress for a neutral enclave, green for Friendly, blue for Allied (also on the compass within 600
   m), a red skull for raiders and hostile groups (on the compass within 300 m).
 - **Their building is theirs:** no zombies, no land claims, no outposts, no trader quests there. Its loot containers
-  belong to them ("That belongs to <name>.").
+  belong to them ("That belongs to <name>."), and no NPC loots them: not your followers on a loot job, not anyone's.
+  0-XNPCCore's **Clear building** is refused there too ("This is <name>'s place. I won't clear out their home."; in a
+  raider group's building: "<name> hold this place. A raider nest is a fight, not a room-by-room sweep.").
 - **Their doors are open to visitors:** every locked door of their building (doors, double doors, gates, hatches, garage
   and vault doors) is unlocked when you come near, raiders' too, so you can walk in and find them. The doors are not
   opened and do not become yours (you cannot lock them), and they stay unlocked if the group falls or moves. Their
@@ -1754,6 +1775,10 @@ catalog, and real armor pieces in their equipment slots.
   her posture and why, and her weapon's clock; `sc xnpc` counts every member's weapon changes.
 - **Shooting skill aims the gun:** they hit nearly every shot within 5 m per Shooting star (5 m at 1 star, 35 m at 7),
   fewer beyond, and aim at the chest.
+- **Aiming down the sights (with 0-XNPCCore 3.4.07):** at a zombie 15 m or more away (half the time from 10 m) they count as
+  aiming down the sights, as 0-XNPCCore decides it: aimed shots get the critical hit and stagger a player's would, the gun
+  kicks less and aim-only perks count. Up close they fire from the hip. They still shoulder the gun as before, and their
+  Shooting stars still decide where the shots land (`SurvivorAds`).
 - They swing melee weapons as fast as the weapon allows, at the weapon's real reach.
 - **Your people hold fire** while you or another friendly is in their line of fire at close range.
 - **Out of danger** they lower their arms and put their weapon out of sight.
@@ -1786,7 +1811,7 @@ catalog, and real armor pieces in their equipment slots.
 
 ### The member inventory panel
 
-**Equipment...** on a member (the talk row, the hold-E ring's Equipment, or Jobs and gear's Equipment) opens SC's
+**Equipment...** on a member (the talk row, the hold-E ring's Equipment, or Jobs and orders's Equipment) opens SC's
 **Survivor Inventory** panel beside your backpack, instead of 0-XNPCCore's equipment window or the looting screen
 (strangers, recruits, raiders and enclave people still get those). It holds:
 
@@ -2160,6 +2185,7 @@ These are the ones you are most likely to change. The file has many more.
 | `SharePartyCap` | true | "Come with me." also respects 0-XNPCCore's party cap (8, paid companions included); false: only `MaxFollowers` |
 | `PostRadius` | 8 | Residents' posts are within this many blocks of the land claim block |
 | `ResidentRoamZone` | true | Residents walk about the whole base by day (false: they stay near their post) |
+| `StraightWalks` | true | With 0-XNPCCore 3.4.07: residents, enclave people and runners walk straight across open ground (their roam, the walk to the campfire, the walk back to their post, a run's legs); false: every walk takes a planned route. Fights always take routes |
 | `HomeKeepLoaded` / `HomeKeepLoadedRange` | true / 250 | Keep the home zone loaded while you are within this many meters |
 | `AutoHomeFirstClaim` | false | true: your first land claim becomes the home by itself, as before (false: you start a community from a claim's radial) |
 | `CommunityFriendlyFire` | false | true lets your shots hurt your own members |
@@ -2246,6 +2272,7 @@ These are the ones you are most likely to change. The file has many more.
 | Setting | Default | What it does |
 |---|---|---|
 | `PhysicalRuns` | true | Runners walk to a real building (false: hidden one-day runs). Posting journeys always walk |
+| `RunnerMapArrows` | true | With 0-XNPCCore 3.4.07: a runner (or a member walking to an outpost) shows on your map and compass while near you |
 | `MaxRunners` | 3 | Most runners out at once |
 | `RunMinDist` / `RunMaxDist` | 150 / 700 | How far runners go (meters) |
 | `RunSiteHours` | 6 | Game hours spent searching the site |
@@ -2307,6 +2334,7 @@ These are the ones you are most likely to change. The file has many more.
 | `WatchPosts` / `WatchMaxPosts` | true / 4 | Watch posts on, and how many |
 | `WatchPostArrow` | true | An arrow shows the way a Watch post's guard will look |
 | `WatchShiftHours` / `WatchRestHours` / `WatchShiftAmmo` | 12 / 12 / 3 | A guard's shift, rest, and ammo bundles per shift |
+| `WatchEngageMax` | 80 | A guard on watch fires out to their gun's range, up to this many meters (0: the Shooting-star range, as off watch) |
 | `LightsOut` | true | The Defense entry offers Lights out (section 9) |
 | `LightsOutPeopleNoise` / `LightsOutBeforeDuskHours` | 0.5 / 2 | The people's noise during lights out (0.5: halved); how many hours before dusk it can be ordered (24: any time) |
 | `LightsOutGenerators` | true | Lights out switches the base's running generators off until dawn (false: only the people's noise) |
@@ -2347,6 +2375,7 @@ These are the ones you are most likely to change. The file has many more.
 | `ReviveMedicMinHealth` / `ReviveMedicRange` / `ReviveNoGainSeconds` | 0.35 / 60 / 12 | A medic under this share of her health doesn't go, nor one farther off than this many meters; one who gets no closer in this many seconds gives up and the next one goes |
 | `DownedTell` | true | Messages when a member goes down, which medic is coming (or why nobody can), when she's back up, and if she bleeds out; false: only 0-XNPCCore's own "is down!" and its warnings |
 | `ShootingSkill` | true | Shooting stars decide NPC accuracy |
+| `SurvivorAds` | true | With 0-XNPCCore 3.4.07: survivors count as aiming down the sights at range by its rule (aimed critical hits and stagger, less kickback, aim-only perks); their stars still decide where shots land |
 | `Overwhelmed` | true | NPCs keep shooting when several enemies are on them |
 | `TeamMelee` | true | Members fight with their melee weapon in a fight their side can win (section 15); false: never - every fight with a gun is "kite" |
 | `TeamRadius` | 15 | How far around a member her side and the enemies are counted (meters) |

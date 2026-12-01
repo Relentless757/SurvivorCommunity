@@ -149,6 +149,49 @@ namespace SurvivorCommunity
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static bool NpcUnmapped(string weapon) { return NPCSdcsCharacters.Pure.WeaponRollRules.AmmoUnmapped(weapon); }
 
+        /// <summary>Round nc4: 0-XNPCCore's AmmoUnresolved is there (3.4.07+); null until asked, false on an older 0-XNPCCore.</summary>
+        private static bool? npcResolvesMagazine;
+
+        /// <summary>
+        /// Round nc4: does 0-XNPCCore's own grant (3.4.07: its ammo table, else the gun's first Magazine_items entry) cover this
+        /// gun? False on an 0-XNPCCore before 3.4.07, whose grant skipped every unmapped gun (SC grants it then, as before).
+        /// </summary>
+        private static bool NpcGrantsOwnMagazine(string weapon, ItemClass gun)
+        {
+            if (npcResolvesMagazine == false) return false;
+            try
+            {
+                bool covered = !NpcAmmoUnresolved(weapon, GunFirstMagazine(gun));
+                npcResolvesMagazine = true;
+                return covered;
+            }
+            catch (MissingMethodException)
+            {
+                npcResolvesMagazine = false;
+                ScLog.OnceOut("bandit-ammo-unresolved", "raiders: 0-XNPCCore has no WeaponRollRules.AmmoUnresolved (before 3.4.07) - SC grants an unmapped gun's spawn ammo itself, as before");
+                return false;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool NpcAmmoUnresolved(string weapon, string firstMagazine) { return NPCSdcsCharacters.Pure.WeaponRollRules.AmmoUnresolved(weapon, firstMagazine); }
+
+        /// <summary>
+        /// Round nc4: the gun's first magazine item as 0-XNPCCore 3.4.07 reads it (SdcsLookApplier.GunFirstMagazine, private): the
+        /// first non-empty MagazineItemNames[0] of any of its attack actions, or null.
+        /// </summary>
+        private static string GunFirstMagazine(ItemClass gun)
+        {
+            if (gun == null || gun.Actions == null) return null;
+            for (int i = 0; i < gun.Actions.Length; i++)
+            {
+                ItemActionAttack a = gun.Actions[i] as ItemActionAttack;
+                if (a == null || a.MagazineItemNames == null || a.MagazineItemNames.Length == 0) continue;
+                if (!string.IsNullOrEmpty(a.MagazineItemNames[0])) return a.MagazineItemNames[0];
+            }
+            return null;
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static int NpcSpawnCount(EntityClass ec, out bool grant)
         {
@@ -405,6 +448,9 @@ namespace SurvivorCommunity
         /// the ammo 0-XNPCCore's table names - or, for a gun its table does not know (unmapped: IZY Classic), the gun's own
         /// first magazine item. mapped: also for a gun 0-XNPCCore knows (SC seeding an index it set itself); false gives
         /// only the unmapped ones (X1c, after 0-XNPCCore's own grant). The rounds given.
+        /// Round nc4: 0-XNPCCore 3.4.07's own grant (its weapon section, which X1c's gear-only call runs) now gives an unmapped gun
+        /// its first Magazine_items entry too - so after it (mapped false) SC grants only what 0-XNPCCore still cannot resolve
+        /// (WeaponRollRules.AmmoUnresolved with the gun's first magazine, read as 0-XNPCCore reads it): one grant, never two.
         /// </summary>
         private static int GrantSpawnAmmo(EntityAlive e, string weapon, bool mapped)
         {
@@ -418,6 +464,11 @@ namespace SurvivorCommunity
                 bool unmapped = ammo == null && NpcUnmapped(weapon);
                 if (ammo == null && !unmapped) return 0;
                 if (ammo != null && !mapped) return 0;
+                if (!mapped && NpcGrantsOwnMagazine(weapon, gun))
+                {
+                    Patches_Xnpc.Count("x1c-unmapped-ammo-left-to-xnpc");     // round nc4: 0-XNPCCore 3.4.07 granted it
+                    return 0;
+                }
                 if (ammo == null) ammo = r.MagazineItemNames[0];
                 bool grant;
                 int count = NpcSpawnCount(ec, out grant);
@@ -615,8 +666,9 @@ namespace SurvivorCommunity
         /// skips the rest: the name roll, the archetype and the armour set (SC's look, name and clothes stay). The skipped
         /// Apply returns ApplyOutcome 0 (Done, the default result), so the drain does not retry. After it, on the host, SC
         /// empties the window into the bag and grants an unmapped gun's ammo (After). Everyone else: 0-XNPCCore's Apply.
-        /// Bound by name like the other 0-XNPCCore targets: should either method be gone, the patch is off and the bandit
-        /// raiders' empty look pool stops 0-XNPCCore's full applier before it changes anything (they keep their kit melee).
+        /// Bound by name like the other 0-XNPCCore targets: should either method be gone, the patch is off and 0-XNPCCore's full
+        /// applier runs - since 3.4.07 the bandit raiders' empty look pool sends it straight to its weapon section (it used to stop
+        /// it before anything changed): the same weapon roll and spawn ammo, without SC's After (the window into the bag, the kill XP).
         /// That is reported only where it matters (the R1 review's L3): the warning when the first bandit raider is made
         /// (WarnIfUnbound - an 0-XNPCCore without its bandits has no bandit raiders and stays quiet), and ModApi lists Apply
         /// as an expected target only while both methods exist (Bindable). Apply is far too big to inline; the counter shows
@@ -711,8 +763,8 @@ namespace SurvivorCommunity
 
             /// <summary>
             /// After the gear-only call, host: the hash of the weapon it holds by (the index guard), an unmapped gun's ammo
-            /// when this call rolled (0-XNPCCore grants none, and warns), the window emptied into the bag and dropped, the
-            /// kill XP bonus of the weapon (Q2).
+            /// when this call rolled and 0-XNPCCore could not grant it (round nc4: 3.4.07 grants the gun's first magazine itself;
+            /// before it, none, and warned), the window emptied into the bag and dropped, the kill XP bonus of the weapon (Q2).
             /// </summary>
             private static void After(EntityAlive e, int before)
             {

@@ -1196,6 +1196,20 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>
+        /// Round nc4 (UAIConsiderationScPosture action="gunwalk": 0-XNPCCore 3.4.07's MarkApproach and AssistApproach, a gun
+        /// holder's walk toward an enemy her gun cannot reach yet): may she walk to t with her gun? HOLD and SHELTER no (she
+        /// holds her spot, she shelters); every fight stance and no posture yes - KITE included: a gun holder is KITE until her
+        /// target is close, and the walk ends where her shot begins (the hurt KITE of the retreat is refused by the live facts
+        /// the consideration reads first). Not "approach": that one is the melee walk's, and refuses a gun in KITE. A pure read.
+        /// </summary>
+        public static bool AllowsGunWalk(EntityAlive self, EntityAlive t)
+        {
+            View v;
+            if (!Of(self, out v)) return true;
+            return v.P != Posture.Hold && v.P != Posture.Shelter;
+        }
+
         // ------------------------------------------------------------------ helpers ----
 
         private static bool IsFight(Posture p) { return p == Posture.Melee || p == Posture.Kite || p == Posture.Investigate; }
@@ -1356,10 +1370,13 @@ namespace UAI
     /// StandOffMin (3D) while KITE's wide band is hers (ScPosture.KitesWide: hurt with nothing to heal with, a gun with
     /// rounds), up to ScRetreat.WideGap for the run already going against it; 0 for everyone else and in every other
     /// posture. It replaced rt1's stand-off (ScStandOffHurt and its own walk). A throw is logged once and means 0.
+    /// Round nc4: action="gunwalk" on 0-XNPCCore 3.4.07's MarkApproach and AssistApproach (a gun holder's walk to where her gun
+    /// reaches): the approach's live facts (on watch, the retreat, hurt with nothing to heal with, cb1's hold), then
+    /// ScPosture.AllowsGunWalk - no walk in HOLD or SHELTER. A throw is logged once and means 1.
     /// </summary>
     public class UAIConsiderationScPosture : UAIConsiderationBase
     {
-        private const int Approach = 0, Keep = 1, Ranged = 2, Wide = 3;
+        private const int Approach = 0, Keep = 1, Ranged = 2, Wide = 3, GunWalk = 4;
         private int what = Approach;
 
         public override void Init(System.Collections.Generic.Dictionary<string, string> parameters)
@@ -1368,7 +1385,7 @@ namespace UAI
             string v;
             if (parameters == null || !parameters.TryGetValue("action", out v) || v == null) return;
             v = v.Trim().ToLowerInvariant();
-            what = v == "keep" ? Keep : v == "ranged" ? Ranged : v == "wide" ? Wide : Approach;
+            what = v == "keep" ? Keep : v == "ranged" ? Ranged : v == "wide" ? Wide : v == "gunwalk" ? GunWalk : Approach;
         }
 
         public override float GetScore(Context _context, object target)
@@ -1381,10 +1398,11 @@ namespace UAI
                 // whoever has one (a member, or a stand-in fighting as one); everyone else scores 1
                 if (ScWatch.Guarding(self.entityId)) return 0f;                    // a guard holds her post (any posture, any tick)
                 EntityAlive t = UAIUtils.ConvertToEntityAlive(target);
-                if (what == Approach)
+                if (what == Approach || what == GunWalk)
                 {
                     if (ScRetreat.Owns(self) || ScRetreat.HurtNoMedsMember(self)) return 0f;   // rt1: no chase out of her room; decision 10
                     if (ScPosture.Holds(self)) return 0f;                                       // round cb1: she holds her spot
+                    if (what == GunWalk) return ScPosture.AllowsGunWalk(self, t) ? 1f : 0f;     // round nc4
                     return ScPosture.AllowsApproach(self, t) ? 1f : 0f;
                 }
                 if (ScRetreat.Shelters(self)) return 0f;                            // rt1: sheltering (k1: only="shelter")
