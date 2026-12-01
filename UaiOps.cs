@@ -232,8 +232,14 @@ namespace UAI
             walks[id] = new ScStuck.Progress();
             ScRoamState.Active.Add(id);
             self.moveHelper.CanBreakBlocks = false;
+#if SC_V34
+            if (ScStraightWalk.TryGo(self, target, self.GetMoveSpeed(), RoamLine)) return;     // round nc4 (Q5): open ground, no route
+#endif
             self.FindPath(target, self.GetMoveSpeed(), false, null);
         }
+
+        /// <summary>Round nc4 (Q5): the roam's straight walks (ScStraightWalk's owner name).</summary>
+        private const string RoamLine = "roam";
 
         public override void Update(Context _context)
         {
@@ -248,15 +254,21 @@ namespace UAI
             if (!targets.TryGetValue(self.entityId, out target)) { Stop(_context); return; }
             float deadline;
             deadlines.TryGetValue(self.entityId, out deadline);
+#if SC_V34
+            // round nc4 (Q5): walking straight there - no route to test (a closed line or a stall asks for the route here)
+            bool straight = ScStraightWalk.Tick(self, RoamLine, target);
+#else
+            const bool straight = false;
+#endif
             // SCore clears a stalled human's path (a door leaf still swinging open in front of them): try once more
-            if (Time.time <= deadline && self.getNavigator().noPathAndNotPlanningOne() && Vector3.Distance(self.position, target) >= 1.5f
+            if (!straight && Time.time <= deadline && self.getNavigator().noPathAndNotPlanningOne() && Vector3.Distance(self.position, target) >= 1.5f
                 && retried.Add(self.entityId))
             {
                 self.FindPath(target, self.GetMoveSpeed(), false, null);
                 return;
             }
             bool blocked = self.moveHelper != null && self.moveHelper.BlockedTime > 2f;     // round nv1: named (furniture / doorway: stop pushing)
-            if (Time.time > deadline || self.getNavigator().noPathAndNotPlanningOne() || Vector3.Distance(self.position, target) < 1.5f
+            if (Time.time > deadline || (!straight && self.getNavigator().noPathAndNotPlanningOne()) || Vector3.Distance(self.position, target) < 1.5f
                 || blocked)
             {
                 // round nv1: blocked short of the spot - the cell ahead may be a gap the path planner took for open
@@ -393,6 +405,9 @@ namespace UAI
             walks.Remove(id);
             gapChecked.Remove(id);     // round nv1
             if (ScRoamState.Active.Remove(id)) ScRoamState.NextAllowed[id] = Time.time + (ZoneRoam(self) ? ZoneCooldown : cooldown);
+#if SC_V34
+            ScStraightWalk.End(self);     // round nc4 (Q5)
+#endif
             self.getNavigator().clearPath();
             if (self.moveHelper != null) { self.moveHelper.Stop(); self.moveHelper.CanBreakBlocks = true; }
             base.Stop(_context);
@@ -1758,8 +1773,14 @@ namespace UAI
             if (AstarManager.Instance != null && (p == null || ScRunners.XZ(p.position, self.position) > ScConfig.RunGridFarFromPlayer))
                 AstarManager.Instance.AddLocationLine(self.position, s.Waypoint, ScConfig.RunGridSize);
             // Run the travel legs; walk while searching the site, holding a pinned spot and on the last stroll to the post.
+#if SC_V34
+            if (ScStraightWalk.TryGo(self, s.Waypoint, PathSpeed(self, m), RunnerLine)) return;     // round nc4 (Q5): open ground, no route
+#endif
             self.FindPath(s.Waypoint, PathSpeed(self, m), false, null);
         }
+
+        /// <summary>Round nc4 (Q5): a runner's straight walks (ScStraightWalk's owner name).</summary>
+        private const string RunnerLine = "runner";
 
         /// <summary>
         /// The speed handed to FindPath. SCore's legacy class: GetMoveSpeedPanic MUST bind vanilla's non-virtual
@@ -1807,12 +1828,19 @@ namespace UAI
             }
             if (d.magnitude <= ScConfig.RunArriveRadius)
             {
+#if SC_V34
+                ScStraightWalk.End(self);     // round nc4 (Q5): the waypoint is reached - a straight line to it is over
+#endif
                 if (ScRunners.Pinned(m)) { self.getNavigator().clearPath(); if (self.moveHelper != null) self.moveHelper.Stop(); return; }   // hold the spot; attacks still win
                 if (m.RunLeg == RunLeg.AtSite) pauseUntil[self.entityId] = Time.time + 4f + (self.rand != null ? self.rand.RandomFloat * 8f : 4f);
                 repaths[self.entityId] = 0;
                 s.HasWaypoint = false;
                 return;
             }
+#if SC_V34
+            // round nc4 (Q5): walking straight to the waypoint - no route to test (a closed line or a stall asks for it here)
+            if (ScStraightWalk.Tick(self, RunnerLine, s.Waypoint)) { self.SetLookPosition(s.Waypoint); return; }
+#endif
             if (self.getNavigator().noPathAndNotPlanningOne())
             {
                 // SCore's human Stop patch clears the path on every stall: re-path, then accept where a partial path ended
@@ -1833,6 +1861,9 @@ namespace UAI
             EntityAlive self = _context.Self;
             pauseUntil.Remove(self.entityId);
             repaths.Remove(self.entityId);
+#if SC_V34
+            ScStraightWalk.End(self);     // round nc4 (Q5)
+#endif
             if (self.getNavigator() != null) self.getNavigator().clearPath();
             if (self.moveHelper != null) { self.moveHelper.Stop(); self.moveHelper.CanBreakBlocks = true; }
             base.Stop(_context);

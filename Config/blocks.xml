@@ -359,6 +359,13 @@
 			     the path is dropped so they try again - and goes when you look away, or after this many seconds anyway. 0: at
 			     once, in your sight, as before. A new post is given without waiting. -->
 			<property name="RoamNoProgressSeconds" value="8" />
+			<!-- StraightWalks (round nc4, 0-XNPCCore 3.4.07): true = residents, enclave people and runners walk straight across
+			     open ground, as 0-XNPCCore's own walks do: the roam, the walk to the campfire, the walk back to the post or home
+			     spot, and a run's legs. 0-XNPCCore's own line check decides (a floor every meter, a step of at most 1 m, room for
+			     a body, no hazard or vehicle, within 30 m and 1.5 m up or down), checked again every quarter second; a line that
+			     closes, or a survivor who stops getting closer, falls back to a planned route. A line through a gap the stuck
+			     rescue remembered (round nv1) counts as closed. Fights always take routes. false = every walk takes a route. -->
+			<property name="StraightWalks" value="true" />
 			<property name="RoamUnreachableMinutes" value="5" />
 			<property name="StuckNoGain" value="true" />
 			<property name="StuckSeenWaitSeconds" value="60" />

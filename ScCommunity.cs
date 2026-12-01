@@ -840,6 +840,9 @@ namespace SurvivorCommunity
             if (npc.getNavigator() != null) npc.getNavigator().clearPath();
             if (GamePath.PathFinderThread.Instance != null) GamePath.PathFinderThread.Instance.RemovePathsFor(npc.entityId);
             if (npc.moveHelper != null) npc.moveHelper.Stop();
+#if SC_V34
+            ScStraightWalk.End(npc);     // round nc4 (Q5): a straight walk has no path to clear - its line goes too
+#endif
         }
 
         /// <summary>

@@ -494,7 +494,8 @@ Staying home, roaming and defending
 
 - Members at home are residents. By day they walk about the whole base, stopping 10 to 20 seconds at each spot. At
   night, or with an enemy they can see within about 15 m, they go back to their post; at bedtime, if the base has beds,
-  those off duty go to bed instead (below).
+  those off duty go to bed instead (below). With 0-XNPCCore 3.4.07 they walk straight across open ground instead of
+  following a planned route, and take a route again where something is in the way (StraightWalks).
 - Residents defend the base: they go after any awake enemy inside the home zone within 22 m of their post (or of
   themselves while roaming) that is after a member or you, even one they cannot see from there, fight it and walk back.
   Sleepers in a base built in a POI are left asleep, and Cowardly members stay put.
@@ -1850,7 +1851,7 @@ Weapons
     "sc xnpc" counts every member's weapon changes.
 - Shooting skill aims the gun: they hit nearly every shot within 5 m per Shooting star (5 m at 1 star, 35 m at 7), fewer
   beyond, and aim at the chest.
-- Aiming down the sights (with 0-XNPCCore 3.4.07): at a zombie 10 m or more away (sometimes from 15 m) they count as
+- Aiming down the sights (with 0-XNPCCore 3.4.07): at a zombie 15 m or more away (half the time from 10 m) they count as
   aiming down the sights, as 0-XNPCCore decides it: aimed shots get the critical hit and stagger a player's would, the gun
   kicks less and aim-only perks count. Up close they fire from the hip. They still shoulder the gun as before, and their
   Shooting stars still decide where the shots land (SurvivorAds).
@@ -2278,6 +2279,9 @@ Community
   "MaxFollowers"
 - PostRadius = 8: Residents' posts are within this many blocks of the land claim block
 - ResidentRoamZone = true: Residents walk about the whole base by day (false: they stay near their post)
+- StraightWalks = true: With 0-XNPCCore 3.4.07: residents, enclave people and runners walk straight across open ground
+  (their roam, the walk to the campfire, the walk back to their post, a run's legs); false: every walk takes a planned
+  route. Fights always take routes
 - HomeKeepLoaded / HomeKeepLoadedRange = true / 250: Keep the home zone loaded while you are within this many meters
 - AutoHomeFirstClaim = false: true: your first land claim becomes the home by itself, as before (false: you start a
   community from a claim's radial)
@@ -2411,6 +2415,8 @@ Supply runs and radio
 ~~~~~~~~~~~~~~~~~~~~~
 
 - PhysicalRuns = true: Runners walk to a real building (false: hidden one-day runs). Posting journeys always walk
+- RunnerMapArrows = true: With 0-XNPCCore 3.4.07: a runner (or a member walking to an outpost) shows on your map and
+  compass while near you
 - MaxRunners = 3: Most runners out at once
 - RunMinDist / RunMaxDist = 150 / 700: How far runners go (meters)
 - RunSiteHours = 6: Game hours spent searching the site
@@ -2476,6 +2482,8 @@ Defense
 - WatchPosts / WatchMaxPosts = true / 4: Watch posts on, and how many
 - WatchPostArrow = true: An arrow shows the way a Watch post's guard will look
 - WatchShiftHours / WatchRestHours / WatchShiftAmmo = 12 / 12 / 3: A guard's shift, rest, and ammo bundles per shift
+- WatchEngageMax = 80: A guard on watch fires out to their gun's range, up to this many meters (0: the Shooting-star
+  range, as off watch)
 - LightsOut = true: The Defense entry offers Lights out (section 9)
 - LightsOutPeopleNoise / LightsOutBeforeDuskHours = 0.5 / 2: The people's noise during lights out (0.5: halved); how
   many hours before dusk it can be ordered (24: any time)
@@ -2539,6 +2547,8 @@ NPCs and voices
 - DownedTell = true: Messages when a member goes down, which medic is coming (or why nobody can), when she's back up,
   and if she bleeds out; false: only 0-XNPCCore's own "is down!" and its warnings
 - ShootingSkill = true: Shooting stars decide NPC accuracy
+- SurvivorAds = true: With 0-XNPCCore 3.4.07: survivors count as aiming down the sights at range by its rule (aimed
+  critical hits and stagger, less kickback, aim-only perks); their stars still decide where shots land
 - Overwhelmed = true: NPCs keep shooting when several enemies are on them
 - TeamMelee = true: Members fight with their melee weapon in a fight their side can win (section 15); false: never -
   every fight with a gun is "kite"

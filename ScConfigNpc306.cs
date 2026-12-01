@@ -91,6 +91,14 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool SurvivorAds = true;
 
+        /// <summary>
+        /// Round nc4 (Q5): SC's own walks - the roam, the walk to the campfire, the walk back to the post (residents, enclave
+        /// people) and a physical runner's legs - go straight across open ground when 0-XNPCCore 3.4.07's line check finds it
+        /// clear (ScStraightWalk), falling back to a route when the line closes or she stalls. Fights keep their routes.
+        /// false: every walk asks for its route as before.
+        /// </summary>
+        public static bool StraightWalks = true;
+
         private static void ResetNpc306()
         {
             MemberBond = true;
@@ -114,6 +122,7 @@ namespace SurvivorCommunity
             SharePartyCap = true;
             RunnerMapArrows = true;           // round nc4 (Q7)
             SurvivorAds = true;               // round nc4 (Q1)
+            StraightWalks = true;             // round nc4 (Q5)
             // the per-world state of the three rounds: a new world starts with none of it
             ScBond.Reset();
             ScPerks.Reset();
@@ -121,6 +130,7 @@ namespace SurvivorCommunity
             ScPartyCap.Reset();
             Patches_Relationship.Reset();
             ScHireArrows.Reset();             // round nc4
+            ScStraightWalk.Reset();           // round nc4 (Q5)
         }
 
         private static void ParseNpc306(DynamicProperties p)
@@ -147,6 +157,7 @@ namespace SurvivorCommunity
             ParseBoolKey(p, "SharePartyCap", ref SharePartyCap);
             ParseBoolKey(p, "RunnerMapArrows", ref RunnerMapArrows);     // round nc4 (Q7)
             ParseBoolKey(p, "SurvivorAds", ref SurvivorAds);             // round nc4 (Q1)
+            ParseBoolKey(p, "StraightWalks", ref StraightWalks);         // round nc4 (Q5)
         }
 
         /// <summary>The config line's U4-U6 part.</summary>
@@ -162,7 +173,8 @@ namespace SurvivorCommunity
                    + " weaponPerks=" + MemberWeaponPerks
                    + " sharePartyCap=" + SharePartyCap
                    + " runnerArrows=" + RunnerMapArrows
-                   + " survivorAds=" + SurvivorAds;
+                   + " survivorAds=" + SurvivorAds
+                   + " straightWalks=" + StraightWalks;
         }
 
         private static string Signed(int v) { return (v >= 0 ? "+" : "") + v.ToString(CultureInfo.InvariantCulture); }

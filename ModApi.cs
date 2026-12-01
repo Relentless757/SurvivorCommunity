@@ -602,6 +602,9 @@ namespace SurvivorCommunity
             Add(t, "SdcsHireMarker::Frame", ScHireArrows.FrameTarget());
             // round nc4 (Q1): 0-XNPCCore's aim-down-sights frame keeps off SC's aim pose (its decision drives AimingGun)
             Add(t, "AvatarSdcsNpcController::SdcsAdsFrame", ScAim.Patch_AdsPoseIsSc.Target());
+            // round nc4 (Q5): the straight line refuses SC's remembered gaps; SC's homes walk back to the post straight
+            Add(t, "SdcsGroundProbe::LineClear", ScStraightWalk.LineClearTarget());
+            Add(t, "UAITaskGuard::Update", AccessTools.DeclaredMethod(typeof(UAI.UAITaskGuard), "Update", new[] { typeof(UAI.Context) }));
             // round R1: X1c a bandit raider gets 0-XNPCCore's gear-only look apply (its weapon roll), never the rest. Listed
             // only while 0-XNPCCore has both methods (review L3: an 0-XNPCCore without its bandits stays quiet; a missing
             // method is warned about when the first bandit raider is made, ScBandits.WarnIfUnbound)
