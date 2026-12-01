@@ -87,7 +87,7 @@ after its chunk loads), and every player's game shows it - **dark and silent wit
 it**. The buzz is vanilla's neon-sign loop (`NeonSignLP`, which draws no zombies) standing in for SC's own radio static
 (decision 43). Vanilla's **ham radio** (`radioHam`) can now be picked up, and the station has a second recipe in the
 **backpack**: 1 ham radio, 2 electrical parts, 2 duct tape (decision 44); the workbench recipe and the wrench harvest stay
-(decision 45). Built on branch `pw1` (from `port-3.4` 844089ca), DLL a0230db7; **not deployed**. No protocol change (13), no
+(decision 45). Built on branch `pw1` (from `port-3.4` 844089ca), DLL a0230db7; **deployed 2026-12-01** (`port-3.4` f10fa743, with the review fixes). No protocol change (13), no
 new Harmony target (257 of 257 resolve), no new save key. Checked offline: the shader of the ham radio's material (`Game/Entity
 Tint Mask`) uses `_EmissionColor` and `_EmissionMultiply`, which the dark look sets to black and 0; an XML replay of SC's
 blocks.xml and recipes.xml over vanilla (every xpath matches; radioHam pickable; two station recipes; no vanilla quest, loot
