@@ -37,7 +37,9 @@ namespace SurvivorCommunity
     ///
     /// 3.4 build (decision D2, 2026-10-29). 0-XNPCCore 3.4 dropped the bleeding resistances from npcSdcsBase, so our bodies
     /// bleed (buffInjuryBleeding, which vanilla's bleed carriers - BleedingOne, Two, BarbedWire - all start; lacerations
-    /// stay resisted), and its own self-heal is skipped on them (Patches_Xnpc X15): this file treats it. Vanilla's cloth
+    /// stay resisted), and its own self-heal is skipped on them (Patches_Xnpc X15): this file treats it. Round nc4: 0-XNPCCore
+    /// 3.4.07 resists half of the BleedingTwo and BarbedWire carriers again (BuffResistance 0.5 on npcSdcsBase, which every SC
+    /// class inherits; BleedingOne is not resisted), so they bleed about half as often - the treatment is unchanged. Vanilla's cloth
     /// bandage, first aid bandage and first aid kit each stop it (RemoveBuff buffInjuryBleeding on onSelfPrimaryActionEnd,
     /// items.xml). A bleed is bandaged with the cheapest of them when health is to spare and the body is not fighting (an
     /// attack or revenge target); low on health, the heal item comes first, as it stops the bleed too. Every body is

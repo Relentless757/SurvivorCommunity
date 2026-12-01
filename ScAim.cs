@@ -20,7 +20,8 @@ namespace SurvivorCommunity
     /// 3P_2HBow_Fire, which then settled in 2HBowHold.
     ///
     /// These are our XNPC bodies (ScXnpc.IsBody: the survivor classes the community owns and SC's raiders; decision D12 -
-    /// XNPC itself never sets IsAiming).
+    /// XNPC set no IsAiming then. Round nc4: 0-XNPCCore 3.4.07 does - its own aim-down-sights rule, SdcsAdsFrame, writes it
+    /// from its Update, which runs before this driver).
     ///
     /// When: SCore's attack task (UAITaskAttackTargetEntitySDX, which 0-XNPCCore's packages use, and its V4 sibling
     /// UAITaskAttackTargetEntitySDXV4 should a package use it) is stamped on every Start and Update with its

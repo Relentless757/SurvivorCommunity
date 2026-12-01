@@ -74,6 +74,9 @@ namespace SurvivorCommunity
     ///                                                                  alone saves the held gun's rounds of SC's bodies:
     ///                                                                  0-XNPCCore's new save-time and unload copies into its
     ///                                                                  magazine table are skipped (one owner again)
+    ///   X27 UAI.UAIConsiderationSdcsNoLineOfFire.GetScore     postfix  (3.4 build, round nc4, 0-XNPCCore 3.4.07) X24's cap on
+    ///                                                                  the gun walks' exit (MarkApproach, AssistApproach): a
+    ///                                                                  follower walks on to where her stars let her shoot
     ///   (3.4 build) X7 also builds an adopted creator face and stands aside while the hand is holstered (D8)
     ///
     /// Every target is DECLARED on the type named (CLAUDE.md pattern #4: a base-class match would patch every player body),
@@ -856,8 +859,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// X7. SC's visible aiming (decision D12) on our bodies. XNPC's controller overrides Update, drives locomotion,
-        /// carry and the look pitch itself and never sets IsAiming; ScAim.Drive runs after the whole of it, so the aim pose
-        /// is the last thing written in the frame. Before it, ScAim.KeepCarry (the M11 fix 2) repairs the carry pose XNPC
+        /// carry and the look pitch itself (round nc4: since 0-XNPCCore 3.4.07 also IsAiming, by its own aim-down-sights rule,
+        /// SdcsAdsFrame); ScAim.Drive runs after the whole of it, so the aim pose is the last thing written in the frame. Before it, ScAim.KeepCarry (the M11 fix 2) repairs the carry pose XNPC
         /// writes only on a change - on every machine, as XNPC's own write; Drive itself acts only on the owner's. Before
         /// both, ScRelax lowers or raises the arms and hides or shows the weapon of a body out of danger. Then, in
         /// its own try, Patches_Sdcs.GetUp holds IsMoving off while a knocked-down body plays its get-up clip (and traces it).
@@ -2614,6 +2617,64 @@ namespace SurvivorCommunity
                 catch (Exception ex)
                 {
                     ScLog.Once("xnpc-lineoffire", ex);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ X27: the same cap on the gun walks (3.4.07) ----
+
+        /// <summary>
+        /// X27 (round nc4): 0-XNPCCore 3.4.07's UAI.UAIConsiderationSdcsNoLineOfFire.GetScore(Context, object), by name - the exit
+        /// of its new gun walks (MarkApproach, AssistApproach in SdcsNpcRangedAdvanced): 1 while her gun cannot reach the enemy
+        /// with a clear line, the exact complement of the shot's gate (UAIConsiderationSdcsLineOfFire) at the gun's FULL range.
+        /// </summary>
+        public static MethodBase NoLineOfFireTarget()
+        {
+            Type t = ScTypes.Find("UAI.UAIConsiderationSdcsNoLineOfFire");
+            if (t == null) return null;
+            MethodInfo m = AccessTools.DeclaredMethod(t, "GetScore", new[] { typeof(UAI.Context), typeof(object) });
+            return m != null && m.ReturnType == typeof(float) ? m : null;
+        }
+
+        /// <summary>
+        /// X27. X24 caps the shot at the Shooting-star engage range (ScShooting.RangedCap), but the walk's exit was the gun's full
+        /// range: a 2-star follower with a hunting rifle walked to rifle range, stopped, and stood without firing. Here the exit
+        /// keeps the walk going (1) beyond the same cap, unless the target is shooting at her (ScShooting.ReturnsFire: X24 lets
+        /// that shot through at the gun's range), so she closes to a range she will shoot from. The twin of X24, counted.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_NoLineOfFireCap
+        {
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                if (NoLineOfFireTarget() != null) return true;
+                ScLog.Warn("0-XNPCCore UAIConsiderationSdcsNoLineOfFire.GetScore not found - its gun walks stop at the gun's full range, past SC's Shooting cap (0-XNPCCore before 3.4.07?)");
+                return false;
+            }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return NoLineOfFireTarget(); }
+
+            [HarmonyPostfix]
+            public static void Postfix(UAI.Context _context, object _target, ref float __result)
+            {
+                try
+                {
+                    if (__result > 0f) return;                       // no line yet: she walks anyway
+                    EntityAlive self = _context != null ? _context.Self : null;
+                    if (self == null || self.isEntityRemote || !ScXnpc.IsBody(self)) return;
+                    float cap = ScShooting.RangedCap(self, 0);
+                    if (cap < 0f) return;
+                    EntityAlive t = UAI.UAIUtils.ConvertToEntityAlive(_target);
+                    if (t == null || self.GetDistance(t) <= cap) return;
+                    if (ScShooting.ReturnsFire(self, t)) return;    // X24 lets that shot through: no need to close in
+                    __result = 1f;
+                    Count("x27-gun-walk-past-cap");
+                }
+                catch (Exception ex)
+                {
+                    ScLog.Once("xnpc-nolineoffire", ex);
                 }
             }
         }

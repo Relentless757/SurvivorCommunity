@@ -1193,7 +1193,7 @@
 			     WorkCallSeconds after a call without an order. WorkDepositOutput: what she makes on a shift moves from her
 			     inventory window into the home crates. "sc craft <name>" shows a member's skills, roles, shift and XP.
 			     TalkHold (round 28): while you talk to a resident at home (both of you inside the base, she is not on watch) she
-			     is linked to you as on a work shift, so 0-XNPCCore's Craft..., Jobs and gear and Show me your inventory show and
+			     is linked to you as on a work shift, so 0-XNPCCore's Craft..., Jobs and orders and Show me your inventory show and
 			     work for her; the link lasts while the talk, her craft window, her inventory, the order wheel or her hold-E ring
 			     is open and ends 2 s after the last of them closes (she walks back to her post). A craft order or a job given
 			     meanwhile turns it into a work shift. false: no link while talking (residents then have no Craft... row). -->
@@ -1225,7 +1225,7 @@
 			<property name="WorkCallSeconds" value="180" />
 			<property name="WorkDepositOutput" value="true" />
 			<!-- Round 29a (J29; game 3.4 with 0-XNPCCore 3.4.04 - the 3.2 build reads none of these). 0-XNPCCore's jobs on members.
-			     Residents do home jobs only (Jobs and gear > Jobs, from her talk at home): Chop wood, Pick plants / crops, Butcher,
+			     Residents do home jobs only (Jobs and orders > Jobs, from her talk at home): Chop wood, Pick plants / crops, Butcher,
 			     Base repair, Combat repair and Craft; Follow + loot, Loot here, Mine and Dig clay are a follower's jobs - a resident
 			     says to take her along. WorkDepositOutput (above) also moves what she gathers on a home job (wood, crops, meat ...)
 			     into the home crates as she works, and a full pack is emptied there so the job carries on.

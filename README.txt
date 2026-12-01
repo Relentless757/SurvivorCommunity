@@ -48,8 +48,10 @@ Requirements
 ~~~~~~~~~~~~
 
 - 7 Days to Die 3.4 (this build is for 3.4 only).
-- 0-SCore 3.4.25.925 or newer (an older one makes residents notice enemies only half as far away).
-- 0-XNPCCore 3.4.06 (final) with its Voice Control (the Voice Control DLL is included in the 0-XNPCCore folder).
+- 0-SCore 3.4.31.916 or newer (3.4.25.925 still works; an older one makes residents notice enemies only half as far
+  away).
+- 0-XNPCCore 3.4.07 with its Voice Control (the Voice Control DLL is included in the 0-XNPCCore folder). 3.4.06 (final)
+  still runs, without what this build adds for 3.4.07.
 - Easy Anti-Cheat off (SC is a Harmony mod).
 - Multiplayer: the server and every player need this same build (section 21).
 
@@ -864,11 +866,11 @@ The talk rows
 What you see when you talk to a member depends on where they are and what they are doing. With 0-XNPCCore the rows are:
 
 - Resident at home (you both inside the base): Let's talk about the community. / Come with me. / I need you to go find
-  supplies. / Equipment... / Craft... / Jobs and gear / It is time for you to leave the community. / Nevermind.
+  supplies. / Equipment... / Craft... / Jobs and orders / It is time for you to leave the community. / Nevermind.
 - Resident, but you or they are outside the base: Let's talk about the community. / Come with me. / I need you to go
   find supplies. / Equipment... / It is time for you to leave the community. / Nevermind.
 - Resident on a work shift: Let's talk about the community. / Come with me. / That's all for now. / Equipment... /
-  Craft... / Jobs and gear / Nevermind.
+  Craft... / Jobs and orders / Nevermind.
 - Guard on watch: As a resident outside the base (orders are refused until you relieve them at their post)
 - Follower: Let's talk about the community. / Go back home. / Come here / Equipment... / Craft... / Order wheel / Jobs
   and gear / It is time for you to leave the community. / Nevermind.
@@ -876,7 +878,9 @@ What you see when you talk to a member depends on where they are and what they a
   / Nevermind.
 - Outpost stand-in: Nevermind.
 
-- Jobs and gear opens 0-XNPCCore's hold-E ring on them: Jobs, Equipment, Read and Your progress.
+- Jobs and orders opens 0-XNPCCore's hold-E ring on them: Jobs, Orders, Roles, Emotes, Read and Your progress. Orders
+  (Crouch, Scout, Guard and return, the patrol and Clear building) is for followers: a member who is not following does
+  not get it, on this page or on the hold-E ring.
 - Equipment... opens the member inventory panel, where you also change their weapons, armor, job tools and the ammo type
   of their gun (section 15). The hold-E ring's Equipment opens the same panel, so the ring shows no separate Inventory
   on members. With 0-XNPCCore 3.4.05 the row is called "Show me your inventory".
@@ -887,7 +891,7 @@ The talk link
 
 When you talk to a resident at home (both of you inside the base, and they are not on watch), they are linked to you
 while the talk or anything you open from it is open: the craft window, their inventory, the order wheel or their hold-E
-ring. That is what lets 0-XNPCCore's Craft..., Jobs and gear and Equipment... work for a resident.
+ring. That is what lets 0-XNPCCore's Craft..., Jobs and orders and Equipment... work for a resident.
 
 - Give them a craft order or a job, and the link becomes a work shift (section 7).
 - Otherwise the link ends quietly 2 seconds after the last of those windows closes, and they walk back to their post.
@@ -986,7 +990,7 @@ and roles row are kept.
 Crafting magazines are training. A crafting magazine for one of their specialty's skills gives 10 specialty XP per level
 it would have granted (so 55 magazines take a member from 1 to 7 stars, before bonuses). Magazines for other skills, and
 all magazines once their specialty has 7 stars, show as "won't help her" on their Read page and are never used up.
-Reading is under Jobs and gear.
+Reading is under Jobs and orders.
 
 Work shifts (residents crafting at home)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1010,12 +1014,12 @@ A resident can craft at home on a work shift:
 Home jobs and the work kit
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Residents also do 0-XNPCCore's home jobs, picked from Jobs and gear (the Jobs page) during the talk:
+Residents also do 0-XNPCCore's home jobs, picked from Jobs and orders (the Jobs page) during the talk:
 
 - Allowed for residents: harvesting wood, picking plants and crops, Butcher, Base Repair, Combat Repair, and Craft.
-- Followers only: Mine (and clay), Loot here, and Follow + loot. A resident asked to do one of these says to take them
-  along instead. For Mine and Dig clay, a resident points you to a mining run (see Mining runs), which brings real ore,
-  stone or clay into the home crates.
+- Followers only: Mine (and clay), Loot here, Follow + loot, and 0-XNPCCore's Clear building. A resident asked to do one
+  of these says to take them along instead. For Mine and Dig clay, a resident points you to a mining run (see Mining
+  runs), which brings real ore, stone or clay into the home crates.
 
 How home jobs work:
 
@@ -1870,7 +1874,7 @@ Ammo
 The member inventory panel
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Equipment... on a member (the talk row, the hold-E ring's Equipment, or Jobs and gear's Equipment) opens SC's Survivor
+Equipment... on a member (the talk row, the hold-E ring's Equipment, or Jobs and orders's Equipment) opens SC's Survivor
 Inventory panel beside your backpack, instead of 0-XNPCCore's equipment window or the looting screen (strangers,
 recruits, raiders and enclave people still get those). It holds:
 

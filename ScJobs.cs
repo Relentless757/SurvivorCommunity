@@ -34,7 +34,7 @@ namespace SurvivorCommunity
     ///    for ScWork.DutyTick, and what she says is missing at a duty's start.
     ///  - Squad orders never reach a resident: Voice Control's roster (XNPCVoiceControlMod.GetHiredRoster: the order wheel's
     ///    targets, its default target, Shift+click) and its spoken squad orders (VCCommandRouter.ExecuteForSquad) leave the
-    ///    community's residents out - but the one a wheel is being opened on from her own ring or "Jobs and gear".
+    ///    community's residents out - but the one a wheel is being opened on from her own ring or "Jobs and orders".
     ///  - A runner's inventory window: carried to her new entity id (ScRunners.Rekey) and, when she dies on the road with no
     ///    body, lost with her, said and logged (ScRunners' DieOffline).
     ///
@@ -290,6 +290,230 @@ namespace SurvivorCommunity
                 {
                     ScLog.Once("jobs-field-voice", e);
                     return true;
+                }
+            }
+        }
+
+        // ================================================================== round nc4: "Clear building" (0-XNPCCore 3.4.07) ====
+        //
+        // 0-XNPCCore 3.4.07's "Clear this building" (SdcsPoiClearOrder; Voice Control's PoiClear command, its wheel's Orders page,
+        // its "clear this building" phrase) is a follower's order: its run needs a Leader, so a resident linked to the player by a
+        // talk hold or a work shift (Owner, no Leader) passed its start check and was dropped within a second, silently. It is
+        // refused for her the way a field job is (decision 2: home jobs only for residents), with the same line, at every door
+        // Voice Control has: its order (VCCommandRouter.MutatePoiClear), its start (StartPoiClear, which reports the start's line
+        // and caption: none on a refusal) and its phrase (PhraseTriggerHandler.PoiClear: her refusal is the answer); and at
+        // 0-XNPCCore's own start check (SdcsPoiClearOrder.StartCheck), whichever path reaches it, as "not hired". Each counted.
+        // Followers keep it (an enlisted enclave person too).
+
+        /// <summary>Voice Control's PoiClear order: VCCommandRouter.MutatePoiClear(EntityAlive npc, EntityPlayer player), internal static void.</summary>
+        public static MethodBase MutatePoiClearTarget()
+        {
+            Type t = RouterType;
+            return t != null ? Returning(AccessTools.DeclaredMethod(t, "MutatePoiClear", new[] { typeof(EntityAlive), typeof(EntityPlayer) }), typeof(void), true) : null;
+        }
+
+        /// <summary>
+        /// Voice Control's PoiClear start: VCCommandRouter.StartPoiClear(EntityAlive npc, EntityPlayer player, out string spokenLine,
+        /// out string caption), internal static bool.
+        /// </summary>
+        public static MethodBase StartPoiClearTarget()
+        {
+            Type t = RouterType;
+            return t != null ? Returning(AccessTools.DeclaredMethod(t, "StartPoiClear", new[] { typeof(EntityAlive), typeof(EntityPlayer), typeof(string).MakeByRefType(), typeof(string).MakeByRefType() }), typeof(bool), true) : null;
+        }
+
+        /// <summary>
+        /// Voice Control's "clear this building" phrase: PhraseTriggerHandler.PoiClear(EntityAlive npc, EntityPlayer player,
+        /// PhraseTrigger trigger, string npcName, string dialogText), private, returning her answer.
+        /// </summary>
+        public static MethodBase VoicePoiClearTarget()
+        {
+            Type t = Patches_VoiceControl.TriggerType, pt = ScTypes.Find("XNPCVoiceControl.PhraseTrigger");
+            return t != null && pt != null
+                ? Returning(AccessTools.DeclaredMethod(t, "PoiClear", new[] { typeof(EntityAlive), typeof(EntityPlayer), pt, typeof(string), typeof(string) }), typeof(string), false)
+                : null;
+        }
+
+        /// <summary>0-XNPCCore's start check: SdcsPoiClearOrder.StartCheck(EntityAlive, EntityPlayer, out int), public static, its StartRefusal.</summary>
+        public static MethodBase PoiClearCheckTarget()
+        {
+            Type t = Xnpc.GetType("SdcsPoiClearOrder", false);
+            MethodInfo m = t != null ? AccessTools.DeclaredMethod(t, "StartCheck", new[] { typeof(EntityAlive), typeof(EntityPlayer), typeof(int).MakeByRefType() }) : null;
+            return m != null && m.IsStatic && m.ReturnType.IsEnum ? m : null;
+        }
+
+        /// <summary>
+        /// Round nc4: is "Clear building" refused for this NPC (given by this player, who may be null)? A resident member: field job
+        /// line (FieldJobKey 2's: "That's work for out there"). key: her line's Localization key; why: for the log. Null key: allowed.
+        /// </summary>
+        internal static Member PoiClearRefused(EntityAlive npc, EntityPlayer player, out string key, out string why)
+        {
+            key = why = null;
+            Member m = Resident(npc);
+            if (m == null) return null;
+            key = FieldJobKey(2);
+            why = "Clear building is a follower's order, refused for a resident (take her along for it)";
+            return m;
+        }
+
+        /// <summary>The refusal said: her line as a tooltip, in her recorded voice where there is one (TellFieldJob's way).</summary>
+        private static void TellPoiClear(Member m, EntityAlive npc, string key, string route)
+        {
+            EntityPlayerLocal p = ScCommunity.LocalPlayer;
+            if (p != null && m != null) ScCommunity.TellKey(p, "scEncCallSays", "ui_denied", m.Name, Localization.Get(key));
+            ScVoiceRoutes.SayRefusal(npc, key, "Clear building refused (" + route + ")", true);
+        }
+
+        /// <summary>Round nc4: Voice Control's PoiClear order (the wheel's Clear building, a routed voice order) on a resident: refused.</summary>
+        [HarmonyPatch]
+        public static class Patch_PoiClearOrder
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return BoundVc(MutatePoiClearTarget, "VCCommandRouter.MutatePoiClear(EntityAlive, EntityPlayer)"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return MutatePoiClearTarget(); }
+
+            [HarmonyPrefix]
+            public static bool Prefix(EntityAlive __0, EntityPlayer __1)
+            {
+                try
+                {
+                    string key, why;
+                    Member m = PoiClearRefused(__0, __1, out key, out why);
+                    if (key == null) return true;
+                    Count("poiclear-refused-order");
+                    TellPoiClear(m, __0, key, "order");
+                    ScLog.Out((m != null ? m.Name : ScCommunity.DisplayName(__0)) + " was ordered to clear a building - " + why);
+                    return false;
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("jobs-poiclear-order", e);
+                    return true;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Round nc4: Voice Control's PoiClear start on a resident: refused - false, no start line and no caption (a refusal of
+        /// Voice Control's own says its line itself and reports none either); SC's line instead.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_PoiClearStart
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return BoundVc(StartPoiClearTarget, "VCCommandRouter.StartPoiClear(EntityAlive, EntityPlayer, out string, out string)"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return StartPoiClearTarget(); }
+
+            /// <summary>__0 the NPC, __1 the player, __2 / __3 the start's spoken line and caption (out: set here).</summary>
+            [HarmonyPrefix]
+            public static bool Prefix(EntityAlive __0, EntityPlayer __1, ref string __2, ref string __3, ref bool __result)
+            {
+                try
+                {
+                    string key, why;
+                    Member m = PoiClearRefused(__0, __1, out key, out why);
+                    if (key == null) return true;
+                    __2 = null;
+                    __3 = null;
+                    __result = false;
+                    Count("poiclear-refused-start");
+                    TellPoiClear(m, __0, key, "start");
+                    ScLog.Out((m != null ? m.Name : ScCommunity.DisplayName(__0)) + " was told to clear a building - " + why);
+                    return false;
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("jobs-poiclear-start", e);
+                    return true;
+                }
+            }
+        }
+
+        /// <summary>Round nc4: the spoken "clear this building" on a resident - her refusal is the phrase's answer (as the spoken "loot").</summary>
+        [HarmonyPatch]
+        public static class Patch_PoiClearVoice
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return BoundVc(VoicePoiClearTarget, "PhraseTriggerHandler.PoiClear(EntityAlive, EntityPlayer, PhraseTrigger, string, string)"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return VoicePoiClearTarget(); }
+
+            [HarmonyPrefix]
+            public static bool Prefix(EntityAlive __0, EntityPlayer __1, ref string __result)
+            {
+                try
+                {
+                    string key, why;
+                    Member m = PoiClearRefused(__0, __1, out key, out why);
+                    if (key == null) return true;
+                    Count("poiclear-refused-voice");
+                    __result = Localization.Get(key);
+                    ScLog.Out((m != null ? m.Name : ScCommunity.DisplayName(__0)) + " was told to clear a building by voice - " + why);
+                    return false;
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("jobs-poiclear-voice", e);
+                    return true;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Round nc4: 0-XNPCCore's own start check - whatever path reached it past the three above - answers "not hired by the
+        /// player" for a refused NPC (the run would end within a second for a resident anyway: it needs a Leader). Counted only.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_PoiClearCheck
+        {
+            private static object notHired;
+
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                try
+                {
+                    MethodInfo m = PoiClearCheckTarget() as MethodInfo;
+                    if (m == null)
+                    {
+                        ScLog.Warn("0-XNPCCore method SdcsPoiClearOrder.StartCheck not found - SC's Clear building refusal has no backstop at its start check (0-XNPCCore before 3.4.07?)");
+                        return false;
+                    }
+                    notHired = Enum.Parse(m.ReturnType, "NotHiredByPlayer");
+                    return true;
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("jobs-bind-poiclear-check", e);
+                    return false;
+                }
+            }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return PoiClearCheckTarget(); }
+
+            /// <summary>__0 the NPC, __1 the player; the result (an enum) by ref as object, as Patch_RingPickup's.</summary>
+            [HarmonyPostfix]
+            public static void Postfix(EntityAlive __0, EntityPlayer __1, ref object __result)
+            {
+                try
+                {
+                    if (__result == null || Convert.ToInt32(__result) != 0) return;     // refused already (None = 0)
+                    string key, why;
+                    PoiClearRefused(__0, __1, out key, out why);
+                    if (key == null) return;
+                    __result = notHired;
+                    Count("poiclear-refused-check");
+                    ScLog.Out(ScCommunity.DisplayName(__0) + "'s building clear refused at 0-XNPCCore's start check - " + why);
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("jobs-poiclear-check", e);
                 }
             }
         }
@@ -1315,7 +1539,7 @@ namespace SurvivorCommunity
         private static FieldInfo preferTarget;
         private static bool preferTargetBound;
 
-        /// <summary>The entity the order wheel is being opened on (XUiC_VCFormationRadial._preferTargetOnce: her ring, "Jobs and gear"), else -1.</summary>
+        /// <summary>The entity the order wheel is being opened on (XUiC_VCFormationRadial._preferTargetOnce: her ring, "Jobs and orders"), else -1.</summary>
         private static int WheelOpeningOn()
         {
             if (!preferTargetBound)
@@ -1339,7 +1563,7 @@ namespace SurvivorCommunity
         /// J29 (the audit's #5): the order wheel's roster leaves the community's residents out - linked by a talk or a work shift
         /// they count as hired for Voice Control, so the wheel's default target, its target cycling and a Shift+click squad
         /// order reached them, and any order but Guard ends a resident's shift. The one resident the wheel is being opened on
-        /// (her hold-E ring, "Jobs and gear": Voice Control closes a wheel locked on someone not in the roster) stays.
+        /// (her hold-E ring, "Jobs and orders": Voice Control closes a wheel locked on someone not in the roster) stays.
         /// </summary>
         [HarmonyPatch]
         public static class Patch_RosterNoResidents

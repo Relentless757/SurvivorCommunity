@@ -41,12 +41,17 @@ namespace SurvivorCommunity
         // Round nc1 (0-XNPCCore 3.4.06 final): its quiet-kill order (SdcsStealthTargetId, SdcsStealthOrderAt: the enemy she was
         // told to take out quietly and when) - a stationed member must not stalk off her post after it (only another order of
         // Voice Control's or its own 20 s give-up clears it)
+        // Round nc4 (0-XNPCCore 3.4.07): its building clear (SdcsPoiClearId / At / Loot) and its quiet kill's stalk stop
+        // (SdcsStealthStalkStopAt). The clear needs a Leader and ends itself within a second of the stationing (its own Clear,
+        // which also gives her gun back and ends the run's quiet kills); ClearVoiceMovement ends it through that same Clear first
+        // (EndPoiClear), so these four only go as a safeguard after it - removed alone they would skip that clean-up.
         public static readonly string[] VoiceMovementCvars =
         {
             "vcFormationDist", "vcFormationAngle", "vcMoveToActive", "vcMoveToFailed", "vcMoveToX", "vcMoveToY", "vcMoveToZ",
             "vcTargetX", "vcTargetY", "vcTargetZ", "CrouchOverride", "$XVC_PendingCommand", "$XVC_LadderHold", "$XVC_LadderFollowMode",
             "SdcsLootMode", "SdcsMedicRole", "SdcsVehicleOrder", "SdcsRememberBase", "SdcsMineFilter", "SdcsPickFilter",
-            "SdcsHolsteredByOrder", "SdcsStealthTargetId", "SdcsStealthOrderAt"
+            "SdcsHolsteredByOrder", "SdcsStealthTargetId", "SdcsStealthOrderAt",
+            "SdcsPoiClearId", "SdcsPoiClearAt", "SdcsPoiClearLoot", "SdcsStealthStalkStopAt"
         };
 #else
         public static readonly string[] VoiceMovementCvars =
@@ -107,6 +112,9 @@ namespace SurvivorCommunity
             if (npc == null || npc.Buffs == null) return;
             try
             {
+#if SC_V34
+                EndPoiClear(npc);            // round nc4: 0-XNPCCore's own end of a building clear, before its cvars go
+#endif
                 for (int i = 0; i < VoiceMovementCvars.Length; i++)
                     if (npc.Buffs.HasCustomVar(VoiceMovementCvars[i])) npc.Buffs.RemoveCustomVar(VoiceMovementCvars[i]);
                 // XNPCCore's player-wide combat modes stamp these on NPCs whose Leader is the player and remove them the
@@ -119,6 +127,31 @@ namespace SurvivorCommunity
                 ScLog.Once("orders-clear-voice", e);
             }
         }
+
+#if SC_V34
+        /// <summary>Round nc4: SdcsPoiClearOrder.Clear(EntityAlive, string), public static (0-XNPCCore 3.4.07), bound once; null before it.</summary>
+        private static System.Reflection.MethodInfo poiClearEnd;
+        private static bool poiClearBound;
+
+        /// <summary>
+        /// Round nc4: a building clear still on her (SdcsPoiClearId above 0) ends through 0-XNPCCore's own Clear - her gun given
+        /// back, the run's quiet kill and loot room ended, its cvars reset - as its tick would end it a second later for want of a
+        /// Leader. Host only (the run is the server's); nothing without 0-XNPCCore 3.4.07.
+        /// </summary>
+        private static void EndPoiClear(EntityAlive npc)
+        {
+            if (npc.isEntityRemote || npc.Buffs.GetCustomVar("SdcsPoiClearId") <= 0f) return;
+            if (!poiClearBound)
+            {
+                poiClearBound = true;
+                Type t = typeof(AvatarSdcsNpcController).Assembly.GetType("SdcsPoiClearOrder", false);
+                poiClearEnd = t != null ? HarmonyLib.AccessTools.DeclaredMethod(t, "Clear", new[] { typeof(EntityAlive), typeof(string) }) : null;
+            }
+            if (poiClearEnd == null) return;
+            poiClearEnd.Invoke(null, new object[] { npc, "SurvivorCommunity: stationed" });
+            ScLog.Verbose(ScCommunity.DisplayName(npc) + " (" + npc.entityId + "): her building clear ended as she was stationed (round nc4)");
+        }
+#endif
 
         /// <summary>
         /// The held order as a word for the community window ("holding", "guarding" ...), or "" while the member simply

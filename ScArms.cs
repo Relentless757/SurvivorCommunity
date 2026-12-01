@@ -1118,7 +1118,11 @@ namespace SurvivorCommunity
                     case Posture.Kite: return KiteHand(c, e, st, pv, bout, now);
                     case Posture.Investigate: return pv.Kiting ? KiteHand(c, e, st, pv, bout, now) : MeleeHand(c, e, st, pv, bout, now);
                     case Posture.Hold: return HoldHand(c, e, st, bout, now);
+#if SC_V34
+                    case Posture.None: return RunMeleeBack(c, e, st, now) ? false : IdleHand(c, e, bout);
+#else
                     case Posture.None: return IdleHand(c, e, bout);
+#endif
                     default: return true;                                            // SHELTER: the hand as it is
                 }
             }
@@ -1903,6 +1907,43 @@ namespace SurvivorCommunity
             Patches_Xnpc.Count("x5-watch-keep-gun");
             return false;
         }
+
+#if SC_V34
+        /// <summary>Round nc4: 0-XNPCCore 3.4.07's UAITaskPoiClearSdcs.HoldsRunMelee(int), public static bool, bound once; null before it.</summary>
+        private static Func<int, bool> runHoldsMelee;
+        private static bool runMeleeBound;
+
+        /// <summary>
+        /// Round nc4 (the 3.4.07 audit, K): 0-XNPCCore's building clear puts her pair's melee weapon in her hand for the run and
+        /// keeps the gun to give back at its end (UAITaskPoiClearSdcs: HoldsRunMelee). Its own hand rules keep that melee weapon
+        /// through a fight; SC's (KITE's draw, the gun for a far target) do not know the run - after an awake fight she kept the
+        /// gun, and the run's quiet kills (melee only) then waited out their 45 s give-up on every sleeper. So with no fight
+        /// (posture None, no target), a gun in hand and the run holding its melee weapon, her pair's melee weapon comes back
+        /// (through 0-XNPCCore's own equip, the hand clock allowing). True when it swapped. Counted.
+        /// </summary>
+        private static bool RunMeleeBack(AvatarSdcsNpcController c, EntityAlive e, Watch st, float now)
+        {
+            if (!runMeleeBound)
+            {
+                runMeleeBound = true;
+                try
+                {
+                    Type t = typeof(AvatarSdcsNpcController).Assembly.GetType("UAI.UAITaskPoiClearSdcs", false);
+                    MethodInfo m = t != null ? AccessTools.DeclaredMethod(t, "HoldsRunMelee", new[] { typeof(int) }) : null;
+                    if (m != null && m.IsStatic && m.ReturnType == typeof(bool)) runHoldsMelee = (Func<int, bool>)Delegate.CreateDelegate(typeof(Func<int, bool>), m);
+                }
+                catch (Exception ex) { ScLog.Once("arms-bind-runmelee", ex); }
+            }
+            if (runHoldsMelee == null || !runHoldsMelee(e.entityId) || CurrentTarget(e) != null || !HoldsRangedWeapon(e)) return false;
+            if (!ScPosture.HandClockAllows(e, now)) return false;
+            Loadout l = ScLoadout.Current(e);
+            if (l == null || string.IsNullOrEmpty(l.Melee) || !TakeMelee(c, e, l, st, now)) return false;
+            ScPosture.NoteSwap(e, l.Melee, false, false);
+            Patches_Xnpc.Count("x5-poiclear-run-melee-back");
+            ScLog.Verbose(ScCommunity.DisplayName(e) + " (" + e.entityId + "): her building clear's melee weapon back after a fight (" + l.Melee + ")");
+            return true;
+        }
+#endif
 
         /// <summary>
         /// Round k4: no fight (or asleep in bed) - the hand as it is. A bout whose target is gone is closed with the melee weapon

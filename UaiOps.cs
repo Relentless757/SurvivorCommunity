@@ -1130,13 +1130,30 @@ namespace UAI
         /// Never shot across (the re-check's R2): any living player, and any living NPC (EntityNPC: SC's and 0-XNPCCore's
         /// survivor bodies - members, strangers, followers, stand-ins - SCore's other friendly NPCs and the traders) that is
         /// not this resident's enemy. Not a dead body still in the line (IsEnemy says no to the dead), not a passive animal,
-        /// not an enemy, not a vehicle or a drone.
+        /// not an enemy, not a drone. Round nc4 (0-SCore 3.4.31's rule that seeing the vehicle someone rides is seeing them): a
+        /// vehicle is protected while anyone it carries is - a player at the wheel, an ally on the seat.
         /// </summary>
         public static bool Protected(EntityAlive self, EntityAlive e)
         {
             if (e == null || e == self || !e.IsAlive()) return false;
             if (e is EntityPlayer) return true;
+            if (e is EntityVehicle) return CarriesProtected(self, e);
             return e is EntityNPC && !EntityTargetingUtilities.IsEnemy(self, e);
+        }
+
+        /// <summary>Round nc4: a vehicle carrying a protected rider (Protected, one level: riders do not ride riders).</summary>
+        private static bool CarriesProtected(EntityAlive self, EntityAlive vehicle)
+        {
+            Entity[] riders = vehicle.attachedEntities;
+            if (riders == null) return false;
+            for (int i = 0; i < riders.Length; i++)
+            {
+                EntityAlive r = riders[i] as EntityAlive;
+                if (r == null || r == self || r is EntityVehicle || !r.IsAlive()) continue;
+                if (r is EntityPlayer) return true;
+                if (r is EntityNPC && !EntityTargetingUtilities.IsEnemy(self, r)) return true;
+            }
+            return false;
         }
 
         private struct Memo
@@ -1226,7 +1243,8 @@ namespace UAI
 
         /// <summary>
         /// The first entity on SCoreUtils.CanSee's own ray (head to head, 0.2 m out, the see distance, its weapon-buff hit
-        /// mask), or null with block = true when a block or terrain is first.
+        /// mask), or null with block = true when a block or terrain is first. Round nc4 (0-SCore 3.4.31's CanSee rule): the
+        /// vehicle t rides is t - the ray lands on the vehicle's collider, not on the rider inside.
         /// </summary>
         public static EntityAlive FirstOnSeeRay(EntityAlive self, EntityAlive t, out bool block)
         {
@@ -1240,7 +1258,9 @@ namespace UAI
             if (info == null) return null;
             if (GameUtils.IsBlockOrTerrain(info.tag)) { block = true; return null; }
             Transform root = info.transform != null ? GameUtils.GetHitRootTransform(info.tag, info.transform) : null;
-            return root != null ? root.GetComponent<EntityAlive>() : null;
+            EntityAlive hit = root != null ? root.GetComponent<EntityAlive>() : null;
+            if (hit != null && t != null && hit != t && (object)t.AttachedToEntity == (object)hit) return t;   // round nc4
+            return hit;
         }
     }
 

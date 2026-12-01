@@ -65,6 +65,65 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `TauntMaxDistance`, say a line now: it prints how far away and in which direction they are, the path (Voice Control's player
   or SC's own source), the range and about how loud it is where you stand, and the log prints the source's settings.
 
+## Round nc4, part 1 (2026-11-30): 0-XNPCCore 3.4.07 and 0-SCore 3.4.31.916
+
+Why: the user installed 0-XNPCCore 3.4.07 (Voice Control bundled) and 0-SCore 3.4.31.916. The audits found what broke or went
+inert for SC's people; part 1 is the fixes that needed no decision. Voice Control's two changed methods are bound again (SC's lines
+on Voice Control's player, lip sync, the voice gate), and its new `onDropped` is told apart from `onComplete`; members' crafting
+skills and book perks work again (0-XNPCCore now prunes them on every NPC); its new gun walks get SC's posture gates and stop where
+she will shoot; "Jobs and orders" keeps its Orders to followers and "Clear building" is refused for residents; a raider with a
+modded gun gets its spawn ammo once; the base and enclave defense walks respect "cannot reach" marks; the building clear's melee
+weapon comes back after a fight; SC's sight ray sees a rider through the vehicle. Built in `sc34_nc4` (not deployed), no save
+change, no protocol change. Checked offline: 247 of 247 patch targets resolve and every new patch binds (game and dedicated server
+assemblies; Voice Control 3.4.07's `onDropped` at positions 2 and 6); the save round trip ALL PASS; the Influence harness 551
+checks, 0 failures; voices 776/776; the guide import up to date; the utilityai replay with 0-XNPCCore 3.4.07 has no NOMATCH and
+the new considerations land on MarkApproach, AssistApproach, ScDefendBase and ScEncDefend.
+
+**Single player** (a save with a community: residents at home, a follower with a gun, `DebugLogging` true for the counters)
+- [ ] The log at start: no MISSING PATCH line, no "voice gate: ... not found", no "Voice Control's player has changed"; "voice:
+      clips play through Voice Control's player ... it tells SC when it cuts SC's line (Voice Control 3.4.07's onDropped)".
+- [ ] Talk to a member with a Voice Control voice nearby: SC's lines play with lip sync (her mouth moves), Voice Control's
+      captions do not appear over SC's line panel, and Voice Control does not talk over SC's line.
+- [ ] While the talk is open, give her a spoken order Voice Control answers (or `sc voice sayline ammo.dry 5` near her, then open the talk): it stays
+      quiet. `sc voice gate`: "Voice Control callbacks run" lists e.g. "SpeakStreaming silenced: onDropped=1" (or
+      "AcknowledgeCommand" has none: acks have no callback). After the talk she answers Voice Control normally (no stuck
+      "waiting" state, the next greeting comes).
+- [ ] A follower with SC's recorded voice: a spoken order whose reply SC says in her voice ("follow me"): SC's clip, and
+      `sc voice gate` shows "speech ended: onComplete". Interrupt one mid-line with another order: "speech cut: onDropped".
+- [ ] `sc craft <member>` on a crafter with stars: "can make now" lists her level-gated recipes again; the line "perk prune undone
+      on N member Progression(s)" is above 0. A quality item she makes at a station follows her stars, not quality 1.
+- [ ] Give a member a perk book (e.g. a Pistol Pete volume) and have her read it (Jobs and orders > Read): the book perk's bonus
+      applies (`sc xnpc <id>`, her damage with pistols); `sc perks <id>` still shows her weapon perks.
+- [ ] A follower with a hunting rifle and 2 Shooting stars, a zombie on you 60 m away: she walks toward it (AssistApproach)
+      and stops at about her star range (about 20 m), then fires - not at rifle range, standing silent. `sc xnpc`:
+      `x27-gun-walk-past-cap` counts. Mark an enemy (Voice Control's mark key) far off: the same with MarkApproach.
+- [ ] The same follower hurt with nothing to heal with (KITE hurt), or told to Stay: she does not walk to the marked enemy or
+      the zombie on you.
+- [ ] Talk to a resident at home > Jobs and orders: Jobs, Roles, Emotes, Read and Your progress, no **Orders**. Hold E on her:
+      no Orders entry either. The same on a follower: Orders is there.
+- [ ] A follower in a POI: Orders > Clear building: she clears it room by room (0-XNPCCore's run). Say "clear this building" to a
+      resident during a talk (or from the wheel if it reaches her): she refuses with "That's work for out there, not at home.
+      Take me along, and I'll do it." as a tooltip (and her voice when it is recorded); she does not walk off. `sc craft`
+      counts `poiclear-refused-...`.
+- [ ] A follower clearing a building meets an awake zombie and fights it with her gun; after the fight she has her melee weapon
+      again for the next sleeper (`x5-poiclear-run-melee-back`), not the gun.
+- [ ] Send a follower home while she is clearing a building: she stops, walks home with her gun back in hand, and does not
+      return to the building.
+- [ ] A raider camp with an IZY gun raider (or any modded gun 0-XNPCCore's table does not know): kill him; his loot has one
+      spawn grant of rounds (about the class's SdcsSpawnAmmoCount), not twice that. `sc xnpc`: `x1c-unmapped-ammo-left-to-xnpc`.
+- [ ] A zombie on a roof or upper floor of the base with only melee residents below: after a few seconds of trying they stop
+      walking back and forth under it (0-XNPCCore's storey mark); they fight it once it comes down.
+- [ ] Sit in a vehicle in the base with a zombie behind you: residents do not shoot through the vehicle at it (hold fire);
+      drive past a raider camp: the raiders turn and shoot.
+
+**Dedicated server A/B** (A hosts nothing: a dedicated server, A and B clients in the same community, Voice Control on each)
+- [ ] B talks to a member while A stands by: B hears SC's line with lip sync, A hears it too; neither sees Voice Control's caption
+      over it. The server log has no voice gate errors.
+- [ ] B: a resident's Jobs and orders and hold-E ring have no Orders; a follower of B's has it. B's Clear building on a resident
+      is refused (B sees the tooltip on a listen host only; on a dedicated server the refusal line is said); she stays home.
+- [ ] B's follower clears a building: the server runs it, B sees her go room by room; A sees the same.
+- [ ] A member crafter at a station (A's order): her level-gated recipes and her quality follow her stars on the server.
+
 ## Round gd1 (2026-11-30): the Community Guide
 
 Why: how SC works was only written in the README, outside the game. The user asked for a guide in the community window (round gd1).

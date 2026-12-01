@@ -1908,6 +1908,76 @@ The audit of the update and the user's decisions D1-D6 are in the round's report
 - New `ExpectedTargets`: `SdcsMagStageForWrite`, `SdcsMagHandOffForUnload`, `SdcsMagSaveHeld`, and (with Voice Control)
   `VCCommandRouter::MutateSetWeaponPref` and `MutateStealthKill`.
 
+## 0-XNPCCore 3.4.07 and 0-SCore 3.4.31.916 (round nc4, 2026-11-30)
+
+SC is built against 0-XNPCCore 3.4.07 (Voice Control bundled) and 0-SCore 3.4.31.916; an 0-XNPCCore before 3.4.07 gets one
+startup warning (`WarnOldXnpc`, probe `SdcsPoiClearOrder.StartCheck`) and the MISSING PATCH lines of the parts below. The
+audits (breakage A-K, the feature table, SCore, Voice Control's signatures, which were read with a signature-only tool and
+never decompiled) are in the round's research folder. Part 1 is the fixes that need no decision:
+
+- **Voice Control's `onDropped` (`Patches_VoiceControl` V1, `ScVoice`, `ScBarks`).** `NPCAudioPlayer.PlayClipFile` and
+  `SpeakStreaming` gained a last optional `Action onDropped`: a line that ends unheard (cut, stopped) calls it instead of
+  `onComplete`. The targets try the 3.4.07 shape first (`FirstReturning`); the prefixes read `onDropped` from `__args` at
+  `DroppedIndex` (by position, -1 on an older shape - a named parameter would fail to bind there). The rule, exactly one
+  callback: a line SC **silences** (the gate's `Pass`, ScBarks' refused-order reply) runs `onDropped`, else `onComplete`
+  (`ScVoice.RunSilenced`); a line SC **says in its place** keeps `onComplete` (the clip, P6's "one line of a moment"), and
+  when SC's clip is cut short its `onDropped` (`OnceCallback` holds both: `Run`, `Drop`, and `Cut` - FinishPending - which
+  is a drop before the clip's end and a completion after; a bark that never plays is a drop). SC's own `PlayClipFile` call
+  (`ScVoice.BindVc`: the three-argument shape first, `vcTellsDrops`) passes a `VcLine` whose `Dropped` is `OnVcDropped`:
+  Voice Control cut SC's line, so the gate's hold on a talk line ends (`playingEntity`, guarded by the play token), a
+  bark's busy mark goes, the 3D voice on Voice Control's source is given back (`EndHeldSource`) and a taken-over Voice
+  Control callback runs its dropped branch. A drop signalled inside SC's own call (`SelfCall` and the line's serial) only
+  marks the line: it never started there, so it plays from SC's own source (`vcDroppedInCall`). `sc voice gate` counts
+  every callback SC ran per sink ("PlayClipFile silenced: onDropped", "speech cut: onDropped", "speech ended: onComplete",
+  "one line said: onComplete") and the cuts Voice Control reported.
+- **The perk prune undone for members (A, `Patches_Craft` C1p, `ScCraft`).** 0-XNPCCore 3.4.07's `SdcsNpcPerkPrunePatch`
+  (a postfix on vanilla `Progression.SetupData`) removes from every non-player Progression's `passiveEffects` and
+  `eventList` each entry outside its `Settings/Progression/PerkList` (plus three parent hops). The game reads effects only
+  from those lists, so a member's crafting skills (`RecipeTagUnlocked`, `CraftingTier`: 0-XNPCCore's own craft gate read 0
+  for every learnable recipe and tier 1) and her book perks (0-XNPCCore's reading) did nothing. C1p, a postfix on the
+  same method (`Priority.Last`, `HarmonyAfter("com.npcsdcscharacters")`), puts every entry whose class `IsCrafting`,
+  `IsBook` or `IsBookGroup` back, vanilla's loop for those classes (`ScCraft.Restore`, idempotent), for a registry member
+  only; `OwnsProgression` re-checks it every second with a one-entry probe (`EnsureEffects`) for a body read before the
+  registry knew her. SC's U5 weapon perks are PerkList entries (kept); SC's skills and traits are buffs and cvars. 0-XNPCCore's
+  own hires keep its rule (decision Q11). `sc craft` prints the count.
+- **The gun walks get SC's gates (C, `Config/utilityai.xml`).** 0-XNPCCore's new `MarkApproach` and `AssistApproach`
+  (weight 5) carry `ScPosture action="gunwalk"` and `ScNotTravelling`. "gunwalk" is new
+  (`UAIConsiderationScPosture`, `ScPosture.AllowsGunWalk`): the approach's live facts (watch, the retreat, hurt with
+  nothing to heal with, cb1's hold) and no walk in HOLD or SHELTER. Not "approach": that refuses a gun in KITE, and a
+  healthy gun holder is KITE until her target is close, so the walks would have been inert for every gun follower.
+- **Orders are a follower's again (D, `Patches_VoiceControl.HiddenRingEntry`, `ScJobs`).** "Jobs and gear" is "Jobs and
+  orders" (same id, `JobsAndGear`); its page and the hold-E ring gained **Orders** (`vcorders`, wheel page 8: crouch,
+  scout, guard and return, the patrol, Clear building). `HiddenRingEntry` hides it from whoever the talk's "Order wheel"
+  is hidden from (`DialogRequirementScFollowerVerb.Allows`, now a static the requirement calls), on the ring
+  (`UpdateActivationCommands`' postfix, its player) and on the page (`HerRingPage.Open`, its player id);
+  `orders-entry-hidden-reads` in `sc xnpc`. "Clear building" is refused for a resident (`ScJobs.PoiClearRefused`, the field
+  job line `scJobResidentField`, tooltip and voice as `TellFieldJob`) at Voice Control's `MutatePoiClear`, `StartPoiClear`
+  (false, no start line or caption) and its phrase (`PhraseTriggerHandler.PoiClear`: the refusal is the answer), and at
+  0-XNPCCore's `SdcsPoiClearOrder.StartCheck` as `NotHiredByPlayer` (a backstop, counted only); `sc craft` counts each.
+- **One spawn-ammo grant for a modded gun (F, `ScBandits.GrantSpawnAmmo`).** 0-XNPCCore 3.4.07's weapon section grants an
+  unmapped gun its first `Magazine_items` entry; after its gear-only roll (mapped false) SC grants only what
+  `WeaponRollRules.AmmoUnresolved(weapon, first magazine)` still leaves unresolved (`NpcGrantsOwnMagazine`; the first
+  magazine read as 0-XNPCCore's private `GunFirstMagazine` does; an 0-XNPCCore without the method: SC grants as before).
+- **X27: the gun walks stop where she will shoot (G, `Patches_Xnpc.Patch_NoLineOfFireCap`).** A postfix on
+  `UAIConsiderationSdcsNoLineOfFire.GetScore` (the walks' exit, the complement of the shot gate at the gun's full range)
+  scores 1 for an SC body beyond `ScShooting.RangedCap` unless the target returns fire - the twin of X24's cap on the shot
+  (`x27-gun-walk-past-cap`).
+- **Cannot-reach marks on SC's defense walks (H).** `SdcsReachable` on `ScDefendBase` and `ScEncDefend`, behind a guard on
+  0-XNPCCore using the class.
+- **Small items (K).** The building clear's melee weapon comes back after a fight (`ScArms.RunMeleeBack`: posture None, no
+  target, a gun in hand, `UAITaskPoiClearSdcs.HoldsRunMelee`, the hand clock; `x5-poiclear-run-melee-back`).
+  `ScOrders.VoiceMovementCvars` has `SdcsPoiClearId` / `At` / `Loot` and `SdcsStealthStalkStopAt`; a clear still running
+  at stationing ends through 0-XNPCCore's own `SdcsPoiClearOrder.Clear` first (`EndPoiClear`), because removing its cvars
+  alone would skip its clean-up (the run's gun record would stay, and `HoldsRunMelee` with it). Stale comments corrected:
+  X7/ScAim (0-XNPCCore 3.4.07 writes `IsAiming` itself), ScMedic (npcSdcsBase resists half of BleedingTwo and BarbedWire
+  again), X1c (an empty look pool now goes to the weapon section), the round 28 dialog note.
+- **SCore's rider rule (S5, `UaiOps.ScEngage`).** 0-SCore 3.4.31.916's `CanSee` counts a ray on the vehicle the target
+  rides as seeing the target; `FirstOnSeeRay` does the same, and `Protected` counts a vehicle carrying a player or an ally,
+  so SC's hold-fire (`ScDefendHold`, `Patches_Npc.Patch_HoldFireAcross`) never shoots across a car with you in it.
+- New `ExpectedTargets` (247): `Progression::SetupData`, `UAIConsiderationSdcsNoLineOfFire::GetScore`,
+  `SdcsPoiClearOrder::StartCheck`, and with Voice Control `VCCommandRouter::MutatePoiClear`, `StartPoiClear`,
+  `PhraseTriggerHandler::PoiClear` (PlayClipFile and SpeakStreaming resolve again).
+
 ## The NPC's line and voiced dialogue (the voice test, 2026-10-16)
 
 - **The line.** Vanilla 3.2's dialog window shows only your responses, and SCore shows an NPC's line as a subtitle only
@@ -1920,7 +1990,7 @@ The audit of the update and the user's decisions D1-D6 are in the round's report
   not only the survivors'; a page that fits is unchanged (`ScDialogPager`, a transpiler on the game's response list).
 - **The talk page on game 3.4 (round 28, 0-XNPCCore 3.4.04).** Talking to a resident at home (both of you inside the base,
   she not on watch) links her to you while the talk, her craft window, her inventory or her hold-E ring is open
-  (`TalkHold`), so 0-XNPCCore's own Craft..., Jobs and gear and Show me your inventory work for her; a craft order or a job
+  (`TalkHold`), so 0-XNPCCore's own Craft..., Jobs and orders and Show me your inventory work for her; a craft order or a job
   makes it a work shift, otherwise the link ends 2 s after the last of those windows closed. "Come here" and "Order
   wheel" are a follower's; "Ask to leave" is the last row before "Nevermind." for everyone; no supply run is offered to a
   follower. Members and stand-ins never offer Trade (the radial or by voice) and are never picked up as an item
@@ -3556,7 +3626,7 @@ Round MP0 is the groundwork:
     the claim radial and the claim-limit patches, bundle opening and an infested room's clear (the nearest player).
   - **Gates:** the talk's member rows read `ScOwnMember` (replacing `NPCHasCVarSDX sc_member value="1"`, which would read
     community 0's members only once the cvar is id + 1); `ScForeignMember value="not"` hides 0-XNPCCore's inventory,
-    Equipment and Jobs and gear rows and Head home from an outsider; `ScFollowerVerb` refuses another community's member.
+    Equipment and Jobs and orders rows and Head home from an outsider; `ScFollowerVerb` refuses another community's member.
     No talk hold (`ScWork.CanHold`, `HoldForRemote`, `HandOver`), no member panel (`XUiC_ScMemberInvGroup.IsMember` is the
     viewer's community; `IsForeign` + `RefuseForeign` refuse SCore's own screen too, handing a client's copy back), no
     equipment window (`ScEquipRedirect`), no gear changes (`ScMemberEquip.Gate`), no spoken follow or dismiss, and every

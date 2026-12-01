@@ -38,7 +38,7 @@ namespace SurvivorCommunity
     /// the spoken "trade" is refused by a hostile enclave's people, raiders and survivors with a grudge (the section at the end);
     /// round 28 (3.4): by every member and stand-in too, with their own friendly line (MemberTrade).
     /// Round 28 (B1, 3.4): no "Pick me up" from Voice Control 3.4.04's hold-E ring on members, stand-ins, enclave or band people
-    /// (SCore's Collect, Voice Control's TryPickup, the ring's entry and "Jobs and gear"'s page).
+    /// (SCore's Collect, Voice Control's TryPickup, the ring's entry and "Jobs and orders"'s page).
     /// E13a: one of a band on the road (the %sc_band cvar) is refused the spoken hire, pick-up and dismiss as an enclave's people
     /// are, and fights at will (Patch_MayEngage).
     ///
@@ -141,6 +141,7 @@ namespace SurvivorCommunity
             counts.Clear();
 #if SC_V34
             ringEntryHidden = 0;
+            ordersHidden = 0;                 // round nc4
             inventoryAsked = 0;
 #endif
         }
@@ -156,7 +157,7 @@ namespace SurvivorCommunity
         {
             if (ChatType == null) return "Voice Control not loaded";
 #if SC_V34
-            if (counts.Count == 0 && ringEntryHidden == 0) return "nothing intercepted yet";
+            if (counts.Count == 0 && ringEntryHidden == 0 && ordersHidden == 0) return "nothing intercepted yet";
 #else
             if (counts.Count == 0) return "nothing intercepted yet";
 #endif
@@ -166,6 +167,7 @@ namespace SurvivorCommunity
             foreach (string k in keys) parts.Add(k + "=" + counts[k]);
 #if SC_V34
             if (ringEntryHidden > 0) parts.Add("ring-entry-hidden-calls=" + ringEntryHidden);   // B1 + U1's D2: per UpdateActivationCommands call
+            if (ordersHidden > 0) parts.Add("orders-entry-hidden-reads=" + ordersHidden);       // round nc4: per ring or page read
 #endif
             return string.Join(", ", parts.ToArray());
         }
@@ -796,7 +798,7 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ B1 (round 28): no "Pick me up" on SC's people ----
         //
-        // 0-XNPCCore / Voice Control 3.4.04 put "Pick me up" (vcpickup) on the hold-E ring and on her "Jobs and gear" page, both
+        // 0-XNPCCore / Voice Control 3.4.04 put "Pick me up" (vcpickup) on the hold-E ring and on her "Jobs and orders" page, both
         // calling NpcPickup.TryPickup directly - past Patch_VoicePickup above (the spoken phrase only) and past the dialog's
         // hidden Pickup row. TryPickup ends in SCore's EntitySyncUtils.Collect, which turns the body into an item and removes
         // the entity: a member, a stand-in or an enlisted enclave person would vanish while SC's registry still lists them.
@@ -830,15 +832,29 @@ namespace SurvivorCommunity
         /// would open the same panel, so this one goes.
         /// </summary>
         private const string RingInventoryId = "vcinventory";
-        private static int ringEntryHidden;
+        /// <summary>
+        /// Round nc4: Voice Control 3.4.07's "Orders" entry (HoldERingTable.Entries: "vcorders", the order wheel's Orders page 8,
+        /// gate Leader, on her "Jobs and orders" page too): Crouch, Stand up, Scout, Guard and return, the patrol, Clear building.
+        /// </summary>
+        private const string RingOrdersId = "vcorders";
+        private static int ringEntryHidden, ordersHidden;
 
         /// <summary>
         /// Which hold-E ring entry this NPC does not get: "Pick me up" for SC's people (PickupRefusal), and round U1's D2
-        /// "Inventory" for a member whose Equipment entry opens SC's panel. A read.
+        /// "Inventory" for a member whose Equipment entry opens SC's panel. Round nc4: "Orders" for whoever the talk's "Order
+        /// wheel" is hidden from (DialogRequirementScFollowerVerb.Allows: a member who is not following, a stand-in, an enclave's
+        /// or a band's person) - round 28's rule, which the new entry would bypass (a resident in a talk hold counts as hired for
+        /// Voice Control: an order ended her talk or shift, Clear building was taken and dropped). player: the one the ring or
+        /// page is for (null: unknown). A read.
         /// </summary>
-        private static bool HiddenRingEntry(EntityAlive npc, string commandId)
+        private static bool HiddenRingEntry(EntityAlive npc, string commandId, EntityPlayer player = null)
         {
             if (npc == null || commandId == null) return false;
+            if (string.Equals(commandId, RingOrdersId, StringComparison.Ordinal) && !DialogRequirementScFollowerVerb.Allows(npc, player))
+            {
+                ordersHidden++;
+                return true;
+            }
             // round MP6 (fix G-m7): another community's member is talk only (the user's decision 4) - none of Voice Control's own
             // ring entries (their ids start "vc": orders, jobs, Equipment, Inventory, Pick me up); vanilla's talk stays
             // round t2 (the user, 2026-11-27): but anyone may revive another community's downed member - while she is down Voice
@@ -882,7 +898,7 @@ namespace SurvivorCommunity
             return Returning(AccessTools.DeclaredMethod(typeof(Entity), "UpdateActivationCommands", new[] { typeof(EntityPlayerLocal) }), typeof(bool), false);
         }
 
-        /// <summary>HerRingPage.Open(int playerEntityId, int npcEntityId), public void on an internal class ("Jobs and gear"'s page).</summary>
+        /// <summary>HerRingPage.Open(int playerEntityId, int npcEntityId), public void on an internal class ("Jobs and orders"'s page).</summary>
         public static MethodBase HerRingOpenTarget()
         {
             Type t = HerRingType;
@@ -1012,9 +1028,10 @@ namespace SurvivorCommunity
             [HarmonyTargetMethod]
             public static MethodBase TargetMethod() { return ActivationTarget(); }
 
+            /// <summary>__0 the local player the ring is for (round nc4: the Orders entry's follower test).</summary>
             [HarmonyPostfix]
             [HarmonyPriority(Priority.Last)]
-            public static void Postfix(Entity __instance, ref bool __result)
+            public static void Postfix(Entity __instance, EntityPlayerLocal __0, ref bool __result)
             {
                 try
                 {
@@ -1025,7 +1042,7 @@ namespace SurvivorCommunity
                     bool changed = false, any = false;
                     for (int i = 0; i < cmds.Length; i++)
                     {
-                        if (cmds[i].enabled && HiddenRingEntry(npc, cmds[i].commandId))
+                        if (cmds[i].enabled && HiddenRingEntry(npc, cmds[i].commandId, __0))
                         {
                             EntityActivationCommand c = cmds[i];
                             c.enabled = false;
@@ -1046,7 +1063,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// B1: "Jobs and gear"'s page (HerRingPage, the order wheel locked on her) lists no "Pick me up" for SC's people; round
+        /// B1: "Jobs and orders"'s page (HerRingPage, the order wheel locked on her) lists no "Pick me up" for SC's people; round
         /// U1 (D2): and no "Inventory" for a member whose "Equipment" opens SC's member panel (HiddenRingEntry).
         /// </summary>
         [HarmonyPatch]
@@ -1062,7 +1079,7 @@ namespace SurvivorCommunity
                     Type t = HerRingType;
                     if (HerRingOpenTarget() == null)
                     {
-                        if (ChatType != null && HasHoldERing) ScLog.Err("pick-up guard: Voice Control's HerRingPage.Open(int, int) not found (Voice Control update?) - Jobs and gear lists Pick me up on SC's people (picking it is refused)");
+                        if (ChatType != null && HasHoldERing) ScLog.Err("pick-up guard: Voice Control's HerRingPage.Open(int, int) not found (Voice Control update?) - Jobs and orders lists Pick me up on SC's people (picking it is refused)");
                         return false;
                     }
                     fSockets = AccessTools.Field(t, "_sockets");
@@ -1070,7 +1087,7 @@ namespace SurvivorCommunity
                     Type entry = fEntries != null && fEntries.FieldType.IsArray ? fEntries.FieldType.GetElementType() : null;
                     fCommandId = entry != null ? AccessTools.Field(entry, "CommandId") : null;
                     if (fSockets != null && fSockets.FieldType.IsArray && fCommandId != null && fCommandId.FieldType == typeof(string)) return true;
-                    ScLog.Err("pick-up guard: HerRingPage's _sockets / _entries / HoldERingEntry.CommandId not found (Voice Control update?) - Jobs and gear lists Pick me up on SC's people (picking it is refused)");
+                    ScLog.Err("pick-up guard: HerRingPage's _sockets / _entries / HoldERingEntry.CommandId not found (Voice Control update?) - Jobs and orders lists Pick me up on SC's people (picking it is refused)");
                 }
                 catch (Exception e) { ScLog.Once("vc-bind-herring", e); }
                 return false;
@@ -1079,20 +1096,24 @@ namespace SurvivorCommunity
             [HarmonyTargetMethod]
             public static MethodBase TargetMethod() { return HerRingOpenTarget(); }
 
-            /// <summary>__1 the NPC's entity id; the two parallel arrays lose the entry together (Commit indexes both alike).</summary>
+            /// <summary>
+            /// __0 the player's entity id (round nc4: the Orders entry's follower test), __1 the NPC's; the two parallel arrays lose
+            /// the entry together (Commit indexes both alike).
+            /// </summary>
             [HarmonyPostfix]
-            public static void Postfix(object __instance, int __1)
+            public static void Postfix(object __instance, int __0, int __1)
             {
                 try
                 {
                     World w = ScCommunity.World;
                     EntityAlive npc = w != null ? w.GetEntity(__1) as EntityAlive : null;
                     if (__instance == null || npc == null) return;
+                    EntityPlayer player = w.GetEntity(__0) as EntityPlayer;
                     Array entries = fEntries.GetValue(__instance) as Array, sockets = fSockets.GetValue(__instance) as Array;
                     if (entries == null || sockets == null || entries.Length != sockets.Length) return;
                     var keep = new List<int>(entries.Length);
                     for (int i = 0; i < entries.Length; i++)
-                        if (!HiddenRingEntry(npc, fCommandId.GetValue(entries.GetValue(i)) as string)) keep.Add(i);
+                        if (!HiddenRingEntry(npc, fCommandId.GetValue(entries.GetValue(i)) as string, player)) keep.Add(i);
                     if (keep.Count == entries.Length) return;
                     Array e2 = Array.CreateInstance(entries.GetType().GetElementType(), keep.Count);
                     Array s2 = Array.CreateInstance(sockets.GetType().GetElementType(), keep.Count);
@@ -1237,8 +1258,8 @@ namespace SurvivorCommunity
         // (ModApi then logs MISSING PATCH):
         //  - NPCAudioPlayer.OnWavBytesReady(byte[], VcTrace, Action, bool), private: every TTS sentence ends here, queued or
         //    prefetched before the talk opened included;
-        //  - NPCAudioPlayer.PlayClipFile(ClipEntry, Action): clip personalities - SC's own call (ScVoice.SelfCall) passes;
-        //  - NPCAudioPlayer.SpeakStreaming(string, bool, Action, VcTrace, bool): Voice Control's every new TTS line; it starts
+        //  - NPCAudioPlayer.PlayClipFile(ClipEntry, Action[, Action]): clip personalities - SC's own call (ScVoice.SelfCall) passes;
+        //  - NPCAudioPlayer.SpeakStreaming(string, bool, Action, VcTrace, bool[, bool[, Action]]): Voice Control's every new TTS line; it starts
         //    with StopSpeaking whenever the player is playing, which would cut SC's clip before the sentence even reached
         //    OnWavBytesReady (NPCAudioPlayer.cs:933-936), so it is refused at the door;
         //  - NetPackageVCVoiceRelay.PlayVoiceLocally(int, byte[], float), private static (NetPackageNPCVoice before Voice Control
@@ -1247,6 +1268,12 @@ namespace SurvivorCommunity
         //    subtitle over SC's line panel. Skipping either leaves Voice Control's state exactly as before the call: the
         //    greeting sets s_proactiveGreetingBusy only inside, together with the callback that clears it, never touches
         //    _isWaitingForResponse, and has no subscribers to its speech events; AcknowledgeCommand is static and stateless.
+        // Round nc4 (Voice Control 3.4.07, bundled with 0-XNPCCore 3.4.07): PlayClipFile and SpeakStreaming gained a last optional
+        // Action onDropped - a line that ends without being heard (cut, stopped) calls it instead of onComplete. Each target tries
+        // the 3.4.07 shape first; the prefixes read onDropped from __args at its position (DroppedIndex: -1 on an older shape),
+        // never as a named parameter, which an older shape could not bind. A line SC silences here is one Voice Control's caller
+        // never hears: its onDropped runs when it passed one, else its onComplete as before - exactly one of the two
+        // (ScVoice.RunSilenced, counted per sink for sc voice gate).
         // The answer pass (the player speaking to that NPC through Voice Control during the talk): a prefix on
         // NPCChatComponent.ProcessPlayerMessage (push-to-talk, typed chat) and, 3.4 only, DialogActionSayCarrying.PerformAction
         // (the dialog's "What are you carrying?" row, answered with a say-line). Not IsWaitingForResponse: Voice Control
@@ -1265,8 +1292,9 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// X2: the first of several exact signatures that exists. Voice Control 3.4.03 appended a parameter to five of the
-        /// methods SC hooks here (isReply, cacheEligible, lineId, paid); the newest shape goes first, the one before it after.
-        /// Every prefix takes its parameters by name, and each of those names is in both shapes.
+        /// methods SC hooks here (isReply, cacheEligible, lineId, paid), and 3.4.07 onDropped to two (round nc4); the newest shape
+        /// goes first, the ones before it after. Every prefix takes its parameters by name, and each of those names is in every
+        /// shape - an appended one is read from __args by position (DroppedIndex), never by name.
         /// </summary>
         private static MethodBase FirstReturning(Type t, string name, Type ret, bool isStatic, params Type[][] shapes)
         {
@@ -1291,25 +1319,51 @@ namespace SurvivorCommunity
                 new[] { typeof(byte[]), tr, typeof(Action), typeof(bool) });
         }
 
-        /// <summary>NPCAudioPlayer.PlayClipFile(ClipEntry entry, Action onComplete).</summary>
+        /// <summary>
+        /// NPCAudioPlayer.PlayClipFile(ClipEntry entry, Action onComplete, Action onDropped = null) since Voice Control 3.4.07
+        /// (round nc4), (ClipEntry, Action) before it. The new shape first.
+        /// </summary>
         public static MethodBase PlayClipFileTarget()
         {
             Type t = AudioPlayerType, ce = ClipEntryType;
             if (t == null || ce == null) return null;
-            return Returning(AccessTools.DeclaredMethod(t, "PlayClipFile", new[] { ce, typeof(Action) }), typeof(void), false);
+            return FirstReturning(t, "PlayClipFile", typeof(void), false,
+                new[] { ce, typeof(Action), typeof(Action) },
+                new[] { ce, typeof(Action) });
         }
 
         /// <summary>
         /// NPCAudioPlayer.SpeakStreaming(string text, bool cacheEligible, Action onComplete, VcTrace e2e, bool isAck,
-        /// bool isReply); no isReply before Voice Control 3.4.03.
+        /// bool isReply, Action onDropped = null); no onDropped before Voice Control 3.4.07 (round nc4), no isReply before
+        /// 3.4.03. The newest shape first.
         /// </summary>
         public static MethodBase SpeakStreamingTarget()
         {
             Type t = AudioPlayerType, tr = TraceType;
             if (t == null || tr == null) return null;
             return FirstReturning(t, "SpeakStreaming", typeof(void), false,
+                new[] { typeof(string), typeof(bool), typeof(Action), tr, typeof(bool), typeof(bool), typeof(Action) },
                 new[] { typeof(string), typeof(bool), typeof(Action), tr, typeof(bool), typeof(bool) },
                 new[] { typeof(string), typeof(bool), typeof(Action), tr, typeof(bool) });
+        }
+
+        /// <summary>
+        /// Round nc4: the position of a target's Action onDropped (Voice Control 3.4.07), or -1 when its shape has none. The
+        /// prefixes read it from __args at that position.
+        /// </summary>
+        public static int DroppedIndex(MethodBase m)
+        {
+            if (m == null) return -1;
+            ParameterInfo[] ps = m.GetParameters();
+            for (int i = 0; i < ps.Length; i++)
+                if (ps[i].Name == "onDropped" && ps[i].ParameterType == typeof(Action)) return i;
+            return -1;
+        }
+
+        /// <summary>Round nc4: the onDropped among a call's arguments (at DroppedIndex), or null.</summary>
+        internal static Action DroppedArg(object[] args, int index)
+        {
+            return args != null && index >= 0 && index < args.Length ? args[index] as Action : null;
         }
 
         /// <summary>
@@ -1411,8 +1465,12 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>The gate's common body: true runs Voice Control's call; false swallows it, its callback invoked first.</summary>
-        private static bool Pass(EntityAlive npc, string sink, string what, Action callback)
+        /// <summary>
+        /// The gate's common body: true runs Voice Control's call; false swallows it, one of its callbacks invoked first. Round
+        /// nc4: the line is silenced, not said in SC's voice - its onDropped (Voice Control 3.4.07) when the call passed one,
+        /// else its onComplete as before; never both (ScVoice.RunSilenced).
+        /// </summary>
+        private static bool Pass(EntityAlive npc, string sink, string what, Action onComplete, Action onDropped = null)
         {
             bool swallow;
             try { swallow = ScVoice.Swallow(npc, sink, what); }
@@ -1422,9 +1480,8 @@ namespace SurvivorCommunity
                 return true;
             }
             if (!swallow) return true;
-            // the call still completes: Voice Control's queue moves on, its greeting-busy flag and waiting state clear
-            try { if (callback != null) callback(); }
-            catch (Exception e) { ScLog.Once("vc-gate-callback-" + sink, e); }
+            // the call still ends: Voice Control's queue moves on, its greeting-busy flag and waiting state clear
+            ScVoice.RunSilenced(npc, sink, onComplete, onDropped);
             return false;
         }
 
@@ -1453,12 +1510,16 @@ namespace SurvivorCommunity
             [HarmonyTargetMethod]
             public static MethodBase TargetMethod() { return PlayClipFileTarget(); }
 
+            /// <summary>Round nc4: onDropped read from __args (DroppedIndex), never by name - Voice Control before 3.4.07 has none.</summary>
             [HarmonyPrefix]
-            public static bool Prefix(EntityAlive ____npcEntity, Action onComplete)
+            public static bool Prefix(EntityAlive ____npcEntity, Action onComplete, object[] __args)
             {
                 if (ScVoice.SelfCall) return true;      // SC's own line
-                return Pass(____npcEntity, "PlayClipFile", "a voice clip", onComplete);
+                return Pass(____npcEntity, "PlayClipFile", "a voice clip", onComplete, DroppedArg(__args, droppedAt));
             }
+
+            /// <summary>Round nc4: the target's onDropped position (-1 before Voice Control 3.4.07), read once.</summary>
+            private static readonly int droppedAt = DroppedIndex(PlayClipFileTarget());
         }
 
         [HarmonyPatch]
@@ -1470,11 +1531,15 @@ namespace SurvivorCommunity
             [HarmonyTargetMethod]
             public static MethodBase TargetMethod() { return SpeakStreamingTarget(); }
 
+            /// <summary>Round nc4: onDropped read from __args (DroppedIndex), never by name - Voice Control before 3.4.07 has none.</summary>
             [HarmonyPrefix]
-            public static bool Prefix(EntityAlive ____npcEntity, Action onComplete, bool isAck)
+            public static bool Prefix(EntityAlive ____npcEntity, Action onComplete, bool isAck, object[] __args)
             {
-                return Pass(____npcEntity, "SpeakStreaming", isAck ? "a spoken ack" : "a TTS line", onComplete);
+                return Pass(____npcEntity, "SpeakStreaming", isAck ? "a spoken ack" : "a TTS line", onComplete, DroppedArg(__args, droppedAt));
             }
+
+            /// <summary>Round nc4: the target's onDropped position (-1 before Voice Control 3.4.07), read once.</summary>
+            private static readonly int droppedAt = DroppedIndex(SpeakStreamingTarget());
         }
 
         [HarmonyPatch]
@@ -1748,7 +1813,11 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>V2: a fixed line or chat-path ack SC has recorded in that survivor's voice plays SC's clip instead, with Voice Control's onComplete.</summary>
+        /// <summary>
+        /// V2: a fixed line or chat-path ack SC has recorded in that survivor's voice plays SC's clip instead, with Voice Control's
+        /// onComplete. Round nc4: and its onDropped (Voice Control 3.4.07), run instead when SC's clip is cut short or the line is
+        /// only silenced (ScBarks.SubstituteSpeech).
+        /// </summary>
         [HarmonyPatch]
         public static class Patch_ScSpeech
         {
@@ -1760,12 +1829,12 @@ namespace SurvivorCommunity
 
             [HarmonyPrefix]
             [HarmonyPriority(Priority.Low)]
-            public static bool Prefix(EntityAlive ____npcEntity, string text, Action onComplete, bool isAck, bool __runOriginal)
+            public static bool Prefix(EntityAlive ____npcEntity, string text, Action onComplete, bool isAck, bool __runOriginal, object[] __args)
             {
-                if (!__runOriginal) return true;           // V1's gate swallowed it (and called onComplete)
+                if (!__runOriginal) return true;           // V1's gate swallowed it (and ran one of its callbacks)
                 try
                 {
-                    return !ScBarks.SubstituteSpeech(____npcEntity, text, onComplete, isAck);
+                    return !ScBarks.SubstituteSpeech(____npcEntity, text, onComplete, isAck, DroppedArg(__args, droppedAt));
                 }
                 catch (Exception e)
                 {
@@ -1773,6 +1842,9 @@ namespace SurvivorCommunity
                     return true;
                 }
             }
+
+            /// <summary>Round nc4: the target's onDropped position (-1 before Voice Control 3.4.07), read once.</summary>
+            private static readonly int droppedAt = DroppedIndex(SpeakStreamingTarget());
         }
 
         // ------------------------------------------------------------------ E8: voice chat context ----

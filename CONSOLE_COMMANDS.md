@@ -780,7 +780,8 @@ Voice switches, player in use, voices found, and the voice gate.
 Other voice subcommands:
 
 - `sc voice play <line> [id|name]`: a survivor (that one, or the nearest with a voice within 20 m) says a clip now.
-- `sc voice stop`, `sc voice rescan` (re-reads the voice folder without a restart), `sc voice gate` [READ].
+- `sc voice stop`, `sc voice rescan` (re-reads the voice folder without a restart), `sc voice gate` [READ] (also which of
+  Voice Control's callbacks SC ran per sink - `onDropped` or `onComplete` - and how many of SC's lines Voice Control cut).
 - `sc voice where [id|name]`: round vo12's test aid for where a voice comes from. That NPC, or the nearest survivor with a voice within 20 m or raider within `TauntMaxDistance` (whichever is nearer), says a line now (a raider a taunt, a survivor a greeting); the answer says how far away they are and in which direction (compass and ahead, behind, left or right of you), which path plays it (Voice Control's player with lip sync, or SC's own source at the mouth), how far it carries and about how loud it is where you stand, then a line of the 3D voice's settings. As the line starts the log prints the source's own settings (spatial blend, rolloff, distances, mixer group). On a client it is `scl voice where`.
 - On a client in multiplayer, `play`, `stop`, `rescan` and `where` are `scl voice ...` (section 16): they are your own game's sound. `sayline`, `greet`, `chatter` and `taunt` typed by a client still play on the server's machine (nothing on a dedicated server) until SC's voices reach clients.
 - `sc voice sayline [line] [seconds]`: the nearest survivor is given a say-line through Voice Control after a delay (default `ammo.dry`, 5 s). A line with an argument works too (`book.recipe:forgedIron`, `basekeep.need:resourceForgedIron`).

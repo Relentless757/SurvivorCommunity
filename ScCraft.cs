@@ -112,6 +112,11 @@ namespace SurvivorCommunity
             levelWrites = progressionsMade = roleStamps = roleMirrors = xpSaves = 0;
             xpDirty = false;
             xpSavedAt = 0f;
+#if SC_V34
+            effectsRestored = progressionsRestored = 0;       // round nc4
+            restoreLogged = false;
+            probeStamp = int.MinValue;
+#endif
         }
 
         private static int SpecIndex(Specialty s)
@@ -283,8 +288,135 @@ namespace SurvivorCommunity
                 e.Progression = new Progression(e);
                 progressionsMade++;
             }
+#if SC_V34
+            EnsureEffects(e.Progression);    // round nc4: 0-XNPCCore 3.4.07's perk prune undone (a Progression read before she was known)
+#endif
             return true;
         }
+
+#if SC_V34
+        // ------------------------------------------------------------------ round nc4: 0-XNPCCore 3.4.07's perk prune ----
+        //
+        // 0-XNPCCore 3.4.07 (SdcsNpcPerkPrunePatch, a postfix on vanilla's Progression.SetupData) takes every progression entry
+        // that is not in its Settings PerkList (eleven weapon perks and two stealth perks, with their parent skills and
+        // attributes) out of the effect lists of EVERY non-player Progression - the game reads a Progression's effects only from
+        // those lists (passiveEffects, eventList). On a member that removed what SC's Progression is for:
+        //  - her crafting skills (RecipeTagUnlocked, CraftingTier): 0-XNPCCore's own craft gate read 0 for every learnable recipe
+        //    and tier 1 for everything, whatever her specialty stars (C1), and a crafting magazine (X2c) raised a level that
+        //    unlocked nothing;
+        //  - the book perks a perk book gives her (0-XNPCCore's reading, ScBooks passes it on): the level, none of the effect.
+        // SC's weapon perks (U5, ScPerks) are PerkList entries and stay; SC's skills and traits are buffs and cvars, not
+        // progression. So for a member (the registry's, on her own body) every entry whose class is a crafting skill, a book or
+        // a book group goes back into the lists, the way vanilla's SetupData puts it there (Patches_Craft C1p, after 0-XNPCCore's
+        // postfix), and OwnsProgression checks it again every second (a body read from a save before the registry knew her).
+        // Nobody else is touched: 0-XNPCCore's own hires keep its rule (the user's decision Q11 - reported upstream).
+
+        private static int effectsRestored, progressionsRestored;
+        private static bool restoreLogged;
+        /// <summary>The class whose presence in the effect lists says a Progression is whole (the first crafting or book class with passives).</summary>
+        private static string probeClass;
+        private static PassiveEffects probeEffect;
+        private static int probeStamp = int.MinValue;
+
+        /// <summary>A class SC needs on a member that 0-XNPCCore 3.4.07's prune takes away: crafting skills, books, book groups.</summary>
+        private static bool Restores(ProgressionClass pc)
+        {
+            return pc != null && (pc.IsCrafting || pc.IsBook || pc.IsBookGroup);
+        }
+
+        /// <summary>
+        /// C1p (Patches_Craft): after every SetupData (the constructor, a read from a save, a progression reload), a member's crafting
+        /// and book entries are back in the effect lists. A member only: the registry knows her by this id. Idempotent.
+        /// </summary>
+        internal static void RestoreIfMember(Progression p)
+        {
+            EntityAlive parent = p != null ? p.parent : null;
+            if (parent == null || parent is EntityPlayer || !ScRegistry.Loaded || ScRegistry.GetMember(parent.entityId) == null) return;
+            Restore(p, "setup");
+        }
+
+        /// <summary>OwnsProgression: the effect lists still hold her crafting and book entries (a cheap probe), else they go back now.</summary>
+        private static void EnsureEffects(Progression p)
+        {
+            try
+            {
+                if (p == null || Progression.ProgressionClasses == null) return;
+                if (probeStamp != Progression.ProgressionClasses.Count)
+                {
+                    probeStamp = Progression.ProgressionClasses.Count;
+                    probeClass = null;
+                    foreach (ProgressionClass pc in Progression.ProgressionClasses.Values)
+                    {
+                        if (!Restores(pc) || pc.Effects == null || pc.Effects.PassivesIndex == null) continue;
+                        foreach (PassiveEffects fx in pc.Effects.PassivesIndex) { probeEffect = fx; probeClass = pc.Name; break; }
+                        if (probeClass != null) break;
+                    }
+                }
+                if (probeClass == null) return;
+                ProgressionValue pv = p.GetProgressionValue(probeClass);
+                List<ProgressionValue> list;
+                if (pv == null || (p.passiveEffects.TryGetValue(probeEffect, out list) && list != null && list.Contains(pv))) return;
+                Restore(p, "relink");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("craft-perkprune-ensure", e);
+            }
+        }
+
+        /// <summary>Vanilla's SetupData loop (Progression.SetupData), for the classes Restores names: events, then passives. Idempotent.</summary>
+        private static void Restore(Progression p, string why)
+        {
+            try
+            {
+                if (p == null || p.ProgressionValueQuickList == null) return;
+                int added = 0;
+                for (int i = 0; i < p.ProgressionValueQuickList.Count; i++)
+                {
+                    ProgressionValue pv = p.ProgressionValueQuickList[i];
+                    ProgressionClass pc = pv != null ? pv.ProgressionClass : null;
+                    if (!Restores(pc)) continue;
+                    if (pc.HasEvents() && !p.eventList.Contains(pv)) { p.eventList.Add(pv); added++; }
+                    HashSet<PassiveEffects> index = pc.Effects != null ? pc.Effects.PassivesIndex : null;
+                    if (index == null) continue;
+                    foreach (PassiveEffects fx in index)
+                    {
+                        List<ProgressionValue> list;
+                        if (!p.passiveEffects.TryGetValue(fx, out list) || list == null)
+                        {
+                            list = new List<ProgressionValue>();
+                            p.passiveEffects[fx] = list;
+                        }
+                        if (list.Contains(pv)) continue;
+                        list.Add(pv);
+                        added++;
+                    }
+                }
+                if (added == 0) return;
+                effectsRestored += added;
+                progressionsRestored++;
+                Patches_Craft.Count("c1p-perk-prune-undone-" + why);
+                string who = p.parent != null ? ScCommunity.DisplayName(p.parent) + " (" + p.parent.entityId + ")" : "?";
+                if (!restoreLogged)
+                {
+                    restoreLogged = true;
+                    ScLog.Out("crafting (round nc4): 0-XNPCCore's perk prune undone for " + who + " - " + added + " crafting skill and book effect(s) back"
+                              + " (members only; 0-XNPCCore 3.4.07 prunes them on every NPC)");
+                }
+                else ScLog.Verbose("crafting (round nc4): perk prune undone for " + who + " (" + why + ", " + added + " effect(s))");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("craft-perkprune-restore", e);
+            }
+        }
+
+        /// <summary>sc craft: the round nc4 line.</summary>
+        internal static string PruneReport()
+        {
+            return "perk prune undone on " + progressionsRestored + " member Progression(s), " + effectsRestored + " effect entries back (round nc4)";
+        }
+#endif
 
         /// <summary>
         /// Every ScSkills.StampCvars (each relink second, join, a star, sc xp): her skills from her stars, then her roles. A member's
@@ -621,7 +753,7 @@ namespace SurvivorCommunity
                     output("[SC] craft table | craft station [radius] | craft <id|name> [spec <Specialty> | end] - " + ScConfig_Line());
                     output("[SC] crafting hooks: " + Patches_Craft.Report() + "; levels written " + levelWrites + ", Progressions made " + progressionsMade
                            + ", role stamps " + roleStamps + ", role changes kept " + roleMirrors + ", XP saves " + xpSaves + "; " + ScWork.Summary()
-                           + "; " + ScBooks.Summary() + "; " + ScCraftStation.Summary());
+                           + "; " + ScBooks.Summary() + "; " + ScCraftStation.Summary() + "; " + PruneReport());
                     return;
                 }
                 if (p[1].Equals("table", StringComparison.OrdinalIgnoreCase))

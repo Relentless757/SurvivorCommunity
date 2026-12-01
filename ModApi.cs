@@ -319,18 +319,27 @@ namespace SurvivorCommunity
         /// ModInfo cannot tell (3.4.06 final's still says 3.4.05), so the probe is a method only 3.4.06 final has: X26's
         /// AvatarSdcsNpcController.SdcsMagStageForWrite (its save-time stage of the held gun). Without it SC still runs, but the
         /// parts that bind to 3.4.06 stay off and their MISSING PATCH lines above are expected. A later 0-XNPCCore that renamed
-        /// the method would warn here too, which the line says.
+        /// the method would warn here too, which the line says. Round nc4: and one when it is older than 3.4.07 (the build SC is
+        /// made against now), by SdcsPoiClearOrder.StartCheck.
         /// </summary>
         private static void WarnOldXnpc()
         {
-            if (Patches_Xnpc.MagStageForWriteTarget() != null) return;
             Mod xnpc = ModManager.GetMod("0-XNPCCore");
             string said = xnpc != null && !string.IsNullOrEmpty(xnpc.VersionString) ? xnpc.VersionString : "?";
-            ScLog.Warn("0-XNPCCore is older than 3.4.06 final (its ModInfo says " + said + ", and it has no AvatarSdcsNpcController.SdcsMagStageForWrite)"
-                       + " - SurvivorCommunity is built and tested against 0-XNPCCore 3.4.06 final. It runs, but what needs 3.4.06 can stay off"
-                       + " (such as the downed state at home, Bond, gifts, the equipment window, the held gun's save hand-off) and MISSING PATCH"
-                       + " lines above for 0-XNPCCore methods come from this. Please update 0-XNPCCore (or, if it is newer and renamed"
-                       + " that method, report it).");
+            if (Patches_Xnpc.MagStageForWriteTarget() == null)
+            {
+                ScLog.Warn("0-XNPCCore is older than 3.4.06 final (its ModInfo says " + said + ", and it has no AvatarSdcsNpcController.SdcsMagStageForWrite)"
+                           + " - SurvivorCommunity is built and tested against 0-XNPCCore 3.4.07. It runs, but what needs 3.4.06 can stay off"
+                           + " (such as the downed state at home, Bond, gifts, the equipment window, the held gun's save hand-off) and MISSING PATCH"
+                           + " lines above for 0-XNPCCore methods come from this. Please update 0-XNPCCore (or, if it is newer and renamed"
+                           + " that method, report it).");
+                return;
+            }
+            // round nc4: 3.4.07's probe - its building clear's start check (SdcsPoiClearOrder.StartCheck)
+            if (ScJobs.PoiClearCheckTarget() != null) return;
+            ScLog.Warn("0-XNPCCore is older than 3.4.07 (its ModInfo says " + said + ", and it has no SdcsPoiClearOrder.StartCheck) - SurvivorCommunity"
+                       + " is built and tested against 0-XNPCCore 3.4.07. It runs; the parts for 3.4.07 stay off, and their MISSING PATCH lines"
+                       + " above come from this (the gun walks' Shooting cap, Voice Control's onDropped, the building clear's refusal).");
         }
 #endif
 
@@ -581,6 +590,10 @@ namespace SurvivorCommunity
             // X23: a band's raider is never a posted bandit; X24: the Shooting-star engage cap on 0-XNPCCore's new shot gate
             Add(t, "AvatarSdcsNpcController::SdcsPostRead", Patches_Xnpc.PostReadTarget());
             Add(t, "UAIConsiderationSdcsLineOfFire::GetScore", Patches_Xnpc.LineOfFireTarget());
+            // round nc4 (0-XNPCCore 3.4.07): X27 the same cap on its gun walks' exit (a follower walks to where she will shoot); the
+            // building clear's start check refuses SC's residents whatever path reaches it
+            Add(t, "UAIConsiderationSdcsNoLineOfFire::GetScore", Patches_Xnpc.NoLineOfFireTarget());
+            Add(t, "SdcsPoiClearOrder::StartCheck", ScJobs.PoiClearCheckTarget());
             // round R1: X1c a bandit raider gets 0-XNPCCore's gear-only look apply (its weapon roll), never the rest. Listed
             // only while 0-XNPCCore has both methods (review L3: an 0-XNPCCore without its bandits stays quiet; a missing
             // method is warned about when the first bandit raider is made, ScBandits.WarnIfUnbound)
@@ -603,6 +616,8 @@ namespace SurvivorCommunity
             Add(t, "XUiC_RecipeStack::Update", Patches_Craft.RecipeUpdateTarget());
             Add(t, "TileEntityWorkstation::AddCraftComplete", Patches_Craft.CraftCompleteAddTarget());
             Add(t, "SdcsLootHere::Finish", Patches_Craft.LootFinishTarget());
+            // round nc4: C1p - a member's crafting skills and book perks back in her effect lists after 0-XNPCCore 3.4.07's perk prune
+            Add(t, "Progression::SetupData", Patches_Craft.SetupDataTarget());
             // C1g (review #3): 0-XNPCCore's owner-gated weapon picks skip a resident on a work shift
             Add(t, "AvatarSdcsNpcController::SdcsAnyWeaponTick", Patches_Craft.AnyWeaponTickTarget());
             Add(t, "AvatarSdcsNpcController::SdcsAnyWeaponMenuListing", Patches_Craft.AnyWeaponListingTarget());
@@ -795,7 +810,7 @@ namespace SurvivorCommunity
                 Add(t, "VCCommandRouter::MutateSetWeaponPref", ScArms.VcWeaponPrefTarget());
                 Add(t, "VCCommandRouter::MutateStealthKill", ScArms.VcStealthKillTarget());
                 // round 28 (X3): B1 - Voice Control 3.4.04's hold-E ring never picks up SC's people (its pick-up answers Refused, the
-                // ring's entry and "Jobs and gear"'s page drop it); the spoken inventory phrase is told apart from the trade
+                // ring's entry and "Jobs and orders"'s page drop it); the spoken inventory phrase is told apart from the trade
                 if (Patches_VoiceControl.HasHoldERing)
                 {
                     Add(t, "NpcPickup::TryPickup", Patches_VoiceControl.TryPickupTarget());
@@ -816,6 +831,10 @@ namespace SurvivorCommunity
                 // (SdcsParty.Refuse, 3.4.06+) gets SC's reply on the wheel
                 Add(t, "VCCommandRouter::Dispatch", ScVoiceRoutes.DispatchTarget());
                 if (ScPartyCap.Available) Add(t, "SdcsParty::Refuse", ScVoiceRoutes.PartyRefuseTarget());
+                // round nc4 (Voice Control 3.4.07): "Clear building" refused for residents - its order, its start, its phrase
+                Add(t, "VCCommandRouter::MutatePoiClear", ScJobs.MutatePoiClearTarget());
+                Add(t, "VCCommandRouter::StartPoiClear", ScJobs.StartPoiClearTarget());
+                Add(t, "PhraseTriggerHandler::PoiClear", ScJobs.VoicePoiClearTarget());
 #endif
             }
             else ScLog.Out("Voice Control (0-XNPCCore 3.2) not loaded - the member billing guard is idle");

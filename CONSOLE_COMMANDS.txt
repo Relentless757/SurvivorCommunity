@@ -1139,7 +1139,8 @@ Voice switches, player in use, voices found, and the voice gate.
 Other voice subcommands:
 
 - "sc voice play <line> [id|name]": a survivor (that one, or the nearest with a voice within 20 m) says a clip now.
-- "sc voice stop", "sc voice rescan" (re-reads the voice folder without a restart), "sc voice gate" [READ].
+- "sc voice stop", "sc voice rescan" (re-reads the voice folder without a restart), "sc voice gate" [READ] (also which of
+  Voice Control's callbacks SC ran per sink - onDropped or onComplete - and how many of SC's lines Voice Control cut).
 - "sc voice where [id|name]": round vo12's test aid for where a voice comes from. That NPC, or the nearest survivor
   with a voice within 20 m or raider within "TauntMaxDistance" (whichever is nearer), says a line now (a raider a
   taunt, a survivor a greeting); the answer says how far away they are and in which direction (compass and ahead,

@@ -3,6 +3,13 @@ Unreleased
 
 Changes since pre-release 4 that will go into the next release. This list is not complete yet.
 
+- 0-XNPCCore 3.4.07 and 0-SCore 3.4.31.916. Built for both (3.4.06 final still runs, without the new parts). Members'
+  crafting skills and perk books work again with 3.4.07 (it switched them off on every NPC). Voice Control's lines and SC's
+  stay apart and in sync as before. "Jobs and gear" is now 0-XNPCCore's "Jobs and orders": its new Orders (and the hold-E
+  ring's) are for followers only, and Clear building is refused for residents. A follower's new mark and assist walks
+  follow her posture and stop at a range she will shoot from. Raiders with a modded gun no longer get their spawn ammo
+  twice. Residents stop walking under an enemy on another floor that they cannot reach. Residents no longer shoot across a
+  vehicle you sit in.
 - LandClaimUpgrade 1.6.0 (bundled; 1.2.1 in pre-release 4): its zones, Claim Menu, secured check marks, secure quests
   and red placement preview work for every player in multiplayer (since 1.3.0 to 1.5.0); 1.6.0 adds texts in each
   player's own language, and the server takes back a land claim block placed where the rules forbid it

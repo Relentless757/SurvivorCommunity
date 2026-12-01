@@ -617,6 +617,45 @@
 		</if>
 	</conditional>
 	<!--
+	  Round nc4 (0-XNPCCore 3.4.07): its two new gun walks in SdcsNpcRangedAdvanced (weight 5, MeleeApproachSdcs's walk) -
+	  MarkApproach (to the enemy you marked) and AssistApproach (to an enemy on you or a squad mate) - get the gates SC puts on
+	  every other approach: ScPosture action="gunwalk" (0 on watch, while the retreat owns her or she is hurt with nothing to
+	  heal with, while she holds her spot, and in HOLD or SHELTER; KITE and the fight stances may walk - a gun holder is KITE
+	  until her target is close) and ScNotTravelling (a runner on the move walks on). Each behind its own xpath() guard.
+	-->
+	<conditional>
+		<if cond="xpath('/utility_ai/ai_packages/ai_package[@name=&quot;SdcsNpcRangedAdvanced&quot;]/action[@name=&quot;MarkApproach&quot;]/@name') != null">
+			<append xpath="/utility_ai/ai_packages/ai_package[@name='SdcsNpcRangedAdvanced']/action[@name='MarkApproach']">
+				<consideration class="ScPosture, SurvivorCommunity" action="gunwalk" />
+				<consideration class="ScNotTravelling, SurvivorCommunity" />
+			</append>
+		</if>
+	</conditional>
+	<conditional>
+		<if cond="xpath('/utility_ai/ai_packages/ai_package[@name=&quot;SdcsNpcRangedAdvanced&quot;]/action[@name=&quot;AssistApproach&quot;]/@name') != null">
+			<append xpath="/utility_ai/ai_packages/ai_package[@name='SdcsNpcRangedAdvanced']/action[@name='AssistApproach']">
+				<consideration class="ScPosture, SurvivorCommunity" action="gunwalk" />
+				<consideration class="ScNotTravelling, SurvivorCommunity" />
+			</append>
+		</if>
+	</conditional>
+	<!--
+	  Round nc4 (0-XNPCCore 3.4.07): its "cannot reach" marks (SdcsMeleeUnreachable: a target a storey away, one behind a door
+	  she cannot get through) gate only its own fight actions, through SdcsReachable. SC's base and enclave defense walks
+	  (ScDefendBase, ScEncDefend: MoveToAttackTargetSDX) get it too, so a melee resident no longer walks back and forth under an
+	  intruder one floor up while it is marked (it scores 1 while she holds a gun). Only where 0-XNPCCore uses the class.
+	-->
+	<conditional>
+		<if cond="xpath('/utility_ai/ai_packages/ai_package[@name=&quot;SdcsNpcRangedAdvanced&quot;]/action/consideration[@class=&quot;SdcsReachable, NPCSdcsCharacters&quot;]/@class') != null">
+			<append xpath="/utility_ai/ai_packages/ai_package[@name='SCResident']/action[@name='ScDefendBase']">
+				<consideration class="SdcsReachable, NPCSdcsCharacters" />
+			</append>
+			<append xpath="/utility_ai/ai_packages/ai_package[@name='SCEnclave']/action[@name='ScEncDefend']">
+				<consideration class="SdcsReachable, NPCSdcsCharacters" />
+			</append>
+		</if>
+	</conditional>
+	<!--
 	  Round k5 (the SC-vs-NPCCore combat analysis: "stand-off folded into KITE, graded steps"): a hurt member with nothing to
 	  heal with and a gun that has rounds (no armed enemy about) is KITE with the WIDE band (ScRetreat's Kite mode). SCResident's
 	  ScKiteWide runs 0-XNPCCore's own back-off task (Voice Control's BackupFromTargetPaced, the same parameters as
