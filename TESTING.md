@@ -94,7 +94,7 @@ medical a day per 5, only while a resident with the Medicine specialty is at hom
 level 4 and 1 per 3 from level 7) and **other** (cotton, hops: nothing yet, listed). Goldenrod and chrysanthemum are flat
 billboard plants, which the scan never saw; a pass over the base's block layers counts them now. New settings
 `CropsPerMeds`, `MedicCropsPerMeds`, `MedicinalCrops`, `OtherCrops`. Built on branch `fp1` (from `port-3.4` f97a284c);
-**not deployed**. No protocol change (13), no new Harmony target (257 of 257 resolve); new save keys `medcrops=`,
+**deployed 2026-12-01** (`port-3.4` 0690a231, DLL a9ae30c4, with the review fixes and both approved guide lines). No protocol change (13), no new Harmony target (257 of 257 resolve); new save keys `medcrops=`,
 `othercrops=`, `scancrops=`, `croprule=` and an outpost's `cropbase=`, which an older build ignores. Review fixes (same
 branch): a save's crop counts from before FP1 are dropped once and counted anew; an older-style modded crop's plain ripe
 block counts when a seed grows into it and its kind has no player-grown ripe block; the dead/deco/tree name filters
