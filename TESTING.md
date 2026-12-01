@@ -76,7 +76,7 @@ claim, Multiplayer communities, Talking to survivors, Settings) and the picked t
 mouse wheel over it, or its scroll bar) when it is longer than the page. The button then says CLOSE GUIDE; pressing it again, PLAYERS or
 the Influence group closes the guide. It is on the no-community page too. The words are the guide the user approved, imported unchanged
 (3,847 words) into the Localization, so each machine shows its own copy and a client needs nothing from the server. Built in `sc34_in4`
-with round IN4 (protocol 13), **not deployed**; no save change, no new patch. Checked offline: the import is up to date with the approved
+with round IN4 (protocol 13), **deployed 2026-11-30** (`port-3.4` d3523e10, DLL 4afc19cb); no save change, no new patch. Checked offline: the import is up to date with the approved
 draft and running it again changes nothing; every topic in the order has its title and text rows; the header's gaps (the generator's
 asserts, the mockup); the Influence harness 547 checks, 0 failures; the save round trip ALL PASS; 241 of 241 patch targets; voices
 776/776.
@@ -140,7 +140,7 @@ a weapon or armor slot where taking off what it holds, or swapping it for someth
 item handed over it) with a small gold Influence icon in its corner, and a legend on the WEAPONS heading while any is marked; IN3's quote
 and confirm are unchanged. **In multiplayer** each client gets
 its own balance and its own recent changes only (never another player's), the community's shared pool where `InfluenceShared` makes one,
-and the balance after any request that changed it, so the strip and the header show it at once. Build `sc34_in4`, **not deployed**.
+and the balance after any request that changed it, so the strip and the header show it at once. Build `sc34_in4`; with the review's fixes **deployed 2026-11-30** (`port-3.4` d3523e10, DLL 4afc19cb, protocol 13: every player needs this build), untested in game.
 **Protocol 13** (was 12): a client on the deployed IN3 build is told the versions differ when it joins (as with every protocol change) and
 gets no community copy, so it can't use SC's windows on that server until it updates. No save change: an IN4 save is byte for byte what
 the IN3 build writes. Checked offline: the Influence harness, 547 checks, 0 failures (IN1-IN3's, the deployed IN3 build reading the
@@ -150,7 +150,7 @@ their own relations sees their own; the history bounded at 8 and only the commun
 words; a request that changed the balance answers it, one that did not answers nothing; the gear view's hers mask; the prices, earn lines
 and stipend line from the config), the save round trip ALL PASS, 241 of 241 patch targets, voices 776/776.
 
-**Round IN4 (review), 2026-11-30:** the Fable review of the round found no majors; its fixes, built in `sc34_in4_fix` (not deployed):
+**Round IN4 (review), 2026-11-30:** the Fable review of the round found no majors; its fixes, built in `sc34_in4_fix` (deployed 2026-11-30 with the round):
 (m1) the member panel's mark follows the cost exactly - every weapon or armor slot whose emptying would cost is marked, so a better gun
 handed over hers is marked too (before, only her very own item was, though taking the better gun off cost her whole entitlement), and the
 legend reads "Taking it off costs Influence", its icon and words showing the whole sentence as a tooltip; (m2) on the host (single
