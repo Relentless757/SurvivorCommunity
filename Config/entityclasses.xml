@@ -176,7 +176,9 @@
 	     (an xpath() conditional). The children when this
 	     was generated:
 	     npcSdcsSurvivorFemaleTimid, npcSdcsCustomMale, npcSdcsCustomFemale, npcSdcsBanditMelee, npcSdcsBanditRanged,
-	     npcSdcsBanditMaleT2, npcSdcsBanditFemaleT2, npcSdcsBanditMaleT3, npcSdcsBanditFemaleT3, npcSdcsPickpocket. -->
+	     npcSdcsBanditMaleT2, npcSdcsBanditFemaleT2, npcSdcsBanditMaleT3, npcSdcsBanditFemaleT3,
+	     npcSdcsSurvivorSentryMaleT1, npcSdcsSurvivorSentryFemaleT1, npcSdcsSurvivorSentryMaleT2,
+	     npcSdcsSurvivorSentryFemaleT2, npcSdcsSurvivorSentryMaleT3, npcSdcsSurvivorSentryFemaleT3, npcSdcsThief. -->
 	<conditional><if cond="xpath('/entity_classes/entity_class[(@extends=&quot;npcSdcsSurvivorMaleT1&quot; or @extends=&quot;npcSdcsSurvivorMaleT2&quot; or @extends=&quot;npcSdcsSurvivorMaleT3&quot; or @extends=&quot;npcSdcsSurvivorFemaleT1&quot; or @extends=&quot;npcSdcsSurvivorFemaleT2&quot; or @extends=&quot;npcSdcsSurvivorFemaleT3&quot;) and not(effect_group[@name=&quot;SDCS Look&quot;])]') != null">
 		<append xpath="/entity_classes/entity_class[(@extends='npcSdcsSurvivorMaleT1' or @extends='npcSdcsSurvivorMaleT2' or @extends='npcSdcsSurvivorMaleT3' or @extends='npcSdcsSurvivorFemaleT1' or @extends='npcSdcsSurvivorFemaleT2' or @extends='npcSdcsSurvivorFemaleT3') and not(effect_group[@name='SDCS Look'])]">
 			<effect_group name="SDCS Look">
@@ -196,32 +198,32 @@
 	</if></conditional>
 	<conditional><if cond="xpath('/entity_classes/entity_class[(@extends=&quot;npcSdcsSurvivorMaleT1&quot;) and not(property[@name=&quot;Names&quot;])]') != null">
 		<append xpath="/entity_classes/entity_class[(@extends='npcSdcsSurvivorMaleT1') and not(property[@name='Names'])]">
-			<property name="Names" value="Austin,Bradley,Caleb,Cedric,Charles,Daniel,David,Dylan,Edward,Eric,Evan,Felix,Gavin"/>
+			<property name="Names" value="Austin,Bradley,Caleb,Cedric,Charles,Daniel,David,Dylan,Edward,Eric,Evan,Felix,Gavin,Graham,Harrison,Henry,Howard,Hunter,Jacob,Jeffrey,Jordan,Joseph,Joshua,Julian,Kevin,Kyle,Lawrence,Miles,Nathan,Patrick,Quentin,Raymond,Ronald,Sebastian,Simon,Spencer,Stanley,Vernon"/>
 		</append>
 	</if></conditional>
 	<conditional><if cond="xpath('/entity_classes/entity_class[(@extends=&quot;npcSdcsSurvivorMaleT2&quot;) and not(property[@name=&quot;Names&quot;])]') != null">
 		<append xpath="/entity_classes/entity_class[(@extends='npcSdcsSurvivorMaleT2') and not(property[@name='Names'])]">
-			<property name="Names" value="Graham,Harrison,Henry,Howard,Hunter,Jacob,Jeffrey,Jordan,Joseph,Joshua,Julian,Kevin,Kyle"/>
+			<property name="Names" value="Graham,Harrison,Henry,Howard,Hunter,Jacob,Jeffrey,Jordan,Joseph,Joshua,Julian,Kevin,Kyle,Austin,Bradley,Caleb,Cedric,Charles,Daniel,David,Dylan,Edward,Eric,Evan,Felix,Gavin,Lawrence,Miles,Nathan,Patrick,Quentin,Raymond,Ronald,Sebastian,Simon,Spencer,Stanley,Vernon"/>
 		</append>
 	</if></conditional>
 	<conditional><if cond="xpath('/entity_classes/entity_class[(@extends=&quot;npcSdcsSurvivorMaleT3&quot;) and not(property[@name=&quot;Names&quot;])]') != null">
 		<append xpath="/entity_classes/entity_class[(@extends='npcSdcsSurvivorMaleT3') and not(property[@name='Names'])]">
-			<property name="Names" value="Lawrence,Miles,Nathan,Patrick,Quentin,Raymond,Ronald,Sebastian,Simon,Spencer,Stanley,Vernon"/>
+			<property name="Names" value="Lawrence,Miles,Nathan,Patrick,Quentin,Raymond,Ronald,Sebastian,Simon,Spencer,Stanley,Vernon,Austin,Bradley,Caleb,Cedric,Charles,Daniel,David,Dylan,Edward,Eric,Evan,Felix,Gavin,Graham,Harrison,Henry,Howard,Hunter,Jacob,Jeffrey,Jordan,Joseph,Joshua,Julian,Kevin,Kyle"/>
 		</append>
 	</if></conditional>
 	<conditional><if cond="xpath('/entity_classes/entity_class[(@extends=&quot;npcSdcsSurvivorFemaleT1&quot;) and not(property[@name=&quot;Names&quot;])]') != null">
 		<append xpath="/entity_classes/entity_class[(@extends='npcSdcsSurvivorFemaleT1') and not(property[@name='Names'])]">
-			<property name="Names" value="Alice,Angela,Ashley,Audrey,Bianca,Celeste,Crystal,Daisy,Diana,Emily,Erica,Evelyn"/>
+			<property name="Names" value="Alice,Angela,Ashley,Audrey,Bianca,Celeste,Crystal,Daisy,Diana,Emily,Erica,Evelyn,Fiona,Holly,Jennifer,Julia,Kelly,Kendra,Kennedy,Layla,Lisa,Marina,Megan,Melissa,Nancy,Natasha,Pamela,Penny,Rachel,Rebecca,Susan,Sylvia,Vanessa,Virginia,Vivian,Whitney"/>
 		</append>
 	</if></conditional>
 	<conditional><if cond="xpath('/entity_classes/entity_class[(@extends=&quot;npcSdcsSurvivorFemaleT2&quot;) and not(property[@name=&quot;Names&quot;])]') != null">
 		<append xpath="/entity_classes/entity_class[(@extends='npcSdcsSurvivorFemaleT2') and not(property[@name='Names'])]">
-			<property name="Names" value="Fiona,Holly,Jennifer,Julia,Kelly,Kendra,Kennedy,Layla,Lisa,Marina,Megan,Melissa"/>
+			<property name="Names" value="Fiona,Holly,Jennifer,Julia,Kelly,Kendra,Kennedy,Layla,Lisa,Marina,Megan,Melissa,Alice,Angela,Ashley,Audrey,Bianca,Celeste,Crystal,Daisy,Diana,Emily,Erica,Evelyn,Nancy,Natasha,Pamela,Penny,Rachel,Rebecca,Susan,Sylvia,Vanessa,Virginia,Vivian,Whitney"/>
 		</append>
 	</if></conditional>
 	<conditional><if cond="xpath('/entity_classes/entity_class[(@extends=&quot;npcSdcsSurvivorFemaleT3&quot;) and not(property[@name=&quot;Names&quot;])]') != null">
 		<append xpath="/entity_classes/entity_class[(@extends='npcSdcsSurvivorFemaleT3') and not(property[@name='Names'])]">
-			<property name="Names" value="Nancy,Natasha,Pamela,Penny,Rachel,Rebecca,Susan,Sylvia,Vanessa,Virginia,Vivian,Whitney"/>
+			<property name="Names" value="Nancy,Natasha,Pamela,Penny,Rachel,Rebecca,Susan,Sylvia,Vanessa,Virginia,Vivian,Whitney,Alice,Angela,Ashley,Audrey,Bianca,Celeste,Crystal,Daisy,Diana,Emily,Erica,Evelyn,Fiona,Holly,Jennifer,Julia,Kelly,Kendra,Kennedy,Layla,Lisa,Marina,Megan,Melissa"/>
 		</append>
 	</if></conditional>
 	<conditional><if cond="xpath('/entity_classes/entity_class[(@extends=&quot;npcSdcsSurvivorMaleT1&quot; or @extends=&quot;npcSdcsSurvivorMaleT2&quot; or @extends=&quot;npcSdcsSurvivorMaleT3&quot; or @extends=&quot;npcSdcsSurvivorFemaleT1&quot; or @extends=&quot;npcSdcsSurvivorFemaleT2&quot; or @extends=&quot;npcSdcsSurvivorFemaleT3&quot;) and not(effect_group[@name=&quot;SurvivorCommunity worn armor scale undone&quot;])]') != null">

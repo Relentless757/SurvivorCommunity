@@ -636,6 +636,19 @@ def is_sdcs_bandit_group(gname, names):
     if gname.startswith("npcSdcsBandit"): return True
     return bool(names) and all(is_sdcs_bandit(n) and "Sentry" in n for n in names)
 
+def is_sdcs_survivor_child(name):
+    """The nc4 review (m5): 0-XNPCCore's own child of one of the six survivors we own (3.4.07's friendly sentries,
+    npcSdcsSurvivorSentry*): an EntityAliveSDXV4 class, not one of its bandits, whose chain reaches XNPC_SURVIVORS."""
+    return is_v4_npc(name) and not is_sdcs_bandit(name) and any(c in XNPC_SURVIVORS for c in class_chain(name)[1:])
+
+def is_sdcs_sentry_group(names):
+    """The nc4 review (m5): one of 0-XNPCCore's friendly sentry groups (3.4.07, for its sleeper group
+    S_-Group_NPC_Survivors_Sentry), left as it is like its bandit groups: every member but "none" is such a child with
+    SdcsSentry true. Its sentries extend our survivor classes, so they wear SC's class changes and give back the parent's
+    look, bag, harvest items and names through the child ops below."""
+    real = [n for n in names if n and n != "none"]
+    return bool(real) and all(is_sdcs_survivor_child(n) and (class_prop(n, "SdcsSentry") or "").strip().lower() == "true" for n in real)
+
 def swap_kind(name):
     """'human' (swap for ours), 'animal' (drop), or stop: a human pack NPC with no known framework weapon, or an
     0-XNPCCore V4 class we do not own, would otherwise lose its share silently. X2: 0-XNPCCore's own bandits are human."""
@@ -665,6 +678,7 @@ for grp in ET.parse(os.path.join(XNPC, "entitygroups.xml")).getroot().iter("enti
     if gname in xnpc_spawn_groups and any(is_sdcs_bandit(n) for n, _ in ents) and gname not in w0_spawns:
         w0_spawns.append(gname)
     if is_sdcs_bandit_group(gname, [n for n, _ in ents]): continue
+    if is_sdcs_sentry_group([n for n, _ in ents]): continue        # the nc4 review (m5): its friendly sentries stay too
     if not pack: continue
     if (grp.text or "").strip(): raise SystemExit("W0: %s holds flat-text entries - not handled" % gname)
     if any(e.tag != "e" for e in kids): raise SystemExit("W0: %s has non-<e> entries - not handled" % gname)
