@@ -8,7 +8,7 @@
 - **Hidden traits:** about one new recruit in three joins with a trait you don't know yet. It isn't on their card until
   something gives it away, they confide in you, or they've been with you for 10 days (section 4).
 - **Five more hidden traits, good and bad** (seven in all). One can make a member refuse your orders while their mood is
-  low; the refusal gives it away, and the new `StubbornRefuses` setting turns it off (sections 4 and 20).
+  low; the refusal gives it away, and the new `HiddenTraitRefusals` setting turns it off (sections 4 and 20).
 
 # Survivor Community 0.1.0 pre-release 5
 

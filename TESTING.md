@@ -86,13 +86,16 @@ and nothing shows it until it is revealed. **Anger Issues:** while her mood is u
 blows up at another resident at home: both get -5 mood for 2 days ("Outburst" on her mood line, "Argument" on theirs); the first
 outburst reveals it. **Stubborn:** while her mood is under 25 she refuses to follow you, go on a supply or mining run, stand a
 watch or staff an outpost, in her own words ("<name>: "No. Not with things the way they are around here. ..."") - the first
-refusal reveals it. The user's decision: on by default (`StubbornRefuses` true); nobody else ever refuses for their mood.
+refusal reveals it, and only an order that would otherwise go through is refused. The user's decision: on by default
+(`HiddenTraitRefusals` true); nobody else ever refuses for their mood.
 **Former Medic:** she revives the downed at home like a Medicine specialist (given a first aid bandage when she has none of her
 own) and patches up 1 injured member at home a day at the rollover without a medical bundle ("- <name> patched up <name> without
-medical supplies"); her first revive or heal reveals it. **Crack Shot:** +1 Shooting star from the join; her first fight (a kill,
-or a hit from a zombie or a raider) reveals it. **Survivalist:** +1 bundle on every supply run; her first supply run home reveals
-it. Built on branch `ht2` (from int6 6d4e1c10: IN5 and H1 merged), DLL 0dbe2ec9, **not deployed**. No protocol change (13), no new Harmony
-target (256 of 256 resolve), no new save key. Checked offline: the hidden-traits harness extended for H2 (192 checks: the five
+medical supplies"); her first revive or heal reveals it; a free bandage she never used goes back. **Crack Shot:** +1 Shooting
+star when it is revealed (once); her first fight (a kill of, or a hit from, a zombie, a raider or a hostile NPC - never an animal)
+reveals it. **Survivalist:** +1 bundle on every supply run; her first supply run home reveals
+it. Built on branch `ht2` (from int6 6d4e1c10: IN5 and H1 merged), DLL 0dbe2ec9; the H2 review's fixes on int6 (with IN5b), DLL
+4f10c47a, **not deployed**. No protocol change (13), no new Harmony target from H2 (257 of 257 resolve with IN5b's), no new save
+key (`hstate=` gains `skill:`). Checked offline: the hidden-traits harness extended for H2 (208 checks after the review: the five
 traits' keys, rows, buffs and icons; the hidden pass about 1 in 7 each with its exclusions; for each trait concealed, no card row,
 Traits line, bio, small talk, mood line, buff or client snapshot naming it; Stubborn's refusals, the setting and the call sites;
 the outburst's terms, save and snapshot and its daily rate with a seeded random (22% at 0.25); the free heals and the revive call
@@ -101,7 +104,7 @@ sites; Crack Shot's star; Survivalist's bundle; each reveal; the console), the s
 
 **Single player** (a save with a home and a few members; F1 console; `sc traits <name> add <trait>` gives one concealed)
 - [ ] `sc traits`: the five new traits are in the table, marked `[hidden]`, each "14.3% of the hidden pass" (as are Kleptomaniac
-      and Alcoholic now); the settings line ends ", StubbornRefuses True". `sc traits sim 5000`: still about 33% with a hidden
+      and Alcoholic now); the settings line ends ", HiddenTraitRefusals True". `sc traits sim 5000`: still about 33% with a hidden
       trait, 0 in the ordinary roll.
 - [ ] For each of the five, `add` it to a resident: her talk card, the community window's trait rows and "Traits:" line show
       only her two ordinary traits, no buff icon for it, and `sc traits hidden` lists it `[hidden]`.
@@ -117,7 +120,13 @@ sites; Crack Shot's star; Survivalist's bundle; each reveal; the console), the s
       here. Ask me again when they're better."", the toast "... <name>: Stubborn." and the ledger line. Then the run, the watch
       (a watch post's Assign) and the outpost Assign: each refused the same way, no second toast. Talk to her, "Come with me":
       the same refusal. A member without it, at the same low mood, still does everything.
-- [ ] `StubbornRefuses` false in blocks.xml, restart: a revealed Stubborn member under 25 follows and goes on runs again.
+- [ ] Only the order itself is refused: a concealed Stubborn member under 25 at a watch post that is blocked, or sent to mine
+      with no mining tool, or on a run with the runner cap full, gets that order's own message - no refusal in her words, no
+      toast.
+- [ ] Say "follow me" to a concealed Stubborn member under 25 (Voice Control): one refusal, one toast; `sc traits hidden`
+      counts 1 refusal for it (`ScHidden.Report`'s "refusals").
+- [ ] `HiddenTraitRefusals` false in blocks.xml, restart: a revealed Stubborn member under 25 follows and goes on runs again.
+      A blocks.xml that still sets the setting's first name, `StubbornRefuses`, false does the same (it is still read).
 - [ ] **Former Medic, the injured.** `sc traits <name> add FormerMedic` on a resident who is not a Medicine specialist; `sc
       injure <other>` on two other residents; take the medical bundles out of the stockpile. Sleep through the rollover: one of
       them is healed - the day's summary "- <name> patched up <other> without medical supplies", the toast "... <name>: Former
@@ -126,11 +135,21 @@ sites; Crack Shot's star; Survivalist's bundle; each reveal; the console), the s
       Medicine specialist at home: `sc down <other>` on a resident nearby. She walks over and revives them (the log at Out says
       "<name> (a former medic) goes to revive ..."), the toast reveals her trait as she sets off, and her pack holds no extra
       bandage afterward. With no medic at all able to come, the message never names a concealed Former Medic.
+- [ ] **Former Medic, the free bandage goes back.** As above, but `sc revive <other>` (or revive them yourself with E) while she
+      is on her way or treating: `sc downed` counts "free revive items given 1 (taken back 1 ...)", and her inventory holds no
+      bandage. With her inventory window open at that moment (talk, "Show me your inventory"): nothing is taken while it is open;
+      close it and within a second the bandage is gone ("waiting" drops to 0).
+- [ ] **Former Medic, a full inventory.** Fill every slot of her inventory window, then down a resident near her: she is given no
+      bandage (none appears in her bag or at her feet) and lets go ("no revive item"); the player is told to revive them.
 - [ ] A Squeamish member given Former Medic too (`add FormerMedic force` if refused): never a medic, never a free heal.
 - [ ] **Crack Shot.** Recruit until someone joins with Crack Shot (`sc traits hidden`; or `HiddenTraitChance` 1): her Shooting
-      starts one star higher than her roll alone (`sc traits hidden` / the log at Verbose: "joins with CrackShot"). Take her out:
-      the first zombie she kills, or the first hit she takes from a zombie, brings the toast "... <name>: Crack Shot." A
-      `sc traits <name> add CrackShot` on an existing member reveals the same way but gives no star (only the join does).
+      on the talk card before she joins and in the window after is the same (`sc traits hidden` says "Shooting +1 (at the
+      reveal)"). Take her out: shooting a deer or a wolf changes nothing; the first zombie she kills, or the first hit she
+      takes from a zombie, brings the toast "... <name>: Crack Shot." and her Shooting is one star higher at once (window and
+      card); "(given)" in `sc traits hidden`.
+- [ ] Crack Shot, once: `sc traits <name> conceal CrackShot`, then `sc traits <name> reveal CrackShot`: the toast again, but no
+      second star. Save, quit and load, conceal and reveal again: still no second star. A `sc traits <name> add CrackShot` on
+      an existing member gets the star at its reveal too.
 - [ ] **Survivalist.** `sc traits <name> add Survivalist` on a resident, then `sc run <name> food`: the line's "(expected N)"
       is one more than the same member gets without it. When the run comes home (sleep, or `sc run <name> skip`): the toast
       "... <name>: Survivalist." and the haul is N bundles. A physical run (on foot) reveals it when she walks back in.

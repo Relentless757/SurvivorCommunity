@@ -380,7 +380,7 @@ What morale does:
 - **Below 25 for 2 days in a row:** the unhappiest member threatens to leave. Sort out food, beds and medicine: if morale
   is not back above 25 by the next day's rollover, they leave. The threat is withdrawn the moment morale climbs back.
 - **Members never refuse an order because of their mood** (by default) - except someone whose hidden trait makes them
-  refuse while their mood is under 25. Their first refusal gives it away (`StubbornRefuses`, section 20, turns that off).
+  refuse while their mood is under 25. Their first refusal gives it away (`HiddenTraitRefusals`, section 20, turns that off).
   A death's morale hit fades in about three days.
 
 ### Bond
@@ -2322,7 +2322,7 @@ These are the ones you are most likely to change. The file has many more.
 | `HiddenTraits` | true | Hidden traits on or off (section 4); off, no new recruit gets one and the ones members have do nothing |
 | `HiddenTraitChance` | 0.33 | The share of new recruits who join with a hidden trait (0: none) |
 | `HiddenRevealBond` / `HiddenRevealDays` | 8 / 10 | A hidden trait shows once the member's Bond reaches this, or after this many days as a member (0: never) |
-| `StubbornRefuses` | true | A hidden trait can make a member refuse orders while their mood is low (false: never) |
+| `HiddenTraitRefusals` | true | A hidden trait can make a member refuse orders while their mood is low (false: never) |
 | `SpecialtyWeights` | 3 each for the first six, 2 for Construction, Logistics, Bartering, Recon and Entertainment, 1 for Fitness and Firearms Instructor | How often new survivors roll each life skill (left out: never) |
 | `LogisticsShareTop` | 0.85 | What an opened bundle is worth with a 7-star Logistics member at home (a seventh of the way up from `BundleOpenValueShare` per star) |
 | `BarteringCutByStars` | 1,1,1,1,2,2,2 | Bundles fewer a radio or ally barter costs, by the Bartering member's stars 1 to 7 |

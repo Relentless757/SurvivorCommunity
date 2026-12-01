@@ -2324,7 +2324,7 @@ The two mods talk only through CVars on the local player; without SurvivorOrigin
 `RunYieldBase`, `RunWitsStarsPerBundle`, `RunSpecialistStarsPerBundle`, `HighMoraleRunBundles`, `RescueBundles`,
 `SuppliesFavours`, `PoiFavourRange`, `TraitsPerRecruit`, `DebugLogging`, and the
 `Traits` table (weight, `eats=`, `nohungermood=`, morale/mood offsets, starting skill bonus, preferred
-specialty, XP multiplier, `runbundles=` / `runkinds=` / `runfrom=`, the mining runs' `yield=` / `haul=`, timid; round H1: `hidden=` and the hidden traits' keys, see **Hidden traits (round H1)**; round H2: `outburst=`, `stubborn=`, `medic=`, `revealon=`, see **Hidden traits (round H2)**), the hidden-trait settings `HiddenTraits`, `HiddenTraitChance`, `HiddenRevealBond`, `HiddenRevealDays`, `StubbornRefuses`,
+specialty, XP multiplier, `runbundles=` / `runkinds=` / `runfrom=`, the mining runs' `yield=` / `haul=`, timid; round H1: `hidden=` and the hidden traits' keys, see **Hidden traits (round H1)**; round H2: `outburst=`, `stubborn=`, `medic=`, `revealon=`, see **Hidden traits (round H2)**), the hidden-trait settings `HiddenTraits`, `HiddenTraitChance`, `HiddenRevealBond`, `HiddenRevealDays`, `HiddenTraitRefusals`,
 plus the milestone-3 numbers `MeleePerStar`, `RangedPerStar`,
 `SpeedPerStar`, `HealthPerStar`, `CookStarsPerFood`, `CropsPerFood`, `MedicPerStar`, `PackBonusPerStar`,
 `ScanRadius`, `FollowXpSeconds`, `DailyWitsXp`, the starting skills `SkillFloorByTier`, `StandoutSkillChance`,
@@ -5151,41 +5151,59 @@ plus one hook per order path or event; every hook is server-side and asks `ScReg
   theirs `argument` carrying none (it names nobody's trait; a second outburst at the same resident extends it rather than stacking).
   The first outburst reveals it (its own event); the day's line `scHiddenOutburst` names both. The window's mood lines read
   " - Outburst -5" / " - Argument -5" (`scMoodMod_outburst`, `scMoodMod_argument`). The angry bark waits for H3's voice lines.
-- **Stubborn** (`ScHidden.StubbornRefuses(m, order, out error)`; the setting `StubbornRefuses`, true by the user's decision of
-  2026-12-01): a trait with `stubborn=N` refuses while her mood is under N. Asked only where an order is carried out on the server -
-  `ScCommunity.Follow` (the window, the talk and Voice Control's follow), `ScRuns.Send`, `ScMining.Send`, `ScGarrison.CanPost`
-  (last, after the staff cap; Post's alone) and `ScWatch.CanAssign` (after her own rest; Assign's alone) - never in `ScRuns.CanSend`,
-  which the window reads to draw its buttons, so the player gives the order and hears her refuse it. The error is text, not a key:
-  `scRefuseStubborn` formatted with her name (replies, tooltips and `ScWatch.ErrorText` all take text). Every refusal counts; the
-  first reveals it. `ScConfig.RefusesForMood` (P2, `RefuseOrdersBelowMood` 0) is unchanged for everyone else.
+- **Stubborn** (`ScHidden.RefusesOrder(m, order, out error)`; the setting `HiddenTraitRefusals`, true by the user's decision of
+  2026-12-01 - named `StubbornRefuses` until the H2 review, which gave the trait away; that name is still read, the new one wins):
+  a trait with `stubborn=N` refuses while her mood is under N. Asked only where an order is carried out on the server, as its last
+  gate (the review: never an order that would fail anyway) - `ScCommunity.Follow` (the window, the talk and Voice Control's
+  follow), `ScRuns.Send` (after the destination pick), `ScMining.Send` (after the haul and tool checks), `ScGarrison.CanPost`
+  (after the staff cap; Post's alone) and `ScWatch.CanAssign` (after the ammo, room and shape checks; Assign's alone) - never in
+  `ScRuns.CanSend`, which the window reads to draw its buttons, so the player gives the order and hears her refuse it. The error
+  is text, not a key: `scRefuseStubborn` formatted with her name (replies, tooltips and `ScWatch.ErrorText` all take text). The
+  first refusal reveals it. The same member and order again within 2 s is refused quietly (a spoken "follow me" passes `Follow`
+  twice, `Patch_VoiceFollowEarly` then `Patch_VoiceFollowMember`): counted and logged once. `ScConfig.RefusesForMood` (P2,
+  `RefuseOrdersBelowMood` 0) is unchanged for everyone else.
 - **Former Medic** (`FreeMedic`, `ActsAsMedic`; 0 for a Squeamish one or with `HiddenTraits` off): `ScDowned.Send`'s pool and
   `Refusal` take her as a resident medic without the Medicine specialty, and `Refusal` never refuses her for having no revive
-  item: in `Step`, at the patient, `ScDowned.Api.GiveReviveItem` puts one of the first `ReviveItems` name into her pack (it leaves
-  with the treatment, so it is free). `OnMedicSent` reveals her as she is sent, before the "goes to revive" line names her ("a
+  item: in `Step`, at the patient, `ScDowned.Api.GiveReviveItem` puts one of the first `ReviveItems` name into her pack (0-XNPCCore's
+  `ApplyHealOther` uses it up, so it is free). The review: only with an empty slot in her inventory window (`ScNpc.Items`; a full
+  one would put it in her bag or at her feet), taken out again if 0-XNPCCore still does not see it; the down record keeps what was
+  given and how many she held before (`Down.Given`, `GivenBefore`), and `LetGo` - every end of her job - takes one back when she
+  holds more than before (the treatment never used it: refused, the patient up or dead first, let go). While her body is unloaded
+  or her inventory window open it waits (`giveBack`, each second in `Medics`; session only). `sc downed` counts given, taken back
+  and waiting. `ScMedic.ItemCount` / `TakeOneOf` are the window-and-bag count and take. `OnMedicSent` reveals her as she is sent, before the "goes to revive" line names her ("a
   former medic"). While concealed, `MedicConcealed` keeps her out of the "nobody revives" message's name. `FreeHeal` (in
   `ScStockpile.DailyConsume`, after Fast Healer, before the clinic and the Meds bundles): an injured resident at home is patched
   up by a resident at home with heals left today (not herself, not injured, not missing; `medic=` a day, counted per session in
   `freeHeals`); the first reveals it; the day's line `scHiddenFreeHeal` names both.
-- **Crack Shot**: `ScSkills.RollStart` gives the ordinary traits' `skill=` before the hidden pass, so `OnJoin` calls `JoinSkill`
-  for the rolled hidden trait (Level + stars up to `MaxStars`, Xp = `ScSkills.NeededFor`). A hidden trait given by the console
-  gets no star. `revealon=fight` (`RevealOn`): `ScSkills.OnEntityKilled` (`OnFight`) and the damage response's postfix
-  (`Patches_Trust.Patch_DamageResponse` -> `OnHitTaken`: a member hit by an `EntityEnemy` or a raider, never a player).
+- **Crack Shot**: a hidden trait's `skill=` stars come with its reveal (`Reveal` -> `GrantSkill`; the review: given at the join,
+  they showed on her card before anything else did), once: `Member.HiddenSkills` (saved in `hstate=` as `skill:Trait|Trait`)
+  remembers it, so a console conceal and a second reveal never add them twice. Level + stars up to `MaxStars`, her progress toward
+  the next star kept; her body's cvars stamped at once. A hidden trait with `skill=` she brought known (her profile, whose skills
+  carry the stars) is marked given in `OnJoin`. `revealon=fight` (`RevealOn`): `ScSkills.OnEntityKilled` (`OnFight`) and the
+  damage response's postfix (`Patches_Trust.Patch_DamageResponse` -> `OnHitTaken`), both through `IsFightFoe`: a zombie (zombie
+  animals too, by the `zombie` tag), SC's raiders, or a framework NPC that is not a member and is her enemy
+  (`EntityTargetingUtilities.IsEnemy`) - never an animal, a player or one of her own.
 - **Survivalist**: `runbundles=1` counts in `ScRuns.Yield` while concealed (an effect, not a name). `revealon=run`: `OnRunHome`
-  in `ScRuns.Resolve` (a hidden supply run, not a mining run, before `c.Add`) and `ScRunners.EnterBack` (a physical run back in).
+  in `ScRuns.Resolve` (a hidden supply run, not a mining run, before `c.Add`) and `ScRunners.EnterBack` (a physical run back in),
+  both with `save: false` (`ScDaily.Run` and `EnterBack` save right after). `OnMedicSent` keeps its save: nothing in the downed
+  tick saves after it.
 - **Leaks**: none of the five has `morale=`, `mood=` or `defense=`, so no morale part or defense label moves with a concealed
-  one. Its log lines are at Verbose while concealed (`Say`); the reveal logs at Out. Crack Shot's star and Survivalist's bundle
-  show as numbers from day one, read as her roll and her run (the plan's call).
+  one. Its log lines are at Verbose while concealed (`Say`); the reveal logs at Out. Survivalist's bundle shows as a number from
+  day one, read as her run (the plan's call); Crack Shot's star waits for the reveal (the review).
 - **Console**: `sc traits <member> outburst` (forced: any mood or place, at another resident at home); `sc traits hidden` and
-  `<member>` show each trait's state (mood against its floor, heals used today, `StubbornRefuses`); `ScHidden.Report()` counts
-  refusals, free heals and outbursts.
-- **Checked offline** (the hidden-traits harness, 192 checks): H1's checks with the counts for seven, plus the five traits'
-  keys, rows, buffs and icons; the hidden pass's exclusions; for each trait concealed, no card row, Traits line, bio, small talk,
+  `<member>` show each trait's state (mood against its floor, heals used today, `HiddenTraitRefusals`, a skill star given or at the
+  reveal); `ScHidden.Report()` counts refusals, free heals, outbursts and skill stars given.
+- **Checked offline** (the hidden-traits harness, 208 checks after the review): H1's checks with the counts for seven, plus the
+  five traits' keys, rows, buffs and icons; the setting's two names; the hidden pass's exclusions; for each trait concealed, no card row, Traits line, bio, small talk,
   mood line, buff (`ApplyBuffs`) or client snapshot naming it, and the profile by IL; Stubborn's refusals, its log, the switches
   and every call site by IL (only the five order paths; `CanPost` and `CanAssign` read by nothing else); the outburst's terms,
   their save and snapshot round trip and their end, the daily rate with a seeded world random (22% for 0.25, never at 40), a
   missing resident; the free heals (one a day, not herself, not when injured, not a patient away, not Squeamish, off) and the
-  revive call sites; Crack Shot's star (capped) and its reveal by fight only; Survivalist's +1 in `Yield` and its reveal by a run
-  only; the console's `outburst`.
+  revive call sites, the free item's record, take-back and free-slot check by IL; each order's refusal as its last gate by IL
+  offsets, and a repeated order counted once; Crack Shot's star only at the reveal (its progress kept, capped, never twice
+  across a conceal, a save and a load, marked given when brought known) and `IsFightFoe` (a zombie and a zombie dog, not a wolf,
+  a deer or a player); Survivalist's +1 in `Yield` and its reveal by a run only, `save: false` in both run paths; the console's
+  `outburst`.
 
 ## How it hangs together (for modders)
 
