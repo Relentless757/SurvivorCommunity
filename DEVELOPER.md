@@ -2025,8 +2025,10 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   `DropPath` and the tasks' Stop end it; the runners' stuck rule reads a straight walk as not blocked. Fights keep routes.
   `Patch_LineClearGaps` (audit K) makes `LineClear` false through a remembered gap of her base (`ScStuck.LineCrossesGap`,
   PathCrossesGap's sampling on one segment) - for 0-XNPCCore's own straight walks and Voice Control's follow too.
-  The nc4 review: 0-XNPCCore's line check has no water test, so SC's `Clear` refuses a line with water at her feet's height
-  or under it at any half-meter sample (`WetOnLine`, `World.IsWater`; counted "through water"). A line its walk has not
+  The nc4 review: 0-XNPCCore's line check has no water test, so SC's `Clear` refuses a line with water at any half-meter
+  sample, from her feet's height down to the first cell that blocks movement, at most 4 cells below (`WetOnLine`,
+  `World.IsWater`; counted "through water": a pond in a hollow under the line is found too). A dock or bridge deck sitting
+  in the water's cells reads as wet, so she takes a route there - harmless, left as it is. A line its walk has not
   ticked for `StaleSeconds` (1 s) was interrupted - SCore's Guard has no Stop of its own to end it when a fight takes over -
   and is dropped at the next tick without a stall or a refusal ("interrupted lines dropped").
 - **Q6, step avoidance.** No code: SC's nv1 gaps already refuse those cells for the whole base, and for longer.

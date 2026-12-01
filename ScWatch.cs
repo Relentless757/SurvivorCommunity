@@ -1143,12 +1143,21 @@ namespace SurvivorCommunity
         private static readonly List<Entity> found = new List<Entity>();
         private static int added;
 
-        /// <summary>0-SCore's own list filler: Harmony.UtilityAI.UAIBasePatches+UAIBase_considerAction.AddEntityTargetsToConsider(Context), private static.</summary>
+        private static System.Reflection.MethodBase scoreTarget;
+        private static bool scoreLooked;
+
+        /// <summary>
+        /// 0-SCore's own list filler: Harmony.UtilityAI.UAIBasePatches+UAIBase_considerAction.AddEntityTargetsToConsider(Context),
+        /// private static. Looked up once (ScTypes.Find, not AccessTools.TypeByName's full type scan) and kept.
+        /// </summary>
         public static System.Reflection.MethodBase ScoreTarget()
         {
-            Type t = HarmonyLib.AccessTools.TypeByName("Harmony.UtilityAI.UAIBasePatches+UAIBase_considerAction");
+            if (scoreLooked) return scoreTarget;
+            scoreLooked = true;
+            Type t = ScTypes.Find("Harmony.UtilityAI.UAIBasePatches+UAIBase_considerAction");
             System.Reflection.MethodInfo m = t != null ? HarmonyLib.AccessTools.DeclaredMethod(t, "AddEntityTargetsToConsider", new[] { typeof(UAI.Context) }) : null;
-            return m != null && m.IsStatic && m.ReturnType == typeof(void) ? m : null;
+            scoreTarget = m != null && m.IsStatic && m.ReturnType == typeof(void) ? m : null;
+            return scoreTarget;
         }
 
         /// <summary>Vanilla's (the fallback, without 0-SCore's prefix): UAIBase.addEntityTargetsToConsider(Context), static.</summary>

@@ -144,10 +144,15 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>The cells below the line's height a water sample looks down through to the floor (the nc4 re-check).</summary>
+        private const int WaterScanDepth = 4;
+
         /// <summary>
-        /// The nc4 review (m6): water on the line - a sample every half meter (and both ends), the cell at her feet's height (the
-        /// height carried along the line) and the one below it (water under her feet: she would swim). World.IsWater reads the
-        /// chunk's water data; an unloaded chunk reads dry, and 0-XNPCCore's check has refused a line into one already.
+        /// The nc4 review (m6): water on the line - a sample every half meter (and both ends), from the cell at her feet's height
+        /// (the height carried along the line) down to the first cell that blocks movement, at most WaterScanDepth cells below
+        /// (the re-check: a pond in a hollow two or more cells under a line between its banks). Water in any of those cells, the
+        /// floor's own included: she would wade or swim. World.IsWater reads the chunk's water data; an unloaded chunk reads dry,
+        /// and 0-XNPCCore's check has refused a line into one already.
         /// </summary>
         private static bool WetOnLine(World w, Vector3 a, Vector3 b)
         {
@@ -158,7 +163,12 @@ namespace SurvivorCommunity
             {
                 Vector3 q = Vector3.Lerp(a, b, (float)s / steps);
                 int x = Mathf.FloorToInt(q.x), y = Mathf.FloorToInt(q.y + 0.05f), z = Mathf.FloorToInt(q.z);
-                if (w.IsWater(x, y, z) || w.IsWater(x, y - 1, z)) return true;
+                for (int k = 0; k <= WaterScanDepth; k++)
+                {
+                    if (w.IsWater(x, y - k, z)) return true;
+                    Block bl = w.GetBlock(new Vector3i(x, y - k, z)).Block;
+                    if (bl != null && bl.IsCollideMovement) break;      // the floor: nothing below it is on her way
+                }
             }
             return false;
         }
