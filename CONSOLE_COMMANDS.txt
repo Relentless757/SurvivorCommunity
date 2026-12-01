@@ -132,6 +132,8 @@ Most useful for testing
 - sc infest add: Infest the POI you stand in. [CHEAT]
 - sc sleepers [scan|repair]: Zombie-cap fix status and repair.
 - sc voice / sc voice who: Voice system status; who the nearest NPC is and which voice lines it can say. [READ]
+- scl ui / scl portrait all / scl voice play <line>: Multiplayer: the same as "sc ui", "sc portrait" and
+  "sc voice play", in your own game. Any player may use it.
 - sc restore <member>: Respawn a resident whose body is gone. [CHEAT]
 - sc relink: Re-link NPC bodies to the registry. Try this before reporting a "lost" member.
 - sc save: Force-write the SC registry.
@@ -430,34 +432,33 @@ sc influence [READ]
 Influence (players earn it and spend it; README section 5): the balances of the community this console acts in
 ("sc community use <id>" picks one; else your own, else community 0). It shows whether Influence is on, the starting
 grant (once per player per world: how many have had it), what the spends cost, and the shared pool if "InfluenceShared"
-has one. Then one line per player with an entry: the balance, whether
-the starting grant was given, and whether they are in the community now (a leaver's balance is kept there). Its players
-with no entry yet (the owner, the players it lists and those online in it) are listed too, with whether their starting
-grant is still due or was given in this world before. Also "sc influence list".
+has one. Then one line per player with an entry: the balance, whether the starting grant was given, and whether they are
+in the community now (a leaver's balance is kept there). Its players with no entry yet (the owner, the players it lists
+and those online in it) are listed too, with whether their starting grant is still due or was given in this world
+before. Also "sc influence list".
 
 sc influence [player] <player> [READ]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 What the player spends from now (their own balance, or the community's shared pool), and their balance in every
-community that holds one: admins see them all. The player is a name or entity id of someone online, the name of a
-player who has a balance, or a platform id ("Steam_...", "EOS_...") the server knows; an exact name beats a part of one.
-Put "player" first for a player named "log" or "list" ("sc influence player log"). Example: "sc influence Amy"
+community that holds one: admins see them all. The player is a name or entity id of someone online, the name of a player
+who has a balance, or a platform id ("Steam_...", "EOS_...") the server knows; an exact name beats a part of one. Put
+"player" first for a player named "log" or "list" ("sc influence player log"). Example: "sc influence Amy"
 
 sc influence [player] <player> add <n> and set <n> [CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Changes the player's balance in the community this console uses when "sc community use" named one, else the one they
-are in. In their own community: what they spend from, their starting grant settled first, so "set" is final. In a
-community they are not in: only the balance kept there for them changes (no starting grant, never the shared pool);
-with none kept there it is refused. A balance never goes below 0: an "add" that would take more than is there is refused
-(it says how much is missing), and "set 0" empties it. A balance never passes 1,000,000,000. Example: "sc influence Amy
-add 25"
+Changes the player's balance in the community this console uses when "sc community use" named one, else the one they are
+in. In their own community: what they spend from, their starting grant settled first, so "set" is final. In a community
+they are not in: only the balance kept there for them changes (no starting grant, never the shared pool); with none kept
+there it is refused. A balance never goes below 0: an "add" that would take more than is there is refused (it says how
+much is missing), and "set 0" empties it. A balance never passes 1,000,000,000. Example: "sc influence Amy add 25"
 
 sc influence log [player] [READ]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 This session's changes (at most "InfluenceHistory" per player): one player's, in every community, or every player's in
-the console's community. Each line has the day, the community, the change, the reason and the balance after. Round
-IN2: each earn is a line with its reason (a request, a favor, a rescue, the stipend's day; the
-Leadership bonus and anything past "InfluenceDailyCap" are noted in it). Round IN3: each spend too (a bundle taken, a
-refund, a radio call, a member's gear change with her score before and after and what she joined with).
+the console's community. Each line has the day, the community, the change, the reason and the balance after. Round IN2:
+each earn is a line with its reason (a request, a favor, a rescue, the stipend's day; the Leadership bonus and anything
+past "InfluenceDailyCap" are noted in it). Round IN3: each spend too (a bundle taken, a refund, a radio call, a member's
+gear change with her score before and after and what she joined with).
 
 ("sc morale", "sc drinks" and "sc day" are in section 1.)
 
@@ -836,8 +837,8 @@ config, some print that and stop.
 
 Overview and map
 ~~~~~~~~~~~~~~~~
-- "sc enclave list" (default) [READ]: every enclave, id, state; with 0-XNPCCore 3.4.07 also how often its loot jobs
-  were refused an enclave's container (in their scan and at the take), all enclaves together.
+- "sc enclave list" (default) [READ]: every enclave, id, state; with 0-XNPCCore 3.4.07 also how often its loot jobs were
+  refused an enclave's container (in their scan and at the take), all enclaves together.
 - "sc enclave info <id>" [READ]: one enclave in detail (kind, standing, gifts, barter, calls).
 - "sc enclave reveal <id|all>" and "sc enclave hide <id|all>": marks enclaves as found (with map markers) or hides them
   again.
@@ -1144,18 +1145,19 @@ Voice switches, player in use, voices found, and the voice gate.
 Other voice subcommands:
 
 - "sc voice play <line> [id|name]": a survivor (that one, or the nearest with a voice within 20 m) says a clip now.
-- "sc voice stop", "sc voice rescan" (re-reads the voice folder without a restart), "sc voice gate" [READ] (also which of
-  Voice Control's callbacks SC ran per sink - onDropped or onComplete - and how many of SC's lines Voice Control cut).
-- "sc voice where [id|name]": round vo12's test aid for where a voice comes from. That NPC, or the nearest survivor
-  with a voice within 20 m or raider within "TauntMaxDistance" (whichever is nearer), says a line now (a raider a
-  taunt, a survivor a greeting); the answer says how far away they are and in which direction (compass and ahead,
-  behind, left or right of you), which path plays it (Voice Control's player with lip sync, or SC's own source at
-  the mouth), how far it carries and about how loud it is where you stand, then a line of the 3D voice's
-  settings. As the line starts the log prints the source's own settings (spatial blend, rolloff, distances, mixer
-  group). On a client it is "scl voice where".
+- "sc voice stop", "sc voice rescan" (re-reads the voice folder without a restart), "sc voice gate" [READ] (also which
+  of Voice Control's callbacks SC ran per sink - "onDropped" or "onComplete" - and how many of SC's lines Voice Control
+  cut).
+- "sc voice where [id|name]": round vo12's test aid for where a voice comes from. That NPC, or the nearest survivor with
+  a voice within 20 m or raider within "TauntMaxDistance" (whichever is nearer), says a line now (a raider a taunt, a
+  survivor a greeting); the answer says how far away they are and in which direction (compass and ahead, behind, left or
+  right of you), which path plays it (Voice Control's player with lip sync, or SC's own source at the mouth), how far it
+  carries and about how loud it is where you stand, then a line of the 3D voice's settings. As the line starts the log
+  prints the source's own settings (spatial blend, rolloff, distances, mixer group). On a client it is
+  "scl voice where".
 - On a client in multiplayer, "play", "stop", "rescan" and "where" are "scl voice ..." (section 16): they are your own
-  game's sound. "sayline", "greet", "chatter" and "taunt" typed by a client still play on the server's machine
-  (nothing on a dedicated server) until SC's voices reach clients.
+  game's sound. "sayline", "greet", "chatter" and "taunt" typed by a client still play on the server's machine (nothing
+  on a dedicated server) until SC's voices reach clients.
 - "sc voice sayline [line] [seconds]": the nearest survivor is given a say-line through Voice Control after a delay
   (default "ammo.dry", 5 s). A line with an argument works too ("book.recipe:forgedIron",
   "basekeep.need:resourceForgedIron").
@@ -1171,11 +1173,11 @@ Other voice subcommands:
   answer names who they are to you and, with "GreetMoodLines", the pool it came from: a member's greeting band with her
   mood and community morale, your homecoming window, an enclave's standing, and how many lines the pool has.
 - "sc voice taunt <spot|search|lost|hit|killed|idle|dying|retreat> [id|name]": the nearest raider (40 m) taunts now.
-- "sc voice morale" [READ]: the low-morale lines' counts this session, community morale's band and its drop
-  tracker, the chatter gap and each member's mood, band and talk cooldown.
-- "sc voice morale <uneasy|breaking|drop|threat> [id|name]": that member (a community member only), or the nearest
-  free one near a player, says such a line now (a chatter line of that family, the drop line of morale's band, the
-  threat line), the pacing ignored; a recording is still needed ("VoiceBarkDebug" shows a silent one).
+- "sc voice morale" [READ]: the low-morale lines' counts this session, community morale's band and its drop tracker, the
+  chatter gap and each member's mood, band and talk cooldown.
+- "sc voice morale <uneasy|breaking|drop|threat> [id|name]": that member (a community member only), or the nearest free
+  one near a player, says such a line now (a chatter line of that family, the drop line of morale's band, the threat
+  line), the pacing ignored; a recording is still needed ("VoiceBarkDebug" shows a silent one).
 - "sc voice hello" [READ]: the greetings and talk openers by mood: the switches ("GreetMoodLines" and its settings),
   your homecoming window (open with the seconds left, or closed), how many lines each pool has (a member's at Steady and
   Uneasy, at home and away, the strangers', prospects', visitors', a trusted band's and each enclave standing's), each
@@ -1188,12 +1190,13 @@ Other voice subcommands:
 - "sc voice hello back [on|off]": your homecoming window opens now ("on", the default: the "you came back" lines may
   play for "ScGreetBackSeconds") or closes ("off"). Host only.
 - "sc voice opener [id|name]" [READ]: what that survivor's (or the nearest one's) next talk with you would open with: a
-  quiet re-talk's line, the low-morale opener's chance or why it is held, the pool of lines with its chance, how many are
-  recorded and in which voice, and an example. Nothing is played. A client's own talks are decided on its own machine.
-- "sc voice barks" [READ]: bark switches and counters (with "GreetMoodLines" also "talk opener.member", "talk
-  greet.stranger", "talk greet.recruit", "talk quiet" and "talk stock ...", and a line of this machine's talk openers),
-  the voice routes (the order wheel's replies, one line at a time, spoken refusals and greetings: their switches and
-  this session's counts), and SC's loaded clips: how many, about how many MB, the limits ("VoiceClipCache",
+  quiet re-talk's line, the low-morale opener's chance or why it is held, the pool of lines with its chance, how many
+  are recorded and in which voice, and an example. Nothing is played. A client's own talks are decided on its own
+  machine.
+- "sc voice barks" [READ]: bark switches and counters (with "GreetMoodLines" also "talk opener.member",
+  "talk greet.stranger", "talk greet.recruit", "talk quiet" and "talk stock ...", and a line of this machine's talk
+  openers), the voice routes (the order wheel's replies, one line at a time, spoken refusals and greetings: their
+  switches and this session's counts), and SC's loaded clips: how many, about how many MB, the limits ("VoiceClipCache",
   "VoiceClipCacheMB", "VoiceClipIdleMinutes") and how many were dropped.
 - "sc voice line <words>" [READ]: the clip key a phrase maps to (case, punctuation and any "emote" aside) and whether
   the nearest survivor has it.
@@ -1210,11 +1213,11 @@ strength rule's counters start "x5-team-" (melee-first swaps, bouts kept on mele
 fights turned outmatched). The back-off counters (round k1) start "backoff-": "bounded" (a member at home backed off to
 a point inside the base), "shortened" (a shorter step than the longest), "wide" (more than 25 degrees off straight
 back), "no-point" (no point: she shot instead), "unreached" (a point the path could not reach), "unapplied" (should stay
-0). With 0-XNPCCore 3.4.07 (round nc4) also: the hire arrows (runners shown now, or "runners' OFF" without
-0-XNPCCore's nav class; placed, removed; residents' arrows kept off, counted once per hide, and how many are now), the
-straight walks ("StraightWalks"; started per walk - roam, gather, walk-back, runner - walking now, arrived, line
-blocked, stalled, routes asked, lines refused across a remembered gap or through water, interrupted lines dropped), the
-shooting line's guards on watch ("WatchEngageMax", reach past the stars asked, far targets added), and the counters
+0). With 0-XNPCCore 3.4.07 (round nc4) also: the hire arrows (runners shown now, or "runners' OFF" without 0-XNPCCore's
+nav class; placed, removed; residents' arrows kept off, counted once per hide, and how many are now), the straight walks
+("StraightWalks"; started per walk - roam, gather, walk-back, runner - walking now, arrived, line blocked, stalled,
+routes asked, lines refused across a remembered gap or through water, interrupted lines dropped), the shooting line's
+guards on watch ("WatchEngageMax", reach past the stars asked, far targets added), and the counters
 "x18-aim-spread-ads-held" and "x17-creator-name-taken-kept-own".
 
 sc xnpc <id|name> [READ]
@@ -1273,23 +1276,23 @@ Examples: "lcbu near 3", "lcbu set 2", "lcbu verify", "lcbu net", "lcbuc"
 16. Your own game in multiplayer: scl (long name survivorcommunitylocal)
 ------------------------------------------------------------------------
 
-"sc" always runs on the server, so the subcommands that act on your own game (your windows, your portraits, your
-sound) would act on the server's machine there. "scl" runs them in the game of whoever types it. Any player may use it,
-admin or not: it changes nothing but your own game. On a client it reads your game's copy of the community. In single
-player and for the host it does exactly what the "sc" twin does. "scl" alone prints its usage.
+"sc" always runs on the server, so the subcommands that act on your own game (your windows, your portraits, your sound)
+would act on the server's machine there. "scl" runs them in the game of whoever types it. Any player may use it, admin
+or not: it changes nothing but your own game. On a client it reads your game's copy of the community. In single player
+and for the host it does exactly what the "sc" twin does. "scl" alone prints its usage.
 
-- scl ui [READ] and scl ui reset: as "sc ui": where your talk card and member inventory panel sit; "reset" puts both
+- scl ui [READ] and scl ui reset: As "sc ui": where your talk card and member inventory panel sit; "reset" puts both
   back to their default places.
-- scl portrait <id|name|all>: as "sc portrait": re-shoots portraits in your own community window.
-- scl portrait frame [fov dist yaw eyelift aimlift]: as "sc portrait frame": shows or sets your camera framing for this
+- scl portrait <id|name|all>: As "sc portrait": re-shoots portraits in your own community window.
+- scl portrait frame [fov dist yaw eyelift aimlift]: As "sc portrait frame": shows or sets your camera framing for this
   session.
-- scl voice [READ]: your game's voice switches, the voices found and the voice gate.
-- scl voice play <line> [id|name]: a survivor (that one, or the nearest with a voice within 20 m) says a clip now, in
+- scl voice [READ]: Your game's voice switches, the voices found and the voice gate.
+- scl voice play <line> [id|name]: A survivor (that one, or the nearest with a voice within 20 m) says a clip now, in
   your game only.
-- scl voice stop, scl voice rescan: stops the line playing; re-reads your voice folder without a restart.
-- scl voice where [id|name]: as "sc voice where": that NPC (or the nearest survivor or raider) says a line now in your
+- scl voice stop, scl voice rescan: Stops the line playing; re-reads your voice folder without a restart.
+- scl voice where [id|name]: As "sc voice where": that NPC (or the nearest survivor or raider) says a line now in your
   game, and where it comes from.
-- scl value <item> [READ]: as "sc value": what one piece of an item is worth at the packing station, from your own game.
+- scl value <item> [READ]: As "sc value": what one piece of an item is worth at the packing station, from your own game.
 
 On a client, "sc ui", "sc portrait" and "sc voice play|stop|rescan|where" answer "type scl ... instead" and change
 nothing. On a dedicated server's own console "scl" only says that it belongs in a player's game.

@@ -202,8 +202,8 @@ Names
 ~~~~~
 
 With 0-XNPCCore 3.4.07, a new survivor never gets a first name that someone near you, a member of a community, a
-survivor you have met or an enclave's person already has (women draw from 37 names, men from 44). People already in
-your world keep their names, also when two of them share one.
+survivor you have met or an enclave's person already has (women draw from 37 names, men from 44). People already in your
+world keep their names, also when two of them share one.
 
 Streamer names
 ~~~~~~~~~~~~~~
@@ -502,7 +502,7 @@ Staying home, roaming and defending
 - Members at home are residents. By day they walk about the whole base, stopping 10 to 20 seconds at each spot. At
   night, or with an enemy they can see within about 15 m, they go back to their post; at bedtime, if the base has beds,
   those off duty go to bed instead (below). With 0-XNPCCore 3.4.07 they walk straight across open ground instead of
-  following a planned route, and take a route again where something is in the way (StraightWalks).
+  following a planned route, and take a route again where something is in the way ("StraightWalks").
 - Residents defend the base: they go after any awake enemy inside the home zone within 22 m of their post (or of
   themselves while roaming) that is after a member or you, even one they cannot see from there, fight it and walk back.
   Sleepers in a base built in a POI are left asleep, and Cowardly members stay put.
@@ -710,12 +710,12 @@ What goes into each resource:
   (about three beers)
 
 Points are the items' trade value per piece. The game prices bulk goods by the bundle (wood 25 for 50, clay 6 for 150,
-scrap iron 10 for 10), so one wood is worth 0.5 points and one clay 0.04, and the fractions add up. One Materials unit is
-about 1000 small stones, 2000 wood, 400 concrete mix or 84 forged iron; one Fuel unit is about 200 gas. Whatever is short
-of a whole unit stays in the box, and the message says what the box was worth. An item with no trade value at all is never
-packed: it stays in the box and the message names it. Type "scl value <item>" in the console (any player; admins can also
-use "sc value") to see what one piece of anything is worth. Craftsmen in the community lower the points needed (section
-4).
+scrap iron 10 for 10), so one wood is worth 0.5 points and one clay 0.04, and the fractions add up. One Materials unit
+is about 1000 small stones, 2000 wood, 400 concrete mix or 84 forged iron; one Fuel unit is about 200 gas. Whatever is
+short of a whole unit stays in the box, and the message says what the box was worth. An item with no trade value at all
+is never packed: it stays in the box and the message names it. Type "scl value <item>" in the console (any player;
+admins can also use "sc value") to see what one piece of anything is worth. Craftsmen in the community lower the points
+needed (section 4).
 
 Luxuries are never used up by the day; they pay for the round of drinks at the campfire (section 4). Stews and canned
 soups hydrate but count as food.
@@ -788,8 +788,8 @@ showing every stack in every storage box you placed inside the home zone, as one
   and every free slot shows. With RE Inventory, its own grid shows linked storage.
 - The packing station and the land claim block's own storage are not part of it. Boxes in chunks that are not loaded are
   out of reach (the strip says how many chunks were skipped).
-- Crafting and block upgrades use these boxes too while you stand in the home (CraftFromBaseStorage,
-  UpgradeRepairFromStorage). SC turns 0-SCore's crafting and upgrading from storage on for this itself, so an 0-SCore
+- Crafting and block upgrades use these boxes too while you stand in the home ("CraftFromBaseStorage",
+  "UpgradeRepairFromStorage"). SC turns 0-SCore's crafting and upgrading from storage on for this itself, so an 0-SCore
   update that ships them off does not switch it off.
 
 Influence
@@ -822,16 +822,14 @@ Influence gives every current player their 50 once.
 
 Earning:
 
-- Depositing bundles at a packing station or an outpost's claim box - Influence: 3 a unit (4 for medical, ammo and
-  luxuries)
-- An enclave request you accepted, finished - Influence: Its standing gain, 3 to 30 (a gun request pays its points, from
-  3; a missing survivor reported dead pays 8); a siege also pays each player at the fight
-- A survivor's favor, done - Influence: 15
-- A runner's distress call answered, an outpost held, the home held - Influence: 20 to each community player there
-- A contested outpost cleared again - Influence: 10
-- Each day, while morale is 60 or more (75 or more) - Influence: 5 (10) to each player of the community who played that
-  day
-- Threatening an enclave - Influence: It costs you 25
+- Depositing bundles at a packing station or an outpost's claim box: 3 a unit (4 for medical, ammo and luxuries)
+- An enclave request you accepted, finished: Its standing gain, 3 to 30 (a gun request pays its points, from 3; a
+  missing survivor reported dead pays 8); a siege also pays each player at the fight
+- A survivor's favor, done: 15
+- A runner's distress call answered, an outpost held, the home held: 20 to each community player there
+- A contested outpost cleared again: 10
+- Each day, while morale is 60 or more (75 or more): 5 (10) to each player of the community who played that day
+- Threatening an enclave: It costs you 25
 
 With a leadership-skill mod that publishes your Leadership level, every earn grows with it, up to x1.5.
 
@@ -884,7 +882,7 @@ What you see when you talk to a member depends on where they are and what they a
   Craft... / Jobs and orders / Nevermind.
 - Guard on watch: As a resident outside the base (orders are refused until you relieve them at their post)
 - Follower: Let's talk about the community. / Go back home. / Come here / Equipment... / Craft... / Order wheel / Jobs
-  and gear / It is time for you to leave the community. / Nevermind.
+  and orders / It is time for you to leave the community. / Nevermind.
 - Runner met on the road: Let's talk about the community. / Head home now. / It is time for you to leave the community.
   / Nevermind.
 - Outpost stand-in: Nevermind.
@@ -1078,8 +1076,8 @@ walk back.
 - Near you they are a real NPC: you can follow them, escort them, talk to them ("Head home now.") or watch them fight.
   Far away they are carried along their route on the game clock, and come back as the same person when you get near.
   While they are near enough to be a real NPC, a pale-blue arrow with their name shows them on your map and compass
-  (0-XNPCCore 3.4.07's hire arrow; RunnerMapArrows). Residents at home never get one, also not during a work shift or a
-  talk.
+  (0-XNPCCore 3.4.07's hire arrow; "RunnerMapArrows"). Residents at home never get one, also not during a work shift or
+  a talk.
 - Getting past trouble: a runner who would run from a fight (Cowardly, or badly hurt with nothing to heal with) does not
   run from a zombie only to walk straight back into it. While something that is after them or can see them stands in
   their way, they step around it, or hold back and shoot. After 30 seconds of waiting on one leg of the trip they move
@@ -1293,7 +1291,7 @@ shows the ones your settings use.
 - A shift lasts 12 game hours and takes 3 ammo bundles from the stockpile at its start (no shift with fewer). That ammo
   pays for the guard's refills first. After a full shift the guard rests 12 hours.
 - On watch the guard stays on the post: no roaming, no chasing, no fleeing, weapon always up. They face the post's way,
-  see 50% farther, and shoot whatever comes into range: out to their gun's own range, up to 80 m (WatchEngageMax), not
+  see 50% farther, and shoot whatever comes into range: out to their gun's own range, up to 80 m ("WatchEngageMax"), not
   only as far as their Shooting stars reach. Their stars still decide where the shots land, so far shots mostly miss and
   use the stockpile's ammo. If they have not reached the post about 30 seconds after setting off, they are placed on it
   while you are not looking.
@@ -1532,8 +1530,8 @@ Finding them
   m), a red skull for raiders and hostile groups (on the compass within 300 m).
 - Their building is theirs: no zombies, no land claims, no outposts, no trader quests there. Its loot containers belong
   to them ("That belongs to <name>."), and no NPC loots them: not your followers on a loot job, not anyone's.
-  0-XNPCCore's Clear building is refused there too ("This is <name>'s place. I won't clear out their home."; in a
-  raider group's building: "<name> hold this place. A raider nest is a fight, not a room-by-room sweep.").
+  0-XNPCCore's Clear building is refused there too ("This is <name>'s place. I won't clear out their home."; in a raider
+  group's building: "<name> hold this place. A raider nest is a fight, not a room-by-room sweep.").
 - Their doors are open to visitors: every locked door of their building (doors, double doors, gates, hatches, garage and
   vault doors) is unlocked when you come near, raiders' too, so you can walk in and find them. The doors are not opened
   and do not become yours (you cannot lock them), and they stay unlocked if the group falls or moves. Their containers
@@ -1594,11 +1592,11 @@ Enlist and recruit
 - Enlist ("Can you come with me?"): they follow and fight for 2 days, for 500 dukes at Neutral, 250 at Friendly, free at
   Allied. One per enclave at a time, and they count toward your 2 followers. "Go home now." sends them back. If they die
   with you, standing drops by 5.
-- Recruit ("Would you join us?"): only a group that is Allied with your community lets one of its people join you.
-  Below Allied they turn you down: "We look after our own. When your people and mine stand together, maybe." Each join
-  costs 10 standing, so a recruit can take a group from Allied back to Friendly (raise it to 70 again before the next).
-  An enclave always keeps at least 2 people and lets one go every 7 days. They join with the same face, name, weapons
-  and skills.
+- Recruit ("Would you join us?"): only a group that is Allied with your community lets one of its people join you. Below
+  Allied they turn you down: "We look after our own. When your people and mine stand together, maybe." Each join costs
+  10 standing, so a recruit can take a group from Allied back to Friendly (raise it to 70 again before the next). An
+  enclave always keeps at least 2 people and lets one go every 7 days. They join with the same face, name, weapons and
+  skills.
 
 Requests
 ~~~~~~~~
@@ -1812,17 +1810,17 @@ Weapons
   them they keep the gun. Your members follow one posture instead (below).
 - Keeping their distance: with a gun in hand, your members back away from an enemy within 2.5 m and shoot anything
   farther off. At home they never back out of the base: the step back (10, 6 or 3 m) always ends inside the home zone,
-  on a floor with nothing in the way and out of every zombie's reach; with no such spot they shoot. A back-off that
-  does not get them away - the zombie keeps pace, or several do - stops after about 1.5 seconds and they shoot
-  instead, at home and away. Grass, flowers and the low billboard crops count as open ground for the step back (never
-  a trap, barbed wire or a model). Cornered and reloading (or cornered for 3 seconds straight without one shot at the
-  zombie, or with a slow gun - a bow, a crossbow, a pipe gun, a hunting rifle, a double barrel - fired and a zombie
-  after them within 2.5 m), they swing their melee weapon and stay on it until they have room again - never at a cop,
-  an armed enemy or a zombie they cannot swing at; if no swing lands in 2.5 seconds (a fence or bars in the way) the
-  gun comes back and they leave that rule alone for 10 seconds. After a back-off, a reload or a heal they hold their
-  spot only with no zombie after them within 4.5 m. A badly hurt member with nothing to heal with keeps her distance
-  from 8 m (section 4). Away from home they back off as the NPC framework does. "BackOffHome" and the other
-  "BackOff..." settings (section 20) tune it.
+  on a floor with nothing in the way and out of every zombie's reach; with no such spot they shoot. A back-off that does
+  not get them away - the zombie keeps pace, or several do - stops after about 1.5 seconds and they shoot instead, at
+  home and away. Grass, flowers and the low billboard crops count as open ground for the step back (never a trap, barbed
+  wire or a model). Cornered and reloading (or cornered for 3 seconds straight without one shot at the zombie, or with a
+  slow gun - a bow, a crossbow, a pipe gun, a hunting rifle, a double barrel - fired and a zombie after them within 2.5
+  m), they swing their melee weapon and stay on it until they have room again - never at a cop, an armed enemy or a
+  zombie they cannot swing at; if no swing lands in 2.5 seconds (a fence or bars in the way) the gun comes back and they
+  leave that rule alone for 10 seconds. After a back-off, a reload or a heal they hold their spot only with no zombie
+  after them within 4.5 m. A badly hurt member with nothing to heal with keeps her distance from 8 m (section 4). Away
+  from home they back off as the NPC framework does. "BackOffHome" and the other "BackOff..." settings (section 20) tune
+  it.
 - Team strength (your members): each one weighs her side - her Fighting stars, health and weapon, the other members near
   her, and you (you count double, but only while you are fighting: you hit a zombie near her in the last 5 seconds - a
   kill counts too; a zombie that is only after you does not) - against the awake enemies within 15 m (during a horde at
@@ -1834,15 +1832,15 @@ Weapons
 - One posture per member decides her weapon and her moves, and her weapon changes at most once every 5 seconds:
   - Melee: a matched fight, at least 60% health (melee again from 65%; a strong fighter stays in longer: each Fighting
     star above 2 lowers both by 5 points, down to 35% / 40% - Fighting 5 is 45% / 50% - and regeneration out of combat
-    always brings her back), a zombie she can swing at, not swarmed. She
-    fights with her melee weapon and never backs away. Her own skill decides how: with at least as many Fighting stars
-    as Shooting stars she takes her melee weapon at once, however far off the zombie is, and walks to it; with more
-    Shooting stars she keeps her gun until the zombie is within 4 m, then switches once (and draws it again once the
-    zombie is past 5 m). A strong fighter beside her can make the fight matched, but never sends her in. A member
-    whose best skill is Shooting fights a lone zombie this way even when the count calls it one too many for her. When
-    a fight turns matched again, her switch to melee comes at once.
-  - An empty gun is no gun: with no rounds left in her gun or her pack she takes her melee weapon at once, fights like
-    a melee member and never backs away to shoot.
+    always brings her back), a zombie she can swing at, not swarmed. She fights with her melee weapon and never backs
+    away. Her own skill decides how: with at least as many Fighting stars as Shooting stars she takes her melee weapon
+    at once, however far off the zombie is, and walks to it; with more Shooting stars she keeps her gun until the zombie
+    is within 4 m, then switches once (and draws it again once the zombie is past 5 m). A strong fighter beside her can
+    make the fight matched, but never sends her in. A member whose best skill is Shooting fights a lone zombie this way
+    even when the count calls it one too many for her. When a fight turns matched again, her switch to melee comes at
+    once.
+  - An empty gun is no gun: with no rounds left in her gun or her pack she takes her melee weapon at once, fights like a
+    melee member and never backs away to shoot.
   - Kite: any other fight with a gun that has ammo - more than her side can take, swarmed, hurt, raiders or anyone
     armed, a cop or a demolition zombie, a zombie past a resident's leash, your gun order. She shoots, backs off within
     2.5 m and never switches to melee up close (but see "cornered" above).
@@ -1860,9 +1858,9 @@ Weapons
 - Shooting skill aims the gun: they hit nearly every shot within 5 m per Shooting star (5 m at 1 star, 35 m at 7), fewer
   beyond, and aim at the chest.
 - Aiming down the sights (with 0-XNPCCore 3.4.07): at a zombie 15 m or more away (half the time from 10 m) they count as
-  aiming down the sights, as 0-XNPCCore decides it: aimed shots get the critical hit and stagger a player's would, the gun
-  kicks less and aim-only perks count. Up close they fire from the hip. They still shoulder the gun as before, and their
-  Shooting stars still decide where the shots land (SurvivorAds).
+  aiming down the sights, as 0-XNPCCore decides it: aimed shots get the critical hit and stagger a player's would, the
+  gun kicks less and aim-only perks count. Up close they fire from the hip. They still shoulder the gun as before, and
+  their Shooting stars still decide where the shots land ("SurvivorAds").
 - They swing melee weapons as fast as the weapon allows, at the weapon's real reach.
 - Your people hold fire while you or another friendly is in their line of fire at close range.
 - Out of danger they lower their arms and put their weapon out of sight.
@@ -2044,12 +2042,11 @@ Recorded voices
   in the previous version.
 - Lines with a name or a number in them say only the part without it; the panel shows the whole line.
 - Every line has its recording in all 16 voices (776 each): with the greetings by mood, the talk openers, the strangers'
-  and enclaves' greetings, the low-morale lines, an enclave's refusal to let
-  one of its people go below Allied, the talk lines about favors for players with no home, the training line after reading
-  a magazine, the
-  refusals about the work kit, field jobs, trading and a full party, a mining runner's radio lines, an enclave's request
-  announcements and siege calls on the radio, 0-XNPCCore 3.4.06's newer lines (thanks for a gift, going down, crafting,
-  ammo and books) and the role and emote replies.
+  and enclaves' greetings, the low-morale lines, an enclave's refusal to let one of its people go below Allied, the talk
+  lines about favors for players with no home, the training line after reading a magazine, the refusals about the work
+  kit, field jobs, trading and a full party, a mining runner's radio lines, an enclave's request announcements and siege
+  calls on the radio, 0-XNPCCore 3.4.06's newer lines (thanks for a gift, going down, crafting, ammo and books) and the
+  role and emote replies.
 - Voices play through Voice Control's player with lip sync when Voice Control is set up on that NPC.
 - Voices come from where the speaker is: full volume up close, quieter with distance and from their direction, and
   silent beyond 40 m; a raider's taunt carries to 80 m, so you can tell where a raider is ("VoiceMinDistance",
@@ -2061,9 +2058,9 @@ Greetings, chatter and taunts
 
 - Greetings: survivors greet you in a line that fits who they are to you (a stranger, a recruit, a member at home, a
   follower, one of an enclave's people) and, for members, their mood (below), the first time each day you see them
-  within 12 m, and when you walk up to them.
-  Strangers in a group greet you once: when one of them greets you, the others around them do not greet you one after
-  another (walking up to one and looking at them still gets you their greeting).
+  within 12 m, and when you walk up to them. Strangers in a group greet you once: when one of them greets you, the
+  others around them do not greet you one after another (walking up to one and looking at them still gets you their
+  greeting).
 - Small talk: residents and enclave people talk with each other where you can overhear them (section 4), in their own
   voices.
 - Chatter: every minute and a half or so, a resident at home near you says something to nobody in particular.
@@ -2074,21 +2071,21 @@ Greetings, chatter and taunts
   morale drops into Uneasy or Breaking (the morale icon turns amber or red) and stays there a minute, the nearest member
   says one line, once per band per day. The member who threatens to leave says "If things don't change soon, I'm
   leaving." when she is near you, and opens her talks with it. At Breaking, members at home stop greeting you. Each
-  member speaks for her own mood; the one threatening to leave counts as Breaking. "MoraleVoiceLines" (section 20)
-  turns it off.
-- Greetings follow the mood. Members greet you from 28 lines, picked by the worse of their own mood and the
-  community's morale: while both are 50 or more (the morale icon green) they can sound upbeat ("Look who's back! We were
-  starting to wonder."); while either is lower, half of what they say is tired or worried ("Hey, boss. Everyone's running
-  on fumes.") and the cheerful lines, "Welcome home, boss." and "There's coffee. Well, there's hot water." included, are
+  member speaks for her own mood; the one threatening to leave counts as Breaking. "MoraleVoiceLines" (section 20) turns
+  it off.
+- Greetings follow the mood. Members greet you from 28 lines, picked by the worse of their own mood and the community's
+  morale: while both are 50 or more (the morale icon green) they can sound upbeat ("Look who's back! We were starting to
+  wonder."); while either is lower, half of what they say is tired or worried ("Hey, boss. Everyone's running on
+  fumes.") and the cheerful lines, "Welcome home, boss." and "There's coffee. Well, there's hot water." included, are
   gone. A member whose own mood is Breaking doesn't greet you, at home or following you; community morale alone never
-  silences her. The "you came back" lines ("Welcome home, boss.", "Any luck out there?") come only in the first 5 minutes
-  after you come home from at least 5 minutes away, or after you join the game. A member you meet away from home never
-  says a line about home.
-- Talks open in the survivor's own words. Your members open a talk with one of their own lines instead of "Hello
-  friend, how can I help you?" ("Hey. What do you need?"; at low morale "Sorry, miles away. What did you need?"), after
-  the low-morale opener above, which keeps its own chance. Wild survivors open about 3 talks in 4 warily ("Hold it there.
-  What do you want?") and prospects in a friendly way ("I remember you. What's the word?"); the rest keep "Hello friend".
-  Talk to the same survivor again within 2 minutes and the same line shows without being said again.
+  silences her. The "you came back" lines ("Welcome home, boss.", "Any luck out there?") come only in the first 5
+  minutes after you come home from at least 5 minutes away, or after you join the game. A member you meet away from home
+  never says a line about home.
+- Talks open in the survivor's own words. Your members open a talk with one of their own lines instead of "Hello friend,
+  how can I help you?" ("Hey. What do you need?"; at low morale "Sorry, miles away. What did you need?"), after the
+  low-morale opener above, which keeps its own chance. Wild survivors open about 3 talks in 4 warily ("Hold it there.
+  What do you want?") and prospects in a friendly way ("I remember you. What's the word?"); the rest keep "Hello
+  friend". Talk to the same survivor again within 2 minutes and the same line shows without being said again.
 - Strangers, visitors, enclaves and bands. Wild survivors and prospects have more greetings. On a server with several
   communities, another community's member greets you as a visitor ("Didn't expect company. What brings you by?") instead
   of with a member's line. An enclave's people greet you by their standing: the guarded lines only while it is Neutral,
@@ -2564,20 +2561,20 @@ NPCs and voices
 - TeamMargin / TeamLeaveMargin = 1 / 0.8: A fight is matched when her side is this many times the enemies; it stops
   being matched below the second
 - TeamLowHealth / TeamLowHealthBack = 0.6 / 0.65: Below this share of her health a member uses the gun again; melee
-  again from the second (never above RegenCapShare - 0.05, so regeneration brings her back)
-- MeleeHurtPerStar / MeleeHurtFloor = 0.05 / 0.35: Each Fighting star above TeamStarBonusFrom lowers both lines by
+  again from the second (never above "RegenCapShare" - 0.05, so regeneration brings her back)
+- MeleeHurtPerStar / MeleeHurtFloor = 0.05 / 0.35: Each Fighting star above "TeamStarBonusFrom" lowers both lines by
   this much, the first never below the floor (Fighting 5: 45% / 50%); 0: everyone at the base lines
 - TeamSwapHoldSeconds = 5: After any change of weapon, no other change for this many seconds (unless she cannot swing at
   the zombie)
 - PostureDwellSeconds = 5: A switch between melee and kite waits this long (a cop or a zombie she cannot reach: at once)
 - PostureMeleeDist = 4: In a matched fight a member with more Shooting than Fighting stars shoots until the zombie is
   this close (meters), then switches to melee once; the others switch at once
-- TeamShooterMargin = 0: A member takes her melee weapon at any distance in a matched fight when her Fighting stars
-  are at least her Shooting stars minus this; 1: one star less is enough
-- TeamStarBonus / TeamStarBonusFrom = 0.25 / 2: With a melee weapon, each Fighting star above the second number makes
-  a member count this much more for her side (Fighting 4: 1.5 times); 0: off
-- EngageWanderersWithin = 5: At home a resident fights a zombie inside the base this close to her (meters) even when
-  it is after nobody; 0: left alone (only the intruder responders go)
+- TeamShooterMargin = 0: A member takes her melee weapon at any distance in a matched fight when her Fighting stars are
+  at least her Shooting stars minus this; 1: one star less is enough
+- TeamStarBonus / TeamStarBonusFrom = 0.25 / 2: With a melee weapon, each Fighting star above the second number makes a
+  member count this much more for her side (Fighting 4: 1.5 times); 0: off
+- EngageWanderersWithin = 5: At home a resident fights a zombie inside the base this close to her (meters) even when it
+  is after nobody; 0: left alone (only the intruder responders go)
 - InvestigateIntruders = true: A zombie inside the base that is after nobody gets residents sent to it; false: left
   alone
 - InvestigateResponders / InvestigateRadius = 2 / 0: How many residents go to each one, and from how far (meters; 0:
@@ -2601,8 +2598,8 @@ NPCs and voices
   first plus the second per Shooting star (10 m at 1 star, 22 m at 7), running, on a real path inside the base; 0: the
   steps above only
 - BackOffHoldSeconds = 8: After a back-off, a heal or a reload at home she holds that spot this long and shoots from
-  there, until a zombie comes within 3 m, her gun runs dry or she has nothing in sight for 2 s (a reload renews it, up to
-  1.5 times this, once per back-off); 0: no hold
+  there, until a zombie comes within 3 m, her gun runs dry or she has nothing in sight for 2 s (a reload renews it, up
+  to 1.5 times this, once per back-off); 0: no hold
 - RetreatHome = true: Badly hurt members with nothing to heal with stay in the base: they kite with a gun or shelter
   inside; false: they run as before
 - RetreatHealedAt / RetreatClearSeconds / RetreatMaxSeconds = 0.45 / 20 / 120: A retreat ends at this share of her
@@ -2629,25 +2626,25 @@ NPCs and voices
 - GreetLowShare = 0.5: At Uneasy, the share of a member's greetings and openers that are tired or worried
 - ScGreetBackRule / ScGreetAwaySeconds / ScGreetBackSeconds = true / 300 / 300: The "you came back" lines only within
   the third (seconds) of coming home after at least the second away, or of joining the game
-- MemberOpeners / MemberOpenerChance = true / 1: Your members open a talk with one of their own lines, with this
-  chance; "Hello friend, how can I help you?" stays only where none of their lines is recorded
+- MemberOpeners / MemberOpenerChance = true / 1: Your members open a talk with one of their own lines, with this chance;
+  "Hello friend, how can I help you?" stays only where none of their lines is recorded
 - StrangerOpeners / StrangerOpenerChance = true / 0.75: Wild survivors and prospects open a talk with a line of their
   own, with this chance; the rest keep "Hello friend, how can I help you?"
 - OpenerQuietSeconds = 120: A new talk with the same survivor within this many seconds of their last opener shows that
   line again without saying it; 0: off
 - ScGreetVisitors = true: On a server with several communities, another community's members greet an outsider with a
   visitor's line; false: they say nothing
-- ScGreetColdFollowers = true: Your member following you does not greet you at Breaking, as at home; hires and
-  enlisted allies still do
+- ScGreetColdFollowers = true: Your member following you does not greet you at Breaking, as at home; hires and enlisted
+  allies still do
 - ScGreetOnePerGroup / ScGreetGroupRange = true / 30: One stranger greets you for the group around them (within this
   many meters)
 - RaiderTaunts = true: Raider taunts
-- VoiceMinDistance / VoiceMaxDistance = 3 / 40: Voice lines come from where the speaker is: full volume within the
-  first (meters), then quieter with distance, silent from the second (in multiplayer, also how far a line is sent)
+- VoiceMinDistance / VoiceMaxDistance = 3 / 40: Voice lines come from where the speaker is: full volume within the first
+  (meters), then quieter with distance, silent from the second (in multiplayer, also how far a line is sent)
 - TauntMinDistance / TauntMaxDistance = 10 / 80: A raider's taunt is shouted: full volume within the first (meters),
   silent from the second, so you can tell where a raider is from farther off
-- VoiceGameMixer = true: Voice lines go through the game's voice mixer, so being underwater, stunned or deafened
-  muffles them as it does the traders' voices
+- VoiceGameMixer = true: Voice lines go through the game's voice mixer, so being underwater, stunned or deafened muffles
+  them as it does the traders' voices
 - ScGreetingsOwnAll = true: SC greets all of its people itself where it has their greeting recorded, and keeps
   stand-ins, members out of sight on a posting or a run, and anyone hostile to you silent; false: Voice Control greets
   the ones SC has no greeting for (a runner, a stand-in, someone hostile to you)
