@@ -422,9 +422,11 @@ a whole number of bundle units: nothing is carried over to the next day, and not
 
 If the stockpile runs out:
 
-- **Hungry:** morale -20, every mood -10, and every member is 10% slower and does 10% less damage until there is food
-  again.
-- **Thirsty:** the same again on top of hunger (morale -20, mood -10, 10% slower and weaker).
+- **Hungry:** morale -20, every mood -10, and every member is 10% slower and does 10% less damage until the stockpile
+  holds enough food for everyone for a day (what your garden adds counts). That is checked every second, so restocking
+  ends it at once, with a message; otherwise the next rollover decides again.
+- **Thirsty:** the same again on top of hunger (morale -20, mood -10, 10% slower and weaker), until the stockpile holds a
+  day's water (your wells and dew collectors count).
 - **Injured** members (hurt on a supply run, at an outpost, or in a base fight you missed) are 15% slower and do 20% less
   damage until a medical bundle is spent on them.
 

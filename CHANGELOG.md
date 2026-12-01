@@ -1,5 +1,9 @@
 # Unreleased
 
+- **Restocking ends hunger and thirst at once:** once the stockpile holds enough food for everyone for a day (what your
+  garden adds counts), the community stops being hungry within a second, with a message: the morale and mood penalties
+  go and your survivors are no longer slower and weaker. It used to last until the next day. Water works the same way,
+  with your wells and dew collectors counting. Each new day still checks again (section 4).
 - **Influence for special zombie kills:** killing a Spider pays 2, a Cop 5, a Screamer 8, a Rancher 10, a Chuck, Mutated or
   Dire Wolf 15, a Demolition zombie or Zombie Bear 20 and Grace 50, with every variant alike (and Elisk's Zombie Pack's Hush,
   Mole, Reaper, Conductor and Charger); a kill by a member following you counts as yours, burning and bleeding kills count,

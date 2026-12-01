@@ -84,6 +84,65 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round HC1 (2026-12-01): hunger and thirst end once the stockpile covers a day
+
+Why: the user's request: "Once there's enough food/water for the community, the morale penalty clears." Hunger and thirst
+used to last until the next rollover however soon you restocked. Now the server checks every second: once the stockpile
+holds a day's food for everyone (stock + what the garden adds at the rollover, against an ordinary day's food - the cook's
+saving counts, **rationing never does**), hunger ends; once it holds a day's water (stock + the wells and dew collectors),
+thirst ends. That is the Home Status panel's red line: the moment the food figure there stops being red, the hunger ends.
+What ends: the -20 Food (or Water) morale term, each member's extra -10 mood and the `buffSCHungry` / `buffSCThirsty` buff.
+The ordinary Food term (-4 with one day of food) stays. Only a rollover sets the flags, and it decides afresh each day; a
+clear never comes undone before it. Built on branch `hc1` (from `port-3.4` 33ecc0bd), DLL 11a51bcc; **not deployed**. No
+protocol change (13), no new Harmony target (257 of 257 resolve), no new save key. Checked offline (`hc1h`, 87 checks): the
+scenarios below, 600 random communities where the check agrees with the rollover run on the same state, two communities
+kept apart, the save mark, the client snapshot, the Recent days lines and the console line, and every real save; the save
+round trip, the Influence, hidden-traits and farm-plot harnesses, voices 776/776 and the guide import - all pass. **What
+only the game can show:** the timing, the buff coming off a member, the HUD, and the multiplayer steps.
+
+**Single player** (a save with a home and three residents, none a cook or gardener, no crops or wells; a Packing Station; F1 console)
+- [ ] **Go hungry:** `sc give food -999`, keep some water, `sc day`: the day's message says NOT ENOUGH FOOD, the window shows
+      Hungry, the morale panel's Food line is -20, `sc members` lists `hungry` in each member's buffs, and `sc status` shows
+      `hungry=True` and a `day covered (round HC1): food 0 of 3 (hungry until ...)` line.
+- [ ] **One short doesn't do it:** deposit 2 food bundle units. Wait 10 seconds: still Hungry, Food still -20, no message.
+      `sc status`: `food 2 of 3`.
+- [ ] **Enough ends it:** deposit 1 more. Within a second or two: the message "The stockpile has enough food again: no one
+      is going hungry.", Hungry gone from the window, the Food line back to the days term (-4 with one day of food), every
+      mood up, the HUD's morale number up within a few seconds, `sc members` without `hungry`, a Recent days line "day N:
+      the stockpile had a day's food again; the hunger ended", and `sc status` shows `hungry=False` and "not hungry: it
+      ended day N hh:mm". The log has "hunger over: the stockpile holds 3 food, a day takes 3 of it (round HC1)".
+- [ ] Watch a member walk: the hungry slowdown is gone right away (10% faster than a moment before).
+- [ ] **It doesn't come back the same day:** take the food out again (Take): still not hungry, no message. `sc day`: hungry
+      again (the rollover decides afresh), and `sc status` no longer says when it ended.
+- [ ] **The garden counts:** plant 5 food crops (Farm plots shows +1 food a day) and go hungry again: 2 food in the
+      stockpile now ends it (2 + 1 from the garden covers 3).
+- [ ] **A cook counts:** with a Cooking resident at home (`sc spec <name> set Cooking 3`), the Home Status panel's food
+      figure is lower; deposit up to that figure: the hunger ends the moment the figure stops being red.
+- [ ] **Rationing doesn't count:** go hungry, then Enact rationing (Campfire, FACILITIES tab): depositing half a day's food
+      does not end the hunger; a full day's does.
+- [ ] **Fewer mouths:** hungry with 2 food for 3 residents: when one leaves the community (or dies), the hunger ends within
+      a second, with the message.
+- [ ] **Thirst works the same:** `sc give water -999`, `sc day`: Thirsty. Deposit 2 water bundle units: still Thirsty; 1
+      more: "The stockpile has enough water again: no one is going thirsty.", the Water line no longer -20, `thirsty` gone
+      from the buffs, a Recent days line.
+- [ ] **Wells count:** with a Level 1 well in the base (2 water a day; `sc facility` lists it), go thirsty: 1 water in the
+      stockpile ends the thirst for 3 residents. Two Level 1 dew collectors (1 a day each) do the same.
+- [ ] **Both at once:** hungry and thirsty, then lose a member so both are covered: two messages and two Recent days lines.
+- [ ] **Eats Like a Bird** (if a member has it): her mood is untouched by hunger before and after, as before.
+- [ ] **Save and load after a clear:** quit and load: not hungry or thirsty, no buffs, morale as before quitting, the Recent
+      days lines still there.
+- [ ] The log has no `hc1-covered` error.
+
+**Dedicated server** (players A and B in one community; every machine on this build)
+- [ ] Make the community hungry (`sc day` with no food): both windows show Hungry.
+- [ ] B deposits food one unit short of a day: nothing changes on either machine.
+- [ ] B deposits the last unit: within about a second both get the message, both windows drop Hungry, both morale panels
+      drop the -20, both HUD morale numbers rise, and both Recent days lists have the line.
+- [ ] Thirst the same, with A's dew collectors in the base counting.
+- [ ] A quits and rejoins after a clear: not hungry. Restart the server: still not hungry.
+- [ ] **Two communities** (`CommunityMode` PerPlayer, A and C each with their own): both hungry; C deposits enough for C's
+      community: only C gets the message and loses the penalty; A's stays hungry until A's stockpile covers A's day.
+
 ## Round FP1 (2026-12-01): farm plots count only planted crops; medicinal crops give medical
 
 Why: the user found two faults in play. Wild crops near the base counted as farm plots, and every crop counted as food.

@@ -245,6 +245,10 @@ namespace SurvivorCommunity
                     while (c.LastDay < day && guard++ < 60) { c.LastDay++; ScDaily.Run(c.LastDay, player); }
                 }
 
+                // round HC1: hunger and thirst end once the stockpile covers a day (after the rollover, which decides them afresh;
+                // before Relink, so the members' buffs follow in this pass). Its own try: a fault never stops the rest of the tick
+                try { ScStockpile.TickCovered(w); }
+                catch (Exception e) { ScLog.Once("hc1-covered", e); }
                 Relink(w, player);
 #if SC_V34
                 ScDowned.Tick(w, player);             // round U2: who is down, back up or bled out; resident medics sent to the downed at home

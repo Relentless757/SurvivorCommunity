@@ -692,6 +692,7 @@ namespace SurvivorCommunity
             for (int i = 0; i < ScNames.ResourceCount; i++) sb.Append(' ').Append(ScNames.ResourceKeys[i]).Append('=').Append(c.Stock[i]);
             Output(sb.ToString());
             if (ScRegistry.Loaded) Output("[SC] " + ScEconomy.NeedsLine());     // round ie1: the next rollover's whole-number needs and costs
+            if (ScRegistry.Loaded) Output("[SC] " + ScStockpile.CoverLine());   // round HC1: hunger and thirst against a day's cover
             int arriving = ScRegistry.CountStatus(MemberStatus.Arriving);      // E12: a whole enclave's, still on the way
             int transit = ScRegistry.CountStatus(MemberStatus.Transit);        // round op1: on the road to or from an outpost
             Output("[SC] members=" + ScRegistry.Members.Count + " (residents " + ScRegistry.CountStatus(MemberStatus.Resident)

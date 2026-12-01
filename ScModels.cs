@@ -488,8 +488,12 @@ namespace SurvivorCommunity
         public int LowMoraleDays;
         /// <summary>Member who was warned they will leave; -1 = nobody.</summary>
         public int ThreatMemberId = -1;
+        /// <summary>
+        /// The last rollover found too little food. Round HC1: cleared before the next rollover once the stockpile covers a day
+        /// (ScStockpile.TickCovered); only a rollover sets it.
+        /// </summary>
         public bool Hungry;
-        /// <summary>The last rollover found too little water (round wl): thirst, the hunger rules over again.</summary>
+        /// <summary>The last rollover found too little water (round wl): thirst, the hunger rules over again (round HC1 too).</summary>
         public bool Thirsty;
         /// <summary>Morale penalty from recent deaths (DeathPenalty per death, fades DeathDecayPerDay per day).</summary>
         public float DeathPenalty;

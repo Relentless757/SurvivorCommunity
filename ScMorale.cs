@@ -361,6 +361,9 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>Round HC1: the community in scope's HUD sync is due now - its next SyncHud (this ticker pass) runs at once.</summary>
+        public static void HudDue() { nextHud = 0f; }
+
         /// <summary>
         /// Ticker: keeps morale fresh and the player's HUD icon in step (every few seconds). Round MP0: the cvar and the buff go
         /// on every community player online (a server-side SetCustomVar on a remote player's entity is sent to the clients, and

@@ -173,6 +173,35 @@ namespace SurvivorCommunity
         /// <summary>Whole days a stock lasts at a day's use (99 with no use): what the morale terms and the windows show.</summary>
         public static int DaysOf(int stock, int perDay) { return perDay > 0 ? Math.Max(0, stock) / perDay : 99; }
 
+        // ------------------------------------------------------------------ a day covered (round HC1) ----
+
+        /// <summary>
+        /// Round HC1 (the user 2026-12-01): the food the stockpile must hold now for the next ordinary rollover to feed everyone -
+        /// what that rollover eats (FoodEaten's ordinary day: the traits and the cook's saving in, never tonight's rationing, the
+        /// fd1 rule for projections) less the garden's harvest, which the rollover adds before the meal. On the server it is
+        /// NeedForRollover's food term, the figure the Home Status panel shows the stock in red below. 0 with nobody to feed.
+        /// Outposts' deliveries and allies' bundles are left out (not the base's own, and a damaged or run-down outpost brings
+        /// nothing). Host only: a client's FoodEaten() is the server's mirrored figure, so this calls the computing overload.
+        /// </summary>
+        public static int FoodToCoverDay()
+        {
+            int raw, saved;
+            Member cook;
+            return Math.Max(0, FoodEaten(out raw, out saved, out cook) - Harvest());
+        }
+
+        /// <summary>Round HC1: the water the stockpile must hold now for the next rollover - WaterShortfall (the wells and dew collectors fill first).</summary>
+        public static int WaterToCoverDay() { return WaterShortfall(); }
+
+        /// <summary>
+        /// Round HC1: the stockpile (with what the base makes by the rollover) covers one ordinary day's food - stock + Harvest at
+        /// least FoodEaten, DaysOf(stock + Harvest, FoodEaten) of 1 or more. True with nobody to feed. Host only.
+        /// </summary>
+        public static bool FoodCoversDay() { return ScRegistry.Community.Get(Resource.Food) >= FoodToCoverDay(); }
+
+        /// <summary>Round HC1: the same for water - stock + HomeWater at least WaterDrunk. True with nobody to water.</summary>
+        public static bool WaterCoversDay() { return ScRegistry.Community.Get(Resource.Water) >= WaterToCoverDay(); }
+
         // ------------------------------------------------------------------ outposts: one outpost's steps ----
 
         /// <summary>A day of an outpost's level: OutpostLevelYield (1, 2, 3); a level past the list takes its last.</summary>
