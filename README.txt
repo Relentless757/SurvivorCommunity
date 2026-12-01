@@ -1978,7 +1978,7 @@ Healing and armor
   attacking for a few seconds); every 4 s she looks for room again ("CorneredHealBelow"). With "HealBackOff" false she
   keeps her weapon and fights instead, and uses it only once the zombie is dead, gone or farther off - or after 6 s
   under a quarter of her health. Under half her health she uses a first aid kit before a first aid bandage.
-- They recover slowly out of combat. While nothing threatens her a member regains 0.2 health a second, up to 60% of her
+- They recover slowly out of combat. While nothing threatens her a member regains 0.2 health a second, up to 70% of her
   health; above that only medical items heal ("RegenOutOfCombat" and the "Regen..." settings). Only a threat to her
   holds it: a zombie within 30 m that is after her or can see her, or any zombie within 12 m - so it also helps in a
   lull, with zombies behind walls or chasing someone else farther off. Raiders, enclave people and strangers don't.
@@ -2783,6 +2783,9 @@ There is always one community, whatever the mode. Players shows only you and you
 - Do not remove the mod from a save that used it. Loading that save without SC can damage the chunks its blocks are in.
 - Going back to an older build drops the newer life skills (Construction to Entertainment): those members are left with
   none.
+- Going back to pre-release 4 after this build loses everything since. The first load in this build moves the community
+  into a new save file ("survivor_communities.txt") and leaves the old one as it was, so an older build reads the old
+  one: the members, stock and relations you gained since are gone there.
 - Going back to an older build costs your outposts' people their bodies. This build takes the body of everyone posted at
   an outpost into its own record the first time you are home, including people posted by an older build, and removes it
   from the world. It does the same for everyone on the road to or from an outpost. An older build can't read that
