@@ -56,6 +56,8 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc party` | Your followers against `MaxFollowers` and 0-XNPCCore's party (paid companions too) against its cap of 8. [READ] |
 | `sc traits [sim [n] \| id\|name]` | Traits: the table and the clashing pairs, a roll test, or one member's traits and what they do. [READ] |
 | `sc traits <id\|name> set <trait> [trait ...]` | Give a member these traits (`add`/`remove` one). [CHEAT] |
+| `sc traits hidden` | Every member's hidden traits: learned or not, and how close each is to showing. [READ] |
+| `sc traits <id\|name> reveal [trait]` | Reveal a member's hidden trait now (`conceal <trait>` hides it again; `steal` / `drink` make its daily behavior happen now). [CHEAT] |
 | `sc spec [sim [n] \| id\|name]` | Life skills: the thirteen and how often they roll, a roll test, or one member's and what it does now. [READ] |
 | `sc spec <id\|name> set <Specialty> [stars]` | Give a member a life skill (and stars). [CHEAT] |
 | `sc sleep` | Sleeping at night: who is in bed, why not for the rest, and the beds that count. [READ] |
@@ -230,9 +232,11 @@ Example: `sc party`
 
 ### `sc traits [sim [n] | <id|name>]` [READ]
 Traits (README section 4). Alone: every trait with its keys, the share of new survivors who get it and what it does
-("(coming later)" when it waits for a facility not built yet), the pairs that never come together, the counters, and each
-member's traits. `sim [n]`: rolls `n` trait sets (1000 if left out) as new survivors get them and counts any clashing pair
-(it should always say 0). With a member: her traits and what each does for her now.
+("(coming later)" when it waits for a facility not built yet), the pairs that never come together, the hidden-trait
+settings, the counters, and each member's traits. A hidden trait is marked `[hidden]` in the table and `(hidden)` or
+`(revealed)` in the lists - this console shows them, so using it spoils the surprise. `sim [n]`: rolls `n` trait sets (1000
+if left out) as new survivors get them, with the hidden pass at the join, and counts any clashing pair (it should always say
+0). With a member: her traits and what each does for her now, and her hidden traits' state.
 Example: `sc traits sim 5000`
 
 ### `sc traits <id|name> set <trait> [trait ...] [force]` [CHEAT]
@@ -241,6 +245,18 @@ recruited with). `add <trait>` and `remove <trait>` change one. A clashing pair,
 refused unless you add `force`. Up to 5 traits; the card shows the first 3. Trait names as in `sc traits`
 (`SteadyHands`, `NightOwl`...).
 Example: `sc traits Amy set SteadyHands Haggler`
+
+### `sc traits hidden` [READ]
+Hidden traits (README section 4): the settings, the counters, and every member who has one - whether it is learned yet,
+her join day and Bond against the days and Bond that reveal it, and what her hidden trait has done so far. Spoils the
+surprise.
+Example: `sc traits hidden`
+
+### `sc traits <id|name> reveal [trait]` [CHEAT]
+Reveals a member's hidden trait now (all of hers without a name), with the message and the line in the recent days, as if
+she had given it away. `conceal <trait>` hides a learned one again, for testing. `steal` and `drink` make her hidden
+trait's daily behavior happen at once, whatever the chance or the day. A hidden trait given with `add` starts unlearned.
+Example: `sc traits Amy reveal`
 
 ### `sc spec [sim [n] | <id|name>]` [READ]
 Life skills (README section 4). Alone: all thirteen with their roll weight, the share of new survivors who get it, the

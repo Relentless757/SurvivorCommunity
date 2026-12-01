@@ -1,3 +1,8 @@
+# Unreleased
+
+- **Hidden traits:** about one new recruit in three joins with a trait you don't know yet. It isn't on their card until
+  something gives it away, they confide in you, or they've been with you for 10 days (section 4).
+
 # Survivor Community 0.1.0 pre-release 5
 
 Everything that changed since pre-release 4 of this 7 Days to Die 3.4 test build; section numbers refer to the included

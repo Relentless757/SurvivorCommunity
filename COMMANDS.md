@@ -319,7 +319,15 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
 - **`sc traits <id|name>`** — her traits, their keys and what each does now (her night-watch mood, haul, aim error...).
 - **`sc traits <id|name> set <trait> [trait ...] [force]`** · **`add <trait> [force]`** · **`remove <trait>`** — change a
   member's traits (a test shortcut: survivors recruited before keep the old roll). An excluded pair, or Squeamish on a
-  Medicine member, is refused without `force`. Up to 5; the card shows 3.
+  Medicine member, is refused without `force`. Up to 5; the card shows 3. Round H1: a hidden trait given here starts
+  concealed; `remove` forgets it was revealed. The table and the lists mark hidden traits `[hidden]`, `(hidden)` and
+  `(revealed)`, and `sim` also runs the hidden pass (its share, and "a hidden trait in the ordinary roll: 0").
+- **`sc traits hidden`** *(round H1)* — the hidden-trait settings and counters, then every member with a hidden trait:
+  concealed or revealed, thefts and the items taken, the last drink day, the mood terms, join day and Bond against the
+  reveals.
+- **`sc traits <id|name> reveal [trait]`** · **`conceal <trait>`** · **`steal`** · **`drink`** *(round H1)* — reveal one (or
+  every) concealed trait of hers with the toast and the ledger line; hide a revealed one again; a theft now (no chance
+  roll, wherever she is); a drink now (1 Luxury, or a withdrawal day that reveals an Alcoholic).
 - **`sc spec`** — the thirteen life skills: roll weight and chance, role, icon, what it does, then the life-skill keys
   and counters (Construction tiers raised and XP from repairs, bundles, barters, scoutings and rounds of drinks helped).
 - **`sc spec sim [n]`** — `n` new T1 survivors rolled: each life skill's share, and how many squeamish ones got Medicine

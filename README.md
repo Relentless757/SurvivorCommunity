@@ -327,6 +327,23 @@ Survivors you already have keep their traits; only new survivors roll from the f
   and Squeamish, Clumsy and Steady Hands.
 - A trait marked *coming later* waits for a facility that isn't built yet; its card line says "(coming later)" until then.
 
+### Hidden traits
+
+About **one new survivor in three** joins with a **hidden trait**: something about them you don't know yet. It isn't on
+their card, in the community window or among their buff icons, but it is part of who they are from their first day.
+
+- **You learn it in time.** Something they do may give it away. They confide in you once your **Bond** (below) reaches +8.
+  And after **10 days** as a member it comes out anyway.
+- When it does, you get a message ("You've learned something about Mara: ..."), a line in the community's recent days,
+  and the trait joins their card and buff icons like any other trait.
+- There is never an empty row for a trait you haven't learned: a survivor shows only what you know.
+- Only survivors who join from now on can have one. The members you already have stay as you know them, and someone who
+  left and comes back brings only what you had learned about them.
+- In multiplayer the server keeps them: no player sees a hidden trait before it is revealed, and every player of the
+  community gets the message when it is.
+- The `HiddenTraits` settings (section 20) change how many recruits have one and when they show, or turn them off.
+- Going back to an older build shows hidden traits openly, and forgets which ones you had learned.
+
 ### Morale and mood
 
 **Morale** (0 to 100) is the community's shared spirit. A morale icon with the number sits in your buff bar while you
@@ -2259,7 +2276,10 @@ These are the ones you are most likely to change. The file has many more.
 | Setting | Default | What it does |
 |---|---|---|
 | `TraitsPerRecruit` | 2 | Traits a new survivor rolls |
-| The `Traits` list | 30 traits | Each trait's weight and effects; `excludes=A/B` keeps clashing traits apart (one row is enough, it works both ways) |
+| The `Traits` list | 30 traits, and the hidden ones | Each trait's weight and effects; `excludes=A/B` keeps clashing traits apart (one row is enough, it works both ways); `hidden=` marks a hidden trait |
+| `HiddenTraits` | true | Hidden traits on or off (section 4); off, no new recruit gets one and the ones members have do nothing |
+| `HiddenTraitChance` | 0.33 | The share of new recruits who join with a hidden trait (0: none) |
+| `HiddenRevealBond` / `HiddenRevealDays` | 8 / 10 | A hidden trait shows once the member's Bond reaches this, or after this many days as a member (0: never) |
 | `SpecialtyWeights` | 3 each for the first six, 2 for Construction, Logistics, Bartering, Recon and Entertainment, 1 for Fitness and Firearms Instructor | How often new survivors roll each life skill (left out: never) |
 | `LogisticsShareTop` | 0.85 | What an opened bundle is worth with a 7-star Logistics member at home (a seventh of the way up from `BundleOpenValueShare` per star) |
 | `BarteringCutByStars` | 1,1,1,1,2,2,2 | Bundles fewer a radio or ally barter costs, by the Bartering member's stars 1 to 7 |

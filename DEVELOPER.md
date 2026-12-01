@@ -2324,7 +2324,7 @@ The two mods talk only through CVars on the local player; without SurvivorOrigin
 `RunYieldBase`, `RunWitsStarsPerBundle`, `RunSpecialistStarsPerBundle`, `HighMoraleRunBundles`, `RescueBundles`,
 `SuppliesFavours`, `PoiFavourRange`, `TraitsPerRecruit`, `DebugLogging`, and the
 `Traits` table (weight, `eats=`, `nohungermood=`, morale/mood offsets, starting skill bonus, preferred
-specialty, XP multiplier, `runbundles=` / `runkinds=` / `runfrom=`, the mining runs' `yield=` / `haul=`, timid),
+specialty, XP multiplier, `runbundles=` / `runkinds=` / `runfrom=`, the mining runs' `yield=` / `haul=`, timid; round H1: `hidden=` and the hidden traits' keys, see **Hidden traits (round H1)**), the hidden-trait settings `HiddenTraits`, `HiddenTraitChance`, `HiddenRevealBond`, `HiddenRevealDays`,
 plus the milestone-3 numbers `MeleePerStar`, `RangedPerStar`,
 `SpeedPerStar`, `HealthPerStar`, `CookStarsPerFood`, `CropsPerFood`, `MedicPerStar`, `PackBonusPerStar`,
 `ScanRadius`, `FollowXpSeconds`, `DailyWitsXp`, the starting skills `SkillFloorByTier`, `StandoutSkillChance`,
@@ -4922,6 +4922,101 @@ Harmony target (241), nothing sent: every word is the machine's own Localization
   another topic puts the text back at its top for 3 frames after `base.Update` (`GuideTick` -> `XUiV_ScrollView.ResetPosition()`),
   since the label sizes itself a frame late; the mirror's redraws give the same text and leave the scroll where it is.
 - **Multiplayer:** nothing to send; each player's guide is their own (picking a topic changes nobody else's).
+
+## Hidden traits (round H1)
+
+Round H1 (2026-12-01; ROADMAP.md section 6; the hidden-traits plan refreshes it and numbers the decisions cited below)
+adds the framework for traits the player has to learn, and the first two: Kleptomaniac and Alcoholic. No protocol change (13),
+no new Harmony target (255), three new save keys. `ScHidden.cs` holds the framework and both traits; the display rule is in
+`ScTraits`.
+
+- **The grammar** (`TraitDef`, `ScConfig.ParseTrait`): `hidden=N` makes a trait hidden, weight N in the hidden pass; its
+  `weight=` is forced to 0 (warned only when the row set it above 0), so `ScTraits.Roll` - strangers' profiles, a recruit's two -
+  never gives one (it also skips `Hidden > 0` explicitly). The behavior keys: `steal=p` (a daily theft chance), `stealreveal=N`
+  (the Nth theft reveals), `drinkevery=N` (1 Luxury every N days at home), `withdrawal=N` (the mood term on a day with none),
+  `withdrawalaim=x` (that day's aim error), `drinksmult=x` (a round of drinks' lift x this), `medicreveal=N` (a Medicine
+  specialist of N stars at home reveals). They are ordinary trait keys: any trait may carry them, hidden or not. The table:
+  `Kleptomaniac weight=0,hidden=1,steal=0.2,stealreveal=3` and `Alcoholic weight=0,hidden=1,drinkevery=2,withdrawal=-10,
+  withdrawalaim=1.25,drinksmult=2,medicreveal=3`. `ScTraitEffects.KeysText` prints the new keys.
+- **Settings** (`ScConfigTraits.cs`): `HiddenTraits` (true; false: no rolls, no behavior, no reveals - a concealed trait stays
+  concealed and does nothing), `HiddenTraitChance` (0.33), `HiddenRevealBond` (8; 0 = never), `HiddenRevealDays` (10; 0 = never).
+  `ScConfig.HiddenLine()` is the console's summary.
+- **Where a hidden trait lives:** in `Member.Traits` with the others (decision 8: an older build then shows it openly rather than
+  dropping it). `Member.Revealed` lists the hidden ones the community knows. **`ScTraits.Conceals(m, trait)`** - a hidden trait not
+  in `Revealed` - is the one rule every surface reads, through `ScTraits.ShownAt(m, i)` (no allocation), `ShownCount`, `Shown`:
+  the talk card (`XUiC_ScSnapshot`; the member inventory panel's card derives from it), the community window's three trait rows
+  and its "Traits:" line (`XUiC_ScCommunity.TraitBinding`, `TraitText`), the quest giver's bio (`ScQuestGiverApi.MemberBio`), the
+  trait buffs (`ScTraits.ApplyBuffs` skips a concealed one: buffs reach every client's buff bar), the profile cvars (`ScProfile.Write`
+  writes only the shown traits: the `%sc_pf_t*` cvars reach every client - 3.4's `EntityBuffs.SetCustomVar` syncs a `%` name and
+  `EntityBuffs.Write` writes every cvar not starting with `.`), small talk's trait tags (`ScSocialVoice.Has`), and the defense
+  rating's trait label (`ScTraitEffects.DefenseBonusAll`: counted, never named). There is no "?" row (decision 1). The log and the
+  admin console name hidden traits, marked by `ScTraits.Marked` (`(hidden)` / `(revealed)`; decision 16).
+- **The profile** only ever holds traits the player knows, so `ScProfile.Read` marks a hidden trait it finds as revealed and
+  `ApplyOnJoin` copies `Revealed`. A member who leaves keeps her revealed hidden traits on her card; a concealed one is lost
+  (decision 9: it cannot be kept on her body without reaching clients).
+- **The hidden pass** (`ScHidden.OnJoin`, decision 10): at the join only - `ScCommunity.Admit` right after `JoinDay` (every recruit,
+  E3's enclave recruit, `sc recruit`; `formerMember` = her body's profile is Known) and `ScEncJoin.OnTheWay` (a whole enclave, a
+  band's people). First a hidden trait she brought (her profile) is marked known; then, unless she is a former member or already
+  has one, `Roll` = `HiddenTraitChance`, then `Pick`: one hidden trait by `Hidden` weight among those she lacks and none of her
+  traits excludes (`excludes=` two-way). A drinker's clock (`Member.DrankDay`) starts on her join day. Members from before H1 never
+  get one (decision 6).
+- **Saves** (`ScRegistry.ParseMember` / `WriteMemberFields`, all keys older builds ignore): `revealed=Name,...`;
+  `moodmods=why:trait:amount:until,...` (`Member.MoodMods`, the roadmap's per-member timed mood terms - Bond is a single fading
+  number, so it stays its own term); `hstate=drank:N,thefts:N,stolen:item|item` (`DrankDay`, `Thefts`, `Stolen`: the server's
+  bookkeeping). Each is written only when it holds something, so a save with no hidden trait is byte for byte as before. An
+  older build keeps `traits=` (shows them openly) and drops the three keys when it saves; back on H1 a revealed trait is
+  concealed again (accepted: going back is unsupported).
+- **The client snapshot** (`WriteMemberFields(forClients: true)`): `traits=` is `ScTraits.Shown(m)`, `revealed=` is sent (it only
+  names traits `traits=` shows, so the client's `Conceals` agrees), `moodmods=` leaves out a concealed trait's terms, `hstate=`
+  never goes. A concealed trait never reaches a client: not in the snapshot, a buff, a profile cvar, a tell or a ledger line.
+  The talk context package carries no traits; Voice Control's context (`ScVoiceContext`) describes enclave people only.
+- **Reveals** (`ScHidden.Reveal(m, trait, how, save)`): `Member.Revealed`, a log line, `ScOutposts.NoteLedger` ("day N: You've
+  learned something about Mara: Kleptomaniac.", row `scHiddenRevealed` in the server's language) and
+  `ScPlayers.TellCommunityKey("scHiddenRevealed", m.Name, LocArg("scTrait<Name>"))` to every online player of her community, in
+  her community's scope; then a save (which pushes the snapshot). The buff follows on the next relink second. The paths: a
+  trait's own event (below); her Bond (`ScBond.MoodTerm`) at `HiddenRevealBond` - `ScHidden.Tick`, every 5 s per community after
+  `ScBond.Tick`, so she confides at once (decision 18); `HiddenRevealDays` from her join day and a Medicine specialist of
+  `medicreveal=` stars at home who is not herself (`ScHidden.Daily`). `RevealAll` reveals every concealed trait of hers (Bond,
+  days, the console). `Conceal` (console only) hides one again and takes its buff off.
+- **The daily tick** (`ScHidden.Daily(day, summary)`, in `ScDaily.Run` before `ScStockpile.DailyConsume`, on a copy of the roster):
+  every member's expired mood terms go (`Until <= day`); then, with `HiddenTraits` on, each trait with `drinkevery=` drinks and
+  each with `steal=` may steal (residents only, not missing, `Rand01 < steal`), then the reveal paths. ScDaily.Run saves after.
+- **Alcoholic** (`ScHidden.Drink`): only as a resident (decision 12: away, her clock waits). A round of drinks poured since her last
+  drink (`Community.DrinksDay`) counts as hers (decision 13). Due (`day - DrankDay >= drinkevery`): 1 Luxury from the stockpile
+  (silent while concealed, "- Mara drank 1 luxury unit" once known); none: a withdrawal day - `AddMoodMod(withdrawal, trait,
+  withdrawal=, day + 1)`, reveal (its own event), "- Mara had no luxury to drink and is in withdrawal". The term renews each due
+  day with no Luxury. `ScHidden.MoodTerm` (in `ScMorale.Recompute` beside `ScBond.MoodTerm`) adds her terms and, while a round of
+  drinks lasts, `ScActivities.MoraleBonus() x (drinksmult - 1)`; `ScHidden.AimMult` (in `ScTraitEffects.AimMult(Member)`, which
+  ScShooting reads per shot) is the withdrawal day's `withdrawalaim=`. The window's mood line ends " - Withdrawal -10"
+  (`ScHidden.MoodSuffix`, after the Bond suffix; label row `scMoodMod_<why>`).
+- **Kleptomaniac** (`ScHidden.Steal`): with the home zone loaded and her body loaded, `ScStorage.TakeOneWhere` (new: the same boxes
+  as `TakeOneInZone` - loaded, player-placed, in the zone, not open or locked against the community - one piece of the first stack
+  `pick` accepts, never a quality item) for a Luxury item, then Meds, then Ammo (`ScCategories.Is`), into her inventory window
+  (`ScNpc.AddItem`: overflow to her bag, then her feet); its name goes in `Member.Stolen` (the newest 8). Otherwise one stockpile
+  unit of the first of Luxury, Meds, Ammo in stock (decision 3). Nothing of the three anywhere: no theft. `Thefts` counts; the
+  `stealreveal=`-th reveals. The day's line names her only once known ("- 1 Beer went missing from the crates" / "- Mara took 1
+  Beer from the crates", "- 1 luxury unit went missing from the stockpile" / "- Mara took 1 luxury unit from the stockpile"; decision 14).
+  **The inventory reveal** (`ScHidden.OnInventoryOpened`): the host's own open (`Patches_MemberInv.Patch_OpenContainer`'s prefix,
+  after the foreign-community refusal, SC's panel or SCore's screen alike) and a remote player's (`ScAmmo.Patch_RemoteWindowOpen`,
+  only when SCore granted the session) - a concealed thief whose window or bag still holds an item named in `Stolen` is found out.
+  Ammo she took may move to her bag and be fired; the third theft reveals her anyway.
+- **Console** (`ScTraitConsole`): `sc traits` marks hidden traits `[hidden]` with their share of the hidden pass, prints the settings
+  line and `ScHidden.Report()`'s counters, and lists members with `Marked`; `sc traits sim` runs the hidden pass on each roll ("with
+  a hidden trait: N%", "a hidden trait in the ordinary roll: 0"); `sc traits <member>` adds `ScHidden.StateLine`; `add` / `set`
+  give a hidden trait concealed (a drinker's clock starts), `remove` forgets it was revealed; new: `sc traits hidden` (every
+  community's members with a hidden trait), `<member> reveal [trait]`, `conceal <trait>`, `steal` and `drink` (forced: no chance,
+  due at once, any status). `sc members` marks hidden traits.
+- **Multiplayer:** the server owns rolls, behaviors and reveals (every write needs `ScRegistry.Loaded`). A client sees a hidden trait
+  only once revealed: its snapshot, buffs and profile cvars never carry a concealed one; the reveal's tell is `NetPackageScTell`,
+  formatted on each machine.
+- **Checked offline** (an offline harness, 97 checks): the grammar from the worktree's blocks.xml; 20,000 ordinary rolls with no
+  hidden trait; the hidden pass at 32.6% for 0.33, both traits evenly, never a duplicate or an excluded pair, `HiddenTraitChance` 0 and
+  `HiddenTraits` false; the filters (rows, Traits line, bio, small talk, icon, the profile's read); the join (a profile's hidden trait
+  known, no roll for a former member); the save round trip byte for byte; the client snapshot naming no concealed trait in
+  `traits=` or `moodmods=` and carrying no `hstate=`, and a client's parse showing a revealed one; the deployed build (nc4) reading an
+  H1 save; the daily tick (drink, withdrawal and its reveal and ledger line, the renewal, the round of drinks counting and its double
+  lift, away from home, three thefts by unit and the third-theft reveal, nothing to take, a follower never stealing); the days, Bond
+  and medic reveals (not her own medic) and the switches; the console verbs.
 
 ## How it hangs together (for modders)
 
