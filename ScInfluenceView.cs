@@ -249,8 +249,22 @@ namespace SurvivorCommunity
 
         private static int hintBalance = -1, hintVersion = -1;
 
-        /// <summary>Bumped when this machine's view of its player's Influence may have changed (a reply's hint): the UI reads it again.</summary>
+        /// <summary>
+        /// Bumped when this machine's view of its player's Influence may have changed (a reply's hint on a client; any change on the host,
+        /// Touch): the UI reads it again.
+        /// </summary>
         public static int Version { get; private set; }
+
+        /// <summary>
+        /// Round IN4 (review m2): the host (single player, a listen host; a dedicated server too, harmlessly) - a balance changed in the
+        /// registry its own view reads, so the header, the view and the HUD read it again now rather than at their next refresh. A client
+        /// waits for the server's lines (NoteReply, ScMirror.Version) instead. Main thread (ScInfluence.Note, ScActions.Dispatch).
+        /// </summary>
+        internal static void Touch()
+        {
+            if (ScMirror.Active) return;
+            Version++;
+        }
 
         /// <summary>
         /// A client (ScActions.OnResult, main thread): a reply's inf= hint is this player's balance after the op - shown until the next copy
@@ -478,11 +492,22 @@ namespace SurvivorCommunity
         /// </summary>
         public static string StipendLine(bool personal, int morale, int members)
         {
+            return StipendLine(personal, morale, members, 0);
+        }
+
+        /// <summary>
+        /// Round IN4 (review): with the viewer's Leadership level (ScLeadership.LevelOf: 0 without a skills mod that publishes one) - a level
+        /// that would raise the stipend (InfluenceLeadership above 0) says the amount is before that bonus (scIn4StipendPaysBonus): the bonus
+        /// is the payee's own and needs them online at the rollover, so the line never promises it.
+        /// </summary>
+        public static string StipendLine(bool personal, int morale, int members, int leadershipLevel)
+        {
             if (personal) return Localization.Get("scIn4StipendNone");
             int n = ScInfluenceEarn.StipendFor(morale, members);
             if (members <= 0) return Localization.Get("scIn4StipendNoMembers");
             if (n <= 0) return Fmt("scIn4StipendLow", morale, ScConfig.InfluenceStipendMorale);
-            return Fmt("scIn4StipendPays", n, morale);
+            bool bonus = leadershipLevel > 0 && ScInfluenceEarn.Scaled(n, leadershipLevel) > n;
+            return Fmt(bonus ? "scIn4StipendPaysBonus" : "scIn4StipendPays", n, morale);
         }
     }
 }

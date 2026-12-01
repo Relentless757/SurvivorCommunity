@@ -238,12 +238,15 @@ namespace SurvivorCommunity
             return own;
         }
 
-        // round IN4: the member panel's hers marks
+        // round IN4: the member panel's marks
         /// <summary>
-        /// Round IN4: the slots holding her own gear - bit s (ScHanded's order) set when slot s holds the very item her entitlement names (the
-        /// same item, as good or better): taking it off costs Influence, and the member panel marks it "hers". Her record when she has one; a
-        /// member from before IN3 is read as Ensure would record her (FromGear), without recording her. 0 with Influence off, with member gear
-        /// free (InfluenceGearFactor 0), or for no member. Server (the host), main thread; never throws.
+        /// Round IN4: the slots whose change costs Influence - bit s (ScHanded's order) set when taking off what slot s holds, or swapping it
+        /// for something worse, would cost (IsHers: exactly Cost's rule, whatever item stands there - her own, or a better one handed over it).
+        /// The member panel marks those. Her record when she has one; a member from before IN3 is read as Ensure would record her (FromGear),
+        /// without recording her. 0 with Influence off, with member gear free (InfluenceGearFactor 0), or for no member. Server (the host),
+        /// main thread; never throws.
+        /// Round IN4 (review m1): it was the same item name as her entitlement only, so a better gun handed over hers showed no mark although
+        /// taking it off cost her whole entitlement.
         /// </summary>
         internal static int HersMask(Member m, EntityAlive npc)
         {
@@ -255,7 +258,7 @@ namespace SurvivorCommunity
                 for (int s = 0; s < Slots; s++)
                 {
                     Own e = own[s];
-                    if (e == null || e.Score <= 0 || string.IsNullOrEmpty(e.Item)) continue;
+                    if (e == null || e.Score <= 0) continue;
                     if (IsHers(e, Now(npc, m, s))) mask |= 1 << s;
                 }
                 return mask;
@@ -267,11 +270,13 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Round IN4: the slot holds her entitled item - the same item name, scoring at least the entitlement (and above 0).</summary>
+        /// <summary>
+        /// Round IN4 (review m1): emptying the slot would cost - Cost(entitlement, what it holds now, nothing) above 0, which is exactly when
+        /// any worse change costs too (both scores above 0 with member gear charged). The item's name plays no part, as in Cost.
+        /// </summary>
         internal static bool IsHers(Own ent, Own now)
         {
-            return ent != null && now != null && ent.Score > 0 && now.Score >= ent.Score && !string.IsNullOrEmpty(ent.Item)
-                   && string.Equals(ent.Item, now.Item, StringComparison.OrdinalIgnoreCase);
+            return ent != null && now != null && Cost(ent.Score, now.Score, 0) > 0;
         }
 
         /// <summary>The record in words for the log: "ranged gunX Q4 (24), head armorY Q3 (9)" ("nothing" when every slot is 0).</summary>

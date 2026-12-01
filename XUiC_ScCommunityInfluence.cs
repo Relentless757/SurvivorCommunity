@@ -118,7 +118,9 @@ namespace SurvivorCommunity
                 case "infnote": value = influence.Known ? InfluenceNote() : ""; return true;
                 case "infnorows": value = influence.Rows.Count == 0 ? Localization.Get("scIn4NoRows") : ""; return true;
                 case "infstipend":
-                    value = ScInfluenceView.StipendLine(view.Personal, ScRegistry.Ready ? ScRegistry.Community.Morale : 0, ScRegistry.Ready ? ScRegistry.Members.Count : 0);
+                    // round IN4 (review): the viewer's own Leadership level - the line says when its bonus would come on top
+                    value = ScInfluenceView.StipendLine(view.Personal, ScRegistry.Ready ? ScRegistry.Community.Morale : 0, ScRegistry.Ready ? ScRegistry.Members.Count : 0,
+                                                        ScLeadership.LevelOf(Player));
                     return true;
             }
             int k;

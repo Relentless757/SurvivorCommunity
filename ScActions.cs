@@ -385,7 +385,11 @@ namespace SurvivorCommunity
                 // round IN4: an op that changed the sender's Influence answers the balance after it (the client's strip, window and HUD show
                 // it before its next block); a spend refused, a read and every op with Influence off answer nothing new
                 int infAfter = ScInfluenceView.Peek(p);
-                if (infAfter >= 0 && infAfter != infBefore) r.SetHint(ScInfluenceView.HintBalance, infAfter);
+                if (infAfter >= 0 && infAfter != infBefore)
+                {
+                    r.SetHint(ScInfluenceView.HintBalance, infAfter);
+                    ScInfluenceView.Touch();        // round IN4 (review m2): a merge or an arrival the history does not note, on the host
+                }
                 if (ScConfig.Verbose && !e.Quiet)
                     ScLog.Verbose("action " + op + " by " + p.PlayerDisplayName + ": " + (r.Ok ? "done" : "refused") + (string.IsNullOrEmpty(r.Message) ? "" : " (" + r.Message + ")"));
             }

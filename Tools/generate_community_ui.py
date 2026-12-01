@@ -852,13 +852,14 @@ def morale():
     return o
 
 
-def influence_view():
+def influence_view(name="influenceView"):
     """Round IN4: the Influence view - the morale panel's content while {showinfluence} (and the no-community page's right panel): the
     title and SC's Influence icon, the balance and what it is ({infnote}: yours / the shared pool / held until a community), the last
     INF_ROWS changes newest first (the amount in its color, the reason), the prices, how to earn (one line each) and tomorrow's stipend.
-    Every line is one label that clamps (a long translation ends in "..." rather than shrinking)."""
+    Every line is one label that clamps (a long translation ends in "..." rather than shrinking). name: the morale panel's copy is
+    influenceView, the no-community page's influenceViewNc (round IN4 review: one name per element in the window)."""
     w = MOR_W - 40
-    o = ['<rect depth="0" name="influenceView" pos="0,0" width="%d" height="%d" visible="{showinfluence}">' % (MOR_W, PAN_H),
+    o = ['<rect depth="0" name="%s" pos="0,0" width="%d" height="%d" visible="{showinfluence}">' % (name, MOR_W, PAN_H),
          "\t" + label(20, -14, w - 50, 34, 28, TITLE, key="scIn4Title", extra='upper_case="true"'),
          "\t" + icon("scui_influence", MOR_W - 40, -31, 30),
          "\t" + icon("scui_influence", 44, -82, 44),
@@ -991,7 +992,7 @@ def nocommunity():
     w = MOR_W - 40
     o += ['\t<rect depth="1" name="ncFavourPanel" pos="%d,-%d" width="%d" height="%d">' % (MOR_X, PAN_Y, MOR_W, PAN_H),
           "\t\t" + plate("scui_window", 0, 0, MOR_W, PAN_H)]
-    o += ["\t\t" + line for line in influence_view()]          # round IN4: the Influence view in the favors' place ({showinfluence})
+    o += ["\t\t" + line for line in influence_view("influenceViewNc")]   # round IN4: the Influence view in the favors' place ({showinfluence})
     fav_at = len(o)
     o += ["\t\t" + label(20, -14, w, 34, 28, TITLE, key="scUiNcFavours", extra='upper_case="true"')]
     for k in range(1, NC_FAV_ROWS + 1):

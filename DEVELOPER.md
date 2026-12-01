@@ -4683,10 +4683,13 @@ the XML. **Protocol 13** (`ScNet.Protocol`, was 12). No save change and no new H
     answers `inf=<after>` when it changed (a spend, an earn, a refund, a community change). The stockpile's ops add `infearn` (a
     deposit's earn: `ScInfluenceEarn.Deposit`'s return), `infpaid` (a Take's charge) and `infback` (a refund's) for the strip's line. A
     client keeps a reply's `inf` (`ScInfluenceView.NoteReply`, from `ScActions.OnResult`) until the next derived block
-    (`ScMirror.Version`) brings the server's own lines; `ScInfluenceView.Version` tells the window to redraw.
-  - **The member panel's gear view** (`ScMemberGear.GearView.Hers`, hint `vh=<mask>`, absent when 0): bit s set when slot s
-    (`ScHanded`'s order: ranged, melee, head, chest, hands, feet) holds her own gear - `ScInfluenceGear.HersMask`: her entitlement's item
-    (`Member.Own`, the same item name, scoring at least the entitlement and above 0). A member from before IN3 is read as `Ensure` would
+    (`ScMirror.Version`) brings the server's own lines; `ScInfluenceView.Version` tells the window to redraw. Round IN4 (review m2): on
+    the host (no mirror) `ScInfluenceView.Touch` bumps `Version` at every noted change (`ScInfluence.Note`) and at every op that changed
+    the sender's balance (`ScActions.Dispatch`: a merge or an arrival is not noted), so the host's own header and view redraw at once.
+  - **The member panel's gear view** (`ScMemberGear.GearView.Hers`, hint `vh=<mask>`, absent when 0): bit s set when emptying slot s
+    (`ScHanded`'s order: ranged, melee, head, chest, hands, feet) would cost - `ScInfluenceGear.HersMask` / `IsHers`:
+    `Cost(entitlement, now, 0) > 0`, exactly the charge's rule, whatever item stands there (round IN4 review m1: it was her entitlement's
+    item name only, so a better gun handed over hers went unmarked though taking it off cost). A member from before IN3 is read as `Ensure` would
     record her (`FromGear`, split out of `Ensure`) without recording her: the record and its log line still come with her first charged
     change. 0 with Influence off or `InfluenceGearFactor` 0. The host's panel calls `HersMask` inline (at most once a second, at once
     after a change).
@@ -4707,8 +4710,9 @@ the XML. **Protocol 13** (`ScNet.Protocol`, was 12). No save change and no new H
   ({infvisible}, {infbalance}, {infword}, {inftip}) sits left of the PLAYERS button; the title and the community name are clamped to
   `NAME_W` (`ClampContent` with an ellipsis), so a long name never runs into it. Pressing it sets `showInfluence`: the morale panel's
   third view beside `showmorale` / `showplayers` (one shows at a time; PLAYERS turns it off), and on the no-community page it replaces the
-  favors panel's content (`ncfavview`). Its rows: `infrow<1..8><visible|delta|color|text>` newest first, `infprice<1..3>`,
-  `infearn<1..7>` and their colors (the threat red), `infnote`, `infnorows`, `infstipend`.
+  favors panel's content (`ncfavview`; that copy is named `influenceViewNc`). Its rows: `infrow<1..8><visible|delta|color|text>` newest
+  first, `infprice<1..3>`, `infearn<1..7>` and their colors (the threat red), `infnote`, `infnorows`, `infstipend` (`StipendLine` with
+  the viewer's `ScLeadership.LevelOf`: `scIn4StipendPaysBonus`, "before your Leadership bonus", when that level would raise it).
 - **The HUD** (`XUiC_ScHomeStatus`, the hand-written `windowScHomeStatus`): `iconInfluence` (sprite `scui_influence`) and `influence`
   on the last row between the members and the noise (`{scinfluence}`, `{scinfluencevisible}`); the members label narrowed to 34 and the
   noise moved to 200 / 214 (176 wide). Steelshot UI, SteelUI, CATUI and MothUI only move or reskin the window, so the cell comes with it.
@@ -4720,7 +4724,8 @@ the XML. **Protocol 13** (`ScNet.Protocol`, was 12). No save change and no new H
   shortfall) is shown as before.
 - **The member panel** (`XUiC_ScMemberInv`, `Tools/generate_member_inventory_ui.py`): `{invhers0..5}` marks (the `scui_influence` icon
   tinted gold in a slot's top-right corner, depth 20, no collider, so clicks reach the slot) and the legend `{invhersvisible}` on the
-  WEAPONS line. IN3's two presses are unchanged.
+  WEAPONS line (`scIn4InvHers`, left-justified beside its icon; both carry the whole sentence, `scIn4InvHersTip`, as a tooltip). IN3's
+  two presses are unchanged.
 - **The icon** (decision 18): `UIAtlases/UIAtlas/scui_influence.png`, the user's design (variant E: a solid star touching a ring), a
   white 128 px glyph on transparent like the `scui_trait_*` sprites, tinted in XUi. The morale panel's Leadership part keeps vanilla's
   `ui_game_symbol_influence`.

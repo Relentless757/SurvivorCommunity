@@ -136,8 +136,9 @@ stipend pays at today's morale. Pressing it again, or PLAYERS, turns it back. Wi
 members and the noise). **The packing station**: the stock line ends with "Influence N", each Take button's tooltip names its cost
 ("Take one small food bundle from the stockpile: 10 Influence"), and the message under the buttons adds "-10 Influence." to a Take,
 "10 Influence back." to a refund and "+N Influence." to a deposit (the server's numbers, the same as its tells). **The member panel** marks
-a weapon or armor slot holding her own gear (what she is entitled to: taking it costs Influence) with a small gold Influence icon in its
-corner, and a legend on the WEAPONS heading while any is marked; IN3's quote and confirm are unchanged. **In multiplayer** each client gets
+a weapon or armor slot where taking off what it holds, or swapping it for something worse, costs Influence (her own gear, or a better
+item handed over it) with a small gold Influence icon in its corner, and a legend on the WEAPONS heading while any is marked; IN3's quote
+and confirm are unchanged. **In multiplayer** each client gets
 its own balance and its own recent changes only (never another player's), the community's shared pool where `InfluenceShared` makes one,
 and the balance after any request that changed it, so the strip and the header show it at once. Build `sc34_in4`, **not deployed**.
 **Protocol 13** (was 12): a client on the deployed IN3 build is told the versions differ when it joins (as with every protocol change) and
@@ -149,6 +150,17 @@ their own relations sees their own; the history bounded at 8 and only the commun
 words; a request that changed the balance answers it, one that did not answers nothing; the gear view's hers mask; the prices, earn lines
 and stipend line from the config), the save round trip ALL PASS, 241 of 241 patch targets, voices 776/776.
 
+**Round IN4 (review), 2026-11-30:** the Fable review of the round found no majors; its fixes, built in `sc34_in4_fix` (not deployed):
+(m1) the member panel's mark follows the cost exactly - every weapon or armor slot whose emptying would cost is marked, so a better gun
+handed over hers is marked too (before, only her very own item was, though taking the better gun off cost her whole entitlement), and the
+legend reads "Taking it off costs Influence", its icon and words showing the whole sentence as a tooltip; (m2) on the host (single
+player, a listen host) the header, the Influence view and the HUD show the host's own earn or spend at once (before: up to 2 s later);
+the stipend line says "before your Leadership bonus" when a skills mod gives you a Leadership level that would raise it; GUIDE clears a
+pending Leave or Disband press as the Influence group does; the no-community page's copy of the Influence view has its own element name;
+two Config comments no longer name a skills mod's folder. Checked offline: the Influence harness 551 checks, 0 failures (the mark's rule
+slot by slot against the cost, a better gun handed over hers, an empty slot, the stipend line with Leadership 0, 10 and 100, the host's
+view bumped by an earn and a spend), the save round trip ALL PASS, 241 of 241 patch targets, voices 776/776.
+
 **Single player** (a test save with a community, members, a packing station and a radio station; `sc influence <you> set 120` first)
 - [ ] Open the community window: left of PLAYERS (or of OPEN STORAGE), the Influence icon, "120" in gold and "INFLUENCE" under it. Nothing
       overlaps the community name, even with a long one (the name ends in "..." when it runs out of room).
@@ -158,7 +170,8 @@ and stipend line from the config), the save round trip ALL PASS, 241 of 241 patc
       and "Tomorrow's stipend: ..." at today's morale. Press it again: morale is back. Press it, then PLAYERS (owner): the players
       panel, and the Influence button is no longer lit.
 - [ ] Take one Food at the packing station: the strip says "One small food bundle taken from the stockpile. -10 Influence.", the stock
-      line ends "Influence 110", and the window's header and its RECENT CHANGES show it ("Took a small food bundle", -10) within 2 seconds.
+      line ends "Influence 110", and the window's header and its RECENT CHANGES show it ("Took a small food bundle", -10) at once
+      (round IN4 review m2: in single player and on a listen host it took up to 2 seconds).
 - [ ] Hold the pointer over each Take button: "Take one small food bundle from the stockpile: 10 Influence" (15 for Meds and Ammo, 20
       for Luxury).
 - [ ] `sc influence <you> set 5`, Take Food: the server's refusal with the shortfall in the strip ("Not enough Influence ... (5 short)").
@@ -166,14 +179,20 @@ and stipend line from the config), the save round trip ALL PASS, 241 of 241 patc
 - [ ] Walk into the home zone: the Home Status panel shows the icon and your balance between the members and the noise; it changes
       with a Take or a deposit.
 - [ ] `sc morale 65`: the view's last line says the stipend is +5; `sc morale 80`: +10; `sc morale 40`: none, morale under 60.
-      `sc morale -1` after.
+      `sc morale -1` after. With a skills mod that gives you a high Leadership level (where it would raise the stipend), the line ends
+      "before your Leadership bonus"; with none, it does not (round IN4 review).
 - [ ] Earn and spend more than 8 times: the view lists the last 8, newest first. A favor, a request, a rescue, a radio call and a gear
       change each read as what they were (for example "Favor done for Ana", "Radio: an air drop", "Mia's own gear").
 - [ ] Open a member's inventory panel (a member who joined carrying a gun and wearing armor): the Ranged slot and each armor slot she
-      joined with show a small gold Influence icon in the top-right corner, and "Own gear: taking it costs Influence" on the WEAPONS
-      line. Click the marked gun: the quote as before; pay it: the gun comes off and the mark goes. Drop a worse gun there and pay: the
-      worse gun is marked (paying made it hers). A slot she joined bare, or a gun you handed her that is better: no mark.
+      joined with show a small gold Influence icon in the top-right corner, and "Taking it off costs Influence" beside the icon on the
+      WEAPONS line; hold the pointer over the icon or the words: a tooltip says taking it off, or swapping it for something worse,
+      costs Influence. Click the marked gun: the quote as before; pay it: the gun comes off and the mark goes. Drop a worse gun there
+      and pay: the worse gun is marked (paying made it hers). A slot she joined bare: no mark. Round IN4 review m1: drop a better gun on
+      her marked Ranged slot (free): it is marked too, and clicking it quotes a cost (taking it off leaves her below what she joined
+      with).
 - [ ] The marks do not get in the way: clicking or dragging on the marked corner of a slot works as anywhere else on it.
+- [ ] Round IN4 review: press PLAYERS, then Leave community or Disband community once (its hint shows), then GUIDE, then CLOSE GUIDE
+      and PLAYERS: the button reads as before (no press pending), and one press only shows the hint again.
 - [ ] `InfluenceShared` true in `Config/blocks.xml`, restart: the header word says "Influence (shared)", the view says it is the
       community's shared Influence. Set it back.
 - [ ] `Influence` false, restart: no Influence group in the header, no HUD cell, the Take tooltips have no cost, no marks in the member

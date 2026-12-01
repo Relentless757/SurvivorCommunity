@@ -115,9 +115,11 @@ SKILLS = (("ui_game_symbol_cardio", "scSkillCardio"),
 TRAIT_ROWS = 3
 STARS, STAR_X, STAR_STEP, STAR_SIZE = 7, 104, 17, 14
 ARMOR = ("scInvHead", "scInvChest", "scInvHands", "scInvFeet")
-# round IN4: the hers marks - SC's Influence icon (scui_influence, a white glyph tinted gold) in the top-right corner of a weapon or armor
-# slot holding her own gear ({invhers0..5}: ranged, melee, head, chest, hands, feet), and their legend on the WEAPONS heading while any
-# shows ({invhersvisible}). No tooltip or event on them: a mark takes no collider, so the slot under it is clicked as before.
+# round IN4: the marks - SC's Influence icon (scui_influence, a white glyph tinted gold) in the top-right corner of a weapon or armor
+# slot whose change costs Influence ({invhers0..5}: ranged, melee, head, chest, hands, feet - ScInfluenceGear.HersMask: taking it off or
+# swapping it for something worse would cost), and their legend on the WEAPONS heading while any shows ({invhersvisible}). No tooltip or
+# event on a mark: it takes no collider, so the slot under it is clicked as before. The legend's short words fit beside the heading; its
+# icon and words carry the whole sentence as a tooltip (scIn4InvHersTip; round IN4 review m1).
 HERS_SIZE, HERS_INSET, HERS_DEPTH = 14, 8, 20
 HERS_LEGEND_W = 170
 JOBS = ("scInvJobChop", "scInvJobMine", "scInvJobDig", "scInvJobButcher", "scInvJobRepair")
@@ -234,11 +236,14 @@ def hers_mark(slot, x, y, cell):
 
 
 def hers_legend():
-    """Round IN4: the marks' legend, right-aligned on the WEAPONS heading line while any slot is marked."""
+    """Round IN4: the marks' legend on the WEAPONS heading line while any slot is marked - the icon, then its words beside it (round IN4
+    review: left-justified, so the words start at the icon), both with the full sentence as a tooltip (a sprite or label with on_hover
+    takes a collider; nothing lies under the heading line)."""
     lx = EQ_W - 10 - HERS_LEGEND_W
+    tip = 'on_hover="true" tooltip_key="scIn4InvHersTip"'
     return nest('<rect depth="0" visible="{invhersvisible}">',
-                [icon("scui_influence", lx - 9, -15, 12, depth=4, color=GOLD),
-                 label(lx, -7, HERS_LEGEND_W, 16, 13, DIM, key="scIn4InvHers", extra='justify="right" ' + CLAMP)])
+                [icon("scui_influence", lx - 9, -15, 12, depth=4, color=GOLD, extra=tip),
+                 label(lx, -7, HERS_LEGEND_W, 16, 13, DIM, key="scIn4InvHers", extra='justify="left" ' + tip + " " + CLAMP)])
 
 
 def equipment():

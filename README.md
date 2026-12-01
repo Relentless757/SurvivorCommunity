@@ -760,8 +760,8 @@ in the console.
 - **The Home Status panel** (section 9), beside the member count.
 - **The packing station:** the stock line ends with your Influence, each Take button's tooltip says what one bundle
   costs, and the message under the buttons says what a Take cost, what a refund gave back and what a deposit earned.
-- **The member inventory panel** (section 15): a gold Influence mark in the corner of a slot that holds the member's own
-  gear. Taking that off costs Influence.
+- **The member inventory panel** (section 15): a gold Influence mark in the corner of a weapon or armor slot where
+  taking it off, or swapping it for something worse, costs Influence.
 - In multiplayer you see your own balance and changes only: the server never sends anyone another player's.
 
 **Starting out:** you get **50** the first time you are part of a community, whether you start it or join it. That is once
@@ -1810,10 +1810,11 @@ You change their gear by dropping items on the slots (in multiplayer, any player
   back a tool you gave them; the work kit stays with them, each tool at its own fixed quality.
 - **Exactly as you gave it:** a weapon or armor piece you hand over keeps its quality, attachments and wear (it doesn't
   wear down while they carry it) and comes back exactly so. No loaded round or seated magazine is lost in a swap.
-- **Their own gear costs Influence** (section 5): what they joined with is theirs, and a gold Influence mark in the
-  corner of a weapon or armor slot shows it. Taking it, or swapping it for something worse, costs twice what their gear
-  score drops. The first click says the cost, a second click within 5 seconds pays it. Something as good or better,
-  anything on a slot they joined without, and job tools are free.
+- **Their own gear costs Influence** (section 5): what they joined with is theirs. Taking it, or swapping it for
+  something worse, costs twice what their gear score drops; a better item you hand over theirs stands in for it, so
+  taking that off costs too. A gold Influence mark in the corner of a weapon or armor slot shows where taking it off, or
+  swapping it for something worse, costs Influence. The first click says the cost, a second click within 5 seconds pays
+  it. Something as good or better, anything on a slot they joined without, and job tools are free.
 - If they die, what you handed over drops with their backpack; if they leave the community, it goes into their pack.
 - A refused item stays on your cursor and a message says why: a launcher or explosive, dual pistols, an item a mod marks
   as unfinished, a tool on a weapon slot, armor for another slot. Slots take one item at a time.

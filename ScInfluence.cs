@@ -1297,6 +1297,7 @@ namespace SurvivorCommunity
         private static void Note(string pid, CommunityState cs, int delta, int after, string reason, bool pool)
         {
             if (pid == null || cs == null || delta == 0) return;
+            ScInfluenceView.Touch();                // round IN4 (review m2): the host's own view reads it again now
             int keep = ScConfig.InfluenceHistory;
             if (keep <= 0) return;
             List<Change> l;

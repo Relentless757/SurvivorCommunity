@@ -2565,7 +2565,7 @@
 			     claim block (measured flat, to the nearest edge of the building; 0 switches this off) is a nest near home.
 			     Morale: each of the nearest InfestHomeMoraleNests costs the points of the first distance band it fits in
 			     InfestHomeMoraleBands (metres:cost, nearest band first: within 150 m 5, to 300 m 3, to 500 m 2; past the last
-			     band 0), at most InfestHomeMoraleCap in all - the "Infestations near home" morale part, which SurvivorOrigins'
+			     band 0), at most InfestHomeMoraleCap in all - the "Infestations near home" morale part, which a supported skills mod's
 			     Leadership shields like the other losses. Attention: each nest adds InfestHomeAttention a game hour to the
 			     dead's attention at home, at most InfestHomeAttentionCap nests counted, so a quiet base (-2 an hour) holds
 			     steady with two and fills with three or more; manned watch posts cut it, and the blood moon and an open

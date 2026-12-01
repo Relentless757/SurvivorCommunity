@@ -81,6 +81,10 @@ namespace SurvivorCommunity
                 LoadGuideTopics();
                 showPlayers = false;                // the body is the guide's now: no view of the morale panel is left open under it
                 showInfluence = false;
+                confirmLeaveCommunityUntil = 0f;    // round IN4 (review): no Leave or Disband press left pending under the page
+                confirmDisbandCommunityUntil = 0f;
+                leaveHint = disbandCommunityHint = false;
+                playersMessage = "";
                 guideResetFrames = 3;
             }
             RefreshBindingsSelfAndChildren();

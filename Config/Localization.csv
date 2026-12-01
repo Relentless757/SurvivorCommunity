@@ -2400,7 +2400,8 @@ scIn4StripPaid,UI,Packing,,,,-{0} Influence.
 scIn4StripBack,UI,Packing,,,,{0} Influence back.
 scIn4StripEarned,UI,Packing,,,,+{0} Influence.
 scIn4TakeTip,UI,Packing,,,,{0}: {1} Influence
-scIn4InvHers,UI,Menu,,,,Own gear: taking it costs Influence
+scIn4InvHers,UI,Menu,,,,Taking it off costs Influence
+scIn4InvHersTip,UI,Menu,,,,"A marked slot: taking off what it holds, or swapping it for something worse, costs Influence (what they joined with is theirs). The first click says the cost; a second click within 5 seconds pays it."
 scIn4Word,UI,Menu,,,,Influence
 scIn4WordShared,UI,Menu,,,,Influence (shared)
 scIn4WordHeld,UI,Menu,,,,Influence (held)
@@ -2430,6 +2431,7 @@ scIn4EarnRetaken,UI,Menu,,,,An outpost cleared again: +{0}
 scIn4EarnStipend,UI,Menu,,,,"Each day you play: +{0} at morale {1}+, +{2} at {3}+"
 scIn4EarnThreat,UI,Menu,,,,Threatening an enclave: -{0}
 scIn4StipendPays,UI,Menu,,,,"Tomorrow's stipend: +{0} for each player seen today, at today's morale of {1}."
+scIn4StipendPaysBonus,UI,Menu,,,,"Tomorrow's stipend: +{0} for each player seen today, at today's morale of {1}, before your Leadership bonus."
 scIn4StipendLow,UI,Menu,,,,Tomorrow's stipend: none. Morale {0} is under {1}.
 scIn4StipendNoMembers,UI,Menu,,,,Tomorrow's stipend: none. The community has no members.
 scIn4StipendNone,UI,Menu,,,,No stipend until you start or join a community.

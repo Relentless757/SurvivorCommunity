@@ -202,13 +202,13 @@
 	       (xui.xml; its controller XUiC_ScPageGroup keeps the bar open with the page). So the selector lights it, titles the
 	       bar "Community" (Localization "xui" + the name) and pages to it with the bumpers, as it does Creative.
 	     - One rect, scCommunityTab, holds the plate and the tab, at negative x: every bar starts at the header's x=0 and
-	       SurvivorOrigins (after SC: absolute setattributes by vanilla name and style) and AshfallUI (last: removes the
+	       a supported skills mod (after SC: absolute setattributes by vanilla name and style) and AshfallUI (last: removes the
 	       header's direct sprite and label children and the vanilla iconbuttons by name, re-lays the window out and appends
 	       its rect tabs) touch nothing in it, so it stays 4 units left of whichever bar is there. Nothing in AshfallUI needs
 	       to change.
 	     - Its look: vanilla's strip (black ui_game_header_fill border, light grey fill, the iconbutton) for vanilla and
-	       SurvivorOrigins; with AshfallUI the copy of its Creative plate and tab (tools/make_nav.py's _tab: ashfall_hud_panel,
-	       the bar's tab width - 145 with SurvivorOrigins, 137 without - icon and name centred), so it matches there.
+	       a supported skills mod; with AshfallUI the copy of its Creative plate and tab (tools/make_nav.py's _tab: ashfall_hud_panel,
+	       the bar's tab width - 145 with a supported skills mod, 137 without - icon and name centered), so it matches there.
 	     - Appended, so last in vanilla's document: the selector's Init default stays Crafting (buttons[0]); the bumpers'
 	       cycle reads left to right either way. AshfallUI's own tabs come after it, so there it is buttons[0].
 	     - LB_Icon (gamepad, pivot Right at -8) moves left of the plate; AshfallUI sets it back to -8 for its own bar, where
@@ -1437,7 +1437,7 @@
 						</rect>
 						<rect depth="1" name="ncFavourPanel" pos="1048,-188" width="428" height="696">
 							<sprite depth="0" sprite="scui_window" type="sliced" color="[white]" pos="0,0" width="428" height="696"/>
-							<rect depth="0" name="influenceView" pos="0,0" width="428" height="696" visible="{showinfluence}">
+							<rect depth="0" name="influenceViewNc" pos="0,0" width="428" height="696" visible="{showinfluence}">
 								<label depth="4" pos="20,-14" width="338" height="34" font_size="28" text_key="scIn4Title" color="226,219,203,255" upper_case="true"/>
 								<sprite depth="3" sprite="scui_influence" pos="388,-31" width="30" height="30" pivot="center" color="[white]"/>
 								<sprite depth="3" sprite="scui_influence" pos="44,-82" width="44" height="44" pivot="center" color="[white]"/>
@@ -2922,7 +2922,7 @@
 						<rect depth="1" name="ncFavourPanel" pos="1048,-188" width="428" height="696">
 							<sprite depth="0" sprite="menu_empty" type="sliced" color="64,64,64,255" pos="0,0" width="428" height="696" globalopacitymod="0"/>
 							<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="428" height="696" globalopacitymod="0"/>
-							<rect depth="0" name="influenceView" pos="0,0" width="428" height="696" visible="{showinfluence}">
+							<rect depth="0" name="influenceViewNc" pos="0,0" width="428" height="696" visible="{showinfluence}">
 								<label depth="4" pos="20,-14" width="338" height="34" font_size="28" text_key="scIn4Title" color="255,255,255,255" upper_case="true"/>
 								<sprite depth="3" sprite="scui_influence" pos="388,-31" width="30" height="30" pivot="center" color="[white]"/>
 								<sprite depth="3" sprite="scui_influence" pos="44,-82" width="44" height="44" pivot="center" color="[white]"/>
@@ -4168,8 +4168,8 @@
 						<label depth="4" pos="10,-6" width="280" height="18" font_size="15" text_key="scInvWeapons" color="226,219,203,255" upper_case="true"/>
 						<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="10,-24" width="280" height="2"/>
 						<rect depth="0" visible="{invhersvisible}">
-							<sprite depth="4" sprite="scui_influence" pos="111,-15" width="12" height="12" pivot="center" color="206,178,120,255"/>
-							<label depth="4" pos="120,-7" width="170" height="16" font_size="13" text_key="scIn4InvHers" color="190,182,166,255" justify="right" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							<sprite depth="4" sprite="scui_influence" pos="111,-15" width="12" height="12" pivot="center" color="206,178,120,255" on_hover="true" tooltip_key="scIn4InvHersTip"/>
+							<label depth="4" pos="120,-7" width="170" height="16" font_size="13" text_key="scIn4InvHers" color="190,182,166,255" justify="left" on_hover="true" tooltip_key="scIn4InvHersTip" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
 						</rect>
 						<grid name="weaponSlots" depth="2" pos="10,-28" rows="2" cols="1" cell_width="50" cell_height="54" repeat_content="true">
 							<item_stack name="0" controller="SurvivorCommunity.ScGearSlot, SurvivorCommunity" cell_size="50"/>
@@ -4352,8 +4352,8 @@
 						<label depth="4" pos="10,-6" width="280" height="18" font_size="15" text_key="scInvWeapons" color="255,255,255,255" upper_case="true"/>
 						<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="10,-24" width="280" height="2"/>
 						<rect depth="0" visible="{invhersvisible}">
-							<sprite depth="4" sprite="scui_influence" pos="111,-15" width="12" height="12" pivot="center" color="222,206,163,255"/>
-							<label depth="4" pos="120,-7" width="170" height="16" font_size="13" text_key="scIn4InvHers" color="180,180,180,255" justify="right" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							<sprite depth="4" sprite="scui_influence" pos="111,-15" width="12" height="12" pivot="center" color="222,206,163,255" on_hover="true" tooltip_key="scIn4InvHersTip"/>
+							<label depth="4" pos="120,-7" width="170" height="16" font_size="13" text_key="scIn4InvHers" color="180,180,180,255" justify="left" on_hover="true" tooltip_key="scIn4InvHersTip" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
 						</rect>
 						<grid name="weaponSlots" depth="2" pos="10,-28" rows="2" cols="1" cell_width="50" cell_height="54" repeat_content="true">
 							<sc_item_stack name="0" controller="SurvivorCommunity.ScGearSlot, SurvivorCommunity" cell_size="50"/>
@@ -4540,8 +4540,8 @@
 						<label depth="4" pos="10,-6" width="280" height="18" font_size="15" text_key="scInvWeapons" color="255,255,255,255" upper_case="true"/>
 						<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="10,-24" width="280" height="2"/>
 						<rect depth="0" visible="{invhersvisible}">
-							<sprite depth="4" sprite="scui_influence" pos="111,-15" width="12" height="12" pivot="center" color="222,206,163,255"/>
-							<label depth="4" pos="120,-7" width="170" height="16" font_size="13" text_key="scIn4InvHers" color="180,180,180,255" justify="right" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							<sprite depth="4" sprite="scui_influence" pos="111,-15" width="12" height="12" pivot="center" color="222,206,163,255" on_hover="true" tooltip_key="scIn4InvHersTip"/>
+							<label depth="4" pos="120,-7" width="170" height="16" font_size="13" text_key="scIn4InvHers" color="180,180,180,255" justify="left" on_hover="true" tooltip_key="scIn4InvHersTip" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
 						</rect>
 						<grid name="weaponSlots" depth="2" pos="10,-28" rows="2" cols="1" cell_width="50" cell_height="54" repeat_content="true">
 							<item_stack name="0" controller="SurvivorCommunity.ScGearSlot, SurvivorCommunity" cell_size="50"/>
