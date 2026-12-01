@@ -9,6 +9,13 @@ Changes since pre-release 4 that will go into the next release. This list is not
   walks follow her posture and stop at a range she will shoot from. Raiders with a modded gun no longer get their spawn ammo
   twice. Residents stop walking under an enemy on another floor that they cannot reach. Residents no longer shoot across a
   vehicle you sit in.
+- **More with 0-XNPCCore 3.4.07.** Survivors count as aiming down the sights at range by 0-XNPCCore's rule (aimed critical
+  hits and stagger, less kickback) while they keep SC's aim pose and their stars' accuracy (`SurvivorAds`). Guards on
+  watch fire out to their gun's range, up to 80 m (`WatchEngageMax`). Residents, enclave people and runners walk straight
+  across open ground (`StraightWalks`). A runner near you shows on your map and compass (`RunnerMapArrows`); a resident on a
+  work shift no longer does. No NPC clears or loots a living enclave's building. New survivors get a first name nobody
+  around has, from a longer list of women's names. Crafting at the base reads the base's boxes even when 0-SCore's own
+  setting is off (`CraftFromBaseStorage`).
 - **LandClaimUpgrade 1.6.0** (bundled; 1.2.1 in pre-release 4): its zones, Claim Menu, secured check marks, secure
   quests and red placement preview work for every player in multiplayer (since 1.3.0 to 1.5.0); 1.6.0 adds texts in each
   player's own language, and the server takes back a land claim block placed where the rules forbid it

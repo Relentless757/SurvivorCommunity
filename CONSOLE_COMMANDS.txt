@@ -476,7 +476,9 @@ holds (for a woman, for a man, for anyone, and the lines skipped or cut), how ma
 are left, this session's counts (given; returned to the list because their NPC left the world without being met; on NPCs
 in the world now; kept their own name because they were loaded from the save or known to SC; placed back from an item;
 not for this setting; no fitting name left) and the last names given or returned, with the NPC's class, kind and entity
-id. Not to be confused with "sc enclave names" (sample enclave group names).
+id. With 0-XNPCCore 3.4.07 a last line counts the new survivors whose first name was checked against the names in use,
+how many were renamed off a taken name (with the last few: "old -> new"), and the creator-face names left alone because
+taken. Not to be confused with "sc enclave names" (sample enclave group names).
 
 sc names reload [READ]
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -834,7 +836,8 @@ config, some print that and stop.
 
 Overview and map
 ~~~~~~~~~~~~~~~~
-- "sc enclave list" (default) [READ]: every enclave, id, state.
+- "sc enclave list" (default) [READ]: every enclave, id, state; with 0-XNPCCore 3.4.07 also how often its loot jobs
+  were refused an enclave's container (in their scan and at the take), all enclaves together.
 - "sc enclave info <id>" [READ]: one enclave in detail (kind, standing, gifts, barter, calls).
 - "sc enclave reveal <id|all>" and "sc enclave hide <id|all>": marks enclaves as found (with map markers) or hides them
   again.
@@ -1114,7 +1117,9 @@ Animator diagnostics for a survivor (controller, clips, parameters).
 
 sc aim [id|name] [READ]
 ~~~~~~~~~~~~~~~~~~~~~~~
-Aim-pose counters and every NPC in a ranged fight, or one NPC in detail. A number also finds raiders.
+Aim-pose counters and every NPC in a ranged fight, or one NPC in detail. A number also finds raiders. With 0-XNPCCore
+3.4.07 the ADS line: "SurvivorAds" on or off, how often the game's aiming flag answered "aimed" for SC's NPCs, and how
+many of 0-XNPCCore's aiming writes were kept off SC's pose (with whether its two calls were rerouted).
 
 sc portrait <id|name|all>
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1205,7 +1210,11 @@ strength rule's counters start "x5-team-" (melee-first swaps, bouts kept on mele
 fights turned outmatched). The back-off counters (round k1) start "backoff-": "bounded" (a member at home backed off to
 a point inside the base), "shortened" (a shorter step than the longest), "wide" (more than 25 degrees off straight
 back), "no-point" (no point: she shot instead), "unreached" (a point the path could not reach), "unapplied" (should stay
-0).
+0). With 0-XNPCCore 3.4.07 (round nc4) also: the hire arrows (runners shown now, placed, removed; residents' arrows kept
+off), the straight walks ("StraightWalks"; started per walk - roam, gather, walk-back, runner - walking now, arrived,
+line blocked, stalled, routes asked, lines refused across a remembered gap), the shooting line's guards on watch
+("WatchEngageMax", reach past the stars asked, far targets added), and the counters "x18-aim-spread-ads-held" and
+"x17-creator-name-taken-kept-own".
 
 sc xnpc <id|name> [READ]
 ~~~~~~~~~~~~~~~~~~~~~~~~

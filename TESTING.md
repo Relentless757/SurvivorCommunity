@@ -65,6 +65,81 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `TauntMaxDistance`, say a line now: it prints how far away and in which direction they are, the path (Voice Control's player
   or SC's own source), the range and about how loud it is where you stand, and the log prints the source's settings.
 
+## Round nc4, part 2 (2026-11-30): the user's decisions on 0-XNPCCore 3.4.07
+
+Why: part 1's audits left eleven questions; the user's answer was "go with your recommendations". Built as further commits on
+`nc4` in `sc34_nc4` (not deployed), no save change, no protocol change. What changed: survivors aim down the sights by
+0-XNPCCore's rule while SC keeps their pose and accuracy (Q1, `SurvivorAds`); no NPC clears or loots a living enclave's building
+(Q2); a follower's building clear counts as your clear (Q3); guards on watch fire out to their gun's range, up to 80 m (Q4,
+`WatchEngageMax`); SC's own walks go straight across open ground (Q5, `StraightWalks`); runners show on the map and compass, and
+residents in a shift or talk hold do not (Q7, `RunnerMapArrows`); new survivors get a first name nobody around has, and women's
+names are 37 instead of 22 (Q8); SC answers 0-SCore's crafting from storage itself (Q10). No code for Q6 (SC's stuck verdicts stay
+SC's), Q9 (the stockpile refill rule stays) and Q11 (0-XNPCCore's own hires are untouched). Checked offline: 254 of 254 patch targets
+resolve and every new patch binds (game and dedicated server assemblies; the ADS transpiler's 2 anchors in 0-XNPCCore's real IL;
+the free-name pick through 0-XNPCCore's real NameRollRules); the save round trip ALL PASS; the Influence harness 0 failures;
+voices 776/776; the guide import up to date.
+
+**Single player** (the part 1 save: residents at home, a follower with a gun, a Watch post with a guard, an enclave nearby,
+`DebugLogging` true for the counters)
+- [ ] The log at start: no MISSING PATCH line; "aim (round nc4): 0-XNPCCore's aim-down-sights frame writes IsAiming through SC's
+      gate (2 call(s))". With 0-SCore's AdvancedRecipes ReadFromContainers off in its own config: one line "craft from storage
+      (round nc4): ... SC answers it true".
+- [ ] **ADS (Q1):** a follower with a rifle, a zombie 20 m off: she shoulders the gun as before (no flicker between hip and
+      shoulder), fires, and her hits stagger it more than before; up close (under 10 m) she fires from the hip. `sc aim <id>`:
+      "ADS (round nc4): on, getter answered aimed N time(s), 0-XNPCCore's IsAiming writes kept off SC's pose N (2 call(s)
+      rerouted)", both counts rising. `sc xnpc`: `x18-aim-spread-ads-held` counts. A 1-star shooter still misses at 30 m.
+- [ ] The same with a raider camp: raiders aim at you from range the same way. `SurvivorAds` false and a restart: `sc aim` says
+      "off" and the aimed count stays 0.
+- [ ] **Enclave clear (Q2):** take a follower into a living enclave's building, Orders > Clear building: she refuses ("This is
+      <enclave>'s place. I won't clear out their home.") as a tooltip and does not start. The same by voice. `sc craft`:
+      `poiclear-refused-...` counts.
+- [ ] **Enclave loot (Q2):** in the same building, give the follower a loot job (Follow and loot, or Loot here): she loots
+      nothing of the enclave's containers. `sc enclave list`: "enclave containers refused to 0-XNPCCore's loot jobs: scan N, take
+      N" with scan rising. Outside the building she loots as before. An enclave that has fallen: Clear building works there.
+- [ ] **A follower's clear counts (Q3):** a follower clears a building 150 m or more from home (Clear building): it counts as
+      cleared for an outpost there, and for a stranger's "clear that building" favor when it is that building.
+- [ ] **Watch range (Q4):** a guard on watch with a hunting rifle and 2 Shooting stars, a zombie 60-70 m off in the open: she
+      shoots it (not only from about 20 m). `sc xnpc` shooting line: "guards on watch to 80 m (round nc4), reach past the stars
+      asked N" rising, and "far targets added for guards" rising. The same resident off watch at home: only to her stars' range.
+- [ ] `WatchEngageMax` 0 and a restart: the guard waits for the star range again.
+- [ ] **Straight walks (Q5):** watch residents roam across an open yard: they walk in a straight line, not a zigzag of path
+      nodes. `sc xnpc`: "straight walks (round nc4, Q5): on, started roam N ..." rising. Stand in their way or close a gate: they
+      take a route around ("line blocked" or "stalled" rises) and get there.
+- [ ] Light the campfire for a gathering: residents walk straight to their places on open ground (`started gather`). Send a
+      resident 30 m off her post (lead her, then dismiss): she walks back straight where the ground is open (`started
+      walk-back`) and turns to her post's direction there.
+- [ ] A physical supply run in the open near you: the runner walks the 25 m steps straight (`started runner`), still around
+      buildings and water by route. A zombie on the way: she still keeps clear of it.
+- [ ] Fights are unchanged: residents chasing an intruder, a retreat, a heal back-off and a revive all walk their routes as before.
+- [ ] A gap the stuck rescue remembered (`sc stuck` lists one): a straight line through it is refused ("lines refused across
+      a remembered gap" rises); the walk takes a route that avoids it.
+- [ ] `StraightWalks` false and a restart: `sc xnpc` says "OFF" and every walk asks for a route as before.
+- [ ] **Hire arrows (Q7):** a runner on a physical run near you: a pale-blue arrow with her name on the map and compass, moving
+      with her; when the run ends, or you go far away, it goes. `sc xnpc`: "hire arrows (round nc4): runners shown now 1, placed
+      N". A resident on a work shift or in a talk hold: no arrow (before: an arrow for the length of the shift); "residents' kept
+      off" rises. A follower keeps 0-XNPCCore's arrow when she is not following (e.g. told to Stay).
+- [ ] `RunnerMapArrows` false and a restart: no arrow for runners.
+- [ ] **Names (Q8):** meet several new strangers (radio contacts, wild survivors) in a community that has, say, a Tess: none of
+      them is called Tess or any member's, prospect's or enclave person's name. `sc names`: "unique first names (round nc4): N new
+      survivor(s) checked, M renamed off a name in use; last: Tess -> ...". New women's names appear now and then (Brooke, Claire,
+      Grace, June, Paige...).
+- [ ] Reload the save: every member, prospect and enclave person keeps the name they had, also two who shared one before.
+- [ ] A stranger who would wear a 0-XNPCCore creator face with a taken name keeps her own name (`sc xnpc`:
+      `x17-creator-name-taken-kept-own`).
+- [ ] **Craft from storage (Q10):** with `CraftFromBaseStorage` true and 0-SCore's AdvancedRecipes ReadFromContainers false in its
+      config, craft at a base workbench with the materials only in a base box: the recipe counts them and takes them.
+      `CraftFromBaseStorage` false: 0-SCore's own setting decides again.
+
+**Dedicated server A/B** (A and B clients in the same community on a dedicated server)
+- [ ] B's follower in a living enclave's building: Clear building is refused (the line is said); a loot job there takes nothing.
+      The server log counts the refusals.
+- [ ] A guard on watch fires at a zombie 60-70 m off; A and B both see the shots.
+- [ ] Residents roam straight (the server runs their AI); A and B see the same straight walks and the walk-back.
+- [ ] A runner of the community walks near A: A sees her arrow on the map and compass; B, far away, does not. A resident on a
+      shift for B: no arrow for A or B.
+- [ ] New strangers on the server: no first name of a member, prospect or enclave person; A and B see the same names.
+- [ ] B crafts at a base workbench from a base box (Q10): it works on B's client.
+
 ## Round nc4, part 1 (2026-11-30): 0-XNPCCore 3.4.07 and 0-SCore 3.4.31.916
 
 Why: the user installed 0-XNPCCore 3.4.07 (Voice Control bundled) and 0-SCore 3.4.31.916. The audits found what broke or went

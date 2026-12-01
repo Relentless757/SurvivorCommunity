@@ -352,6 +352,8 @@ the feature is on (`StreamerNames`) and for whom (`StreamerNamesFor`), the names
 left, this session's counts (given; returned to the list because their NPC left the world without being met; on NPCs in
 the world now; kept their own name because they were loaded from the save or known to SC; placed back from an item; not
 for this setting; no fitting name left) and the last names given or returned, with the NPC's class, kind and entity id.
+With 0-XNPCCore 3.4.07 a last line counts the new survivors whose first name was checked against the names in use, how many
+were renamed off a taken name (with the last few: `old -> new`), and the creator-face names left alone because taken.
 Not to be confused with `sc enclave names` (sample enclave group names).
 
 ### `sc names reload` [READ]
@@ -601,7 +603,8 @@ Counts real POIs in the world by the resource they would supply.
 All enclave subcommands except `names` are host only. `<id>` is the enclave id from `list`. If enclaves are off in the config, some print that and stop.
 
 ### Overview and map
-- `sc enclave list` (default) [READ]: every enclave, id, state.
+- `sc enclave list` (default) [READ]: every enclave, id, state; with 0-XNPCCore 3.4.07 also how often its loot jobs
+  were refused an enclave's container (in their scan and at the take), all enclaves together.
 - `sc enclave info <id>` [READ]: one enclave in detail (kind, standing, gifts, barter, calls).
 - `sc enclave reveal <id|all>` and `sc enclave hide <id|all>`: marks enclaves as found (with map markers) or hides them again.
 - `sc enclave sim [late]` [READ]: plans a fresh seeding as a dry run (new-save rules, or `late`). Changes nothing.
@@ -766,7 +769,9 @@ Clothes roll statistics.
 Animator diagnostics for a survivor (controller, clips, parameters).
 
 ### `sc aim [id|name]` [READ]
-Aim-pose counters and every NPC in a ranged fight, or one NPC in detail. A number also finds raiders.
+Aim-pose counters and every NPC in a ranged fight, or one NPC in detail. A number also finds raiders. With 0-XNPCCore
+3.4.07 the ADS line: `SurvivorAds` on or off, how often the game's aiming flag answered "aimed" for SC's NPCs, and how many
+of 0-XNPCCore's aiming writes were kept off SC's pose (with whether its two calls were rerouted).
 
 ### `sc portrait <id|name|all>`
 Re-shoots portraits for the community window. `sc portrait frame [fov dist yaw eyelift aimlift]` shows or sets the camera framing for this session. On a client in multiplayer use `scl portrait ...` (section 16): `sc portrait` would shoot them on the server.
@@ -801,7 +806,7 @@ Other voice subcommands:
 ## 14. Diagnostics
 
 ### `sc xnpc` [READ]
-Counters for the NPC hooks (voice control, body hooks, stuck rescue, ammo, weapons, team strength, back-offs, melee, shooting skill, get-ups, relaxed pose) and a count of loaded members, hire contracts, raiders and other NPCs. The team strength rule's counters start `x5-team-` (melee-first swaps, bouts kept on melee, gun first held back, swaps held, fights turned outmatched). The back-off counters (round k1) start `backoff-`: `bounded` (a member at home backed off to a point inside the base), `shortened` (a shorter step than the longest), `wide` (more than 25 degrees off straight back), `no-point` (no point: she shot instead), `unreached` (a point the path could not reach), `unapplied` (should stay 0).
+Counters for the NPC hooks (voice control, body hooks, stuck rescue, ammo, weapons, team strength, back-offs, melee, shooting skill, get-ups, relaxed pose) and a count of loaded members, hire contracts, raiders and other NPCs. The team strength rule's counters start `x5-team-` (melee-first swaps, bouts kept on melee, gun first held back, swaps held, fights turned outmatched). The back-off counters (round k1) start `backoff-`: `bounded` (a member at home backed off to a point inside the base), `shortened` (a shorter step than the longest), `wide` (more than 25 degrees off straight back), `no-point` (no point: she shot instead), `unreached` (a point the path could not reach), `unapplied` (should stay 0). With 0-XNPCCore 3.4.07 (round nc4) also: the hire arrows (runners shown now, placed, removed; residents' arrows kept off), the straight walks (`StraightWalks`; started per walk - roam, gather, walk-back, runner - walking now, arrived, line blocked, stalled, routes asked, lines refused across a remembered gap), the shooting line's guards on watch (`WatchEngageMax`, reach past the stars asked, far targets added), and the counters `x18-aim-spread-ads-held` and `x17-creator-name-taken-kept-own`.
 
 ### `sc xnpc <id|name>` [READ]
 One NPC in full: class, hostility, AI action and the foe's visibility, navigation, post, record, look, worn armor, weapons, ammo, levels, orders, movement, medic state, and (round k1) her back-off: kept inside the base at home or not, and the last one (step, angle, point, or NO POINT with why). This is the main probe for "why does this NPC do X".

@@ -1978,6 +1978,70 @@ never decompiled) are in the round's research folder. Part 1 is the fixes that n
   `SdcsPoiClearOrder::StartCheck`, and with Voice Control `VCCommandRouter::MutatePoiClear`, `StartPoiClear`,
   `PhraseTriggerHandler::PoiClear` (PlayClipFile and SpeakStreaming resolve again).
 
+Part 2 is the user's decisions on the round's eleven questions ("go with your recommendations"):
+
+- **Q1, aim down the sights (`ScAim`, `SurvivorAds`).** 0-XNPCCore 3.4.07 decides per body when a survivor aims down the
+  sights (`AvatarSdcsNpcController.SdcsAdsFrame`, from its Update: a target 10 m or more away, a coin flip from 10 to 15 m,
+  zombies only by its settings) and writes the animator's `IsAiming` on a change and every 0.25 s - which fought SC's pose
+  driver, which writes it every frame. `Patch_AdsPoseIsSc`, a transpiler on `SdcsAdsFrame`, sends its two
+  `AvatarController.UpdateBool(string, bool, bool)` calls (matched by name, declaring type and token; fail-loud) to
+  `PoseWrite`, which drops them on SC's bodies while `SurvivorAimPose` is on; the decision itself (private `sdcsAdsOn`) is
+  untouched. With `SurvivorAds` the `EntityAlive.AimingGun` getter answers that decision on SC's bodies (a FieldRef), so
+  the aimed critical and stagger, the smaller kickback and aim-only perks apply; off, or on an older 0-XNPCCore,
+  `SurvivorAimVisualOnly` as before. The accuracy stays the stars': X18 also holds `SdcsAimSpreadAds` at `XnpcAimSpread`.
+  `sc aim` prints the counts; the checker counts the two anchors in 0-XNPCCore's real IL (Cecil).
+- **Q2, an enclave's building is theirs (`ScJobs`, `Patches_Enclaves`).** `PoiClearRefused` returns a `PoiClearRefusal`
+  (key, argument, who, why): besides a resident, any NPC asked to clear the POI of a living enclave (the POI the player
+  stands in - 0-XNPCCore's own pick - else hers; `EnclaveAround`, `ScEnclaves.Holding`) gets `scPoiClearEnclave` with the
+  enclave's name, at the same four places as part 1's refusal. 0-XNPCCore's loot jobs leave an enclave's containers
+  alone in two layers, host only, while E2's container lock is on (`EnclaveContainer`: `ScEnclavePeople.ContainerOwner`):
+  `Patch_EnclaveLootScan` answers yes in its own "failed here" memory (`SdcsLootFailed.Contains`), so no job picks or walks
+  to one; `Patch_EnclaveLootTake` skips the take (`UAITaskLootSdcs.OpenAndRoute`, through its private `Skip` with reason
+  `sc-enclave`) for a target picked before. `sc enclave list` prints both counts.
+- **Q3, a follower's clear counts.** No code: SC's cleared test reads the POI's sleepers, whoever killed them; README says so.
+- **Q4, the watch's reach (`ScShooting`, `ScWatch.Patch_WatchFarTargets`, `WatchEngageMax`).** A guard on watch
+  (`ScWatch.Guarding`) has `RangedCap` and `CapRange` of `max(star cap, min(gun range, WatchEngageMax))`; residents off
+  watch keep the star cap. The UAI only scores candidates inside a box of the body's see distance (about 45 m each way
+  with the watch's sight boost), so `Patch_WatchFarTargets`, a postfix on `UAIBase.addEntityTargetsToConsider`, adds a
+  guard's enemies within `WatchEngageMax` (`GetEntitiesInBounds`, `IsEnemy`) and sorts the list again.
+- **Q5, straight walks (`ScStraightWalk`, `StraightWalks`).** SC's roam (`UAITaskWanderHomeSC`: residents and enclave
+  people), the walk to the campfire (`UAITaskGatherSC`), a physical runner's legs (`UAITaskTravelSC`) and the walk back to
+  the post (`Patch_GuardWalkBack`, a prefix on SCore's `UAITaskGuard.Update` for SC's homes only - a resident off a shift
+  or talk hold, an enclave person; 0-XNPCCore's `GuardSdcs` runs it off a patrol) try `TryGo` before their route. The line
+  is 0-XNPCCore's public `SdcsGroundProbe.LineClear` (bound by delegate; none before 3.4.07), within 30 m (its own walks
+  use 20; a runner's steps are 25 apart) and 1.5 m up or down, step 1 m. Clear: the route and pending request dropped and
+  the move target set at the walk's own speed; `Tick` from the walk's Update checks it every 0.25 s (sets the target
+  again - SCore's human move patch stops a mover after two failed moves), hands it to the route on a closed line or on no
+  0.75 m gain in 4 s (that spot is not tried straight for 30 s), and a walk with `ArriveMetres` ends itself there. Each
+  line belongs to the walk that started it (`Tick` drops another's); the walks' "no route" tests skip a straight walk;
+  `DropPath` and the tasks' Stop end it; the runners' stuck rule reads a straight walk as not blocked. Fights keep routes.
+  `Patch_LineClearGaps` (audit K) makes `LineClear` false through a remembered gap of her base (`ScStuck.LineCrossesGap`,
+  PathCrossesGap's sampling on one segment) - for 0-XNPCCore's own straight walks and Voice Control's follow too.
+- **Q6, step avoidance.** No code: SC's nv1 gaps already refuse those cells for the whole base, and for longer.
+- **Q7, hire arrows (`ScMarkers.ScHireArrows`, `RunnerMapArrows`).** 0-XNPCCore's `SdcsHireMarker.Frame` shows its arrow
+  for any body whose Leader or Owner is the local player and whose order is not Follow or Loot - a resident in a shift or
+  talk hold (Owner = that player, Guard order) got one. `Patch_NoResidentArrow` calls its `Remove` and skips the frame for
+  a member who is not following (`sc_member` without `sc_following`) or a stand-in. A physical runner (`ScRunners.IsPhysical`)
+  of the local player's community gets SC's own nav object of 0-XNPCCore's class (`sdcs_hire_marker`) from X7's Update
+  postfix every 0.25 s, unregistered by class and id (never all of the body's) when the run ends, the body unloads or dies.
+  Not on a dedicated server.
+- **Q8, unique first names (`ScUniqueNames`).** In `ScStreamerNames`' spawn prefix (which now marks bodies with streamer
+  names off too; its counters only count with them on), a new body of a survivor class with no streamer name whose rolled
+  name is in use - a loaded V4 body's (0-XNPCCore's own set), a member's, a prospect's of any community, a living enclave
+  person's - takes its class's Names again through 0-XNPCCore's `NameRollRules.PickFreeNameIndex` (seeded by the entity id;
+  SC's random free pick on an older 0-XNPCCore). Known bodies are never renamed (the same Keep / Recorded / StaticSpawner
+  tests as streamer names); raiders keep their lists. X17 takes a creator face's name only when it is free. The women's
+  list is 37 names (`gen_arsenal.py` NAMES; the generated line was edited by hand - the generator stops on 0-XNPCCore
+  3.4.07's new `npcSdcsSurvivorSentryMaleT1`, a child of `npcSdcsSurvivorMaleT1` in a spawn group, until W0 maps it).
+- **Q9, the stockpile's ammo refill.** No change: SC's rule stays.
+- **Q10, crafting from storage (`ScCraftFromBase`).** `Patch_UpgradeRepairFromStorage` also answers 0-SCore's
+  `AdvancedRecipes` / `ReadFromContainers` true while `CraftFromBaseStorage` is on, as it does the upgrade/repair one;
+  `NoteAtStart` (from `OnGameStartDone`) logs once when SC overrides 0-SCore's own config (`readingOwn` lets it read that).
+- **Q11, 0-XNPCCore's own hires.** No change: part 1's perk-prune undo is for SC's members only.
+- New `ExpectedTargets` (254): `UAIBase::addEntityTargetsToConsider`, `SdcsLootFailed::Contains`,
+  `UAITaskLootSdcs::OpenAndRoute`, `SdcsHireMarker::Frame`, `AvatarSdcsNpcController::SdcsAdsFrame`,
+  `SdcsGroundProbe::LineClear`, `UAITaskGuard::Update`.
+
 ## The NPC's line and voiced dialogue (the voice test, 2026-10-16)
 
 - **The line.** Vanilla 3.2's dialog window shows only your responses, and SCore shows an NPC's line as a subtitle only
