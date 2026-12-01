@@ -1738,13 +1738,14 @@
 			<property name="InfluenceRadioFighter" value="50" />
 			<property name="InfluenceRadioAllyDrop" value="50" />
 			<property name="InfluenceGearFactor" value="2" />
-			<!-- CraftFromBaseStorage (with 0-SCore's Craft from Storage on): true = while you stand inside the community's
+			<!-- CraftFromBaseStorage: true = SC switches on 0-SCore's Craft from Storage ("AdvancedRecipes ReadFromContainers",
+			     which a fresh 0-SCore ships off; round nc4) and, while you stand inside the community's
 			     home zone, crafting also finds ingredients in every box linked storage links (player-placed storage in the
 			     base, never the packing station or the land claim block's own storage), wherever it stands in the base and
 			     whether or not it broadcasts. Boxes locked against you stay out, and so does every box on another
 			     community's ground (its home or outposts); with an enemy near, 0-SCore's own rule (no crafting from storage)
 			     still holds. With UpgradeRepairFromStorage the same boxes count for block upgrades and repairs. false:
-			     0-SCore's own range only. -->
+			     0-SCore's own setting and range only. The log says once a world when SC turned 0-SCore's setting on. -->
 			<property name="CraftFromBaseStorage" value="true" />
 			<!-- UpgradeRepairFromStorage (round t2): true = block upgrades and repairs take their materials from storage as
 			     crafting does (SC switches on 0-SCore's own "BlockUpgradeRepair ReadFromContainers", which 0-SCore ships off;

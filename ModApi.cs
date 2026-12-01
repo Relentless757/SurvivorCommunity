@@ -292,6 +292,8 @@ namespace SurvivorCommunity
             ScBundleOpen.Apply();
             // round md1: MedsResupplyMix validated against this game's items like the pools above (one line, warnings once)
             ScMedic.ResolveMix();
+            // round nc4 (Q10): one line when SC turns on 0-SCore's Craft from Storage (or upgrade/repair from storage) over its own config
+            Patch_UpgradeRepairFromStorage.NoteAtStart();
             // Locked & Loaded's NPC magazines (M11): bound once per game, its state logged every game
             try { ScMags.Resolve(); }
             catch (Exception e) { ScLog.Once("gamestartdone-mags", e); }

@@ -742,6 +742,9 @@ window showing every stack in every storage box you placed inside the home zone,
   and every free slot shows. With RE Inventory, its own grid shows linked storage.
 - The packing station and the land claim block's own storage are not part of it. Boxes in chunks that are not loaded are
   out of reach (the strip says how many chunks were skipped).
+- **Crafting and block upgrades use these boxes too** while you stand in the home (`CraftFromBaseStorage`,
+  `UpgradeRepairFromStorage`). SC turns 0-SCore's crafting and upgrading from storage on for this itself, so an 0-SCore
+  update that ships them off does not switch it off.
 
 ### Influence
 
