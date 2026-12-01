@@ -1091,6 +1091,16 @@ namespace SurvivorCommunity
                         // established while unloaded (the console) or by an older build: this first count is the baseline
                         for (int i = 0; i < 4; i++) o.InvestBase[i] = countScratch[i];
                         o.HasInvestBase = true;
+                        o.CropBaseFp1 = true;
+                        changed = true;
+                    }
+                    else if (!o.CropBaseFp1)
+                    {
+                        // round FP1: a base from before the wild-crop rule counted the building's wild crops, which no count
+                        // includes now - its crop part goes, once, so planted crops are measured from 0
+                        if (o.InvestBase[2] > 0) ScLog.Out("outpost " + o.Id + " at " + o.Name + ": crop baseline " + o.InvestBase[2] + " was counted with wild crops - now 0 (round FP1)");
+                        o.InvestBase[2] = 0;
+                        o.CropBaseFp1 = true;
                         changed = true;
                     }
                     for (int i = 0; i < 4; i++)

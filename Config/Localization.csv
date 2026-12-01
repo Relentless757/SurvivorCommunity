@@ -108,10 +108,10 @@ scSpecRecon,UI,Skill,,,,Recon
 scSpecFitness,UI,Skill,,,,Fitness
 scSpecFirearmsInstructor,UI,Skill,,,,Firearms Instructor
 scSpecEntertainment,UI,Skill,,,,Entertainment
-scSpecMedicineDesc,UI,Skill,,,,"Heals more of the injured with each Meds bundle, revives downed residents at home and crafts medicine."
+scSpecMedicineDesc,UI,Skill,,,,"Heals more of the injured with each Meds bundle, turns the base's medicinal crops into medical while at home (more from level 4 and 7), revives downed residents at home and crafts medicine."
 scSpecCookingDesc,UI,Skill,,,,"The community eats less, a cook at home can prepare a feast, supply runs bring back more food, and crafts food."
 scSpecMechanicsDesc,UI,Skill,,,,"Supply runs bring back more materials and fuel; crafts workstations, vehicles, traps and robotics."
-scSpecGardeningDesc,UI,Skill,,,,"Makes the base's crops give more food (from level 4, and more from level 7), supply runs bring back more water, and crafts seeds."
+scSpecGardeningDesc,UI,Skill,,,,"Makes the base's food crops give more food (from level 4, and more from level 7), supply runs bring back more water, and crafts seeds."
 scSpecChemistryDesc,UI,Skill,,,,"Supply runs bring back more medicine; crafts explosives, medicine and electrics."
 scSpecCraftsmanshipDesc,UI,Skill,,,,"Bundles cost less to pack at the packing station; crafts weapons, armor and tools."
 scSpecConstructionDesc,UI,Skill,,,,"Repairs stronger blocks on a Base repair duty: cobblestone from 1 star, concrete from 3, steel from 5. Builds the wall faster."
@@ -268,11 +268,13 @@ scTraitCrackShotDesc,Buff,Buff,,,,"A natural with a gun: {14} more Shooting star
 scTraitSurvivalistDesc,Buff,Buff,,,,Knows how to get by out there: every supply run brings back {13} more bundle.
 scComingLater,UI,Menu,,,,(coming later)
 scDailyHarvest,UI,Tooltip,,,,"- the garden gave {0} food"
+scDailyHerbal,UI,Tooltip,,,,"- the medicinal crops gave {0} medical"
 scDailyRationed,UI,Tooltip,,,,"- rationing spared {0} food"
 scObjectiveReturn,UI,Quest,,,,"Return to {0}"
 scObjectiveReturnWho,UI,Quest,,,,the survivor
 scWinTitle,UI,Menu,,,,"Community - morale {0} ({1})"
 scWinSubtitle,UI,Menu,,,,"{0} of {1} survivors - facilities {3}, crops {4}"
+scWinSubtitleHerbs,UI,Menu,,,,"{0} of {1} survivors - facilities {3}, crops {4} food + {5} medicinal"
 scWinStock,UI,Menu,,,,"Stockpile: food {0}, water {5}, medical {1}, ammo {2}, materials {3}, fuel {4}, luxuries {6}"
 scWinListHeader,UI,Menu,,,,"Survivors ({0})"
 scWinPage,UI,Menu,,,,"Page {0} of {1}"
@@ -1287,17 +1289,31 @@ scUiFacFarmRow,UI,Menu,,,,+{0} food a day
 scUiFacFarmNone,UI,Menu,,,,Nothing planted
 scUiFacFarmNobody,UI,Menu,,,,Nobody home to harvest
 scUiFacFarmOff,UI,Menu,,,,The garden is off
-scUiFacFarmOffSub,UI,Menu,,,,CropsPerFood is 0 in the settings
-scUiFacFarmSub,UI,Menu,,,,"{0} crops, 1 food per {1}"
-scUiFacFarmCrops,UI,Menu,,,,Living crops
-scUiFacFarmFood,UI,Menu,,,,Food a day
-scUiFacFarmPer,UI,Menu,,,,Crops per food
-scUiFacFarmPerWith,UI,Menu,,,,"{0} ({1}, level {2})"
-scUiFacFarmNext,UI,Menu,,,,Next food
-scUiFacFarmNextVal,UI,Menu,,,,{0} more crops
+scUiFacFarmRowMeds,UI,Menu,,,,"+{0} food, +{1} medical a day"
+scUiFacFarmOffSub,UI,Menu,,,,CropsPerFood and CropsPerMeds are 0 in the settings
+scUiFacFarmSubKinds,UI,Menu,,,,"{0} food, {1} medicinal, {2} other crops"
+scUiFacFarmCrops,UI,Menu,,,,Food crops
+scUiFacFarmCropsVal,UI,Menu,,,,{0}: +{1} food a day
+scUiFacFarmCropsOff,UI,Menu,,,,{0}: the garden is off
+scUiFacFarmMed,UI,Menu,,,,Medicinal crops
+scUiFacFarmMedVal,UI,Menu,,,,{0}: +{1} medical a day
+scUiFacFarmMedNoMedic,UI,Menu,,,,{0}: needs a medic at home
+scUiFacFarmMedOff,UI,Menu,,,,{0}: off in the settings
+scUiFacFarmOther,UI,Menu,,,,Other crops
+scUiFacFarmOtherVal,UI,Menu,,,,{0}: give nothing yet
+scUiFacFarmPerKinds,UI,Menu,,,,Crops per unit
+scUiFacFarmPerKindsVal,UI,Menu,,,,"{0} food, {1} medical"
 scUiFacFarmGardenerStep,UI,Menu,,,,1 per {0} from level {1}
 scUiFacFarmNoGardener,UI,Menu,,,,no gardener bonus is set
-scUiFacFarmAbout,UI,Menu,,,,"Every living crop planted inside the base counts, one per farm plot. The garden gives 1 food a day per {0} crops, with no gardener needed, and your best gardener at home lowers that: {1}. Only that one gardener counts. The food goes into the stockpile at the end of the day, before the community eats."
+scUiFacFarmNoMedicStep,UI,Menu,,,,no medic bonus is set
+scUiFacFarmAboutGardener,UI,Menu,,,,Gardener {0} (level {1}): 1 food per {2} food crops.
+scUiFacFarmAboutNoGardener,UI,Menu,,,,No gardener lowers it now: 1 food per {0} food crops.
+scUiFacFarmAboutNextFood,UI,Menu,,,,{0} more make the next food.
+scUiFacFarmAboutMedic,UI,Menu,,,,Medic {0} (level {1}): 1 medical per {2} medicinal crops.
+scUiFacFarmAboutNoMedic,UI,Menu,,,,No medic at home: the medicinal crops give no medical today.
+scUiFacFarmAboutNextMeds,UI,Menu,,,,{0} more make the next medical.
+scUiFacFarmAbout,UI,Menu,,,,"Only crops grown from a seed inside the base count, one per farm plot; wild ones never do. Food crops give 1 food a day per {0}, no gardener needed, and your best gardener at home lowers that: {1}."
+scUiFacFarmAboutKinds,UI,Menu,,,,"Medicinal crops ({2}) give 1 medical a day per {0} instead, only while a resident with the Medicine specialty is at home, and your best medic lowers that: {1}. Other crops ({3}) give nothing yet. Food and medical go into the stockpile at the end of the day."
 scUiFacNextLevel,UI,Menu,,,,Next level
 scUiFacTopLevel,UI,Menu,,,,Top level reached
 scUiFacNextCost,UI,Menu,,,,{0} materials (stockpile: {1})

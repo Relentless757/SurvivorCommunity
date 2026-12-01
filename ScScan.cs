@@ -21,19 +21,45 @@ namespace SurvivorCommunity
     ///
     /// Classification is by block TYPE, built once per world from Block.list: beds = any BlockSleepingBag
     /// (bedrolls, king beds, bunk beds, modded beds of that class) plus the BedBlocks name prefixes, minus
-    /// BedBlocksExclude; facilities = FacilityBlocks names; crops = planted* minus dead/helper/deco/tree.
-    /// Crops are counted from the same lists, so only model-shaped plants count (the flat flower crops -
-    /// chrysanthemum, goldenrod, snowberry - are not food and are not model blocks).
+    /// BedBlocksExclude; facilities = FacilityBlocks names; crops = planted* minus dead/helper/deco/tree (CropKind).
+    ///
+    /// Round FP1 (the user 2026-12-01): only crops grown from a seed count - a seed's stages (plantedX1, plantedX2) and the ripe
+    /// plantedX3HarvestPlayer, never the wild plantedX3Harvest that biomes and buildings place (a name ending in Harvest). They
+    /// come in three kinds by family (the name after "planted"): food (Community.Crops, the garden), medicinal (MedicinalCrops:
+    /// MedCrops, medical while a medic is at home) and other (OtherCrops: OtherCrops, nothing yet). Model-block crops come from
+    /// the model lists above; a crop type that is not a model block (vanilla's goldenrod, chrysanthemum and snowberry are
+    /// billboard plants at every stage) from a pass over the chunk's block layers (VoxelCrops), only when a paying kind has
+    /// such a type, at most every VoxelSeconds per chunk.
     ///
     /// Round MP6 (part H): one scan per community - the counts were always its record's; the session state (the last run, the
     /// chunks seen settling, the shelter seeds, the last figures) is its own too, so each community's home is counted apart.
     /// </summary>
     public static class ScScan
     {
-        private const byte KNone = 0, KBed = 1, KFacility = 2, KCrop = 3, KRadio = 4, KDefense = 5;
+        private const byte KNone = 0, KBed = 1, KFacility = 2, KCrop = 3, KRadio = 4, KDefense = 5, KMedCrop = 6, KOtherCrop = 7;
 
         private static Block[] tableFor;
         private static byte[] kinds;
+        /// <summary>
+        /// Round FP1: the voxel pass's table - KCrop, KMedCrop or KOtherCrop for each crop type that is NOT a model block (it never
+        /// is in a chunk's model list), 0 for every other type. Built with kinds.
+        /// </summary>
+        private static byte[] voxelKinds;
+        /// <summary>Round FP1: a voxel crop type pays (food or medicinal: the pass runs at all); one has an id under 256 (a layer
+        /// with no 24-bit array can hold it, so such layers are not skipped); the pass threw once (off for the world).</summary>
+        private static bool voxelPays, voxelLowIds, voxelBroken;
+        /// <summary>Round FP1: a chunk's voxel count is kept this many real seconds (spread 0.75x-1.25x by chunk), unless it reloads or sc scan forces it.</summary>
+        private const float VoxelSeconds = 10f;
+        /// <summary>BlockValue.ChildMask's bit in the 24-bit array's third byte (bits 24-31 of the raw value).</summary>
+        private const int ChildByteMask = (int)(BlockValue.ChildMask >> 24);
+
+        /// <summary>Round FP1: one chunk's last voxel count (the Chunk it came from, when it is due again).</summary>
+        private sealed class VoxelCount
+        {
+            public Chunk Chunk;
+            public float Due;
+            public int Food, Med, Other;
+        }
 
         /// <summary>
         /// Round MP6 (part H): one home's scan state - its last run, the chunks it saw settle, the bed and station cells it found
@@ -49,6 +75,10 @@ namespace SurvivorCommunity
             public readonly Dictionary<long, List<Vector3i>> StationCells = new Dictionary<long, List<Vector3i>>();
             public int LastChunks, LastLoaded, LastMissing;
             public double LastMs;
+            /// <summary>Round FP1: each zone chunk's last voxel count; the last run's voxel passes (chunks, layers read, milliseconds).</summary>
+            public readonly Dictionary<long, VoxelCount> Voxel = new Dictionary<long, VoxelCount>();
+            public int LastVoxelChunks, LastVoxelLayers;
+            public double LastVoxelMs;
         }
         private static readonly ScHomeState<ScanState> homes = new ScHomeState<ScanState>();
 
@@ -86,15 +116,24 @@ namespace SurvivorCommunity
         public static int LastLoaded { get { return homes.Current.LastLoaded; } set { homes.Current.LastLoaded = value; } }
         public static int LastMissing { get { return homes.Current.LastMissing; } set { homes.Current.LastMissing = value; } }
         public static double LastMs { get { return homes.Current.LastMs; } set { homes.Current.LastMs = value; } }
-        public static int BedTypes, FacilityTypes, CropTypes;
+        /// <summary>Round FP1: the last run's voxel passes - chunks recounted, layers read, milliseconds (sc scan).</summary>
+        public static int LastVoxelChunks { get { return homes.Current.LastVoxelChunks; } }
+        public static int LastVoxelLayers { get { return homes.Current.LastVoxelLayers; } }
+        public static double LastVoxelMs { get { return homes.Current.LastVoxelMs; } }
+        /// <summary>Block types: CropTypes every counted crop (food, medicinal, other); round FP1: the medicinal, other, wild ones and
+        /// the ones the voxel pass counts (not model blocks). VoxelActive: the pass runs (a paying kind has such a type).</summary>
+        public static int BedTypes, FacilityTypes, CropTypes, MedCropTypes, OtherCropTypes, WildCropTypes, VoxelCropTypes;
+        public static bool VoxelActive { get { return voxelPays && !voxelBroken; } }
 
         /// <summary>Per-world reset (ModEvents.GameStarting): the block table belongs to the old Block.list.</summary>
         public static void Reset()
         {
             tableFor = null;
             kinds = null;
+            voxelKinds = null;                     // round FP1
+            voxelPays = voxelLowIds = voxelBroken = false;
             homes.Reset();                         // round MP6 (part H): every community's last run, chunks, cells (round rt1) and figures
-            BedTypes = FacilityTypes = CropTypes = 0;
+            BedTypes = FacilityTypes = CropTypes = MedCropTypes = OtherCropTypes = WildCropTypes = VoxelCropTypes = 0;
         }
 
         /// <summary>Runs unless the last run (by anyone) was under 'seconds' ago: the ticker asks every 15 s, the open window every second.</summary>
@@ -125,6 +164,8 @@ namespace SurvivorCommunity
                     c.ScanWater.Clear();
                     c.HomeWater = 0;
                     c.ScanSites.Clear();               // round m1f: the Facilities tab's sites too
+                    c.ScanCrops.Clear();               // round FP1: the medicinal and other crops per chunk, and the voxel counts
+                    homes.Current.Voxel.Clear();
                     bedCells.Clear();                  // round rt1: the shelter seeds belong to the old home too
                     stationCells.Clear();
                     c.ScanHome = c.Home;
@@ -167,6 +208,10 @@ namespace SurvivorCommunity
                 if (fresh != null) lock (fresh) { for (int i = 0; i < fresh.Count; i++) pending.Add(fresh[i]); }
 
                 int beds = 0, facilities = 0, crops = 0, defences = 0, water = 0, chunks = 0, loaded = 0, missing = 0;
+                int medCrops = 0, otherCrops = 0;      // round FP1
+                ScanState st = homes.Current;
+                st.LastVoxelChunks = st.LastVoxelLayers = 0;
+                st.LastVoxelMs = 0;
                 for (int cx = cxMin; cx <= cxMax; cx++)
                 {
                     for (int cz = czMin; cz <= czMax; cz++)
@@ -176,7 +221,7 @@ namespace SurvivorCommunity
                         long key = WorldChunkCache.MakeChunkKey(cx, cz);
                         visited.Add(key);
                         int[] known;
-                        int defs = 0, wet = 0;
+                        int defs = 0, wet = 0, med = 0, other = 0;
                         c.ScanChunks.TryGetValue(key, out known);
                         Chunk ch = w.GetChunkSync(cx, cz) as Chunk;
                         int[] now = null;
@@ -188,7 +233,7 @@ namespace SurvivorCommunity
                             KeyValuePair<Chunk, float> was;
                             float first = (seen.TryGetValue(key, out was) && ReferenceEquals(was.Key, ch)) ? was.Value : now0;
                             seenNext[key] = new KeyValuePair<Chunk, float>(ch, first);
-                            if (now0 - first >= SettleSeconds) now = Count(ch, cx, cz, home, r, out defs, out wet);
+                            if (now0 - first >= SettleSeconds) now = Count(ch, cx, cz, home, r, force, out defs, out wet, out med, out other);
                         }
                         if (now != null)
                         {
@@ -197,11 +242,14 @@ namespace SurvivorCommunity
                             known = now;
                             if (defs > 0) c.ScanDefences[key] = defs; else c.ScanDefences.Remove(key);
                             if (wet > 0) c.ScanWater[key] = wet; else c.ScanWater.Remove(key);
+                            if (med > 0 || other > 0) c.ScanCrops[key] = new[] { med, other }; else c.ScanCrops.Remove(key);   // round FP1
                         }
                         if (known == null) { missing++; continue; }
                         beds += known[2];
                         facilities += known[3];
                         crops += known[4];
+                        int[] kc;
+                        if (c.ScanCrops.TryGetValue(key, out kc) && kc != null && kc.Length >= 2) { medCrops += kc[0]; otherCrops += kc[1]; }
                         int kd;
                         if (c.ScanDefences.TryGetValue(key, out kd)) defences += kd;
                         int kw;
@@ -228,6 +276,20 @@ namespace SurvivorCommunity
                     foreach (long k in c.ScanWater.Keys) if (!c.ScanChunks.ContainsKey(k)) dropW.Add(k);
                     for (int i = 0; i < dropW.Count; i++) c.ScanWater.Remove(dropW[i]);
                 }
+                if (c.ScanCrops.Count > 0)
+                {
+                    // round FP1: the medicinal and other crops of chunks that left the zone
+                    var dropC = new List<long>();
+                    foreach (long k in c.ScanCrops.Keys) if (!c.ScanChunks.ContainsKey(k)) dropC.Add(k);
+                    for (int i = 0; i < dropC.Count; i++) c.ScanCrops.Remove(dropC[i]);
+                }
+                if (st.Voxel.Count > chunks)
+                {
+                    // round FP1: the voxel counts of chunks that left the zone (session only)
+                    var dropV = new List<long>();
+                    foreach (long k in st.Voxel.Keys) if (!visited.Contains(k)) dropV.Add(k);
+                    for (int i = 0; i < dropV.Count; i++) st.Voxel.Remove(dropV[i]);
+                }
                 if (c.ScanSites.Count > 0)
                 {
                     // round m1f: the Facilities tab's sites of chunks that left the zone
@@ -243,21 +305,28 @@ namespace SurvivorCommunity
                     beds = Math.Max(beds, c.Beds);
                     facilities = Math.Max(facilities, c.Facilities);
                     crops = Math.Max(crops, c.Crops);
+                    medCrops = Math.Max(medCrops, c.MedCrops);         // round FP1
+                    otherCrops = Math.Max(otherCrops, c.OtherCrops);
                     defences = Math.Max(defences, c.HomeDefences);
                     water = Math.Max(water, c.HomeWater);
                 }
                 bool changed = beds != c.Beds || facilities != c.Facilities || crops != c.Crops || defences != c.HomeDefences || water != c.HomeWater
+                               || medCrops != c.MedCrops || otherCrops != c.OtherCrops      // round FP1
                                || sitesChanged;      // round m1f: a station swapped for another, a well upgraded
                 c.Beds = beds;
                 c.Facilities = facilities;
                 c.Crops = crops;
+                c.MedCrops = medCrops;
+                c.OtherCrops = otherCrops;
                 c.HomeDefences = defences;
                 c.HomeWater = water;
                 sw.Stop();
                 LastChunks = chunks; LastLoaded = loaded; LastMissing = missing; LastMs = sw.Elapsed.TotalMilliseconds;
                 if (changed || force)
-                    ScLog.Verbose("scan: beds " + beds + ", facilities " + facilities + ", crops " + crops + ", traps " + defences + ", water " + water + "/day (" + chunks + " zone chunks, "
-                                  + loaded + " loaded, " + missing + " never counted, " + LastMs.ToString("0.00") + " ms)");
+                    ScLog.Verbose("scan: beds " + beds + ", facilities " + facilities + ", crops " + crops + " food + " + medCrops + " medicinal + " + otherCrops + " other, traps "
+                                  + defences + ", water " + water + "/day (" + chunks + " zone chunks, " + loaded + " loaded, " + missing + " never counted, "
+                                  + LastMs.ToString("0.00") + " ms; voxel pass " + st.LastVoxelChunks + " chunk(s), " + st.LastVoxelLayers + " layer(s), "
+                                  + st.LastVoxelMs.ToString("0.00") + " ms)");
                 if (changed) ScRegistry.SaveAtomic();
                 return true;
             }
@@ -284,13 +353,22 @@ namespace SurvivorCommunity
         /// One loaded chunk: {cx, cz, beds, facilities, crops} from its model-block list, zone positions only; 'defences' the
         /// traps and turrets (OutpostDefenseBlocks) among them - the defence rating's count (D4) - and 'water' what its
         /// wells and dew collectors give a day (round wl), both kept apart from the five-field scanmap entry that older
-        /// builds read. A dew collector's level that no longer has its collector here is forgotten.
+        /// builds read. A dew collector's level that no longer has its collector here is forgotten. Round FP1: crops are the
+        /// food crops (model blocks, plus the voxel pass's); 'med' and 'other' the medicinal and other crops, kept apart too.
         /// </summary>
-        private static int[] Count(Chunk ch, int cx, int cz, Vector3i home, int r, out int defences, out int water)
+        private static int[] Count(Chunk ch, int cx, int cz, Vector3i home, int r, bool force, out int defences, out int water, out int med, out int other)
         {
             defences = 0;
             water = 0;
+            med = 0;
+            other = 0;
             var n = new int[] { cx, cz, 0, 0, 0 };
+            // round FP1: the crops that are not model blocks, from the block layers (a chunk with no model list still has them)
+            int vFood, vMed, vOther;
+            VoxelCrops(ch, WorldChunkCache.MakeChunkKey(cx, cz), cx, cz, home, r, force, out vFood, out vMed, out vOther);
+            n[4] += vFood;
+            med += vMed;
+            other += vOther;
             var stubs = ch.blockEntityStubs;
             if (stubs == null) return n;
             List<BlockEntityData> list = stubs.list;
@@ -321,6 +399,8 @@ namespace SurvivorCommunity
                     case KBed: n[2]++; (beds ?? (beds = new List<Vector3i>())).Add(p); break;
                     case KFacility: n[3]++; (stations ?? (stations = new List<Vector3i>())).Add(p); break;
                     case KCrop: n[4]++; break;
+                    case KMedCrop: med++; break;              // round FP1
+                    case KOtherCrop: other++; break;
                     case KRadio: ScRadio.NoteRadio(p); break;
                     case KDefense: defences++; break;
                 }
@@ -387,7 +467,9 @@ namespace SurvivorCommunity
             if (kinds != null && ReferenceEquals(list, tableFor)) return true;
             ScConfig.EnsureParsed();
             var k = new byte[list.Length];
-            int bedT = 0, facT = 0, cropT = 0;
+            var vk = new byte[list.Length];          // round FP1: the crop types that are not model blocks
+            int bedT = 0, facT = 0, cropT = 0, medT = 0, otherT = 0, wildT = 0, voxT = 0;
+            bool pays = false, low = false;
             for (int t = 1; t < list.Length; t++)
             {
                 Block b = list[t];
@@ -395,17 +477,127 @@ namespace SurvivorCommunity
                 string name;
                 try { name = b.GetBlockName(); } catch (Exception) { continue; }
                 if (string.IsNullOrEmpty(name)) continue;
+                int crop;
                 if (string.Equals(name, ScRadio.BlockName, StringComparison.OrdinalIgnoreCase)) k[t] = KRadio;
-                else if (IsCrop(name)) { k[t] = KCrop; cropT++; }
+                else if ((crop = CropKind(name)) != CropNone)
+                {
+                    // round FP1: a wild crop counts as nothing; the others by kind - a model block from the model lists, any
+                    // other shape (a billboard plant) from the voxel pass
+                    if (crop == CropWild) { wildT++; continue; }
+                    byte kind = crop == CropMedicinal ? KMedCrop : crop == CropOther ? KOtherCrop : KCrop;
+                    cropT++;
+                    if (kind == KMedCrop) medT++;
+                    else if (kind == KOtherCrop) otherT++;
+                    if (b.shape is BlockShapeModelEntity) k[t] = kind;
+                    else
+                    {
+                        vk[t] = kind;
+                        voxT++;
+                        if (kind != KOtherCrop) pays = true;
+                        if (t < 256) low = true;
+                    }
+                }
                 else if (IsBed(b, name)) { k[t] = KBed; bedT++; }
                 else if (IsFacility(name)) { k[t] = KFacility; facT++; }
                 else if (IsDefense(name)) k[t] = KDefense;       // outposts' investment and the home's defence rating (D4)
             }
             kinds = k;
+            voxelKinds = vk;
+            voxelPays = pays;
+            voxelLowIds = low;
             tableFor = list;
             BedTypes = bedT; FacilityTypes = facT; CropTypes = cropT;
-            ScLog.Out("scan: " + bedT + " bed, " + facT + " facility and " + cropT + " crop block types recognised");
+            MedCropTypes = medT; OtherCropTypes = otherT; WildCropTypes = wildT; VoxelCropTypes = voxT;
+            ScLog.Out("scan: " + bedT + " bed, " + facT + " facility and " + cropT + " crop block types recognized (crops: " + (cropT - medT - otherT) + " food, "
+                      + medT + " medicinal, " + otherT + " other; " + wildT + " wild ones never count; " + voxT + " not model blocks, counted from the block layers"
+                      + (pays ? "" : " - none pays, so that pass is off") + ")");
             return true;
+        }
+
+        // ---- round FP1: the crops that are not model blocks ----
+
+        /// <summary>
+        /// Round FP1: a chunk's crops that are not model blocks - vanilla's goldenrod and chrysanthemum (medicinal) and snowberry
+        /// (other) are billboard plants at every stage, so they are never in the model list. Counted from the chunk's block
+        /// layers (VoxelPass) only when a paying kind has such a type, and kept per chunk for VoxelSeconds (spread by chunk, so
+        /// the window's one-second scans recount a few chunks at a time): a chunk is passed again when that runs out, when it was
+        /// reloaded (another Chunk), or on sc scan. A pass that throws turns the voxel pass off for the world (logged once):
+        /// the model-block counts go on.
+        /// </summary>
+        private static void VoxelCrops(Chunk ch, long key, int cx, int cz, Vector3i home, int r, bool force, out int food, out int med, out int other)
+        {
+            food = med = other = 0;
+            if (!voxelPays || voxelBroken || voxelKinds == null) return;
+            ScanState st = homes.Current;
+            float now = Time.unscaledTime;
+            VoxelCount vc;
+            if (st.Voxel.TryGetValue(key, out vc) && !force && ReferenceEquals(vc.Chunk, ch) && now < vc.Due)
+            {
+                food = vc.Food; med = vc.Med; other = vc.Other;
+                return;
+            }
+            long t0 = Stopwatch.GetTimestamp();
+            int layers;
+            try { VoxelPass(ch, cx, cz, home, r, out food, out med, out other, out layers); }
+            catch (Exception e)
+            {
+                voxelBroken = true;
+                food = med = other = 0;
+                ScLog.Once("scan-voxel", "scan: the pass over the block layers for the billboard crops failed and is off for this world (the model-block crops still count): " + e);
+                return;
+            }
+            st.LastVoxelChunks++;
+            st.LastVoxelLayers += layers;
+            st.LastVoxelMs += (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
+            if (vc == null) { vc = new VoxelCount(); st.Voxel[key] = vc; }
+            vc.Chunk = ch;
+            vc.Food = food; vc.Med = med; vc.Other = other;
+            uint h = unchecked((uint)(key ^ (key >> 32)) * 2654435761u);
+            vc.Due = now + VoxelSeconds * (0.75f + 0.5f * ((h >> 22) / 1024f));
+        }
+
+        /// <summary>
+        /// Round FP1: one pass over a chunk's block layers (Chunk.m_BlockLayers, 4 blocks high each) for the voxel crop types,
+        /// parents only (the child cells of a 1,2,1 plant are skipped), inside the zone (and ScanRadius). Cheap by design: no
+        /// BlockValue is built; a layer that is empty, or holds only block ids under 256 (no 24-bit array: plain terrain, as
+        /// nearly every underground layer is), is skipped whole; nothing above the chunk's highest block (its height map) is
+        /// read; per cell, two array reads and a table lookup. layers = the layers read.
+        /// </summary>
+        private static void VoxelPass(Chunk ch, int cx, int cz, Vector3i home, int r, out int food, out int med, out int other, out int layers)
+        {
+            food = med = other = layers = 0;
+            ChunkBlockLayer[] all = ch.m_BlockLayers;
+            byte[] vk = voxelKinds;
+            if (all == null || vk == null) return;
+            int top = Math.Min(all.Length - 1, ch.GetMaxHeight() >> 2);
+            int x0 = cx << 4, z0 = cz << 4;
+            for (int li = 0; li <= top; li++)
+            {
+                ChunkBlockLayer layer = all[li];
+                if (layer == null) continue;
+                byte[] up = layer.m_Upper24Bits;
+                if (up == null && !voxelLowIds) continue;            // every id in it is under 256: no crop type there
+                byte[] lo = layer.m_Lower8Bits;
+                if ((lo != null && lo.Length < 1024) || (up != null && up.Length < 3072)) continue;   // not the layout this reads
+                int same = layer.lower8BitSameValue;
+                layers++;
+                for (int o = 0; o < 1024; o++)
+                {
+                    int id = lo != null ? lo[o] : same;
+                    int b = o * 3;
+                    if (up != null) id |= up[b] << 8;
+                    if (id <= 0 || id >= vk.Length) continue;
+                    byte kind = vk[id];
+                    if (kind == KNone) continue;
+                    if (up != null && (up[b + 2] & ChildByteMask) != 0) continue;     // a child cell: its parent is the one counted
+                    int x = x0 + (o & 15), z = z0 + ((o >> 4) & 15), y = (li << 2) + (o >> 8);
+                    if (r > 0 && (Math.Abs(x - home.x) > r || Math.Abs(z - home.z) > r)) continue;
+                    if (!ScZone.Contains(new Vector3i(x, y, z))) continue;
+                    if (kind == KMedCrop) med++;
+                    else if (kind == KOtherCrop) other++;
+                    else food++;
+                }
+            }
         }
 
         /// <summary>
@@ -502,7 +694,7 @@ namespace SurvivorCommunity
                         {
                             case KBed: beds++; break;
                             case KFacility: facilities++; break;
-                            case KCrop: crops++; break;
+                            case KCrop: case KMedCrop: case KOtherCrop: crops++; break;   // round FP1: every kind, never a wild one
                             case KDefense: defenses++; break;
                         }
                     }
@@ -512,14 +704,54 @@ namespace SurvivorCommunity
             return true;
         }
 
-        public static bool IsCrop(string name)
+        /// <summary>A crop that counts (food, medicinal or other): grown from a seed, never a wild one (CropKind).</summary>
+        public static bool IsCrop(string name) { return CropKind(name) >= CropFood; }
+
+        /// <summary>Round FP1: CropKind's answers.</summary>
+        public const int CropNone = 0, CropWild = 1, CropFood = 2, CropMedicinal = 3, CropOther = 4;
+
+        /// <summary>
+        /// Round FP1 (the user 2026-12-01): what a block name is as a crop. CropNone: not a crop - no "planted" prefix, or a dead,
+        /// helper, deco or tree block (plantedCornDead, plantedYucca3HarvestRandomHelper, plantedCorn2Deco, plantedtreeGrassSeed1).
+        /// CropWild: a name ending in Harvest but not HarvestPlayer - the ripe crop biomes and buildings place
+        /// (plantedCorn3Harvest), which never counts; a seed grows plantedX1 -> plantedX2 -> plantedX3HarvestPlayer. Else the
+        /// crop's family (CropFamily) sorts it: MedicinalCrops, OtherCrops, and every other one is food. Modded crops follow
+        /// the same naming, so the rule holds for them too.
+        /// </summary>
+        public static int CropKind(string name)
         {
-            if (!name.StartsWith("planted", StringComparison.OrdinalIgnoreCase)) return false;
-            if (name.IndexOf("Dead", StringComparison.OrdinalIgnoreCase) >= 0) return false;
-            if (name.IndexOf("Helper", StringComparison.OrdinalIgnoreCase) >= 0) return false;
-            if (name.IndexOf("Deco", StringComparison.OrdinalIgnoreCase) >= 0) return false;
-            if (name.IndexOf("tree", StringComparison.OrdinalIgnoreCase) >= 0) return false;   // plantedtreeGrassSeed etc.
-            return true;
+            if (string.IsNullOrEmpty(name) || !name.StartsWith("planted", StringComparison.OrdinalIgnoreCase)) return CropNone;
+            if (name.IndexOf("Dead", StringComparison.OrdinalIgnoreCase) >= 0) return CropNone;
+            if (name.IndexOf("Helper", StringComparison.OrdinalIgnoreCase) >= 0) return CropNone;
+            if (name.IndexOf("Deco", StringComparison.OrdinalIgnoreCase) >= 0) return CropNone;
+            if (name.IndexOf("tree", StringComparison.OrdinalIgnoreCase) >= 0) return CropNone;   // plantedtreeGrassSeed etc.
+            if (name.EndsWith("Harvest", StringComparison.OrdinalIgnoreCase)) return CropWild;     // ...HarvestPlayer ends in Player
+            string family = CropFamily(name);
+            if (InList(ScConfig.MedicinalCrops, family)) return CropMedicinal;
+            if (InList(ScConfig.OtherCrops, family)) return CropOther;
+            return CropFood;
+        }
+
+        /// <summary>
+        /// Round FP1: a crop's family - its name after "planted", without a trailing HarvestPlayer or Harvest and then the stage
+        /// digits: plantedAloe3HarvestPlayer, plantedAloe1 and plantedAloe3Harvest are all Aloe; plantedGraceCorn2 is GraceCorn.
+        /// </summary>
+        public static string CropFamily(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "";
+            string f = name.StartsWith("planted", StringComparison.OrdinalIgnoreCase) ? name.Substring(7) : name;
+            if (f.EndsWith("HarvestPlayer", StringComparison.OrdinalIgnoreCase)) f = f.Substring(0, f.Length - 13);
+            else if (f.EndsWith("Harvest", StringComparison.OrdinalIgnoreCase)) f = f.Substring(0, f.Length - 7);
+            int end = f.Length;
+            while (end > 0 && char.IsDigit(f[end - 1])) end--;
+            return f.Substring(0, end);
+        }
+
+        private static bool InList(List<string> list, string family)
+        {
+            for (int i = 0; i < list.Count; i++)
+                if (string.Equals(list[i], family, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
         }
 
         // ---- the community window's bed line ----

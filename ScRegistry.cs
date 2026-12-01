@@ -1018,6 +1018,7 @@ namespace SurvivorCommunity
                     o.HasInvestBase = true;
                     break;
                 }
+                case "cropbase": o.CropBaseFp1 = val == "1"; break;      // round FP1: investbase's crops counted without wild crops
                 case "neglect": o.NeglectDay = I(val); break;
                 case "heard": o.AttackHeard = val == "1"; break;
                 case "stash":
@@ -1711,7 +1712,22 @@ namespace SurvivorCommunity
                 case "medsrestocked": c.MedsRestocked = Math.Max(0, I(val)); break;   // round md1: today's restocks (the ledger)
                 case "beds": c.Beds = I(val); break;
                 case "facilities": c.Facilities = I(val); break;
-                case "crops": c.Crops = I(val); break;
+                case "crops": c.Crops = I(val); break;                           // round FP1: the food crops only
+                // round FP1: the medicinal and other crops, and their per-chunk counts (keys an older build ignores)
+                case "medcrops": c.MedCrops = Math.Max(0, I(val)); break;
+                case "othercrops": c.OtherCrops = Math.Max(0, I(val)); break;
+                case "scancrops":
+                    // cx:cz:medicinal:other;... (zone chunks with any; the rest of scanmap's chunks have none). Any length from 4 fields
+                    // on: a later build may add one, and this build reads its first four
+                    c.ScanCrops.Clear();
+                    foreach (string part in val.Split(';'))
+                    {
+                        string[] f = part.Split(':');
+                        if (f.Length < 4) continue;
+                        int med = Math.Max(0, I(f[2])), other = Math.Max(0, I(f[3]));
+                        if (med > 0 || other > 0) c.ScanCrops[WorldChunkCache.MakeChunkKey(I(f[0]), I(f[1]))] = new[] { med, other };
+                    }
+                    break;
                 case "scanhome": { Vector3i v; if (TryVec(val, out v)) { c.ScanHome = v; c.HasScanHome = true; } break; }
                 case "scanmap":
                     // cx:cz:beds:facilities:crops;...
@@ -2354,6 +2370,23 @@ namespace SurvivorCommunity
                 }
                 sb.AppendLine("scanmap=" + sm);
             }
+            // round FP1: the medicinal and other crops (only when there are any: a save without them reads as before), and per chunk -
+            // never in scanmap, whose five fields an older build insists on
+            if (c.MedCrops > 0) sb.AppendLine("medcrops=" + c.MedCrops);
+            if (c.OtherCrops > 0) sb.AppendLine("othercrops=" + c.OtherCrops);
+            if (c.ScanCrops.Count > 0)
+            {
+                var sk = new StringBuilder();
+                foreach (KeyValuePair<long, int[]> kv in c.ScanCrops)
+                {
+                    if (kv.Value == null || kv.Value.Length < 2 || (kv.Value[0] <= 0 && kv.Value[1] <= 0)) continue;
+                    if (sk.Length > 0) sk.Append(';');
+                    sk.Append(WorldChunkCache.extractX(kv.Key).ToString(CultureInfo.InvariantCulture)).Append(':')
+                      .Append(WorldChunkCache.extractZ(kv.Key).ToString(CultureInfo.InvariantCulture)).Append(':')
+                      .Append(kv.Value[0].ToString(CultureInfo.InvariantCulture)).Append(':').Append(kv.Value[1].ToString(CultureInfo.InvariantCulture));
+                }
+                if (sk.Length > 0) sb.AppendLine("scancrops=" + sk);
+            }
             sb.AppendLine("radiodrop=" + c.RadioNextDrop.ToString(CultureInfo.InvariantCulture));
             sb.AppendLine("radiocall=" + c.RadioNextCallDay);
             if (legacy) sb.AppendLine("contactid=" + c.NextContactId);        // round MP6 (core): the world's (in [world] since MP6)
@@ -2636,6 +2669,7 @@ namespace SurvivorCommunity
             if (o.DemandUntil >= 0) sb.AppendLine("demand=" + o.DemandUntil + ":" + o.DemandAmmo + ":" + o.DemandFood);
             sb.AppendLine("invest=" + string.Join(",", Array.ConvertAll(o.Invest, x => x.ToString(CultureInfo.InvariantCulture))));
             if (o.HasInvestBase) sb.AppendLine("investbase=" + string.Join(",", Array.ConvertAll(o.InvestBase, x => x.ToString(CultureInfo.InvariantCulture))));
+            if (o.HasInvestBase && o.CropBaseFp1) sb.AppendLine("cropbase=1");      // round FP1 (an older build ignores it)
             if (o.NeglectDay >= 0) sb.AppendLine("neglect=" + o.NeglectDay);
             if (o.AttackUntil > 0) sb.AppendLine("heard=" + (o.AttackHeard ? 1 : 0));
             if (o.StashTotal > 0) sb.AppendLine("stash=" + string.Join(",", Array.ConvertAll(o.Stash, x => x.ToString(CultureInfo.InvariantCulture))));

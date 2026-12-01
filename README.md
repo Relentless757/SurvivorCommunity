@@ -258,9 +258,9 @@ Each survivor has one **specialty**, starting at 1 star and growing to 7. Their 
 
 | Specialty | Title | At home, each day | Supply runs | Crafting skills |
 |---|---|---|---|---|
-| **Medicine** | Medic | Your best medic stretches medical bundles: one bundle heals 1 + (stars x 0.5, rounded down) injuries | | Medical |
+| **Medicine** | Medic | Your best medic stretches medical bundles: one bundle heals 1 + (stars x 0.5, rounded down) injuries. Only while a medic is at home do the base's medicinal crops give medical (1 a day per 5 crops), and your best medic makes it 1 per 4 from level 4 and 1 per 3 from level 7 | | Medical |
 | **Cooking** | Cook | Your best cook saves food: 1 a day per 2 stars, rounded up (1 at 1 and 2 stars, 4 at 7), never more than half of what the community eats. A cook at home can **prepare a feast** (section 4, The feast) | Better food runs | Food |
-| **Gardening** | Gardener | The garden needs no gardener (1 food a day per 5 crops), but your best gardener at home makes it 1 per 4 crops from level 4 and 1 per 3 from level 7. Only that one counts | Better water runs | Seeds |
+| **Gardening** | Gardener | The garden needs no gardener (1 food a day per 5 food crops), but your best gardener at home makes it 1 per 4 crops from level 4 and 1 per 3 from level 7. Only that one counts | Better water runs | Seeds |
 | **Mechanics** | Mechanic | | Better materials and fuel runs | Workstations, vehicles, traps, robotics |
 | **Chemistry** | Chemist | | Better medicine runs | Explosives, medical, electrician |
 | **Craftsmanship** | Craftsman | Craftsmen pack more efficiently: the packing station needs 4% fewer points per bundle per star of all your craftsmen (never below 60%) | | Armor, backpacks, every weapon kind, tools |
@@ -416,7 +416,8 @@ a whole number of bundle units: nothing is carried over to the next day, and not
 - **Water:** 1 bundle unit per member a day, minus what your dew collectors and wells make.
 - Members posted at an outpost, on the road to or from one, or out on a run eat and drink as well. Members still on their
   way to the base (a group that joined you) eat and drink nothing until they arrive.
-- **Medical:** one medical unit per injured member, which heals them (a good medic heals several with one).
+- **Medical:** one medical unit per injured member, which heals them (a good medic heals several with one). What the
+  medicinal crops give (below) goes into the stockpile first.
 - **Ammo** has no daily upkeep. It is spent only when a member's gun is refilled at home or at an outpost (section 15).
 
 If the stockpile runs out:
@@ -436,8 +437,17 @@ SC counts what you build inside the home zone every few seconds:
 - **Beds:** every bedroll, bed and bunk bed (and bed mods that work like them), plus bare-frame beds, mattresses and
   hospital beds. A bunk frame with no mattress and a rolled-up mattress do not count. One bed per member.
 - **Facilities:** campfire, workbench, forge, chemistry station and cement mixer.
-- **Crops:** living planted crops: the garden turns them into food every day (1 per 5 crops; 1 per 4 or 3 with a
-  good gardener at home, see the Gardening specialty).
+- **Crops:** crops you grow from a seed: every stage from the seedling to the ripe plant counts, one per farm plot. Wild
+  crops never count: the ripe plants that grow in the wild or stand in a building's garden when you find it. Harvest
+  one and plant a seed in its place, and the new plant counts. Mushrooms you plant count anywhere, as they grow off
+  farmland too.
+  - **Food crops** (corn, potatoes, pumpkins, blueberries, mushrooms, yucca, super corn and coffee): the garden turns
+    them into food every day (1 per 5 crops; 1 per 4 or 3 with a good gardener at home, see the Gardening specialty).
+  - **Medicinal crops** (aloe, goldenrod and chrysanthemum) give medical instead of food: 1 a day per 5 of them, but
+    only while a survivor with the Medicine specialty is at home (1 per 4 or 3 with a good medic, see the Medicine
+    specialty). With no medic home, they give nothing that day.
+  - **Other crops** (cotton and hops) give nothing yet; the Facilities tab lists them.
+  - `MedicinalCrops` and `OtherCrops` (section 20) sort other mods' crops.
 - A part of the claim that is not loaded keeps its last count, so walking away does not lose your beds.
 - The community window's **Facilities** tab lists them with what each one does (section 17).
 
@@ -1416,7 +1426,7 @@ What it makes depends on the building:
 | A big building (tier 4 or 5) | +1 |
 | Each member posted there | +1 |
 | A posted member whose specialty fits (any stars) | +1, once |
-| Built up: 2 beds and 1 facility you built inside (a food outpost may count 10 crops for the facility) | +1 |
+| Built up: 2 beds and 1 facility you built inside (a food outpost may count 10 crops you planted for the facility; wild crops never count) | +1 |
 | Mode | quiet -1 (it can make nothing), push +1 |
 | Every outpost of the same kind after the best | -1 (never below 1) |
 
@@ -2161,8 +2171,9 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
   last attack's result (with any salvage). **Lights out / Lights on** (section 9).
 - **Beds:** beds against members, the morale they give, and which beds count.
 - **Water:** what the wells and dew collectors make against what your people drink.
-- **Farm plots:** the living crops in the base, the food they give a day, how many crops a food takes (and the gardener
-  who lowers it), and how many more crops make the next food.
+- **Farm plots:** the crops you grow in the base by kind: the food crops and the food they give a day, the medicinal
+  crops and the medical they give (or that they need a medic at home), the other crops, and how many crops a unit
+  takes. Its notes name the gardener and the medic who lower that, and how many more crops make the next unit.
 - **Workshop:** workbenches, forges, chemistry stations and cement mixers. **Call to work** shows your residents: pick
   one, and they come to you for a work shift (pick someone already on one to end it).
 - **Campfire:** the state of the round of drinks, the feast and rationing, what each costs and gives (with your
@@ -2300,6 +2311,10 @@ These are the ones you are most likely to change. The file has many more.
 | `MemberWaterPerDay` | 1 | Water units each member drinks a day (a whole number) |
 | `CookStarsPerFood` / `CropsPerFood` | 2 / 5 | The cook saves 1 food a day per this many stars (rounded up); the garden makes 1 food per this many crops |
 | `GardenerCropsPerFood` | 4:4,7:3 | `level:crops` pairs: from that level, the best gardener at home lowers the crops one food takes to that many (empty: no gardener bonus) |
+| `CropsPerMeds` | 5 | Medicinal crops give 1 medical a day per this many, only while a survivor with the Medicine specialty is at home (0: they give nothing) |
+| `MedicCropsPerMeds` | 4:4,7:3 | `level:crops` pairs, as `GardenerCropsPerFood`, for the best medic at home |
+| `MedicinalCrops` | Aloe,Goldenrod,Chrysanthemum | Crop families that give medical instead of food. A crop's family is its block name after `planted`, without the stage (`plantedAloe3HarvestPlayer` is `Aloe`); add another mod's crops here |
+| `OtherCrops` | Cotton,Hop,Snowberry | Crop families that give nothing yet. Every crop in neither list is food |
 | `PointsPerBundleFood` (and `...Water`, `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Luxury`) | 400 (200, 300, 2000, 1000, 60, 300) | Trade value that makes one bundle unit (each piece counts the game's price divided by its bundle size: one wood is 0.5) |
 | `LuxuryItems` | beer, Grandpa's drinks | Items that pack as luxuries |
 | `BundleOpen` | true | Bundles can be opened into goods (false: they cannot, as before) |

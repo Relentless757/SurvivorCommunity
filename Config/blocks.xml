@@ -314,7 +314,7 @@
 			<property name="RaiderArmorResist" value="0.0" />
 			<!-- specialties at the day rollover (round ie1, whole bundles): the best cook at home saves 1 food a day per
 			     CookStarsPerFood stars, rounded up (1, 1, 2, 2, 3, 3, 4 at 2), never more than half the day's food; the garden
-			     (round fd1) turns the living crops in the zone into 1 food per CropsPerFood crops, no gardener needed, and the
+			     (round fd1) turns the living food crops in the zone into 1 food per CropsPerFood crops, no gardener needed, and the
 			     best gardener at home lowers that from a level on (GardenerCropsPerFood, level:crops - 4:4,7:3 is 1 per 4 from
 			     level 4 and 1 per 3 from level 7; only that one gardener counts); one medical bundle heals 1 + floor(medic stars
 			     x MedicPerStar) injuries; craftsmen lower the packing threshold by PackBonusPerStar per star (floor 60%).
@@ -322,6 +322,16 @@
 			<property name="CookStarsPerFood" value="2" />
 			<property name="CropsPerFood" value="5" />
 			<property name="GardenerCropsPerFood" value="4:4,7:3" />
+			<!-- crops by kind (round FP1): only crops grown from a seed count (a seed's stages and the ripe ...HarvestPlayer
+			     block, never the wild ...Harvest one that biomes and buildings place). A crop's family is its name after
+			     "planted" without the stage (plantedAloe3HarvestPlayer is Aloe). MedicinalCrops give medical instead of food:
+			     1 a day per CropsPerMeds of them, and only while a resident with the Medicine specialty is at home; the best one
+			     lowers that from a level on (MedicCropsPerMeds, the gardener's level:crops format). OtherCrops give nothing yet.
+			     Every other crop is food. Add a modded crop's family to a list to sort it; an empty value empties the list. -->
+			<property name="CropsPerMeds" value="5" />
+			<property name="MedicCropsPerMeds" value="4:4,7:3" />
+			<property name="MedicinalCrops" value="Aloe,Goldenrod,Chrysanthemum" />
+			<property name="OtherCrops" value="Cotton,Hop,Snowberry" />
 			<property name="MedicPerStar" value="0.5" />
 			<property name="PackBonusPerStar" value="0.04" />
 			<!-- base scan: 0 = the whole claim zone, above 0 = only this many blocks around the home block;

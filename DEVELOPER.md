@@ -257,10 +257,11 @@ build (`ScNet.Protocol`, 13 since round IN4); see "Multiplayer" below and README
   (Wits, `DailyWitsXp`).
 - **Specialties** work at the day rollover, for stationed members only. The best **cook** saves 1 food a
   day per `CookStarsPerFood` (2) stars, rounded up, never more than half the day's food. The **garden** turns
-  living crops inside the base into 1 food bundle per `CropsPerFood` (5) crops with no gardener needed (round fd1;
+  living food crops inside the base into 1 food bundle per `CropsPerFood` (5) crops with no gardener needed (round fd1;
   before it 10, at most 1 per gardener star); the best gardener at home lowers that to `GardenerCropsPerFood`'s figure
   for its level (`4:4,7:3`), only that one counting (`ScEconomy.CropsPerFood`). A **medic** stretches medical bundles (one bundle heals
-  1 + floor(stars x `MedicPerStar`) injuries). **Craftsmen** lower the packing threshold at the station
+  1 + floor(stars x `MedicPerStar`) injuries), and only while one is at home do the medicinal crops give medical (round
+  FP1: 1 per `CropsPerMeds`, lowered by `MedicCropsPerMeds`; see **Farm plots by kind (round FP1)**). **Craftsmen** lower the packing threshold at the station
   (`PackBonusPerStar`, floor 60%). Mechanics and Chemistry pay off on supply runs (milestone 5). Doing the
   job earns specialty XP.
 - **Traits** now show on the NPC as buffs with a description, `eats=` and `nohungermood=` apply, Quick Study
@@ -274,8 +275,9 @@ build (`ScNet.Protocol`, 13 since round IN4); see "Multiplayer" below and README
   **Beds** are every sleeping-bag class block (bedrolls, king beds, bunk beds, and bed mods that use
   that class) with `BedsBySleepingBag`, plus the `BedBlocks` name prefixes (bare-frame beds, mattresses,
   hospital beds), minus `BedBlocksExclude` (a bunk frame with no mattress, a rolled-up mattress).
-  Facilities match `FacilityBlocks` by name; crops are model-shaped `planted*` blocks (the flat flower
-  crops are not food and do not count). `ScanRadius` above 0 limits the count to that many blocks
+  Facilities match `FacilityBlocks` by name; crops are `planted*` blocks grown from a seed, by kind (round FP1:
+  wild ones never count, and the crops that are not model blocks come from a pass over the block layers - see
+  **Farm plots by kind (round FP1)**). `ScanRadius` above 0 limits the count to that many blocks
   around the land claim block.
 - **Console:** `sc xp <id|name> <cardio|wits|fighting|shooting|spec> <n>`, `sc injure <id|name>`, `sc scan`.
 
@@ -2328,7 +2330,8 @@ The two mods talk only through CVars on the local player; without SurvivorOrigin
 `Traits` table (weight, `eats=`, `nohungermood=`, morale/mood offsets, starting skill bonus, preferred
 specialty, XP multiplier, `runbundles=` / `runkinds=` / `runfrom=`, the mining runs' `yield=` / `haul=`, timid; round H1: `hidden=` and the hidden traits' keys, see **Hidden traits (round H1)**; round H2: `outburst=`, `stubborn=`, `medic=`, `revealon=`, see **Hidden traits (round H2)**), the hidden-trait settings `HiddenTraits`, `HiddenTraitChance`, `HiddenRevealBond`, `HiddenRevealDays`, `HiddenTraitRefusals`,
 plus the milestone-3 numbers `MeleePerStar`, `RangedPerStar`,
-`SpeedPerStar`, `HealthPerStar`, `CookStarsPerFood`, `CropsPerFood`, `MedicPerStar`, `PackBonusPerStar`,
+`SpeedPerStar`, `HealthPerStar`, `CookStarsPerFood`, `CropsPerFood`, `GardenerCropsPerFood`, `CropsPerMeds`, `MedicCropsPerMeds`,
+`MedicinalCrops`, `OtherCrops` (round FP1), `MedicPerStar`, `PackBonusPerStar`,
 `ScanRadius`, `FollowXpSeconds`, `DailyWitsXp`, the starting skills `SkillFloorByTier`, `StandoutSkillChance`,
 `StartSkillCap`, and for the player-body survivors `SurvivorGearSets`, `SurvivorGearPieceChance`, `SurvivorGearAlwaysChest`, `SurvivorGearMixChance`,
 `SurvivorGearQualityMin/Max` (sc gear), `GearSetTiers`, `GearSetLastTier`, `GearTierWeights`, `GearQualityByTier`, `SurvivorOutfitShare`, `RaiderOutfitShare`, the `Outfits` table,
@@ -5275,6 +5278,73 @@ props and makes vanilla's ham radio a way to the radio station. No protocol chan
   a session start can flap the look off and on once before the first power tick; near 18 or more neon signs the stand-in
   loop `NeonSignLP` (MaxVoices 18) may not start until the next off/on; a pooled vanilla `radioHam` model keeps the
   (disabled) `ScPoweredLook` and loop child and an explicit `_EmissionColor` equal to its own.
+
+## Farm plots by kind (round FP1)
+
+Round FP1 (2026-12-01, the user's decisions) fixes two faults of the garden: wild crops counted, and every crop counted as
+food. No protocol change (13), no new Harmony target (257); new save keys below, each one an older build ignores.
+
+- **The rule** (`ScScan.CropKind`, `CropFamily`). A `planted*` block that is dead, a helper, a deco or a tree is no crop (as
+  before). A name ending in `Harvest` (not `HarvestPlayer`) is **wild** and never counts: vanilla's biome decorations and
+  POI prefabs place the plain `plantedX3Harvest` (and the `...HarvestRandomHelper` placeholders resolve to it), while a seed
+  grows `plantedX1` -> `plantedX2` -> `plantedX3HarvestPlayer` (`PlantGrowing.Next`). Every other one counts, sorted by its
+  **family** - the name after `planted` without a trailing `HarvestPlayer`/`Harvest` and the stage digits
+  (`plantedGraceCorn3HarvestPlayer` is `GraceCorn`) - matched whole, any case: `MedicinalCrops` (default
+  `Aloe,Goldenrod,Chrysanthemum`), `OtherCrops` (`Cotton,Hop,Snowberry`), anything else food. Modded crops that follow
+  vanilla's naming fall under the same rule; a modded family is sorted by adding it to a list. Vanilla's snowberry has no
+  seed (`NOT_USED`, its stage 2 even grows into the wild block), so it never shows in practice. A POI farm counts once its
+  wild crops are harvested and replanted from seeds; SC's members replant only `...HarvestPlayer` crops they pick
+  (`ScJobs.IsPlayerCrop`), so the first replanting of a POI farm is the player's.
+- **The table** (`ScScan.EnsureTable`): each crop type's kind (`KCrop`, `KMedCrop`, `KOtherCrop`; a wild type `KNone`) goes
+  into `kinds` when its shape is `BlockShapeModelEntity` (counted from the chunk's model list, `blockEntityStubs`, as
+  before), else into `voxelKinds`. The log's `scan:` line at the first scan counts the types of each kind.
+- **The voxel pass** (`VoxelCrops`, `VoxelPass`): goldenrod, chrysanthemum and snowberry are `Shape=BillboardPlant` at every
+  stage, so the model lists never hold them. When a food or medicinal type is a voxel type (`voxelPays`; vanilla: goldenrod
+  and chrysanthemum), `Count` also reads the chunk's block layers (`Chunk.m_BlockLayers`, 4 blocks high each): no
+  `BlockValue` is built - the 8-bit array (or the layer's one value) and the 24-bit array's id byte make the type, a table
+  lookup its kind, the third byte's `ChildMask` bit skips the child cells (a `1,2,1` plant's top), so each plant counts once
+  at its parent. A layer with no 24-bit array holds only ids under 256 and is skipped whole unless a voxel type has such an
+  id (`voxelLowIds`): nearly every underground layer is plain terrain. Nothing above the chunk's highest block
+  (`GetMaxHeight`, the height map, which plants are in) is read. A crop found is checked against `ScanRadius` and
+  `ScZone.Contains`. Each chunk's result is kept for `VoxelSeconds` (10 s, spread 0.75x-1.25x by chunk key, so the window's
+  one-second scans recount a few chunks at a time), and redone when the chunk was reloaded (another `Chunk`) or on `sc scan`
+  (forced); the cache is per community (`ScanState.Voxel`) and session only. Server only: the scan never runs on a
+  client. A pass that throws turns it off for the world with one log line; the model-block counts go on. Cost: the offline
+  harness timed the shipped `VoxelPass` on built chunks under .NET 8 at about 10 us a chunk with 4 layers of buildings,
+  15 us with 12, 25 us with 24 and 38 us with 48; Unity's Mono is slower (expect 2-4 times that), so a vanilla claim's
+  9-16 chunks cost well under a millisecond on a full pass, and `sc scan` prints the real figure (`billboard crops:`
+  chunks, layers read, ms).
+- **Counts and keys.** `Community.Crops` is now the **food** crops (saved as `crops=` and in `scanmap=`'s fifth field, so an
+  older build reads a sane value; `scanmap=` keeps exactly five fields). New: `MedCrops` (`medcrops=`), `OtherCrops`
+  (`othercrops=`) and per chunk `ScanCrops` (`scancrops=cx:cz:medicinal:other;...`, only chunks with any; the parser reads
+  any entry of 4 fields or more). All three are written only when there is something, so a save without them is byte for
+  byte as before; they go to clients in the snapshot like `crops=`. The may-rise-not-fall rule covers them; chunks that left
+  the zone drop out. An old save's chunk counts (the old rule) stay until each chunk is counted again.
+- **The garden and the medicine.** `ScEconomy.Harvest` reads `Crops` only. `ScEconomy.HerbalMeds(out medic, out per)`: 1 Meds
+  a day per `CropsPerMeds(out medic)` medicinal crops, the remainder dropped, only while a resident with the Medicine
+  specialty is at home - `ScSkills.BestSpecialist(Specialty.Medicine)`, the gardener's "at home" test (Resident, not on a
+  run; a Squeamish one never counts). The hidden trait Former Medic (`ScHidden.ActsAsMedic`) is not a Medicine specialist
+  and does not count. `MedicCropsPerMeds` (`4:4,7:3`, the gardener's format, parsed by the shared `ParseLevelCrops`) lowers
+  `CropsPerMeds` (5) by the best medic's level. No one-day modifier, so the rollover, `DailyFlow` (gain), `NeedForRollover`
+  (the Meds need less `HerbalMeds`) and the windows agree. `ScStockpile.DailyConsume` adds it to the Meds before the
+  injured are treated (as the garden's food lands before the meal), with the line `scDailyHerbal`; the medic who makes it
+  gets 2 specialty XP, and the gardeners at home learn from any crop (food, medicinal or other).
+- **Outposts** (`ScScan.CountArea`) count every kind but never a wild crop; there is no voxel pass there, so an outpost's
+  goldenrod and chrysanthemum do not count. A base counted before FP1 (`InvestBase[2]`) included the building's wild crops,
+  which no count includes now: `ScGarrison.Visit` sets that crop base to 0 once, at the first count after the update, and
+  marks the outpost (`Outpost.CropBaseFp1`, saved as `cropbase=1`; set at once for an outpost established by FP1).
+- **The UI.** The Farm plots facility (`ScFacilityTab.AddFarm`) has four fact rows (the window's limit): food crops with
+  their food a day, medicinal crops with their medical a day or "needs a medic at home", other crops, and the crops a unit
+  takes; the gardener, the medic, the next unit and the rules are in its About text. The window's subtitle shows the
+  medicinal crops beside the food crops (`scWinSubtitleHerbs`) when there are any. A client works the figures out from its
+  copy of the registry, as it does the garden's.
+- **Console.** `sc scan` prints the crops by kind, the block types of each kind (wild ones too), the voxel pass's last run and
+  the medicinal crops' medical a day with the medic; `sc status` adds `medcrops=` / `othercrops=` and the medicinal crops'
+  part of the next rollover.
+- **Checks** (offline): every vanilla `planted*` block through the shipped `CropKind` (every `...3Harvest` wild, every
+  `...HarvestPlayer` counted, each family's three seed stages in its kind); the new keys' round trip, the client snapshot,
+  an older build reading FP1's text; `HerbalMeds` by the medic's level and status; `VoxelPass` on hand-built chunks
+  (parents only, kinds, zone, radius, the height cap and the low-id skip).
 
 ## How it hangs together (for modders)
 

@@ -327,6 +327,22 @@ namespace SurvivorCommunity
         /// <summary>GardenerCropsPerFood as two parallel lists, levels ascending: from GardenerCropLevels[i] on, GardenerCrops[i].</summary>
         public static int[] GardenerCropLevels = { 4, 7 };
         public static int[] GardenerCrops = { 4, 3 };
+        /// <summary>
+        /// Round FP1 (the user 2026-12-01): medicinal crops (MedicinalCrops) give 1 Meds a day per CropsPerMeds of them, the
+        /// remainder dropped, only while a resident with the Medicine specialty is at home; the best one lowers it from a level on
+        /// (MedicCropsPerMeds, GardenerCropsPerFood's format: "4:4,7:3"). 0 = medicinal crops give nothing (ScEconomy.HerbalMeds).
+        /// </summary>
+        public static int CropsPerMeds = 5;
+        /// <summary>MedicCropsPerMeds as two parallel lists, levels ascending: from MedicCropLevels[i] on, MedicCrops[i].</summary>
+        public static int[] MedicCropLevels = { 4, 7 };
+        public static int[] MedicCrops = { 4, 3 };
+        /// <summary>
+        /// Round FP1: crop families (the name after "planted", stage digits and Harvest/HarvestPlayer cut: plantedAloe3HarvestPlayer
+        /// is Aloe) that are medicinal (MedicinalCrops: medical, not food) or give nothing (OtherCrops); every other crop is food.
+        /// Matched whole, any case (ScScan.CropKind). An empty value empties the list.
+        /// </summary>
+        public static readonly List<string> MedicinalCrops = new List<string>();
+        public static readonly List<string> OtherCrops = new List<string>();
         /// <summary>Medicine: injuries healed per medical bundle = 1 + floor(medic stars x MedicPerStar).</summary>
         public static float MedicPerStar = 0.5f;
         /// <summary>Craftsmanship: packing threshold multiplier 1 - PackBonusPerStar x craftsman stars (floor 0.6).</summary>
@@ -1525,6 +1541,8 @@ namespace SurvivorCommunity
             MaxFollowers = 2;
             MemberFoodPerDay = 1;                  // round ie1: whole numbers (ScEconomy)
             CookStarsPerFood = 2; CropsPerFood = 5; GardenerCropLevels = new[] { 4, 7 }; GardenerCrops = new[] { 4, 3 };   // round fd1
+            CropsPerMeds = 5; MedicCropLevels = new[] { 4, 7 }; MedicCrops = new[] { 4, 3 };                                // round FP1
+            MedicinalCrops.Clear(); OtherCrops.Clear();                                                                       // round FP1: Defaults fills them
             AmmoPerRangedDay = 0.25f;
             PointsPerBundle[0] = 400; PointsPerBundle[1] = 300; PointsPerBundle[2] = 2000; PointsPerBundle[3] = 1000; PointsPerBundle[4] = 60;     // round pv1: Fuel 60
             PointsPerBundle[5] = 200; PointsPerBundle[6] = 300;
@@ -1849,6 +1867,8 @@ namespace SurvivorCommunity
             WellBlocks.AddRange(new[] { "OakravenWaterFiller1", "OakravenWaterFiller2", "OakravenWaterFiller3", "OakravenWaterFiller4", "OakravenWaterFiller5" });
             DewCollectorBlocks.Add("cntDewCollector");
             FacilityBlocks.AddRange(new[] { "campfire", "workbench", "forge", "chemistryStation", "cementMixer" });
+            MedicinalCrops.AddRange(new[] { "Aloe", "Goldenrod", "Chrysanthemum" });     // round FP1: crop families (ScScan.CropKind)
+            OtherCrops.AddRange(new[] { "Cotton", "Hop", "Snowberry" });
             SuppliesFavours.Add(new KeyValuePair<Resource, int>(Resource.Food, 15));
             SuppliesFavours.Add(new KeyValuePair<Resource, int>(Resource.Meds, 5));
             SuppliesFavours.Add(new KeyValuePair<Resource, int>(Resource.Ammo, 60));
@@ -2150,7 +2170,11 @@ namespace SurvivorCommunity
                 ParseFloat(p, "RaiderArmorResist", ref RaiderArmorResist, -1f, 0f);
                 ParseInt(p, "CookStarsPerFood", ref CookStarsPerFood, 0, 7);        // round ie1
                 ParseInt(p, "CropsPerFood", ref CropsPerFood, 0, 1000);
-                ParseGardenerCrops(p);                                             // round fd1
+                ParseLevelCrops(p, "GardenerCropsPerFood", ref GardenerCropLevels, ref GardenerCrops);     // round fd1
+                ParseInt(p, "CropsPerMeds", ref CropsPerMeds, 0, 1000);                                     // round FP1
+                ParseLevelCrops(p, "MedicCropsPerMeds", ref MedicCropLevels, ref MedicCrops);
+                ParseList(p, "MedicinalCrops", MedicinalCrops);
+                ParseList(p, "OtherCrops", OtherCrops);
                 ParseFloat(p, "MedicPerStar", ref MedicPerStar, 0f, 5f);
                 ParseFloat(p, "PackBonusPerStar", ref PackBonusPerStar, 0f, 0.4f);
                 ParseInt(p, "ScanRadius", ref ScanRadius, 0, 1000);
@@ -3092,6 +3116,7 @@ namespace SurvivorCommunity
                 SurvivorCommunityModApi.LogPatchedTargets();       // round fd2 (t88): DebugLogging is known now
                 parsed = true;
                 ScLog.Out("config: MaxMembers=" + MaxMembers + " MaxFollowers=" + MaxFollowers + " MemberFoodPerDay=" + MemberFoodPerDay + " cook/crops=" + CookStarsPerFood + "/" + CropsPerFood
+                          + " cropsPerMeds=" + CropsPerMeds + " medicinalCrops=" + string.Join("/", MedicinalCrops.ToArray()) + " otherCrops=" + string.Join("/", OtherCrops.ToArray())   // round FP1
                           + " AmmoPerRangedDay=" + AmmoPerRangedDay + " PointsPerBundle=[" + string.Join(",", Array.ConvertAll(PointsPerBundle, x => x.ToString())) + "]"
                           + " PostRadius=" + PostRadius + " AutoHomeFirstClaim=" + AutoHomeFirstClaim + " DefendBaseRadius=" + DefendBaseRadius + " LowMoraleDays=" + LowMoraleDays + " traits=" + Traits.Count
                           + " beds=" + BedBlocks.Count + " facilities=" + FacilityBlocks.Count + " favours=" + SuppliesFavours.Count
@@ -3552,12 +3577,12 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round fd1: GardenerCropsPerFood, "level:crops" pairs ("4:4,7:3"), sorted by level; empty = no gardener bonus. A bad
-        /// pair keeps the defaults with one warning.
+        /// pair keeps the defaults with one warning. Round FP1: any such key (MedicCropsPerMeds too) into its two lists.
         /// </summary>
-        private static void ParseGardenerCrops(DynamicProperties p)
+        private static void ParseLevelCrops(DynamicProperties p, string key, ref int[] levels, ref int[] crops)
         {
             string raw;
-            if (!p.Values.TryGetValue("GardenerCropsPerFood", out raw)) return;
+            if (!p.Values.TryGetValue(key, out raw)) return;
             var pairs = new List<KeyValuePair<int, int>>();
             foreach (string part in (raw ?? "").Split(','))
             {
@@ -3568,15 +3593,15 @@ namespace SurvivorCommunity
                 if (lc.Length != 2 || !int.TryParse(lc[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out lv)
                     || !int.TryParse(lc[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out cr) || lv < 1 || lv > 100 || cr < 1 || cr > 1000)
                 {
-                    ScLog.Warn("config GardenerCropsPerFood=" + raw + ": '" + t + "' is not level:crops (e.g. 4:4) - keeping the defaults");
+                    ScLog.Warn("config " + key + "=" + raw + ": '" + t + "' is not level:crops (e.g. 4:4) - keeping the defaults");
                     return;
                 }
                 pairs.Add(new KeyValuePair<int, int>(lv, cr));
             }
             pairs.Sort((a, b) => a.Key.CompareTo(b.Key));
-            GardenerCropLevels = new int[pairs.Count];
-            GardenerCrops = new int[pairs.Count];
-            for (int i = 0; i < pairs.Count; i++) { GardenerCropLevels[i] = pairs[i].Key; GardenerCrops[i] = pairs[i].Value; }
+            levels = new int[pairs.Count];
+            crops = new int[pairs.Count];
+            for (int i = 0; i < pairs.Count; i++) { levels[i] = pairs[i].Key; crops[i] = pairs[i].Value; }
         }
 
         private static void ParseFloat(DynamicProperties p, string key, ref float v, float min, float max)

@@ -533,10 +533,21 @@ namespace SurvivorCommunity
         /// from the injury Meds (the daily ledger shows both, decision 23). Saved as medsrestocked=.
         /// </summary>
         public int MedsRestocked;
-        /// <summary>Beds / facilities / crops inside the zone (ScScan: recounted every few seconds from the loaded chunks).</summary>
+        /// <summary>
+        /// Beds / facilities / crops inside the zone (ScScan: recounted every few seconds from the loaded chunks). Round FP1: Crops
+        /// is the FOOD crops grown from a seed (saved as crops=, scanmap='s fifth field: what an older build reads); MedCrops the
+        /// medicinal ones (medcrops=) and OtherCrops the ones that give nothing (othercrops=). Wild crops count in none.
+        /// </summary>
         public int Beds;
         public int Facilities;
         public int Crops;
+        public int MedCrops;
+        public int OtherCrops;
+        /// <summary>
+        /// Round FP1: per zone chunk (ScanChunks' keys), {medicinal crops, other crops} at its last count - only chunks with any
+        /// (saved as scancrops=cx:cz:med:other;...). A chunk that is not loaded keeps its last count, as in ScanChunks.
+        /// </summary>
+        public readonly Dictionary<long, int[]> ScanCrops = new Dictionary<long, int[]>();
         /// <summary>
         /// ScScan's last count per zone chunk, key WorldChunkCache.MakeChunkKey(cx, cz), value {cx, cz, beds,
         /// facilities, crops}: a chunk that is not loaded keeps its last count. Valid for ScanHome only.

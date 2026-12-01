@@ -12,6 +12,15 @@
 - **The radio station looks and sounds powered:** without power its dials are dark and it is silent; with power they light
   up and it hums quietly (a stand-in sound until SC has its own radio static). What it does hasn't changed, and every
   player sees the same (section 10).
+- **Farm plots count only what you grow:** wild crops near your base, and the ripe crops already standing in a
+  building's garden, no longer count. Every crop you grow from a seed does, at every stage; harvest a wild one and plant a
+  seed in its place, and it counts (section 4).
+- **Medicinal crops give medical:** aloe, goldenrod and chrysanthemum no longer count as food. They give 1 medical a day
+  per 5 plants, but only while a survivor with the Medicine specialty is at home, and a good medic makes it 1 per 4 or
+  1 per 3. Goldenrod and chrysanthemum count now too. Cotton and hops give nothing yet; coffee is food (section 4).
+- **The Farm plots facility** lists the food, medicinal and other crops apart, with what each gives a day, and the new
+  settings `CropsPerMeds`, `MedicCropsPerMeds`, `MedicinalCrops` and `OtherCrops` sort and tune them, other mods' crops too
+  (sections 17 and 20).
 - **Ham radios:** the ham radios in buildings can be picked up (not in a trader's compound, with the default trader-area setting, or another player's land claim)
   and turned into a Radio Station in your backpack with 2 electrical parts and 2 duct tape. The workbench recipe stays, and
   a wrench still takes a ham radio apart for parts (sections 10 and 18).

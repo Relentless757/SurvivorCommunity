@@ -462,7 +462,8 @@ namespace SurvivorCommunity
         // ---- daily use ----
 
         /// <summary>
-        /// One day of the community: the wells and dew collectors fill the water store, the garden adds its food, then food and
+        /// One day of the community: the wells and dew collectors fill the water store, the garden adds its food and the medicinal
+        /// crops their medical while a medic is at home (round FP1), then food and
         /// water for every member who has arrived (round ie1: whole units from ScEconomy, nothing carried), meds for injured
         /// members (one per injury, healing it), and the day's ammo resupplies reported (no ammo upkeep), and the Meds the
         /// members' own medical restocks took (round md1). Appends a summary line.
@@ -485,11 +486,25 @@ namespace SurvivorCommunity
             // lowered by the best gardener at home (ScEconomy.Harvest), the remainder dropped, never carried; no gardener needed.
             // Every gardener at home still learns from tending them.
             int harvested = ScEconomy.Harvest();
-            if (c.Crops > 0)
+            if (harvested > 0) c.Add(Resource.Food, harvested);
+            // round FP1: every crop grown in the base teaches the gardeners at home (food, medicinal or other; wild crops never count)
+            if (c.Crops > 0 || c.MedCrops > 0 || c.OtherCrops > 0)
             {
-                if (harvested > 0) c.Add(Resource.Food, harvested);
                 foreach (var g in ScRegistry.Members.Values)
                     if (g.Specialty == Specialty.Gardening && g.IsHome && g.Status != MemberStatus.OnRun) ScSkills.AddSpecialtyXp(g, 2f);
+            }
+
+            // Medicinal crops (round FP1, the user 2026-12-01): 1 medical per CropsPerMeds medicinal crops, lowered by the best
+            // medic at home (ScEconomy.HerbalMeds), the remainder dropped - and only while a resident with the Medicine specialty
+            // is at home. Into the stockpile before the injured are treated below, as the garden's food lands before the meal;
+            // the medic who makes it learns from it.
+            Member herbalist;
+            int herbPer;
+            int herbal = ScEconomy.HerbalMeds(out herbalist, out herbPer);
+            if (herbal > 0)
+            {
+                c.Add(Resource.Meds, herbal);
+                if (herbalist != null) ScSkills.AddSpecialtyXp(herbalist, 2f);
             }
 
             // food (round ie1): ScEconomy.FoodEaten - MemberFoodPerDay a member who has arrived (a trait's eats= instead), less
@@ -558,6 +573,7 @@ namespace SurvivorCommunity
             summary.Append(string.Format(Localization.Get("scDailyUse"), foodUsed, medsUsed, ammoUsed, waterUsed));
             if (restocked > 0) summary.Append(' ').Append(string.Format(Localization.Get("scDailyMedsRestock"), restocked));
             if (harvested > 0) summary.Append(' ').Append(string.Format(Localization.Get("scDailyHarvest"), harvested));
+            if (herbal > 0) summary.Append(' ').Append(string.Format(Localization.Get("scDailyHerbal"), herbal));   // round FP1
             if (rationCut > 0) summary.Append(' ').Append(string.Format(Localization.Get("scDailyRationed"), rationCut));   // round fd1
             if (drawn > 0) summary.Append(' ').Append(string.Format(Localization.Get("scDailyWells"), drawn));
             if (hungry) summary.Append(' ').Append(Localization.Get("scDailyHungry"));
@@ -573,7 +589,8 @@ namespace SurvivorCommunity
         /// Whole bundles of each resource the next rollover will want (the Home Status panel shows a stock below it in red).
         /// Round ie1: every figure is the rollover's own function (ScEconomy), so the panel and the rollover agree:
         ///   food      - ScEconomy.FoodEaten (the members who have arrived, their traits, the cook), less ScEconomy.Harvest;
-        ///   meds      - one bundle per healsPerBundle injured members the outpost clinic does not cover;
+        ///   meds      - one bundle per healsPerBundle injured members the outpost clinic does not cover, less ScEconomy.HerbalMeds
+        ///               (round FP1: the medicinal crops' medical lands first);
         ///   ammo      - no upkeep (D3): 1 while any member at home fights with a gun, so an empty stockpile (no resupply)
         ///               shows red;
         ///   materials - ScEconomy.Upkeep, the producing outposts' upkeep by level;
@@ -604,7 +621,7 @@ namespace SurvivorCommunity
             bool gunner = false;
             foreach (var m in ScRegistry.Members.Values)
                 if (m.Ranged && m.Status == MemberStatus.Resident) gunner = true;
-            need[(int)Resource.Meds] = MedsForRollover();
+            need[(int)Resource.Meds] = Math.Max(0, MedsForRollover() - ScEconomy.HerbalMeds());   // round FP1: less what the medicinal crops give first
             need[(int)Resource.Ammo] = gunner ? 1 : 0;
             return need;
         }

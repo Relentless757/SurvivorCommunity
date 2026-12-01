@@ -554,46 +554,86 @@ namespace SurvivorCommunity
         /// Round fd2 (the user): the farm plots - the living crops in the base (the scan's planted* blocks, one per plot; the
         /// last count where chunks are not loaded) and the food they give a day (ScEconomy.Harvest), with the gardener who
         /// lowers the crops a food takes (ScEconomy.CropsPerFood). No action.
+        /// Round FP1 (the user 2026-12-01): only crops grown from a seed, by kind - the four fact rows (FacilityFactSlots) are the
+        /// food crops and their food a day, the medicinal crops and their medical a day (ScEconomy.HerbalMeds: only with a medic
+        /// at home), the other crops, and the crops a unit takes; the gardener, the medic and the next unit are in the About text.
         /// </summary>
         private static void AddFarm(List<FacilityEntry> into, EntityPlayer viewer)
         {
             Community c = ScRegistry.Community;
             Member gardener;
             int per = ScEconomy.CropsPerFood(out gardener);
-            int crops = Math.Max(0, c.Crops);
+            int crops = Math.Max(0, c.Crops), med = Math.Max(0, c.MedCrops), other = Math.Max(0, c.OtherCrops);
             int food = ScEconomy.Harvest();
+            Member medic;
+            int medPer;
+            int meds = ScEconomy.HerbalMeds(out medic, out medPer);
+            bool nobody = ScRegistry.Members.Count == 0;
+            bool off = per <= 0 && medPer <= 0;
+            bool needMedic = med > 0 && medPer > 0 && medic == null && !nobody;
             var e = new FacilityEntry
             {
                 Key = Farm,
                 Name = L("scUiFacFarm"),
                 Icon = "ui_game_symbol_crops",
-                Status = per <= 0 ? L("scUiFacFarmOff") : crops == 0 ? L("scUiFacFarmNone")
-                         : ScRegistry.Members.Count == 0 ? L("scUiFacFarmNobody") : Fmt("scUiFacFarmRow", food),
-                StatusColor = per <= 0 || crops == 0 || ScRegistry.Members.Count == 0 ? Off : food > 0 ? Good : Warn,
-                Sub = per <= 0 ? L("scUiFacFarmOffSub") : Fmt("scUiFacFarmSub", crops, per),
+                Status = off ? L("scUiFacFarmOff") : crops + med + other == 0 ? L("scUiFacFarmNone")
+                         : nobody ? L("scUiFacFarmNobody")
+                         : meds > 0 ? Fmt("scUiFacFarmRowMeds", food, meds) : Fmt("scUiFacFarmRow", food),
+                StatusColor = off || crops + med + other == 0 || nobody ? Off : needMedic ? Warn : food + meds > 0 ? Good : Warn,
+                Sub = off ? L("scUiFacFarmOffSub") : Fmt("scUiFacFarmSubKinds", crops, med, other),
             };
-            e.Fact("scUiFacFarmCrops", N(crops), crops > 0 ? Body : Off);
-            e.Fact("scUiFacFarmFood", per > 0 ? "+" + N(food) : "-", food > 0 ? Good : Off);
-            if (per > 0 && gardener != null)
+            // food crops: "12, +2 food a day"
+            e.Fact("scUiFacFarmCrops", per > 0 ? Fmt("scUiFacFarmCropsVal", N(crops), food) : Fmt("scUiFacFarmCropsOff", N(crops)),
+                   crops == 0 ? Off : food > 0 ? Good : Body);
+            // medicinal crops: "6, +1 medical a day", "6, needs a medic at home"
+            string medVal = medPer <= 0 ? Fmt("scUiFacFarmMedOff", N(med)) : med == 0 ? N(0)
+                            : needMedic ? Fmt("scUiFacFarmMedNoMedic", N(med)) : Fmt("scUiFacFarmMedVal", N(med), meds);
+            e.Fact("scUiFacFarmMed", medVal, med == 0 ? Off : needMedic ? Warn : meds > 0 ? Good : Body);
+            e.Fact("scUiFacFarmOther", other > 0 ? Fmt("scUiFacFarmOtherVal", N(other)) : N(0), other > 0 ? Body : Off);
+            // crops a unit takes: "5 food, 4 medical" (green when a gardener or the medic lowers one)
+            bool lowered = (per > 0 && gardener != null) || (medPer > 0 && medic != null && medPer < ScConfig.CropsPerMeds);
+            e.Fact("scUiFacFarmPerKinds", Fmt("scUiFacFarmPerKindsVal", per > 0 ? N(per) : "-", medPer > 0 ? N(medPer) : "-"), lowered ? Good : Body);
+            // the About text: who lowers what, what the next unit takes, then the rules with this game's numbers
+            var about = new StringBuilder();
+            if (per > 0)
             {
-                Member g;
-                int level = ScSkills.BestSpecialist(Specialty.Gardening, out g);
-                e.Fact("scUiFacFarmPer", Fmt("scUiFacFarmPerWith", per, gardener.Name, level), Good);
+                about.Append(gardener != null ? Fmt("scUiFacFarmAboutGardener", gardener.Name, ScSkills.BestSpecialist(Specialty.Gardening, out _), per)
+                                              : Fmt("scUiFacFarmAboutNoGardener", per));
+                if (crops > 0 || food > 0) about.Append(' ').Append(Fmt("scUiFacFarmAboutNextFood", per - crops % per));
+                about.Append('\n');
             }
-            else e.Fact("scUiFacFarmPer", per > 0 ? N(per) : "-");
-            if (per > 0) e.Fact("scUiFacFarmNext", Fmt("scUiFacFarmNextVal", per - crops % per));
-            e.About = Fmt("scUiFacFarmAbout", ScConfig.CropsPerFood, GardenerSteps());
+            if (medPer > 0 && (medic != null || med > 0))
+            {
+                about.Append(medic != null ? Fmt("scUiFacFarmAboutMedic", medic.Name, medic.SpecLevel, medPer) : L("scUiFacFarmAboutNoMedic"));
+                if (medic != null && med > 0) about.Append(' ').Append(Fmt("scUiFacFarmAboutNextMeds", medPer - med % medPer));
+                about.Append('\n');
+            }
+            about.Append(Fmt("scUiFacFarmAbout", ScConfig.CropsPerFood, GardenerSteps()));
+            about.Append('\n').Append(Fmt("scUiFacFarmAboutKinds", ScConfig.CropsPerMeds, Steps(ScConfig.MedicCropLevels, ScConfig.MedicCrops, ScConfig.CropsPerMeds, "scUiFacFarmNoMedicStep"),
+                                          FamilyList(ScConfig.MedicinalCrops), FamilyList(ScConfig.OtherCrops)));
+            e.About = about.ToString();
             into.Add(e);
         }
 
         /// <summary>"1 per 4 from level 4, 1 per 3 from level 7" from GardenerCropsPerFood.</summary>
         private static string GardenerSteps()
         {
-            int[] lv = ScConfig.GardenerCropLevels, cr = ScConfig.GardenerCrops;
+            return Steps(ScConfig.GardenerCropLevels, ScConfig.GardenerCrops, ScConfig.CropsPerFood, "scUiFacFarmNoGardener");
+        }
+
+        /// <summary>Round FP1: a level:crops table as "1 per 4 from level 4, 1 per 3 from level 7" (GardenerSteps' text), or the none key.</summary>
+        private static string Steps(int[] lv, int[] cr, int basePer, string noneKey)
+        {
             var parts = new List<string>();
             for (int i = 0; lv != null && cr != null && i < lv.Length && i < cr.Length; i++)
-                if (cr[i] > 0 && cr[i] < ScConfig.CropsPerFood) parts.Add(Fmt("scUiFacFarmGardenerStep", cr[i], lv[i]));
-            return parts.Count > 0 ? string.Join(", ", parts.ToArray()) : L("scUiFacFarmNoGardener");
+                if (cr[i] > 0 && cr[i] < basePer) parts.Add(Fmt("scUiFacFarmGardenerStep", cr[i], lv[i]));
+            return parts.Count > 0 ? string.Join(", ", parts.ToArray()) : L(noneKey);
+        }
+
+        /// <summary>Round FP1: a crop family list for the About text ("Aloe, Goldenrod, Chrysanthemum"; none: "-").</summary>
+        private static string FamilyList(List<string> families)
+        {
+            return families.Count > 0 ? string.Join(", ", families.ToArray()) : "-";
         }
 
         // ------------------------------------------------------------------ the campfire, host of the round of drinks ----

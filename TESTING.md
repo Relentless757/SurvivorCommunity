@@ -62,6 +62,12 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   and this session's kill counts; `sc influence kills <class>` says what one class pays and why (its extends chain). Spawn special
   zombies from the creative menu (or `spawnentity`) to test kills.
 
+**Farm plots (round FP1)**
+
+- `sc scan` counts the base now and prints the crops by kind (food, medicinal, other; wild ones never count), the
+  billboard-crop pass's last run (chunks, layers, milliseconds) and the medicinal crops' medical a day with the medic.
+  `sc status` shows `medcrops=` / `othercrops=` and the next rollover's medicinal part. `sc day` runs the rollover.
+
 **Voices (round vo12)**
 
 - `sc voice where [id|name]` (`scl voice where` on a client) makes that NPC, or the nearest survivor within 20 m or raider within
@@ -77,6 +83,72 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   happen now (no chance roll, any day). `sc bond <name> set 8` and `settime` test the Bond and 10-day reveals.
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
+
+## Round FP1 (2026-12-01): farm plots count only planted crops; medicinal crops give medical
+
+Why: the user found two faults in play. Wild crops near the base counted as farm plots, and every crop counted as food.
+Now only crops grown from a seed count - a seed's stages and the ripe `...HarvestPlayer` block, never the plain
+`...Harvest` one that biomes and buildings place - and they come in three kinds: **food** (corn, potato, pumpkin,
+blueberry, mushroom, yucca, super corn, coffee: the garden, as before), **medicinal** (aloe, goldenrod, chrysanthemum: 1
+medical a day per 5, only while a resident with the Medicine specialty is at home; the best one lowers it to 1 per 4 from
+level 4 and 1 per 3 from level 7) and **other** (cotton, hops: nothing yet, listed). Goldenrod and chrysanthemum are flat
+billboard plants, which the scan never saw; a pass over the base's block layers counts them now. New settings
+`CropsPerMeds`, `MedicCropsPerMeds`, `MedicinalCrops`, `OtherCrops`. Built on branch `fp1` (from `port-3.4` f97a284c);
+**not deployed**. No protocol change (13), no new Harmony target (257 of 257 resolve); new save keys `medcrops=`,
+`othercrops=`, `scancrops=` and an outpost's `cropbase=`, which an older build ignores. Checked offline: every vanilla
+`planted*` block through the shipped rule, the new keys' round trip (and an older build reading them), the medic's
+rates, the block-layer pass on hand-built chunks, the save round trip, the Influence and hidden-traits harnesses, voices
+776/776 and the guide import - all pass. **What only the game can show:** the counts on real crops, the block-layer pass's
+real cost, the Meds at the rollover, and the multiplayer steps.
+
+**Single player** (a save with a home and two or three residents; seeds of corn, potato, coffee, aloe, goldenrod,
+chrysanthemum, cotton and hops, a few mushroom spores, some farm plots; F1 console)
+- [ ] **Wild crops don't count.** Build a home where wild crops grow inside the claim (a forest with goldenrod and
+      chrysanthemum, a desert with yucca and aloe, or a field with corn), plant nothing, and run `sc scan`: crops `0 food,
+      0 medicinal, 0 other`. The Farm plots facility says "Nothing planted".
+- [ ] **Planted crops count at every stage.** Plant 5 corn seeds on farm plots: right away (within about 10 seconds) the
+      Farm plots facility shows Food crops 5. Wait (or `settime`) until they are half grown, then ripe: still 5 each time.
+- [ ] Harvest one ripe corn by hand and don't replant: 4. Plant a seed in its place: 5.
+- [ ] **A building's farm counts once replanted.** Put your claim over a farm in a building (or a field of wild corn):
+      `sc scan` counts none of its crops. Harvest a few and plant seeds in their place: each new seedling counts.
+- [ ] **Mushrooms** planted on a plain block (not a farm plot) count as food crops.
+- [ ] **Coffee is food:** 5 coffee plants raise Food crops by 5.
+- [ ] **Medicinal crops:** plant aloe, goldenrod and chrysanthemum (2 of each): Medicinal crops 6 (goldenrod and
+      chrysanthemum included - the flat plants), Food crops unchanged. `sc scan` prints a `billboard crops:` line with the
+      pass's chunks, layers and milliseconds: note the milliseconds.
+- [ ] **No medic, no medical:** with no resident with the Medicine specialty at home (send her on a run, have her follow
+      you, or use a base without one), Medicinal crops reads "6: needs a medic at home" in amber, and the rollover (`sc day`)
+      adds no medical. The day's summary has no "medicinal crops gave" line.
+- [ ] **A medic at home:** with a level 1-3 Medicine resident at home (`sc spec <name> set Medicine 1`) and 10 medicinal
+      crops: "10: +2 medical a day"; `sc day` adds 2 medical before any injured member is treated, and the summary says
+      "- the medicinal crops gave 2 medical". With 6 crops: +1 (the remainder is dropped).
+- [ ] **The medic's level lowers it:** `sc spec <her> set Medicine 4`: Crops per unit reads "... 4 medical", and 12
+      crops give 3; `sc spec <her> set Medicine 7`: 1 per 3 (12 crops give 4). The About text names her and her level.
+- [ ] A **Squeamish** Medicine resident never counts as the medic here. A **Former Medic** (hidden trait, no Medicine
+      specialty) doesn't either.
+- [ ] **Other crops:** plant cotton and hops: Other crops lists them ("give nothing yet"); food and medical unchanged.
+- [ ] **The tab:** Farm plots' row reads "+N food a day", or "+N food, +M medical a day" with a medic; its sub line "N food,
+      M medicinal, K other crops"; the four facts are Food crops, Medicinal crops, Other crops and Crops per unit; the About
+      text names the gardener and the medic and how many more crops make the next unit. Nothing is cut off.
+- [ ] **The window:** the subtitle reads "crops N" with no medicinal crops, "crops N food + M medicinal" with some. The
+      resource strip's daily net for medical counts the medicinal crops' medical (with a medic at home), and the Home Status
+      panel's medical need drops by it.
+- [ ] **Save and load:** quit and load: the counts are the same before the first scan and after it. Walk far enough away for
+      the base to unload: the counts stay; come back: the same.
+- [ ] **An older save:** load a save from before this build that had wild crops in its claim: within a few seconds at home
+      the crops drop to the planted ones only.
+- [ ] **An outpost** at a building with a garden (captured before this build): its crop baseline goes to 0 at your first
+      visit (the log says "crop baseline ... now 0 (round FP1)"), so 10 crops you plant there count for the built bonus.
+- [ ] `sc status` shows `medcrops=` and `othercrops=`, and its next-rollover line has the medicinal crops' part and the medic.
+- [ ] The log has no `scan-voxel` error.
+
+**Dedicated server** (players A and B; every machine on this build)
+- [ ] A plants goldenrod and chrysanthemum in the base: B's Farm plots facility shows the same Medicinal crops count, and
+      the same "+N medical a day" or "needs a medic at home", within a few seconds.
+- [ ] The day's summary on both machines has the medicinal crops' line; the stockpile's medical rises by the same amount
+      on both.
+- [ ] B's window subtitle and resource strip match A's.
+- [ ] Restart the server: the counts are the same after the restart, before anyone walks home.
 
 ## Round PW1 (2026-12-01): the radio station looks and sounds powered; ham radios
 

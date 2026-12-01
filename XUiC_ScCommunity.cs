@@ -1321,7 +1321,9 @@ namespace SurvivorCommunity
                     _value = string.Format(Localization.Get("scWinTitle"), c.Morale, ScMorale.MoodWord(c.Morale));
                     return true;
                 case "subtitle":
-                    _value = string.Format(Localization.Get("scWinSubtitle"), ScRegistry.Members.Count, ScConfig.MaxMembers, ScEncAllies.TotalBeds(), c.Facilities, c.Crops)
+                    // round FP1: crops = the food crops grown from a seed; the medicinal ones beside them when there are any
+                    _value = string.Format(Localization.Get(c.MedCrops > 0 ? "scWinSubtitleHerbs" : "scWinSubtitle"), ScRegistry.Members.Count, ScConfig.MaxMembers,
+                                           ScEncAllies.TotalBeds(), c.Facilities, c.Crops, c.MedCrops)
                              + (c.Hungry ? " - " + Localization.Get("scWinHungry") : "")
                              + (c.Thirsty ? " - " + Localization.Get("scWinThirsty") : "");
                     return true;

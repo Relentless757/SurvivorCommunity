@@ -95,7 +95,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The garden (round fd1): 1 food per CropsPerFood(out gardener) living crops in the zone (the last scan), the remainder dropped. No
-        /// gardener needed; 0 without crops.
+        /// gardener needed; 0 without crops. Round FP1: food crops only (Community.Crops), grown from a seed.
         /// </summary>
         public static int Harvest()
         {
@@ -122,6 +122,45 @@ namespace SurvivorCommunity
             int[] lv = ScConfig.GardenerCropLevels, cr = ScConfig.GardenerCrops;
             for (int i = 0; g != null && lv != null && cr != null && i < lv.Length && i < cr.Length; i++)
                 if (level >= lv[i] && cr[i] > 0 && cr[i] < per) { per = cr[i]; gardener = g; }
+            return per;
+        }
+
+        /// <summary>
+        /// Round FP1 (the user 2026-12-01): the medicinal crops' medical - 1 Meds a day per CropsPerMeds(out medic) medicinal crops in
+        /// the zone (the last scan, Community.MedCrops), the remainder dropped, and only while a resident with the Medicine
+        /// specialty is at home (medic: BestSpecialist, the gardener's "at home" test; a Squeamish one never counts, nor does the
+        /// hidden trait Former Medic, who has no Medicine specialty). 0 without one, without crops or with nobody at all. A pure
+        /// read with no one-day modifier: the rollover, the projections (DailyFlow, NeedForRollover) and the windows agree.
+        /// </summary>
+        public static int HerbalMeds(out Member medic, out int per)
+        {
+            Community c = ScRegistry.Community;
+            per = CropsPerMeds(out medic);
+            if (ScRegistry.Members.Count == 0) return 0;    // as Harvest: DailyConsume returns before it with nobody home
+            if (per <= 0 || medic == null || c.MedCrops <= 0) return 0;
+            return c.MedCrops / per;
+        }
+
+        public static int HerbalMeds()
+        {
+            Member medic;
+            int per;
+            return HerbalMeds(out medic, out per);
+        }
+
+        /// <summary>
+        /// Round FP1: the medicinal crops one Meds takes today - CropsPerMeds, lowered by the best Medicine specialist at home to
+        /// MedicCropsPerMeds' figure for her level (the gardener's format and rule). medic = that specialist, or null when none
+        /// is at home: then the crops give nothing. 0 = medicinal crops give nothing (CropsPerMeds 0).
+        /// </summary>
+        public static int CropsPerMeds(out Member medic)
+        {
+            int level = ScSkills.BestSpecialist(Specialty.Medicine, out medic);
+            int per = ScConfig.CropsPerMeds;
+            if (per <= 0) return 0;
+            int[] lv = ScConfig.MedicCropLevels, cr = ScConfig.MedicCrops;
+            for (int i = 0; medic != null && lv != null && cr != null && i < lv.Length && i < cr.Length; i++)
+                if (level >= lv[i] && cr[i] > 0 && cr[i] < per) per = cr[i];
             return per;
         }
 
@@ -397,7 +436,7 @@ namespace SurvivorCommunity
         /// Round fd2: what an ordinary rollover into `day` adds to (gain) and takes from (use) each resource, from the functions
         /// the rollover itself runs, in its order, before any shortage: the outposts' deliveries (what they make and can bring
         /// home that day - a backlog waiting since the radio last reported is a one-off, not daily, and is left out), upkeep (materials), haulage (fuel)
-        /// and workshops; the allies' bundles; the garden and the wells and dew collectors; what the members eat (the cook and
+        /// and workshops; the allies' bundles; the garden, the medicinal crops (round FP1) and the wells and dew collectors; what the members eat (the cook and
         /// tonight's rationing included) and drink; the Meds the injured need. Not daily, so not counted: runs, trades, crafting,
         /// the activities, ammo (spent only by shooting, D3, and by watch shifts as they start). The window's resource strip
         /// shows gain - use. A pure read.
@@ -430,6 +469,7 @@ namespace SurvivorCommunity
             // ScStockpile.DailyConsume
             gain[(int)Resource.Water] += Math.Max(0, c.HomeWater);
             gain[(int)Resource.Food] += Harvest();
+            gain[(int)Resource.Meds] += HerbalMeds();          // round FP1: the medicinal crops, with a medic at home
             int raw, saved, cut;
             Member cook;
             use[(int)Resource.Food] += FoodEaten(day, out raw, out saved, out cook, out cut);
@@ -449,12 +489,18 @@ namespace SurvivorCommunity
             int food = FoodEaten(day, out raw, out saved, out cook, out cut);
             Member gardener;
             int per = CropsPerFood(out gardener);
+            Member medic;
+            int medPer;
+            int herbs = HerbalMeds(out medic, out medPer);       // round FP1
             int delivered = ScOutposts.ProjectedDelivery(day);
             int arriving = ScRegistry.Members.Count - Eaters();
             return "next rollover: food " + food + " (" + raw + " eaten" + (saved > 0 ? ", cook " + (cook != null ? cook.Name : "?") + " -" + saved : "")
                    + (cut > 0 ? ", rationed -" + cut : "") + ")"
-                   + ", garden +" + Harvest() + " (" + ScRegistry.Community.Crops + " crops, "
+                   + ", garden +" + Harvest() + " (" + ScRegistry.Community.Crops + " food crops, "
                    + (per > 0 ? "1 food per " + per + (gardener != null ? " with " + gardener.Name : "") : "garden off (CropsPerFood 0)") + ")"
+                   + ", medicinal +" + herbs + " meds (" + ScRegistry.Community.MedCrops + " medicinal crops, "
+                   + (medPer <= 0 ? "off (CropsPerMeds 0)" : medic == null ? "no medic at home" : "1 per " + medPer + " with " + medic.Name + " level " + medic.SpecLevel) + ")"
+                   + ", " + ScRegistry.Community.OtherCrops + " other crops"
                    + ", water " + WaterDrunk() + " (wells +" + Math.Max(0, ScRegistry.Community.HomeWater) + ")"
                    + (arriving > 0 ? ", " + arriving + " on the way eat nothing yet" : "")
                    + "; outposts: upkeep " + Upkeep(day) + " mats, haulage " + Haulage(delivered) + " fuel for " + delivered + " delivered";

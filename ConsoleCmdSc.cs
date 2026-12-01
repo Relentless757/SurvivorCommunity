@@ -686,7 +686,7 @@ namespace SurvivorCommunity
                    + (ScRegistry.SaveBlocked ? " SAVE BLOCKED (a save file could not be read - this session is not saved; see the log)" : ""));   // round MP6 (core re-check): R-n2
             Output("[SC] home=" + (c.HasHome ? c.Home.ToString() : "<none>") + " owner=" + c.Owner + " day=" + ScCommunity.Today
                    + " lastday=" + c.LastDay + " morale=" + c.Morale + " lowMoraleDays=" + c.LowMoraleDays + " hungry=" + c.Hungry + " thirsty=" + c.Thirsty
-                   + " beds=" + c.Beds + (ScEncAllies.ExtraBeds() > 0 ? "+" + ScEncAllies.ExtraBeds() + "(allies)" : "") + " facilities=" + c.Facilities + " crops=" + c.Crops + " water/day=" + c.HomeWater
+                   + " beds=" + c.Beds + (ScEncAllies.ExtraBeds() > 0 ? "+" + ScEncAllies.ExtraBeds() + "(allies)" : "") + " facilities=" + c.Facilities + " crops=" + c.Crops + " medcrops=" + c.MedCrops + " othercrops=" + c.OtherCrops + " water/day=" + c.HomeWater
                    + (ScActivities.DrinksActive ? " drinks=" + ScActivities.TimeLeft() : ""));
             var sb = new StringBuilder("[SC] stock:");
             for (int i = 0; i < ScNames.ResourceCount; i++) sb.Append(' ').Append(ScNames.ResourceKeys[i]).Append('=').Append(c.Stock[i]);
@@ -3229,10 +3229,24 @@ namespace SurvivorCommunity
         {
             bool ok = ScScan.Run(true);
             Community c = ScRegistry.Community;
-            Output("[SC] scan " + (ok ? "done" : "skipped (no home / world)") + ": beds " + c.Beds + ", facilities " + c.Facilities + ", crops " + c.Crops);
+            Output("[SC] scan " + (ok ? "done" : "skipped (no home / world)") + ": beds " + c.Beds + ", facilities " + c.Facilities + ", crops " + c.Crops + " food, "
+                   + c.MedCrops + " medicinal, " + c.OtherCrops + " other (grown from a seed; wild crops never count)");
             if (ok)
+            {
                 Output("[SC]   " + ScScan.LastChunks + " zone chunk(s), " + ScScan.LastLoaded + " loaded now, " + ScScan.LastMissing + " never counted, "
-                       + ScScan.LastMs.ToString("0.00") + " ms; block types: " + ScScan.BedTypes + " bed, " + ScScan.FacilityTypes + " facility, " + ScScan.CropTypes + " crop");
+                       + ScScan.LastMs.ToString("0.00") + " ms; block types: " + ScScan.BedTypes + " bed, " + ScScan.FacilityTypes + " facility, " + ScScan.CropTypes + " crop ("
+                       + (ScScan.CropTypes - ScScan.MedCropTypes - ScScan.OtherCropTypes) + " food, " + ScScan.MedCropTypes + " medicinal, " + ScScan.OtherCropTypes + " other; "
+                       + ScScan.WildCropTypes + " wild never count)");
+                // round FP1: the pass over the block layers for the crops that are not model blocks (forced here: every loaded chunk)
+                Output("[SC]   billboard crops: " + ScScan.VoxelCropTypes + " type(s), " + (ScScan.VoxelActive ? "pass on: " + ScScan.LastVoxelChunks + " chunk(s), "
+                       + ScScan.LastVoxelLayers + " layer(s) read, " + ScScan.LastVoxelMs.ToString("0.00") + " ms" : "pass off (no food or medicinal type needs it, or it failed - see the log)"));
+                Member medic;
+                int medPer;
+                int herbs = ScEconomy.HerbalMeds(out medic, out medPer);
+                Output("[SC]   medicinal crops: +" + herbs + " medical a day (" + (medPer <= 0 ? "off: CropsPerMeds 0" : medic == null ? "no resident with the Medicine specialty at home"
+                       : "1 per " + medPer + " with " + medic.Name + " level " + medic.SpecLevel) + "); MedicinalCrops=" + string.Join(",", ScConfig.MedicinalCrops.ToArray())
+                       + " OtherCrops=" + string.Join(",", ScConfig.OtherCrops.ToArray()));
+            }
         }
 
         /// <summary>0-XNPCCore 3.2 checks: the billing guard's counters, and the body hooks that met one of its own NPCs.</summary>

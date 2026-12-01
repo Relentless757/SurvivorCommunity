@@ -18,7 +18,7 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
 | `sc members` | Every member, their id, status, post, skills |
 | `sc dump` | Everything, for when you want to read it in the log afterwards |
 | `sc xnpc [id\|name]` | The 0-XNPCCore side of one body, including whether 0-XNPCCore has marked her target "melee unreachable" (round n08), her last back-off (round k1) and her posture (round k4). Bare, it prints the global patch/counter diagnostic, the session's unreachable-mark totals and the back-off totals |
-| `sc scan` | Re-scan the home zone now (beds, facilities, crops, defenses) |
+| `sc scan` | Re-scan the home zone now (beds, facilities, crops by kind - food, medicinal, other - and defenses); prints the billboard-crop pass's cost and the medicinal crops' medical a day |
 | `sc day` | Simulate one day rollover, outposts included |
 | `sc save` | Force a registry save |
 

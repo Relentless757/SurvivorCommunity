@@ -59,6 +59,12 @@ namespace SurvivorCommunity
         /// <summary>What the building had when it was established (prefab furniture and traps): Invest counts above it.</summary>
         public readonly int[] InvestBase = new int[4];
         public bool HasInvestBase;
+        /// <summary>
+        /// Round FP1: InvestBase's crops were counted by FP1's rule (wild crops never count; saved as cropbase=1). A base from
+        /// before it counted the building's wild crops, which no count includes now: ScGarrison.Visit sets that crop base to 0
+        /// once, at the first count after the update, so planted crops are not measured against crops that no longer count.
+        /// </summary>
+        public bool CropBaseFp1;
         /// <summary>The last day neglect re-armed a sleeper area (-1 = never); its own clock, apart from visits.</summary>
         public int NeglectDay = -1;
         /// <summary>Whether the home radio heard the open attack (no radio, no warning, no marker).</summary>
@@ -602,7 +608,7 @@ namespace SurvivorCommunity
                     // what the building already had (prefab beds, workbenches, traps) is the baseline, not an investment;
                     // counted now if the area is loaded, else on the first visit
                     int[] box = o.Box, n = new int[4];
-                    if (ScScan.CountArea(box[0], box[1], box[2], box[3], n)) { for (int i = 0; i < 4; i++) o.InvestBase[i] = n[i]; o.HasInvestBase = true; }
+                    if (ScScan.CountArea(box[0], box[1], box[2], box[3], n)) { for (int i = 0; i < 4; i++) o.InvestBase[i] = n[i]; o.HasInvestBase = true; o.CropBaseFp1 = true; }
                 }
                 ScRegistry.Outposts.RemoveAll(x => x.State == OutpostState.Lost && x.Poi == o.Poi);   // retaken: the old record goes
                 ScRegistry.Outposts.Add(o);
