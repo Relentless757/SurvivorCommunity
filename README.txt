@@ -1,7 +1,7 @@
 Survivor Community
 ==================
 
-Version 0.1.0-pre.4, for 7 Days to Die 3.4. Single player. Download it from the Releases page
+Version 0.1.0-pre.4, for 7 Days to Die 3.4. Download it from the Releases page
 (https://github.com/Relentless757/SurvivorCommunity/releases). Console commands for testing are in CONSOLE_COMMANDS.txt.
 
 Survivor Community (SC) is a community-building mod in the spirit of State of Decay. The survivors you recruit live in
@@ -36,8 +36,9 @@ Contents
 18. Blocks and items SC adds
 19. Included: Upgradable Land Claim Block
 20. Settings
-21. Known limitations
-22. Credits
+21. Multiplayer
+22. Known limitations
+23. Credits
 
 
 1. Before you start
@@ -50,7 +51,7 @@ Requirements
 - 0-SCore 3.4.25.925 or newer (an older one makes residents notice enemies only half as far away).
 - 0-XNPCCore 3.4.06 (final) with its Voice Control (the Voice Control DLL is included in the 0-XNPCCore folder).
 - Easy Anti-Cheat off (SC is a Harmony mod).
-- Single player only for now.
+- Multiplayer: the server and every player need this same build (section 21).
 
 Installing
 ~~~~~~~~~~
@@ -94,6 +95,8 @@ Two rules for your save
 
 Your community lives inside your land claim. That area is the home zone: the claim's normal square, or the whole grown
 claim if you use the included Upgradable Land Claim Block (section 19).
+
+The community window's GUIDE (section 17) explains all of this in the game, before you have a community too.
 
 - Starting a community is up to you. No land claim becomes home by itself: hold E on a land claim block you own and pick
   Start a community here. That claim is the home from then on. You can move home later: hold E on another land claim
@@ -673,8 +676,8 @@ The packing station
 
 Craft a Packing Station from your backpack (30 wood, 5 forged iron, 2 duct tape). It is a lockable crate with an 8x4
 box. Open it and a strip appears under the grid, as wide as the grid. Its buttons carry short names (Food, Water, Meds,
-Ammo, Mats, Fuel, Lux); hold the pointer over one to see what it does. Under them, the stockpile's stock and the last
-action's message.
+Ammo, Mats, Fuel, Lux); hold the pointer over one to see what it does (a Take button's also says what it costs). Under
+them, the stockpile's stock with your Influence at the end, and the last action's message.
 
 - Pack (food, water, medical, ammo, materials, fuel, luxuries) turns what is in the box into bundles. Large bundles are
   made first, then one Medium or Small for the rest. The most valuable stacks go first, and anything short of a whole
@@ -781,9 +784,24 @@ Influence
 
 Influence is what your community thinks of you: you earn it by working for the community and spend it when you take from
 the community for yourself. Each player has their own balance with each community (the "InfluenceShared" setting gives
-each community one shared balance instead). There is no display for it yet, a later version adds one: for now every earn
-and every spend shows as a message ("Deposited 6 bundles: +18 Influence."), and a refusal says how much you are short.
-Admins can see every balance with "sc influence" in the console.
+each community one shared balance instead). Every earn and every spend also shows as a message ("Deposited 6 bundles:
++18 Influence."), and a refusal says how much you are short. Admins can see every balance with "sc influence" in the
+console.
+
+Where you see it:
+
+- The community window's header, left of the Players button: the Influence icon (a star in a ring) and your balance.
+  Press it and the morale panel shows your Influence instead: your last 8 changes this session and what each was for,
+  the prices, how to earn it, and what tomorrow's stipend pays at today's morale. Press it again, or Players, to go
+  back.
+- With no community yet, the same place says your Influence is held: it is added to your balance when you start or join
+  one, and the Influence view takes the favors panel's place.
+- The Home Status panel (section 9), beside the member count.
+- The packing station: the stock line ends with your Influence, each Take button's tooltip says what one bundle costs,
+  and the message under the buttons says what a Take cost, what a refund gave back and what a deposit earned.
+- The member inventory panel (section 15): a gold Influence mark in the corner of a weapon or armor slot where taking it
+  off, or swapping it for something worse, costs Influence.
+- In multiplayer you see your own balance and changes only: the server never sends anyone another player's.
 
 Starting out: you get 50 the first time you are part of a community, whether you start it or join it. That is once per
 world: starting a new community after a disband, joining another one or rejoining gives nothing more. A save from before
@@ -793,8 +811,8 @@ Earning:
 
 - Depositing bundles at a packing station or an outpost's claim box - Influence: 3 a unit (4 for medical, ammo and
   luxuries)
-- An enclave request you accepted, finished - Influence: Its standing gain (10 to 30); a siege also pays each player at
-  the fight
+- An enclave request you accepted, finished - Influence: Its standing gain, 3 to 30 (a gun request pays its points, from
+  3; a missing survivor reported dead pays 8); a siege also pays each player at the fight
 - A survivor's favor, done - Influence: 15
 - A runner's distress call answered, an outpost held, the home held - Influence: 20 to each community player there
 - A contested outpost cleared again - Influence: 10
@@ -1151,6 +1169,7 @@ While you stand inside the home zone, a Home Status panel shows at the top of th
 - food, water, medical, ammo, materials and fuel in the stockpile, each red when it is below what the next day's
   rollover needs;
 - the member count;
+- your Influence (the star in a ring);
 - the base's noise.
 
 It hides while a menu is open, and with the HUD (F7).
@@ -1352,7 +1371,8 @@ Establishing an outpost
    own sleepers, raiders and hostile survivors do.
 2. Place a land claim inside it and pick Establish outpost on the claim's radial, or place an Outpost Claim Block, which
    establishes itself when placed.
-3. It needs the home radio station powered and a fee of 2 materials and 1 fuel from the stockpile.
+3. It needs a powered radio station, the one at home or one inside the building itself, and a fee of 2 materials and 1
+   fuel from the stockpile.
 
 You can hold 1 outpost, plus 1 per 4 members, at most 4. Outposts over the limit go idle; nothing is destroyed. One
 overrun by sleepers stays contested until you clear it, then idles. Your home and outposts are never switched off by the
@@ -1859,9 +1879,10 @@ recruits, raiders and enclave people still get those). It holds:
 - Armor: Head, Chest, Hands and Feet;
 - Job tools: their best tool for Chop, Mine, Dig, Butcher and Repair (a tool that serves several jobs shows as
   "shared");
-- Pack: their inventory, where you hand things over and take them back; and Bag: where they keep ammo and magazines.
+- Pack: their inventory, where you hand things over and take them back; and Bag: where they keep ammo and magazines. In
+  multiplayer the bag shows only on the host's screen: the game does not send a survivor's bag to other players.
 
-You change their gear by dropping items on the slots (single player, or the host):
+You change their gear by dropping items on the slots (in multiplayer, any player of the community can):
 
 - Weapons: drop a gun or bow on Ranged, or a melee weapon on Melee, and it becomes the weapon they fight with; the one
   it replaces comes back to you. Take the gun off Ranged and they fight with their melee weapon only. Melee only swaps:
@@ -1873,8 +1894,10 @@ You change their gear by dropping items on the slots (single player, or the host
 - Exactly as you gave it: a weapon or armor piece you hand over keeps its quality, attachments and wear (it doesn't wear
   down while they carry it) and comes back exactly so. No loaded round or seated magazine is lost in a swap.
 - Their own gear costs Influence (section 5): what they joined with is theirs. Taking it, or swapping it for something
-  worse, costs twice what their gear score drops. The first click says the cost, a second click within 5 seconds pays
-  it. Something as good or better, anything on a slot they joined without, and job tools are free.
+  worse, costs twice what their gear score drops; a better item you hand over theirs stands in for it, so taking that
+  off costs too. A gold Influence mark in the corner of a weapon or armor slot shows where taking it off, or swapping it
+  for something worse, costs Influence. The first click says the cost, a second click within 5 seconds pays it.
+  Something as good or better, anything on a slot they joined without, and job tools are free.
 - If they die, what you handed over drops with their backpack; if they leave the community, it goes into their pack.
 - A refused item stays on your cursor and a message says why: a launcher or explosive, dual pistols, an item a mod marks
   as unfinished, a tool on a weapon slot, armor for another slot. Slots take one item at a time.
@@ -2080,7 +2103,10 @@ How to open it: the Community tab left of the player menu's tab bar, the ESC men
 (Community), a member's talk ("Let's talk about the community."), a watch post's Assign guard, or an outpost's Outpost
 radial. With the tab bar showing, the gamepad bumpers page to it like any other tab.
 
-The window has three tabs: Members, Outposts and Facilities.
+The window has four tabs: Members, Outposts, Facilities and Enclaves (the enclaves you know, with your standing with
+each as a bar). Across the header, right to left: the close button, Open storage, Players (the community's players,
+Leave community and the owner's Disband community, section 21; in single player only you and Disband community), your
+Influence and GUIDE (both below).
 
 Across the top is the stockpile: each resource's count, and beside it what the next day's end will add or take, +N in
 green, -N in red, ±0 when it adds and takes as much. It counts everything that happens every day: the outposts'
@@ -2092,6 +2118,15 @@ cook and tonight's rationing) and drink, and the Meds the injured need. Runs, tr
 Under the food and the water, the days left count what comes in too: the stock lasts as many days as it covers what is
 used beyond the outposts, allies, garden or wells (an ordinary day, without tonight's rationing). When what comes in
 covers it all, the line reads "+N a day spare" or "Covered by what comes in".
+
+Your Influence is in the header, left of the Players button: the star in a ring and your balance. Press it and the
+morale panel shows the Influence view (section 5): your last changes, the prices, how to earn it and tomorrow's stipend.
+Press it again, or Players, to go back to morale.
+
+GUIDE, right of the community name, opens the Community Guide over the window: its topics on the left, from getting
+started to the settings, and the picked topic's text on the right, which scrolls with the mouse wheel or its scroll bar.
+It is there before you have a community too. Press it again (it reads CLOSE GUIDE then), Players or your Influence to go
+back.
 
 Members
 ~~~~~~~
@@ -2175,9 +2210,9 @@ Everything is shown from what was counted when you were last home, so the tab re
 19. Included: Upgradable Land Claim Block
 -----------------------------------------
 
-The zip has a second mod folder, LandClaimUpgrade, made to pair with Survivor Community: your community lives inside
-your land claim, and this lets the claim grow to take in the buildings around it. With it installed, SC's home zone is
-the whole grown claim.
+The zip has a second mod folder, LandClaimUpgrade (version 1.6.0), made to pair with Survivor Community: your community
+lives inside your land claim, and this lets the claim grow to take in the buildings around it. With it installed, SC's
+home zone is the whole grown claim.
 
 - Claim Menu: hold E on your own land claim block and pick Claim Menu. It lists the POIs next to your claim (within
   about 40 blocks of its edge) with their state: Ready, Not secured, Quest active, Need materials, Blocked or Out of
@@ -2188,14 +2223,23 @@ the whole grown claim.
 - Start secure quest adds an optional journal quest that marks what is left inside. It never resets the POI.
 - Expand into open ground grows the claim 1.5x when no POI is in reach (up to level 5; each step costs more forged iron
   or steel and concrete mix).
-- Placing a claim inside a POI: you cannot place one inside a POI until that POI is cleared. Placed in a cleared POI,
-  the claim covers the whole POI from the start.
+- Placing a claim inside a POI: you cannot place one inside a POI until that POI is cleared; the placement preview turns
+  red as you aim into one. Placed in a cleared POI, the claim covers the whole POI from the start.
 - Locked doors inside your claim become yours when you try them. Cleared POIs get a green check mark on the map.
 - You get a "Your Land Claim" buff while standing inside your own claim.
 - Settings are in "Mods\LandClaimUpgrade\Config\blocks.xml".
 
-It is optional: delete the "LandClaimUpgrade" folder before you start the game if you do not want it. Taken out of a
-save later, its claims shrink back to the usual 41x41.
+In multiplayer (a dedicated server or a hosted game) it works for every player: the zones and their protection across
+the whole claim, the Claim Menu, the green check marks, the secure quests and the red placement preview, with its texts
+in each player's own language. The server checks every land claim block another player places against the claim spacing
+rules and takes one placed where they forbid it back into that player's bag, saying why (its setting
+"RevertIllegalPlacement", default true). Every player needs the server's LandClaimUpgrade version (it has its own
+network protocol): a player without it, or with an older version, cannot join, and one with a newer version is kicked,
+or only warned when the server's "KickProtocolMismatch" is false.
+
+In single player it is optional: delete the "LandClaimUpgrade" folder before you start the game if you do not want it.
+Taken out of a save later, its claims shrink back to the usual 41x41. In multiplayer keep it on the server and in every
+player's game.
 
 
 20. Settings
@@ -2252,6 +2296,10 @@ Community
 - StreamerNamesFile = StreamerNames.txt: The names file, in "%APPDATA%\7DaysToDie\SurvivorCommunity\" (or a full path)
 - StreamerNamesFor = survivors: Who gets the names: "survivors", "raiders" or "all"
 - DebugLogging = false: More detail in the log for bug reports
+- CommunityMode = Shared: Multiplayer: how players get communities, Shared, PerPlayer or PerParty (section 21)
+- MaxCommunities = 0: PerPlayer and PerParty: the most communities players may start (0: no limit)
+- SharedOwnerOnly = false: Shared mode: true lets only the owner and admins dismiss members, disband outposts, move the
+  home and order rationing
 - Influence / InfluenceStart / InfluenceShared = true / 50 / false: Influence, the community's opinion of each player: a
   currency you earn and spend (section 5). Each player starts with 50, once per world: the first community they are ever
   in gives it. "InfluenceShared" true gives each community one shared balance instead. "Influence" false: nothing is
@@ -2624,11 +2672,79 @@ Raiders, outposts and the world
 For console commands (testing and fixing), see CONSOLE_COMMANDS.txt.
 
 
-21. Known limitations
+21. Multiplayer
+---------------
+
+SC runs on a dedicated server and in a game hosted by a player. The server keeps every community and decides everything;
+each player's game shows what concerns them.
+
+Setting it up
+~~~~~~~~~~~~~
+
+- The same build everywhere: the server and every player need this same SC build and its LandClaimUpgrade (section 19),
+  with 0-SCore and 0-XNPCCore, and Easy Anti-Cheat off. A player on another SC build is told the versions differ when
+  they join, and SC's windows stay empty for them until they update.
+- The server's settings count: the game sends the server's "Config/blocks.xml" to every player, so the limits and prices
+  are the server's (section 20).
+
+How players get communities
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The server's "CommunityMode" setting picks one of three:
+
+- Shared (the default): everyone on the server belongs to one community.
+- PerPlayer: each player starts their own with Start a community here on their own land claim (section 2). To join
+  someone's, ask its owner to add you as a land claim ally; removing the ally takes you out.
+- PerParty: the same, and joining the party of one of a community's players brings you in while you have no community.
+  Leaving the party, or being kicked from it, takes you out (never the founder).
+
+"MaxCommunities" caps how many communities players may start (0, the default: no cap). The mode is fixed into the save
+when its first community starts. A save from an older SC build stays Shared unless an admin switches it once with
+"sc community mode PerPlayer confirm" (or "PerParty").
+
+Before you have a community
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+In PerPlayer and PerParty you keep your own relations until you start or join one: talking, trading, survivors' favors
+(ask a survivor "Is there anything I can do for you?"), enclave requests and standing, and map markers. The community
+window shows its no-community page, and your Influence is held (section 5). All of it carries over when you start or
+join a community.
+
+In a community
+~~~~~~~~~~~~~~
+
+- Players, in the community window's header, lists the community's players and who is online. Press it again for morale.
+- Leave community, under the list, takes you out: press it twice within 5 seconds. You keep a copy of what the community
+  knew about the enclaves, and your Influence with it waits there in case you come back. The owner cannot leave (they
+  disband, or an admin hands the community over), and in Shared mode nobody can leave the shared community.
+- Disband community is the owner's, also under Players, and also takes two presses. Call everyone home first; it is
+  refused during a blood moon, a siege or a base attack. Members go back to the wild; the outposts, the stockpile and
+  the Influence held with the community are lost (its players online are told how much); storage boxes keep their items,
+  and every player keeps the community's relations with the enclaves.
+- The owner's orders: in PerPlayer and PerParty only the owner and the server's admins dismiss members, disband
+  outposts, move the home and order rationing. In PerParty the leader of a party holding one of the community's players
+  may too while the owner is offline. In Shared mode every player may, unless "SharedOwnerOnly" is true (then only the
+  owner, the player who started it, and admins). Moving the home never changes the owner.
+- Admins manage communities from the console: "sc community list" lists them; "sc community join <id> <player>" and
+  "sc community leave <player>" move a player in or out (a player an admin moved in is never taken out by an ally or
+  party change); "sc community owner <id> <player>" hands a community over; "sc community disband <id> confirm" disbands
+  one.
+- Followers: each player leads their own, up to "MaxFollowers" (2) each.
+- Influence is each player's own with each community (or one shared balance with "InfluenceShared"), and your game only
+  ever gets your own (section 5).
+- Every player of the community gives orders, changes members' gear and uses the packing station, the radio and linked
+  storage as in single player. A member's bag shows only on the host's screen: the game does not send it to other
+  players.
+
+In single player
+~~~~~~~~~~~~~~~~
+
+There is always one community, whatever the mode. Players shows only you and your Disband community.
+
+
+22. Known limitations
 ---------------------
 
-- Single player only. In multiplayer, only the host can manage a community, and other players would see SC's survivors
-  without their clothes.
 - Game 3.4 only. This build does not run on 3.2 or 3.3.
 - Do not remove the mod from a save that used it. Loading that save without SC can damage the chunks its blocks are in.
 - Going back to an older build drops the newer life skills (Construction to Entertainment): those members are left with
@@ -2658,7 +2774,7 @@ For console commands (testing and fixing), see CONSOLE_COMMANDS.txt.
   enclaves kept clear stay empty until something resets those buildings.
 
 
-22. Credits
+23. Credits
 -----------
 
 - sphereii for 0-SCore and Dave Taylor for 0-XNPCCore, which this mod is built on.

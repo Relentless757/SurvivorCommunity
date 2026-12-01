@@ -88,6 +88,7 @@
     <Compile Include="ScInfluence.cs" />       <!-- round IN1: Influence, the core - balances per player per community, the save, the lifecycle, sc influence -->
     <Compile Include="ScInfluenceEarn.cs" />   <!-- round IN2: Influence earnings - the earn moments, the Leadership bonus, the daily cap, who played today -->
     <Compile Include="ScInfluenceSpend.cs" />  <!-- round IN3: Influence spending - the stockpile's Take, the radio's acts, the deposit ceiling, the paying helpers -->
+    <Compile Include="ScInfluenceView.cs" />   <!-- round IN4: Influence for the players - the receiver lines, the reply hints, this machine's own view -->
     <Compile Include="ScAlliesParties.cs" />   <!-- round MP7 (part AP): land-claim allies (PerPlayer) and parties (PerParty) join and leave, how each player joined, Leave sticks -->
     <Compile Include="ScCommunityView.cs" />   <!-- round MP7 (part U): the derived block's mode=, role=, ownops=, cpl= and the view the window and the radial read -->
     <Compile Include="ScHomeState.cs" />       <!-- round MP6 (part H): the home's machinery per community - ScHomeState<T>, ScHomeTimer, ScHomeScope -->
@@ -296,6 +297,8 @@
     <Compile Include="XUiC_ScHomeStatus.cs" />
     <Compile Include="XUiC_ScCommunity.cs" />
     <Compile Include="XUiC_ScCommunityPlayers.cs" />   <!-- round MP7 (part U): the window's no-community page, players list and Leave community -->
+    <Compile Include="XUiC_ScCommunityInfluence.cs" /> <!-- round IN4: the header's Influence group and the Influence view -->
+    <Compile Include="XUiC_ScCommunityGuide.cs" />     <!-- round gd1: the Community Guide's page -->
     <Compile Include="XUiC_ScPageGroup.cs" />
     <Compile Include="Patches_Menu.cs" />
     <Compile Include="XUiC_ScPackingStrip.cs" />

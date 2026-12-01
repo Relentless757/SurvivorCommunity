@@ -427,6 +427,13 @@ namespace SurvivorCommunity
         /// <summary>Round U1: the ammo line under RANGED (ScAmmoChoice.Line) and whether it shows.</summary>
         private string ammoLine = "";
         private bool ammoVisible;
+        /// <summary>
+        /// Round IN4: her own gear's slots (ScMemberGear.GearView.Hers: ranged, melee, head, chest, hands, feet) - the panel marks each one;
+        /// the host reads them inline at most once a HersSeconds, a client takes them from the server's gear view.
+        /// </summary>
+        private int hers;
+        private float hersAt = -100f;
+        private const float HersSeconds = 1f;
         private int packSlots;
         private readonly string[] toolNotes = { "", "", "", "", "" };
 
@@ -634,6 +641,17 @@ namespace SurvivorCommunity
             if (weaponSlots.Length > 0) weaponSlots[0].Show(r.Stack);
             if (weaponSlots.Length > 1) weaponSlots[1].Show(w.Stack);
 
+            // round IN4: the hers marks - the host reads her entitlement inline (a changed slot shows at once: force), a client the view's
+            int h = hers;
+            if (!host) h = v != null ? v.Hers : 0;
+            else if (force || Time.unscaledTime - hersAt >= HersSeconds)
+            {
+                hersAt = Time.unscaledTime;
+                h = ScInfluenceGear.HersMask(m, npc);
+            }
+            changed |= h != hers;
+            hers = h;
+
             // round mt1 (part G, F2): a client's armor is the server's (her handed pieces exactly); a view whose armor did not fit
             // its reply leaves the client's own copy of her look, as before; no view yet: bare slots
             bool ownArmor = host || (v != null && v.ArmorState == ScMemberGear.GearView.ArmorLeftOut);
@@ -669,6 +687,8 @@ namespace SurvivorCommunity
             viewAsking = viewAgain = false;
             viewAskedAt = -100f;
             shownTools = null;
+            hers = 0;                                // round IN4: no other member's marks
+            hersAt = -100f;
         }
 
         /// <summary>
@@ -1253,8 +1273,15 @@ namespace SurvivorCommunity
                 case "invminfo": _value = mInfo; return true;
                 case "invammo": _value = ammoLine; return true;
                 case "invammovisible": _value = ammoVisible ? "true" : "false"; return true;
+                // round IN4: the hers marks on the weapon and armor slots, and their legend while any shows
+                case "invhersvisible": _value = hers != 0 ? "true" : "false"; return true;
                 // the pack's item_stack cells show up to the container's length (vanilla's item_stack template reads it)
                 case "container_slots": _value = packSlots.ToString(CultureInfo.InvariantCulture); return true;
+            }
+            if (_bindingName.StartsWith("invhers", StringComparison.Ordinal) && _bindingName.Length == 8)
+            {
+                int s = _bindingName[7] - '0';
+                if (s >= 0 && s < ScInfluenceGear.Slots) { _value = (hers & (1 << s)) != 0 ? "true" : "false"; return true; }
             }
             if (_bindingName.StartsWith("invtoolnote", StringComparison.Ordinal) && _bindingName.Length == 12)
             {

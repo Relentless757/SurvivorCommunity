@@ -5,10 +5,16 @@ have **skills and traits**, share a **morale** that reflects how well the base i
 from a **stockpile of resource bundles**, and can be sent out or taken along.
 
 **Requires** `0-SCore` and `0-XNPCCore` (the mod stays inert, with an error in the log, when either is
-missing). On game 3.4: `0-SCore` 3.4.14 or newer and `0-XNPCCore` 3.4.04 with its Voice Control 3.4.04. Works with any NPC character pack built on the XNPCCore templates. Optional: `LandClaimUpgrade`
-(the community then lives in the upgraded claim zone instead of the plain 41x41 square).
-Harmony mod: EAC must be off. **Single player / host only in this version** - a remote player sees the
-NPCs but cannot manage a community (v2).
+missing). On game 3.4: `0-SCore` 3.4.14 or newer and `0-XNPCCore` 3.4.04 with its Voice Control 3.4.04. Works with any NPC character pack built on the XNPCCore templates.
+**Bundled: `LandClaimUpgrade` 1.6.0** (the community then lives in the upgraded claim zone instead of the plain 41x41 square; `ScZone`
+reads its zones by reflection - `LcbuRegistry.Covers` / `GetZone`, `LcbuZone.Bounds` / `Pieces`, `LcbuRect` - public and unchanged in
+1.6.0, and on a client from LandClaimUpgrade's own copy of the server's zones). Optional in single player only. In multiplayer every
+player needs the server's LandClaimUpgrade version: it has its own network protocol (4 in 1.6.0), and a mismatch cannot join or is
+kicked (only warned with its server setting `KickProtocolMismatch` false). Since 1.3.0-1.5.0 its zones, Claim Menu, secured check
+marks, secure quests and red placement preview work for every player; 1.6.0 adds texts in each player's own language and the server
+taking back a land claim block placed where the rules forbid it (`RevertIllegalPlacement`, default true).
+Harmony mod: EAC must be off. **Multiplayer** (rounds MP0 onward): a dedicated server or a hosted game, every machine on the same SC
+build (`ScNet.Protocol`, 13 since round IN4); see "Multiplayer" below and README section 21.
 
 ## Milestone 1 - what works now
 
@@ -4646,9 +4652,126 @@ tells by key, refusals as the reply's words (formatted on the server, as SC's ot
   linked crates can be packed and deposited; a forged cursor stack in a remote gear request or a forged deposit is co-op trust, as
   MP3 decided (`InfluenceDailyCap` bounds the earn side). A Take whose bundle never arrives (the client disconnects between the
   reply and placing it, so no `stock.refund` comes) loses its Influence along with the unit.
-- **For IN4:** a client's own balance in `ScCommunityView.ReceiverLines`, the prices in the derived block, `inf` reply hints for the
+- **For IN4** (done: Influence for the players, round IN4, below - the prices are read from the server's config on every machine, not
+  sent): a client's own balance in `ScCommunityView.ReceiverLines`, the prices in the derived block, `inf` reply hints for the
   strip and the panel (the quote's `infcost` already travels), the "hers" mark on slots from `Member.Own` (server side: send what
   the slot holds against its entitlement), and the strip's tooltips with the Take cost.
+
+## Influence for the players (round IN4)
+
+Round IN4 (2026-11-30) shows Influence where it is used and sends each client its own, by the Influence plan's section 4 and the user's
+IN4 decisions of 2026-11-30 (its section 7). `ScInfluenceView.cs` holds the network side and every machine's view of its own player;
+`XUiC_ScCommunityInfluence.cs` (the other part of `XUiC_ScCommunity`) the window's header group and Influence view; the generators draw
+the XML. **Protocol 13** (`ScNet.Protocol`, was 12). No save change and no new Harmony target (241).
+
+- **What a client gets** (never another player's balance; decision 16):
+  - **The receiver's own lines** (`ScCommunityView.ReceiverLines` = its role lines + `ScInfluenceView.ReceiverLines(ci)`), after its
+    community's derived block, in every mode (Shared with one community too, beside db1's `dsb=`):
+    - `inf=<n>`: the balance it spends from now - its entry with the community it is in (or its personal record), or the community's
+      shared pool while that is on. Read only (`ScInfluence.Locate(pid, false)` + `BalanceOf`): nothing is settled or saved here.
+    - `infh=kind:delta:day:flags:arg,...`: its last `ScInfluenceView.HistoryShown` (8) changes **in the community it is in**, oldest
+      first (`ScInfluence.History(pid)` filtered by `Change.Cid`, zero deltas skipped; at most 8 whatever `InfluenceHistory` keeps).
+      `flags` is `p` for a change to the shared pool. `arg` is a name, a resource key, a radio act or a morale, escaped as `cpl=`'s names
+      (`ScCommunityView.Escape`: `% , : ;` and line breaks), cut to 40 characters; never a platform id. Absent when there are none.
+    - From the client's platform id on the server (`ClientInfo.InternalId`); a client whose id did not resolve gets nothing (never the
+      host's empty id). Nothing at all with `Influence` false, so those bytes are as before.
+    - `ScMirror.SendChangedRoles` already resends a client whose own lines changed; every Influence change saves (`SaveAtomic`), which
+      makes the next tick due, so a change reaches its player within about a second.
+  - **The community's block** (`ScMirror.BuildDerivedIn` -> `ScInfluenceView.CommunityLines(cid)`): `infp=<pool>` while its pool is on
+    (`InfluenceShared`, founded communities only); nothing otherwise.
+  - **Reply hints:** `ScActions.Dispatch` reads the sender's balance before and after any handler (`ScInfluenceView.Peek`, read only) and
+    answers `inf=<after>` when it changed (a spend, an earn, a refund, a community change). The stockpile's ops add `infearn` (a
+    deposit's earn: `ScInfluenceEarn.Deposit`'s return), `infpaid` (a Take's charge) and `infback` (a refund's) for the strip's line. A
+    client keeps a reply's `inf` (`ScInfluenceView.NoteReply`, from `ScActions.OnResult`) until the next derived block
+    (`ScMirror.Version`) brings the server's own lines; `ScInfluenceView.Version` tells the window to redraw. Round IN4 (review m2): on
+    the host (no mirror) `ScInfluenceView.Touch` bumps `Version` at every noted change (`ScInfluence.Note`) and at every op that changed
+    the sender's balance (`ScActions.Dispatch`: a merge or an arrival is not noted), so the host's own header and view redraw at once.
+  - **The member panel's gear view** (`ScMemberGear.GearView.Hers`, hint `vh=<mask>`, absent when 0): bit s set when emptying slot s
+    (`ScHanded`'s order: ranged, melee, head, chest, hands, feet) would cost - `ScInfluenceGear.HersMask` / `IsHers`:
+    `Cost(entitlement, now, 0) > 0`, exactly the charge's rule, whatever item stands there (round IN4 review m1: it was her entitlement's
+    item name only, so a better gun handed over hers went unmarked though taking it off cost). A member from before IN3 is read as `Ensure` would
+    record her (`FromGear`, split out of `Ensure`) without recording her: the record and its log line still come with her first charged
+    change. 0 with Influence off or `InfluenceGearFactor` 0. The host's panel calls `HersMask` inline (at most once a second, at once
+    after a change).
+  - **Not sent:** prices, earn amounts and the stipend's bands. A client reads SC's config from the server's own blocks.xml (round mt1,
+    part C), so `ScConfig` holds the server's numbers on every machine; the view formats them there (`PriceLines`, `EarnLines`,
+    `StipendLine`).
+  - **A client on the IN3 build** (protocol 12) is a protocol mismatch as with every bump: the server logs it, tells the player
+    (`scNetMismatch`) and sends it no copy; its requests answer `scNetMismatch`.
+- **The reasons' words** (`ScInfluenceView.Classify`): a change's reason is the log's English (IN1-IN3 build it from fixed phrases), so
+  the server classifies it into a kind and an argument once, and every machine shows the kind's own row (`scIn4H_<kind>`, `{0}` the
+  argument in its language: a resource's name, a radio act's words). The Leadership, offline, cap and penalty notes are stripped first. A
+  reason no kind matches is `other` with the reason itself. The harness checks every reason form IN1-IN3 write - a new earn or spend's
+  reason needs a kind here (and a row), or it shows in English.
+- **Every machine's own view** (`ScInfluenceView.Take` / `MyBalance`): the host (single player, a listen host) builds the same lines from
+  the registry for its local player and parses them with the client's parser, so both show the same thing. `Known` is false with
+  Influence off or before a client's first block: the header group, the HUD cell and the strip's figure hide then.
+- **The window** (`XUiC_ScCommunityInfluence.cs`; the generator's `header()` and `influence_view()`): the header group `btnInfluence`
+  ({infvisible}, {infbalance}, {infword}, {inftip}) sits left of the PLAYERS button; the title and the community name are clamped to
+  `NAME_W` (`ClampContent` with an ellipsis), so a long name never runs into it. Pressing it sets `showInfluence`: the morale panel's
+  third view beside `showmorale` / `showplayers` (one shows at a time; PLAYERS turns it off), and on the no-community page it replaces the
+  favors panel's content (`ncfavview`; that copy is named `influenceViewNc`). Its rows: `infrow<1..8><visible|delta|color|text>` newest
+  first, `infprice<1..3>`, `infearn<1..7>` and their colors (the threat red), `infnote`, `infnorows`, `infstipend` (`StipendLine` with
+  the viewer's `ScLeadership.LevelOf`: `scIn4StipendPaysBonus`, "before your Leadership bonus", when that level would raise it).
+- **The HUD** (`XUiC_ScHomeStatus`, the hand-written `windowScHomeStatus`): `iconInfluence` (sprite `scui_influence`) and `influence`
+  on the last row between the members and the noise (`{scinfluence}`, `{scinfluencevisible}`); the members label narrowed to 34 and the
+  noise moved to 200 / 214 (176 wide). Steelshot UI, SteelUI, CATUI and MothUI only move or reskin the window, so the cell comes with it.
+  AshfallUI dresses this panel itself and is maintained apart: its maintainer has a handover note naming these bindings and
+  elements.
+- **The packing strip** (`XUiC_ScPackingStrip`, `Tools/generate_strips_ui.py`): the stock line ends with `scIn4StripInfluence`; the
+  Take buttons' tooltips are bound (`{sctaketip<category>}`: `scIn4TakeTip` with the cost, the plain words with Influence off); a Take,
+  refund and deposit line add `scIn4StripPaid` / `Back` / `Earned` from the reply's hints. The server's refusal (`scIn3TakeShort`, the
+  shortfall) is shown as before.
+- **The member panel** (`XUiC_ScMemberInv`, `Tools/generate_member_inventory_ui.py`): `{invhers0..5}` marks (the `scui_influence` icon
+  tinted gold in a slot's top-right corner, depth 20, no collider, so clicks reach the slot) and the legend `{invhersvisible}` on the
+  WEAPONS line (`scIn4InvHers`, left-justified beside its icon; both carry the whole sentence, `scIn4InvHersTip`, as a tooltip). IN3's
+  two presses are unchanged.
+- **The icon** (decision 18): `UIAtlases/UIAtlas/scui_influence.png`, the user's design (variant E: a solid star touching a ring), a
+  white 128 px glyph on transparent like the `scui_trait_*` sprites, tinted in XUi. The morale panel's Leadership part keeps vanilla's
+  `ui_game_symbol_influence`.
+- **Localization:** `scIn4*` (the strip's words, the header's word and tooltip, the view's headings, notes, prices, earn lines and
+  stipend lines, `scIn4InvHers`) and `scIn4H_<kind>` (the changes' words).
+- **The offline harness** (round IN4's section): own lines only (two players and a personal record, no platform id, one `inf=` each),
+  the history bound and community filter, a leaver's lines, the pool line only while `InfluenceShared` is on, Influence off, an
+  unresolved id, every reason form, the real deposit / Take / refund rows and their hints, `Dispatch`'s `inf` hint (a test op registered
+  by reflection), the gear view's `vh=`, `HersMask` with and without a record (not recording), and the view's numbers from the config.
+
+## The Community Guide (round gd1)
+
+Round gd1 (2026-11-30, the user's request) puts SC's how-to in the game: the community window's GUIDE button opens the Community Guide.
+`XUiC_ScCommunityGuide.cs` (the other part of `XUiC_ScCommunity`) is its controller, `Tools/generate_community_ui.py` draws it
+(`guide_page()`, in both looks) and `Tools/guide_import.py` writes its words. No protocol change (still 13), no save change, no new
+Harmony target (241), nothing sent: every word is the machine's own Localization.
+
+- **The words** (Localization, File `UI`, Type `Guide`): `scGuide_order` lists the topics' keys in order (NoTranslate: read, never
+  shown); each topic has `scGuide_<key>_title` (its row and the page's heading) and `scGuide_<key>_body` (its text: `\n` for a line
+  break, which the game's CSV reader turns into a new line; NGUI's `[CEB278]...[-]` gold for the list lines' dashes and the draft's
+  bold). A key in the order without a title row is left out and logged once. The window's own words: `scUiGuide` (GUIDE),
+  `scUiGuideClose`, `scUiGuideTitle`, `scUiGuideHint`, `scUiGuideEmpty`.
+- **`python Tools/guide_import.py <draft.md> [--check]`**: the draft is Markdown, `## <key> | <Title>` per topic, a blank line between
+  paragraphs, `- ` list lines, `**bold**`; `<!-- -->` comments, anything before the first topic and everything from a
+  `## Notes for the reviewer` section on are never shipped. It owns every `scGuide_` row and writes them where they are (the first
+  time after `scUiGuideEmpty`); the same draft gives the same file byte for byte, so a reviewed draft can be imported again at any time.
+  `--check` writes nothing and exits 1 when the file is not up to date. Round gd1 imported the user's approved draft unchanged: 16
+  topics, 3,847 words, 33 rows. A translation translates the rows like any other; a new topic is a new section in the draft (the list
+  shows `GuideRows`, 16, to a page and pages past that).
+- **The header** (right to left): X, OPEN STORAGE, PLAYERS, the Influence group (round IN4), GUIDE (`btnGuide`: vanilla's
+  `ui_game_symbol_book` and `{guidebtnlabel}`, GUIDE or CLOSE GUIDE, lit while open). The title and the community name are clamped to
+  `NAME_W` (424, `ClampContent` with an ellipsis), so nothing can overlap at any name length; `main()`'s asserts check every gap and that
+  CLOSE GUIDE fits beside its icon at 18 px.
+- **The page** (`guidePage`, `{showguide}`): while it shows, the resources strip (`{resvisible}`: a wrapper at depth 0, so the depths
+  inside are as before), the three panels (`{hascommunity}`) and the no-community page (`{nocommunity}`) hide. Left: `GuideRows` rows
+  `btnGuideTopic1..16` (`{guidetopicN}`, `{guidetopicNvisible}`, `{guidetopicNselected}`) and a pager (`btnGuidePrev` / `Next`,
+  `{guideshowing}`, `{guidepagevisible}`: only past 16). Right: the topic's title (`{guidetopictitle}`) and its text (`{guidebody}`, one
+  label with `overflow="resizeheight"`) in vanilla's scroll pattern: a rect with `on_scroll`, a `defaultscrollbar` (its
+  `scrollbarthumb`) and the `scrollview` `guideScroll`, at depth 8 inside rects at 1 so it draws over the window's own panel. AshfallUI's
+  look has its narrow inset bar; the vanilla look swaps in vanilla's colors (`guide_scrollbar_vanilla()`).
+- **The state** (`showGuide`, `guideSel`, `guidePage`): GUIDE toggles the page, and opening it closes the players and Influence views.
+  PLAYERS or the Influence group pressed over the guide close it and show their view (never a toggle of a view that cannot be seen). The
+  window's OnOpen closes it (`ResetGuide`) and reloads the order; the topic picked last stays picked. Opening the guide or picking
+  another topic puts the text back at its top for 3 frames after `base.Update` (`GuideTick` -> `XUiV_ScrollView.ResetPosition()`),
+  since the label sizes itself a frame late; the mirror's redraws give the same text and leave the scroll where it is.
+- **Multiplayer:** nothing to send; each player's guide is their own (picking a topic changes nobody else's).
 
 ## How it hangs together (for modders)
 

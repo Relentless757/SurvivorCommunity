@@ -162,6 +162,8 @@ namespace SurvivorCommunity
                 HookOptional("btnStaff1Recall", () => OnStaffRecall(0));
                 HookOptional("btnStaff2Recall", () => OnStaffRecall(1));
                 InitPlayers();                      // round MP7 (part U): the PLAYERS button and Leave community
+                InitInfluence();                    // round IN4: the header's Influence group and its view
+                InitGuide();                        // round gd1: the Community Guide's page
                 searchInput = GetChildById("searchInput") as XUiC_TextInput;
                 if (searchInput != null) searchInput.OnChangeHandler += OnSearchChanged;
                 XUiController sp = GetChildById("selPortrait");
@@ -208,6 +210,8 @@ namespace SurvivorCommunity
                 ResetFacilities();                  // round m1f
                 ResetEnclaves();                    // round en1
                 ResetPlayers();                     // round MP7 (part U)
+                ResetInfluence();                   // round IN4
+                ResetGuide();                       // round gd1
                 if (PendingOutpost > 0) opSelectedId = PendingOutpost;
                 PendingOutpost = 0;
                 // opened by a Watch post's "Assign guard": the residents, picking one (Select -> TryAssignWatch)
@@ -269,7 +273,11 @@ namespace SurvivorCommunity
                     // round MP1: a client's copy of the server's registry was replaced (or its derived block): refresh at once
                     if (mirrorVersion != ScMirror.Version) { mirrorVersion = ScMirror.Version; nextRefresh = 0f; }
                     if (Time.unscaledTime >= nextRefresh) Refresh();
-                    else if (filterDirty) ApplyFilter();
+                    else
+                    {
+                        InfluenceTick();            // round IN4: a reply's Influence shows at once (a client)
+                        if (filterDirty) ApplyFilter();
+                    }
                     if (ScPortraits.Version != portraitVersion)
                     {
                         portraitVersion = ScPortraits.Version;
@@ -283,6 +291,7 @@ namespace SurvivorCommunity
                 ScLog.Once("community-window-update", e);
             }
             base.Update(_dt);
+            GuideTick();                            // round gd1: a new topic's text from its top (after the views updated)
             ScMothUI.FitPage(this, PageWidth, PageHeight, ScMothUI.FrameOpen(xui));   // round ui2: after the view's updateData
         }
 
@@ -349,6 +358,7 @@ namespace SurvivorCommunity
         {
             nextRefresh = Time.unscaledTime + RefreshSeconds;
             RefreshView();                          // round MP7 (part U): the mode, the player's role, the players, the no-community page
+            BuildInfluence();                       // round IN4: this player's Influence (the header, the Influence view)
             // beds / facilities / crops straight from the loaded chunks, so a bed just built counts now
             if (ScCommunity.IsHost) ScScan.RunIfDue(RefreshSeconds * 0.5f);
             ScMorale.Recompute();
@@ -1294,6 +1304,8 @@ namespace SurvivorCommunity
             Community c = ScRegistry.Community;
             Member sel = Selected;
             if (PlayersBinding(_bindingName, ref _value)) return true;     // round MP7 (part U)
+            if (InfluenceBinding(_bindingName, ref _value)) return true;   // round IN4
+            if (GuideBinding(_bindingName, ref _value)) return true;       // round gd1
             if (PartBinding(_bindingName, "help", helping, ref _value)) return true;
             if (PartBinding(_bindingName, "hurt", hurting, ref _value)) return true;
             if (TraitBinding(_bindingName, sel, ref _value)) return true;

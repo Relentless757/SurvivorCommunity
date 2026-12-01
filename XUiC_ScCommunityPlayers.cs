@@ -130,7 +130,11 @@ namespace SurvivorCommunity
         private void OnPlayersToggle()
         {
             if (!view.PanelOn) return;              // round db1: the list, or the owner's Disband community
-            showPlayers = !showPlayers;
+            // round gd1: over the guide's page, the guide goes and the players show (never a toggle of a view that cannot be seen)
+            if (showGuide) showPlayers = true;
+            else showPlayers = !showPlayers;
+            if (showPlayers) showInfluence = false; // round IN4: the one panel shows one view
+            showGuide = false;
             confirmLeaveCommunityUntil = 0f;
             playersMessage = "";                    // round MP7 (review U): n2 - no hint or old answer left behind
             leaveHint = false;
@@ -344,16 +348,18 @@ namespace SurvivorCommunity
         {
             switch (name)
             {
-                case "hascommunity": value = (!view.Personal).ToString(); return true;
-                case "nocommunity": value = view.Personal.ToString(); return true;
+                // round gd1: the guide's page takes the window's body while it shows
+                case "hascommunity": value = (!view.Personal && !showGuide).ToString(); return true;
+                case "nocommunity": value = (view.Personal && !showGuide).ToString(); return true;
                 case "storagevisible": value = (!view.Personal).ToString(); return true;
                 // round db1: the panel (PanelOn) is the list, or the owner's Disband community where the list is off
                 case "playersbtnvisible": value = view.PanelOn.ToString(); return true;
                 case "playersbtnlabel":
                     value = showPlayers ? Localization.Get("scUiPlMorale") : string.Format(Localization.Get("scUiPlButton"), view.PlayerTotal);
                     return true;
-                case "showplayers": value = (showPlayers && view.PanelOn).ToString(); return true;
-                case "showmorale": value = (!(showPlayers && view.PanelOn)).ToString(); return true;
+                // round IN4: the Influence view is the panel's third (InfluenceBinding's showinfluence)
+                case "showplayers": value = (showPlayers && view.PanelOn && !InfluenceShown).ToString(); return true;
+                case "showmorale": value = (!(showPlayers && view.PanelOn) && !InfluenceShown).ToString(); return true;
                 case "playercount": value = Num(view.PlayerTotal); return true;      // round MP7 (review U): m1 - the true count
                 case "playersyou": value = YouLine(); return true;
                 // round MP7 (review U): m1 - the pager (it replaced plmore)

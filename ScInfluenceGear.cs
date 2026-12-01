@@ -208,23 +208,75 @@ namespace SurvivorCommunity
                 for (int s = 0; s < Slots; s++) if (m.Own[s] == null) m.Own[s] = new Own();
                 return m.Own;
             }
+            var given = new List<string>();
+            Own[] own = FromGear(m, npc, given);         // round IN4: the computation alone (HersMask reads it without recording)
+            m.Own = own;
+            ScLog.Out("influence: " + m.Name + " (id " + m.Id + ") had no gear entitlement on record (a member from before round IN3): "
+                      + Describe(own) + (given.Count > 0 ? " - " + string.Join(", ", given.ToArray()) + " held what a player gave her (0)" : ""));
+            return own;
+        }
+
+        /// <summary>
+        /// Ensure's record, computed and not stored: every slot's current gear (Now) except what a player gave her (a handed item that slot
+        /// still holds, a Wardrobe pick: 0, its slot key added to given when given is not null). Round IN4: split out of Ensure so HersMask
+        /// can read a member from before IN3 without recording her (the record, and its log line, still come with her first charged change).
+        /// </summary>
+        private static Own[] FromGear(Member m, EntityAlive npc, List<string> given)
+        {
             var own = new Own[Slots];
             Loadout cur = (npc != null && ScXnpc.IsBody(npc) ? ScLoadout.Current(npc) : null) ?? m.Loadout;
             Look look = (npc != null && ScXnpc.IsBody(npc) ? ScLooks.Get(npc) : null) ?? m.Look;
-            var given = new List<string>();
             for (int s = 0; s < Slots; s++)
             {
                 bool players;
                 if (s <= ScHanded.Melee) players = ScHanded.Weapon(m, cur, s == ScHanded.Ranged) != null;
                 else players = look != null && (ScHanded.Armor(m, look, s - ScHanded.Head) != null
                                                 || (npc != null && ScWardrobe.WardrobePick(npc, m, look, s - ScHanded.Head) != null));
-                if (players) given.Add(SlotKeys[s]);
+                if (players && given != null) given.Add(SlotKeys[s]);
                 own[s] = players ? new Own() : Now(npc, m, s);
             }
-            m.Own = own;
-            ScLog.Out("influence: " + m.Name + " (id " + m.Id + ") had no gear entitlement on record (a member from before round IN3): "
-                      + Describe(own) + (given.Count > 0 ? " - " + string.Join(", ", given.ToArray()) + " held what a player gave her (0)" : ""));
             return own;
+        }
+
+        // round IN4: the member panel's marks
+        /// <summary>
+        /// Round IN4: the slots whose change costs Influence - bit s (ScHanded's order) set when taking off what slot s holds, or swapping it
+        /// for something worse, would cost (IsHers: exactly Cost's rule, whatever item stands there - her own, or a better one handed over it).
+        /// The member panel marks those. Her record when she has one; a member from before IN3 is read as Ensure would record her (FromGear),
+        /// without recording her. 0 with Influence off, with member gear free (InfluenceGearFactor 0), or for no member. Server (the host),
+        /// main thread; never throws.
+        /// Round IN4 (review m1): it was the same item name as her entitlement only, so a better gun handed over hers showed no mark although
+        /// taking it off cost her whole entitlement.
+        /// </summary>
+        internal static int HersMask(Member m, EntityAlive npc)
+        {
+            try
+            {
+                if (m == null || !ScInfluence.On || ScConfig.InfluenceGearFactor <= 0 || !ScRegistry.Loaded) return 0;
+                Own[] own = m.Own != null && m.Own.Length == Slots ? m.Own : FromGear(m, npc, null);
+                int mask = 0;
+                for (int s = 0; s < Slots; s++)
+                {
+                    Own e = own[s];
+                    if (e == null || e.Score <= 0) continue;
+                    if (IsHers(e, Now(npc, m, s))) mask |= 1 << s;
+                }
+                return mask;
+            }
+            catch (Exception ex)
+            {
+                ScLog.Once("in4-hers-mask", ex);
+                return 0;
+            }
+        }
+
+        /// <summary>
+        /// Round IN4 (review m1): emptying the slot would cost - Cost(entitlement, what it holds now, nothing) above 0, which is exactly when
+        /// any worse change costs too (both scores above 0 with member gear charged). The item's name plays no part, as in Cost.
+        /// </summary>
+        internal static bool IsHers(Own ent, Own now)
+        {
+            return ent != null && now != null && Cost(ent.Score, now.Score, 0) > 0;
         }
 
         /// <summary>The record in words for the log: "ranged gunX Q4 (24), head armorY Q3 (9)" ("nothing" when every slot is 0).</summary>

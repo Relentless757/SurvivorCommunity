@@ -115,6 +115,13 @@ SKILLS = (("ui_game_symbol_cardio", "scSkillCardio"),
 TRAIT_ROWS = 3
 STARS, STAR_X, STAR_STEP, STAR_SIZE = 7, 104, 17, 14
 ARMOR = ("scInvHead", "scInvChest", "scInvHands", "scInvFeet")
+# round IN4: the marks - SC's Influence icon (scui_influence, a white glyph tinted gold) in the top-right corner of a weapon or armor
+# slot whose change costs Influence ({invhers0..5}: ranged, melee, head, chest, hands, feet - ScInfluenceGear.HersMask: taking it off or
+# swapping it for something worse would cost), and their legend on the WEAPONS heading while any shows ({invhersvisible}). No tooltip or
+# event on a mark: it takes no collider, so the slot under it is clicked as before. The legend's short words fit beside the heading; its
+# icon and words carry the whole sentence as a tooltip (scIn4InvHersTip; round IN4 review m1).
+HERS_SIZE, HERS_INSET, HERS_DEPTH = 14, 8, 20
+HERS_LEGEND_W = 170
 JOBS = ("scInvJobChop", "scInvJobMine", "scInvJobDig", "scInvJobButcher", "scInvJobRepair")
 CLAMP = 'overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"'
 
@@ -222,10 +229,30 @@ ARMOR_X = 15
 TOOL_X = 12
 
 
+def hers_mark(slot, x, y, cell):
+    """Round IN4: the hers mark of slot (0-5) on a cell whose top-left is x, y (y down): the Influence icon in its top-right corner."""
+    return icon("scui_influence", x + cell - HERS_INSET, -(y + HERS_INSET), HERS_SIZE, depth=HERS_DEPTH, color=GOLD,
+                extra='visible="{invhers%d}"' % slot)
+
+
+def hers_legend():
+    """Round IN4: the marks' legend on the WEAPONS heading line while any slot is marked - the icon, then its words beside it (round IN4
+    review: left-justified, so the words start at the icon), both with the full sentence as a tooltip (a sprite or label with on_hover
+    takes a collider; nothing lies under the heading line)."""
+    lx = EQ_W - 10 - HERS_LEGEND_W
+    tip = 'on_hover="true" tooltip_key="scIn4InvHersTip"'
+    return nest('<rect depth="0" visible="{invhersvisible}">',
+                [icon("scui_influence", lx - 9, -15, 12, depth=4, color=GOLD, extra=tip),
+                 label(lx, -7, HERS_LEGEND_W, 16, 13, DIM, key="scIn4InvHers", extra='justify="left" ' + tip + " " + CLAMP)])
+
+
 def equipment():
     body = [plate("scui_window", 0, 0, EQ_W, ROW_H)]
     body += heading(10, 6, EQ_W - 20, "scInvWeapons")
+    body += hers_legend()
     body += slot_grid("weaponSlots", 10, 28, 2, 1, WEAPON_CELL, WEAPON_STEP, WEAPON_CELL)
+    for i in range(2):                                       # round IN4: ranged, melee
+        body.append(hers_mark(i, 10, 28 + i * WEAPON_STEP, WEAPON_CELL))
     tx = 10 + WEAPON_CELL + 8
     for i, (key, nb, ib) in enumerate((("scInvRanged", "invrname", "invrinfo"), ("scInvMelee", "invmname", "invminfo"))):
         y0 = 28 + i * WEAPON_STEP
@@ -241,6 +268,8 @@ def equipment():
                  % (EQ_W - 10 - AMMO_W, -28, AMMO_W), ammo)
     body += heading(10, ARMOR_Y, EQ_W - 20, "scInvArmor")
     body += slot_grid("armorSlots", ARMOR_X, ARMOR_Y + 22, 1, 4, ARMOR_STEP, ARMOR_CELL, ARMOR_CELL)
+    for i in range(len(ARMOR)):                              # round IN4: head, chest, hands, feet
+        body.append(hers_mark(2 + i, ARMOR_X + i * ARMOR_STEP, ARMOR_Y + 22, ARMOR_CELL))
     for i, key in enumerate(ARMOR):
         cx = ARMOR_X + i * ARMOR_STEP + ARMOR_CELL // 2
         body.append(label(cx - ARMOR_STEP // 2, -(ARMOR_Y + 22 + ARMOR_CELL + 2), ARMOR_STEP, 16, 14, DIM, key=key, extra='justify="center"'))
@@ -379,6 +408,9 @@ def main():
     assert 10 + BAR_X + BAR_W <= STORE_W - 10, "the grids run past the storage"
     assert BAG_Y + 4 + 24 + BAG_VIEW_H <= STORE_H - 2, "the bag runs past the storage"
     assert PACK_ROWS * COLS >= 64 and BAG_ROWS * COLS >= 45, "too few cells for SCore's container (64) or the NPC bag (45)"
+    # round IN4: the hers legend clears the WEAPONS heading's word (about 80 at 15 points) and its marks sit inside their cells
+    assert EQ_W - 10 - HERS_LEGEND_W - 18 >= 10 + 90, "the hers legend runs into the WEAPONS heading"
+    assert HERS_INSET * 2 >= HERS_SIZE, "a hers mark runs out of its cell"
 
 
 if __name__ == "__main__":

@@ -1221,24 +1221,42 @@ See section 1.
 15. LandClaimUpgrade (lcbu, long name landclaimupgrade)
 -------------------------------------------------------
 
-"lcbu" alone prints its help. State-changing subcommands need the server/host. "[x y z]" omitted means the claim nearest
-to you.
+"lcbu" alone prints its help. It runs on the server for any admin, whether typed in the server's console or in a
+player's game (a client's line goes to the server). "[x y z]" omitted means the claim nearest the player who typed it; a
+dedicated server's own console or telnet has no player, so give "x y z" there.
 
 - lcbu list [READ]: Every land claim: owner, level, zone, record, tile entity, LPBlocks.
 - lcbu at <x> <y> <z> [READ]: Claim info at an exact block, with every zone piece.
 - lcbu near [n] [READ]: The "n" nearest claims to you (default 5).
-- lcbu set <level> [x y z] [force] [HOST] [CHEAT]: Rebuilds the claim's zone from its base with "level" growth steps
-  (0-255). Records the number of steps that actually applied unless you add "force".
-- lcbu setradius <r> [x y z] [HOST] [CHEAT]: Forces a square zone of half-extent "r"; "0" resets to the base zone.
-  Clamped between the vanilla size and the cap.
+- lcbu set <level> [x y z] [CHEAT]: Rebuilds the claim's zone from its base with "level" growth steps (0-255). It
+  records the steps that actually applied; when that is not "level", its answer says to append "force" to record "level"
+  anyway.
+- lcbu setradius <r> [x y z] [CHEAT]: Forces a square zone of half-extent "r"; "0" resets to the base zone. Clamped
+  between the vanilla size and the cap.
 - lcbu poi <x> <z> <r> [READ]: Dumps every POI around that point and what a square of half-extent "r" would add.
+- lcbu triggers <x> <z> [READ]: What sets off the sleeper areas still to clear in the POI at (x, z): the secure quest's
+  hints.
+- lcbu quests [READ]: Every remote player's secure quests on record (what keeps their POI from re-arming).
+- lcbu net [reset] [READ]: The server's LandClaimUpgrade network traffic per stream (packages, bytes), the players on
+  its protocol and its re-checks of claim placements ("RevertIllegalPlacement"); "reset" starts the counters from 0.
 - lcbu prune [DESTRUCTIVE]: Drops registry records that have no matching claim.
-- lcbu save: Force-writes the upgrade file (server only).
+- lcbu save: Force-writes the upgrade file, "lcb_upgrades.txt" (on the server).
 - lcbu load [CHEAT]: Reloads the upgrade file from the current save, discarding unsaved changes.
 - lcbu config [READ]: The parsed config, the wilderness ladder and per-level costs.
 - lcbu verify [READ]: Cross-checks the registry, the vanilla claim map and loaded tile entities. Ends in PASS or FAIL.
 
-Examples: "lcbu near 3", "lcbu set 2", "lcbu verify"
+lcbuc: your own game's side
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+"lcbuc" (long name "landclaimupgradeclient") runs in the game of whoever types it, for any player, admin or not: it only
+reads that game's own LandClaimUpgrade state, so a client sees its own copy of the zones.
+
+- lcbuc [READ]: This game's LandClaimUpgrade network state: the protocol and build, the server's answer (on a client),
+  the zone mirror (zones held, packages received), the config digest and the Claim Menu's requests; on a server, the
+  clients that said hello, what the mirror sent them and the Claim Menu requests it served.
+- lcbuc net [READ]: This game's LandClaimUpgrade network traffic per stream (packages and bytes, sent and received).
+
+Examples: "lcbu near 3", "lcbu set 2", "lcbu verify", "lcbu net", "lcbuc"
 
 
 16. Your own game in multiplayer: scl (long name survivorcommunitylocal)

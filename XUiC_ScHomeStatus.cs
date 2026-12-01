@@ -12,6 +12,9 @@ namespace SurvivorCommunity
     /// open, and with HomeStatusHud=false. Round MP1: on a client too, from the server's copy of the registry (ScMirror: the
     /// needs and the noise are the server's figures). Every binding is non-null from the constructor: bindings are evaluated
     /// while the XML is parsed, before Init.
+    /// Round IN4: one more cell on the last row, the player's own Influence (SC's Influence icon and the number: scinfluence,
+    /// scinfluencevisible - shown while Influence is on and a balance is known; ScInfluenceView.MyBalance). AshfallUI dresses this panel
+    /// itself and places its own cells (its handover note names these two bindings and the iconInfluence / influence elements).
     /// </summary>
     [Preserve]
     public class XUiC_ScHomeStatus : XUiController
@@ -28,6 +31,8 @@ namespace SurvivorCommunity
         private bool visible;
         private string mood = "", moodColor = White, members = "0", noise = "", noiseColor = White;
         private bool noiseVisible;
+        private string influence = "";
+        private bool influenceVisible;
         private readonly string[] stock = { "0", "0", "0", "0", "0", "0", "0" };
         private readonly string[] stockColor = { White, White, White, White, White, White, White };
 
@@ -73,6 +78,12 @@ namespace SurvivorCommunity
                 changed |= Set(ref stockColor[i], have < need[i] ? Red : White);
             }
             changed |= Set(ref members, ScRegistry.Members.Count.ToString(CultureInfo.InvariantCulture));
+
+            // round IN4: the player's own Influence (none known: the cell hides - Influence off, or a client before its first block)
+            int inf = ScInfluenceView.MyBalance(xui != null && xui.playerUI != null ? xui.playerUI.entityPlayer : null);
+            changed |= (inf >= 0) != influenceVisible;
+            influenceVisible = inf >= 0;
+            if (inf >= 0) changed |= Set(ref influence, ScInfluenceView.Num(inf));
 
             bool nv = ScConfig.BaseNoise;
             changed |= nv != noiseVisible;
@@ -155,6 +166,8 @@ namespace SurvivorCommunity
                 case "scnoise": _value = noise; return true;
                 case "scnoisecolor": _value = noiseColor; return true;
                 case "scnoisevisible": _value = noiseVisible ? "true" : "false"; return true;
+                case "scinfluence": _value = influence; return true;                                  // round IN4
+                case "scinfluencevisible": _value = influenceVisible ? "true" : "false"; return true;
                 default: return base.GetBindingValueInternal(ref _value, _bindingName);
             }
         }

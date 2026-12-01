@@ -152,6 +152,7 @@ namespace SurvivorCommunity
             sentReceiver.Clear();                 // round MP7 (part U)
             nextDerived = 0f;
             pendingFull.Clear();
+            ScInfluenceView.Reset();              // round IN4: no reply's balance carries over
         }
 
         /// <summary>Client, world shutdown: the copy is forgotten (ScRegistry.FlushAndReset clears the containers too).</summary>
@@ -850,6 +851,9 @@ namespace SurvivorCommunity
             // (cpl=) - PerPlayer/PerParty, or two or more communities (ScCommunityView.KeysOn; the protocol is 9 from the merge). The
             // receiver's own role (role=, ownops=) follows the block per client (Send)
             sb.Append(ScCommunityView.CommunityLines(cid));
+            // round IN4: the community's shared Influence pool (infp=) while InfluenceShared has it on; the receiver's own balance and changes
+            // follow the block per client (ScCommunityView.ReceiverLines)
+            sb.Append(ScInfluenceView.CommunityLines(cid));
             return sb.ToString();
         }
 
