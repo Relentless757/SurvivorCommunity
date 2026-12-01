@@ -4943,7 +4943,7 @@ it and `ScConfigInfluence.cs` the two keys. Server only. **No protocol change (s
 - **Diagnostics:** at each game start the server logs one `influence kills:` line (each entry's amount and how many of this game's
   classes it decides) and one naming listed classes this game lacks. `sc influence kills [class]` shows the same, the session's
   counts, and for one class the deciding entry and its extends chain.
-- **The offline harness** (round IN5's section): the parse (bad entries, duplicates, prefixes), 70 classes from the real XML (vanilla
+- **The offline harness** (round IN5's section): the parse (bad entries, duplicates, prefixes), 69 class names from the real XML (vanilla
   3.4, Elisk's Zombie Pack, AtmosphericWeather, AlphaZombies, DismemberRandomizer) against the default table, the * rule, the
   CopyFrom postfix's table through `EntityClass.list`, the event handler, the judge and the drain (a player's kill, a follower's on and
   off, a resident, a leader of another community or offline, a personal record, one kill paid once, a zombie's kill), the switches,

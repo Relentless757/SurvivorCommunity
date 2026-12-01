@@ -80,7 +80,7 @@ Leadership bonus and the daily cap); a burst of kills shows one message. The lis
 The Influence view's how-to-earn list has an eighth line, "Killing special zombies: +2 to +50 (see the guide)", and the Community Guide's
 Influence topic one bullet. Build `sc34_in5`, **not deployed**. **No protocol change (still 13), no save change**; one new patch
 (`EntityClass::CopyFrom`, 256 targets). Checked offline: the Influence harness, 630 checks, 0 failures (the IN1-IN4 checks with the
-how-to-earn list at 8 lines, plus round IN5's: the setting's parse with bad entries skipped, 70 classes from the game's and the mods'
+how-to-earn list at 8 lines, plus round IN5's: the setting's parse with bad entries skipped, 69 class names from the game's and the mods'
 own XML paying as listed, the * rule, the extends table the patch fills, the event, the judge and the drain, a follower's kill on and off,
 one kill paid once, the switches, the Leadership bonus, the cap, the bursts' messages, the history's words, the view's line, the
 console); the save round trip ALL PASS; 256 of 256 patch targets (client and dedicated server assemblies); voices 776/776; the guide
