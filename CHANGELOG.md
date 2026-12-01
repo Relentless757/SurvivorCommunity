@@ -1,3 +1,10 @@
+# Unreleased
+
+- **Influence for special zombie kills:** killing a Spider pays 2, a Cop 5, a Screamer 8, a Rancher 10, a Chuck, Mutated or
+  Dire Wolf 15, a Demolition zombie or Zombie Bear 20 and Grace 50, with every variant alike (and Elisk's Zombie Pack's Hush,
+  Mole, Reaper, Conductor and Charger); a kill by a member following you counts as yours. The new `InfluenceKills` setting
+  holds the list, so other mods' zombies can be added (section 5).
+
 # Survivor Community 0.1.0 pre-release 5
 
 Everything that changed since pre-release 4 of this 7 Days to Die 3.4 test build; section numbers refer to the included

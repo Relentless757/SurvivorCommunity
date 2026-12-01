@@ -4886,6 +4886,69 @@ the XML. **Protocol 13** (`ScNet.Protocol`, was 12). No save change and no new H
   unresolved id, every reason form, the real deposit / Take / refund rows and their hints, `Dispatch`'s `inf` hint (a test op registered
   by reflection), the gear view's `vh=`, `HersMask` with and without a record (not recording), and the view's numbers from the config.
 
+## Influence for special zombie kills (round IN5)
+
+Round IN5 (2026-12-01, the user's request and numbers) pays Influence for killing special zombies. `ScInfluenceKills.cs` holds all of
+it and `ScConfigInfluence.cs` the two keys. Server only. **No protocol change (still 13), no save change**; one new Harmony target
+(256): `EntityClass::CopyFrom`.
+
+- **The table** (`InfluenceKills`, `ScInfluenceKills.Table` / `Parse` / `Current`): comma-separated `class:amount` entries; a class is an
+  entity class name, matched ordinally (the game's own case: DismemberRandomizer's `zombiespiderArlene` is not a Spider). An entry
+  that does not read (no colon, a name with anything but letters, digits, `_ - .`, an amount that is no whole number from 0 to
+  100000, a bare `*`) is skipped with one warning per text; a name listed twice: the last counts. Empty = no kill pays. `Current`
+  re-reads it whenever the setting's text changes. The default (`InfluenceKillsDefault`) is the user's 15 numbers plus
+  `zombieHallucinationSpider:0` (AtmosphericWeather's illusion extends `zombieSpiderFeral` and dies at a touch).
+- **The match** (`AmountFor`): the victim's class, then its parent, and so on up the extends chain (at most 32): the nearest class the
+  table names decides, its amount (0 included: it stops the walk). With none named, the longest `name*` prefix entry the victim's own
+  name starts with; else 0. So variants and other mods' children pay as their type (AlphaZombies' `zombieScreamerAlpha`,
+  DismemberRandomizer's `zombiespiderScreamer`), and a listed child beats its listed parent (`zombieMutated` extends `zombieFatCop`:
+  15, not 5). Vanilla's `zombiePlagueSpitter*` and `zombieFrostclaw*` (kept as POI spawn keys; their localized names are "Rancher"
+  and "Chuck") extend the Rancher and the Chuck, so they pay as those.
+- **The extends chain:** a runtime `EntityClass` keeps no parent (`EntityClassesFromXml.Load` only copies the parent's properties).
+  `Patch_EntityClassParent`, a postfix on `EntityClass.CopyFrom(EntityClass, HashSet<string>)` - which the loader calls exactly once
+  per `entity_class` with an `extends`, on the class being built (its name already set) with the parent as `__0` - notes the pair in
+  a `ConditionalWeakTable<EntityClass, EntityClass>` (keyed by instance, so a later load's classes never inherit a stale parent).
+  `ParentOf(name)` reads it through `EntityClass.list`. Every machine runs the postfix (cheap); only the server reads it.
+  `ParentsNoted` counts them; `LogTable` warns when a game has none (the patch did not run: only exact names pay then).
+- **The kill** (`OnEntityKilled`, from `ModEvents.EntityKilled` in ModApi; it fires in `EntityAlive.OnEntityDeath` where the victim
+  is not remote: the server): skipped for a player victim, a victim that killed itself, no killer, Influence off or not the server.
+  `Judge` decides: the amount; the payee - the killer if it is an `EntityPlayer` (vanilla's `entityThatKilledMe`, the entity on the
+  fatal blow's damage source: guns, melee, thrown weapons and explosives, the driver of a vehicle, a turret's, dart trap's or blade
+  trap's owner by `OwnerEntityID` / `ProjectileOwnerID` while that entity exists - not a buff's damage over time: a non-player's
+  `EntityStats` deals burning, bleeding and an electric fence's shock with a plain `DamageSource`, so that death has no killer, as
+  spikes' (`BlockDamage`, entity -1) has none); else, with
+  `InfluenceKillsByFollowers`, the leader of an SC member killer (`ScRegistry.GetMember(killer.entityId)`) who is Following or
+  PendingStation (`LeaderOf`: `Member.LeaderId` online, else in single player the one player, else with no id her live leader or
+  `ScGates.LocalPlayerOf`; only while that player is of her community). Nothing for anyone else. A Cop or a Demolition zombie that
+  detonates dies by `SetDead` (no `OnEntityDeath`, no event) or by its own blast (killer = itself): nobody's kill, as vanilla gives
+  nobody experience for it. The victim's entity id goes into a set (the last 2048) so a second event for one death pays nothing.
+  The kill's words are made here (`Phrase`: `scIn5KillName_<class>` for "a Demolition zombie", "a Mutated zombie", "Grace", else
+  "a"/"an" and the game's name of the listed class; a prefix entry names the victim's own class) and the kill queued.
+- **The drain** (`Drain(now)`, from `ScTicker.OnGameUpdate` once a second on the server, before `ScMirror.ServerTick`): inside one
+  `ScRegistry.HoldSaves` / `ReleaseSaves` (one save for the batch), each kill is its own `ScInfluenceEarn.Pay` (Leadership bonus,
+  `InfluenceDailyCap`, `ScInfluence.Earn`: their community or their personal record) with the reason `killed a Screamer
+  (zombieScreamerFeral)` or `their follower Mia killed a Screamer (zombieScreamerFeral)`; a player whose platform id no longer resolves
+  (left in that second) is paid by `PayOffline`. A kill when the player has no room left under the cap is skipped with a log line and
+  no message (`Pay` already told them when the cap was reached). Switched off between the kill and the drain: dropped, logged. A new
+  session (`ScInfluence.OnRegistryLoaded`) clears the queue, the tells and the set; kills still queued at a shutdown are lost.
+- **Tells** (`FlushTells`): per player, a burst's tell waits until a drain brings that player no new kill, or for 5 s at the most:
+  one kill `scIn5Kill` ("Killed a Screamer: +8 Influence.") or `scIn5KillFollower` ("Mia killed a Screamer: ..."), several
+  `scIn5Kills` ("5 special kills: +27 Influence."). Vanilla queues tooltips, so a tell per kill would back up through a blood moon.
+- **What players see** (IN4's machinery, no network change): the history's kinds `kill` and `killf` (`ScInfluenceView.Classify`,
+  the argument the name: "a Screamer"; rows `scIn4H_kill` "Killed {0}", `scIn4H_killf` "Your follower killed {0}"); a client on the
+  IN4 build shows the name alone. The Influence view's how-to-earn list has eight lines now (`InfluenceEarns` 8, the generator's
+  `INF_EARNS` 8, the stipend line 19 lower at 633): the fifth, `ScInfluenceKills.EarnLine` - "Killing special zombies: +2 to +50 (see
+  the guide)", the range over the entries whose class this game has (`scIn5EarnKillsOne` for one amount, `scIn5EarnKillsOff` for
+  none). The Community Guide's influence topic has one bullet.
+- **Diagnostics:** at each game start the server logs one `influence kills:` line (each entry's amount and how many of this game's
+  classes it decides) and one naming listed classes this game lacks. `sc influence kills [class]` shows the same, the session's
+  counts, and for one class the deciding entry and its extends chain.
+- **The offline harness** (round IN5's section): the parse (bad entries, duplicates, prefixes), 70 classes from the real XML (vanilla
+  3.4, Elisk's Zombie Pack, AtmosphericWeather, AlphaZombies, DismemberRandomizer) against the default table, the * rule, the
+  CopyFrom postfix's table through `EntityClass.list`, the event handler, the judge and the drain (a player's kill, a follower's on and
+  off, a resident, a leader of another community or offline, a personal record, one kill paid once, a zombie's kill), the switches,
+  the Leadership bonus, the cap, the tells' bursts, the reasons' kinds and rows, the view's line and the console's lines.
+
 ## The Community Guide (round gd1)
 
 Round gd1 (2026-11-30, the user's request) puts SC's how-to in the game: the community window's GUIDE button opens the Community Guide.

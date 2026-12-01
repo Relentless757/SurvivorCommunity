@@ -58,12 +58,83 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   then `sc day` pays the day's stipend at once (once a day).
 - Round IN3: every spend is a line too (a bundle taken, a refund, a radio call, a member's gear change). `sc influence`'s header
   shows the prices and how many players had the starting grant in this world; `sc influence <player> set <n>` sets up a shortfall.
+- Round IN5: `sc influence kills` lists what each `InfluenceKills` entry pays for in this game (its classes, variants included)
+  and this session's kill counts; `sc influence kills <class>` says what one class pays and why (its extends chain). Spawn special
+  zombies from the creative menu (or `spawnentity`) to test kills.
 
 **Voices (round vo12)**
 
 - `sc voice where [id|name]` (`scl voice where` on a client) makes that NPC, or the nearest survivor within 20 m or raider within
   `TauntMaxDistance`, say a line now: it prints how far away and in which direction they are, the path (Voice Control's player
   or SC's own source), the range and about how loud it is where you stand, and the log prints the source's settings.
+
+## Round IN5 (2026-12-01): Influence for special zombie kills
+
+Why: the user asked for Influence from killing special zombies, with their own numbers: Spider 2, Cop 5, Screamer 8, Rancher 10,
+Chuck 15, Demolition 20, Mutated 15, Dire Wolf 15, Zombie Bear 20, Grace 50, and Elisk's Zombie Pack's Hush 5, Mole 15, Charger 50,
+Conductor 35, Reaper 25. Every variant pays as its type (feral, radiated, charged, infernal, another mod's child of it): the server
+follows each class's extends line, and the nearest class listed decides (so a Mutated pays 15 though it extends the Cop). The killing
+blow decides who earns, as the game decides it for experience; a member following a player earns for that player
+(`InfluenceKillsByFollowers`, default true). Each kill is its own earn ("killed a Screamer (zombieScreamerFeral)" in the history, with the
+Leadership bonus and the daily cap); a burst of kills shows one message. The list is the new `InfluenceKills` setting (empty = off).
+The Influence view's how-to-earn list has an eighth line, "Killing special zombies: +2 to +50 (see the guide)", and the Community Guide's
+Influence topic one bullet. Build `sc34_in5`, **not deployed**. **No protocol change (still 13), no save change**; one new patch
+(`EntityClass::CopyFrom`, 256 targets). Checked offline: the Influence harness, 630 checks, 0 failures (the IN1-IN4 checks with the
+how-to-earn list at 8 lines, plus round IN5's: the setting's parse with bad entries skipped, 70 classes from the game's and the mods'
+own XML paying as listed, the * rule, the extends table the patch fills, the event, the judge and the drain, a follower's kill on and off,
+one kill paid once, the switches, the Leadership bonus, the cap, the bursts' messages, the history's words, the view's line, the
+console); the save round trip ALL PASS; 256 of 256 patch targets (client and dedicated server assemblies); voices 776/776; the guide
+import up to date.
+
+**Single player** (a save with a community and a member who follows you; `sc influence` before each step)
+- [ ] At the game's start the log has `influence kills: 16 listed (2 to 50 a kill), followers' kills pay their leader; N entity
+      class(es) in this game pay - zombieSpider 2 (5), zombieFatCop 5 (4), zombieScreamer 8 (4), zombieRancher 10 (10), ...` and, without
+      Elisk's Zombie Pack or AtmosphericWeather installed, a line naming their classes as not in this game. No warning about extends links.
+- [ ] `sc influence kills`: each entry with its classes (zombieScreamer: the feral, radiated and charged too; zombieRancher: the
+      PlagueSpitter keys too; zombieChuck: the Frostclaw keys too). `sc influence kills zombieMutatedRadiated`: pays 15, listed as
+      zombieMutated, and its chain up to zombieFatCop.
+- [ ] Kill a Screamer: within about 2 seconds "Killed a Screamer: +8 Influence." The Influence view's recent changes: "+8 Killed a
+      Screamer". `sc influence log`: "killed a Screamer (zombieScreamer)".
+- [ ] Kill a Feral or Radiated Spider: +2, named "a Spider". A Feral Mutated: +15 ("a Mutated zombie", not the Cop's 5). A Demolition
+      zombie: +20 ("a Demolition zombie"). A Zombie Bear: +20. A Dire Wolf: +15 (a plain wolf or a coyote: nothing). Grace: +50
+      ("Killed Grace").
+- [ ] With Elisk's Zombie Pack: a Hush +5, a Mole (any tier) +15, a Reaper or Shadow Reaper +25, a Conductor +35, a Charger (any tier)
+      +50. A Riot Cop: nothing (not on the list).
+- [ ] Kill several Spiders within a few seconds: one message, "N special kills: +M Influence.", after the burst ends (one every 5
+      seconds while it goes on); the recent changes have one row per kill.
+- [ ] An ordinary zombie (Joe, Arlene, a soldier): nothing. `kill` or `killall` on a Screamer: nothing.
+- [ ] A Cop that blows itself up: nothing. A Cop you kill before it blows up: +5.
+- [ ] A pipe bomb or a grenade you throw kills a Screamer: +8. Your turret or blade trap kills one: +8 (you get its experience too).
+      A Screamer you set on fire burns to death, or one that dies on spikes or an electric fence: nothing (no experience either).
+- [ ] Your follower kills a Screamer: "<her name> killed a Screamer: +8 Influence."; the row says "Your follower killed a Screamer".
+      A resident at home kills one during a base attack: nothing for anyone.
+- [ ] With Survivor Origins at Leadership 10: Grace pays 53 (50 x 1.05), and the log says "(Leadership 10: 50 x1.05)".
+- [ ] `InfluenceDailyCap` 30 in `Config/blocks.xml`, restart: kills past 30 in a day earn nothing; one cap message, not one per kill.
+      Set it back to 0.
+- [ ] `InfluenceKillsByFollowers` false, restart: your follower's kills pay nothing; yours still do.
+- [ ] `InfluenceKills` set to `zombieJoe:3,zombieScreamer:0`, restart: a Joe pays 3, a Screamer nothing, a Spider nothing; the
+      Influence view's line says "Killing special zombies: +3 each (see the guide)". Set it to an empty value: no kill pays and the line
+      says "no Influence". Put the default back.
+- [ ] `Influence` false, restart: no kill pays and nothing is said.
+- [ ] The Influence view (press the header's Influence): HOW TO EARN has eight lines, "Killing special zombies: +2 to +50 (see the
+      guide)" fifth, the threat last in red, and tomorrow's stipend below them without overlapping; in both looks (with and without
+      AshfallUI) and on the no-community page.
+- [ ] GUIDE, Influence topic: the new bullet after the daily stipend's ("Killing special zombies: spider 2, ...").
+- [ ] A new save in PerPlayer, before starting a community: kill a Screamer (+8 on your own relations, `sc influence`). Start a
+      community: 58 (your 8 plus the 50).
+
+**Dedicated server, PerParty** (owner A and player B in A's community, player C with no community; every machine on this build)
+- [ ] A kills a Screamer: A gets the message and +8; B nothing. Each sees only their own balance and rows.
+- [ ] A and B both shoot a Chuck and B lands the killing blow: B +15, A nothing (one kill, one earn).
+- [ ] A's follower kills a Spider: A +2 ("<her name> killed a Spider"). With A and B fighting together, each kill lands in the
+      killer's (or the follower's leader's) balance only.
+- [ ] C (no community) kills a Screamer: +8 on C's own relations; C joins A's party: `sc influence C` shows it added in A's community.
+- [ ] A kills a Screamer and leaves the game at once: the server log's earn line has "(offline: no Leadership bonus read)" and
+      `sc influence A` has the 8.
+- [ ] A blood moon: the kills pay through it, one message per burst for each player, and the server's log has one `influence:` line
+      per kill.
+- [ ] A client on the IN4 build (protocol 13) still connects: its kill messages show as their keys (`scIn5Kill`) and its history rows
+      as the zombie's name alone, until it has this build's Localization too.
 
 ## Round nc4, part 2 (2026-11-30): the user's decisions on 0-XNPCCore 3.4.07
 

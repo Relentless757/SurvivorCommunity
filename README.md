@@ -791,9 +791,42 @@ before Influence gives every current player their 50 once.
 | A runner's distress call answered, an outpost held, the home held | 20 to each community player there |
 | A contested outpost cleared again | 10 |
 | Each day, while morale is 60 or more (75 or more) | 5 (10) to each player of the community who played that day |
+| Killing a special zombie | 2 to 50, by type (below) |
 | Threatening an enclave | It costs you 25 |
 
 With a leadership-skill mod that publishes your Leadership level, every earn grows with it, up to x1.5.
+
+**Special zombie kills:** each of these you kill pays you Influence. Every variant pays the same as its type: feral,
+radiated, charged and infernal ones, and other mods' zombies built on one of them.
+
+| Zombie | Influence |
+|---|---|
+| Spider | 2 |
+| Cop | 5 |
+| Screamer | 8 |
+| Rancher | 10 |
+| Chuck | 15 |
+| Mutated | 15 |
+| Dire Wolf | 15 |
+| Demolition zombie | 20 |
+| Zombie Bear | 20 |
+| Grace | 50 |
+| With Elisk's Zombie Pack: Hush | 5 |
+| Mole | 15 |
+| Reaper | 25 |
+| Conductor | 35 |
+| Charger | 50 |
+
+- **Your kill is what the game counts as yours** (as a rule, the kills that give you their experience): the killing
+  blow is yours, whether from a gun, a bow, melee, a thrown weapon or explosive, a vehicle you drive, or your own turret,
+  dart trap or blade trap. A kill by a member who is following you counts as yours too.
+- **One kill pays once,** to whoever made it, however many players hurt it.
+- **Nothing** for a zombie that burns or bleeds to death, dies on spikes or an electric fence, falls to its death, is
+  killed by another zombie or by an admin's `kill` command, or blows itself up (a Cop or a Demolition zombie that explodes):
+  the game counts none of those as anyone's kill.
+- Several kills close together show as one message ("5 special kills: +27 Influence."); each one is its own line in your
+  recent changes.
+- The server's `InfluenceKills` setting holds the list, so it can change the amounts or add other mods' zombies.
 
 **Spending:**
 
@@ -821,8 +854,8 @@ With a leadership-skill mod that publishes your Leadership level, every earn gro
 
 - A balance never goes below 0: a spend you can't cover is refused, and the message says how much is missing. The owner
   pays like everyone else.
-- A player with no community yet earns from favors and enclave requests and keeps it until they start or join one (it is
-  added there), but can't take from a stockpile.
+- A player with no community yet earns from favors, enclave requests and special zombie kills and keeps it until they
+  start or join one (it is added there), but can't take from a stockpile.
 - Leaving a community leaves your balance with it, waiting for you if you come back. A disband loses it (in Shared mode, an
   extra community's players keep theirs: it folds into the shared community with them).
 - In multiplayer the server keeps every balance and checks and charges each spend itself.
@@ -2226,6 +2259,8 @@ These are the ones you are most likely to change. The file has many more.
 | `InfluenceRadio` | true | The radio's air drop, scouting and an ally's fighter or supply drop cost Influence (the next four). false: all four free |
 | `InfluenceRadioDrop` / `InfluenceRadioScout` / `InfluenceRadioFighter` / `InfluenceRadioAllyDrop` | 100 / 25 / 50 / 50 | What each radio call costs the player who makes it, charged only when it goes through: scouting only when it marks a site, an ally's call when the ally answers (given back if it falls through before it arrives). 0 = that one free |
 | `InfluenceGearFactor` | 2 | A member's own gear: a change that leaves a weapon or armor slot below what they joined with costs this many times the drop in gear score (section 5). 0 = free |
+| `InfluenceKills` | the table in section 5 | What killing a special zombie pays: `class:amount` entries separated by commas, each class an entity class name as the game writes it (`zombieScreamer:8,zombieChuck:15,...`). A class's variants and the classes that extend it pay the same; the nearest class listed decides, so a type listed on its own keeps its own amount, and `0` stops it (that class and its children pay nothing). `name*:5` matches every class whose name starts with `name`. A class not listed pays nothing, and an empty value turns kill Influence off. `sc influence kills` lists what each entry pays for in your game |
+| `InfluenceKillsByFollowers` | true | A kill by a member who is following you pays you. false: only your own kills pay |
 
 ### Needs and morale
 
