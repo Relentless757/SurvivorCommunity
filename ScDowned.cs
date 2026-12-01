@@ -92,7 +92,20 @@ namespace SurvivorCommunity
             public readonly HashSet<int> Failed = new HashSet<int>();
             /// <summary>Round hr1: a console "sc down" test knocked her down - its revive clears 0-XNPCCore's re-down window (Up).</summary>
             public bool Console;
+            /// <summary>
+            /// Round H2 (the review): the revive item SC gave her medic for free (a Former Medic with none of her own), "" for none, and how
+            /// many of it she held before. LetGo takes it back when the treatment never used it.
+            /// </summary>
+            public string Given = "";
+            public int GivenBefore;
         }
+
+        /// <summary>
+        /// Round H2 (the review): free revive items to take back from a medic let go before using it (medic entity id -> item, count
+        /// before), done each second once her body is loaded and her inventory window shut. Session only.
+        /// </summary>
+        private static readonly Dictionary<int, KeyValuePair<string, int>> giveBack = new Dictionary<int, KeyValuePair<string, int>>();
+        private static int freeGiven, freeTakenBack;
 
         /// <summary>
         /// Round hr1 (the user's decision 7; Nora died through the window a console test opened): member id -> when "sc down" knocked
@@ -126,6 +139,8 @@ namespace SurvivorCommunity
             order.Clear();
             near.Clear();
             seenDowns = revived = revivedByMedic = bledOut = unloaded = medicsSent = medicsLetGo = treatments = noMedic = 0;
+            giveBack.Clear();
+            freeGiven = freeTakenBack = 0;
             stationsDeferred = shiftsHeld = verbsRefused = fights = busyRestored = zeroHealthFixed = rebound = 0;
             consoleDowns.Clear();                   // round hr1
             redownCleared = 0;
@@ -577,6 +592,7 @@ namespace SurvivorCommunity
 
         private static void Medics(float now)
         {
+            GiveBacks();     // round H2 (the review): free revive items a medic was let go with
             // not behind Patches_Downed.Active: with the home rule off, a follower, a shift or a talk at home still goes down
             // (0-XNPCCore's own rule), and the medics need only 0-XNPCCore's public medic API
             if (!ScConfig.ResidentMedicsRevive)
@@ -632,11 +648,22 @@ namespace SurvivorCommunity
                     return;
                 }
                 string item = Api.ItemFor(me, d.Body);
-                // round H2: a Former Medic with no revive item of her own gets one for free (it leaves her pack with the treatment)
-                if (item == null && ScHidden.ActsAsMedic(mm) && Api.GiveReviveItem(me))
+                // round H2: a Former Medic with no revive item of her own gets one for free (it leaves her pack with the treatment). The
+                // review: recorded on the down, so LetGo takes it back when the treatment never used it; never into a full window
+                if (item == null && ScHidden.ActsAsMedic(mm))
                 {
-                    item = Api.ItemFor(me, d.Body);
-                    ScLog.Verbose(mm.Name + " has no revive item of her own - given one (" + (item ?? "?") + ") for free");
+                    int before;
+                    string given = Api.GiveReviveItem(me, out before);
+                    if (given != null)
+                    {
+                        giveBack.Remove(me.entityId);      // an earlier free one is gone (she held none): never take this one for it
+                        d.Given = given;
+                        d.GivenBefore = before;
+                        freeGiven++;
+                        item = Api.ItemFor(me, d.Body);
+                        ScLog.Verbose(mm.Name + " has no revive item of her own - given one (" + given + ") for free");
+                    }
+                    else ScLog.Verbose(mm.Name + " has no revive item of her own and no free inventory slot for one");
                 }
                 if (item == null) { LetGo(d, "no revive item", true); return; }
                 bool ok = Api.BeginSafe(me, d.Body, item);
@@ -735,6 +762,15 @@ namespace SurvivorCommunity
         {
             if (d == null || d.MedicId < 0) return;
             int id = d.MedicId;
+            // round H2 (the review): the free revive item she was given goes back unless the treatment used it (now, or once her
+            // body is loaded and her inventory window shut: GiveBacks)
+            if (!string.IsNullOrEmpty(d.Given))
+            {
+                giveBack[id] = new KeyValuePair<string, int>(d.Given, d.GivenBefore);
+                d.Given = "";
+                d.GivenBefore = 0;
+                GiveBack(id);
+            }
             medicOf.Remove(id);
             fightUntil.Remove(id);
             if (failed) d.Failed.Add(id);
@@ -749,6 +785,48 @@ namespace SurvivorCommunity
             d.Begins = 0;
             d.InReachSince = 0f;
             if (failed) d.ToldNoMedic = false;      // the next try (another medic, or the player told why not) is said once more
+        }
+
+        /// <summary>Round H2 (the review): every pending free revive item (giveBack) whose medic can be written to now.</summary>
+        private static void GiveBacks()
+        {
+            if (giveBack.Count == 0) return;
+            scratchIds.Clear();
+            scratchIds.AddRange(giveBack.Keys);
+            for (int i = 0; i < scratchIds.Count; i++) GiveBack(scratchIds[i]);
+            scratchIds.Clear();
+        }
+
+        private static readonly List<int> scratchIds = new List<int>();
+
+        /// <summary>
+        /// Round H2 (the review): one medic's free revive item out of her inventory again - when she holds more of it than before it was
+        /// given (the treatment never used it). Waits while her body is not loaded or her inventory window is open (a write there
+        /// would race the player's); dropped when she is no longer a member or dead (her things go with her).
+        /// </summary>
+        private static void GiveBack(int id)
+        {
+            KeyValuePair<string, int> g;
+            if (!giveBack.TryGetValue(id, out g)) return;
+            try
+            {
+                Member med = ScRegistry.GetMember(id);
+                EntityAlive me = ScCommunity.FindNpc(id);
+                if (med == null || (me != null && me.IsDead())) { giveBack.Remove(id); return; }
+                if (me == null || ScAmmo.IsWindowOpen(id)) return;
+                giveBack.Remove(id);
+                int now = ScMedic.ItemCount(me, g.Key);
+                if (now > g.Value && ScMedic.TakeOneOf(me, g.Key))
+                {
+                    freeTakenBack++;
+                    ScLog.Verbose(med.Name + ": the free " + g.Key + " she was given for a revive goes back (the treatment never used it)");
+                }
+            }
+            catch (Exception e)
+            {
+                giveBack.Remove(id);
+                ScLog.Once("downed-give-back", e);
+            }
         }
 
         /// <summary>Why this member may not go to this patient now, or null when she may. why: the kind the player is told.</summary>
@@ -946,7 +1024,7 @@ namespace SurvivorCommunity
                    + "community's own people while you are alive");
             output("[SC] counters: downs " + seenDowns + ", back up " + revived + " (by a resident medic " + revivedByMedic + "), re-down windows cleared after a console test " + redownCleared + " (round hr1), bled out " + bledOut
                    + ", unloaded while down " + unloaded + " (kept down on the reload " + rebound + ")" + "; medics sent " + medicsSent + ", let go " + medicsLetGo + ", treatments " + treatments
-                   + ", fights on the way " + fights + ", nobody to send " + noMedic + "; held: stationings " + stationsDeferred + ", shift/talk ticks " + shiftsHeld
+                   + ", fights on the way " + fights + ", nobody to send " + noMedic + ", free revive items given " + freeGiven + " (taken back " + freeTakenBack + ", waiting " + giveBack.Count + ")" + "; held: stationings " + stationsDeferred + ", shift/talk ticks " + shiftsHeld
                    + ", verbs refused " + verbsRefused + ", busy flag put back " + busyRestored + ", 0 health raised " + zeroHealthFixed + "; swaps: home eligible " + Patches_Downed.EligibleHome + ", home bleed ticks " + Patches_Downed.BleedHome
                    + ", tells (down " + Patches_Downed.TellsDown + ", warnings to you " + Patches_Downed.TellsHome + ")");
             int n = 0, nDown = 0, nFragile = 0;
@@ -1103,24 +1181,41 @@ namespace SurvivorCommunity
             }
 
             /// <summary>
-            /// Round H2: one of the first revive item (ReviveItems' first name) into her pack - a Former Medic's free bandage. True when
-            /// she holds a revive item after it. Her window is never open here (Refusal holds off a medic whose window is open).
+            /// Round H2: one of the first revive item (ReviveItems' first name) into her pack - a Former Medic's free bandage. The item's
+            /// name when she holds a revive item after it, else null; before: how many of it she held. Her window is never open here
+            /// (Refusal holds off a medic whose window is open). The review: only with a free slot in her inventory window (a full one
+            /// would put it in her bag or at her feet), and taken out again if it still is not where 0-XNPCCore looks.
             /// </summary>
             [MethodImpl(MethodImplOptions.NoInlining)]
-            private static bool Give(EntityAlive h)
+            private static string Give(EntityAlive h, out int before)
             {
+                before = 0;
                 string[] names = ReviveItems();
-                if (names == null || names.Length == 0 || string.IsNullOrEmpty(names[0])) return false;
+                if (names == null || names.Length == 0 || string.IsNullOrEmpty(names[0])) return null;
                 ItemValue iv = ItemClass.GetItem(names[0], true);
-                if (iv == null || iv.IsEmpty() || iv.ItemClass == null) return false;
+                if (iv == null || iv.IsEmpty() || iv.ItemClass == null) return null;
+                if (!HasFreeSlot(h)) return null;
+                before = ScMedic.ItemCount(h, names[0]);
                 ScNpc.AddItem(h, new ItemStack(iv, 1));
-                return HoldsAny(h);
+                if (HoldsAny(h)) return names[0];
+                if (ScMedic.ItemCount(h, names[0]) > before) ScMedic.TakeOneOf(h, names[0]);
+                return null;
             }
 
-            internal static bool GiveReviveItem(EntityAlive h)
+            /// <summary>An empty slot in her inventory (ScNpc.Items: a window user's window, a raider's bag).</summary>
+            private static bool HasFreeSlot(EntityAlive h)
             {
-                try { return Give(h); }
-                catch (Exception e) { ScLog.Once("downed-give", e); return false; }
+                ItemStack[] slots = ScNpc.Items(h);
+                if (slots == null) return false;
+                for (int i = 0; i < slots.Length; i++) if (slots[i] == null || slots[i].IsEmpty()) return true;
+                return false;
+            }
+
+            internal static string GiveReviveItem(EntityAlive h, out int before)
+            {
+                before = 0;
+                try { return Give(h, out before); }
+                catch (Exception e) { ScLog.Once("downed-give", e); return null; }
             }
 
             internal static string ItemFor(EntityAlive h, EntityAlive p)

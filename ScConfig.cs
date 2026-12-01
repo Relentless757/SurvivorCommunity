@@ -100,7 +100,7 @@ namespace SurvivorCommunity
         public int OutburstDays = 2;
         /// <summary>
         /// stubborn=N: she refuses to follow, go on a run, take a watch or staff an outpost while her mood is under N (Stubborn 25;
-        /// the StubbornRefuses setting turns it off). 0 = never.
+        /// the HiddenTraitRefusals setting turns it off). 0 = never.
         /// </summary>
         public int StubbornBelow;
         /// <summary>

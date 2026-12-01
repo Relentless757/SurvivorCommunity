@@ -292,6 +292,11 @@ namespace SurvivorCommunity
         public int Thefts;
         /// <summary>Round H1: the items (names) she took into her pack, newest last, at most ScHidden.StolenKeep (the inventory reveal). Saved in hstate=.</summary>
         public readonly List<string> Stolen = new List<string>();
+        /// <summary>
+        /// Round H2 (the review): the hidden traits whose skill= stars she was given - at their reveal, once (Crack Shot), so a conceal
+        /// and a second reveal never add them twice. Saved in hstate=.
+        /// </summary>
+        public readonly List<string> HiddenSkills = new List<string>();
 #endif
         /// <summary>
         /// The rounds for their gun they carried when last seen (ScAmmo: ammo item name -> count, the inventory window plus

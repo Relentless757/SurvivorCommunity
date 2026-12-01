@@ -65,9 +65,22 @@ namespace SurvivorCommunity
             if (kind == Resource.Luxury) { error = "scRunNoLuxury"; return false; }
             if (!ScCommunity.IsHost || !ScRegistry.Loaded) { error = "scHostOnly"; return false; }
             if (!CanSend(m, npc, out error)) return false;
+            // round MP0: physical runs only for the host's own player until MP5. Round MP5 (part N): for any player - the runner's
+            // capture and re-creation weigh every community player now (ScRunners: Keeps, Reacher), and the server keeps a chunk
+            // observer for each remote player, so a client's run (a dedicated server's too) walks out like the host's. No player
+            // (telnet, a server's own console): a hidden run, as before. Round H2 (the review): the destination is picked before
+            // Stubborn's gate below
+            bool physical = ScConfig.PhysicalRuns && player != null && player.ChunkObserver != null;
+            PrefabInstance dest = null;
+            if (physical)
+            {
+                World pw = ScCommunity.World;
+                dest = PickDestination(kind, pw != null ? pw.GetGameRandom() : null);
+            }
 #if SC_V34
-            // round H2: Stubborn - here, where the run is ordered, never in CanSend (the window reads it to draw its buttons)
-            if (ScHidden.StubbornRefuses(m, "a supply run", out error)) return false;
+            // round H2: Stubborn - here, where the run is ordered, as its last gate (the review), never in CanSend (the window reads it
+            // to draw its buttons)
+            if (ScHidden.RefusesOrder(m, "a supply run", out error)) return false;
 #endif
             // round md1: her medical kit topped up from the stockpile before the snapshot (TryCapture) takes it along; a hidden
             // run's parked body keeps it. Never blocks the run
@@ -76,14 +89,8 @@ namespace SurvivorCommunity
             ScWork.EndFor(m, "sent on a supply run");   // C1: off the work shift first
             ScMining.ClearJob(m);                       // round 33c (M33): a supply run, not a mining one
 #endif
-            // round MP0: physical runs only for the host's own player until MP5. Round MP5 (part N): for any player - the runner's
-            // capture and re-creation weigh every community player now (ScRunners: Keeps, Reacher), and the server keeps a chunk
-            // observer for each remote player, so a client's run (a dedicated server's too) walks out like the host's. No player
-            // (telnet, a server's own console): a hidden run, as before
-            if (ScConfig.PhysicalRuns && player != null && player.ChunkObserver != null)
+            if (physical)
             {
-                World pw = ScCommunity.World;
-                PrefabInstance dest = PickDestination(kind, pw != null ? pw.GetGameRandom() : null);
                 if (dest != null) return SendPhysical(m, npc, kind, player, dest, out error);
                 ScLog.Out("no POI " + ScConfig.RunMinDist + "-" + ScConfig.RunMaxDist + " m from home for a " + kind + " run - " + m.Name + " goes on a hidden run instead");
             }
@@ -380,7 +387,7 @@ namespace SurvivorCommunity
 #endif
                     {
 #if SC_V34
-                        ScHidden.OnRunHome(m);        // round H2: her first supply run home reveals a revealon=run trait (Survivalist)
+                        ScHidden.OnRunHome(m, false); // round H2: her first supply run home reveals a revealon=run trait (Survivalist); ScDaily.Run saves
 #endif
                         c.Add(kind, yield);
                         ScSkills.AddXp(m, Skill.Wits, ScConfig.RunWitsXp);

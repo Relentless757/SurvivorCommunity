@@ -264,7 +264,7 @@ scTraitAlcoholicDesc,Buff,Buff,,,,"Drinks 1 luxury every {0} days at home. With 
 scTraitAngerIssuesDesc,Buff,Buff,,,,"A short fuse: while their mood is under {10}, now and then they blow up at someone at home, and both lose {11} mood for {12} days."
 scTraitStubbornDesc,Buff,Buff,,,,"Won't be pushed: while their mood is under {8}, they refuse to follow you, go on a run, stand a watch or staff an outpost."
 scTraitFormerMedicDesc,Buff,Buff,,,,"Was a medic before all this: at home they patch up {7} injured member a day without medical supplies, and revive the downed even without a bandage of their own."
-scTraitCrackShotDesc,Buff,Buff,,,,A natural with a gun: started with {14} extra Shooting star.
+scTraitCrackShotDesc,Buff,Buff,,,,"A natural with a gun: {14} more Shooting star, from the day you find out."
 scTraitSurvivalistDesc,Buff,Buff,,,,Knows how to get by out there: every supply run brings back {13} more bundle.
 scComingLater,UI,Menu,,,,(coming later)
 scDailyHarvest,UI,Tooltip,,,,"- the garden gave {0} food"

@@ -717,7 +717,6 @@ namespace SurvivorCommunity
             // round MP2: the server's (member.run): ScRuns.CanSend below is a read now, so the gate is here (E10)
             if (!ScCommunity.IsHost || !ScRegistry.Loaded) { error = "scHostOnly"; return false; }
             if (!ScRuns.CanSend(m, npc, out error)) return false;
-            if (ScHidden.StubbornRefuses(m, job == RunJob.Clay ? "a clay run" : "a mining run", out error)) return false;   // round H2: Stubborn
             if (!string.IsNullOrEmpty(m.RunHaul)) { error = "scMineHaulPending"; return false; }
             string tool, where;
             int tier;
@@ -729,6 +728,8 @@ namespace SurvivorCommunity
                           + string.Join("+", (job == RunJob.Clay ? ScConfig.DigToolTags : ScConfig.MiningToolTags).ToArray()) + ") - refused");
                 return false;
             }
+            // round H2: Stubborn - the last gate (the review: never a run that fails for anything else - no haul waiting, a tool)
+            if (ScHidden.RefusesOrder(m, job == RunJob.Clay ? "a clay run" : "a mining run", out error)) return false;
             // round md1: her medical kit topped up from the stockpile once the run is accepted (CanSend, no haul waiting, a tool)
             // and before the snapshot (ScRuns.SendPhysicalTo's TryCapture); a hidden run's parked body keeps it. Never blocks the run
             ScMedic.BeforeRun(m, npc, job == RunJob.Clay ? "clay-digging run" : "mining run");

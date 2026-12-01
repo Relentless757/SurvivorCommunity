@@ -342,7 +342,8 @@ namespace SurvivorCommunity
                 bool ranged = HoldsRanged(npc);
                 m.Ranged = ranged;
 #if SC_V34
-                ScHidden.OnFight(m);              // round H2: her first kill reveals a revealon=fight trait (Crack Shot)
+                // round H2: her first kill of a zombie, a raider or a hostile NPC (never an animal; the review) reveals a revealon=fight trait (Crack Shot)
+                if (ScHidden.IsFightFoe(npc, (EntityAlive)killed)) ScHidden.OnFight(m);
 #endif
                 Skill s = ranged ? Skill.Shooting : Skill.Fighting;
                 if (AddXp(m, s, 5f))

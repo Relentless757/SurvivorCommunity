@@ -45,7 +45,11 @@ namespace SurvivorCommunity
         private static readonly Resource[] StealOrder = { Resource.Luxury, Resource.Meds, Resource.Ammo };
 
         private static int rolled, revealedCount, theftsItem, theftsUnit, theftsNone, drinks, withdrawals;
-        private static int refusals, freeHealCount, outbursts;      // round H2
+        private static int refusals, freeHealCount, outbursts, skillsGiven;      // round H2
+        /// <summary>Round H2 (the review): the last refusal (member, order, Environment.TickCount) - a second ask of it within RefusalRepeatMs is quiet.</summary>
+        private static int lastRefusalId = -1, lastRefusalMs;
+        private static string lastRefusalOrder = "";
+        private const int RefusalRepeatMs = 2000;
         /// <summary>Community id -> the real time of its next Bond check (Tick).</summary>
         private static readonly Dictionary<int, float> nextTick = new Dictionary<int, float>();
 
@@ -53,7 +57,8 @@ namespace SurvivorCommunity
         public static void Reset()
         {
             rolled = revealedCount = theftsItem = theftsUnit = theftsNone = drinks = withdrawals = 0;
-            refusals = freeHealCount = outbursts = 0;              // round H2
+            refusals = freeHealCount = outbursts = skillsGiven = 0;              // round H2
+            lastRefusalId = -1; lastRefusalOrder = "";
             freeHeals.Clear();
             nextTick.Clear();
         }
@@ -63,7 +68,7 @@ namespace SurvivorCommunity
         {
             return "hidden traits rolled " + rolled + ", revealed " + revealedCount + ", thefts " + theftsItem + " item(s) + " + theftsUnit
                    + " unit(s) (" + theftsNone + " with nothing to take), drinks " + drinks + ", withdrawals " + withdrawals
-                   + ", refusals " + refusals + ", free heals " + freeHealCount + ", outbursts " + outbursts;     // round H2
+                   + ", refusals " + refusals + ", free heals " + freeHealCount + ", outbursts " + outbursts + ", skill stars given " + skillsGiven;     // round H2
         }
 
         // ------------------------------------------------------------------ the hidden pass ----
@@ -132,14 +137,16 @@ namespace SurvivorCommunity
                 if (m == null || !ScRegistry.Loaded) return;
                 for (int i = 0; i < m.Traits.Count; i++)
                     if (ScTraits.Conceals(m, m.Traits[i])) m.Revealed.Add(m.Traits[i]);
+                // round H2 (the review): a hidden trait she brought known had its skill= stars at its reveal - her profile's skills
+                // carry them - so they are never given again
+                for (int i = 0; i < m.Traits.Count; i++) MarkSkillGiven(m, m.Traits[i]);
                 if (!formerMember && !HasHidden(m))
                 {
                     World w = ScCommunity.World;
                     string t = Roll(m, w != null ? w.GetGameRandom() : null);
                     if (t != null)
                     {
-                        m.Traits.Add(t);
-                        JoinSkill(m, t);                 // round H2: Crack Shot's star (RollStart ran before the hidden pass)
+                        m.Traits.Add(t);                 // round H2 (the review): its skill= stars wait for its reveal (GrantSkill)
                         rolled++;
                         // the H1 review: Verbose - the F1 console would otherwise give it away (sc traits hidden shows it to an admin)
                         ScLog.Verbose("hidden trait: " + m.Name + " (id " + m.Id + ") joins with " + t + " (hidden until it is revealed)");
@@ -171,6 +178,7 @@ namespace SurvivorCommunity
             m.Revealed.Add(name);
             revealedCount++;
             ScLog.Out("hidden trait: " + m.Name + " (id " + m.Id + ")'s " + name + " is revealed - " + how);
+            GrantSkill(m, name);                 // round H2 (the review): Crack Shot's star comes with the reveal, once
             try
             {
                 using (ScRegistry.Use(m))
@@ -334,21 +342,51 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ round H2: the join's skill, the reveal events ----
 
         /// <summary>
-        /// Round H2: a hidden trait rolled at the join with skill= (Crack Shot +1 Shooting) gets its stars now - ScSkills.RollStart, which
-        /// gives the other traits theirs, ran before the hidden pass. Never past MaxStars; the XP matches the stars. Her body's cvars
-        /// are stamped after (Admit) or when her body is made (OnTheWay).
+        /// Round H2 (the review): a hidden trait's skill= stars (Crack Shot +1 Shooting) come with its reveal (Reveal), once - at the join
+        /// they showed on her card before anything else did. Member.HiddenSkills (hstate=) remembers it, so a conceal and a second reveal
+        /// never add them twice. Never past MaxStars; her progress toward the next star is kept. Her body's cvars are stamped at once.
         /// </summary>
-        private static void JoinSkill(Member m, string trait)
+        private static void GrantSkill(Member m, string trait)
         {
             TraitDef d = ScTraits.Find(trait);
-            if (d == null || !d.HasSkill || d.SkillBonusStars == 0) return;
+            if (d == null || !d.HasSkill || d.SkillBonusStars == 0 || d.Hidden <= 0 || SkillGiven(m, d.Name)) return;
+            m.HiddenSkills.Add(d.Name);
             SkillState s = m.Skill(d.SkillBonus);
-            s.Level = Math.Max(1, Math.Min(Member.MaxStars, s.Level + d.SkillBonusStars));
-            s.Xp = ScSkills.NeededFor(d.SkillBonus, s.Level);
+            int was = s.Level, to = Math.Max(1, Math.Min(Member.MaxStars, was + d.SkillBonusStars));
+            if (to == was) return;
+            int progress = Math.Max(0, s.Xp - ScSkills.NeededFor(d.SkillBonus, was));
+            s.Level = to;
+            s.Xp = ScSkills.NeededFor(d.SkillBonus, to) + progress;
+            if (to < Member.MaxStars) s.Xp = Math.Min(s.Xp, ScSkills.NeededFor(d.SkillBonus, to + 1) - 1);
+            skillsGiven++;
+            ScLog.Out("hidden trait: " + m.Name + "'s " + d.Name + " - " + d.SkillBonus + " " + was + " -> " + to + " stars");
+            try
+            {
+                EntityAlive npc = ScCommunity.FindNpc(m.Id);
+                if (npc != null) ScSkills.StampCvars(m, npc);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("hidden-skill-stamp", e);
+            }
+        }
+
+        /// <summary>Has she had this hidden trait's skill= stars?</summary>
+        internal static bool SkillGiven(Member m, string trait)
+        {
+            return m != null && m.HiddenSkills.Exists(x => string.Equals(x, trait, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>A known hidden trait with skill= she brought (her profile's skills hold its stars): never given again.</summary>
+        private static void MarkSkillGiven(Member m, string trait)
+        {
+            TraitDef d = ScTraits.Find(trait);
+            if (d == null || !d.HasSkill || d.SkillBonusStars == 0 || d.Hidden <= 0 || ScTraits.Conceals(m, d.Name) || SkillGiven(m, d.Name)) return;
+            m.HiddenSkills.Add(d.Name);
         }
 
         /// <summary>Reveals each concealed trait of hers with revealon= this event (fight, run). The server only; never throws.</summary>
-        private static void RevealOn(Member m, string evt, string how)
+        private static void RevealOn(Member m, string evt, string how, bool save)
         {
             try
             {
@@ -357,7 +395,7 @@ namespace SurvivorCommunity
                 {
                     if (!ScTraits.Conceals(m, t)) continue;
                     TraitDef d = ScTraits.Find(t);
-                    if (d != null && string.Equals(d.RevealOn, evt, StringComparison.OrdinalIgnoreCase)) Reveal(m, t, how, true);
+                    if (d != null && string.Equals(d.RevealOn, evt, StringComparison.OrdinalIgnoreCase)) Reveal(m, t, how, save);
                 }
             }
             catch (Exception e)
@@ -366,12 +404,27 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Round H2: ScSkills.OnEntityKilled - her kill is her first fight for a revealon=fight trait (Crack Shot).</summary>
-        public static void OnFight(Member m) { RevealOn(m, "fight", "her first fight"); }
+        /// <summary>Round H2: ScSkills.OnEntityKilled - her kill of a foe (IsFightFoe) is her first fight for a revealon=fight trait (Crack Shot).</summary>
+        public static void OnFight(Member m) { RevealOn(m, "fight", "her first fight", true); }
+
+        private static readonly FastTags<TagGroup.Global> ZombieTag = FastTags<TagGroup.Global>.Parse("zombie");
 
         /// <summary>
-        /// Round H2 (Patches_Trust's damage response, the host): a member hit by a zombie or a raider is in a fight too - the other half
-        /// of a revealon=fight trait's event (a kill is the first). A player's hit never counts. Never throws.
+        /// Round H2 (the review): a fight for revealon=fight - a zombie (zombie animals too: the "zombie" tag), SC's raiders, or any
+        /// other framework NPC that is not one of the community and is her enemy (0-XNPCCore's bandits, a hostile survivor). Never an
+        /// animal (a deer, a wolf), a player or one of her own.
+        /// </summary>
+        public static bool IsFightFoe(EntityAlive her, EntityAlive a)
+        {
+            if (a == null || ReferenceEquals(a, her) || a is EntityPlayer) return false;
+            if (a is EntityEnemy) return !(a is EntityEnemyAnimal) || a.HasAnyTags(ZombieTag);
+            if (!ScNpc.IsFramework(a) || ScRegistry.GetMember(a.entityId) != null) return false;
+            return ScXnpc.IsRaider(a) || (her != null && EntityTargetingUtilities.IsEnemy(her, a));
+        }
+
+        /// <summary>
+        /// Round H2 (Patches_Trust's damage response, the host): a member hit by a foe (IsFightFoe: a zombie, a raider, a hostile NPC) is
+        /// in a fight too - the other half of a revealon=fight trait's event (a kill is the first). Never a player's or an animal's. Never throws.
         /// </summary>
         public static void OnHitTaken(EntityAlive body, DamageSource src)
         {
@@ -382,8 +435,8 @@ namespace SurvivorCommunity
                 if (m == null || !HasConcealed(m)) return;
                 World w = ScCommunity.World;
                 EntityAlive by = w != null ? w.GetEntity(src.getEntityId()) as EntityAlive : null;
-                if (by == null || by is EntityPlayer || !(by is EntityEnemy || ScXnpc.IsRaider(by))) return;
-                RevealOn(m, "fight", "her first fight (hit by " + by.EntityName + ")");
+                if (!IsFightFoe(body, by)) return;
+                RevealOn(m, "fight", "her first fight (hit by " + by.EntityName + ")", true);
             }
             catch (Exception e)
             {
@@ -393,31 +446,38 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round H2: a supply run is home (ScRuns.Resolve for a hidden run, ScRunners.EnterBack for a physical one) - her first is the
-        /// reveal of a revealon=run trait (Survivalist). Before the run's own news, which names no trait.
+        /// reveal of a revealon=run trait (Survivalist). Before the run's own news, which names no trait. save: false where the caller
+        /// saves right after (both do).
         /// </summary>
-        public static void OnRunHome(Member m) { RevealOn(m, "run", "her first supply run home"); }
+        public static void OnRunHome(Member m, bool save) { RevealOn(m, "run", "her first supply run home", save); }
 
         // ------------------------------------------------------------------ round H2: Stubborn ----
 
         /// <summary>
-        /// Round H2: does she refuse this order for a trait with stubborn=N (her mood under N), with StubbornRefuses and HiddenTraits on?
-        /// Asked only where an order is carried out on the server - Follow, a run's or a mining run's Send, an outpost posting, a watch
-        /// assignment - never by the windows' read checks, so the player gives the order and hears her refuse it. A refusal reveals
-        /// the trait (the first refusal is its event). error: the refusal's row, scRefuseStubborn (her words). The P2 rule
+        /// Round H2: does she refuse this order for a trait with stubborn=N (Stubborn; her mood under N), with HiddenTraitRefusals and
+        /// HiddenTraits on? Asked only where an order is carried out on the server, as its last gate (the review: never an order that
+        /// fails for anything else) - Follow, a run's or a mining run's Send, an outpost posting, a watch assignment - never by the
+        /// windows' read checks, so the player gives the order and hears her refuse it. A refusal reveals the trait (the first refusal
+        /// is its event). The same order asked again within RefusalRepeatMs (a spoken "follow me" passes Follow twice: Voice Control's
+        /// two prefixes) is refused quietly: counted and logged once. error: her words (scRefuseStubborn, formatted). The P2 rule
         /// (RefuseOrdersBelowMood, 0) is ScConfig.RefusesForMood's and stays for everyone.
         /// </summary>
-        public static bool StubbornRefuses(Member m, string order, out string error)
+        public static bool RefusesOrder(Member m, string order, out string error)
         {
             error = null;
             try
             {
-                if (m == null || !ScRegistry.Loaded || !ScConfig.HiddenTraits || !ScConfig.StubbornRefuses) return false;
+                if (m == null || !ScRegistry.Loaded || !ScConfig.HiddenTraits || !ScConfig.HiddenTraitRefusals) return false;
                 for (int i = 0; i < m.Traits.Count; i++)
                 {
                     TraitDef t = ScTraits.Find(m.Traits[i]);
                     if (t == null || t.StubbornBelow <= 0 || m.Mood >= t.StubbornBelow) continue;
-                    refusals++;
                     error = RefusalText(m);
+                    int nowMs = Environment.TickCount;
+                    bool repeat = m.Id == lastRefusalId && order == lastRefusalOrder && unchecked(nowMs - lastRefusalMs) < RefusalRepeatMs;
+                    lastRefusalId = m.Id; lastRefusalOrder = order ?? ""; lastRefusalMs = nowMs;
+                    if (repeat) return true;
+                    refusals++;
                     Say(m, t.Name, "hidden trait: " + m.Name + " (" + t.Name + (ScTraits.Conceals(m, t.Name) ? ", hidden" : "") + ") refuses " + order
                                    + " - mood " + m.Mood + " under " + t.StubbornBelow);
                     Reveal(m, m.Traits[i], "her first refusal (" + order + ", mood " + m.Mood + ")", true);
@@ -426,7 +486,7 @@ namespace SurvivorCommunity
             }
             catch (Exception e)
             {
-                ScLog.Once("hidden-stubborn", e);
+                ScLog.Once("hidden-refuses-order", e);
             }
             return false;
         }
@@ -853,7 +913,10 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>hstate=drank:N,thefts:N,stolen:item|item - the server's bookkeeping, or null when there is none. Never to a client.</summary>
+        /// <summary>
+        /// hstate=drank:N,thefts:N,stolen:item|item,skill:Trait|Trait - the server's bookkeeping, or null when there is none. Never to a
+        /// client. skill: round H2 (the review), the hidden traits whose skill= stars she was given.
+        /// </summary>
         public static string EncodeState(Member m)
         {
             if (m == null) return null;
@@ -861,6 +924,7 @@ namespace SurvivorCommunity
             if (m.DrankDay >= 0) parts.Add("drank:" + m.DrankDay.ToString(CultureInfo.InvariantCulture));
             if (m.Thefts > 0) parts.Add("thefts:" + m.Thefts.ToString(CultureInfo.InvariantCulture));
             if (m.Stolen.Count > 0) parts.Add("stolen:" + string.Join("|", m.Stolen.ConvertAll(Token).ToArray()));
+            if (m.HiddenSkills.Count > 0) parts.Add("skill:" + string.Join("|", m.HiddenSkills.ConvertAll(Token).ToArray()));
             return parts.Count > 0 ? string.Join(",", parts.ToArray()) : null;
         }
 
@@ -869,6 +933,7 @@ namespace SurvivorCommunity
             m.DrankDay = -1;
             m.Thefts = 0;
             m.Stolen.Clear();
+            m.HiddenSkills.Clear();
             if (string.IsNullOrEmpty(val)) return;
             foreach (string part in val.Split(','))
             {
@@ -882,6 +947,9 @@ namespace SurvivorCommunity
                     case "thefts": if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) m.Thefts = Math.Max(0, n); break;
                     case "stolen":
                         foreach (string s in v.Split('|')) if (s.Trim().Length > 0 && m.Stolen.Count < StolenKeep) m.Stolen.Add(s.Trim());
+                        break;
+                    case "skill":
+                        foreach (string s in v.Split('|')) if (s.Trim().Length > 0 && !SkillGiven(m, s.Trim())) m.HiddenSkills.Add(s.Trim());
                         break;
                 }
             }
@@ -923,7 +991,7 @@ namespace SurvivorCommunity
                       .Append(" (mood now ").Append(m.Mood).Append(')');
                 if (d.StubbornBelow > 0)
                     sb.Append(", refuses orders under mood ").Append(d.StubbornBelow).Append(" (mood now ").Append(m.Mood)
-                      .Append(ScConfig.StubbornRefuses ? "" : "; StubbornRefuses off").Append(')');
+                      .Append(ScConfig.HiddenTraitRefusals ? "" : "; HiddenTraitRefusals off").Append(')');
                 if (d.FreeMedic > 0)
                 {
                     KeyValuePair<int, int> used;
@@ -932,7 +1000,10 @@ namespace SurvivorCommunity
                     sb.Append(", a medic: revives the downed, ").Append(d.FreeMedic).Append(" free heal(s) a day (").Append(u).Append(" used today)")
                       .Append(ScTraitEffects.CanBeMedic(m) ? "" : " - squeamish: never");
                 }
-                if (d.RevealOn.Length > 0) sb.Append(", reveals at her first ").Append(d.RevealOn == "run" ? "supply run home" : "fight (a kill, or a hit from a zombie or a raider)");
+                if (d.RevealOn.Length > 0) sb.Append(", reveals at her first ").Append(d.RevealOn == "run" ? "supply run home" : "fight (a kill of, or a hit from, a zombie, a raider or a hostile NPC)");
+                if (d.HasSkill && d.SkillBonusStars != 0)
+                    sb.Append(", ").Append(d.SkillBonus).Append(' ').Append(d.SkillBonusStars > 0 ? "+" : "").Append(d.SkillBonusStars)
+                      .Append(SkillGiven(m, d.Name) ? " (given)" : " (at the reveal)");
             }
             if (!any) sb.Append("none");
             int today = ScRegistry.Community != null && ScRegistry.Community.LastDay >= 0 ? ScRegistry.Community.LastDay : ScCommunity.Today;

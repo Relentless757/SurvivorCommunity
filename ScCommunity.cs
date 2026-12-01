@@ -1295,7 +1295,7 @@ namespace SurvivorCommunity
 #endif
             if (ScConfig.RefusesForMood(m)) { error = "scRefuseMood"; return false; }   // P2: never by default
 #if SC_V34
-            if (ScHidden.StubbornRefuses(m, "to follow", out error)) return false;   // round H2: Stubborn (StubbornRefuses), her first refusal reveals it
+            if (ScHidden.RefusesOrder(m, "to follow", out error)) return false;   // round H2: Stubborn (HiddenTraitRefusals), her first refusal reveals it
             ScWork.EndFor(m, "asked to follow");   // C1: off the work shift first (her job dropped, unmade items refunded)
 #endif
             FollowInternal(m, npc, player, MemberStatus.Following);

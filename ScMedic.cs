@@ -1642,6 +1642,12 @@ namespace SurvivorCommunity
             return true;
         }
 
+        /// <summary>Round H2 (the review, ScDowned's free revive item): how many of the item she carries (window and bag).</summary>
+        internal static int ItemCount(EntityAlive e, string item) { return Count(e, item); }
+
+        /// <summary>Round H2 (the review, ScDowned's free revive item): one of the item out of her inventory, as a use takes it.</summary>
+        internal static bool TakeOneOf(EntityAlive e, string item) { return TakeOne(e, item); }
+
         private static int IndexIn(ItemStack[] slots, int type)
         {
             if (slots == null) return -1;
