@@ -75,6 +75,75 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - `sc traits <name> add Kleptomaniac` (or `Alcoholic`) gives one, concealed; `sc traits <name> reveal [trait]` reveals it
   (toast, ledger line), `conceal <trait>` hides it again; `sc traits <name> steal` / `drink` make the theft or the drink
   happen now (no chance roll, any day). `sc bond <name> set 8` and `settime` test the Bond and 10-day reveals.
+- Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
+  outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
+
+## Round H2 (2026-12-01): hidden traits, Anger Issues, Stubborn, Former Medic, Crack Shot, Survivalist
+
+Why: round H2 of the hidden traits (ROADMAP section 6): the last five. The hidden pass now picks among seven, so each is about
+1 in 7 (`sc traits` shows each at 14.3% of the hidden pass where H1's two showed 50.0%). Like H1's, each works from her first day
+and nothing shows it until it is revealed. **Anger Issues:** while her mood is under 40, a 25% chance each day at home that she
+blows up at another resident at home: both get -5 mood for 2 days ("Outburst" on her mood line, "Argument" on theirs); the first
+outburst reveals it. **Stubborn:** while her mood is under 25 she refuses to follow you, go on a supply or mining run, stand a
+watch or staff an outpost, in her own words ("<name>: "No. Not with things the way they are around here. ..."") - the first
+refusal reveals it. The user's decision: on by default (`StubbornRefuses` true); nobody else ever refuses for their mood.
+**Former Medic:** she revives the downed at home like a Medicine specialist (given a first aid bandage when she has none of her
+own) and patches up 1 injured member at home a day at the rollover without a medical bundle ("- <name> patched up <name> without
+medical supplies"); her first revive or heal reveals it. **Crack Shot:** +1 Shooting star from the join; her first fight (a kill,
+or a hit from a zombie or a raider) reveals it. **Survivalist:** +1 bundle on every supply run; her first supply run home reveals
+it. Built on branch `ht2` (from int6 6d4e1c10: IN5 and H1 merged), DLL 0dbe2ec9, **not deployed**. No protocol change (13), no new Harmony
+target (256 of 256 resolve), no new save key. Checked offline: the hidden-traits harness extended for H2 (192 checks: the five
+traits' keys, rows, buffs and icons; the hidden pass about 1 in 7 each with its exclusions; for each trait concealed, no card row,
+Traits line, bio, small talk, mood line, buff or client snapshot naming it; Stubborn's refusals, the setting and the call sites;
+the outburst's terms, save and snapshot and its daily rate with a seeded random (22% at 0.25); the free heals and the revive call
+sites; Crack Shot's star; Survivalist's bundle; each reveal; the console), the save round trip, the Influence harness, voices
+776/776 and the guide import - all pass.
+
+**Single player** (a save with a home and a few members; F1 console; `sc traits <name> add <trait>` gives one concealed)
+- [ ] `sc traits`: the five new traits are in the table, marked `[hidden]`, each "14.3% of the hidden pass" (as are Kleptomaniac
+      and Alcoholic now); the settings line ends ", StubbornRefuses True". `sc traits sim 5000`: still about 33% with a hidden
+      trait, 0 in the ordinary roll.
+- [ ] For each of the five, `add` it to a resident: her talk card, the community window's trait rows and "Traits:" line show
+      only her two ordinary traits, no buff icon for it, and `sc traits hidden` lists it `[hidden]`.
+- [ ] **Anger Issues.** `sc traits <name> add AngerIssues` on a resident, with another resident at home. `sc traits <name>
+      outburst`: the toast "You've learned something about <name>: Anger Issues.", the line "- <name> blew up at <other>: both
+      are upset for 2 days"; in the window her mood ends " - Outburst -5" and the other resident's " - Argument -5", both 5 lower.
+      Two rollovers later both terms are gone. Its tooltip reads "while their mood is under 40 ... lose 5 mood for 2 days".
+- [ ] Anger Issues by itself: a concealed one with her mood under 40 (`sc morale 30`) - over a few
+      rollovers about one day in four brings an outburst and the reveal. With her mood at 40 or more: never.
+- [ ] **Stubborn.** `sc traits <name> add Stubborn` on a resident. With her mood at 25 or more (the window's mood): Follow,
+      Send on a supply run, a watch post and an outpost post all work as before. Lower her mood under 25 (`sc morale 15`; `sc
+      morale -1` clears it afterward): press Follow in the window - refused with "<name>: "No. Not with things the way they are around
+      here. Ask me again when they're better."", the toast "... <name>: Stubborn." and the ledger line. Then the run, the watch
+      (a watch post's Assign) and the outpost Assign: each refused the same way, no second toast. Talk to her, "Come with me":
+      the same refusal. A member without it, at the same low mood, still does everything.
+- [ ] `StubbornRefuses` false in blocks.xml, restart: a revealed Stubborn member under 25 follows and goes on runs again.
+- [ ] **Former Medic, the injured.** `sc traits <name> add FormerMedic` on a resident who is not a Medicine specialist; `sc
+      injure <other>` on two other residents; take the medical bundles out of the stockpile. Sleep through the rollover: one of
+      them is healed - the day's summary "- <name> patched up <other> without medical supplies", the toast "... <name>: Former
+      Medic.", the stockpile's medical bundles unchanged; the other one waits for the next day.
+- [ ] **Former Medic, the downed.** A fresh Former Medic (concealed) with no first aid bandage or kit in her pack, and no
+      Medicine specialist at home: `sc down <other>` on a resident nearby. She walks over and revives them (the log at Out says
+      "<name> (a former medic) goes to revive ..."), the toast reveals her trait as she sets off, and her pack holds no extra
+      bandage afterward. With no medic at all able to come, the message never names a concealed Former Medic.
+- [ ] A Squeamish member given Former Medic too (`add FormerMedic force` if refused): never a medic, never a free heal.
+- [ ] **Crack Shot.** Recruit until someone joins with Crack Shot (`sc traits hidden`; or `HiddenTraitChance` 1): her Shooting
+      starts one star higher than her roll alone (`sc traits hidden` / the log at Verbose: "joins with CrackShot"). Take her out:
+      the first zombie she kills, or the first hit she takes from a zombie, brings the toast "... <name>: Crack Shot." A
+      `sc traits <name> add CrackShot` on an existing member reveals the same way but gives no star (only the join does).
+- [ ] **Survivalist.** `sc traits <name> add Survivalist` on a resident, then `sc run <name> food`: the line's "(expected N)"
+      is one more than the same member gets without it. When the run comes home (sleep, or `sc run <name> skip`): the toast
+      "... <name>: Survivalist." and the haul is N bundles. A physical run (on foot) reveals it when she walks back in.
+- [ ] With DebugLogging off, a concealed Stubborn refusing, a concealed Former Medic's heal and a concealed Anger Issues
+      outburst: the F1 console shows no line naming the trait before the reveal line.
+- [ ] Save, quit and load: the outburst and argument terms are still on the window's mood lines until their day.
+
+**Dedicated server** (owner A and player B in A's community; every machine on this build; the server console or an admin's F1)
+- [ ] B's window, for a member with each of the five concealed: two traits, no buff icon, no "Outburst"/"Argument" mood line.
+- [ ] A concealed Stubborn member under 25: B presses Follow (and Send on a run): B sees her refusal in her words, and A and B
+      both get the toast; A's window shows the third trait at once.
+- [ ] `sc traits <name> outburst` on the server: A and B get the toast; both windows show " - Outburst -5" and " - Argument -5".
+- [ ] A Former Medic's free heal at the rollover: both A and B see the line in the day's summary and the toast.
 
 ## Round IN5 (2026-12-01): Influence for special zombie kills
 
@@ -179,7 +248,8 @@ naming a concealed trait; the deployed build reading an H1 save; the daily tick;
 the Influence harness, voices 776/776 and the guide import - all pass.
 
 **Single player** (a save with a home and a few members; F1 console)
-- [ ] `sc traits`: Kleptomaniac and Alcoholic are in the table, marked `[hidden]`, each "50.0% of the hidden pass"; the line
+- [ ] `sc traits`: Kleptomaniac and Alcoholic are in the table, marked `[hidden]`, each "50.0% of the hidden pass" (14.3% with
+      round H2's five); the line
       "hidden traits: HiddenTraits True, HiddenTraitChance 0.33 of new recruits, reveal at Bond 8, after 10 days". Your existing
       members show no hidden trait.
 - [ ] `sc traits sim 5000`: "with a hidden trait:" about 33%, and "a hidden trait in the ordinary roll: 0 (as it should be)".

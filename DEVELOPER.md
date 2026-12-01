@@ -2324,7 +2324,7 @@ The two mods talk only through CVars on the local player; without SurvivorOrigin
 `RunYieldBase`, `RunWitsStarsPerBundle`, `RunSpecialistStarsPerBundle`, `HighMoraleRunBundles`, `RescueBundles`,
 `SuppliesFavours`, `PoiFavourRange`, `TraitsPerRecruit`, `DebugLogging`, and the
 `Traits` table (weight, `eats=`, `nohungermood=`, morale/mood offsets, starting skill bonus, preferred
-specialty, XP multiplier, `runbundles=` / `runkinds=` / `runfrom=`, the mining runs' `yield=` / `haul=`, timid; round H1: `hidden=` and the hidden traits' keys, see **Hidden traits (round H1)**), the hidden-trait settings `HiddenTraits`, `HiddenTraitChance`, `HiddenRevealBond`, `HiddenRevealDays`,
+specialty, XP multiplier, `runbundles=` / `runkinds=` / `runfrom=`, the mining runs' `yield=` / `haul=`, timid; round H1: `hidden=` and the hidden traits' keys, see **Hidden traits (round H1)**; round H2: `outburst=`, `stubborn=`, `medic=`, `revealon=`, see **Hidden traits (round H2)**), the hidden-trait settings `HiddenTraits`, `HiddenTraitChance`, `HiddenRevealBond`, `HiddenRevealDays`, `StubbornRefuses`,
 plus the milestone-3 numbers `MeleePerStar`, `RangedPerStar`,
 `SpeedPerStar`, `HealthPerStar`, `CookStarsPerFood`, `CropsPerFood`, `MedicPerStar`, `PackBonusPerStar`,
 `ScanRadius`, `FollowXpSeconds`, `DailyWitsXp`, the starting skills `SkillFloorByTier`, `StandoutSkillChance`,
@@ -5103,6 +5103,65 @@ no new Harmony target (255), three new save keys. `ScHidden.cs` holds the framew
   H1 save; the daily tick (drink, withdrawal and its reveal and ledger line, the renewal, the round of drinks counting and its double
   lift, away from home, three thefts by unit and the third-theft reveal, nothing to take, a follower never stealing); the days, Bond
   and medic reveals (not her own medic) and the switches; the console verbs.
+
+## Hidden traits (round H2)
+
+Round H2 (2026-12-01; the hidden-traits plan's H2) adds the last five hidden traits on H1's framework: Anger Issues, Stubborn,
+Former Medic, Crack Shot and Survivalist (`hidden=1` each: the hidden pass picks each of the seven about 1 in 7, less where an
+`excludes=` rules one out). No protocol change (13), no new Harmony target (256), no new save key. All of it is in `ScHidden.cs`
+plus one hook per order path or event; every hook is server-side and asks `ScRegistry.Loaded` and `HiddenTraits`.
+
+- **The keys** (`TraitDef`, `ScConfig.ParseTrait`, clamped; `ScTraitEffects.KeysText` prints them): `outburst=p` (a daily chance),
+  `outburstbelow=N` (only under this mood, 40), `outburstmood=N` (-5), `outburstdays=N` (2), `stubborn=N` (refuses orders under
+  this mood), `medic=N` (a resident medic without the specialty, and N free heals a day), `revealon=fight|run` (the event that
+  reveals it). Description rows take `{7}` medic=, `{8}` stubborn=, `{9}` outburst= as a percent, `{10}` outburstbelow=, `{11}`
+  outburstmood= unsigned, `{12}` outburstdays=, `{13}` runbundles=, `{14}` skill= stars (`ScTraits.Numbers`). The table:
+  `AngerIssues weight=0,hidden=1,outburst=0.25,outburstbelow=40,outburstmood=-5,outburstdays=2,excludes=Cheerful`,
+  `Stubborn weight=0,hidden=1,stubborn=25`, `FormerMedic weight=0,hidden=1,medic=1,excludes=Squeamish`,
+  `CrackShot weight=0,hidden=1,skill=Shooting:1,revealon=fight`, `Survivalist weight=0,hidden=1,runbundles=1,revealon=run`.
+  Five trait buffs (`traitSC_<Name>`, vanilla glyphs: explosion, lock, healing factor, head shot, campfire) and the same icons
+  in the window's `traitIcons`.
+- **Anger Issues** (`ScHidden.Outburst`, from `Daily` with the other behaviors): a resident at home who is not missing (`CanSteal`),
+  under `outburstbelow=`, rolls `outburst=`; she picks another resident at home who is not missing (no roll with one to pick) and
+  both get `AddMoodMod` until `day + outburstdays=`: hers `outburst` carrying the trait (so a client never sees it while concealed),
+  theirs `argument` carrying none (it names nobody's trait; a second outburst at the same resident extends it rather than stacking).
+  The first outburst reveals it (its own event); the day's line `scHiddenOutburst` names both. The window's mood lines read
+  " - Outburst -5" / " - Argument -5" (`scMoodMod_outburst`, `scMoodMod_argument`). The angry bark waits for H3's voice lines.
+- **Stubborn** (`ScHidden.StubbornRefuses(m, order, out error)`; the setting `StubbornRefuses`, true by the user's decision of
+  2026-12-01): a trait with `stubborn=N` refuses while her mood is under N. Asked only where an order is carried out on the server -
+  `ScCommunity.Follow` (the window, the talk and Voice Control's follow), `ScRuns.Send`, `ScMining.Send`, `ScGarrison.CanPost`
+  (last, after the staff cap; Post's alone) and `ScWatch.CanAssign` (after her own rest; Assign's alone) - never in `ScRuns.CanSend`,
+  which the window reads to draw its buttons, so the player gives the order and hears her refuse it. The error is text, not a key:
+  `scRefuseStubborn` formatted with her name (replies, tooltips and `ScWatch.ErrorText` all take text). Every refusal counts; the
+  first reveals it. `ScConfig.RefusesForMood` (P2, `RefuseOrdersBelowMood` 0) is unchanged for everyone else.
+- **Former Medic** (`FreeMedic`, `ActsAsMedic`; 0 for a Squeamish one or with `HiddenTraits` off): `ScDowned.Send`'s pool and
+  `Refusal` take her as a resident medic without the Medicine specialty, and `Refusal` never refuses her for having no revive
+  item: in `Step`, at the patient, `ScDowned.Api.GiveReviveItem` puts one of the first `ReviveItems` name into her pack (it leaves
+  with the treatment, so it is free). `OnMedicSent` reveals her as she is sent, before the "goes to revive" line names her ("a
+  former medic"). While concealed, `MedicConcealed` keeps her out of the "nobody revives" message's name. `FreeHeal` (in
+  `ScStockpile.DailyConsume`, after Fast Healer, before the clinic and the Meds bundles): an injured resident at home is patched
+  up by a resident at home with heals left today (not herself, not injured, not missing; `medic=` a day, counted per session in
+  `freeHeals`); the first reveals it; the day's line `scHiddenFreeHeal` names both.
+- **Crack Shot**: `ScSkills.RollStart` gives the ordinary traits' `skill=` before the hidden pass, so `OnJoin` calls `JoinSkill`
+  for the rolled hidden trait (Level + stars up to `MaxStars`, Xp = `ScSkills.NeededFor`). A hidden trait given by the console
+  gets no star. `revealon=fight` (`RevealOn`): `ScSkills.OnEntityKilled` (`OnFight`) and the damage response's postfix
+  (`Patches_Trust.Patch_DamageResponse` -> `OnHitTaken`: a member hit by an `EntityEnemy` or a raider, never a player).
+- **Survivalist**: `runbundles=1` counts in `ScRuns.Yield` while concealed (an effect, not a name). `revealon=run`: `OnRunHome`
+  in `ScRuns.Resolve` (a hidden supply run, not a mining run, before `c.Add`) and `ScRunners.EnterBack` (a physical run back in).
+- **Leaks**: none of the five has `morale=`, `mood=` or `defense=`, so no morale part or defense label moves with a concealed
+  one. Its log lines are at Verbose while concealed (`Say`); the reveal logs at Out. Crack Shot's star and Survivalist's bundle
+  show as numbers from day one, read as her roll and her run (the plan's call).
+- **Console**: `sc traits <member> outburst` (forced: any mood or place, at another resident at home); `sc traits hidden` and
+  `<member>` show each trait's state (mood against its floor, heals used today, `StubbornRefuses`); `ScHidden.Report()` counts
+  refusals, free heals and outbursts.
+- **Checked offline** (the hidden-traits harness, 192 checks): H1's checks with the counts for seven, plus the five traits'
+  keys, rows, buffs and icons; the hidden pass's exclusions; for each trait concealed, no card row, Traits line, bio, small talk,
+  mood line, buff (`ApplyBuffs`) or client snapshot naming it, and the profile by IL; Stubborn's refusals, its log, the switches
+  and every call site by IL (only the five order paths; `CanPost` and `CanAssign` read by nothing else); the outburst's terms,
+  their save and snapshot round trip and their end, the daily rate with a seeded world random (22% for 0.25, never at 40), a
+  missing resident; the free heals (one a day, not herself, not when injured, not a patient away, not Squeamish, off) and the
+  revive call sites; Crack Shot's star (capped) and its reveal by fight only; Survivalist's +1 in `Yield` and its reveal by a run
+  only; the console's `outburst`.
 
 ## How it hangs together (for modders)
 

@@ -325,9 +325,11 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
 - **`sc traits hidden`** *(round H1)* — the hidden-trait settings and counters, then every member with a hidden trait:
   concealed or revealed, thefts and the items taken, the last drink day, the mood terms, join day and Bond against the
   reveals.
-- **`sc traits <id|name> reveal [trait]`** · **`conceal <trait>`** · **`steal`** · **`drink`** *(round H1)* — reveal one (or
-  every) concealed trait of hers with the toast and the ledger line; hide a revealed one again; a theft now (no chance
-  roll, wherever she is); a drink now (1 Luxury, or a withdrawal day that reveals an Alcoholic).
+- **`sc traits <id|name> reveal [trait]`** · **`conceal <trait>`** · **`steal`** · **`drink`** *(round H1)* · **`outburst`**
+  *(round H2)* — reveal one (or every) concealed trait of hers with the toast and the ledger line; hide a revealed one
+  again; a theft now (no chance roll, wherever she is); a drink now (1 Luxury, or a withdrawal day that reveals an
+  Alcoholic); an outburst now (no chance roll, any mood: at another resident at home, both -5 mood for 2 days, and the
+  reveal of an Anger Issues).
 - **`sc spec`** — the thirteen life skills: roll weight and chance, role, icon, what it does, then the life-skill keys
   and counters (Construction tiers raised and XP from repairs, bundles, barters, scoutings and rounds of drinks helped).
 - **`sc spec sim [n]`** — `n` new T1 survivors rolled: each life skill's share, and how many squeamish ones got Medicine
