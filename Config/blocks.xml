@@ -1150,9 +1150,10 @@
 			<property name="ShootingDefaultStars" value="2" />
 			<property name="RaiderShootingStars" value="1-2,2-4,4-6" />
 			<!-- WatchEngageMax (round nc4): a guard on watch (a Watch Post or a Guard Tower) opens fire out to her gun's own
-			     range, at most this many meters (80, 0-XNPCCore's own sentry reach) - not only to her Shooting stars' engage
-			     range. Her stars still decide where the shots land, so far shots mostly miss and use the stockpile's ammo.
-			     Residents off watch keep the star range. 0 = guards keep the star range too. -->
+			     range, at most this many meters (80, 0-XNPCCore's own sentry reach) and as far as she sees (a guard on watch sees
+			     50% farther) - not only to her Shooting stars' engage range. Her stars still decide where the shots land, so far
+			     shots mostly miss and use the stockpile's ammo. Residents off watch keep the star range. 0 = guards keep the star
+			     range too. -->
 			<property name="WatchEngageMax" value="80" />
 			<!-- XnpcAimSpread (3.4, round X1): 0-XNPCCore 3.4.02 widens an NPC's hip spread by its kill level (its aim tick
 			     writes the SdcsAimSpread cvar); SC skips that tick on its own survivors and raiders and holds the cvar at this

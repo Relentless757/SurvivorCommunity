@@ -1926,7 +1926,7 @@ never decompiled) are in the round's research folder. Part 1 is the fixes that n
   (`ScVoice.BindVc`: the three-argument shape first, `vcTellsDrops`) passes a `VcLine` whose `Dropped` is `OnVcDropped`:
   Voice Control cut SC's line, so the gate's hold on a talk line ends (`playingEntity`, guarded by the play token), a
   bark's busy mark goes, the 3D voice on Voice Control's source is given back (`EndHeldSource`) and a taken-over Voice
-  Control callback runs its dropped branch. A drop signalled inside SC's own call (`SelfCall` and the line's serial) only
+  Control callback runs its dropped branch. A drop signaled inside SC's own call (`SelfCall` and the line's serial) only
   marks the line: it never started there, so it plays from SC's own source (`vcDroppedInCall`). `sc voice gate` counts
   every callback SC ran per sink ("PlayClipFile silenced: onDropped", "speech cut: onDropped", "speech ended: onComplete",
   "one line said: onComplete") and the cuts Voice Control reported.
@@ -1939,7 +1939,9 @@ never decompiled) are in the round's research folder. Part 1 is the fixes that n
   `IsBook` or `IsBookGroup` back, vanilla's loop for those classes (`ScCraft.Restore`, idempotent), for a registry member
   only; `OwnsProgression` re-checks it every second with a one-entry probe (`EnsureEffects`) for a body read before the
   registry knew her. SC's U5 weapon perks are PerkList entries (kept); SC's skills and traits are buffs and cvars. 0-XNPCCore's
-  own hires keep its rule (decision Q11). `sc craft` prints the count.
+  own hires keep its rule (decision Q11). `sc craft` prints the count. The restore is broad on purpose (every crafting, book
+  and book-group perk, as vanilla's loop has them): if a mod's book perk ever throws or misbehaves on a member, narrow
+  `ScCraft.Restores` to the perks SC actually reads (ScCraft's crafting skills, ScBooks' books) rather than dropping C1p.
 - **The gun walks get SC's gates (C, `Config/utilityai.xml`).** 0-XNPCCore's new `MarkApproach` and `AssistApproach`
   (weight 5) carry `ScPosture action="gunwalk"` and `ScNotTravelling`. "gunwalk" is new
   (`UAIConsiderationScPosture`, `ScPosture.AllowsGunWalk`): the approach's live facts (watch, the retreat, hurt with
@@ -1993,7 +1995,8 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
 - **Q2, an enclave's building is theirs (`ScJobs`, `Patches_Enclaves`).** `PoiClearRefused` returns a `PoiClearRefusal`
   (key, argument, who, why): besides a resident, any NPC asked to clear the POI of a living enclave (the POI the player
   stands in - 0-XNPCCore's own pick - else hers; `EnclaveAround`, `ScEnclaves.Holding`) gets `scPoiClearEnclave` with the
-  enclave's name, at the same four places as part 1's refusal. 0-XNPCCore's loot jobs leave an enclave's containers
+  enclave's name (in a raider enclave's - `Enclave.Hostile` - `scPoiClearRaiders` instead: a nest to fight, not a home), at
+  the same four places as part 1's refusal. 0-XNPCCore's loot jobs leave an enclave's containers
   alone in two layers, host only, while E2's container lock is on (`EnclaveContainer`: `ScEnclavePeople.ContainerOwner`):
   `Patch_EnclaveLootScan` answers yes in its own "failed here" memory (`SdcsLootFailed.Contains`), so no job picks or walks
   to one; `Patch_EnclaveLootTake` skips the take (`UAITaskLootSdcs.OpenAndRoute`, through its private `Skip` with reason
@@ -2002,8 +2005,13 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
 - **Q4, the watch's reach (`ScShooting`, `ScWatch.Patch_WatchFarTargets`, `WatchEngageMax`).** A guard on watch
   (`ScWatch.Guarding`) has `RangedCap` and `CapRange` of `max(star cap, min(gun range, WatchEngageMax))`; residents off
   watch keep the star cap. The UAI only scores candidates inside a box of the body's see distance (about 45 m each way
-  with the watch's sight boost), so `Patch_WatchFarTargets`, a postfix on `UAIBase.addEntityTargetsToConsider`, adds a
-  guard's enemies within `WatchEngageMax` (`GetEntitiesInBounds`, `IsEnemy`) and sorts the list again.
+  with the watch's sight boost), so `Patch_WatchFarTargets` adds a guard's enemies within `WatchEngageMax`
+  (`GetEntitiesInBounds`, `IsEnemy`) and sorts the list again. It is a postfix on **0-SCore's** list filler: 0-SCore's
+  prefix on `UAIBase.chooseAction` (`UAIBase_considerAction`) always skips the original and fills the list through its
+  own private static `AddEntityTargetsToConsider(Context)` (bound by name, the context read as `__0`), so vanilla's
+  `UAIBase.addEntityTargetsToConsider` never runs while 0-SCore is loaded - the first build patched only that one and was
+  inert (the nc4 review, M1). Vanilla's stays patched as the fallback (`HarmonyTargetMethods`, whichever exist; nothing
+  already listed is added twice); neither: one warning. `Reset` runs with the other per-world resets.
 - **Q5, straight walks (`ScStraightWalk`, `StraightWalks`).** SC's roam (`UAITaskWanderHomeSC`: residents and enclave
   people), the walk to the campfire (`UAITaskGatherSC`), a physical runner's legs (`UAITaskTravelSC`) and the walk back to
   the post (`Patch_GuardWalkBack`, a prefix on SCore's `UAITaskGuard.Update` for SC's homes only - a resident off a shift
@@ -2017,6 +2025,10 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   `DropPath` and the tasks' Stop end it; the runners' stuck rule reads a straight walk as not blocked. Fights keep routes.
   `Patch_LineClearGaps` (audit K) makes `LineClear` false through a remembered gap of her base (`ScStuck.LineCrossesGap`,
   PathCrossesGap's sampling on one segment) - for 0-XNPCCore's own straight walks and Voice Control's follow too.
+  The nc4 review: 0-XNPCCore's line check has no water test, so SC's `Clear` refuses a line with water at her feet's height
+  or under it at any half-meter sample (`WetOnLine`, `World.IsWater`; counted "through water"). A line its walk has not
+  ticked for `StaleSeconds` (1 s) was interrupted - SCore's Guard has no Stop of its own to end it when a fight takes over -
+  and is dropped at the next tick without a stall or a refusal ("interrupted lines dropped").
 - **Q6, step avoidance.** No code: SC's nv1 gaps already refuse those cells for the whole base, and for longer.
 - **Q7, hire arrows (`ScMarkers.ScHireArrows`, `RunnerMapArrows`).** 0-XNPCCore's `SdcsHireMarker.Frame` shows its arrow
   for any body whose Leader or Owner is the local player and whose order is not Follow or Loot - a resident in a shift or
@@ -2031,14 +2043,16 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   person's - takes its class's Names again through 0-XNPCCore's `NameRollRules.PickFreeNameIndex` (seeded by the entity id;
   SC's random free pick on an older 0-XNPCCore). Known bodies are never renamed (the same Keep / Recorded / StaticSpawner
   tests as streamer names); raiders keep their lists. X17 takes a creator face's name only when it is free. The women's
-  list is 37 names (`gen_arsenal.py` NAMES; the generated line was edited by hand - the generator stops on 0-XNPCCore
-  3.4.07's new `npcSdcsSurvivorSentryMaleT1`, a child of `npcSdcsSurvivorMaleT1` in a spawn group, until W0 maps it).
+  list is 37 names (`gen_arsenal.py` NAMES). 0-XNPCCore 3.4.07's friendly sentries (`npcSdcsSurvivorSentry*`, children of
+  the six in its own sleeper groups) stopped W0 at first; W0 now leaves those groups alone as it leaves its bandit groups
+  (`is_sdcs_survivor_child`, `is_sdcs_sentry_group`; the nc4 review, m5), and the Config is regenerated from it.
 - **Q9, the stockpile's ammo refill.** No change: SC's rule stays.
 - **Q10, crafting from storage (`ScCraftFromBase`).** `Patch_UpgradeRepairFromStorage` also answers 0-SCore's
   `AdvancedRecipes` / `ReadFromContainers` true while `CraftFromBaseStorage` is on, as it does the upgrade/repair one;
   `NoteAtStart` (from `OnGameStartDone`) logs once when SC overrides 0-SCore's own config (`readingOwn` lets it read that).
 - **Q11, 0-XNPCCore's own hires.** No change: part 1's perk-prune undo is for SC's members only.
-- New `ExpectedTargets` (254): `UAIBase::addEntityTargetsToConsider`, `SdcsLootFailed::Contains`,
+- New `ExpectedTargets` (255): `UAIBase::addEntityTargetsToConsider`, `UAIBase_considerAction::AddEntityTargetsToConsider`
+  (0-SCore's, the review), `SdcsLootFailed::Contains`,
   `UAITaskLootSdcs::OpenAndRoute`, `SdcsHireMarker::Frame`, `AvatarSdcsNpcController::SdcsAdsFrame`,
   `SdcsGroundProbe::LineClear`, `UAITaskGuard::Update`.
 

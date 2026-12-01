@@ -1532,7 +1532,8 @@ Finding them
   m), a red skull for raiders and hostile groups (on the compass within 300 m).
 - Their building is theirs: no zombies, no land claims, no outposts, no trader quests there. Its loot containers belong
   to them ("That belongs to <name>."), and no NPC loots them: not your followers on a loot job, not anyone's.
-  0-XNPCCore's Clear building is refused there too ("This is <name>'s place. I won't clear out their home.").
+  0-XNPCCore's Clear building is refused there too ("This is <name>'s place. I won't clear out their home."; in a
+  raider group's building: "<name> hold this place. A raider nest is a fight, not a room-by-room sweep.").
 - Their doors are open to visitors: every locked door of their building (doors, double doors, gates, hatches, garage and
   vault doors) is unlocked when you come near, raiders' too, so you can walk in and find them. The doors are not opened
   and do not become yours (you cannot lock them), and they stay unlocked if the group falls or moves. Their containers

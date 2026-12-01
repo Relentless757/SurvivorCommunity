@@ -1128,10 +1128,14 @@ namespace SurvivorCommunity
 #if SC_V34
     /// <summary>
     /// Round nc4 (the user's decision Q4): a guard on watch fires out to her gun's range up to WatchEngageMax (80 m; the cap is
-    /// ScShooting.RangedCap / CapRange). The game's utility AI scores only the entities in a box its see distance wide
-    /// (UAIBase.addEntityTargetsToConsider: about 45 m each way with the watch's raised sight), so this postfix adds the enemies
-    /// within WatchEngageMax of a guard on watch that the box left out, and sorts the list nearest first again (as the game
-    /// does): what she can see and reach at that range becomes a target her shot gates can take. Everyone else: untouched.
+    /// ScShooting.RangedCap / CapRange). The utility AI scores only the entities in a box its see distance wide (about 45 m
+    /// each way with the watch's raised sight), so this postfix adds the enemies within WatchEngageMax of a guard on watch
+    /// that the box left out, and sorts the list nearest first again (as the game does): what she can see and reach at that
+    /// range becomes a target her shot gates can take. Everyone else: untouched.
+    /// Where the list is filled (the nc4 review, M1): 0-SCore's prefix on UAIBase.chooseAction (UAIBase_considerAction) always
+    /// skips the original and fills it through its own private AddEntityTargetsToConsider(Context), so vanilla's
+    /// UAIBase.addEntityTargetsToConsider is never called while 0-SCore is loaded. Both are patched (whichever exists; the
+    /// postfix adds nothing already listed, so a flow that ran both would not double anything); neither: one warning.
     /// </summary>
     [HarmonyLib.HarmonyPatch]
     public static class Patch_WatchFarTargets
@@ -1139,26 +1143,49 @@ namespace SurvivorCommunity
         private static readonly List<Entity> found = new List<Entity>();
         private static int added;
 
+        /// <summary>0-SCore's own list filler: Harmony.UtilityAI.UAIBasePatches+UAIBase_considerAction.AddEntityTargetsToConsider(Context), private static.</summary>
+        public static System.Reflection.MethodBase ScoreTarget()
+        {
+            Type t = HarmonyLib.AccessTools.TypeByName("Harmony.UtilityAI.UAIBasePatches+UAIBase_considerAction");
+            System.Reflection.MethodInfo m = t != null ? HarmonyLib.AccessTools.DeclaredMethod(t, "AddEntityTargetsToConsider", new[] { typeof(UAI.Context) }) : null;
+            return m != null && m.IsStatic && m.ReturnType == typeof(void) ? m : null;
+        }
+
+        /// <summary>Vanilla's (the fallback, without 0-SCore's prefix): UAIBase.addEntityTargetsToConsider(Context), static.</summary>
         public static System.Reflection.MethodBase Target()
         {
             System.Reflection.MethodInfo m = HarmonyLib.AccessTools.DeclaredMethod(typeof(UAI.UAIBase), "addEntityTargetsToConsider", new[] { typeof(UAI.Context) });
             return m != null && m.IsStatic ? m : null;
         }
 
+        /// <summary>The methods patched: 0-SCore's filler and vanilla's, whichever exist.</summary>
+        public static List<System.Reflection.MethodBase> Targets()
+        {
+            var list = new List<System.Reflection.MethodBase>();
+            System.Reflection.MethodBase s = ScoreTarget(), v = Target();
+            if (s != null) list.Add(s);
+            if (v != null) list.Add(v);
+            return list;
+        }
+
         [HarmonyLib.HarmonyPrepare]
         public static bool Prepare()
         {
-            if (Target() != null) return true;
-            ScLog.Warn("vanilla UAIBase.addEntityTargetsToConsider(Context) not found (game update?) - a guard on watch takes targets only within the AI's own box");
-            return false;
+            if (ScoreTarget() == null)
+                ScLog.Warn("0-SCore's UAIBase_considerAction.AddEntityTargetsToConsider not found (0-SCore update?)"
+                           + (Target() != null ? " - only vanilla's list filler is patched, which 0-SCore's chooseAction prefix skips: a guard on watch may take targets only within the AI's own box"
+                                               : " and vanilla's UAIBase.addEntityTargetsToConsider neither - a guard on watch takes targets only within the AI's own box"));
+            return Targets().Count > 0;
         }
 
-        [HarmonyLib.HarmonyTargetMethod]
-        public static System.Reflection.MethodBase TargetMethod() { return Target(); }
+        [HarmonyLib.HarmonyTargetMethods]
+        public static IEnumerable<System.Reflection.MethodBase> TargetMethods() { return Targets(); }
 
+        /// <summary>__0 the AI's context (the two fillers name it differently: 0-SCore's "context", vanilla's "_context").</summary>
         [HarmonyLib.HarmonyPostfix]
-        public static void Postfix(UAI.Context _context)
+        public static void Postfix(UAI.Context __0)
         {
+            UAI.Context _context = __0;
             try
             {
                 EntityAlive self = _context != null ? _context.Self : null;

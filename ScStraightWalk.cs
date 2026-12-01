@@ -50,6 +50,8 @@ namespace SurvivorCommunity
             public float CheckAt;
             public float BestDist;
             public float GainAt;
+            /// <summary>The nc4 review (m4): when its walk last ticked it - a line not ticked for StaleSeconds is dropped.</summary>
+            public float TickAt;
         }
 
         private struct Refusal
@@ -63,7 +65,12 @@ namespace SurvivorCommunity
         private static Func<EntityAlive, Vector3, float, float, bool> lineClear;
         private static bool bound;
         private static readonly Dictionary<string, int> started = new Dictionary<string, int>();
-        private static int routed, blocked, stalls, arrivals, gapLines;
+        private static int routed, blocked, stalls, arrivals, gapLines, waterLines, staleLines;
+        /// <summary>
+        /// The nc4 review (m4): a line its walk has not ticked for this long belongs to a walk something else interrupted (a fight
+        /// took over SCore's Guard, which has no Stop of its own to end it): dropped at the next tick, never counted as a stall.
+        /// </summary>
+        public const float StaleSeconds = 1f;
 
         /// <summary>Per world (ScConfig.Reset): the lines and the counters go.</summary>
         public static void Reset()
@@ -71,7 +78,7 @@ namespace SurvivorCommunity
             lines.Clear();
             refused.Clear();
             started.Clear();
-            routed = blocked = stalls = arrivals = gapLines = 0;
+            routed = blocked = stalls = arrivals = gapLines = waterLines = staleLines = 0;
         }
 
         /// <summary>sc xnpc: the counters.</summary>
@@ -82,7 +89,7 @@ namespace SurvivorCommunity
             return "straight walks (round nc4, Q5): " + (!ScConfig.StraightWalks ? "OFF (StraightWalks false)" : Bind() ? "on" : "unavailable (0-XNPCCore before 3.4.07)")
                    + ", started " + (parts.Count > 0 ? string.Join(", ", parts.ToArray()) : "none") + "; walking now " + lines.Count
                    + ", arrived " + arrivals + ", line blocked " + blocked + ", stalled " + stalls + " (routes asked " + routed + ")"
-                   + "; lines refused across a remembered gap " + gapLines;
+                   + "; lines refused across a remembered gap " + gapLines + ", through water " + waterLines + "; interrupted lines dropped " + staleLines;
         }
 
         /// <summary>0-XNPCCore 3.4.07's SdcsGroundProbe.LineClear(EntityAlive, Vector3, float, float), public static bool.</summary>
@@ -112,7 +119,10 @@ namespace SurvivorCommunity
             return lineClear != null;
         }
 
-        /// <summary>Is the straight line from where she stands to this spot open ground (0-XNPCCore's check, SC's rise and length)?</summary>
+        /// <summary>
+        /// Is the straight line from where she stands to this spot open ground (0-XNPCCore's check, SC's rise and length) and dry
+        /// (WetOnLine: 0-XNPCCore's check has no water test - a runner's leg past a pond would wade or swim in)?
+        /// </summary>
         public static bool Clear(EntityAlive self, Vector3 to)
         {
             if (self == null || !Bind()) return false;
@@ -122,13 +132,35 @@ namespace SurvivorCommunity
             if (dx * dx + dz * dz > LineMeters * LineMeters) return false;
             try
             {
-                return lineClear(self, to, LineMeters, MaxStep);
+                if (!lineClear(self, to, LineMeters, MaxStep)) return false;
+                if (!WetOnLine(self.world, p, to)) return true;
+                waterLines++;
+                return false;
             }
             catch (Exception ex)
             {
                 ScLog.Once("straight-line", ex);
                 return false;
             }
+        }
+
+        /// <summary>
+        /// The nc4 review (m6): water on the line - a sample every half meter (and both ends), the cell at her feet's height (the
+        /// height carried along the line) and the one below it (water under her feet: she would swim). World.IsWater reads the
+        /// chunk's water data; an unloaded chunk reads dry, and 0-XNPCCore's check has refused a line into one already.
+        /// </summary>
+        private static bool WetOnLine(World w, Vector3 a, Vector3 b)
+        {
+            if (w == null) return false;
+            float len = Mathf.Sqrt(FlatSq(a, b));
+            int steps = Mathf.Max(1, Mathf.CeilToInt(len / 0.5f));
+            for (int s = 0; s <= steps; s++)
+            {
+                Vector3 q = Vector3.Lerp(a, b, (float)s / steps);
+                int x = Mathf.FloorToInt(q.x), y = Mathf.FloorToInt(q.y + 0.05f), z = Mathf.FloorToInt(q.z);
+                if (w.IsWater(x, y, z) || w.IsWater(x, y - 1, z)) return true;
+            }
+            return false;
         }
 
         /// <summary>
@@ -165,7 +197,7 @@ namespace SurvivorCommunity
             lines[id] = new Line
             {
                 Owner = owner, Spot = spot, Speed = speed, ArriveMeters = arriveMeters,
-                CheckAt = now + CheckSeconds, BestDist = Mathf.Sqrt(FlatSq(self.position, spot)), GainAt = now
+                CheckAt = now + CheckSeconds, BestDist = Mathf.Sqrt(FlatSq(self.position, spot)), GainAt = now, TickAt = now
             };
             int n;
             started.TryGetValue(owner, out n);
@@ -193,6 +225,14 @@ namespace SurvivorCommunity
                 return false;
             }
             float now = Time.time;
+            if (now - l.TickAt > StaleSeconds)
+            {
+                // the nc4 review (m4): its walk was interrupted (a fight, another action) - not a stall, no refusal: the walk starts afresh
+                lines.Remove(id);
+                staleLines++;
+                return false;
+            }
+            l.TickAt = now;
             float dist = Mathf.Sqrt(FlatSq(self.position, l.Spot));
             if (l.ArriveMeters > 0f && dist <= l.ArriveMeters && Mathf.Abs(l.Spot.y - self.position.y) <= MaxRise)
             {

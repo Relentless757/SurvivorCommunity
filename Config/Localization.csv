@@ -2128,6 +2128,7 @@ scJobResidentFollowLoot,Dialog,Statement,,,,"*shakes head* I look after the base
 scJobResidentField,Dialog,Statement,,,,"*shakes head* That's work for out there, not at home. Take me along, and I'll do it."
 scJobResidentMine,Dialog,Statement,,,,"*shakes head* Not here at home. Send me on a mining run, and I'll bring it back to the crates."
 scPoiClearEnclave,Dialog,Statement,,,,"*shakes head* This is {0}'s place. I won't clear out their home."
+scPoiClearRaiders,Dialog,Statement,,,,"*shakes head* {0} hold this place. A raider nest is a fight, not a room-by-room sweep."
 scKitToolNotWeapon,Dialog,Statement,,,,"*shakes head* That {0} is for work, not for fighting. I'll stick with my own weapon."
 scKitToolNotWeaponSaid,UI,Tooltip,,,,"That's for work, not for fighting. I'll stick with my own weapon."
 scWorkPackFull,UI,Tooltip,,,,"{0}'s pack is full, and the home crates can't take enough of it - {0} stops that job. Make room in the crates or in their inventory."

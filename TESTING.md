@@ -92,7 +92,8 @@ voices 776/776; the guide import up to date.
       "off" and the aimed count stays 0.
 - [ ] **Enclave clear (Q2):** take a follower into a living enclave's building, Orders > Clear building: she refuses ("This is
       <enclave>'s place. I won't clear out their home.") as a tooltip and does not start. The same by voice. `sc craft`:
-      `poiclear-refused-...` counts.
+      `poiclear-refused-...` counts. In a raider enclave's building the line is "<name> hold this place. A raider nest is a
+      fight, not a room-by-room sweep."
 - [ ] **Enclave loot (Q2):** in the same building, give the follower a loot job (Follow and loot, or Loot here): she loots
       nothing of the enclave's containers. `sc enclave list`: "enclave containers refused to 0-XNPCCore's loot jobs: scan N, take
       N" with scan rising. Outside the building she loots as before. An enclave that has fallen: Clear building works there.
@@ -100,7 +101,10 @@ voices 776/776; the guide import up to date.
       cleared for an outpost there, and for a stranger's "clear that building" favor when it is that building.
 - [ ] **Watch range (Q4):** a guard on watch with a hunting rifle and 2 Shooting stars, a zombie 60-70 m off in the open: she
       shoots it (not only from about 20 m). `sc xnpc` shooting line: "guards on watch to 80 m (round nc4), reach past the stars
-      asked N" rising, and "far targets added for guards" rising. The same resident off watch at home: only to her stars' range.
+      asked N" rising, and "far targets added for guards" above 0 and rising (the review fix: 0-SCore fills the AI's list
+      through its own helper; before the fix this stayed 0 and she never took a target past about 45 m). The start log has no
+      "UAIBase_considerAction.AddEntityTargetsToConsider not found" warning. The same resident off watch at home: only to
+      her stars' range.
 - [ ] `WatchEngageMax` 0 and a restart: the guard waits for the star range again.
 - [ ] **Straight walks (Q5):** watch residents roam across an open yard: they walk in a straight line, not a zigzag of path
       nodes. `sc xnpc`: "straight walks (round nc4, Q5): on, started roam N ..." rising. Stand in their way or close a gate: they
@@ -110,6 +114,11 @@ voices 776/776; the guide import up to date.
       walk-back`) and turns to her post's direction there.
 - [ ] A physical supply run in the open near you: the runner walks the 25 m steps straight (`started runner`), still around
       buildings and water by route. A zombie on the way: she still keeps clear of it.
+- [ ] **Water (the review):** a runner's leg past a pond or along a lake shore, a roam spot across a creek in the base: she does not
+      wade or swim the straight line (0-XNPCCore's line check has no water test; SC's adds one) - the walk takes a route round
+      the water. `sc xnpc`: "through water N" rises.
+- [ ] Lead a resident into a fight while she walks back to her post, then let it end: she walks back again (straight where the
+      ground is open) at once, with no 30 s detour by route: `sc xnpc` counts "interrupted lines dropped", not "stalled".
 - [ ] Fights are unchanged: residents chasing an intruder, a retreat, a heal back-off and a revive all walk their routes as before.
 - [ ] A gap the stuck rescue remembered (`sc stuck` lists one): a straight line through it is refused ("lines refused across
       a remembered gap" rises); the walk takes a route that avoids it.
@@ -119,6 +128,9 @@ voices 776/776; the guide import up to date.
       N". A resident on a work shift or in a talk hold: no arrow (before: an arrow for the length of the shift); "residents' kept
       off" rises. A follower keeps 0-XNPCCore's arrow when she is not following (e.g. told to Stay).
 - [ ] `RunnerMapArrows` false and a restart: no arrow for runners.
+- [ ] With 0-XNPCCore 3.4.06 final (no `sdcs_hire_marker` nav class): one log line "hire arrows (round nc4): 0-XNPCCore's nav class
+      sdcs_hire_marker is not loaded ... no map arrows for runners", no error spam while a runner walks; `sc xnpc` says "runners'
+      OFF".
 - [ ] **Names (Q8):** meet several new strangers (radio contacts, wild survivors) in a community that has, say, a Tess: none of
       them is called Tess or any member's, prospect's or enclave person's name. `sc names`: "unique first names (round nc4): N new
       survivor(s) checked, M renamed off a name in use; last: Tess -> ...". New women's names appear now and then (Brooke, Claire,
@@ -187,7 +199,7 @@ the new considerations land on MarkApproach, AssistApproach, ScDefendBase and Sc
 - [ ] A raider camp with an IZY gun raider (or any modded gun 0-XNPCCore's table does not know): kill him; his loot has one
       spawn grant of rounds (about the class's SdcsSpawnAmmoCount), not twice that. `sc xnpc`: `x1c-unmapped-ammo-left-to-xnpc`.
 - [ ] A zombie on a roof or upper floor of the base with only melee residents below: after a few seconds of trying they stop
-      walking back and forth under it (0-XNPCCore's storey mark); they fight it once it comes down.
+      walking back and forth under it (0-XNPCCore's story mark); they fight it once it comes down.
 - [ ] Sit in a vehicle in the base with a zombie behind you: residents do not shoot through the vehicle at it (hold fire);
       drive past a raider camp: the raiders turn and shoot.
 

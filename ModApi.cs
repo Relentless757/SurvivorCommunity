@@ -129,6 +129,9 @@ namespace SurvivorCommunity
                 ScNoise.Reset();
                 ScBaseAttack.Reset();
                 ScWatch.Reset();
+#if SC_V34
+                Patch_WatchFarTargets.Reset();         // the nc4 review: round nc4's far-target count, per world
+#endif
                 ScDefence.Reset();
                 ScSiege.Reset();
                 ScTower.Reset();
@@ -598,6 +601,8 @@ namespace SurvivorCommunity
             Add(t, "SdcsPoiClearOrder::StartCheck", ScJobs.PoiClearCheckTarget());
             // round nc4 (Q4): a guard on watch takes enemies out to WatchEngageMax as targets (the cap: ScShooting)
             Add(t, "UAIBase::addEntityTargetsToConsider", Patch_WatchFarTargets.Target());
+            // the nc4 review (M1): 0-SCore's chooseAction prefix fills the list through its own helper - the one that really runs
+            Add(t, "UAIBase_considerAction::AddEntityTargetsToConsider", Patch_WatchFarTargets.ScoreTarget());
             // round nc4 (Q7): 0-XNPCCore's hire arrow kept off residents in a shift or talk hold (runners get SC's own)
             Add(t, "SdcsHireMarker::Frame", ScHireArrows.FrameTarget());
             // round nc4 (Q1): 0-XNPCCore's aim-down-sights frame keeps off SC's aim pose (its decision drives AimingGun)

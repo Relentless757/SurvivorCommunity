@@ -212,7 +212,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round nc4: one SC line handed to Voice Control's player through its 3.4.07 PlayClipFile, whose onDropped comes back here
-        /// (Dropped). A drop signalled inside SC's own call (the line never started there) only marks it: PlayOnVc then plays the
+        /// (Dropped). A drop signaled inside SC's own call (the line never started there) only marks it: PlayOnVc then plays the
         /// line from SC's own source instead.
         /// </summary>
         private sealed class VcLine
@@ -1303,7 +1303,7 @@ namespace SurvivorCommunity
         /// when nothing was handed over. Round vo12: the player's AudioSource is SC's 3D voice while the clip plays
         /// (HoldVcSource; taunt: TauntMaxDistance), Voice Control's own settings given back after.
         /// Round nc4: line - the NPC, the talk line's token or the bark's taken-over callback (onComplete is its Run). On Voice
-        /// Control 3.4.07 its onDropped is line.Dropped (OnVcDropped); a drop signalled inside this call means the line never
+        /// Control 3.4.07 its onDropped is line.Dropped (OnVcDropped); a drop signaled inside this call means the line never
         /// started on the player: null comes back and the caller plays it from SC's own source.
         /// </summary>
         private static AudioClip PlayOnVc(Component player, string path, AudioClip clip, VcLine line, bool taunt = false)

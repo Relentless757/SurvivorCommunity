@@ -696,6 +696,11 @@ namespace SurvivorCommunity
         private static readonly Dictionary<int, float> nextAt = new Dictionary<int, float>();
         private static float nextSweep;
         private static int placed, removed, residentsHidden;
+        /// <summary>The nc4 review (m3): 0 not looked yet, 1 0-XNPCCore's nav class is there, -1 it is not (before 3.4.07: no runner arrows).</summary>
+        private static int navClassState;
+        /// <summary>The nc4 review: the residents whose 0-XNPCCore arrow is kept off now, and when its Remove is called again.</summary>
+        private static readonly Dictionary<int, float> hiddenUntil = new Dictionary<int, float>();
+        private const float HiddenRemoveSeconds = 2f;
 
         public static void Reset()
         {
@@ -703,13 +708,28 @@ namespace SurvivorCommunity
             nextAt.Clear();
             nextSweep = 0f;
             placed = removed = residentsHidden = 0;
+            navClassState = 0;
+            hiddenUntil.Clear();
+        }
+
+        /// <summary>
+        /// The nc4 review (m3): is 0-XNPCCore's nav class (sdcs_hire_marker, 3.4.07) loaded? Looked up once a world: without it
+        /// (an older 0-XNPCCore) the game cannot register the arrow and would throw on every try - runner arrows are off, said once.
+        /// </summary>
+        private static bool NavClassReady()
+        {
+            if (navClassState != 0) return navClassState > 0;
+            navClassState = NavObjectClass.GetNavObjectClass(NavClass) != null ? 1 : -1;
+            if (navClassState < 0)
+                ScLog.Out("hire arrows (round nc4): 0-XNPCCore's nav class " + NavClass + " is not loaded (0-XNPCCore before 3.4.07?) - no map arrows for runners");
+            return navClassState > 0;
         }
 
         /// <summary>sc xnpc: the counters.</summary>
         public static string Report()
         {
-            return "hire arrows (round nc4): runners shown now " + shown.Count + ", placed " + placed + ", removed " + removed
-                   + "; residents' kept off " + residentsHidden + " time(s)";
+            return "hire arrows (round nc4): " + (navClassState < 0 ? "runners' OFF (0-XNPCCore's nav class missing)" : "runners shown now " + shown.Count)
+                   + ", placed " + placed + ", removed " + removed + "; residents' kept off " + residentsHidden + " time(s), " + hiddenUntil.Count + " now";
         }
 
         /// <summary>A member of the local player's community on the runner legs, alive, here (the registry or its client copy).</summary>
@@ -736,7 +756,7 @@ namespace SurvivorCommunity
                 World w = ScCommunity.World;
                 EntityPlayerLocal me = w != null ? w.GetPrimaryPlayer() : null;
                 if (nav == null || me == null) return;
-                if (Wants(e, me))
+                if (Wants(e, me) && NavClassReady())
                 {
                     NavObject obj = nav.RegisterNavObject(NavClass, e.position, "", false, id);
                     if (obj != null)
@@ -821,7 +841,11 @@ namespace SurvivorCommunity
                     return false;
                 }
                 System.Reflection.MethodInfo r = HarmonyLib.AccessTools.DeclaredMethod(m.DeclaringType, "Remove", new[] { typeof(int), typeof(string) });
-                if (r == null || !r.IsStatic) return false;
+                if (r == null || !r.IsStatic)
+                {
+                    ScLog.Warn("0-XNPCCore's SdcsHireMarker.Remove(int, string) not found (0-XNPCCore update?) - its arrow is not kept off residents in a shift or talk hold");
+                    return false;
+                }
                 remove = (Action<int, string>)Delegate.CreateDelegate(typeof(Action<int, string>), r);
                 return true;
             }
@@ -834,9 +858,23 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    if (!KeptOff(__0) || ScRunnerOnLegs(__0)) return true;
-                    remove(__0.entityId, "SurvivorCommunity: a resident");
-                    residentsHidden++;
+                    if (__0 == null) return true;
+                    int id = __0.entityId;
+                    if (!KeptOff(__0) || ScRunnerOnLegs(__0))
+                    {
+                        hiddenUntil.Remove(id);
+                        return true;
+                    }
+                    // the nc4 review: counted once per hide (not per frame); its Remove on the hide and every HiddenRemoveSeconds after
+                    float now = Time.time, until;
+                    bool was = hiddenUntil.TryGetValue(id, out until);
+                    if (!was || now >= until)
+                    {
+                        if (!was) residentsHidden++;
+                        if (hiddenUntil.Count > 512) hiddenUntil.Clear();
+                        hiddenUntil[id] = now + HiddenRemoveSeconds;
+                        remove(id, "SurvivorCommunity: a resident");
+                    }
                     return false;
                 }
                 catch (Exception ex)

@@ -640,7 +640,7 @@
 		</if>
 	</conditional>
 	<!--
-	  Round nc4 (0-XNPCCore 3.4.07): its "cannot reach" marks (SdcsMeleeUnreachable: a target a storey away, one behind a door
+	  Round nc4 (0-XNPCCore 3.4.07): its "cannot reach" marks (SdcsMeleeUnreachable: a target a story away, one behind a door
 	  she cannot get through) gate only its own fight actions, through SdcsReachable. SC's base and enclave defense walks
 	  (ScDefendBase, ScEncDefend: MoveToAttackTargetSDX) get it too, so a melee resident no longer walks back and forth under an
 	  intruder one floor up while it is marked (it scores 1 while she holds a gun). Only where 0-XNPCCore uses the class.

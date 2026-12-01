@@ -366,8 +366,9 @@ namespace SurvivorCommunity
                 return new PoiClearRefusal { Key = FieldJobKey(2), Who = m.Name, Why = "Clear building is a follower's order, refused for a resident (take her along for it)" };
             Enclave e = EnclaveAround(player != null ? player.position : npc.position);
             if (e != null)
-                return new PoiClearRefusal { Key = "scPoiClearEnclave", Arg = e.Name, Who = ScCommunity.DisplayName(npc),
-                                             Why = "the building is " + e.Name + "'s, a living enclave's (the user's decision Q2)" };
+                // the nc4 review: a raider enclave's building is a nest to fight, not someone's home - its own line
+                return new PoiClearRefusal { Key = e.Hostile ? "scPoiClearRaiders" : "scPoiClearEnclave", Arg = e.Name, Who = ScCommunity.DisplayName(npc),
+                                             Why = "the building is " + e.Name + "'s, a living " + (e.Hostile ? "raider " : "") + "enclave's (the user's decision Q2)" };
             return null;
         }
 
