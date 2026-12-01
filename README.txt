@@ -1282,8 +1282,10 @@ shows the ones your settings use.
 - A shift lasts 12 game hours and takes 3 ammo bundles from the stockpile at its start (no shift with fewer). That ammo
   pays for the guard's refills first. After a full shift the guard rests 12 hours.
 - On watch the guard stays on the post: no roaming, no chasing, no fleeing, weapon always up. They face the post's way,
-  see 50% farther, and shoot whatever comes into range. If they have not reached the post about 30 seconds after setting
-  off, they are placed on it while you are not looking.
+  see 50% farther, and shoot whatever comes into range: out to their gun's own range, up to 80 m (WatchEngageMax), not
+  only as far as their Shooting stars reach. Their stars still decide where the shots land, so far shots mostly miss and
+  use the stockpile's ammo. If they have not reached the post about 30 seconds after setting off, they are placed on it
+  while you are not looking.
 - Call-outs: while you are at the base, a guard on watch calls out a horde when it is called ("a horde is gathering to
   the north!") and when they first see it, and an orange skull marker shows its side on the compass and map. When the
   attack is held they call the all clear, unless it was a stalled fight that ended with zombies still standing (then the

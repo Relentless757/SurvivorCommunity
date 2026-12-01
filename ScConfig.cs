@@ -1301,6 +1301,12 @@ namespace SurvivorCommunity
         public static float ShootingEngageMult = 2f;
         /// <summary>...but never closer than this (at least 10: 0-XNPCCore's BackupRanged walks a shooter back to 10 m).</summary>
         public static float ShootingEngageMin = 12f;
+        /// <summary>
+        /// Round nc4 (the user's decision Q4): a guard on watch (a watch post or a guard tower) opens fire out to her gun's own
+        /// range, at most this many metres - 0-XNPCCore 3.4.07's sentry reach (its SentryEngageMetres, 80). 0: her Shooting
+        /// stars' engage range, as every other resident. Her stars still decide where the shots land.
+        /// </summary>
+        public static float WatchEngageMax = 80f;
         /// <summary>The aim error's size at the hit range, in metres: about a torso's half-width.</summary>
         public static float ShootingHitRadius = 0.25f;
         /// <summary>Shots are aimed at the target's chest instead of the head SCore aims at.</summary>
@@ -1624,6 +1630,7 @@ namespace SurvivorCommunity
             ShootingRangePerStar = 5f;
             ShootingEngageMult = 2f;
             ShootingEngageMin = 12f;
+            WatchEngageMax = 80f;             // round nc4 (Q4)
             ShootingHitRadius = 0.25f;
             ShootingAimChest = true;
             ShootingDefaultStars = 2;
@@ -2840,6 +2847,7 @@ namespace SurvivorCommunity
                 ParseFloat(p, "ShootingRangePerStar", ref ShootingRangePerStar, 1f, 30f);
                 ParseFloat(p, "ShootingEngageMult", ref ShootingEngageMult, 1f, 5f);
                 ParseFloat(p, "ShootingEngageMin", ref ShootingEngageMin, 10f, 60f);   // below 10 m BackupRanged walks them out of it
+                ParseFloat(p, "WatchEngageMax", ref WatchEngageMax, 0f, 300f);         // round nc4 (Q4): 0 = the star cap on watch too
                 ParseFloat(p, "ShootingHitRadius", ref ShootingHitRadius, 0.05f, 1f);
                 bool chest = ShootingAimChest;
                 if (p.Values.ContainsKey("ShootingAimChest")) p.ParseBool("ShootingAimChest", ref chest);

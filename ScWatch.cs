@@ -1124,4 +1124,74 @@ namespace SurvivorCommunity
             return sb.ToString();
         }
     }
+
+#if SC_V34
+    /// <summary>
+    /// Round nc4 (the user's decision Q4): a guard on watch fires out to her gun's range up to WatchEngageMax (80 m; the cap is
+    /// ScShooting.RangedCap / CapRange). The game's utility AI scores only the entities in a box its see distance wide
+    /// (UAIBase.addEntityTargetsToConsider: about 45 m each way with the watch's raised sight), so this postfix adds the enemies
+    /// within WatchEngageMax of a guard on watch that the box left out, and sorts the list nearest first again (as the game
+    /// does): what she can see and reach at that range becomes a target her shot gates can take. Everyone else: untouched.
+    /// </summary>
+    [HarmonyLib.HarmonyPatch]
+    public static class Patch_WatchFarTargets
+    {
+        private static readonly List<Entity> found = new List<Entity>();
+        private static int added;
+
+        public static System.Reflection.MethodBase Target()
+        {
+            System.Reflection.MethodInfo m = HarmonyLib.AccessTools.DeclaredMethod(typeof(UAI.UAIBase), "addEntityTargetsToConsider", new[] { typeof(UAI.Context) });
+            return m != null && m.IsStatic ? m : null;
+        }
+
+        [HarmonyLib.HarmonyPrepare]
+        public static bool Prepare()
+        {
+            if (Target() != null) return true;
+            ScLog.Warn("vanilla UAIBase.addEntityTargetsToConsider(Context) not found (game update?) - a guard on watch takes targets only within the AI's own box");
+            return false;
+        }
+
+        [HarmonyLib.HarmonyTargetMethod]
+        public static System.Reflection.MethodBase TargetMethod() { return Target(); }
+
+        [HarmonyLib.HarmonyPostfix]
+        public static void Postfix(UAI.Context _context)
+        {
+            try
+            {
+                EntityAlive self = _context != null ? _context.Self : null;
+                if (!(self is EntityAliveSDXV4) || self.isEntityRemote || !ScShooting.OnWatchReach(self) || !ScXnpc.IsBody(self)) return;
+                List<Entity> list = _context.ConsiderationData != null ? _context.ConsiderationData.EntityTargets : null;
+                if (list == null || self.world == null) return;
+                float reach = ScConfig.WatchEngageMax;
+                float half = self.GetSeeDistance() * 0.5f;
+                if (reach <= half) return;                                // the game's own box already reaches that far
+                found.Clear();
+                self.world.GetEntitiesInBounds(typeof(EntityAlive), BoundsUtils.ExpandBounds(self.boundingBox, reach * 2f, reach * 2f, reach * 2f), found);
+                int before = list.Count;
+                float r2 = reach * reach;
+                for (int i = 0; i < found.Count; i++)
+                {
+                    EntityAlive e = found[i] as EntityAlive;
+                    if (e == null || e == self || e.IsDead() || list.Contains(e)) continue;
+                    if ((e.position - self.position).sqrMagnitude > r2 || !EntityTargetingUtilities.IsEnemy(self, e)) continue;
+                    list.Add(e);
+                }
+                found.Clear();
+                if (list.Count == before) return;
+                added += list.Count - before;
+                list.Sort(new UAI.UAIUtils.NearestEntitySorter(self));
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("watch-far-targets", e);
+            }
+        }
+
+        public static int Added { get { return added; } }
+        public static void Reset() { added = 0; }
+    }
+#endif
 }
