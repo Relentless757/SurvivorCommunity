@@ -4946,11 +4946,21 @@ no new Harmony target (255), three new save keys. `ScHidden.cs` holds the framew
   in `Revealed` - is the one rule every surface reads, through `ScTraits.ShownAt(m, i)` (no allocation), `ShownCount`, `Shown`:
   the talk card (`XUiC_ScSnapshot`; the member inventory panel's card derives from it), the community window's three trait rows
   and its "Traits:" line (`XUiC_ScCommunity.TraitBinding`, `TraitText`), the quest giver's bio (`ScQuestGiverApi.MemberBio`), the
-  trait buffs (`ScTraits.ApplyBuffs` skips a concealed one: buffs reach every client's buff bar), the profile cvars (`ScProfile.Write`
+  trait buffs (`ScTraits.ApplyBuffs` skips a concealed one, and takes off one the body still wears - concealed by the console while
+  it was unloaded: buffs reach every client's buff bar), the profile cvars (`ScProfile.Write`
   writes only the shown traits: the `%sc_pf_t*` cvars reach every client - 3.4's `EntityBuffs.SetCustomVar` syncs a `%` name and
   `EntityBuffs.Write` writes every cvar not starting with `.`), small talk's trait tags (`ScSocialVoice.Has`), and the defense
-  rating's trait label (`ScTraitEffects.DefenseBonusAll`: counted, never named). There is no "?" row (decision 1). The log and the
-  admin console name hidden traits, marked by `ScTraits.Marked` (`(hidden)` / `(revealed)`; decision 16).
+  rating's trait label (`ScTraitEffects.DefenseBonusAll`: counted, never named). There is no "?" row (decision 1). The admin
+  console names hidden traits, marked by `ScTraits.Marked` (`(hidden)` / `(revealed)`; decision 16). The log names a concealed one
+  only at Verbose (the review: the F1 console of a single player or a listen host shows Out lines): the join's "joins with" line,
+  and a drink or theft line while concealed (`ScHidden.Say`); the "joined the community" line lists only the shown traits. Reveals
+  log at Out.
+- **Descriptions with the config's numbers** (the review): a trait description row may hold `{0}`..`{6}`, filled by
+  `ScTraits.Numbers` from the trait's keys - `{0}` drinkevery=, `{1}` withdrawal= (signed), `{2}` drinksmult=, `{3}` steal= as a
+  percent, `{4}` stealreveal=, `{5}` withdrawalaim=, `{6}` medicreveal= - in `ScTraits.Describe` (the card and the window) and in the
+  trait buff's tooltip (`ScTraits.FormatBuffDescriptions` sets `BuffClass.Description` after the Traits class is read, on every
+  machine, and again when the buff is first resolved). `scTraitAlcoholicDesc` uses `{0}`, `{1}` and `{2}`; a row without `{` is
+  read as it is.
 - **The profile** only ever holds traits the player knows, so `ScProfile.Read` marks a hidden trait it finds as revealed and
   `ApplyOnJoin` copies `Revealed`. A member who leaves keeps her revealed hidden traits on her card; a concealed one is lost
   (decision 9: it cannot be kept on her body without reaching clients).
@@ -4980,16 +4990,20 @@ no new Harmony target (255), three new save keys. `ScHidden.cs` holds the framew
   days, the console). `Conceal` (console only) hides one again and takes its buff off.
 - **The daily tick** (`ScHidden.Daily(day, summary)`, in `ScDaily.Run` before `ScStockpile.DailyConsume`, on a copy of the roster):
   every member's expired mood terms go (`Until <= day`); then, with `HiddenTraits` on, each trait with `drinkevery=` drinks and
-  each with `steal=` may steal (residents only, not missing, `Rand01 < steal`), then the reveal paths. ScDaily.Run saves after.
-- **Alcoholic** (`ScHidden.Drink`): only as a resident (decision 12: away, her clock waits). A round of drinks poured since her last
+  each with `steal=` may steal (residents only, not missing, `Rand01 < steal`), then the reveal paths. Each member runs in her own
+  try (the review: one member's fault never skips the rest; logged once per exception type). ScDaily.Run saves after.
+- **Alcoholic** (`ScHidden.Drink`): only as a resident who is not missing (decision 12: away, her clock waits). A round of drinks poured since her last
   drink (`Community.DrinksDay`) counts as hers (decision 13). Due (`day - DrankDay >= drinkevery`): 1 Luxury from the stockpile
   (silent while concealed, "- Mara drank 1 luxury unit" once known); none: a withdrawal day - `AddMoodMod(withdrawal, trait,
-  withdrawal=, day + 1)`, reveal (its own event), "- Mara had no luxury to drink and is in withdrawal". The term renews each due
-  day with no Luxury. `ScHidden.MoodTerm` (in `ScMorale.Recompute` beside `ScBond.MoodTerm`) adds her terms and, while a round of
+  withdrawal=, day + 1)`, reveal (its own event), "- Mara had no luxury to drink and is in withdrawal", and her clock restarts
+  (`DrankDay` = today; the review, the coordinator's decision): a missed drink is one withdrawal day, so while the Luxury is out she
+  withdraws every `drinkevery=` days, each with its line, not every day. `ScHidden.MoodTerm` (in `ScMorale.Recompute` beside `ScBond.MoodTerm`) adds her terms and, while a round of
   drinks lasts, `ScActivities.MoraleBonus() x (drinksmult - 1)`; `ScHidden.AimMult` (in `ScTraitEffects.AimMult(Member)`, which
   ScShooting reads per shot) is the withdrawal day's `withdrawalaim=`. The window's mood line ends " - Withdrawal -10"
   (`ScHidden.MoodSuffix`, after the Bond suffix; label row `scMoodMod_<why>`).
-- **Kleptomaniac** (`ScHidden.Steal`): with the home zone loaded and her body loaded, `ScStorage.TakeOneWhere` (new: the same boxes
+- **Kleptomaniac** (`ScHidden.Steal`): with the home zone loaded and her body loaded, and her inventory window not open (the
+  review: `ScNpc.UsesWindow` and `ScAmmo.IsWindowOpen` - a remote player's copy, the host's open grid or 0-XNPCCore's trade - as
+  every SC writer to a member's window holds off; then it is a stockpile unit), `ScStorage.TakeOneWhere` (new: the same boxes
   as `TakeOneInZone` - loaded, player-placed, in the zone, not open or locked against the community - one piece of the first stack
   `pick` accepts, never a quality item) for a Luxury item, then Meds, then Ammo (`ScCategories.Is`), into her inventory window
   (`ScNpc.AddItem`: overflow to her bag, then her feet); its name goes in `Member.Stolen` (the newest 8). Otherwise one stockpile
@@ -5009,7 +5023,7 @@ no new Harmony target (255), three new save keys. `ScHidden.cs` holds the framew
 - **Multiplayer:** the server owns rolls, behaviors and reveals (every write needs `ScRegistry.Loaded`). A client sees a hidden trait
   only once revealed: its snapshot, buffs and profile cvars never carry a concealed one; the reveal's tell is `NetPackageScTell`,
   formatted on each machine.
-- **Checked offline** (an offline harness, 97 checks): the grammar from the worktree's blocks.xml; 20,000 ordinary rolls with no
+- **Checked offline** (an offline harness, 104 checks after the review's fixes): the grammar from the worktree's blocks.xml; 20,000 ordinary rolls with no
   hidden trait; the hidden pass at 32.6% for 0.33, both traits evenly, never a duplicate or an excluded pair, `HiddenTraitChance` 0 and
   `HiddenTraits` false; the filters (rows, Traits line, bio, small talk, icon, the profile's read); the join (a profile's hidden trait
   known, no roll for a former member); the save round trip byte for byte; the client snapshot naming no concealed trait in

@@ -280,6 +280,7 @@ namespace SurvivorCommunity
             {
                 exists = BuffManager.GetBuff(buff) != null;
                 buffExists[trait] = exists;
+                if (exists) FormatBuffDescription(trait);      // round H1 review: its numbers from the config (a second chance after the parse)
                 if (!exists) ScLog.OnceOut("trait-buff-" + buff, "no buff named " + buff + " in buffs.xml - the trait shows only in the roster");
             }
             return buff;
@@ -298,9 +299,15 @@ namespace SurvivorCommunity
             if (npc == null || npc.Buffs == null) return;
             for (int i = 0; i < m.Traits.Count; i++)
             {
-                if (Conceals(m, m.Traits[i])) continue;     // round H1: a concealed trait's buff (its name and icon on every buff bar) waits for the reveal
                 bool exists;
                 string buff = ResolveBuff(m.Traits[i], out exists);
+                // round H1: a concealed trait's buff (its name and icon on every buff bar) waits for the reveal - and one the body
+                // still wears is taken off (the H1 review: concealed by the console while her body was unloaded, saved with it)
+                if (Conceals(m, m.Traits[i]))
+                {
+                    if (exists && npc.Buffs.HasBuff(buff)) npc.Buffs.RemoveBuff(buff);
+                    continue;
+                }
                 if (exists && !npc.Buffs.HasBuff(buff)) npc.Buffs.AddBuff(buff);
             }
             if (IsTimid(m))
@@ -351,6 +358,54 @@ namespace SurvivorCommunity
 #endif
         }
 
+        /// <summary>
+        /// Round H1 (the review): a description row's numbers come from the trait's own keys, so the text follows the config:
+        /// {0} drinkevery=, {1} withdrawal= (signed), {2} drinksmult=, {3} steal= as a percent, {4} stealreveal=, {5} withdrawalaim=,
+        /// {6} medicreveal=. A row without '{' is returned as it is; one whose tokens do not fit is returned unformatted.
+        /// </summary>
+        public static string Numbers(string row, TraitDef t)
+        {
+            if (string.IsNullOrEmpty(row) || t == null || row.IndexOf('{') < 0) return row;
+            try
+            {
+                var ci = System.Globalization.CultureInfo.InvariantCulture;
+                return string.Format(row, t.DrinkEvery.ToString(ci), (t.WithdrawalMood > 0 ? "+" : "") + t.WithdrawalMood.ToString(ci),
+                                     t.DrinksMult.ToString("0.##", ci), (t.StealChance * 100f).ToString("0.#", ci), t.StealReveal.ToString(ci),
+                                     t.WithdrawalAim.ToString("0.##", ci), t.MedicReveal.ToString(ci));
+            }
+            catch (FormatException)
+            {
+                return row;
+            }
+        }
+
+        /// <summary>
+        /// Round H1 (the review): a trait buff's tooltip (BuffClass.Description, which the game resolved from its description_key
+        /// when buffs.xml loaded) with the row's numbers filled in from the trait's keys (Numbers). For every trait in the table
+        /// after the config's Traits class is read (every machine: a client parses the server's config too), and again when its
+        /// buff is first resolved. A row with no '{' is left alone.
+        /// </summary>
+        public static void FormatBuffDescriptions()
+        {
+            for (int i = 0; i < ScConfig.Traits.Count; i++) FormatBuffDescription(ScConfig.Traits[i].Name);
+        }
+
+        private static void FormatBuffDescription(string trait)
+        {
+            try
+            {
+                string key = "scTrait" + trait + "Desc";
+                string row = Localization.Get(key);
+                if (string.IsNullOrEmpty(row) || row == key || row.IndexOf('{') < 0) return;
+                BuffClass bc = BuffManager.Buffs != null ? BuffManager.GetBuff(BuffName(trait)) : null;
+                if (bc != null) bc.Description = Numbers(row, Find(trait));
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("trait-buff-desc", e);
+            }
+        }
+
         /// <summary>Localized trait name ("scTrait&lt;Name&gt;", falling back to the raw name).</summary>
         public static string Display(string trait)
         {
@@ -368,7 +423,7 @@ namespace SurvivorCommunity
             if (string.IsNullOrEmpty(trait)) return "";
             string key = "scTrait" + trait + "Desc";
             string s = Localization.Get(key);
-            s = (string.IsNullOrEmpty(s) || s == key) ? "" : s;
+            s = (string.IsNullOrEmpty(s) || s == key) ? "" : Numbers(s, Find(trait));      // round H1 review: the row's {N} from the trait's keys
 #if SC_V34
             if (s.Length > 0 && ScFeatures.Pending(Find(trait))) s += " " + ScFeatures.ComingLater();   // round m1t
 #endif

@@ -255,7 +255,7 @@ scTraitSqueamishDesc,Buff,Buff,,,,Can't stand blood: never takes the medic role.
 scTraitClumsyDesc,Buff,Buff,,,,"Wears out axes, picks and shovels half again as fast."
 scTraitSteadyHandsDesc,Buff,Buff,,,,Shoots straighter: a fifth less aim error.
 scTraitKleptomaniacDesc,Buff,Buff,,,,"Takes things: now and then something from the crates ends up in their pack, or a stockpile unit goes."
-scTraitAlcoholicDesc,Buff,Buff,,,,"Drinks 1 luxury every 2 days at home. With none, a bad day: mood -10 and a shakier aim. A round of drinks lifts them twice as much."
+scTraitAlcoholicDesc,Buff,Buff,,,,"Drinks 1 luxury every {0} days at home. With none, a bad day: mood {1} and a shakier aim. A round of drinks lifts them {2} times as much."
 scComingLater,UI,Menu,,,,(coming later)
 scDailyHarvest,UI,Tooltip,,,,"- the garden gave {0} food"
 scDailyRationed,UI,Tooltip,,,,"- rationing spared {0} food"

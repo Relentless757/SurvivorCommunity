@@ -83,9 +83,10 @@ learned something about Mara: Kleptomaniac.") and the trait joins her card. **Kl
 Luxury, then Meds, then Ammo item from a crate in the home into her own pack (with the home and her body loaded), else one
 stockpile unit; found out when you open her inventory while it holds something she took, or at her third theft.
 **Alcoholic:** drinks 1 Luxury every 2 days at home (a round of drinks counts); with none, a withdrawal day (mood -10, aim error
-x1.25), which reveals her; a round of drinks lifts her twice as much. Only new recruits roll one (the members you have keep what
-they have); a former member re-joining is not rolled again. Built on branch `ht1` (from port-3.4 c0a124a7), DLL 0623bbc1, **not
-deployed**. No protocol change (13), no new Harmony target (255 of 255 resolve). Save keys `revealed=`, `moodmods=`, `hstate=`
+x1.25), which reveals her, and her clock restarts - while the Luxury is out, a withdrawal every second day; a round of drinks lifts
+her twice as much. Only new recruits roll one (the members you have keep what
+they have); a former member re-joining is not rolled again. Built on branch `ht1` (from port-3.4 c0a124a7), DLL b51619f5 after the
+review's fixes (0623bbc1 before), **not deployed**. No protocol change (13), no new Harmony target (255 of 255 resolve). Save keys `revealed=`, `moodmods=`, `hstate=`
 (older builds ignore them and show hidden traits openly). Checked offline: the hidden-traits harness (the grammar; the rolls - the
 ordinary roll never gives one, the hidden pass about 33% at 0.33; the filters; the save round trip; the client snapshot never
 naming a concealed trait; the deployed build reading an H1 save; the daily tick; the reveals; the console), the save round trip,
@@ -96,8 +97,8 @@ the Influence harness, voices 776/776 and the guide import - all pass.
       "hidden traits: HiddenTraits True, HiddenTraitChance 0.33 of new recruits, reveal at Bond 8, after 10 days". Your existing
       members show no hidden trait.
 - [ ] `sc traits sim 5000`: "with a hidden trait:" about 33%, and "a hidden trait in the ordinary roll: 0 (as it should be)".
-- [ ] Recruit several new survivors (or `sc recruit <name>` on survivors you meet): the log says "hidden trait: <name> ... joins
-      with ..." for about one in three. For each of those, the talk card, the community window's three trait rows and its
+- [ ] Recruit several new survivors (or `sc recruit <name>` on survivors you meet): with DebugLogging on, the log says "hidden
+      trait: <name> ... joins with ..." for about one in three (`sc traits hidden` lists them either way). For each of those, the talk card, the community window's three trait rows and its
       "Traits:" line show only her two ordinary traits - no third row, no "????" - and `sc traits hidden` lists her `[hidden]`.
 - [ ] **Kleptomaniac, the inventory reveal.** `sc traits <name> add Kleptomaniac` on a resident ("a [hidden] trait is concealed").
       Put a beer (or a first aid bandage, or some ammo) in a crate at home. `sc traits <name> steal`: one goes from the crate
@@ -115,8 +116,15 @@ the Influence harness, voices 776/776 and the guide import - all pass.
       is gone, no line (concealed). `sc traits <name> drink` again with none left: the toast "... <name>: Alcoholic.", the line
       "- <name> had no luxury to drink and is in withdrawal", her mood in the window 10 lower and ending " - Withdrawal -10";
       `sc traits <name>` says "aim error x1.25".
-- [ ] The next rollover (sleep): the withdrawal term is gone - or renewed for the day if she was due a drink and there is still
-      no luxury. With luxury in the stockpile she drinks one every second day ("- <name> drank 1 luxury unit").
+- [ ] The next rollover (sleep): the withdrawal term is gone and no new one comes the next day; with still no luxury, the day after
+      that is a withdrawal day again (one every second day), each with its line. With luxury in the stockpile she drinks one every
+      second day ("- <name> drank 1 luxury unit"). Her trait's tooltip reads "every 2 days ... mood -10 ... 2 times as much"; set
+      `drinkevery=3,withdrawal=-15` on Alcoholic in blocks.xml and restart: it reads "every 3 days ... mood -15".
+- [ ] A concealed Kleptomaniac whose inventory you keep open: `sc traits <name> steal` takes a stockpile unit, never an item into
+      the open pack (the log says "her inventory is open" with DebugLogging on).
+- [ ] With DebugLogging off, recruit until someone joins with a hidden trait and let a concealed one drink or steal: the F1
+      console shows no line naming the hidden trait (the "joined the community" line lists only her two traits); the reveal line
+      does show.
 - [ ] Prepare a round of drinks at the campfire: her mood rises by the round's morale twice (compare with a member of the same
       mood before), and that day counts as her drink.
 - [ ] **Reveal by a medic.** A concealed Alcoholic (`add`) and a resident Medicine specialist of 3 stars or more (`sc spec <name>

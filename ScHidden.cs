@@ -134,7 +134,8 @@ namespace SurvivorCommunity
                     {
                         m.Traits.Add(t);
                         rolled++;
-                        ScLog.Out("hidden trait: " + m.Name + " (id " + m.Id + ") joins with " + t + " (hidden until it is revealed)");
+                        // the H1 review: Verbose - the F1 console would otherwise give it away (sc traits hidden shows it to an admin)
+                        ScLog.Verbose("hidden trait: " + m.Name + " (id " + m.Id + ") joins with " + t + " (hidden until it is revealed)");
                     }
                 }
                 // a drinker's clock starts on her join day (her first drink drinkevery= days later)
@@ -332,12 +333,13 @@ namespace SurvivorCommunity
         /// </summary>
         public static void Daily(int day, StringBuilder summary)
         {
-            try
+            if (!ScRegistry.Loaded) return;
+            World w = ScCommunity.World;
+            GameRandom rnd = w != null ? w.GetGameRandom() : null;
+            foreach (Member m in new List<Member>(ScRegistry.Members.Values))     // a copy: a theft or a tell never sees the roster change under it
             {
-                if (!ScRegistry.Loaded) return;
-                World w = ScCommunity.World;
-                GameRandom rnd = w != null ? w.GetGameRandom() : null;
-                foreach (Member m in new List<Member>(ScRegistry.Members.Values))     // a copy: a theft or a tell never sees the roster change under it
+                // the H1 review (3): per member - one member's fault never skips the rest of the roster's day
+                try
                 {
                     PruneMoodMods(m, day);
                     if (!ScConfig.HiddenTraits) continue;
@@ -350,10 +352,10 @@ namespace SurvivorCommunity
                     }
                     CheckReveals(m, day, false);
                 }
-            }
-            catch (Exception e)
-            {
-                ScLog.Once("hidden-daily", e);
+                catch (Exception e)
+                {
+                    ScLog.Once("hidden-daily-" + e.GetType().Name, e);
+                }
             }
         }
 
@@ -361,6 +363,17 @@ namespace SurvivorCommunity
         private static bool CanSteal(Member m)
         {
             return m.Status == MemberStatus.Resident && !ScMissing.IsMissing(m);
+        }
+
+        /// <summary>
+        /// The H1 review: a log line about her hidden trait - at Verbose while it is concealed (the F1 console of a single player or a
+        /// listen host shows Out lines and would give her away; sc traits hidden still shows it to an admin), at Out once it is known.
+        /// Reveals always log at Out.
+        /// </summary>
+        private static void Say(Member m, string trait, string line)
+        {
+            if (ScTraits.Conceals(m, trait)) ScLog.Verbose(line);
+            else ScLog.Out(line);
         }
 
         private static void Line(StringBuilder summary, string key, params object[] args)
@@ -371,14 +384,16 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// A drinker's day (drinkevery=): only as a resident at home (decision 12: away, her clock waits). A round of drinks poured
-        /// since her last drink counts as hers (decision 13). Due: 1 Luxury from the stockpile; none: a withdrawal day - her mood
-        /// term (withdrawal=) and her aim (withdrawalaim=) until the next rollover, and her trait revealed (its own event).
-        /// forced (the console): due now, wherever she is. True when she drank or withdrew.
+        /// A drinker's day (drinkevery=): only as a resident at home who is not missing (decision 12: away, her clock waits). A round
+        /// of drinks poured since her last drink counts as hers (decision 13). Due: 1 Luxury from the stockpile; none: a withdrawal
+        /// day - her mood term (withdrawal=) and her aim (withdrawalaim=) until the next rollover, and her trait revealed (its own
+        /// event). The H1 review (2, the coordinator's decision): a missed drink is one withdrawal day, then her clock restarts
+        /// (DrankDay = today), so while the Luxury is out she withdraws every drinkevery days, not every day. forced (the console):
+        /// due now, wherever she is. True when she drank or withdrew.
         /// </summary>
         internal static bool Drink(Member m, TraitDef t, int day, StringBuilder summary, bool forced)
         {
-            if (!forced && m.Status != MemberStatus.Resident) return false;
+            if (!forced && (m.Status != MemberStatus.Resident || ScMissing.IsMissing(m))) return false;     // the H1 review: not while missing
             Community c = ScRegistry.Community;
             if (c.DrinksDay >= 0 && c.DrinksDay > m.DrankDay && c.DrinksDay <= day) m.DrankDay = c.DrinksDay;
             if (m.DrankDay < 0 && !forced) { m.DrankDay = day; return false; }
@@ -389,12 +404,13 @@ namespace SurvivorCommunity
                 c.Add(Resource.Luxury, -1);
                 m.DrankDay = day;
                 drinks++;
-                ScLog.Out("hidden trait: " + m.Name + " (" + t.Name + (ScTraits.Conceals(m, t.Name) ? ", hidden" : "") + ") drank 1 Luxury - "
-                          + c.Get(Resource.Luxury) + " left");
+                Say(m, t.Name, "hidden trait: " + m.Name + " (" + t.Name + (ScTraits.Conceals(m, t.Name) ? ", hidden" : "") + ") drank 1 Luxury - "
+                               + c.Get(Resource.Luxury) + " left");
                 if (!ScTraits.Conceals(m, t.Name)) Line(summary, "scHiddenDrank", m.Name, lux);
                 return true;
             }
             withdrawals++;
+            m.DrankDay = day;                    // the H1 review (2): one withdrawal day, then her clock restarts
             AddMoodMod(m, WhyWithdrawal, t.Name, t.WithdrawalMood, day + 1);
             ScLog.Out("hidden trait: " + m.Name + " (" + t.Name + ") finds no Luxury to drink - withdrawal until day " + (day + 1) + ": mood "
                       + t.WithdrawalMood + ", aim error x" + t.WithdrawalAim.ToString("0.##", CultureInfo.InvariantCulture));
@@ -413,7 +429,11 @@ namespace SurvivorCommunity
         {
             EntityAlive npc = ScCommunity.FindNpc(m.Id);
             string what = null, itemName = null;
-            if (npc != null && !npc.IsDead() && ScZone.HomeLoaded)
+            // the H1 review (1): never into her pack while somebody has it open (or 0-XNPCCore's trade reads it): a remote copy is
+            // written back over every slot and an open grid gets no notice. Every SC writer to a member's window holds off then
+            // (ScAmmo.IsWindowOpen); the theft is a stockpile unit instead
+            bool windowOpen = npc != null && ScNpc.UsesWindow(npc) && ScAmmo.IsWindowOpen(npc.entityId);
+            if (npc != null && !npc.IsDead() && ScZone.HomeLoaded && !windowOpen)
             {
                 foreach (Resource r in StealOrder)
                 {
@@ -427,8 +447,8 @@ namespace SurvivorCommunity
                     m.Stolen.Add(itemName);
                     while (m.Stolen.Count > StolenKeep) m.Stolen.RemoveAt(0);
                     theftsItem++;
-                    ScLog.Out("hidden trait: " + m.Name + " (" + t.Name + (ScTraits.Conceals(m, t.Name) ? ", hidden" : "") + ") took 1 " + itemName
-                              + " from the crate at " + box + " into " + ScMedic.Her(m) + " pack" + (forced ? " (console)" : ""));
+                    Say(m, t.Name, "hidden trait: " + m.Name + " (" + t.Name + (ScTraits.Conceals(m, t.Name) ? ", hidden" : "") + ") took 1 " + itemName
+                                   + " from the crate at " + box + " into " + ScMedic.Her(m) + " pack" + (forced ? " (console)" : ""));
                     break;
                 }
             }
@@ -443,16 +463,16 @@ namespace SurvivorCommunity
                     what = Localization.Get(ScNames.LocKey(r));
                     unit = true;
                     theftsUnit++;
-                    ScLog.Out("hidden trait: " + m.Name + " (" + t.Name + (ScTraits.Conceals(m, t.Name) ? ", hidden" : "") + ") took 1 " + r
-                              + " from the stockpile (" + (npc == null ? "her body not loaded" : "the home zone not loaded or no such item in a crate") + ")"
-                              + (forced ? " (console)" : ""));
+                    Say(m, t.Name, "hidden trait: " + m.Name + " (" + t.Name + (ScTraits.Conceals(m, t.Name) ? ", hidden" : "") + ") took 1 " + r
+                                   + " from the stockpile (" + (npc == null ? "her body not loaded" : windowOpen ? "her inventory is open" : "the home zone not loaded or no such item in a crate") + ")"
+                                   + (forced ? " (console)" : ""));
                     break;
                 }
             }
             if (what == null)
             {
                 theftsNone++;
-                ScLog.Out("hidden trait: " + m.Name + " (" + t.Name + ") found nothing to take (no Luxury, Meds or Ammo in the crates or the stockpile)");
+                Say(m, t.Name, "hidden trait: " + m.Name + " (" + t.Name + ") found nothing to take (no Luxury, Meds or Ammo in the crates or the stockpile)");
                 return false;
             }
             m.Thefts++;

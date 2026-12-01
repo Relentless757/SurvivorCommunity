@@ -3048,6 +3048,7 @@ namespace SurvivorCommunity
                     }
                 }
                 ScTraits.LinkExclusions();         // round m1t (T1): every excludes= pair made two-way, unknown names warned
+                ScTraits.FormatBuffDescriptions(); // round H1 review: trait buff tooltips with the numbers from the trait keys
                 DynamicProperties weapons;
                 if (p.Classes != null && p.Classes.TryGetValue("XnpcWeapons", out weapons) && weapons != null)
                 {

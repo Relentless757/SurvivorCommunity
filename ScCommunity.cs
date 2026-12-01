@@ -258,7 +258,8 @@ namespace SurvivorCommunity
                 else FollowInternal(m, npc, player, MemberStatus.PendingStation);
 
                 ScRegistry.SaveAtomic();
-                ScLog.Out(m.Name + " (" + m.Class + ", id " + m.Id + ") joined the community: traits [" + ScTraits.Marked(m)     // round H1: hidden ones marked
+                // round H1 (the review): the traits shown only - this line reaches the F1 console; a hidden one is in ScHidden's Verbose line
+                ScLog.Out(m.Name + " (" + m.Class + ", id " + m.Id + ") joined the community: traits [" + string.Join(",", ScTraits.Shown(m).ToArray())
                           + "] specialty " + m.Specialty + (home ? " - stationed" : " - following until home"));
                 // round MP4 (part: tells): this file's tells go by localization key (ScCommunity.TellKey / ScPlayers.TellCommunityKey), so each player reads them in their own language
                 if (tell) TellKey(player, home ? "scJoined" : "scJoinedFollow", "", m.Name);
