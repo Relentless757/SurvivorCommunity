@@ -13,6 +13,13 @@
 			<ingredient name="resourceMechanicalParts" count="4"/>
 			<ingredient name="resourceScrapPolymers" count="10"/>
 		</recipe>
+		<!-- Round PW1 (decision 44): the radio station's second recipe, in the backpack, from a ham radio picked up in a
+		     building (blocks.xml makes radioHam pickable) -->
+		<recipe name="scRadioStation" count="1" craft_time="60" tags="packMuleCrafting">
+			<ingredient name="radioHam" count="1"/>
+			<ingredient name="resourceElectricParts" count="2"/>
+			<ingredient name="resourceDuctTape" count="2"/>
+		</recipe>
 		<!-- R2 (round 27): the handheld radio - about half the station's electronics, no iron frame, taped together; it relays
 		     through the station rather than replacing it -->
 		<recipe name="scHandheldRadio" count="1" craft_time="60" craft_area="workbench" tags="workbenchCrafting">

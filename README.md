@@ -125,7 +125,7 @@ The community window's **GUIDE** (section 17) explains all of this in the game, 
 3. Put a few beds (bedrolls count) inside the claim, one per future member.
 4. Find a survivor, ask them to join, and do their favor.
 5. Pack some food and water into bundles and deposit them, so your people have something to eat.
-6. Later, build a **Radio Station** at a workbench and wire it to power.
+6. Later, build a **Radio Station** at a workbench (or from a ham radio you find) and wire it to power.
 
 The **community window** opens from the **ESC menu** (Community), from the land claim radial, from a member's talk
 (*"Let's talk about the community."*) and from the **Community tab**, which sits on its own small plate just left of the
@@ -1328,8 +1328,13 @@ The **Guard Tower** kit puts up a wooden watch tower with a Watch Post on its de
 
 ### The radio station
 
-Craft a **Radio Station** at a **workbench** (15 forged iron, 6 electrical parts, 4 mechanical parts, 10 polymer scrap).
-It is a powered block: **wire it like a light**. Hold **E** and pick **Use the radio** while it has power.
+Craft a **Radio Station** at a **workbench** (15 forged iron, 6 electrical parts, 4 mechanical parts, 10 polymer scrap),
+or in your **backpack** from a **ham radio** (1 ham radio, 2 electrical parts, 2 duct tape). Ham radios sit in many
+buildings: press **E** on one to pick it up. You can't take one from a trader's compound or from another player's land
+claim, and a wrench still takes one apart for parts.
+
+It is a powered block: **wire it like a light**. Hold **E** and pick **Use the radio** while it has power. Without power
+its dials are dark and it is silent; with power they light up and it hums quietly (a stand-in sound for now).
 
 The radio window has these sections:
 
@@ -2177,7 +2182,8 @@ Everything is shown from what was counted when you were last home, so the tab re
 | Name | What it is | How to get it |
 |---|---|---|
 | **Packing Station** | Lockable crate that packs goods into bundles and deposits them | Backpack: 30 wood, 5 forged iron, 2 duct tape |
-| **Radio Station** | Powered radio: air drops, survivor calls, scouting, barter, outposts, enclaves | Workbench: 15 forged iron, 6 electrical parts, 4 mechanical parts, 10 polymer scrap |
+| **Radio Station** | Powered radio: air drops, survivor calls, scouting, barter, outposts, enclaves; dark and silent without power | Workbench: 15 forged iron, 6 electrical parts, 4 mechanical parts, 10 polymer scrap; or backpack: 1 ham radio, 2 electrical parts, 2 duct tape |
+| **Ham Radio** (the game's own) | Now picked up from buildings (not in a trader's compound or another player's land claim); crafts into a Radio Station | Found in buildings |
 | **Handheld Radio** | Opens the radio window from anywhere (with home power); lets runners talk to you | Workbench: 3 electrical parts, 2 mechanical parts, 5 polymer scrap, 2 duct tape; rare electrical loot; traders now and then; rare raider drop |
 | **Watch Post** (any shape) | A post for a guard on watch | Backpack: 10 wood, 4 nails |
 | **Guard Tower** | Kit that puts up a watch tower with a Watch Post | Backpack: 782 wood, 4 nails |

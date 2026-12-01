@@ -370,7 +370,8 @@ scStorageRefresh,UI,Menu,,,,Refresh
 scStorageFull,UI,Menu,,,,No box has room for that.
 scStorageMore,UI,Menu,,,,"{0} stack(s) more than the grid can show"
 scRadioStation,Block,Block,,,,Radio Station
-scRadioStationDesc,Block,Block,,,,"A powered ham radio for the community. Request an air drop (the sandbox air drop frequency is its cooldown in days; with this mod drops only come when asked), call for survivors in need of a home, and hear from your own survivors on supply runs who carry a handheld radio. A handheld radio reaches this station from anywhere while it has power."
+scRadioStationDesc,Block,Block,,,,"A powered ham radio for the community. Request an air drop (the sandbox air drop frequency is its cooldown in days; with this mod drops only come when asked), call for survivors in need of a home, and hear from your own survivors on supply runs who carry a handheld radio. A handheld radio reaches this station from anywhere while it has power. Its dials light up and it hums when it has power. Craft it at a workbench, or in your backpack from a ham radio you pick up in a building, 2 electrical parts and 2 duct tape."
+scRadioHamDesc,Block,Block,,,,"An old ham radio. Craft it into a Radio Station in your backpack with 2 electrical parts and 2 duct tape, or place it as decoration."
 scRadioUse,UI,Tooltip,,,,Use the radio
 scRadioTitle,UI,Menu,,,,Radio Station
 scRadioStatus,UI,Menu,,,,"{0} - {1} of {2} contacts out there"

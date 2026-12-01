@@ -78,6 +78,70 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round PW1 (2026-12-01): the radio station looks and sounds powered; ham radios
+
+Why: the facilities plan's round PW1 (revision 2, section 2i, decisions 43-45). The radio station already refused to work
+without power, but its dials glowed all the time. `BlockScRadio` is now a `BlockScPoweredProp`, a new class for powered SC
+props: the on state is the block's meta bit 2, which the server sets when the power graph switches the station (and a frame
+after its chunk loads), and every player's game shows it - **dark and silent without power, lit and buzzing quietly with
+it**. The buzz is vanilla's neon-sign loop (`NeonSignLP`, which draws no zombies) standing in for SC's own radio static
+(decision 43). Vanilla's **ham radio** (`radioHam`) can now be picked up, and the station has a second recipe in the
+**backpack**: 1 ham radio, 2 electrical parts, 2 duct tape (decision 44); the workbench recipe and the wrench harvest stay
+(decision 45). Built on branch `pw1` (from `port-3.4` 844089ca), DLL a0230db7; **not deployed**. No protocol change (13), no
+new Harmony target (257 of 257 resolve), no new save key. Checked offline: the shader of the ham radio's material (`Game/Entity
+Tint Mask`) uses `_EmissionColor` and `_EmissionMultiply`, which the dark look sets to black and 0; an XML replay of SC's
+blocks.xml and recipes.xml over vanilla (every xpath matches; radioHam pickable; two station recipes; no vanilla quest, loot
+or recipe names radioHam); the save round trip, the Influence and hidden-traits harnesses, voices 776/776 and the guide import
+- all pass. **What only the game can show:** that the dials really go dark, that the loop stops, and the multiplayer steps.
+
+**Single player** (a save with a home; a generator with gas and some wire; F1 console)
+- [ ] Place a new radio station and don't wire it: its dials are dark (no amber glow) and it makes no sound. "Use the radio"
+      still says it has no power.
+- [ ] Wire it to a running generator: within a second its dials light up and a quiet buzz plays at the station. Walking
+      away, the buzz fades like any block sound. "Use the radio" opens the window. Zombies are not drawn by it (stand near it
+      in the dark for a while).
+- [ ] Turn the generator off (or let it run out of gas): the dials go dark and the buzz stops at once. On again: lit and
+      buzzing.
+- [ ] Save, quit and load with the generator off: still dark and silent. Again with it on: lit and buzzing a moment after the
+      load.
+- [ ] An older save with a station placed before this build: wired and powered, it is lit and buzzing a moment after the
+      load; with no power, dark.
+- [ ] With the station on, walk far enough away for its chunk to unload (a few hundred meters), then come back: no buzz is left
+      hanging where it was while you were away, and it is still lit when you return. Turn the generator off, walk away and
+      back: dark and silent.
+- [ ] Pick up a powered station (Take): the buzz stops. Place it again: dark and silent until it is wired.
+- [ ] Destroy a powered station (or let zombies do it): the buzz stops with it.
+- [ ] **The vanilla ham radios keep their glow:** with an unpowered (dark) station near a building that has a ham radio, walk
+      out of range and back a few times: the building's ham radio always glows as before, and the station stays dark.
+- [ ] **A ham radio in a building** (not a trader): look at it - "Press E to Pick Up: Ham Radio". Press E: it goes into your
+      inventory, and its description reads "An old ham radio. Craft it into a Radio Station in your backpack with 2
+      electrical parts and 2 duct tape, or place it as decoration." A damaged one asks you to repair it first.
+- [ ] **In a trader's compound** (any of the five traders has one): no pickup prompt on the ham radio, and E does nothing.
+- [ ] A ham radio can still be taken apart with a wrench for polymer scrap and electrical parts.
+- [ ] **The backpack recipe:** with 1 ham radio, 2 electrical parts and 2 duct tape in the backpack, the crafting list shows a
+      Radio Station you can craft right there (note whether it shows as one entry or two - the workbench recipe is the other):
+      craft it; it takes about a minute.
+- [ ] **The old workbench recipe** still works: 15 forged iron, 6 electrical parts, 4 mechanical parts, 10 polymer scrap at a
+      workbench.
+- [ ] The Radio Station's description ends "... Craft it at a workbench, or in your backpack from a ham radio you pick up in a
+      building, 2 electrical parts and 2 duct tape."
+- [ ] Outposts and the handheld radio work as before with a powered station (the function did not change).
+- [ ] The log has no `powered-prop` or `powered-look` error.
+
+**Dedicated server** (players A and B; every machine on this build)
+- [ ] A wires a station to a generator and turns it on while B stands beside it: B sees the dials light up and hears the buzz.
+      A turns it off: both see it go dark and silent.
+- [ ] B joins later (or quits and rejoins) next to a powered station: lit and buzzing at once. Next to an unpowered one:
+      dark and silent.
+- [ ] Restart the server with one station on and one off: as each player walks up to them, the powered one is lit (from as
+      far away as it can be seen) and the other dark.
+- [ ] An older save's powered station (placed before this build): after the server starts on this build, it shows lit to a
+      player who walks up to it.
+- [ ] B picks up a ham radio in a building. In a trader's compound, B is refused. In A's land claim (survival), B is refused
+      and A can pick it up.
+- [ ] B crafts a Radio Station from a ham radio in the backpack, places it and wires it: A sees it go from dark to lit.
+- [ ] Neither the server log nor a client log has a `powered-prop` or `powered-look` error.
+
 ## Round H2 (2026-12-01): hidden traits, Anger Issues, Stubborn, Former Medic, Crack Shot, Survivalist
 
 Why: round H2 of the hidden traits (ROADMAP section 6): the last five. The hidden pass now picks among seven, so each is about

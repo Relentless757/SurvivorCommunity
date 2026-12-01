@@ -416,8 +416,10 @@ walk back.
 
 ## Radio station
 
-- **The block.** `scRadioStation` (workbench: forged iron, electric and mechanical parts, polymers) is a
-  powered consumer - wire it like a light. **Use radio** opens its window while it has power.
+- **The block.** `scRadioStation` (workbench: forged iron, electric and mechanical parts, polymers; or, since round PW1,
+  the backpack: a ham radio, electrical parts, duct tape) is a powered consumer - wire it like a light. **Use radio** opens
+  its window while it has power. Since PW1 its dials are dark and silent without power (see **Powered props and ham radios
+  (round PW1)**).
 - **Air drops on request.** With this mod installed vanilla's scheduled air drops never come; the radio
   requests one, and the sandbox **air drop frequency** is its cooldown - the same day range vanilla would
   have scheduled (every 3 days, 1-7 days...). Turn that setting off and the radio cannot call a plane.
@@ -5210,6 +5212,64 @@ plus one hook per order path or event; every hook is server-side and asks `ScReg
   across a conceal, a save and a load, marked given when brought known) and `IsFightFoe` (a zombie and a zombie dog, not a wolf,
   a deer or a player); Survivalist's +1 in `Yield` and its reveal by a run only, `save: false` in both run paths; the console's
   `outburst`.
+
+## Powered props and ham radios (round PW1)
+
+Round PW1 (2026-12-01; the facilities plan's revision 2, section 2i, decisions 43-45) makes power visible and audible on SC's
+props and makes vanilla's ham radio a way to the radio station. No protocol change (13), no new Harmony target (257), no save key.
+
+- **`BlockScPoweredProp : BlockPowered`** (`BlockScPoweredProp.cs`, global namespace: `Class="ScPoweredProp, SurvivorCommunity"`),
+  the reusable class for powered SC props. Its on state is **meta bit 2** (mask `0x2`), the bit vanilla's `BlockSpeaker` and
+  `BlockPoweredLight` use. The server writes it in `ActivateBlock(world, pos, bv, isOn, isPowered)` - the power graph's call
+  (`TileEntityPoweredBlock.Activate`, from `PowerConsumer.HandlePowerUpdate`, the tile entity's first tick with a model, and
+  `OnSetLocalChunkPosition` when the tile entity is made) - and sends it with `SetBlockRPC` **only when it changed** (the
+  speaker's pattern). A frame after the chunk loads (`OnBlockLoaded`, server, a coroutine on `GameManager`) it also puts the bit
+  right from the tile entity's `IsPowered`: the graph calls `ActivateBlock` only on a change, and the tile entity's load-time
+  call (`activateDirty` in `TileEntityPowered.UpdateTick`) waits for a model, which a dedicated server builds only near a player
+  (collision meshes). That is also what lights a station placed before PW1 (bit clear) the first time its chunk loads. The
+  frame's delay keeps `SetBlockRPC` out of the chunk layer's load loop. At a world's start, before the graph's first update
+  (`PowerManager.Update` waits for a player), `IsPowered` is still false, so a powered station shows off for a moment until that
+  update switches it on.
+- **The look** is shown on every machine that renders (never on a dedicated server, which has no renderers): in
+  `OnBlockValueChanged` (main thread only; the model from `chunk.GetBlockEntity`) and `OnBlockEntityTransformAfterActivated`
+  (the model taken from the pool), always from the bit. A client that joins later gets the bit with the chunk; nothing of SC's
+  own is sent. Properties, all optional:
+  - `PoweredEmission` (bool): `_EmissionColor` black, and `_EmissionMultiply` 0 where the material has it, while off; the
+    model's first emissive material's own values while on. Through each renderer's `MaterialPropertyBlock`, read-modify-write,
+    so what vanilla keeps there stays (`UpdateLight`'s `_MacroAO`; `BlockShapeModelEntity`'s `_Damage` and tint `_Color`).
+    Every renderer gets the same values because `UpdateLight.ApplyLit` copies renderer 0's block to all of them. The ham radio
+    prefab (`electrical.bundle`: `radioHamPrefab`, `LODGroup` + `UpdateLightOnAllMaterials`, three LOD renderers sharing one
+    material `radioHam`, shader `Game/Entity Tint Mask`): the shader declares both properties and its compiled pass lists both
+    among its uniforms (read with UnityPy; the dark look itself is still an in-game check). Meant for a
+    model whose emission nothing else animates; a light-like prop uses vanilla's `PoweredLight` class.
+  - `PoweredChild` (name): a child of the model (a path, else found by name at any depth) active only while on.
+  - `PoweredLoop` (sound): a sounds.xml loop from a vanilla `AudioPlayer` on a child `ScPoweredLoop` of the model, enabled
+    only while on. `AudioPlayer` plays on enable (from its `Update`, at the model's position) and stops on disable and destroy,
+    so a model that is pooled (chunk hidden or unloaded, block picked up or destroyed) never leaves the loop behind. A block
+    sound with no entity raises no AI noise (`Audio.Manager.SignalAI` needs a player).
+  - `MuteModelAudio` (bool): the model's own `AudioPlayer`s (not the loop) disabled while off - a fridge model's hum.
+- **`ScPoweredLook`** (`ScPoweredLook.cs`, a `MonoBehaviour` added to the model's root) does the work. The game pools block
+  models by their `Model` string (`GameObjectPool`, `Chunk.poolBlockEntityTransform`) and hands a pooled one to the next block
+  using the same prefab - vanilla's `radioHam` and `scRadioStation` share `@:Entities/Electrical/radioHamPrefab.prefab`. So its
+  `OnDisable` (the pool's `SetActive(false)`, or destruction) undoes everything: the emission's own values back, the loop
+  disabled, muted audio re-enabled, and the powered child put back as the prefab had it a frame later (a coroutine; skipped
+  when an SC block has the model again), since `SetActive` on a child while the parent is being deactivated is avoided. A POI
+  ham radio that gets a dark station's old model therefore glows as vanilla's does.
+- **The radio station** (`BlockScRadio : BlockScPoweredProp`; every override and its power gate unchanged): `PoweredEmission`
+  true and `PoweredLoop` `NeonSignLP`. Decision 43 wants SC's own quiet static loop; **`NeonSignLP` (vanilla's neon-sign buzz,
+  `AudioSource_Amb_XSmall`, `NoiseScale 0`) stands in.** SC cannot ship its own clip without a Unity editor: a sounds.xml
+  `ClipName` goes through `DataLoader.LoadAsset` (a `#bundle?asset`, an `@:` addressable or Resources), never a loose file,
+  and SC's only bundle (the land claim's) is built in Unity and kept out of the repo. (SC's `ScClipCache` loads loose `.ogg`
+  voices at runtime, but those play through SC's own sources, not sounds.xml.) When a clip exists, only the property changes.
+- **Ham radios** (decisions 44-45): `Config/blocks.xml` appends `CanPickup` true and `DescriptionKey` `scRadioHamDesc` to
+  vanilla's `radioHam` (a plain `Block`, so `Block.OnBlockActivated` picks it up at once, giving the ham radio itself, and
+  `GetActivationText` shows vanilla's own "Press E to Pick Up: Ham Radio"). Vanilla refuses it in a trader's area and in
+  another player's land claim in survival (`World.CanPickupBlockAt`), and a damaged one must be repaired first. The wrench
+  harvest is unchanged. No vanilla quest, loot list, recipe or challenge names `radioHam` (its `challenge_elec_parts` tag
+  counts harvests, not pickups); a quest POI's reset puts its ham radio back. `Config/recipes.xml` gives `scRadioStation` a
+  second recipe with no `craft_area` (the backpack; `tags="packMuleCrafting"` as vanilla's backpack recipes): 1 `radioHam`, 2
+  `resourceElectricParts`, 2 `resourceDuctTape`, 60 s. The workbench recipe stays; SC's crafting code reads either (both
+  count 1).
 
 ## How it hangs together (for modders)
 

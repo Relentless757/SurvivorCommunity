@@ -2815,10 +2815,16 @@
 
 	<append xpath="/blocks">
 		<!-- The radio station: a powered consumer (wire it like a light). Its "Use radio" command opens the radio
-		     window while it has power. Model: vanilla's ham radio prop. -->
+		     window while it has power. Model: vanilla's ham radio prop.
+		     Round PW1: BlockScRadio is a BlockScPoweredProp (meta bit 2 holds on/off; see DEVELOPER.md). PoweredEmission:
+		     the dials' glow (the material's _EmissionColor) is black without power. PoweredLoop: a quiet loop while powered.
+		     Decision 43 wants SC's own static loop; until it exists (a sounds.xml clip has to come from a Unity bundle),
+		     vanilla's neon-sign buzz stands in (NeonSignLP: NoiseScale 0, so it never draws zombies). -->
 		<block name="scRadioStation">
 			<property name="CreativeMode" value="Player" />
 			<property name="Class" value="ScRadio, SurvivorCommunity" />
+			<property name="PoweredEmission" value="true" />
+			<property name="PoweredLoop" value="NeonSignLP" />
 			<property name="RequiredPower" value="5" />
 			<property name="TakeDelay" value="2" />
 			<property name="DescriptionKey" value="scRadioStationDesc" />
@@ -2845,6 +2851,14 @@
 			<property name="Group" value="Basics,Building,advBuilding,Science" />
 			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
 		</block>
+	</append>
+	<!-- Round PW1 (decisions 44-45): vanilla's ham radio (plain deco in many buildings, the traders' among them) can be picked
+	     up, and crafts into a radio station in the backpack (recipes.xml). Vanilla's own rules still refuse the pickup inside a
+	     trader's area and in another player's land claim (World.CanPickupBlockAt), and a damaged one must be repaired first.
+	     The wrench harvest for parts is unchanged. No vanilla quest, loot list or recipe names radioHam. -->
+	<append xpath="/blocks/block[@name='radioHam']">
+		<property name="CanPickup" value="true" />
+		<property name="DescriptionKey" value="scRadioHamDesc" />
 	</append>
 	<!-- The Watch post (base defence D3, ScWatch): a full cube a guard stands ON - its own floor, so a tower made of any
 	     blocks works (SC's post rules want a real cube under a post). It counts inside the home zone, at most WatchMaxPosts;
