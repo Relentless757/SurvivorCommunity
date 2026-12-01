@@ -1303,7 +1303,7 @@ namespace SurvivorCommunity
         public static float ShootingEngageMin = 12f;
         /// <summary>
         /// Round nc4 (the user's decision Q4): a guard on watch (a watch post or a guard tower) opens fire out to her gun's own
-        /// range, at most this many metres - 0-XNPCCore 3.4.07's sentry reach (its SentryEngageMetres, 80). 0: her Shooting
+        /// range, at most this many meters - 0-XNPCCore 3.4.07's sentry reach (its SentryEngageMetres, 80). 0: her Shooting
         /// stars' engage range, as every other resident. Her stars still decide where the shots land.
         /// </summary>
         public static float WatchEngageMax = 80f;

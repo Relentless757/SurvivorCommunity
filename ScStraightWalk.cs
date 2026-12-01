@@ -13,7 +13,7 @@ namespace SurvivorCommunity
     ///    runner's legs (UAITaskTravelSC). Fights keep their routes: retreat, back-off, heal back-off, the revive, the step
     ///    clear, the investigate walk and the chases are untouched, as 0-XNPCCore keeps its own fights on routes.
     ///  - The line: 0-XNPCCore's own public check (SdcsGroundProbe.LineClear: a standable floor every meter, a step of at most
-    ///    MaxStep, a body's room at knee and chest height, no hazard, vehicle or trader keep-out box), within LineMetres and
+    ///    MaxStep, a body's room at knee and chest height, no hazard, vehicle or trader keep-out box), within LineMeters and
     ///    with at most MaxRise between her feet and the spot (0-XNPCCore's defaults for its own walks, the line 30 m instead of
     ///    20: a runner's steps are 25 m apart). A line through one of her base's remembered gaps (round nv1) counts as blocked
     ///    (Patch_LineClearGaps - for 0-XNPCCore's own straight walks and Voice Control's follow too, audit K).
@@ -27,7 +27,7 @@ namespace SurvivorCommunity
     public static class ScStraightWalk
     {
         /// <summary>The longest straight line (meters, flat). 0-XNPCCore's own walks use 20.</summary>
-        public const float LineMetres = 30f;
+        public const float LineMeters = 30f;
         /// <summary>The highest step between two samples (0-XNPCCore's PointWalkLineMaxStepMetres default).</summary>
         public const float MaxStep = 1f;
         /// <summary>The most the spot may lie above or below her feet (0-XNPCCore's PointWalkLineMaxRiseMetres default).</summary>
@@ -46,7 +46,7 @@ namespace SurvivorCommunity
             public string Owner;
             public Vector3 Spot;
             public float Speed;
-            public float ArriveMetres;
+            public float ArriveMeters;
             public float CheckAt;
             public float BestDist;
             public float GainAt;
@@ -119,10 +119,10 @@ namespace SurvivorCommunity
             Vector3 p = self.position;
             if (Mathf.Abs(to.y - p.y) > MaxRise) return false;
             float dx = to.x - p.x, dz = to.z - p.z;
-            if (dx * dx + dz * dz > LineMetres * LineMetres) return false;
+            if (dx * dx + dz * dz > LineMeters * LineMeters) return false;
             try
             {
-                return lineClear(self, to, LineMetres, MaxStep);
+                return lineClear(self, to, LineMeters, MaxStep);
             }
             catch (Exception ex)
             {
@@ -134,10 +134,10 @@ namespace SurvivorCommunity
         /// <summary>
         /// A walk's start: straight to the spot when StraightWalks is on and the line is clear - the route and any pending route
         /// request dropped, the move target set at this speed - and true; false (nothing changed): the caller asks for its route.
-        /// owner: the walk's name (its counter, and only that walk ticks the line). arriveMetres: 0 - the caller decides arrival;
+        /// owner: the walk's name (its counter, and only that walk ticks the line). arriveMeters: 0 - the caller decides arrival;
         /// more - Tick ends the walk itself there (flat meters, within MaxRise up or down).
         /// </summary>
-        public static bool TryGo(EntityAlive self, Vector3 spot, float speed, string owner, float arriveMetres = 0f)
+        public static bool TryGo(EntityAlive self, Vector3 spot, float speed, string owner, float arriveMeters = 0f)
         {
             if (self == null) return false;
             int id = self.entityId;
@@ -164,7 +164,7 @@ namespace SurvivorCommunity
             float now = Time.time;
             lines[id] = new Line
             {
-                Owner = owner, Spot = spot, Speed = speed, ArriveMetres = arriveMetres,
+                Owner = owner, Spot = spot, Speed = speed, ArriveMeters = arriveMeters,
                 CheckAt = now + CheckSeconds, BestDist = Mathf.Sqrt(FlatSq(self.position, spot)), GainAt = now
             };
             int n;
@@ -177,7 +177,7 @@ namespace SurvivorCommunity
         /// <summary>
         /// The walk's tick, from its owner's Update: true while she walks straight to this spot (the caller skips its route
         /// tests - she has no route); false when there is no such walk - none started, another walk's (dropped), another spot
-        /// (dropped), arrived (ArriveMetres), or handed over to the route just now (blocked or stalled; the route is asked for
+        /// (dropped), arrived (ArriveMeters), or handed over to the route just now (blocked or stalled; the route is asked for
         /// here, so the caller's own "no route" test sees one being planned).
         /// </summary>
         public static bool Tick(EntityAlive self, string owner, Vector3 spot)
@@ -194,7 +194,7 @@ namespace SurvivorCommunity
             }
             float now = Time.time;
             float dist = Mathf.Sqrt(FlatSq(self.position, l.Spot));
-            if (l.ArriveMetres > 0f && dist <= l.ArriveMetres && Mathf.Abs(l.Spot.y - self.position.y) <= MaxRise)
+            if (l.ArriveMeters > 0f && dist <= l.ArriveMeters && Mathf.Abs(l.Spot.y - self.position.y) <= MaxRise)
             {
                 lines.Remove(id);
                 arrivals++;
@@ -321,14 +321,14 @@ namespace SurvivorCommunity
         /// roams - SCore's Guard, or 0-XNPCCore's GuardSdcs off a patrol, which runs it) goes straight on open ground for SC's
         /// homes: a resident (not on a work shift or talk hold) or an enclave person. Where Guard would ask for its route (on
         /// the ground, no route, standing off the post's cell), the straight walk goes first, at Guard's own speed; while she
-        /// walks it Guard's own tick waits (its route test would ask for a route every tick); at the post (within ArriveMetres)
+        /// walks it Guard's own tick waits (its route test would ask for a route every tick); at the post (within ArriveMeters)
         /// Guard takes over again and turns her (or asks the last step). Anyone else's Guard is untouched.
         /// </summary>
         [HarmonyPatch(typeof(UAI.UAITaskGuard), nameof(UAI.UAITaskGuard.Update))]
         public static class Patch_GuardWalkBack
         {
             private const string Owner = "walk-back";
-            private const float ArriveMetres = 0.35f, NearMetres = 1f;
+            private const float ArriveMeters = 0.35f, NearMeters = 1f;
 
             [HarmonyPrefix]
             public static bool Prefix(UAI.Context _context)
@@ -348,8 +348,8 @@ namespace SurvivorCommunity
                     if (!self.onGround || self.getNavigator() == null || !self.getNavigator().noPathAndNotPlanningOne()) return true;
                     if (EntityUtilities.CenterPosition(orders.Position) == EntityUtilities.CenterPosition(guard)) return true;
                     // the last meter stays Guard's (a post over a surface below its cell top: HoldPostSC takes over there)
-                    if (FlatSq(self.position, guard) <= NearMetres * NearMetres) return true;
-                    return !TryGo(self, guard, self.GetMoveSpeedPanic(), Owner, ArriveMetres);
+                    if (FlatSq(self.position, guard) <= NearMeters * NearMeters) return true;
+                    return !TryGo(self, guard, self.GetMoveSpeedPanic(), Owner, ArriveMeters);
                 }
                 catch (Exception ex)
                 {

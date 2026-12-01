@@ -2012,7 +2012,7 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   use 20; a runner's steps are 25 apart) and 1.5 m up or down, step 1 m. Clear: the route and pending request dropped and
   the move target set at the walk's own speed; `Tick` from the walk's Update checks it every 0.25 s (sets the target
   again - SCore's human move patch stops a mover after two failed moves), hands it to the route on a closed line or on no
-  0.75 m gain in 4 s (that spot is not tried straight for 30 s), and a walk with `ArriveMetres` ends itself there. Each
+  0.75 m gain in 4 s (that spot is not tried straight for 30 s), and a walk with `ArriveMeters` ends itself there. Each
   line belongs to the walk that started it (`Tick` drops another's); the walks' "no route" tests skip a straight walk;
   `DropPath` and the tasks' Stop end it; the runners' stuck rule reads a straight walk as not blocked. Fights keep routes.
   `Patch_LineClearGaps` (audit K) makes `LineClear` false through a remembered gap of her base (`ScStuck.LineCrossesGap`,
