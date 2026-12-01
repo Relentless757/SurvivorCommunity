@@ -68,7 +68,7 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 ## Round nc4, part 2 (2026-11-30): the user's decisions on 0-XNPCCore 3.4.07
 
 Why: part 1's audits left eleven questions; the user's answer was "go with your recommendations". Built as further commits on
-`nc4` in `sc34_nc4` (not deployed), no save change, no protocol change. What changed: survivors aim down the sights by
+`nc4` in `sc34_nc4`, **deployed 2026-11-30** (`port-3.4` c72815f7, DLL c9c4818c, with the review fixes), no save change, no protocol change. What changed: survivors aim down the sights by
 0-XNPCCore's rule while SC keeps their pose and accuracy (Q1, `SurvivorAds`); no NPC clears or loots a living enclave's building
 (Q2); a follower's building clear counts as your clear (Q3); guards on watch fire out to their gun's range, up to 80 m (Q4,
 `WatchEngageMax`); SC's own walks go straight across open ground (Q5, `StraightWalks`); runners show on the map and compass, and
@@ -160,7 +160,7 @@ on Voice Control's player, lip sync, the voice gate), and its new `onDropped` is
 skills and book perks work again (0-XNPCCore now prunes them on every NPC); its new gun walks get SC's posture gates and stop where
 she will shoot; "Jobs and orders" keeps its Orders to followers and "Clear building" is refused for residents; a raider with a
 modded gun gets its spawn ammo once; the base and enclave defense walks respect "cannot reach" marks; the building clear's melee
-weapon comes back after a fight; SC's sight ray sees a rider through the vehicle. Built in `sc34_nc4` (not deployed), no save
+weapon comes back after a fight; SC's sight ray sees a rider through the vehicle. Built in `sc34_nc4`, **deployed 2026-11-30** (`port-3.4` c72815f7, DLL c9c4818c, with the review fixes), no save
 change, no protocol change. Checked offline: 247 of 247 patch targets resolve and every new patch binds (game and dedicated server
 assemblies; Voice Control 3.4.07's `onDropped` at positions 2 and 6); the save round trip ALL PASS; the Influence harness 551
 checks, 0 failures; voices 776/776; the guide import up to date; the utilityai replay with 0-XNPCCore 3.4.07 has no NOMATCH and
