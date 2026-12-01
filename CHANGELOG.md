@@ -1,26 +1,337 @@
-# Unreleased
+# Survivor Community 0.1.0 pre-release 5
 
-Changes since pre-release 4 that will go into the next release. This list is not complete yet.
+Everything that changed since pre-release 4 of this 7 Days to Die 3.4 test build; section numbers refer to the included
+`README.txt`. Most of it has had only limited play-testing so far, multiplayer above all, so please report what you find.
 
-- **0-XNPCCore 3.4.07 and 0-SCore 3.4.31.916.** Built for both (3.4.06 final still runs, without the new parts). Members'
-  crafting skills and perk books work again with 3.4.07 (it switched them off on every NPC). Voice Control's lines and SC's
-  stay apart and in sync as before. "Jobs and gear" is now 0-XNPCCore's "Jobs and orders": its new **Orders** (and the
-  hold-E ring's) are for followers only, and **Clear building** is refused for residents. A follower's new mark and assist
-  walks follow her posture and stop at a range she will shoot from. Raiders with a modded gun no longer get their spawn ammo
-  twice. Residents stop walking under an enemy on another floor that they cannot reach. Residents no longer shoot across a
-  vehicle you sit in.
-- **More with 0-XNPCCore 3.4.07.** Survivors count as aiming down the sights at range by 0-XNPCCore's rule (aimed critical
-  hits and stagger, less kickback) while they keep SC's aim pose and their stars' accuracy (`SurvivorAds`). Guards on
-  watch fire out to their gun's range, up to 80 m (`WatchEngageMax`). Residents, enclave people and runners walk straight
-  across open ground (`StraightWalks`). A runner near you shows on your map and compass (`RunnerMapArrows`); a resident on a
-  work shift no longer does. No NPC clears or loots a living enclave's building. New survivors get a first name nobody
-  around has, from a longer list of women's names. Crafting at the base reads the base's boxes even when 0-SCore's own
-  setting is off (`CraftFromBaseStorage`).
-- **LandClaimUpgrade 1.6.0** (bundled; 1.2.1 in pre-release 4): its zones, Claim Menu, secured check marks, secure
-  quests and red placement preview work for every player in multiplayer (since 1.3.0 to 1.5.0); 1.6.0 adds texts in each
-  player's own language, and the server takes back a land claim block placed where the rules forbid it
-  (`RevertIllegalPlacement`, default true). In multiplayer every player needs the server's LandClaimUpgrade version
-  (README section 19).
+## Highlights
+- **Multiplayer.** SC runs on a dedicated server and in a game hosted by a player. Every player of a community uses the
+  community window, the radio, the packing station, linked storage, members' orders and gear, and talks with enclaves;
+  everyone sees the same survivors, map markers and quests and hears the same voices (section 21). The server and every
+  player need this same build and the bundled LandClaimUpgrade.
+- **Several communities on one server.** The server's `CommunityMode` picks **Shared** (everyone in one community, the
+  default), **PerPlayer** (each player starts their own, and their land claim allies join it) or **PerParty** (joining a
+  party brings you in). The community window's **Players** lists the community's players, with **Leave community** and the
+  owner's **Disband community**.
+- **Influence**, what your community thinks of you: you earn it by depositing bundles, finishing enclave requests and
+  favors, defending the home and the outposts, and with a daily stipend at good morale; you spend it on taking bundles
+  from the stockpile, on radio calls and on changing a member's own gear for something worse (section 5).
+- **The Community Guide:** **GUIDE** in the community window's header explains SC in 16 topics, in the game.
+- **The Enclaves tab** lists the enclaves you know, with your standing with each as a bar.
+- **0-XNPCCore 3.4.07 and 0-SCore 3.4.31.916.** Built for both; 0-XNPCCore 3.4.06 (final) still runs, without the new
+  parts.
+- **Fighting at home:** members pick melee by their own skill, an empty gun is no gun, back-offs run far and hold, a hurt
+  member runs to heal in a safe room, and there's a last stand when no room is left.
+- **Voices:** members speak when morale is low, greet you by their mood and open talks in their own words, and every voice
+  comes from where the speaker stands. 776 recorded lines per voice (709 in pre-release 4).
+- **Only an Allied enclave** lets one of its people join you.
+- **Packing counts each piece at its real value,** so bulk goods (stone, wood, clay, gas) pack for far less than before.
+- **LandClaimUpgrade 1.6.0** (bundled; 1.2.1 in pre-release 4) works for every player in multiplayer.
+
+
+## Requirements and updating
+
+- **0-XNPCCore 3.4.07 and 0-SCore 3.4.31.916.** This build is made for both. 0-XNPCCore 3.4.06 (final) still runs,
+  without what this build adds for 3.4.07 (below); 0-SCore 3.4.25.925 still works.
+- **Multiplayer: every player needs this same build.** SC's network protocol is now 13. A player on another SC build is
+  told the versions differ when they join, and SC's windows stay empty for them until they update. The bundled
+  LandClaimUpgrade 1.6.0 has its own (protocol 4): a player without it, or with an older version, can't join.
+- **The server's settings count:** the game sends the server's `Config/blocks.xml` to every player, so the limits and
+  prices are the server's.
+- **Saves:** a pre-release 4 save loads. Its first load moves the community into a new file in the save
+  (`survivor_communities.txt`) and leaves the old file as it was, so an older build loaded afterwards finds the community
+  as it was before that first load, and everything since is missing there.
+- A save from before Influence gives every current player their starting 50 Influence once (section 5).
+- Coming from an earlier pre-release, delete the old `Mods\SurvivorCommunity` and `Mods\LandClaimUpgrade` folders before
+  you extract the zip, so no old files are left behind.
+
+## Multiplayer (section 21)
+
+- **SC runs on a dedicated server and in a hosted game.** The server keeps every community and decides everything. Each
+  player's game gets a copy of its own community (members, stockpile, outposts, enclaves), kept up to date, so the
+  community window, the Home Status panel, the Facilities tab and the talk card show what the host sees. Before this, a
+  player who wasn't the host saw an empty community.
+- **Every button works for every player of the community:** the community window's tabs, a Watch post's Assign guard and
+  Relieve, a well's or dew collector's Upgrade, and the land claim's radial (Start a community here, Set as community
+  home, Establish outpost). An Outpost Claim Block establishes itself whoever places it. The server checks each press
+  against the community as it is now; a press that no longer fits is answered "That changed in the meantime. Look again
+  and try once more."
+- **Talking:** every player gives members their orders, recruits survivors and does their favors, takes a band in, and
+  talks with enclave people (trade, enlist, gifts, requests, the threat). A resident you talk to is linked to you,
+  whichever player you are, so her **Craft...**, **Jobs and orders** and **Equipment...** work and her craft window lists
+  her recipes.
+- **Items:** the packing station (Pack, Deposit bundles, Take), opening bundles, linked storage, a member's weapons, armor,
+  tools and ammo type, and crafting beside a member at a station work for every player. The server checks linked storage
+  change by change, so two players (or a player and a resident's job) on the same boxes never lose or double an item; a
+  box someone opens by hand leaves the others' views, and a view nobody touches for 5 minutes closes while other players
+  are in the game. A member's **bag** shows only on the host's screen: the game does not send it to other players.
+- **The radio** works for every player at a powered radio station or over a handheld radio. An air drop, an ally's
+  fighter or an ally's supply drop comes to the player who called it, and horde warnings reach every player's handheld
+  radio.
+- **Everyone sees the same survivors:** the same faces, clothes and Vanity Vault paints on every player's screen (other
+  players used to see their own random look, without clothes).
+- **Map markers** reach every player of the community: enclaves, radio contacts, infestations, bands on the road,
+  outposts and their attacks, scouted sites, a runner's call for help and the Watch posts' horde marker.
+- **Quests:** a runner's rescue quest goes into the journal of every community player online (the first to finish it
+  closes it for everyone, and a player who comes online while it is open gets it then). An enclave request's quest goes
+  to the player who accepted it.
+- **Voices:** every player within earshot hears SC's lines, in the same voice, and radio lines reach every community
+  player.
+- **Messages** reach every player with their sound, in each player's own language where SC has a translation (it ships
+  English only for now). The day's summary and a member's death are told to the whole community.
+- **The world around every player:** whoever comes near finds an enclave or an infestation (the whole community learns of
+  it and the finder is told); bands meet, bring trouble to and attack whichever community player is near; the home's horde
+  and a siege are sized by the strongest player involved; any player can search a missing survivor's remains.
+- **Runners** stay in the world while any player is near them and come back near whichever player walks up to them.
+- **Outposts:** an attack is fought by the players at it and sized by them, and everyone there gets its messages, so an
+  attack with a player standing right there no longer settles as unanswered. A player can no longer place a land claim in
+  an enclave's building or past the claim limit.
+- **Followers are per player:** each player leads up to `MaxFollowers` (2) of their own, in every mode (it was the whole
+  community's limit). `MaxMembers` stays per community.
+- **A downed member** bleeds out only while a player of her own community is online, and its warnings go to that
+  community.
+- **Console:** `sc` runs on the server, for admins, and acts for the player who typed it (`sc spawn` spawns in front of
+  you). The new `scl` runs `ui`, `portrait`, `voice` and `value` in your own game, for any player (CONSOLE_COMMANDS.txt
+  section 16).
+
+## Communities: modes, joining, leaving and disbanding (section 21)
+
+- **`CommunityMode`** (the server's setting): **Shared** (the default) puts everyone in one community. In **PerPlayer**
+  each player starts their own with **Start a community here** on their own land claim, and the owner's **land claim
+  allies** join it (removing the ally takes them out). **PerParty** works the same, and joining the **party** of one of a
+  community's players brings you in while you have no community; leaving the party, or being kicked, takes you out (never
+  the founder). `MaxCommunities` caps how many communities players may start (0: no cap).
+- **The mode is fixed into the save** when its first community starts. A save from an older build stays Shared unless an
+  admin switches it once (`sc community mode PerPlayer confirm`, or `PerParty`).
+- **Before you have a community** (PerPlayer and PerParty) you keep your own relations: talking, trading, survivors'
+  favors (ask a survivor "Is there anything I can do for you?"), enclave requests and standing, and map markers. The
+  community window shows a page for players with no community. All of it carries over when you start or join one.
+- **Each community has its own relations:** its standing, requests and favors with each enclave, and the bands' trust and
+  hostility. An enclave you attack turns hostile to your community only, and attacking another community's member makes
+  her people fight you.
+- **Another community's things aren't yours:** you can talk to its members (they greet you as a visitor) but not order
+  them, and you can't use its stations, storage or radio, or put a home or an outpost on its ground. Its boxes, and any box
+  locked against you, never count for your crafting, upgrades or repairs. Anyone can revive another community's downed
+  member.
+- **A community with nobody online pauses:** its attackers leave, its noise doesn't count the hours away, and a called
+  horde or a fight picks up where it stood when its players come back.
+- **Players**, in the community window's header, lists the community's players and who is online (in pages, so everyone
+  can be seen).
+- **Leave community** (under Players, two presses within 5 seconds) takes you out. You keep a copy of what the community
+  knew about the enclaves, and your Influence waits with the community in case you come back. The owner can't leave, and
+  in Shared mode nobody leaves the shared community.
+- **Disband community** is the owner's (also under Players, also two presses). Call everyone home first; it is refused
+  during a blood moon, a siege or a base attack. The members go back to the wild; the outposts, the stockpile and the
+  Influence held with the community are lost; storage boxes keep their items; every player keeps the community's relations
+  with the enclaves. In single player **Players** shows only you and **Disband community**.
+- **The owner's orders:** in PerPlayer and PerParty only the owner and the server's admins dismiss members, disband
+  outposts, move the home and order rationing (in PerParty also the leader of a party holding one of the community's
+  players, while the owner is offline). In Shared mode every player may, unless `SharedOwnerOnly` is true. Moving the home
+  never changes the owner.
+- **Admins** manage communities from the console: `sc community list`, `join`, `leave`, `owner` and `disband`.
+
+## Influence (section 5)
+
+- **New: Influence**, what your community thinks of **you**. Each player has their own balance with each community
+  (`InfluenceShared` gives each community one shared balance instead). You get **50** the first time you are part of a
+  community, once per world.
+- **Earning:** depositing bundles at a packing station or an outpost's claim box (3 a unit, 4 for medical, ammo and
+  luxuries); a finished enclave request you accepted (its standing gain, 3 to 30; a siege also pays each player at the
+  fight); a survivor's favor done (15); a runner's distress call answered, an outpost held or the home held (20 to each
+  player there); a contested outpost cleared again (10); and each day at morale 60 or more, 5 (10 at 75 or more) to each
+  player of the community who played that day. Threatening an enclave costs you 25.
+- **Spending:** **Take** at a packing station or an outpost's claim box costs 10 a unit (15 for medical and ammo, 20 for
+  luxuries), and a bundle that can't go into the box goes back with its Influence. The radio's air drop costs 100,
+  scouting 25, an ally's fighter or supply drop 50, charged only when the call goes through (scouting that marks nothing
+  is free, and an ally's call that falls through before it arrives is given back).
+- **A member's own gear:** what a member wore and carried when they joined (weapons and armor, not tools) is theirs.
+  Swapping it for something as good or better is free; a change that leaves them worse equipped costs twice what their
+  gear score drops. In the member inventory panel the first click says the cost and a second click within 5 seconds pays;
+  telling them by voice to use a worse weapon from their pack pays at once.
+- **Free:** linked storage, crafting from storage, an outpost's own stash, opening bundles, and everything the community
+  spends for itself (meals, upkeep, facilities, barter, the raiders' demands).
+- **Where you see it:** in the community window's header (press it for your last changes, the prices, how to earn it and
+  tomorrow's stipend), on the Home Status panel, on the packing station's strip and its Take tooltips, and as a gold mark
+  on a member's weapon or armor slot where a change costs Influence. Every earn and every spend is also a message.
+- A balance never goes below 0: a spend you can't cover is refused, and the message says how much is missing. The owner
+  pays like everyone else. Leaving a community leaves your balance there; a disband loses it.
+- With a leadership-skill mod that publishes your Leadership level, every earn grows with it, up to x1.5.
+- **Settings** (section 20): `Influence` false turns it off (nothing earned or charged), every price and earning has its
+  own setting, and `InfluenceDailyCap` caps what one player can earn in a day (worth setting on a public server).
+  `sc influence` in the console shows the balances.
+
+## The community window (section 17)
+
+- **GUIDE**, right of the community name, opens the **Community Guide** over the window: 16 topics from getting started
+  to the settings, each on a page that scrolls. It is there before you have a community too. Press it again (it reads
+  CLOSE GUIDE then), Players or your Influence to go back.
+- **The Enclaves tab** (the window's fourth tab) lists the enclaves you know, with your standing with each as a bar.
+- The header holds the close button, **Open storage**, **Players**, your **Influence** and **GUIDE**.
+
+## Enclaves (section 12)
+
+- **Only an Allied enclave lets one of its people join you** (*"Would you join us?"*). Below Allied they turn you down,
+  aloud: *"We look after our own. When your people and mine stand together, maybe."* Each join still costs 10 standing,
+  so a recruit can take a group from Allied back to Friendly (`EnclaveRecruitStanding`, `EnclaveRecruitMinLeft`,
+  `EnclaveRecruitCooldownDays`). A favor you took on from one of a group that isn't Allied is dropped, with a message.
+- **No NPC clears or loots a living enclave's building** (with 0-XNPCCore 3.4.07). Its **Clear building** is refused
+  there (*"This is <name>'s place. I won't clear out their home."*; in a raider group's building: *"<name> hold this
+  place. A raider nest is a fight, not a room-by-room sweep."*), and loot jobs leave its containers alone. Once the group
+  has fallen, it works there.
+- **A building your followers cleared** with 0-XNPCCore's **Clear building** counts as cleared by you, for an outpost and
+  for a survivor's "clear that building" favor.
+
+## 0-XNPCCore 3.4.07 and 0-SCore 3.4.31.916
+
+- **Built for both** (3.4.06 final still runs, without the new parts).
+- **Members' crafting skills and perk books work again** with 3.4.07, which switched them off on every NPC: a crafter's
+  level-gated recipes and the quality she makes follow her stars again, and a perk book she reads gives its bonus.
+- **Voice Control's lines and SC's stay apart and in sync as before:** SC's lines play with lip sync, and Voice Control's
+  captions don't cover SC's line panel.
+- **"Jobs and gear" is now 0-XNPCCore's "Jobs and orders".** Its new **Orders** (and the hold-E ring's) are for followers
+  only, and **Clear building** is refused for residents: *"That's work for out there, not at home. Take me along, and
+  I'll do it."* A follower clearing a building has her melee weapon back for the next sleeper after a fight.
+- **A follower's new mark and assist walks** follow her posture and stop at a range she will shoot from, instead of at
+  her rifle's range, standing silent. Hurt with nothing to heal with, or told to Stay, she doesn't go.
+- **Aiming down the sights:** at range, survivors count as aiming down the sights by 0-XNPCCore's rule (aimed critical
+  hits and stagger, less kickback, aim-only perks) while they keep SC's aim pose and their stars' accuracy
+  (`SurvivorAds`). Up close they fire from the hip.
+- **Guards on watch fire out to their gun's range, up to 80 m** (`WatchEngageMax`). Their Shooting stars still decide
+  where the shots land, so far shots mostly miss and use the stockpile's ammo.
+- **Straight walks:** residents, enclave people and runners walk straight across open ground and take a route only where
+  something is in the way or water lies across their line (`StraightWalks`). Fights always take routes.
+- **Runners on your map:** a runner (or a member walking to an outpost) near you shows on your map and compass as a
+  pale-blue arrow with her name (`RunnerMapArrows`). A resident on a work shift or in a talk no longer gets one.
+- **Unique first names:** a new survivor never gets a first name that someone near you, a member of a community, a
+  survivor you have met or an enclave's person already has. Women draw from a longer list of names (37, was 22), men
+  from 44. People already in your world keep their names.
+- **Crafting at the base reads the base's boxes** even when 0-SCore's own crafting-from-storage setting is off
+  (`CraftFromBaseStorage`), so an 0-SCore update that ships it off doesn't switch it off.
+- **Fixes:** raiders with a modded gun no longer get their spawn ammo twice; residents stop walking back and forth under
+  an enemy on another floor that they cannot reach; residents no longer shoot across a vehicle you sit in.
+- The log warns at start when 0-XNPCCore is older than 3.4.06 (final).
+
+## Fighting at home (section 15)
+
+- **Melee by her own skill.** In a fight her side can win, a member with at least as many Fighting stars as Shooting
+  stars takes her melee weapon at once, however far off the zombie is, and walks to it; with more Shooting stars she
+  shoots until it is within 4 m, then switches (`TeamShooterMargin`, `PostureMeleeDist`). When a fight turns winnable
+  again, she switches at once.
+- **Good fighters count for more:** with a melee weapon, each Fighting star above 2 makes a member count a quarter more
+  for her side (Fighting 4: one and a half times), so a good fighter alone is a match for two walkers (`TeamStarBonus`).
+- **A zombie inside the base within 5 m of a resident**, awake and on her floor, is fought even when it is after nobody
+  (`EngageWanderersWithin`). Farther ones are still left to the residents sent to intruders.
+- **An empty gun is no gun:** with no rounds in her gun or her pack, a member takes her melee weapon at once and never
+  backs away to shoot. When she runs dry and the stockpile has no ammo, a message says so once: pack ammo at the packing
+  station so the stockpile can resupply.
+- **Hurt, by her skill:** a member hurt below 60% takes her gun, and goes back to melee from 65% (it was 70%, exactly where
+  regeneration stopped, so after one hit she stayed on the gun). Each Fighting star above 2 lowers both by 5 points
+  (Fighting 5: 45% and 50%; `MeleeHurtPerStar`, `MeleeHurtFloor`, `TeamLowHealthBack`). Regeneration out of combat now
+  goes up to 70% of her health (`RegenCapShare`), so it always brings her back to melee.
+- **Back-offs run, go far and hold.** At home a member with a gun that has rounds backs off at a run, about 8 m plus 2 m
+  per Shooting star (10 m at 1 star, 22 m at 7), on a real path inside the base. After a back-off, a reload or a heal she
+  holds that spot and shoots from there for up to 8 seconds instead of running straight back at the zombies, unless one
+  comes close (`BackOffBaseMeters`, `BackOffPerShootingStar`, `BackOffHoldSeconds`).
+- **No bow at point blank:** cornered with a slow gun (a bow, a crossbow, a pipe gun, a hunting rifle, a double barrel)
+  that has just fired, and a zombie after her within 2.5 m, she swings her melee weapon until she has room again.
+- **No corners, no vehicles:** grass, flowers and low crops count as open ground for a back-off. A sheltering member whose
+  way is blocked tries the next spot instead of freezing; furniture, containers and wrecks no longer count as a shelter's
+  walls; SC never sends or holds a member on top of a bed, a table or a truck's bed or inside a wreck, and when her swing
+  is blocked in a last stand she steps to open floor first.
+- **Run to heal:** a hurt member at home heals at once in a **safe room** (closed in by walls, glass, bars and shut
+  doors, with no enemy inside or close by). Otherwise she steps back, then runs into a room she can close within 30 m, or
+  to a spot 8 to 20 m off inside the base. She heals only in a gap: never with an enemy that sees her within 2.5 m while
+  she can fight.
+- **Last stand:** with two or more zombies on her and no room at all, she stops trying to back off and fights. A gun with
+  a magazine of 5 or more keeps shooting; a slow gun fires its round, then she fights in melee.
+- **Cornered and hurt with a gun ready,** she keeps shooting a zombie she can see within 2.5 m instead of bandaging (the
+  bandage would be cut short), for at most 10 seconds, then heals as before.
+- **The healing animation plays again:** a first aid kit or bandage is used with its whole animation, also right after a
+  revive or a talk, and no item is used up while she is down, getting up or in a vehicle.
+- **Stuck at a gap in a wall:** a member who walks into a low hole at the foot of a wall instead of the door beside it
+  marks it, and the base's survivors go round by the door for 20 minutes.
+
+## Voices (section 16)
+
+- **Members speak when morale is low.** A member whose mood is Uneasy or Breaking now and then grumbles in place of her
+  chatter line ("Every day feels longer than the one before."), may open a talk with it, and says a line when community
+  morale drops into Uneasy or Breaking. The member who threatens to leave says so aloud. At Breaking, members at home stop
+  greeting you (`MoraleVoiceLines`).
+- **Greetings follow the mood.** Members greet you from 28 lines picked by the worse of their own mood and the
+  community's morale: upbeat while both are 50 or more, half tired or worried below that. "Welcome home, boss." and the
+  other "you came back" lines come only in the first 5 minutes after you come home from at least 5 minutes away, or join
+  the game.
+- **Talks open in the survivor's own words** instead of "Hello friend, how can I help you?": your members always, wild
+  survivors warily about 3 talks in 4, prospects in a friendly way. A new talk with the same survivor within 2 minutes
+  shows the same line without saying it again.
+- **More greetings for everyone else:** wild survivors and prospects have more, another community's member greets you as
+  a visitor, an enclave's people greet you by their standing, and a drifter band that trusts you greets you as friends.
+  `GreetMoodLines` false brings back pre-release 4's greetings and talk openers.
+- **Voices come from where the speaker stands:** full volume up close, quieter with distance and from their direction,
+  silent beyond 40 m. A raider's taunt carries to 80 m, so you can tell where a raider is (`VoiceMinDistance`,
+  `VoiceMaxDistance`, `TauntMinDistance`, `TauntMaxDistance`). Being underwater, stunned or deafened muffles them as it
+  does the traders' voices (`VoiceGameMixer`). The radio sounds the same wherever you turn.
+- **776 recorded lines per voice** (709 in pre-release 4), in all 16 voices: the low-morale lines, the greetings by mood,
+  the talk openers, the strangers', visitors', enclaves' and bands' greetings, an enclave's refusal to let one of its
+  people go below Allied, and the talk lines about a favor for a player with no home yet.
+
+## Packing and the stockpile (section 5)
+
+- **Each piece packs at its real value.** The game prices bulk goods by the bundle (wood 25 for 50, clay 6 for 150), but
+  the packing station counted every piece at the whole price: 20 small stones made a Materials unit while it took 84
+  forged iron. Now one piece is worth the price divided by the bundle size, fractions included: one Materials unit is
+  about 1000 small stones, 2000 wood, 400 concrete mix or 84 forged iron. The same goes for opening bundles, the ammo
+  refills and the followers' drinks.
+- **Fuel:** one unit is now 60 points, about 200 gas (`PointsPerBundleFuel`), and a Small Fuel bundle opens into about 150
+  gas cans (it was 15). An opened Small Ammo bundle holds about 5 times as many arrows and bolts as before.
+- Whatever is short of a whole unit stays in the box, and the message says what the box was worth. An item with no trade
+  value is never packed: it stays in the box and the message names it. `scl value <item>` in the console shows what one
+  piece of anything is worth.
+- Your stockpile keeps its numbers; bundles made before this build open at the new values.
+
+## Crafting and storage (section 5)
+
+- **Crafting finds every linked storage box in the base** while you stand inside the home zone, wherever the box stands
+  (`CraftFromBaseStorage`); 0-SCore alone looks only within 10 m.
+- **Upgrades and repairs use the base's boxes too** (`UpgradeRepairFromStorage`, on by default: 0-SCore ships its own
+  switch off).
+- A box locked against you never counts for crafting, upgrades or repairs, and neither does another community's box.
+- **Linked storage with RE Inventory** keeps every box to its grid on a swap and on a batch of deposits too (a box could
+  grow past its grid).
+- **Open storage from too far away** (the community window) now says you are too far from the land claim, instead of a
+  window that flashes and closes, and an item carrying a lot of data is shown in linked storage (it was hidden).
+
+## Survivors and their gear
+
+- **A recruit's weapon keeps its quality.** A hire's quality 6 crossbow came back quality 1 at the first load after he
+  joined. Now the weapons a member joins with, and any you hand her, keep their own quality on every copy she uses, with
+  their rolled stats. Members already in a save keep the quality they have now.
+- **The member inventory panel** stays open while she stands with you, and closes with "<name> had to go." when she
+  leaves for a fight or to look at an intruder.
+- **Looks are kept across reloads** for survivors the world saves without SC's own record (a companion you hired the
+  normal way, a survivor made with the console): they used to get a new face and new clothes at every load.
+- **Falling trees spare friendly survivors:** members, stand-ins, recruits, enclave people who aren't hostile and hired
+  companions. `FallingTreesHurtSurvivors` true brings back the vanilla crush. Raiders, bandits and strangers nobody hired
+  are still hit.
+
+## LandClaimUpgrade 1.6.0 (section 19)
+
+- **The bundled LandClaimUpgrade is now 1.6.0** (1.2.1 in pre-release 4). Its zones and their protection across the whole
+  claim, the Claim Menu, the secured check marks, the "Secure <POI>" quests and the red placement preview work for every
+  player in multiplayer (since 1.3.0 to 1.5.0).
+- 1.6.0 adds texts in each player's own language, and the server takes back a land claim block placed where the rules
+  forbid it, into that player's bag (`RevertIllegalPlacement`, default true).
+- **In multiplayer every player needs the server's LandClaimUpgrade version** (its network protocol is 4): a player
+  without it, or with an older version, can't join. In single player it stays optional.
+- New setting `AllyCanClaim` (default false): a claim owner's allies may use its Claim Menu, paying themselves.
+- The placement preview turns red as you aim into a POI that isn't cleared.
+
+## Console (CONSOLE_COMMANDS.txt)
+
+- **`scl`** (any player, your own game): `scl ui`, `scl portrait`, `scl voice` and `scl value <item>`.
+- New for admins: `sc community` (list, join, leave, owner, disband, mode), `sc influence` (balances, `add`, `set`,
+  `log`), `sc value <item>`, `sc settled`, `sc voice where`, `sc voice morale`, `sc voice hello` and `sc voice opener`.
+- LandClaimUpgrade: `lcbu` runs on the server for any admin, wherever it is typed; new `lcbu triggers`, `lcbu quests`,
+  `lcbu net`, and `lcbuc` (any player's own game).
 
 
 # Survivor Community 0.1.0 pre-release 4

@@ -1,6 +1,6 @@
 # Survivor Community
 
-**Version 0.1.0-pre.4, for 7 Days to Die 3.4.** Download it from the
+**Version 0.1.0-pre.5, for 7 Days to Die 3.4.** Download it from the
 [Releases page](https://github.com/Relentless757/SurvivorCommunity/releases). Console commands for testing are in
 [CONSOLE_COMMANDS.md](CONSOLE_COMMANDS.md).
 
@@ -52,7 +52,8 @@ This is a test build. Expect bugs, and please play it on a new save made for tes
 - **0-XNPCCore** 3.4.07 with its **Voice Control** (the Voice Control DLL is included in the 0-XNPCCore folder). 3.4.06
   (final) still runs, without what this build adds for 3.4.07.
 - **Easy Anti-Cheat off** (SC is a Harmony mod).
-- **Multiplayer:** the server and every player need this same build (section 21).
+- **Multiplayer:** the server and every player need this same build and its bundled LandClaimUpgrade 1.6.0
+  (sections 19 and 21).
 
 ### Installing
 
