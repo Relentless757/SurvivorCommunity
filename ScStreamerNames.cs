@@ -225,27 +225,47 @@ namespace SurvivorCommunity
         private static void OnSpawn(EntityAlive e)
         {
             if (!ScCommunity.IsHost || !ScXnpc.IsBody(e)) return;      // IsBody reads the config on first use
-            if (!ScConfig.StreamerNames) return;
+            bool streamer = ScConfig.StreamerNames;
+#if SC_V34
+            const bool unique = true;      // round nc4 (Q8): a new survivor's first name is one nobody around has (ScUniqueNames)
+#else
+            const bool unique = false;
+#endif
+            if (!streamer && !unique) return;
             Mark m;
             bool marked = marks.TryGetValue(e, out m);
             if (marked && m.Done) return;
             if (!marked) { m = new Mark { Kind = WildKind }; marks.Add(e, m); }
             m.Done = true;
-            if (m.Kind == null) { countKept++; return; }
+            if (m.Kind == null) { if (streamer) countKept++; return; }
             // review L1, a backstop for a body SC knows that came in without a Keep mark: a member's or prospect's id, or SC's
             // marks on it (sc_member, sc_favour; an enclave's or a band's cvar)
-            if (Recorded(e)) { m.Kind = null; countKept++; return; }
+            if (Recorded(e)) { m.Kind = null; if (streamer) countKept++; return; }
             if (!marked && e.GetSpawnerSource() == EnumSpawnerSource.StaticSpawner)
             {
                 // SCore's NPC placed back from its item: its own name comes back from the item right after the spawn
-                countPlaced++;
-                ScLog.Verbose("streamer names: " + ScCommunity.DisplayName(e) + " (" + e.entityId + ") comes in as StaticSpawner (an NPC placed back from its item?) - keeps its name");
+                if (streamer)
+                {
+                    countPlaced++;
+                    ScLog.Verbose("streamer names: " + ScCommunity.DisplayName(e) + " (" + e.entityId + ") comes in as StaticSpawner (an NPC placed back from its item?) - keeps its name");
+                }
                 return;
             }
-            if (!Wants(e)) { countNotFor++; return; }
-            if (!ScRegistry.Loaded) { countNoRegistry++; return; }
-            if (!ReadPatchApplied()) return;
-            Give(e, m.Kind);
+            if (streamer)
+            {
+                if (!Wants(e)) countNotFor++;
+                else if (!ScRegistry.Loaded) countNoRegistry++;
+                else if (ReadPatchApplied())
+                {
+                    Give(e, m.Kind);
+                    if (Gave(e)) return;
+                }
+            }
+#if SC_V34
+            // round nc4 (Q8): a new body that took no list name - its class's name, free of the names in use (never before the save's
+            // records are read, nor without the Read prefix that tells a saved body from a new one)
+            if (unique && ScRegistry.Loaded && ReadPatchApplied()) ScUniqueNames.OnNewBody(e, m.Kind);
+#endif
         }
 
         /// <summary>
@@ -281,7 +301,8 @@ namespace SurvivorCommunity
                 ScLog.Once("streamer-names-patchinfo", ex);
             }
             if (readPatchState < 0)
-                ScLog.Err("streamer names: SC's prefix on EntityAliveSDXV4.Read is not applied - no streamer names are given (a body loaded from a save could not be told from a new one)");
+                ScLog.Err("streamer names: SC's prefix on EntityAliveSDXV4.Read is not applied - no streamer names are given and new survivors' names are not"
+                          + " checked against the names in use (a body loaded from a save could not be told from a new one)");
             return readPatchState > 0;
         }
 
@@ -877,6 +898,9 @@ namespace SurvivorCommunity
                 for (int i = used.Count - 1; i >= 0 && last.Count < 5; i--) last.Add(used[i]);
                 output("[SC]   last given in this save (none this session): " + string.Join(", ", last.ToArray()));
             }
+#if SC_V34
+            output("[SC] " + ScUniqueNames.Report());      // round nc4 (Q8)
+#endif
         }
 
         /// <summary>sc names test [n] [male|female]: the next names a woman's and a man's body would get, nothing used.</summary>

@@ -131,6 +131,7 @@ namespace SurvivorCommunity
             Patches_Relationship.Reset();
             ScHireArrows.Reset();             // round nc4
             ScStraightWalk.Reset();           // round nc4 (Q5)
+            ScUniqueNames.Reset();            // round nc4 (Q8)
         }
 
         private static void ParseNpc306(DynamicProperties p)

@@ -190,6 +190,12 @@ until their favor is done.
 If a UI mod lays out the talk window so that the card covers your responses, drag the card by its name bar: it stays
 where you put it, also in later talks. Right-click the name bar, or type `sc ui reset` in the console, to put it back.
 
+### Names
+
+With 0-XNPCCore 3.4.07, a new survivor never gets a first name that someone near you, a member of a community, a
+survivor you have met or an enclave's person already has (women draw from 37 names, men from 44). People already in
+your world keep their names, also when two of them share one.
+
 ### Streamer names
 
 For streamers: put your viewers' names in a text file and SC gives them to the new survivors it makes, so your viewers

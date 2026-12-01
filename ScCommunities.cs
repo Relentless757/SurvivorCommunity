@@ -356,6 +356,14 @@ namespace SurvivorCommunity
                 foreach (Member m in all[i].Members.Values) yield return m;
         }
 
+        /// <summary>Round nc4 (Q8): every community's prospects - the names a new survivor must not take.</summary>
+        public static IEnumerable<Prospect> AllProspects()
+        {
+            CommunityState[] all = snapshot;
+            for (int i = 0; i < all.Length; i++)
+                foreach (Prospect p in all[i].Prospects.Values) yield return p;
+        }
+
         /// <summary>Every community's outposts (the claim and seeding exclusions need the union).</summary>
         public static IEnumerable<Outpost> AllOutposts()
         {

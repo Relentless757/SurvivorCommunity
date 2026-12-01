@@ -2132,6 +2132,9 @@ namespace SurvivorCommunity
                     // World.SpawnEntityInWorld's prefix, before 0-XNPCCore's postfix calls this) or was read from a save (a list
                     // name of an earlier session lives in its save; review M1) keeps its name - the creator's face, its own name
                     if (ScStreamerNames.KeepsName(npc)) Count("x17-creator-name-kept-streamer-name");
+                    // round nc4 (Q8): the creator's name only when nobody around has it (0-XNPCCore's own rule); taken, the body
+                    // keeps its own, already free name (ScUniqueNames, from the spawn prefix)
+                    else if (v4 != null && !string.IsNullOrEmpty(c.Name) && ScUniqueNames.CreatorNameTaken(npc, c.Name)) Count("x17-creator-name-taken-kept-own");
                     else if (v4 != null && !string.IsNullOrEmpty(c.Name)) v4.FirstName = c.Name;
                     Count("x17-creator-face-taken");
                     ScLog.Verbose("creator face '" + c.Name + "' taken by stranger id " + npc.entityId + " (SC's clothes kept)");

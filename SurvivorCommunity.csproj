@@ -522,6 +522,8 @@
   <!-- round nc4 (Q5, 0-XNPCCore 3.4.07): SC's own walks straight across open ground, 0-XNPCCore's line check - 3.4 only -->
   <ItemGroup Condition="'$(ScGame)'=='34'">
     <Compile Include="ScStraightWalk.cs" />
+    <!-- round nc4 (Q8): new survivors' first names free of the names in use -->
+    <Compile Include="ScUniqueNames.cs" />
   </ItemGroup>
   <!-- round m1f (2026-11-17): the community window's Facilities tab (it replaced the Activities tab) and base defense BD1 -
        Lights out, Watch fatigue, Salvage and their config keys - 3.4 only -->
