@@ -717,6 +717,12 @@
 			     false = aiming also tightens their spread and makes every hit a critical, as it does for a player. -->
 			<property name="SurvivorAimPose" value="true" />
 			<property name="SurvivorAimVisualOnly" value="true" />
+			<!-- SurvivorAds (round nc4, 0-XNPCCore 3.4.07): true = whether they count as aiming down the sights follows
+			     0-XNPCCore's own rule (a target 10 m or more away, a coin flip from 10 to 15 m, zombies only by its settings):
+			     an aimed shot gets its critical hit and stagger and the smaller kickback, and aim-only perks count. Their pose
+			     stays SC's (SurvivorAimPose) and their Shooting stars still decide where the shots land. Up close they hip-fire.
+			     false = aiming is only a pose again (SurvivorAimVisualOnly decides). -->
+			<property name="SurvivorAds" value="true" />
 			<property name="SurvivorAimHoldSeconds" value="2" />
 			<!-- Every survivor and every raider with the player's body carries two weapons, one melee and one ranged (a
 			     raider's lead, which of the two it relies on, is set by the raider keys below). Both are rolled from the

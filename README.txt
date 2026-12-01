@@ -1850,6 +1850,10 @@ Weapons
     "sc xnpc" counts every member's weapon changes.
 - Shooting skill aims the gun: they hit nearly every shot within 5 m per Shooting star (5 m at 1 star, 35 m at 7), fewer
   beyond, and aim at the chest.
+- Aiming down the sights (with 0-XNPCCore 3.4.07): at a zombie 10 m or more away (sometimes from 15 m) they count as
+  aiming down the sights, as 0-XNPCCore decides it: aimed shots get the critical hit and stagger a player's would, the gun
+  kicks less and aim-only perks count. Up close they fire from the hip. They still shoulder the gun as before, and their
+  Shooting stars still decide where the shots land (SurvivorAds).
 - They swing melee weapons as fast as the weapon allows, at the weapon's real reach.
 - Your people hold fire while you or another friendly is in their line of fire at close range.
 - Out of danger they lower their arms and put their weapon out of sight.

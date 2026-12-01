@@ -2151,6 +2151,11 @@ namespace SurvivorCommunity
         public const string AimSpreadCvar = "SdcsAimSpread";
         /// <summary>XNPC's bandit spread cvar (3.4.02): npcSdcsBase's SdcsBanditAim adds it to the hip spread (perc_add).</summary>
         public const string BanditSpreadCvar = "SdcsBanditSpread";
+        /// <summary>
+        /// Round nc4: XNPC's aimed spread cvar (0-XNPCCore 3.4.07): npcSdcsBase adds it to SpreadMultiplierAiming (perc_add), which
+        /// counts while the game's aiming flag is on - SC's bodies' since SurvivorAds (ScAim, the user's decision Q1).
+        /// </summary>
+        public const string AimSpreadAdsCvar = "SdcsAimSpreadAds";
 
         /// <summary>X18: 0-XNPCCore 3.4.02's aim tick (private, 1 Hz from the controller's Update, after SdcsLevelTick).</summary>
         public static MethodBase AimTickTarget()
@@ -2193,8 +2198,9 @@ namespace SurvivorCommunity
         ///
         /// For our bodies (ScXnpc.IsBody: SC's survivor classes, strangers included, and SC's raiders) the tick is skipped and
         /// SdcsAimSpread held at ScConfig.XnpcAimSpread instead: -1 by default, which zeroes the hip multiplier, so the gun adds
-        /// no spread of its own and the Shooting stars alone place the shot (their bodies never aim down sights: ScAim keeps
-        /// AimingGun false, so the hip spread is the one that counts); 0 leaves the cvar off, which is a player's hip-fire spread
+        /// no spread of its own and the Shooting stars alone place the shot (round nc4: 0-XNPCCore 3.4.07's aimed spread,
+        /// SdcsAimSpreadAds, is held the same - with SurvivorAds the game's aiming flag follows 0-XNPCCore's ADS decision, so
+        /// the aimed spread counts at range and the hip one close in); 0 leaves the cvar off, which is a player's hip-fire spread
         /// with that gun (wider than level 1's for most guns: an AK 2.8 degrees against level 1's 1.85). Every other XNPC NPC
         /// keeps XNPC's tick. The method is ~450 bytes of IL (not inlined); the counter shows it runs.
         /// </summary>
@@ -2219,6 +2225,9 @@ namespace SurvivorCommunity
                     if (!ScConfig.ShootingSkill) { Count("x18-aim-tick-xnpc-skill-off"); return true; }
                     Count("x18-aim-tick-skipped");
                     if (HoldCvar(e.Buffs, AimSpreadCvar, ScConfig.XnpcAimSpread)) Count("x18-aim-spread-held");
+                    // round nc4 (Q1): the aimed spread too - with SurvivorAds the game's aiming flag is on at range, and the stars
+                    // alone still place the shot
+                    if (HoldCvar(e.Buffs, AimSpreadAdsCvar, ScConfig.XnpcAimSpread)) Count("x18-aim-spread-ads-held");
                     return false;
                 }
                 catch (Exception ex)

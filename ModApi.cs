@@ -600,6 +600,8 @@ namespace SurvivorCommunity
             Add(t, "UAIBase::addEntityTargetsToConsider", Patch_WatchFarTargets.Target());
             // round nc4 (Q7): 0-XNPCCore's hire arrow kept off residents in a shift or talk hold (runners get SC's own)
             Add(t, "SdcsHireMarker::Frame", ScHireArrows.FrameTarget());
+            // round nc4 (Q1): 0-XNPCCore's aim-down-sights frame keeps off SC's aim pose (its decision drives AimingGun)
+            Add(t, "AvatarSdcsNpcController::SdcsAdsFrame", ScAim.Patch_AdsPoseIsSc.Target());
             // round R1: X1c a bandit raider gets 0-XNPCCore's gear-only look apply (its weapon roll), never the rest. Listed
             // only while 0-XNPCCore has both methods (review L3: an 0-XNPCCore without its bandits stays quiet; a missing
             // method is warned about when the first bandit raider is made, ScBandits.WarnIfUnbound)

@@ -83,6 +83,14 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool RunnerMapArrows = true;
 
+        /// <summary>
+        /// Round nc4 (Q1): the game's aiming flag (EntityAlive.AimingGun) on SC's bodies - members, strangers, raiders - follows
+        /// 0-XNPCCore 3.4.07's aim-down-sights decision (from 10 m, a coin flip to 15 m, zombies only by its settings): the aimed
+        /// shot's critical and stagger, the smaller kickback, aim-only perks. SC's pose (ScAim) stays SC's and the Shooting stars
+        /// still decide where shots land. false: aiming stays a pose only (SurvivorAimVisualOnly).
+        /// </summary>
+        public static bool SurvivorAds = true;
+
         private static void ResetNpc306()
         {
             MemberBond = true;
@@ -105,6 +113,7 @@ namespace SurvivorCommunity
             MemberWeaponPerks = true;
             SharePartyCap = true;
             RunnerMapArrows = true;           // round nc4 (Q7)
+            SurvivorAds = true;               // round nc4 (Q1)
             // the per-world state of the three rounds: a new world starts with none of it
             ScBond.Reset();
             ScPerks.Reset();
@@ -137,6 +146,7 @@ namespace SurvivorCommunity
             ParseBoolKey(p, "MemberWeaponPerks", ref MemberWeaponPerks);
             ParseBoolKey(p, "SharePartyCap", ref SharePartyCap);
             ParseBoolKey(p, "RunnerMapArrows", ref RunnerMapArrows);     // round nc4 (Q7)
+            ParseBoolKey(p, "SurvivorAds", ref SurvivorAds);             // round nc4 (Q1)
         }
 
         /// <summary>The config line's U4-U6 part.</summary>
@@ -151,7 +161,8 @@ namespace SurvivorCommunity
                                                       + MemberDrinksCooldownHours.ToString("0.##", CultureInfo.InvariantCulture) + " h)" : "off")
                    + " weaponPerks=" + MemberWeaponPerks
                    + " sharePartyCap=" + SharePartyCap
-                   + " runnerArrows=" + RunnerMapArrows;
+                   + " runnerArrows=" + RunnerMapArrows
+                   + " survivorAds=" + SurvivorAds;
         }
 
         private static string Signed(int v) { return (v >= 0 ? "+" : "") + v.ToString(CultureInfo.InvariantCulture); }
