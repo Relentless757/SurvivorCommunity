@@ -69,6 +69,26 @@ namespace SurvivorCommunity
         public float AimMult = 1f;
         /// <summary>The later features this trait's effects wait for (ScFeatures names): "(coming later)" on the card until they exist.</summary>
         public readonly List<string> Needs = new List<string>();
+        // ---- round H1 (2026-12-01, hidden traits, ScHidden; the hidden-traits plan) ----
+        /// <summary>
+        /// hidden=N: a hidden trait - never rolled with the others (its weight= is forced to 0), but by the hidden pass at the join
+        /// (ScHidden.RollOnJoin) with weight N; nothing shows it until it is revealed (ScTraits.Conceals). 0 = an ordinary trait.
+        /// </summary>
+        public int Hidden;
+        /// <summary>steal=p: a daily chance she takes something - an item from a zone crate into her pack, else a stockpile unit (Kleptomaniac). 0 = never.</summary>
+        public float StealChance;
+        /// <summary>stealreveal=N: her Nth theft reveals the trait (Kleptomaniac 3). 0 = no theft-count reveal.</summary>
+        public int StealReveal;
+        /// <summary>drinkevery=N: she drinks 1 Luxury from the stockpile every N days while at home (Alcoholic 2). 0 = never.</summary>
+        public int DrinkEvery;
+        /// <summary>withdrawal=N: her mood term on a day she finds no Luxury to drink (Alcoholic -10).</summary>
+        public int WithdrawalMood;
+        /// <summary>withdrawalaim=x: her aim error x this on a withdrawal day (Alcoholic 1.25). 1 = none.</summary>
+        public float WithdrawalAim = 1f;
+        /// <summary>drinksmult=x: a round of drinks lifts her mood x this (Alcoholic 2). 1 = as everyone.</summary>
+        public float DrinksMult = 1f;
+        /// <summary>medicreveal=N: a Medicine specialist of N stars or more at home (not herself) reveals the trait (Alcoholic 3). 0 = never.</summary>
+        public int MedicReveal;
     }
 
     /// <summary>
@@ -3786,7 +3806,7 @@ namespace SurvivorCommunity
             var t = new TraitDef { Name = name.Trim() };
             if (string.IsNullOrEmpty(spec)) return t;
             float oldFood = 1f;          // round ie1: the retired food= multiplier, read into eats= below
-            bool hasEats = false;
+            bool hasEats = false, hasWeight = false;
             foreach (string part in spec.Split(','))
             {
                 string[] kv = part.Split('=');
@@ -3796,7 +3816,7 @@ namespace SurvivorCommunity
                 {
                     switch (k)
                     {
-                        case "weight": t.Weight = Math.Max(0, int.Parse(v, CultureInfo.InvariantCulture)); break;
+                        case "weight": t.Weight = Math.Max(0, int.Parse(v, CultureInfo.InvariantCulture)); hasWeight = true; break;
                         case "food": oldFood = Math.Max(0f, float.Parse(v, CultureInfo.InvariantCulture)); break;
                         // ---- round ie1 (2026-11-19): whole-number keys (TraitDef) ----
                         case "eats": t.Eats = Math.Max(0, int.Parse(v, CultureInfo.InvariantCulture)); hasEats = true; break;
@@ -3837,6 +3857,15 @@ namespace SurvivorCommunity
                         case "nomedic": t.NoMedic = v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase); break;
                         case "wear": t.WearMult = Math.Max(0f, float.Parse(v, CultureInfo.InvariantCulture)); break;
                         case "aim": t.AimMult = Math.Max(0.1f, Math.Min(3f, float.Parse(v, CultureInfo.InvariantCulture))); break;
+                        // ---- round H1 (hidden traits): the new keys (TraitDef) ----
+                        case "hidden": t.Hidden = Math.Max(0, int.Parse(v, CultureInfo.InvariantCulture)); break;
+                        case "steal": t.StealChance = Math.Max(0f, Math.Min(1f, float.Parse(v, CultureInfo.InvariantCulture))); break;
+                        case "stealreveal": t.StealReveal = Math.Max(0, int.Parse(v, CultureInfo.InvariantCulture)); break;
+                        case "drinkevery": t.DrinkEvery = Math.Max(0, int.Parse(v, CultureInfo.InvariantCulture)); break;
+                        case "withdrawal": t.WithdrawalMood = Math.Max(-100, Math.Min(100, int.Parse(v, CultureInfo.InvariantCulture))); break;
+                        case "withdrawalaim": t.WithdrawalAim = Math.Max(0.1f, Math.Min(3f, float.Parse(v, CultureInfo.InvariantCulture))); break;
+                        case "drinksmult": t.DrinksMult = Math.Max(0f, Math.Min(10f, float.Parse(v, CultureInfo.InvariantCulture))); break;
+                        case "medicreveal": t.MedicReveal = Math.Max(0, Math.Min(Member.MaxStars, int.Parse(v, CultureInfo.InvariantCulture))); break;
                         case "skill":
                         {
                             string[] sk = v.Split(':');
@@ -3862,6 +3891,12 @@ namespace SurvivorCommunity
             {
                 t.Eats = Math.Max(1, (int)Math.Round(oldFood * MemberFoodPerDay, MidpointRounding.AwayFromZero));
                 ScLog.Out("config trait " + t.Name + ": the old food=" + oldFood.ToString("0.##", CultureInfo.InvariantCulture) + " is read as eats=" + t.Eats + " (round ie1)");
+            }
+            // round H1: a hidden trait is never rolled with the ordinary ones - only by the hidden pass at the join (its hidden= weight)
+            if (t.Hidden > 0 && t.Weight > 0)
+            {
+                if (hasWeight) ScLog.Warn("config trait " + t.Name + ": hidden=" + t.Hidden + " with weight=" + t.Weight + " - a hidden trait's weight is 0 (it rolls only at the join, by hidden=)");
+                t.Weight = 0;
             }
             return t;
         }

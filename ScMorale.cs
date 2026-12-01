@@ -170,6 +170,7 @@ namespace SurvivorCommunity
 #if SC_V34
                     mood += ScBond.MoodTerm(m);        // round U4: her Bond (0-XNPCCore's relationship events, SC-owned)
                     mood += ScTraitEffects.SituationalMood(m);   // round m1t: Night Owl on a night watch
+                    mood += ScHidden.MoodTerm(m);                // round H1: her timed terms (a withdrawal), a drinker's extra lift from a round
 #endif
                     mood += ScWatchFatigue.MoodTerm(m);   // round m1f (BD1): a long watch tires, a night watch suits a night person
                     m.Mood = Mathf.Clamp(mood, 0, 100);

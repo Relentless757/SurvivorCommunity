@@ -25,7 +25,7 @@ namespace SurvivorCommunity
         {
             var result = new List<string>();
             var pool = new List<TraitDef>(ScConfig.Traits);
-            pool.RemoveAll(t => t.Weight <= 0);
+            pool.RemoveAll(t => t.Weight <= 0 || t.Hidden > 0);     // round H1: a hidden trait rolls only at the join (ScHidden)
             while (result.Count < count && pool.Count > 0)
             {
                 int total = 0;
@@ -43,6 +43,81 @@ namespace SurvivorCommunity
                 pool.RemoveAll(t => Excludes(picked, t.Name));     // round m1t
             }
             return result;
+        }
+
+        // ------------------------------------------------------------------ round H1: hidden traits ----
+
+        /// <summary>Round H1: is this a hidden trait (TraitDef.Hidden, hidden= in the Traits table)? Unknown names never are.</summary>
+        public static bool IsHidden(string trait)
+        {
+            TraitDef t = Find(trait);
+            return t != null && t.Hidden > 0;
+        }
+
+        /// <summary>Round H1: has the community learned this hidden trait of hers (Member.Revealed)?</summary>
+        public static bool IsRevealed(Member m, string trait)
+        {
+            if (m == null || string.IsNullOrEmpty(trait)) return false;
+            for (int i = 0; i < m.Revealed.Count; i++)
+                if (string.Equals(m.Revealed[i], trait, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Round H1: is this trait of hers concealed - a hidden trait not revealed yet? Then nothing the player sees shows it: the
+        /// card, the community window, the quest giver's bio, the trait buffs, the profile cvars and the client snapshot all skip it
+        /// (ShownAt / ShownCount). The one rule every display filter reads; any machine (a client's copy never holds a concealed one).
+        /// </summary>
+        public static bool Conceals(Member m, string trait)
+        {
+            return m != null && IsHidden(trait) && !IsRevealed(m, trait);
+        }
+
+        /// <summary>Round H1: how many of her traits are shown (her traits less the concealed ones).</summary>
+        public static int ShownCount(Member m)
+        {
+            if (m == null) return 0;
+            int n = 0;
+            for (int i = 0; i < m.Traits.Count; i++) if (!Conceals(m, m.Traits[i])) n++;
+            return n;
+        }
+
+        /// <summary>Round H1: her index-th shown trait (concealed ones skipped), or null past the last. No allocation.</summary>
+        public static string ShownAt(Member m, int index)
+        {
+            if (m == null || index < 0) return null;
+            for (int i = 0; i < m.Traits.Count; i++)
+            {
+                if (Conceals(m, m.Traits[i])) continue;
+                if (index-- == 0) return m.Traits[i];
+            }
+            return null;
+        }
+
+        /// <summary>Round H1: her shown traits, in order (a new list).</summary>
+        public static List<string> Shown(Member m)
+        {
+            var o = new List<string>();
+            if (m == null) return o;
+            for (int i = 0; i < m.Traits.Count; i++) if (!Conceals(m, m.Traits[i])) o.Add(m.Traits[i]);
+            return o;
+        }
+
+        /// <summary>
+        /// Round H1: her traits for the log and the admin console - every one, a hidden one marked "(hidden)" while concealed and
+        /// "(revealed)" once known: "Optimist,Loner,Kleptomaniac(hidden)".
+        /// </summary>
+        public static string Marked(Member m)
+        {
+            if (m == null) return "";
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < m.Traits.Count; i++)
+            {
+                if (i > 0) sb.Append(',');
+                sb.Append(m.Traits[i]);
+                if (IsHidden(m.Traits[i])) sb.Append(Conceals(m, m.Traits[i]) ? "(hidden)" : "(revealed)");
+            }
+            return sb.ToString();
         }
 
         // ------------------------------------------------------------------ round m1t (T1): exclusions ----
@@ -223,6 +298,7 @@ namespace SurvivorCommunity
             if (npc == null || npc.Buffs == null) return;
             for (int i = 0; i < m.Traits.Count; i++)
             {
+                if (Conceals(m, m.Traits[i])) continue;     // round H1: a concealed trait's buff (its name and icon on every buff bar) waits for the reveal
                 bool exists;
                 string buff = ResolveBuff(m.Traits[i], out exists);
                 if (exists && !npc.Buffs.HasBuff(buff)) npc.Buffs.AddBuff(buff);

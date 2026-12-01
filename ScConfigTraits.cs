@@ -60,6 +60,20 @@ namespace SurvivorCommunity
         /// <summary>Specialty XP for using a life skill once: a barter (Bartering), a scouting (Recon), a round of drinks (Entertainment).</summary>
         public static float LifeSkillUseXp = 3f;
 
+        // ---- round H1 (2026-12-01): hidden traits (ScHidden; the hidden-traits plan, section 4) ----
+
+        /// <summary>
+        /// Hidden traits on or off. false: no new recruit gets one, and the ones members have do nothing and never reveal (a
+        /// concealed one stays concealed; a revealed one still shows on the card).
+        /// </summary>
+        public static bool HiddenTraits = true;
+        /// <summary>The share of new recruits who carry one hidden trait (rolled at the join; existing members never get one). 0 = none.</summary>
+        public static float HiddenTraitChance = 0.33f;
+        /// <summary>Her Bond (ScBond.MoodTerm) at which she confides: every hidden trait of hers reveals. 0 = never.</summary>
+        public static int HiddenRevealBond = 8;
+        /// <summary>Days as a member (from her join day) after which every hidden trait of hers reveals. 0 = never.</summary>
+        public static int HiddenRevealDays = 10;
+
         private static void ResetTraits()
         {
             ParseSpecialtyWeights(DefaultSpecialtyWeights, false);
@@ -73,8 +87,13 @@ namespace SurvivorCommunity
             ConstructionXpPerRepairXp = 0.25f;
             EntertainmentDrinksPerStar = 0.5f;
             LifeSkillUseXp = 3f;
+            HiddenTraits = true;             // round H1
+            HiddenTraitChance = 0.33f;
+            HiddenRevealBond = 8;
+            HiddenRevealDays = 10;
             ScTraitEffects.Reset();          // their session state (counters, the toasts said) goes with the world, as ScBond's
             ScLifeSkills.Reset();
+            ScHidden.Reset();                // round H1: its counters and clocks
         }
 
         private static void ParseTraits(DynamicProperties p)
@@ -89,6 +108,10 @@ namespace SurvivorCommunity
             ParseFloat(p, "ConstructionXpPerRepairXp", ref ConstructionXpPerRepairXp, 0f, 100f);
             ParseFloat(p, "EntertainmentDrinksPerStar", ref EntertainmentDrinksPerStar, 0f, 20f);
             ParseFloat(p, "LifeSkillUseXp", ref LifeSkillUseXp, 0f, 100f);
+            ParseBoolKey(p, "HiddenTraits", ref HiddenTraits);                     // round H1
+            ParseFloat(p, "HiddenTraitChance", ref HiddenTraitChance, 0f, 1f);
+            ParseInt(p, "HiddenRevealBond", ref HiddenRevealBond, 0, 100);
+            ParseInt(p, "HiddenRevealDays", ref HiddenRevealDays, 0, 1000);
         }
 
         /// <summary>"Medicine:3,Recon:2,..." into SpecialtyWeights. A specialty the list leaves out weighs 0 (never rolled).</summary>
@@ -141,6 +164,14 @@ namespace SurvivorCommunity
               .Append("; Entertainment +").Append(EntertainmentDrinksPerStar.ToString("0.##", CultureInfo.InvariantCulture)).Append(" drinks morale a star")
               .Append("; use XP ").Append(LifeSkillUseXp.ToString("0.##", CultureInfo.InvariantCulture));
             return sb.ToString();
+        }
+
+        /// <summary>Round H1: for sc traits and the load log: the hidden-trait keys in one line.</summary>
+        public static string HiddenLine()
+        {
+            return "HiddenTraits " + HiddenTraits + ", HiddenTraitChance " + HiddenTraitChance.ToString("0.###", CultureInfo.InvariantCulture)
+                   + " of new recruits, reveal at Bond " + (HiddenRevealBond > 0 ? HiddenRevealBond.ToString(CultureInfo.InvariantCulture) : "never")
+                   + ", after " + (HiddenRevealDays > 0 ? HiddenRevealDays + " days" : "never");
         }
 
         private static string Join(int[] a)

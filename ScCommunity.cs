@@ -211,6 +211,9 @@ namespace SurvivorCommunity
                 m.JoinDay = Today;
                 ScRegistry.Members[m.Id] = m;
 #if SC_V34
+                // round H1: the hidden pass (about one recruit in three) - never for a former member coming back (her body's profile
+                // says Known: decision 9); a hidden trait she brought from her profile was known already
+                ScHidden.OnJoin(m, ScProfile.Known(npc));
                 // round wq1: the quality her weapons really have, before anything re-arms her - a load would otherwise give
                 // every rebuilt copy her seeded quality (ScLoadout.StableQuality) instead
                 ScLoadout.RecordQualities(m, npc);
@@ -255,7 +258,7 @@ namespace SurvivorCommunity
                 else FollowInternal(m, npc, player, MemberStatus.PendingStation);
 
                 ScRegistry.SaveAtomic();
-                ScLog.Out(m.Name + " (" + m.Class + ", id " + m.Id + ") joined the community: traits [" + string.Join(",", m.Traits.ToArray())
+                ScLog.Out(m.Name + " (" + m.Class + ", id " + m.Id + ") joined the community: traits [" + ScTraits.Marked(m)     // round H1: hidden ones marked
                           + "] specialty " + m.Specialty + (home ? " - stationed" : " - following until home"));
                 // round MP4 (part: tells): this file's tells go by localization key (ScCommunity.TellKey / ScPlayers.TellCommunityKey), so each player reads them in their own language
                 if (tell) TellKey(player, home ? "scJoined" : "scJoinedFollow", "", m.Name);

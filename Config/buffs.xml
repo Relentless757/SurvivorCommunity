@@ -108,5 +108,8 @@
 		<buff name="traitSC_Squeamish" name_key="scTraitSqueamish" description_key="scTraitSqueamishDesc" icon="scui_trait_squeamish" remove_on_death="true"><stack_type value="ignore"/></buff>
 		<buff name="traitSC_Clumsy" name_key="scTraitClumsy" description_key="scTraitClumsyDesc" icon="scui_trait_clumsy" remove_on_death="true"><stack_type value="ignore"/></buff>
 		<buff name="traitSC_SteadyHands" name_key="scTraitSteadyHands" description_key="scTraitSteadyHandsDesc" icon="scui_trait_steadyhands" remove_on_death="true"><stack_type value="ignore"/></buff>
+		<!-- round H1: hidden traits - put on only once the trait is revealed (ScTraits.ApplyBuffs skips a concealed one) -->
+		<buff name="traitSC_Kleptomaniac" name_key="scTraitKleptomaniac" description_key="scTraitKleptomaniacDesc" icon="ui_game_symbol_loot_sack" remove_on_death="true"><stack_type value="ignore"/></buff>
+		<buff name="traitSC_Alcoholic" name_key="scTraitAlcoholic" description_key="scTraitAlcoholicDesc" icon="ui_game_symbol_drunk" remove_on_death="true"><stack_type value="ignore"/></buff>
 	</append>
 </configs>

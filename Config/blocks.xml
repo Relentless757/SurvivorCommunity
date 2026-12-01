@@ -1794,6 +1794,15 @@
 			     duty, not knives), aim=x (aim error x this). Waiting for a later
 			     feature, stored now and shown "(coming later)": sickness=x (latrine sickness, 0 = immune),
 			     rangexp=x (Shooting XP at the range), gymxp=x (Fighting XP at the gym).
+			     Round H1, hidden traits: hidden=N makes a trait hidden - never rolled with the others (keep its
+			     weight=0), but by the hidden pass when a recruit joins (HiddenTraitChance below), weight N among the
+			     hidden ones; nothing shows it (card, window, buff icon) until it is revealed. Their keys: steal=p (a
+			     daily chance she takes something: an item from a crate in the home into her own pack, else a
+			     stockpile unit; Luxury, then Meds, then Ammo; 0 = never), stealreveal=N (her Nth theft reveals it),
+			     drinkevery=N (she drinks 1 Luxury from the stockpile every N days while at home; a round of drinks
+			     counts; 0 = never), withdrawal=N (her mood on a day with no Luxury to drink), withdrawalaim=x (her
+			     aim error that day x this), drinksmult=x (a round of drinks lifts her mood x this), medicreveal=N (a
+			     Medicine specialist of N stars or more at home reveals it).
 			     Existing survivors keep the traits they have; only new ones roll from this table. -->
 			<property class="Traits">
 				<property name="EatsLikeABird" value="weight=3,nohungermood=1,excludes=BottomlessStomach" />
@@ -1827,7 +1836,20 @@
 				<property name="Squeamish" value="weight=1,nomedic=1,excludes=MedicTraining" />
 				<property name="Clumsy" value="weight=1,wear=1.5,excludes=SteadyHands" />
 				<property name="SteadyHands" value="weight=2,aim=0.8,excludes=Clumsy" />
+				<!-- round H1: hidden traits (rolled only at the join, by hidden=; see above) -->
+				<property name="Kleptomaniac" value="weight=0,hidden=1,steal=0.2,stealreveal=3" />
+				<property name="Alcoholic" value="weight=0,hidden=1,drinkevery=2,withdrawal=-10,withdrawalaim=1.25,drinksmult=2,medicreveal=3" />
 			</property>
+
+			<!-- HIDDEN TRAITS (round H1). HiddenTraits: false = no new recruit gets one, and the ones members have do
+			     nothing and never reveal. HiddenTraitChance: the share of new recruits who carry one (rolled when they
+			     join; members you already have never get one); 0 = none. Every hidden trait also reveals when her Bond
+			     reaches HiddenRevealBond (she confides; 0 = never) or after HiddenRevealDays days as a member (0 =
+			     never), besides its own event (the traits' keys above). A revealed one shows like any trait. -->
+			<property name="HiddenTraits" value="true" />
+			<property name="HiddenTraitChance" value="0.33" />
+			<property name="HiddenRevealBond" value="8" />
+			<property name="HiddenRevealDays" value="10" />
 
 			<!-- LIFE SKILLS (round m1t, T2): one per survivor, with stars. SpecialtyWeights: how often a new
 			     recruit rolls each (Name:weight; left out = never; a trait's spec= still wins, and a squeamish one

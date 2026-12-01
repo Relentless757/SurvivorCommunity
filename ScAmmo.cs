@@ -1379,6 +1379,7 @@ namespace SurvivorCommunity
                         return;
                     }
                     RemoteOpened(____npcEntityId, player);
+                    ScHidden.OnInventoryOpened(____npcEntityId);    // round H1: a concealed thief holding what she took is found out
 #else
                     RemoteOpened(____npcEntityId, PlayerOf(__instance, ____playerId));
 #endif

@@ -57,7 +57,8 @@ namespace SurvivorCommunity
         private static bool Has(Member m, string trait)
         {
             if (m == null || m.Traits == null) return false;
-            for (int i = 0; i < m.Traits.Count; i++) if (string.Equals(m.Traits[i], trait, StringComparison.OrdinalIgnoreCase)) return true;
+            for (int i = 0; i < m.Traits.Count; i++)
+                if (string.Equals(m.Traits[i], trait, StringComparison.OrdinalIgnoreCase)) return !ScTraits.Conceals(m, m.Traits[i]);   // round H1: a concealed trait never picks a line
             return false;
         }
 

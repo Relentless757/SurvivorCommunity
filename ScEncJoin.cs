@@ -433,6 +433,9 @@ namespace SurvivorCommunity
             m.Born = 0;
             m.Mood = ScRegistry.Community.Morale;
             m.JoinDay = ScCommunity.Today;
+#if SC_V34
+            ScHidden.OnJoin(m, false);       // round H1: the hidden pass at the join (a whole enclave's people, a band's)
+#endif
             m.Status = MemberStatus.Arriving;
             m.ArriveAt = at;
             m.ArriveEnclave = from;

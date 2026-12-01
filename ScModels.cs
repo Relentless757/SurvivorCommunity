@@ -140,6 +140,12 @@ namespace SurvivorCommunity
         public int SpecLevel = 1;
         public int SpecXp;
         public readonly List<string> Traits = new List<string>();
+        /// <summary>
+        /// Round H1 (hidden traits, ScHidden): the hidden traits of hers (TraitDef.Hidden, in Traits like any other) the community
+        /// knows. A hidden trait not listed here is concealed: no card, window, bio, buff, profile cvar or client snapshot shows it
+        /// (ScTraits.Conceals). Saved as revealed= (a key older builds ignore - they show every trait openly).
+        /// </summary>
+        public readonly List<string> Revealed = new List<string>();
         public int Mood = 50;
         public bool Injured;
         /// <summary>
@@ -275,6 +281,17 @@ namespace SurvivorCommunity
         /// ammopick=gun|ammo (a key older builds ignore). Null = no choice (the gun's own default).
         /// </summary>
         public string AmmoGun, AmmoPick;
+        /// <summary>
+        /// Round H1 (hidden traits, ScHidden): her timed mood terms (an Alcoholic's withdrawal; H2: an outburst), each until the
+        /// rollover into its day. Saved as moodmods= (a key older builds ignore). A concealed trait's terms never go to a client.
+        /// </summary>
+        public readonly List<MoodMod> MoodMods = new List<MoodMod>();
+        /// <summary>Round H1: the day she last drank (an Alcoholic, drinkevery=), -1 = her clock not started. Saved in hstate=.</summary>
+        public int DrankDay = -1;
+        /// <summary>Round H1: her thefts so far (a Kleptomaniac, stealreveal=). Saved in hstate=.</summary>
+        public int Thefts;
+        /// <summary>Round H1: the items (names) she took into her pack, newest last, at most ScHidden.StolenKeep (the inventory reveal). Saved in hstate=.</summary>
+        public readonly List<string> Stolen = new List<string>();
 #endif
         /// <summary>
         /// The rounds for their gun they carried when last seen (ScAmmo: ammo item name -> count, the inventory window plus
@@ -392,6 +409,20 @@ namespace SurvivorCommunity
 
         public bool IsHome { get { return Status == MemberStatus.Resident || Status == MemberStatus.OnRun; } }
     }
+
+#if SC_V34
+    /// <summary>
+    /// Round H1 (hidden traits, ScHidden): one timed term of a member's mood - why (a Localization suffix scMoodMod_&lt;why&gt;), the
+    /// trait it comes from ("" = none), how much, and the day it ends (gone at the rollover into that day).
+    /// </summary>
+    public sealed class MoodMod
+    {
+        public string Why = "";
+        public string Trait = "";
+        public int Amount;
+        public int Until;
+    }
+#endif
 
     /// <summary>A wild NPC the player has talked to about joining; holds the favour they asked for.</summary>
     public sealed class Prospect : IScCommunityRecord    // round MP6 (core): a prospect belongs to one community

@@ -200,9 +200,11 @@ namespace SurvivorCommunity
             if (known != traitsKnown) { traitsKnown = known; changed = true; }
             for (int i = 0; i < TraitRows; i++)
             {
-                bool has = i < shown.Traits.Count;
+                // round H1: the traits shown - a concealed hidden trait has no row at all, not even a "????" (decision 1)
+                string trait = ScTraits.ShownAt(shown, i);
+                bool has = trait != null;
                 if (traitVisible[i] != has) { traitVisible[i] = has; changed = true; }
-                changed |= Set(ref traits[i], has ? (known ? ScTraits.Display(shown.Traits[i]) : Localization.Get("scSnapUnknownTrait")) : "");
+                changed |= Set(ref traits[i], has ? (known ? ScTraits.Display(trait) : Localization.Get("scSnapUnknownTrait")) : "");
             }
 
             for (int i = 0; i < Member.SkillCount; i++) changed |= SetInt(ref stars[i], shown.Stars((Skill)i));
