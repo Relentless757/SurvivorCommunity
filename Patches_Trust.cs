@@ -100,6 +100,7 @@ namespace SurvivorCommunity
                     // round 29b: a runner with a handheld radio hurt by a raider or a zombie calls for help (ScRunnerCall; never a
                     // player's hit - those go on to the rules below)
                     ScRunnerCall.OnHit(__instance, src);
+                    ScHidden.OnHitTaken(__instance, src);     // round H2: a zombie's or a raider's hit is her first fight (Crack Shot)
 #endif
                     // a turret's or a dart trap's hit names its owner as the attacker, with the turret as the creator
                     if (src.CreatorEntityId != -1 && src.CreatorEntityId != src.getEntityId()) return;

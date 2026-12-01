@@ -361,7 +361,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round H1 (the review): a description row's numbers come from the trait's own keys, so the text follows the config:
         /// {0} drinkevery=, {1} withdrawal= (signed), {2} drinksmult=, {3} steal= as a percent, {4} stealreveal=, {5} withdrawalaim=,
-        /// {6} medicreveal=. A row without '{' is returned as it is; one whose tokens do not fit is returned unformatted.
+        /// {6} medicreveal=; round H2: {7} medic=, {8} stubborn=, {9} outburst= as a percent, {10} outburstbelow=, {11} outburstmood=
+        /// (unsigned), {12} outburstdays=, {13} runbundles=, {14} the stars of skill=. A row without '{' is returned as it is; one whose
+        /// tokens do not fit is returned unformatted.
         /// </summary>
         public static string Numbers(string row, TraitDef t)
         {
@@ -371,7 +373,11 @@ namespace SurvivorCommunity
                 var ci = System.Globalization.CultureInfo.InvariantCulture;
                 return string.Format(row, t.DrinkEvery.ToString(ci), (t.WithdrawalMood > 0 ? "+" : "") + t.WithdrawalMood.ToString(ci),
                                      t.DrinksMult.ToString("0.##", ci), (t.StealChance * 100f).ToString("0.#", ci), t.StealReveal.ToString(ci),
-                                     t.WithdrawalAim.ToString("0.##", ci), t.MedicReveal.ToString(ci));
+                                     t.WithdrawalAim.ToString("0.##", ci), t.MedicReveal.ToString(ci),
+                                     // round H2
+                                     t.FreeMedic.ToString(ci), t.StubbornBelow.ToString(ci), (t.OutburstChance * 100f).ToString("0.#", ci),
+                                     t.OutburstBelow.ToString(ci), Math.Abs(t.OutburstMood).ToString(ci), t.OutburstDays.ToString(ci),
+                                     t.RunBundles.ToString(ci), (t.HasSkill ? t.SkillBonusStars : 0).ToString(ci));
             }
             catch (FormatException)
             {

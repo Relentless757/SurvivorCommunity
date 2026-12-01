@@ -484,6 +484,10 @@ namespace SurvivorCommunity
 #endif
             if (ScConfig.RefusesForMood(m)) { error = "scRefuseMood"; return false; }   // P2: never by default
             if (m.WatchRestUntil > Now) { error = "scWatchResting"; return false; }
+#if SC_V34
+            // round H2: Stubborn - after her own rest, before the post's checks (CanAssign: Assign's alone)
+            if (ScHidden.StubbornRefuses(m, "a watch", out error)) return false;
+#endif
             if (ScRegistry.Community.Get(Resource.Ammo) < Math.Max(0, ScConfig.WatchShiftAmmo)) { error = "scWatchNoAmmo"; return false; }
             World w = ScCommunity.World;
             if (w != null && ScZone.IsLoaded(post) && !Room(w, post)) { error = "scWatchErrBlocked"; return false; }

@@ -632,6 +632,12 @@ namespace SurvivorCommunity
                     return;
                 }
                 string item = Api.ItemFor(me, d.Body);
+                // round H2: a Former Medic with no revive item of her own gets one for free (it leaves her pack with the treatment)
+                if (item == null && ScHidden.ActsAsMedic(mm) && Api.GiveReviveItem(me))
+                {
+                    item = Api.ItemFor(me, d.Body);
+                    ScLog.Verbose(mm.Name + " has no revive item of her own - given one (" + (item ?? "?") + ") for free");
+                }
                 if (item == null) { LetGo(d, "no revive item", true); return; }
                 bool ok = Api.BeginSafe(me, d.Body, item);
                 if (!ok)
@@ -671,14 +677,15 @@ namespace SurvivorCommunity
             string firstName = null;
             foreach (Member mm in ScRegistry.Members.Values)
             {
-                if (mm.Specialty != Specialty.Medicine || mm.Id == d.Id) continue;
+                if ((mm.Specialty != Specialty.Medicine && !ScHidden.ActsAsMedic(mm)) || mm.Id == d.Id) continue;   // round H2: Former Medic
                 if (!ScTraitEffects.CanBeMedic(mm)) continue;      // round m1t: Squeamish never takes the medic role
                 EntityAlive me = ScCommunity.FindNpc(mm.Id);
                 Why why;
                 if (Refusal(mm, me, d, false, out why) != null)
                 {
-                    // the reason the player is told: the nearest medic's who is at home and in the world (a medic away is "no medic")
-                    if (why > Why.NoMedic && me != null)
+                    // the reason the player is told: the nearest medic's who is at home and in the world (a medic away is "no medic");
+                    // round H2: never one who is a medic only by a hidden trait the player hasn't learned (her name would give it away)
+                    if (why > Why.NoMedic && me != null && !ScHidden.MedicConcealed(mm))
                     {
                         float rd2 = (me.position - d.Body.position).sqrMagnitude;
                         if (rd2 < refusedD2) { refusedD2 = rd2; firstWhy = why; firstName = mm.Name; }
@@ -703,6 +710,7 @@ namespace SurvivorCommunity
                 if (!d.TellPending && firstName != null) Tell(d.Body, "scDownedNoMedic", d.Name, reason);
                 return;
             }
+            ScHidden.OnMedicSent(best, d.Name);        // round H2: a Former Medic's first revive reveals her trait - before the line names her
             medicOf[bestBody.entityId] = d.Id;
             fightUntil.Remove(bestBody.entityId);
             d.MedicId = bestBody.entityId;
@@ -714,7 +722,7 @@ namespace SurvivorCommunity
             d.Treating = false;
             d.Begins = 0;
             medicsSent++;
-            ScLog.Out(best.Name + " (Medicine " + best.SpecLevel + ") goes to revive " + d.Name + ", " + d.Best.ToString("0", CultureInfo.InvariantCulture) + " m off"
+            ScLog.Out(best.Name + " (" + (best.Specialty == Specialty.Medicine ? "Medicine " + best.SpecLevel : "a former medic") + ") goes to revive " + d.Name + ", " + d.Best.ToString("0", CultureInfo.InvariantCulture) + " m off"
                       + (ScSleep.IsAsleep(bestBody) ? " (woken: the night lease closes)" : Busy(bestBody) ? " (busy for now)" : ""));
             // the Fable review (F2, F3): folded into the "is down" line while that is pending; otherwise once per down and medic
             if (!d.TellPending && d.ToldMedics.Add(bestBody.entityId)) Tell(d.Body, "scDownedMedicGoes", d.Name, best.Name);
@@ -748,7 +756,7 @@ namespace SurvivorCommunity
         {
             why = Why.Busy;
             if (mm == null) { why = Why.NoMedic; return "no longer a member"; }
-            if (mm.Specialty != Specialty.Medicine) { why = Why.NoMedic; return "not a medic"; }
+            if (mm.Specialty != Specialty.Medicine && !ScHidden.ActsAsMedic(mm)) { why = Why.NoMedic; return "not a medic"; }   // round H2: Former Medic
             if (!ScTraitEffects.CanBeMedic(mm)) { why = Why.NoMedic; return "squeamish (round m1t: never the medic)"; }
             if (mm.Status != MemberStatus.Resident) { why = Why.NoMedic; return "not living at home (" + mm.Status + ")"; }
             if (me == null || me.IsDead()) { why = Why.NoMedic; return "not in the world"; }
@@ -764,7 +772,8 @@ namespace SurvivorCommunity
             // the Fable review (F3): one already on her way stops only under GoingHealthMargin of it (a scratch does not flap her)
             float floor = ScConfig.ReviveMedicMinHealth * (current ? GoingHealthMargin : 1f);
             if (max > 0 && (float)me.Health / max < floor) { why = Why.Hurt; return "under " + (floor * 100f).ToString("0", CultureInfo.InvariantCulture) + "% health"; }
-            if (!Api.HoldsReviveItem(me)) { why = Why.NoItem; return "no revive item (" + Api.ReviveItemsText() + ") in her pack"; }
+            // round H2: a Former Medic with none of her own is given one at the patient (Step) - never refused for it
+            if (!Api.HoldsReviveItem(me) && !ScHidden.ActsAsMedic(mm)) { why = Why.NoItem; return "no revive item (" + Api.ReviveItemsText() + ") in her pack"; }
             if (!current && medicOf.ContainsKey(me.entityId)) return "helping someone else";
             if (d != null && d.Body != null)
             {
@@ -1091,6 +1100,27 @@ namespace SurvivorCommunity
                 for (int i = 0; i < names.Length; i++)
                     if (SdcsMedic.HoldsAnyItem(h, new[] { names[i] })) return names[i];
                 return null;
+            }
+
+            /// <summary>
+            /// Round H2: one of the first revive item (ReviveItems' first name) into her pack - a Former Medic's free bandage. True when
+            /// she holds a revive item after it. Her window is never open here (Refusal holds off a medic whose window is open).
+            /// </summary>
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            private static bool Give(EntityAlive h)
+            {
+                string[] names = ReviveItems();
+                if (names == null || names.Length == 0 || string.IsNullOrEmpty(names[0])) return false;
+                ItemValue iv = ItemClass.GetItem(names[0], true);
+                if (iv == null || iv.IsEmpty() || iv.ItemClass == null) return false;
+                ScNpc.AddItem(h, new ItemStack(iv, 1));
+                return HoldsAny(h);
+            }
+
+            internal static bool GiveReviveItem(EntityAlive h)
+            {
+                try { return Give(h); }
+                catch (Exception e) { ScLog.Once("downed-give", e); return false; }
             }
 
             internal static string ItemFor(EntityAlive h, EntityAlive p)

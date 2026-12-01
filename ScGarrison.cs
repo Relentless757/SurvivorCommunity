@@ -231,6 +231,10 @@ namespace SurvivorCommunity
 #endif
             if (ScConfig.RefusesForMood(m)) { error = "scRefuseMood"; return false; }   // P2: never by default
             if (Assigned(o) >= StaffCap(o)) { error = "scOpPostFull"; return false; }   // round op1: those on the way hold their post
+#if SC_V34
+            // round H2: Stubborn - last, so a posting refused for anything else never counts as her refusal (CanPost: Post's alone)
+            if (ScHidden.StubbornRefuses(m, "an outpost post", out error)) return false;
+#endif
             return true;
         }
 

@@ -1039,6 +1039,9 @@ namespace SurvivorCommunity
 #endif
             if (visited)
             {
+#if SC_V34
+                ScHidden.OnRunHome(m);                // round H2: her first supply run home reveals a revealon=run trait (Survivalist)
+#endif
                 ScRegistry.Community.Add(m.RunKind, m.RunCarry);
                 ScSkills.AddXp(m, Skill.Wits, ScConfig.RunWitsXp);
                 if (ScRuns.SpecialtyFor(m.RunKind) == m.Specialty) ScSkills.AddSpecialtyXp(m, 3f);

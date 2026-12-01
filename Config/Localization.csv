@@ -153,6 +153,11 @@ scTraitClumsy,UI,Trait,,,,Clumsy
 scTraitSteadyHands,UI,Trait,,,,Steady Hands
 scTraitKleptomaniac,UI,Trait,,,,Kleptomaniac
 scTraitAlcoholic,UI,Trait,,,,Alcoholic
+scTraitAngerIssues,UI,Trait,,,,Anger Issues
+scTraitStubborn,UI,Trait,,,,Stubborn
+scTraitFormerMedic,UI,Trait,,,,Former Medic
+scTraitCrackShot,UI,Trait,,,,Crack Shot
+scTraitSurvivalist,UI,Trait,,,,Survivalist
 scPackingStation,Block,Block,,,,Packing Station
 scPackingStationDesc,Block,Block,,,,"Drop food, water and other drinks, medical supplies, ammo, building materials, fuel or alcohol in the box and pack them into bundles for your community - the biggest first: a Large bundle holds three units, a Medium two, a Small one. Deposit bundles into the stockpile here; take Small ones out to carry."
 scBundleFood,Item,Item,,,,Food Bundle
@@ -256,6 +261,11 @@ scTraitClumsyDesc,Buff,Buff,,,,"Wears out axes, picks and shovels half again as 
 scTraitSteadyHandsDesc,Buff,Buff,,,,Shoots straighter: a fifth less aim error.
 scTraitKleptomaniacDesc,Buff,Buff,,,,"Takes things: now and then something from the crates ends up in their pack, or a stockpile unit goes."
 scTraitAlcoholicDesc,Buff,Buff,,,,"Drinks 1 luxury every {0} days at home. With none, a bad day: mood {1} and a shakier aim. A round of drinks lifts them {2} times as much."
+scTraitAngerIssuesDesc,Buff,Buff,,,,"A short fuse: while their mood is under {10}, now and then they blow up at someone at home, and both lose {11} mood for {12} days."
+scTraitStubbornDesc,Buff,Buff,,,,"Won't be pushed: while their mood is under {8}, they refuse to follow you, go on a run, stand a watch or staff an outpost."
+scTraitFormerMedicDesc,Buff,Buff,,,,"Was a medic before all this: at home they patch up {7} injured member a day without medical supplies, and revive the downed even without a bandage of their own."
+scTraitCrackShotDesc,Buff,Buff,,,,A natural with a gun: started with {14} extra Shooting star.
+scTraitSurvivalistDesc,Buff,Buff,,,,Knows how to get by out there: every supply run brings back {13} more bundle.
 scComingLater,UI,Menu,,,,(coming later)
 scDailyHarvest,UI,Tooltip,,,,"- the garden gave {0} food"
 scDailyRationed,UI,Tooltip,,,,"- rationing spared {0} food"
@@ -319,6 +329,11 @@ scHiddenMissingItem,UI,Tooltip,,,,"- 1 {0} went missing from the crates"
 scHiddenTookUnit,UI,Tooltip,,,,"- {0} took 1 {1} unit from the stockpile"
 scHiddenMissingUnit,UI,Tooltip,,,,"- 1 {0} unit went missing from the stockpile"
 scMoodMod_withdrawal,UI,Menu,,,,Withdrawal
+scMoodMod_outburst,UI,Menu,,,,Outburst
+scMoodMod_argument,UI,Menu,,,,Argument
+scHiddenOutburst,UI,Tooltip,,,,"- {0} blew up at {1}: both are upset for {2} days"
+scHiddenFreeHeal,UI,Tooltip,,,,"- {0} patched up {1} without medical supplies"
+scRefuseStubborn,UI,Tooltip,,,,"{0}: ""No. Not with things the way they are around here. Ask me again when they're better."""
 scThreatens,UI,Tooltip,,,,"{0} has had enough. Sort out food, beds and medicine by tomorrow or they leave."
 scThreatCalmed,UI,Tooltip,,,,"{0} has decided to stay."
 scFollow,Dialog,Response,,,,Come with me.

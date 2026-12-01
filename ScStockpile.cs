@@ -528,6 +528,8 @@ namespace SurvivorCommunity
 #if SC_V34
                 // round m1t (T1): Fast Healer - her injury heals with no Meds bundle (or clinic place) half of the time
                 if (ScTraitEffects.HealsUnaided(m, healRnd)) { m.Injured = false; selfHealed++; continue; }   // no medic XP for it
+                // round H2: Former Medic (medic=) at home patches her up - no Meds bundle, no clinic place
+                if (ScHidden.FreeHeal(m, day, summary)) continue;      // its own line names who patched up whom
 #endif
                 if (clinic > 0) { clinic--; m.Injured = false; healed++; continue; }
                 if (healsLeft == 0 && c.Get(Resource.Meds) > 0) { c.Add(Resource.Meds, -1); medsUsed++; healsLeft = healsPerBundle; }

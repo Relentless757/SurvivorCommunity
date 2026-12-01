@@ -25,6 +25,8 @@ namespace SurvivorCommunity
     ///   sc traits &lt;id|name&gt; conceal &lt;trait&gt;           hides a revealed one again (testing)
     ///   sc traits &lt;id|name&gt; steal                     a thief's theft now (steal=; no chance roll, wherever she is)
     ///   sc traits &lt;id|name&gt; drink                     a drinker's drink now (drinkevery=; due at once): 1 Luxury, or a withdrawal
+    /// Round H2:
+    ///   sc traits &lt;id|name&gt; outburst                  an outburst now (outburst=; no chance roll, any mood): at a random other resident
     /// Host only; members only (a stranger's profile is not changed here).
     /// </summary>
     public static class ScTraitConsole
@@ -48,12 +50,12 @@ namespace SurvivorCommunity
                         Change(m, verb, p, output);
                         return;
                     }
-                    if (verb == "reveal" || verb == "conceal" || verb == "steal" || verb == "drink")     // round H1
+                    if (verb == "reveal" || verb == "conceal" || verb == "steal" || verb == "drink" || verb == "outburst")     // round H1, H2
                     {
                         Hidden(m, verb, p, output);
                         return;
                     }
-                    output("[SC] sc traits <id|name> [set <trait> [trait ...] [force] | add <trait> [force] | remove <trait> | reveal [trait] | conceal <trait> | steal | drink]");
+                    output("[SC] sc traits <id|name> [set <trait> [trait ...] [force] | add <trait> [force] | remove <trait> | reveal [trait] | conceal <trait> | steal | drink | outburst]");
                     return;
                 }
                 foreach (string line in ScTraitEffects.Lines(m)) output("[SC] " + m.Name + ": " + line);
@@ -86,7 +88,7 @@ namespace SurvivorCommunity
             if (ScRegistry.Loaded)
                 foreach (Member m in ScRegistry.Members.Values)
                     output("[SC]   " + m.Name + " (" + m.Id + "): " + (m.Traits.Count > 0 ? ScTraits.Marked(m).Replace(",", ", ") : "none"));
-            output("[SC] sc traits sim [n] | sc traits hidden | sc traits <id|name> [set <trait> [trait ...] [force] | add <trait> [force] | remove <trait> | reveal [trait] | conceal <trait> | steal | drink]");
+            output("[SC] sc traits sim [n] | sc traits hidden | sc traits <id|name> [set <trait> [trait ...] [force] | add <trait> [force] | remove <trait> | reveal [trait] | conceal <trait> | steal | drink | outburst]");
         }
 
         private static void TraitSim(List<string> p, Action<string> output)
@@ -216,7 +218,7 @@ namespace SurvivorCommunity
             if (n == 0) output("[SC]   no member has a hidden trait (new recruits roll one at the join; sc traits <id|name> add <trait> gives one)");
         }
 
-        /// <summary>sc traits &lt;member&gt; reveal [trait] | conceal &lt;trait&gt; | steal | drink.</summary>
+        /// <summary>sc traits &lt;member&gt; reveal [trait] | conceal &lt;trait&gt; | steal | drink | outburst (round H2).</summary>
         private static void Hidden(Member m, string verb, List<string> p, Action<string> output)
         {
             string named = null;
@@ -242,20 +244,24 @@ namespace SurvivorCommunity
                     break;
                 case "steal":
                 case "drink":
+                case "outburst":
                 {
                     TraitDef d = null;
                     foreach (string t in m.Traits)
                     {
                         TraitDef x = ScTraits.Find(t);
-                        if (x != null && (verb == "steal" ? x.StealChance > 0f : x.DrinkEvery > 0)) { d = x; break; }
+                        if (x != null && (verb == "steal" ? x.StealChance > 0f : verb == "drink" ? x.DrinkEvery > 0 : x.OutburstChance > 0f)) { d = x; break; }
                     }
-                    if (d == null) { output("[SC] " + m.Name + " has no trait with " + (verb == "steal" ? "steal=" : "drinkevery=") + " (" + ScTraits.Marked(m) + ")"); return; }
+                    if (d == null) { output("[SC] " + m.Name + " has no trait with " + (verb == "steal" ? "steal=" : verb == "drink" ? "drinkevery=" : "outburst=") + " (" + ScTraits.Marked(m) + ")"); return; }
                     var summary = new StringBuilder();
                     bool did;
                     using (ScRegistry.Use(m))
                     {
                         int day = ScRegistry.Community.LastDay >= 0 ? ScRegistry.Community.LastDay : ScCommunity.Today;
-                        did = verb == "steal" ? ScHidden.Steal(m, d, summary, true) : ScHidden.Drink(m, d, day, summary, true);
+                        World w = ScCommunity.World;
+                        did = verb == "steal" ? ScHidden.Steal(m, d, summary, true)
+                            : verb == "drink" ? ScHidden.Drink(m, d, day, summary, true)
+                            : ScHidden.Outburst(m, d, day, summary, w != null ? w.GetGameRandom() : null, true);     // round H2
                         ScMorale.Recompute();
                     }
                     ScRegistry.SaveAtomic();

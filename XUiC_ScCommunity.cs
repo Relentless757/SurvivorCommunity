@@ -1702,6 +1702,9 @@ namespace SurvivorCommunity
             { "Squeamish", "scui_trait_squeamish" }, { "Clumsy", "scui_trait_clumsy" }, { "SteadyHands", "scui_trait_steadyhands" },
             // round H1: the hidden traits, shown once revealed (vanilla glyphs, as round m1t's first pick)
             { "Kleptomaniac", "ui_game_symbol_loot_sack" }, { "Alcoholic", "ui_game_symbol_drunk" },
+            // round H2
+            { "AngerIssues", "ui_game_symbol_explosion" }, { "Stubborn", "ui_game_symbol_lock" }, { "FormerMedic", "ui_game_symbol_healing_factor" },
+            { "CrackShot", "ui_game_symbol_head_shot" }, { "Survivalist", "ui_game_symbol_campfire" },
         };
 
         public static string TraitIcon(string trait)

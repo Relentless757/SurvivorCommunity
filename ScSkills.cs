@@ -341,6 +341,9 @@ namespace SurvivorCommunity
                 if (!(killed is EntityAlive) || killed is EntityPlayer) return;
                 bool ranged = HoldsRanged(npc);
                 m.Ranged = ranged;
+#if SC_V34
+                ScHidden.OnFight(m);              // round H2: her first kill reveals a revealon=fight trait (Crack Shot)
+#endif
                 Skill s = ranged ? Skill.Shooting : Skill.Fighting;
                 if (AddXp(m, s, 5f))
                 {

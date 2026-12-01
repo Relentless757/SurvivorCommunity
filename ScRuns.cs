@@ -65,6 +65,10 @@ namespace SurvivorCommunity
             if (kind == Resource.Luxury) { error = "scRunNoLuxury"; return false; }
             if (!ScCommunity.IsHost || !ScRegistry.Loaded) { error = "scHostOnly"; return false; }
             if (!CanSend(m, npc, out error)) return false;
+#if SC_V34
+            // round H2: Stubborn - here, where the run is ordered, never in CanSend (the window reads it to draw its buttons)
+            if (ScHidden.StubbornRefuses(m, "a supply run", out error)) return false;
+#endif
             // round md1: her medical kit topped up from the stockpile before the snapshot (TryCapture) takes it along; a hidden
             // run's parked body keeps it. Never blocks the run
             ScMedic.BeforeRun(m, npc, kind.ToString().ToLowerInvariant() + " run");
@@ -375,6 +379,9 @@ namespace SurvivorCommunity
                     else
 #endif
                     {
+#if SC_V34
+                        ScHidden.OnRunHome(m);        // round H2: her first supply run home reveals a revealon=run trait (Survivalist)
+#endif
                         c.Add(kind, yield);
                         ScSkills.AddXp(m, Skill.Wits, ScConfig.RunWitsXp);
                         if (SpecialtyFor(kind) == m.Specialty) ScSkills.AddSpecialtyXp(m, 3f);
