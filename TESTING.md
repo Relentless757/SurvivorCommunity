@@ -94,7 +94,7 @@ medical supplies"); her first revive or heal reveals it; a free bandage she neve
 star when it is revealed (once); her first fight (a kill of, or a hit from, a zombie, a raider or a hostile NPC - never an animal)
 reveals it. **Survivalist:** +1 bundle on every supply run; her first supply run home reveals
 it. Built on branch `ht2` (from int6 6d4e1c10: IN5 and H1 merged), DLL 0dbe2ec9; the H2 review's fixes on int6 (with IN5b), DLL
-4f10c47a, **not deployed**. No protocol change (13), no new Harmony target from H2 (257 of 257 resolve with IN5b's), no new save
+4f10c47a; **deployed 2026-12-01** (`port-3.4` 1baaec79, DLL 777fe35d, with IN5, IN5b, H1, H2 and the re-check fix). No protocol change (13), no new Harmony target from H2 (257 of 257 resolve with IN5b's), no new save
 key (`hstate=` gains `skill:`). Checked offline: the hidden-traits harness extended for H2 (208 checks after the review: the five
 traits' keys, rows, buffs and icons; the hidden pass about 1 in 7 each with its exclusions; for each trait concealed, no card row,
 Traits line, bio, small talk, mood line, buff or client snapshot naming it; Stubborn's refusals, the setting and the call sites;
@@ -177,7 +177,7 @@ death with no killer pays the player whose hit (or fire, or wound) was the fatal
 game raises no kill for, pays the last player who hurt it within `InfluenceKillsLastHitSeconds` (10). A player's real killing blow
 always wins, one kill still pays once, and a fall, spikes, another zombie or the console's kill still pay nobody. In the history:
 "killed a Screamer (zombieScreamer, by buffburningmolotov)", "(..., the killing hit)" or "(..., blew itself up after their hit)";
-the window still says "Killed a Screamer". Build `sc34_in5b` (the integration branch with round H1), **not deployed**. **No
+the window still says "Killed a Screamer". Build `sc34_in5b` (the integration branch with round H1), **deployed 2026-12-01** (`port-3.4` 1baaec79, DLL 777fe35d, with IN5, IN5b, H1, H2 and the re-check fix). **No
 protocol change (still 13), no save change**; one new patch (`EntityAlive::SetDead`, 257 targets; the hits ride the existing
 `EntityAlive::ProcessDamageResponseLocal` target). Checked offline: the Influence harness, 667 checks, 0 failures (31 new: a burn
 and a bleed finisher, a fire or wound a zombie gave, a fire block's burning with no player, a killing shot whose killer was
@@ -187,7 +187,7 @@ unlisted or dead victim, nested hits, at most 256 tracked and forgotten when the
 Influence off); the hidden-trait harness, the save round trip, 257 of 257 patch targets (client and server), voices 776/776, the
 guide import.
 
-**Round IN5b (review), 2026-12-01:** no majors; built in `sc34_in5b_fix` (not deployed). An electric fence's shock pays the fence's
+**Round IN5b (review), 2026-12-01:** no majors; built in `sc34_in5b_fix`, **deployed 2026-12-01** (`port-3.4` 1baaec79, DLL 777fe35d, with IN5, IN5b, H1, H2 and the re-check fix). An electric fence's shock pays the fence's
 owner (the game names the owner as the shock's instigator, as a turret or blade trap names its owner) - kept, and the texts that said a
 fence pays nothing are corrected; a hit on an unlisted entity (a buff's tick too) now builds nothing; the log warns at load when
 `InfluenceKillsLastHitSeconds` is 1-6 (a Cop explodes about 6.5 s after the hit that primes it, a Demolition zombie about 2.6 s).
@@ -233,7 +233,7 @@ blow decides who earns, as the game decides it for experience; a member followin
 (`InfluenceKillsByFollowers`, default true). Each kill is its own earn ("killed a Screamer (zombieScreamerFeral)" in the history, with the
 Leadership bonus and the daily cap); a burst of kills shows one message. The list is the new `InfluenceKills` setting (empty = off).
 The Influence view's how-to-earn list has an eighth line, "Killing special zombies: +2 to +50 (see the guide)", and the Community Guide's
-Influence topic one bullet. Build `sc34_in5`, **not deployed**. **No protocol change (still 13), no save change**; one new patch
+Influence topic one bullet. Build `sc34_in5`, **deployed 2026-12-01** (`port-3.4` 1baaec79, DLL 777fe35d, with IN5, IN5b, H1, H2 and the re-check fix). **No protocol change (still 13), no save change**; one new patch
 (`EntityClass::CopyFrom`, 256 targets). Checked offline: the Influence harness, 630 checks, 0 failures (the IN1-IN4 checks with the
 how-to-earn list at 8 lines, plus round IN5's: the setting's parse with bad entries skipped, 69 class names from the game's and the mods'
 own XML paying as listed, the * rule, the extends table the patch fills, the event, the judge and the drain, a follower's kill on and off,
@@ -241,7 +241,7 @@ one kill paid once, the switches, the Leadership bonus, the cap, the bursts' mes
 console); the save round trip ALL PASS; 256 of 256 patch targets (client and dedicated server assemblies); voices 776/776; the guide
 import up to date.
 
-**Round IN5 (review), 2026-12-01:** no majors; its fixes, built in `sc34_in5_fix` (not deployed): the setting's comment no longer names
+**Round IN5 (review), 2026-12-01:** no majors; its fixes, built in `sc34_in5_fix`, **deployed 2026-12-01** (`port-3.4` 1baaec79, DLL 777fe35d, with IN5, IN5b, H1, H2 and the re-check fix): the setting's comment no longer names
 the leadership mod; the texts now say a burn or bleed finisher pays no Influence even where the game gives its experience (the game
 awards that kill outside its kill event), and that a special still burning from a fire block when it dies pays nothing, even to the
 shot that kills it (the game clears its killer then) - crediting a burn's or a bleed's instigator waits for the user's decision; the
@@ -317,7 +317,7 @@ stockpile unit; found out when you open her inventory while it holds something s
 x1.25), which reveals her, and her clock restarts - while the Luxury is out, a withdrawal every second day; a round of drinks lifts
 her twice as much. Only new recruits roll one (the members you have keep what
 they have); a former member re-joining is not rolled again. Built on branch `ht1` (from port-3.4 c0a124a7), DLL b51619f5 after the
-review's fixes (0623bbc1 before), **not deployed**. No protocol change (13), no new Harmony target (255 of 255 resolve). Save keys `revealed=`, `moodmods=`, `hstate=`
+review's fixes (0623bbc1 before), **deployed 2026-12-01** (`port-3.4` 1baaec79, DLL 777fe35d, with IN5, IN5b, H1, H2 and the re-check fix). No protocol change (13), no new Harmony target (255 of 255 resolve). Save keys `revealed=`, `moodmods=`, `hstate=`
 (older builds ignore them and show hidden traits openly). Checked offline: the hidden-traits harness (the grammar; the rolls - the
 ordinary roll never gives one, the hidden pass about 33% at 0.33; the filters; the save round trip; the client snapshot never
 naming a concealed trait; the deployed build reading an H1 save; the daily tick; the reveals; the console), the save round trip,
