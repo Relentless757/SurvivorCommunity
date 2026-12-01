@@ -5294,7 +5294,11 @@ food. No protocol change (13), no new Harmony target (257); new save keys below,
   (`plantedTomato2` -> `plantedTomato3Harvest`) would otherwise count while growing and drop out when ripe. `EnsureTable`
   makes a first pass over `Block.list` for both facts. Vanilla's snowberry stays wild (its stage 2 grows into the plain
   block, but `plantedSnowberry3HarvestPlayer` exists), and no other vanilla plain block is grown into, so vanilla's table
-  is unchanged: 14 wild, 24 food, 9 medicinal, 9 other, 26 not crops. `CropKind(name)` alone treats every plain
+  is unchanged: 14 wild, 24 food, 9 medicinal, 9 other, 26 not crops. Known limits of a name rule (the re-check): if an
+  older-style mod also places that plain ripe block wild (its biomes or POIs), those wild copies count inside the zone;
+  and a modded seed for snowberry would count while growing and drop out when ripe (display only: snowberry is other).
+  `ApplyCropRule` zeroes the pre-FP1 counts at the first scan, so a rollover in the first second after loading an old
+  save (a catch-up of missed days) pays no garden food once. `CropKind(name)` alone treats every plain
   `...Harvest` as wild. Every other one counts, sorted by its
   **family** - the name after `planted` without a trailing `HarvestPlayer`/`Harvest` and the stage digits
   (`plantedGraceCorn3HarvestPlayer` is `GraceCorn`) - matched whole, any case: `MedicinalCrops` (default

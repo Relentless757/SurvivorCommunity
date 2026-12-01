@@ -141,7 +141,9 @@ chrysanthemum, cotton and hops, a few mushroom spores, some farm plots; F1 conso
 - [ ] **An older save:** load a save from before this build that had wild crops in its claim. Before walking home, the log
       says "the crop counts came from before round FP1 ... dropped", `sc status` shows `crops=0`, and the next rollover's
       garden gives nothing (no food for the old wild count). Walk home: within a few seconds the crops are the planted ones
-      only. Beds and facilities are the same as before the update throughout.
+      only. Beds and facilities are the same as before the update throughout. (Known, once per save: a day that rolls
+      over within about a second of loading - a catch-up of missed days at load - pays no garden food even with you at
+      home, because the base's chunks have not settled for their first recount yet.)
 - [ ] Save and load that save again: the crops are not dropped a second time (no "came from before round FP1" line).
 - [ ] **An outpost** at a building with a garden (captured before this build): its crop baseline goes to 0 at your first
       visit (the log says "crop baseline ... now 0 (round FP1)"), so 10 crops you plant there count for the built bonus.
