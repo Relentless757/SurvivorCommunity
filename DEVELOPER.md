@@ -5270,6 +5270,11 @@ props and makes vanilla's ham radio a way to the radio station. No protocol chan
   second recipe with no `craft_area` (the backpack; `tags="packMuleCrafting"` as vanilla's backpack recipes): 1 `radioHam`, 2
   `resourceElectricParts`, 2 `resourceDuctTape`, 60 s. The workbench recipe stays; SC's crafting code reads either (both
   count 1).
+- **Known limits** (the PW1 review, all cosmetic): a client's block change (a hit) sent as the power flips carries its
+  old meta and can flip the look back until the next power change or chunk load (vanilla's lights and speakers share this);
+  a session start can flap the look off and on once before the first power tick; near 18 or more neon signs the stand-in
+  loop `NeonSignLP` (MaxVoices 18) may not start until the next off/on; a pooled vanilla `radioHam` model keeps the
+  (disabled) `ScPoweredLook` and loop child and an explicit `_EmissionColor` equal to its own.
 
 ## How it hangs together (for modders)
 
