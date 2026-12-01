@@ -54,6 +54,8 @@ namespace SurvivorCommunity
                             KDeposit = "dep", KRequest = "req", KSiege = "siege", KFavor = "favor", KRescue = "rescue", KOutpostHeld = "ophold",
                             KHomeHeld = "home", KRetaken = "retake", KStipend = "stip", KThreat = "threat", KTake = "take", KTakeBack = "takeback",
                             KRadio = "radio", KRadioBack = "radioback", KGear = "gear", KOther = "other";
+        /// <summary>Round IN5: a special zombie the player killed, or one their follower killed (ScInfluenceKills.Reason); the argument is its name ("a Screamer").</summary>
+        public const string KKill = "kill", KKillFollower = "killf";
 
         // ------------------------------------------------------------------ the server ----
 
@@ -198,6 +200,17 @@ namespace SurvivorCommunity
                 return KStipend;
             }
             if (Prefix(r, "threatened ", null, out arg)) return KThreat;
+            // round IN5: a special kill (ScInfluenceKills.Reason) - the argument is its name, without the class in brackets
+            if (Prefix(r, "killed ", " (", out arg)) return KKill;
+            if (r.StartsWith("their follower ", StringComparison.Ordinal))
+            {
+                int k = r.LastIndexOf(" killed ", StringComparison.Ordinal);
+                if (k > 0)
+                {
+                    arg = Between(r, k + 8, " (");
+                    return KKillFollower;
+                }
+            }
             if (Prefix(r, "took a small ", " bundle from the stockpile", out arg)) return KTake;
             if (Prefix(r, "a small ", " bundle went back to the stockpile", out arg)) return KTakeBack;
             if (r.StartsWith("the withdrawal failed", StringComparison.Ordinal)) return KTakeBack;
@@ -469,7 +482,7 @@ namespace SurvivorCommunity
             return new[] { Fmt("scIn4PriceTake", Math.Max(0, t), Math.Max(0, v), Math.Max(0, l)), radio, gear };
         }
 
-        /// <summary>The Influence view's earn lines, one each (the server's config on every machine).</summary>
+        /// <summary>The Influence view's earn lines, one each (the server's config on every machine). Round IN5: eight, the kills' line fifth, after the fights' (the threat stays last).</summary>
         public static string[] EarnLines()
         {
             int dep = ScInfluenceEarn.PerUnit(Resource.Food), depV = ScInfluenceEarn.PerUnit(Resource.Meds);
@@ -479,6 +492,7 @@ namespace SurvivorCommunity
                 ScConfig.InfluenceRequestPercent == 100 ? Localization.Get("scIn4EarnRequest") : Fmt("scIn4EarnRequestPct", Math.Max(0, ScConfig.InfluenceRequestPercent)),
                 Fmt("scIn4EarnFavor", Math.Max(0, ScConfig.InfluenceFavor)),
                 Fmt("scIn4EarnFights", Math.Max(0, ScConfig.InfluenceRescue), Math.Max(0, ScConfig.InfluenceOutpostHeld), Math.Max(0, ScConfig.InfluenceBaseHeld)),
+                ScInfluenceKills.EarnLine(),            // round IN5: special zombie kills, the range here ("see the guide")
                 Fmt("scIn4EarnRetaken", Math.Max(0, ScConfig.InfluenceOutpostRetaken)),
                 Fmt("scIn4EarnStipend", Math.Max(0, ScConfig.InfluenceStipend), ScConfig.InfluenceStipendMorale, Math.Max(0, ScConfig.InfluenceStipendHigh),
                     ScConfig.HighMoraleThreshold),

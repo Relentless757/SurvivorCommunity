@@ -217,9 +217,9 @@ NAME_CLAMP = 'overflow="ClampContent" overflow_ellipsis="true" max_line_count="1
 # round IN4: the Influence view (in the morale panel, and in the no-community page's right panel)
 INF_ROWS, INF_ROW_TOP, INF_ROW_H = 8, 180, 21
 INF_PRICE_TOP, INF_PRICES = 354, 3
-INF_EARN_TOP, INF_EARNS = 446, 7
+INF_EARN_TOP, INF_EARNS = 446, 8              # round IN5: an eighth line, special kills (XUiC_ScCommunity.InfluenceEarns)
 INF_LINE_H = 19
-INF_STIPEND_Y = 614
+INF_STIPEND_Y = 633                           # round IN5: one line lower (was 614) for the eighth earn line
 # round gd1: the guide page over the window's body (from the resources strip to the panels' foot)
 GUIDE_TOP = RES_Y
 GUIDE_H = PAN_Y + PAN_H - RES_Y               # 796

@@ -1669,8 +1669,8 @@
 			<!-- MaxCommunities (PerPlayer / PerParty): the most communities players may start on this server. 0 = no
 			     limit. A player's own relations before they start one never count. -->
 			<property name="MaxCommunities" value="0" />
-			<!-- Influence (rounds IN1 to IN4): the community's opinion of each player, a currency players earn (deposits,
-			     favors, requests, defending, a daily stipend) and spend (taking from the stockpile, radio calls, a member's own
+			<!-- Influence (rounds IN1 to IN5): the community's opinion of each player, a currency players earn (deposits,
+			     favors, requests, defending, a daily stipend, special zombie kills) and spend (taking from the stockpile, radio calls, a member's own
 			     gear). Each player sees their own balance in the community window's header (press it for their recent changes,
 			     the prices and how to earn), on the Home Status panel and at the packing station; each earn and spend also
 			     shows as a message ("The home held: +20 Influence"). Admins see every balance with the console's
@@ -1761,6 +1761,33 @@
 			<property name="InfluenceRadioFighter" value="50" />
 			<property name="InfluenceRadioAllyDrop" value="50" />
 			<property name="InfluenceGearFactor" value="2" />
+			<!-- Influence for killing special zombies (round IN5). Each kill pays the player who made it, into their balance
+			     with their community (a player with no community holds it until they start or join one), with the leadership
+			     bonus (InfluenceLeadership) and InfluenceDailyCap as for every earn.
+			     InfluenceKills: what each kill pays, "class:amount" entries separated by commas; a class is an entity class
+			     name, written as the game writes it. Every variant pays as its type does: the game reads each class's
+			     "extends" line, and the nearest class on that line that the list names decides (so zombieScreamer:8 also pays
+			     for the feral, radiated and charged Screamers, and for another mod's zombie that extends one of them;
+			     zombieMutated, which extends zombieFatCop, pays its own 15). An amount of 0 stops it: that class and the ones
+			     that extend it pay nothing. An entry ending in * matches by name ("zombieRiot*:5" pays for every class whose
+			     name starts with zombieRiot) when no class on the line is named. A class not listed pays nothing, and so
+			     does every kill when the list is empty. Add other mods' zombies the same way. The default is vanilla's
+			     Spider 2, Cop 5, Screamer 8, Rancher 10, Chuck 15, Demolition 20, Mutated 15, Dire Wolf 15, Zombie Bear 20 and
+			     Grace 50, then Elisk's Zombie Pack's Hush 5, Mole 15, Charger 50, Conductor 35 and Reaper 25 (nothing happens
+			     for those without the pack), and AtmosphericWeather's hallucination spider at 0 (it dies at a touch). The game
+			     log lists, at each game start, how many classes each entry pays for; the console's "sc influence kills"
+			     shows the same, and "sc influence kills <class>" shows what one class pays and why.
+			     What counts as your kill: the game names you its killer, by the killing blow - a gun, a bow, melee, a thrown
+			     weapon or explosive, a vehicle you drive, or your turret, dart trap or blade trap. Nothing pays for a zombie
+			     that burns or bleeds to death (even when the game gives you its experience), dies on spikes or an electric
+			     fence, falls to its death, is killed by another zombie or by the console's kill or killall, or blows itself
+			     up (a Cop or a Demolition zombie); nor for one still burning from a fire block (a campfire, a forge, embers,
+			     a fire hazard) when it dies, even to the shot that kills it (the game names no killer then). One kill pays once, to the
+			     killer, however many hurt it. Zombies the community's own events bring (base attacks, sieges) pay too.
+			     InfluenceKillsByFollowers: true (default) = a kill by a member who is following you pays you; false = only
+			     your own kills pay. Other people's kills (an enclave's, another mod's hired survivors) never pay. -->
+			<property name="InfluenceKills" value="zombieSpider:2,zombieFatCop:5,zombieScreamer:8,zombieRancher:10,zombieChuck:15,zombieDemolition:20,zombieMutated:15,animalDireWolf:15,animalZombieBear:20,animalBossGrace:50,zombieHush:5,zombieMoleFeral:15,zombieCharger:50,zombieConductor:35,zombieReaper:25,zombieHallucinationSpider:0" />
+			<property name="InfluenceKillsByFollowers" value="true" />
 			<!-- CraftFromBaseStorage: true = SC switches on 0-SCore's Craft from Storage ("AdvancedRecipes ReadFromContainers",
 			     which a fresh 0-SCore ships off; round nc4) and, while you stand inside the community's
 			     home zone, crafting also finds ingredients in every box linked storage links (player-placed storage in the

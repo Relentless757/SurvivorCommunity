@@ -414,12 +414,19 @@ namespace SurvivorCommunity
         /// named one, else where they are; round IN1 (review): a player not in that community has only their kept entry changed, no grant,
         /// never its pool - none there: refused); "log [player]" - this session's changes. Round IN1 (review): the words are
         /// ScInfluence.ParseCommand's ("player" first addresses a player named log or list), the player ScInfluence.FindPlayer's (an exact
-        /// name beats a part of one; a platform id only when the server knows it).
+        /// name beats a part of one; a platform id only when the server knows it). Round IN5: "kills [class]" - ScInfluenceKills.ConsoleLines.
         /// </summary>
         private static void InfluenceCmd(List<string> p)
         {
             if (!ScRegistry.Loaded) { Output("[SC] the community data is not loaded here (sc influence runs on the server)"); return; }
-            const string usage = "[SC] usage: sc influence [list] | sc influence [player] <player> [add <n> | set <n>] | sc influence log [player] - the player: a name or entity id online, the name of a player with a balance, or a platform id the server knows (Steam_..., EOS_...); \"player\" first names a player called log or list";
+            const string usage = "[SC] usage: sc influence [list] | sc influence [player] <player> [add <n> | set <n>] | sc influence log [player] | sc influence kills [class] - the player: a name or entity id online, the name of a player with a balance, or a platform id the server knows (Steam_..., EOS_...); \"player\" first names a player called log, list or kills";
+            // round IN5: "sc influence kills [class]" - what special kills pay (InfluenceKills as read, each entry's classes here), or what one
+            // class pays and why ("player kills" names a player called kills)
+            if (p.Count >= 2 && p[1].Equals("kills", StringComparison.OrdinalIgnoreCase) && p.Count <= 3)
+            {
+                foreach (string line in ScInfluenceKills.ConsoleLines(p.Count == 3 ? p[2] : null)) Output("[SC] " + line);
+                return;
+            }
             string verb, arg, pid, who;
             bool set;
             long n;

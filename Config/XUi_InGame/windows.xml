@@ -1279,7 +1279,8 @@
 							<label depth="4" pos="20,-550" width="388" height="18" font_size="14" text="{infearn5}" color="{infearn5color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
 							<label depth="4" pos="20,-569" width="388" height="18" font_size="14" text="{infearn6}" color="{infearn6color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
 							<label depth="4" pos="20,-588" width="388" height="18" font_size="14" text="{infearn7}" color="{infearn7color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
-							<label depth="4" pos="20,-614" width="388" height="40" font_size="15" text="{infstipend}" color="206,178,120,255"/>
+							<label depth="4" pos="20,-607" width="388" height="18" font_size="14" text="{infearn8}" color="{infearn8color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							<label depth="4" pos="20,-633" width="388" height="40" font_size="15" text="{infstipend}" color="206,178,120,255"/>
 						</rect>
 					</rect>
 					<rect depth="0" name="noCommunityPage" pos="0,0" width="1500" height="924" visible="{nocommunity}">
@@ -1493,7 +1494,8 @@
 								<label depth="4" pos="20,-550" width="388" height="18" font_size="14" text="{infearn5}" color="{infearn5color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
 								<label depth="4" pos="20,-569" width="388" height="18" font_size="14" text="{infearn6}" color="{infearn6color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
 								<label depth="4" pos="20,-588" width="388" height="18" font_size="14" text="{infearn7}" color="{infearn7color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
-								<label depth="4" pos="20,-614" width="388" height="40" font_size="15" text="{infstipend}" color="206,178,120,255"/>
+								<label depth="4" pos="20,-607" width="388" height="18" font_size="14" text="{infearn8}" color="{infearn8color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+								<label depth="4" pos="20,-633" width="388" height="40" font_size="15" text="{infstipend}" color="206,178,120,255"/>
 							</rect>
 							<rect depth="0" name="ncFavourView" pos="0,0" width="428" height="696" visible="{ncfavview}">
 								<label depth="4" pos="20,-14" width="388" height="34" font_size="28" text_key="scUiNcFavours" color="226,219,203,255" upper_case="true"/>
@@ -2753,7 +2755,8 @@
 							<label depth="4" pos="20,-550" width="388" height="18" font_size="14" text="{infearn5}" color="{infearn5color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
 							<label depth="4" pos="20,-569" width="388" height="18" font_size="14" text="{infearn6}" color="{infearn6color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
 							<label depth="4" pos="20,-588" width="388" height="18" font_size="14" text="{infearn7}" color="{infearn7color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
-							<label depth="4" pos="20,-614" width="388" height="40" font_size="15" text="{infstipend}" color="222,206,163,255"/>
+							<label depth="4" pos="20,-607" width="388" height="18" font_size="14" text="{infearn8}" color="{infearn8color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+							<label depth="4" pos="20,-633" width="388" height="40" font_size="15" text="{infstipend}" color="222,206,163,255"/>
 						</rect>
 					</rect>
 					<rect depth="0" name="noCommunityPage" pos="0,0" width="1500" height="924" visible="{nocommunity}">
@@ -2978,7 +2981,8 @@
 								<label depth="4" pos="20,-550" width="388" height="18" font_size="14" text="{infearn5}" color="{infearn5color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
 								<label depth="4" pos="20,-569" width="388" height="18" font_size="14" text="{infearn6}" color="{infearn6color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
 								<label depth="4" pos="20,-588" width="388" height="18" font_size="14" text="{infearn7}" color="{infearn7color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
-								<label depth="4" pos="20,-614" width="388" height="40" font_size="15" text="{infstipend}" color="222,206,163,255"/>
+								<label depth="4" pos="20,-607" width="388" height="18" font_size="14" text="{infearn8}" color="{infearn8color}" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+								<label depth="4" pos="20,-633" width="388" height="40" font_size="15" text="{infstipend}" color="222,206,163,255"/>
 							</rect>
 							<rect depth="0" name="ncFavourView" pos="0,0" width="428" height="696" visible="{ncfavview}">
 								<label depth="4" pos="20,-14" width="388" height="34" font_size="28" text_key="scUiNcFavours" color="255,255,255,255" upper_case="true"/>

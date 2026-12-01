@@ -175,6 +175,8 @@ namespace SurvivorCommunity
                     try { ScTalkContext.Reset(); } catch (Exception e) { ScLog.Once("talk-reset", e); }     // round MP2 (part M): the talk context
                     ScMirror.OnWorldShuttingDown();          // round MP1: a client forgets the server's copy (its own try)
                     ScConfig.DropHeldStartDone();            // round mt1 (part C): a client's held game-start steps end with the world
+                    // round IN5 (review): the special kills of the last second paid before the registry's last save (its own try)
+                    try { ScInfluenceKills.DrainAtShutdown(); } catch (Exception e) { ScLog.Once("in5-drain-shutdown", e); }
                     ScRunners.OnWorldShuttingDown();   // first: runners in the world go back to their snapshot before the world is saved
                     ScEnclavePeople.OnWorldShuttingDown();   // enclave bodies recorded and taken out before the save (E2)
                     ScBands.OnWorldShuttingDown();           // band bodies the same, their walk re-planned from where they were (E13a)
@@ -202,6 +204,8 @@ namespace SurvivorCommunity
                 // round U4: an enemy you kill that was on a member is Bond for her (ScBond: queued here, written by the ticker)
                 ModEvents.EntityKilled.RegisterHandler((ref ModEvents.SEntityKilledData _d) => ScBond.OnEntityKilled(_d.KilledEntitiy, _d.KillingEntity));
 #endif
+                // round IN5: a special zombie's kill pays its killer Influence (ScInfluenceKills: judged and queued here, paid by the ticker)
+                ModEvents.EntityKilled.RegisterHandler((ref ModEvents.SEntityKilledData _d) => ScInfluenceKills.OnEntityKilled(_d.KilledEntitiy, _d.KillingEntity));
                 // a player who leaves with an NPC's inventory window open never sends its close (ScAmmo's remote-window guard)
                 ModEvents.PlayerDisconnected.RegisterHandler((ref ModEvents.SPlayerDisconnectedData _d) =>
                 {
@@ -316,6 +320,8 @@ namespace SurvivorCommunity
             if (ScCommunity.IsHost) ScAllies.OnGameStartDone();
             // round MP7 (review AP/F): m5 - PerParty with the game's AutoParty setting on: one warning (everyone joins the first founder's)
             if (ScCommunity.IsHost) ScParties.OnGameStartDone();
+            // round IN5: one line - what each InfluenceKills entry pays for in this game (its classes counted through the extends chain)
+            if (ScCommunity.IsHost) ScInfluenceKills.LogTable();
         }
 
 #if SC_V34
@@ -544,6 +550,8 @@ namespace SurvivorCommunity
             Add(t, "EntityAliveSDXV4::ProcessDamageResponseLocal", AccessTools.DeclaredMethod(typeof(EntityAliveSDXV4), "ProcessDamageResponseLocal", new[] { typeof(DamageResponse) }));
             // ScTeam.cs (round k1) - a player's landed hit on an enemy: you count in the team verdict only while you fight
             Add(t, "EntityAlive::ProcessDamageResponseLocal", AccessTools.DeclaredMethod(typeof(EntityAlive), "ProcessDamageResponseLocal", new[] { typeof(DamageResponse) }));
+            // round IN5 (ScInfluenceKills): each entity class's parent noted as the game builds it - a special zombie's variants pay as it does
+            Add(t, "EntityClass::CopyFrom", ScInfluenceKills.CopyFromTarget());
             Add(t, "Entity::PhysicsSetHeight", AccessTools.Method(typeof(Entity), "PhysicsSetHeight", new[] { typeof(float) }));
             Add(t, "EModelBase::StartRagdoll", AccessTools.Method(typeof(EModelBase), "StartRagdoll", new[] { typeof(float) }));
             Add(t, "EModelBase::FrameUpdateRagdoll", AccessTools.Method(typeof(EModelBase), "FrameUpdateRagdoll", new Type[0]));

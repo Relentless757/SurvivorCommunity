@@ -89,6 +89,7 @@
     <Compile Include="ScInfluenceEarn.cs" />   <!-- round IN2: Influence earnings - the earn moments, the Leadership bonus, the daily cap, who played today -->
     <Compile Include="ScInfluenceSpend.cs" />  <!-- round IN3: Influence spending - the stockpile's Take, the radio's acts, the deposit ceiling, the paying helpers -->
     <Compile Include="ScInfluenceView.cs" />   <!-- round IN4: Influence for the players - the receiver lines, the reply hints, this machine's own view -->
+    <Compile Include="ScInfluenceKills.cs" />  <!-- round IN5: Influence for special zombie kills - the table, the extends chain, the judge, the queue and its tells -->
     <Compile Include="ScAlliesParties.cs" />   <!-- round MP7 (part AP): land-claim allies (PerPlayer) and parties (PerParty) join and leave, how each player joined, Leave sticks -->
     <Compile Include="ScCommunityView.cs" />   <!-- round MP7 (part U): the derived block's mode=, role=, ownops=, cpl= and the view the window and the radial read -->
     <Compile Include="ScHomeState.cs" />       <!-- round MP6 (part H): the home's machinery per community - ScHomeState<T>, ScHomeTimer, ScHomeScope -->

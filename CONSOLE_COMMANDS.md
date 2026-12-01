@@ -336,7 +336,17 @@ This session's changes (at most `InfluenceHistory` per player): one player's, in
 console's community. Each line has the day, the community, the change, the reason and the balance after. Round IN2: each earn
 is a line with its reason (a request, a favor, a rescue, the stipend's day; the Leadership bonus and anything
 past `InfluenceDailyCap` are noted in it). Round IN3: each spend too (a bundle taken, a refund, a radio call, a member's gear
-change with her score before and after and what she joined with).
+change with her score before and after and what she joined with). Round IN5: each special kill too ("killed a Screamer
+(zombieScreamerFeral)", or "their follower Mia killed ...").
+
+### `sc influence kills [class]` [READ]
+Round IN5: what killing special zombies pays (README section 5). Bare: `InfluenceKills` as the server reads it (how many
+entries, the range, any entry it skipped, whether a follower's kill pays the player), this session's counts (listed kills seen,
+credited, paid), then one line per entry with its amount and the entity classes of this game it pays for (variants and children
+through their extends lines), or that this game has none (another mod's zombie, not installed). With a class: what a kill of it
+pays, the entry that decides, its extends chain, and how the kill reads in a player's history. Put `player` first for a player
+named `kills` (`sc influence player kills`).
+Example: `sc influence kills zombieScreamerRadiated`
 
 (`sc morale`, `sc drinks` and `sc day` are in section 1.)
 

@@ -3,7 +3,8 @@ namespace SurvivorCommunity
     /// <summary>
     /// Round IN1: the config keys of Influence (ScInfluence) - the master switch, the starting grant, the shared pool and the session
     /// history's length. Round IN2: what each earn pays, the Survivor Origins Leadership bonus and the daily cap (ScInfluenceEarn). Round IN3: what
-    /// each spend costs - the stockpile's Take, the radio's acts, a member's own gear (ScInfluenceSpend, ScInfluenceGear). Kept apart from ScConfig.cs's long lists, as ScConfigStuck. Config/blocks.xml, block ConfigSurvivorCommunity,
+    /// each spend costs - the stockpile's Take, the radio's acts, a member's own gear (ScInfluenceSpend, ScInfluenceGear). Round IN5: what killing
+    /// a special zombie pays and whether a follower's kill counts (ScInfluenceKills). Kept apart from ScConfig.cs's long lists, as ScConfigStuck. Config/blocks.xml, block ConfigSurvivorCommunity,
     /// after MaxCommunities; each key is commented there.
     /// </summary>
     public static partial class ScConfig
@@ -87,6 +88,24 @@ namespace SurvivorCommunity
         /// </summary>
         public static int InfluenceGearFactor = 2;
 
+        // ---- round IN5: special zombie kills (ScInfluenceKills; the user's numbers of 2026-12-01) ----
+        /// <summary>
+        /// Round IN5: InfluenceKills' default - the user's numbers: vanilla's special zombies (Spider, Cop, Screamer, Rancher, Chuck, Demolition,
+        /// Mutated, Dire Wolf, Zombie Bear, Grace), then Elisk's Zombie Pack's (Hush, Mole, Charger, Conductor, Reaper; its Mole's base class
+        /// is zombieMoleFeral). AtmosphericWeather's hallucination spider extends zombieSpiderFeral and dies at a touch: listed at 0.
+        /// </summary>
+        public const string InfluenceKillsDefault = "zombieSpider:2,zombieFatCop:5,zombieScreamer:8,zombieRancher:10,zombieChuck:15,zombieDemolition:20,"
+                                                    + "zombieMutated:15,animalDireWolf:15,animalZombieBear:20,animalBossGrace:50,"
+                                                    + "zombieHush:5,zombieMoleFeral:15,zombieCharger:50,zombieConductor:35,zombieReaper:25,"
+                                                    + "zombieHallucinationSpider:0";
+        /// <summary>
+        /// Round IN5: what killing a special zombie pays, "class:amount" entries separated by commas; each class's variants and children pay as
+        /// it does (its extends chain: the nearest class listed decides; 0 stops it); "name*:n" matches by name. Empty: no kill pays.
+        /// </summary>
+        public static string InfluenceKills = InfluenceKillsDefault;
+        /// <summary>Round IN5: a kill by one of SC's members who follows a player pays that player (false: only the player's own kills pay).</summary>
+        public static bool InfluenceKillsByFollowers = true;
+
         private static void ResetInfluence()
         {
             Influence = true;
@@ -118,6 +137,9 @@ namespace SurvivorCommunity
             InfluenceRadioFighter = 50;
             InfluenceRadioAllyDrop = 50;
             InfluenceGearFactor = 2;
+            // round IN5: special zombie kills
+            InfluenceKills = InfluenceKillsDefault;
+            InfluenceKillsByFollowers = true;
         }
 
         private static void ParseInfluence(DynamicProperties p)
@@ -151,6 +173,11 @@ namespace SurvivorCommunity
             ParseInt(p, "InfluenceRadioFighter", ref InfluenceRadioFighter, 0, 100000);
             ParseInt(p, "InfluenceRadioAllyDrop", ref InfluenceRadioAllyDrop, 0, 100000);
             ParseInt(p, "InfluenceGearFactor", ref InfluenceGearFactor, 0, 100);
+            // round IN5: special zombie kills - present replaces the default (an empty value: no kill pays); entries are read (and a bad one
+            // warned about) by ScInfluenceKills.Current
+            string kills;
+            if (p.Values.TryGetValue("InfluenceKills", out kills)) InfluenceKills = (kills ?? "").Trim();
+            ParseBoolKey(p, "InfluenceKillsByFollowers", ref InfluenceKillsByFollowers);
         }
 
         /// <summary>The config line's Influence part.</summary>
@@ -168,7 +195,9 @@ namespace SurvivorCommunity
                    // round IN3: the spends
                    + "; spends: take " + InfluenceTake + "/" + InfluenceTakeValuable + "/" + InfluenceTakeLuxury + " a unit (meds and ammo, luxury), radio "
                    + (InfluenceRadio ? "drop " + InfluenceRadioDrop + ", scout " + InfluenceRadioScout + ", ally fighter " + InfluenceRadioFighter + ", ally drop " + InfluenceRadioAllyDrop : "free")
-                   + ", member gear " + InfluenceGearFactor + " x the score lost";
+                   + ", member gear " + InfluenceGearFactor + " x the score lost"
+                   // round IN5: special zombie kills
+                   + "; kills: " + ScInfluenceKills.ConfigText();
         }
     }
 }
