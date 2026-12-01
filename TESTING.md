@@ -147,6 +147,9 @@ sites; Crack Shot's star; Survivalist's bundle; each reveal; the console), the s
       reveal)"). Take her out: shooting a deer or a wolf changes nothing; the first zombie she kills, or the first hit she
       takes from a zombie, brings the toast "... <name>: Crack Shot." and her Shooting is one star higher at once (window and
       card); "(given)" in `sc traits hidden`.
+- [ ] Crack Shot, a bandit: another concealed Crack Shot (`sc traits <name> add CrackShot`) takes on a hostile NPC (an
+      0-XNPCCore bandit, not a zombie) and kills it: the same toast and star at the kill (a re-check fix: the kill of a dead
+      NPC used to never count).
 - [ ] Crack Shot, once: `sc traits <name> conceal CrackShot`, then `sc traits <name> reveal CrackShot`: the toast again, but no
       second star. Save, quit and load, conceal and reveal again: still no second star. A `sc traits <name> add CrackShot` on
       an existing member gets the star at its reveal too.

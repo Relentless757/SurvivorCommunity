@@ -5169,7 +5169,10 @@ plus one hook per order path or event; every hook is server-side and asks `ScReg
   one would put it in her bag or at her feet), taken out again if 0-XNPCCore still does not see it; the down record keeps what was
   given and how many she held before (`Down.Given`, `GivenBefore`), and `LetGo` - every end of her job - takes one back when she
   holds more than before (the treatment never used it: refused, the patient up or dead first, let go). While her body is unloaded
-  or her inventory window open it waits (`giveBack`, each second in `Medics`; session only). `sc downed` counts given, taken back
+  or her inventory window open it waits (`giveBack`, each second in `Medics`; session only). Known limits, one item at most
+  (accepted): a save and quit while she is on her way or a take-back waits, or her death holding it, leaves it with her; the
+  player can take it out of an open window before it goes back; and the count test is "more than before", so the same item
+  added or used by something else during her job can shift which one goes back. `sc downed` counts given, taken back
   and waiting. `ScMedic.ItemCount` / `TakeOneOf` are the window-and-bag count and take. `OnMedicSent` reveals her as she is sent, before the "goes to revive" line names her ("a
   former medic"). While concealed, `MedicConcealed` keeps her out of the "nobody revives" message's name. `FreeHeal` (in
   `ScStockpile.DailyConsume`, after Fast Healer, before the clinic and the Meds bundles): an injured resident at home is patched
@@ -5182,7 +5185,10 @@ plus one hook per order path or event; every hook is server-side and asks `ScReg
   carry the stars) is marked given in `OnJoin`. `revealon=fight` (`RevealOn`): `ScSkills.OnEntityKilled` (`OnFight`) and the
   damage response's postfix (`Patches_Trust.Patch_DamageResponse` -> `OnHitTaken`), both through `IsFightFoe`: a zombie (zombie
   animals too, by the `zombie` tag), SC's raiders, or a framework NPC that is not a member and is her enemy
-  (`EntityTargetingUtilities.IsEnemy`) - never an animal, a player or one of her own.
+  (`EntityTargetingUtilities.IsEnemy`) - never an animal, a player or one of her own. The kill runs after the death, and
+  SCore's `IsEnemy` is false for any dead target, so a dead NPC counts when it was her attack or revenge target or when
+  `IsEnemyByFaction` (from her commander, else her) says so (the re-check). `IsFightFoe` never throws (false), so the kill's
+  experience after it always comes.
 - **Survivalist**: `runbundles=1` counts in `ScRuns.Yield` while concealed (an effect, not a name). `revealon=run`: `OnRunHome`
   in `ScRuns.Resolve` (a hidden supply run, not a mining run, before `c.Add`) and `ScRunners.EnterBack` (a physical run back in),
   both with `save: false` (`ScDaily.Run` and `EnterBack` save right after). `OnMedicSent` keeps its save: nothing in the downed

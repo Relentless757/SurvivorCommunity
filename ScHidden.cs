@@ -412,14 +412,29 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round H2 (the review): a fight for revealon=fight - a zombie (zombie animals too: the "zombie" tag), SC's raiders, or any
         /// other framework NPC that is not one of the community and is her enemy (0-XNPCCore's bandits, a hostile survivor). Never an
-        /// animal (a deer, a wolf), a player or one of her own.
+        /// animal (a deer, a wolf), a player or one of her own. A dead foe (the kill path: OnEntityKilled runs after the death) is
+        /// judged by her targets and SCore's faction test, because SCore's IsEnemy is false for any dead target (the H2 re-check).
+        /// Never throws: false on any error, so the kill's experience after it is never skipped.
         /// </summary>
         public static bool IsFightFoe(EntityAlive her, EntityAlive a)
         {
-            if (a == null || ReferenceEquals(a, her) || a is EntityPlayer) return false;
-            if (a is EntityEnemy) return !(a is EntityEnemyAnimal) || a.HasAnyTags(ZombieTag);
-            if (!ScNpc.IsFramework(a) || ScRegistry.GetMember(a.entityId) != null) return false;
-            return ScXnpc.IsRaider(a) || (her != null && EntityTargetingUtilities.IsEnemy(her, a));
+            try
+            {
+                if (a == null || ReferenceEquals(a, her) || a is EntityPlayer) return false;
+                if (a is EntityEnemy) return !(a is EntityEnemyAnimal) || a.HasAnyTags(ZombieTag);
+                if (!ScNpc.IsFramework(a) || ScRegistry.GetMember(a.entityId) != null) return false;
+                if (ScXnpc.IsRaider(a)) return true;
+                if (her == null) return false;
+                if (!a.IsDead()) return EntityTargetingUtilities.IsEnemy(her, a);
+                if (ReferenceEquals(her.GetAttackTarget(), a) || ReferenceEquals(her.GetRevengeTarget(), a)) return true;
+                Entity commander = EntityTargetingUtilities.GetCommander(her);
+                return EntityTargetingUtilities.IsEnemyByFaction(commander != null ? commander : her, a);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("hidden-fight-foe", e);
+                return false;
+            }
         }
 
         /// <summary>
