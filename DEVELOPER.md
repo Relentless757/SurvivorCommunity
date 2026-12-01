@@ -5263,8 +5263,8 @@ props and makes vanilla's ham radio a way to the radio station. No protocol chan
   voices at runtime, but those play through SC's own sources, not sounds.xml.) When a clip exists, only the property changes.
 - **Ham radios** (decisions 44-45): `Config/blocks.xml` appends `CanPickup` true and `DescriptionKey` `scRadioHamDesc` to
   vanilla's `radioHam` (a plain `Block`, so `Block.OnBlockActivated` picks it up at once, giving the ham radio itself, and
-  `GetActivationText` shows vanilla's own "Press E to Pick Up: Ham Radio"). Vanilla refuses it in a trader's area and in
-  another player's land claim in survival (`World.CanPickupBlockAt`), and a damaged one must be repaired first. The wrench
+  `GetActivationText` shows vanilla's own "Press E to Pick Up: Ham Radio"). Vanilla refuses it in a trader's area (only while
+  `SandboxUseTraderArea` is `Default`) and in another player's land claim in survival (`World.CanPickupBlockAt`), and a damaged one must be repaired first. The wrench
   harvest is unchanged. No vanilla quest, loot list, recipe or challenge names `radioHam` (its `challenge_elec_parts` tag
   counts harvests, not pickups); a quest POI's reset puts its ham radio back. `Config/recipes.xml` gives `scRadioStation` a
   second recipe with no `craft_area` (the backpack; `tags="packMuleCrafting"` as vanilla's backpack recipes): 1 `radioHam`, 2

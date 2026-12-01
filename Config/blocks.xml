@@ -2854,7 +2854,7 @@
 	</append>
 	<!-- Round PW1 (decisions 44-45): vanilla's ham radio (plain deco in many buildings, the traders' among them) can be picked
 	     up, and crafts into a radio station in the backpack (recipes.xml). Vanilla's own rules still refuse the pickup inside a
-	     trader's area and in another player's land claim (World.CanPickupBlockAt), and a damaged one must be repaired first.
+	     trader's area (while the trader-area sandbox option is at its default) and in another player's land claim (World.CanPickupBlockAt), and a damaged one must be repaired first.
 	     The wrench harvest for parts is unchanged. No vanilla quest, loot list or recipe names radioHam. -->
 	<append xpath="/blocks/block[@name='radioHam']">
 		<property name="CanPickup" value="true" />

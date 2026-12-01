@@ -12,7 +12,7 @@
 - **The radio station looks and sounds powered:** without power its dials are dark and it is silent; with power they light
   up and it hums quietly (a stand-in sound until SC has its own radio static). What it does hasn't changed, and every
   player sees the same (section 10).
-- **Ham radios:** the ham radios in buildings can be picked up (not in a trader's compound or another player's land claim)
+- **Ham radios:** the ham radios in buildings can be picked up (not in a trader's compound, with the default trader-area setting, or another player's land claim)
   and turned into a Radio Station in your backpack with 2 electrical parts and 2 duct tape. The workbench recipe stays, and
   a wrench still takes a ham radio apart for parts (sections 10 and 18).
 

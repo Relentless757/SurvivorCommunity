@@ -1330,8 +1330,8 @@ The **Guard Tower** kit puts up a wooden watch tower with a Watch Post on its de
 
 Craft a **Radio Station** at a **workbench** (15 forged iron, 6 electrical parts, 4 mechanical parts, 10 polymer scrap),
 or in your **backpack** from a **ham radio** (1 ham radio, 2 electrical parts, 2 duct tape). Ham radios sit in many
-buildings: press **E** on one to pick it up. You can't take one from a trader's compound or from another player's land
-claim, and a wrench still takes one apart for parts.
+buildings: press **E** on one to pick it up. You can't take one from a trader's compound (with the game's default trader-area
+setting) or from another player's land claim, and a wrench still takes one apart for parts.
 
 It is a powered block: **wire it like a light**. Hold **E** and pick **Use the radio** while it has power. Without power
 its dials are dark and it is silent; with power they light up and it hums quietly (a stand-in sound for now).
