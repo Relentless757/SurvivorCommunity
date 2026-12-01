@@ -1543,7 +1543,7 @@ namespace SurvivorCommunity
             if (d < '1' || d > '0' + TraitSlots) return false;
             int i = d - '1';
             string field = name.Substring(6);
-            string trait = sel != null && i < sel.Traits.Count ? sel.Traits[i] : null;
+            string trait = sel != null ? ScTraits.ShownAt(sel, i) : null;     // round H1: a concealed hidden trait is never shown
             switch (field)
             {
                 case "name": value = trait != null ? ScTraits.Display(trait) : ""; return true;
@@ -1700,6 +1700,8 @@ namespace SurvivorCommunity
             { "Haggler", "scui_trait_haggler" }, { "FastHealer", "scui_trait_fasthealer" }, { "IronStomach", "scui_trait_ironstomach" },
             { "Bookworm", "scui_trait_bookworm" }, { "GunNut", "scui_trait_gunnut" }, { "Brawler", "scui_trait_brawler" },
             { "Squeamish", "scui_trait_squeamish" }, { "Clumsy", "scui_trait_clumsy" }, { "SteadyHands", "scui_trait_steadyhands" },
+            // round H1: the hidden traits, shown once revealed (vanilla glyphs, as round m1t's first pick)
+            { "Kleptomaniac", "ui_game_symbol_loot_sack" }, { "Alcoholic", "ui_game_symbol_drunk" },
         };
 
         public static string TraitIcon(string trait)
@@ -1750,7 +1752,7 @@ namespace SurvivorCommunity
         private static string BondSuffix(Member m)
         {
             string t = ScBond.Term(m);
-            return t.Length > 0 ? " - " + t : "";
+            return (t.Length > 0 ? " - " + t : "") + ScHidden.MoodSuffix(m);     // round H1: her timed terms (" - Withdrawal -10")
         }
 #endif
 
@@ -1800,9 +1802,11 @@ namespace SurvivorCommunity
 
         private static string TraitText(Member m)
         {
-            if (m.Traits.Count == 0) return "-";
+            // round H1: the traits shown (a concealed hidden trait is never named)
+            List<string> shown = ScTraits.Shown(m);
+            if (shown.Count == 0) return "-";
             var sb = new StringBuilder();
-            for (int i = 0; i < m.Traits.Count; i++) { if (i > 0) sb.Append(", "); sb.Append(ScTraits.Display(m.Traits[i])); }
+            for (int i = 0; i < shown.Count; i++) { if (i > 0) sb.Append(", "); sb.Append(ScTraits.Display(shown[i])); }
             return sb.ToString();
         }
 

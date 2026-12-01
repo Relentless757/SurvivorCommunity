@@ -4,6 +4,8 @@
   Dire Wolf 15, a Demolition zombie or Zombie Bear 20 and Grace 50, with every variant alike (and Elisk's Zombie Pack's Hush,
   Mole, Reaper, Conductor and Charger); a kill by a member following you counts as yours. The new `InfluenceKills` setting
   holds the list, so other mods' zombies can be added (section 5).
+- **Hidden traits:** about one new recruit in three joins with a trait you don't know yet. It isn't on their card until
+  something gives it away, they confide in you, or they've been with you for 10 days (section 4).
 
 # Survivor Community 0.1.0 pre-release 5
 

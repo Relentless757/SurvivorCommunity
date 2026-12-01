@@ -1930,6 +1930,13 @@ namespace SurvivorCommunity
                     m.Traits.Clear();
                     foreach (string t in val.Split(',')) if (t.Trim().Length > 0) m.Traits.Add(t.Trim());
                     break;
+#if SC_V34
+                // round H1 (hidden traits, ScHidden): the hidden traits known, her timed mood terms, the server's bookkeeping
+                // (keys older builds ignore; absent = none)
+                case "revealed": ScHidden.DecodeRevealed(m, val); break;
+                case "moodmods": ScHidden.DecodeMoodMods(m, val); break;
+                case "hstate": ScHidden.DecodeState(m, val); break;
+#endif
                 case "run":
                 {
                     string[] kv = val.Split(':');
@@ -2918,7 +2925,23 @@ namespace SurvivorCommunity
             for (int i = 0; i < Member.SkillCount; i++) { if (i > 0) sk.Append(','); sk.Append(ScNames.SkillKeys[i]).Append(':').Append(m.Skills[i].Level).Append(':').Append(m.Skills[i].Xp); }
             sb.AppendLine("skills=" + sk);
             sb.AppendLine("spec=" + m.Specialty + ":" + m.SpecLevel + ":" + m.SpecXp);
+#if SC_V34
+            // round H1 (hidden traits): a client never gets a concealed trait - not in traits=, not in a mood term, never hstate=.
+            // revealed= goes to clients too (only names traits= already shows), so their filter (ScTraits.Conceals) agrees
+            List<string> traits = forClients ? ScTraits.Shown(m) : m.Traits;
+            if (traits.Count > 0) sb.AppendLine("traits=" + string.Join(",", traits.ToArray()));
+            string revealed = ScHidden.EncodeRevealed(m);
+            if (revealed != null) sb.AppendLine("revealed=" + Clean(revealed));
+            string moodMods = ScHidden.EncodeMoodMods(m, forClients);
+            if (moodMods != null) sb.AppendLine("moodmods=" + Clean(moodMods));
+            if (!forClients)
+            {
+                string hstate = ScHidden.EncodeState(m);
+                if (hstate != null) sb.AppendLine("hstate=" + Clean(hstate));
+            }
+#else
             if (m.Traits.Count > 0) sb.AppendLine("traits=" + string.Join(",", m.Traits.ToArray()));
+#endif
             if (m.Status == MemberStatus.OnRun) sb.AppendLine("run=" + ScNames.Key(m.RunKind) + ":" + m.RunEndDay);
             if (m.Status == MemberStatus.Garrison && !heldPost) sb.AppendLine("outpost=" + m.OutpostId);
             if (heldPost) sb.AppendLine("posted=" + m.OutpostId);                       // round op1 (a key older builds ignore)

@@ -127,8 +127,14 @@ namespace SurvivorCommunity
 
         private static void Write(EntityBuffs b, Member m)
         {
-            // every slot written, an unused one as 0 (read back as no trait): a shorter trait list replaces a longer one
-            for (int i = 0; i < MaxTraits; i++) b.SetCustomVar(traitVars[i], i < m.Traits.Count ? TraitCode(m.Traits[i]) : 0f);
+            // every slot written, an unused one as 0 (read back as no trait): a shorter trait list replaces a longer one.
+            // Round H1: only the traits shown - these '%' cvars reach every client, so a concealed hidden trait is never written
+            // (a profile only ever holds what the player knows; Read marks a hidden one it finds as known)
+            for (int i = 0; i < MaxTraits; i++)
+            {
+                string t = ScTraits.ShownAt(m, i);
+                b.SetCustomVar(traitVars[i], t != null ? TraitCode(t) : 0f);
+            }
             for (int i = 0; i < Member.SkillCount; i++) b.SetCustomVar(skillVars[i], Math.Max(1, m.Skills[i].Level));
             b.SetCustomVar(SpecVar, (int)m.Specialty);
             b.SetCustomVar(SpecLevelVar, Math.Max(1, m.SpecLevel));
@@ -150,6 +156,8 @@ namespace SurvivorCommunity
                 if (!b.HasCustomVar(traitVars[i])) continue;
                 string name = TraitFor((int)b.GetCustomVar(traitVars[i]));
                 if (name != null && !m.Traits.Contains(name)) m.Traits.Add(name);
+                // round H1: a hidden trait in a profile was written because the player knew it (Write skips a concealed one)
+                if (name != null && ScTraits.IsHidden(name) && !ScTraits.IsRevealed(m, name)) m.Revealed.Add(name);
             }
             for (int i = 0; i < Member.SkillCount; i++)
             {
@@ -171,6 +179,8 @@ namespace SurvivorCommunity
             if (p == null) return false;
             m.Traits.Clear();
             m.Traits.AddRange(p.Traits);
+            m.Revealed.Clear();                 // round H1: the hidden traits she brought are known (Read marked them)
+            m.Revealed.AddRange(p.Revealed);
             for (int i = 0; i < Member.SkillCount; i++)
             {
                 m.Skills[i].Level = p.Skills[i].Level;

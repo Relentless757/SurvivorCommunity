@@ -217,7 +217,7 @@ namespace SurvivorCommunity
             float f = 1f;
             if (m == null) return f;
             for (int i = 0; i < m.Traits.Count; i++) { TraitDef t = ScTraits.Find(m.Traits[i]); if (t != null) f *= t.AimMult; }
-            return f;
+            return f * ScHidden.AimMult(m);      // round H1: a withdrawal day's aim error (withdrawalaim=)
         }
 
         /// <summary>
@@ -258,6 +258,7 @@ namespace SurvivorCommunity
                     TraitDef t = ScTraits.Find(m.Traits[i]);
                     if (t == null || t.DefenseBonus == 0) continue;
                     sum += t.DefenseBonus;
+                    if (ScTraits.Conceals(m, m.Traits[i])) continue;     // round H1: counted, never named while concealed
                     int n;
                     counts.TryGetValue(t.Name, out n);
                     counts[t.Name] = n + 1;
@@ -385,10 +386,12 @@ namespace SurvivorCommunity
             {
                 string name = m.Traits[i];
                 TraitDef t = ScTraits.Find(name);
-                o.Add(name + " (" + ScTraits.Display(name) + "): " + (t == null ? "NOT in this config's trait table (kept, no effect)" : KeysText(t))
+                string mark = t != null && t.Hidden > 0 ? (ScTraits.Conceals(m, name) ? " [hidden]" : " [revealed]") : "";     // round H1
+                o.Add(name + mark + " (" + ScTraits.Display(name) + "): " + (t == null ? "NOT in this config's trait table (kept, no effect)" : KeysText(t))
                       + " - " + ScTraits.Describe(name));
             }
             if (m.Traits.Count == 0) o.Add("no traits");
+            if (ScHidden.HasHidden(m) || m.MoodMods.Count > 0) o.Add(ScHidden.StateLine(m));     // round H1
             o.Add("now: eats " + ScTraits.FoodUnits(m) + " a day" + (ScTraits.NoHungerMood(m) ? " (hunger spares her mood)" : "")
                   + ", supply runs up to +" + ScTraits.RunBundles(m, Resource.Food, 99) + " on food, +" + ScTraits.RunBundles(m, Resource.Materials, 99) + " on materials"
                   + ", mood on a night watch +" + NightWatchMood(m) + (SituationalMood(m) != 0 ? " (on it now)" : "") + ", wakes for a horde " + WakesForAttack(m)
@@ -429,6 +432,14 @@ namespace SurvivorCommunity
             if (t.WearMult != 1f) parts.Add("wear=" + F(t.WearMult));
             if (t.AimMult != 1f) parts.Add("aim=" + F(t.AimMult));
             if (t.Excludes.Count > 0) parts.Add("excludes=" + string.Join("/", t.Excludes.ToArray()));
+            if (t.Hidden > 0) parts.Add("hidden=" + t.Hidden);                                    // round H1: hidden traits
+            if (t.StealChance > 0f) parts.Add("steal=" + F(t.StealChance));
+            if (t.StealReveal > 0) parts.Add("stealreveal=" + t.StealReveal);
+            if (t.DrinkEvery > 0) parts.Add("drinkevery=" + t.DrinkEvery);
+            if (t.WithdrawalMood != 0) parts.Add("withdrawal=" + t.WithdrawalMood);
+            if (t.WithdrawalAim != 1f) parts.Add("withdrawalaim=" + F(t.WithdrawalAim));
+            if (t.DrinksMult != 1f) parts.Add("drinksmult=" + F(t.DrinksMult));
+            if (t.MedicReveal > 0) parts.Add("medicreveal=" + t.MedicReveal);
             if (t.Needs.Count > 0) parts.Add("waits for " + string.Join("+", t.Needs.ToArray()) + (ScFeatures.Pending(t) ? " (coming later)" : ""));
             return string.Join(",", parts.ToArray());
         }

@@ -273,6 +273,7 @@ namespace SurvivorCommunity
                 ScActivities.Tick(player);             // the round of drinks: its real-time countdown (round wl)
 #if SC_V34
                 ScBond.Tick(w, player);               // round U4: queued Bond events into the records, the blood moon survived together
+                ScHidden.Tick(w, player);             // round H1: Bond at HiddenRevealBond reveals a hidden trait at once (every 5 s)
 #endif
                 ScMorale.SyncHud(player);
                 ScLeadership.Publish(player);          // sc_followers / sc_inzone / sc_morale_high for SurvivorOrigins' Leadership
@@ -819,6 +820,9 @@ namespace SurvivorCommunity
                 else if (ScRelations.Several) ScRelations.DailyCommunity(day, player, summary);
                 ScBaseAttack.Daily(day);                 // the Defence morale part fades
                 ScScan.Run(false);                     // beds / facilities / crops (unloaded chunks keep their last count)
+#if SC_V34
+                ScHidden.Daily(day, summary);            // round H1: hidden traits - mood terms end, a drinker drinks, a thief steals, the reveals
+#endif
                 ScStockpile.DailyConsume(day, summary);
 #if SC_V34
                 ScBond.Daily(day);                       // round U4: every member's Bond fades toward 0 (before the moods are recomputed)

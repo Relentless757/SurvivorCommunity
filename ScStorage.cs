@@ -365,6 +365,45 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>
+        /// Round H1 (hidden traits: a Kleptomaniac's theft, ScHidden.Steal): takes one piece of the first stack in the home zone's
+        /// linked storage that pick accepts - stackable or not, but never an item with a quality (a weapon, a tool, armor) - and
+        /// hands it back as a stack of one. The same boxes as TakeOneInZone (ZoneBoxes: loaded, player-placed, not open or locked
+        /// against the community), the slot written pushed to the views that show it. False when no box holds one.
+        /// </summary>
+        public static bool TakeOneWhere(Func<ItemValue, bool> pick, out ItemStack taken, out Vector3i box)
+        {
+            taken = null;
+            box = Vector3i.zero;
+            try
+            {
+                if (pick == null) return false;
+                foreach (KeyValuePair<Vector3i, TEFeatureStorage> b in ZoneBoxes())
+                {
+                    ItemStack[] items = b.Value.ItemGrid.items;
+                    for (int k = 0; k < items.Length; k++)
+                    {
+                        ItemStack s = items[k];
+                        if (s == null || s.IsEmpty() || s.itemValue == null || s.count <= 0 || s.itemValue.HasQuality || !pick(s.itemValue)) continue;
+                        taken = new ItemStack(s.itemValue.Clone(), 1);
+                        b.Value.UpdateSlot(k, s.count > 1 ? new ItemStack(s.itemValue.Clone(), s.count - 1) : ItemStack.Empty.Clone());
+                        b.Value.SetModified();
+                        ScStorageServer.Invalidate(b.Key);
+                        box = b.Key;
+                        Pushed(new List<KeyValuePair<Vector3i, int>> { new KeyValuePair<Vector3i, int>(b.Key, k) });
+                        return true;
+                    }
+                }
+                return false;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("storage-take-where", e);
+                taken = null;
+                return false;
+            }
+        }
+
         /// <summary>Stacks that still hold something (takes leave empty entries until the next view).</summary>
         public static int LiveStacks()
         {

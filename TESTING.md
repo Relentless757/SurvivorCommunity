@@ -68,6 +68,14 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `TauntMaxDistance`, say a line now: it prints how far away and in which direction they are, the path (Voice Control's player
   or SC's own source), the range and about how loud it is where you stand, and the log prints the source's settings.
 
+**Hidden traits (round H1)**
+
+- `sc traits hidden` lists every member's hidden traits (concealed or revealed), what each did so far and how close it is
+  to its reveal; `sc traits` marks them `[hidden]` in the table and `(hidden)` / `(revealed)` in the member list.
+- `sc traits <name> add Kleptomaniac` (or `Alcoholic`) gives one, concealed; `sc traits <name> reveal [trait]` reveals it
+  (toast, ledger line), `conceal <trait>` hides it again; `sc traits <name> steal` / `drink` make the theft or the drink
+  happen now (no chance roll, any day). `sc bond <name> set 8` and `settime` test the Bond and 10-day reveals.
+
 ## Round IN5 (2026-12-01): Influence for special zombie kills
 
 Why: the user asked for Influence from killing special zombies, with their own numbers: Spider 2, Cop 5, Screamer 8, Rancher 10,
@@ -150,6 +158,82 @@ stranger with her id, a record with no class, no leader id on a listen host, the
       per kill.
 - [ ] A client on the IN4 build (protocol 13) still connects: its kill messages show as their keys (`scIn5Kill`) and its history rows
       as the zombie's name alone, until it has this build's Localization too.
+
+## Round H1 (2026-12-01): hidden traits, Kleptomaniac and Alcoholic
+
+Why: ROADMAP section 6 (hidden traits). About one new recruit in three (`HiddenTraitChance` 0.33) joins with one hidden trait.
+It does what it does from her first day, but nothing shows it - not her card, the community window, the quest giver's bio,
+her buff icons, her profile, or anything sent to a client - until it is revealed: by its own event, by her Bond reaching 8, after
+10 days as a member, or (Alcoholic) by a Medicine specialist of 3 stars or more at home. Then a toast and a ledger line ("You've
+learned something about Mara: Kleptomaniac.") and the trait joins her card. **Kleptomaniac:** a daily 20% chance to take one
+Luxury, then Meds, then Ammo item from a crate in the home into her own pack (with the home and her body loaded), else one
+stockpile unit; found out when you open her inventory while it holds something she took, or at her third theft.
+**Alcoholic:** drinks 1 Luxury every 2 days at home (a round of drinks counts); with none, a withdrawal day (mood -10, aim error
+x1.25), which reveals her, and her clock restarts - while the Luxury is out, a withdrawal every second day; a round of drinks lifts
+her twice as much. Only new recruits roll one (the members you have keep what
+they have); a former member re-joining is not rolled again. Built on branch `ht1` (from port-3.4 c0a124a7), DLL b51619f5 after the
+review's fixes (0623bbc1 before), **not deployed**. No protocol change (13), no new Harmony target (255 of 255 resolve). Save keys `revealed=`, `moodmods=`, `hstate=`
+(older builds ignore them and show hidden traits openly). Checked offline: the hidden-traits harness (the grammar; the rolls - the
+ordinary roll never gives one, the hidden pass about 33% at 0.33; the filters; the save round trip; the client snapshot never
+naming a concealed trait; the deployed build reading an H1 save; the daily tick; the reveals; the console), the save round trip,
+the Influence harness, voices 776/776 and the guide import - all pass.
+
+**Single player** (a save with a home and a few members; F1 console)
+- [ ] `sc traits`: Kleptomaniac and Alcoholic are in the table, marked `[hidden]`, each "50.0% of the hidden pass"; the line
+      "hidden traits: HiddenTraits True, HiddenTraitChance 0.33 of new recruits, reveal at Bond 8, after 10 days". Your existing
+      members show no hidden trait.
+- [ ] `sc traits sim 5000`: "with a hidden trait:" about 33%, and "a hidden trait in the ordinary roll: 0 (as it should be)".
+- [ ] Recruit several new survivors (or `sc recruit <name>` on survivors you meet): with DebugLogging on, the log says "hidden
+      trait: <name> ... joins with ..." for about one in three (`sc traits hidden` lists them either way). For each of those, the talk card, the community window's three trait rows and its
+      "Traits:" line show only her two ordinary traits - no third row, no "????" - and `sc traits hidden` lists her `[hidden]`.
+- [ ] **Kleptomaniac, the inventory reveal.** `sc traits <name> add Kleptomaniac` on a resident ("a [hidden] trait is concealed").
+      Put a beer (or a first aid bandage, or some ammo) in a crate at home. `sc traits <name> steal`: one goes from the crate
+      ("- 1 Beer went missing from the crates", no name); her card and window still show two traits.
+- [ ] Talk to her, "Show me your inventory": the beer is in her pack, and at once the toast "You've learned something about
+      <name>: Kleptomaniac." The community window's recent days start with the same line; her card and window now show
+      Kleptomaniac as the third trait with a loot-sack icon (its tooltip: "Takes things: ...").
+- [ ] **Kleptomaniac, the third theft.** Another resident: `sc traits <name> add Kleptomaniac`; take every Luxury, medical and
+      ammo item out of the home's crates; `sc give luxury 1`, `sc give meds 1`. Three `sc traits <name> steal`: "- 1 luxury unit
+      went missing from the stockpile", "- 1 medical unit ...", then (with ammo in the stockpile) the third names her ("- <name>
+      took 1 ammo unit from the stockpile") with the toast. With none of the three anywhere: "nothing happened".
+- [ ] Sleep through a few nights with a concealed Kleptomaniac resident at home: now and then (about one day in five) the
+      day's summary says something went missing; `sc traits hidden` counts her thefts.
+- [ ] **Alcoholic.** `sc traits <name> add Alcoholic` on a resident; `sc give luxury 1`. `sc traits <name> drink`: the luxury
+      is gone, no line (concealed). `sc traits <name> drink` again with none left: the toast "... <name>: Alcoholic.", the line
+      "- <name> had no luxury to drink and is in withdrawal", her mood in the window 10 lower and ending " - Withdrawal -10";
+      `sc traits <name>` says "aim error x1.25".
+- [ ] The next rollover (sleep): the withdrawal term is gone and no new one comes the next day; with still no luxury, the day after
+      that is a withdrawal day again (one every second day), each with its line. With luxury in the stockpile she drinks one every
+      second day ("- <name> drank 1 luxury unit"). Her trait's tooltip reads "every 2 days ... mood -10 ... 2 times as much"; set
+      `drinkevery=3,withdrawal=-15` on Alcoholic in blocks.xml and restart: it reads "every 3 days ... mood -15".
+- [ ] A concealed Kleptomaniac whose inventory you keep open: `sc traits <name> steal` takes a stockpile unit, never an item into
+      the open pack (the log says "her inventory is open" with DebugLogging on).
+- [ ] With DebugLogging off, recruit until someone joins with a hidden trait and let a concealed one drink or steal: the F1
+      console shows no line naming the hidden trait (the "joined the community" line lists only her two traits); the reveal line
+      does show.
+- [ ] Prepare a round of drinks at the campfire: her mood rises by the round's morale twice (compare with a member of the same
+      mood before), and that day counts as her drink.
+- [ ] **Reveal by a medic.** A concealed Alcoholic (`add`) and a resident Medicine specialist of 3 stars or more (`sc spec <name>
+      set Medicine 3`): at the next rollover the toast. With only a 2-star medic, or the Alcoholic being the only medic: no reveal.
+- [ ] **Reveal by Bond.** A concealed trait, then `sc bond <name> set 8`: within about 5 seconds the toast.
+- [ ] **Reveal by days.** A new recruit with a concealed trait, then `settime` 10 days ahead: the toast at the rollover.
+- [ ] **Leaving and coming back.** A member with a revealed hidden trait asked to leave: talk to her - her card still shows it;
+      recruit her again: still known, and no second hidden trait. One with a concealed trait asked to leave: her card shows only
+      two traits.
+- [ ] **Settings.** `HiddenTraits` false: `sc traits sim` reports "HiddenTraits off" and 0%; a concealed Kleptomaniac or Alcoholic
+      does nothing at the rollover and never reveals. `HiddenTraitChance` 1: every new recruit joins with one.
+- [ ] Save, quit and load: `sc traits hidden` lists the same states (concealed, revealed, thefts, last drink day, a withdrawal
+      term until its day).
+
+**Dedicated server** (owner A and player B in A's community; every machine on this build; the server console or an admin's F1)
+- [ ] A new recruit with a hidden trait (`sc traits hidden` on the server): on B's machine her card and the window show only her
+      two ordinary traits, no empty row, no buff icon for it.
+- [ ] `sc traits <name> reveal` on the server: A and B both get the toast, each in their own language; within a second both
+      windows show the third trait and the ledger line.
+- [ ] A concealed Kleptomaniac: `sc traits <name> steal` with an item in a home crate, then B opens her inventory: the toast for
+      both A and B, and B's panel shows the item.
+- [ ] An Alcoholic with no luxury: `sc traits <name> drink` until the withdrawal: B's window shows her mood ending
+      " - Withdrawal -10" once she is revealed, and the third trait.
 
 ## Round nc4, part 2 (2026-11-30): the user's decisions on 0-XNPCCore 3.4.07
 

@@ -85,6 +85,11 @@ namespace SurvivorCommunity
                     // round MP6 (part G): another community's member - neither SC's panel nor SCore's screen (talk only: decision 4),
                     // the panel switched off or not
                     if (XUiC_ScMemberInvGroup.IsForeign(npc)) { XUiC_ScMemberInvGroup.RefuseForeign(__0, __1, npc); return false; }
+#if SC_V34
+                    // round H1: the host's own player opens her inventory (SC's panel or SCore's screen alike): a concealed thief
+                    // holding what she took is found out (a remote player's open: ScAmmo.Patch_RemoteWindowOpen)
+                    if (npc != null && ScRegistry.Loaded) ScHidden.OnInventoryOpened(npc.entityId);
+#endif
                     if (!ScConfig.MemberInventoryPanel) return true;
                     if (!XUiC_ScMemberInvGroup.IsMember(npc)) return true;
                     if (XUiC_ScMemberInvGroup.Open(__0, __1, npc)) return false;

@@ -159,9 +159,11 @@ namespace SurvivorCommunity
             string spec = m.Specialty != Specialty.None
                 ? Fmt("scQgBioSpec", Localization.Get(ScNames.LocKey(m.Specialty)), Math.Max(1, m.SpecLevel))
                 : Localization.Get("scQgBioNoSpec");
-            if (m.Traits.Count == 0) return spec;
+            // round H1: the traits shown (a concealed hidden trait is never named)
+            List<string> shown = ScTraits.Shown(m);
+            if (shown.Count == 0) return spec;
             var names = new List<string>();
-            for (int i = 0; i < m.Traits.Count && i < 3; i++) names.Add(ScTraits.Display(m.Traits[i]));
+            for (int i = 0; i < shown.Count && i < 3; i++) names.Add(ScTraits.Display(shown[i]));
             return spec + " " + Fmt("scQgBioTraits", string.Join(", ", names.ToArray()));
         }
 
