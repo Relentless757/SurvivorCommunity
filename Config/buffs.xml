@@ -111,5 +111,11 @@
 		<!-- round H1: hidden traits - put on only once the trait is revealed (ScTraits.ApplyBuffs skips a concealed one) -->
 		<buff name="traitSC_Kleptomaniac" name_key="scTraitKleptomaniac" description_key="scTraitKleptomaniacDesc" icon="ui_game_symbol_loot_sack" remove_on_death="true"><stack_type value="ignore"/></buff>
 		<buff name="traitSC_Alcoholic" name_key="scTraitAlcoholic" description_key="scTraitAlcoholicDesc" icon="ui_game_symbol_drunk" remove_on_death="true"><stack_type value="ignore"/></buff>
+		<!-- round H2 -->
+		<buff name="traitSC_AngerIssues" name_key="scTraitAngerIssues" description_key="scTraitAngerIssuesDesc" icon="ui_game_symbol_explosion" remove_on_death="true"><stack_type value="ignore"/></buff>
+		<buff name="traitSC_Stubborn" name_key="scTraitStubborn" description_key="scTraitStubbornDesc" icon="ui_game_symbol_lock" remove_on_death="true"><stack_type value="ignore"/></buff>
+		<buff name="traitSC_FormerMedic" name_key="scTraitFormerMedic" description_key="scTraitFormerMedicDesc" icon="ui_game_symbol_healing_factor" remove_on_death="true"><stack_type value="ignore"/></buff>
+		<buff name="traitSC_CrackShot" name_key="scTraitCrackShot" description_key="scTraitCrackShotDesc" icon="ui_game_symbol_head_shot" remove_on_death="true"><stack_type value="ignore"/></buff>
+		<buff name="traitSC_Survivalist" name_key="scTraitSurvivalist" description_key="scTraitSurvivalistDesc" icon="ui_game_symbol_campfire" remove_on_death="true"><stack_type value="ignore"/></buff>
 	</append>
 </configs>

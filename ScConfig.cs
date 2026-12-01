@@ -89,6 +89,28 @@ namespace SurvivorCommunity
         public float DrinksMult = 1f;
         /// <summary>medicreveal=N: a Medicine specialist of N stars or more at home (not herself) reveals the trait (Alcoholic 3). 0 = never.</summary>
         public int MedicReveal;
+        // ---- round H2 (2026-12-01, hidden traits: Anger Issues, Stubborn, Former Medic, Crack Shot, Survivalist) ----
+        /// <summary>outburst=p: a daily chance of an outburst while her mood is under OutburstBelow (Anger Issues 0.25). 0 = never.</summary>
+        public float OutburstChance;
+        /// <summary>outburstbelow=N: outbursts only while her mood is under this (Anger Issues 40).</summary>
+        public int OutburstBelow = 40;
+        /// <summary>outburstmood=N: the mood term an outburst puts on her and on the resident she blows up at (Anger Issues -5).</summary>
+        public int OutburstMood = -5;
+        /// <summary>outburstdays=N: how many days that term lasts (Anger Issues 2).</summary>
+        public int OutburstDays = 2;
+        /// <summary>
+        /// stubborn=N: she refuses to follow, go on a run, take a watch or staff an outpost while her mood is under N (Stubborn 25;
+        /// the StubbornRefuses setting turns it off). 0 = never.
+        /// </summary>
+        public int StubbornBelow;
+        /// <summary>
+        /// medic=N: she acts as a resident medic though not a Medicine specialist - she revives the downed at home, with a bandage SC
+        /// gives her when she has none of her own - and patches up N injured members a day at home with no Meds bundle (Former
+        /// Medic 1). 0 = none.
+        /// </summary>
+        public int FreeMedic;
+        /// <summary>revealon=fight|run: the trait reveals at her first fight - a kill, or a hit from a zombie or a raider (Crack Shot) - or her first supply run home (Survivalist). "" = no such event.</summary>
+        public string RevealOn = "";
     }
 
     /// <summary>
@@ -3867,6 +3889,17 @@ namespace SurvivorCommunity
                         case "withdrawalaim": t.WithdrawalAim = Math.Max(0.1f, Math.Min(3f, float.Parse(v, CultureInfo.InvariantCulture))); break;
                         case "drinksmult": t.DrinksMult = Math.Max(0f, Math.Min(10f, float.Parse(v, CultureInfo.InvariantCulture))); break;
                         case "medicreveal": t.MedicReveal = Math.Max(0, Math.Min(Member.MaxStars, int.Parse(v, CultureInfo.InvariantCulture))); break;
+                        // ---- round H2 (hidden traits): the new keys (TraitDef) ----
+                        case "outburst": t.OutburstChance = Math.Max(0f, Math.Min(1f, float.Parse(v, CultureInfo.InvariantCulture))); break;
+                        case "outburstbelow": t.OutburstBelow = Math.Max(0, Math.Min(101, int.Parse(v, CultureInfo.InvariantCulture))); break;
+                        case "outburstmood": t.OutburstMood = Math.Max(-100, Math.Min(100, int.Parse(v, CultureInfo.InvariantCulture))); break;
+                        case "outburstdays": t.OutburstDays = Math.Max(1, Math.Min(30, int.Parse(v, CultureInfo.InvariantCulture))); break;
+                        case "stubborn": t.StubbornBelow = Math.Max(0, Math.Min(101, int.Parse(v, CultureInfo.InvariantCulture))); break;
+                        case "medic": t.FreeMedic = Math.Max(0, Math.Min(20, int.Parse(v, CultureInfo.InvariantCulture))); break;
+                        case "revealon":
+                            if (v.Equals("fight", StringComparison.OrdinalIgnoreCase) || v.Equals("run", StringComparison.OrdinalIgnoreCase)) t.RevealOn = v.ToLowerInvariant();
+                            else ScLog.Warn("config trait " + name + ": revealon '" + v + "' is not fight or run - ignored");
+                            break;
                         case "skill":
                         {
                             string[] sk = v.Split(':');

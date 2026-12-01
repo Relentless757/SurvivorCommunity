@@ -440,6 +440,11 @@ namespace SurvivorCommunity
             if (t.WithdrawalAim != 1f) parts.Add("withdrawalaim=" + F(t.WithdrawalAim));
             if (t.DrinksMult != 1f) parts.Add("drinksmult=" + F(t.DrinksMult));
             if (t.MedicReveal > 0) parts.Add("medicreveal=" + t.MedicReveal);
+            if (t.OutburstChance > 0f)                                                         // round H2
+                parts.Add("outburst=" + F(t.OutburstChance) + ",outburstbelow=" + t.OutburstBelow + ",outburstmood=" + t.OutburstMood + ",outburstdays=" + t.OutburstDays);
+            if (t.StubbornBelow > 0) parts.Add("stubborn=" + t.StubbornBelow);
+            if (t.FreeMedic > 0) parts.Add("medic=" + t.FreeMedic);
+            if (t.RevealOn.Length > 0) parts.Add("revealon=" + t.RevealOn);
             if (t.Needs.Count > 0) parts.Add("waits for " + string.Join("+", t.Needs.ToArray()) + (ScFeatures.Pending(t) ? " (coming later)" : ""));
             return string.Join(",", parts.ToArray());
         }

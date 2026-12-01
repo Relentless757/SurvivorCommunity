@@ -33,6 +33,8 @@ namespace SurvivorCommunity
     {
         /// <summary>The withdrawal's MoodMod.Why (its window label is scMoodMod_withdrawal).</summary>
         public const string WhyWithdrawal = "withdrawal";
+        /// <summary>Round H2: an outburst's terms - hers ("outburst", carrying the trait) and the resident's she blew up at ("argument").</summary>
+        public const string WhyOutburst = "outburst", WhyArgument = "argument";
         /// <summary>The toast's and the ledger line's row: "You've learned something about {0}: {1}."</summary>
         public const string RevealKey = "scHiddenRevealed";
         /// <summary>How many taken item names Member.Stolen keeps (the newest).</summary>
@@ -43,6 +45,7 @@ namespace SurvivorCommunity
         private static readonly Resource[] StealOrder = { Resource.Luxury, Resource.Meds, Resource.Ammo };
 
         private static int rolled, revealedCount, theftsItem, theftsUnit, theftsNone, drinks, withdrawals;
+        private static int refusals, freeHealCount, outbursts;      // round H2
         /// <summary>Community id -> the real time of its next Bond check (Tick).</summary>
         private static readonly Dictionary<int, float> nextTick = new Dictionary<int, float>();
 
@@ -50,6 +53,8 @@ namespace SurvivorCommunity
         public static void Reset()
         {
             rolled = revealedCount = theftsItem = theftsUnit = theftsNone = drinks = withdrawals = 0;
+            refusals = freeHealCount = outbursts = 0;              // round H2
+            freeHeals.Clear();
             nextTick.Clear();
         }
 
@@ -57,7 +62,8 @@ namespace SurvivorCommunity
         public static string Report()
         {
             return "hidden traits rolled " + rolled + ", revealed " + revealedCount + ", thefts " + theftsItem + " item(s) + " + theftsUnit
-                   + " unit(s) (" + theftsNone + " with nothing to take), drinks " + drinks + ", withdrawals " + withdrawals;
+                   + " unit(s) (" + theftsNone + " with nothing to take), drinks " + drinks + ", withdrawals " + withdrawals
+                   + ", refusals " + refusals + ", free heals " + freeHealCount + ", outbursts " + outbursts;     // round H2
         }
 
         // ------------------------------------------------------------------ the hidden pass ----
@@ -133,6 +139,7 @@ namespace SurvivorCommunity
                     if (t != null)
                     {
                         m.Traits.Add(t);
+                        JoinSkill(m, t);                 // round H2: Crack Shot's star (RollStart ran before the hidden pass)
                         rolled++;
                         // the H1 review: Verbose - the F1 console would otherwise give it away (sc traits hidden shows it to an admin)
                         ScLog.Verbose("hidden trait: " + m.Name + " (id " + m.Id + ") joins with " + t + " (hidden until it is revealed)");
@@ -324,6 +331,238 @@ namespace SurvivorCommunity
             return null;
         }
 
+        // ------------------------------------------------------------------ round H2: the join's skill, the reveal events ----
+
+        /// <summary>
+        /// Round H2: a hidden trait rolled at the join with skill= (Crack Shot +1 Shooting) gets its stars now - ScSkills.RollStart, which
+        /// gives the other traits theirs, ran before the hidden pass. Never past MaxStars; the XP matches the stars. Her body's cvars
+        /// are stamped after (Admit) or when her body is made (OnTheWay).
+        /// </summary>
+        private static void JoinSkill(Member m, string trait)
+        {
+            TraitDef d = ScTraits.Find(trait);
+            if (d == null || !d.HasSkill || d.SkillBonusStars == 0) return;
+            SkillState s = m.Skill(d.SkillBonus);
+            s.Level = Math.Max(1, Math.Min(Member.MaxStars, s.Level + d.SkillBonusStars));
+            s.Xp = ScSkills.NeededFor(d.SkillBonus, s.Level);
+        }
+
+        /// <summary>Reveals each concealed trait of hers with revealon= this event (fight, run). The server only; never throws.</summary>
+        private static void RevealOn(Member m, string evt, string how)
+        {
+            try
+            {
+                if (m == null || !ScRegistry.Loaded || !ScConfig.HiddenTraits) return;
+                foreach (string t in new List<string>(m.Traits))
+                {
+                    if (!ScTraits.Conceals(m, t)) continue;
+                    TraitDef d = ScTraits.Find(t);
+                    if (d != null && string.Equals(d.RevealOn, evt, StringComparison.OrdinalIgnoreCase)) Reveal(m, t, how, true);
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("hidden-reveal-on-" + evt, e);
+            }
+        }
+
+        /// <summary>Round H2: ScSkills.OnEntityKilled - her kill is her first fight for a revealon=fight trait (Crack Shot).</summary>
+        public static void OnFight(Member m) { RevealOn(m, "fight", "her first fight"); }
+
+        /// <summary>
+        /// Round H2 (Patches_Trust's damage response, the host): a member hit by a zombie or a raider is in a fight too - the other half
+        /// of a revealon=fight trait's event (a kill is the first). A player's hit never counts. Never throws.
+        /// </summary>
+        public static void OnHitTaken(EntityAlive body, DamageSource src)
+        {
+            try
+            {
+                if (body == null || src == null || !ScRegistry.Loaded || !ScConfig.HiddenTraits) return;
+                Member m = ScRegistry.GetMember(body.entityId);
+                if (m == null || !HasConcealed(m)) return;
+                World w = ScCommunity.World;
+                EntityAlive by = w != null ? w.GetEntity(src.getEntityId()) as EntityAlive : null;
+                if (by == null || by is EntityPlayer || !(by is EntityEnemy || ScXnpc.IsRaider(by))) return;
+                RevealOn(m, "fight", "her first fight (hit by " + by.EntityName + ")");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("hidden-hit-taken", e);
+            }
+        }
+
+        /// <summary>
+        /// Round H2: a supply run is home (ScRuns.Resolve for a hidden run, ScRunners.EnterBack for a physical one) - her first is the
+        /// reveal of a revealon=run trait (Survivalist). Before the run's own news, which names no trait.
+        /// </summary>
+        public static void OnRunHome(Member m) { RevealOn(m, "run", "her first supply run home"); }
+
+        // ------------------------------------------------------------------ round H2: Stubborn ----
+
+        /// <summary>
+        /// Round H2: does she refuse this order for a trait with stubborn=N (her mood under N), with StubbornRefuses and HiddenTraits on?
+        /// Asked only where an order is carried out on the server - Follow, a run's or a mining run's Send, an outpost posting, a watch
+        /// assignment - never by the windows' read checks, so the player gives the order and hears her refuse it. A refusal reveals
+        /// the trait (the first refusal is its event). error: the refusal's row, scRefuseStubborn (her words). The P2 rule
+        /// (RefuseOrdersBelowMood, 0) is ScConfig.RefusesForMood's and stays for everyone.
+        /// </summary>
+        public static bool StubbornRefuses(Member m, string order, out string error)
+        {
+            error = null;
+            try
+            {
+                if (m == null || !ScRegistry.Loaded || !ScConfig.HiddenTraits || !ScConfig.StubbornRefuses) return false;
+                for (int i = 0; i < m.Traits.Count; i++)
+                {
+                    TraitDef t = ScTraits.Find(m.Traits[i]);
+                    if (t == null || t.StubbornBelow <= 0 || m.Mood >= t.StubbornBelow) continue;
+                    refusals++;
+                    error = RefusalText(m);
+                    Say(m, t.Name, "hidden trait: " + m.Name + " (" + t.Name + (ScTraits.Conceals(m, t.Name) ? ", hidden" : "") + ") refuses " + order
+                                   + " - mood " + m.Mood + " under " + t.StubbornBelow);
+                    Reveal(m, m.Traits[i], "her first refusal (" + order + ", mood " + m.Mood + ")", true);
+                    return true;
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("hidden-stubborn", e);
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Stubborn's refusal in her words, her name first (scRefuseStubborn's {0}) - formatted here, as the window's other named
+        /// refusals are: the error goes on to a reply (key or text), a tooltip and ScWatch.ErrorText, which all take text.
+        /// </summary>
+        private static string RefusalText(Member m)
+        {
+            try { return string.Format(Localization.Get("scRefuseStubborn"), m.Name); }
+            catch (FormatException) { return "scRefuseStubborn"; }
+        }
+
+        // ------------------------------------------------------------------ round H2: Former Medic ----
+
+        /// <summary>The medic= of her traits (the most of them), 0 when none - or when she may not be a medic (Squeamish) or HiddenTraits is off.</summary>
+        public static int FreeMedic(Member m)
+        {
+            if (m == null || !ScConfig.HiddenTraits || !ScTraitEffects.CanBeMedic(m)) return 0;
+            int n = 0;
+            for (int i = 0; i < m.Traits.Count; i++) { TraitDef t = ScTraits.Find(m.Traits[i]); if (t != null && t.FreeMedic > n) n = t.FreeMedic; }
+            return n;
+        }
+
+        /// <summary>Round H2 (ScDowned): does she act as a resident medic for the downed though not a Medicine specialist (medic=)?</summary>
+        public static bool ActsAsMedic(Member m) { return FreeMedic(m) > 0; }
+
+        /// <summary>
+        /// Round H2 (ScDowned.Send): is she a medic only by a concealed medic= trait (not a Medicine specialist)? Then a downed
+        /// member's "nobody revives" message never names her as the medic who could not come.
+        /// </summary>
+        public static bool MedicConcealed(Member m)
+        {
+            if (m == null || m.Specialty == Specialty.Medicine) return false;
+            string t = MedicTrait(m);
+            return t != null && ScTraits.Conceals(m, t);
+        }
+
+        private static string MedicTrait(Member m)
+        {
+            for (int i = 0; i < m.Traits.Count; i++) { TraitDef t = ScTraits.Find(m.Traits[i]); if (t != null && t.FreeMedic > 0) return m.Traits[i]; }
+            return null;
+        }
+
+        /// <summary>
+        /// Round H2 (ScDowned.Send): she is sent to revive a downed member - the first time is the reveal of her medic= trait, before
+        /// the "goes to revive" line names her. A Medicine specialist with the trait reveals it the same way.
+        /// </summary>
+        public static void OnMedicSent(Member medic, string patient)
+        {
+            try
+            {
+                string t = medic != null ? MedicTrait(medic) : null;
+                if (t == null || !ScTraits.Conceals(medic, t)) return;
+                Reveal(medic, t, "she goes to revive " + patient, true);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("hidden-medic-sent", e);
+            }
+        }
+
+        /// <summary>Session only: a free medic's heals used, by member id: (day, count).</summary>
+        private static readonly Dictionary<int, KeyValuePair<int, int>> freeHeals = new Dictionary<int, KeyValuePair<int, int>>();
+
+        /// <summary>
+        /// Round H2 (ScStockpile.DailyConsume, after Fast Healer): an injured member at home patched up for free by a resident at home
+        /// with medic= heals left today (not herself, not injured, not missing; never a Squeamish one) - no Meds bundle, no clinic place.
+        /// The first heal reveals the trait; the day's line names her. True when it was done (the caller counts her healed).
+        /// </summary>
+        public static bool FreeHeal(Member injured, int day, StringBuilder summary)
+        {
+            try
+            {
+                if (injured == null || !injured.Injured || !ScRegistry.Loaded || !ScConfig.HiddenTraits) return false;
+                if (!CanSteal(injured)) return false;      // nearby: the patient at home too (a resident, not missing)
+                Member best = null;
+                int left = 0;
+                foreach (Member o in ScRegistry.Members.Values)
+                {
+                    if (ReferenceEquals(o, injured) || o.Status != MemberStatus.Resident || o.Injured || ScMissing.IsMissing(o)) continue;
+                    int n = FreeMedic(o);
+                    if (n <= 0) continue;
+                    KeyValuePair<int, int> used;
+                    int u = freeHeals.TryGetValue(o.Id, out used) && used.Key == day ? used.Value : 0;
+                    if (n - u > left) { left = n - u; best = o; }
+                }
+                if (best == null) return false;
+                KeyValuePair<int, int> was;
+                int done = freeHeals.TryGetValue(best.Id, out was) && was.Key == day ? was.Value : 0;
+                freeHeals[best.Id] = new KeyValuePair<int, int>(day, done + 1);
+                injured.Injured = false;
+                freeHealCount++;
+                string t = MedicTrait(best);
+                Say(best, t, "hidden trait: " + best.Name + " (" + t + (ScTraits.Conceals(best, t) ? ", hidden" : "") + ") patches up " + injured.Name + " - no Meds bundle used");
+                if (ScTraits.Conceals(best, t)) Reveal(best, t, "she patched up " + injured.Name + " for free", false);
+                Line(summary, "scHiddenFreeHeal", best.Name, injured.Name);
+                return true;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("hidden-free-heal", e);
+                return false;
+            }
+        }
+
+        // ------------------------------------------------------------------ round H2: Anger Issues ----
+
+        /// <summary>
+        /// Round H2: an outburst (outburst=, Anger Issues) - she blows up at another resident at home: both take outburstmood= on their
+        /// mood for outburstdays= days (her term "outburst", carrying the trait; theirs "argument", carrying none). Her first reveals
+        /// the trait; the day's line names both. Needs another resident at home who is not missing. forced (the console): her mood and
+        /// her being home do not count. True when it happened.
+        /// </summary>
+        internal static bool Outburst(Member m, TraitDef t, int day, StringBuilder summary, GameRandom rnd, bool forced)
+        {
+            if (m == null || t == null) return false;
+            if (!forced && (m.Status != MemberStatus.Resident || ScMissing.IsMissing(m) || m.Mood >= t.OutburstBelow)) return false;
+            var others = new List<Member>();
+            foreach (Member o in ScRegistry.Members.Values)
+                if (!ReferenceEquals(o, m) && o.Status == MemberStatus.Resident && !ScMissing.IsMissing(o)) others.Add(o);
+            if (others.Count == 0) return false;
+            int pick = others.Count == 1 ? 0 : (int)(ScTraitEffects.Rand01(rnd) * others.Count);   // no roll with one to pick
+            Member target = others[Math.Max(0, Math.Min(others.Count - 1, pick))];
+            int until = day + Math.Max(1, t.OutburstDays);
+            AddMoodMod(m, WhyOutburst, t.Name, t.OutburstMood, until);
+            AddMoodMod(target, WhyArgument, "", t.OutburstMood, until);
+            outbursts++;
+            Say(m, t.Name, "hidden trait: " + m.Name + " (" + t.Name + (ScTraits.Conceals(m, t.Name) ? ", hidden" : "") + ", mood " + m.Mood + ") blows up at "
+                           + target.Name + " - both " + t.OutburstMood + " mood until day " + until + (forced ? " (console)" : ""));
+            Reveal(m, t.Name, "her first outburst (at " + target.Name + ")", false);
+            Line(summary, "scHiddenOutburst", m.Name, target.Name, Math.Max(1, t.OutburstDays));
+            return true;
+        }
+
         // ------------------------------------------------------------------ the daily tick ----
 
         /// <summary>
@@ -349,6 +588,9 @@ namespace SurvivorCommunity
                         if (t == null) continue;
                         if (t.DrinkEvery > 0) Drink(m, t, day, summary, false);
                         if (t.StealChance > 0f && CanSteal(m) && ScTraitEffects.Rand01(rnd) < t.StealChance) Steal(m, t, summary, false);
+                        // round H2: Anger Issues - a resident at home under outburstbelow= rolls outburst= (an outburst needs someone to blow up at)
+                        if (t.OutburstChance > 0f && CanSteal(m) && m.Mood < t.OutburstBelow && ScTraitEffects.Rand01(rnd) < t.OutburstChance)
+                            Outburst(m, t, day, summary, rnd, false);
                     }
                     CheckReveals(m, day, false);
                 }
@@ -675,6 +917,22 @@ namespace SurvivorCommunity
                 if (d.DrinkEvery > 0)
                     sb.Append(", last drink day ").Append(m.DrankDay).Append(" (every ").Append(d.DrinkEvery).Append(" days)");
                 if (d.MedicReveal > 0) sb.Append(", a medic of ").Append(d.MedicReveal).Append("+ stars at home reveals it");
+                // round H2
+                if (d.OutburstChance > 0f)
+                    sb.Append(", outbursts ").Append((d.OutburstChance * 100f).ToString("0", CultureInfo.InvariantCulture)).Append("% a day under mood ").Append(d.OutburstBelow)
+                      .Append(" (mood now ").Append(m.Mood).Append(')');
+                if (d.StubbornBelow > 0)
+                    sb.Append(", refuses orders under mood ").Append(d.StubbornBelow).Append(" (mood now ").Append(m.Mood)
+                      .Append(ScConfig.StubbornRefuses ? "" : "; StubbornRefuses off").Append(')');
+                if (d.FreeMedic > 0)
+                {
+                    KeyValuePair<int, int> used;
+                    int today0 = ScRegistry.Community != null && ScRegistry.Community.LastDay >= 0 ? ScRegistry.Community.LastDay : ScCommunity.Today;
+                    int u = freeHeals.TryGetValue(m.Id, out used) && used.Key == today0 ? used.Value : 0;
+                    sb.Append(", a medic: revives the downed, ").Append(d.FreeMedic).Append(" free heal(s) a day (").Append(u).Append(" used today)")
+                      .Append(ScTraitEffects.CanBeMedic(m) ? "" : " - squeamish: never");
+                }
+                if (d.RevealOn.Length > 0) sb.Append(", reveals at her first ").Append(d.RevealOn == "run" ? "supply run home" : "fight (a kill, or a hit from a zombie or a raider)");
             }
             if (!any) sb.Append("none");
             int today = ScRegistry.Community != null && ScRegistry.Community.LastDay >= 0 ? ScRegistry.Community.LastDay : ScCommunity.Today;

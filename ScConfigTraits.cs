@@ -73,6 +73,11 @@ namespace SurvivorCommunity
         public static int HiddenRevealBond = 8;
         /// <summary>Days as a member (from her join day) after which every hidden trait of hers reveals. 0 = never.</summary>
         public static int HiddenRevealDays = 10;
+        /// <summary>
+        /// Round H2 (the user, 2026-12-01: on by default): a trait with stubborn=N makes her refuse orders while her mood is under N.
+        /// The P2 rule that members never refuse for their mood (RefuseOrdersBelowMood 0) stays for everyone else. false: never.
+        /// </summary>
+        public static bool StubbornRefuses = true;
 
         private static void ResetTraits()
         {
@@ -91,6 +96,7 @@ namespace SurvivorCommunity
             HiddenTraitChance = 0.33f;
             HiddenRevealBond = 8;
             HiddenRevealDays = 10;
+            StubbornRefuses = true;          // round H2
             ScTraitEffects.Reset();          // their session state (counters, the toasts said) goes with the world, as ScBond's
             ScLifeSkills.Reset();
             ScHidden.Reset();                // round H1: its counters and clocks
@@ -112,6 +118,7 @@ namespace SurvivorCommunity
             ParseFloat(p, "HiddenTraitChance", ref HiddenTraitChance, 0f, 1f);
             ParseInt(p, "HiddenRevealBond", ref HiddenRevealBond, 0, 100);
             ParseInt(p, "HiddenRevealDays", ref HiddenRevealDays, 0, 1000);
+            ParseBoolKey(p, "StubbornRefuses", ref StubbornRefuses);              // round H2
         }
 
         /// <summary>"Medicine:3,Recon:2,..." into SpecialtyWeights. A specialty the list leaves out weighs 0 (never rolled).</summary>
@@ -171,7 +178,7 @@ namespace SurvivorCommunity
         {
             return "HiddenTraits " + HiddenTraits + ", HiddenTraitChance " + HiddenTraitChance.ToString("0.###", CultureInfo.InvariantCulture)
                    + " of new recruits, reveal at Bond " + (HiddenRevealBond > 0 ? HiddenRevealBond.ToString(CultureInfo.InvariantCulture) : "never")
-                   + ", after " + (HiddenRevealDays > 0 ? HiddenRevealDays + " days" : "never");
+                   + ", after " + (HiddenRevealDays > 0 ? HiddenRevealDays + " days" : "never") + ", StubbornRefuses " + StubbornRefuses;
         }
 
         private static string Join(int[] a)

@@ -1837,6 +1837,14 @@
 			     counts; 0 = never), withdrawal=N (her mood on a day with no Luxury to drink), withdrawalaim=x (her
 			     aim error that day x this), drinksmult=x (a round of drinks lifts her mood x this), medicreveal=N (a
 			     Medicine specialist of N stars or more at home reveals it).
+			     Round H2 keys: outburst=p (a daily chance, while her mood is under outburstbelow=N, that she blows up at
+			     another resident at home: both take outburstmood=N on their mood for outburstdays=N days; the first
+			     reveals it), stubborn=N (she refuses to follow, go on a run, stand a watch or staff an outpost while her
+			     mood is under N, with StubbornRefuses below; the first refusal reveals it), medic=N (she revives the
+			     downed at home like a Medicine specialist, given a bandage when she has none, and patches up N injured
+			     members a day at home with no medical bundle; the first time reveals it), revealon=fight|run (it
+			     reveals at her first fight - a kill, or a hit from a zombie or a raider - or when her first supply run comes home). A hidden trait's skill= (starting
+			     stars) is added when she joins.
 			     Existing survivors keep the traits they have; only new ones roll from this table. -->
 			<property class="Traits">
 				<property name="EatsLikeABird" value="weight=3,nohungermood=1,excludes=BottomlessStomach" />
@@ -1873,17 +1881,27 @@
 				<!-- round H1: hidden traits (rolled only at the join, by hidden=; see above) -->
 				<property name="Kleptomaniac" value="weight=0,hidden=1,steal=0.2,stealreveal=3" />
 				<property name="Alcoholic" value="weight=0,hidden=1,drinkevery=2,withdrawal=-10,withdrawalaim=1.25,drinksmult=2,medicreveal=3" />
+				<!-- round H2 -->
+				<property name="AngerIssues" value="weight=0,hidden=1,outburst=0.25,outburstbelow=40,outburstmood=-5,outburstdays=2,excludes=Cheerful" />
+				<property name="Stubborn" value="weight=0,hidden=1,stubborn=25" />
+				<property name="FormerMedic" value="weight=0,hidden=1,medic=1,excludes=Squeamish" />
+				<property name="CrackShot" value="weight=0,hidden=1,skill=Shooting:1,revealon=fight" />
+				<property name="Survivalist" value="weight=0,hidden=1,runbundles=1,revealon=run" />
 			</property>
 
 			<!-- HIDDEN TRAITS (round H1). HiddenTraits: false = no new recruit gets one, and the ones members have do
 			     nothing and never reveal. HiddenTraitChance: the share of new recruits who carry one (rolled when they
 			     join; members you already have never get one); 0 = none. Every hidden trait also reveals when her Bond
 			     reaches HiddenRevealBond (she confides; 0 = never) or after HiddenRevealDays days as a member (0 =
-			     never), besides its own event (the traits' keys above). A revealed one shows like any trait. -->
+			     never), besides its own event (the traits' keys above). A revealed one shows like any trait.
+			     StubbornRefuses (round H2; the user, 2026-12-01: on): true = a hidden trait with stubborn=N makes her
+			     refuse orders while her mood is under N - the exception to RefuseOrdersBelowMood (0: nobody else ever
+			     refuses for their mood); false = never. -->
 			<property name="HiddenTraits" value="true" />
 			<property name="HiddenTraitChance" value="0.33" />
 			<property name="HiddenRevealBond" value="8" />
 			<property name="HiddenRevealDays" value="10" />
+			<property name="StubbornRefuses" value="true" />
 
 			<!-- LIFE SKILLS (round m1t, T2): one per survivor, with stars. SpecialtyWeights: how often a new
 			     recruit rolls each (Name:weight; left out = never; a trait's spec= still wins, and a squeamish one

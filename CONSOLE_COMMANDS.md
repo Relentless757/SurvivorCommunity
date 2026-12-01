@@ -57,7 +57,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc traits [sim [n] \| id\|name]` | Traits: the table and the clashing pairs, a roll test, or one member's traits and what they do. [READ] |
 | `sc traits <id\|name> set <trait> [trait ...]` | Give a member these traits (`add`/`remove` one). [CHEAT] |
 | `sc traits hidden` | Every member's hidden traits: learned or not, and how close each is to showing. [READ] |
-| `sc traits <id\|name> reveal [trait]` | Reveal a member's hidden trait now (`conceal <trait>` hides it again; `steal` / `drink` make its daily behavior happen now). [CHEAT] |
+| `sc traits <id\|name> reveal [trait]` | Reveal a member's hidden trait now (`conceal <trait>` hides it again; `steal` / `drink` / `outburst` make its daily behavior happen now). [CHEAT] |
 | `sc spec [sim [n] \| id\|name]` | Life skills: the thirteen and how often they roll, a roll test, or one member's and what it does now. [READ] |
 | `sc spec <id\|name> set <Specialty> [stars]` | Give a member a life skill (and stars). [CHEAT] |
 | `sc sleep` | Sleeping at night: who is in bed, why not for the rest, and the beds that count. [READ] |
@@ -254,8 +254,9 @@ Example: `sc traits hidden`
 
 ### `sc traits <id|name> reveal [trait]` [CHEAT]
 Reveals a member's hidden trait now (all of hers without a name), with the message and the line in the recent days, as if
-she had given it away. `conceal <trait>` hides a learned one again, for testing. `steal` and `drink` make her hidden
-trait's daily behavior happen at once, whatever the chance or the day. A hidden trait given with `add` starts unlearned.
+she had given it away. `conceal <trait>` hides a learned one again, for testing. `steal`, `drink` and `outburst` make her
+hidden trait's daily behavior happen at once, whatever the chance, the day or her mood (an outburst needs another resident
+at home). A hidden trait given with `add` starts unlearned.
 Example: `sc traits Amy reveal`
 
 ### `sc spec [sim [n] | <id|name>]` [READ]

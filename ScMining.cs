@@ -717,6 +717,7 @@ namespace SurvivorCommunity
             // round MP2: the server's (member.run): ScRuns.CanSend below is a read now, so the gate is here (E10)
             if (!ScCommunity.IsHost || !ScRegistry.Loaded) { error = "scHostOnly"; return false; }
             if (!ScRuns.CanSend(m, npc, out error)) return false;
+            if (ScHidden.StubbornRefuses(m, job == RunJob.Clay ? "a clay run" : "a mining run", out error)) return false;   // round H2: Stubborn
             if (!string.IsNullOrEmpty(m.RunHaul)) { error = "scMineHaulPending"; return false; }
             string tool, where;
             int tier;
