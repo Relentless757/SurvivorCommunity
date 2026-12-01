@@ -472,15 +472,14 @@ namespace SurvivorCommunity
         {
             Community c = ScRegistry.Community;
             int members = ScRegistry.Members.Count;
-            // round HC1: this rollover decides hunger and thirst afresh - a mid-day end (TickCovered) noted before it is history
-            CoverNote note = coverNotes.Current;
-            note.FoodAt = note.WaterAt = 0UL;
+            // round HC1: this rollover decides hunger and thirst afresh - the day before's changes and pending ones are history
+            coverNotes.Current.Clear();
             // water facilities in the home zone (the last scan's count): they run with or without anyone to drink
             int drawn = Math.Max(0, c.HomeWater);
             if (drawn > 0) c.Add(Resource.Water, drawn);
             if (members == 0)
             {
-                c.Hungry = false; c.Thirsty = false; c.AmmoOpened = 0; c.AmmoShort = false; c.MedsRestocked = 0;
+                c.Hungry = false; c.Thirsty = false; c.HungryDay = c.ThirstyDay = -1; c.AmmoOpened = 0; c.AmmoShort = false; c.MedsRestocked = 0;
                 if (drawn > 0) { if (summary.Length > 0) summary.Append(' '); summary.Append(string.Format(Localization.Get("scDailyWells"), drawn)); }
                 return;
             }
@@ -521,6 +520,7 @@ namespace SurvivorCommunity
             c.Add(Resource.Food, -foodUsed);
             bool hungry = foodUsed < foodWhole;
             c.Hungry = hungry;
+            c.HungryDay = hungry ? day : -1;      // round HC1: this day began hungry - hunger follows the stockpile until the next rollover
 
             // water (round wl): MemberWaterPerDay a member who has arrived (ScEconomy.WaterDrunk); short = thirsty, the hunger rules again
             int waterWhole = ScEconomy.WaterDrunk();
@@ -528,6 +528,7 @@ namespace SurvivorCommunity
             c.Add(Resource.Water, -waterUsed);
             bool thirsty = waterUsed < waterWhole;
             c.Thirsty = thirsty;
+            c.ThirstyDay = thirsty ? day : -1;    // round HC1: the same for thirst
 
             // meds: one bundle heals 1 + floor(medic stars x MedicPerStar) injuries
             if (cook != null && foodUsed > 0) ScSkills.AddSpecialtyXp(cook, 2f);
@@ -588,93 +589,183 @@ namespace SurvivorCommunity
             if (dryAmmo) summary.Append(' ').Append(Localization.Get("scDailyNoAmmo"));
         }
 
-        // ---- round HC1: hunger and thirst end once the stockpile covers a day ----
+        // ---- round HC1: hunger and thirst follow the stockpile on a day that began short ----
 
-        /// <summary>Round HC1, session only: when the community's hunger and thirst last ended before a rollover (world time; 0: not since the last one).</summary>
-        private sealed class CoverNote { public ulong FoodAt, WaterAt; }
+        /// <summary>
+        /// Round HC1 (the user's review answer): real seconds a change's condition must hold, unbroken, before a flag changes - the
+        /// debounce, both ways, so depositing and withdrawing around the line never sends a stream of messages.
+        /// </summary>
+        public const float CoverSettleSeconds = 3f;
+
+        /// <summary>The change a check made to one flag: none, ended (the stockpile covers tonight), back (it no longer does).</summary>
+        public const int CoverNone = 0, CoverEnded = 1, CoverBack = 2;
+
+        /// <summary>
+        /// Round HC1, session only, per community (ScHomeState): each flag's last change since the rollover (world time, which
+        /// change) for sc status, and since when (real time) its pending change's condition has held (-1: none pending) - the
+        /// debounce. The rollover clears it (DailyConsume); nothing in it is saved, so a load starts with nothing pending.
+        /// </summary>
+        private sealed class CoverNote
+        {
+            public ulong FoodAt, WaterAt;
+            public int FoodWas, WaterWas;
+            public float FoodSince = -1f, WaterSince = -1f;
+            public void Clear() { FoodAt = WaterAt = 0UL; FoodWas = WaterWas = CoverNone; FoodSince = WaterSince = -1f; }
+        }
         private static readonly ScHomeState<CoverNote> coverNotes = new ScHomeState<CoverNote>();
 
-        /// <summary>Round HC1: a new world forgets the notes (ModApi, GameStarting).</summary>
+        /// <summary>Round HC1: a new world forgets the notes and the pending changes (ModApi, GameStarting).</summary>
         public static void Reset() { coverNotes.Reset(); }
 
         /// <summary>
-        /// Round HC1 (the user 2026-12-01: "once there's enough food/water for the community, the morale penalty clears"): Hungry
-        /// goes off when the stockpile covers the next ordinary rollover's food (ScEconomy.FoodCoversDay: stock + the garden's
-        /// harvest at least what an ordinary day eats - rationing never counts), Thirsty when it covers its water
-        /// (WaterCoversDay: stock + the wells and dew collectors at least what is drunk). One way only: nothing here sets a flag,
-        /// and the next rollover decides both afresh (DailyConsume). A pure registry change in the community in scope - no save,
-        /// no tell (TickCovered does those). food / water: the flag it cleared. Host only.
+        /// Round HC1 (the user's review answer, "Yes, same day"): the rollover that opened the community's day found too little
+        /// food (Community.HungryDay, saved), so hunger may come back today when the stockpile drops below tonight's food. Every
+        /// rollover rewrites HungryDay (its day, or -1), so this is "the last rollover found it short" while the community's day
+        /// is still that one or earlier: "sc day"'s resync back to the world's day and a world day set back (the ticker puts
+        /// LastDay back) keep the last rollover's flag and its arming, as the flag itself always stayed until the next rollover;
+        /// a paused community that resumes (LastDay moved on with no rollover) is disarmed - its flag can still end, never come
+        /// back. A well-stocked day (the rollover was not short) is never armed: hunger cannot start mid-day.
         /// </summary>
-        public static bool ClearCovered(out bool food, out bool water)
+        public static bool HungerArmed(Community c) { return c != null && c.HungryDay >= 0 && c.HungryDay >= c.LastDay; }
+
+        /// <summary>Round HC1: the same for thirst (Community.ThirstyDay).</summary>
+        public static bool ThirstArmed(Community c) { return c != null && c.ThirstyDay >= 0 && c.ThirstyDay >= c.LastDay; }
+
+        /// <summary>
+        /// Round HC1 (the user 2026-12-01: "once there's enough food/water for the community, the morale penalty clears"; the
+        /// review answers: it comes back the same day, and rationing counts): one check of the community in scope at real time
+        /// now. Hungry ends when the stockpile covers tonight's food (ScEconomy.FoodCoversDay: stock + the garden's harvest at
+        /// least what tonight's rollover eats, tonight's rationing included) and, on a day that began hungry (HungerArmed),
+        /// comes back when it no longer does; Thirsty the same with WaterCoversDay (stock + the wells and dew collectors at
+        /// least what is drunk). Either change waits until its condition has held CoverSettleSeconds unbroken. food / water:
+        /// CoverNone, CoverEnded or CoverBack. A registry change plus the debounce's session state - no save, no tell
+        /// (TickCovered). The next rollover decides both afresh (DailyConsume). Host only.
+        /// </summary>
+        public static bool SettleCover(float now, out int food, out int water)
         {
             Community c = ScRegistry.Community;
-            food = c.Hungry && ScEconomy.FoodCoversDay();
-            water = c.Thirsty && ScEconomy.WaterCoversDay();
-            if (food) c.Hungry = false;
-            if (water) c.Thirsty = false;
-            return food || water;
+            CoverNote note = coverNotes.Current;
+            food = Settle(c.Hungry, HungerArmed(c), true, now, ref note.FoodSince);
+            water = Settle(c.Thirsty, ThirstArmed(c), false, now, ref note.WaterSince);
+            if (food != CoverNone) c.Hungry = food == CoverBack;
+            if (water != CoverNone) c.Thirsty = water == CoverBack;
+            return food != CoverNone || water != CoverNone;
+        }
+
+        /// <summary>One flag's check: the change it is due (CoverNone until its condition has held CoverSettleSeconds).</summary>
+        private static int Settle(bool on, bool armed, bool food, float now, ref float since)
+        {
+            if (!on && !armed) { since = -1f; return CoverNone; }      // a day that did not begin short: nothing to follow
+            bool covers = food ? ScEconomy.FoodCoversDay() : ScEconomy.WaterCoversDay();
+            if (on != covers) { since = -1f; return CoverNone; }       // hungry and short, or fed and covered: as it should be
+            if (since < 0f || now < since) since = now;               // first seen (or the clock went back): from now
+            if (now - since < CoverSettleSeconds) return CoverNone;
+            since = -1f;
+            return on ? CoverEnded : CoverBack;
         }
 
         /// <summary>
         /// Round HC1: ScTicker, every second in each online community's pass (inside its scope), after the rollover and before
-        /// Relink. Nothing to do unless the community is hungry or thirsty. A flag ClearCovered takes off: morale and every mood
-        /// are recomputed at once (the -20 Food or Water term and each member's -10 go), the HUD's morale is due this second
-        /// (ScMorale.SyncHud, later in the same pass), the registry is saved (clients get the snapshot's hungry= / thirsty= at the
-        /// next push, a second later), and the community is told in one message per flag, with a line in its Recent days. Relink,
-        /// right after this in the same pass, takes buffSCHungry / buffSCThirsty off every loaded member (SyncStatusBuffs).
+        /// Relink; now = real time (Time.unscaledTime). Nothing to do unless a flag is on or armed (SettleCover). A change: morale
+        /// and every mood are recomputed at once (the -20 Food or Water term and each member's -10 go or come back), the HUD's
+        /// morale is due this second (ScMorale.SyncHud, later in the same pass), the community is told - one message per flag -
+        /// and its Recent days line for the day is written (one line, replaced at each change: NoteCoverLedger), and the registry
+        /// is saved (clients get the snapshot's hungry= / thirsty= at the next push, a second later). Relink, right after this in
+        /// the same pass, puts buffSCHungry / buffSCThirsty on or takes them off every loaded member (SyncStatusBuffs).
         /// </summary>
-        public static void TickCovered(World w)
+        public static void TickCovered(World w, float now)
         {
+            if (!ScRegistry.Loaded) return;
             Community c = ScRegistry.Community;
-            if ((!c.Hungry && !c.Thirsty) || !ScRegistry.Loaded) return;
-            bool food, water;
-            if (!ClearCovered(out food, out water)) return;
-            ulong now = w != null ? w.worldTime : 0UL;
+            int food, water;
+            if (!SettleCover(now, out food, out water)) return;
+            ulong at = Math.Max(1UL, w != null ? w.worldTime : 0UL);
             CoverNote note = coverNotes.Current;
-            if (food) note.FoodAt = Math.Max(1UL, now);
-            if (water) note.WaterAt = Math.Max(1UL, now);
+            if (food != CoverNone) { note.FoodAt = at; note.FoodWas = food; }
+            if (water != CoverNone) { note.WaterAt = at; note.WaterWas = water; }
             ScMorale.Recompute();
             ScMorale.HudDue();
-            bool anyone = ScRegistry.Members.Count > 0;      // as the day's summary: no news with nobody to feed
-            if (food)
+            string label = ScCommunities.Count > 1 ? " - " + ScRegistry.Current.Label : "";
+            int cut;
+            if (food != CoverNone)
+                ScLog.Out((food == CoverEnded ? "hunger over" : "hungry again") + ": the stockpile holds " + c.Get(Resource.Food) + " food, tonight takes "
+                          + ScEconomy.FoodToCoverDay(out cut) + " of it" + (cut > 0 ? " (rationed, -" + cut + ")" : "") + " (round HC1)" + label);
+            if (water != CoverNone)
+                ScLog.Out((water == CoverEnded ? "thirst over" : "thirsty again") + ": the stockpile holds " + c.Get(Resource.Water) + " water, tonight takes "
+                          + ScEconomy.WaterToCoverDay() + " of it (round HC1)" + label);
+            if (ScRegistry.Members.Count > 0)           // as the day's summary: no news with nobody to feed
             {
-                ScLog.Out("hunger over: the stockpile holds " + c.Get(Resource.Food) + " food, a day takes " + ScEconomy.FoodToCoverDay()
-                          + " of it (round HC1)" + (ScCommunities.Count > 1 ? " - " + ScRegistry.Current.Label : ""));
-                if (anyone)
-                {
-                    ScOutposts.NoteLedger(Localization.Get("scLedgerFedAgain"));
-                    ScPlayers.TellCommunityKey("scFedAgain", "");
-                }
-            }
-            if (water)
-            {
-                ScLog.Out("thirst over: the stockpile holds " + c.Get(Resource.Water) + " water, a day takes " + ScEconomy.WaterToCoverDay()
-                          + " of it (round HC1)" + (ScCommunities.Count > 1 ? " - " + ScRegistry.Current.Label : ""));
-                if (anyone)
-                {
-                    ScOutposts.NoteLedger(Localization.Get("scLedgerWateredAgain"));
-                    ScPlayers.TellCommunityKey("scWateredAgain", "");
-                }
+                if (food != CoverNone) ScPlayers.TellCommunityKey(food == CoverEnded ? "scFedAgain" : "scHungryAgain", food == CoverEnded ? "" : "ui_denied");
+                if (water != CoverNone) ScPlayers.TellCommunityKey(water == CoverEnded ? "scWateredAgain" : "scThirstyAgain", water == CoverEnded ? "" : "ui_denied");
+                NoteCoverLedger(food, water);
             }
             ScRegistry.SaveAtomic();
         }
 
-        /// <summary>Round HC1: sc status's line - each flag, the stock against what a day takes from it, and when it ended this session.</summary>
+        /// <summary>Round HC1: the Recent days line's parts - hunger's, then thirst's - by the last change of the day (index CoverEnded, CoverBack).</summary>
+        private static readonly string[] HungerParts = { null, "scLedgerHungerOver", "scLedgerHungerBack" };
+        private static readonly string[] ThirstParts = { null, "scLedgerThirstOver", "scLedgerThirstBack" };
+
+        /// <summary>
+        /// The line's text for hunger's last change f and thirst's w (CoverNone leaves that part out); null for neither. In the
+        /// form the save keeps (ScRegistry's ledger= writes each line cleaned: ';' and '=' replaced, no line breaks), so the line
+        /// is found by its text after a load too.
+        /// </summary>
+        private static string CoverLedgerText(int f, int w)
+        {
+            string a = f != CoverNone ? Localization.Get(HungerParts[f]) : null, b = w != CoverNone ? Localization.Get(ThirstParts[w]) : null;
+            string t = a != null && b != null ? a + ", " + b : a ?? b;
+            if (t == null) return null;
+            return t.Replace("\r", "").Replace("\n", " ").Replace("=", "-").Replace(";", ",").Trim();
+        }
+
+        /// <summary>
+        /// Round HC1 (the review: the 7-line Recent days list must not lose the daily summaries): one line a day for hunger and
+        /// thirst, whatever the number of changes - it says each one's last change of the day ("hunger ended (...), thirsty
+        /// again (...)"). The day's line is found by its text (no state: after a load too), rewritten and moved to the top; with
+        /// none yet it is added (ScOutposts.NoteLedger). food / water: this check's changes (CoverNone keeps that part).
+        /// </summary>
+        internal static void NoteCoverLedger(int food, int water)
+        {
+            Community c = ScRegistry.Community;
+            string prefix = "day " + ScCommunity.Today + ": ";
+            int at = -1, pf = CoverNone, pw = CoverNone;
+            for (int i = 0; i < c.Ledger.Count && at < 0; i++)
+            {
+                string l = c.Ledger[i];
+                if (l == null || !l.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                for (int f = 0; f < 3 && at < 0; f++)
+                    for (int w = 0; w < 3 && at < 0; w++)
+                        if ((f != CoverNone || w != CoverNone) && l == prefix + CoverLedgerText(f, w)) { at = i; pf = f; pw = w; }
+            }
+            string text = CoverLedgerText(food != CoverNone ? food : pf, water != CoverNone ? water : pw);
+            if (text == null) return;
+            if (at >= 0) c.Ledger.RemoveAt(at);
+            ScOutposts.NoteLedger(text);
+        }
+
+        /// <summary>Round HC1: sc status's line - each stock against what tonight takes from it, whether the day began short, and this session's changes.</summary>
         public static string CoverLine()
         {
             Community c = ScRegistry.Community;
             CoverNote note;
             coverNotes.TryGet(ScRegistry.CurrentId, out note);
-            return "day covered (round HC1): food " + c.Get(Resource.Food) + " of " + ScEconomy.FoodToCoverDay()
-                   + CoverState(c.Hungry, "hungry", note != null ? note.FoodAt : 0UL)
+            int cut;
+            int food = ScEconomy.FoodToCoverDay(out cut);
+            return "tonight covered (round HC1): food " + c.Get(Resource.Food) + " of " + food + (cut > 0 ? " (rationed, -" + cut + ")" : "")
+                   + CoverState(c.Hungry, HungerArmed(c), "hungry", note != null ? note.FoodAt : 0UL, note != null ? note.FoodWas : CoverNone, note != null ? note.FoodSince : -1f)
                    + ", water " + c.Get(Resource.Water) + " of " + ScEconomy.WaterToCoverDay()
-                   + CoverState(c.Thirsty, "thirsty", note != null ? note.WaterAt : 0UL);
+                   + CoverState(c.Thirsty, ThirstArmed(c), "thirsty", note != null ? note.WaterAt : 0UL, note != null ? note.WaterWas : CoverNone, note != null ? note.WaterSince : -1f);
         }
 
-        private static string CoverState(bool on, string word, ulong at)
+        private static string CoverState(bool on, bool armed, string word, ulong at, int was, float since)
         {
-            if (on) return " (" + word + " until the stockpile holds a day's worth)";
-            return at > 0UL ? " (not " + word + ": it ended " + ScBaseAttack.Clock(at) + ")" : " (not " + word + ")";
+            var sb = new StringBuilder(" (");
+            sb.Append(on ? word + " until the stockpile holds it" : "not " + word);
+            if (armed) sb.Append(on ? "; the day began " + word : "; the day began " + word + ", so it comes back below it");
+            if (at > 0UL) sb.Append("; ").Append(was == CoverBack ? "came back " : "ended ").Append(ScBaseAttack.Clock(at));
+            if (since >= 0f) sb.Append("; changing within ").Append(CoverSettleSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture)).Append(" s");
+            return sb.Append(')').ToString();
         }
 
         /// <summary>

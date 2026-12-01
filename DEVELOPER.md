@@ -148,8 +148,9 @@ build (`ScNet.Protocol`, 13 since round IN4); see "Multiplayer" below and README
   spent only when a survivor's gun is refilled in the base or at an outpost (see *Ammo* under the survivors
   below), and the day's report counts the ammo bundles that took. A tooltip and the ledger (`sc status`) report
   what was used, whether anyone went hungry, and whether a survivor ran low while the stockpile had no ammo; the
-  hungry flag feeds morale in milestone 4. Since round HC1 the flag (and thirst's) ends before the next rollover once the
-  stockpile covers a day (*Hunger and thirst end mid-day*, below).
+  hungry flag feeds morale in milestone 4. Since round HC1 the flag (and thirst's) follows the stockpile between rollovers:
+  it ends once the stockpile covers tonight, and on a day that began short it comes back when it no longer does (*Hunger
+  and thirst follow the stockpile*, below).
 
 - **Opening a bundle** (round 33b, `ScBundleOpen.cs`, both games): `scBundleMaster`'s `Action0` is
   `ScOpenBundle, SurvivorCommunity` = `ItemActionScOpenBundle`, a subclass of vanilla's `ItemActionOpenBundle`, so the
@@ -5373,49 +5374,73 @@ food. No protocol change (13), no new Harmony target (257); new save keys below,
   `HerbalMeds` by the medic's level and status; `VoxelPass` on hand-built chunks (parents only, kinds, zone, radius, the
   height cap and the low-id skip).
 
-## Hunger and thirst end mid-day (round HC1)
+## Hunger and thirst follow the stockpile (round HC1)
 
-Round HC1 (2026-12-01, the user: "once there's enough food/water for the community, the morale penalty clears"). Before it,
+Round HC1 (2026-12-01, the user: "once there's enough food/water for the community, the morale penalty clears"; then the
+review's two questions, both answered "yes": the penalty comes back the same day, and rationing counts). Before it,
 `Community.Hungry` / `Thirsty` were set by the rollover (`ScStockpile.DailyConsume`) and held until the next one, however
-soon the player restocked. No protocol change (13), no new Harmony target (257), no new save key.
+soon the player restocked. No protocol change (13), no new Harmony target (257); new save keys `hungryday=` /
+`thirstyday=` (below).
 
-- **The rule** (`ScEconomy.FoodCoversDay` / `WaterCoversDay`): the stockpile covers one ordinary day - food in stock + the
-  garden's `Harvest()` at least `FoodEaten`'s ordinary day (the traits' `eats=` and the cook's saving in, members still on
-  their way out; **never rationing**, the fd1 rule for projections, so enacting rationing cannot end its own hunger), and
-  water in stock + `HomeWater` at least `WaterDrunk()`. As need figures: `FoodToCoverDay` = max(0, eaten - harvest) and
-  `WaterToCoverDay` = `WaterShortfall()`, which on the server are exactly `NeedForRollover`'s food and water terms: the
-  Home Status panel's red line. They are the rollover's own sums in its order (the garden and the wells land before the
-  meal), so "covered now" means "the next ordinary rollover, with nothing else changing, is not short". Outposts'
-  deliveries and allies' bundles, which also land before the meal, are left out on purpose: they are not the base's own,
-  and a damaged, run-down or raided outpost brings nothing. `FoodEaten()` on a client is the server's mirrored figure, so
-  these call the computing overload and are host only.
-- **One way.** `ScStockpile.ClearCovered` only ever clears a flag (a pure registry change in the community in scope); only
-  the rollover sets one, and it decides both afresh. Taking the food back out after a clear does not bring the hunger
-  back before the next rollover (accepted: the next rollover checks again). Fewer eaters (a member leaves, dies, or is
-  still on the way) count, as the figures re-read the roster.
-- **The check** (`ScStockpile.TickCovered`): `ScTicker.TickCommunity`, every second, for each community with a player
-  online, in its scope - after the rollover step (so a rollover in the same tick decides first) and before `Relink`, in
-  its own try (`hc1-covered`). It returns at once unless a flag is set. On a clear: `ScMorale.Recompute` (the -20 Food or
-  Water term and each member's -10 go; Eats Like a Bird's rule is unchanged), `ScMorale.HudDue` (the HUD's `sc_morale` is
-  pushed by `SyncHud` later in the same pass instead of up to 5 s later), one tell per flag (`scFedAgain`,
-  `scWateredAgain`) and one Recent days line per flag (`ScOutposts.NoteLedger`: `scLedgerFedAgain`,
-  `scLedgerWateredAgain`) while the community has members (as the day's summary: no news with nobody to feed), a log
-  line, and `SaveAtomic`. `Relink` in the same pass runs `ScSkills.SyncStatusBuffs` on every loaded member, so
-  `buffSCHungry` / `buffSCThirsty` come off that second. Clients: the save marks the registry dirty and `ScMirror.ServerTick`
-  sends the snapshot (`hungry=0`, no `thirsty=1`) and the derived block (the server's morale parts) at the start of the
-  next tick, about a second later. A paused community (no player online, several communities) does not tick, so its
-  flags wait for its players, as its rollover does.
-- **What stays.** The rollover logic, rationing and the feast, the Eats Like a Bird rule and the ordinary Food term
-  (`Clamp((days - 2) * 4, -10, 20)`: -4 with one day of food) are unchanged; "the penalty" that ends is the -20 Food /
-  Water term, each member's extra -10 mood and the buff.
-- **Console.** `sc status` keeps `hungry=` / `thirsty=` and adds a line: each stock against what a day takes from it, and
-  when the flag ended this session (`ScStockpile.CoverLine`; session only, per community in `ScHomeState`, cleared by the
-  next rollover and by `ScStockpile.Reset` at world start).
-- **Checks** (an offline harness): the scenarios (enough clears, one short stays, the garden, the wells,
-  rationing, one way, fewer members, someone on the way, a cook); 600 random communities where "covered now" equals the
-  ordinary rollover's outcome (`DailyConsume` run on the same state; a rationed rollover may feed more, never less) and the
-  figures equal `NeedForRollover`'s; two communities kept apart; `TickCovered`'s save mark, client text, ledger lines and
-  console note; every real save's communities.
+- **Enough** (`ScEconomy.FoodCoversDay` / `WaterCoversDay`): the stockpile covers **tonight's** rollover (into
+  `Today + 1`) - food in stock + the garden's `Harvest()` at least what that rollover eats, `FoodEaten(rolloverDay, ...)`
+  (the traits' `eats=`, the cook's saving, members still on their way left out, and **tonight's rationing**: enacted today,
+  the rollover eats `RationShare`); water in stock + `HomeWater` at least `WaterDrunk()`. As need figures:
+  `FoodToCoverDay(out cut)` = max(0, tonight's food - harvest) and `WaterToCoverDay` = `WaterShortfall()`. Rationing is a
+  **deliberate exception to the fd1 rule for this one test** (the user's answer): it asks exactly what tonight's rollover
+  will do, and the 600-case check shows "covered now" equals that rollover's outcome, rationed nights included. Nothing
+  else reads these: the days left, the daily net's ordinary day, the morale's food days and the Home Status panel's need
+  (`NeedForRollover`) keep the ordinary day, so without rationing `FoodToCoverDay` is `NeedForRollover`'s food term (the
+  panel's red line) and with it never more. Outposts' deliveries and allies' bundles, which also land before the meal,
+  are left out on purpose: they are not the base's own, and a damaged, run-down or raided outpost brings nothing.
+  `FoodEaten()` on a client is the server's mirrored figure, so these call the computing overload and are host only.
+- **A day that began short** (`Community.HungryDay` / `ThirstyDay`): every rollover writes its day there when it found too
+  little (else -1). `ScStockpile.HungerArmed(c)` = `HungryDay >= 0 && HungryDay >= c.LastDay` - "the last rollover found it
+  short, and the community's day is still that one". While armed the flag follows the stockpile both ways: it ends when
+  the stock covers tonight and comes back when it no longer does (withdrawn, a feast, a round of drinks, rationing called
+  off, a member arriving - anything). Not armed, a flag can only end (an older save's `hungry=1` with no `hungryday=`), and
+  a day whose rollover was not short never turns hungry. The next rollover decides both afresh. Saved as `hungryday=` /
+  `thirstyday=` while set, never to a client; so a clear, a save and a load cannot be used to withdraw the food for free.
+  An older build drops the keys at its save and only loses the coming back (checked: it writes the text back byte for
+  byte less those two lines). The community's day and a changed world day: "sc day"'s resync back to the world's day and
+  a world day set back (the ticker puts `LastDay` back) leave `HungryDay` ahead of `LastDay` - still armed, the last
+  rollover's state, as the flag itself always stayed until the next rollover; a paused community that resumes (`Resume`
+  moves `LastDay` on with no rollover) is disarmed - its flag can still end, never come back.
+- **The debounce** (`CoverSettleSeconds`, 3): a change waits until its condition has held 3 real seconds unbroken, both
+  ways, per flag and per community (`ScHomeState`, session only: a load starts with nothing pending; the rollover clears
+  it). Depositing and withdrawing around the line never sends a stream of messages; a real change lands 3-4 s after it
+  happened. `SettleCover(now, out food, out water)` is the decision (a registry change plus the debounce's state; `now` is
+  passed in, so the harness drives it without Unity), answering `CoverNone`, `CoverEnded` or `CoverBack` per flag.
+- **The check** (`ScStockpile.TickCovered(w, Time.unscaledTime)`): `ScTicker.TickCommunity`, every second, for each
+  community with a player online, in its scope - after the rollover step (so a rollover in the same tick decides first)
+  and before `Relink`, in its own try (`hc1-covered`). A flag neither on nor armed costs a test and nothing more. On a
+  change: `ScMorale.Recompute` (the -20 Food or Water term and each member's -10 go or come back; Eats Like a Bird's
+  rule is unchanged), `ScMorale.HudDue` (the HUD's `sc_morale` is pushed by `SyncHud` later in the same pass), one tell
+  per flag (`scFedAgain` / `scWateredAgain` when it ends, `scHungryAgain` / `scThirstyAgain` with `ui_denied` when it
+  comes back) and the day's Recent days line while the community has members (as the day's summary: no news with nobody
+  to feed), a log line, and `SaveAtomic`. `Relink` in the same pass runs `ScSkills.SyncStatusBuffs` on every loaded
+  member, so `buffSCHungry` / `buffSCThirsty` go on or off that second. Clients: the save marks the registry dirty and
+  `ScMirror.ServerTick` sends the snapshot (`hungry=`, `thirsty=1`) and the derived block (the server's morale parts) at
+  the start of the next tick, about a second later. A paused community does not tick, so its flags wait for its players,
+  as its rollover does.
+- **One Recent days line a day** (`NoteCoverLedger`; the review: the 7-line list must not lose the daily summaries):
+  however many changes, the day has one line saying each flag's last change ("hunger ended (a day's food in the
+  stockpile), thirsty again (less than a day's water in the stockpile)", from `scLedgerHungerOver` / `HungerBack` /
+  `ThirstOver` / `ThirstBack`). It is found by its text (the cleaned form `ledger=` saves, so after a load too), rewritten
+  and moved to the top; a day's changes cost the list one line at most.
+- **What stays.** The rollover logic, the feast, the Eats Like a Bird rule and the ordinary Food term
+  (`Clamp((days - 2) * 4, -10, 20)`: -4 with one day of food) are unchanged; "the penalty" that ends and comes back is the
+  -20 Food / Water term, each member's extra -10 mood and the buff.
+- **Console.** `sc status` keeps `hungry=` / `thirsty=` and adds a line (`ScStockpile.CoverLine`): each stock against what
+  tonight takes from it (with rationing's cut), whether the day began short, this session's last change and a pending one.
+- **Checks** (an offline harness, 148 checks): the scenarios (enough ends it, one short doesn't, the garden, the wells,
+  fewer members, someone on the way, a cook, an older save's unarmed flag); the debounce (exactly 3 s, a broken run starts
+  over, 20 s of flapping changes nothing, food and water apart); the same-day return and the arming (a well-stocked day
+  never, a resumed community disarmed, a day set back still armed); rationing (the rationed meal ends it, rationing after
+  the end only helps, called off it comes back, the projections keep the ordinary day); 600 random communities against
+  `DailyConsume` run on the same state, rationed ones included; two communities kept apart, debounce included;
+  `TickCovered`'s save mark, texts, the one ledger line (replaced, found after a load, 7 changes costing one summary) and
+  console line; the keys' round trip, the closed escape after a load, the deployed FP1 build reading them; every real save.
 
 ## How it hangs together (for modders)
 

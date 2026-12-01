@@ -489,12 +489,21 @@ namespace SurvivorCommunity
         /// <summary>Member who was warned they will leave; -1 = nobody.</summary>
         public int ThreatMemberId = -1;
         /// <summary>
-        /// The last rollover found too little food. Round HC1: cleared before the next rollover once the stockpile covers a day
-        /// (ScStockpile.TickCovered); only a rollover sets it.
+        /// The last rollover found too little food. Round HC1: before the next rollover it follows the stockpile - off once it
+        /// covers tonight's food, back on when it no longer does, the latter only on a day that began hungry (HungryDay;
+        /// ScStockpile.TickCovered).
         /// </summary>
         public bool Hungry;
         /// <summary>The last rollover found too little water (round wl): thirst, the hunger rules over again (round HC1 too).</summary>
         public bool Thirsty;
+        /// <summary>
+        /// Round HC1: the day of the rollover that found too little food (-1: the last rollover did not) - while it is the
+        /// community's day (ScStockpile.HungerArmed), hunger comes back when the stockpile drops below a day's food again.
+        /// Saved as hungryday= while set (never to a client); an older build drops it and only loses the coming back.
+        /// </summary>
+        public int HungryDay = -1;
+        /// <summary>Round HC1: the same for thirst (thirstyday=).</summary>
+        public int ThirstyDay = -1;
         /// <summary>Morale penalty from recent deaths (DeathPenalty per death, fades DeathDecayPerDay per day).</summary>
         public float DeathPenalty;
         // round ie1: FoodCarry / WaterCarry (the fractional needs carried to the next day) are gone - every daily need is whole

@@ -176,26 +176,36 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ a day covered (round HC1) ----
 
         /// <summary>
-        /// Round HC1 (the user 2026-12-01): the food the stockpile must hold now for the next ordinary rollover to feed everyone -
-        /// what that rollover eats (FoodEaten's ordinary day: the traits and the cook's saving in, never tonight's rationing, the
-        /// fd1 rule for projections) less the garden's harvest, which the rollover adds before the meal. On the server it is
-        /// NeedForRollover's food term, the figure the Home Status panel shows the stock in red below. 0 with nobody to feed.
-        /// Outposts' deliveries and allies' bundles are left out (not the base's own, and a damaged or run-down outpost brings
-        /// nothing). Host only: a client's FoodEaten() is the server's mirrored figure, so this calls the computing overload.
+        /// Round HC1 (the user 2026-12-01): the food the stockpile must hold now for tonight's rollover (into Today + 1) to feed
+        /// everyone - what that rollover eats (FoodEaten(rolloverDay, ...): the traits and the cook's saving in) less the
+        /// garden's harvest, which the rollover adds before the meal. 0 with nobody to feed. Outposts' deliveries and allies'
+        /// bundles are left out (not the base's own, and a damaged or run-down outpost brings nothing).
+        /// Tonight's rationing counts (the user's HC1 review answer, "Yes, count it"): the one deliberate exception to the fd1
+        /// rule, because this test asks exactly what tonight's rollover will do; cut = what rationing spares. Only hunger's
+        /// end and return (ScStockpile.SettleCover) and sc status read it: the projections - the days left, the daily net's
+        /// ordinary day, the morale's food days and the Home Status panel's need (NeedForRollover) - keep the ordinary day, so
+        /// without rationing this is NeedForRollover's food term and with it never more. Host only: a client's FoodEaten() is the
+        /// server's mirrored figure, so this calls the computing overload.
         /// </summary>
-        public static int FoodToCoverDay()
+        public static int FoodToCoverDay(out int cut)
         {
             int raw, saved;
             Member cook;
-            return Math.Max(0, FoodEaten(out raw, out saved, out cook) - Harvest());
+            return Math.Max(0, FoodEaten(ScCommunity.Today + 1, out raw, out saved, out cook, out cut) - Harvest());
+        }
+
+        public static int FoodToCoverDay()
+        {
+            int cut;
+            return FoodToCoverDay(out cut);
         }
 
         /// <summary>Round HC1: the water the stockpile must hold now for the next rollover - WaterShortfall (the wells and dew collectors fill first).</summary>
         public static int WaterToCoverDay() { return WaterShortfall(); }
 
         /// <summary>
-        /// Round HC1: the stockpile (with what the base makes by the rollover) covers one ordinary day's food - stock + Harvest at
-        /// least FoodEaten, DaysOf(stock + Harvest, FoodEaten) of 1 or more. True with nobody to feed. Host only.
+        /// Round HC1: the stockpile (with what the base makes by the rollover) covers tonight's food - stock + Harvest at least
+        /// what tonight's rollover eats (rationing included). True with nobody to feed. Host only.
         /// </summary>
         public static bool FoodCoversDay() { return ScRegistry.Community.Get(Resource.Food) >= FoodToCoverDay(); }
 

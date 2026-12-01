@@ -1132,8 +1132,12 @@ scDailyWells,UI,Tooltip,,,,- the wells gave {0} water
 scDailyThirsty,UI,Tooltip,,,,"- NOT ENOUGH WATER, your survivors went thirsty"
 scFedAgain,UI,Tooltip,,,,The stockpile has enough food again: no one is going hungry.
 scWateredAgain,UI,Tooltip,,,,The stockpile has enough water again: no one is going thirsty.
-scLedgerFedAgain,UI,Tooltip,,,,the stockpile had a day's food again; the hunger ended
-scLedgerWateredAgain,UI,Tooltip,,,,the stockpile had a day's water again; the thirst ended
+scHungryAgain,UI,Tooltip,,,,The stockpile no longer holds a day's food: the community is going hungry again.
+scThirstyAgain,UI,Tooltip,,,,The stockpile no longer holds a day's water: the community is going thirsty again.
+scLedgerHungerOver,UI,Tooltip,,,,hunger ended (a day's food in the stockpile)
+scLedgerHungerBack,UI,Tooltip,,,,hungry again (less than a day's food in the stockpile)
+scLedgerThirstOver,UI,Tooltip,,,,thirst ended (a day's water in the stockpile)
+scLedgerThirstBack,UI,Tooltip,,,,thirsty again (less than a day's water in the stockpile)
 scDailyMedsRestock,UI,Tooltip,,,,- {0} more medical went into restocking your survivors' own med kits
 buffSCThirstyName,Buff,Buff,,,,Thirsty
 buffSCThirstyDesc,Buff,Buff,,,,The community ran short of water. Slower and weaker until the stockpile has enough water for everyone for a day.

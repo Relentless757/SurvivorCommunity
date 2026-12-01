@@ -1808,6 +1808,9 @@ namespace SurvivorCommunity
                 // "harvestcarry" is no longer read (round ie1: the garden's harvest is whole)
                 // round wl: water, the facilities, the round of drinks (keys an older build ignores)
                 case "thirsty": c.Thirsty = val == "1"; break;
+                // round HC1: the day whose rollover found it short (keys an older build ignores)
+                case "hungryday": c.HungryDay = Math.Max(-1, I(val)); break;
+                case "thirstyday": c.ThirstyDay = Math.Max(-1, I(val)); break;
                 // "watercarry" is no longer read (round ie1)
                 case "homewater": c.HomeWater = Math.Max(0, I(val)); break;
                 case "scanwater":
@@ -2457,6 +2460,9 @@ namespace SurvivorCommunity
                 sb.AppendLine("awaynews=" + an);
             }
             if (c.Thirsty) sb.AppendLine("thirsty=1");
+            // round HC1: only the server decides hunger and thirst - never to a client; written while set
+            if (!forClients && c.HungryDay >= 0) sb.AppendLine("hungryday=" + c.HungryDay.ToString(CultureInfo.InvariantCulture));
+            if (!forClients && c.ThirstyDay >= 0) sb.AppendLine("thirstyday=" + c.ThirstyDay.ToString(CultureInfo.InvariantCulture));
             if (c.HomeWater > 0) sb.AppendLine("homewater=" + c.HomeWater);
             if (c.ScanWater.Count > 0)
             {
