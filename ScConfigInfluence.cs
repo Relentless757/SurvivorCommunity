@@ -105,6 +105,11 @@ namespace SurvivorCommunity
         public static string InfluenceKills = InfluenceKillsDefault;
         /// <summary>Round IN5: a kill by one of SC's members who follows a player pays that player (false: only the player's own kills pay).</summary>
         public static bool InfluenceKillsByFollowers = true;
+        /// <summary>
+        /// Round IN5b, the user's decision: a listed special that blows itself up (a Cop, a Demolition zombie) pays the last player who hurt it
+        /// within this many seconds. 0: it pays nobody.
+        /// </summary>
+        public static int InfluenceKillsLastHitSeconds = 10;
 
         private static void ResetInfluence()
         {
@@ -140,6 +145,7 @@ namespace SurvivorCommunity
             // round IN5: special zombie kills
             InfluenceKills = InfluenceKillsDefault;
             InfluenceKillsByFollowers = true;
+            InfluenceKillsLastHitSeconds = 10;     // round IN5b
         }
 
         private static void ParseInfluence(DynamicProperties p)
@@ -178,6 +184,7 @@ namespace SurvivorCommunity
             string kills;
             if (p.Values.TryGetValue("InfluenceKills", out kills)) InfluenceKills = (kills ?? "").Trim();
             ParseBoolKey(p, "InfluenceKillsByFollowers", ref InfluenceKillsByFollowers);
+            ParseInt(p, "InfluenceKillsLastHitSeconds", ref InfluenceKillsLastHitSeconds, 0, 120);      // round IN5b
         }
 
         /// <summary>The config line's Influence part.</summary>

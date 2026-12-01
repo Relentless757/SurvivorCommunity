@@ -552,6 +552,8 @@ namespace SurvivorCommunity
             Add(t, "EntityAlive::ProcessDamageResponseLocal", AccessTools.DeclaredMethod(typeof(EntityAlive), "ProcessDamageResponseLocal", new[] { typeof(DamageResponse) }));
             // round IN5 (ScInfluenceKills): each entity class's parent noted as the game builds it - a special zombie's variants pay as it does
             Add(t, "EntityClass::CopyFrom", ScInfluenceKills.CopyFromTarget());
+            // round IN5b (ScInfluenceKills): a special set dead with no kill event (a Cop's or Demolition zombie's detonation) pays its last damager
+            Add(t, "EntityAlive::SetDead", ScInfluenceKills.SetDeadTarget());
             Add(t, "Entity::PhysicsSetHeight", AccessTools.Method(typeof(Entity), "PhysicsSetHeight", new[] { typeof(float) }));
             Add(t, "EModelBase::StartRagdoll", AccessTools.Method(typeof(EModelBase), "StartRagdoll", new[] { typeof(float) }));
             Add(t, "EModelBase::FrameUpdateRagdoll", AccessTools.Method(typeof(EModelBase), "FrameUpdateRagdoll", new Type[0]));

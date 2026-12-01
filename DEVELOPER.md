@@ -4889,8 +4889,8 @@ the XML. **Protocol 13** (`ScNet.Protocol`, was 12). No save change and no new H
 ## Influence for special zombie kills (round IN5)
 
 Round IN5 (2026-12-01, the user's request and numbers) pays Influence for killing special zombies. `ScInfluenceKills.cs` holds all of
-it and `ScConfigInfluence.cs` the two keys. Server only. **No protocol change (still 13), no save change**; one new Harmony target
-(256): `EntityClass::CopyFrom`.
+it and `ScConfigInfluence.cs` the keys (round IN5b: three). Server only. **No protocol change (still 13), no save change**; new Harmony
+targets: `EntityClass::CopyFrom` (256), round IN5b's `EntityAlive::SetDead` (257).
 
 - **The table** (`InfluenceKills`, `ScInfluenceKills.Table` / `Parse` / `Current`): comma-separated `class:amount` entries; a class is an
   entity class name, matched ordinally (the game's own case: DismemberRandomizer's `zombiespiderArlene` is not a Spider). An entry
@@ -4924,11 +4924,30 @@ it and `ScConfigInfluence.cs` the two keys. Server only. **No protocol change (s
   while that player is of her community). Nothing for anyone else. A Cop or a Demolition zombie that detonates dies by `SetDead` (no
   `OnEntityDeath`, no event) or by its own blast (killer = itself): nobody's kill. The victim's entity id goes into a set (the last
   2048) so a second event for one death pays nothing.
-- **Burn and bleed finishers pay nothing** (round IN5 (review)), even where they give experience: `EntityBuffs.OnDeath` awards a
-  damaging buff's kill (`AddKillXP`, `AwardKill`) to its instigator when that is this machine's `EntityPlayerLocal`, outside the kill
-  event, whose `KillingEntity` is null on that path. `OnDeath` also clears `entityThatKilledMe` when the victim carries a block-placed
-  damaging buff (`InstigatorPos` set: `buffBurningEnvironment`, `buffBurningHazardPlayer`), so a direct killing shot on a special still
-  burning from a campfire, a forge, embers or a fire hazard pays nothing too. Crediting a buff's instigator is the user's decision, not built.
+- **Kills vanilla names no killer for** (round IN5b, 2026-12-01, the user's decisions: burn and bleed kills pay; a Cop that vomits and
+  explodes is special for it). `EntityBuffs.OnDeath` awards a damaging buff's kill (`AddKillXP`, `AwardKill`) to its instigator only
+  when that is this machine's `EntityPlayerLocal`, outside the kill event (whose `KillingEntity` is null for a buff's tick), and it
+  clears `entityThatKilledMe` when the victim carries a block-placed damaging buff (`InstigatorPos` set: `buffBurningEnvironment`,
+  `buffBurningHazardPlayer` - a campfire, a forge, embers, the fire-hazard pipes). A Cop or a Demolition zombie (`EntityZombieCop`)
+  detonates by `ExplosionServer` then `SetDead`: no `OnEntityDeath`, no event (or its own blast kills it: the killer is itself). So:
+  - **The fatal hit** (`Patch_HitNoted`, a prefix and a void finalizer on `EntityAlive.ProcessDamageResponseLocal` - ModApi's existing
+    target, shared with ScTeam and ScPanelHurt; every hit the server processes, the kill event raised inside a fatal one): for an alive,
+    listed special (`AmountOf`, a name-keyed cache of `AmountFor`, cleared when the table, the parents or the parent lookup change) the
+    hit's payee (`PayeeOf`: a player, or a following member's leader, as for a killer) - the source's entity, or for a buff's tick
+    (`DamageSource` with `BuffClass`, entity -1) `InstigatorOf`: the victim's `ActiveBuffs` entry of that exact `BuffClass`, else any
+    damaging buff's instigator. It is `current` while the hit runs; the finalizer puts the previous one back (a blast inside a death
+    is a nested hit). The kill event with no killer pays `current`'s player when it is this victim's (`Credit`, `How` "by <buff>" or
+    "the killing hit"). A fall, spikes or the console's kill have no player's hit: nobody.
+  - **Self-destruction:** a player's hit with damage is also the victim's `lastHit` (one per victim, replaced; at most `MaxTracked`
+    256, the expired then the oldest dropped; the drain prunes what ran out of `InfluenceKillsLastHitSeconds`, 10, so an unloaded one
+    goes; nothing is kept with the window at 0). The kill event whose killer is the victim itself pays it within the window.
+    `Patch_DeathNoted` (a prefix and postfix on `EntityAlive.SetDead`, new target 257) notes a living tracked special set dead as a
+    pending death; a normal death sets it dead first and raises its event right after, which takes the pending death away, so only a
+    death with no event (the detonation) is left for the drain (`ResolvePending`, before the queue is paid; `DrainAtShutdown` too),
+    paid when it fell within the window ("blew itself up after their hit").
+  - **Once:** the event marks a listed victim done (`Finish`, the credited set) whoever was paid; a later `SetDead`, a pending death or a
+    second event pays nothing, and a real killer is judged before any recorded hit. A dead victim's hits are never noted (a corpse).
+  - The `Clock` (the game's scaled time, `Time.time`) and `EntityById` (the world's) are seams the offline harness replaces.
   The kill's words are made here (`Phrase`: `scIn5KillName_<class>` for "a Demolition zombie", "a Mutated zombie", "Grace", else
   "a"/"an" and the game's name of the listed class; a prefix entry names the victim's own class) and the kill queued.
 - **The drain** (`Drain(now)`, from `ScTicker.OnGameUpdate` once a second on the server, before `ScMirror.ServerTick`): inside one

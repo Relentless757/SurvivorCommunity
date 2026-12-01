@@ -834,14 +834,15 @@ radiated, charged and infernal ones, and other mods' zombies built on one of the
 | Conductor | 35 |
 | Charger | 50 |
 
-- **Your kill is the one the game names you the killer of,** by the killing blow: a gun, a bow, melee, a thrown weapon
-  or explosive, a vehicle you drive, or your own turret, dart trap or blade trap. A kill by a member who is following you
-  counts as yours too.
-- **One kill pays once,** to whoever made it, however many players hurt it.
-- **Nothing** for a zombie that burns or bleeds to death (even when the game gives you its experience), dies on spikes or
-  an electric fence, falls to its death, is killed by another zombie or by an admin's `kill` command, or blows itself up (a
-  Cop or a Demolition zombie that explodes). Nor for one still burning from a fire block (a campfire, a forge, embers, a
-  fire hazard) when it dies, even if your shot kills it: the game names no killer then.
+- **Your kill:** the killing blow is yours, whether from a gun, a bow, melee, a thrown weapon or explosive, a vehicle you
+  drive, or your own turret, dart trap or blade trap. A kill by a member who is following you counts as yours too.
+- **Burning and bleeding count:** one that burns or bleeds to death from a fire or a wound you gave it is your kill, and
+  so is one your shot kills while it is still burning from a campfire or another fire block.
+- **One that blows itself up** (a Cop that vomits and explodes, a Demolition zombie) pays the last player who hurt it in the
+  10 seconds before (the `InfluenceKillsLastHitSeconds` setting).
+- **One kill pays once,** to whoever made it, however many players hurt it; the one who lands the killing blow comes first.
+- **Nothing** for a zombie that dies on spikes or an electric fence, falls to its death, or is killed by another zombie
+  or by an admin's `kill` command.
 - Several kills close together show as one message ("5 special kills: +27 Influence."); each one is its own line in your
   recent changes.
 - The server's `InfluenceKills` setting holds the list, so it can change the amounts or add other mods' zombies.
@@ -2279,6 +2280,7 @@ These are the ones you are most likely to change. The file has many more.
 | `InfluenceGearFactor` | 2 | A member's own gear: a change that leaves a weapon or armor slot below what they joined with costs this many times the drop in gear score (section 5). 0 = free |
 | `InfluenceKills` | the table in section 5 | What killing a special zombie pays: `class:amount` entries separated by commas, each class an entity class name as the game writes it (`zombieScreamer:8,zombieChuck:15,...`). A class's variants and the classes that extend it pay the same; the nearest class listed decides, so a type listed on its own keeps its own amount, and `0` stops it (that class and its children pay nothing). `name*:5` matches every class whose name starts with `name`. A class not listed pays nothing, and an empty value turns kill Influence off. `sc influence kills` lists what each entry pays for in your game |
 | `InfluenceKillsByFollowers` | true | A kill by a member who is following you pays you. false: only your own kills pay |
+| `InfluenceKillsLastHitSeconds` | 10 | A listed zombie that blows itself up (a Cop, a Demolition zombie) pays the last player who hurt it within this many seconds. 0 = it pays nobody |
 
 ### Needs and morale
 

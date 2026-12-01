@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
+using UnityEngine;
 
 namespace SurvivorCommunity
 {
@@ -31,15 +32,27 @@ namespace SurvivorCommunity
     //   player; with no leader id, her body's live leader, else nobody), still of her community and online; the killer must be her body
     //   (its class is the member's: an entity that only shares her id is no member). Nobody else: no other NPC (an enclave's people,
     //   0-XNPCCore's own hires), no zombie killing a zombie (a Demolition zombie's blast is the zombie's), and no kill with no entity on
-    //   its damage source - a fall, the console's kill and killall, spikes, and every buff's damage over time (burning, bleeding, an
-    //   electric fence's shock: a non-player's EntityStats deals it with a plain DamageSource, so the event's KillingEntity is null).
-    //   Round IN5 (review): such a burn or bleed finisher pays no Influence even where it gives experience - vanilla's EntityBuffs.OnDeath
-    //   awards the kill's experience (AddKillXP, AwardKill) to a damaging buff's instigator when that is this machine's local player,
-    //   outside the kill event. And OnDeath clears entityThatKilledMe when the victim carries a block-placed damaging buff
-    //   (InstigatorPos set: buffBurningEnvironment, buffBurningHazardPlayer - a campfire, a forge, embers, a fire hazard), so a direct killing shot on
-    //   a special still burning from one pays nothing either. Crediting a buff's instigator waits for the user's decision. A Cop or a
-    //   Demolition zombie that blows itself up dies with no killer at all (vanilla's SetDead, no kill event) or by its own blast (itself),
-    //   as despawning does: nobody earns.
+    //   its damage source and no player's hit behind it (round IN5b, below) - a fall, the console's kill and killall, spikes.
+    // - Round IN5b (2026-12-01, the user's decisions: burn and bleed kills pay; a Cop that vomits and explodes is special for it - one that
+    //   blows itself up after a player hurt it pays that player). Two more ways a kill is a player's when vanilla names no killer:
+    //   - The fatal hit (Patch_HitNoted, a prefix and finalizer on EntityAlive.ProcessDamageResponseLocal, where every hit is processed
+    //     on the server and the kill event, when the hit is fatal, is raised inside it): for a listed special it notes who the hit is
+    //     the player's for - the damage source's entity, or for a buff's damage over time (a non-player's EntityStats deals burning,
+    //     bleeding and shocks with a plain DamageSource carrying the BuffClass, no entity) the instigator of that buff on the victim
+    //     (EntityBuffs.ActiveBuffs; vanilla's EntityBuffs.OnDeath awards the same kill's experience to it, but only for this machine's
+    //     local player and outside the kill event). A player, or a following member's leader as for a kill. When the event comes with
+    //     no killer, that hit's player is paid: a burn or bleed finisher, and a killing shot whose killer vanilla cleared (OnDeath clears
+    //     entityThatKilledMe when the victim carries a block-placed damaging buff, InstigatorPos set: a campfire, a forge, embers, a fire
+    //     hazard). A fall, the console's kill and killall, spikes: no player's hit, nobody paid.
+    //   - Self-destruction: the last player (or following member's leader) who hurt a listed special, kept for
+    //     InfluenceKillsLastHitSeconds (10; 0 = off) - only listed specials, only the last one and when, at most MaxTracked, cleared at
+    //     its death and when it runs out (the drain prunes them: an unloaded one goes then). It dies by its own blast (the event's killer
+    //     is itself), or by SetDead with no kill event at all (EntityZombieCop's detonation: Patch_DeathNoted, a prefix and postfix on
+    //     EntityAlive.SetDead, notes it and the drain pays it unless a kill event came for it) - that player is paid, "blew itself up
+    //     after their hit". Only for a killer that is itself or a death with no event: a fall or another zombie's kill never pays it.
+    //   One kill still pays once: the victim is marked done at its event (whoever was paid), so a later SetDead or a second event pays
+    //   nothing, and a real killer always wins over a recorded damager. A dead victim's hits are not noted (a corpse is no special).
+    //   A Cop or a Demolition zombie that blows itself up with nobody's hit in the window, or despawns, pays nobody.
     // - One kill, one earn: vanilla raises the event once per death (OnEntityDeath's deathUpdateTime guard); the victim's entity id is
     //   also kept (the last CreditedKept) and a second event for it is ignored. Several players' or followers' damage never splits it.
     // - Zombies SC spawns for its own events (base attacks, sieges, infestations, a runner's attackers) pay like any other kill.
@@ -314,6 +327,11 @@ namespace SurvivorCommunity
             public string Phrase = "", VictimClass = "", Listed = "";
             /// <summary>The member who killed it for her leader, or null (the player's own kill).</summary>
             public string Follower;
+            /// <summary>
+            /// Round IN5b: how it came to be theirs when vanilla named no killer - "by buffburningmolotov" (a buff's finisher: BuffClass names are lower case), "the killing hit"
+            /// (a hit whose killer vanilla cleared), "blew itself up after their hit"; null for vanilla's own killer.
+            /// </summary>
+            public string How;
         }
 
         private static readonly List<Kill> queue = new List<Kill>();
@@ -340,18 +358,36 @@ namespace SurvivorCommunity
             }
             tells.Clear();
             Seen = Queued = Paid = 0;
+            // round IN5b: no hit, tracked damager or pending death carries into a new session
+            current = NoHit;
+            lastHit.Clear();
+            pendingDeaths.Clear();
+            amountCache.Clear();
+            ByFatalHit = BySelf = 0;
         }
 
-        /// <summary>ModEvents.EntityKilled (registered in ModApi; where the victim is not remote): the kill judged and queued (Judge).</summary>
+        /// <summary>
+        /// ModEvents.EntityKilled (registered in ModApi; where the victim is not remote): a killer that is another entity - the kill judged and
+        /// queued (Judge). Round IN5b: no killer - the fatal hit's player (the hit being processed, when it is this victim's); the victim
+        /// itself (its own blast) - the last player who hurt it within InfluenceKillsLastHitSeconds. Its tracking ends here and it is marked
+        /// done whoever was paid (one kill, one earn).
+        /// </summary>
         internal static void OnEntityKilled(Entity killed, Entity killer)
         {
             try
             {
-                if (killed == null || killer == null || !Ready) return;
                 EntityAlive victim = killed as EntityAlive;
-                if (victim == null || victim is EntityPlayer || ReferenceEquals(victim, killer)) return;
-                string why;
-                Judge(victim.entityId, ScCommunity.ClassName(victim), killer, out why);
+                if (victim == null || victim is EntityPlayer || !ScCommunity.IsHost) return;
+                int id = victim.entityId;
+                HitCtx fatal = current != null && current.Victim == id ? current : null;
+                HitCtx last = TakeTracked(id);
+                if (!Ready) return;
+                string cls = ScCommunity.ClassName(victim), why, listed;
+                if (Current.Empty || AmountOf(cls, out listed) <= 0) return;      // not a listed special: nothing to pay or to mark
+                if (killer != null && !ReferenceEquals(killer, victim)) Judge(id, cls, killer, out why);
+                else if (killer == null) { if (fatal != null && fatal.Player != null && Credit(id, cls, fatal, out why) > 0) ByFatalHit++; }
+                else if (last != null && Within(last, Clock())) { if (Credit(id, cls, Self(last), out why) > 0) BySelf++; }
+                Finish(id);
             }
             catch (Exception e)
             {
@@ -366,39 +402,369 @@ namespace SurvivorCommunity
         /// </summary>
         internal static int Judge(int victimId, string victimClass, Entity killer, out string why)
         {
-            why = "";
-            if (!Ready) { why = "not the server, or Influence is off"; return 0; }
-            Table t = Current;
-            if (t.Empty) { why = "InfluenceKills is empty"; return 0; }
-            string listed;
-            int amount = AmountFor(t, victimClass, Parents, out listed);
-            if (amount <= 0) { why = listed != null ? "listed at 0 (" + listed + ")" : "not listed"; return 0; }
+            int amount;
+            string listed, follower;
+            if (!Listed(victimClass, out amount, out listed, out why)) return 0;
             Seen++;
-            EntityPlayer p = killer as EntityPlayer;
-            string follower = null;
-            if (p == null)
-            {
-                Member m = killer != null ? ScRegistry.GetMember(killer.entityId) : null;
-                if (m == null) { why = "the killer is no player and no member"; return 0; }
-                // round IN5 (review): her body, as ScAmmo.BodyOf tells it - an entity of another class that only shares her id is no member
-                if (!IsBodyOf(m, killer)) { why = "entity " + killer.entityId + " (" + ClassOf(killer) + ") has a member's id but is not her body (" + m.Class + ")"; return 0; }
-                if (!ScConfig.InfluenceKillsByFollowers) { why = m.Name + "'s kill (InfluenceKillsByFollowers false)"; return 0; }
-                p = LeaderOf(m);
-                if (p == null) { why = m.Name + " follows no player online of her community"; return 0; }
-                follower = m.Name ?? "";
-            }
+            EntityPlayer p = PayeeOf(killer, out follower, out why);
+            if (p == null) return 0;
             string pid = ScPlayers.IdOf(p);
             if (pid.Length == 0 && !(p is EntityPlayerLocal)) { why = "no platform id resolved for the player"; return 0; }
+            return Enqueue(victimId, victimClass, amount, listed, p, pid, follower, null, out why);
+        }
+
+        /// <summary>Round IN5b: a kill vanilla named no killer for, paid to the player its hit names (the fatal hit's, or the last damager's).</summary>
+        private static int Credit(int victimId, string victimClass, HitCtx h, out string why)
+        {
+            int amount;
+            string listed;
+            if (h == null || h.Player == null) { why = "no player's hit"; return 0; }
+            if (!Listed(victimClass, out amount, out listed, out why)) return 0;
+            Seen++;
+            return Enqueue(victimId, victimClass, amount, listed, h.Player, h.Pid ?? "", h.Follower, h.How, out why);
+        }
+
+        /// <summary>Ready, a table, and the class listed above 0 (its amount and the entry that decides).</summary>
+        private static bool Listed(string victimClass, out int amount, out string listed, out string why)
+        {
+            why = "";
+            listed = null;
+            amount = 0;
+            if (!Ready) { why = "not the server, or Influence is off"; return false; }
+            if (Current.Empty) { why = "InfluenceKills is empty"; return false; }
+            amount = AmountOf(victimClass, out listed);
+            if (amount > 0) return true;
+            why = listed != null ? "listed at 0 (" + listed + ")" : "not listed";
+            return false;
+        }
+
+        /// <summary>
+        /// Who a killer's (or a hit's) entity earns for: a player; else, with InfluenceKillsByFollowers, the leader of a following member whose
+        /// body it is (IsBodyOf, LeaderOf). Null, with why, for anyone else.
+        /// </summary>
+        private static EntityPlayer PayeeOf(Entity e, out string follower, out string why)
+        {
+            follower = null;
+            why = "";
+            EntityPlayer p = e as EntityPlayer;
+            if (p != null) return p;
+            Member m = e != null ? ScRegistry.GetMember(e.entityId) : null;
+            if (m == null) { why = "the killer is no player and no member"; return null; }
+            // round IN5 (review): her body, as ScAmmo.BodyOf tells it - an entity of another class that only shares her id is no member
+            if (!IsBodyOf(m, e)) { why = "entity " + e.entityId + " (" + ClassOf(e) + ") has a member's id but is not her body (" + m.Class + ")"; return null; }
+            if (!ScConfig.InfluenceKillsByFollowers) { why = m.Name + "'s kill (InfluenceKillsByFollowers false)"; return null; }
+            p = LeaderOf(m);
+            if (p == null) { why = m.Name + " follows no player online of her community"; return null; }
+            follower = m.Name ?? "";
+            return p;
+        }
+
+        /// <summary>One kill queued for the drain - once per victim (the credited set).</summary>
+        private static int Enqueue(int victimId, string victimClass, int amount, string listed, EntityPlayer p, string pid, string follower, string how, out string why)
+        {
+            why = "";
             string phrase = Phrase(listed, victimClass);
             lock (gate)
             {
-                if (!credited.Add(victimId)) { why = "entity " + victimId + " was credited already"; return 0; }
-                creditedOrder.Enqueue(victimId);
-                while (creditedOrder.Count > CreditedKept) credited.Remove(creditedOrder.Dequeue());
-                queue.Add(new Kill { Player = p, Pid = pid, Amount = amount, Phrase = phrase, VictimClass = victimClass ?? "", Listed = listed, Follower = follower });
+                if (credited.Contains(victimId)) { why = "entity " + victimId + " was credited already"; return 0; }
+                MarkLocked(victimId);
+                queue.Add(new Kill { Player = p, Pid = pid, Amount = amount, Phrase = phrase, VictimClass = victimClass ?? "", Listed = listed, Follower = follower, How = how });
             }
             Queued++;
             return amount;
+        }
+
+        /// <summary>Round IN5b: the victim is done (died with its event, paid or not) - never credited again (a later SetDead, a second event).</summary>
+        private static void Finish(int victimId)
+        {
+            lock (gate)
+                if (!credited.Contains(victimId)) MarkLocked(victimId);
+        }
+
+        private static void MarkLocked(int victimId)
+        {
+            credited.Add(victimId);
+            creditedOrder.Enqueue(victimId);
+            while (creditedOrder.Count > CreditedKept) credited.Remove(creditedOrder.Dequeue());
+        }
+
+        private static bool Done(int victimId)
+        {
+            lock (gate) return credited.Contains(victimId);
+        }
+
+        // ---- the amount by class name, cached (a hit's check runs on every hit the server processes) ----
+        private static readonly Dictionary<string, KeyValuePair<int, string>> amountCache = new Dictionary<string, KeyValuePair<int, string>>(StringComparer.Ordinal);
+        private static Table cacheTable;
+        private static int cacheParents = -1;
+        private static Func<string, string> cacheParentFn;
+
+        /// <summary>AmountFor with the current table and parents, cached by class name until either changes.</summary>
+        internal static int AmountOf(string cls, out string listed)
+        {
+            Table t = Current;
+            if (!ReferenceEquals(t, cacheTable) || cacheParents != ParentsNoted || !ReferenceEquals(cacheParentFn, Parents))
+            {
+                amountCache.Clear();
+                cacheTable = t;
+                cacheParents = ParentsNoted;
+                cacheParentFn = Parents;
+            }
+            string key = cls ?? "";
+            KeyValuePair<int, string> kv;
+            if (!amountCache.TryGetValue(key, out kv))
+            {
+                string l;
+                int n = AmountFor(t, key, Parents, out l);
+                kv = new KeyValuePair<int, string>(n, l);
+                if (amountCache.Count < 4096) amountCache[key] = kv;
+            }
+            listed = kv.Value;
+            return kv.Key;
+        }
+
+        // ------------------------------------------------------------------ round IN5b: the hits and deaths vanilla names no killer for ----
+
+        /// <summary>Round IN5b: a hit on a listed special that is a player's (or a following member's leader's), as the server processed it.</summary>
+        public sealed class HitCtx
+        {
+            public int Victim = -1;
+            public string VictimClass = "";
+            public EntityPlayer Player;
+            public string Pid = "", Follower, How;
+            /// <summary>When it landed, and (a pending death) when the victim died - Clock's time.</summary>
+            public float At, Died;
+        }
+
+        private static readonly HitCtx NoHit = new HitCtx();
+        /// <summary>The hit being processed now (a fatal one's kill event is raised inside it); NoHit between hits.</summary>
+        private static HitCtx current = NoHit;
+        /// <summary>Victim entity id -> the last player's hit on it (while InfluenceKillsLastHitSeconds is on). At most MaxTracked.</summary>
+        private static readonly Dictionary<int, HitCtx> lastHit = new Dictionary<int, HitCtx>();
+        /// <summary>Victim entity id -> its last hit, for a listed special that died by SetDead before any kill event (the drain decides).</summary>
+        private static readonly Dictionary<int, HitCtx> pendingDeaths = new Dictionary<int, HitCtx>();
+        /// <summary>The most specials tracked at once (the oldest goes first when it is full).</summary>
+        internal const int MaxTracked = 256;
+        /// <summary>This session: kills paid to the fatal hit's player, and to the last damager of one that blew itself up.</summary>
+        internal static int ByFatalHit, BySelf;
+        /// <summary>The window's clock (the game's scaled time: it stops while single player is paused; the offline harness sets its own).</summary>
+        internal static Func<float> Clock = () => Time.time;
+        /// <summary>An entity by id (the world's; the offline harness's seam: it has no world).</summary>
+        internal static Func<int, Entity> EntityById = id =>
+        {
+            World w = ScCommunity.World;
+            return w != null ? w.GetEntity(id) : null;
+        };
+
+        /// <summary>How many specials are tracked now (sc influence kills; the offline harness).</summary>
+        internal static int Tracked { get { return lastHit.Count; } }
+        /// <summary>How many deaths wait for the drain (the offline harness).</summary>
+        internal static int PendingDeaths { get { return pendingDeaths.Count; } }
+
+        private static float Window { get { return Math.Max(0, ScConfig.InfluenceKillsLastHitSeconds); } }
+
+        private static bool Within(HitCtx h, float when)
+        {
+            float w = Window;
+            return h != null && w > 0f && when - h.At <= w;
+        }
+
+        private static HitCtx Self(HitCtx h)
+        {
+            return new HitCtx { Victim = h.Victim, VictimClass = h.VictimClass, Player = h.Player, Pid = h.Pid, Follower = h.Follower, How = "blew itself up after their hit", At = h.At, Died = h.Died };
+        }
+
+        /// <summary>
+        /// The server processes a hit on victim (Patch_HitNoted): the hit's player when the victim is a listed special that is alive - the
+        /// damage source's entity, or a buff's (src.BuffClass, no entity) instigator on the victim (InstigatorOf). NoHit otherwise.
+        /// </summary>
+        internal static HitCtx Hit(EntityAlive victim, DamageSource src, int strength)
+        {
+            if (victim == null || src == null || victim is EntityPlayer || victim.isEntityRemote || victim.IsDead() || !Ready || Current.Empty) return NoHit;
+            int by = src.getEntityId();
+            string how = "the killing hit";
+            if (by == -1 && src.BuffClass != null)
+            {
+                by = InstigatorOf(victim, src.BuffClass);
+                how = "by " + (string.IsNullOrEmpty(src.BuffClass.Name) ? "a buff" : src.BuffClass.Name);
+            }
+            return NoteHit(victim.entityId, ScCommunity.ClassName(victim), by, how, strength);
+        }
+
+        /// <summary>
+        /// Hit's body (the offline harness's entry): a hit on victimId (class cls) by entity byId - its payee (PayeeOf: a player, a following
+        /// member's leader), noted as the victim's last hit when it hurt (strength above 0) and the window is on. NoHit when it is no listed
+        /// special's, or no player's.
+        /// </summary>
+        internal static HitCtx NoteHit(int victimId, string cls, int byId, string how, int strength)
+        {
+            if (byId == -1 || byId == victimId) return NoHit;
+            string listed;
+            if (AmountOf(cls, out listed) <= 0) return NoHit;
+            Entity by = EntityById != null ? EntityById(byId) : null;
+            if (by == null) return NoHit;
+            string follower, why;
+            EntityPlayer p = PayeeOf(by, out follower, out why);
+            if (p == null) return NoHit;
+            string pid = ScPlayers.IdOf(p);
+            if (pid.Length == 0 && !(p is EntityPlayerLocal)) return NoHit;
+            var h = new HitCtx { Victim = victimId, VictimClass = cls ?? "", Player = p, Pid = pid, Follower = follower, How = how, At = Clock() };
+            if (strength > 0 && Window > 0f) Track(h);
+            return h;
+        }
+
+        /// <summary>
+        /// The instigator of the damaging buff on the victim: the buff of exactly this class first (the one whose tick this is), else any
+        /// buff with a damage type; -1 for none (and never the victim itself).
+        /// </summary>
+        internal static int InstigatorOf(EntityAlive victim, BuffClass bc)
+        {
+            List<BuffValue> l = victim != null && victim.Buffs != null ? victim.Buffs.ActiveBuffs : null;
+            if (l == null) return -1;
+            int any = -1;
+            for (int i = 0; i < l.Count; i++)
+            {
+                BuffValue b = l[i];
+                if (b == null) continue;
+                int id = b.InstigatorId;
+                if (id == -1 || id == victim.entityId) continue;
+                BuffClass c = b.BuffClass;
+                if (ReferenceEquals(c, bc)) return id;
+                if (any == -1 && c != null && c.DamageType != EnumDamageTypes.None) any = id;
+            }
+            return any;
+        }
+
+        /// <summary>The victim's last player hit, replacing what was kept; a full table drops what ran out, then the oldest.</summary>
+        private static void Track(HitCtx h)
+        {
+            if (!lastHit.ContainsKey(h.Victim) && lastHit.Count >= MaxTracked)
+            {
+                PruneTracked(h.At);
+                while (lastHit.Count >= MaxTracked)
+                {
+                    int oldest = -1;
+                    float at = float.MaxValue;
+                    foreach (KeyValuePair<int, HitCtx> kv in lastHit)
+                        if (kv.Value.At < at) { at = kv.Value.At; oldest = kv.Key; }
+                    lastHit.Remove(oldest);
+                }
+            }
+            lastHit[h.Victim] = h;
+        }
+
+        /// <summary>What ran out of the window goes (each drain: a special that unloaded or wandered off is forgotten so).</summary>
+        private static void PruneTracked(float now)
+        {
+            if (lastHit.Count == 0) return;
+            float w = Window;
+            List<int> gone = null;
+            foreach (KeyValuePair<int, HitCtx> kv in lastHit)
+                if (w <= 0f || now - kv.Value.At > w) (gone ?? (gone = new List<int>())).Add(kv.Key);
+            if (gone != null) foreach (int id in gone) lastHit.Remove(id);
+        }
+
+        /// <summary>The victim's tracking taken (its death): its last hit, or null; a pending death of it goes too.</summary>
+        private static HitCtx TakeTracked(int victimId)
+        {
+            HitCtx h;
+            if (lastHit.TryGetValue(victimId, out h)) lastHit.Remove(victimId);
+            pendingDeaths.Remove(victimId);
+            return h;
+        }
+
+        /// <summary>
+        /// Patch_DeathNoted: a living listed special the server set dead (EntityAlive.SetDead) with a player's hit kept - waits for the drain,
+        /// which pays it unless its kill event came (a normal death sets it dead first, then raises the event at once).
+        /// </summary>
+        internal static void NoteDeath(EntityAlive victim)
+        {
+            if (victim == null || lastHit.Count == 0 || !ScCommunity.IsHost) return;
+            HitCtx h;
+            if (!lastHit.TryGetValue(victim.entityId, out h)) return;
+            HitCtx d = Self(h);
+            d.Died = Clock();
+            pendingDeaths[victim.entityId] = d;
+        }
+
+        /// <summary>The drain: each death with no kill event since, paid to its last damager when it fell within the window. Returns how many.</summary>
+        private static int ResolvePending()
+        {
+            if (pendingDeaths.Count == 0) return 0;
+            var list = new List<HitCtx>(pendingDeaths.Values);
+            pendingDeaths.Clear();
+            int n = 0;
+            foreach (HitCtx d in list)
+            {
+                lastHit.Remove(d.Victim);
+                if (!Ready || Done(d.Victim)) continue;
+                string why;
+                if (Within(d, d.Died) && Credit(d.Victim, d.VictimClass, d, out why) > 0) { n++; BySelf++; }
+                Finish(d.Victim);
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// Round IN5b: every hit the server processes - the hit's player noted while it runs (its kill event, when fatal, reads it), the
+        /// previous one back after it (nested hits: a blast inside a death). Its own class: ModApi's target is shared with ScTeam and ScPanelHurt.
+        /// </summary>
+        [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.ProcessDamageResponseLocal))]
+        public static class Patch_HitNoted
+        {
+            [HarmonyPrefix]
+            public static void Prefix(EntityAlive __instance, DamageResponse _dmResponse, out HitCtx __state)
+            {
+                __state = current;
+                try { current = ScCommunity.IsHost ? Hit(__instance, _dmResponse.Source, _dmResponse.Strength) : NoHit; }
+                catch (Exception e)
+                {
+                    current = NoHit;
+                    ScLog.Once("in5-hit", e);
+                }
+            }
+
+            [HarmonyFinalizer]
+            public static void Finalizer(HitCtx __state)
+            {
+                current = __state ?? NoHit;
+            }
+        }
+
+        /// <summary>EntityAlive.SetDead() - vanilla, declared there; EntityZombieCop's detonation calls it with no kill event.</summary>
+        public static MethodBase SetDeadTarget()
+        {
+            return AccessTools.DeclaredMethod(typeof(EntityAlive), "SetDead", Type.EmptyTypes);
+        }
+
+        /// <summary>Round IN5b: a living entity set dead (NoteDeath decides whether it is a tracked special's death).</summary>
+        [HarmonyPatch]
+        public static class Patch_DeathNoted
+        {
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                if (SetDeadTarget() != null) return true;
+                ScLog.Warn("EntityAlive.SetDead() not found (a game update?) - a Cop or Demolition zombie that blows itself up pays nobody");
+                return false;
+            }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return SetDeadTarget(); }
+
+            [HarmonyPrefix]
+            public static void Prefix(EntityAlive __instance, out bool __state)
+            {
+                __state = __instance == null || __instance.IsDead();
+            }
+
+            [HarmonyPostfix]
+            public static void Postfix(EntityAlive __instance, bool __state)
+            {
+                if (__state) return;
+                try { NoteDeath(__instance); }
+                catch (Exception e) { ScLog.Once("in5-death", e); }
+            }
         }
 
         /// <summary>
@@ -470,11 +836,12 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The earn's reason (the log, sc influence log, and the history IN4 classifies: ScInfluenceView.KKill / KKillFollower):
-        /// "killed a Screamer (zombieScreamerFeral)", or "their follower Mia killed a Screamer (zombieScreamerFeral)".
+        /// "killed a Screamer (zombieScreamerFeral)", or "their follower Mia killed a Screamer (zombieScreamerFeral)". Round IN5b: how, when
+        /// vanilla named no killer, inside the brackets: "killed a Screamer (zombieScreamer, by buffburningmolotov)".
         /// </summary>
-        internal static string Reason(string phrase, string victimClass, string follower)
+        internal static string Reason(string phrase, string victimClass, string follower, string how)
         {
-            string tail = " (" + (victimClass ?? "") + ")";
+            string tail = " (" + (victimClass ?? "") + (string.IsNullOrEmpty(how) ? "" : ", " + how) + ")";
             return follower == null ? "killed " + phrase + tail : "their follower " + follower + " killed " + phrase + tail;
         }
 
@@ -501,6 +868,9 @@ namespace SurvivorCommunity
         /// </summary>
         internal static int Drain(float now)
         {
+            // round IN5b: the deaths with no kill event first (paid like any kill), then what ran out of the window goes
+            ResolvePending();
+            PruneTracked(Clock());
             return PayQueued(now, true);
         }
 
@@ -510,6 +880,7 @@ namespace SurvivorCommunity
         /// </summary>
         internal static int DrainAtShutdown()
         {
+            ResolvePending();                      // round IN5b
             int n = PayQueued(0f, false);
             tells.Clear();
             if (n > 0) ScLog.Out("influence: " + n + " special kill(s) of the last second paid as the world shuts down");
@@ -544,7 +915,7 @@ namespace SurvivorCommunity
                 {
                     foreach (Kill k in batch)
                     {
-                        string why = Reason(k.Phrase, k.VictimClass, k.Follower);
+                        string why = Reason(k.Phrase, k.VictimClass, k.Follower, k.How);
                         if (ScInfluenceEarn.CapRoom(k.Pid, day) <= 0)
                         {
                             ScLog.Out("influence: " + ScInfluence.Who(k.Pid) + " " + why + " - past today's cap of " + ScConfig.InfluenceDailyCap + ", nothing earned");
@@ -632,7 +1003,9 @@ namespace SurvivorCommunity
             int min, max;
             string range = Range(t, null, out min, out max) ? (min == max ? min.ToString(CultureInfo.InvariantCulture) : min + " to " + max) : "0";
             return t.Count + " listed (" + range + " a kill" + (t.Skipped.Count > 0 ? ", " + t.Skipped.Count + " skipped" : "") + "), followers' kills "
-                   + (ScConfig.InfluenceKillsByFollowers ? "pay their leader" : "pay nothing");
+                   + (ScConfig.InfluenceKillsByFollowers ? "pay their leader" : "pay nothing")
+                   // round IN5b: a special that blows itself up pays the last player who hurt it, within the window
+                   + ", self-destructs " + (Window > 0f ? "pay the last player's hit within " + ScConfig.InfluenceKillsLastHitSeconds + " s" : "pay nobody (InfluenceKillsLastHitSeconds 0)");
         }
 
         /// <summary>Every class of this game a table entry decides, by entry (its own 0 entries too). Classes sorted.</summary>
@@ -728,7 +1101,8 @@ namespace SurvivorCommunity
             if (string.IsNullOrEmpty(cls))
             {
                 lines.Add("Influence for special kills: " + (!ScInfluence.On ? "OFF (Influence false)" : ConfigText()) + "; this session " + Seen + " listed kill(s) seen, "
-                          + Queued + " credited to a player, " + Paid + " paid; " + ParentsNoted + " extends links noted");
+                          + Queued + " credited to a player (" + ByFatalHit + " by the fatal hit with no killer named, " + BySelf + " blew itself up), " + Paid + " paid; "
+                          + lastHit.Count + " special(s) tracked; " + ParentsNoted + " extends links noted");
                 Dictionary<string, List<string>> by = Matches(t);
                 foreach (string key in Ordered(t))
                 {
@@ -748,7 +1122,7 @@ namespace SurvivorCommunity
             string verdict = pays > 0 ? "pays " + pays + " (listed as " + listed + ")"
                            : listed != null ? "pays nothing (listed as " + listed + " at 0)" : "pays nothing (not listed)";
             lines.Add(cls + (InGame(cls) ? "" : " (no entity class of that name in this game)") + ": " + verdict + "; its extends chain: " + Chain(cls, Parents));
-            if (pays > 0) lines.Add("  a player's kill reads \"" + Reason(Phrase(listed, cls), cls, null) + "\" in their history");
+            if (pays > 0) lines.Add("  a player's kill reads \"" + Reason(Phrase(listed, cls), cls, null, null) + "\" in their history");
             return lines;
         }
     }

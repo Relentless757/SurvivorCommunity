@@ -76,6 +76,49 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   (toast, ledger line), `conceal <trait>` hides it again; `sc traits <name> steal` / `drink` make the theft or the drink
   happen now (no chance roll, any day). `sc bond <name> set 8` and `settime` test the Bond and 10-day reveals.
 
+## Round IN5b (2026-12-01): burning and bleeding kills, and specials that blow themselves up
+
+Why: the user's answers on round IN5: burning and bleeding kills pay; the vanilla Cop vomits and explodes (that is what makes it
+special), so a Cop or a Demolition zombie that blows itself up after a player hurt it pays that player; no Riot Cop or DoubleG cops
+(normal zombies), no daily cap. The game names no killer for those deaths, so the server now notes, for listed specials only, who
+each hit is a player's: the hit's own attacker, or for burning, bleeding and shocks the player who caused that fire or wound. A
+death with no killer pays the player whose hit (or fire, or wound) was the fatal one; a death by its own blast, or a detonation the
+game raises no kill for, pays the last player who hurt it within `InfluenceKillsLastHitSeconds` (10). A player's real killing blow
+always wins, one kill still pays once, and a fall, spikes, another zombie or the console's kill still pay nobody. In the history:
+"killed a Screamer (zombieScreamer, by buffburningmolotov)", "(..., the killing hit)" or "(..., blew itself up after their hit)";
+the window still says "Killed a Screamer". Build `sc34_in5b` (the integration branch with round H1), **not deployed**. **No
+protocol change (still 13), no save change**; one new patch (`EntityAlive::SetDead`, 257 targets; the hits ride the existing
+`EntityAlive::ProcessDamageResponseLocal` target). Checked offline: the Influence harness, 667 checks, 0 failures (31 new: a burn
+and a bleed finisher, a fire or wound a zombie gave, a fire block's burning with no player, a killing shot whose killer was
+cleared, a fall after a hit, a Cop's own blast, a Demolition zombie's detonation with no kill event, the real killer winning, the
+fatal tick's player winning over an earlier hit, the 10 s window both ways, a zombie's hit never tracked, a follower's fire, an
+unlisted or dead victim, nested hits, at most 256 tracked and forgotten when the window runs out, the window off, the shutdown,
+Influence off); the hidden-trait harness, the save round trip, 257 of 257 patch targets (client and server), voices 776/776, the
+guide import.
+
+**Single player** (`sc influence` before each step; spawn the zombies from the creative menu)
+- [ ] Set a Screamer on fire with a Molotov (or a fire arrow) and let it burn to death without another hit: "Killed a Screamer: +8
+      Influence."; `sc influence log`: "killed a Screamer (zombieScreamer, by buffburningmolotov)" (the buff's own name).
+- [ ] Make a Spider bleed (a bladed weapon, a bleeding hit) and let it bleed out: +2, "... by buffinjurybleeding" (or the bleed's name).
+- [ ] Shoot a Cop until it starts to swell and blows itself up within 10 seconds of your last hit: +5, "killed a Cop (zombieFatCop,
+      blew itself up after their hit)". Wait more than 10 seconds after your last hit before it blows: nothing.
+- [ ] Hit a Demolition zombie's chest charge so it detonates: +20 when it blows within 10 seconds of your hit (the same reason).
+- [ ] A Screamer that walked through a campfire and is still burning: shoot it dead: +8, "(zombieScreamer, the killing hit)".
+- [ ] A Cop you hurt, then a friend (or your follower) kills it with a shot before it explodes: the killer is paid, you are not.
+- [ ] You set a Screamer on fire, then hit it with a bat, and it burns to death: +8 for you once (one kill, one earn).
+- [ ] Your follower sets one on fire (or wounds it) and it dies of it: you are paid, "their follower <name> killed ...".
+- [ ] A Screamer you hurt that then falls to its death, or that you `kill` from the console: nothing.
+- [ ] `InfluenceKillsLastHitSeconds` 0 in `Config/blocks.xml`, restart: a Cop that blows itself up pays nobody; a burning kill
+      still pays. Set it back to 10.
+- [ ] `sc influence kills`: the header counts the kills paid through the fatal hit and those that blew themselves up, and how many
+      hurt specials are tracked (it drops to 0 about 10 seconds after a fight).
+
+**Dedicated server** (players A and B; every machine on this build)
+- [ ] A sets a Screamer on fire, it burns to death far from anyone: A +8 (the server credits A, though only the host's own player
+      gets the game's experience for such a kill).
+- [ ] A shoots a Cop, B shoots it last, and it blows itself up: B +5, A nothing.
+- [ ] A shoots a Cop and leaves the game; it blows itself up within 10 seconds: A's 5 is paid by id (the log's "offline" note).
+
 ## Round IN5 (2026-12-01): Influence for special zombie kills
 
 Why: the user asked for Influence from killing special zombies, with their own numbers: Spider 2, Cop 5, Screamer 8, Rancher 10,
@@ -100,7 +143,7 @@ awards that kill outside its kill event), and that a special still burning from 
 shot that kills it (the game clears its killer then) - crediting a burn's or a bleed's instigator waits for the user's decision; the
 last second's kills are paid as the world shuts down, before the last save; a follower's kill needs her own body (an entity of
 another class that only shares her id is not her); and a follower with no leader id and no live leader pays nobody (on a listen
-host it could have paid another community's player). The Influence harness: 636 checks, 0 failures (6 new: the body's class, a
+host it could have paid another community's player). Round IN5b (above) replaced the burn and bleed rule. The Influence harness: 636 checks, 0 failures (6 new: the body's class, a
 stranger with her id, a record with no class, no leader id on a listen host, the shutdown's drain); the save round trip ALL PASS;
 256 of 256 patch targets (client and server); voices 776/776.
 
@@ -121,12 +164,9 @@ stranger with her id, a record with no class, no leader id on a listen host, the
 - [ ] Kill several Spiders within a few seconds: one message, "N special kills: +M Influence.", after the burst ends (one every 5
       seconds while it goes on); the recent changes have one row per kill.
 - [ ] An ordinary zombie (Joe, Arlene, a soldier): nothing. `kill` or `killall` on a Screamer: nothing.
-- [ ] A Cop that blows itself up: nothing. A Cop you kill before it blows up: +5.
+- [ ] A Cop you kill before it blows up: +5. (Round IN5b: one that blows itself up after your hit pays too - its own steps below.)
 - [ ] A pipe bomb or a grenade you throw kills a Screamer: +8. Your turret or blade trap kills one: +8 (you get its experience too).
-      A Screamer you set on fire that burns to death, or one that bleeds out: no Influence, though the game may give you its
-      experience. One that dies on spikes or an electric fence: nothing.
-- [ ] A Screamer that walked through a campfire (or a forge, embers, a fire hazard) and is still burning: shoot it dead - no
-      Influence (the game names no killer while a fire block's burning is on it). The same shot once the burning is over: +8.
+      One that dies on spikes or an electric fence: nothing. (Round IN5b: burning and bleeding to death pay - steps below.)
 - [ ] Your follower kills a Screamer: "<her name> killed a Screamer: +8 Influence."; the row says "Your follower killed a Screamer".
       A resident at home kills one during a base attack: nothing for anyone.
 - [ ] With the leadership skill at level 10: Grace pays 53 (50 x 1.05), and the log says "(Leadership 10: 50 x1.05)".

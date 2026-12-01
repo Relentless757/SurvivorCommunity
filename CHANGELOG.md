@@ -2,8 +2,9 @@
 
 - **Influence for special zombie kills:** killing a Spider pays 2, a Cop 5, a Screamer 8, a Rancher 10, a Chuck, Mutated or
   Dire Wolf 15, a Demolition zombie or Zombie Bear 20 and Grace 50, with every variant alike (and Elisk's Zombie Pack's Hush,
-  Mole, Reaper, Conductor and Charger); a kill by a member following you counts as yours. The new `InfluenceKills` setting
-  holds the list, so other mods' zombies can be added (section 5).
+  Mole, Reaper, Conductor and Charger); a kill by a member following you counts as yours, burning and bleeding kills count,
+  and a Cop or Demolition zombie that blows itself up pays the last player who hurt it in the 10 seconds before. The new
+  `InfluenceKills` setting holds the list, so other mods' zombies can be added (section 5).
 - **Hidden traits:** about one new recruit in three joins with a trait you don't know yet. It isn't on their card until
   something gives it away, they confide in you, or they've been with you for 10 days (section 4).
 
