@@ -342,26 +342,50 @@ namespace SurvivorCommunity
             return m != null && m.IsStatic && m.ReturnType.IsEnum ? m : null;
         }
 
-        /// <summary>
-        /// Round nc4: is "Clear building" refused for this NPC (given by this player, who may be null)? A resident member: field job
-        /// line (FieldJobKey 2's: "That's work for out there"). key: her line's Localization key; why: for the log. Null key: allowed.
-        /// </summary>
-        internal static Member PoiClearRefused(EntityAlive npc, EntityPlayer player, out string key, out string why)
+        /// <summary>Round nc4: why "Clear building" is refused - her line (a Localization key, and its one argument) and the log's words.</summary>
+        internal sealed class PoiClearRefusal
         {
-            key = why = null;
+            public string Key, Arg, Why, Who;
+
+            /// <summary>Her line in this machine's language.</summary>
+            public string Text { get { string t = Localization.Get(Key); return Arg != null ? string.Format(t, Arg) : t; } }
+        }
+
+        /// <summary>
+        /// Round nc4: is "Clear building" refused for this NPC (given by this player, who may be null)? Null: allowed.
+        ///  - A resident member (decision 2: home jobs only): the field job line (FieldJobKey 2's: "That's work for out there").
+        ///  - The user's decision Q2: the building is a living enclave's (the POI the player stands in - 0-XNPCCore's own pick -
+        ///    or, with no player, the one she stands in): "This is &lt;enclave&gt;'s place." For any NPC, a follower included: a
+        ///    clear sweeps every container of the POI, and an enclave's are refused to everyone (E2's container lock).
+        /// </summary>
+        internal static PoiClearRefusal PoiClearRefused(EntityAlive npc, EntityPlayer player)
+        {
+            if (npc == null) return null;
             Member m = Resident(npc);
-            if (m == null) return null;
-            key = FieldJobKey(2);
-            why = "Clear building is a follower's order, refused for a resident (take her along for it)";
-            return m;
+            if (m != null)
+                return new PoiClearRefusal { Key = FieldJobKey(2), Who = m.Name, Why = "Clear building is a follower's order, refused for a resident (take her along for it)" };
+            Enclave e = EnclaveAround(player != null ? player.position : npc.position);
+            if (e != null)
+                return new PoiClearRefusal { Key = "scPoiClearEnclave", Arg = e.Name, Who = ScCommunity.DisplayName(npc),
+                                             Why = "the building is " + e.Name + "'s, a living enclave's (the user's decision Q2)" };
+            return null;
+        }
+
+        /// <summary>Round nc4 (Q2): the living enclave whose POI holds this point (Enclaves on, not lost), or null. Main thread.</summary>
+        private static Enclave EnclaveAround(Vector3 at)
+        {
+            World w = ScCommunity.World;
+            if (w == null || !ScConfig.Enclaves) return null;
+            PrefabInstance pi = w.GetPOIAtPosition(at);
+            return pi != null ? ScEnclaves.Holding(pi) : null;
         }
 
         /// <summary>The refusal said: her line as a tooltip, in her recorded voice where there is one (TellFieldJob's way).</summary>
-        private static void TellPoiClear(Member m, EntityAlive npc, string key, string route)
+        private static void TellPoiClear(PoiClearRefusal r, EntityAlive npc, string route)
         {
             EntityPlayerLocal p = ScCommunity.LocalPlayer;
-            if (p != null && m != null) ScCommunity.TellKey(p, "scEncCallSays", "ui_denied", m.Name, Localization.Get(key));
-            ScVoiceRoutes.SayRefusal(npc, key, "Clear building refused (" + route + ")", true);
+            if (p != null) ScCommunity.TellKey(p, "scEncCallSays", "ui_denied", r.Who, r.Text);
+            ScVoiceRoutes.SayRefusal(npc, r.Key, "Clear building refused (" + route + ")", true);
         }
 
         /// <summary>Round nc4: Voice Control's PoiClear order (the wheel's Clear building, a routed voice order) on a resident: refused.</summary>
@@ -379,12 +403,11 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    string key, why;
-                    Member m = PoiClearRefused(__0, __1, out key, out why);
-                    if (key == null) return true;
+                    PoiClearRefusal r = PoiClearRefused(__0, __1);
+                    if (r == null) return true;
                     Count("poiclear-refused-order");
-                    TellPoiClear(m, __0, key, "order");
-                    ScLog.Out((m != null ? m.Name : ScCommunity.DisplayName(__0)) + " was ordered to clear a building - " + why);
+                    TellPoiClear(r, __0, "order");
+                    ScLog.Out(r.Who + " was ordered to clear a building - " + r.Why);
                     return false;
                 }
                 catch (Exception e)
@@ -414,15 +437,14 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    string key, why;
-                    Member m = PoiClearRefused(__0, __1, out key, out why);
-                    if (key == null) return true;
+                    PoiClearRefusal r = PoiClearRefused(__0, __1);
+                    if (r == null) return true;
                     __2 = null;
                     __3 = null;
                     __result = false;
                     Count("poiclear-refused-start");
-                    TellPoiClear(m, __0, key, "start");
-                    ScLog.Out((m != null ? m.Name : ScCommunity.DisplayName(__0)) + " was told to clear a building - " + why);
+                    TellPoiClear(r, __0, "start");
+                    ScLog.Out(r.Who + " was told to clear a building - " + r.Why);
                     return false;
                 }
                 catch (Exception e)
@@ -448,12 +470,11 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    string key, why;
-                    Member m = PoiClearRefused(__0, __1, out key, out why);
-                    if (key == null) return true;
+                    PoiClearRefusal r = PoiClearRefused(__0, __1);
+                    if (r == null) return true;
                     Count("poiclear-refused-voice");
-                    __result = Localization.Get(key);
-                    ScLog.Out((m != null ? m.Name : ScCommunity.DisplayName(__0)) + " was told to clear a building by voice - " + why);
+                    __result = r.Text;
+                    ScLog.Out(r.Who + " was told to clear a building by voice - " + r.Why);
                     return false;
                 }
                 catch (Exception e)
@@ -504,12 +525,11 @@ namespace SurvivorCommunity
                 try
                 {
                     if (__result == null || Convert.ToInt32(__result) != 0) return;     // refused already (None = 0)
-                    string key, why;
-                    PoiClearRefused(__0, __1, out key, out why);
-                    if (key == null) return;
+                    PoiClearRefusal r = PoiClearRefused(__0, __1);
+                    if (r == null) return;
                     __result = notHired;
                     Count("poiclear-refused-check");
-                    ScLog.Out(ScCommunity.DisplayName(__0) + "'s building clear refused at 0-XNPCCore's start check - " + why);
+                    ScLog.Out(ScCommunity.DisplayName(__0) + "'s building clear refused at 0-XNPCCore's start check - " + r.Why);
                 }
                 catch (Exception e)
                 {

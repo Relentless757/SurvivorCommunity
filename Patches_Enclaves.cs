@@ -333,6 +333,128 @@ namespace SurvivorCommunity
             }
         }
 
+#if SC_V34
+        // ------------------------------------------------------------------ round nc4 (Q2): 0-XNPCCore's loot jobs ----
+        //
+        // The user's decision Q2: no NPC loots a living enclave's POI. E2's lock above covers the player's own "Search"; 0-XNPCCore's
+        // loot jobs (Follow + loot, Loot here, its building clear's loot, a wild survivor's own looting - UAITaskLootSdcs) read the
+        // containers directly and skip only touched, locked, player-owned and padlocked ones. Two layers, each a container inside a
+        // living enclave's footprint while its lock is on (ScEnclavePeople.ContainerOwner, EnclaveContainerLock): 0-XNPCCore's
+        // own "leave it alone" memory answers yes for it in the loot scan (SdcsLootFailed.Contains, 3.4.07), so no job picks it
+        // or walks to it; and the take itself (UAITaskLootSdcs.OpenAndRoute) skips it, for a target picked before. Host only (the
+        // AI runs there). Counted (sc enclave or sc xnpc's enclave line: enclave-loot-...).
+
+        private static int lootScanRefused, lootTakeRefused;
+
+        /// <summary>Round nc4: the loot jobs' counters, for the console.</summary>
+        public static string LootGuardReport() { return "enclave containers refused to 0-XNPCCore's loot jobs: scan " + lootScanRefused + ", take " + lootTakeRefused; }
+
+        /// <summary>Round nc4: a container (its block position) inside a living enclave's footprint, its lock on. Main thread, host.</summary>
+        internal static bool EnclaveContainer(Vector3i pos)
+        {
+            return ScCommunity.IsHost && ScConfig.Enclaves && ScEnclavePeople.ContainerOwner(pos) != null;
+        }
+
+        /// <summary>SdcsLootFailed.Contains(int entityId, Vector3i block), public static bool (0-XNPCCore 3.4.07).</summary>
+        public static MethodBase LootFailedTarget()
+        {
+            Type t = typeof(AvatarSdcsNpcController).Assembly.GetType("SdcsLootFailed", false);
+            MethodInfo m = t != null ? AccessTools.DeclaredMethod(t, "Contains", new[] { typeof(int), typeof(Vector3i) }) : null;
+            return m != null && m.IsStatic && m.ReturnType == typeof(bool) ? m : null;
+        }
+
+        /// <summary>UAI.UAITaskLootSdcs.OpenAndRoute(Context, TileEntityComposite), private bool: a loot job's take at the container.</summary>
+        public static MethodBase LootTakeTarget()
+        {
+            Type t = typeof(AvatarSdcsNpcController).Assembly.GetType("UAI.UAITaskLootSdcs", false);
+            MethodInfo m = t != null ? AccessTools.DeclaredMethod(t, "OpenAndRoute", new[] { typeof(UAI.Context), typeof(TileEntityComposite) }) : null;
+            return m != null && !m.IsStatic && m.ReturnType == typeof(bool) ? m : null;
+        }
+
+        /// <summary>Round nc4 (Q2): 0-XNPCCore's loot scan leaves an enclave's containers alone, as it does one it failed to reach.</summary>
+        [HarmonyPatch]
+        public static class Patch_EnclaveLootScan
+        {
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                if (LootFailedTarget() != null) return true;
+                ScLog.Warn("0-XNPCCore's SdcsLootFailed.Contains not found (0-XNPCCore before 3.4.07?) - its loot jobs may walk to an enclave's containers (the take is still refused)");
+                return false;
+            }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return LootFailedTarget(); }
+
+            /// <summary>__1 the container's block position.</summary>
+            [HarmonyPostfix]
+            public static void Postfix(Vector3i __1, ref bool __result)
+            {
+                try
+                {
+                    if (__result || !EnclaveContainer(__1)) return;
+                    __result = true;
+                    lootScanRefused++;
+                }
+                catch (Exception ex)
+                {
+                    ScLog.Once("enclave-loot-scan", ex);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Round nc4 (Q2): a loot job at an enclave's container skips it (its own Skip: the run stops, the target is dropped) - the
+        /// take never runs. The scan's layer above keeps it from being picked again.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_EnclaveLootTake
+        {
+            private static MethodInfo skip;
+
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                MethodBase m = LootTakeTarget();
+                if (m == null)
+                {
+                    ScLog.Warn("0-XNPCCore's UAITaskLootSdcs.OpenAndRoute not found (0-XNPCCore update?) - its loot jobs can take from an enclave's containers");
+                    return false;
+                }
+                skip = AccessTools.DeclaredMethod(m.DeclaringType, "Skip", new[] { typeof(UAI.Context), typeof(int), typeof(TileEntityComposite), typeof(string) });
+                if (skip == null || skip.ReturnType != typeof(bool))
+                {
+                    skip = null;
+                    ScLog.Warn("0-XNPCCore's UAITaskLootSdcs.Skip not found - an enclave's container is refused without its own skip (the run waits out its give-up)");
+                }
+                return true;
+            }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return LootTakeTarget(); }
+
+            /// <summary>__instance the task, __0 the context, __1 the container.</summary>
+            [HarmonyPrefix]
+            public static bool Prefix(object __instance, UAI.Context __0, TileEntityComposite __1, ref bool __result)
+            {
+                try
+                {
+                    if (__1 == null || __0 == null || __0.Self == null || !EnclaveContainer(__1.ToWorldPos())) return true;
+                    lootTakeRefused++;
+                    ScLog.Verbose(ScCommunity.DisplayName(__0.Self) + " (" + __0.Self.entityId + ") left a container of " + ScEnclavePeople.ContainerOwner(__1.ToWorldPos()).Name
+                                  + " alone - an enclave's (round nc4, Q2)");
+                    __result = skip != null ? (bool)skip.Invoke(__instance, new object[] { __0, __0.Self.entityId, __1, "sc-enclave" }) : false;
+                    return false;
+                }
+                catch (Exception ex)
+                {
+                    ScLog.Once("enclave-loot-take", ex);
+                    return true;
+                }
+            }
+        }
+#endif
+
         /// <summary>
         /// E2, the user's decision of 2026-10-16: SC's (and XNPC's) wild survivors and raiders never spawn within
         /// EnclaveWildSpawnMargin of a living enclave - they looked like its people. SpawnManagerBiomes.SpawnUpdate picks a

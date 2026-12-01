@@ -1377,7 +1377,8 @@ Establishing an outpost
 ~~~~~~~~~~~~~~~~~~~~~~~
 
 1. Clear a building at least 150 m from home. Zombies or animals that wander in after you cleared it don't count; its
-   own sleepers, raiders and hostile survivors do.
+   own sleepers, raiders and hostile survivors do. A building your followers cleared for you (0-XNPCCore's Clear
+   building) counts as cleared too, for outposts and for a survivor's "clear that building" favor.
 2. Place a land claim inside it and pick Establish outpost on the claim's radial, or place an Outpost Claim Block, which
    establishes itself when placed.
 3. It needs a powered radio station, the one at home or one inside the building itself, and a fee of 2 materials and 1
@@ -1519,7 +1520,8 @@ Finding them
 - Markers: a gray fortress for a neutral enclave, green for Friendly, blue for Allied (also on the compass within 600
   m), a red skull for raiders and hostile groups (on the compass within 300 m).
 - Their building is theirs: no zombies, no land claims, no outposts, no trader quests there. Its loot containers belong
-  to them ("That belongs to <name>.").
+  to them ("That belongs to <name>."), and no NPC loots them: not your followers on a loot job, not anyone's.
+  0-XNPCCore's Clear building is refused there too ("This is <name>'s place. I won't clear out their home.").
 - Their doors are open to visitors: every locked door of their building (doors, double doors, gates, hatches, garage and
   vault doors) is unlocked when you come near, raiders' too, so you can walk in and find them. The doors are not opened
   and do not become yours (you cannot lock them), and they stay unlocked if the group falls or moves. Their containers

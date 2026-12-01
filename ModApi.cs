@@ -862,6 +862,11 @@ namespace SurvivorCommunity
             // shares ScLoadout's GetRandomFromGroupList entry). 3.4's W2 (ScWildRaiders: Patch_Arrive, Patch_Pass) shares the
             // SpawnUpdate entry; its copy of SpawnUpdate is a reverse patch, which patches nothing
             Add(t, "TEFeatureStorage::OnBlockActivated", Patches_Enclaves.Patch_ContainerLock.Target());
+#if SC_V34
+            // round nc4 (Q2): no NPC loots a living enclave's POI - 0-XNPCCore's loot scan and take; nor clears it (ScJobs)
+            Add(t, "SdcsLootFailed::Contains", Patches_Enclaves.LootFailedTarget());
+            Add(t, "UAITaskLootSdcs::OpenAndRoute", Patches_Enclaves.LootTakeTarget());
+#endif
             Add(t, "SpawnManagerBiomes::SpawnUpdate", Patches_Enclaves.Patch_BiomeSpawn.Target());
             Add(t, "World::GetRandomSpawnPositionInAreaMinMaxToPlayers", Patches_Enclaves.Patch_BiomeSpawnSpot.Target());
             // E3: an enclave leader's trade - prices by standing, the stock recorded when the trade window closes

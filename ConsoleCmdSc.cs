@@ -2418,7 +2418,12 @@ namespace SurvivorCommunity
             if (!ScCommunity.IsHost) { Output("[SC] host only"); return; }
             switch (sub)
             {
-                case "list": ScEnclaves.ListLines(lines); break;
+                case "list":
+                    ScEnclaves.ListLines(lines);
+#if SC_V34
+                    lines.Add(Patches_Enclaves.LootGuardReport() + " (round nc4)");
+#endif
+                    break;
                 case "info":
                 {
                     Enclave e = EnclaveArg(p);
