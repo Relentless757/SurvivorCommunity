@@ -28,12 +28,18 @@ namespace SurvivorCommunity
     //   driver), and a turret, dart trap or blade trap vanilla credits to its owner (OwnerEntityID / ProjectileOwnerID: only while the
     //   owner's entity is in the world). With InfluenceKillsByFollowers (default true) a kill by one of SC's members who follows a
     //   player (Following or PendingStation) pays that player - her leader by Member.LeaderId (ScFollowers' rule; single player: the one
-    //   player), still of her community and online. Nobody else: no other NPC (an enclave's people, 0-XNPCCore's own hires), no zombie
-    //   killing a zombie (a Demolition zombie's blast is the zombie's), and no kill with no entity on its damage source - a fall, the
-    //   console's kill and killall, spikes, and every buff's damage over time (burning, bleeding, an electric fence's shock: a
-    //   non-player's EntityStats deals it with a plain DamageSource, so a zombie that burns or bleeds to death has no killer; vanilla
-    //   gives no experience for a buff's kill either). A Cop or a Demolition zombie that blows itself up dies with no killer at all
-    //   (vanilla's SetDead, no kill event) or by its own blast (itself), as despawning does: nobody earns, as nobody gets experience.
+    //   player; with no leader id, her body's live leader, else nobody), still of her community and online; the killer must be her body
+    //   (its class is the member's: an entity that only shares her id is no member). Nobody else: no other NPC (an enclave's people,
+    //   0-XNPCCore's own hires), no zombie killing a zombie (a Demolition zombie's blast is the zombie's), and no kill with no entity on
+    //   its damage source - a fall, the console's kill and killall, spikes, and every buff's damage over time (burning, bleeding, an
+    //   electric fence's shock: a non-player's EntityStats deals it with a plain DamageSource, so the event's KillingEntity is null).
+    //   Round IN5 (review): such a burn or bleed finisher pays no Influence even where it gives experience - vanilla's EntityBuffs.OnDeath
+    //   awards the kill's experience (AddKillXP, AwardKill) to a damaging buff's instigator when that is this machine's local player,
+    //   outside the kill event. And OnDeath clears entityThatKilledMe when the victim carries a block-placed damaging buff
+    //   (InstigatorPos set: buffBurningEnvironment, buffBurningHazardPlayer - a campfire, a forge, embers, a fire hazard), so a direct killing shot on
+    //   a special still burning from one pays nothing either. Crediting a buff's instigator waits for the user's decision. A Cop or a
+    //   Demolition zombie that blows itself up dies with no killer at all (vanilla's SetDead, no kill event) or by its own blast (itself),
+    //   as despawning does: nobody earns.
     // - One kill, one earn: vanilla raises the event once per death (OnEntityDeath's deathUpdateTime guard); the victim's entity id is
     //   also kept (the last CreditedKept) and a second event for it is ignored. Several players' or followers' damage never splits it.
     // - Zombies SC spawns for its own events (base attacks, sieges, infestations, a runner's attackers) pay like any other kill.
@@ -42,7 +48,8 @@ namespace SurvivorCommunity
     //   through ScInfluenceEarn.Pay (the killer's own Leadership bonus, InfluenceDailyCap, their community or their personal record),
     //   with the reason "killed a Screamer (zombieScreamerFeral)" or "their follower Mia killed a Screamer (...)" in their history, and
     //   the batch saves once (ScRegistry.HoldSaves). A player who left before the drain is paid by platform id (PayOffline). A kill past
-    //   today's cap is skipped without a message (logged; the cap's own message came with the earn that reached it).
+    //   today's cap is skipped without a message (logged; the cap's own message came with the earn that reached it). Round IN5 (review):
+    //   ModApi's WorldShuttingDown pays what is still queued before the registry's last save (DrainAtShutdown: no tells then).
     // - Tells: one per player per burst - a kill's tell waits for a drain that brings that player no new kill, or for TellOpenSeconds,
     //   then says "Killed a Screamer: +8 Influence." (one kill) or "5 special kills: +27 Influence." (several), so a blood moon does not
     //   queue a tooltip per kill.
@@ -373,6 +380,8 @@ namespace SurvivorCommunity
             {
                 Member m = killer != null ? ScRegistry.GetMember(killer.entityId) : null;
                 if (m == null) { why = "the killer is no player and no member"; return 0; }
+                // round IN5 (review): her body, as ScAmmo.BodyOf tells it - an entity of another class that only shares her id is no member
+                if (!IsBodyOf(m, killer)) { why = "entity " + killer.entityId + " (" + ClassOf(killer) + ") has a member's id but is not her body (" + m.Class + ")"; return 0; }
                 if (!ScConfig.InfluenceKillsByFollowers) { why = m.Name + "'s kill (InfluenceKillsByFollowers false)"; return 0; }
                 p = LeaderOf(m);
                 if (p == null) { why = m.Name + " follows no player online of her community"; return 0; }
@@ -393,10 +402,26 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round IN5 (review): the killer is the member's own body - its class is the one her record names (ScAmmo.BodyOf's test; a record
+        /// with no class, from an older save, takes the id alone). A stranger that came to hold her entity id is not her.
+        /// </summary>
+        internal static bool IsBodyOf(Member m, Entity killer)
+        {
+            if (m == null || killer == null) return false;
+            return string.IsNullOrEmpty(m.Class) || string.Equals(ClassOf(killer), m.Class, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string ClassOf(Entity e)
+        {
+            EntityAlive a = e as EntityAlive;
+            return a != null ? ScCommunity.ClassName(a) : "";
+        }
+
+        /// <summary>
         /// The player a member who killed something follows: none unless she is Following or PendingStation. Her leader by Member.LeaderId
         /// when that player is online; in single player the one player (whatever id a save recorded); with no leader id recorded, her body's
-        /// live leader, else her community's local player (ScFollowers' and ScTicker.LeaderToRestore's rule). Only while that player is of
-        /// her community.
+        /// live leader (SCore's Leader, else Owner). Round IN5 (review): nobody else - not ScGates.LocalPlayerOf's anchor, which on a listen
+        /// host can be another community's player. Only while that player is of her community.
         /// </summary>
         internal static EntityPlayer LeaderOf(Member m)
         {
@@ -409,7 +434,6 @@ namespace SurvivorCommunity
             {
                 try { p = EntityUtilities.GetLeaderOrOwner(m.Id) as EntityPlayer; }
                 catch (Exception e) { ScLog.Once("in5-live-leader", e); }
-                if (p == null) p = ScGates.LocalPlayerOf(m.CommunityId);
             }
             return p != null && ScPlayers.InCommunity(p, m.CommunityId) ? p : null;
         }
@@ -477,6 +501,24 @@ namespace SurvivorCommunity
         /// </summary>
         internal static int Drain(float now)
         {
+            return PayQueued(now, true);
+        }
+
+        /// <summary>
+        /// Round IN5 (review): ModApi's WorldShuttingDown, before the registry's last save - what is still queued (the last second's kills) is
+        /// paid, with no tells (the world is going). Returns how many kills earned.
+        /// </summary>
+        internal static int DrainAtShutdown()
+        {
+            int n = PayQueued(0f, false);
+            tells.Clear();
+            if (n > 0) ScLog.Out("influence: " + n + " special kill(s) of the last second paid as the world shuts down");
+            return n;
+        }
+
+        /// <summary>The queue paid (Drain's body); tell: the bursts' tells are kept and said (FlushTells), else none is kept.</summary>
+        private static int PayQueued(float now, bool tell)
+        {
             List<Kill> batch = null;
             lock (gate)
             {
@@ -514,7 +556,7 @@ namespace SurvivorCommunity
                         if (got <= 0) continue;
                         paid++;
                         Paid++;
-                        if (p == null) continue;           // gone since: no tell
+                        if (p == null || !tell) continue;  // gone since (or the world is going): no tell
                         TellBuf b;
                         if (!tells.TryGetValue(k.Pid, out b)) tells[k.Pid] = b = new TellBuf { First = now, Phrase = k.Phrase, Follower = k.Follower };
                         b.Player = p;
@@ -528,7 +570,7 @@ namespace SurvivorCommunity
                     ScRegistry.ReleaseSaves();
                 }
             }
-            FlushTells(now);
+            if (tell) FlushTells(now);
             return paid;
         }
 

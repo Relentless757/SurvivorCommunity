@@ -4917,11 +4917,18 @@ it and `ScConfigInfluence.cs` the two keys. Server only. **No protocol change (s
   trap's owner by `OwnerEntityID` / `ProjectileOwnerID` while that entity exists - not a buff's damage over time: a non-player's
   `EntityStats` deals burning, bleeding and an electric fence's shock with a plain `DamageSource`, so that death has no killer, as
   spikes' (`BlockDamage`, entity -1) has none); else, with
-  `InfluenceKillsByFollowers`, the leader of an SC member killer (`ScRegistry.GetMember(killer.entityId)`) who is Following or
-  PendingStation (`LeaderOf`: `Member.LeaderId` online, else in single player the one player, else with no id her live leader or
-  `ScGates.LocalPlayerOf`; only while that player is of her community). Nothing for anyone else. A Cop or a Demolition zombie that
-  detonates dies by `SetDead` (no `OnEntityDeath`, no event) or by its own blast (killer = itself): nobody's kill, as vanilla gives
-  nobody experience for it. The victim's entity id goes into a set (the last 2048) so a second event for one death pays nothing.
+  `InfluenceKillsByFollowers`, the leader of an SC member killer (`ScRegistry.GetMember(killer.entityId)`, and round IN5 (review)
+  `IsBodyOf`: the killer's class is the member's `Class`, as `ScAmmo.BodyOf` tests it - a stranger holding her id is no member) who is
+  Following or PendingStation (`LeaderOf`: `Member.LeaderId` online, else in single player the one player, else with no id her live
+  leader; round IN5 (review): never `ScGates.LocalPlayerOf`'s anchor, which on a listen host can be another community's player; only
+  while that player is of her community). Nothing for anyone else. A Cop or a Demolition zombie that detonates dies by `SetDead` (no
+  `OnEntityDeath`, no event) or by its own blast (killer = itself): nobody's kill. The victim's entity id goes into a set (the last
+  2048) so a second event for one death pays nothing.
+- **Burn and bleed finishers pay nothing** (round IN5 (review)), even where they give experience: `EntityBuffs.OnDeath` awards a
+  damaging buff's kill (`AddKillXP`, `AwardKill`) to its instigator when that is this machine's `EntityPlayerLocal`, outside the kill
+  event, whose `KillingEntity` is null on that path. `OnDeath` also clears `entityThatKilledMe` when the victim carries a block-placed
+  damaging buff (`InstigatorPos` set: `buffBurningEnvironment`, `buffBurningHazardPlayer`), so a direct killing shot on a special still
+  burning from a campfire, a forge, embers or a fire hazard pays nothing too. Crediting a buff's instigator is the user's decision, not built.
   The kill's words are made here (`Phrase`: `scIn5KillName_<class>` for "a Demolition zombie", "a Mutated zombie", "Grace", else
   "a"/"an" and the game's name of the listed class; a prefix entry names the victim's own class) and the kill queued.
 - **The drain** (`Drain(now)`, from `ScTicker.OnGameUpdate` once a second on the server, before `ScMirror.ServerTick`): inside one
@@ -4930,7 +4937,8 @@ it and `ScConfigInfluence.cs` the two keys. Server only. **No protocol change (s
   (zombieScreamerFeral)` or `their follower Mia killed a Screamer (zombieScreamerFeral)`; a player whose platform id no longer resolves
   (left in that second) is paid by `PayOffline`. A kill when the player has no room left under the cap is skipped with a log line and
   no message (`Pay` already told them when the cap was reached). Switched off between the kill and the drain: dropped, logged. A new
-  session (`ScInfluence.OnRegistryLoaded`) clears the queue, the tells and the set; kills still queued at a shutdown are lost.
+  session (`ScInfluence.OnRegistryLoaded`) clears the queue, the tells and the set. Round IN5 (review): ModApi's `WorldShuttingDown`
+  calls `DrainAtShutdown` before the registry's last save (`FlushAndReset`), so the last second's kills are paid (no tells).
 - **Tells** (`FlushTells`): per player, a burst's tell waits until a drain brings that player no new kill, or for 5 s at the most:
   one kill `scIn5Kill` ("Killed a Screamer: +8 Influence.") or `scIn5KillFollower` ("Mia killed a Screamer: ..."), several
   `scIn5Kills` ("5 special kills: +27 Influence."). Vanilla queues tooltips, so a tell per kill would back up through a blood moon.
@@ -4946,7 +4954,8 @@ it and `ScConfigInfluence.cs` the two keys. Server only. **No protocol change (s
 - **The offline harness** (round IN5's section): the parse (bad entries, duplicates, prefixes), 69 class names from the real XML (vanilla
   3.4, Elisk's Zombie Pack, AtmosphericWeather, AlphaZombies, DismemberRandomizer) against the default table, the * rule, the
   CopyFrom postfix's table through `EntityClass.list`, the event handler, the judge and the drain (a player's kill, a follower's on and
-  off, a resident, a leader of another community or offline, a personal record, one kill paid once, a zombie's kill), the switches,
+  off, a resident, a leader of another community or offline, a stranger holding a member's id, a follower with no leader id and no
+  live leader, a personal record, one kill paid once, a zombie's kill, the shutdown's drain), the switches,
   the Leadership bonus, the cap, the tells' bursts, the reasons' kinds and rows, the view's line and the console's lines.
 
 ## The Community Guide (round gd1)

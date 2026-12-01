@@ -1762,8 +1762,8 @@
 			<property name="InfluenceRadioAllyDrop" value="50" />
 			<property name="InfluenceGearFactor" value="2" />
 			<!-- Influence for killing special zombies (round IN5). Each kill pays the player who made it, into their balance
-			     with their community (a player with no community holds it until they start or join one); with Survivor
-			     Origins' Leadership and InfluenceDailyCap as for every earn.
+			     with their community (a player with no community holds it until they start or join one), with the leadership
+			     bonus (InfluenceLeadership) and InfluenceDailyCap as for every earn.
 			     InfluenceKills: what each kill pays, "class:amount" entries separated by commas; a class is an entity class
 			     name, written as the game writes it. Every variant pays as its type does: the game reads each class's
 			     "extends" line, and the nearest class on that line that the list names decides (so zombieScreamer:8 also pays
@@ -1777,12 +1777,13 @@
 			     for those without the pack), and AtmosphericWeather's hallucination spider at 0 (it dies at a touch). The game
 			     log lists, at each game start, how many classes each entry pays for; the console's "sc influence kills"
 			     shows the same, and "sc influence kills <class>" shows what one class pays and why.
-			     What counts as your kill is what the game counts (it is also who gets the kill's experience): the killing
-			     blow is yours - a gun, a bow, melee, a thrown weapon or explosive, a vehicle you drive, or your turret, dart
-			     trap or blade trap. A zombie that burns or bleeds to death, dies on spikes or an electric fence, falls to its
-			     death, is killed by another zombie or by the console's kill or killall, or blows itself up (a Cop or a
-			     Demolition zombie) is nobody's kill. One kill pays once, to the killer, however many hurt it. Zombies the
-			     community's own events bring (base attacks, sieges) pay too.
+			     What counts as your kill: the game names you its killer, by the killing blow - a gun, a bow, melee, a thrown
+			     weapon or explosive, a vehicle you drive, or your turret, dart trap or blade trap. Nothing pays for a zombie
+			     that burns or bleeds to death (even when the game gives you its experience), dies on spikes or an electric
+			     fence, falls to its death, is killed by another zombie or by the console's kill or killall, or blows itself
+			     up (a Cop or a Demolition zombie); nor for one still burning from a fire block (a campfire, a forge, embers,
+			     a fire hazard) when it dies, even to the shot that kills it (the game names no killer then). One kill pays once, to the
+			     killer, however many hurt it. Zombies the community's own events bring (base attacks, sieges) pay too.
 			     InfluenceKillsByFollowers: true (default) = a kill by a member who is following you pays you; false = only
 			     your own kills pay. Other people's kills (an enclave's, another mod's hired survivors) never pay. -->
 			<property name="InfluenceKills" value="zombieSpider:2,zombieFatCop:5,zombieScreamer:8,zombieRancher:10,zombieChuck:15,zombieDemolition:20,zombieMutated:15,animalDireWolf:15,animalZombieBear:20,animalBossGrace:50,zombieHush:5,zombieMoleFeral:15,zombieCharger:50,zombieConductor:35,zombieReaper:25,zombieHallucinationSpider:0" />

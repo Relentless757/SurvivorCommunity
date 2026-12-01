@@ -175,6 +175,8 @@ namespace SurvivorCommunity
                     try { ScTalkContext.Reset(); } catch (Exception e) { ScLog.Once("talk-reset", e); }     // round MP2 (part M): the talk context
                     ScMirror.OnWorldShuttingDown();          // round MP1: a client forgets the server's copy (its own try)
                     ScConfig.DropHeldStartDone();            // round mt1 (part C): a client's held game-start steps end with the world
+                    // round IN5 (review): the special kills of the last second paid before the registry's last save (its own try)
+                    try { ScInfluenceKills.DrainAtShutdown(); } catch (Exception e) { ScLog.Once("in5-drain-shutdown", e); }
                     ScRunners.OnWorldShuttingDown();   // first: runners in the world go back to their snapshot before the world is saved
                     ScEnclavePeople.OnWorldShuttingDown();   // enclave bodies recorded and taken out before the save (E2)
                     ScBands.OnWorldShuttingDown();           // band bodies the same, their walk re-planned from where they were (E13a)

@@ -86,6 +86,16 @@ one kill paid once, the switches, the Leadership bonus, the cap, the bursts' mes
 console); the save round trip ALL PASS; 256 of 256 patch targets (client and dedicated server assemblies); voices 776/776; the guide
 import up to date.
 
+**Round IN5 (review), 2026-12-01:** no majors; its fixes, built in `sc34_in5_fix` (not deployed): the setting's comment no longer names
+the leadership mod; the texts now say a burn or bleed finisher pays no Influence even where the game gives its experience (the game
+awards that kill outside its kill event), and that a special still burning from a fire block when it dies pays nothing, even to the
+shot that kills it (the game clears its killer then) - crediting a burn's or a bleed's instigator waits for the user's decision; the
+last second's kills are paid as the world shuts down, before the last save; a follower's kill needs her own body (an entity of
+another class that only shares her id is not her); and a follower with no leader id and no live leader pays nobody (on a listen
+host it could have paid another community's player). The Influence harness: 636 checks, 0 failures (6 new: the body's class, a
+stranger with her id, a record with no class, no leader id on a listen host, the shutdown's drain); the save round trip ALL PASS;
+256 of 256 patch targets (client and server); voices 776/776.
+
 **Single player** (a save with a community and a member who follows you; `sc influence` before each step)
 - [ ] At the game's start the log has `influence kills: 16 listed (2 to 50 a kill), followers' kills pay their leader; N entity
       class(es) in this game pay - zombieSpider 2 (5), zombieFatCop 5 (4), zombieScreamer 8 (4), zombieRancher 10 (10), ...` and, without
@@ -105,10 +115,13 @@ import up to date.
 - [ ] An ordinary zombie (Joe, Arlene, a soldier): nothing. `kill` or `killall` on a Screamer: nothing.
 - [ ] A Cop that blows itself up: nothing. A Cop you kill before it blows up: +5.
 - [ ] A pipe bomb or a grenade you throw kills a Screamer: +8. Your turret or blade trap kills one: +8 (you get its experience too).
-      A Screamer you set on fire burns to death, or one that dies on spikes or an electric fence: nothing (no experience either).
+      A Screamer you set on fire that burns to death, or one that bleeds out: no Influence, though the game may give you its
+      experience. One that dies on spikes or an electric fence: nothing.
+- [ ] A Screamer that walked through a campfire (or a forge, embers, a fire hazard) and is still burning: shoot it dead - no
+      Influence (the game names no killer while a fire block's burning is on it). The same shot once the burning is over: +8.
 - [ ] Your follower kills a Screamer: "<her name> killed a Screamer: +8 Influence."; the row says "Your follower killed a Screamer".
       A resident at home kills one during a base attack: nothing for anyone.
-- [ ] With Survivor Origins at Leadership 10: Grace pays 53 (50 x 1.05), and the log says "(Leadership 10: 50 x1.05)".
+- [ ] With the leadership skill at level 10: Grace pays 53 (50 x 1.05), and the log says "(Leadership 10: 50 x1.05)".
 - [ ] `InfluenceDailyCap` 30 in `Config/blocks.xml`, restart: kills past 30 in a day earn nothing; one cap message, not one per kill.
       Set it back to 0.
 - [ ] `InfluenceKillsByFollowers` false, restart: your follower's kills pay nothing; yours still do.
@@ -131,6 +144,8 @@ import up to date.
 - [ ] C (no community) kills a Screamer: +8 on C's own relations; C joins A's party: `sc influence C` shows it added in A's community.
 - [ ] A kills a Screamer and leaves the game at once: the server log's earn line has "(offline: no Leadership bonus read)" and
       `sc influence A` has the 8.
+- [ ] A kills a Screamer and the server is shut down within the second: the log has "special kill(s) of the last second paid as the
+      world shuts down" and, after a restart, `sc influence A` has the 8.
 - [ ] A blood moon: the kills pay through it, one message per burst for each player, and the server's log has one `influence:` line
       per kill.
 - [ ] A client on the IN4 build (protocol 13) still connects: its kill messages show as their keys (`scIn5Kill`) and its history rows

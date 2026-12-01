@@ -817,13 +817,14 @@ radiated, charged and infernal ones, and other mods' zombies built on one of the
 | Conductor | 35 |
 | Charger | 50 |
 
-- **Your kill is what the game counts as yours** (as a rule, the kills that give you their experience): the killing
-  blow is yours, whether from a gun, a bow, melee, a thrown weapon or explosive, a vehicle you drive, or your own turret,
-  dart trap or blade trap. A kill by a member who is following you counts as yours too.
+- **Your kill is the one the game names you the killer of,** by the killing blow: a gun, a bow, melee, a thrown weapon
+  or explosive, a vehicle you drive, or your own turret, dart trap or blade trap. A kill by a member who is following you
+  counts as yours too.
 - **One kill pays once,** to whoever made it, however many players hurt it.
-- **Nothing** for a zombie that burns or bleeds to death, dies on spikes or an electric fence, falls to its death, is
-  killed by another zombie or by an admin's `kill` command, or blows itself up (a Cop or a Demolition zombie that explodes):
-  the game counts none of those as anyone's kill.
+- **Nothing** for a zombie that burns or bleeds to death (even when the game gives you its experience), dies on spikes or
+  an electric fence, falls to its death, is killed by another zombie or by an admin's `kill` command, or blows itself up (a
+  Cop or a Demolition zombie that explodes). Nor for one still burning from a fire block (a campfire, a forge, embers, a
+  fire hazard) when it dies, even if your shot kills it: the game names no killer then.
 - Several kills close together show as one message ("5 special kills: +27 Influence."); each one is its own line in your
   recent changes.
 - The server's `InfluenceKills` setting holds the list, so it can change the amounts or add other mods' zombies.
