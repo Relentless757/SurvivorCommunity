@@ -886,6 +886,8 @@ namespace SurvivorCommunity
 #if SC_V34
                     // 3.4 (X17): a creator face a fresh body took at spawn is built now, a frame later, as XNPC builds its own
                     ScLooks.ApplyPendingFace(e);
+                    // round nc4 (Q7): a physical runner of this machine's player's community shows 0-XNPCCore's hire arrow
+                    ScHireArrows.Frame(e);
                     // 3.4 (decision D8): while the hand is holstered - Voice Control's chat holster (a dialog, trade or inventory
                     // window open on this NPC, or its chat pause) or 0-XNPCCore's own stow, both Hand.SelectHoldingMode(Bare) -
                     // SC's pose writers stand aside: no relax verdict applied, no carry pose re-asserted (KeepCarry would

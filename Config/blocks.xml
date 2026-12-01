@@ -941,6 +941,10 @@
 			<property name="MemberDrinkItem" value="drinkJarBoiledWater" />
 			<property name="MemberDrinksCooldownHours" value="12" />
 			<property name="MemberWeaponPerks" value="true" />
+			<!-- RunnerMapArrows (round nc4, 0-XNPCCore 3.4.07): a member on a physical supply or mining run, or walking to an
+			     outpost, shows 0-XNPCCore's pale-blue hire arrow with her name on your map and compass while she is near enough
+			     to be loaded. false: no arrow for runners. Residents never get one during a work shift or a talk. -->
+			<property name="RunnerMapArrows" value="true" />
 			<property name="SharePartyCap" value="true" />
 			<!-- Overwhelmed: 0-XNPCCore's survivors swap the gun for their melee weapon when the enemy is within 3 m. With
 			     at least X enemies targeting them within OverwhelmedRadius metres they keep the gun instead (and go back

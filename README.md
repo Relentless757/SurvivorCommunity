@@ -1017,7 +1017,9 @@ walk back.
   post. The community window shows each leg ("Walking to...", "Searching...", "On the way home...", "At the gate").
 - **Near you** they are a real NPC: you can follow them, escort them, talk to them (**"Head home now."**) or watch them
   fight. **Far away** they are carried along their route on the game clock, and come back as the same person when you get
-  near.
+  near. While they are near enough to be a real NPC, a pale-blue **arrow with their name** shows them on your map and
+  compass (0-XNPCCore 3.4.07's hire arrow; `RunnerMapArrows`). Residents at home never get one, also not during a work
+  shift or a talk.
 - **Getting past trouble:** a runner who would run from a fight (Cowardly, or badly hurt with nothing to heal with) does
   not run from a zombie only to walk straight back into it. While something that is after them or can see them stands in
   their way, they step around it, or hold back and shoot. After 30 seconds of waiting on one leg of the trip they move

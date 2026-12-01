@@ -75,6 +75,14 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool SharePartyCap = true;
 
+        // ------------------------------------------------------------------ round nc4: 0-XNPCCore 3.4.07 (the user's decisions) ----
+
+        /// <summary>
+        /// Round nc4 (Q7): a member on a physical supply or mining run (or walking to an outpost) shows 0-XNPCCore's hire arrow on
+        /// the map and compass while her body is loaded (ScHireArrows). Residents never get one during a shift or a talk hold.
+        /// </summary>
+        public static bool RunnerMapArrows = true;
+
         private static void ResetNpc306()
         {
             MemberBond = true;
@@ -96,12 +104,14 @@ namespace SurvivorCommunity
             MemberDrinksCooldownHours = 12f;
             MemberWeaponPerks = true;
             SharePartyCap = true;
+            RunnerMapArrows = true;           // round nc4 (Q7)
             // the per-world state of the three rounds: a new world starts with none of it
             ScBond.Reset();
             ScPerks.Reset();
             ScDrinks.Reset();
             ScPartyCap.Reset();
             Patches_Relationship.Reset();
+            ScHireArrows.Reset();             // round nc4
         }
 
         private static void ParseNpc306(DynamicProperties p)
@@ -126,6 +136,7 @@ namespace SurvivorCommunity
             ParseFloat(p, "MemberDrinksCooldownHours", ref MemberDrinksCooldownHours, 0f, 720f);
             ParseBoolKey(p, "MemberWeaponPerks", ref MemberWeaponPerks);
             ParseBoolKey(p, "SharePartyCap", ref SharePartyCap);
+            ParseBoolKey(p, "RunnerMapArrows", ref RunnerMapArrows);     // round nc4 (Q7)
         }
 
         /// <summary>The config line's U4-U6 part.</summary>
@@ -139,7 +150,8 @@ namespace SurvivorCommunity
                    + " drinks=" + (MemberDrinks > 0 ? "followers to " + MemberDrinks + " below " + MemberDrinksBelow + " (" + MemberDrinkItem + ", every "
                                                       + MemberDrinksCooldownHours.ToString("0.##", CultureInfo.InvariantCulture) + " h)" : "off")
                    + " weaponPerks=" + MemberWeaponPerks
-                   + " sharePartyCap=" + SharePartyCap;
+                   + " sharePartyCap=" + SharePartyCap
+                   + " runnerArrows=" + RunnerMapArrows;
         }
 
         private static string Signed(int v) { return (v >= 0 ? "+" : "") + v.ToString(CultureInfo.InvariantCulture); }
