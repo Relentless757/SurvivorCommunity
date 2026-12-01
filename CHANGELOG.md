@@ -14,7 +14,8 @@
   player sees the same (section 10).
 - **Farm plots count only what you grow:** wild crops near your base, and the ripe crops already standing in a
   building's garden, no longer count. Every crop you grow from a seed does, at every stage; harvest a wild one and plant a
-  seed in its place, and it counts (section 4).
+  seed in its place, and it counts. After the update, the base's crops are counted anew the first time you are home
+  (section 4).
 - **Medicinal crops give medical:** aloe, goldenrod and chrysanthemum no longer count as food. They give 1 medical a day
   per 5 plants, but only while a survivor with the Medicine specialty is at home, and a good medic makes it 1 per 4 or
   1 per 3. Goldenrod and chrysanthemum count now too. Cotton and hops give nothing yet; coffee is food (section 4).

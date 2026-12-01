@@ -95,7 +95,10 @@ level 4 and 1 per 3 from level 7) and **other** (cotton, hops: nothing yet, list
 billboard plants, which the scan never saw; a pass over the base's block layers counts them now. New settings
 `CropsPerMeds`, `MedicCropsPerMeds`, `MedicinalCrops`, `OtherCrops`. Built on branch `fp1` (from `port-3.4` f97a284c);
 **not deployed**. No protocol change (13), no new Harmony target (257 of 257 resolve); new save keys `medcrops=`,
-`othercrops=`, `scancrops=` and an outpost's `cropbase=`, which an older build ignores. Checked offline: every vanilla
+`othercrops=`, `scancrops=`, `croprule=` and an outpost's `cropbase=`, which an older build ignores. Review fixes (same
+branch): a save's crop counts from before FP1 are dropped once and counted anew; an older-style modded crop's plain ripe
+block counts when a seed grows into it and its kind has no player-grown ripe block; the dead/deco/tree name filters
+only match the ends of a name. Checked offline: every vanilla
 `planted*` block through the shipped rule, the new keys' round trip (and an older build reading them), the medic's
 rates, the block-layer pass on hand-built chunks, the save round trip, the Influence and hidden-traits harnesses, voices
 776/776 and the guide import - all pass. **What only the game can show:** the counts on real crops, the block-layer pass's
@@ -135,8 +138,11 @@ chrysanthemum, cotton and hops, a few mushroom spores, some farm plots; F1 conso
       panel's medical need drops by it.
 - [ ] **Save and load:** quit and load: the counts are the same before the first scan and after it. Walk far enough away for
       the base to unload: the counts stay; come back: the same.
-- [ ] **An older save:** load a save from before this build that had wild crops in its claim: within a few seconds at home
-      the crops drop to the planted ones only.
+- [ ] **An older save:** load a save from before this build that had wild crops in its claim. Before walking home, the log
+      says "the crop counts came from before round FP1 ... dropped", `sc status` shows `crops=0`, and the next rollover's
+      garden gives nothing (no food for the old wild count). Walk home: within a few seconds the crops are the planted ones
+      only. Beds and facilities are the same as before the update throughout.
+- [ ] Save and load that save again: the crops are not dropped a second time (no "came from before round FP1" line).
 - [ ] **An outpost** at a building with a garden (captured before this build): its crop baseline goes to 0 at your first
       visit (the log says "crop baseline ... now 0 (round FP1)"), so 10 crops you plant there count for the built bonus.
 - [ ] `sc status` shows `medcrops=` and `othercrops=`, and its next-rollover line has the medicinal crops' part and the medic.

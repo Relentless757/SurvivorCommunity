@@ -5284,10 +5284,18 @@ props and makes vanilla's ham radio a way to the radio station. No protocol chan
 Round FP1 (2026-12-01, the user's decisions) fixes two faults of the garden: wild crops counted, and every crop counted as
 food. No protocol change (13), no new Harmony target (257); new save keys below, each one an older build ignores.
 
-- **The rule** (`ScScan.CropKind`, `CropFamily`). A `planted*` block that is dead, a helper, a deco or a tree is no crop (as
-  before). A name ending in `Harvest` (not `HarvestPlayer`) is **wild** and never counts: vanilla's biome decorations and
+- **The rule** (`ScScan.CropKind`, `CropFamily`). A `planted*` block is no crop when `Helper` is anywhere in its name, when the
+  name ends in `Dead`, `DeadSmall`, `DeadMedium` or `Deco`, or when it starts `plantedtree` (the review: only those ends, so a
+  modded `plantedDeadNettle1` or `plantedTeaTree1` is a crop). A name ending in `Harvest` (not `HarvestPlayer`) is **wild** and never counts: vanilla's biome decorations and
   POI prefabs place the plain `plantedX3Harvest` (and the `...HarvestRandomHelper` placeholders resolve to it), while a seed
-  grows `plantedX1` -> `plantedX2` -> `plantedX3HarvestPlayer` (`PlantGrowing.Next`). Every other one counts, sorted by its
+  grows `plantedX1` -> `plantedX2` -> `plantedX3HarvestPlayer` (`PlantGrowing.Next`). The review's one exception
+  (`CropKind(name, grownInto, familyHasPlayer)`): a plain `...Harvest` block counts when some `BlockPlantGrowing`'s
+  `nextPlant` is that block **and** its family has no `...HarvestPlayer` block - an older-style modded crop
+  (`plantedTomato2` -> `plantedTomato3Harvest`) would otherwise count while growing and drop out when ripe. `EnsureTable`
+  makes a first pass over `Block.list` for both facts. Vanilla's snowberry stays wild (its stage 2 grows into the plain
+  block, but `plantedSnowberry3HarvestPlayer` exists), and no other vanilla plain block is grown into, so vanilla's table
+  is unchanged: 14 wild, 24 food, 9 medicinal, 9 other, 26 not crops. `CropKind(name)` alone treats every plain
+  `...Harvest` as wild. Every other one counts, sorted by its
   **family** - the name after `planted` without a trailing `HarvestPlayer`/`Harvest` and the stage digits
   (`plantedGraceCorn3HarvestPlayer` is `GraceCorn`) - matched whole, any case: `MedicinalCrops` (default
   `Aloe,Goldenrod,Chrysanthemum`), `OtherCrops` (`Cotton,Hop,Snowberry`), anything else food. Modded crops that follow
@@ -5318,8 +5326,19 @@ food. No protocol change (13), no new Harmony target (257); new save keys below,
   older build reads a sane value; `scanmap=` keeps exactly five fields). New: `MedCrops` (`medcrops=`), `OtherCrops`
   (`othercrops=`) and per chunk `ScanCrops` (`scancrops=cx:cz:medicinal:other;...`, only chunks with any; the parser reads
   any entry of 4 fields or more). All three are written only when there is something, so a save without them is byte for
-  byte as before; they go to clients in the snapshot like `crops=`. The may-rise-not-fall rule covers them; chunks that left
-  the zone drop out. An old save's chunk counts (the old rule) stay until each chunk is counted again.
+  byte as before. `medcrops=` and `othercrops=` go to clients in the snapshot like `crops=`; `scancrops=` does not (the
+  review: a client shows the totals only, and nothing on a client reads the per-chunk counts). The may-rise-not-fall rule
+  covers them; chunks that left the zone drop out.
+- **A save's old counts** (the review's fix): `crops=` and `scanmap=`'s fifth field in a save from before FP1 were counted
+  with the old rule (wild crops, and aloe, cotton and hops as food), and an unloaded chunk would keep that until it loaded.
+  `ScScan.ApplyCropRule`, at the start of every `Run` on the server (so before the rollover's garden pays: the rollover
+  runs `Run` first), does this once per community record: every chunk's crops field, `Crops`, `MedCrops`, `OtherCrops` and
+  `ScanCrops` go to 0 (beds and facilities stay), the voxel cache is dropped, and the marker `Community.CropRuleFp1` is set
+  and saved (`croprule=1`, never sent to a client). Each chunk's crops come back when it is next loaded and scanned, so a
+  base left unloaded gives less garden food until it is visited - accepted, better than paying for wild crops. An older
+  build drops `croprule=` at its save; the next FP1 load then drops the counts again, which is harmless (the beds and
+  facilities stay, and the crops are counted anew as before). It is not done at parse time, so the save round-trip
+  harnesses see an old save unchanged.
 - **The garden and the medicine.** `ScEconomy.Harvest` reads `Crops` only. `ScEconomy.HerbalMeds(out medic, out per)`: 1 Meds
   a day per `CropsPerMeds(out medic)` medicinal crops, the remainder dropped, only while a resident with the Medicine
   specialty is at home - `ScSkills.BestSpecialist(Specialty.Medicine)`, the gardener's "at home" test (Resident, not on a
@@ -5341,10 +5360,13 @@ food. No protocol change (13), no new Harmony target (257); new save keys below,
 - **Console.** `sc scan` prints the crops by kind, the block types of each kind (wild ones too), the voxel pass's last run and
   the medicinal crops' medical a day with the medic; `sc status` adds `medcrops=` / `othercrops=` and the medicinal crops'
   part of the next rollover.
-- **Checks** (offline): every vanilla `planted*` block through the shipped `CropKind` (every `...3Harvest` wild, every
-  `...HarvestPlayer` counted, each family's three seed stages in its kind); the new keys' round trip, the client snapshot,
-  an older build reading FP1's text; `HerbalMeds` by the medic's level and status; `VoxelPass` on hand-built chunks
-  (parents only, kinds, zone, radius, the height cap and the low-id skip).
+- **Checks** (offline): every vanilla `planted*` block through the shipped `CropKind` with the grown-into facts (14 / 24 /
+  9 / 9 / 26; every `...3Harvest` wild, every `...HarvestPlayer` counted, each family's three seed stages in its kind),
+  synthetic names for the review's rules (an older-style tomato, `plantedDeadNettle1`, `plantedTeaTree1`), `EnsureTable` on
+  a hand-built block list; the new keys' round trip, the client snapshot (no `scancrops=` or `croprule=`), an older build
+  reading FP1's text; `ApplyCropRule` on an old save (crops 0, beds and facilities kept, once; again after an older build);
+  `HerbalMeds` by the medic's level and status; `VoxelPass` on hand-built chunks (parents only, kinds, zone, radius, the
+  height cap and the low-id skip).
 
 ## How it hangs together (for modders)
 

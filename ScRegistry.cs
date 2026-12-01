@@ -1716,6 +1716,7 @@ namespace SurvivorCommunity
                 // round FP1: the medicinal and other crops, and their per-chunk counts (keys an older build ignores)
                 case "medcrops": c.MedCrops = Math.Max(0, I(val)); break;
                 case "othercrops": c.OtherCrops = Math.Max(0, I(val)); break;
+                case "croprule": c.CropRuleFp1 = val == "1"; break;     // round FP1 (review): the crop counts are FP1's (ScScan.ApplyCropRule)
                 case "scancrops":
                     // cx:cz:medicinal:other;... (zone chunks with any; the rest of scanmap's chunks have none). Any length from 4 fields
                     // on: a later build may add one, and this build reads its first four
@@ -2371,10 +2372,12 @@ namespace SurvivorCommunity
                 sb.AppendLine("scanmap=" + sm);
             }
             // round FP1: the medicinal and other crops (only when there are any: a save without them reads as before), and per chunk -
-            // never in scanmap, whose five fields an older build insists on
+            // never in scanmap, whose five fields an older build insists on. The review: the per-chunk counts and the crop-rule marker
+            // stay on the server (a client shows the totals only)
             if (c.MedCrops > 0) sb.AppendLine("medcrops=" + c.MedCrops);
             if (c.OtherCrops > 0) sb.AppendLine("othercrops=" + c.OtherCrops);
-            if (c.ScanCrops.Count > 0)
+            if (!forClients && c.CropRuleFp1) sb.AppendLine("croprule=1");
+            if (!forClients && c.ScanCrops.Count > 0)
             {
                 var sk = new StringBuilder();
                 foreach (KeyValuePair<long, int[]> kv in c.ScanCrops)

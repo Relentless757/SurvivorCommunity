@@ -24,7 +24,9 @@ namespace SurvivorCommunity
     /// BedBlocksExclude; facilities = FacilityBlocks names; crops = planted* minus dead/helper/deco/tree (CropKind).
     ///
     /// Round FP1 (the user 2026-12-01): only crops grown from a seed count - a seed's stages (plantedX1, plantedX2) and the ripe
-    /// plantedX3HarvestPlayer, never the wild plantedX3Harvest that biomes and buildings place (a name ending in Harvest). They
+    /// plantedX3HarvestPlayer, never the wild plantedX3Harvest that biomes and buildings place (a name ending in Harvest; for
+    /// the one exception, an older-style modded crop's ripe stage, see CropKind). A save's crop counts from before FP1 are
+    /// dropped once, at its first scan (ApplyCropRule, Community.CropRuleFp1), and recounted chunk by chunk as they load. They
     /// come in three kinds by family (the name after "planted"): food (Community.Crops, the garden), medicinal (MedicinalCrops:
     /// MedCrops, medical while a medic is at home) and other (OtherCrops: OtherCrops, nothing yet). Model-block crops come from
     /// the model lists above; a crop type that is not a model block (vanilla's goldenrod, chrysanthemum and snowberry are
@@ -151,7 +153,9 @@ namespace SurvivorCommunity
             {
                 World w = ScCommunity.World;
                 Community c = ScRegistry.Community;
-                if (w == null || !ScRegistry.Loaded || !c.HasHome) return false;
+                if (w == null || !ScRegistry.Loaded) return false;
+                if (ApplyCropRule(c)) ScRegistry.SaveAtomic();     // round FP1 (review): a save's old crop counts go, once
+                if (!c.HasHome) return false;
                 if (!EnsureTable()) return false;
                 var sw = Stopwatch.StartNew();
 
@@ -337,6 +341,33 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>
+        /// Round FP1 (review): once per community record, at its first scan on the server (Run - which the day rollover runs before
+        /// the garden pays, so no Food is paid for an old count). A save from before FP1, or one an older build wrote since (it
+        /// drops croprule=), counted crops with the old rule: wild crops, and aloe, cotton and hops as food. Every chunk's crops
+        /// (scanmap's fifth field) and crops= go to 0, the medicinal and other counts too; beds and facilities are kept. Each
+        /// chunk's crops are counted anew whenever it is loaded (a scan recounts a loaded chunk whole), so a base left unloaded
+        /// gives less garden food until it is visited - accepted (better than paying for wild crops). Then the marker
+        /// (CropRuleFp1, croprule=1). True when it ran (the caller saves the marker).
+        /// </summary>
+        internal static bool ApplyCropRule(Community c)
+        {
+            if (c == null || c.CropRuleFp1) return false;
+            int chunks = 0, old = c.Crops;
+            foreach (int[] e in c.ScanChunks.Values)
+                if (e != null && e.Length > 4 && e[4] != 0) { e[4] = 0; chunks++; }
+            c.Crops = 0;
+            c.MedCrops = 0;
+            c.OtherCrops = 0;
+            c.ScanCrops.Clear();
+            homes.Current.Voxel.Clear();
+            c.CropRuleFp1 = true;
+            if (old != 0 || chunks > 0)
+                ScLog.Out("scan: the crop counts came from before round FP1 (" + old + " crops in " + chunks + " chunk(s), wild ones and every kind as food)"
+                          + " - dropped; each chunk's crops are counted anew as it loads");
+            return true;
+        }
+
         /// <summary>Does any zone rectangle reach into this 16x16 chunk column?</summary>
         private static bool Touches(int cx, int cz)
         {
@@ -470,6 +501,27 @@ namespace SurvivorCommunity
             var vk = new byte[list.Length];          // round FP1: the crop types that are not model blocks
             int bedT = 0, facT = 0, cropT = 0, medT = 0, otherT = 0, wildT = 0, voxT = 0;
             bool pays = false, low = false;
+            // round FP1 (review): what a plain ...Harvest block needs to count - a growing plant grows into it, and its family has
+            // no ...HarvestPlayer block (an older-style modded crop's ripe stage; vanilla's snowberry has one, so stays wild)
+            var grownInto = new bool[list.Length];
+            var playerFamilies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int t = 1; t < list.Length; t++)
+            {
+                Block b = list[t];
+                if (b == null) continue;
+                try
+                {
+                    BlockPlantGrowing g = b as BlockPlantGrowing;
+                    if (g != null)
+                    {
+                        int next = g.nextPlant.type;
+                        if (next > 0 && next < grownInto.Length) grownInto[next] = true;
+                    }
+                    string n = b.GetBlockName();
+                    if (CropKind(n) >= CropFood && n.EndsWith(PlayerSuffix, StringComparison.OrdinalIgnoreCase)) playerFamilies.Add(CropFamily(n));
+                }
+                catch (Exception) { }
+            }
             for (int t = 1; t < list.Length; t++)
             {
                 Block b = list[t];
@@ -479,7 +531,7 @@ namespace SurvivorCommunity
                 if (string.IsNullOrEmpty(name)) continue;
                 int crop;
                 if (string.Equals(name, ScRadio.BlockName, StringComparison.OrdinalIgnoreCase)) k[t] = KRadio;
-                else if ((crop = CropKind(name)) != CropNone)
+                else if ((crop = CropKind(name, grownInto[t], playerFamilies.Contains(CropFamily(name)))) != CropNone)
                 {
                     // round FP1: a wild crop counts as nothing; the others by kind - a model block from the model lists, any
                     // other shape (a billboard plant) from the voxel pass
@@ -710,22 +762,37 @@ namespace SurvivorCommunity
         /// <summary>Round FP1: CropKind's answers.</summary>
         public const int CropNone = 0, CropWild = 1, CropFood = 2, CropMedicinal = 3, CropOther = 4;
 
+        /// <summary>The ripe stage a seed grows into in vanilla: plantedX3HarvestPlayer.</summary>
+        private const string PlayerSuffix = "HarvestPlayer";
+
         /// <summary>
-        /// Round FP1 (the user 2026-12-01): what a block name is as a crop. CropNone: not a crop - no "planted" prefix, or a dead,
-        /// helper, deco or tree block (plantedCornDead, plantedYucca3HarvestRandomHelper, plantedCorn2Deco, plantedtreeGrassSeed1).
-        /// CropWild: a name ending in Harvest but not HarvestPlayer - the ripe crop biomes and buildings place
-        /// (plantedCorn3Harvest), which never counts; a seed grows plantedX1 -> plantedX2 -> plantedX3HarvestPlayer. Else the
-        /// crop's family (CropFamily) sorts it: MedicinalCrops, OtherCrops, and every other one is food. Modded crops follow
-        /// the same naming, so the rule holds for them too.
+        /// Round FP1 (the user 2026-12-01): what a block name is as a crop, with nothing known of the other blocks (a plain
+        /// ...Harvest block is wild): CropKind(name, false, true).
         /// </summary>
-        public static int CropKind(string name)
+        public static int CropKind(string name) { return CropKind(name, false, true); }
+
+        /// <summary>
+        /// Round FP1 (the user 2026-12-01): what a block name is as a crop. CropNone: not a crop - no "planted" prefix, a helper
+        /// anywhere in the name (plantedYucca3HarvestRandomHelper), a name ending in Dead, DeadSmall, DeadMedium or Deco
+        /// (plantedCornDeadSmall, plantedCorn2Deco), or a plantedtree... block (plantedtreeGrassSeed1) - the review: only those
+        /// ends, so a modded plantedDeadNettle1 or plantedTeaTree1 is a crop. CropWild: a name ending in Harvest but not
+        /// HarvestPlayer - the ripe crop biomes and buildings place (plantedCorn3Harvest), which never counts; a seed grows
+        /// plantedX1 -> plantedX2 -> plantedX3HarvestPlayer. The review's exception: such a block counts when a growing plant grows
+        /// into it (grownInto) and its family has no ...HarvestPlayer block (familyHasPlayer false) - an older-style modded
+        /// crop whose ripe stage is the plain block, which would otherwise count while growing and stop when ripe. Vanilla's
+        /// snowberry stays wild: its stage 2 grows into the plain block, but plantedSnowberry3HarvestPlayer exists. Else the
+        /// crop's family (CropFamily) sorts it: MedicinalCrops, OtherCrops, and every other one is food.
+        /// </summary>
+        public static int CropKind(string name, bool grownInto, bool familyHasPlayer)
         {
             if (string.IsNullOrEmpty(name) || !name.StartsWith("planted", StringComparison.OrdinalIgnoreCase)) return CropNone;
-            if (name.IndexOf("Dead", StringComparison.OrdinalIgnoreCase) >= 0) return CropNone;
             if (name.IndexOf("Helper", StringComparison.OrdinalIgnoreCase) >= 0) return CropNone;
-            if (name.IndexOf("Deco", StringComparison.OrdinalIgnoreCase) >= 0) return CropNone;
-            if (name.IndexOf("tree", StringComparison.OrdinalIgnoreCase) >= 0) return CropNone;   // plantedtreeGrassSeed etc.
-            if (name.EndsWith("Harvest", StringComparison.OrdinalIgnoreCase)) return CropWild;     // ...HarvestPlayer ends in Player
+            if (name.EndsWith("Dead", StringComparison.OrdinalIgnoreCase) || name.EndsWith("DeadSmall", StringComparison.OrdinalIgnoreCase)
+                || name.EndsWith("DeadMedium", StringComparison.OrdinalIgnoreCase)) return CropNone;
+            if (name.EndsWith("Deco", StringComparison.OrdinalIgnoreCase)) return CropNone;
+            if (name.StartsWith("plantedtree", StringComparison.OrdinalIgnoreCase)) return CropNone;   // plantedtreeGrassSeed etc.
+            // ...HarvestPlayer ends in Player, so this is the plain ripe block
+            if (name.EndsWith("Harvest", StringComparison.OrdinalIgnoreCase) && !(grownInto && !familyHasPlayer)) return CropWild;
             string family = CropFamily(name);
             if (InList(ScConfig.MedicinalCrops, family)) return CropMedicinal;
             if (InList(ScConfig.OtherCrops, family)) return CropOther;

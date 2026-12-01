@@ -549,6 +549,12 @@ namespace SurvivorCommunity
         /// </summary>
         public readonly Dictionary<long, int[]> ScanCrops = new Dictionary<long, int[]>();
         /// <summary>
+        /// Round FP1 (review): the crop counts are FP1's (saved as croprule=1). Without it - a save from before FP1, or one an older
+        /// build wrote since - the crops in scanmap= and crops= were counted with wild crops and every crop as food:
+        /// ScScan.ApplyCropRule drops them once at the first scan, and each chunk's crops are counted anew when it next loads.
+        /// </summary>
+        public bool CropRuleFp1;
+        /// <summary>
         /// ScScan's last count per zone chunk, key WorldChunkCache.MakeChunkKey(cx, cz), value {cx, cz, beds,
         /// facilities, crops}: a chunk that is not loaded keeps its last count. Valid for ScanHome only.
         /// </summary>
