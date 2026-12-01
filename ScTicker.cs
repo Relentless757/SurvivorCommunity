@@ -108,6 +108,9 @@ namespace SurvivorCommunity
                 Patches_Npc.Patch_SetDead.ReleaseAll(false);
                 World w = ScCommunity.World;
                 if (w == null || !ScRegistry.Loaded) return;
+                // round IN5: the special kills of the last second paid (their saves held to one) before this tick's copy goes out (its own try)
+                try { ScInfluenceKills.Drain(now); }
+                catch (Exception e) { ScLog.Once("in5-drain-tick", e); }
                 // round MP6 (part N): the three per-viewer pushes are per community - each groups its clients by community and builds
                 // each community's copy, markers and open boxes inside that community's scope (with one community, as before MP6)
                 // round MP1: the clients' copy of the registry - the last second's changes, at most once a second (its own try;

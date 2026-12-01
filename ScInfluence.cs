@@ -898,6 +898,7 @@ namespace SurvivorCommunity
         {
             history.Clear();
             ScInfluenceEarn.OnRegistryLoaded();      // round IN2: who played today and the daily cap's counts start over with the session
+            ScInfluenceKills.OnRegistryLoaded();     // round IN5: no queued kill, tell or credited victim carries into a new session
             try
             {
                 // round IN3: the world record of who was granted takes every grant flag of every community (a save from before IN3: its

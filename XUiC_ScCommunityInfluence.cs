@@ -20,7 +20,7 @@ namespace SurvivorCommunity
     public partial class XUiC_ScCommunity
     {
         /// <summary>The generator's INF_ROWS (ScInfluenceView.HistoryShown), INF_PRICES and INF_EARNS.</summary>
-        public const int InfluenceRows = 8, InfluencePrices = 3, InfluenceEarns = 7;
+        public const int InfluenceRows = 8, InfluencePrices = 3, InfluenceEarns = 8;      // round IN5: an eighth earn line, special kills
         private const string InfGood = "142,208,108,255", InfBad = "226,108,86,255";
 
         private ScInfluenceView.Mine influence = new ScInfluenceView.Mine();
@@ -28,7 +28,7 @@ namespace SurvivorCommunity
         private bool showInfluence;
         private int influenceVersion = -1;
         private string[] infPrices = { "", "", "" };
-        private string[] infEarns = { "", "", "", "", "", "", "" };
+        private string[] infEarns = { "", "", "", "", "", "", "", "" };
 
         /// <summary>Init: the header's Influence button (optional: an older windows.xml has none).</summary>
         private void InitInfluence()
@@ -101,7 +101,7 @@ namespace SurvivorCommunity
         /// <summary>
         /// The bindings of this part (always a non-null string and true when the name is one of them): the header's infvisible, infbalance,
         /// infword, inftip and showinfluence; the view's infnote, infnorows, infrow&lt;1..8&gt;&lt;visible|delta|color|text&gt; (newest first),
-        /// infprice&lt;1..3&gt;, infearn&lt;1..7&gt; and their colors, infstipend; and ncfavview (the no-community page's favors while the view is off).
+        /// infprice&lt;1..3&gt;, infearn&lt;1..8&gt; (round IN5: was 7) and their colors, infstipend; and ncfavview (the no-community page's favors while the view is off).
         /// </summary>
         private bool InfluenceBinding(string name, ref string value)
         {
