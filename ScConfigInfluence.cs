@@ -107,7 +107,8 @@ namespace SurvivorCommunity
         public static bool InfluenceKillsByFollowers = true;
         /// <summary>
         /// Round IN5b, the user's decision: a listed special that blows itself up (a Cop, a Demolition zombie) pays the last player who hurt it
-        /// within this many seconds. 0: it pays nobody.
+        /// within this many seconds. 0: it pays nobody. A Cop explodes about 6.5 s after the hit that primes it (a Demolition zombie about
+        /// 2.6 s), so a value under 7 stops a Cop's paying: ScInfluenceKills.LogTable warns at load for 1-6.
         /// </summary>
         public static int InfluenceKillsLastHitSeconds = 10;
 

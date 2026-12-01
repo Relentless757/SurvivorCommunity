@@ -1779,18 +1779,19 @@
 			     shows the same, and "sc influence kills <class>" shows what one class pays and why.
 			     What counts as your kill: the killing blow is yours - a gun, a bow, melee, a thrown weapon or explosive, a
 			     vehicle you drive, or your turret, dart trap or blade trap - and so is one that burns or bleeds to death from
-			     a fire or a wound you gave it (round IN5b), and one still burning from a fire block (a campfire, a forge,
-			     embers, a fire hazard) that your shot kills. Nothing pays for a zombie that dies on spikes or an electric
-			     fence, falls to its death, or is killed by another zombie or by the console's kill or killall. One kill pays
-			     once, to the killer, however many hurt it. Zombies the community's own events bring (base attacks, sieges)
-			     pay too.
+			     a fire or a wound you gave it (round IN5b), one your electric fence shocks to death (the fence's owner is
+			     paid, as for a turret), and one still burning from a fire block (a campfire, a forge, embers, a fire hazard)
+			     that your shot kills. Nothing pays for a zombie that dies on spikes, falls to its death, or is killed by
+			     another zombie or by the console's kill or killall. One kill pays once, to the killer, however many hurt it.
+			     Zombies the community's own events bring (base attacks, sieges) pay too.
 			     InfluenceKillsByFollowers: true (default) = a kill by a member who is following you pays you (her hits, fires
 			     and wounds count as yours below too); false = only your own kills pay. Other people's kills (an enclave's,
 			     another mod's hired survivors) never pay.
 			     InfluenceKillsLastHitSeconds (round IN5b): a listed zombie that blows itself up (a Cop that vomits and
 			     explodes, a Demolition zombie, or any listed one killed by its own blast) pays the last player who hurt it
-			     within this many seconds. Only the last player's hit on a listed zombie is kept, and only that long. 0 = such
-			     a zombie pays nobody. -->
+			     within this many seconds. Only the last player's hit on a listed zombie is kept, and only that long. A Cop
+			     explodes about 6.5 seconds after the hit that primes it (a Demolition zombie about 2.6), so a value under 7
+			     stops a Cop's paying (the log warns at load). 0 = such a zombie pays nobody. -->
 			<property name="InfluenceKills" value="zombieSpider:2,zombieFatCop:5,zombieScreamer:8,zombieRancher:10,zombieChuck:15,zombieDemolition:20,zombieMutated:15,animalDireWolf:15,animalZombieBear:20,animalBossGrace:50,zombieHush:5,zombieMoleFeral:15,zombieCharger:50,zombieConductor:35,zombieReaper:25,zombieHallucinationSpider:0" />
 			<property name="InfluenceKillsByFollowers" value="true" />
 			<property name="InfluenceKillsLastHitSeconds" value="10" />

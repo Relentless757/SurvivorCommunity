@@ -40,7 +40,9 @@ namespace SurvivorCommunity
     //     the player's for - the damage source's entity, or for a buff's damage over time (a non-player's EntityStats deals burning,
     //     bleeding and shocks with a plain DamageSource carrying the BuffClass, no entity) the instigator of that buff on the victim
     //     (EntityBuffs.ActiveBuffs; vanilla's EntityBuffs.OnDeath awards the same kill's experience to it, but only for this machine's
-    //     local player and outside the kill event). A player, or a following member's leader as for a kill. When the event comes with
+    //     local player and outside the kill event). A player, or a following member's leader as for a kill. An electric fence's shock
+    //     names the fence's owner (ElectricWireController gives buffShocked the owner as instigator), as a turret or a blade trap names
+    //     its owner for a hit and vanilla's trap experience does. When the event comes with
     //     no killer, that hit's player is paid: a burn or bleed finisher, and a killing shot whose killer vanilla cleared (OnDeath clears
     //     entityThatKilledMe when the victim carries a block-placed damaging buff, InstigatorPos set: a campfire, a forge, embers, a fire
     //     hazard). A fall, the console's kill and killall, spikes: no player's hit, nobody paid.
@@ -581,6 +583,9 @@ namespace SurvivorCommunity
         internal static HitCtx Hit(EntityAlive victim, DamageSource src, int strength)
         {
             if (victim == null || src == null || victim is EntityPlayer || victim.isEntityRemote || victim.IsDead() || !Ready || Current.Empty) return NoHit;
+            // round IN5b (review): listed first - an ordinary entity's hit (a buff's tick too) builds nothing more
+            string cls = ScCommunity.ClassName(victim), listed;
+            if (AmountOf(cls, out listed) <= 0) return NoHit;
             int by = src.getEntityId();
             string how = "the killing hit";
             if (by == -1 && src.BuffClass != null)
@@ -588,7 +593,7 @@ namespace SurvivorCommunity
                 by = InstigatorOf(victim, src.BuffClass);
                 how = "by " + (string.IsNullOrEmpty(src.BuffClass.Name) ? "a buff" : src.BuffClass.Name);
             }
-            return NoteHit(victim.entityId, ScCommunity.ClassName(victim), by, how, strength);
+            return NoteHit(victim.entityId, cls, by, how, strength);
         }
 
         /// <summary>
@@ -1036,6 +1041,12 @@ namespace SurvivorCommunity
             try
             {
                 if (!ScCommunity.IsHost) return;
+                // round IN5b (review): a Cop explodes about 6.5 s after the hit that primes it (EntityZombieCop: about 1.3 x its
+                // ExplodeDelay, 5 s; a Demolition zombie's 2 s: about 2.6 s), so a window under 7 s stops Cops paying
+                int w = ScConfig.InfluenceKillsLastHitSeconds;
+                if (w > 0 && w < 7)
+                    ScLog.Warn("config InfluenceKillsLastHitSeconds=" + w + ": a Cop blows itself up about 6.5 s after the hit that primes it (a Demolition zombie about"
+                               + " 2.6 s), so with a window under 7 s a Cop that blows itself up pays nobody - 10 (the default) covers both; 0 turns it off on purpose");
                 Table t = Current;
                 if (!ScInfluence.On) { ScLog.Out("influence kills: Influence is off - no kill pays"); return; }
                 if (t.Empty) { ScLog.Out("influence kills: off (InfluenceKills is empty)"); return; }

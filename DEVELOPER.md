@@ -4916,8 +4916,9 @@ targets: `EntityClass::CopyFrom` (256), round IN5b's `EntityAlive::SetDead` (257
   fatal blow's damage source: guns, melee, thrown weapons and explosives, the driver of a vehicle, a turret's, dart trap's or blade
   trap's owner by `OwnerEntityID` / `ProjectileOwnerID` while that entity exists - not a buff's damage over time: a non-player's
   `EntityStats` deals burning, bleeding and an electric fence's shock with a plain `DamageSource`, so that death has no killer, as
-  spikes' (`BlockDamage`, entity -1) has none); else, with
-  `InfluenceKillsByFollowers`, the leader of an SC member killer (`ScRegistry.GetMember(killer.entityId)`, and round IN5 (review)
+  spikes' (`BlockDamage`, entity -1) has none - round IN5b pays a buff's instigator instead, so an electric fence's shock pays the
+  fence's owner: `ElectricWireController` gives `buffShocked` the owner as instigator, as a turret or blade trap names its owner);
+  else, with `InfluenceKillsByFollowers`, the leader of an SC member killer (`ScRegistry.GetMember(killer.entityId)`, and round IN5 (review)
   `IsBodyOf`: the killer's class is the member's `Class`, as `ScAmmo.BodyOf` tests it - a stranger holding her id is no member) who is
   Following or PendingStation (`LeaderOf`: `Member.LeaderId` online, else in single player the one player, else with no id her live
   leader; round IN5 (review): never `ScGates.LocalPlayerOf`'s anchor, which on a listen host can be another community's player; only
@@ -4944,7 +4945,11 @@ targets: `EntityClass::CopyFrom` (256), round IN5b's `EntityAlive::SetDead` (257
     `Patch_DeathNoted` (a prefix and postfix on `EntityAlive.SetDead`, new target 257) notes a living tracked special set dead as a
     pending death; a normal death sets it dead first and raises its event right after, which takes the pending death away, so only a
     death with no event (the detonation) is left for the drain (`ResolvePending`, before the queue is paid; `DrainAtShutdown` too),
-    paid when it fell within the window ("blew itself up after their hit").
+    paid when it fell within the window ("blew itself up after their hit"). A Cop explodes about 6.5 s after the hit that primes it
+    (`EntityZombieCop`: about 1.3 x its `ExplodeDelay`, 5 s; a Demolition zombie's 2 s: about 2.6 s), so
+    `LogTable` warns at load for a window of 1-6 s. Round IN5b (review): `Hit` tests the class listed before it looks up a buff's
+    instigator or builds the words, so an ordinary entity's hit allocates nothing. DismemberRandomizer swaps a crawler's class at
+    spawn (`EntityFactory.CreateEntityOperation.Start`), never at runtime: a dismembered special stays the same entity, one kill.
   - **Once:** the event marks a listed victim done (`Finish`, the credited set) whoever was paid; a later `SetDead`, a pending death or a
     second event pays nothing, and a real killer is judged before any recorded hit. A dead victim's hits are never noted (a corpse).
   - The `Clock` (the game's scaled time, `Time.time`) and `EntityById` (the world's) are seams the offline harness replaces.

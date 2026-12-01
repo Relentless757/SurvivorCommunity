@@ -96,6 +96,14 @@ unlisted or dead victim, nested hits, at most 256 tracked and forgotten when the
 Influence off); the hidden-trait harness, the save round trip, 257 of 257 patch targets (client and server), voices 776/776, the
 guide import.
 
+**Round IN5b (review), 2026-12-01:** no majors; built in `sc34_in5b_fix` (not deployed). An electric fence's shock pays the fence's
+owner (the game names the owner as the shock's instigator, as a turret or blade trap names its owner) - kept, and the texts that said a
+fence pays nothing are corrected; a hit on an unlisted entity (a buff's tick too) now builds nothing; the log warns at load when
+`InfluenceKillsLastHitSeconds` is 1-6 (a Cop explodes about 6.5 s after the hit that primes it, a Demolition zombie about 2.6 s).
+New steps below: the window at 5, DismemberRandomizer's crawler, the electric fence. Checked offline: the Influence harness, 669
+checks, 0 failures (2 new: an unlisted zombie's burning tick builds nothing, a fence's shock pays its owner); the hidden-trait
+harness, the save round trip, 257 of 257 patch targets (client and server), voices 776/776, the guide import.
+
 **Single player** (`sc influence` before each step; spawn the zombies from the creative menu)
 - [ ] Set a Screamer on fire with a Molotov (or a fire arrow) and let it burn to death without another hit: "Killed a Screamer: +8
       Influence."; `sc influence log`: "killed a Screamer (zombieScreamer, by buffburningmolotov)" (the buff's own name).
@@ -109,7 +117,12 @@ guide import.
 - [ ] Your follower sets one on fire (or wounds it) and it dies of it: you are paid, "their follower <name> killed ...".
 - [ ] A Screamer you hurt that then falls to its death, or that you `kill` from the console: nothing.
 - [ ] `InfluenceKillsLastHitSeconds` 0 in `Config/blocks.xml`, restart: a Cop that blows itself up pays nobody; a burning kill
-      still pays. Set it back to 10.
+      still pays. Set it to 5, restart: the log warns at load that a Cop explodes about 6.5 s after the hit that primes it, and a Cop
+      you shoot once until it swells, then leave, pays nothing when it blows. Set it back to 10.
+- [ ] With DismemberRandomizer (installed in 3.4): shoot a Screamer's legs off so it crawls, then kill it: one "Killed a Screamer:
+      +8 Influence." and one row; in the `sc influence kills` header "credited to a player" and "paid" each go up by one and
+      "blew itself up" does not (the crawler is the same entity: no second pay).
+- [ ] Your electric fence shocks a Screamer to death while you are away from it: +8 for you, "(zombieScreamer, by buffshocked)".
 - [ ] `sc influence kills`: the header counts the kills paid through the fatal hit and those that blew themselves up, and how many
       hurt specials are tracked (it drops to 0 about 10 seconds after a fight).
 
@@ -166,7 +179,8 @@ stranger with her id, a record with no class, no leader id on a listen host, the
 - [ ] An ordinary zombie (Joe, Arlene, a soldier): nothing. `kill` or `killall` on a Screamer: nothing.
 - [ ] A Cop you kill before it blows up: +5. (Round IN5b: one that blows itself up after your hit pays too - its own steps below.)
 - [ ] A pipe bomb or a grenade you throw kills a Screamer: +8. Your turret or blade trap kills one: +8 (you get its experience too).
-      One that dies on spikes or an electric fence: nothing. (Round IN5b: burning and bleeding to death pay - steps below.)
+      One that dies on spikes: nothing. One your electric fence shocks to death: you (the fence's owner) are paid, as for a turret
+      (round IN5b; burning and bleeding to death pay too - steps below).
 - [ ] Your follower kills a Screamer: "<her name> killed a Screamer: +8 Influence."; the row says "Your follower killed a Screamer".
       A resident at home kills one during a base attack: nothing for anyone.
 - [ ] With the leadership skill at level 10: Grace pays 53 (50 x 1.05), and the log says "(Leadership 10: 50 x1.05)".
