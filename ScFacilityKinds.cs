@@ -187,6 +187,7 @@ namespace SurvivorCommunity
                 Extras = s => ScLatrine.Extras(s),
             });
             ScKitchen.Register();      // round KS1: the stoves, the fridges and the Kitchen
+            ScRecreation.Register();   // round LG1: the video game consoles, the pool tables and recreation
         }
 
         // ------------------------------------------------------------------ the registry ----
@@ -1354,6 +1355,7 @@ namespace SurvivorCommunity
                 o.Add(sb.ToString());
                 if (d.Id == Latrine) o.Add("    " + ScLatrine.ConsoleLine());
                 if (d.Id == ScKitchen.Id) o.Add("    " + ScKitchen.ConsoleLine());
+                if (d.Id == ScRecreation.Id) o.Add("    " + ScRecreation.ConsoleLine());     // round LG1
             }
             if (pieces)
             {

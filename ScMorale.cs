@@ -61,6 +61,8 @@ namespace SurvivorCommunity
             /// (FacilityMoraleCap, decision 6) took off the positive part of Facilities + Lounge + Latrines (from Facilities first).
             /// </summary>
             public int Lounge, Latrines, FacilityCut;
+            /// <summary>Round LG1: recreation's boosts running (ScRecreation.Morale), at most RecreationMoraleCap, outside FacilityMoraleCap.</summary>
+            public int Recreation;
             /// <summary>
             /// Whole days the food lasts at the next rollover's use, the cook's saving included (round ie1: ScEconomy.FoodEaten,
             /// the figure the rollover takes; it ignored the cook and showed a fraction before). 99 = nobody eats.
@@ -147,10 +149,12 @@ namespace SurvivorCommunity
             }
             // round FA1 (decision 6): the positive part of Facilities + Lounge + Latrines together at most FacilityMoraleCap; negatives never
             p.FacilityCut = ScFacilityKinds.ApplyMoraleCap(ref p.Facilities, ref p.Lounge, ref p.Latrines, ScConfig.FacilityMoraleCap);
+            p.Recreation = ScRecreation.Morale();                  // round LG1: its own cap, not the facilities'
 
             int total = 50 + p.Food + p.Meds + p.Beds + p.Facilities + p.Supplies + p.Traits + p.Deaths + p.Leadership + p.Territory + p.Defence
                         + p.Water + p.Activity + p.Feast + p.Rationing + p.Allies + p.Comfort + p.EnclaveLost + p.Nests
-                        + p.Lounge + p.Latrines;                 // round FA1
+                        + p.Lounge + p.Latrines                  // round FA1
+                        + p.Recreation;                          // round LG1
             p.Total = Mathf.Clamp(total, 0, 100);
             p.FedTotal = p.Total;
             if (c.Hungry)
@@ -292,6 +296,7 @@ namespace SurvivorCommunity
             if (p.Lounge != 0) sb.Append('\n').Append(Term("scMoraleLounge", p.Lounge));            // round FA1
             if (p.Latrines != 0) sb.Append('\n').Append(Term("scMoraleLatrines", p.Latrines));
             if (p.FacilityCut > 0) sb.Append('\n').Append(string.Format(Localization.Get("scMoraleFacilityCap"), ScConfig.FacilityMoraleCap, p.FacilityCut));
+            if (p.Recreation != 0) sb.Append('\n').Append(Term("scMoraleRecreation", p.Recreation)).Append(" (").Append(ScRecreation.ActiveText()).Append(')');   // round LG1
             sb.Append('\n').Append(Term("scMoraleSupplies", p.Supplies));
             if (p.Traits != 0) sb.Append('\n').Append(Term("scMoraleTraits", p.Traits));
             if (p.Deaths != 0) sb.Append('\n').Append(Term("scMoraleDeaths", p.Deaths));

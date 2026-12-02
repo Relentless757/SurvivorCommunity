@@ -560,6 +560,10 @@
     <Compile Include="ScStoveRepair.cs" />
     <Compile Include="ScFacilityTabKitchen.cs" />
     <Compile Include="XUiC_ScStove.cs" />
+    <!-- round LG1 (2026-12-02): recreation - the video game console, game night, the pool tournament, card night -->
+    <Compile Include="ScConfigRecreation.cs" />
+    <Compile Include="ScRecreation.cs" />
+    <Compile Include="ScFacilityTabRecreation.cs" />
   </ItemGroup>
   <!-- round MP2 (part W): the server's side of the community window, the Facilities tab, the Watch post and well radials -->
   <ItemGroup Condition="'$(ScGame)'=='34'">

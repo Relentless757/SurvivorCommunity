@@ -2779,3 +2779,59 @@ scGreetEnclave_5Said,UI,Tooltip,,,,There's our friend. Come on in.
 scGreetEnclave_6Said,UI,Tooltip,,,,"Hey, friend. Stay as long as you like."
 scGreetEnclave_7Said,UI,Tooltip,,,,Our people still talk about what you did.
 scGreetEnclave_8Said,UI,Tooltip,,,,We're keeping an eye on you.
+# round LG1 - recreation: the video game console and game night and the pool tournament and cards and board games and card night (the Recreation row)
+scGameConsole,Block,Block,,,,Video Game Console
+scGameConsoleDesc,Block,Block,,,,"A games console and its gamepad, cleaned up and working again. Set it on a table next to a TV in your community's lounge: while the TV has power and is switched on, the Recreation row of the Facilities tab can start a game night once a day."
+scGameBox,Item,Item,,,,Cards and Board Games
+scGameBoxDesc,Item,Item,,,,"A deck of cards, dice and a couple of battered board games in a box. Keep one in any container in your community's base and, once the lounge is up and running, the Recreation row of the Facilities tab can start a card night every evening."
+scFacKindConsole1,UI,Menu,,,,1 game console
+scFacKindConsoleN,UI,Menu,,,,{0} game consoles
+scFacKindPool1,UI,Menu,,,,1 pool table
+scFacKindPoolN,UI,Menu,,,,{0} pool tables
+scMoraleRecreation,UI,Menu,,,,Recreation
+scMoodMod_pool,UI,Menu,,,,Won the pool tournament
+scRecUntil,UI,Menu,,,,{0} until {1}
+scRecCapped,UI,Menu,,,,at most +{0}
+scRecGame,UI,Menu,,,,Game night
+scRecPool,UI,Menu,,,,Pool tournament
+scRecCards,UI,Menu,,,,Card night
+scRecNoMembers,UI,Tooltip,,,,There is nobody at home.
+scRecRunning,UI,Tooltip,,,,"{0}: still going, until {1}."
+scRecDoneToday,UI,Tooltip,,,,{0}: already held today - try again tomorrow.
+scRecFewHome,UI,Tooltip,,,,{0}: needs {1} residents at home ({2} now).
+scRecNeedLounge,UI,Tooltip,,,,{0}: needs a lounge first - put seats in the base (see the Lounge row).
+scRecGameNoConsole,UI,Tooltip,,,,Game night needs a video game console in the lounge.
+scRecGameNoTv,UI,Tooltip,,,,Game night needs the console within {0} blocks of a TV in the lounge that has power and is switched on.
+scRecPoolNoTable,UI,Tooltip,,,,The pool tournament needs a pool table in the lounge.
+scRecCardsLounge,UI,Tooltip,,,,Card night needs a lounge of level {0} or more.
+scRecCardsHour,UI,Tooltip,,,,Card night is in the evening: from {0}:00 to {1}:00.
+scRecCardsUnknown,UI,Tooltip,,,,Nobody has checked the base's containers for cards and board games yet - go back to the base first.
+scRecCardsNoBox,UI,Tooltip,,,,Card night needs Cards and Board Games in one of the base's containers.
+scRecGameStarted,UI,Tooltip,,,,Game night begins: +{0} morale until {1}.
+scRecCardsStarted,UI,Tooltip,,,,Card night begins: +{0} morale until {1}.
+scRecPoolStarted,UI,Tooltip,,,,The pool tournament is on: +{0} morale until {1}. {2} wins it (+{3} mood today).
+scRecPoolStartedNoMood,UI,Tooltip,,,,The pool tournament is on: +{0} morale until {1}. {2} wins it.
+scRecHost,UI,Tooltip,,,,{0} entertains (x{1}).
+scRecOver_game,UI,Tooltip,,,,Game night is over.
+scRecOver_pool,UI,Tooltip,,,,The pool tournament is over.
+scRecOver_cards,UI,Tooltip,,,,Card night is over.
+scUiFacRecreation,UI,Menu,,,,Recreation
+scUiFacRecRow,UI,Menu,,,,{0} morale
+scUiFacRecReady,UI,Menu,,,,Something to do
+scUiFacRecIdle,UI,Menu,,,,Nothing ready
+scUiFacRecSub,UI,Menu,,,,"Game night, pool and cards"
+scUiFacRecAbout,UI,Menu,,,,"Activities a player starts here, each once a day and free. Each lifts morale for a while; together they give at most +{0}, on top of what the facilities give."
+scUiFacRecAboutNoCap,UI,Menu,,,,"Activities a player starts here, each once a day and free. Each lifts morale for a while, and they add up, on top of what the facilities give."
+scUiFacRecGameAbout,UI,Menu,,,,Game night: +{0} morale for {1} h. It needs a video game console within {2} blocks of a TV in the lounge that has power and is switched on (consoles in the lounge: {3}; beside a lit TV: {4}).
+scUiFacRecPoolAbout,UI,Menu,,,,Pool tournament: +{0} morale for {1} h. It needs a pool table in the lounge and {2} residents at home (tables: {3}).
+scUiFacRecPoolWinner,UI,Menu,,,,The winner's mood lifts +{0} for the rest of the day.
+scUiFacRecCardsAbout,UI,Menu,,,,"Card night: +{0} morale for {1} h, from {2}:00 to {3}:00. It needs a lounge of level {4} or more and Cards and Board Games in one of the base's containers (boxes: {5})."
+scUiFacRecBoxesUnknown,UI,Menu,,,,not checked yet
+scUiFacRecResidents,UI,Menu,,,,Game night and card night need residents at home: at least {0}.
+scUiRecGameDo,UI,Menu,,,,Game night
+scUiRecPoolDo,UI,Menu,,,,Pool tournament
+scUiRecCardsDo,UI,Menu,,,,Card night
+scUiRecOnUntil,UI,Menu,,,,{0} until {1}
+scUiRecDoneToday,UI,Menu,,,,Held today
+scUiRecReadyNow,UI,Menu,,,,Ready
+scUiRecNotReady,UI,Menu,,,,Not ready

@@ -762,6 +762,16 @@ namespace SurvivorCommunity
         /// <summary>Server, not saved: each facility as last worked out (ScFacilityKinds.Derive), by facility id.</summary>
         internal Dictionary<string, FacState> FacStates;
 
+        // ---- round LG1 (2026-12-02): recreation (ScRecreation) - game night, the pool tournament, card night. Read and written
+        // by ScRecreation.ParseKey / WriteKeys; both keys are new in [community], so an older build ignores them.
+        /// <summary>The recreation boosts running, by activity id: the morale each gives and the world time it ends (recboost=id:amount:until,...).</summary>
+        public readonly Dictionary<string, RecBoost> RecBoosts = new Dictionary<string, RecBoost>(StringComparer.Ordinal);
+        /// <summary>The world day each activity last ran (recday=id:day,...): each runs once a day.</summary>
+        public readonly Dictionary<string, int> RecDays = new Dictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>Server, not saved: the base's containers holding a game box at the last look (-1: not looked yet), and the next look.</summary>
+        internal int RecCardBoxes = -1;
+        internal float RecCardsAt;
+
         public int Get(Resource r) { return Stock[(int)r]; }
         public void Set(Resource r, int v) { Stock[(int)r] = Math.Max(0, v); }
         public void Add(Resource r, int delta) { Set(r, Get(r) + delta); }
