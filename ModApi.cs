@@ -189,6 +189,7 @@ namespace SurvivorCommunity
 #if SC_V34
                     ScRadioTalk.Reset();                     // R2: no runner's line left playing or queued into the menu
                     ScRunnerCall.Reset();                    // round 29b: no runner's call for help (or its marker) into the next world
+                    XUiC_ScHudMove.DropRequest();            // round HM1 (fix round): a waiting sc ui move never opens in the next world
 #endif
                     // round 30 review M2: streamer names on bodies the save will not keep go back to the list, before the last save
                     ScStreamerNames.OnWorldShuttingDown();

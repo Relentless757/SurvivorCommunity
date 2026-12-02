@@ -3930,25 +3930,29 @@
 	     (XUiC_ScHudMove; group schudmove in xui.xml, modal, so the cursor shows and Esc closes it). Opened by the community
 	     window's MOVE HUD PANELS and by sc ui move. While it is open the Home Status panel and the facility checklist show (sample
 	     values when they have nothing to show) with a drag frame over each (scMove above): drag one to move it, right-click it to
-	     put it back. Above the screen's middle, clear of both panels' default places at 16:9; vanilla's header and box. Vanilla
-	     sprites and styles only. -->
+	     put it back. The fix round (review: a panel dragged under this window could not be seen): the window moves too - drag its
+	     title bar (dragBar, a faint tint over the header; ScWindowMover under its own key) out of the way, right-click the bar to
+	     put it back - and its default place is low in the middle instead of above it: anchored to the screen's bottom, 194 to 360
+	     above it, over the toolbelt (vanilla's reaches 84, AshfallUI's frame 94) and CATUI's center stat bars (172), clear of
+	     both panels' default places with every UI mod SC patches for. Vanilla's header and box, vanilla sprites and styles only. -->
 	<append xpath="/windows">
-		<window name="windowScHudMove" anchor="Center" pos="-260,200" width="520" height="202" depth="20" cursor_area="true"
+		<window name="windowScHudMove" anchor="Bottom" pos="-230,360" width="460" height="166" depth="20" cursor_area="true"
 		        controller="SurvivorCommunity.ScHudMove, SurvivorCommunity">
 			<rect style="header.panel">
 				<headerbg />
 				<sprite style="header.icon" sprite="ui_game_symbol_hand"/>
-				<label style="header.name" width="460" text="MOVE HUD PANELS" text_key="scHudMoveTitle" upper_case="true" />
+				<label style="header.name" width="400" text="MOVE HUD PANELS" text_key="scHudMoveTitle" upper_case="true" />
+				<sprite depth="4" name="dragBar" sprite="menu_empty" type="sliced" color="255,255,255,8" globalopacitymod="0" on_press="true" on_drag="true" gamepad_selectable="false" snap="false" tooltip_key="scInvDragTip"/>
 			</rect>
-			<rect name="content" depth="1" pos="0,-46" width="520" height="156">
+			<rect name="content" depth="1" pos="0,-46" width="460" height="120">
 				<boxbg />
-				<label depth="2" name="moveText" pos="12,-10" width="496" height="70" font_size="18" justify="left" text_key="scHudMoveText" />
-				<label depth="2" name="moveNote" pos="12,-84" width="496" height="22" font_size="16" justify="left" text="{schmnote}" color="190,190,190,255" visible="{schmnotevisible}" overflow="ClampContent" overflow_ellipsis="true" />
-				<rect name="doneContent" depth="2" pos="160,-110" width="200" height="40">
+				<label depth="2" name="moveText" pos="10,-8" width="440" height="62" font_size="16" justify="left" text_key="scHudMoveText" />
+				<label depth="2" name="moveNote" pos="10,-74" width="310" height="38" font_size="14" justify="left" text="{schmnote}" color="190,190,190,255" visible="{schmnotevisible}" overflow="ClampContent" overflow_ellipsis="true" />
+				<rect name="doneContent" depth="2" pos="330,-74" width="120" height="38">
 					<sprite depth="5" name="doneRim" sprite="menu_empty3px" color="[black]" type="sliced" fillcenter="false" />
-					<rect depth="1" pos="3,-3" width="194" height="34">
-						<button name="btnDone" sprite="menu_empty" defaultcolor="[mediumGrey]" hoversprite="ui_game_select_row" hovercolor="[white]" type="sliced" width="194" height="34" hoverscale="1.0" sound="[paging_click]" />
-						<label depth="2" name="doneLabel" pos="0,-5" width="194" height="28" justify="center" text="DONE" text_key="scHudMoveDone" font_size="24" upper_case="true" />
+					<rect depth="1" pos="3,-3" width="114" height="32">
+						<button name="btnDone" sprite="menu_empty" defaultcolor="[mediumGrey]" hoversprite="ui_game_select_row" hovercolor="[white]" type="sliced" width="114" height="32" hoverscale="1.0" sound="[paging_click]" />
+						<label depth="2" name="doneLabel" pos="0,-4" width="114" height="26" justify="center" text="DONE" text_key="scHudMoveDone" font_size="22" upper_case="true" />
 					</rect>
 				</rect>
 			</rect>

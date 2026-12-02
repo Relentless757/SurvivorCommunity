@@ -12,7 +12,10 @@ namespace SurvivorCommunity
     /// open the Home Status panel (XUiC_ScHomeStatus) and the facility checklist (XUiC_ScFacilityHud) show whatever they would
     /// otherwise show (sample values when they have nothing; ScHudPanel), each with a drag frame over its whole window (scMove,
     /// shown only now): drag one to move it, right-click it to put it back - ScWindowMover under ScUiLayout.HomeStatus /
-    /// FacilityHud, so a place holds across worlds and saves. Done or Esc closes the mode.
+    /// FacilityHud, so a place holds across worlds and saves. Done or Esc closes the mode. The mode's own window moves too (the
+    /// fix round's review: a panel dragged under it could not be seen): drag its title bar (dragBar) to move it, right-click the
+    /// bar to put it back - ScWindowMover under ScUiLayout.HudMove. Its default place is low in the middle, above the toolbelt
+    /// (and CATUI's center stat bars), clear of both panels' default places with every UI mod SC patches for.
     ///
     /// Why it works (vanilla 3.4): a modal group with no actionset attribute pushes the GUI action set, so the cursor shows
     /// (LocalPlayerUI.AnyModalWindowOpen); the HUD's toolbelt group is not closed by a modal window (only the ESC menu, a dialog,
@@ -38,10 +41,16 @@ namespace SurvivorCommunity
         /// <summary>Bumped on every opening and closing: the panels refresh at once rather than on their next half-second tick.</summary>
         internal static int Version;
 
+        // sc ui move's request: until when it waits, and for which screen and player (another world's, or another player's,
+        // never opens it - DropRequest, also on world exit)
         private static float requestUntil = -1f;
+        private static XUi requestXui;
+        private static EntityPlayerLocal requestPlayer;
 
         private string note = "";
         private bool noteVisible;
+        private ScWindowMover mover;         // the fix round: the title bar drags this window (null until Init)
+        private Vector2i home;               // where windows.xml (and every UI mod's patch) puts it: its default place
 
         public override void Init()
         {
@@ -49,12 +58,30 @@ namespace SurvivorCommunity
             XUiController done = GetChildById("btnDone");
             if (done != null) done.OnPress += (s, m) => { if (m == -1) Close(); };    // -1 = left mouse button (NGUI touch id)
             else ScLog.Err("Move HUD panels: no btnDone in windowScHudMove - Esc still closes the mode");
+            XUiV_Window w = ViewComponent as XUiV_Window;
+            if (w != null)
+            {
+                home = w.Position;
+                mover = new ScWindowMover(this, ScUiLayout.HudMove, Home);
+                if (!mover.Attach("dragBar")) ScLog.Err("Move HUD panels: no dragBar in windowScHudMove - the window cannot be moved");
+            }
+        }
+
+        private bool Home(XUiV_Window w, out Vector2i p)
+        {
+            p = home;
+            return true;
         }
 
         public override void OnOpen()
         {
             base.OnOpen();
             Version++;
+            if (mover != null)
+            {
+                mover.EndDrag();
+                mover.Place();
+            }
             try
             {
                 if (xui != null && xui.playerUI != null)
@@ -86,6 +113,32 @@ namespace SurvivorCommunity
         {
             base.OnClose();
             Version++;
+            if (mover != null) mover.FinishDrag();     // Esc in the middle of dragging the window: kept where it got to
+        }
+
+        public override void Update(float _dt)
+        {
+            base.Update(_dt);
+            if (mover != null && !mover.Dragging && windowGroup != null && windowGroup.isShowing) mover.Place();   // kept on screen
+        }
+
+        /// <summary>sc ui reset: the window back to its default place (and forgotten).</summary>
+        internal void ResetPosition()
+        {
+            if (mover != null) mover.Reset();
+            else ScUiLayout.Clear(ScUiLayout.HudMove);
+        }
+
+        /// <summary>For sc ui: where the window sits.</summary>
+        internal string Where() { return mover != null ? mover.Where() : "-"; }
+
+        /// <summary>The mode's window on the local player's screen (its own group), or null (a dedicated server).</summary>
+        internal static XUiC_ScHudMove Find()
+        {
+            if (GameManager.IsDedicatedServer) return null;
+            LocalPlayerUI ui = LocalPlayerUI.GetUIForPrimaryPlayer();
+            XUiController g = ui != null && ui.xui != null ? ui.xui.FindWindowGroupByName(GroupName) : null;
+            return g != null ? g.GetChildByType<XUiC_ScHudMove>() : null;
         }
 
         private void Close()
@@ -140,27 +193,53 @@ namespace SurvivorCommunity
         /// <summary>
         /// sc ui move / scl ui move: the console is open as it is typed, and NGUI takes no mouse button while it is (the cursor
         /// controller's clicks are off with GUIWindowConsole open), and Esc closing the console must not close the mode too. So
-        /// the mode opens once the console is closed and no other modal window is up (Tick, from the panels' Update), within
-        /// RequestSeconds.
+        /// the mode opens on the panels' first refresh after the console closes (Tick) - only then: another window open at that
+        /// moment drops the request (with a line saying so) rather than have the mode pop up whenever that window closes. The
+        /// request is for this screen and player only (a world exit drops it: DropRequest), and lapses after RequestSeconds (the
+        /// HUD hidden all along). False: no local player's screen to open it on.
         /// </summary>
-        internal static void RequestFromConsole()
+        internal static bool RequestFromConsole()
         {
+            LocalPlayerUI ui = LocalPlayerUI.GetUIForPrimaryPlayer();
+            if (ui == null || ui.xui == null || ui.entityPlayer == null) { DropRequest(); return false; }
+            requestXui = ui.xui;
+            requestPlayer = ui.entityPlayer;
             requestUntil = Time.unscaledTime + RequestSeconds;
+            return true;
+        }
+
+        /// <summary>Forgets a waiting sc ui move (world exit: ModApi's WorldShuttingDown; a used or lapsed request).</summary>
+        internal static void DropRequest()
+        {
+            requestUntil = -1f;
+            requestXui = null;
+            requestPlayer = null;
         }
 
         /// <summary>A request waiting for the console to close (for sc ui).</summary>
         internal static bool RequestPending { get { return requestUntil >= 0f && Time.unscaledTime <= requestUntil; } }
 
-        /// <summary>From the panels' refresh: opens the mode sc ui move asked for, once the console is closed.</summary>
+        /// <summary>From the panels' refresh: opens the mode sc ui move asked for, on the first refresh after the console closed.</summary>
         internal static void Tick(XUi xui)
         {
             if (requestUntil < 0f) return;
-            if (Time.unscaledTime > requestUntil) { requestUntil = -1f; return; }
-            if (GUIWindowConsole.IsOpen()) return;
-            GUIWindowManager wm = xui != null && xui.playerUI != null ? xui.playerUI.windowManager : null;
-            if (wm == null || wm.IsModalWindowOpen()) return;   // the ESC menu, a trader, the backpack: after it closes
-            requestUntil = -1f;
-            EntityPlayerLocal player = xui.playerUI.entityPlayer;
+            if (Time.unscaledTime > requestUntil || xui == null || xui != requestXui || xui.playerUI == null
+                || xui.playerUI.entityPlayer == null || xui.playerUI.entityPlayer != requestPlayer)
+            {
+                DropRequest();                           // lapsed, or another world's screen or player: never opens it there
+                return;
+            }
+            if (GUIWindowConsole.IsOpen()) return;       // (the console is not a modal window: GUIWindowConsole.Open, _bModal false)
+            EntityPlayerLocal player = requestPlayer;
+            DropRequest();                               // this refresh decides, once
+            if (ModeOpen(xui)) return;                   // typed over the open mode: it stays open
+            GUIWindowManager wm = xui.playerUI.windowManager;
+            if (wm == null) return;
+            if (wm.IsModalWindowOpen())                  // the backpack, a trader, the ESC menu...: not later, when it closes
+            {
+                ScCommunity.Tell(player, Localization.Get("scHudMoveBusy"), "ui_denied");
+                return;
+            }
             string why;
             if (!Open(player, out why)) ScCommunity.Tell(player, why, "ui_denied");
         }
@@ -218,11 +297,16 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>The toolbelt group opened: a drag its closing cut short is forgotten, the window put in its place.</summary>
+        /// <summary>
+        /// The toolbelt group opened: the window put in its place. A drag its closing cut short (a dialog, the tip window or a
+        /// quest offer closes the toolbelt group, and the mode with it: no DragEnd comes) is kept where it got to, as the mode's
+        /// own closing keeps one (Refresh) - unless the mode is open again by now (then no drag can be under way).
+        /// </summary>
         public void OnOpen()
         {
             if (mover == null) return;
-            mover.EndDrag();
+            if (XUiC_ScHudMove.ModeOpen(owner.xui)) mover.EndDrag();
+            else mover.FinishDrag();
             mover.Place();
         }
 

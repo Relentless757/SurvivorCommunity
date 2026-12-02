@@ -657,7 +657,7 @@ namespace SurvivorCommunity
         /// open whose inventory it shows). "sc ui reset" forgets both saved places, so each opens (and, if open, jumps back)
         /// where it started. Right-click on a window's title bar does the same for that window.
         /// Round HM1: "sc ui move" opens the Move HUD panels mode (XUiC_ScHudMove) once the console closes; "sc ui reset" puts the
-        /// two HUD panels (Home Status, the facility checklist) back too, and "sc ui" says where they sit.
+        /// two HUD panels (Home Status, the facility checklist) and the mode's own window back too, and "sc ui" says where they sit.
         /// </summary>
         private static void UiCmd(List<string> p)
         {
@@ -668,6 +668,7 @@ namespace SurvivorCommunity
             XUiC_ScSnapshot talk = XUiC_ScSnapshot.TalkCard();
             XUiC_ScHomeStatus homePanel = XUiC_ScHomeStatus.OnHud();     // round HM1: the two HUD panels
             XUiC_ScFacilityHud facPanel = XUiC_ScFacilityHud.OnHud();
+            XUiC_ScHudMove moveWin = XUiC_ScHudMove.Find();               // the HM1 fix round: the mode's own window moves too
             if (reset)
             {
                 if (talk != null) talk.ResetPosition();
@@ -680,16 +681,24 @@ namespace SurvivorCommunity
                 else ScUiLayout.Clear(ScUiLayout.HomeStatus);
                 if (facPanel != null) facPanel.ResetPosition();
                 else ScUiLayout.Clear(ScUiLayout.FacilityHud);
-                Output("[SC] the Home Status panel and the facility checklist: back to their default places"
-                       + (XUiC_ScHudMove.Available ? "" : " (MothUI's layout: its Edit HUD places them - reset them there)"));
+                if (moveWin != null) moveWin.ResetPosition();
+                else ScUiLayout.Clear(ScUiLayout.HudMove);
+                Output("[SC] the Home Status panel, the facility checklist and the Move HUD panels window: back to their default places"
+                       + (XUiC_ScHudMove.Available ? "" : " (MothUI's layout: its Edit HUD places the two panels - reset them there)"));
             }
             Output("[SC] places: " + ScUiLayout.Describe());
             Output("[SC] talk card at " + (talk != null ? talk.Where() : "? (no dialog window)"));
             Output("[SC] member inventory panel " + (ScConfig.MemberInventoryPanel ? "on" : "OFF (MemberInventoryPanel false: members get the looting screen)")
                    + "; open: " + (open != null ? open.Describe() : "no"));
             // round HM1
+            if (GameManager.IsDedicatedServer)       // the HM1 fix round (review NIT 4): no HUD here, as sc ui move says
+            {
+                Output("[SC] Home Status panel, facility checklist, Move HUD panels: none on a dedicated server (no HUD) - each player types scl ui and scl ui move in their own game");
+                return;
+            }
             Output("[SC] Home Status panel at " + (homePanel != null ? homePanel.Where() : "? (no HUD)") + ", facility checklist at "
-                   + (facPanel != null ? facPanel.Where() : "? (no HUD)") + "; Move HUD panels: "
+                   + (facPanel != null ? facPanel.Where() : "? (no HUD)") + ", Move HUD panels window at " + (moveWin != null ? moveWin.Where() : "?")
+                   + "; Move HUD panels: "
                    + (!XUiC_ScHudMove.Available ? "off (MothUI's Edit HUD moves them)" : XUiC_ScHudMove.RequestPending ? "opens when the console closes" : "type " + cmdName + " ui move"));
         }
 
@@ -705,8 +714,8 @@ namespace SurvivorCommunity
                 Output("[SC] MothUI's layout is in charge: its Edit HUD moves the Home Status panel and the facility checklist (SC's Move HUD panels mode is off)");
                 return;
             }
-            XUiC_ScHudMove.RequestFromConsole();
-            Output("[SC] Move HUD panels: opens when you close the console (within a minute; after any other open window closes)");
+            if (!XUiC_ScHudMove.RequestFromConsole()) { Output("[SC] Move HUD panels: no player's screen to open it on yet"); return; }
+            Output("[SC] Move HUD panels: opens when you close the console (if no other window is open then - close it first)");
         }
 #endif
 

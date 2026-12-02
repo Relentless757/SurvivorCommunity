@@ -65,7 +65,10 @@ namespace SurvivorCommunity
             Place();
         }
 
-        /// <summary>A drag under way (the panel re-places itself every frame only between drags).</summary>
+        /// <summary>
+        /// A drag under way. The owner re-places its window (Place) only between drags: every frame for the member inventory
+        /// panel and the Move HUD panels window, on each half-second refresh for the two HUD panels, on opening for the talk card.
+        /// </summary>
         public bool Dragging { get { return dragging; } }
 
         /// <summary>Forgets a drag the window's closing cut short (no DragEnd comes then).</summary>
@@ -154,6 +157,7 @@ namespace SurvivorCommunity
         // round HM1: the two HUD panels (XUiC_ScHomeStatus, XUiC_ScFacilityHud), moved in the Move HUD panels mode
         public const string HomeStatus = "homestatus";
         public const string FacilityHud = "facilityhud";
+        public const string HudMove = "hudmove";          // the HM1 fix round: the Move HUD panels mode's own window
         private const string FileName = "ui_layout.txt";
 
         private static Dictionary<string, Vector2i> places;
