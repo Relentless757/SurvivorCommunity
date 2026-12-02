@@ -531,10 +531,13 @@ A community of **4 or more** needs **1 latrine for every 6 members** (rounded up
 SC's **working stoves** cook everything a campfire cooks, with the same tools (cooking pot, grill, beaker) and the same
 recipe tabs:
 
-- **Gas stoves** (three gas ranges) burn **gas cans**; nothing else goes in their fuel slot. While nobody has it open, a gas
-  stove goes out by itself about 10 seconds after its last item is done; the gas left stays in the slot.
+- **Gas stoves** (three gas ranges) burn **gas cans**; nothing else goes in their fuel slot. One can cooks for **10
+  seconds** (`StoveGasSecondsPerCan`; the game's own value is 2), so a 25-second meal takes 3 cans, and the window's burn time
+  counts it that way. While nobody has it open, a gas stove goes out by itself about 10 seconds after its last item is done;
+  the gas left stays in the slot.
 - **Electric stoves and wall ovens** (two stoves, three wall ovens) have no fuel slot: they cook while a powered **Appliance
-  Plug** touches them. Without power their cooking waits (no time passes for it), and the window says so.
+  Plug** touches them. Without power their cooking waits (no time passes for it), and the window says so. A member cooking at
+  one when the power goes gives it up after 10 seconds, and what she had not made yet goes back.
 - **The Appliance Plug:** craft it in your backpack, set it against the stove (beside, above or below it, not diagonally) and
   wire it to a generator, battery bank or solar bank like a light (10 power). One plug powers every electric stove, wall oven
   and fridge it touches.
@@ -551,7 +554,9 @@ Working stoves make the community's **kitchen**, the **Kitchen** row of the Faci
 
 - **The kitchen's reach:** the stoves and fridges within **5 blocks** of a working stove (sideways, a square) and **2 blocks**
   up or down count together. A gas stove always works; an electric stove or wall oven, and a fridge, only while a powered plug
-  touches it. Only the best kitchen counts; the tab names the stoves too far away and the ones without power.
+  touches it. Only the best kitchen counts; the tab names the stoves too far away and the ones without power. **Lights out**
+  keeps a powered fridge counting through the night, like a lounge's TV, but never an electric stove: it counts only while
+  it has power.
 - **Levels:** 1, 2 and 3 working stoves make levels 1, 2 and 3, and from level 2 on the kitchen also needs a **powered
   fridge** (a closed retro or stainless steel fridge with a plug against it). Level 1 is free; levels 2 and 3 cost **6 and 12
   materials**, bought with **Upgrade** on the Kitchen's row, before the kitchen is ready too. Buying level 2 gives you a
@@ -565,7 +570,8 @@ Working stoves make the community's **kitchen**, the **Kitchen** row of the Faci
 - **The checklist:** standing in the kitchen shows the checklist panel, as in the lounge: the working stoves and the powered
   fridge the next level needs, buying it, and the stoves and fridges without power.
 - **Members cook there:** a member crafting at a working stove uses it like a campfire. At a gas stove she puts in gas cans
-  from her bag or the home crates, never wood; an electric stove with no power isn't offered to her.
+  from her bag or the home crates, about one for every 10 seconds of cooking, never wood; an electric stove with no power
+  isn't offered to her.
 
 ### The feast
 
@@ -2459,6 +2465,7 @@ These are the ones you are most likely to change. The file has many more.
 | `CookSpeedPerLevel` / `CookSpeedMaxCut` | 2 / 90 | A cook at home cooks this many percent faster per Cooking level, anywhere; the kitchen's and the cook's parts add up to at most this many percent |
 | `KitchenKit2` / `KitchenKit3` | scStoveHelper:1,appliancesVariantHelper:1,scAppliancePlug:1 / scStoveHelper:1 | What buying level 2 / 3 gives the player who bought it (item:count, a comma between; `none`: nothing) |
 | `StoveGasOutWhenDone` / `StoveGasOutSeconds` | true / 10 | A gas stove goes out this many seconds after its last item while nobody has it open (false: it burns on, like a campfire) |
+| `StoveGasSecondsPerCan` | 10 | Seconds of cooking one gas can gives a gas stove (0: the game's value, 2 seconds for a gas can). The stove window's burn time and the cans members fetch follow it; campfires, forges, generators and vehicles don't change |
 | `StoveRepair` / `StoveRepairCost` | true / 5 forged iron, 2 mechanical parts, 2 electrical parts, 1 metal pipe | Repair into a working stove on the game's stoves, gas ranges and wall ovens, and what it takes |
 | `StoveRepairMap` | the game's 18 gas ranges, electric stoves and wall ovens | `game:sc` pairs (exact block names): which block repairs into which working stove; add another mod's stoves here |
 | `StoveRepairNeedsSearch` | true | A stove with loot must have been searched before it can be repaired |

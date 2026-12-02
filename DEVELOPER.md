@@ -5668,8 +5668,8 @@ room's TVs only; no "0 more days" without a clock; "None (2 bought)"; the kit wa
 
 Round KS1 (2026-12-02; `FACILITIES_PLAN.md` section 2b with revisions 2-7, decisions 7, 39-42, 47-49 and 52-68, and
 `KITCHEN_STOVE_RESEARCH.md`). The Kitchen is FA1's framework's third facility; the rest is the stoves, the plug and the hooks
-that make members and players cook faster there. **Protocol 15** (`ScNet.Protocol`, was 14). 12 new Harmony targets (269). No
-new save key.
+that make members and players cook faster there. **Protocol 15** (`ScNet.Protocol`, was 14). 15 new Harmony targets (272, the
+review's three included). No new save key.
 
 - **The stoves** (`BlockScStove.cs`, `Class ScStove`): a `BlockWorkstation` on a vanilla stove model (`Extends` the gas range,
   electric stove or wall oven, without its loot: `param1` drops `Class` and `CompositeFeatures` where the parent has them),
@@ -5682,7 +5682,8 @@ new save key.
     burning with an item queued; power: plugged with an item queued; a client's copy never writes it. The look comes from that
     bit on every machine that renders (`ScPoweredLook`, below).
   - **Power gate** (K1 prefix on `TileEntityWorkstation.UpdateTick`): an electric stove with no powered plug touching it gets
-    `lastTickTime` = now and no heat, so no time passes for its queue (vanilla's order is lastTickTime, light, heat, queue).
+    `lastTickTime` = now and no heat, so no time passes for its queue; since the review vanilla's tick is skipped for it (see
+    Review fixes below).
     The open window halts its queue every frame too (`XUiC_ScStovePanel`, listed after `windowCraftingQueue` in the group so
     its `Update` runs after the queue's), as vanilla's fuel logic halts a campfire with no fuel.
   - **Gas goes out** (K1 postfix, server): a gas stove with nothing left to cook, closed (`bUserAccessing` false and not locked
@@ -5755,9 +5756,27 @@ new save key.
 - **Multiplayer:** **protocol 15**: `stove.repair`, the Kitchen row in place of the Campfire row (the feast's and rationing's
   buttons moved), the kitchen in `faclv=`. The stoves' light and level are block bits, the plug's on bit too, so clients need
   nothing else.
+- **Review fixes** (Fable's review, DLL 24fa5543): K1 skips vanilla's tick for an electric stove (`GateFor`): Run when
+  powered; Wait when known unpowered (`lastTickTime` now, the light off through `UpdateLightState`, one `setModified` on the
+  change and `SetChunkModified` at most every `UnpoweredSaveSeconds` (60) so the saved clock stays recent - no packet a tick);
+  Hold while unknown (a neighbor's chunk not loaded, `PowerTicked` false): nothing changes and the time stays banked until it
+  is known. K10 makes 0-XNPCCore's fuel list with its getter when the field is still null (`ResolveFuelList`: the getter must
+  hand out the same list twice, else fail closed), and scales `craftLeft` and `burnLeft` by `FetchScale` (the first fuel's
+  FuelValue / `StoveGasSecondsPerCan`), so she counts cans of the new length; the finalizer counts the cans put in and warns
+  once above `CansNeeded` + 1. K11 (`UAITaskCraftSdcs.Update` prefix, server, looked at once a second): a station order at an
+  SC electric stove known unpowered for `GiveUpSeconds` (10) is dropped with `ScWork.DropJob`, and the task's lost-order path
+  ends it. K12 (`TileEntityWorkstation.GetFuelTime` and `getTotalFuelSeconds` postfixes): an SC gas stove's own fuel burns
+  `StoveGasSecondsPerCan` seconds (0: FuelValue); both are over 20 IL bytes, so Mono does not inline them into `HandleFuel`
+  or `BurnTotalTimeLeft`. `ScKitchen.Unstamp` (meta2 0) for the stoves `LeftStoves` finds in `NoteChunk`, `AfterScan`'s drop
+  and `ForgetHome`; `AfterLevelChange` stamps after `TryUpgrade` and `sc facility setlevel`. `FacKind.NoHold` (the stove
+  kind): `HoldLit`, `RestoreUnrecounted` and `PiecesForDerive` skip it (`Holdable`). `stove.repair` replies are keys
+  (`scStoveRepairMissing`; `scStoveRepaired` with the hint `to`, the new block's name) worded by the client (`ReplyText`).
+  The plug's own `OnBlockEntityTransformAfterActivated` re-shows the hum around it. `ScPoweredLook` asks
+  `ParticleEffect.IsAvailable` first and remembers a missing particle. `Fields` warns once when 0-XNPCCore's station or
+  order fields are gone.
 - **Console:** `sc facility` has `ScKitchen.ConsoleLine` (level, percent, working stoves, `Patches_Kitchen.Report`);
   `sc facility setlevel kitchen <1-3>`; `sc feast` counts working stoves; `sc craft` ends with the kitchen hooks.
-- **Checks** (an offline harness, `ks1h`, 129 checks): the settings in code against `blocks.xml` (the repair map's dictionary
+- **Checks** (an offline harness, `ks1h`, 171 checks with the review's): the settings in code against `blocks.xml` (the repair map's dictionary
   too); `KindOf` over every vanilla and SC block name (the stove kind exactly SC's 8, the fridge kind exactly the four closed
   fridges, the six hum fridges); the helper places all 8; the plug's and each stove's properties and base types; the kits (real,
   craftable, a stove helper per stove the level adds, a helper that places a counted fridge, the plug); the repair map (exactly
