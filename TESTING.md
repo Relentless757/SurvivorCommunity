@@ -68,6 +68,13 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   billboard-crop pass's last run (chunks, layers, milliseconds) and the medicinal crops' medical a day with the medic.
   `sc status` shows `medcrops=` / `othercrops=` and the next rollover's medicinal part. `sc day` runs the rollover.
 
+**Kitchen (round KS1)**
+
+- `sc facility` has a kitchen line: its level and speed, the working stoves in the zone, and the stove and plug hooks' counts;
+  `sc facility setlevel kitchen <1-3>` sets the bought level (free, no kit); `sc facility pieces` lists the `stove` and
+  `fridge` pieces with `(lit)` for the working ones. `sc feast` counts the working stoves beside the campfires, and `sc craft`
+  ends with the kitchen hooks (members at a stove, gas fetched, unpowered stoves skipped).
+
 **Voices (round vo12)**
 
 - `sc voice where [id|name]` (`scl voice where` on a client) makes that NPC, or the nearest survivor within 20 m or raider within
@@ -83,6 +90,163 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   happen now (no chance roll, any day). `sc bond <name> set 8` and `settime` test the Bond and 10-day reveals.
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
+
+## Round KS1 (2026-12-02): working stoves, the appliance plug and the Kitchen
+
+Why: the facilities plan's Kitchen round (KS1: section 2b, revisions 2-7, decisions 7, 39-42, 47-49 and 52-68, and the kitchen
+and stove research). **Working stoves:** the game's gas ranges, electric stoves and wall ovens as cooking stations with the
+campfire's recipes, tools and tabs (8 models, from the **Working Stove** helper made at a workbench). **Gas stoves** burn only
+gas cans and go out 10 seconds after the last item; **electric stoves and wall ovens** cook only while a powered **Appliance
+Plug** (made in the backpack, wired like a light, 10 power) touches them, and their queue waits without power. Flames or a
+glow only while cooking; heat like a campfire, no warmth. **Repair into a working stove** on a found stove, gas range or wall
+oven (5 forged iron, 2 mechanical parts, 2 electrical parts, 1 metal pipe; empty and searched, only where you may build).
+**The Kitchen** takes the Facilities tab's Campfire row and keeps its feast and rationing: working stoves within 5 blocks of
+one (2 up or down); levels 1/2/3 at 1/2/3 working stoves, from level 2 also a powered fridge; levels 2 and 3 bought for 6 and
+12 materials with a kit (level 2: a Working Stove, the Appliances helper for a fridge, a plug; level 3: a Working Stove). What
+is made at the Kitchen's stoves takes 10/20/30% less time (for players and members alike); a cook at home cooks 2% faster per
+Cooking level anywhere; the two add up (at most 90%). **The feast** needs a working stove or a campfire. Each working stove
+counts in Facilities morale like a campfire. **Fridges hum only while a powered plug touches them.** Members cook at the
+stoves (a stove is a campfire to them, they fetch gas cans, an unpowered stove is skipped). The checklist panel shows in the
+kitchen too. Built on branch `ks1` (from `port-3.4` c4a37232), DLL ab0efffd with the review's fixes and the re-check's (below; earlier
+builds b7edd3f6 and 24fa5543); **not deployed**. **Protocol 15** (was 14): every machine needs this build. 15 new Harmony targets (272 of 272
+resolve, client and server). Save keys: **none new** -
+the stoves and fridges are new kinds in `facpieces=` (`stove:...`, `fridge:...`), the kitchen's bought level is
+`faclevels=kitchen:N`, and `faclv=` (the derived block) has a kitchen entry; each stove block carries the Kitchen level it
+cooks at in its meta2 bits (the world, not the registry). An FA1 build keeps `kitchen:N`, drops the stove and fridge pieces,
+and this build finds them again at its next scan. Checked offline (`ks1h`, 176 checks: the settings in code against the shipped
+XML, every vanilla block name classified (the stove kind is exactly SC's 8, the fridge kind exactly the 4 closed fridges), the
+kits, the repair map (18 vanilla names, same family, color and footprint; open and empty models repair into the closed and
+full ones) and its cost, the speed rule and its caps, the plug's touch rule on synthetic cells, the site picker and the
+checklist rows, the meta2 level, the keys on every real save and the FA1 build reading them, and each review fix; `fa1h`, 267
+checks; every
+earlier harness; every XML patch replayed on vanilla 3.4, the stove windows and groups included). **What only the game can
+show:** where the flames and the glow sit on each model (the offsets are a first guess), the plug's stand-in model (a fuse
+box), the fridges' hum switching, the repair radial on real POI stoves, members fetching gas and cooking at a stove, the
+speed in real crafting, the checklist where the kitchen and the lounge overlap, other UI mods' look of the stove windows, and
+multiplayer.
+
+**Review fixes** (Fable's review: 1 major, 7 minors and nits; DLL 24fa5543). **M1:** members fetch gas for a gas stove from the
+session's first meal on - 0-XNPCCore makes its fuel list only when it first needs one, so before the fix nobody fetched gas
+until someone had fueled a campfire or forge. **Minor 1:** a stove that leaves the kitchen's pieces (the home moved, the zone
+shrank) loses its level at once, and a level bought or set reaches the stoves at once, not at the next scan. **Minor 2:** an
+unpowered electric stove no longer sends a network packet every tick, and while its power is not known yet (just after a
+load, or its plug's chunk not loaded) it waits without losing time. **Minor 3:** a member cooking at an electric stove whose
+power goes gives it up after 10 seconds (what she had not made yet goes back). **Minor 4:** the old-build step below says what
+really happens. **Minor 5:** the repair's replies are worded on the player's own machine (her language). **Minor 6:** a fridge
+whose plug's chunk arrives after its own hums once the plug shows. **Minor 7:** `candle_flame` is a loaded vanilla particle
+(`ParticleEffects/p_candle_flame.prefab` under the `particleeffects` label of the 3.4 catalog, the address vanilla's loader
+keeps), and a missing particle would now be one warning, not an error on every lit stove. **Nits:** a missing 0-XNPCCore field
+is one warning; Lights out no longer holds electric stoves (they count only with power; fridges are held as before); **one gas
+can now cooks for 10 seconds in a stove** (new setting `StoveGasSecondsPerCan`, 10; 0 is the game's 2 seconds, about 30 cans a
+cooking minute), and the stove window's burn time and the cans members fetch follow it. **Guide:** the Facilities topic's
+Campfire bullet is now the user-approved Kitchen text, and the Morale topic's feast line names the Kitchen.
+**Re-check** (Fable, no majors; DLL ab0efffd): an idle electric stove waiting for power no longer sends or saves anything
+(one with a recipe queued still does, and every stove once when its power goes); a member's power look runs once a second
+at a powered stove too; and the guide has the two approved lines (a can's 10 seconds, the Kitchen row).
+
+**Single player** (a save with a home and 4 residents, one of them a cook; F1 console; `sc give mats 30`, `sc give food 10`;
+a generator with fuel)
+- [ ] The log at the start has `config: kitchen KS1 ...` (with "a can burns 10 s"), and the scan line's facility piece block types are 12 more than with
+      FA1 (the 8 stoves and 4 fridges) and end "round KS1: working stoves, fridges". `patch verification` has no `MISSING PATCH`.
+- [ ] **The tab:** FACILITIES has a **Kitchen** row (a cookware icon) where the Campfire row was: "No kitchen", its facts
+      (level, working stoves, the feast, rationing) and the buttons Upgrade, Prepare a feast and Enact rationing. Its notes say
+      to place a working stove and count the campfires in the base.
+- [ ] **The helper:** craft a **Working Stove** at a workbench (10 forged iron, 4 mechanical parts, 4 electrical parts, 2 metal
+      pipes). Placing it offers 8 models (3 gas ranges, 2 electric stoves, 3 wall ovens); the names read "White Gas Stove",
+      "Old Electric Stove", "Gray Electric Wall Oven" and so on, each with its description.
+- [ ] **A gas stove:** place one and open it: the campfire's window with a fuel slot, the campfire's tabs and recipes, the
+      cooking pot, grill and beaker slots work. Wood dragged or shift-clicked into the fuel slot is refused with "This stove
+      only burns gas cans."; gas cans go in, and 3 cans show 00:30 of burn time (10 seconds a can). Queue a meal: flames on the four burners and a quiet fire sound; **note where the
+      flames sit** on each of the three colors. Zombies come to its heat like to a campfire; no warmth buff. Close the window:
+      about 10 seconds after the last item it goes out, the gas left still in the slot.
+- [ ] **An electric stove with no plug:** no fuel slot; the window's panel says "No power: needs a powered plug" in red and
+      the queue does not count down, open or closed; looking at it, the prompt says a powered appliance plug must touch it.
+- [ ] **The plug:** craft an **Appliance Plug** in the backpack (2 electrical parts, 4 scrap iron), set it against the stove
+      (beside, above or below it), wire it to the generator and switch it on: "Power: on", the queue runs and the burners glow
+      only while it cooks (**note where the glow sits**). Generator off: the queue waits and the glow goes. A plug placed
+      diagonally, or one block away: no power. Note how the stand-in model looks.
+- [ ] **A wall oven:** the same as the electric stove; note where its glow sits.
+- [ ] **Fridges:** a closed fridge in a building is silent. Place a fridge (the Appliances helper) with a powered plug against
+      it: it hums; switch the plug's power off: silent. One plug between a stove and a fridge powers both.
+- [ ] **Level 1:** one working gas stove in the base: within seconds the Kitchen row says "Level 1, 10% faster cooking" and
+      Working stoves 1; the stove's panel says "Kitchen level 1: 10% faster"; a recipe takes 10% less time there than at a
+      campfire. The Workshop row's subtitle counts it ("campfires and working stoves too").
+- [ ] **Buy level 2:** Upgrade: "-6 materials", and you get a Working Stove, an Appliances helper and an Appliance Plug. While
+      you stand by the stove the checklist panel shows the Kitchen: "Working stoves for level 2: 1 / 2", "Powered fridge: 0 /
+      1". Place the second stove and a fridge with a powered plug within 5 blocks: the rows tick, Level 2, 20%, and every stove
+      in the kitchen says level 2 in its panel.
+- [ ] **Level 3** (12 materials, a Working Stove): 3 working stoves, 30% faster.
+- [ ] **Too far, no power:** a working stove 8 blocks away: the notes say "Too far from the kitchen to count: 1 stove." and its
+      panel "Not in the kitchen: normal speed". Switch the kitchen's plug off: "Not counted now, with no powered plug touching
+      them: ...", the checklist "Stoves without power" and "Fridges without power", and the level drops until it is back on.
+- [ ] **The level reaches the stoves at once** (review fix minor 1): a kitchen whose site allows level 3 with level 2 bought:
+      press Upgrade, then reopen a kitchen stove: its panel says level 3 at once, not a scan later; `sc facility setlevel kitchen
+      1`: level 1 at once. Move the community's home (or shrink the zone) so a kitchen stove is left outside: after the next
+      scan its panel says "Not in the kitchen: normal speed" without its chunk reloading.
+- [ ] **Lights out** (review nit) with an electric stove and a fridge of the kitchen on the base's generator: order Lights
+      out: from the next scan the stove counts as without power (the level can drop), while the fridge keeps counting until
+      the lights come back.
+- [ ] **The cook:** `sc spec <name> set Cooking 7`: the notes say "Your best cook, <name> (Cooking 7), cooks 14% faster.".
+- [ ] **Members at a stove:** stand at a working gas stove with an empty fuel slot, talk to the cook and pick **Craft...**: the
+      station tabs offer the stove; queue a meal: she puts gas cans in (from her bag or the home crates; never wood) and her item
+      shows in the stove's queue, at the kitchen's speed plus hers (44% less at level 3 with Cooking 7). At an electric stove
+      with no power she isn't offered it. Her backpack cooking takes 14% less. `sc craft` shows the kitchen hooks counting.
+- [ ] **Members fetch gas from the first meal** (review fixes M1 and the gas rate): load the save and, before anyone fuels a
+      campfire or forge, have the cook queue a meal at a gas stove with an empty fuel slot: she puts gas in (`sc craft`:
+      `k10-gas-fuel`, no `k10-no-fuel-list`), about one can for every 10 seconds of cooking (a 25-second meal from an empty slot: 4 cans (3 plus 0-XNPCCore's spare), not 14).
+      The log has no "kitchen: a member put ... gas can(s)" warning (`sc craft`: no `k10-gas-overfetch`).
+- [ ] **She gives up a stove that loses power** (review fix minor 3): a member cooking at an electric stove with a powered
+      plug; switch the generator off: about 10 seconds later she leaves it, and the ingredients of what she had not made yet
+      come back (note where); what she finished stays in the stove's output. `sc craft` counts `k11-unpowered-gave-up`.
+      She says 0-XNPCCore's own line "I forgot what I was making."; then a resident stays at her spot, while a hired
+      follower goes back to following you.
+- [ ] **Repair a plain stove:** a gas range, an open electric stove or an empty wall oven in a building (not in a trader's
+      compound): "Press E to check the Gas Range - hold E to repair it into a working stove". Hold E: Check, then Repair into
+      a working stove. Without the items: "You need ... to repair it." With 5 forged iron, 2 mechanical parts, 2 electrical
+      parts and 1 metal pipe: "Repaired: it is a White Gas Stove now.", the same model, color and facing; the items are gone.
+- [ ] **Repair a loot stove:** a closed old or modern stove or a full wall oven: the radial has Search first; before it is
+      searched "Search it to repair", with loot left in it "Empty it to repair", then Repair works (a closed stove becomes the
+      closed model). In a trader's compound or another player's claim: "Can't build here". A wood-burning stove, a grill or a
+      microwave has no repair. A repaired stove can be picked up inside your land claim.
+- [ ] **The feast at a stove:** no campfire in the base, a working stove and the cook at home: Prepare a feast works as before.
+      With only an unpowered electric stove: the feast is dim and says "Needs a working stove or a campfire in the base".
+- [ ] **Two sites:** a stove and seats close together (the kitchen's and the lounge's sites overlap): the checklist shows the
+      facility whose stove or seat is nearest to you sideways.
+- [ ] **GUIDE:** Your base's facilities has a Kitchen bullet ("Working stoves cook everything a campfire cooks. Gas stoves
+      burn gas cans and go out once the food is done. One can cooks for about 10 seconds. ...") where the Campfire one was,
+      and Morale says "Prepare a feast in the Kitchen needs a cook at home and a working stove or a campfire" and ends with
+      "Prepare a feast and Enact rationing are on the Kitchen row."
+- [ ] **Save and load:** the stoves, levels and speeds are as before; an electric kitchen does not drop a level just after the
+      load; a gas stove that was cooking carries on, and so does a powered electric one (no jump in its queue).
+- [ ] **CATUI** (with ZZZ_CATUI installed): open a gas and an electric stove, queue 4 items, close and reopen them, then save
+      and load with items still queued: the queue shows in CATUI's tiles and the log has **no `IndexOutOfRangeException` in
+      `XUiC_CraftingQueue.AddRecipeToCraftAtIndex`** (seen once in an earlier session: a saved queue longer than the UI's
+      crafting queue; if it shows, note the save and which window was open). Do the same with AshfallUI.
+- [ ] `sc facility setlevel kitchen 3` sets the bought level (free, no kit); `sc facility pieces` lists the stoves and fridges.
+- [ ] `StoveGasSecondsPerCan` 0 in `Config/blocks.xml`, restart: 3 cans show 00:06 (the game's 2 seconds a can); a campfire's
+      and a forge's burn times are the same with either value.
+- [ ] The log has no `stove-`, `kitchen-`, `plug-refresh` or `powered-` error and no "Unknown particle effect".
+
+**Dedicated server** (players A and B in one community; every machine on this build)
+- [ ] A and B join with no version warning; both FACILITIES tabs show the Kitchen row as the server counts it.
+- [ ] B puts gas in a gas stove and queues a meal: A sees the flames and hears it while it cooks, and both see it go out.
+- [ ] A cooks at an electric stove with a powered plug; B switches the generator off: A's queue stops at once and the stove
+      stays unlit for both; on again, it carries on.
+- [ ] A buys level 2: the materials go once and A gets the kit; B's row shows level 2, and B cooking at a kitchen stove gets
+      the 20% (her panel says so).
+- [ ] B repairs a POI stove: her items go once, both see the new stove, and B's "Repaired: ..." names it in B's game
+      language. A presses Repair on it a moment later: "That stove is
+      gone or has changed."; while A has a loot stove open, B's repair says "Someone is using it.".
+- [ ] A fridge with a powered plug: both hear the hum; plug off: both silent.
+- [ ] **The hum after a chunk arrives** (review fix minor 6): a powered fridge with its plug across a chunk line (16-block
+      grid): B walks away until both chunks unload, then comes back from the fridge's side: it hums once the plug shows.
+- [ ] A member cooks at a gas stove for B: she fetches gas, and both see her item in the stove's queue.
+- [ ] A client on the FA1 build (protocol 14) cannot join: it fails while loading the server's blocks, before SC's own
+      version check, so SC's "versions differ" message never shows. The client log has `Class 'ScStove, SurvivorCommunity'
+      not found on block scStoveGasWhite!` (vanilla's `BlocksFromXml.CreateBlock`). Note what the player sees (an error box,
+      the main menu, or a hang).
+- [ ] **Two communities** (`CommunityMode` PerPlayer, A and C each with their own): C's stoves make only C's kitchen; A's row
+      does not change.
 
 ## Round sk1 (2026-12-02): a resident stuck on furniture, and investigations that end
 

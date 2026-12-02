@@ -547,6 +547,15 @@
     <Compile Include="ScFacilityTabRows.cs" />
     <!-- and the checklist panel shown while standing in a facility's room (Config/XUi_InGame windowScFacilityHud) -->
     <Compile Include="XUiC_ScFacilityHud.cs" />
+    <!-- round KS1 (2026-12-02): working stoves (gas, or power from SC's appliance plug), the Kitchen, the stove repair -->
+    <Compile Include="ScConfigKitchen.cs" />
+    <Compile Include="ScKitchen.cs" />
+    <Compile Include="BlockScStove.cs" />
+    <Compile Include="BlockScAppliancePlug.cs" />
+    <Compile Include="Patches_Kitchen.cs" />
+    <Compile Include="ScStoveRepair.cs" />
+    <Compile Include="ScFacilityTabKitchen.cs" />
+    <Compile Include="XUiC_ScStove.cs" />
   </ItemGroup>
   <!-- round MP2 (part W): the server's side of the community window, the Facilities tab, the Watch post and well radials -->
   <ItemGroup Condition="'$(ScGame)'=='34'">

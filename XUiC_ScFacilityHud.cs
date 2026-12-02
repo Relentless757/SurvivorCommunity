@@ -11,7 +11,7 @@ namespace SurvivorCommunity
     /// HUD's toolbelt group like the Home Status panel), at the screen's right side while the player stands in a facility's site -
     /// within its radius sideways (a square) and FacilitySpan up or down of the site's anchor, the picker's own bounds
     /// (ScFacilityKinds.Pick). It names the facility and the level that works (and the one bought), then the facility's checklist
-    /// (FacDef.Checklist: the Lounge's ScLounge.Checklist) - what the bought level still needs first, else what the next one needs,
+    /// (FacDef.Checklist: the Lounge's ScLounge.Checklist, the Kitchen's ScKitchen.Checklist) - what the bought level still needs first, else what the next one needs,
     /// each row ticked, still to do, or a note. It hides when the player leaves, while a modal window is open, and with
     /// FacilityHud=false. A client reads its copy: the anchor comes in faclv= (ScFacilityKinds.Encode), the rest from the
     /// mirrored registry. Every binding is non-null from the constructor (bindings are read while the XML is parsed).
@@ -50,19 +50,27 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>The facility whose site holds pos (the first in ScFacilityKinds.Defs with a checklist); null with none.</summary>
+        /// <summary>
+        /// The facility whose site holds pos (of those with a checklist); null with none. Round KS1: where two sites overlap (an open
+        /// kitchen beside the lounge) the one whose anchor is nearest sideways wins, the first in ScFacilityKinds.Defs on a tie.
+        /// </summary>
         public static FacDef SiteAt(Vector3i pos, out FacState state)
         {
             state = null;
+            FacDef best = null;
+            int bestDist = int.MaxValue;
             foreach (FacDef d in ScFacilityKinds.Defs)
             {
                 if (!d.Bounded || d.Checklist == null) continue;
                 FacState s = ScFacilityKinds.State(d.Id);
                 if (!s.HasSite || !InSite(pos, s.Anchor, d.Radius(), d.Span())) continue;
+                int dist = Math.Max(Math.Abs(pos.x - s.Anchor.x), Math.Abs(pos.z - s.Anchor.z));
+                if (dist >= bestDist) continue;
+                best = d;
+                bestDist = dist;
                 state = s;
-                return d;
             }
-            return null;
+            return best;
         }
 
         /// <summary>The picker's bounds: max(|dx|, |dz|) &lt;= radius and |dy| &lt;= span.</summary>

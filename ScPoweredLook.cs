@@ -6,8 +6,42 @@ using UnityEngine;
 namespace SurvivorCommunity
 {
     /// <summary>
+    /// Round KS1: what a block's on look changes on its model - PW1's powered props (BlockScPoweredProp builds one from its
+    /// properties), KS1's stoves (BlockScStove: flames and a fire loop for gas, a warm glow for electric, only while cooking) and
+    /// the fridges whose hum follows the appliance plug (Patches_Kitchen). One instance per block type, made once in its Init.
+    /// </summary>
+    public sealed class ScLookSpec
+    {
+        /// <summary>PW1's PoweredEmission: the model's emission black while off, the material's own while on.</summary>
+        public bool Emission;
+        /// <summary>PW1's PoweredChild: a child of the model active only while on.</summary>
+        public string Child;
+        /// <summary>A sounds.xml loop played from the model only while on (PW1's PoweredLoop; a gas stove's quiet fire).</summary>
+        public string Loop;
+        /// <summary>PW1's MuteModelAudio: the model's own AudioPlayers silent while off (a fridge's hum).</summary>
+        public bool MuteModelAudio;
+        /// <summary>Round KS1: copies of this vanilla particle (ParticleEffect's name, no p_) at Flames, model-local, only while on.</summary>
+        public string FlameParticle;
+        public Vector3[] Flames;
+        /// <summary>Round KS1: a point light at GlowOffset (model-local) only while on.</summary>
+        public bool Glow;
+        public Color GlowColor = new Color(1f, 0.55f, 0.25f);
+        public float GlowRange = 1.5f, GlowIntensity = 1.2f;
+        public Vector3 GlowOffset;
+
+        /// <summary>Does it change the model at all (else no component is ever added)?</summary>
+        public bool Any
+        {
+            get { return Emission || MuteModelAudio || Child != null || Loop != null || Glow || (FlameParticle != null && Flames != null && Flames.Length > 0); }
+        }
+    }
+
+    /// <summary>
     /// Round PW1: the on or off look of one powered SC prop's model (BlockScPoweredProp), added to the model's root the first
-    /// time the block shows it. Never on a dedicated server (the block never calls it there).
+    /// time the block shows it. Never on a dedicated server (the block never calls it there). Round KS1: it takes a look
+    /// description (ScLookSpec), so the stoves' flames and glow and the fridge hum share the pooling and undo code; its own
+    /// flame copies and glow light are destroyed when the model is pooled (vanilla's decor gas ranges and fridges use the same
+    /// prefabs).
     ///
     /// The game pools block models by prefab (GameObjectPool, keyed by the Model string) and hands a pooled model to the next
     /// block that uses the same prefab: vanilla's radioHam uses the radio station's. So everything here is undone in
@@ -28,15 +62,15 @@ namespace SurvivorCommunity
     /// </summary>
     public class ScPoweredLook : MonoBehaviour
     {
-        private const string LoopName = "ScPoweredLoop";
+        private const string LoopName = "ScPoweredLoop", GlowName = "ScStoveGlow", FlameName = "ScStoveFlame";
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
         private static readonly int EmissionMultiplyId = Shader.PropertyToID("_EmissionMultiply");
         private static MaterialPropertyBlock mpb;
         private static readonly List<Renderer> rendererBuf = new List<Renderer>();
         private static readonly List<AudioPlayer> audioBuf = new List<AudioPlayer>();
 
-        /// <summary>The block this model shows now; null while the model is pooled (or not yet shown).</summary>
-        private BlockScPoweredProp owner;
+        /// <summary>The look this model shows now; null while the model is pooled (or not yet shown).</summary>
+        private ScLookSpec owner;
         private bool dark, hasMultiply;
         private Color onColor;
         private float onMultiply;
@@ -46,16 +80,27 @@ namespace SurvivorCommunity
         private Transform child;
         private string childName;
         private bool childTouched, childWasActive;
+        private readonly List<GameObject> flames = new List<GameObject>();
+        private string flamesFor;
+        private Light glow;
 
         public void Show(BlockScPoweredProp _block, bool _on)
         {
-            owner = _block;
-            if (_block.PoweredEmission && !_on) Darken();
+            if (_block != null) Show(_block.Look, _on);
+        }
+
+        public void Show(ScLookSpec _spec, bool _on)
+        {
+            if (_spec == null) return;
+            owner = _spec;
+            if (_spec.Emission && !_on) Darken();
             else Undarken();
-            ShowChild(_block.PoweredChild, _on);
-            ShowLoop(_block.PoweredLoop, _on);
-            if (_block.MuteModelAudio && !_on) Mute();
+            ShowChild(_spec.Child, _on);
+            ShowLoop(_spec.Loop, _on);
+            if (_spec.MuteModelAudio && !_on) Mute();
             else Unmute();
+            ShowFlames(_spec, _on);
+            ShowGlow(_spec, _on);
         }
 
         /// <summary>Pooled or destroyed: the model back as the prefab made it (see the class summary).</summary>
@@ -67,6 +112,8 @@ namespace SurvivorCommunity
                 Undarken();
                 if (loop != null) loop.enabled = false;
                 Unmute();
+                DropFlames();
+                DropGlow();
                 if (childTouched && child != null)
                 {
                     GameManager gm = GameManager.Instance;
@@ -223,6 +270,92 @@ namespace SurvivorCommunity
                 loop.soundName = _sound;
             }
             if (loop.enabled != _on) loop.enabled = _on;                      // AudioPlayer: plays on enable, stops on disable
+        }
+
+        // ------------------------------------------------------------------------------------------- flames, glow (KS1) ----
+
+        /// <summary>Particles asked for and not loaded (review fix minor 7): looked up once, one warning, never again.</summary>
+        private static readonly HashSet<string> missingFlames = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Copies of the spec's particle (vanilla's loaded prefab, ParticleEffect.GetDynamicTransform) as children of the model at
+        /// each offset, active only while on. Only the first copy keeps the particle's light (one light a stove, not one a burner);
+        /// made on first use, destroyed when the model is pooled. A particle the game did not load is checked first
+        /// (ParticleEffect.IsAvailable): GetDynamicTransform would log an error on every lit stove.
+        /// </summary>
+        private void ShowFlames(ScLookSpec _spec, bool _on)
+        {
+            bool want = _spec.FlameParticle != null && _spec.Flames != null && _spec.Flames.Length > 0;
+            string key = want ? _spec.FlameParticle + "|" + _spec.Flames.Length : null;
+            if (flamesFor != key) DropFlames();
+            if (!want) return;
+            if (flames.Count == 0)
+            {
+                if (!_on || missingFlames.Contains(_spec.FlameParticle)) return;
+                Transform prefab = null;
+                try
+                {
+                    if (ParticleEffect.IsAvailable(_spec.FlameParticle)) prefab = ParticleEffect.GetDynamicTransform(ParticleEffect.ToId(_spec.FlameParticle));
+                }
+                catch (Exception e) { ScLog.Once("stove-flame-prefab", e); }
+                if (prefab == null)
+                {
+                    missingFlames.Add(_spec.FlameParticle);
+                    ScLog.Once("stove-flame-missing-" + _spec.FlameParticle, "stove flames: no particle '" + _spec.FlameParticle + "' is loaded - the extra burners show no flame");
+                    return;
+                }
+                for (int i = 0; i < _spec.Flames.Length; i++)
+                {
+                    Transform t = Instantiate(prefab, transform, false);
+                    t.name = FlameName;
+                    t.localPosition = _spec.Flames[i];
+                    t.localRotation = Quaternion.identity;
+                    if (i > 0) foreach (Light l in t.GetComponentsInChildren<Light>(true)) l.enabled = false;
+                    flames.Add(t.gameObject);
+                }
+                flamesFor = key;
+            }
+            for (int i = 0; i < flames.Count; i++)
+                if (flames[i] != null && flames[i].activeSelf != _on) flames[i].SetActive(_on);
+        }
+
+        private void DropFlames()
+        {
+            for (int i = 0; i < flames.Count; i++)
+                if (flames[i] != null) Destroy(flames[i]);
+            flames.Clear();
+            flamesFor = null;
+        }
+
+        /// <summary>A point light (the spec's color, range and intensity, no shadows) at its offset, enabled only while on.</summary>
+        private void ShowGlow(ScLookSpec _spec, bool _on)
+        {
+            if (!_spec.Glow)
+            {
+                DropGlow();
+                return;
+            }
+            if (glow == null)
+            {
+                if (!_on) return;
+                GameObject go = new GameObject(GlowName);
+                go.transform.SetParent(transform, false);
+                glow = go.AddComponent<Light>();
+                glow.type = LightType.Point;
+                glow.shadows = LightShadows.None;
+                glow.enabled = false;
+            }
+            glow.transform.localPosition = _spec.GlowOffset;
+            glow.color = _spec.GlowColor;
+            glow.range = _spec.GlowRange;
+            glow.intensity = _spec.GlowIntensity;
+            if (glow.enabled != _on) glow.enabled = _on;
+        }
+
+        private void DropGlow()
+        {
+            if (glow != null) Destroy(glow.gameObject);
+            glow = null;
         }
 
         private void Mute()

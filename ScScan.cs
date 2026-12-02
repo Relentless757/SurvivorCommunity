@@ -313,6 +313,10 @@ namespace SurvivorCommunity
                 }
                 // round FA1: the facility pieces of chunks that left the zone go, and the zone chunks never counted for pieces are noted
                 if (ScFacilityKinds.AfterScan(c, visited, w.worldTime)) facChanged = true;
+                // round KS1 (decision 63): each working SC stove counts in Facilities like a campfire; and every SC stove the scan holds
+                // gets the Kitchen's level in meta2 (its cooking speed, read from the block on every machine)
+                facilities += ScKitchen.WorkingStoveCount(c);
+                ScKitchen.Stamp(c, w);
 
                 // part of the zone has never been seen: a total may rise, not fall
                 if (missing > 0)
@@ -591,7 +595,7 @@ namespace SurvivorCommunity
             MedCropTypes = medT; OtherCropTypes = otherT; WildCropTypes = wildT; VoxelCropTypes = voxT;
             ScLog.Out("scan: " + bedT + " bed, " + facT + " facility and " + cropT + " crop block types recognized (crops: " + (cropT - medT - otherT) + " food, "
                       + medT + " medicinal, " + otherT + " other; " + wildT + " wild ones never count; " + voxT + " not model blocks, counted from the block layers"
-                      + (pays ? "" : " - none pays, so that pass is off") + "); " + pieceT + " facility piece block types (round FA1: seats, powered TVs, porta potties)");
+                      + (pays ? "" : " - none pays, so that pass is off") + "); " + pieceT + " facility piece block types (round FA1: seats, powered TVs, porta potties; round KS1: working stoves, fridges)");
             return true;
         }
 

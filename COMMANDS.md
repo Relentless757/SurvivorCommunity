@@ -351,6 +351,9 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
   seat, powered TV and porta potty the scan recorded; the lounge's bought level, free (its room still caps it); the latrines
   dirty now (any day, day 1 too), clean from today, or the pits dug. `sc facility` ends with the lounge's and the latrines'
   lines, and how many TVs Lights out holds lit; `setlevel` gives no seats
+- `sc facility setlevel kitchen <1-3>` *(round KS1)* - the kitchen's bought level, free (its stoves and fridge still cap it,
+  no kit given). `sc facility` has a kitchen line (level, speed, working stoves, the hooks' counts) and `pieces` lists the
+  stoves and fridges; `sc feast` counts the working stoves, and `sc craft` ends with the kitchen hooks
 
 ## Home, defense and the watch
 

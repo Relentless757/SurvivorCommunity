@@ -751,7 +751,7 @@ namespace SurvivorCommunity
                 if (p.Count < 2)
                 {
                     output("[SC] craft table | craft station [radius] | craft <id|name> [spec <Specialty> | end] - " + ScConfig_Line());
-                    output("[SC] crafting hooks: " + Patches_Craft.Report() + "; levels written " + levelWrites + ", Progressions made " + progressionsMade
+                    output("[SC] crafting hooks: " + Patches_Craft.Report() + "; kitchen hooks: " + Patches_Kitchen.Report() + "; levels written " + levelWrites + ", Progressions made " + progressionsMade
                            + ", role stamps " + roleStamps + ", role changes kept " + roleMirrors + ", XP saves " + xpSaves + "; " + ScWork.Summary()
                            + "; " + ScBooks.Summary() + "; " + ScCraftStation.Summary() + "; " + PruneReport());
                     return;

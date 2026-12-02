@@ -36,8 +36,8 @@ namespace SurvivorCommunity
         public static readonly string[][] All =
         {
             new[] { Drinks, "scActDrinks", "scActDrinksDesc", "ui_game_symbol_beer", ScFacilityTab.Lounge },           // round FA1: the Lounge's
-            new[] { Feast, "scActFeast", "scActFeastDesc", "ui_game_symbol_fork", ScFacilityTab.Campfire },          // round fd1
-            new[] { Ration, "scActRation", "scActRationDesc", "ui_game_symbol_hunger", ScFacilityTab.Campfire },
+            new[] { Feast, "scActFeast", "scActFeastDesc", "ui_game_symbol_fork", ScFacilityTab.Kitchen },           // round fd1; KS1: the Kitchen's
+            new[] { Ration, "scActRation", "scActRationDesc", "ui_game_symbol_hunger", ScFacilityTab.Kitchen },
         };
 
         /// <summary>Round MP6 (part H): one community's countdown clocks - one per community (ScHomeState): each counts down its own.</summary>
@@ -94,6 +94,15 @@ namespace SurvivorCommunity
         public static string RationTimeLeft() { return RationActive ? Clock(ScRegistry.Community.RationLeft) : ""; }
 
         /// <summary>
+        /// Round KS1 (decision 64): the feast is cooked at a working SC stove (ScKitchen.HasWorkingStove: a gas stove, or an electric
+        /// one a powered plug touches) or at a campfire in the base. Any machine: a client reads its copy.
+        /// </summary>
+        public static bool HasFeastStation()
+        {
+            return ScFacilityTab.CampfireCount() > 0 || ScKitchen.HasWorkingStove();
+        }
+
+        /// <summary>
         /// Why a feast cannot be held now, as a finished line; null = it can. Round MP2: a read - a client's Facilities tab asks it
         /// of its copy (Ready; it said "host only" there), and PrepareFeast keeps the server-only gate.
         /// </summary>
@@ -107,7 +116,7 @@ namespace SurvivorCommunity
             if (RationInForce) return Localization.Get("scActFeastRationing");     // round fd2: not while the community is on rations
             Member cook;
             if (ScSkills.BestSpecialist(Specialty.Cooking, out cook) <= 0 || cook == null) return Localization.Get("scActFeastNoCook");
-            if (ScFacilityTab.CampfireCount() <= 0) return Localization.Get("scActFeastNoStation");
+            if (!HasFeastStation()) return Localization.Get("scActFeastNoStation");      // round KS1: a working stove or a campfire
             if (c.Get(Resource.Food) < ScConfig.FeastFood) return string.Format(Localization.Get("scActFeastShort"), ScConfig.FeastFood, c.Get(Resource.Food));
             return null;
         }
