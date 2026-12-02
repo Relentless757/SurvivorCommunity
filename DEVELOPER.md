@@ -5759,8 +5759,8 @@ review's three included). No new save key.
   above it); round kf1 measured the offsets from the meshes (`Config/blocks.xml`, the KS1 comment). `candle_flame`'s material
   is additive and multiplies the start color by about (9.7, 5.7, 4.0) and by the particle's color over lifetime (blue, then
   orange), so a flame color's numbers are small; under a tint `KeepFadeOnly` whitens that gradient's colors and keeps its alpha.
-  Every flame copy uses SC's copy of its material without soft-particle fading (`NoSoftFade`: keyword `_FADING_ON` off, one copy
-  per vanilla material, never destroyed), since the material hides particles within 1 m of the surface behind them. `CreativeMode None`: the helper `scStoveHelper` (variant helper)
+  The material asks for soft particles, but the game's `Particles/Standard Unlit` has no soft-particle variant compiled, so
+  nothing fades the flames near the cooktop. `CreativeMode None`: the helper `scStoveHelper` (variant helper)
   places them. Heat like a campfire (`HeatMap*`), no `ActiveRadiusEffects` (no warmth).
   - **Lit only while cooking** (K2, `TileEntityWorkstation.UpdateLightState` prefix): the server writes meta 15 / 0 - gas:
     burning with an item queued; power: plugged with an item queued; a client's copy never writes it. The look comes from that

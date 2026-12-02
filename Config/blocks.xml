@@ -3324,9 +3324,9 @@
 	     at x +-0.235, z 0.148 and -0.135, the second pair with a grate hub over its center at -0.475, so its flames sit 1.5 cm
 	     higher); candle_flame shows its flame 0.229 above each offset. Its material is additive and multiplies the start color
 	     by about (9.7, 5.7, 4.0) and by the particle's own color over lifetime (blue, then orange: with its white 8% start
-	     that made the pink); under a tint that gradient keeps only its fading, and SC's copies skip the material's soft fading
-	     (it hides particles near the surface behind them). So the flame color's numbers are small: 0.06,0.24,1 at 0.12 adds
-	     about (0.07, 0.16, 0.48) a particle, with about 30 overlapping; if it washes out, lower the fourth number.
+	     that made the pink); under a tint that gradient keeps only its fading. So the flame color's numbers are small:
+	     0.06,0.24,1 at 0.06 adds about (0.035, 0.08, 0.24) a particle, with about 30 overlapping; if it washes out to white,
+	     lower the fourth number, and raise it if the flames are too faint.
 	     The electric stoves' cooktop is at y 0.49 (the glow 0.11 above its middle); the wall ovens' front is at z 0.54 (the
 	     glow in front of the door, at the oven's middle).
 	     CreativeMode None: they come from the stove helper below, crafted at a workbench (recipes.xml), or from repairing a
@@ -3345,7 +3345,7 @@
 			<property name="StoveFuel" value="ammoGasCan" />
 			<property name="StoveFlameParticle" value="candle_flame" />
 			<property name="StoveFlames" value="-0.235,-0.7,0.148;0.235,-0.7,0.148;-0.235,-0.685,-0.135;0.235,-0.685,-0.135" />
-			<property name="StoveFlameColor" value="0.06,0.24,1,0.12" />
+			<property name="StoveFlameColor" value="0.06,0.24,1,0.06" />
 			<property name="StoveFlameLight" value="0.55,0.7,1" />
 			<property name="StoveLoop" value="FireSmallLoop" />
 			<property name="DescriptionKey" value="scStoveGasDesc" />
@@ -3379,7 +3379,7 @@
 			<property name="StoveFuel" value="ammoGasCan" />
 			<property name="StoveFlameParticle" value="candle_flame" />
 			<property name="StoveFlames" value="-0.235,-0.7,0.148;0.235,-0.7,0.148;-0.235,-0.685,-0.135;0.235,-0.685,-0.135" />
-			<property name="StoveFlameColor" value="0.06,0.24,1,0.12" />
+			<property name="StoveFlameColor" value="0.06,0.24,1,0.06" />
 			<property name="StoveFlameLight" value="0.55,0.7,1" />
 			<property name="StoveLoop" value="FireSmallLoop" />
 			<property name="DescriptionKey" value="scStoveGasDesc" />
@@ -3413,7 +3413,7 @@
 			<property name="StoveFuel" value="ammoGasCan" />
 			<property name="StoveFlameParticle" value="candle_flame" />
 			<property name="StoveFlames" value="-0.235,-0.7,0.148;0.235,-0.7,0.148;-0.235,-0.685,-0.135;0.235,-0.685,-0.135" />
-			<property name="StoveFlameColor" value="0.06,0.24,1,0.12" />
+			<property name="StoveFlameColor" value="0.06,0.24,1,0.06" />
 			<property name="StoveFlameLight" value="0.55,0.7,1" />
 			<property name="StoveLoop" value="FireSmallLoop" />
 			<property name="DescriptionKey" value="scStoveGasDesc" />
