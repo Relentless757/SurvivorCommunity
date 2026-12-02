@@ -257,6 +257,12 @@ namespace SurvivorCommunity
                 if (home) Station(m, npc, true, player);
                 else FollowInternal(m, npc, player, MemberStatus.PendingStation);
 
+                // round gr1 (the user, 2026-12-01): her mood as a member at once. She came in with her profile's mood (a stranger's,
+                // e.g. 44), and the walk-up greeting said in the same second picked its band from it - "everyone's running on
+                // fumes" at high morale - until the 5 s morale tick replaced it. Recompute also counts her in the morale (beds,
+                // food days) now rather than up to 5 s later. In the joiner's community scope (MP6).
+                ScMorale.Recompute();
+
                 ScRegistry.SaveAtomic();
                 // round H1 (the review): the traits shown only - this line reaches the F1 console; a hidden one is in ScHidden's Verbose line
                 ScLog.Out(m.Name + " (" + m.Class + ", id " + m.Id + ") joined the community: traits [" + string.Join(",", ScTraits.Shown(m).ToArray())

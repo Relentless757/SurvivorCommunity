@@ -84,6 +84,28 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round gr1 (2026-12-01): a new member's mood is set the moment she joins
+
+Why: the user recruited a survivor at high morale and, entering the base, he said "Hey, boss. Everyone's running on
+fumes." - a low-mood greeting. The log: his walk-up greeting was said 0.2 s after he joined, as "member, uneasy",
+from his stranger profile's mood (44); the morale tick that sets a member's mood runs every 5 s. Admit now runs
+`ScMorale.Recompute()` right after she joins, so her mood (and the community's morale with her counted) is current
+before any greeting. Built on branch `gr1` (from `port-3.4` b4e166de); **not deployed**. No protocol change (13), no new
+Harmony target, no save change.
+
+**Single player** (a save with a home and morale 50 or more; DebugLogging on)
+
+- [ ] Recruit a survivor at home (or follow one in): the first greeting is an upbeat or neutral line, and the log's
+      `voice bark: <name> ... greeting (member, steady)` - never `uneasy` while community morale is 50 or more and her
+      traits leave her mood at 50 or more. `sc members` shows her mood near the community's morale right after the join.
+- [ ] With community morale under 50, a new recruit's greetings are from the uneasy pool as before.
+- [ ] An enclave whose people all join at once: each one's first greeting follows the community's morale too.
+
+**Dedicated server** (players A and B)
+
+- [ ] B recruits a survivor at home at morale 50+: B's first greeting from her is not a low line; B's window shows her
+      mood at once.
+
 ## Round HC1 (2026-12-01): hunger and thirst follow the stockpile
 
 Why: the user's request: "Once there's enough food/water for the community, the morale penalty clears." Hunger and thirst

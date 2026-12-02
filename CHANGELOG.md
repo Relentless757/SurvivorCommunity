@@ -1,5 +1,8 @@
 # Unreleased
 
+- **A new member greets you in the community's mood:** a survivor who has just joined no longer greets you with a
+  gloomy line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the
+  community's the moment she joins, not a few seconds later.
 - **Restocking ends hunger and thirst the same day:** once the stockpile holds enough food for everyone for tonight
   (what your garden adds counts, and so does rationing you enacted today), the community stops being hungry a few seconds
   later, with a message: the morale and mood penalties go and your survivors are no longer slower and weaker. It used to

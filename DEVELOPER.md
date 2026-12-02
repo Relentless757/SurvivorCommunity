@@ -2241,7 +2241,8 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   on (`ScBarks.IsBagged`); each pool is a subset sharing its family's bag.
   - **The band:** `ScMorale.GreetBand(m)`: Breaking when `SpeakerBand` is; else Uneasy when her own band is, or
     (`GreetBandByCommunity`) her community's morale is under 50; else Steady. Community morale never makes her Breaking. The
-    low-morale lines keep `SpeakerBand`.
+    low-morale lines keep `SpeakerBand`. Round gr1: `ScCommunity.Admit` runs `ScMorale.Recompute()` as she joins, so a
+    new member's mood is a member's at once (her profile's stranger mood made the first greeting uneasy at high morale).
   - **Member greetings** (`GreetKeys(rel, npc, player)` for every check: TickGreetings, `OwnsGreeting`, `sc voice greet`;
     `SayKeys` for the line said): Steady `up` + `any`; Uneasy `any` + `low`, the line said from the `low` half with
     `GreetLowShare` (0.5), else the `any` half, and the rolled half with no recording in her chain gives way to the other
