@@ -478,17 +478,25 @@ to 5. The community window's **Facilities** tab lists every well and dew collect
 
 Seats and powered TVs in one room of the base make a **lounge**, a place to unwind:
 
-- **Seats:** couches and sofas, armchairs, office chairs, bar stools, wooden chairs, park benches, church pews, camp chairs
-  and folding chairs (unfolded). A broken chair or a pile of pews doesn't count. Camp and folding chairs can't be crafted;
+- **Seats:** couches and sofas (each section of a sectional sofa is a seat, and so are the sectional armchairs), armchairs,
+  office chairs, bar stools, wooden chairs, park benches, church pews, camp chairs and folding chairs (unfolded). A broken chair or a pile of pews doesn't count. Camp and folding chairs can't be crafted;
   they count when you find them in a building.
 - **Powered TVs:** craft **Powered TVs** at a workbench, wire one to a generator, battery bank or solar bank and switch it
-  on. A TV counts only while it is powered and switched on. The game's ordinary TVs don't count.
+  on. A TV counts only while it is powered and switched on. The game's ordinary TVs don't count. A TV that was on when you
+  ordered **Lights out** keeps counting until the lights come back, though its generator is off.
 - **One room:** the pieces within 6 blocks of a seat (sideways, a square) and 2 blocks up or down count together. Only the
   best room counts; the Facilities tab names the pieces that are too far away ("1 seat too far away") and the TVs with no
   power.
 - **Levels:** 2 pieces make level 1, 4 pieces level 2, 8 pieces level 3. Level 1 is free; levels 2 and 3 cost **6 and 12
-  materials**, bought with **Upgrade** on the Lounge's row once the room is big enough. What works is the lower of the level
-  you bought and the level the room allows, so losing a couch lowers the effect, not what you paid for.
+  materials**, bought with **Upgrade** on the Lounge's row - any time, before the room is ready too. What works is the lower
+  of the level you bought and the level the room allows, so losing a couch lowers the effect, not what you paid for.
+- **The seats come with the level:** buying level 2 gives you **2 Ugly Chairs** and level 3 **4 sectional sofa pieces**
+  (the seats each level adds), in your bag or at your feet when it is full. They are the game's placement helpers, so you pick
+  the color or the piece when you place them. `LoungeKit2` and `LoungeKit3` set what each level gives.
+- **The checklist:** while you stand in the lounge's room, a small panel at the right of the screen names it, says its level
+  (and the one bought) and ticks off what the next level still needs: "Seats and TVs for level 2: 3 / 4", buying it, "TVs
+  switched on: 1 / 2", and the pieces too far away. If the level you bought isn't working yet, it shows that level's needs
+  first. It goes away when you leave the room, and `FacilityHud` turns it off.
 - **Morale:** +2, +4 or +6 at levels 1, 2 and 3. An entertainer at home makes it a tenth more per star (rounded).
 - A part of the base that is not loaded keeps its last count.
 
@@ -511,8 +519,9 @@ A community of **4 or more** needs **1 latrine for every 6 members** (rounded up
 - **Dig a pit latrine** on the Latrines row: 2 materials for a latrine with no block. The base can have 1.
 - **Morale:** +2 with enough of them; **-2 for each one short**.
 - **Cleaning:** latrines nobody has cleaned for **3 days** are dirty and count as missing. **Clean the latrines** on the
-  Latrines row takes **1 water per latrine** and cleans them all, once a day. They share one cleaning day: a new latrine is
-  due with the others. The day's summary tells you when they need it.
+  Latrines row takes **1 water per latrine** and cleans them all; it works once they are dirty. They share one cleaning day:
+  a new latrine is due with the others, and taking them all away doesn't clean them (one put back is as dirty as they were).
+  Moving the community's home starts over: no pit, no cleaning day. The day's summary tells you when they need it.
 
 ### The feast
 
@@ -2222,7 +2231,8 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
 - **Latrines:** how many (porta potties and the pit), how many the community needs, their morale and when they need
   cleaning; **Clean the latrines** and **Dig a pit latrine** (section 4, Latrines).
 - **Lounge:** its level, the pieces in it (and the ones too far away), its morale and the round of drinks; **Upgrade** and
-  **Pour a round**. Its notes say what the next level needs (section 4, The lounge).
+  **Pour a round**. Its notes say what the level you bought still needs, and what the next level costs, needs and gives
+  (section 4, The lounge). Upgrade works before the room is ready, and the seats the level adds go to the one who pressed it.
 - **Radio station:** whether it has power, relays at outposts, and when the next air drop can be called.
 - **Watch posts:** each post and its guard, who is resting, and **Assign guard** for the first empty post.
 - **Guard Tower:** towers built and whether there is room for one more.
@@ -2383,9 +2393,11 @@ These are the ones you are most likely to change. The file has many more.
 | `FacilityLevelCost` | 6,12 | Materials for the lounge's levels 2 and 3 |
 | `FacilitySpan` | 2 | A lounge's room reaches this many blocks up or down |
 | `FacilityMoraleCap` | 20 | Facilities, the lounge and the latrines give at most this much morale together (0: no cap) |
+| `FacilityHud` | true | Standing in the lounge's room shows its checklist panel at the right of the screen (false: never) |
 | `LoungeBlocks` / `LoungeBlocksExclude` | couches, chairs, stools, benches, pews / broken chairs, pew piles | The lounge's seats: block name beginnings, minus the excluded ones; add another mod's seats here |
 | `LoungeTvBlocks` | scTv | The powered TVs: they count only while powered and switched on |
 | `LoungeRadius` / `LoungeLevelPieces` / `LoungeMorale` | 6 / 2,4,8 / 2,4,6 | The lounge's room (blocks from a seat), the pieces for levels 1 to 3, and their morale |
+| `LoungeKit2` / `LoungeKit3` | couchUglySingleBlockVariantHelper:2 / sectionalLeatherCouchSofaBlockVariantHelper:4 | What buying level 2 / 3 gives the player who bought it (item:count, a comma between; `none`: nothing) |
 | `LatrineBlocks` / `LatrineBlocksExclude` | portaPotty / its loose parts and damaged ones | What counts as a latrine; add `cntToilet` once a water system mod is installed |
 | `LatrineMembersPer` / `LatrineFromMembers` | 6 / 4 | One latrine per this many members, once the community has this many |
 | `LatrineMorale` / `LatrineShortMorale` | 2 / 2 | Morale with enough latrines, and lost per latrine short |

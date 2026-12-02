@@ -349,7 +349,8 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
 - `sc facility [list | tab]` · `sc facility level <x y z> <1-5>` · `sc drinks [on|off]`
 - `sc facility pieces` · `sc facility setlevel lounge <1-3>` · `sc facility latrine dirty|clean|pits <n>` *(round FA1)* — every
   seat, powered TV and porta potty the scan recorded; the lounge's bought level, free (its room still caps it); the latrines
-  dirty now, clean from today, or the pits dug. `sc facility` ends with the lounge's and the latrines' lines
+  dirty now (any day, day 1 too), clean from today, or the pits dug. `sc facility` ends with the lounge's and the latrines'
+  lines, and how many TVs Lights out holds lit; `setlevel` gives no seats
 
 ## Home, defense and the watch
 

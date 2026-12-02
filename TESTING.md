@@ -84,6 +84,72 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round FA1, part 2 (2026-12-01): levels bought ahead with their seats, the checklist panel, and the review's fixes
+
+Why: the user's decisions on round FA1 and the Fable review's fixes, on the same branch before it ships. **Levels can be
+bought before the room is ready**, and **buying one gives the player who pressed Upgrade the seats it adds** (level 2: 2 Ugly
+Chairs, level 3: 4 sectional sofa pieces - placement helpers, so they pick the style; `LoungeKit2` / `LoungeKit3`). **A
+checklist panel** at the right of the screen while you stand in the lounge's room. **Lights out keeps the TVs that were on.**
+The **sectional armchairs** count as seats. A TV's lit state now comes from its **power (powered and switched on)**, not
+the block's light bit, which a reload could leave on for a switched-off TV. The latrines' cleaning day is **kept when every
+latrine is gone**, and a new home starts it over (and the pits); **Clean the latrines works only once they are dirty**. A
+zone that changed shape no longer keeps counting a chunk it left. Built on branch `fa1`, DLL 56a18e85; **not deployed**.
+Still **protocol 14**. New save key `faclit=` (server only, while Lights out is on); `faclv=` gains the room's anchor. Checked
+offline (`fa1h`, now 234 checks: the kits, the tile entity's lit state on a faked server, the anchor, buying ahead, the
+clock, the refusals, Lights out's hold, the checklist, the scan's drops), with every earlier harness, and the panel's XUi
+patches replayed on vanilla 3.4 with no UI mod and with AshfallUI, MothUI, SteelUI, Steelshot UI and CATUI. Do the FA1 steps
+below with these changes (marked "part 2" there).
+
+**Single player** (as for FA1: a home, 4 residents, `sc give mats 30`)
+- [ ] **Buy ahead:** no lounge at all (no seat): the Lounge's notes end "Level 2 costs 6 materials (stockpile: 30) and
+      works with 4 pieces in the room; you can buy it before the room is ready. Buying it gives you Ugly Chair x2 to place."
+      Upgrade lights up. Press it: "Lounge is level 2 now (-6 materials). You got Ugly Chair x2 to place in the room.", and
+      **2 Ugly Chairs** are in your bag. Level "None", the notes now say to put a seat in the base first.
+- [ ] **The kit:** place the 2 chairs together (Shape: pick a color each): "Level 1 of 3 (2 bought)" (2 pieces). Add 2 more
+      seats: level 2 works (+4). Buy level 3 (12 materials): **4 sectional sofa pieces** (Shape: middle, arm or corner);
+      placed in the room with the 4 seats: 8 pieces, level 3 (+6). With a full bag, the kit lands at your feet and the
+      message says "Your bag was full: N at your feet."
+- [ ] **Upgrade twice quickly:** one level, one kit.
+- [ ] **The checklist panel:** walk into the lounge's room (within 6 blocks of its first seat, same floor): a panel at the
+      right of the screen, middle height: "Lounge", "Level 1 of 3", then "Seats and TVs for level 2: 3 / 4" (cross), "Buy
+      level 2: 6 materials (30 in the stockpile)" (cross). Place the 4th seat: its row turns into a tick within a second.
+      With level 2 bought ahead and 3 seats: "Level 1 of 3 (2 bought)" and only level 2's pieces row (the bought level's
+      needs first). A TV switched off in the room: "TVs switched on: 0 / 1" (cross). A seat 10 blocks away: a gray dot row
+      "Too far to count: 1 seat". At level 3 bought and 8 pieces: "Top level reached" (tick).
+- [ ] **The panel hides:** step 7 blocks away from the room's first seat, or 3 blocks up a floor: it goes. Open any window
+      (inventory, map): it goes, and comes back when you close it. Not in the room at all (or no seat yet): never shown.
+      Check its place does not cover anything at your resolution; with AshfallUI, SteelUI, Steelshot UI, CATUI or MothUI
+      loaded (one at a time) note where it sits and whether it overlaps their HUD. MothUI: Edit HUD lists "Facility
+      checklist" and can move it.
+- [ ] **Sectional armchairs:** place a `sectionalLeatherChair` or `sectionalPlaidChair` (creative menu, or found in a
+      building) in the room: it counts as a seat (`sc facility pieces` lists it as a seat).
+- [ ] **Lights out:** a level-1 lounge of a seat and a TV on a generator (switched on). Order Lights out on the Defense row:
+      the generator goes off, the TV's screen goes dark, but the lounge stays level 1 (+2) and `sc facility` says "Lights out
+      holds 1 TV(s) lit". A second TV that was already off before the order stays off. Lights on (or dawn): the generator
+      runs again, the TV lights, and within seconds the hold line is gone and the lounge is as before.
+- [ ] **Lights out, save and load:** order Lights out, save and quit, load: the lounge is still level 1 until dawn.
+- [ ] **A switched-off TV after a reload (review fix 7):** a powered TV switched off (hold E) next to one seat: the lounge
+      has 1 piece. Save and quit, load: still 1 piece, the TV still `(not lit)` in `sc facility pieces` (FA1 read it lit).
+- [ ] **Latrines, none left (review fix 8):** `sc facility latrine dirty` (Dirty), then remove every latrine (break the
+      porta potties, `sc facility latrine pits 0`): `sc facility` says "none (clock day ..., dirty: one put back is dirty
+      too)". Place a porta potty: the row says Dirty at once. Clean them: clean for 3 days.
+- [ ] **Clean only when dirty (review fix 11):** clean latrines (2 days left): Clean the latrines is dim; pressing it says
+      "The latrines aren't dirty yet: 2 more days." and no water goes. On world day 1 or 2, `sc facility latrine dirty`
+      makes them Dirty (it did nothing there before).
+- [ ] **A new home (review fix 9):** with a pit dug and a cleaning day running, move the community's home (claim
+      elsewhere): the Latrines row shows no pit and no cleaning day; the lounge's bought level is kept.
+
+**Dedicated server** (players A and B in one community)
+- [ ] **B buys level 2:** the kit lands in **B's** bag (not A's, not the server's), and the materials go once.
+- [ ] **B's checklist panel** follows the server: B stands in the room and sees the same rows; A places a seat in the room
+      and B's pieces row moves within a few seconds.
+- [ ] **A dedicated-server restart with a switched-off TV (review fix 7):** a lounge of one seat, one TV powered and ON,
+      and a second TV powered but switched OFF. Note `sc facility` on the server (2 pieces). Stop and start the server,
+      nobody online for a minute, then A joins and walks to the base: the lounge never drops to 1 piece or rises to 3
+      (`sc facility` before anyone is near, and after: 2 pieces, the switched-off TV `(not lit)`). The log has no
+      `facility-powered-lit` error.
+- [ ] **Lights out on the server:** A orders it; B's row and panel keep the lounge's level through the night.
+
 ## Round FA1 (2026-12-01): the Lounge, the Latrines and facility rooms
 
 Why: the facilities plan's first build round (FA1: revisions 2-5 and the user's decisions). The scan now remembers every
@@ -93,7 +159,7 @@ and 8 pieces, +2/+4/+6 morale, more with an entertainer; level 1 free, levels 2 
 **Latrines** (porta potties anywhere in the base plus one pit; 1 per 6 members from 4 members; +2 morale with enough, -2 per
 one short; dirty after 3 days without cleaning). **The round of drinks moved to the Lounge and needs one.** Facilities, the
 lounge and the latrines give at most +20 morale together. New: **Powered TVs** and **Porta Potties**, both crafted at a
-workbench. Built on branch `fa1` (from `port-3.4` e56ef17f), DLL 73c32c52; **not deployed**. **Protocol 14** (was 13): every
+workbench. Built on branch `fa1` (from `port-3.4` e56ef17f), DLL 73c32c52, then part 2's (above) 56a18e85; **not deployed**. **Protocol 14** (was 13): every
 machine needs this build. No new Harmony target (257 of 257 resolve). New save keys `facpieces=` (server only),
 `faclevels=`, `latrinepits=`, `latrineclean=`; an older build drops them (bought lounge levels and pits are lost). Checked
 offline (`fa1h`, 180 checks: every vanilla block name classified, the room picker on made-up bases, chunk borders and
@@ -103,7 +169,7 @@ show:** the scan in a real base, a TV's lit state following power (and how its s
 placing, the rows, the HUD morale and multiplayer.
 
 **Single player** (a save with a home and 4 residents; F1 console; `sc give mats 30`, `sc give water 10`, `sc give luxury 10`, `sc give food 10`)
-- [ ] The log at the start has `scan: ...; 159 facility piece block types (round FA1: seats, powered TVs, porta potties)`
+- [ ] The log at the start has `scan: ...; 161 facility piece block types (round FA1: seats, powered TVs, porta potties)`
       (with no other block mod) and a `config: facilities FA1 ...` line.
 - [ ] **The tab:** FACILITIES lists Latrines and Lounge after the Campfire (two pages now). The Campfire's status is the
       feast's, it has no round of drinks, and its notes end "The round of drinks is poured in the Lounge now."
@@ -115,9 +181,10 @@ placing, the rows, the HUD morale and multiplayer.
       up and works as before (+15 morale for 15 minutes).
 - [ ] **Too far:** a seat 10 blocks away: the row's subtitle says "1 seat too far away", In the lounge "2 (1 too far
       away)", the notes "Too far from the lounge to count: 1 seat." A seat one floor up (4 blocks higher) is too far too.
-- [ ] **Buy level 2:** 4 seats in the room: the notes say "Level 2: 6 materials (stockpile: 30)." Upgrade: "Lounge is level
-      2 now (-6 materials).", Level "2 of 3", morale +4. Press Upgrade twice quickly: one level, 6 materials. Upgrade again
-      with 4 pieces: refused, "Lounge level 3 needs 8 seats or powered TVs in one room (4 now)."
+- [ ] **Buy level 2:** 4 seats in the room: the notes say "Level 2 costs 6 materials (stockpile: 30) and works with 4 pieces
+      in the room; ..." (part 2). Upgrade: "Lounge is level 2 now (-6 materials). You got Ugly Chair x2 to place in the
+      room.", Level "2 of 3", morale +4. Press Upgrade twice quickly: one level, 6 materials. (Part 2: Upgrade again with 4
+      pieces is no longer refused - level 3 can be bought ahead; see part 2.)
 - [ ] **Losing pieces:** break a seat (3 left): Level "1 of 3 (2 bought)", morale +2, the notes "Level 2 is bought, but it
       needs 4 pieces in the room (3 now)." Put a seat back: level 2 again, no materials spent.
 - [ ] **Powered TVs:** craft Powered TVs at a workbench (8 polymer scrap, 12 electrical parts, 1 glass); Shape offers 11
@@ -136,14 +203,14 @@ placing, the rows, the HUD morale and multiplayer.
 - [ ] **Porta potties:** craft Porta Potties at a workbench, place one (pick a color with Shape): Latrines 2, the door opens
       and closes. In a claimed building, its porta potties count, its loose porta potty parts don't. Toilets don't count.
 - [ ] **7 members:** Needed "2 for 7 members".
-- [ ] **Cleaning:** the day the first latrine came: "Clean, 3 days left"; Clean the latrines is refused, "The latrines were
-      cleaned today." `sc facility latrine dirty`: "Dirty, clean them", the subtitle "Dirty latrines count as missing", morale
+- [ ] **Cleaning:** the day the first latrine came: "Clean, 3 days left"; Clean the latrines is refused, "The latrines aren't
+      dirty yet: 3 more days." (part 2). `sc facility latrine dirty`: "Dirty, clean them", the subtitle "Dirty latrines count as missing", morale
       -4 with 2 needed. With 1 water for 2 latrines: refused, "Cleaning the latrines takes 2 water (2 latrines); the
       stockpile has 1." With 2: "The latrines are clean (2 of them, -2 water). They stay clean for 3 days.", morale +2.
 - [ ] **The days pass:** `sc day` three times with no cleaning: the third day's summary says "the latrines are dirty: clean
       them (Facilities tab)", and the row shows Dirty.
 - [ ] **None left:** remove every latrine (break the porta potties, `sc facility latrine pits 0`): no cleaning shown; a new
-      porta potty starts clean (3 days left).
+      porta potty keeps the old cleaning day - dirty if they were (part 2; FA1 started it clean).
 - [ ] **Save and load:** the lounge's level, its pieces, the pit and the cleaning day are as before; `sc facility` the same.
 - [ ] **Far away:** walk far from the base: the Lounge and Latrines rows stay as they were.
 - [ ] **An older save** (from before this build): the first time you are home the lounge and latrines appear within

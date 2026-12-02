@@ -1,10 +1,16 @@
 # Unreleased
 
 - **The lounge:** seats and powered TVs in one room of the base make a lounge, which lifts morale (+2, +4 or +6 by its
-  level, more with an entertainer at home). Couches, armchairs, office chairs, bar stools, benches, pews, camp and folding
-  chairs count; a TV counts while it is powered and switched on. Two pieces make level 1 (free), four level 2 and eight
-  level 3, which you buy with 6 and 12 materials on the Facilities tab. Only the best room counts, and the tab names the
-  pieces too far away (section 4).
+  level, more with an entertainer at home). Couches, sectional sofas and armchairs, office chairs, bar stools, benches,
+  pews, camp and folding chairs count; a TV counts while it is powered and switched on. Two pieces make level 1 (free), four
+  level 2 and eight level 3, which you buy with 6 and 12 materials on the Facilities tab - before the room is ready too.
+  Buying a level gives you the seats it adds: two Ugly Chairs for level 2, four sectional sofa pieces for level 3, each in
+  the style you pick when you place it. Only the best room counts, and the tab names the pieces too far away (section 4).
+- **A checklist while you stand in the lounge:** a small panel at the right of the screen names the lounge, its level and
+  what its next level still needs ("Seats and TVs for level 3: 5 / 8", "TVs switched on: 1 / 2"), ticking off each part.
+  It goes away when you leave the room. FacilityHud turns it off.
+- **Lights out doesn't empty the lounge:** a TV that was on when you ordered Lights out still counts while its generator is
+  off for the night.
 - **Powered TVs:** craft them at a workbench (the game's 11 TV models, picked with Shape). Wire one up and switch it on: its
   screen lights up and it counts toward the lounge (section 18).
 - **The round of drinks needs a lounge now:** Pour a round has moved from the Campfire to the Lounge on the Facilities tab,
@@ -12,7 +18,8 @@
 - **Latrines:** a community of 4 or more needs one latrine for every 6 members. Enough of them lift morale a little; each
   one short costs 2. Porta potties anywhere in the base count (craft them at a workbench in any color, or claim a building
   that has some), and you can dig one pit latrine for 2 materials. Toilets don't count yet: there's no running water.
-  Latrines nobody has cleaned for 3 days are dirty and count as missing; Clean the latrines costs 1 water each (section 4).
+  Latrines nobody has cleaned for 3 days are dirty and count as missing; Clean the latrines costs 1 water each and works once
+  they are dirty. Taking every latrine away doesn't clean them: one put back is as dirty as they were (section 4).
 - **Facilities, the lounge and the latrines give at most +20 morale together;** what they cost you is never capped.
 - **Entertainment** now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
 - **Multiplayer: every player needs this same build.** SC's network protocol is now 14. A player on another SC build is
