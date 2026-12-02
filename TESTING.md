@@ -84,6 +84,46 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round sk1 (2026-12-02): a resident stuck on furniture, and investigations that end
+
+Why: your log of 2026-12-02. Eli was sent to an idle zombie inside the base (zombieCandyDGZ, 39 m off) and stood on a dew
+collector for about 20 minutes: every 5 seconds "would step to open ground ... but finds none (no floor under the step)",
+246 times. He never reached or hit the zombie, the stuck rescue never moved him, and the investigation never ended until
+Tess killed it. Three causes: an investigation had no end while the responder stayed free; the step down read the dew
+collector's own top (it is 3 x 3 x 3 blocks) as a step up, so every way off it failed; and the stuck rescue only counts a
+resident who is trying to walk somewhere, and from up there his walk never got a route. The posture line also said the
+zombie was "in his reach" at 39 m (that line now says how far off it is).
+
+Fixed: a resident sent to an idle zombie who gets **no meter closer to it and sees no hit on it for 60 seconds gives up**
+(back to her routine, not sent to that zombie again for 2 minutes; when everyone sent to it gave up, it is left to the base
+defense for as long). On top of a multi-block piece of furniture she **hops down** across its top. One who still can't get
+down, and gets no closer and lands no hit, **counts as stuck after 20 seconds** and is moved back to her post (waiting
+while you look, as before). The "finds none" line comes **once per stuck spell**, with a summary when it ends. New
+settings `InvestigateGiveUpSeconds` (60), `InvestigateRetrySeconds` (120), `StuckOnModelSeconds` (20). Built on branch
+`sk1`, DLL 9fffd3e8; **not deployed**. Still **protocol 14** (host side only: a dedicated server and its clients need
+nothing new). No new Harmony target (257). Checked offline (`sk1h`, 62 checks: the settings and their Config lines, the
+give-up clock - a meter closer, a hit, a heal, a pacing zombie, the expiry - your case replayed (gives up at 60 s; walking
+in and fighting never does), the cooldowns, the log-once spell) and with every earlier harness.
+
+**Single player**
+- [ ] **On the dew collector:** the base and dew collector Eli stood on (or a dew collector or workbench where a resident
+      paces by her post): once a resident is up on it in a fight or sent to a zombie on the far side of it, within a few
+      seconds she hops down off its top ("steps to open ground (a hop off the model's top)") and goes for the zombie.
+- [ ] **Stuck up there:** the same, but box the dew collector in (blocks around its foot) so there is no way down, with an
+      idle zombie inside the base she can't reach. The log has one "would step to open ground ... but finds none" line, not
+      one every 5 seconds. After about 20 seconds, once you look away, she is moved back to her post ("is stuck (stands
+      on cntDewCollector in a fight for 20 s with no gain on ... and no way down ...)"), and the log gives one "stuck spell
+      is over" summary.
+- [ ] **A zombie nobody can reach:** an idle zombie inside the base that the residents can't get to (on a roof, behind a
+      closed door). The one sent to it gives up after about a minute ("gives up on ... no meter gained toward it and no hit
+      on it for 60 s ... not sent to it again for 120 s"); `sc team` shows the give-up and, if nobody else answers it, the
+      zombie "left to the base defense". About 2 minutes later someone may be sent to it again.
+- [ ] **A sleeper in the base:** a sleeping zombie in a POI room inside the base is still left alone (no one is sent).
+- [ ] **A normal investigation:** an idle zombie walks into the yard. Two residents go to it and fight it as before; nobody
+      gives up while they walk in and hit it, and `sc team` shows each one's "no gain for N of 60 s" staying low.
+- [ ] **The posture line:** when a resident is sent to a zombie far off, her posture line says "N m off", not "in his
+      reach"; next to it, "in her reach".
+
 ## Round FA1, part 3 (2026-12-01): the second review's fixes
 
 Why: the Fable review of part 2 (no majors). **At dawn the lounge no longer drops a level for a few seconds**: the TVs

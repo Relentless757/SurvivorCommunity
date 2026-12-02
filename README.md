@@ -570,8 +570,12 @@ The **Campfire** also hosts **Enact rationing**:
   another fight; a resident who stays near her post only within 22 m of it). They walk to it, seen or not, and fight it;
   everyone else keeps their routine. "Inside" means inside the home zone and on the base's levels: a zombie wandering
   past outside the base, or down in a cellar or mine (or up on a roof) more than 6 m below or above the base's posts, is
-  still left alone. `InvestigateIntruders`, `InvestigateResponders`, `InvestigateRadius`, `InvestigateEnterMargin` and
-  `InvestigateHeight` (section 20) tune it; `sc team` lists the intruders and who goes.
+  still left alone. A resident who gets no closer to it and sees nobody hit it for **a minute** gives up and goes back to
+  her routine, and isn't sent to that zombie again for two minutes; when everyone sent to it gave up, it is left to the
+  base defense for that long (it's still fought once it goes after someone, or by anyone within 5 m of it).
+  `InvestigateIntruders`, `InvestigateResponders`, `InvestigateRadius`, `InvestigateEnterMargin`, `InvestigateHeight`,
+  `InvestigateGiveUpSeconds` and `InvestigateRetrySeconds` (section 20) tune it; `sc team` lists the intruders, who goes
+  and who gave up.
 - **A zombie inside the base within 5 m of a resident**, awake and on her floor, is fought by her whether or not it is
   after anyone (`EngageWanderersWithin`, section 20).
 - Residents keep a leash: they will not chase an enemy far outside the base.
@@ -580,7 +584,9 @@ The **Campfire** also hosts **Enact rationing**:
 - **Getting unstuck:** a resident wedged in furniture, a doorway or against a vehicle wreck is moved back to their post.
   It never happens while you are looking at them or their post: they first try another path, and the move waits until
   you look away (at most 60 seconds). A resident who keeps getting stuck is given a new post. Posts and roaming spots are
-  always on a real floor, and never in or right beside a wreck.
+  always on a real floor, and never in or right beside a wreck. A resident who ends up on top of furniture in a fight (a
+  dew collector, a workbench) hops down off it; one who can't, and can't get at the zombie either, counts as stuck after
+  **20 seconds** and is moved back the same way (`StuckOnModelSeconds`).
 
 ### Sleeping at night
 
@@ -2501,6 +2507,7 @@ These are the ones you are most likely to change. The file has many more.
 | `SalvageKillsPerMaterial` | 5 | After a held attack, 1 material per this many dead (0: no salvage) |
 | `GuardTowerGhost` | glow | How the tower preview looks: glow, solid, plain or off |
 | `StuckSeenWaitSeconds` | 60 | A stuck resident waits this long while you look before being moved (0: at once) |
+| `StuckOnModelSeconds` | 20 | A resident on top of furniture in a fight, with no way down and no progress on the zombie, counts as stuck after this many seconds (0: off) |
 
 ### NPCs and voices
 
@@ -2550,6 +2557,8 @@ These are the ones you are most likely to change. The file has many more.
 | `InvestigateResponders` / `InvestigateRadius` | 2 / 0 | How many residents go to each one, and from how far (meters; 0: anywhere in the home zone) |
 | `InvestigateEnterMargin` | 0 | How far outside the home zone (meters) an idle zombie still counts as inside; 0: inside only |
 | `InvestigateHeight` | 6 | An idle zombie counts only within this many meters below the lowest and above the highest of the claim block and the residents' posts |
+| `InvestigateGiveUpSeconds` | 60 | A resident sent to an idle zombie who gets no meter closer to it and sees no hit on it for this many seconds gives up (0: never) |
+| `InvestigateRetrySeconds` | 120 | After giving up she isn't sent to that zombie again for this many seconds, and a zombie everyone gave up on is left to the base defense as long (0: no wait) |
 | `TeamPlayerWeight` | 2 | How much you count for your side while you fight (a 1-star member counts 1) |
 | `TeamPlayerFightingSeconds` | 5 | You count only for this many seconds after you hit a zombie near the member (a kill too); standing by, or only targeted, you count 0 |
 | `BackOffHome` | true | At home a member with a gun backs off only to a spot inside the base; false: as the NPC framework does |

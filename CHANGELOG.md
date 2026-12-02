@@ -1,5 +1,14 @@
 # Unreleased
 
+- **Investigations end:** a resident sent to an idle zombie inside the base who gets no closer to it and sees nobody hit
+  it for a minute gives up and goes back to her routine, and isn't sent to that zombie again for two minutes. When
+  everyone sent to it gave up, the zombie is left to the base defense for as long (it's still fought once it goes after
+  someone, or by a resident within 5 m of it). `InvestigateGiveUpSeconds` and `InvestigateRetrySeconds` tune it.
+- **Stuck on furniture in a fight:** a resident on top of a dew collector, workbench or other large piece of furniture
+  hops down off it instead of standing there. One who can't get down and can't get at the zombie counts as stuck after
+  20 seconds and is moved back to her post (`StuckOnModelSeconds`). Her "finds no open ground" log line comes once, with
+  a summary when it's over, instead of every 5 seconds.
+- **The posture line** says how far off a zombie is instead of "in her reach" when it is more than 3 m away.
 - **The lounge:** seats and powered TVs in one room of the base make a lounge, which lifts morale (+2, +4 or +6 by its
   level, more with an entertainer at home). Couches, sectional sofas and armchairs, office chairs, bar stools, benches,
   pews, camp and folding chairs count; a TV counts while it is powered and switched on. Two pieces make level 1 (free), four
