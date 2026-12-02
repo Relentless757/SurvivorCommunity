@@ -425,7 +425,8 @@ If the stockpile runs out:
 - **Hungry:** morale -20, every mood -10, and every member is 10% slower and does 10% less damage until the stockpile
   holds enough food for everyone for tonight (what your garden adds counts, and so does rationing enacted today).
   Restocking ends it a few seconds later, with a message. On a day that began hungry it comes back, with a message, if
-  the stockpile drops below that again; a day that began fed never turns hungry. Each rollover decides afresh.
+  the stockpile drops below that again (food taken out or eaten at a feast, or tonight's meal grows: the cook or gardener
+  away on a run, a new member moving in, rationing called off); a day that began fed never turns hungry. Each rollover decides afresh.
 - **Thirsty:** the same again on top of hunger (morale -20, mood -10, 10% slower and weaker), until the stockpile holds
   tonight's water (your wells and dew collectors count).
 - **Injured** members (hurt on a supply run, at an outpost, or in a base fight you missed) are 15% slower and do 20% less
