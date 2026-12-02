@@ -108,7 +108,8 @@ Cooking level anywhere; the two add up (at most 90%). **The feast** needs a work
 counts in Facilities morale like a campfire. **Fridges hum only while a powered plug touches them.** Members cook at the
 stoves (a stove is a campfire to them, they fetch gas cans, an unpowered stove is skipped). The checklist panel shows in the
 kitchen too. Built on branch `ks1` (from `port-3.4` c4a37232), DLL ab0efffd with the review's fixes and the re-check's (below; earlier
-builds b7edd3f6 and 24fa5543); **not deployed**. **Protocol 15** (was 14): every machine needs this build. 15 new Harmony targets (272 of 272
+builds b7edd3f6 and 24fa5543); **deployed 2026-12-02** together with round sk1 (`port-3.4` 17f97e9c, combined DLL
+c10a309f). **Protocol 15** (was 14): every machine needs this build. 15 new Harmony targets (272 of 272
 resolve, client and server). Save keys: **none new** -
 the stoves and fridges are new kinds in `facpieces=` (`stove:...`, `fridge:...`), the kitchen's bought level is
 `faclevels=kitchen:N`, and `faclv=` (the derived block) has a kitchen entry; each stove block carries the Kitchen level it
@@ -266,8 +267,9 @@ checking every block on the way (never through a wall or fence, and never out of
 and gets no closer and lands no hit, **counts as stuck after 20 seconds** and is moved back to her post (waiting while you
 look, as before; never given a new post for it). The "finds none" line comes **once per stuck spell**, with a summary when
 it ends. New settings `InvestigateGiveUpSeconds` (60), `InvestigateRetrySeconds` (120), `StuckOnModelSeconds` (20). Built
-on branch `sk1`, DLL 049de947 (with the review's fixes); **not deployed**. Still **protocol 14** (host side only: a
-dedicated server and its clients need nothing new). No new Harmony target (257). Checked offline (`sk1h`, 117 checks: the
+on branch `sk1`, DLL 049de947 (with the review's fixes); **deployed 2026-12-02** together with round KS1 (`port-3.4`
+17f97e9c, combined DLL c10a309f, protocol 15 because of KS1). sk1 itself changes no protocol (host side only: a
+dedicated server and its clients need nothing new for it). No new Harmony target (257). Checked offline (`sk1h`, 117 checks: the
 settings and their Config lines, the give-up clock - a meter closer, a hit, a heal, a pacing zombie, the expiry - your case
 replayed (gives up at 60 s; walking in and fighting never does), the cooldowns per resident and zombie, the two-give-up
 rule (staggered give-ups, a responder called to a shift), the log-once spell and its hop limit, hops from an edge of the
