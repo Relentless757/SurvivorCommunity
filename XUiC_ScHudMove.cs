@@ -193,10 +193,13 @@ namespace SurvivorCommunity
         /// <summary>
         /// sc ui move / scl ui move: the console is open as it is typed, and NGUI takes no mouse button while it is (the cursor
         /// controller's clicks are off with GUIWindowConsole open), and Esc closing the console must not close the mode too. So
-        /// the mode opens on the panels' first refresh after the console closes (Tick) - only then: another window open at that
-        /// moment drops the request (with a line saying so) rather than have the mode pop up whenever that window closes. The
-        /// request is for this screen and player only (a world exit drops it: DropRequest), and lapses after RequestSeconds (the
-        /// HUD hidden all along). False: no local player's screen to open it on.
+        /// the first frame after the console closes decides (FrameTick, from ModApi's GameUpdate handler: every frame on a
+        /// client, paused or not, whether the HUD's toolbelt group is open or not - the ESC menu, a dialog, the tip window and a
+        /// quest offer close that group, so the panels' own refresh would wait for them), once: the mode opens, or, with any
+        /// modal window up then (the ESC menu is one: PlayerMoveController opens it by SwitchVisible, modal by default), the
+        /// request is dropped with a line saying so, rather than have the mode pop up whenever that window closes. The request
+        /// is for this screen and player only (a world exit drops it: DropRequest), and lapses after RequestSeconds (the console
+        /// left open). False: no local player's screen to open it on.
         /// </summary>
         internal static bool RequestFromConsole()
         {
@@ -219,7 +222,15 @@ namespace SurvivorCommunity
         /// <summary>A request waiting for the console to close (for sc ui).</summary>
         internal static bool RequestPending { get { return requestUntil >= 0f && Time.unscaledTime <= requestUntil; } }
 
-        /// <summary>From the panels' refresh: opens the mode sc ui move asked for, on the first refresh after the console closed.</summary>
+        /// <summary>Every frame on a machine with a screen (ModApi's GameUpdate handler): a waiting sc ui move decided (Tick).</summary>
+        internal static void FrameTick()
+        {
+            if (requestUntil < 0f) return;               // nothing waiting: one float test a frame
+            LocalPlayerUI ui = LocalPlayerUI.GetUIForPrimaryPlayer();
+            Tick(ui != null ? ui.xui : null);
+        }
+
+        /// <summary>Opens the mode sc ui move asked for, on the first frame after the console closed - or drops the request.</summary>
         internal static void Tick(XUi xui)
         {
             if (requestUntil < 0f) return;
@@ -231,7 +242,7 @@ namespace SurvivorCommunity
             }
             if (GUIWindowConsole.IsOpen()) return;       // (the console is not a modal window: GUIWindowConsole.Open, _bModal false)
             EntityPlayerLocal player = requestPlayer;
-            DropRequest();                               // this refresh decides, once
+            DropRequest();                               // this frame decides, once
             if (ModeOpen(xui)) return;                   // typed over the open mode: it stays open
             GUIWindowManager wm = xui.playerUI.windowManager;
             if (wm == null) return;
@@ -257,8 +268,8 @@ namespace SurvivorCommunity
     /// Round HM1: one HUD panel's part in the Move HUD panels mode (XUiC_ScHomeStatus, XUiC_ScFacilityHud): its ScWindowMover, built
     /// at Init with the window's place then as the default - wherever windows.xml and every UI mod's patches put it (CATUI's,
     /// AshfallUI's, Steelshot UI's), so only a player's drag overrides it; none with MothUI's layout (MothUI's Edit HUD moves the
-    /// panel there). Each refresh it opens a waiting sc ui move, follows the mode's opening and closing (the window raised, a drag
-    /// the closing cut short kept) and keeps the window in its place.
+    /// panel there). Each refresh it follows the mode's opening and closing (the window raised, a drag the closing cut short kept)
+    /// and keeps the window in its place. (A waiting sc ui move is not decided here: FrameTick, every frame.)
     /// </summary>
     internal sealed class ScHudPanel
     {
@@ -298,22 +309,21 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The toolbelt group opened: the window put in its place. A drag its closing cut short (a dialog, the tip window or a
-        /// quest offer closes the toolbelt group, and the mode with it: no DragEnd comes) is kept where it got to, as the mode's
-        /// own closing keeps one (Refresh) - unless the mode is open again by now (then no drag can be under way).
+        /// The toolbelt group opened: the window put in its place. A drag its closing cut short (the ESC menu, a dialog, the tip
+        /// window or a quest offer closes the toolbelt group, and the mode with it: no DragEnd comes) is kept where it got to, as
+        /// the mode's own closing keeps one (Refresh). Whether or not the mode is open again by now: its closing hid the drag
+        /// frame, so no drag can still be under way - only one cut short, which FinishDrag saves (and none is a no-op).
         /// </summary>
         public void OnOpen()
         {
             if (mover == null) return;
-            if (XUiC_ScHudMove.ModeOpen(owner.xui)) mover.EndDrag();
-            else mover.FinishDrag();
+            mover.FinishDrag();
             mover.Place();
         }
 
-        /// <summary>Every refresh: a waiting sc ui move, the mode's start or end, the window's place.</summary>
+        /// <summary>Every refresh: the mode's start or end, the window's place.</summary>
         public void Refresh()
         {
-            XUiC_ScHudMove.Tick(owner.xui);
             if (mover == null) return;
             bool on = XUiC_ScHudMove.ModeOpen(owner.xui);
             if (on != moving)

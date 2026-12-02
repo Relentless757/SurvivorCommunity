@@ -3933,8 +3933,8 @@
 	     put it back. The fix round (review: a panel dragged under this window could not be seen): the window moves too - drag its
 	     title bar (dragBar, a faint tint over the header; ScWindowMover under its own key) out of the way, right-click the bar to
 	     put it back - and its default place is low in the middle instead of above it: anchored to the screen's bottom, 194 to 360
-	     above it, over the toolbelt (vanilla's reaches 84, AshfallUI's frame 94) and CATUI's center stat bars (172), clear of
-	     both panels' default places with every UI mod SC patches for. Vanilla's header and box, vanilla sprites and styles only. -->
+	     above it, over the toolbelt (its XP bar reaches 92, Ashfall UI's 108) and CATUI's center stat bars (173), clear of both
+	     panels' default places with every UI mod SC patches for. Vanilla's header and box, vanilla sprites and styles only. -->
 	<append xpath="/windows">
 		<window name="windowScHudMove" anchor="Bottom" pos="-230,360" width="460" height="166" depth="20" cursor_area="true"
 		        controller="SurvivorCommunity.ScHudMove, SurvivorCommunity">

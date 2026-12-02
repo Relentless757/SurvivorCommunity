@@ -676,15 +676,18 @@ namespace SurvivorCommunity
                 if (open != null) open.ResetPosition();
                 else ScUiLayout.Clear(ScUiLayout.MemberInventory);
                 Output("[SC] the talk card and the member inventory panel: back to their default places");
-                // round HM1: and the two HUD panels
-                if (homePanel != null) homePanel.ResetPosition();
-                else ScUiLayout.Clear(ScUiLayout.HomeStatus);
-                if (facPanel != null) facPanel.ResetPosition();
-                else ScUiLayout.Clear(ScUiLayout.FacilityHud);
-                if (moveWin != null) moveWin.ResetPosition();
-                else ScUiLayout.Clear(ScUiLayout.HudMove);
-                Output("[SC] the Home Status panel, the facility checklist and the Move HUD panels window: back to their default places"
-                       + (XUiC_ScHudMove.Available ? "" : " (MothUI's layout: its Edit HUD places the two panels - reset them there)"));
+                // round HM1: and the two HUD panels and the mode's window (none on a dedicated server: only the no-HUD line below)
+                if (!GameManager.IsDedicatedServer)
+                {
+                    if (homePanel != null) homePanel.ResetPosition();
+                    else ScUiLayout.Clear(ScUiLayout.HomeStatus);
+                    if (facPanel != null) facPanel.ResetPosition();
+                    else ScUiLayout.Clear(ScUiLayout.FacilityHud);
+                    if (moveWin != null) moveWin.ResetPosition();
+                    else ScUiLayout.Clear(ScUiLayout.HudMove);
+                    Output("[SC] the Home Status panel, the facility checklist and the Move HUD panels window: back to their default places"
+                           + (XUiC_ScHudMove.Available ? "" : " (MothUI's layout: its Edit HUD places the two panels - reset them there)"));
+                }
             }
             Output("[SC] places: " + ScUiLayout.Describe());
             Output("[SC] talk card at " + (talk != null ? talk.Where() : "? (no dialog window)"));

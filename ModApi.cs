@@ -168,6 +168,11 @@ namespace SurvivorCommunity
                     ScWeaponWarm.Update();             // NPC weapon models in the background (round wp)
                     ScBarks.Tick();                    // V2: SC's greetings, chatter and raider taunts (each paces itself)
                     ScLooks.NetTick();                 // round MP1: a client asks for the server's looks and rebuilds a body with one (out at once elsewhere)
+#if SC_V34
+                    // round HM1 (final round): a waiting sc ui move decided on the first frame after the console closes - here, not
+                    // from the HUD panels, whose group the ESC menu and dialogs close (a float test a frame while nothing waits)
+                    try { XUiC_ScHudMove.FrameTick(); } catch (Exception e) { ScLog.Once("hud-move-tick", e); }
+#endif
                 });
                 ModEvents.WorldShuttingDown.RegisterHandler((ref ModEvents.SWorldShuttingDownData _d) =>
                 {
