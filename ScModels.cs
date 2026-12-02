@@ -761,6 +761,11 @@ namespace SurvivorCommunity
         internal int FacMissing;
         /// <summary>Server, not saved: each facility as last worked out (ScFacilityKinds.Derive), by facility id.</summary>
         internal Dictionary<string, FacState> FacStates;
+        /// <summary>
+        /// Round FA3a: the day each facility's once-a-day action was last used, by its id (ScFacDay: "gym" for Sparring day; a later
+        /// round's ids too). facday=id:D,... Compared == Today. Any id is kept.
+        /// </summary>
+        public readonly Dictionary<string, int> FacDays = new Dictionary<string, int>(StringComparer.Ordinal);
 
         public int Get(Resource r) { return Stock[(int)r]; }
         public void Set(Resource r, int v) { Stock[(int)r] = Math.Max(0, v); }

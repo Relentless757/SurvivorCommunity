@@ -18,8 +18,8 @@ namespace SurvivorCommunity
     ///   Logistics           an opened bundle holds 0.75 to 0.85 of its packing value, by her stars (ScBundleOpen.ShareNow).
     ///   Bartering           a radio or ally barter costs one bundle less, two from 5 stars (never better than one for one).
     ///   Recon               the radio's scouting marks ReconScoutCount (5) sites instead of RadioScoutCount (3).
-    ///   Fitness             the gym's bonus: waits for #8 (inert).
-    ///   Firearms Instructor the range's bonus: waits for #8 (inert).
+    ///   Fitness             round FA3a: the Gym's Fighting XP x(1 + 0.1 per star) (GymBonus, ScGym).
+    ///   Firearms Instructor round FA3a: the Range's Shooting XP x(1 + 0.1 per star) (RangeBonus, ScRange).
     ///   Entertainment       a round of drinks lifts morale one more per two of her stars (rounded up: +1 at 1-2, +4 at 7);
     ///                       round FA1: the Lounge's morale x(1 + 0.1 per star) (LoungeMoraleMult).
     /// "Her" is the best of that life skill at home (ScSkills.BestSpecialist: a resident, not out on a run). Host only.
@@ -43,6 +43,7 @@ namespace SurvivorCommunity
             lastSave = 0f;
             saveDue = false;
             floorsRaised = repairXpPaid = bundlesCounted = bartersHelped = scoutsHelped = roundsHelped = 0;
+            gymHelped = rangeHelped = 0;                // round FA3a
             bound = false;
             mNextXp = null;
             pEnabled = null;
@@ -273,13 +274,48 @@ namespace SurvivorCommunity
 
         public static float LoungeMoraleMult() { Member who; return LoungeMoraleMult(out who); }
 
-        // ------------------------------------------------------------------ Fitness, Firearms Instructor, the wall (inert) ----
+        // ------------------------------------------------------------------ Fitness, Firearms Instructor (round FA3a), the wall (inert) ----
 
-        /// <summary>#8's gym (inert now): the Fitness specialist's bonus to what training there gives.</summary>
-        public static float GymBonus() { return 0f; }
+        /// <summary>
+        /// Round FA3a (ScGym): the Fitness specialist's bonus to what the Gym gives - FitnessGymPerStar (0.1) per star of the best
+        /// trainer at home (0 with none; 0.7 with a 7-star one). who: that trainer, or null.
+        /// </summary>
+        public static float GymBonus(out Member who)
+        {
+            int stars = ScSkills.BestSpecialist(Specialty.Fitness, out who);
+            if (stars <= 0 || ScConfig.FitnessGymPerStar <= 0f) { who = null; return 0f; }
+            return ScConfig.FitnessGymPerStar * Math.Min(Member.MaxStars, stars);
+        }
 
-        /// <summary>#8's range (inert now): the Firearms Instructor's bonus to what training there gives.</summary>
-        public static float RangeBonus() { return 0f; }
+        public static float GymBonus() { Member who; return GymBonus(out who); }
+
+        /// <summary>Round FA3a (ScRange): the Firearms Instructor's bonus to what the Range gives - FirearmsRangePerStar (0.1) per star.</summary>
+        public static float RangeBonus(out Member who)
+        {
+            int stars = ScSkills.BestSpecialist(Specialty.FirearmsInstructor, out who);
+            if (stars <= 0 || ScConfig.FirearmsRangePerStar <= 0f) { who = null; return 0f; }
+            return ScConfig.FirearmsRangePerStar * Math.Min(Member.MaxStars, stars);
+        }
+
+        public static float RangeBonus() { Member who; return RangeBonus(out who); }
+
+        /// <summary>Round FA3a: the Gym trained the residents (the rollover, Sparring day): the trainer learns (LifeSkillUseXp).</summary>
+        public static void OnGymTrained(Member trainer)
+        {
+            if (trainer == null) return;
+            gymHelped++;
+            Pay(trainer, ScConfig.LifeSkillUseXp);
+        }
+
+        /// <summary>Round FA3a: the Range trained the residents (the rollover): the instructor learns (LifeSkillUseXp).</summary>
+        public static void OnRangeTrained(Member instructor)
+        {
+            if (instructor == null) return;
+            rangeHelped++;
+            Pay(instructor, ScConfig.LifeSkillUseXp);
+        }
+
+        private static int gymHelped, rangeHelped;     // round FA3a: sc spec's counts
 
         /// <summary>#14's wall (inert now): how much faster the builders work with Construction members on it.</summary>
         public static float WallBuildMult() { return 1f; }
@@ -418,6 +454,7 @@ namespace SurvivorCommunity
         {
             return "Construction tiers raised " + floorsRaised + ", Construction XP from repairs " + repairXpPaid + ", bundles counted for Logistics " + bundlesCounted
                    + ", barters helped " + bartersHelped + ", scoutings helped " + scoutsHelped + ", rounds of drinks helped " + roundsHelped
+                   + ", gym days trained " + gymHelped + ", range days trained " + rangeHelped             // round FA3a
                    + (saveDue ? " (XP waiting for the next save)" : "");
         }
 

@@ -25,12 +25,14 @@ namespace SurvivorCommunity
         /// <summary>#14 Auto-built perimeter wall: Construction's build speed (its repair tiers are live now).</summary>
         public const string Wall = "wall";
 
-        /// <summary>Does the community have this feature yet? None of them existed in round m1t; round FA1 builds the Lounge.</summary>
+        /// <summary>Does the community have this feature yet? None of them existed in round m1t; round FA1 builds the Lounge, round FA3a the Gym and the Range.</summary>
         public static bool Has(string feature)
         {
             switch (feature)
             {
                 case Lounge: return true;          // round FA1: the Lounge (ScLounge), Entertainment's multiplier is live
+                case Gym: return true;             // round FA3a: the Gym (ScGym): Brawler and Fitness are live
+                case Range: return true;           // round FA3a: the Range (ScRange): Gun Nut and Firearms Instructor (its XP after a fired bout, FA3b)
                 default: return false;
             }
         }
@@ -66,8 +68,8 @@ namespace SurvivorCommunity
     ///   Fast Healer    heal=0.5       ScStockpile.DailyConsume and ScDefence.Settle: her injury heals with no Meds bundle half the time.
     ///   Iron Stomach   sickness=0     needs the latrine (#8): stored, inert.
     ///   Bookworm       books=1.5      ScBooks.AfterLevel: the specialty XP a magazine pays.
-    ///   Gun Nut        rangexp=1.5    needs the range (#8): stored, inert.
-    ///   Brawler        gymxp=1.5      needs the gym (#8): stored, inert.
+    ///   Gun Nut        rangexp=1.5    round FA3a: the Range's Shooting XP x1.5 (ScRange; earned after a fired bout, FA3b).
+    ///   Brawler        gymxp=1.5      round FA3a: the Gym's Fighting XP x1.5 (ScGym, the rollover and Sparring day).
     ///   Squeamish      nomedic=1      never Medicine (ScSkills.RollStart, sc spec), never a resident medic (ScDowned, BestSpecialist),
     ///                                 never 0-XNPCCore's party medic (ApplyBody clears SdcsMedicRole).
     ///   Clumsy         wear=1.5       ApplyBody stamps sc_toolwear 0.5; buffSCSkills turns it into DegradationPerUse +50% on
@@ -179,7 +181,7 @@ namespace SurvivorCommunity
             return f;
         }
 
-        /// <summary>Gun Nut - for #8's range (inert now): her Shooting XP there x this.</summary>
+        /// <summary>Gun Nut - round FA3a's range (ScRange): her Shooting XP there x this.</summary>
         public static float RangeXpMult(Member m)
         {
             float f = 1f;
@@ -188,7 +190,7 @@ namespace SurvivorCommunity
             return f;
         }
 
-        /// <summary>Brawler - for #8's gym (inert now): her Fighting XP there x this.</summary>
+        /// <summary>Brawler - round FA3a's gym (ScGym): her Fighting XP there x this.</summary>
         public static float GymXpMult(Member m)
         {
             float f = 1f;

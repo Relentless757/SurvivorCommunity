@@ -363,6 +363,54 @@
 			<property name="FridgeHumNeedsPower" value="true" />
 			<property name="FridgeHumBlocks" value="cntRetroFridge,cntFridgeStainlessSteel" />
 
+			<!-- round FA3a (2026-12-02), THE GYM AND THE RANGE: two more rows of the Facilities tab, built like the Lounge (a site
+			     of FacilitySpan up or down, the best one counts, levels 2 and 3 bought for FacilityLevelCost with a kit each).
+			     GYM: GymBlocks (name prefixes, minus GymBlocksExclude) are the equipment; any piece anchors the gym, pieces within
+			     GymRadius count, levels 1, 2, 3 need GymLevelPieces pieces. Craft "Gym Equipment" at a workbench (a weight bar, a
+			     bench press or a treadmill). At each day's rollover every resident at home gains GymFightingXp Fighting XP at
+			     levels 1, 2, 3, times 1 + FitnessGymPerStar per star of the best Fitness trainer at home (at most 7), times the
+			     Brawler trait's multiplier. The trainer earns LifeSkillUseXp for each day she trained them.
+			     SPARRING DAY (the Gym row's button, once a day): SparringFood food for +SparringXp Fighting XP (with the trainer's
+			     and Brawler's multipliers) for the SparringMembers residents at home with the lowest Fighting below its top;
+			     SparringNeedsGym: only with a gym of level 1 or more.
+			     RANGE: RangeBlocks (prefixes, minus RangeBlocksExclude) are the targets. A target counts only with a lane: at least
+			     RangeLaneMin blocks in front of it that a bullet passes, two blocks high, checked up to RangeLaneMax blocks out (at
+			     most 31), and a spot to stand (two free blocks over solid ground) at least RangeStandMin blocks back in that lane.
+			     RangeTwoSidedBlocks (prefixes) are shot from either side; posters only from the front. The lanes are read with the
+			     home scan, block reads only; a target in a part of the base that is not loaded keeps the lane it had. Targets with a
+			     lane within RangeRadius of one another count; levels 1, 2, 3 need RangeLevelTargets targets. Craft "Range Targets"
+			     in the backpack (a shooting range target or a target poster; it faces you when placed).
+			     At each rollover every resident at home gains RangeShootingXp Shooting XP at levels 1, 2, 3, times 1 +
+			     FirearmsRangePerStar per star of the best Firearms Instructor at home, times the Gun Nut trait's multiplier.
+			     RangeXpNeedsBout: only residents who fired a practice bout that day (target practice comes in a later round, so
+			     until then the range gives no Shooting XP); false: everyone at home, with no bout.
+			     GymKit2 / GymKit3 / RangeKit2 / RangeKit3: what buying level 2 / 3 gives (item:count,...; "none": nothing). -->
+			<property name="GymBlocks" value="decoWeightBar,decoTreadmill,decoBenchPress" />
+			<property name="GymBlocksExclude" value="" />
+			<property name="GymRadius" value="5" />
+			<property name="GymLevelPieces" value="1,2,3" />
+			<property name="GymFightingXp" value="2,4,6" />
+			<property name="GymKit2" value="scGymEquipmentHelper:1" />
+			<property name="GymKit3" value="scGymEquipmentHelper:1" />
+			<property name="FitnessGymPerStar" value="0.1" />
+			<property name="SparringFood" value="2" />
+			<property name="SparringXp" value="10" />
+			<property name="SparringMembers" value="4" />
+			<property name="SparringNeedsGym" value="true" />
+			<property name="RangeBlocks" value="shootingRangeTarget,targetPoster" />
+			<property name="RangeBlocksExclude" value="" />
+			<property name="RangeTwoSidedBlocks" value="shootingRangeTarget" />
+			<property name="RangeRadius" value="8" />
+			<property name="RangeLaneMin" value="3" />
+			<property name="RangeLaneMax" value="20" />
+			<property name="RangeStandMin" value="3" />
+			<property name="RangeLevelTargets" value="1,2,3" />
+			<property name="RangeShootingXp" value="6,12,18" />
+			<property name="RangeXpNeedsBout" value="true" />
+			<property name="RangeKit2" value="scRangeTargetHelper:1" />
+			<property name="RangeKit3" value="scRangeTargetHelper:1" />
+			<property name="FirearmsRangePerStar" value="0.1" />
+
 			<!-- morale consequences -->
 			<property name="LowMoraleDays" value="2" />
 			<!-- a member unseen this many days while the base is loaded is written off -->
@@ -2043,8 +2091,10 @@
 			     for a barter, a scouting or a round of drinks her skill improved. Fitness and Firearms Instructor wait
 			     for the gym and the range, so they weigh 0 until those exist (the user, 2026-11-21: a skill that does nothing
 			     yet should not roll; survivors who already have one keep it); Construction's wall waits for that feature.
-			     Round FA1: Entertainment also multiplies the Lounge's morale (EntertainmentLoungePerStar, with the Lounge's settings). -->
-			<property name="SpecialtyWeights" value="Medicine:3,Cooking:3,Mechanics:3,Gardening:3,Chemistry:3,Craftsmanship:3,Construction:2,Logistics:2,Bartering:2,Recon:2,Entertainment:2,Fitness:0,FirearmsInstructor:0" />
+			     Round FA1: Entertainment also multiplies the Lounge's morale (EntertainmentLoungePerStar, with the Lounge's settings).
+			     Round FA3a: the gym and the range exist, so Fitness and Firearms Instructor weigh 2 like the other life skills
+			     (FitnessGymPerStar and FirearmsRangePerStar are with the Gym's and the Range's settings). -->
+			<property name="SpecialtyWeights" value="Medicine:3,Cooking:3,Mechanics:3,Gardening:3,Chemistry:3,Craftsmanship:3,Construction:2,Logistics:2,Bartering:2,Recon:2,Entertainment:2,Fitness:2,FirearmsInstructor:2" />
 			<property name="LogisticsShareTop" value="0.85" />
 			<property name="LogisticsXpPerBundle" value="1" />
 			<property name="BarteringCutByStars" value="1,1,1,1,2,2,2" />
@@ -3634,6 +3684,37 @@
 			<property name="SortOrder2" value="0900" />
 			<property name="Group" value="Basics,Building,advBuilding,Science" />
 			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
+		</block>
+	</append>
+	<!-- Round FA3a (2026-12-02): the Gym's equipment and the Range's targets. Vanilla has no recipe for either: these helpers
+	     (vanilla's toilet helper's pattern: SelectAlternates places the listed vanilla blocks, with their own models) are
+	     crafted (recipes.xml). The target helper places targets facing the player, square to the grid, so a lane lines up. -->
+	<append xpath="/blocks">
+		<block name="scGymEquipmentHelper">
+			<property name="Extends" value="decoWeightBar" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CustomIcon" value="decoWeightBar" />
+			<property name="ItemTypeIcon" value="all_blocks" />
+			<property name="DescriptionKey" value="scGymEquipmentHelperDesc" />
+			<property name="SelectAlternates" value="true" />
+			<property name="PlaceAltBlockValue" value="decoWeightBar,decoBenchPress,decoTreadmill" />
+			<property name="SortOrder1" value="U200" />
+			<property name="SortOrder2" value="0903" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_playerHelpers" />
+		</block>
+		<block name="scRangeTargetHelper">
+			<property name="Extends" value="shootingRangeTarget" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CustomIcon" value="shootingRangeTarget" />
+			<property name="ItemTypeIcon" value="all_blocks" />
+			<property name="DescriptionKey" value="scRangeTargetHelperDesc" />
+			<property name="SelectAlternates" value="true" />
+			<property name="PlaceAltBlockValue" value="shootingRangeTarget,targetPoster1,targetPoster2" />
+			<property name="Place" value="TowardsPlacerInverted" />
+			<property name="AllowedRotations" value="Basic90" />
+			<property name="SortOrder1" value="U200" />
+			<property name="SortOrder2" value="0904" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_playerHelpers" />
 		</block>
 	</append>
 	<!-- BEGIN GENERATED: XnpcWeapons IZY Classic (Tools/gen_arsenal.py) -->

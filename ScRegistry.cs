@@ -1849,6 +1849,7 @@ namespace SurvivorCommunity
                 case "scansites": case "lightsout": case "lastattack": case "towers": ScFacilityTab.ParseKey(c, key, val); break;
                 // round FA1: the new facilities' pieces (server only), bought levels, pits and the latrines' clean clock (keys an older build ignores)
                 case "facpieces": case "faclevels": case "latrinepits": case "latrineclean": case "faclit": ScFacilityKinds.ParseKey(c, key, val); break;
+                case "facday": ScFacDay.Parse(c, val); break;                     // round FA3a: each facility's once-a-day action (gym:D,...; any id kept)
                 case "grudge": ScRelations.ParseGrudge(c, val); break;           // round MP6 (part relations): a player its people hold a grudge against
                 // round IN1: each player's Influence with the community (infl=pid:balance[:g]) and its shared pool while on (inflpool=N);
                 // an older build has no case for them (this switch has no default), so it ignores them and drops them at its next save
@@ -2499,6 +2500,7 @@ namespace SurvivorCommunity
             if (c.RationDay >= 0) sb.AppendLine("rationday=" + c.RationDay);
             ScFacilityTab.WriteKeys(c, sb);       // round m1f: scansites=, lightsout=, lastattack=, towers=
             ScFacilityKinds.WriteKeys(c, sb, forClients);   // round FA1: facpieces= (never to a client), faclevels=, latrinepits=, latrineclean=
+            ScFacDay.Write(c, sb);                          // round FA3a: facday= (clients too: the tab's "held today")
             ScRelations.WriteGrudges(sb, c, forClients);    // round MP6 (part relations): grudge= (never to a client)
             ScInfluence.Write(sb, c, forClients);           // round IN1: inflpool= and infl= (never to a client)
             if (legacy) WriteEnclaveIds(sb, WorldState);                   // round MP6 (core): enclaveid=, enclaveseed= (the world's)

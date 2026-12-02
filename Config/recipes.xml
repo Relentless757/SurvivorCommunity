@@ -58,6 +58,19 @@
 			<ingredient name="resourceScrapIron" count="4"/>
 		</recipe>
 	</append>
+	<!-- Round FA3a (2026-12-02): the Gym's equipment (forged iron, pipes and springs) at a workbench, the Range's targets (wood and
+	     paper) in the backpack; no schematic for either. -->
+	<append xpath="/recipes">
+		<recipe name="scGymEquipmentHelper" count="1" craft_time="60" craft_area="workbench" tags="workbenchCrafting">
+			<ingredient name="resourceForgedIron" count="8"/>
+			<ingredient name="resourceMetalPipe" count="4"/>
+			<ingredient name="resourceSpring" count="4"/>
+		</recipe>
+		<recipe name="scRangeTargetHelper" count="1" craft_time="20" tags="packMuleCrafting">
+			<ingredient name="resourceWood" count="8"/>
+			<ingredient name="resourcePaper" count="4"/>
+		</recipe>
+	</append>
 	<!-- The Watch post (base defence D3): cheap, crafted in the backpack. Since 2026-10-07 it is the shape family's helper
 	     (any shape from the shape menu); the old cube scWatchPost is no longer crafted. -->
 	<append xpath="/recipes">

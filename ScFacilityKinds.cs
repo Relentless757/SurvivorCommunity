@@ -8,8 +8,7 @@ namespace SurvivorCommunity
 {
     /// <summary>
     /// Round FA1: one facility piece the home scan saw - its kind (ScFacilityKinds' table index), its world position (the parent
-    /// cell), its rotation and its kind's extra (Aux: bit 0 lit, for a powered piece; a later round's range target keeps its lane
-    /// length above it).
+    /// cell), its rotation and its kind's extra (Aux: bit 0 lit, for a powered piece; round FA3a: a range target's lane, ScRange.PackAux).
     /// </summary>
     public struct FacPiece : IEquatable<FacPiece>
     {
@@ -58,6 +57,11 @@ namespace SurvivorCommunity
         /// value below 0 means "not known now" and keeps the Aux the piece had at the last scan.
         /// </summary>
         public Func<Chunk, Vector3i, BlockValue, int> AuxOf;
+        /// <summary>
+        /// Round FA3a: does a piece count now (its Aux and rotation read by the kind's own rule: a range target only with a clear lane)?
+        /// Null: always. One that does not counts nowhere (Off; OffIn in the chosen site), like an unlit powered piece. Pure.
+        /// </summary>
+        public Func<FacPiece, bool> Counts;
     }
 
     /// <summary>
@@ -88,6 +92,11 @@ namespace SurvivorCommunity
         /// working toward still needs. Any machine (a client reads its copy). Null: the facility has no checklist.
         /// </summary>
         public Func<FacState, List<FacCheck>> Checklist;
+        /// <summary>
+        /// Round FA3a: with no counted anchor, a piece of an anchor kind that does not count now (a range target without a clear lane)
+        /// still holds a level-0 site (HasSite, Allowed 0), so the checklist shows beside it and names what is missing.
+        /// </summary>
+        public bool OffSite;
     }
 
     /// <summary>Round FA1: one row of the facility checklist HUD - its words and whether it is done, still to do, or only a note.</summary>
@@ -187,6 +196,8 @@ namespace SurvivorCommunity
                 Extras = s => ScLatrine.Extras(s),
             });
             ScKitchen.Register();      // round KS1: the stoves, the fridges and the Kitchen
+            ScGym.Register();          // round FA3a: the gym equipment and the Gym
+            ScRange.Register();        // round FA3a: the targets (with their lanes) and the Range
         }
 
         // ------------------------------------------------------------------ the registry ----
@@ -655,6 +666,7 @@ namespace SurvivorCommunity
                     if (k < 0) continue;
                     FacKind fk = Kind(f.Kind);
                     if (fk != null && fk.Powered && (f.Aux & AuxLit) == 0) { st.Off[k]++; unlit.Add(new KeyValuePair<FacPiece, int>(f, k)); continue; }
+                    if (fk != null && fk.Counts != null && !fk.Counts(f)) { st.Off[k]++; unlit.Add(new KeyValuePair<FacPiece, int>(f, k)); continue; }   // round FA3a
                     counted.Add(f);
                     slot.Add(k);
                 }
@@ -708,6 +720,7 @@ namespace SurvivorCommunity
                     bestA = anchors[ai]; bestLv = lv; bestN = n; bestIn = inK; bestMask = mask;
                 }
             }
+            if (bestA < 0 && def.OffSite) OffSite(def, st, unlit, r, v);     // round FA3a: a level-0 site at a piece that does not count
             if (bestA < 0)
             {
                 for (int j = 0; j < counted.Count; j++) st.Out[slot[j]]++;
@@ -723,6 +736,40 @@ namespace SurvivorCommunity
             foreach (KeyValuePair<FacPiece, int> u in unlit)
                 if (Math.Abs(u.Key.X - an.X) <= r && Math.Abs(u.Key.Z - an.Z) <= r && Math.Abs(u.Key.Y - an.Y) <= v) st.OffIn[u.Value]++;
             return st;
+        }
+
+        /// <summary>
+        /// Round FA3a (FacDef.OffSite): with no counted anchor, the piece of an anchor kind that does not count now with the most such
+        /// pieces around it (Radius, Span) holds a level-0 site - a tie to the lowest (x, z, y) - and OffIn counts those pieces.
+        /// </summary>
+        private static void OffSite(FacDef def, FacState st, List<KeyValuePair<FacPiece, int>> off, int r, int v)
+        {
+            int best = -1, bestN = -1;
+            for (int i = 0; i < off.Count; i++)
+            {
+                FacPiece a = off[i].Key;
+                FacKind fk = Kind(a.Kind);
+                if (fk == null || !fk.Anchor) continue;
+                int n = 0;
+                foreach (KeyValuePair<FacPiece, int> u in off)
+                    if (Math.Abs(u.Key.X - a.X) <= r && Math.Abs(u.Key.Z - a.Z) <= r && Math.Abs(u.Key.Y - a.Y) <= v) n++;
+                if (best >= 0)
+                {
+                    FacPiece b = off[best].Key;
+                    bool lower = a.X < b.X || (a.X == b.X && (a.Z < b.Z || (a.Z == b.Z && a.Y < b.Y)));
+                    if (n < bestN || (n == bestN && !lower)) continue;
+                }
+                best = i;
+                bestN = n;
+            }
+            if (best < 0) return;
+            FacPiece an = off[best].Key;
+            st.HasSite = true;
+            st.Anchor = an.Pos;
+            st.Allowed = 0;
+            st.InSite = 0;
+            foreach (KeyValuePair<FacPiece, int> u in off)
+                if (Math.Abs(u.Key.X - an.X) <= r && Math.Abs(u.Key.Z - an.Z) <= r && Math.Abs(u.Key.Y - an.Y) <= v) st.OffIn[u.Value]++;
         }
 
         /// <summary>Is a better than b (the level it allows, then its pieces)? Derive's "rise, not fall".</summary>
@@ -1350,10 +1397,12 @@ namespace SurvivorCommunity
                 string inText = CountsText(d.Id, s.In), outText = CountsText(d.Id, s.Out), offText = CountsText(d.Id, s.Off);
                 if (inText.Length > 0) sb.Append(" - ").Append(inText);
                 if (outText.Length > 0) sb.Append("; too far: ").Append(outText);
-                if (offText.Length > 0) sb.Append("; not lit: ").Append(offText);
+                if (offText.Length > 0) sb.Append(d.Id == ScRange.Id ? "; no clear lane: " : "; not lit: ").Append(offText);     // round FA3a: the range's Off
                 o.Add(sb.ToString());
                 if (d.Id == Latrine) o.Add("    " + ScLatrine.ConsoleLine());
                 if (d.Id == ScKitchen.Id) o.Add("    " + ScKitchen.ConsoleLine());
+                if (d.Id == ScGym.Id) o.Add("    " + ScGym.ConsoleLine());          // round FA3a
+                if (d.Id == ScRange.Id) o.Add("    " + ScRange.ConsoleLine());      // round FA3a
             }
             if (pieces)
             {
@@ -1361,7 +1410,8 @@ namespace SurvivorCommunity
                 {
                     FacKind k = Kind(f.Kind);
                     o.Add("    " + (k != null ? k.Id : "?") + " at " + f.X + " " + f.Y + " " + f.Z + " rot " + f.Rot + (f.Aux != 0 ? " aux " + f.Aux : "")
-                          + (k != null && k.Powered ? ((f.Aux & AuxLit) != 0 ? " (lit)" : " (not lit)") : ""));
+                          + (k != null && k.Powered ? ((f.Aux & AuxLit) != 0 ? " (lit)" : " (not lit)") : "")
+                          + (k != null && k.Id == ScRange.KindTarget ? " - " + ScRange.Describe(f) : ""));      // round FA3a: the lane
                 }
             }
             return o;

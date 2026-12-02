@@ -108,6 +108,8 @@ namespace SurvivorCommunity
             new KeyValuePair<string, FacilityProvider>(Kitchen, AddKitchen),      // round KS1: was the Campfire row (ScFacilityTabKitchen.cs)
             new KeyValuePair<string, FacilityProvider>(Latrine, AddLatrine),      // round FA1 (ScFacilityTabRows.cs)
             new KeyValuePair<string, FacilityProvider>(Lounge, AddLounge),
+            new KeyValuePair<string, FacilityProvider>(Gym, AddGym),              // round FA3a (ScFacilityTabTraining.cs)
+            new KeyValuePair<string, FacilityProvider>(Range, AddRange),
             new KeyValuePair<string, FacilityProvider>(Radio, AddRadio),
             new KeyValuePair<string, FacilityProvider>(Watch, AddWatch),
             new KeyValuePair<string, FacilityProvider>(Tower, AddTower),

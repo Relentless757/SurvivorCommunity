@@ -141,6 +141,8 @@ namespace SurvivorCommunity
                 ScFacilityTab.Reset();                 // round m1f: the Facilities tab
                 ScFacilityKinds.Reset();               // round FA1: a client's copy of the new facilities (faclv=)
                 Patches_Kitchen.Reset();               // round KS1: the kitchen hooks' counters and the fridge table
+                ScGym.Reset();                         // round FA3a: the gym's session counts
+                ScRange.Reset();                       // round FA3a: the practice bouts noted this session, the lane counts
                 ScLightsOut.Reset();                   // round m1f (BD1): Lights out
                 ScWatchFatigue.Reset();                // round m1f (BD1): watch fatigue's last terms
                 ScSalvage.Reset();                     // round m1f (BD1): salvage's noted horde size

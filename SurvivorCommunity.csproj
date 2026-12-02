@@ -560,6 +560,13 @@
     <Compile Include="ScStoveRepair.cs" />
     <Compile Include="ScFacilityTabKitchen.cs" />
     <Compile Include="XUiC_ScStove.cs" />
+    <!-- round FA3a (2026-12-02): the Gym and the Range (target lanes in the scan), daily training XP, the Sparring day, the
+         community's once-a-day facility actions (facday=) and their Facilities tab rows -->
+    <Compile Include="ScConfigTraining.cs" />
+    <Compile Include="ScFacDay.cs" />
+    <Compile Include="ScGym.cs" />
+    <Compile Include="ScRange.cs" />
+    <Compile Include="ScFacilityTabTraining.cs" />
   </ItemGroup>
   <!-- round MP2 (part W): the server's side of the community window, the Facilities tab, the Watch post and well radials -->
   <ItemGroup Condition="'$(ScGame)'=='34'">

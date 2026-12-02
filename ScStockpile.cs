@@ -559,6 +559,11 @@ namespace SurvivorCommunity
 
             // Wits: every day lived
             foreach (var m in ScRegistry.Members.Values) ScSkills.AddXp(m, Skill.Wits, ScConfig.DailyWitsXp);
+            // round FA3a: the Gym's Fighting XP and the Range's Shooting XP for the residents at home (ScGym, ScRange); their lines
+            // go at the end of the day's summary, after what was used
+            var training = new StringBuilder();
+            ScGym.Daily(day, training);
+            ScRange.Daily(day, training);
 
             // ammo: no daily upkeep (decision D3, the weapons task's W3 call: ammo is spent only by shooting). The
             // survivors' guns are finite and are refilled from the stockpile only when they run low in the base or at an
@@ -587,6 +592,7 @@ namespace SurvivorCommunity
             if (selfHealed > 0) summary.Append(' ').Append(string.Format(Localization.Get("scDailySelfHealed"), selfHealed));   // round m1t
 #endif
             if (dryAmmo) summary.Append(' ').Append(Localization.Get("scDailyNoAmmo"));
+            if (training.Length > 0) summary.Append(' ').Append(training);     // round FA3a
         }
 
         // ---- round HC1: hunger and thirst follow the stockpile on a day that began short ----
