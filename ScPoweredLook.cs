@@ -287,8 +287,7 @@ namespace SurvivorCommunity
         /// made on first use, destroyed when the model is pooled. Round kf1: the spec's tint (FlameColor on every copy's particles,
         /// whose own color over lifetime then keeps only its fading; FlameLight on the kept light) is set as each copy is made
         /// (LightLOD only writes a light's intensity and range, never its color). A particle the game did not load is checked
-        /// first
-        /// (ParticleEffect.IsAvailable): GetDynamicTransform would log an error on every lit stove.
+        /// first (ParticleEffect.IsAvailable): GetDynamicTransform would log an error on every lit stove.
         /// </summary>
         private void ShowFlames(ScLookSpec _spec, bool _on)
         {
