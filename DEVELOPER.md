@@ -5885,12 +5885,22 @@ review's three included). No new save key.
 The user's ask (facilities plan decision 79): the Home Status panel (`XUiC_ScHomeStatus`, `windowScHomeStatus`) and the
 facility checklist (`XUiC_ScFacilityHud`, `windowScFacilityHud`) move like the talk card, with round n11's `ScWindowMover`.
 
-- **The mode:** `XUiC_ScHudMove` (`windowScHudMove`, hand-written, anchored at the center, depth 20; its own modal group
-  `schudmove` in `xui.xml`, no `actionset` attribute, no `close_compass_on_open`). Opened by the community window's
-  `btnMoveHud` (`XUiC_ScCommunityHudMove.cs`, generated in the footer by `Tools/generate_community_ui.py`, shown by
-  `{hudmovevisible}`) and by `sc ui move` / `scl ui move`. The console path is deferred (`RequestFromConsole`, `Tick` from the
-  panels' refresh): with `GUIWindowConsole` open the cursor controller passes no mouse button to NGUI, and the Esc that closes
-  the console must not close the mode. It opens once the console is closed and no modal window is up, within 60 s.
+- **The mode:** `XUiC_ScHudMove` (`windowScHudMove`, hand-written, 460 x 166, depth 20; its own modal group `schudmove` in
+  `xui.xml`, no `actionset` attribute, no `close_compass_on_open`). Opened by the community window's `btnMoveHud`
+  (`XUiC_ScCommunityHudMove.cs`, generated in the footer by `Tools/generate_community_ui.py`, shown by `{hudmovevisible}`) and
+  by `sc ui move` / `scl ui move`. The console path is deferred (`RequestFromConsole`, `Tick` from the panels' refresh): with
+  `GUIWindowConsole` open the cursor controller passes no mouse button to NGUI, and the Esc that closes the console must not
+  close the mode. The panels' first refresh after the console closes decides, once: the mode opens, or, with a modal window
+  up then (the console itself is not modal: `GUIWindowConsole.Open` passes `_bModal: false`), the request is dropped with
+  `scHudMoveBusy` instead of opening the mode whenever that window closes. A request is for the screen and player that typed
+  it (`requestXui`, `requestPlayer`), dropped on world exit (`DropRequest` from ModApi's `WorldShuttingDown`), and lapses
+  after 60 s (the HUD hidden all along).
+- **The mode's own window moves** (the fix round: a panel dragged under it could not be seen): its `dragBar`, a faint
+  (alpha 8, `globalopacitymod="0"`) unsized sprite over the header, drags it with its own `ScWindowMover` under
+  `ScUiLayout.HudMove` (`hudmove=`); right-click puts it back, `OnClose` keeps a drag Esc cut short (`FinishDrag`), `Update`
+  re-places it between drags. Its default place is anchored at the screen's bottom, 194 to 360 above it: over the toolbelt
+  (vanilla's reaches 92, Ashfall UI's frame 108) and CATUI's center stat bars (173), clear of both panels' default places
+  at 16:9 and 4:3 with every UI-mod set (the replay checks all of it).
 - **Why it works** (vanilla 3.4): a modal group without an action-set attribute pushes the GUI action set, so the cursor
   shows; a modal window does not close the HUD's `toolbelt` group (only the ESC menu, a dialog, the tip window and a quest
   offer do), and `XUiController.Pressed` / `Dragged` have no modal gate. NGUI gives a press to the hit with the highest
@@ -5907,19 +5917,24 @@ facility checklist (`XUiC_ScFacilityHud`, `windowScFacilityHud`) move like the t
   with MothUI's layout (`ScMothUI.Layout`: MothUI's Edit HUD owns the panels there, and SC never calls `Place`). Each refresh
   (and at once when `XUiC_ScHudMove.Version` changes) it runs `Tick`, follows the mode (raise, or lower and
   `ScWindowMover.FinishDrag`: closing the mode mid-drag hides the frame, and NGUI sends nothing to an inactive object, so no
-  DragEnd comes) and calls `Place` between drags (a saved place, else the default, clamped on screen).
+  DragEnd comes) and calls `Place` between drags (a saved place, else the default, clamped on screen - the default too, so a
+  narrow screen or a large UI scale no longer pushes a panel past the edge). When the toolbelt group reopens (`OnOpen`) a
+  drag its closing cut short - a dialog, the tip window or a quest offer closes it, and the mode with it - is kept too
+  (`FinishDrag`, unless the mode is open again).
 - **In the mode** both panels show whatever their setting, the zone or the open modal: Home Status with real values when
   the registry is ready and has a home, else `Sample()` (a dash in every cell, no noise or Influence); the checklist with the
   site the player stands in, else `Sample()` (its title, `scHudMoveSampleLevel`, three rows). The mode's note line names a
   panel whose setting is off.
-- **Places:** `ScUiLayout.HomeStatus` / `FacilityHud` (`homestatus=`, `facilityhud=` in the player's `ui_layout.txt`).
-  `sc ui reset` resets both (through `OnHud()`, the toolbelt group's controller), `sc ui` prints `Where()`.
+- **Places:** `ScUiLayout.HomeStatus` / `FacilityHud` / `HudMove` (`homestatus=`, `facilityhud=`, `hudmove=` in the
+  player's `ui_layout.txt`). `sc ui reset` resets all three (through `OnHud()`, the toolbelt group's controller, and
+  `XUiC_ScHudMove.Find()`), `sc ui` prints `Where()` (on a dedicated server's own console: a line saying it has no HUD).
 - **Also:** `Quest::HandleUnlockPOI` (round r2's `Patch_RescueNoUnlock`) is in `ExpectedTargets` now (273).
-- **Checks** (offline): `hm1h` (25 checks: the keys, every binding of the three windows answered by a fresh controller -
+- **Checks** (offline): `hm1h` (29 checks: the keys, every binding of the three windows answered by a fresh controller -
   built without Unity: C# runs a class's field initializers before the base constructor, whose ProfilerMarkers throw outside
-  the engine - the sample values, the MothUI gate, the members the round relies on) and an XML replay on vanilla 3.4 for each
-  UI mod set, with CATUI's and Ashfall UI's live configs after SC's (the frames untouched by their patches; Ashfall UI's
-  generic dialog dressing reaches the mode's window). Not offline: the clamp (it needs the UI camera) and NGUI's input.
+  the engine - the sample values, the MothUI gate, the members the round relies on, `DropRequest`) and an XML replay on
+  vanilla 3.4 for each UI mod set, with CATUI's and Ashfall UI's live configs after SC's (the frames and the `dragBar`
+  untouched by their patches; Ashfall UI's generic dialog dressing reaches the mode's window; the mode window's place against
+  the panels and the bottom HUD). Not offline: the clamp (it needs the UI camera) and NGUI's input.
 
 ## How it hangs together (for modders)
 

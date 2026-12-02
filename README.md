@@ -1311,8 +1311,9 @@ It hides while a menu is open, and with the HUD (F7).
 **Moving it:** press **Move HUD panels** at the bottom of the community window (section 17), or type `sc ui move` in the
 console. The Home Status panel and the facility checklist both show, framed in gold, with sample values when they have
 nothing to show (also when you turned one off in the settings): drag a panel where you want it, right-click a panel to put it
-back, and press **Done** or Esc. They stay there across worlds and saves; `sc ui reset` puts them back. With MothUI (and not
-Ashfall UI) its Edit HUD moves them instead, and the button is hidden.
+back, and press **Done** or Esc. The mode's small window moves too: drag its title bar if it is in the way. They stay there
+across worlds and saves, and always fully on screen; `sc ui reset` puts them back. With MothUI (and not Ashfall UI) its Edit
+HUD moves them instead, and the button is hidden.
 
 ### Noise and attention
 
