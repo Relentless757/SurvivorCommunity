@@ -33,11 +33,13 @@ public class BlockScPoweredProp : BlockPowered
     public string PoweredChild;
     public string PoweredLoop;
     public bool MuteModelAudio;
+    /// <summary>Round KS1: the four properties as the shared look description (SurvivorCommunity.ScPoweredLook shows it).</summary>
+    public SurvivorCommunity.ScLookSpec Look = new SurvivorCommunity.ScLookSpec();
 
     /// <summary>Does this block change its model at all (else no component is ever added)?</summary>
     public bool HasLook
     {
-        get { return PoweredEmission || MuteModelAudio || PoweredChild != null || PoweredLoop != null; }
+        get { return Look != null && Look.Any; }
     }
 
     public static bool IsOn(BlockValue _blockValue)
@@ -52,6 +54,7 @@ public class BlockScPoweredProp : BlockPowered
         Properties.ParseBool("MuteModelAudio", ref MuteModelAudio);
         PoweredChild = Prop("PoweredChild");
         PoweredLoop = Prop("PoweredLoop");
+        Look = new SurvivorCommunity.ScLookSpec { Emission = PoweredEmission, Child = PoweredChild, Loop = PoweredLoop, MuteModelAudio = MuteModelAudio };
     }
 
     private string Prop(string _name)
@@ -171,6 +174,6 @@ public class BlockScPoweredProp : BlockPowered
     {
         SurvivorCommunity.ScPoweredLook look = _model.GetComponent<SurvivorCommunity.ScPoweredLook>();
         if (look == null) look = _model.gameObject.AddComponent<SurvivorCommunity.ScPoweredLook>();
-        look.Show(this, _on);
+        look.Show(Look, _on);
     }
 }

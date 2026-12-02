@@ -92,7 +92,8 @@ namespace SurvivorCommunity
     {
         public const string Defense = "defense", Beds = "beds", Water = "water", Workshop = "workshop", Campfire = "campfire",
                             Radio = "radio", Watch = "watch", Tower = "tower", Sites = "sites", Farm = "farm",
-                            Latrine = ScFacilityKinds.Latrine, Lounge = ScFacilityKinds.Lounge;      // round FA1 (ScFacilityTabRows.cs)
+                            Latrine = ScFacilityKinds.Latrine, Lounge = ScFacilityKinds.Lounge,      // round FA1 (ScFacilityTabRows.cs)
+                            Kitchen = ScKitchen.Id;            // round KS1: the Campfire row became the Kitchen (ScFacilityTabKitchen.cs)
         public const string Body = "226,220,208,255", Dim = "190,182,166,255", Off = "140,134,124,255", Good = "142,208,108,255",
                             Warn = "220,170,70,255", Bad = "226,108,86,255";
 
@@ -104,7 +105,7 @@ namespace SurvivorCommunity
             new KeyValuePair<string, FacilityProvider>(Water, AddWater),
             new KeyValuePair<string, FacilityProvider>(Farm, AddFarm),            // round fd2
             new KeyValuePair<string, FacilityProvider>(Workshop, AddWorkshop),
-            new KeyValuePair<string, FacilityProvider>(Campfire, AddCampfire),
+            new KeyValuePair<string, FacilityProvider>(Kitchen, AddKitchen),      // round KS1: was the Campfire row (ScFacilityTabKitchen.cs)
             new KeyValuePair<string, FacilityProvider>(Latrine, AddLatrine),      // round FA1 (ScFacilityTabRows.cs)
             new KeyValuePair<string, FacilityProvider>(Lounge, AddLounge),
             new KeyValuePair<string, FacilityProvider>(Radio, AddRadio),
@@ -639,61 +640,9 @@ namespace SurvivorCommunity
             return families.Count > 0 ? string.Join(", ", families.ToArray()) : "-";
         }
 
-        // ------------------------------------------------------------------ the campfire, host of the feast and rationing ----
-        // (round FA1: the round of drinks moved to the Lounge, ScFacilityTabRows.cs)
-
-        private static void AddCampfire(List<FacilityEntry> into, EntityPlayer viewer)
-        {
-            Community c = ScRegistry.Community;
-            int fires = CountSites(IsCampfireName);
-            bool partStations, partWater;
-            MissingSites(out partStations, out partWater);
-            var e = new FacilityEntry
-            {
-                Key = Campfire,
-                Name = L("scUiFacCampfire"),
-                Icon = "ui_game_symbol_campfire",
-                Status = FeastStatus(),            // round FA1: the feast (the round of drinks is the Lounge's now; the count is a fact)
-                StatusColor = FeastStatusColor(),
-                Sub = L("scUiFacCampfireSub"),
-            };
-            // round fd1 (review): the window has four fact rows (FacilityFactSlots) - the count and each activity's state;
-            // what each costs and gives is in the About text below, with this base's numbers
-            e.Fact("scUiFacCampfiresCount", partStations ? Fmt("scUiFacCountPart", fires) : N(fires), partStations ? Warn : fires > 0 ? Body : Off);
-            e.Fact("scUiFacFeast", FeastStatus(), FeastStatusColor());
-            e.Fact("scUiFacRation", RationStatus(), RationStatusColor());
-            Member cook;
-            int cookLevel = Math.Max(1, ScSkills.BestSpecialist(Specialty.Cooking, out cook));   // the best cook's, or a level-1 cook's
-            var about = new StringBuilder();
-            // the activities this facility hosts (ScActivities.All's fifth column): one line each and their actions
-            foreach (string[] a in ScActivities.All)
-            {
-                if (a.Length < 5 || a[4] != Campfire) continue;
-                if (a[0] == ScActivities.Drinks)
-                    about.Append(Fmt("scUiFacAboutDrinks", ScConfig.DrinksLuxury, ScConfig.DrinksFood, ScConfig.DrinksMorale + ScLifeSkills.DrinksBonus(),
-                                     ScActivities.FormatMinutes(ScConfig.DrinksMinutes)));          // ms/m1all: with Entertainment
-                else if (a[0] == ScActivities.Feast)
-                    about.Append(Fmt("scUiFacAboutFeast", ScConfig.FeastFood, ScActivities.FeastMoraleFor(cookLevel), ScActivities.FeastStaminaFor(cookLevel),
-                                     ScActivities.FormatMinutes(ScConfig.FeastMinutes)));
-                else if (a[0] == ScActivities.Ration)
-                    about.Append(Fmt("scUiFacAboutRation", Mathf.RoundToInt(ScConfig.RationShare * 100f), ScConfig.RationMorale, ScConfig.RationStamina,
-                                     ScActivities.FormatMinutes(ScConfig.RationMinutes)));
-                else
-                    about.Append(L(a[2]));
-                about.Append('\n');
-                if (a[0] == ScActivities.Drinks)
-                    e.Actions.Add(new FacilityAction { Label = L("scUiActDrinksDo"), Id = "scUiActDrinksDo", Ready = ScActivities.WhyNotDrinks() == null, Run = PourDrinks });
-                else if (a[0] == ScActivities.Feast)          // round fd1
-                    e.Actions.Add(new FacilityAction { Label = L("scUiActFeastDo"), Id = "scUiActFeastDo", Ready = ScActivities.WhyNotFeast() == null, Run = HoldFeast });
-                else if (a[0] == ScActivities.Ration)         // round MP2: Owner (SharedOwnerOnly: the owner and admins)
-                    e.Actions.Add(new FacilityAction { Label = L("scUiActRationDo"), Id = "scUiActRationDo", Ready = ScActivities.WhyNotRation() == null, Run = Ration,
-                                                       Access = ScActionAccess.Owner });
-            }
-            about.Append(L(ScConfig.CampfireGathering ? "scUiFacCampfireAbout" : "scUiFacCampfireAboutOff"));
-            about.Append('\n').Append(L("scUiFacCampfireDrinksMoved"));       // round FA1
-            e.About = about.ToString();
-            into.Add(e);
-        }
+        // ------------------------------------------------------------------ the feast and rationing ----
+        // (round FA1: the round of drinks moved to the Lounge; round KS1: the Campfire row became the Kitchen, whose row and About text
+        // are in ScFacilityTabKitchen.cs - the actions stay here)
 
         // round MP2: any player (the one who pressed, on the server); the tell reaches a remote one as a tooltip (ShowTooltipMP)
         private static bool PourDrinks(EntityPlayer player, out string message)
@@ -730,7 +679,7 @@ namespace SurvivorCommunity
             {
                 Member cook;
                 if (ScSkills.BestSpecialist(Specialty.Cooking, out cook) <= 0) return L("scUiActFeastNeedsCook");
-                if (CampfireCount() <= 0) return L("scUiActFeastNeedsStation");
+                if (!ScActivities.HasFeastStation()) return L("scUiActFeastNeedsStation");      // round KS1: a working stove or a campfire
                 if (ScRegistry.Community.Get(Resource.Food) < ScConfig.FeastFood) return L("scUiActFeastNeedsFood");
             }
             return L("scUiActNotReadyPlain");

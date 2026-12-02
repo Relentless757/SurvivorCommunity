@@ -52,7 +52,8 @@ namespace SurvivorCommunity
         public string OneKey = "", ManyKey = "";
         /// <summary>
         /// A later round's own Aux, read at the scan from the chunk, the piece's cell and its block (the range's lane length, a
-        /// stove's plug): null = the default (Powered: the lit bit). Runs on the server's main thread, in the scan.
+        /// stove's plug): null = the default (Powered: the lit bit). Runs on the server's main thread, in the scan. Round KS1: a
+        /// value below 0 means "not known now" and keeps the Aux the piece had at the last scan.
         /// </summary>
         public Func<Chunk, Vector3i, BlockValue, int> AuxOf;
     }
@@ -183,6 +184,7 @@ namespace SurvivorCommunity
                 KindIdx = new[] { potty },
                 Extras = s => ScLatrine.Extras(s),
             });
+            ScKitchen.Register();      // round KS1: the stoves, the fridges and the Kitchen
         }
 
         // ------------------------------------------------------------------ the registry ----
@@ -315,7 +317,14 @@ namespace SurvivorCommunity
             }
             if (k != null && k.AuxOf != null)
             {
-                try { aux = Math.Max(0, k.AuxOf(ch, p, bv)); }
+                // round KS1: below 0 is "unknown now" (a plug's chunk not loaded, the power graph not stepped yet): the Aux above
+                // stays - for a powered kind the last scan's lit bit (ResolveLit), so a stove does not flicker out between scans
+                try
+                {
+                    int own = k.AuxOf(ch, p, bv);
+                    if (own >= 0) aux = own;
+                    else if (!k.Powered) aux = Math.Max(0, PrevAux(prev, kind, p));
+                }
                 catch (Exception e) { ScLog.Once("facility-aux-" + k.Id, e); }
             }
             return new FacPiece(kind, p.x, p.y, p.z, bv.rotation, aux);
@@ -1331,6 +1340,7 @@ namespace SurvivorCommunity
                 if (offText.Length > 0) sb.Append("; not lit: ").Append(offText);
                 o.Add(sb.ToString());
                 if (d.Id == Latrine) o.Add("    " + ScLatrine.ConsoleLine());
+                if (d.Id == ScKitchen.Id) o.Add("    " + ScKitchen.ConsoleLine());
             }
             if (pieces)
             {

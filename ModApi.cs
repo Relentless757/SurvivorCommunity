@@ -140,6 +140,7 @@ namespace SurvivorCommunity
                 ScStockpile.Reset();                   // round HC1: when hunger and thirst last ended (sc status)
                 ScFacilityTab.Reset();                 // round m1f: the Facilities tab
                 ScFacilityKinds.Reset();               // round FA1: a client's copy of the new facilities (faclv=)
+                Patches_Kitchen.Reset();               // round KS1: the kitchen hooks' counters and the fridge table
                 ScLightsOut.Reset();                   // round m1f (BD1): Lights out
                 ScWatchFatigue.Reset();                // round m1f (BD1): watch fatigue's last terms
                 ScSalvage.Reset();                     // round m1f (BD1): salvage's noted horde size
@@ -644,6 +645,15 @@ namespace SurvivorCommunity
             Add(t, "XUiC_RecipeStack::Update", Patches_Craft.RecipeUpdateTarget());
             Add(t, "TileEntityWorkstation::AddCraftComplete", Patches_Craft.CraftCompleteAddTarget());
             Add(t, "SdcsLootHere::Finish", Patches_Craft.LootFinishTarget());
+            // round KS1 (Patches_Kitchen): K6-K10 members cook at SC's stoves - a stove is a campfire to them, an unpowered electric one
+            // is skipped, her new queue items take the Kitchen's and the cook's speed (backpack cooking the cook's), a gas stove's fuel
+            // is gas
+            Add(t, "SdcsStations::AreaOf", Patches_Kitchen.AreaOfTarget());
+            Add(t, "SdcsStations::InReach", Patches_Kitchen.InReachTarget());
+            Add(t, "SdcsStations::InReach(skips)", Patches_Kitchen.InReachSkipsTarget());
+            Add(t, "SdcsStationCraft::QueueIn", Patches_Kitchen.QueueInTarget());
+            Add(t, "UAITaskCraftSdcs::BeginItem", Patches_Kitchen.BeginItemTarget());
+            Add(t, "SdcsStationCraft::AddFuel", Patches_Kitchen.AddFuelTarget());
             // round nc4: C1p - a member's crafting skills and book perks back in her effect lists after 0-XNPCCore 3.4.07's perk prune
             Add(t, "Progression::SetupData", Patches_Craft.SetupDataTarget());
             // C1g (review #3): 0-XNPCCore's owner-gated weapon picks skip a resident on a work shift
@@ -765,6 +775,15 @@ namespace SurvivorCommunity
             Add(t, "BlockCollector::GetBlockActivationCommands", AccessTools.DeclaredMethod(typeof(BlockCollector), "GetBlockActivationCommands", new[] { typeof(WorldBase), typeof(BlockValue), typeof(Vector3i), typeof(EntityAlive) }));
             Add(t, "Block::OnBlockPlaceBefore", AccessTools.DeclaredMethod(typeof(Block), "OnBlockPlaceBefore", new[] { typeof(WorldBase), typeof(BlockPlacement.Result).MakeByRefType(), typeof(EntityAlive), typeof(GameRandom) }));
             Add(t, "BlockCollector::OnBlockActivated(string)", AccessTools.DeclaredMethod(typeof(BlockCollector), "OnBlockActivated", new[] { typeof(string), typeof(WorldBase), typeof(Vector3i), typeof(BlockValue), typeof(EntityPlayerLocal) }));
+            // round KS1 (Patches_Kitchen): K1-K3 the stoves' power gate, gas going out, lit only while cooking and the player's speed at
+            // a Kitchen stove; K4 a fridge's hum follows the appliance plug; K5 the repair on loot stoves (the plain stoves' repair
+            // shares the four Block entries above)
+            Add(t, "TileEntityWorkstation::UpdateTick", Patches_Kitchen.TickTarget());
+            Add(t, "TileEntityWorkstation::UpdateLightState", Patches_Kitchen.LightTarget());
+            Add(t, "XUiM_Recipes::GetRecipeCraftTime", Patches_Kitchen.CraftTimeTarget());
+            Add(t, "Block::OnBlockEntityTransformAfterActivated", Patches_Kitchen.ModelTarget());
+            Add(t, "BlockCompositeTileEntity::GetBlockActivationCommands", Patches_Kitchen.CompositeCommandsTarget());
+            Add(t, "BlockCompositeTileEntity::OnBlockActivated(string)", Patches_Kitchen.CompositeActivatedTarget());
             // Patches_VoiceControl.cs - members are never billed by 0-XNPCCore 3.2's Voice Control (only when it is loaded)
             if (Patches_VoiceControl.ChatType != null)
             {

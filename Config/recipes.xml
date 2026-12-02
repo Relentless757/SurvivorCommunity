@@ -44,6 +44,20 @@
 			<ingredient name="resourceMechanicalParts" count="1"/>
 		</recipe>
 	</append>
+	<!-- Round KS1 (decision 54): the stove helper (any of SC's working stoves) at a workbench, no schematic; the appliance plug
+	     in the backpack (a little wiring in a box). -->
+	<append xpath="/recipes">
+		<recipe name="scStoveHelper" count="1" craft_time="60" craft_area="workbench" tags="workbenchCrafting">
+			<ingredient name="resourceForgedIron" count="10"/>
+			<ingredient name="resourceMechanicalParts" count="4"/>
+			<ingredient name="resourceElectricParts" count="4"/>
+			<ingredient name="resourceMetalPipe" count="2"/>
+		</recipe>
+		<recipe name="scAppliancePlug" count="1" craft_time="20" tags="packMuleCrafting">
+			<ingredient name="resourceElectricParts" count="2"/>
+			<ingredient name="resourceScrapIron" count="4"/>
+		</recipe>
+	</append>
 	<!-- The Watch post (base defence D3): cheap, crafted in the backpack. Since 2026-10-07 it is the shape family's helper
 	     (any shape from the shape menu); the old cube scWatchPost is no longer crafted. -->
 	<append xpath="/recipes">

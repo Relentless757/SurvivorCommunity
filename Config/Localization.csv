@@ -373,6 +373,21 @@ scStorageFull,UI,Menu,,,,No box has room for that.
 scStorageMore,UI,Menu,,,,"{0} stack(s) more than the grid can show"
 scRadioStation,Block,Block,,,,Radio Station
 scRadioStationDesc,Block,Block,,,,"A powered ham radio for the community. Request an air drop (the sandbox air drop frequency is its cooldown in days; with this mod drops only come when asked), call for survivors in need of a home, and hear from your own survivors on supply runs who carry a handheld radio. A handheld radio reaches this station from anywhere while it has power. Its dials light up and it hums when it has power. Craft it at a workbench, or in your backpack from a ham radio you pick up in a building, 2 electrical parts and 2 duct tape."
+scStoveGasWhite,Block,Block,,,,White Gas Stove
+scStoveGasGray,Block,Block,,,,Gray Gas Stove
+scStoveGasBlack,Block,Block,,,,Black Gas Stove
+scStoveElectricRetro,Block,Block,,,,Old Electric Stove
+scStoveElectricModern,Block,Block,,,,Modern Electric Stove
+scWallOvenWhite,Block,Block,,,,White Electric Wall Oven
+scWallOvenGray,Block,Block,,,,Gray Electric Wall Oven
+scWallOvenBlack,Block,Block,,,,Black Electric Wall Oven
+scStoveHelper,Block,Block,,,,Working Stove
+scAppliancePlug,Block,Block,,,,Appliance Plug
+scStoveGasDesc,Block,Block,,,,"A gas range that works: it cooks everything a campfire cooks, with the same tools, and burns gas cans (nothing else goes in its fuel slot). It goes out by itself once nothing is left to cook. Like a campfire, cooking on it draws zombies, but it gives no warmth. Working stoves anchor the community's Kitchen (the Facilities tab): food made at a Kitchen's stoves takes less time, and a cook at home cooks faster anywhere."
+scStoveElectricDesc,Block,Block,,,,"An electric stove that works: it cooks everything a campfire cooks, with the same tools, while a powered appliance plug touches it; without power its queue waits. Its burners glow only while it cooks. Like a campfire, cooking on it draws zombies, but it gives no warmth. Working stoves anchor the community's Kitchen (the Facilities tab): food made at a Kitchen's stoves takes less time, and a cook at home cooks faster anywhere."
+scWallOvenDesc,Block,Block,,,,"An electric wall oven that works: it cooks everything a campfire cooks, with the same tools, while a powered appliance plug touches it; without power its queue waits. It glows only while it cooks. Like a campfire, cooking in it draws zombies, but it gives no warmth. Working stoves anchor the community's Kitchen (the Facilities tab): food made at a Kitchen's stoves takes less time, and a cook at home cooks faster anywhere."
+scStoveHelperDesc,Block,Block,,,,"Places a working stove: a gas stove that burns gas cans, or an electric stove or wall oven that needs a powered appliance plug against it. Pick the one you want from its variants. You can also repair an old stove, gas range or wall oven you find into a working one: hold the use key on it. Working stoves anchor the community's Kitchen (the Facilities tab): food made at a Kitchen's stoves takes less time, and a cook at home cooks faster anywhere."
+scAppliancePlugDesc,Block,Block,,,,"Wire it to power: while it has power (10), every electric stove, wall oven and fridge touching it, on any side, has power too. A fridge only hums while it has power, and from level 2 on the Kitchen needs a powered fridge."
 scTvSmallStand1x1,Block,Block,,,,Powered Small TV
 scTvSmallWall1x1,Block,Block,,,,Powered Small Wall Mounted TV
 scTvSmallStand2x1,Block,Block,,,,"Powered Small TV, 2x1"
@@ -869,6 +884,10 @@ scFacHudPieces,UI,HUD,,,,Seats and TVs for level {0}: {1} / {2}
 scFacHudBuy,UI,HUD,,,,Buy level {0}: {1} materials ({2} in the stockpile)
 scFacHudTvs,UI,HUD,,,,TVs switched on: {0} / {1}
 scFacHudFar,UI,HUD,,,,Too far to count: {0}
+scFacHudStoves,UI,HUD,,,,Working stoves for level {0}: {1} / {2}
+scFacHudFridge,UI,HUD,,,,Powered fridge: {0} / 1
+scFacHudStovesOff,UI,HUD,,,,Stoves without power: {0}
+scFacHudFridgesOff,UI,HUD,,,,Fridges without power: {0}
 scNoiseQuiet,UI,HUD,,,,Quiet
 scNoiseNoticeable,UI,HUD,,,,Noticeable
 scNoiseLoud,UI,HUD,,,,Loud
@@ -1191,7 +1210,7 @@ scUiActFeastDo,UI,Menu,,,,Prepare a feast
 scUiActRationDo,UI,Menu,,,,Enact rationing
 scUiActFeastDoneToday,UI,Menu,,,,Held today - again tomorrow
 scUiActFeastNeedsCook,UI,Menu,,,,Needs a cook at home
-scUiActFeastNeedsStation,UI,Menu,,,,Needs a campfire in the base
+scUiActFeastNeedsStation,UI,Menu,,,,Needs a working stove or a campfire in the base
 scUiActFeastNeedsFood,UI,Menu,,,,Not enough food
 scUiActRationRunning,UI,Menu,,,,In force - penalty {0} left
 scUiActRationDoneToday,UI,Menu,,,,Enacted today - again tomorrow
@@ -1208,7 +1227,7 @@ scActDrinksPoured,UI,Tooltip,,,,You pour a round of drinks. Spirits lift: +{0} m
 scActDrinksHost,UI,Tooltip,,,,{0} keeps the party going (+{1}).
 scActDrinksOver,UI,Tooltip,,,,The round of drinks has worn off.
 scActFeast,UI,Menu,,,,Prepare a feast
-scActFeastDesc,UI,Menu,,,,"Your cook puts on a proper meal for everyone. It lifts the community's spirits and gives the members and you more stamina for an hour, more with a better cook. It needs a cook at home and a campfire in the base, costs some food, and there is one feast a day."
+scActFeastDesc,UI,Menu,,,,"Your cook puts on a proper meal for everyone. It lifts the community's spirits and gives the members and you more stamina for an hour, more with a better cook. It needs a cook at home and a working stove or a campfire in the base, costs some food, and there is one feast a day."
 scActRation,UI,Menu,,,,Enact rationing
 scActRationDesc,UI,Menu,,,,"Everyone goes on half rations: the day's food bill is halved (rounded up) when the day ends. Hungry people grumble and tire sooner, so morale and stamina drop for an hour. Once a day."
 scActNoMembersFeast,UI,Tooltip,,,,There is nobody at home to cook for.
@@ -1216,7 +1235,7 @@ scActNoMembersRation,UI,Tooltip,,,,There is nobody at home to put on rations.
 scActFeastRunning,UI,Tooltip,,,,The feast is still going - there is one a day.
 scActFeastToday,UI,Tooltip,,,,There has already been a feast today - try again tomorrow.
 scActFeastNoCook,UI,Tooltip,,,,A feast needs a cook at home (a member whose specialty is Cooking).
-scActFeastNoStation,UI,Tooltip,,,,A feast needs a campfire inside the base.
+scActFeastNoStation,UI,Tooltip,,,,A feast needs a working stove or a campfire inside the base.
 scActFeastShort,UI,Tooltip,,,,A feast needs {0} food (the stockpile has {1}).
 scActFeastServed,UI,Tooltip,,,,{0} serves a feast. Spirits lift: +{1} morale and +{2} max stamina for everyone for {3} minutes.
 scActFeastOver,UI,Tooltip,,,,The feast has worn off.
@@ -1361,7 +1380,7 @@ scUiFacSiteGone,UI,Tooltip,,,,It isn't there any more.
 scUiFacWorkshop,UI,Menu,,,,Workshop
 scUiFacStationsOne,UI,Menu,,,,1 station
 scUiFacStations,UI,Menu,,,,{0} stations
-scUiFacWorkshopSub,UI,Menu,,,,"Facilities morale {0} ({1} counted, campfires too)"
+scUiFacWorkshopSub,UI,Menu,,,,"Facilities morale {0} ({1} counted, campfires and working stoves too)"
 scUiFacWorkshopAbout,UI,Menu,,,,"Members with a crafting role (Cook, Smith, Chemist, Crafter: Work and roles on the Members tab) use these stations on a work shift. Call to work: pick a resident at home and they come to you to work; pick them again to end it. Each facility adds 3 morale, at most 15."
 scUiFacPickWork,UI,Menu,,,,Pick who to call to work.
 scUiFacCampfire,UI,Menu,,,,Campfire
@@ -1381,6 +1400,10 @@ scFacKindTv1,UI,Menu,,,,1 TV
 scFacKindTvN,UI,Menu,,,,{0} TVs
 scFacKindPotty1,UI,Menu,,,,1 porta potty
 scFacKindPottyN,UI,Menu,,,,{0} porta potties
+scFacKindStove1,UI,Menu,,,,1 stove
+scFacKindStoveN,UI,Menu,,,,{0} stoves
+scFacKindFridge1,UI,Menu,,,,1 fridge
+scFacKindFridgeN,UI,Menu,,,,{0} fridges
 scFacLevelTop,UI,Menu,,,,{0} is at its top level ({1}).
 scFacLevelNoMats,UI,Menu,,,,Level {2} costs {0} materials; the stockpile has {1}.
 scFacLevelBought,UI,Menu,,,,{0} is level {1} now (-{2} materials).
@@ -1389,6 +1412,23 @@ scFacKitDropped,UI,Menu,,,,Your bag was full: {0} at your feet.
 scActDrinksNoLounge,UI,Menu,,,,A round of drinks needs a lounge: at least {0} seats or powered TVs together in one room of the base.
 scUiFacDrinksNeedLounge,UI,Menu,,,,It needs a lounge.
 scUiFacCampfireDrinksMoved,UI,Menu,,,,The round of drinks is poured in the Lounge now.
+scUiFacKitchen,UI,Menu,,,,Kitchen
+scUiFacKitchenRow,UI,Menu,,,,"Level {0}, {1}% faster cooking"
+scUiFacKitchenSmall,UI,Menu,,,,Not ready yet
+scUiFacKitchenNone,UI,Menu,,,,No kitchen
+scUiFacKitchenSub,UI,Menu,,,,Where the community cooks
+scUiFacKitchenStoves,UI,Menu,,,,Working stoves
+scUiFacKitchenAbout,UI,Menu,,,,"Working stoves make a kitchen: a gas stove always works, an electric stove or wall oven while a powered appliance plug touches it. Stoves and fridges within {0} blocks of a working stove, and {1} blocks up or down, count. Levels 1, 2 and 3 need {2}, {3} and {4} working stoves, and from level {5} on also a fridge with a powered plug against it. Level 1 is free; levels 2 and 3 are bought here with materials, before the kitchen is ready too, and each comes with what it adds."
+scUiFacKitchenSpeedAbout,UI,Menu,,,,"Everything made at the kitchen's own working stoves takes {0}%, {1}% and {2}% less time at levels 1, 2 and 3. A cook at home also cooks {3}% faster per Cooking level, at any stove or campfire; the two add up."
+scUiFacKitchenCook,UI,Menu,,,,"Your best cook, {0} (Cooking {1}), cooks {2}% faster."
+scUiFacKitchenFarAbout,UI,Menu,,,,Too far from the kitchen to count: {0}.
+scUiFacKitchenOffAbout,UI,Menu,,,,"Not counted now, with no powered plug touching them: {0}."
+scUiFacKitchenNextStove,UI,Menu,,,,"To start a kitchen, place a working stove in the base (a gas stove, or an electric one with a powered appliance plug against it)."
+scUiFacKitchenNeeds,UI,Menu,,,,Level {0} needs {1} working stoves in the kitchen ({2} now).
+scUiFacKitchenNeedsFridge,UI,Menu,,,,Level {0} needs {1} working stoves ({2} now) and a powered fridge ({3} now) in the kitchen.
+scUiFacKitchenNextBuy,UI,Menu,,,,Level {0} costs {1} materials (stockpile: {2}) and works with {3} working stoves in the kitchen; you can buy it before the kitchen is ready.
+scUiFacKitchenNextBuyFridge,UI,Menu,,,,Level {0} costs {1} materials (stockpile: {2}) and works with {3} working stoves and a powered fridge in the kitchen; you can buy it before the kitchen is ready.
+scUiFacKitchenCampfires,UI,Menu,,,,Campfires in the base: {0}.
 scUiFacLounge,UI,Menu,,,,Lounge
 scUiFacLoungeRow,UI,Menu,,,,"Level {0}, {1} morale"
 scUiFacLoungeSmall,UI,Menu,,,,Too small yet
@@ -1450,7 +1490,7 @@ scLatPitNoMats,UI,Menu,,,,Digging a pit latrine takes {0} materials; the stockpi
 scLatPitDug,UI,Menu,,,,A pit latrine is dug (-{0} materials).
 scDailyLatrinesDirty,UI,Menu,,,,- the latrines are dirty: clean them (Facilities tab)
 scUiFacAboutDrinks,UI,Menu,,,,"Round of drinks: {0} luxuries and {1} food for +{2} morale for {3} minutes. Once a day, for the days after a loss."
-scUiFacAboutFeast,UI,Menu,,,,"Feast: with a cook at home and a campfire in the base, {0} food for +{1} morale and +{2} max stamina for everyone for {3} minutes (a better cook gives more). Once a day."
+scUiFacAboutFeast,UI,Menu,,,,"Feast: with a cook at home and a working stove or a campfire in the base, {0} food for +{1} morale and +{2} max stamina for everyone for {3} minutes (a better cook gives more). Once a day."
 scUiFacAboutRation,UI,Menu,,,,"Rationing: tonight the community eats {0}% of its food (rounded up), for -{1} morale and -{2} max stamina for {3} minutes. Once a day."
 scUiFacRadio,UI,Menu,,,,Radio station
 scUiFacRadioNone,UI,Menu,,,,None
@@ -1507,6 +1547,33 @@ blockcommand_scfacinfo,UI,Menu,,,,Check
 blockcommand_scfacupgrade,UI,Menu,,,,Upgrade
 scFacPrompt,UI,Tooltip,,,,Press {0} to check {1} (level {2})
 scFacPromptUp,UI,Tooltip,,,,Press {0} to check {1} (level {2}) - hold {0} to upgrade
+scStoveGasHeader,UI,XUI,,,,Gas
+scStoveInfoHeader,UI,XUI,,,,Stove
+scStovePowerOn,UI,XUI,,,,Power: on
+scStovePowerOff,UI,XUI,,,,No power: needs a powered plug
+scStoveGasLine,UI,XUI,,,,Burns gas cans
+scStoveSpeed,UI,XUI,,,,Kitchen level {0}: {1}% faster
+scStoveSpeedNone,UI,XUI,,,,Not in the kitchen: normal speed
+scStoveNoPowerHint,UI,Tooltip,,,,No power: a powered appliance plug must touch it
+scStoveGasOnly,UI,Tooltip,,,,This stove only burns gas cans.
+blockcommand_scstoveinfo,UI,Radial blockcommand,,,,Check
+blockcommand_scstoverepair,UI,Radial blockcommand,,,,Repair into a working stove
+blockcommand_scstoverepairhere,UI,Radial blockcommand,,,,Can't build here
+blockcommand_scstoverepairempty,UI,Radial blockcommand,,,,Empty it to repair
+blockcommand_scstoverepairsearch,UI,Radial blockcommand,,,,Search it to repair
+scStoveRepairPrompt,UI,Tooltip,,,,Press {0} to check the {1}
+scStoveRepairPromptUp,UI,Tooltip,,,,Press {0} to check the {1} - hold {0} to repair it into a working stove
+scStoveRepairFree,UI,Tooltip,,,,nothing
+scStoveRepairInfo,UI,Tooltip,,,,"{0}: it can be repaired into a {1} for {2} from your inventory. It must be empty (a stove with loot is searched first), and only where you could build."
+scStoveRepairNotHere,UI,Tooltip,,,,You can't repair it here: you can't build here.
+scStoveRepairEmptyFirst,UI,Tooltip,,,,Empty it first: only an empty stove can be repaired.
+scStoveRepairSearchFirst,UI,Tooltip,,,,Search it first: it may still hold loot.
+scStoveRepairMissing,UI,Tooltip,,,,You need {0} to repair it.
+scStoveRepairOff,UI,Tooltip,,,,Stove repairs are switched off (StoveRepair in the settings).
+scStoveRepairGone,UI,Tooltip,,,,That stove is gone or has changed.
+scStoveRepairFar,UI,Tooltip,,,,Too far from the stove.
+scStoveRepairInUse,UI,Tooltip,,,,Someone is using it.
+scStoveRepaired,UI,Tooltip,,,,Repaired: it is a {0} now.
 scFacInfo,UI,Tooltip,,,,{0} - level {1} of {2}: {3} water a day for the community.
 scFacInfoTop,UI,Tooltip,,,,It is at its top level.
 scFacInfoNext,UI,Tooltip,,,,Level {0} costs {1} materials ({2} in the stockpile).

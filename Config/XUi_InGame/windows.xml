@@ -3899,6 +3899,63 @@
 		</if>
 	</conditional>
 
+	<!-- Round KS1: the working stoves' windows (xui.xml: workstation_scStoveGas, workstation_scStovePower - the campfire's group
+	     with these two). windowScStoveGas is vanilla's windowFuel with SC's grid and slot controllers, which take only the stove's
+	     fuel (gas cans; the grayed previews show one), and the same button, flame icon and on/off label (vanilla's fuel grid
+	     finds them by these names). windowScStoveInfo says what the stove runs on (gas, or power from a plug and whether it has
+	     it) and its Kitchen speed; listed after the crafting queue in both groups, its controller also holds an unpowered
+	     electric stove's queue (XUiC_ScStovePanel). Vanilla sprites and styles only. -->
+	<append xpath="/windows">
+		<window name="windowScStoveGas" width="228" height="166" panel="Right" cursor_area="true">
+			<rect style="header.panel">
+				<headerbg />
+				<sprite style="header.icon" sprite="ui_game_symbol_fire"/>
+				<label style="header.name.iconright" text="GAS" text_key="scStoveGasHeader" />
+				<label style="header.timer"/>
+			</rect>
+
+			<rect name="content" depth="0" pos="0,-46" height="79" >
+				<rect disablefallthrough="true">
+					<grid depth="1" rows="1" cols="3" pos="3,-3" cell_width="75" cell_height="75" controller="SurvivorCommunity.ScStoveFuelGrid, SurvivorCommunity" repeat_content="true">
+						<item_stack controller="SurvivorCommunity.ScStoveFuelSlot, SurvivorCommunity" name="0"/>
+					</grid>
+				</rect>
+				<grid name="slot_preview" depth="1" rows="1" cols="3" pos="3,-3" cell_width="75" cell_height="75" controller="SlotPreview">
+					<rect>
+						<sprite name="slot" depth="2" width="64" height="64" sprite="ammoGasCan" atlas="ItemIconAtlasGreyscale" pos="35,-35" pivot="center" foregroundlayer="true" globalopacitymod="0" />
+					</rect>
+					<rect>
+						<sprite name="slot" depth="2" width="64" height="64" sprite="ammoGasCan" atlas="ItemIconAtlasGreyscale" pos="35,-35" pivot="center" foregroundlayer="true" globalopacitymod="0" />
+					</rect>
+					<rect>
+						<sprite name="slot" depth="2" width="64" height="64" sprite="ammoGasCan" atlas="ItemIconAtlasGreyscale" pos="35,-35" pivot="center" foregroundlayer="true" globalopacitymod="0" />
+					</rect>
+				</grid>
+			</rect>
+
+			<rect name="buttonContent" depth="0" pos="0, -121" height="40">
+				<sprite depth="5" name="backgroundMain" sprite="menu_empty3px" color="[black]" type="sliced" fillcenter="false" />
+				<rect depth="1" pos="3,-3" width="225" height="34">
+					<button name="button" sprite="menu_empty" defaultcolor="[mediumGrey]" disabledcolor="[mediumGrey]" hoversprite="ui_game_select_row" hovercolor="[white]" type="sliced" width="222"  hoverscale="1.0" />
+					<sprite depth="2" name="flameIcon" style="icon32px" pos="5,0" sprite="ui_game_symbol_fire" />
+					<label depth="2" name="onoff" pos="0,-6" justify="center" text="TURN ON" text_key="xuiTurnOn" font_size="26" />
+				</rect>
+			</rect>
+		</window>
+		<window name="windowScStoveInfo" width="228" height="98" panel="Right" cursor_area="true" controller="SurvivorCommunity.ScStovePanel, SurvivorCommunity">
+			<rect style="header.panel">
+				<headerbg />
+				<sprite style="header.icon" sprite="ui_game_symbol_cookware"/>
+				<label style="header.name.shrink" text="STOVE" text_key="scStoveInfoHeader" />
+			</rect>
+			<rect name="content" depth="0" pos="0,-46" height="52">
+				<sprite depth="1" name="backgroundMain" sprite="menu_empty3px" color="[black]" type="sliced" fillcenter="false" />
+				<label depth="2" name="power" pos="8,-6" width="212" height="20" font_size="18" justify="left" text="{scstovepower}" color="{scstovepowercolor}" overflow="ClampContent" overflow_ellipsis="true" />
+				<label depth="2" name="speed" pos="8,-28" width="212" height="20" font_size="18" justify="left" text="{scstovespeed}" color="200,200,200,255" overflow="ClampContent" overflow_ellipsis="true" />
+			</rect>
+		</window>
+	</append>
+
 	<!-- The NPC's line, above the dialog's responses (XUiC_ScDialogLine; the user's call, 2026-10-16: subtitles sit above
 	     the dialogue choices). It lines up with vanilla's windowResponses (anchor Right, pos -825,10, 775 wide), 8 above
 	     its top edge, on the same background sprite. The controller hides it while there is no line (sclinevisible). Four

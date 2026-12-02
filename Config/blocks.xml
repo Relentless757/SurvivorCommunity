@@ -314,6 +314,50 @@
 			<property name="LatrinePitMaterials" value="2" />
 			<property name="LatrinePitsMax" value="1" />
 
+			<!-- round KS1 (2026-12-02), WORKING STOVES AND THE KITCHEN. SC's stoves (the stove helper, crafted at a workbench, places
+			     any of them) are vanilla's gas ranges, electric stoves and wall ovens made into cooking stations with the campfire's
+			     recipes and tools. Gas stoves burn gas cans (their fuel slot takes nothing else; members fetch gas, never wood) and go
+			     out StoveGasOutSeconds after the last item when StoveGasOutWhenDone is true (nobody has it open). Electric stoves and
+			     wall ovens need SC's appliance plug: wire it like a light (10 power) and set it against the stove - one powered plug
+			     powers every stove and fridge any of its faces touches. Without power the queue waits (no time passes for it).
+			     A stove shows flames or a glow only while it cooks, and draws zombies like a campfire while it cooks; no warmth.
+			     THE KITCHEN (a row of the Facilities tab, where the Campfire row was): a working SC stove anchors it (KitchenStoveBlocks,
+			     name prefixes; a gas stove always works, an electric one while powered). Pieces within KitchenRadius blocks of it
+			     sideways and FacilitySpan up or down count; levels 1, 2, 3 need KitchenLevelStoves working stoves, and from level
+			     KitchenFridgeFromLevel on a powered fridge (KitchenFridgeBlocks minus KitchenFridgeBlocksExclude, prefixes; a plug
+			     touching it). Levels 2 and 3 are bought like the Lounge's (FacilityLevelCost); KitchenKit2 / KitchenKit3 are what
+			     buying them gives (item:count,...; "none": nothing).
+			     Speed: everything made at the Kitchen's own working stoves takes KitchenSpeed percent less time at levels 1, 2, 3 (the
+			     stove carries the level, so an ally cooking there gets it too); a cook (a member whose specialty is Cooking) cooks
+			     CookSpeedPerLevel percent faster per Cooking level wherever she cooks; the two add up, at most CookSpeedMaxCut percent.
+			     A campfire with no cook stays at vanilla's speed. A feast is cooked at a working stove or a campfire.
+			     REPAIR: with StoveRepair, vanilla's stoves, gas ranges and wall ovens (StoveRepairMap: vanilla:sc pairs, exact names)
+			     get "Repair into a working stove" on their hold-E radial: it takes StoveRepairCost from the player's bag and toolbelt
+			     and turns the block into the SC stove with the same model and rotation. Only where the player may place a block, only
+			     when its storage is empty, and (StoveRepairNeedsSearch) a loot stove must have been searched first. The wood-burning
+			     stove stays decor.
+			     FridgeHumNeedsPower: vanilla's fridges (FridgeHumBlocks, prefixes) hum only while a powered plug touches them - every
+			     unplugged fridge in the world is quiet, POI ones too. -->
+			<property name="KitchenStoveBlocks" value="scStove,scWallOven" />
+			<property name="KitchenFridgeBlocks" value="cntRetroFridgeVer1Closed,cntFridgeStainlessSteel" />
+			<property name="KitchenFridgeBlocksExclude" value="cntFridgeStainlessSteelVer2Open" />
+			<property name="KitchenRadius" value="5" />
+			<property name="KitchenLevelStoves" value="1,2,3" />
+			<property name="KitchenFridgeFromLevel" value="2" />
+			<property name="KitchenSpeed" value="10,20,30" />
+			<property name="CookSpeedPerLevel" value="2" />
+			<property name="CookSpeedMaxCut" value="90" />
+			<property name="KitchenKit2" value="scStoveHelper:1,appliancesVariantHelper:1,scAppliancePlug:1" />
+			<property name="KitchenKit3" value="scStoveHelper:1" />
+			<property name="StoveGasOutWhenDone" value="true" />
+			<property name="StoveGasOutSeconds" value="10" />
+			<property name="StoveRepair" value="true" />
+			<property name="StoveRepairCost" value="resourceForgedIron:5,resourceMechanicalParts:2,resourceElectricParts:2,resourceMetalPipe:1" />
+			<property name="StoveRepairMap" value="cntgasRangeWhite:scStoveGasWhite,cntgasRangeGrey:scStoveGasGray,cntgasRangeBlack:scStoveGasBlack,cntStoveOldVer1Closed:scStoveElectricRetro,cntStoveOldVer1Closed_Player:scStoveElectricRetro,cntStoveOldVer2Open:scStoveElectricRetro,cntStoveModernVer1Closed:scStoveElectricModern,cntStoveModernVer1Closed_Player:scStoveElectricModern,cntStoveModernVer2Open:scStoveElectricModern,cntwallOvenFullWhite:scWallOvenWhite,cntwallOvenFullWhite_Player:scWallOvenWhite,cntwallOvenEmptyWhite:scWallOvenWhite,cntwallOvenFullGrey:scWallOvenGray,cntwallOvenFullGrey_Player:scWallOvenGray,cntwallOvenEmptyGrey:scWallOvenGray,cntwallOvenFullBlack:scWallOvenBlack,cntwallOvenFullBlack_Player:scWallOvenBlack,cntwallOvenEmptyBlack:scWallOvenBlack" />
+			<property name="StoveRepairNeedsSearch" value="true" />
+			<property name="FridgeHumNeedsPower" value="true" />
+			<property name="FridgeHumBlocks" value="cntRetroFridge,cntFridgeStainlessSteel" />
+
 			<!-- morale consequences -->
 			<property name="LowMoraleDays" value="2" />
 			<!-- a member unseen this many days while the base is loaded is written off -->
@@ -3246,6 +3290,314 @@
 			<property name="SortOrder1" value="U200" />
 			<property name="SortOrder2" value="0901" />
 			<property name="FilterTags" value="MC_playerBlocks,SC_playerHelpers" />
+		</block>
+	</append>
+	<!-- Round KS1 (decisions 47, 52-58, 65, 68): SC's working stoves - vanilla's gas ranges, electric stoves and wall ovens as
+	     cooking stations (BlockScStove: a Workstation with the campfire's recipes, tools and category tabs). Gas stoves have a
+	     fuel slot that takes only gas cans (StoveFuel) and the campfire window's layout; electric stoves and wall ovens have no
+	     fuel slot and need SC's appliance plug against them (the window says so). Lit only while cooking: flames on the burners
+	     and a quiet fire loop for gas (StoveFlames: model-local offsets of candle_flame copies), a warm point light for electric
+	     (StoveGlow: r,g,b,range,intensity at StoveGlowOffset). Heat like a campfire while cooking (HeatMap*); no warmth buff.
+	     The offsets are a first guess: checked in game (TESTING.md, round KS1).
+	     CreativeMode None: they come from the stove helper below, crafted at a workbench (recipes.xml), or from repairing a
+	     vanilla stove (StoveRepairMap). -->
+	<append xpath="/blocks">
+		<block name="scStoveGasWhite">
+			<property name="Extends" value="cntgasRangeWhite" param1="IndexName,Tags" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="ScStove, SurvivorCommunity" />
+			<property class="Workstation">
+				<property name="Modules" value="tools,output,fuel" />
+				<property name="CraftingAreaRecipes" value="campfire" />
+			</property>
+			<property name="WorkstationWindow" value="workstation_scStoveGas" />
+			<property name="StoveEnergy" value="gas" />
+			<property name="StoveFuel" value="ammoGasCan" />
+			<property name="StoveFlameParticle" value="candle_flame" />
+			<property name="StoveFlames" value="-0.2,0.93,-0.17;0.2,0.93,-0.17;-0.2,0.93,0.17;0.2,0.93,0.17" />
+			<property name="StoveLoop" value="FireSmallLoop" />
+			<property name="DescriptionKey" value="scStoveGasDesc" />
+			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
+			<property name="CraftIcon" value="ui_game_symbol_spatula" />
+			<property name="CraftActionName" value="lblContextActionCook" />
+			<property name="OpenSound" value="campfire_open" />
+			<property name="CloseSound" value="campfire_close" />
+			<property name="CraftSound" value="campfire_cook_click" />
+			<property name="CraftCompleteSound" value="campfire_complete_item" />
+			<property name="HeatMapStrength" value="5" />
+			<property name="HeatMapTime" value="5000" />
+			<property name="HeatMapFrequency" value="1000" />
+			<property name="TakeDelay" value="2" />
+			<property name="SoundPickup" value="appliance_grab" />
+			<property name="SoundPlace" value="appliance_place" />
+			<property name="SortOrder1" value="B158" />
+			<property name="SortOrder2" value="2000" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
+		</block>
+		<block name="scStoveGasGray">
+			<property name="Extends" value="cntgasRangeGrey" param1="IndexName,Tags" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="ScStove, SurvivorCommunity" />
+			<property class="Workstation">
+				<property name="Modules" value="tools,output,fuel" />
+				<property name="CraftingAreaRecipes" value="campfire" />
+			</property>
+			<property name="WorkstationWindow" value="workstation_scStoveGas" />
+			<property name="StoveEnergy" value="gas" />
+			<property name="StoveFuel" value="ammoGasCan" />
+			<property name="StoveFlameParticle" value="candle_flame" />
+			<property name="StoveFlames" value="-0.2,0.93,-0.17;0.2,0.93,-0.17;-0.2,0.93,0.17;0.2,0.93,0.17" />
+			<property name="StoveLoop" value="FireSmallLoop" />
+			<property name="DescriptionKey" value="scStoveGasDesc" />
+			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
+			<property name="CraftIcon" value="ui_game_symbol_spatula" />
+			<property name="CraftActionName" value="lblContextActionCook" />
+			<property name="OpenSound" value="campfire_open" />
+			<property name="CloseSound" value="campfire_close" />
+			<property name="CraftSound" value="campfire_cook_click" />
+			<property name="CraftCompleteSound" value="campfire_complete_item" />
+			<property name="HeatMapStrength" value="5" />
+			<property name="HeatMapTime" value="5000" />
+			<property name="HeatMapFrequency" value="1000" />
+			<property name="TakeDelay" value="2" />
+			<property name="SoundPickup" value="appliance_grab" />
+			<property name="SoundPlace" value="appliance_place" />
+			<property name="SortOrder1" value="B158" />
+			<property name="SortOrder2" value="2001" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
+		</block>
+		<block name="scStoveGasBlack">
+			<property name="Extends" value="cntgasRangeBlack" param1="IndexName,Tags" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="ScStove, SurvivorCommunity" />
+			<property class="Workstation">
+				<property name="Modules" value="tools,output,fuel" />
+				<property name="CraftingAreaRecipes" value="campfire" />
+			</property>
+			<property name="WorkstationWindow" value="workstation_scStoveGas" />
+			<property name="StoveEnergy" value="gas" />
+			<property name="StoveFuel" value="ammoGasCan" />
+			<property name="StoveFlameParticle" value="candle_flame" />
+			<property name="StoveFlames" value="-0.2,0.93,-0.17;0.2,0.93,-0.17;-0.2,0.93,0.17;0.2,0.93,0.17" />
+			<property name="StoveLoop" value="FireSmallLoop" />
+			<property name="DescriptionKey" value="scStoveGasDesc" />
+			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
+			<property name="CraftIcon" value="ui_game_symbol_spatula" />
+			<property name="CraftActionName" value="lblContextActionCook" />
+			<property name="OpenSound" value="campfire_open" />
+			<property name="CloseSound" value="campfire_close" />
+			<property name="CraftSound" value="campfire_cook_click" />
+			<property name="CraftCompleteSound" value="campfire_complete_item" />
+			<property name="HeatMapStrength" value="5" />
+			<property name="HeatMapTime" value="5000" />
+			<property name="HeatMapFrequency" value="1000" />
+			<property name="TakeDelay" value="2" />
+			<property name="SoundPickup" value="appliance_grab" />
+			<property name="SoundPlace" value="appliance_place" />
+			<property name="SortOrder1" value="B158" />
+			<property name="SortOrder2" value="2002" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
+		</block>
+		<block name="scStoveElectricRetro">
+			<property name="Extends" value="cntStoveOldVer1Closed" param1="Class,CompositeFeatures,DowngradeBlock,IndexName,Tags" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="ScStove, SurvivorCommunity" />
+			<property class="Workstation">
+				<property name="Modules" value="tools,output" />
+				<property name="CraftingAreaRecipes" value="campfire" />
+			</property>
+			<property name="WorkstationWindow" value="workstation_scStovePower" />
+			<property name="StoveEnergy" value="power" />
+			<property name="StoveGlow" value="1,0.45,0.2,1.2,1.5" />
+			<property name="StoveGlowOffset" value="0,0.98,0.05" />
+			<property name="CustomIcon" value="cntStoveOldVer1Closed" />
+			<property name="DescriptionKey" value="scStoveElectricDesc" />
+			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
+			<property name="CraftIcon" value="ui_game_symbol_spatula" />
+			<property name="CraftActionName" value="lblContextActionCook" />
+			<property name="OpenSound" value="campfire_open" />
+			<property name="CloseSound" value="campfire_close" />
+			<property name="CraftSound" value="campfire_cook_click" />
+			<property name="CraftCompleteSound" value="campfire_complete_item" />
+			<property name="HeatMapStrength" value="5" />
+			<property name="HeatMapTime" value="5000" />
+			<property name="HeatMapFrequency" value="1000" />
+			<property name="TakeDelay" value="2" />
+			<property name="SoundPickup" value="appliance_grab" />
+			<property name="SoundPlace" value="appliance_place" />
+			<property name="SortOrder1" value="B158" />
+			<property name="SortOrder2" value="2003" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
+		</block>
+		<block name="scStoveElectricModern">
+			<property name="Extends" value="cntStoveModernVer1Closed" param1="Class,CompositeFeatures,DowngradeBlock,IndexName,Tags" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="ScStove, SurvivorCommunity" />
+			<property class="Workstation">
+				<property name="Modules" value="tools,output" />
+				<property name="CraftingAreaRecipes" value="campfire" />
+			</property>
+			<property name="WorkstationWindow" value="workstation_scStovePower" />
+			<property name="StoveEnergy" value="power" />
+			<property name="StoveGlow" value="1,0.45,0.2,1.2,1.5" />
+			<property name="StoveGlowOffset" value="0,0.98,0.05" />
+			<property name="CustomIcon" value="cntStoveModernVer1Closed" />
+			<property name="DescriptionKey" value="scStoveElectricDesc" />
+			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
+			<property name="CraftIcon" value="ui_game_symbol_spatula" />
+			<property name="CraftActionName" value="lblContextActionCook" />
+			<property name="OpenSound" value="campfire_open" />
+			<property name="CloseSound" value="campfire_close" />
+			<property name="CraftSound" value="campfire_cook_click" />
+			<property name="CraftCompleteSound" value="campfire_complete_item" />
+			<property name="HeatMapStrength" value="5" />
+			<property name="HeatMapTime" value="5000" />
+			<property name="HeatMapFrequency" value="1000" />
+			<property name="TakeDelay" value="2" />
+			<property name="SoundPickup" value="appliance_grab" />
+			<property name="SoundPlace" value="appliance_place" />
+			<property name="SortOrder1" value="B158" />
+			<property name="SortOrder2" value="2004" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
+		</block>
+		<block name="scWallOvenWhite">
+			<property name="Extends" value="cntwallOvenFullWhite" param1="Class,CompositeFeatures,DowngradeBlock,IndexName,Tags" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="ScStove, SurvivorCommunity" />
+			<property class="Workstation">
+				<property name="Modules" value="tools,output" />
+				<property name="CraftingAreaRecipes" value="campfire" />
+			</property>
+			<property name="WorkstationWindow" value="workstation_scStovePower" />
+			<property name="StoveEnergy" value="power" />
+			<property name="StoveGlow" value="1,0.55,0.25,1,1.2" />
+			<property name="StoveGlowOffset" value="0,0.35,0.25" />
+			<property name="CustomIcon" value="cntwallOvenFullWhite" />
+			<property name="DescriptionKey" value="scWallOvenDesc" />
+			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
+			<property name="CraftIcon" value="ui_game_symbol_spatula" />
+			<property name="CraftActionName" value="lblContextActionCook" />
+			<property name="OpenSound" value="campfire_open" />
+			<property name="CloseSound" value="campfire_close" />
+			<property name="CraftSound" value="campfire_cook_click" />
+			<property name="CraftCompleteSound" value="campfire_complete_item" />
+			<property name="HeatMapStrength" value="5" />
+			<property name="HeatMapTime" value="5000" />
+			<property name="HeatMapFrequency" value="1000" />
+			<property name="TakeDelay" value="2" />
+			<property name="SoundPickup" value="appliance_grab" />
+			<property name="SoundPlace" value="appliance_place" />
+			<property name="SortOrder1" value="B158" />
+			<property name="SortOrder2" value="2005" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
+		</block>
+		<block name="scWallOvenGray">
+			<property name="Extends" value="cntwallOvenFullGrey" param1="Class,CompositeFeatures,DowngradeBlock,IndexName,Tags" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="ScStove, SurvivorCommunity" />
+			<property class="Workstation">
+				<property name="Modules" value="tools,output" />
+				<property name="CraftingAreaRecipes" value="campfire" />
+			</property>
+			<property name="WorkstationWindow" value="workstation_scStovePower" />
+			<property name="StoveEnergy" value="power" />
+			<property name="StoveGlow" value="1,0.55,0.25,1,1.2" />
+			<property name="StoveGlowOffset" value="0,0.35,0.25" />
+			<property name="CustomIcon" value="cntwallOvenFullGrey" />
+			<property name="DescriptionKey" value="scWallOvenDesc" />
+			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
+			<property name="CraftIcon" value="ui_game_symbol_spatula" />
+			<property name="CraftActionName" value="lblContextActionCook" />
+			<property name="OpenSound" value="campfire_open" />
+			<property name="CloseSound" value="campfire_close" />
+			<property name="CraftSound" value="campfire_cook_click" />
+			<property name="CraftCompleteSound" value="campfire_complete_item" />
+			<property name="HeatMapStrength" value="5" />
+			<property name="HeatMapTime" value="5000" />
+			<property name="HeatMapFrequency" value="1000" />
+			<property name="TakeDelay" value="2" />
+			<property name="SoundPickup" value="appliance_grab" />
+			<property name="SoundPlace" value="appliance_place" />
+			<property name="SortOrder1" value="B158" />
+			<property name="SortOrder2" value="2006" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
+		</block>
+		<block name="scWallOvenBlack">
+			<property name="Extends" value="cntwallOvenFullBlack" param1="Class,CompositeFeatures,DowngradeBlock,IndexName,Tags" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="ScStove, SurvivorCommunity" />
+			<property class="Workstation">
+				<property name="Modules" value="tools,output" />
+				<property name="CraftingAreaRecipes" value="campfire" />
+			</property>
+			<property name="WorkstationWindow" value="workstation_scStovePower" />
+			<property name="StoveEnergy" value="power" />
+			<property name="StoveGlow" value="1,0.55,0.25,1,1.2" />
+			<property name="StoveGlowOffset" value="0,0.35,0.25" />
+			<property name="CustomIcon" value="cntwallOvenFullBlack" />
+			<property name="DescriptionKey" value="scWallOvenDesc" />
+			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
+			<property name="CraftIcon" value="ui_game_symbol_spatula" />
+			<property name="CraftActionName" value="lblContextActionCook" />
+			<property name="OpenSound" value="campfire_open" />
+			<property name="CloseSound" value="campfire_close" />
+			<property name="CraftSound" value="campfire_cook_click" />
+			<property name="CraftCompleteSound" value="campfire_complete_item" />
+			<property name="HeatMapStrength" value="5" />
+			<property name="HeatMapTime" value="5000" />
+			<property name="HeatMapFrequency" value="1000" />
+			<property name="TakeDelay" value="2" />
+			<property name="SoundPickup" value="appliance_grab" />
+			<property name="SoundPlace" value="appliance_place" />
+			<property name="SortOrder1" value="B158" />
+			<property name="SortOrder2" value="2007" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
+		</block>
+		<block name="scStoveHelper">
+			<property name="Extends" value="scStoveGasWhite" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CustomIcon" value="cntgasRangeWhite" />
+			<property name="ItemTypeIcon" value="all_blocks" />
+			<property name="DescriptionKey" value="scStoveHelperDesc" />
+			<property name="SelectAlternates" value="true" />
+			<property name="PlaceAltBlockValue" value="scStoveGasWhite,scStoveGasGray,scStoveGasBlack,scStoveElectricRetro,scStoveElectricModern,scWallOvenWhite,scWallOvenGray,scWallOvenBlack" />
+			<property name="SortOrder1" value="U200" />
+			<property name="SortOrder2" value="0902" />
+			<property name="FilterTags" value="MC_helpers,SC_residential,MC_playerBlocks,SC_playerHelpers" />
+		</block>
+	</append>
+	<!-- Round KS1 (decisions 39, 42, 56): the appliance plug - a powered consumer (RequiredPower 10, wired like a light) that
+	     powers every SC electric stove and wall oven and every vanilla fridge it touches (any face; BlockScAppliancePlug, a
+	     PW1 powered prop: its on state is the block's meta bit 2). Model: vanilla's wall breaker box stands in until SC has
+	     its own (FACILITIES_PLAN.md, revision 2 art). Crafted in the backpack (recipes.xml). -->
+	<append xpath="/blocks">
+		<block name="scAppliancePlug">
+			<property name="CreativeMode" value="Player" />
+			<property name="Class" value="ScAppliancePlug, SurvivorCommunity" />
+			<property name="RequiredPower" value="10" />
+			<property name="TakeDelay" value="2" />
+			<property name="DescriptionKey" value="scAppliancePlugDesc" />
+			<property name="CustomIcon" value="breakerBoxWallClosed" />
+			<property name="CustomIconTint" value="255,220,150" />
+			<property name="Material" value="Mmetal" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="@:Entities/Industrial/singleHomeFuseBox_06Prefab.prefab" />
+			<property name="WaterFlow" value="permitted" />
+			<property name="Place" value="TowardsPlacerInverted" />
+			<property name="AllowedRotations" value="Basic90" />
+			<property name="EconomicValue" value="40" />
+			<property name="MaxDamage" value="300" />
+			<property name="SoundPickup" value="metal_grab" />
+			<property name="SoundPlace" value="metal_place" />
+			<property class="RepairItems">
+				<property name="resourceElectricParts" value="1" />
+			</property>
+			<drop event="Destroy" name="resourceScrapIron" count="1,3" />
+			<drop event="Fall" name="scrapMetalPile" count="1" prob="0.75" stick_chance="1" />
+			<property name="SortOrder1" value="B152" />
+			<property name="SortOrder2" value="0900" />
+			<property name="Group" value="Basics,Building,advBuilding,Science" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
 		</block>
 	</append>
 	<!-- BEGIN GENERATED: XnpcWeapons IZY Classic (Tools/gen_arsenal.py) -->
