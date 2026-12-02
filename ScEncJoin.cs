@@ -350,6 +350,9 @@ namespace SurvivorCommunity
                                        : "; " + left + " stay (" + failed + " failed) - the group stands")
                           + (follow && made < 0 ? "; their building's chunks were not settled, so nobody had a body to follow with" : "");
             ScLog.Out("enclave " + e.Id + " '" + name + "': " + line);
+            // round gr1 (the review): every joiner's mood and the morale once the whole group is in - the people following, those on
+            // their way, the bundles they brought and the disband's lost ally terms - before any greeting
+            if (joined > 0) ScMorale.Recompute();
             ScRegistry.SaveAtomic();
             return line;
         }
@@ -375,7 +378,7 @@ namespace SurvivorCommunity
             if (p.IsLeader) DropStock(npc, true);
             ScEnclavePeople.LeaveEnclave(p, npc);
             string error;
-            if (ScCommunity.Admit(m, npc, player, out error, false)) return true;
+            if (ScCommunity.Admit(m, npc, player, out error, false, false)) return true;   // round gr1: the group recomputes once, below
             npc.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
             npc.Buffs.SetCustomVar("Persist", 1f);
             ScLog.Err(m.Name + " left " + e.Name + " to join the community, but the join failed (" + (error ?? "?") + ") - they are a stranger now");

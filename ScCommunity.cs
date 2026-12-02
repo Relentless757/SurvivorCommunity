@@ -192,7 +192,7 @@ namespace SurvivorCommunity
         /// Round MP2: any player. A remote player's favour quest is on their own machine: member.join's reply closes it there
         /// (ScActionsMembers); every other player's copy of that favour quest is removed (ScTalkContext.CloseFavourForOthers).
         /// </summary>
-        public static bool Admit(Member m, EntityAlive npc, EntityPlayer player, out string error, bool tell = true)
+        public static bool Admit(Member m, EntityAlive npc, EntityPlayer player, out string error, bool tell = true, bool recompute = true)
         {
             error = null;
             if (!ScRegistry.Loaded) { error = "scHostOnly"; return false; }      // round MP2 (E10): never on a client's copy
@@ -260,8 +260,9 @@ namespace SurvivorCommunity
                 // round gr1 (the user, 2026-12-01): her mood as a member at once. She came in with her profile's mood (a stranger's,
                 // e.g. 44), and the walk-up greeting said in the same second picked its band from it - "everyone's running on
                 // fumes" at high morale - until the 5 s morale tick replaced it. Recompute also counts her in the morale (beds,
-                // food days) now rather than up to 5 s later. In the joiner's community scope (MP6).
-                ScMorale.Recompute();
+                // food days) now rather than up to 5 s later. In the joiner's community scope (MP6). recompute: false - an enclave
+                // joining as a group (ScEncJoin) recomputes once after the last of them, its bundles and the disband (the gr1 review).
+                if (recompute) ScMorale.Recompute();
 
                 ScRegistry.SaveAtomic();
                 // round H1 (the review): the traits shown only - this line reaches the F1 console; a hidden one is in ScHidden's Verbose line

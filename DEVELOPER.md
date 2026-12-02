@@ -2243,6 +2243,9 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
     (`GreetBandByCommunity`) her community's morale is under 50; else Steady. Community morale never makes her Breaking. The
     low-morale lines keep `SpeakerBand`. Round gr1: `ScCommunity.Admit` runs `ScMorale.Recompute()` as she joins, so a
     new member's mood is a member's at once (her profile's stranger mood made the first greeting uneasy at high morale).
+    An enclave joining as a group (`ScEncJoin.JoinNow`) passes `recompute: false` per person and recomputes once after the
+    last joiner, the bundles and the disband, so no mid-group morale can withdraw a threat or pick a greeting. People
+    on their own way (`ScEncJoin.OnTheWay`, bands) never go through Admit; they start at the community's morale.
   - **Member greetings** (`GreetKeys(rel, npc, player)` for every check: TickGreetings, `OwnsGreeting`, `sc voice greet`;
     `SayKeys` for the line said): Steady `up` + `any`; Uneasy `any` + `low`, the line said from the `low` half with
     `GreetLowShare` (0.5), else the `any` half, and the rolled half with no recording in her chain gives way to the other

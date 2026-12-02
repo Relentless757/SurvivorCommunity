@@ -99,7 +99,9 @@ Harmony target, no save change.
       `voice bark: <name> ... greeting (member, steady)` - never `uneasy` while community morale is 50 or more and her
       traits leave her mood at 50 or more. `sc members` shows her mood near the community's morale right after the join.
 - [ ] With community morale under 50, a new recruit's greetings are from the uneasy pool as before.
-- [ ] An enclave whose people all join at once: each one's first greeting follows the community's morale too.
+- [ ] An enclave whose people all join at once (following you): each one's first greeting follows the community's
+      morale with the whole group, its bundles and the lost ally counted; no "threat calmed" message mid-join unless the
+      settled morale is really above the line.
 
 **Dedicated server** (players A and B)
 
