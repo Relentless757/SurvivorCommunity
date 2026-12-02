@@ -151,8 +151,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round sk1 (the user's log, 2026-12-02: a responder stood on a dew collector for 20 minutes, never reaching her intruder):
         /// a responder who gains no meter toward her intruder and sees no hit on it for InvestigateGiveUpSeconds gives up (0: never,
-        /// k4's rule) - back to her routine, not sent to it again for InvestigateRetrySeconds; when nobody answering it is left, the
-        /// intruder is left to the base defense for as long (0: no cooldown, she may be sent again at once).
+        /// k4's rule) - back to her routine, not sent to it again for InvestigateRetrySeconds; once InvestigateResponders residents
+        /// gave up on it (and still cool down on it), the intruder is left to the base defense for as long (the sk1 review, 5;
+        /// 0: no cooldown, she may be sent again at once, and nothing is left to the defense).
         /// </summary>
         public static float InvestigateGiveUpSeconds = 60f;
         public static float InvestigateRetrySeconds = 120f;

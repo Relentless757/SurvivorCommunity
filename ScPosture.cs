@@ -863,10 +863,37 @@ namespace SurvivorCommunity
         private static void EndPerch(EntityAlive e, State st, string how)
         {
             if (st.PerchSince <= 0f) return;
+            ClearPerchState(st);
+            ScBackOff.EndStuckSpell(e, how);
+        }
+
+        private static void ClearPerchState(State st)
+        {
             st.PerchSince = 0f;
             st.PerchWhat = "";
             st.Perch.Clear();
+            st.PerchNext = 0f;
+        }
+
+        /// <summary>
+        /// The sk1 review (2): the watchdog moved her (ScCommunity.Unstick) - her perch and her stuck spell end at once, so the next
+        /// watchdog second (which may come before NotePerch's next look) sees no perch verdict: no second move back, and no "stuck at
+        /// the post itself" new post for a body already moved there. Main thread.
+        /// </summary>
+        internal static void ClearPerch(EntityAlive e, string how)
+        {
+            if (e == null) return;
+            ClearPerchId(e.entityId);
             ScBackOff.EndStuckSpell(e, how);
+        }
+
+        /// <summary>The sk1 review (2): ClearPerch's own part - her perch state goes (the harness drives it by id). True: there was one.</summary>
+        internal static bool ClearPerchId(int entityId)
+        {
+            State st;
+            if (!states.TryGetValue(entityId, out st) || st.PerchSince <= 0f) return false;
+            ClearPerchState(st);
+            return true;
         }
 
         /// <summary>

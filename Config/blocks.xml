@@ -1180,9 +1180,10 @@
 			<property name="InvestigateHeight" value="6" />
 			<!-- round sk1: a survivor sent to an idle intruder who gets no meter closer to it and sees it take no hit for
 			     InvestigateGiveUpSeconds gives up: back to their routine, and not sent to that intruder again for
-			     InvestigateRetrySeconds. When nobody answering it is left, the intruder is left to the base defense for as long
-			     (the defense still takes it once it goes after someone, and a survivor within EngageWanderersWithin of it still
-			     fights it). InvestigateGiveUpSeconds 0: never give up (as before). InvestigateRetrySeconds 0: no cooldown. -->
+			     InvestigateRetrySeconds. Once InvestigateResponders survivors have given up on the same intruder, it is left to
+			     the base defense for as long (the defense still takes it once it goes after someone, and a survivor within
+			     EngageWanderersWithin of it still fights it). InvestigateGiveUpSeconds 0: never give up (as before).
+			     InvestigateRetrySeconds 0: no cooldown, and nothing is left to the base defense. -->
 			<property name="InvestigateGiveUpSeconds" value="60" />
 			<property name="InvestigateRetrySeconds" value="120" />
 			<property name="TeamThreatTags" value="walker:1,feral:2,radiated:3,charged:3.5,infernal:4.5,dog:1.2,wolf:1.2,coyote:1.2,mountainlion:2,bear:5,bear+zombie:6,vulture:0.6,spider:1.5" />

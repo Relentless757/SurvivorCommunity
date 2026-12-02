@@ -551,7 +551,8 @@ namespace SurvivorCommunity
                 // round nv1: the two walking verdicts (walking: true) remember the cell she could not get into
                 if (m.StillSeconds >= stuckLimit) Stuck(m, npc, "no progress for " + m.StillSeconds + " s" + (fighting ? ", fighting" : ""), fighting, now, onShift, true);
                 else if (noGain >= gainLimit) Stuck(m, npc, "no 1 m gain toward the path's end in " + noGain + " s of trying" + (fighting ? ", fighting" : ""), fighting, now, onShift, true);
-                else if (perch != null) Stuck(m, npc, perch + (fighting ? ", fighting" : ""), fighting, now, onShift);
+                // the sk1 review (4): always the move back - never a new post (her posture's fight may be one LiveFoe's 30 m misses)
+                else if (perch != null) Stuck(m, npc, perch + (fighting ? ", fighting" : ""), fighting, now, onShift, false, true);
                 else if (m.AwaySeconds >= 90) Stuck(m, npc, (int)away + " m from the post for " + m.AwaySeconds + " s" + (fighting ? ", fighting" : ""), fighting, now, onShift);
                 else ScStuck.NoVerdict(m);
             }
@@ -634,8 +635,9 @@ namespace SurvivorCommunity
         /// A stuck verdict (Watchdog). Not fighting: stuck AT the post gets a new post and no teleport (Repost; with none to
         /// give, the back-off), and so does the RepeatCount-th move back within RepeatWindowSeconds (with none to give, it is
         /// moved back as before, the limit backed off). Everything else - a fight included - is the old cure, Unstick.
+        /// moveBack (the sk1 review, 4: the perch rule): always the move back, never a new post (RepostAllowed).
         /// </summary>
-        private static void Stuck(Member m, EntityAlive npc, string why, bool fighting, float now, bool onShift = false, bool walking = false)
+        private static void Stuck(Member m, EntityAlive npc, string why, bool fighting, float now, bool onShift = false, bool walking = false, bool moveBack = false)
         {
             // round nv1: a walking verdict out of a fight - the cell ahead of her on her path, before a move back drops the path
             // (not again while a held move back waits: its path is gone)
@@ -659,7 +661,7 @@ namespace SurvivorCommunity
                 for (int i = m.UnstickTimes.Count - 1; i >= 0; i--) if (now - m.UnstickTimes[i] > RepeatWindowSeconds) m.UnstickTimes.RemoveAt(i);
                 if (m.UnstickTimes.Count >= RepeatCount - 1 && m.StuckShift < MaxStuckShift) m.StuckShift++;
             }
-            else if (!fighting)
+            else if (RepostAllowed(fighting, onShift, moveBack))
             {
                 Vector3 pos = npc.position;
                 float xz = XZ(pos, PostCenter(m)), dy = pos.y - m.Post.y;
@@ -680,6 +682,9 @@ namespace SurvivorCommunity
             m.UnstickTimes.Add(now);
             Unstick(m, npc, why, fighting, diag, onShift);
         }
+
+        /// <summary>A stuck verdict may give a new post instead of the move back: not fighting, not on a work shift, and not the perch rule (the sk1 review, 4). Pure.</summary>
+        internal static bool RepostAllowed(bool fighting, bool onShift, bool moveBack) { return !fighting && !onShift && !moveBack; }
 
         private static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
 
@@ -771,6 +776,7 @@ namespace SurvivorCommunity
             if (fighting) UAI.ScDefendState.Rest(npc.entityId, DefendRestSeconds);
             ScLog.Out(m.Name + " was stuck (" + why + ") - moved back to the post " + m.Post + (onShift ? " (on a work shift: the job's spot kept)" : "")
                       + (diag != null ? " [" + diag + "]" : ""));
+            ScPosture.ClearPerch(npc, "moved back to the post");             // the sk1 review (2): no perch verdict left behind
         }
 
         /// <summary>

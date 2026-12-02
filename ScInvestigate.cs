@@ -46,9 +46,13 @@ namespace SurvivorCommunity
     /// never reaching it; k4 had no end for a responder who stays free): every responder has a GainClock on her intruder - a
     /// gain is 1 m closer than she has been (her mark) or a hit on it (it lost health, whoever hit it). With no gain for
     /// InvestigateGiveUpSeconds (60) she GIVES UP: back to her routine, and not sent to that intruder again for
-    /// InvestigateRetrySeconds (120). When the last of its responders gave up, the intruder itself is left to the base defense
-    /// for InvestigateRetrySeconds: nobody is sent to it in that time (the defense takes it once it goes after someone, and a
-    /// member within EngageWanderersWithin of it still fights it, round wp1). InvestigateGiveUpSeconds 0: k4's rule (no end).
+    /// InvestigateRetrySeconds (120). The sk1 review (5): the decision is per intruder - once InvestigateResponders residents
+    /// (2) gave up on it and are still cooling down on it, the intruder itself is left to the base defense for
+    /// InvestigateRetrySeconds: its other responders go back to their routine and nobody is sent to it in that time (the defense
+    /// takes it once it goes after someone, and a member within EngageWanderersWithin of it still fights it, round wp1). Who
+    /// else is still on it does not matter (a responder dropped for a shift, say, neither counts nor blocks it). A single
+    /// give-up leaves it to the next free resident. InvestigateGiveUpSeconds 0: k4's rule (no end); InvestigateRetrySeconds 0:
+    /// no cooldown, so nothing is ever left to the defense (she may be sent again at once).
     /// </summary>
     public static class ScInvestigate
     {
@@ -110,21 +114,49 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Round sk1: a responder who gave up - on which intruder, until when she is not sent to it again.</summary>
+        /// <summary>Round sk1: a responder who gave up - who, on which intruder, until when she is not sent to it again.</summary>
         internal sealed class Cool
         {
-            public int Intruder;
+            public int Responder, Intruder;
             public float Until, At;
         }
 
+        /// <summary>The sk1 review (6): a give-up's key - one per (responder, intruder), so a second give-up keeps the first. Pure.</summary>
+        internal static long CoolKey(int rid, int iid) { return ((long)rid << 32) | (uint)iid; }
+
+        /// <summary>Round sk1: responder rid gave up on intruder iid at now - her cooldown on it until now + retry (0 or less: none). Pure.</summary>
+        internal static void AddCool(Dictionary<long, Cool> cool, int rid, int iid, float now, float retry)
+        {
+            if (cool == null || retry <= 0f) return;
+            cool[CoolKey(rid, iid)] = new Cool { Responder = rid, Intruder = iid, Until = now + retry, At = now };
+        }
+
         /// <summary>Round sk1: is responder rid cooling down on intruder iid at now (left: the seconds still to wait)? Pure.</summary>
-        internal static bool Cooling(Dictionary<int, Cool> cool, int rid, int iid, float now, out float left)
+        internal static bool Cooling(Dictionary<long, Cool> cool, int rid, int iid, float now, out float left)
         {
             left = 0f;
             Cool c;
-            if (cool == null || !cool.TryGetValue(rid, out c) || c.Intruder != iid || now >= c.Until) return false;
+            if (cool == null || !cool.TryGetValue(CoolKey(rid, iid), out c) || now >= c.Until) return false;
             left = c.Until - now;
             return true;
+        }
+
+        /// <summary>The sk1 review (5): how many residents gave up on intruder iid and are still cooling down on it at now. Pure.</summary>
+        internal static int CoolingOn(Dictionary<long, Cool> cool, int iid, float now)
+        {
+            int n = 0;
+            if (cool == null) return 0;
+            foreach (var kv in cool) if (kv.Value.Intruder == iid && now < kv.Value.Until) n++;
+            return n;
+        }
+
+        /// <summary>
+        /// The sk1 review (5): the intruder is left to the base defense - coolingOnIt residents gave up on it and still cool down on
+        /// it, at least responders (InvestigateResponders, 1 at the least) of them. retry 0 or less: never (no cooldown). Pure.
+        /// </summary>
+        internal static bool LeaveToDefense(int coolingOnIt, int responders, float retry)
+        {
+            return retry > 0f && coolingOnIt >= Math.Max(1, responders);
         }
 
         /// <summary>Round sk1: is intruder iid left to the base defense at now (left: the seconds still to wait)? Pure.</summary>
@@ -138,11 +170,12 @@ namespace SurvivorCommunity
         }
 
         /// <summary>Round sk1: the cooldowns and "left to the defense" marks that ran out by now go. Pure.</summary>
-        internal static void PruneCool(Dictionary<int, Cool> cool, Dictionary<int, float> leftTo, float now, List<int> scratchIds)
+        internal static void PruneCool(Dictionary<long, Cool> cool, Dictionary<int, float> leftTo, float now, List<long> scratchKeys, List<int> scratchIds)
         {
-            scratchIds.Clear();
-            foreach (var kv in cool) if (now >= kv.Value.Until) scratchIds.Add(kv.Key);
-            foreach (int id in scratchIds) cool.Remove(id);
+            scratchKeys.Clear();
+            foreach (var kv in cool) if (now >= kv.Value.Until) scratchKeys.Add(kv.Key);
+            foreach (long key in scratchKeys) cool.Remove(key);
+            scratchKeys.Clear();
             scratchIds.Clear();
             foreach (var kv in leftTo) if (now >= kv.Value) scratchIds.Add(kv.Key);
             foreach (int id in scratchIds) leftTo.Remove(id);
@@ -196,8 +229,8 @@ namespace SurvivorCommunity
             public readonly List<Candidate> Cands = new List<Candidate>();
             public float NextScan;
             public float LevelMin, LevelMax;
-            /// <summary>Round sk1: responders who gave up (body id -> on which intruder, until when), and intruders left to the base defense (id -> until).</summary>
-            public readonly Dictionary<int, Cool> Cool = new Dictionary<int, Cool>();
+            /// <summary>Round sk1: give-ups (CoolKey(responder, intruder) -> until when; the sk1 review, 6), and intruders left to the base defense (id -> until).</summary>
+            public readonly Dictionary<long, Cool> Cool = new Dictionary<long, Cool>();
             public readonly Dictionary<int, float> Left = new Dictionary<int, float>();
         }
         private static readonly ScHomeState<HomeState> homes = new ScHomeState<HomeState>();
@@ -208,12 +241,13 @@ namespace SurvivorCommunity
         private static readonly List<Entity> near = new List<Entity>();
         private static List<Candidate> cands { get { return homes.Current.Cands; } }
         private static readonly List<int> scratch = new List<int>();
+        private static readonly List<long> scratchKeys = new List<long>();     // round sk1: PruneCool's
         private static float nextScan { get { return homes.Current.NextScan; } set { homes.Current.NextScan = value; } }
         /// <summary>F5: the lowest and highest of the home block and the residents' posts (Levels, each scan).</summary>
         private static float levelMin { get { return homes.Current.LevelMin; } set { homes.Current.LevelMin = value; } }
         private static float levelMax { get { return homes.Current.LevelMax; } set { homes.Current.LevelMax = value; } }
         /// <summary>Round sk1: the community in scope's give-ups and intruders left to the defense.</summary>
-        private static Dictionary<int, Cool> cool { get { return homes.Current.Cool; } }
+        private static Dictionary<long, Cool> cool { get { return homes.Current.Cool; } }
         private static Dictionary<int, float> leftTo { get { return homes.Current.Left; } }
         private static int seen, assigned, unanswered, replaced, released, gaveUp, leftAlone;
 
@@ -222,6 +256,7 @@ namespace SurvivorCommunity
             homes.Reset();                        // round MP6 (part H): every community's intruders, responders and clocks
             near.Clear();
             scratch.Clear();
+            scratchKeys.Clear();
             seen = assigned = unanswered = replaced = released = 0;
             gaveUp = leftAlone = 0;               // round sk1
         }
@@ -238,11 +273,11 @@ namespace SurvivorCommunity
             s.ResponderOf.Remove(entityId);
             s.Tracked.Remove(entityId);
             // round sk1: her give-up, and the intruder's own marks (a recycled id is a new body)
-            s.Cool.Remove(entityId);
             s.Left.Remove(entityId);
-            List<int> gone = null;
-            foreach (var kv in s.Cool) if (kv.Value.Intruder == entityId) (gone ?? (gone = new List<int>())).Add(kv.Key);
-            if (gone != null) foreach (int id in gone) s.Cool.Remove(id);
+            List<long> gone = null;
+            foreach (var kv in s.Cool)
+                if (kv.Value.Responder == entityId || kv.Value.Intruder == entityId) (gone ?? (gone = new List<long>())).Add(kv.Key);
+            if (gone != null) foreach (long key in gone) s.Cool.Remove(key);
         }
 
         /// <summary>
@@ -349,7 +384,7 @@ namespace SurvivorCommunity
                           new Vector3(xMax + 1 + pad, levelMax + ScConfig.InvestigateHeight + 2f, zMax + 1 + pad));
             Bounds wide;
             if (ScBaseAttack.WideDefence && ScBaseAttack.DefenceBounds(home.y, HalfHeight, 0f, out wide)) box.Encapsulate(wide);
-            if (cool.Count > 0 || leftTo.Count > 0) PruneCool(cool, leftTo, now, scratch);     // round sk1: the ones that ran out
+            if (cool.Count > 0 || leftTo.Count > 0) PruneCool(cool, leftTo, now, scratchKeys, scratch);     // round sk1: the ones that ran out
             near.Clear();
             w.GetEntitiesInBounds(typeof(EntityAlive), box, near);
             try
@@ -451,13 +486,15 @@ namespace SurvivorCommunity
                     it.Responders.RemoveAt(i);
                     it.Clocks.Remove(rid);
                     if (responderOf.TryGetValue(rid, out other) && other == id) responderOf.Remove(rid);
-                    if (clock != null) { GiveUp(it, c, t, clock, now); continue; }   // logged there, whatever the record's age
+                    // logged there, whatever the record's age; the sk1 review (5): when it left the intruder to the defense (released
+                    // it), the rest of its responders are no longer kept - none goes back into responderOf
+                    if (clock != null) { if (GiveUp(it, c, t, clock, now)) break; continue; }
                     if (!it.Logged) continue;                                          // a memory from an earlier round: quietly
                     replaced++;
                     Patches_Xnpc.Count("investigate-responder-dropped");
                     ScLog.Verbose("investigate: " + (c != null ? c.M.Name : "#" + rid) + " stops going to " + it.Name + " (" + id + "): " + why);
                 }
-                // round sk1: its last responder gave up - it is the base defense's now (GiveUp released it): nobody is sent
+                // round sk1: enough gave up on it - it is the base defense's now (GiveUp released it): nobody is sent
                 if (!it.Live) continue;
                 // fill up with the nearest free residents
                 while (it.Responders.Count < ScConfig.InvestigateResponders)
@@ -525,29 +562,35 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round sk1: she gave up on it (already off its responders): logged, her cooldown on it (InvestigateRetrySeconds), and when she
-        /// was the last one answering it the intruder is left to the base defense for as long - released, and not taken up again.
+        /// Round sk1: she gave up on it (already off its responders): logged, and her cooldown on it (InvestigateRetrySeconds, keyed
+        /// by her and it - the sk1 review, 6). The sk1 review (5): once InvestigateResponders residents are cooling down on it
+        /// (LeaveToDefense), the intruder is left to the base defense for as long - released (its other responders back to their
+        /// routine), and not taken up again. True: it was released.
         /// </summary>
-        private static void GiveUp(Intruder it, Candidate c, EntityAlive t, GainClock k, float now)
+        private static bool GiveUp(Intruder it, Candidate c, EntityAlive t, GainClock k, float now)
         {
             gaveUp++;
             Patches_Xnpc.Count("investigate-gave-up");
             float retry = ScConfig.InvestigateRetrySeconds;
             EntityAlive npc = c.Npc;
-            if (retry > 0f) cool[npc.entityId] = new Cool { Intruder = it.Id, Until = now + retry, At = now };
+            AddCool(cool, npc.entityId, it.Id, now, retry);
+            int coolingOn = CoolingOn(cool, it.Id, now);
+            bool leave = LeaveToDefense(coolingOn, ScConfig.InvestigateResponders, retry);
             string on;
             bool perched = ScBackOff.OnObstacle(npc.world, npc.position, out on);
-            bool last = it.Responders.Count == 0;
             ScLog.Out("investigate: " + c.M.Name + " gives up on " + it.Name + " (" + it.Id + "): no meter gained toward it and no hit on it for "
                       + F0(now - k.GainAt) + " s (" + F0(Vector3.Distance(npc.position, t.position)) + " m off" + (perched ? ", " + ScRetreat.She(npc) + " stands " + on : "")
                       + "; sent " + F0(now - k.Since) + " s ago) - back to " + ScRetreat.Her(npc) + " routine"
                       + (retry > 0f ? ", not sent to it again for " + F0(retry) + " s" : "")
-                      + (last ? "; nobody else answers it: it is left to the base defense" + (retry > 0f ? " for " + F0(retry) + " s" : "") : "") + " (round sk1)");
-            if (!last) return;
-            if (retry > 0f) leftTo[it.Id] = now + retry;
+                      + (leave ? "; " + coolingOn + (coolingOn == 1 ? " resident has" : " residents have") + " given up on it: it is left to the base defense for " + F0(retry) + " s"
+                               : retry > 0f ? " (" + coolingOn + " of " + Math.Max(1, ScConfig.InvestigateResponders) + " give-ups leave it to the base defense)" : "")
+                      + " (round sk1)");
+            if (!leave) return false;
+            leftTo[it.Id] = now + retry;
             leftAlone++;
             Patches_Xnpc.Count("investigate-left-to-defense");
-            Release(it, "given-up", "nobody answering it got closer to it or hit it - the base defense has it (round sk1)", now);
+            Release(it, "given-up", coolingOn + " give-up(s) on it: no closer to it and no hit on it - the base defense has it (round sk1)", now);
+            return true;
         }
 
         /// <summary>
@@ -725,10 +768,10 @@ namespace SurvivorCommunity
                 foreach (var kv in cool)
                 {
                     if (now >= kv.Value.Until) continue;
-                    Member m = ScRegistry.GetMember(kv.Key);
+                    Member m = ScRegistry.GetMember(kv.Value.Responder);
                     Intruder it;
                     string who = tracked.TryGetValue(kv.Value.Intruder, out it) ? it.Name : "#" + kv.Value.Intruder;
-                    sb.Append(' ').Append(m != null ? m.Name : "#" + kv.Key).Append(" on ").Append(who).Append(" (").Append(kv.Value.Intruder).Append(") for ")
+                    sb.Append(' ').Append(m != null ? m.Name : "#" + kv.Value.Responder).Append(" on ").Append(who).Append(" (").Append(kv.Value.Intruder).Append(") for ")
                       .Append(F0(kv.Value.Until - now)).Append(" s;");
                 }
                 lines.Add(sb.ToString());
@@ -775,10 +818,18 @@ namespace SurvivorCommunity
             Member m = ScRegistry.GetMember(e.entityId);
             if (m == null || m.Status != MemberStatus.Resident) return "investigate: not a resident";
             HomeState own = StateOf(e);
-            Cool c;
-            if (own != null && own.Cool.TryGetValue(e.entityId, out c) && Time.time < c.Until)                                  // round sk1
-                return "investigate: gave up on #" + c.Intruder + " " + F0(Time.time - c.At) + " s ago - not sent to it again for " + F0(c.Until - Time.time) + " s ("
-                       + CountLive() + " tracked)";
+            Cool c = null;
+            int coolCount = 0;
+            if (own != null)                                                                                                     // round sk1
+                foreach (var kv in own.Cool)
+                {
+                    if (kv.Value.Responder != e.entityId || Time.time >= kv.Value.Until) continue;
+                    coolCount++;
+                    if (c == null || kv.Value.At > c.At) c = kv.Value;                                                           // the latest
+                }
+            if (c != null)
+                return "investigate: gave up on #" + c.Intruder + " " + F0(Time.time - c.At) + " s ago - not sent to it again for " + F0(c.Until - Time.time) + " s"
+                       + (coolCount > 1 ? " (and on " + (coolCount - 1) + " more)" : "") + " (" + CountLive() + " tracked)";
             return "investigate: not answering an intruder (" + CountLive() + " tracked)";
         }
     }
