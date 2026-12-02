@@ -258,7 +258,7 @@ Each survivor has one **specialty**, starting at 1 star and growing to 7. Their 
 
 | Specialty | Title | At home, each day | Supply runs | Crafting skills |
 |---|---|---|---|---|
-| **Medicine** | Medic | Your best medic stretches medical bundles: one bundle heals 1 + (stars x 0.5, rounded down) injuries. Only while a medic is at home do the base's medicinal crops give medical (1 a day per 5 crops), and your best medic makes it 1 per 4 from level 4 and 1 per 3 from level 7 | | Medical |
+| **Medicine** | Medic | Your best medic stretches medical bundles: one bundle heals 1 + (stars x 0.5, rounded down) injuries. Only while a medic is at home do the base's medicinal crops give medical (1 a day per 5 crops), and your best medic makes it 1 per 4 from level 4 and 1 per 3 from level 7. With a working **infirmary** at home every bundle heals 1 more (section 4, The infirmary) | | Medical |
 | **Cooking** | Cook | Your best cook saves food: 1 a day per 2 stars, rounded up (1 at 1 and 2 stars, 4 at 7), never more than half of what the community eats. A cook at home can **prepare a feast** (section 4, The feast) | Better food runs | Food |
 | **Gardening** | Gardener | The garden needs no gardener (1 food a day per 5 food crops), but your best gardener at home makes it 1 per 4 crops from level 4 and 1 per 3 from level 7. Only that one counts | Better water runs | Seeds |
 | **Mechanics** | Mechanic | | Better materials and fuel runs | Workstations, vehicles, traps, robotics |
@@ -314,7 +314,7 @@ Survivors you already have keep their traits; only new survivors roll from the f
 | Scavenger | A supply run that finds 4 bundles or more brings back 1 more |
 | Haggler | While at home, radio barters bring one more back (3 for 2) |
 | Fast Healer | An injury heals without a medical bundle half of the time |
-| Iron Stomach | *Coming later:* never gets sick from the latrine |
+| Iron Stomach | Never gets sick from the latrines (section 4, Latrines) |
 | Bookworm | Learns half again as much from magazines |
 | Gun Nut | *Coming later:* trains Shooting faster at the range |
 | Brawler | *Coming later:* trains Fighting faster at the gym |
@@ -435,7 +435,8 @@ If the stockpile runs out:
 - **Thirsty:** the same again on top of hunger (morale -20, mood -10, 10% slower and weaker), until the stockpile holds
   tonight's water (your wells and dew collectors count).
 - **Injured** members (hurt on a supply run, at an outpost, or in a base fight you missed) are 15% slower and do 20% less
-  damage until a medical bundle is spent on them.
+  damage until a medical bundle is spent on them or the infirmary treats them (section 4, The infirmary).
+- **Sick** members (latrine sickness, section 4, Latrines) lose 10 mood and stay home: no supply runs, watch or work shifts.
 
 The day's summary shows as a message and is kept in the community window's **Recent days** list.
 
@@ -459,7 +460,8 @@ SC counts what you build inside the home zone every few seconds:
   - **Other crops** (cotton and hops) give nothing yet; the Facilities tab lists them.
   - `MedicinalCrops` and `OtherCrops` (section 20) sort other mods' crops.
 - A part of the claim that is not loaded keeps its last count, so walking away does not lose your beds.
-- **Seats, powered TVs and porta potties** count for the lounge and the latrines (below).
+- **Seats, powered TVs and porta potties** count for the lounge and the latrines, and **medicine cabinets, hospital beds,
+  gurneys, IV stands, sinks, X-ray viewers and curtains** for the infirmary (below).
 - The community window's **Facilities** tab lists them with what each one does (section 17).
 
 ### Water facilities
@@ -525,6 +527,11 @@ A community of **4 or more** needs **1 latrine for every 6 members** (rounded up
   a new latrine is due with the others. While the base has none their days stand still, so one put back is as clean, or as
   dirty, as they were when the last went.
   Moving the community's home starts over: no pit, no cleaning day. The day's summary tells you when they need it.
+- **Sickness:** while the community is short of latrines (dirty ones count as missing), each member at home may fall sick
+  in the morning: **5% for each latrine missing** (Iron Stomach never does). A sick member loses **10 mood**, goes on no
+  supply runs, watch or work shifts and doesn't count toward the defense rating, for **2 days**; the next morning the
+  infirmary's free care or a medical bundle cures her (section 4, The infirmary). Her card says "Sick (2 days)".
+  `LatrineSickness` (section 20) turns it off.
 
 ### The kitchen
 
@@ -600,6 +607,33 @@ The **Kitchen** also hosts **Enact rationing**:
   food (one member eating 1 food a day), or while a feast is going on.
 - The Food line of morale and the days of food left go by an ordinary day's food, so rationing doesn't make them
   look better.
+
+### The infirmary
+
+A **medicine cabinet** in the base makes the community's **infirmary**, the **Infirmary** row of the Facilities tab:
+
+- **Its reach:** hospital beds, gurneys, IV stands, sinks and X-ray viewers within **6 blocks** of the cabinet (sideways, a
+  square) and **2 blocks** up or down count. A cabinet in a building you've claimed counts too, the looted ones included.
+  Only the best infirmary counts; the tab and the checklist panel name what a level still needs, and the beds and equipment
+  too far away.
+- **Levels:** level 1 is the cabinet and **1 bed** (a hospital bed or a gurney); level 2 needs **2 beds, an IV stand and a
+  sink** (the commercial counter sink); level 3 **3 beds and a powered X-ray viewer**, with level 2's IV stand and sink. Level
+  1 is free; levels 2 and 3 cost **6 and 12 materials**, bought with **Upgrade** on the row, before the infirmary is ready
+  too. Level 2 gives you two Infirmary Furniture and a sink; level 3 one Infirmary Furniture and an X-ray Viewer.
+- **Curtains** (the clean drapes) around the beds are welcome, but no level needs them.
+- **Infirmary Furniture** (a workbench) places a hospital bed, a gurney, a medicine cabinet, an IV stand or a pill case: pick
+  one as you place it. Hospital beds still count as beds to sleep in; a gurney doesn't.
+- **The X-ray Viewer** (a workbench) is a light box: wire it to a generator, battery bank or solar bank (5 power). It lights up
+  while it has power and its wire is switched on (put a switch in the wire to turn it off), and only a lit one counts.
+  **Lights out** keeps it counting through the night, like a lounge's TV.
+- **Free care:** every morning the infirmary treats **1, 2 or 3** members at home for free (levels 1, 2 and 3), the sick
+  before the injured; the rest use medical bundles as usual. With a **medic** at home, every medical bundle heals **1 more**.
+- **Treat everyone** (on the row, once a day): every sick or injured member at home is treated now, with medical bundles at
+  the usual rate (a member who is both takes two). A downed member waits.
+- **Dry out:** a member you know drinks can dry out. Press **Dry out** and pick her: she spends **5 days** in the infirmary
+  while a medic (someone else) is at home, drinks nothing meanwhile, and never drinks again after. The days wait while she
+  is away or there is no infirmary or medic at home. Pick her again to stop. No more members dry out at once than the
+  infirmary has beds.
 
 ### Staying home, roaming and defending
 
@@ -2292,6 +2326,10 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
 - **Lounge:** its level, the pieces in it (and the ones too far away), its morale and the round of drinks; **Upgrade** and
   **Pour a round**. Its notes say what the level you bought still needs, and what the next level costs, needs and gives
   (section 4, The lounge). Upgrade works before the room is ready, and the seats the level adds go to the one who pressed it.
+- **Infirmary:** its level and how many it treats for free each morning, its beds (and the ones too far away), the free care
+  with your medic's extra, and the sick, injured and drying out; **Upgrade**, **Treat everyone** and **Dry out** (pick a
+  member; pick one drying out to stop). Its notes say what each level is made of, what the level you bought still needs and
+  what the next one costs (section 4, The infirmary).
 - **Radio station:** whether it has power, relays at outposts, and when the next air drop can be called.
 - **Watch posts:** each post and its guard, who is resting, and **Assign guard** for the first empty post.
 - **Guard Tower:** towers built and whether there is room for one more.
@@ -2315,6 +2353,8 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **Porta Potties** | The game's porta potty in any color (pick one with Shape); counts as a latrine | Workbench: 20 polymer scrap, 2 metal pipes, 1 mechanical part |
 | **Working Stove** (8 models: 3 gas ranges, 2 electric stoves, 3 wall ovens; pick one as you place it) | A cooking station with the campfire's recipes and tools: a gas stove burns gas cans, an electric one needs a powered Appliance Plug; working stoves make the kitchen | Workbench: 10 forged iron, 4 mechanical parts, 4 electrical parts, 2 metal pipes; or repair a stove you find (hold E: 5 forged iron, 2 mechanical parts, 2 electrical parts, 1 metal pipe) |
 | **Appliance Plug** | Wired to power (10), it powers every electric stove, wall oven and fridge it touches; a fuse box stands in for its model | Backpack: 2 electrical parts, 4 scrap iron |
+| **Infirmary Furniture** (a hospital bed, a gurney, a medicine cabinet, an IV stand or a pill case; pick one as you place it) | The game's hospital furniture; a medicine cabinet with beds near it makes the infirmary | Workbench: 40 cloth, 10 springs, 8 metal pipes, 10 polymer scrap, 1 first aid kit |
+| **X-ray Viewer** | The game's X-ray light box, wired to power (5); lit (powered and switched on) it gives the infirmary its level 3 | Workbench: 4 forged iron, 6 electrical parts, 1 headlight, 1 glass block, 4 polymer scrap |
 | **Guard Tower** | Kit that puts up a watch tower with a Watch Post | Backpack: 782 wood, 4 nails |
 | **Land Claim Block** (the game's own, new look) | Your land claim, now a desk with a lamp and the claim ledger beside a tall steel locker (3 x 2 x 1); it starts and holds your community (section 2) | As in the game |
 | **Outpost Claim Block** | A land claim that becomes an outpost when placed in a cleared building away from home; it looks like the land claim block | Backpack: 5 small stones, 5 cloth, 5 scrap iron |
@@ -2451,10 +2491,10 @@ These are the ones you are most likely to change. The file has many more.
 | `DrinksLuxury` / `DrinksFood` / `DrinksMorale` / `DrinksMinutes` | 4 / 1 / 15 / 15 | The round of drinks |
 | `FeastFood` / `FeastMorale` / `FeastMoralePerLevel` / `FeastStamina` / `FeastStaminaPerLevel` / `FeastMinutes` | 3 / 10 / 1 / 10 / 2 / 60 | The feast: its food cost, morale and max stamina at a level-1 cook, what each level above adds, and how long it lasts |
 | `RationShare` / `RationMorale` / `RationStamina` / `RationMinutes` | 0.5 / 15 / 15 / 60 | Rationing: the share of the day's food eaten (rounded up), and its morale and max stamina penalty and how long that lasts |
-| `FacilityLevelCost` | 6,12 | Materials for levels 2 and 3 of the lounge and of the kitchen |
-| `FacilitySpan` | 2 | A lounge's room and a kitchen reach this many blocks up or down |
+| `FacilityLevelCost` | 6,12 | Materials for levels 2 and 3 of the lounge, the kitchen and the infirmary |
+| `FacilitySpan` | 2 | A lounge's room, a kitchen and an infirmary reach this many blocks up or down |
 | `FacilityMoraleCap` | 20 | Facilities, the lounge and the latrines give at most this much morale together (0: no cap) |
-| `FacilityHud` | true | Standing in the lounge's room or the kitchen shows its checklist panel at the right of the screen (false: never) |
+| `FacilityHud` | true | Standing in the lounge's room, the kitchen or the infirmary shows its checklist panel at the right of the screen (false: never) |
 | `LoungeBlocks` / `LoungeBlocksExclude` | couches, chairs, stools, benches, pews / broken chairs, pew piles | The lounge's seats: block name beginnings, minus the excluded ones; add another mod's seats here |
 | `LoungeTvBlocks` | scTv | The powered TVs: they count only while powered and switched on |
 | `LoungeRadius` / `LoungeLevelPieces` / `LoungeMorale` | 6 / 2,4,8 / 2,4,6 | The lounge's room (blocks from a seat), the pieces for levels 1 to 3, and their morale |
@@ -2476,6 +2516,17 @@ These are the ones you are most likely to change. The file has many more.
 | `StoveRepairMap` | the game's 18 gas ranges, electric stoves and wall ovens | `game:sc` pairs (exact block names): which block repairs into which working stove; add another mod's stoves here |
 | `StoveRepairNeedsSearch` | true | A stove with loot must have been searched before it can be repaired |
 | `FridgeHumNeedsPower` / `FridgeHumBlocks` | true / cntRetroFridge,cntFridgeStainlessSteel | These fridges (block name beginnings) hum only while a powered plug touches them (false: they hum as in the game) |
+| `InfirmaryCabinetBlocks` | cntMedicineCabinet | The infirmary's medicine cabinets (block name beginnings): its reach is measured from one |
+| `InfirmaryBlocks` | hospitalBed,gurneyBed | The infirmary's beds (block name beginnings); `BedBlocks` decides which are also beds to sleep in |
+| `InfirmaryIvBlocks` / `InfirmarySinkBlocks` / `InfirmaryXRayBlocks` | standIV / counterMountedSinkCommercial / scXRayViewer | Its IV stands, sinks and X-ray viewers (block name beginnings); an X-ray viewer counts only while it has power and its wire is switched on |
+| `InfirmaryCurtainBlocks` / `InfirmaryCurtainBlocksExclude` | curtainDrapes / the dirty drapes and the bare rod | Curtains around the beds: counted, never needed for a level |
+| `InfirmaryRadius` / `InfirmaryLevelBeds` | 6 / 1,2,3 | The infirmary's reach (blocks from the cabinet, sideways), and its beds for levels 1 to 3 |
+| `InfirmaryIvFromLevel` / `InfirmarySinkFromLevel` / `InfirmaryXRayFromLevel` | 2 / 2 / 3 | The level from which it also needs an IV stand, a sink, a powered X-ray viewer (0: never) |
+| `InfirmaryFreeCare` / `InfirmaryMedicBundleHeals` | 1,2,3 / 1 | Members at home it treats for free each morning at levels 1 to 3, and the extra heals of every medical bundle with a medic at home |
+| `InfirmaryKit2` / `InfirmaryKit3` | scInfirmaryBedHelper:2,counterMountedSinkCommercial:1 / scInfirmaryBedHelper:1,scXRayViewer:1 | What buying level 2 / 3 gives the player who bought it (item:count, a comma between; `none`: nothing) |
+| `LatrineSickness` | true | Latrine sickness on or off (off: nobody is sick, and Iron Stomach's card says "coming later") |
+| `LatrineSickChance` / `LatrineSickDays` / `LatrineSickMood` | 0.05 / 2 / 10 | A member's chance each morning for each latrine missing (times her traits': Iron Stomach 0), the days she stays sick untreated, and the mood she loses meanwhile |
+| `DryOutDays` | 5 | Days a member who drinks spends drying out in the infirmary (0: no Dry out) |
 
 ### Traits and life skills
 
