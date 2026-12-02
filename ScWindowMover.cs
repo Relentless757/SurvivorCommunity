@@ -71,6 +71,18 @@ namespace SurvivorCommunity
         /// <summary>Forgets a drag the window's closing cut short (no DragEnd comes then).</summary>
         public void EndDrag() { dragging = false; }
 
+        /// <summary>
+        /// Round HM1: keeps a drag that the Move HUD panels mode's closing cut short (Done or Esc while the mouse button is
+        /// still down hides the drag area, so no DragEnd comes): the place it reached is saved, as a DragEnd would.
+        /// </summary>
+        public void FinishDrag()
+        {
+            if (!dragging) return;
+            dragging = false;
+            XUiV_Window w = Win;
+            if (w != null) ScUiLayout.Set(key, w.Position);
+        }
+
         /// <summary>For sc ui: where the window sits now.</summary>
         public string Where()
         {
@@ -139,6 +151,9 @@ namespace SurvivorCommunity
     {
         public const string MemberInventory = "memberinv";
         public const string TalkCard = "talkcard";
+        // round HM1: the two HUD panels (XUiC_ScHomeStatus, XUiC_ScFacilityHud), moved in the Move HUD panels mode
+        public const string HomeStatus = "homestatus";
+        public const string FacilityHud = "facilityhud";
         private const string FileName = "ui_layout.txt";
 
         private static Dictionary<string, Vector2i> places;

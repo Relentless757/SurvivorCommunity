@@ -1094,6 +1094,19 @@ scInvAmmoTip,UI,Menu,,,,"The ammo this gun uses, and the rounds of it they have.
 scInvAmmoNoOther,UI,Menu,,,,{0} has no other ammo for the {1}.
 scInvAmmoLineLoose,UI,Menu,,,,{0} · {1} loose
 scInvAmmoNeedsMag,UI,Menu,,,,"{0} has the {1} only as loose rounds: they go into a magazine once one is empty."
+scHudMoveTitle,UI,Menu,,,,Move HUD panels
+scHudMoveText,UI,Menu,,,,Drag a panel to move it. Right-click a panel to put it back. A panel with nothing to show displays sample values.
+scHudMoveDone,UI,Menu,,,,Done
+scHudMoveTip,UI,Menu,,,,Drag to move this panel. Right-click to put it back.
+scHudMoveOffNote,UI,Menu,,,,"Off in the settings, shown here only to place it: {0}"
+scHudMoveSampleLevel,UI,HUD,,,,Level 1 of 3 (sample)
+scHudMoveSampleDone,UI,HUD,,,,A step that is done
+scHudMoveSampleTodo,UI,HUD,,,,A step still to do
+scHudMoveSampleNote,UI,HUD,,,,A note
+scHudMoveMothUI,UI,Tooltip,,,,MothUI's Edit HUD moves these panels.
+scHudMoveCannot,UI,Tooltip,,,,The Move HUD panels mode cannot open right now.
+scUiMoveHud,UI,Menu,,,,Move HUD panels
+scUiMoveHudTip,UI,Menu,,,,Move the Home Status panel and the facility checklist on your screen. Right-click a panel there to put it back.
 scAdminRemoveRefused,UI,Tooltip,,,,{0} belongs to the community: the debug Remove is off for SC's people.
 scResWater,UI,Resource,,,,water
 scResLuxury,UI,Resource,,,,luxury

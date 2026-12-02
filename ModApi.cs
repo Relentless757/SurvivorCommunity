@@ -537,6 +537,8 @@ namespace SurvivorCommunity
             Add(t, "Quest::StartQuest", AccessTools.Method(typeof(Quest), "StartQuest", new[] { typeof(bool), typeof(bool) }));
 #endif
             Add(t, "Quest::CloseQuest", AccessTools.Method(typeof(Quest), "CloseQuest", new[] { typeof(Quest.QuestState), typeof(List<BaseReward>) }));
+            // round HM1: Patches_Quest.Patch_RescueNoUnlock (round r2) was patched but never listed ("patched an unlisted method")
+            Add(t, "Quest::HandleUnlockPOI", AccessTools.Method(typeof(Quest), "HandleUnlockPOI", new[] { typeof(EntityPlayer) }));
             Add(t, "XUiC_QuestListWindow::Update", AccessTools.Method(typeof(XUiC_QuestListWindow), "Update", new[] { typeof(float) }));
             // Patches_Menu.cs - the ESC menu entry
             Add(t, "XUiC_InGameMenuWindow::Init", AccessTools.Method(typeof(XUiC_InGameMenuWindow), "Init", new Type[0]));

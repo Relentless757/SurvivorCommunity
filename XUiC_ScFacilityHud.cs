@@ -17,6 +17,9 @@ namespace SurvivorCommunity
     /// mirrored registry. Every binding is non-null from the constructor (bindings are read while the XML is parsed).
     /// AshfallUI dresses SC's HUD panels by element name: this one's are plate, strip, stripIcon, title, level, row1..row5 and
     /// row1Icon..row5Icon (with AshfallUI loaded SC applies no look of its own).
+    /// Round HM1: movable in the Move HUD panels mode (XUiC_ScHudMove, ScHudPanel; its drag frame scMove, {scmovevisible}). While the
+    /// mode is open it shows whatever the setting or the open window: the facility's checklist when the player stands in a site,
+    /// else a sample (Facility checklist, a sample level line, one done, one to do and one note row).
     /// </summary>
     [Preserve]
     public class XUiC_ScFacilityHud : XUiController
@@ -33,16 +36,58 @@ namespace SurvivorCommunity
         private readonly string[] rowColor = { White, White, White, White, White };
         private readonly string[] rowIcon = { NoteIcon, NoteIcon, NoteIcon, NoteIcon, NoteIcon };
         private readonly bool[] rowVisible = new bool[Rows];
+        private ScHudPanel move;                 // round HM1: its part in the Move HUD panels mode (null until Init)
+        private bool moveVisible;
+
+        public override void Init()
+        {
+            base.Init();
+            try { move = new ScHudPanel(this, ScUiLayout.FacilityHud, "facility checklist panel"); }
+            catch (Exception e) { ScLog.Once("facility-hud-init", e); }
+        }
+
+        public override void OnOpen()
+        {
+            base.OnOpen();
+            if (move != null) move.OnOpen();
+        }
+
+        /// <summary>sc ui reset: back to the default place (and forgotten).</summary>
+        internal void ResetPosition()
+        {
+            if (move != null) move.Reset();
+            else ScUiLayout.Clear(ScUiLayout.FacilityHud);
+        }
+
+        /// <summary>For sc ui: where the panel sits.</summary>
+        internal string Where() { return move != null ? move.Where() : "-"; }
+
+        /// <summary>The panel on the local player's HUD (in vanilla's "toolbelt" group), or null (a dedicated server).</summary>
+        internal static XUiC_ScFacilityHud OnHud()
+        {
+            if (GameManager.IsDedicatedServer) return null;
+            LocalPlayerUI ui = LocalPlayerUI.GetUIForPrimaryPlayer();
+            XUiController g = ui != null && ui.xui != null ? ui.xui.FindWindowGroupByName("toolbelt") : null;
+            return g != null ? g.GetChildByType<XUiC_ScFacilityHud>() : null;
+        }
 
         public override void Update(float _dt)
         {
             base.Update(_dt);
+            if (move != null && move.ModeChanged()) nextRefresh = 0f;     // round HM1: the mode opened or closed - now
             float now = Time.unscaledTime;
             if (now < nextRefresh) return;
             nextRefresh = now + RefreshSeconds;
             try
             {
-                if (Recompute()) RefreshBindings();
+                bool changed = false;
+                if (move != null)
+                {
+                    move.Refresh();
+                    changed = move.Moving != moveVisible;
+                    moveVisible = move.Moving;
+                }
+                if (Recompute() || changed) RefreshBindings();
             }
             catch (Exception e)
             {
@@ -95,11 +140,13 @@ namespace SurvivorCommunity
             FacDef d = null;
             FacState s = null;
             EntityPlayerLocal player = (xui != null && xui.playerUI != null) ? xui.playerUI.entityPlayer : null;
-            if (Wanted(player)) d = SiteAt(player.GetBlockPosition(), out s);
-            bool show = d != null;
+            bool moving = move != null && move.Moving;                    // round HM1: shown while the mode is open
+            if (Wanted(player, moving)) d = SiteAt(player.GetBlockPosition(), out s);
+            bool show = d != null || moving;
             bool changed = show != visible;
             visible = show;
             if (!show) return changed;
+            if (d == null) return Sample() | changed;
 
             changed |= Set(ref title, ScFacilityKinds.Name(d.Id));
             changed |= Set(ref icon, d.Icon ?? "ui_game_symbol_workbench");
@@ -121,12 +168,32 @@ namespace SurvivorCommunity
             return changed;
         }
 
-        private bool Wanted(EntityPlayerLocal player)
+        /// <summary>moving (round HM1): the Move HUD panels mode is open - its own modal window and the setting do not hide the checklist.</summary>
+        private bool Wanted(EntityPlayerLocal player, bool moving)
         {
-            if (!ScConfig.FacilityHud || !ScRegistry.Ready || !ScRegistry.Community.HasHome) return false;
+            if ((!ScConfig.FacilityHud && !moving) || !ScRegistry.Ready || !ScRegistry.Community.HasHome) return false;
             if (player == null || player.IsDead()) return false;
-            if (xui.playerUI.windowManager != null && xui.playerUI.windowManager.IsModalWindowOpen()) return false;
+            if (!moving && xui.playerUI.windowManager != null && xui.playerUI.windowManager.IsModalWindowOpen()) return false;
             return true;
+        }
+
+        /// <summary>Round HM1: the mode open outside every facility's site - a sample checklist (done, to do, a note); true when anything changed.</summary>
+        private bool Sample()
+        {
+            bool changed = Set(ref title, Localization.Get("scFacHudTitle")) | Set(ref icon, "ui_game_symbol_workbench")
+                           | Set(ref level, Localization.Get("scHudMoveSampleLevel"));
+            string[] text = { Localization.Get("scHudMoveSampleDone"), Localization.Get("scHudMoveSampleTodo"), Localization.Get("scHudMoveSampleNote") };
+            string[] color = { DoneColor, TodoColor, NoteColor };
+            string[] sign = { DoneIcon, TodoIcon, NoteIcon };
+            for (int i = 0; i < Rows; i++)
+            {
+                bool on = i < text.Length;
+                changed |= on != rowVisible[i];
+                rowVisible[i] = on;
+                if (!on) continue;
+                changed |= Set(ref rowText[i], text[i]) | Set(ref rowColor[i], color[i]) | Set(ref rowIcon[i], sign[i]);
+            }
+            return changed;
         }
 
         private static bool Set(ref string field, string value)
@@ -145,6 +212,7 @@ namespace SurvivorCommunity
                 case "scftitle": _value = title; return true;
                 case "scflevel": _value = level; return true;
                 case "scficon": _value = icon; return true;
+                case "scmovevisible": _value = moveVisible ? "true" : "false"; return true;     // round HM1: the drag frame
             }
             // scfrow<1..5>, scfrow<n>color, scfrow<n>icon, scfrow<n>visible
             if (_bindingName != null && _bindingName.StartsWith("scfrow", StringComparison.Ordinal) && _bindingName.Length > 6)

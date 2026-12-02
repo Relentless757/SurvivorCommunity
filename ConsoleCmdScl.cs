@@ -16,7 +16,7 @@ namespace SurvivorCommunity
     /// </summary>
     public class ConsoleCmdScl : ConsoleCmdAbstract
     {
-        private const string Usage = "SurvivorCommunity in your own game (any player): ui [reset] | portrait <id|name|all> | portrait frame [fov dist yaw eyelift aimlift] | voice [play <line> [id|name] | stop | rescan] | value <item>";   // round pv1 (review): value
+        private const string Usage = "SurvivorCommunity in your own game (any player): ui [reset | move] | portrait <id|name|all> | portrait frame [fov dist yaw eyelift aimlift] | voice [play <line> [id|name] | stop | rescan] | value <item>";   // round pv1 (review): value
 
         public override string[] getCommands() { return new[] { "scl", "survivorcommunitylocal" }; }
         public override string getDescription() { return Usage; }

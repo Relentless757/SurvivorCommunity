@@ -15,6 +15,9 @@ namespace SurvivorCommunity
     /// Round IN4: one more cell on the last row, the player's own Influence (SC's Influence icon and the number: scinfluence,
     /// scinfluencevisible - shown while Influence is on and a balance is known; ScInfluenceView.MyBalance). AshfallUI dresses this panel
     /// itself and places its own cells (its handover note names these two bindings and the iconInfluence / influence elements).
+    /// Round HM1: movable in the Move HUD panels mode (XUiC_ScHudMove, ScHudPanel; its drag frame scMove, {scmovevisible}). While the
+    /// mode is open it shows whatever the setting, the zone or the open window: the community's values when there is a home, else
+    /// sample ones (a dash in every cell, no noise or Influence).
     /// </summary>
     [Preserve]
     public class XUiC_ScHomeStatus : XUiController
@@ -35,16 +38,58 @@ namespace SurvivorCommunity
         private bool influenceVisible;
         private readonly string[] stock = { "0", "0", "0", "0", "0", "0", "0" };
         private readonly string[] stockColor = { White, White, White, White, White, White, White };
+        private ScHudPanel move;                 // round HM1: its part in the Move HUD panels mode (null until Init)
+        private bool moveVisible;
+
+        public override void Init()
+        {
+            base.Init();
+            try { move = new ScHudPanel(this, ScUiLayout.HomeStatus, "Home Status panel"); }
+            catch (Exception e) { ScLog.Once("home-status-init", e); }
+        }
+
+        public override void OnOpen()
+        {
+            base.OnOpen();
+            if (move != null) move.OnOpen();
+        }
+
+        /// <summary>sc ui reset: back to the default place (and forgotten).</summary>
+        internal void ResetPosition()
+        {
+            if (move != null) move.Reset();
+            else ScUiLayout.Clear(ScUiLayout.HomeStatus);
+        }
+
+        /// <summary>For sc ui: where the panel sits.</summary>
+        internal string Where() { return move != null ? move.Where() : "-"; }
+
+        /// <summary>The panel on the local player's HUD (in vanilla's "toolbelt" group), or null (a dedicated server).</summary>
+        internal static XUiC_ScHomeStatus OnHud()
+        {
+            if (GameManager.IsDedicatedServer) return null;
+            LocalPlayerUI ui = LocalPlayerUI.GetUIForPrimaryPlayer();
+            XUiController g = ui != null && ui.xui != null ? ui.xui.FindWindowGroupByName("toolbelt") : null;
+            return g != null ? g.GetChildByType<XUiC_ScHomeStatus>() : null;
+        }
 
         public override void Update(float _dt)
         {
             base.Update(_dt);
+            if (move != null && move.ModeChanged()) nextRefresh = 0f;     // round HM1: the mode opened or closed - now
             float now = Time.unscaledTime;
             if (now < nextRefresh) return;
             nextRefresh = now + RefreshSeconds;
             try
             {
-                if (Recompute()) RefreshBindings();
+                bool changed = false;
+                if (move != null)
+                {
+                    move.Refresh();
+                    changed = move.Moving != moveVisible;
+                    moveVisible = move.Moving;
+                }
+                if (Recompute() || changed) RefreshBindings();
             }
             catch (Exception e)
             {
@@ -55,10 +100,12 @@ namespace SurvivorCommunity
         /// <summary>Fresh values; true when anything shown changed.</summary>
         private bool Recompute()
         {
-            bool show = Wanted();
+            bool moving = move != null && move.Moving;                    // round HM1: shown while the mode is open
+            bool show = moving || Wanted();
             bool changed = show != visible;
             visible = show;
             if (!show) return changed;
+            if (!ScRegistry.Ready || !ScRegistry.Community.HasHome) return Sample() | changed;
 
             Community c = ScRegistry.Community;
             changed |= Set(ref mood, Capital(ScMorale.MoodWord(c.Morale)));
@@ -98,6 +145,17 @@ namespace SurvivorCommunity
                 changed |= Set(ref noise, text);
                 changed |= Set(ref noiseColor, NoiseColor(level));
             }
+            return changed;
+        }
+
+        /// <summary>Round HM1: the mode open with no community home - a dash in every cell, no noise or Influence; true when anything changed.</summary>
+        private bool Sample()
+        {
+            bool changed = Set(ref mood, "-") | Set(ref moodColor, White) | Set(ref members, "-");
+            for (int i = 0; i < ScNames.ResourceCount; i++) changed |= Set(ref stock[i], "-") | Set(ref stockColor[i], White);
+            changed |= noiseVisible || influenceVisible;
+            noiseVisible = false;
+            influenceVisible = false;
             return changed;
         }
 
@@ -168,6 +226,7 @@ namespace SurvivorCommunity
                 case "scnoisevisible": _value = noiseVisible ? "true" : "false"; return true;
                 case "scinfluence": _value = influence; return true;                                  // round IN4
                 case "scinfluencevisible": _value = influenceVisible ? "true" : "false"; return true;
+                case "scmovevisible": _value = moveVisible ? "true" : "false"; return true;           // round HM1: the drag frame
                 default: return base.GetBindingValueInternal(ref _value, _bindingName);
             }
         }
