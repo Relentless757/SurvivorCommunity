@@ -1,5 +1,23 @@
 # Unreleased
 
+- **Working stoves:** craft a Working Stove at a workbench and pick one of 8 models: three gas ranges, two electric stoves and
+  three wall ovens. Each cooks everything a campfire cooks, with the same tools. Gas stoves burn gas cans (nothing else goes in
+  their fuel slot) and go out by themselves once the food is done. Electric stoves and wall ovens need power: set an Appliance
+  Plug against one and wire it up like a light. Without power their cooking waits. A stove shows flames or a glow only while it
+  cooks, and like a campfire its heat draws zombies (section 4, The kitchen).
+- **Repair a stove you find:** hold E on a gas range, an electric stove or a wall oven in a building and pick Repair into a
+  working stove (5 forged iron, 2 mechanical parts, 2 electrical parts and a metal pipe). It has to be empty and searched,
+  and only where you could build.
+- **The kitchen:** working stoves make the community's kitchen, on the Facilities tab where the Campfire was. One, two or
+  three working stoves within 5 blocks of one make levels 1, 2 and 3; from level 2 it also needs a fridge with a powered
+  plug. Levels 2 and 3 cost 6 and 12 materials and come with the stove (and at level 2 the fridge and plug) they add. Food made
+  at the kitchen's stoves takes 10%, 20% or 30% less time, for you and the members alike, and a cook at home cooks 2% faster
+  per Cooking level wherever she cooks. The checklist panel shows in the kitchen too.
+- **The feast and rationing moved to the Kitchen,** and a feast can be cooked at a working stove or a campfire. Each working
+  stove counts toward the Facilities morale like a campfire.
+- **Members cook at the stoves:** a resident crafting at a working stove uses it like a campfire and fetches gas cans for it,
+  never wood. An electric stove with no power isn't offered.
+- **Fridges hum only with power:** the game's fridges are quiet until a powered Appliance Plug touches them.
 - **The lounge:** seats and powered TVs in one room of the base make a lounge, which lifts morale (+2, +4 or +6 by its
   level, more with an entertainer at home). Couches, sectional sofas and armchairs, office chairs, bar stools, benches,
   pews, camp and folding chairs count; a TV counts while it is powered and switched on. Two pieces make level 1 (free), four
@@ -23,7 +41,7 @@
   when the last went (section 4).
 - **Facilities, the lounge and the latrines give at most +20 morale together;** what they cost you is never capped.
 - **Entertainment** now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
-- **Multiplayer: every player needs this same build.** SC's network protocol is now 14. A player on another SC build is
+- **Multiplayer: every player needs this same build.** SC's network protocol is now 15. A player on another SC build is
   told the versions differ when they join, and SC's windows stay empty for them until they update.
 - **A new member greets you in the community's mood:** a survivor who has just joined no longer greets you with a
   gloomy line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the

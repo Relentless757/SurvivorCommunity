@@ -170,6 +170,10 @@ Example: `sc facility level 812 60 -144 3`
 `sc facility` (list) [READ] ends with a line per new facility: the lounge's level bought and working, its room (the anchor seat, the radius) with the pieces in it, the ones too far away and the TVs not lit; and the latrines' porta potties, pits, need, cleaning day (kept, and frozen, while none are left), usable count and morale; while Lights out holds TVs lit (or, after dawn, until a scan sees them again), a line says how many. `pieces` [READ]: every seat, powered TV and porta potty the scan recorded, with its position and, for a TV, whether it is lit (powered and switched on). `setlevel` [CHEAT]: sets the lounge's bought level (1-3) free, with no seats given; the room still caps what works. `latrine dirty` [CHEAT] makes the latrines dirty now (on any day, day 1 too), `clean` clean from today, `pits <n>` sets the pit latrines dug.
 Example: `sc facility setlevel lounge 3`
 
+### `sc facility setlevel kitchen <level>` and the kitchen line (round KS1)
+`sc facility` (list) [READ] has a line for the kitchen: the level that works and how much faster it cooks at its working stoves, the working stoves in the zone, and the stove and plug hooks' counts (stoves waiting with no power, gas stoves gone out, players' faster crafts, fuel refused, open windows halted, and the members' hooks). `pieces` lists the `stove` and `fridge` pieces too, `(lit)` for a working one (gas, or plugged and powered). `setlevel kitchen` [CHEAT]: sets the kitchen's bought level (1-3) free, with no kit given; its stoves and fridge still cap what works. `sc feast` [READ] counts the working stoves beside the campfires (a feast needs one or the other), and `sc craft` [READ] ends with the kitchen hooks (a stove read as a campfire by a member, gas fetched for one, an unpowered one skipped, her items' and her backpack cooking's speed).
+Example: `sc facility setlevel kitchen 2`
+
 ### `sc facility tab` [READ]
 The community window's Facilities tab as text: every entry in order with its status, its facts and its buttons (a dim one could not act now; "picks a resident" opens the member pick).
 

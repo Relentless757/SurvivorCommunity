@@ -358,7 +358,7 @@ bars: below `LowMoraleThreshold`, 25 by default), the same steps as the words be
 | Water | **-20 while thirsty** |
 | Medicine | +5 with medical bundles in stock; **-10** with an injured member and none in stock |
 | Beds | **+10** when everyone has a bed; **-5 per missing bed** (at most -15) |
-| Facilities | +3 each (campfire, workbench, forge, chemistry station, cement mixer), up to +15 |
+| Facilities | +3 each (campfire, working stove, workbench, forge, chemistry station, cement mixer), up to +15 |
 | Lounge | +2, +4 or +6 by the lounge's level, more with an entertainer at home (section 4, The lounge) |
 | Latrines | +2 when there are enough clean latrines; **-2 per latrine short** (section 4, Latrines) |
 | Ammo, materials, fuel | +2 each when there is any in stock |
@@ -445,7 +445,8 @@ SC counts what you build inside the home zone every few seconds:
 
 - **Beds:** every bedroll, bed and bunk bed (and bed mods that work like them), plus bare-frame beds, mattresses and
   hospital beds. A bunk frame with no mattress and a rolled-up mattress do not count. One bed per member.
-- **Facilities:** campfire, workbench, forge, chemistry station and cement mixer.
+- **Facilities:** campfire, working stove (while it works: an electric one with power), workbench, forge, chemistry station
+  and cement mixer.
 - **Crops:** crops you grow from a seed: every stage from the seedling to the ripe plant counts, one per farm plot. Wild
   crops never count: the ripe plants that grow in the wild or stand in a building's garden when you find it. Harvest
   one and plant a seed in its place, and the new plant counts. Mushrooms you plant count anywhere, as they grow off
@@ -525,11 +526,53 @@ A community of **4 or more** needs **1 latrine for every 6 members** (rounded up
   dirty, as they were when the last went.
   Moving the community's home starts over: no pit, no cleaning day. The day's summary tells you when they need it.
 
+### The kitchen
+
+SC's **working stoves** cook everything a campfire cooks, with the same tools (cooking pot, grill, beaker) and the same
+recipe tabs:
+
+- **Gas stoves** (three gas ranges) burn **gas cans**; nothing else goes in their fuel slot. While nobody has it open, a gas
+  stove goes out by itself about 10 seconds after its last item is done; the gas left stays in the slot.
+- **Electric stoves and wall ovens** (two stoves, three wall ovens) have no fuel slot: they cook while a powered **Appliance
+  Plug** touches them. Without power their cooking waits (no time passes for it), and the window says so.
+- **The Appliance Plug:** craft it in your backpack, set it against the stove (beside, above or below it, not diagonally) and
+  wire it to a generator, battery bank or solar bank like a light (10 power). One plug powers every electric stove, wall oven
+  and fridge it touches.
+- A stove shows flames (gas) or a glow (electric) only while it cooks. Like a campfire, its heat while cooking draws zombies;
+  it gives no warmth.
+- **Getting one:** craft a **Working Stove** at a workbench and pick the model as you place it, or **repair** one you find:
+  hold **E** on a gas range, an electric stove or a wall oven and pick **Repair into a working stove** (5 forged iron, 2
+  mechanical parts, 2 electrical parts and 1 metal pipe from your bag and toolbelt). It must be empty (a stove with loot is
+  searched first), and only where you could build (not in a trader's compound or another player's land claim). It keeps its
+  model and facing, and you can pick it up in your land claim. The wood-burning stove stays decoration.
+- **Fridges** hum only while a powered plug touches them, so the fridges in buildings are quiet.
+
+Working stoves make the community's **kitchen**, the **Kitchen** row of the Facilities tab (where the Campfire row was):
+
+- **The kitchen's reach:** the stoves and fridges within **5 blocks** of a working stove (sideways, a square) and **2 blocks**
+  up or down count together. A gas stove always works; an electric stove or wall oven, and a fridge, only while a powered plug
+  touches it. Only the best kitchen counts; the tab names the stoves too far away and the ones without power.
+- **Levels:** 1, 2 and 3 working stoves make levels 1, 2 and 3, and from level 2 on the kitchen also needs a **powered
+  fridge** (a closed retro or stainless steel fridge with a plug against it). Level 1 is free; levels 2 and 3 cost **6 and 12
+  materials**, bought with **Upgrade** on the Kitchen's row, before the kitchen is ready too. Buying level 2 gives you a
+  Working Stove, the game's Appliances placement helper (for the fridge) and an Appliance Plug; level 3 a Working Stove.
+- **Faster cooking:** everything made at the kitchen's own working stoves takes **10%, 20% or 30% less time** at levels 1, 2
+  and 3, for you, another player cooking there and the members alike; a stove's window says the speed it cooks at. A **cook**
+  at home (a member whose specialty is Cooking) also cooks **2% faster per Cooking level** wherever she cooks: at a stove, a
+  campfire or from her backpack. The two add up: a level-3 kitchen and a 7-star cook cut 44%. A campfire with no cook cooks
+  at the game's speed.
+- **Morale:** each working stove counts in Facilities like a campfire (+3 each, within that +15).
+- **The checklist:** standing in the kitchen shows the checklist panel, as in the lounge: the working stoves and the powered
+  fridge the next level needs, buying it, and the stoves and fridges without power.
+- **Members cook there:** a member crafting at a working stove uses it like a campfire. At a gas stove she puts in gas cans
+  from her bag or the home crates, never wood; an electric stove with no power isn't offered to her.
+
 ### The feast
 
-The **Campfire** on the **Facilities** tab hosts **Prepare a feast**:
+The **Kitchen** on the **Facilities** tab hosts **Prepare a feast**:
 
-- Needs a **cook at home** (a member whose specialty is Cooking, not out on a run) and a **campfire inside the base**.
+- Needs a **cook at home** (a member whose specialty is Cooking, not out on a run) and a **working stove or a campfire
+  inside the base**.
 - Costs **3 food** from the stockpile.
 - Gives **+10 morale** and **+10 max stamina** to every member and to you for **an hour** of real play time (the clock
   stops while the game is paused). Each level of your best cook above the first adds **+1 morale and +2 max stamina**:
@@ -541,13 +584,13 @@ The **Campfire** on the **Facilities** tab hosts **Prepare a feast**:
 
 ### Rationing
 
-The **Campfire** also hosts **Enact rationing**:
+The **Kitchen** also hosts **Enact rationing**:
 
 - At the end of that day the community eats **half its food** (rounded up: 7 becomes 4). Your cook's savings come off
   first, then the rest is halved.
 - Hungry people grumble: **-15 morale** and **-15 max stamina** for every member and you for **an hour** of real play
   time.
-- Once per game day. It costs nothing and needs no cook or campfire, but it can't be enacted when it would save no
+- Once per game day. It costs nothing and needs no cook, stove or campfire, but it can't be enacted when it would save no
   food (one member eating 1 food a day), or while a feast is going on.
 - The Food line of morale and the days of food left go by an ordinary day's food, so rationing doesn't make them
   look better.
@@ -2228,8 +2271,10 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
   takes. Its notes name the gardener and the medic who lower that, and how many more crops make the next unit.
 - **Workshop:** workbenches, forges, chemistry stations and cement mixers. **Call to work** shows your residents: pick
   one, and they come to you for a work shift (pick someone already on one to end it).
-- **Campfire:** the state of the feast and rationing, what each costs and gives (with your cook's level for the feast),
-  and **Prepare a feast** and **Enact rationing**.
+- **Kitchen:** its level and how much faster it cooks, its working stoves (and the ones too far away or without power), your
+  best cook's speed, the campfires in the base, and the state of the feast and rationing with what each costs and gives;
+  **Upgrade**, **Prepare a feast** and **Enact rationing**. Its notes say what the level you bought still needs, and what the
+  next level costs, needs and gives (section 4, The kitchen).
 - **Latrines:** how many (porta potties and the pit), how many the community needs, their morale and when they need
   cleaning; **Clean the latrines** and **Dig a pit latrine** (section 4, Latrines).
 - **Lounge:** its level, the pieces in it (and the ones too far away), its morale and the round of drinks; **Upgrade** and
@@ -2256,6 +2301,8 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **Watch Post** (any shape) | A post for a guard on watch | Backpack: 10 wood, 4 nails |
 | **Powered TVs** | The game's TVs that need power (11 models: pick one with Shape); a TV that is powered and switched on counts toward the lounge | Workbench: 8 polymer scrap, 12 electrical parts, 1 glass |
 | **Porta Potties** | The game's porta potty in any color (pick one with Shape); counts as a latrine | Workbench: 20 polymer scrap, 2 metal pipes, 1 mechanical part |
+| **Working Stove** (8 models: 3 gas ranges, 2 electric stoves, 3 wall ovens; pick one as you place it) | A cooking station with the campfire's recipes and tools: a gas stove burns gas cans, an electric one needs a powered Appliance Plug; working stoves make the kitchen | Workbench: 10 forged iron, 4 mechanical parts, 4 electrical parts, 2 metal pipes; or repair a stove you find (hold E: 5 forged iron, 2 mechanical parts, 2 electrical parts, 1 metal pipe) |
+| **Appliance Plug** | Wired to power (10), it powers every electric stove, wall oven and fridge it touches; a fuse box stands in for its model | Backpack: 2 electrical parts, 4 scrap iron |
 | **Guard Tower** | Kit that puts up a watch tower with a Watch Post | Backpack: 782 wood, 4 nails |
 | **Land Claim Block** (the game's own, new look) | Your land claim, now a desk with a lamp and the claim ledger beside a tall steel locker (3 x 2 x 1); it starts and holds your community (section 2) | As in the game |
 | **Outpost Claim Block** | A land claim that becomes an outpost when placed in a cleared building away from home; it looks like the land claim block | Backpack: 5 small stones, 5 cloth, 5 scrap iron |
@@ -2392,10 +2439,10 @@ These are the ones you are most likely to change. The file has many more.
 | `DrinksLuxury` / `DrinksFood` / `DrinksMorale` / `DrinksMinutes` | 4 / 1 / 15 / 15 | The round of drinks |
 | `FeastFood` / `FeastMorale` / `FeastMoralePerLevel` / `FeastStamina` / `FeastStaminaPerLevel` / `FeastMinutes` | 3 / 10 / 1 / 10 / 2 / 60 | The feast: its food cost, morale and max stamina at a level-1 cook, what each level above adds, and how long it lasts |
 | `RationShare` / `RationMorale` / `RationStamina` / `RationMinutes` | 0.5 / 15 / 15 / 60 | Rationing: the share of the day's food eaten (rounded up), and its morale and max stamina penalty and how long that lasts |
-| `FacilityLevelCost` | 6,12 | Materials for the lounge's levels 2 and 3 |
-| `FacilitySpan` | 2 | A lounge's room reaches this many blocks up or down |
+| `FacilityLevelCost` | 6,12 | Materials for levels 2 and 3 of the lounge and of the kitchen |
+| `FacilitySpan` | 2 | A lounge's room and a kitchen reach this many blocks up or down |
 | `FacilityMoraleCap` | 20 | Facilities, the lounge and the latrines give at most this much morale together (0: no cap) |
-| `FacilityHud` | true | Standing in the lounge's room shows its checklist panel at the right of the screen (false: never) |
+| `FacilityHud` | true | Standing in the lounge's room or the kitchen shows its checklist panel at the right of the screen (false: never) |
 | `LoungeBlocks` / `LoungeBlocksExclude` | couches, chairs, stools, benches, pews / broken chairs, pew piles | The lounge's seats: block name beginnings, minus the excluded ones; add another mod's seats here |
 | `LoungeTvBlocks` | scTv | The powered TVs: they count only while powered and switched on |
 | `LoungeRadius` / `LoungeLevelPieces` / `LoungeMorale` | 6 / 2,4,8 / 2,4,6 | The lounge's room (blocks from a seat), the pieces for levels 1 to 3, and their morale |
@@ -2405,6 +2452,17 @@ These are the ones you are most likely to change. The file has many more.
 | `LatrineMorale` / `LatrineShortMorale` | 2 / 2 | Morale with enough latrines, and lost per latrine short |
 | `LatrineDirtyDays` / `LatrineCleanWater` | 3 / 1 | Latrines are dirty after this many days without cleaning (0: never); cleaning takes this much water per latrine |
 | `LatrinePitMaterials` / `LatrinePitsMax` | 2 / 1 | A pit latrine's materials, and how many the base can have |
+| `KitchenStoveBlocks` | scStove,scWallOven | The working stoves that make the kitchen (block name beginnings) |
+| `KitchenFridgeBlocks` / `KitchenFridgeBlocksExclude` | the closed retro and stainless steel fridges / the open stainless one | The kitchen's fridges: block name beginnings, minus the excluded ones |
+| `KitchenRadius` / `KitchenLevelStoves` / `KitchenFridgeFromLevel` | 5 / 1,2,3 / 2 | The kitchen's reach (blocks from a working stove), the working stoves for levels 1 to 3, and the level from which it also needs a powered fridge (0: never) |
+| `KitchenSpeed` | 10,20,30 | Percent less time for what is made at the kitchen's working stoves, at levels 1 to 3 |
+| `CookSpeedPerLevel` / `CookSpeedMaxCut` | 2 / 90 | A cook at home cooks this many percent faster per Cooking level, anywhere; the kitchen's and the cook's parts add up to at most this many percent |
+| `KitchenKit2` / `KitchenKit3` | scStoveHelper:1,appliancesVariantHelper:1,scAppliancePlug:1 / scStoveHelper:1 | What buying level 2 / 3 gives the player who bought it (item:count, a comma between; `none`: nothing) |
+| `StoveGasOutWhenDone` / `StoveGasOutSeconds` | true / 10 | A gas stove goes out this many seconds after its last item while nobody has it open (false: it burns on, like a campfire) |
+| `StoveRepair` / `StoveRepairCost` | true / 5 forged iron, 2 mechanical parts, 2 electrical parts, 1 metal pipe | Repair into a working stove on the game's stoves, gas ranges and wall ovens, and what it takes |
+| `StoveRepairMap` | the game's 18 gas ranges, electric stoves and wall ovens | `game:sc` pairs (exact block names): which block repairs into which working stove; add another mod's stoves here |
+| `StoveRepairNeedsSearch` | true | A stove with loot must have been searched before it can be repaired |
+| `FridgeHumNeedsPower` / `FridgeHumBlocks` | true / cntRetroFridge,cntFridgeStainlessSteel | These fridges (block name beginnings) hum only while a powered plug touches them (false: they hum as in the game) |
 
 ### Traits and life skills
 

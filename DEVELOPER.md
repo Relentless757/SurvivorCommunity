@@ -14,7 +14,7 @@ kicked (only warned with its server setting `KickProtocolMismatch` false). Since
 marks, secure quests and red placement preview work for every player; 1.6.0 adds texts in each player's own language and the server
 taking back a land claim block placed where the rules forbid it (`RevertIllegalPlacement`, default true).
 Harmony mod: EAC must be off. **Multiplayer** (rounds MP0 onward): a dedicated server or a hosted game, every machine on the same SC
-build (`ScNet.Protocol`, 14 since round FA1); see "Multiplayer" below and README section 21.
+build (`ScNet.Protocol`, 15 since round KS1); see "Multiplayer" below and README section 21.
 
 ## Milestone 1 - what works now
 
@@ -5451,7 +5451,7 @@ soon the player restocked. No protocol change (13), no new Harmony target (257);
 Round FA1 (2026-12-01; `FACILITIES_PLAN.md` sections 2a, 2d, 2e, 2h, 4, 5, 6 and 7 with revisions 2-5, decisions 1, 5, 6, 10 -> 41,
 11, 24-27, 50, 51 and 67). The scan keeps the facility pieces with their positions, a facility is one site (one room), levels
 are bought per community, and the first two facilities ship: the **Lounge** and the **Latrine**. No Kitchen, appliance plug or
-fridge (decision 67: round KS1). **Protocol 14** (`ScNet.Protocol`, was 13). No new Harmony target (257). New save keys below.
+fridge (decision 67: round KS1, below). **Protocol 14** (`ScNet.Protocol`, was 13). No new Harmony target (257). New save keys below.
 **Part 2** (the same day, still protocol 14: the user's decisions and the Fable review's fixes, marked "part 2" below): levels can
 be bought ahead of the room and come with the seats they add; a checklist panel while standing in a facility's room; Lights out
 keeps the TVs that were on; the sectional armchairs are seats; a TV's lit state from its tile entity; the latrines' clock kept
@@ -5663,6 +5663,111 @@ room's TVs only; no "0 more days" without a clock; "None (2 bought)"; the kit wa
   room's TVs only (`OffIn`, its `faclv=` field), the "no clock yet" refusal and "None (2 bought)". Every XML patch replayed on
   vanilla 3.4 with lxml (each xpath matches exactly one node; the new blocks' `Extends`, alternates, icons and the recipes'
   ingredients exist).
+
+## Working stoves, the appliance plug and the Kitchen (round KS1)
+
+Round KS1 (2026-12-02; `FACILITIES_PLAN.md` section 2b with revisions 2-7, decisions 7, 39-42, 47-49 and 52-68, and
+`KITCHEN_STOVE_RESEARCH.md`). The Kitchen is FA1's framework's third facility; the rest is the stoves, the plug and the hooks
+that make members and players cook faster there. **Protocol 15** (`ScNet.Protocol`, was 14). 12 new Harmony targets (269). No
+new save key.
+
+- **The stoves** (`BlockScStove.cs`, `Class ScStove`): a `BlockWorkstation` on a vanilla stove model (`Extends` the gas range,
+  electric stove or wall oven, without its loot: `param1` drops `Class` and `CompositeFeatures` where the parent has them),
+  with its own `Workstation` class block (`CraftingAreaRecipes campfire`, modules `tools,output` plus `fuel` for gas) and the
+  campfire's category tabs (`Config/ui_display.xml`, one `crafting_category_list` per stove). Properties: `StoveEnergy`
+  (gas|power), `StoveFuel` (default `ammoGasCan`), `StoveFlameParticle` / `StoveFlames` (model-local offsets), `StoveLoop`,
+  `StoveGlow` (r,g,b,range,intensity) / `StoveGlowOffset`. `CreativeMode None`: the helper `scStoveHelper` (variant helper)
+  places them. Heat like a campfire (`HeatMap*`), no `ActiveRadiusEffects` (no warmth).
+  - **Lit only while cooking** (K2, `TileEntityWorkstation.UpdateLightState` prefix): the server writes meta 15 / 0 - gas:
+    burning with an item queued; power: plugged with an item queued; a client's copy never writes it. The look comes from that
+    bit on every machine that renders (`ScPoweredLook`, below).
+  - **Power gate** (K1 prefix on `TileEntityWorkstation.UpdateTick`): an electric stove with no powered plug touching it gets
+    `lastTickTime` = now and no heat, so no time passes for its queue (vanilla's order is lastTickTime, light, heat, queue).
+    The open window halts its queue every frame too (`XUiC_ScStovePanel`, listed after `windowCraftingQueue` in the group so
+    its `Update` runs after the queue's), as vanilla's fuel logic halts a campfire with no fuel.
+  - **Gas goes out** (K1 postfix, server): a gas stove with nothing left to cook, closed (`bUserAccessing` false and not locked
+    by `LockManager`) and idle `StoveGasOutSeconds`, stops burning (`StoveGasOutWhenDone`).
+  - **Fuel only gas:** `XUiC_ScStoveFuelGrid` (a `XUiC_WorkstationFuelGrid`: `AddItem` refuses other items, a slot change that
+    still lands one hands it back) and `XUiC_ScStoveFuelSlot` (`CanSwap`, `HandleDropOne`). Two window groups:
+    `workstation_scStoveGas` (the campfire's layout with `windowScStoveGas`) and `workstation_scStovePower` (no fuel window);
+    both have `windowScStoveInfo` (bindings `scstovepower`, `scstovespeed`, `scstovepowercolor`).
+- **The plug** (`BlockScAppliancePlug.cs`, `Class ScAppliancePlug`): a PW1 powered prop (`BlockScPoweredProp`, RequiredPower
+  10, on state in meta bit 2, the frame-later sync after a load). **The touch rule** (`ScKitchen.Touch`, pure): any face of any
+  cell of the appliance (`CellsOf`: the parent plus the rotated multi-dim offsets) against a powered plug; 1 as soon as one
+  touches, else -1 when a neighbor's chunk is not loaded, else 0; the appliance's own cells are never neighbors. The bit
+  travels with the block, so every machine reads the same answer. A plug that changes or goes re-shows the hum of the fridges
+  it touches a frame later (`Patches_Kitchen.RefreshHumAround`). Model: `singleHomeFuseBox_06` stands in.
+- **Shared look** (`ScPoweredLook.cs`): `ScLookSpec` - PW1's emission, child, loop and model audio mute, plus KS1's `Flames`
+  (copies of a vanilla particle, `ParticleEffect.GetDynamicTransform`, at model-local offsets; only the first keeps its light)
+  and `Glow` (a point light, no shadows). One spec per block type; flame copies and the light are destroyed when the model is
+  pooled (vanilla's decor gas ranges and fridges share those prefabs). `BlockScPoweredProp` builds its spec from its old
+  properties (`Look`).
+- **Fridge hum** (K4, `Block.OnBlockEntityTransformAfterActivated` postfix): a `FridgeHumBlocks` model (never a `Helper`)
+  mutes its own `AudioPlayer`s unless a powered plug touches it (`FridgeHumNeedsPower`).
+- **The Kitchen** (`ScKitchen.cs`, registered from `ScFacilityKinds`' static constructor): kinds `stove` (anchor, powered;
+  `KitchenStoveBlocks` prefixes: exactly SC's 8 stoves, never the helper) and `fridge` (powered; `KitchenFridgeBlocks` minus
+  `KitchenFridgeBlocksExclude`: the four closed fridges). Their `AuxOf` is the lit bit: a gas stove always, the rest while
+  plugged, **-1 while unknown** (a neighbor's chunk not loaded, the power graph not stepped since the load) - `ScScan` then keeps
+  the last scan's Aux, so a kitchen does not flicker between scans (a new rule in `MakePiece`: below 0 keeps the previous
+  piece's Aux). The facility: bounded (`KitchenRadius` square, `FacilitySpan`), `Allowed` = the highest level whose
+  `KitchenLevelStoves` step the lit stoves reach, from `KitchenFridgeFromLevel` only with a lit fridge; `MaxLevel` =
+  min(steps, `FacilityLevelCost` + 1); kits `KitchenKit2` / `KitchenKit3`; icon `ui_game_symbol_cookware`; `Checklist` rows
+  (stoves for the target level, the fridge, buying it, stoves and fridges without power, too far, "Top level reached").
+  `Pick` sends an unlit powered piece to `Off`, so only lit stoves anchor a site.
+  - **Speed** (decisions 7, 47-49, 59-61): `KitchenPercent(level)` = `KitchenSpeed[level - 1]`; `CookPercent` =
+    `CookSpeedPerLevel` x her Cooking level when Cooking is her specialty and the recipe trains it; `Factor` = 1 - (kitchen +
+    cook) / 100, the cut at most `CookSpeedMaxCut` (a level-3 kitchen and a 7-star cook: 0.56).
+  - **The level rides in the block** (`Stamp`, server, after each `ScScan.Run` pass): every SC stove the scan holds in a loaded
+    chunk gets the level that works in **meta2** (4 bits, `rawData >> 26`; independent of meta and rotation) when it lies in the
+    site, else 0, by `SetBlockRPC` only when it changed. `BlockScStove.OnBlockLoaded` (a frame later) lets `CheckLoaded` only
+    lower it (a zone that shrank, a stove carried off). So every machine, an ally at your stove too, reads the speed from the
+    block (`LevelOf`), with no network field of its own.
+  - **Morale and the feast:** `WorkingStoveCount` adds each working stove to the Facilities term like a campfire (decision 63);
+    `ScActivities.HasFeastStation` = a campfire or `HasWorkingStove` (decision 64). The feast and rationing moved from the
+    Campfire row to the Kitchen row (`ScActivities.All`'s fifth column `ScFacilityTab.Kitchen`; `ScFacilityTab.Campfire` stays
+    defined). `XUiC_ScFacilityHud.SiteAt`: where two sites hold the player, the anchor nearest sideways wins (the first in
+    `Defs` on a tie).
+  - **The row** (`ScFacilityTabKitchen.cs`): four facts (level, working stoves, feast, rationing), Upgrade (FA1's
+    `TryUpgrade`, with the kit), Feast and Rationing; the rule, the speed, the cook, too far, unpowered, the campfires and the
+    next step in the About text.
+- **Players' speed** (K3, `XUiM_Recipes.GetRecipeCraftTime` postfix): with an SC stove window open, time x (1 - the Kitchen's
+  percent at that stove's meta2). Players get no cook part.
+- **Members** (0-XNPCCore, looked up by name in `SdcsCraft`'s assembly, each in its own method so a missing type is one warning
+  and an inert patch; signatures only): K6 `SdcsStations.AreaOf` (an SC stove is `campfire`), K7 both `SdcsStations.InReach`
+  overloads (SC stoves listed as campfires; an unpowered electric one dropped), K8 `SdcsStationCraft.QueueIn` prefix/postfix (a
+  queue snapshot, then her new items: time x `Factor` at an SC stove - kitchen part, plus cook part for food), K9
+  `UAITaskCraftSdcs.BeginItem` (backpack cooking: the cook's part on `order.Seconds`, never twice on one item), K10
+  `SdcsStationCraft.AddFuel` prefix/finalizer (at a gas SC stove, 0-XNPCCore's static `sdcsCraftStationFuel` list is the
+  stove's own fuel for the call, then put back). No fallback that adds stoves `InReach` did not find.
+- **Repair** (`ScStoveRepair.cs`, K5 on `Block` and `BlockCompositeTileEntity` activation; decision 68): `StoveRepairMap`
+  (exact names, 18 vanilla blocks: the three gas ranges, the old and modern electric stoves closed, `_Player` and open, the
+  wall ovens full, `_Player` and empty; open and empty repair into the closed and full SC models, same footprint). Plain
+  blocks get a prompt and Check / Repair; loot ones the repair behind Search. Entries that cannot act are their own commands
+  with their own labels (not your land, empty it, search it). The press takes `StoveRepairCost` from the bag and toolbelt
+  (`ScItemTx`) and sends **`stove.repair`** (ints x, y, z and the block type seen; strs the items); the server checks the block
+  is still that stove, the player within 6 blocks, `World.CanPlaceBlockAt`, nobody has it open, storage empty and (with
+  `StoveRepairNeedsSearch`) searched or a player's, and the items cover the cost; then `SetBlockRPC` with the old rotation and
+  the new workstation marked player placed (vanilla's Take in your claim). Refused, the items go back. A client never shows
+  "search it first" (its loot copy does not know), the server says it on the press.
+- **Saves:** none new. `facpieces=` gains `stove:` and `fridge:` entries (FA1's any-length format; an FA1 build skips the
+  unknown kinds and keeps the chunk counted, and this build rescans), `faclevels=kitchen:N` (FA1 kept unknown ids already),
+  `faclv=` a kitchen entry (an FA1 client skips it). The stoves' level is the world's (meta2).
+- **Multiplayer:** **protocol 15**: `stove.repair`, the Kitchen row in place of the Campfire row (the feast's and rationing's
+  buttons moved), the kitchen in `faclv=`. The stoves' light and level are block bits, the plug's on bit too, so clients need
+  nothing else.
+- **Console:** `sc facility` has `ScKitchen.ConsoleLine` (level, percent, working stoves, `Patches_Kitchen.Report`);
+  `sc facility setlevel kitchen <1-3>`; `sc feast` counts working stoves; `sc craft` ends with the kitchen hooks.
+- **Checks** (an offline harness, `ks1h`, 129 checks): the settings in code against `blocks.xml` (the repair map's dictionary
+  too); `KindOf` over every vanilla and SC block name (the stove kind exactly SC's 8, the fridge kind exactly the four closed
+  fridges, the six hum fridges); the helper places all 8; the plug's and each stove's properties and base types; the kits (real,
+  craftable, a stove helper per stove the level adds, a helper that places a counted fridge, the plug); the repair map (exactly
+  18 names, never the helpers, the wood-burning stove, grills, microwaves or range hoods; same family, color and footprint),
+  the cost (half the stove helper's recipe), `ParseRepairMap`, `Decide` and `Shortfall`; the speed rule and its caps; `Touch` on
+  synthetic cells (each face, above, below, no diagonal, two away, unknown, one plug for four neighbors) and `CellsOf`; `Pick`
+  on kitchen pieces, the checklist rows, `WantedLevel` and `LevelOf` with meta2; `NewItems`; the keys on every real save
+  (written, read, round trip, snapshot) and the FA1 build reading them. FA1's `fa1h` (267) with its two kinds and the protocol
+  updated, every earlier harness, and every XML patch replayed on vanilla 3.4 with lxml (the stoves, helper and plug, their
+  names and descriptions, the recipes, `ui_display.xml`, the two windows and groups with every binding answered).
 
 ## How it hangs together (for modders)
 
