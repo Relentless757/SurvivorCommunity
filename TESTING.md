@@ -107,13 +107,13 @@ is made at the Kitchen's stoves takes 10/20/30% less time (for players and membe
 Cooking level anywhere; the two add up (at most 90%). **The feast** needs a working stove or a campfire. Each working stove
 counts in Facilities morale like a campfire. **Fridges hum only while a powered plug touches them.** Members cook at the
 stoves (a stove is a campfire to them, they fetch gas cans, an unpowered stove is skipped). The checklist panel shows in the
-kitchen too. Built on branch `ks1` (from `port-3.4` c4a37232), DLL 24fa5543 with the review's fixes (below; the first build was
-b7edd3f6); **not deployed**. **Protocol 15** (was 14): every machine needs this build. 15 new Harmony targets (272 of 272
+kitchen too. Built on branch `ks1` (from `port-3.4` c4a37232), DLL ab0efffd with the review's fixes and the re-check's (below; earlier
+builds b7edd3f6 and 24fa5543); **not deployed**. **Protocol 15** (was 14): every machine needs this build. 15 new Harmony targets (272 of 272
 resolve, client and server). Save keys: **none new** -
 the stoves and fridges are new kinds in `facpieces=` (`stove:...`, `fridge:...`), the kitchen's bought level is
 `faclevels=kitchen:N`, and `faclv=` (the derived block) has a kitchen entry; each stove block carries the Kitchen level it
 cooks at in its meta2 bits (the world, not the registry). An FA1 build keeps `kitchen:N`, drops the stove and fridge pieces,
-and this build finds them again at its next scan. Checked offline (`ks1h`, 171 checks: the settings in code against the shipped
+and this build finds them again at its next scan. Checked offline (`ks1h`, 176 checks: the settings in code against the shipped
 XML, every vanilla block name classified (the stove kind is exactly SC's 8, the fridge kind exactly the 4 closed fridges), the
 kits, the repair map (18 vanilla names, same family, color and footprint; open and empty models repair into the closed and
 full ones) and its cost, the speed rule and its caps, the plug's touch rule on synthetic cells, the site picker and the
@@ -140,6 +140,9 @@ is one warning; Lights out no longer holds electric stoves (they count only with
 can now cooks for 10 seconds in a stove** (new setting `StoveGasSecondsPerCan`, 10; 0 is the game's 2 seconds, about 30 cans a
 cooking minute), and the stove window's burn time and the cans members fetch follow it. **Guide:** the Facilities topic's
 Campfire bullet is now the user-approved Kitchen text, and the Morale topic's feast line names the Kitchen.
+**Re-check** (Fable, no majors; DLL ab0efffd): an idle electric stove waiting for power no longer sends or saves anything
+(one with a recipe queued still does, and every stove once when its power goes); a member's power look runs once a second
+at a powered stove too; and the guide has the two approved lines (a can's 10 seconds, the Kitchen row).
 
 **Single player** (a save with a home and 4 residents, one of them a cook; F1 console; `sc give mats 30`, `sc give food 10`;
 a generator with fuel)
@@ -190,11 +193,13 @@ a generator with fuel)
       with no power she isn't offered it. Her backpack cooking takes 14% less. `sc craft` shows the kitchen hooks counting.
 - [ ] **Members fetch gas from the first meal** (review fixes M1 and the gas rate): load the save and, before anyone fuels a
       campfire or forge, have the cook queue a meal at a gas stove with an empty fuel slot: she puts gas in (`sc craft`:
-      `k10-gas-fuel`, no `k10-no-fuel-list`), about one can for every 10 seconds of cooking (a 25-second meal: 3 cans, not 13).
+      `k10-gas-fuel`, no `k10-no-fuel-list`), about one can for every 10 seconds of cooking (a 25-second meal from an empty slot: 4 cans (3 plus 0-XNPCCore's spare), not 14).
       The log has no "kitchen: a member put ... gas can(s)" warning (`sc craft`: no `k10-gas-overfetch`).
 - [ ] **She gives up a stove that loses power** (review fix minor 3): a member cooking at an electric stove with a powered
       plug; switch the generator off: about 10 seconds later she leaves it, and the ingredients of what she had not made yet
       come back (note where); what she finished stays in the stove's output. `sc craft` counts `k11-unpowered-gave-up`.
+      She says 0-XNPCCore's own line "I forgot what I was making."; then a resident stays at her spot, while a hired
+      follower goes back to following you.
 - [ ] **Repair a plain stove:** a gas range, an open electric stove or an empty wall oven in a building (not in a trader's
       compound): "Press E to check the Gas Range - hold E to repair it into a working stove". Hold E: Check, then Repair into
       a working stove. Without the items: "You need ... to repair it." With 5 forged iron, 2 mechanical parts, 2 electrical
@@ -207,9 +212,10 @@ a generator with fuel)
       With only an unpowered electric stove: the feast is dim and says "Needs a working stove or a campfire in the base".
 - [ ] **Two sites:** a stove and seats close together (the kitchen's and the lounge's sites overlap): the checklist shows the
       facility whose stove or seat is nearest to you sideways.
-- [ ] **GUIDE:** Your base's facilities has a Kitchen bullet ("Working stoves cook everything a campfire cooks. ...") where
-      the Campfire one was, and Morale says "Prepare a feast in the Kitchen needs a cook at home and a working stove or a
-      campfire".
+- [ ] **GUIDE:** Your base's facilities has a Kitchen bullet ("Working stoves cook everything a campfire cooks. Gas stoves
+      burn gas cans and go out once the food is done. One can cooks for about 10 seconds. ...") where the Campfire one was,
+      and Morale says "Prepare a feast in the Kitchen needs a cook at home and a working stove or a campfire" and ends with
+      "Prepare a feast and Enact rationing are on the Kitchen row."
 - [ ] **Save and load:** the stoves, levels and speeds are as before; an electric kitchen does not drop a level just after the
       load; a gas stove that was cooking carries on, and so does a powered electric one (no jump in its queue).
 - [ ] **CATUI** (with ZZZ_CATUI installed): open a gas and an electric stove, queue 4 items, close and reopen them, then save

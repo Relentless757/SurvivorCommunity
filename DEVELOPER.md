@@ -5756,16 +5756,20 @@ review's three included). No new save key.
 - **Multiplayer:** **protocol 15**: `stove.repair`, the Kitchen row in place of the Campfire row (the feast's and rationing's
   buttons moved), the kitchen in `faclv=`. The stoves' light and level are block bits, the plug's on bit too, so clients need
   nothing else.
-- **Review fixes** (Fable's review, DLL 24fa5543): K1 skips vanilla's tick for an electric stove (`GateFor`): Run when
-  powered; Wait when known unpowered (`lastTickTime` now, the light off through `UpdateLightState`, one `setModified` on the
-  change and `SetChunkModified` at most every `UnpoweredSaveSeconds` (60) so the saved clock stays recent - no packet a tick);
+- **Review fixes** (Fable's review and re-check, DLL ab0efffd): K1 skips vanilla's tick for an electric stove (`GateFor`): Run when
+  powered; Wait when known unpowered (`lastTickTime` now, the light off through `UpdateLightState`, and `WaitSaveFor`: one
+  `setModified` when it stops running; with a recipe queued, one as it starts waiting and then `SetChunkModified` at most
+  every `UnpoweredSaveSeconds` (60) so the saved clock stays recent; an idle stove saves nothing - no packet a tick);
   Hold while unknown (a neighbor's chunk not loaded, `PowerTicked` false): nothing changes and the time stays banked until it
   is known. K10 makes 0-XNPCCore's fuel list with its getter when the field is still null (`ResolveFuelList`: the getter must
   hand out the same list twice, else fail closed), and scales `craftLeft` and `burnLeft` by `FetchScale` (the first fuel's
   FuelValue / `StoveGasSecondsPerCan`), so she counts cans of the new length; the finalizer counts the cans put in and warns
-  once above `CansNeeded` + 1. K11 (`UAITaskCraftSdcs.Update` prefix, server, looked at once a second): a station order at an
-  SC electric stove known unpowered for `GiveUpSeconds` (10) is dropped with `ScWork.DropJob`, and the task's lost-order path
-  ends it. K12 (`TileEntityWorkstation.GetFuelTime` and `getTotalFuelSeconds` postfixes): an SC gas stove's own fuel burns
+  once above `CansNeeded` + 1. K11 (`UAITaskCraftSdcs.Update` prefix, server, looked at once a second while she has a station order, powered or
+  not; her clock is dropped only when she has none): a station order at an SC electric stove known unpowered for
+  `GiveUpSeconds` (10) is dropped with `ScWork.DropJob`, and the task's lost-order path ends it (0-XNPCCore's `craft.lost`
+  line; a resident stays at her spot, a hired follower follows again). 0-XNPCCore's home-station path
+  (`SdcsHomeStation.Usable`, from `FindHome`) lists stations through the same `InReach`, so K7 keeps an unpowered stove out
+  of it too. K12 (`TileEntityWorkstation.GetFuelTime` and `getTotalFuelSeconds` postfixes): an SC gas stove's own fuel burns
   `StoveGasSecondsPerCan` seconds (0: FuelValue); both are over 20 IL bytes, so Mono does not inline them into `HandleFuel`
   or `BurnTotalTimeLeft`. `ScKitchen.Unstamp` (meta2 0) for the stoves `LeftStoves` finds in `NoteChunk`, `AfterScan`'s drop
   and `ForgetHome`; `AfterLevelChange` stamps after `TryUpgrade` and `sc facility setlevel`. `FacKind.NoHold` (the stove
@@ -5774,9 +5778,13 @@ review's three included). No new save key.
   The plug's own `OnBlockEntityTransformAfterActivated` re-shows the hum around it. `ScPoweredLook` asks
   `ParticleEffect.IsAvailable` first and remembers a missing particle. `Fields` warns once when 0-XNPCCore's station or
   order fields are gone.
+- **Accepted limits** (the re-check): after a reload whose first known state is powered, a stove can get up to
+  `UnpoweredSaveSeconds` (60) of cooking it waited through, since its saved clock can be that old. `FetchScale` uses the
+  first fuel item's FuelValue (every shipped gas stove burns only `ammoGasCan`). Hold can last at a chunk edge until the
+  neighbor's chunk loads (the stove's time stays banked; its light and queue do not change).
 - **Console:** `sc facility` has `ScKitchen.ConsoleLine` (level, percent, working stoves, `Patches_Kitchen.Report`);
   `sc facility setlevel kitchen <1-3>`; `sc feast` counts working stoves; `sc craft` ends with the kitchen hooks.
-- **Checks** (an offline harness, `ks1h`, 171 checks with the review's): the settings in code against `blocks.xml` (the repair map's dictionary
+- **Checks** (an offline harness, `ks1h`, 176 checks with the review's): the settings in code against `blocks.xml` (the repair map's dictionary
   too); `KindOf` over every vanilla and SC block name (the stove kind exactly SC's 8, the fridge kind exactly the four closed
   fridges, the six hum fridges); the helper places all 8; the plug's and each stove's properties and base types; the kits (real,
   craftable, a stove helper per stove the level adds, a helper that places a counted fridge, the plug); the repair map (exactly
