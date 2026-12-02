@@ -571,7 +571,7 @@ The **Campfire** also hosts **Enact rationing**:
   everyone else keeps their routine. "Inside" means inside the home zone and on the base's levels: a zombie wandering
   past outside the base, or down in a cellar or mine (or up on a roof) more than 6 m below or above the base's posts, is
   still left alone. A resident who gets no closer to it and sees nobody hit it for **a minute** gives up and goes back to
-  her routine, and isn't sent to that zombie again for two minutes; when everyone sent to it gave up, it is left to the
+  her routine, and isn't sent to that zombie again for two minutes; once two residents have given up on it, it is left to the
   base defense for that long (it's still fought once it goes after someone, or by anyone within 5 m of it).
   `InvestigateIntruders`, `InvestigateResponders`, `InvestigateRadius`, `InvestigateEnterMargin`, `InvestigateHeight`,
   `InvestigateGiveUpSeconds` and `InvestigateRetrySeconds` (section 20) tune it; `sc team` lists the intruders, who goes
@@ -2558,7 +2558,7 @@ These are the ones you are most likely to change. The file has many more.
 | `InvestigateEnterMargin` | 0 | How far outside the home zone (meters) an idle zombie still counts as inside; 0: inside only |
 | `InvestigateHeight` | 6 | An idle zombie counts only within this many meters below the lowest and above the highest of the claim block and the residents' posts |
 | `InvestigateGiveUpSeconds` | 60 | A resident sent to an idle zombie who gets no meter closer to it and sees no hit on it for this many seconds gives up (0: never) |
-| `InvestigateRetrySeconds` | 120 | After giving up she isn't sent to that zombie again for this many seconds, and a zombie everyone gave up on is left to the base defense as long (0: no wait) |
+| `InvestigateRetrySeconds` | 120 | After giving up she isn't sent to that zombie again for this many seconds, and a zombie `InvestigateResponders` residents gave up on is left to the base defense as long (0: no wait) |
 | `TeamPlayerWeight` | 2 | How much you count for your side while you fight (a 1-star member counts 1) |
 | `TeamPlayerFightingSeconds` | 5 | You count only for this many seconds after you hit a zombie near the member (a kill too); standing by, or only targeted, you count 0 |
 | `BackOffHome` | true | At home a member with a gun backs off only to a spot inside the base; false: as the NPC framework does |

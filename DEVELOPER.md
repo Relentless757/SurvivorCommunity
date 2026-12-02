@@ -5675,10 +5675,20 @@ protocol change (14), no new Harmony target (257). The causes, each with its fix
   distance at the last gain; it only goes down, so a pacing zombie or a move back to the post restarts nothing) or a hit on
   it (its health fell since the last look, whoever hit it; a heal is no gain). No gain for `InvestigateGiveUpSeconds` (60;
   0 = k4's rule) and she **gives up** (`GivesUp` / `GiveUp`, `ScLog.Out`): off its responders, and `Cooling` refuses her
-  for that intruder (`NotFree`, fresh picks only) for `InvestigateRetrySeconds` (120). When she was its last responder the
-  intruder is released (`given-up`) and `LeftAlone` keeps `Scan` from taking it up again for as long - the base defense
-  still takes it once `HuntsSomeone`, and wp1's `WandererInReach` (5 m) still applies. Per community (`HomeState.Cool`,
-  `HomeState.Left`, pruned each scan, `ForgetIn` on despawn). Counters `investigate-gave-up`,
+  for that intruder (`NotFree`, fresh picks only) for `InvestigateRetrySeconds` (120); the cooldown is keyed by
+  (responder, intruder) (`CoolKey`), so a second give-up keeps the first. The decision to stop is **per intruder**
+  (`LeaveToDefense`): once `CoolingOn` - the residents who gave up on it and still cool down on it - reaches
+  `InvestigateResponders` (2; at least 1), the intruder is released (`given-up`, its other responders back to their
+  routine; `GiveUp` returns true and the keep loop stops) and `LeftAlone` keeps `Scan` from taking it up again for
+  `InvestigateRetrySeconds`. Who else is still on it does not matter: a single give-up only hands it to the next free
+  resident (with staggered clocks and many free residents, a rule of "the last responder gave up" let them take turns
+  forever), and a responder dropped for a shift neither counts nor blocks it (that rule let one give-up block it for
+  residents who never tried). `InvestigateRetrySeconds` 0: no cooldown and nothing is left to the defense. The base
+  defense still takes it once `HuntsSomeone`, and wp1's `WandererInReach` (5 m) still applies. Per community
+  (`HomeState.Cool`, `HomeState.Left`, pruned each scan, `ForgetIn` on despawn: hers and the intruder's). The gain is
+  straight-line: a route that detours around a wall for more than `InvestigateGiveUpSeconds` without getting 1 m nearer
+  than her mark gives up mid-walk (a known limit; `ScStuck.GainSeconds` reads 0 while idle too, so it is no safe progress
+  signal). Counters `investigate-gave-up`,
   `investigate-left-to-defense`; `sc team` shows each responder's "no gain for N of 60 s", the give-ups still cooling and
   the intruders left to the defense; `sc xnpc <id>` her clock or her cooldown.
 - **The step down read the model's own top as a step up** (`ScBackOff.StepFloor`): on the 3 x 3 x 3 dew collector every
@@ -5686,30 +5696,48 @@ protocol change (14), no new Harmony target (257). The causes, each with its fix
   walk "stepped up" there and spent the first cell's 3 m down; the next cell off the model then allowed only 1 m. With
   `hopOk` (RequestStep's own steps; the shelter's step keeps the old rule), `StepSpot` finds her model's root
   (`PerchRoot`: a multi-block child's `parent` offset) and `StepFloor` walks over the cells of that model (at her level or
-  under it) without a floor test, so the first cell off it keeps the 3 m down; the line is tested level at her chest to
-  above the landing and then straight down (the model's edge no longer blocks it). Such a step is a **hop**
-  (`StepState.Hop`): from up there the planner has no route, so `StepStart` sets the move target straight and `StepTick`
-  sets it again every 0.25 s (SCore stops a mover that fails twice); counter `step-hop`.
+  under it) without a floor test, so the first cell off it keeps the 3 m down. Any step from the model to a lower landing,
+  or across its top, is a **hop** (`IsHop`: from an edge or corner cell of the top too, where no cell of the model is on the
+  way; the Fable review's point 1) - its line is tested level at her chest to above the landing and then straight down
+  (the model's edge no longer blocks it), and `HopWay` walks **every** block column the line crosses (`LineCells`, a grid
+  walk: 1 m samples skip cells on a diagonal): each, other than the model's own, needs room from the landing's level up to
+  her head on the model and a floor at most 1 below the landing, so a wall or fence on the way stops it; a hop that starts
+  inside the zone must land inside it (`ScZone.Contains`, stricter than `AtHome`'s margin). From a model a walk that is no
+  hop scores `PerchWalkPenalty` (10) worse, so every hop is tried first. From up there the planner has no route, so
+  `StepStart` sets the move target straight (`StepState.Hop`) and `StepTick` sets it again every 0.25 s (SCore stops a
+  mover that fails twice); counter `step-hop`.
 - **The watchdog never counted him**: its still and no-gain rules need a route, a pending plan or a move target, and his walk
   got none from up there. New **perch rule** (`ScPosture.PerchStuck`, read by `ScCommunity.Watchdog` after the two walking
   rules): in a fresh fight posture (not a last stand), on a model or in a wreck's hull (`OnObstacle`) for
   `StuckOnModelSeconds` (20; 0 = off), with no gain on her target for as long (a second `GainClock`, looked at once a second
   in `NotePerch`), and her step down stuck (`ScBackOff.StepStuck`: a stuck spell with a failure within its gap and no step
-  wanted or running) - then `Stuck` as for any verdict (the move back waits while the player looks; no new post in a
-  fight). The fight multiplier does not apply: the rule exists only in fights and needs the step to have failed first.
+  wanted or running) - then `Stuck` with `moveBack`: **always the move back, never a new post** (`RepostAllowed`; the
+  watchdog's `fighting` is a `LiveFoe` within 30 m, which her posture's fight may not be, and "stuck at the post itself"
+  would otherwise repost a resident perched next to her post). The move back waits while the player looks, as before.
+  `Unstick` clears her perch and stuck spell at once (`ScPosture.ClearPerch`): `NotePerch` looks only every 1 to 1.2 s, and
+  the watchdog's next second would otherwise still read the old perch verdict. The fight multiplier does not apply: the
+  rule exists only in fights and needs the step to have failed first.
 - **The log** (`ScBackOff.StuckSpell`, pure): the failures of one spell (none found, or a step that did not get there)
   log their first line only; the spell ends when a step gets her off, the fight ends or she is off the model
   (`ScPosture.EndPerch` -> `EndStuckSpell`), or after 15 s with no new failure, with one summary line when lines were held
-  back. A spot whose step failed is not tried again in the spell, and after 3 failed steps none is tried (the perch rule
-  has her). Counters `step-spell`, `step-spell-quiet`.
+  back. A spot whose step failed is not tried again in the spell. After `MaxFailedSteps` (3) failed **hops** no more is
+  tried while she stands on the model and the perch rule is on (`StuckSpell.Capped`; counter `step-capped`): failed
+  walks and "none found" never count, a step off a model (the last stand's "swing is blocked" step) is never capped, and
+  with `StuckOnModelSeconds` 0 every request tries as before. A capped request is not noted as a failure, so the spell goes
+  stale after its gap and the next request tries again. Counters `step-spell`, `step-spell-quiet`.
 - **"In his reach"** was `Want`'s MELEE text for any target `MeleeWhy` allows (it is about the weapon and the fight, not the
   distance); now `ReachText` says so only within 3 m, else how far off.
-- **Checks:** an offline harness, `sk1h` (62 checks): the three settings' defaults, resets, config lines and blocks.xml
+- **Checks:** an offline harness, `sk1h` (117 checks): the three settings' defaults, resets, config lines and blocks.xml
   entries (the parser itself cannot run offline: vanilla's `DynamicProperties.ParseFloat` needs a log overload the stub
   lacks); `GainClock` (start, closer, a slow approach, a hit, a heal, walking off, coming back, the expiry exactly at the
   limit, 0 = never, a new target, unknown health); the user's case replayed (gives up at 60 s) against fights that work
   (walking in and hitting, a gun holder's hits every 20 s: never), a pacing zombie; `Cooling`, `LeftAlone`, `PruneCool`;
-  `StuckSpell` (245 requests log once, the summary's counts, the gap, failed steps apart). Plus every earlier harness.
+  `StuckSpell` (245 requests log once, the summary's counts, the gap, failed steps apart). The review's fixes: `CoolKey`
+  and two give-ups per resident, `ForgetIn`, `LeaveToDefense` and `CoolingOn`, the staggered rotation (left at the second
+  give-up) and a responder dropped for a shift (one give-up blocks nobody); `Capped` (failed hops only, on a model, rule
+  on; a refused request lets the spell go stale); `IsHop`; `LineCells` (a skipped diagonal cell, corners, both ways, 400
+  random lines against a fine sampling); `RepostAllowed`; `ClearPerchId` on a reflected posture state; and IL checks that
+  the built DLL calls the new pieces where the fixes need them. Plus every earlier harness.
 
 ## How it hangs together (for modders)
 

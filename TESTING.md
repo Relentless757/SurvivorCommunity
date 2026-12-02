@@ -95,29 +95,43 @@ resident who is trying to walk somewhere, and from up there his walk never got a
 zombie was "in his reach" at 39 m (that line now says how far off it is).
 
 Fixed: a resident sent to an idle zombie who gets **no meter closer to it and sees no hit on it for 60 seconds gives up**
-(back to her routine, not sent to that zombie again for 2 minutes; when everyone sent to it gave up, it is left to the base
-defense for as long). On top of a multi-block piece of furniture she **hops down** across its top. One who still can't get
-down, and gets no closer and lands no hit, **counts as stuck after 20 seconds** and is moved back to her post (waiting
-while you look, as before). The "finds none" line comes **once per stuck spell**, with a summary when it ends. New
-settings `InvestigateGiveUpSeconds` (60), `InvestigateRetrySeconds` (120), `StuckOnModelSeconds` (20). Built on branch
-`sk1`, DLL 9fffd3e8; **not deployed**. Still **protocol 14** (host side only: a dedicated server and its clients need
-nothing new). No new Harmony target (257). Checked offline (`sk1h`, 62 checks: the settings and their Config lines, the
-give-up clock - a meter closer, a hit, a heal, a pacing zombie, the expiry - your case replayed (gives up at 60 s; walking
-in and fighting never does), the cooldowns, the log-once spell) and with every earlier harness.
+(back to her routine, not sent to that zombie again for 2 minutes; the next free resident goes instead). **Once two
+residents have given up on the same zombie** (`InvestigateResponders`), it is left to the base defense for 2 minutes and
+nobody is sent to it. On a piece of furniture she **hops down** off it - across its top, or straight down from its edge -
+checking every block on the way (never through a wall or fence, and never out of the base). One who still can't get down,
+and gets no closer and lands no hit, **counts as stuck after 20 seconds** and is moved back to her post (waiting while you
+look, as before; never given a new post for it). The "finds none" line comes **once per stuck spell**, with a summary when
+it ends. New settings `InvestigateGiveUpSeconds` (60), `InvestigateRetrySeconds` (120), `StuckOnModelSeconds` (20). Built
+on branch `sk1`, DLL 049de947 (with the review's fixes); **not deployed**. Still **protocol 14** (host side only: a
+dedicated server and its clients need nothing new). No new Harmony target (257). Checked offline (`sk1h`, 117 checks: the
+settings and their Config lines, the give-up clock - a meter closer, a hit, a heal, a pacing zombie, the expiry - your case
+replayed (gives up at 60 s; walking in and fighting never does), the cooldowns per resident and zombie, the two-give-up
+rule (staggered give-ups, a responder called to a shift), the log-once spell and its hop limit, hops from an edge of the
+top, the block-by-block walk of a hop, the move back clearing the perch, and IL checks of the built DLL) and with every
+earlier harness.
+
+Known limit: the give-up counts straight-line meters. A resident whose route detours around a wall for more than a minute
+without getting 1 m nearer than where she started gives up mid-walk (the next free resident then goes).
 
 **Single player**
 - [ ] **On the dew collector:** the base and dew collector Eli stood on (or a dew collector or workbench where a resident
       paces by her post): once a resident is up on it in a fight or sent to a zombie on the far side of it, within a few
-      seconds she hops down off its top ("steps to open ground (a hop off the model's top)") and goes for the zombie.
+      seconds she hops down off it ("steps to open ground (a hop down off the model)") and goes for the zombie. Try it with
+      her on an edge or corner of the top too: she hops straight down, not only across it.
+- [ ] **No hop through a wall:** a dew collector next to the base wall or a fence, with her on the side by the wall: she
+      never hops over or through the wall, and never lands outside the base.
 - [ ] **Stuck up there:** the same, but box the dew collector in (blocks around its foot) so there is no way down, with an
       idle zombie inside the base she can't reach. The log has one "would step to open ground ... but finds none" line, not
       one every 5 seconds. After about 20 seconds, once you look away, she is moved back to her post ("is stuck (stands
       on cntDewCollector in a fight for 20 s with no gain on ... and no way down ...)"), and the log gives one "stuck spell
-      is over" summary.
+      is over" summary. She is moved back once (no second move back a second later), and never given a new post for it,
+      even when her post is right next to the dew collector.
 - [ ] **A zombie nobody can reach:** an idle zombie inside the base that the residents can't get to (on a roof, behind a
       closed door). The one sent to it gives up after about a minute ("gives up on ... no meter gained toward it and no hit
-      on it for 60 s ... not sent to it again for 120 s"); `sc team` shows the give-up and, if nobody else answers it, the
-      zombie "left to the base defense". About 2 minutes later someone may be sent to it again.
+      on it for 60 s ... not sent to it again for 120 s (1 of 2 give-ups leave it to the base defense)"), and the next free
+      resident goes. At the second give-up the line ends "2 residents have given up on it: it is left to the base defense
+      for 120 s", the other responder goes back to her routine, and `sc team` shows the zombie "left to the base defense".
+      Nobody is sent to it for about 2 minutes, then someone may be again. Residents don't keep taking turns at it.
 - [ ] **A sleeper in the base:** a sleeping zombie in a POI room inside the base is still left alone (no one is sent).
 - [ ] **A normal investigation:** an idle zombie walks into the yard. Two residents go to it and fight it as before; nobody
       gives up while they walk in and hit it, and `sc team` shows each one's "no gain for N of 60 s" staying low.
