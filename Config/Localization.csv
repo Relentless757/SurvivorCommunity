@@ -860,6 +860,15 @@ scMineHurt,UI,Tooltip,,,,{0} came back injured with {1}.
 scDailyMineBack,UI,Tooltip,,,,- {0} brought {1}
 scDailyMineHurt,UI,Tooltip,,,,- {0} came back hurt with {1}
 scHomeStatusTitle,UI,HUD,,,,Home Status
+scFacHudTitle,UI,HUD,,,,Facility checklist
+scFacHudLevel,UI,HUD,,,,Level {0} of {1}
+scFacHudLevelBought,UI,HUD,,,,Level {0} of {1} ({2} bought)
+scFacHudNoLevel,UI,HUD,,,,No level yet
+scFacHudNoLevelBought,UI,HUD,,,,No level yet ({0} bought)
+scFacHudPieces,UI,HUD,,,,Seats and TVs for level {0}: {1} / {2}
+scFacHudBuy,UI,HUD,,,,Buy level {0}: {1} materials ({2} in the stockpile)
+scFacHudTvs,UI,HUD,,,,TVs switched on: {0} / {1}
+scFacHudFar,UI,HUD,,,,Too far to count: {0}
 scNoiseQuiet,UI,HUD,,,,Quiet
 scNoiseNoticeable,UI,HUD,,,,Noticeable
 scNoiseLoud,UI,HUD,,,,Loud
@@ -1373,11 +1382,10 @@ scFacKindTvN,UI,Menu,,,,{0} TVs
 scFacKindPotty1,UI,Menu,,,,1 porta potty
 scFacKindPottyN,UI,Menu,,,,{0} porta potties
 scFacLevelTop,UI,Menu,,,,{0} is at its top level ({1}).
-scFacLevelNeeds,UI,Menu,,,,{0} level {1} needs {2}.
 scFacLevelNoMats,UI,Menu,,,,Level {2} costs {0} materials; the stockpile has {1}.
 scFacLevelBought,UI,Menu,,,,{0} is level {1} now (-{2} materials).
-scFacLoungeNeedsPieces,UI,Menu,,,,{0} seats or powered TVs in one room ({1} now)
-scFacLoungeNeedsSeat,UI,Menu,,,,"a seat, then {0} seats or powered TVs in one room"
+scFacLevelKitGiven,UI,Menu,,,,You got {0} to place in the room.
+scFacKitDropped,UI,Menu,,,,Your bag was full: {0} at your feet.
 scActDrinksNoLounge,UI,Menu,,,,A round of drinks needs a lounge: at least {0} seats or powered TVs together in one room of the base.
 scUiFacDrinksNeedLounge,UI,Menu,,,,It needs a lounge.
 scUiFacCampfireDrinksMoved,UI,Menu,,,,The round of drinks is poured in the Lounge now.
@@ -1391,14 +1399,14 @@ scUiFacLevelNone,UI,Menu,,,,None
 scUiFacLevelOfBought,UI,Menu,,,,{0} of {1} ({2} bought)
 scUiFacLoungePieces,UI,Menu,,,,In the lounge
 scUiFacPiecesFar,UI,Menu,,,,{0} ({1} too far away)
-scUiFacLoungeAbout,UI,Menu,,,,"Seats (couches, armchairs, office chairs, bar stools, benches, pews, camp and folding chairs) and powered TVs that are switched on make a lounge. The pieces within {0} blocks of a seat, and {1} blocks up or down, count as one room; only the best room counts. Levels 1, 2 and 3 need {2}, {3} and {4} pieces. Level 1 is free; levels 2 and 3 are bought here with materials."
+scUiFacLoungeAbout,UI,Menu,,,,"Seats (couches, armchairs, office chairs, bar stools, benches, pews, camp and folding chairs) and powered TVs that are switched on make a lounge. The pieces within {0} blocks of a seat, and {1} blocks up or down, count as one room; only the best room counts. Levels 1, 2 and 3 need {2}, {3} and {4} pieces. Level 1 is free; levels 2 and 3 are bought here with materials, before the room is ready too, and each comes with the seats it adds."
 scUiFacLoungeFarAbout,UI,Menu,,,,Too far from the lounge to count: {0}.
 scUiFacLoungeUnlitAbout,UI,Menu,,,,Not counted now: {0} with no power or switched off.
 scUiFacLoungeNextSeat,UI,Menu,,,,"To start a lounge, put a seat in the base and gather {0} pieces around it."
 scUiFacLoungeNextFirst,UI,Menu,,,,Level 1 needs {0} pieces in one room ({1} now).
 scUiFacLoungeBelowBought,UI,Menu,,,,"Level {0} is bought, but it needs {1} pieces in the room ({2} now)."
-scUiFacLoungeNextBuy,UI,Menu,,,,Level {0}: {1} materials (stockpile: {2}).
-scUiFacLoungeNextNeeds,UI,Menu,,,,"Level {0} needs {1} pieces in the room ({2} now), then {3} materials."
+scUiFacLoungeNextBuy,UI,Menu,,,,Level {0} costs {1} materials (stockpile: {2}) and works with {3} pieces in the room; you can buy it before the room is ready.
+scUiFacLevelKit,UI,Menu,,,,Buying it gives you {0} to place.
 scUiFacLoungeMoraleAbout,UI,Menu,,,,"Morale +{0}, +{1} and +{2} at levels 1, 2 and 3."
 scUiFacLoungeHost,UI,Menu,,,,{0} entertains: x{1}.
 scUiFacLoungeNoHost,UI,Menu,,,,An entertainer at home raises it: x(1 + {0} a star).
@@ -1424,12 +1432,14 @@ scUiFacLatClean,UI,Menu,,,,Clean
 scUiFacLatCleanOne,UI,Menu,,,,"Clean, 1 day left"
 scUiFacLatCleanDays,UI,Menu,,,,"Clean, {0} days left"
 scUiFacLatAbout,UI,Menu,,,,"Porta potties anywhere in the base count as latrines, and so does a pit you dig. Toilets don't count: there's no running water yet. The community needs 1 latrine for every {0} members once it has {1} members. Enough of them give +{2} morale; each one short costs {3}."
-scUiFacLatCleanAbout,UI,Menu,,,,Nobody likes cleaning them: after {0} days without a cleaning they are dirty and count as missing. Cleaning them all takes {1} water each and starts the days again. A new latrine is due with the others.
+scUiFacLatCleanAbout,UI,Menu,,,,"Nobody likes cleaning them: after {0} days they are dirty and count as missing. Cleaning dirty latrines takes {1} water each and starts the days again. A new latrine is due with the others, and taking them all away doesn't clean them."
 scUiFacLatGetAbout,UI,Menu,,,,"Craft porta potties at a workbench (Porta Potties), or claim a building that has them. A pit latrine costs {0} materials; the base can have {1}."
 scUiFacLatCleanDo,UI,Menu,,,,Clean the latrines
 scUiFacLatDigDo,UI,Menu,,,,Dig a pit latrine
 scLatNoneToClean,UI,Menu,,,,There are no latrines to clean.
-scLatCleanedToday,UI,Menu,,,,The latrines were cleaned today.
+scLatNeverDirty,UI,Menu,,,,The latrines never get dirty here (LatrineDirtyDays is 0): there is nothing to clean.
+scLatNotDirty,UI,Menu,,,,The latrines aren't dirty yet: {0} more days.
+scLatNotDirtyOne,UI,Menu,,,,The latrines aren't dirty yet: 1 more day.
 scLatCleanNoWater,UI,Menu,,,,Cleaning the latrines takes {0} water ({2} latrines); the stockpile has {1}.
 scLatCleaned,UI,Menu,,,,"The latrines are clean ({0} of them, -{1} water). They stay clean for {2} days."
 scLatPitsOff,UI,Menu,,,,Pit latrines are switched off (LatrinePitsMax in the settings).
@@ -2618,7 +2628,7 @@ scUiGuideClose,UI,Menu,,,,Close guide
 scUiGuideTitle,UI,Menu,,,,Community Guide
 scUiGuideHint,UI,Menu,,,,Pick a topic to read about it.
 scUiGuideEmpty,UI,Menu,,,,The guide has no topics yet.
-scGuide_order,UI,Guide,,x,,"start,recruit,members,jobs,gear,morale,stockpile,influence,outposts,enclaves,radio,defense,claim,multiplayer,talk,settings"
+scGuide_order,UI,Guide,,x,,"start,recruit,members,jobs,gear,morale,stockpile,facilities,influence,outposts,enclaves,radio,defense,claim,multiplayer,talk,settings"
 scGuide_start_title,UI,Guide,,,,Getting started
 scGuide_start_body,UI,Guide,,,,"A community is a group of survivors you gather into a home of your own. They live inside your land claim, share a stockpile of supplies and a common morale, and work, fight and go out on runs for you.\n\nTo start one, place a land claim block where you want to live, hold E on it and pick Start a community here. That claim is your home from now on. Nobody agrees to join you until you have one.\n\nNo community yet? On a server, you may be able to join someone else's instead: the page you see in this window tells you how. Until you start or join one, you can still talk and trade with survivors, and what you do on your own carries over.\n\nOpen this window from the Community tab beside the player menu's tabs, from Community in the ESC menu, from your land claim's radial, or by telling a member ""Let's talk about the community.""\n\nWhat the window shows:\n\n[CEB278]-[-] Across the top: the stockpile, with what tomorrow adds or takes.\n[CEB278]-[-] On the left: four tabs, MEMBERS, OUTPOSTS, FACILITIES and ENCLAVES.\n[CEB278]-[-] In the middle: whatever you picked on the left, with its buttons.\n[CEB278]-[-] On the right: community morale, and everything helping or hurting it.\n[CEB278]-[-] In the header: your Influence, the Players button, Open storage, and GUIDE, which brings you back here.\n\nFirst steps: craft a Packing Station, put a bed inside the claim for each person you want, then go and find survivors."
 scGuide_recruit_title,UI,Guide,,,,Recruiting survivors
@@ -2630,9 +2640,11 @@ scGuide_jobs_body,UI,Guide,,,,"Talk to a member, or select them on the MEMBERS t
 scGuide_gear_title,UI,Guide,,,,Gear and the inventory panel
 scGuide_gear_body,UI,Guide,,,,"Pick Equipment... when you talk to a member to open their Survivor Inventory beside your backpack. It shows their card, their weapons (Ranged and Melee), armor (Head, Chest, Hands, Feet), job tools, their Pack and their Bag.\n\n[CEB278]-[-] Drop a gun or bow on Ranged, or a melee weapon on Melee, and they fight with it. The one it replaces comes back to you.\n[CEB278]-[-] Drop armor on its slot and they wear it. It protects them as it would protect you, and it doesn't wear out.\n[CEB278]-[-] A tool dropped on a job slot goes into their pack, and they use their best tool for each job.\n[CEB278]-[-] Click the ammo line beside Ranged to choose which ammo their gun uses.\n\nWhat a member wore and carried when they joined is theirs. Swapping it for something as good or better is free. Taking it, or leaving them worse equipped, costs Influence: by default twice the drop in their gear score. The first click tells you the price; click again within 5 seconds to pay.\n\nAmmo comes from the stockpile at home or at an outpost: a member down to fewer than 10 rounds gets 30 more (20 arrows), by default. At home, a member out of first aid supplies takes 1 medical unit from the stockpile. Out in the world nobody refills them, so hand them ammo or bandages yourself.\n\nDrag the panel by its title bar to move it; right-click the title bar to put it back. It closes if that member is hit."
 scGuide_morale_title,UI,Guide,,,,Morale
-scGuide_morale_body,UI,Guide,,,,"Morale, from 0 to 100, is how your whole community feels. It shows in your buff bar, on the Home Status panel and in the window's morale panel, which lists what helps and hurts it. Its word there is Thriving from 75, Steady from 50, Uneasy from 25 and Breaking below that.\n\nIt starts at 50, then by default:\n\n[CEB278]-[-] Food in the stockpile adds up to 20, the more days it lasts. Hungry: -20 until the stockpile holds a day's food again. Thirsty: -20, the same with water.\n[CEB278]-[-] A bed for everyone: +10. Each missing bed: -5.\n[CEB278]-[-] Each facility in the base (campfire, workbench, forge, chemistry station, cement mixer): +3, up to 15.\n[CEB278]-[-] Supplies in stock add a little. An injured member and no medicine: -10.\n[CEB278]-[-] Each death: -15, fading over three days.\n[CEB278]-[-] Outposts, allies and won fights add to it; lost outposts, lost allies and infestations near home take away.\n\nWhat it does:\n\n[CEB278]-[-] Above 75, members learn half again as fast and supply runs bring back one more bundle.\n[CEB278]-[-] Below 25 for two days, the unhappiest member threatens to leave, and goes unless morale is back above 25 by the next day.\n[CEB278]-[-] At 60 or more, it pays you Influence each day.\n\nTo lift it, pick the Campfire on the FACILITIES tab. Pour a round costs 4 luxuries and 1 food: +15 for 15 minutes. Prepare a feast needs a cook at home and a campfire, and costs 3 food: +10 and extra stamina for an hour. Each works once a day. Enact rationing saves food, but everyone grumbles."
+scGuide_morale_body,UI,Guide,,,,"Morale, from 0 to 100, is how your whole community feels. It shows in your buff bar, on the Home Status panel and in the window's morale panel, which lists what helps and hurts it. Its word there is Thriving from 75, Steady from 50, Uneasy from 25 and Breaking below that.\n\nIt starts at 50, then by default:\n\n[CEB278]-[-] Food in the stockpile adds up to 20, the more days it lasts. Hungry: -20 until the stockpile holds a day's food again. Thirsty: -20, the same with water.\n[CEB278]-[-] A bed for everyone: +10. Each missing bed: -5.\n[CEB278]-[-] Workshop stations and campfires +3 each, up to 15; a lounge +2 to +6; enough clean latrines +2, each short -2; at most +20 together.\n[CEB278]-[-] Supplies in stock add a little. An injured member and no medicine: -10.\n[CEB278]-[-] Each death: -15, fading over three days.\n[CEB278]-[-] Outposts, allies and won fights add to it; lost outposts, lost allies and infestations near home take away.\n\nWhat it does:\n\n[CEB278]-[-] Above 75, members learn half again as fast and supply runs bring back one more bundle.\n[CEB278]-[-] Below 25 for two days, the unhappiest member threatens to leave, and goes unless morale is back above 25 by the next day.\n[CEB278]-[-] At 60 or more, it pays you Influence each day.\n\nTo lift it, use the FACILITIES tab. Pour a round in the Lounge (it needs one) costs 4 luxuries and 1 food: +15 for 15 minutes. Prepare a feast at the Campfire needs a cook at home and a campfire, and costs 3 food: +10 and extra stamina for an hour. Each works once a day. Enact rationing saves food, but everyone grumbles."
 scGuide_stockpile_title,UI,Guide,,,,The stockpile and packing station
 scGuide_stockpile_body,UI,Guide,,,,"Your community lives off a shared stockpile of seven resources: food, water, medical, ammo, materials, fuel and luxuries. You fill it with bundles. Small, Medium and Large bundles are worth 1, 2 and 3 units; they stack to 10 and weigh nothing.\n\nCraft a Packing Station in your backpack (30 wood, 5 forged iron, 2 duct tape) and place it inside your claim. Open it, put goods in its box, and use the strip under the grid:\n\n[CEB278]-[-] Pack, then a resource, turns what is in the box into bundles. Anything short of a whole unit stays in the box.\n[CEB278]-[-] Deposit bundles moves every bundle in the box into the stockpile, and earns you Influence.\n[CEB278]-[-] Take, then a resource, puts one Small bundle from the stockpile into the box. It costs Influence.\n\nPoint at any button to see what it does. The stock line shows what the stockpile holds.\n\nTo get goods back, open a bundle: hold it and click, or pick Open in your backpack. It gives about three quarters of what packing it took.\n\nEach day every member eats 1 food and drinks 1 water by default, and injured members use medical. Dew collectors and wells in the base add water. Crops you grow from seed add food; aloe, goldenrod and chrysanthemum add medical instead, but only while a member with the Medicine specialty is at home. Wild crops don't count. Store crates always hold a bundle; other loot, air drops and quest rewards sometimes do.\n\nLinked storage (on your claim's radial, or Open storage in the window) shows every storage box in your base as one grid. Using your own boxes is always free."
+scGuide_facilities_title,UI,Guide,,,,Your base's facilities
+scGuide_facilities_body,UI,Guide,,,,"The FACILITIES tab lists your base; a row's buttons are what you can do there.\n\n[CEB278]-[-] Lounge: seats and powered TVs (switched on) in one room. 2, 4 or 8 pieces make levels 1-3; levels 2 and 3 cost 6 and 12 materials (Upgrade), can be bought before the room is ready, and give you the seats they add. +2/+4/+6 morale, more with an entertainer. Pour a round is here and needs a lounge.\n[CEB278]-[-] Latrines: from 4 members, 1 per 6. Porta potties (craft them at a workbench) and one pit for 2 materials. Enough +2, each short -2; clean them every 3 days (1 water each).\n[CEB278]-[-] Campfire: the feast and rationing.\n\nFacilities, lounge and latrines give at most +20 together."
 scGuide_influence_title,UI,Guide,,,,Influence
 scGuide_influence_body,UI,Guide,,,,"Influence is what your community thinks of you. You earn it by working for the community and spend it when you take from it for yourself. You have your own balance with each community, and get 50 the first time you are part of one (once per world).\n\nEarning, by default:\n\n[CEB278]-[-] Depositing bundles: 3 a unit, 4 for medical, ammo and luxuries.\n[CEB278]-[-] A survivor's favor done: 15.\n[CEB278]-[-] An enclave request you accepted, done: the standing it earns you with them (3 to 30). Fighting at a siege pays too.\n[CEB278]-[-] Rescuing a runner, holding an outpost or holding the home: 20 to each player there. Retaking an outpost: 10.\n[CEB278]-[-] A day that ends with morale 60 or more: 5 to every player who played that day, 10 at 75 or more.\n[CEB278]-[-] Killing special zombies: spider 2, cop 5, screamer 8, rancher 10, Chuck, mutated or dire wolf 15, demolition or zombie bear 20, Grace 50, every variant alike (Elisk's Zombie Pack's too, if you have it). A kill by a member following you counts as yours.\n\nSpending, by default:\n\n[CEB278]-[-] Take at a packing station or an outpost: 10 a unit of food, water, materials or fuel, 15 of medical or ammo, 20 of luxuries.\n[CEB278]-[-] Radio: an air drop 100, scouting 25, an ally's fighter or supply drop 50. You pay only when the call goes through.\n[CEB278]-[-] Taking a member's own gear (see Gear). Threatening an enclave costs 25.\n\nLinked storage, crafting from storage and opening bundles are free. Your balance never drops below 0: a spend you can't cover is refused. The owner pays too.\n\nYour balance is in the window's header; press it for your recent changes and the prices. It also shows on the Home Status panel, and each Take button's tooltip gives its cost."
 scGuide_outposts_title,UI,Guide,,,,Outposts

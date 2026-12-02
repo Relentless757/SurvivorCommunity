@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace SurvivorCommunity
 {
@@ -350,8 +351,19 @@ namespace SurvivorCommunity
             else
             {
                 if (a.Run == null) { reply.Fail("scActionChanged"); return; }
+                ScFacilityTab.TakeReplyGive();          // round FA1: nothing left over from another action
                 try { ok = a.Run(sender, out msg); }
                 catch (Exception ex) { ScLog.Once("community-facility-action", ex); msg = Localization.Get("scInternal"); ok = false; }
+                // round FA1 (user decision 2026-12-01): items the action hands the one who pressed (a facility level's kit) ride the
+                // reply to their own machine (XUiC_ScCommunityFacilities.OnFacilityDo: ScItemTx.GiveToLocal); too large for a hint
+                // (never for a kit): at their feet, never lost
+                List<ItemStack> give = ScFacilityTab.TakeReplyGive();
+                if (ok && give != null && give.Count > 0)
+                {
+                    string hint = ScItemTx.StacksToHint(give);
+                    if (hint != null) reply.SetHint(ScFacilityTab.HintGive, hint);
+                    else foreach (ItemStack s in give) GameManager.Instance.ItemDropServer(s, sender.GetDropPosition(), UnityEngine.Vector3.zero, -1, 60f);
+                }
             }
             Answer(reply, ok, msg);
         }

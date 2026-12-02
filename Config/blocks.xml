@@ -267,8 +267,10 @@
 			     that is not loaded keeps its last list). Block lists are name PREFIXES (placement helpers never count) minus the
 			     ...Exclude prefixes, so other mods' blocks can join.
 			     Levels: one per facility per community. Level 1 is free once the pieces allow it; levels 2 and 3 are bought on the
-			     Facilities tab for FacilityLevelCost materials (6 and 12). What works is the lower of the level bought and the level
-			     the pieces allow, so losing pieces lowers the effect, not what was bought.
+			     Facilities tab for FacilityLevelCost materials (6 and 12), ahead of the room too, and each gives the player who bought
+			     it the blocks that level adds (the facility's Kit settings). What works is the lower of the level bought and the level
+			     the pieces allow, so losing pieces lowers the effect, not what was bought. Standing in a facility's room shows a
+			     checklist of what its next level still needs (the HUD's right side; FacilityHud false: never).
 			     A site: a facility counts only the pieces of one room - within its radius sideways (a square) of an anchor piece and
 			     FacilitySpan blocks up or down (2: one floor). Only the best room counts; the tab names the pieces too far away.
 			     FacilityMoraleCap: the positive morale of Facilities (the workshop's), the Lounge and the Latrines together is at most
@@ -277,22 +279,29 @@
 			     that need power: craft "Powered TVs" at a workbench), which count only while powered and switched on. Pieces within
 			     LoungeRadius of a seat; levels 1, 2, 3 at LoungeLevelPieces pieces; morale LoungeMorale at those levels, times 1 +
 			     EntertainmentLoungePerStar per star of the best entertainer at home (rounded). The round of drinks needs a lounge.
+			     LoungeKit2 / LoungeKit3: what buying level 2 / 3 gives (item:count,...; "none": nothing) - the seats the level adds,
+			     as variant helpers so the player picks the style. A TV that was on when Lights out was ordered still counts until
+			     the lights come back.
 			     LATRINE: no room and no levels - every LatrineBlocks block in the zone counts, plus the pit latrines dug on the
 			     Facilities tab (LatrinePitMaterials each, at most LatrinePitsMax). Toilets do not count until a water system exists:
 			     add cntToilet (and urinalCommercialMounted) to LatrineBlocks then. The community needs 1 latrine per LatrineMembersPer
 			     members (rounded up) once it has LatrineFromMembers members: enough give +LatrineMorale morale, each one short costs
 			     LatrineShortMorale. Latrines not cleaned for LatrineDirtyDays days (0: never) are dirty and count as missing; one
-			     cleaning day for all of them (a new one is due with the others). Clean the latrines costs LatrineCleanWater water
-			     each. Craft porta potties at a workbench ("Porta Potties"). -->
+			     cleaning day for all of them (a new one is due with the others, and taking them all away does not clean them). Clean
+			     the latrines works once they are dirty and costs LatrineCleanWater water each. Craft porta potties at a workbench
+			     ("Porta Potties"). -->
 			<property name="FacilityLevelCost" value="6,12" />
 			<property name="FacilitySpan" value="2" />
 			<property name="FacilityMoraleCap" value="20" />
-			<property name="LoungeBlocks" value="couch,sectionalLeatherCouchSofa,sectionalPlaidCouchSofa,oldChair1,officeChair01,barStool,chairWood01,parkBench,churchPew,chairCamping,chairFoldingMetalUnfolded" />
+			<property name="FacilityHud" value="true" />
+			<property name="LoungeBlocks" value="couch,sectionalLeatherCouchSofa,sectionalPlaidCouchSofa,sectionalLeatherChair,sectionalPlaidChair,oldChair1,officeChair01,barStool,chairWood01,parkBench,churchPew,chairCamping,chairFoldingMetalUnfolded" />
 			<property name="LoungeBlocksExclude" value="oldChair1Broken,churchPewPile" />
 			<property name="LoungeTvBlocks" value="scTv" />
 			<property name="LoungeRadius" value="6" />
 			<property name="LoungeLevelPieces" value="2,4,8" />
 			<property name="LoungeMorale" value="2,4,6" />
+			<property name="LoungeKit2" value="couchUglySingleBlockVariantHelper:2" />
+			<property name="LoungeKit3" value="sectionalLeatherCouchSofaBlockVariantHelper:4" />
 			<property name="EntertainmentLoungePerStar" value="0.1" />
 			<property name="LatrineBlocks" value="portaPotty" />
 			<property name="LatrineBlocksExclude" value="portaPottyBack,portaPottyTopSides,portaPottyDoor,portaPottyDamaged" />

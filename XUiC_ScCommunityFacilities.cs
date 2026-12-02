@@ -159,6 +159,18 @@ namespace SurvivorCommunity
             ScActions.Request("facility.do", new[] { slot, -1 }, new[] { e.Key, a.MatchKey }, r =>
             {
                 facMessage = r.Text;
+                // round FA1 (user decision 2026-12-01): what the action hands this player (a facility level's kit) - into the bag,
+                // the rest at the feet (the host's own press comes this way too)
+                string give = r.Ok ? r.HintStr(ScFacilityTab.HintGive, null) : null;
+                if (!string.IsNullOrEmpty(give))
+                {
+                    try
+                    {
+                        int dropped = ScItemTx.GiveToLocal(p, ScItemTx.HintToStacks(give));
+                        if (dropped > 0) facMessage += " " + string.Format(Localization.Get("scFacKitDropped"), dropped);
+                    }
+                    catch (Exception ex) { ScLog.Once("community-facility-give", ex); }
+                }
                 PlaySound(r.Sound);
                 AfterReply();
             });

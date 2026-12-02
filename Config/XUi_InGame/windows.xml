@@ -3828,6 +3828,77 @@
 		</if>
 	</conditional>
 
+	<!-- Round FA1 (user decision 2026-12-01): the facility checklist panel (XUiC_ScFacilityHud), at the screen's right side
+	     while the player stands in a facility's room - within the site's radius sideways and FacilitySpan up or down of its
+	     anchor, the picker's own bounds. Title (the facility), its level line, then up to five rows: a tick (done), a cross
+	     (still to do) or a dot (a note) and the row's words, in the row's color. Anchored to the right edge's middle, a little
+	     below it (clear of the quest tracker above and the vehicle and ammo readouts below at 16:9). Same pattern as the Home
+	     Status panel: SC's own plate and teal strip (what AshfallUI shows until it dresses the panel by these element names:
+	     plate, strip, stripIcon, title, level, row1..row5 and row1Icon..row5Icon), vanilla's look without AshfallUI, MothUI's
+	     look and Edit HUD entry with MothUI. It rides the HUD's toolbelt group (xui.xml); the controller hides it while a
+	     modal window is open. Vanilla sprites only. -->
+	<append xpath="/windows">
+		<window name="windowScFacilityHud" anchor="Right" pos="-334,-30" width="320" height="184" depth="-20"
+		        controller="SurvivorCommunity.ScFacilityHud, SurvivorCommunity">
+			<rect depth="0" name="panel" pos="0,0" width="320" height="184" visible="{scfvisible}">
+				<sprite depth="0" name="plate" sprite="menu_empty" type="sliced" color="16,18,18,205"/>
+				<sprite depth="1" name="strip" sprite="menu_empty" pos="0,0" width="36" height="184" color="38,112,104,235"/>
+				<sprite depth="2" name="stripIcon" sprite="{scficon}" pos="18,-26" width="24" height="24" pivot="center" color="255,255,255,255"/>
+
+				<label depth="2" name="title" pos="46,-18" width="266" height="26" font_size="20" pivot="left" justify="left" text="{scftitle}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+				<label depth="2" name="level" pos="46,-41" width="266" height="22" font_size="16" pivot="left" justify="left" text="{scflevel}" color="200,200,200,255" overflow="ClampContent" overflow_ellipsis="true"/>
+
+				<sprite depth="2" name="row1Icon" sprite="{scfrow1icon}" pos="54,-66" width="14" height="14" pivot="center" color="{scfrow1color}" visible="{scfrow1visible}"/>
+				<label depth="2" name="row1" pos="66,-66" width="246" height="22" font_size="16" pivot="left" justify="left" text="{scfrow1}" color="{scfrow1color}" visible="{scfrow1visible}" overflow="ClampContent" overflow_ellipsis="true"/>
+				<sprite depth="2" name="row2Icon" sprite="{scfrow2icon}" pos="54,-90" width="14" height="14" pivot="center" color="{scfrow2color}" visible="{scfrow2visible}"/>
+				<label depth="2" name="row2" pos="66,-90" width="246" height="22" font_size="16" pivot="left" justify="left" text="{scfrow2}" color="{scfrow2color}" visible="{scfrow2visible}" overflow="ClampContent" overflow_ellipsis="true"/>
+				<sprite depth="2" name="row3Icon" sprite="{scfrow3icon}" pos="54,-114" width="14" height="14" pivot="center" color="{scfrow3color}" visible="{scfrow3visible}"/>
+				<label depth="2" name="row3" pos="66,-114" width="246" height="22" font_size="16" pivot="left" justify="left" text="{scfrow3}" color="{scfrow3color}" visible="{scfrow3visible}" overflow="ClampContent" overflow_ellipsis="true"/>
+				<sprite depth="2" name="row4Icon" sprite="{scfrow4icon}" pos="54,-138" width="14" height="14" pivot="center" color="{scfrow4color}" visible="{scfrow4visible}"/>
+				<label depth="2" name="row4" pos="66,-138" width="246" height="22" font_size="16" pivot="left" justify="left" text="{scfrow4}" color="{scfrow4color}" visible="{scfrow4visible}" overflow="ClampContent" overflow_ellipsis="true"/>
+				<sprite depth="2" name="row5Icon" sprite="{scfrow5icon}" pos="54,-162" width="14" height="14" pivot="center" color="{scfrow5color}" visible="{scfrow5visible}"/>
+				<label depth="2" name="row5" pos="66,-162" width="246" height="22" font_size="16" pivot="left" justify="left" text="{scfrow5}" color="{scfrow5color}" visible="{scfrow5visible}" overflow="ClampContent" overflow_ellipsis="true"/>
+			</rect>
+		</window>
+	</append>
+	<!-- The checklist panel's looks, as the Home Status panel's (above): MothUI's (a widget in its Edit HUD, "Facility checklist"),
+	     then vanilla's when AshfallUI is not loaded. -->
+	<conditional>
+		<if cond="mod_loaded('iiMothMan_MothUI') and not mod_loaded('zzzzz_AshfallUI')">
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']" name="mothui_widget">scFacHudTitle</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']" name="mothui_id">SurvivorCommunity.facilityhud</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='plate']" name="sprite">mui_panel</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='plate']" name="color">9,11,13,158</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='plate']" name="depth">-1</setattribute>
+			<insertAfter xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='plate']">
+				<sprite depth="0" name="mui_rim" sprite="mui_panel_edge" type="sliced" color="255,255,255,24"/>
+			</insertAfter>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='strip']" name="sprite">mui_card</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='strip']" name="type">sliced</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='strip']" name="color">255,255,255,12</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/label[@name='title']" name="upper_case">true</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/label[@name='title']" name="font_size">18</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/label[@name='title']" name="color">241,243,245,255</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='plate']" name="name">mui_glass</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='stripIcon']" name="name">mui_accent</setattribute>
+		</if>
+		<if cond="not mod_loaded('zzzzz_AshfallUI')">
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='plate']" name="sprite">ui_game_header_fill</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='plate']" name="color">150,150,150,150</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='plate']" name="depth">-1</setattribute>
+			<insertAfter xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='plate']">
+				<sprite depth="0" name="scPlateFill" sprite="ui_game_header_fill" type="sliced" pos="3,-3" width="314" height="178" color="50,50,50,220"/>
+			</insertAfter>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='strip']" name="sprite">ui_game_header_fill</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='strip']" name="type">sliced</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='strip']" name="color">28,28,28,220</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='strip']" name="pos">6,-6</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='strip']" name="width">30</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='strip']" name="height">172</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScFacilityHud']/rect[@name='panel']/sprite[@name='stripIcon']" name="pos">21,-26</setattribute>
+		</if>
+	</conditional>
+
 	<!-- The NPC's line, above the dialog's responses (XUiC_ScDialogLine; the user's call, 2026-10-16: subtitles sit above
 	     the dialogue choices). It lines up with vanilla's windowResponses (anchor Right, pos -825,10, 775 wide), 8 above
 	     its top edge, on the same background sprite. The controller hides it while there is no line (sclinevisible). Four

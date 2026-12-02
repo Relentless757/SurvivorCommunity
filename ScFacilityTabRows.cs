@@ -70,7 +70,7 @@ namespace SurvivorCommunity
                 Id = "scUiFacUpgrade@" + bought.ToString(CultureInfo.InvariantCulture),
                 Ready = ScFacilityKinds.WhyNotUpgrade(id) == null,
                 WhyNot = () => ScFacilityKinds.WhyNotUpgrade(id),
-                Run = (EntityPlayer p, out string msg) => ScFacilityKinds.TryUpgrade(id, p, out msg),
+                Run = (EntityPlayer p, out string msg) => UpgradeWithKit(id, p, out msg),
             });
             foreach (string[] a in ScActivities.All)
             {
@@ -87,19 +87,53 @@ namespace SurvivorCommunity
             return level < bought ? Fmt("scUiFacLevelOfBought", level, top, bought) : Fmt("scUiFacLevelOf", level, top);
         }
 
-        /// <summary>What the Lounge's next step needs: a seat, pieces for level 1 (free), the next level's pieces and materials, or the top.</summary>
+        /// <summary>
+        /// What the Lounge's next step needs: first what the level bought still needs from the room (a seat to start it, its pieces),
+        /// then the next level - its materials, the pieces it works with and the seats it gives (it can be bought before the room is
+        /// ready) - or the top.
+        /// </summary>
         private static string LoungeNext(FacState s, int level, int bought, int top, Community c)
         {
             int[] steps = ScConfig.LoungeLevelPieces;
-            if (!s.HasSite) return Fmt("scUiFacLoungeNextSeat", At(steps, 0));
-            if (level <= 0) return Fmt("scUiFacLoungeNextFirst", At(steps, 0), s.InSite);
             var sb = new StringBuilder();
-            if (level < bought) sb.Append(Fmt("scUiFacLoungeBelowBought", bought, At(steps, bought - 1), s.InSite)).Append(' ');
+            if (!s.HasSite) sb.Append(Fmt("scUiFacLoungeNextSeat", At(steps, 0)));
+            else if (s.Allowed < Math.Max(1, bought))
+                sb.Append(bought <= 1 ? Fmt("scUiFacLoungeNextFirst", At(steps, 0), s.InSite) : Fmt("scUiFacLoungeBelowBought", bought, At(steps, bought - 1), s.InSite));
+            if (sb.Length > 0) sb.Append(' ');
             if (bought >= top) return sb.Append(L("scUiFacTopLevel")).ToString();
             int next = bought + 1, cost = ScFacilityKinds.CostOf(next), have = c.Get(Resource.Materials);
-            if (s.Allowed >= next) sb.Append(Fmt("scUiFacLoungeNextBuy", next, cost, have));
-            else sb.Append(Fmt("scUiFacLoungeNextNeeds", next, At(steps, next - 1), s.InSite, cost));
+            sb.Append(Fmt("scUiFacLoungeNextBuy", next, cost, have, At(steps, next - 1)));
+            string kit = ScFacilityKinds.KitText(Lounge, next);
+            if (kit.Length > 0) sb.Append(' ').Append(Fmt("scUiFacLevelKit", kit));
             return sb.ToString();
+        }
+
+        // ------------------------------------------------------------------ items for the one who pressed ----
+
+        /// <summary>facility.do's reply hint key for items the action hands the player who pressed (ScItemTx.StacksToHint).</summary>
+        internal const string HintGive = "give";
+
+        /// <summary>Server, main thread: what the action facility.do just ran hands its player (TakeReplyGive reads it after Run).</summary>
+        private static List<ItemStack> replyGive;
+
+        /// <summary>facility.do (server): the items the action it just ran hands the one who pressed, once; null with none.</summary>
+        internal static List<ItemStack> TakeReplyGive()
+        {
+            List<ItemStack> g = replyGive;
+            replyGive = null;
+            return g;
+        }
+
+        /// <summary>
+        /// The Upgrade button: the next level for materials, and (user decision 2026-12-01) its kit for the player who pressed -
+        /// facility.do puts it in its reply, and that player's own machine puts it in their bag (the rest at their feet).
+        /// </summary>
+        private static bool UpgradeWithKit(string id, EntityPlayer player, out string message)
+        {
+            var give = new List<ItemStack>();
+            bool ok = ScFacilityKinds.TryUpgrade(id, player, out message, give);
+            if (ok && give.Count > 0) replyGive = give;
+            return ok;
         }
 
         private static int At(int[] a, int i) { return a != null && i >= 0 && i < a.Length ? a[i] : 0; }

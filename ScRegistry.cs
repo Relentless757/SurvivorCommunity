@@ -1848,7 +1848,7 @@ namespace SurvivorCommunity
                 // round m1f: the Facilities tab's sites, Lights out, the last attack, the Guard Towers (keys an older build ignores)
                 case "scansites": case "lightsout": case "lastattack": case "towers": ScFacilityTab.ParseKey(c, key, val); break;
                 // round FA1: the new facilities' pieces (server only), bought levels, pits and the latrines' clean clock (keys an older build ignores)
-                case "facpieces": case "faclevels": case "latrinepits": case "latrineclean": ScFacilityKinds.ParseKey(c, key, val); break;
+                case "facpieces": case "faclevels": case "latrinepits": case "latrineclean": case "faclit": ScFacilityKinds.ParseKey(c, key, val); break;
                 case "grudge": ScRelations.ParseGrudge(c, val); break;           // round MP6 (part relations): a player its people hold a grudge against
                 // round IN1: each player's Influence with the community (infl=pid:balance[:g]) and its shared pool while on (inflpool=N);
                 // an older build has no case for them (this switch has no default), so it ignores them and drops them at its next save

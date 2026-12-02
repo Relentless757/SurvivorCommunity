@@ -9,16 +9,23 @@ namespace SurvivorCommunity
     /// (Community.LatrinePits, at most LatrinePitsMax). Toilets do not count (no water system yet; LatrineBlocks can add them).
     ///  - Need: ceil(members / LatrineMembersPer), from LatrineFromMembers members (fewer: none needed).
     ///  - Dirty: one clean clock for the whole community (Community.LatrineCleanDay, latrineclean=). It starts the day the first
-    ///    latrine is counted and resets to "none" when the base has none, so a new latrine shares the clock of the ones already
-    ///    there. Not cleaned for LatrineDirtyDays days, every latrine is dirty and counts as missing.
+    ///    latrine is counted, and a new latrine shares the clock of the ones already there. Not cleaned for LatrineDirtyDays days,
+    ///    every latrine is dirty and counts as missing. Fable review fix 8: the clock stays when the last latrine goes, so taking
+    ///    them all away and putting one back never cleans them; only a new home starts it again (ScFacilityKinds.ForgetHome).
     ///  - Morale part "Latrines": with a need, enough usable ones +LatrineMorale, short -LatrineShortMorale per one missing; no need, 0.
-    ///  - Clean the latrines: LatrineCleanWater Water per latrine, resets the clock (once a day). Dig a pit latrine: LatrinePitMaterials
-    ///    Materials, +1 latrine with no block, at most LatrinePitsMax; a pit gets dirty with the rest.
+    ///  - Clean the latrines: LatrineCleanWater Water per latrine, resets the clock - only once they are dirty (review fix 11: nothing
+    ///    to clean is refused, never charged). Dig a pit latrine: LatrinePitMaterials Materials, +1 latrine with no block, at most
+    ///    LatrinePitsMax; a pit gets dirty with the rest.
     /// FA2's sickness reads the same figures. A client reads the server's (faclv='s extras: Extras).
     /// </summary>
     public static class ScLatrine
     {
         public const string Id = ScFacilityKinds.Latrine;
+        /// <summary>
+        /// "No clock yet" (review fix 11: int.MinValue, not -1, so a clean day below 0 is a real day - the console's "dirty" on
+        /// world day 1 or 2 sets one).
+        /// </summary>
+        public const int NoClock = int.MinValue;
 
         /// <summary>The figures the tab, morale and the console read.</summary>
         public struct Facts
@@ -37,19 +44,19 @@ namespace SurvivorCommunity
             return (members + per - 1) / per;
         }
 
-        /// <summary>Dirty: the clock runs (cleanDay set) and LatrineDirtyDays or more days passed since (0: never dirty).</summary>
+        /// <summary>Dirty: the clock runs (cleanDay set, any day, below 0 too) and LatrineDirtyDays or more days passed since (0: never dirty).</summary>
         public static bool IsDirty(int cleanDay, int today)
         {
             int days = ScConfig.LatrineDirtyDays;
-            return days > 0 && cleanDay >= 0 && today - cleanDay >= days;
+            return days > 0 && cleanDay != NoClock && (long)today - cleanDay >= days;
         }
 
         /// <summary>Days until they are dirty (0: dirty now; -1: never, or no clock).</summary>
         public static int DaysLeft(int cleanDay, int today)
         {
             int days = ScConfig.LatrineDirtyDays;
-            if (days <= 0 || cleanDay < 0) return -1;
-            return Math.Max(0, days - (today - cleanDay));
+            if (days <= 0 || cleanDay == NoClock) return -1;
+            return (int)Math.Max(0L, days - ((long)today - cleanDay));
         }
 
         /// <summary>The morale part: 0 with no need; +LatrineMorale with enough usable; -LatrineShortMorale per one short.</summary>
@@ -85,7 +92,7 @@ namespace SurvivorCommunity
         {
             try
             {
-                if (!ScRegistry.Ready) return new Facts { CleanDay = -1, DaysLeft = -1 };
+                if (!ScRegistry.Ready) return new Facts { CleanDay = NoClock, DaysLeft = -1 };
                 FacState s = ScFacilityKinds.State(Id);
                 if (ScMirror.Active)
                 {
@@ -102,7 +109,7 @@ namespace SurvivorCommunity
             catch (Exception e)
             {
                 ScLog.Once("latrine-now", e);
-                return new Facts { CleanDay = -1, DaysLeft = -1 };
+                return new Facts { CleanDay = NoClock, DaysLeft = -1 };
             }
         }
 
@@ -122,8 +129,9 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Server: the clean clock follows the latrines - it starts the day the first one is counted, goes back to "none" when the
-        /// base has none (the next one starts clean), and is pulled back to today if the world's day was set back. True when it changed.
+        /// Server: the clean clock follows the latrines - it starts the day the first one is counted and is pulled back to today if
+        /// the world's day was set back. Review fix 8: the base having none no longer resets it - the last clean day stays, so a
+        /// latrine put back after every one was taken away is still dirty if they were. True when it changed.
         /// </summary>
         internal static bool KeepClock(Community c)
         {
@@ -131,8 +139,8 @@ namespace SurvivorCommunity
             FacState s;
             int potties = ScFacilityKinds.Derive(c).TryGetValue(Id, out s) && s != null ? s.Allowed : 0;
             int total = potties + PitsCounted(c.LatrinePits), today = ScCommunity.Today, was = c.LatrineCleanDay;
-            if (total <= 0) c.LatrineCleanDay = -1;
-            else if (c.LatrineCleanDay < 0 || c.LatrineCleanDay > today) c.LatrineCleanDay = today;
+            if (c.LatrineCleanDay == NoClock) { if (total > 0) c.LatrineCleanDay = today; }
+            else if (c.LatrineCleanDay > today) c.LatrineCleanDay = today;
             if (was == c.LatrineCleanDay) return false;
             ScLog.Verbose("latrine: clean clock " + was + " -> " + c.LatrineCleanDay + " (" + total + " latrine(s), day " + today + ")");
             return true;
@@ -159,8 +167,11 @@ namespace SurvivorCommunity
             if (!ScRegistry.Ready || !ScRegistry.Community.HasHome) return Localization.Get("scNeedHome");
             Facts f = Now();
             if (f.Total <= 0) return Localization.Get("scLatNoneToClean");
+            // review fix 11: only dirty latrines are cleaned - with LatrineDirtyDays 0 they never are, and clean ones cost nothing
+            if (ScConfig.LatrineDirtyDays <= 0) return Localization.Get("scLatNeverDirty");
+            if (!f.Dirty)
+                return f.DaysLeft == 1 ? Localization.Get("scLatNotDirtyOne") : string.Format(Localization.Get("scLatNotDirty"), Math.Max(0, f.DaysLeft));
             Community c = ScRegistry.Community;
-            if (c.LatrineCleanDay == ScCommunity.Today) return Localization.Get("scLatCleanedToday");
             int cost = CleanCost(f), water = c.Get(Resource.Water);
             if (water < cost) return string.Format(Localization.Get("scLatCleanNoWater"), cost, water, f.Total);
             return null;
@@ -244,20 +255,22 @@ namespace SurvivorCommunity
         {
             Facts f = Now();
             int today = ScCommunity.Today;
+            string clock = f.CleanDay == NoClock ? "no clock yet" : "clock day " + f.CleanDay;
             return f.Potties + " porta potty(ies) + " + f.Pits + " pit(s) (at most " + ScConfig.LatrinePitsMax + ") = " + f.Total + "; need " + f.Need + " for " + f.Members
                    + " member(s) (1 per " + ScConfig.LatrineMembersPer + " from " + ScConfig.LatrineFromMembers + "); "
-                   + (f.Total == 0 ? "no clock" : f.Dirty ? "DIRTY (cleaned day " + f.CleanDay + ", today " + today + ")"
-                      : "clean (clock day " + f.CleanDay + ", " + (f.DaysLeft < 0 ? "never dirty" : f.DaysLeft + " day(s) left") + ")")
+                   + (f.Total == 0 ? "none (" + clock + (f.CleanDay != NoClock && IsDirty(f.CleanDay, today) ? ", dirty: one put back is dirty too" : "") + ")"
+                      : f.Dirty ? "DIRTY (cleaned day " + f.CleanDay + ", today " + today + ")"
+                      : "clean (" + clock + ", " + (f.DaysLeft < 0 ? "never dirty" : f.DaysLeft + " day(s) left") + ")")
                    + "; usable " + f.Usable + "; morale " + MoraleFor(f.Need, f.Usable);
         }
 
-        /// <summary>Console: the clock set so the latrines are dirty now (dirty) or clean from today (clean); pits set to n.</summary>
+        /// <summary>Console: the clock set so the latrines are dirty now (dirty; below day 0 early on) or clean from today (clean); pits set to n.</summary>
         public static string ConsoleSet(string what, int n)
         {
             Community c = ScRegistry.Community;
             switch (what)
             {
-                case "dirty": c.LatrineCleanDay = ScCommunity.Today - Math.Max(1, ScConfig.LatrineDirtyDays); break;
+                case "dirty": c.LatrineCleanDay = ScCommunity.Today - Math.Max(1, ScConfig.LatrineDirtyDays); break;   // review fix 11: day 1 gives -2, a real day
                 case "clean": c.LatrineCleanDay = ScCommunity.Today; break;
                 case "pits": c.LatrinePits = Math.Max(0, n); KeepClock(c); break;
                 default: return "usage: sc facility latrine dirty|clean|pits <n>";

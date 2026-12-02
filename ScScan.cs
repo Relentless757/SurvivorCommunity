@@ -270,8 +270,8 @@ namespace SurvivorCommunity
                     }
                 }
                 var swap = seen; seen = seenNext; seenNext = swap;
-                // chunks that left the zone (it shrank or changed shape, or ScanRadius changed)
-                if (c.ScanChunks.Count > chunks)
+                // chunks that left the zone (it shrank or changed shape, or ScanRadius changed). Round FA1 (Fable review fix 10): always
+                // looked for - a zone that changed shape can keep its chunk count, and a chunk left behind kept counting its pieces
                 {
                     var drop = new List<long>();
                     foreach (long k in c.ScanChunks.Keys) if (!visited.Contains(k)) drop.Add(k);
@@ -296,9 +296,8 @@ namespace SurvivorCommunity
                     foreach (long k in c.ScanCrops.Keys) if (!c.ScanChunks.ContainsKey(k)) dropC.Add(k);
                     for (int i = 0; i < dropC.Count; i++) c.ScanCrops.Remove(dropC[i]);
                 }
-                if (st.Voxel.Count > chunks)
                 {
-                    // round FP1: the voxel counts of chunks that left the zone (session only)
+                    // round FP1: the voxel counts of chunks that left the zone (session only; FA1 review fix 10: always looked for)
                     var dropV = new List<long>();
                     foreach (long k in st.Voxel.Keys) if (!visited.Contains(k)) dropV.Add(k);
                     for (int i = 0; i < dropV.Count; i++) st.Voxel.Remove(dropV[i]);
@@ -427,6 +426,8 @@ namespace SurvivorCommunity
             List<FacPiece> pieces = null;                          // round FA1: the facility pieces (seats, powered TVs, porta potties)
             byte[] fk = facKinds;
             long key = WorldChunkCache.MakeChunkKey(cx, cz);
+            List<FacPiece> prevPieces;                             // round FA1 (review fix 7): a TV whose power is not attached yet keeps its last lit bit
+            ScRegistry.Community.FacPieces.TryGetValue(key, out prevPieces);
             for (int i = 0; i < list.Count; i++)
             {
                 BlockEntityData d = list[i];
@@ -445,7 +446,7 @@ namespace SurvivorCommunity
                 if (!ScZone.Contains(p)) continue;
                 if (fac) water += ScFacilities.WaterAt(p, bv);
                 if (fac || kind == KFacility || kind == KRadio) (sites ?? (sites = new List<KeyValuePair<Vector3i, string>>())).Add(new KeyValuePair<Vector3i, string>(p, SiteName(t)));
-                if (piece != 0) (pieces ?? (pieces = new List<FacPiece>())).Add(ScFacilityKinds.MakePiece(ch, piece, p, bv));   // round FA1
+                if (piece != 0) (pieces ?? (pieces = new List<FacPiece>())).Add(ScFacilityKinds.MakePiece(ch, piece, p, bv, prevPieces));   // round FA1
                 switch (kind)
                 {
                     case KBed: n[2]++; (beds ?? (beds = new List<Vector3i>())).Add(p); break;

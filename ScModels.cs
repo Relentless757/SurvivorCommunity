@@ -729,8 +729,18 @@ namespace SurvivorCommunity
         public readonly Dictionary<string, int> FacLevels = new Dictionary<string, int>(StringComparer.Ordinal);
         /// <summary>Pit latrines dug (the Latrine's Dig a pit latrine; latrinepits=N).</summary>
         public int LatrinePits;
-        /// <summary>The world day the latrines were last cleaned, or the day the first one was counted (-1: no clock). latrineclean=D.</summary>
-        public int LatrineCleanDay = -1;
+        /// <summary>
+        /// The world day the latrines were last cleaned, or the day the first one was counted (ScLatrine.NoClock: no clock yet).
+        /// latrineclean=D. Kept when the last latrine goes, so one put back is as dirty as the old ones were. It can be below 0
+        /// (the console's "dirty" on day 1 or 2).
+        /// </summary>
+        public int LatrineCleanDay = ScLatrine.NoClock;
+        /// <summary>
+        /// Round FA1 (Fable review fix 4): the powered pieces (TVs) that were lit when Lights out was ordered: they still count
+        /// while it lasts (the generators it switched off are the order's, not the players'), and the list goes when the lights
+        /// come back (ScLightsOut.End). Server only; faclit=x,y,z;... while Lights out is on.
+        /// </summary>
+        public readonly List<Vector3i> FacLitHeld = new List<Vector3i>();
         /// <summary>Server, not saved: the pieces changed since the facilities were last worked out (ScFacilityKinds.Derive).</summary>
         internal bool FacDirty = true;
         /// <summary>Server, not saved: zone chunks whose pieces were never counted at the last scan (the "rise, not fall" rule).</summary>

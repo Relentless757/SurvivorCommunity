@@ -98,7 +98,7 @@ namespace SurvivorCommunity
             if (message != null) return false;
             if (!ScCommunity.IsHost || !ScRegistry.Loaded) { message = Localization.Get("scHostOnly"); return false; }
             Community c = ScRegistry.Community;
-            int off = 0;
+            int off = 0, held = 0;
             try
             {
                 // the order, the generators it switched off and the saves always go together (the review's finding 3): each
@@ -107,6 +107,9 @@ namespace SurvivorCommunity
                 c.LightsOutUntil = NextDawn(w, w.worldTime);
                 c.LightsOutHome = c.Home;
                 c.LightsOutGens.Clear();
+                // round FA1 (Fable review fix 4): the TVs lit now keep counting for the Lounge while the order lasts
+                try { held = ScFacilityKinds.HoldLit(c); }
+                catch (Exception e) { ScLog.Once("lightsout-hold-tvs", e); }
                 if (ScConfig.LightsOutGenerators) off = SwitchOff(c);
             }
             catch (Exception e)
@@ -130,6 +133,7 @@ namespace SurvivorCommunity
                 if (player != null) ScCommunity.Tell(player, message, "");
                 ScLog.Out("lights out until " + ScBaseAttack.Clock(c.LightsOutUntil) + ": people's noise x" + ScConfig.LightsOutPeopleNoise.ToString("0.##", CultureInfo.InvariantCulture)
                           + ", " + off + " generator(s) switched off" + (c.LightsOutGens.Count > 0 ? " (" + GensText(c) + ")" : "")
+                          + (held > 0 ? ", " + held + " lit TV(s) still count for the lounge" : "")
                           + "; noise now " + ScNoise.Current().ToString("0.#", CultureInfo.InvariantCulture));
             }
             catch (Exception e)
@@ -232,6 +236,7 @@ namespace SurvivorCommunity
                 c.LightsOutGens.Clear();
                 c.LightsOutUntil = 0UL;
                 c.LightsOutHome = Vector3i.zero;
+                ScFacilityKinds.ReleaseLit(c);         // round FA1 (review fix 4): the TVs count as they are again
                 ScNoise.RefreshNow();
                 ScRegistry.SaveAtomic();
                 SavePower();

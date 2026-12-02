@@ -44,7 +44,7 @@ namespace SurvivorCommunity
         public string Facility = "";
         /// <summary>A piece of this kind can be the anchor of its facility's site.</summary>
         public bool Anchor;
-        /// <summary>Counts only while lit: the block's meta bit 2 at the scan (vanilla PoweredLight's on state), kept as Aux bit 0.</summary>
+        /// <summary>Counts only while lit: powered and switched on at the scan (its tile entity, as vanilla's PoweredLight reads it), kept as Aux bit 0.</summary>
         public bool Powered;
         /// <summary>The block name prefixes, and the prefixes left out (the settings' lists).</summary>
         public Func<List<string>> Names, Excludes;
@@ -66,6 +66,8 @@ namespace SurvivorCommunity
     public sealed class FacDef
     {
         public string Id = "", NameKey = "";
+        /// <summary>Its vanilla UI sprite (the checklist HUD's strip).</summary>
+        public string Icon = "ui_game_symbol_workbench";
         public bool Bounded, Levels;
         public Func<int> Radius = () => 0, Span = () => 0, MaxLevel = () => 0;
         public Func<int[], int> Allowed = c => 0;
@@ -73,8 +75,25 @@ namespace SurvivorCommunity
         public byte[] KindIdx = new byte[0];
         /// <summary>Server: what clients get besides the counts (faclv='s last field) - the Latrine's need and clean state.</summary>
         public Func<FacState, int[]> Extras;
-        /// <summary>What a level still needs from the site, in words ("4 seats or powered TVs in one room (3 now)"); null: nothing to say.</summary>
-        public Func<int, FacState, string> Needs;
+        /// <summary>
+        /// Round FA1 (user decision 2026-12-01): what buying a level gives the player who pressed Upgrade - the blocks that level adds,
+        /// as item:count,item:count (the facility's own setting per level, LoungeKit2 / LoungeKit3). Null or "": nothing.
+        /// </summary>
+        public Func<int, string> Kit;
+        /// <summary>
+        /// Round FA1: the checklist HUD's rows while the player stands in the site (XUiC_ScFacilityHud): what the level the player is
+        /// working toward still needs. Any machine (a client reads its copy). Null: the facility has no checklist.
+        /// </summary>
+        public Func<FacState, List<FacCheck>> Checklist;
+    }
+
+    /// <summary>Round FA1: one row of the facility checklist HUD - its words and whether it is done, still to do, or only a note.</summary>
+    public struct FacCheck
+    {
+        public const int Todo = 0, Done = 1, Note = 2;
+        public string Text;
+        public int State;
+        public FacCheck(string text, int state) { Text = text ?? ""; State = state; }
     }
 
     /// <summary>
@@ -109,8 +128,10 @@ namespace SurvivorCommunity
     ///  - A changed list marks the community dirty; Derive then picks each facility's best site over the union of every chunk's
     ///    list (Pick): pieces carry world positions, so a room across a chunk border is one site.
     ///  - Levels: one per facility per community. Level 1 is free once the site allows it; 2 and 3 are bought (FacilityLevelCost)
-    ///    in the Facilities tab (TryUpgrade, through facility.do). The effect uses min(bought, what the site allows).
-    ///  - Saves: facpieces= (server only), faclevels=, latrinepits=, latrineclean=. Clients get faclv= in the derived block.
+    ///    in the Facilities tab (TryUpgrade, through facility.do) - ahead of the room too (user decision 2026-12-01), and each gives
+    ///    the player who bought it the level's kit (FacDef.Kit: the Lounge's seats). The effect uses min(bought, what the site allows).
+    ///  - Saves: facpieces= and faclit= (server only), faclevels=, latrinepits=, latrineclean=. Clients get faclv= in the derived
+    ///    block, with each site's anchor for the checklist HUD (XUiC_ScFacilityHud).
     /// </summary>
     public static class ScFacilityKinds
     {
@@ -145,21 +166,17 @@ namespace SurvivorCommunity
             });
             RegisterFacility(new FacDef
             {
-                Id = Lounge, NameKey = "scUiFacLounge", Bounded = true, Levels = true,
+                Id = Lounge, NameKey = "scUiFacLounge", Icon = "ui_game_symbol_beer", Bounded = true, Levels = true,
                 Radius = () => ScConfig.LoungeRadius, Span = () => ScConfig.FacilitySpan,
                 MaxLevel = () => Math.Min(ScConfig.LoungeLevelPieces.Length, ScConfig.FacilityLevelCost.Length + 1),
                 Allowed = c => LevelFrom(Sum(c), ScConfig.LoungeLevelPieces),
                 KindIdx = new[] { seat, tv },
-                Needs = (level, s) =>
-                {
-                    int[] steps = ScConfig.LoungeLevelPieces;
-                    int want = level >= 1 && level <= steps.Length ? steps[level - 1] : 0;
-                    return string.Format(Localization.Get(s.HasSite ? "scFacLoungeNeedsPieces" : "scFacLoungeNeedsSeat"), want, s.InSite);
-                },
+                Kit = level => level == 2 ? ScConfig.LoungeKit2 : level == 3 ? ScConfig.LoungeKit3 : null,
+                Checklist = s => ScLounge.Checklist(s),
             });
             RegisterFacility(new FacDef
             {
-                Id = Latrine, NameKey = "scUiFacLatrine", Bounded = false, Levels = false,
+                Id = Latrine, NameKey = "scUiFacLatrine", Icon = "ui_game_symbol_dysentery", Bounded = false, Levels = false,
                 Allowed = c => Sum(c),
                 KindIdx = new[] { potty },
                 Extras = s => ScLatrine.Extras(s),
@@ -270,10 +287,15 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ the scan's side ----
 
         /// <summary>
-        /// ScScan.Count: one piece at p (the stub's parent cell) - its rotation and lit bit from the chunk's own block (the stub's
-        /// copy is only refreshed where a model is shown, never on a dedicated server; BlockShapeModelEntity.OnBlockValueChanged).
+        /// ScScan.Count: one piece at p (the stub's parent cell) - its rotation from the chunk's own block (the stub's copy is only
+        /// refreshed where a model is shown, never on a dedicated server; BlockShapeModelEntity.OnBlockValueChanged). A powered
+        /// piece's lit bit (Fable review fix 7) comes from its tile entity as vanilla's BlockPoweredLight.updateLightState reads it -
+        /// powered and switched on (TileEntityPoweredBlock.IsPowered &amp;&amp; IsToggled) - not from meta bit 2, which a reload writes
+        /// from IsPowered alone (TileEntityPoweredBlock.OnSetLocalChunkPosition, TileEntityPowered.UpdateTick's activateDirty), so a
+        /// switched-off TV read lit. A tile entity with no power item yet (a dedicated server still attaching them after a load) is
+        /// unknown: the piece keeps the lit bit it had at the last scan (prev, the chunk's last list), else not lit.
         /// </summary>
-        internal static FacPiece MakePiece(Chunk ch, byte kind, Vector3i p, BlockValue stub)
+        internal static FacPiece MakePiece(Chunk ch, byte kind, Vector3i p, BlockValue stub, List<FacPiece> prev = null)
         {
             BlockValue bv = stub;
             try
@@ -283,13 +305,59 @@ namespace SurvivorCommunity
             }
             catch (Exception) { }
             FacKind k = Kind(kind);
-            int aux = k != null && k.Powered && (bv.meta & 2) != 0 ? AuxLit : 0;
+            int aux = 0;
+            if (k != null && k.Powered)
+            {
+                bool known, lit = PoweredLit(ch, p, out known);
+                aux = ResolveLit(known, lit, PrevAux(prev, kind, p));
+            }
             if (k != null && k.AuxOf != null)
             {
                 try { aux = Math.Max(0, k.AuxOf(ch, p, bv)); }
                 catch (Exception e) { ScLog.Once("facility-aux-" + k.Id, e); }
             }
             return new FacPiece(kind, p.x, p.y, p.z, bv.rotation, aux);
+        }
+
+        /// <summary>
+        /// Server: a powered block's state from its tile entity - lit = powered and switched on (vanilla's own test). known is false
+        /// when there is no TileEntityPoweredBlock at p or it has no power item yet (the server attaches them after a load).
+        /// </summary>
+        internal static bool PoweredLit(Chunk ch, Vector3i p, out bool known)
+        {
+            known = false;
+            try
+            {
+                TileEntityPoweredBlock te = ch != null ? ch.GetTileEntity(new Vector3i(p.x & 15, p.y, p.z & 15)) as TileEntityPoweredBlock : null;
+                if (te == null || te.GetPowerItem() == null) return false;
+                bool lit = te.IsPowered && te.IsToggled;
+                known = true;
+                return lit;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("facility-powered-lit", e);
+                return false;
+            }
+        }
+
+        /// <summary>The lit bit to keep: the tile entity's when known, else the last scan's (prevAux; -1 = none: not lit).</summary>
+        public static int ResolveLit(bool known, bool lit, int prevAux)
+        {
+            if (known) return lit ? AuxLit : 0;
+            return prevAux >= 0 ? prevAux & AuxLit : 0;
+        }
+
+        /// <summary>The Aux the last scan gave a piece of this kind at p (-1: none there).</summary>
+        internal static int PrevAux(List<FacPiece> prev, byte kind, Vector3i p)
+        {
+            if (prev == null) return -1;
+            for (int i = 0; i < prev.Count; i++)
+            {
+                FacPiece f = prev[i];
+                if (f.Kind == kind && f.X == p.x && f.Y == p.y && f.Z == p.z) return f.Aux;
+            }
+            return -1;
         }
 
         /// <summary>A chunk's pieces in one order (x, z, y, kind), each position once, at most MaxPerKindPerChunk of a kind.</summary>
@@ -362,12 +430,61 @@ namespace SurvivorCommunity
             return changed;
         }
 
-        /// <summary>A new home (ScScan.Run): the old home's pieces go.</summary>
+        /// <summary>
+        /// A new home (ScScan.Run): the old home's pieces go, and (Fable review fix 9) its dug pits, its latrines' clean clock and the
+        /// TVs held lit by Lights out with them - they were the old place's. The bought levels stay: they are the community's.
+        /// </summary>
         internal static void ForgetHome(Community c)
         {
             c.FacPieces.Clear();
             c.FacStates = null;
             c.FacDirty = true;
+            c.LatrinePits = 0;
+            c.LatrineCleanDay = ScLatrine.NoClock;
+            c.FacLitHeld.Clear();
+        }
+
+        // ------------------------------------------------------------------ Lights out (Fable review fix 4) ----
+
+        /// <summary>
+        /// ScLightsOut.Order (server), before its generators go off: every powered piece lit at the last scan is held lit while the
+        /// order lasts, so a lounge does not lose its TVs to an order the players gave for the night. Returns how many.
+        /// </summary>
+        internal static int HoldLit(Community c)
+        {
+            c.FacLitHeld.Clear();
+            foreach (List<FacPiece> l in c.FacPieces.Values)
+                foreach (FacPiece f in l)
+                {
+                    FacKind k = Kind(f.Kind);
+                    if (k != null && k.Powered && (f.Aux & AuxLit) != 0 && !c.FacLitHeld.Contains(f.Pos)) c.FacLitHeld.Add(f.Pos);
+                }
+            c.FacDirty = true;
+            return c.FacLitHeld.Count;
+        }
+
+        /// <summary>ScLightsOut.End (the lights are back, or the order went with the home): the hold goes.</summary>
+        internal static void ReleaseLit(Community c)
+        {
+            if (c.FacLitHeld.Count == 0) return;
+            c.FacLitHeld.Clear();
+            c.FacDirty = true;
+        }
+
+        /// <summary>The pieces a facility is worked out from: a held TV (Lights out) reads lit while the order lasts.</summary>
+        internal static List<FacPiece> PiecesForDerive(Community c)
+        {
+            List<FacPiece> all = AllPieces(c);
+            if (c.FacLitHeld.Count == 0 || c.LightsOutUntil == 0UL) return all;
+            for (int i = 0; i < all.Count; i++)
+            {
+                FacPiece f = all[i];
+                FacKind k = Kind(f.Kind);
+                if (k == null || !k.Powered || (f.Aux & AuxLit) != 0 || !c.FacLitHeld.Contains(f.Pos)) continue;
+                f.Aux |= AuxLit;
+                all[i] = f;
+            }
+            return all;
         }
 
         // ------------------------------------------------------------------ the site picker ----
@@ -480,12 +597,13 @@ namespace SurvivorCommunity
         /// Server: every facility as it stands (cached until the pieces change). While a zone chunk was never counted
         /// (Community.FacMissing, from the last scan), a facility may rise but not fall: the state worked out before stays when it
         /// was better. Then the facility's own Extras (the Latrine's need and clean state, which follow the day) are added fresh.
+        /// While Lights out is in force the TVs lit at its order read lit (PiecesForDerive, Fable review fix 4).
         /// </summary>
         public static Dictionary<string, FacState> Derive(Community c)
         {
             if (c.FacDirty || c.FacStates == null)
             {
-                List<FacPiece> all = AllPieces(c);
+                List<FacPiece> all = PiecesForDerive(c);
                 var next = new Dictionary<string, FacState>(StringComparer.Ordinal);
                 foreach (FacDef d in defs)
                 {
@@ -565,9 +683,102 @@ namespace SurvivorCommunity
             return cost != null && i >= 0 && i < cost.Length ? Math.Max(0, cost[i]) : 0;
         }
 
+        // ------------------------------------------------------------------ the level kits (user decision 2026-12-01) ----
+
+        /// <summary>
+        /// A kit setting read: item:count entries split by ',' (a count left out is 1; counts 1..99). Entries it cannot read are
+        /// skipped. Pure: whether the items exist is GiveStacks' business (the item list is not loaded when the settings are).
+        /// </summary>
+        public static List<KeyValuePair<string, int>> ParseKit(string text)
+        {
+            var o = new List<KeyValuePair<string, int>>();
+            foreach (string raw in (text ?? "").Split(','))
+            {
+                string part = raw.Trim();
+                if (part.Length == 0) continue;
+                string[] f = part.Split(':');
+                string name = f[0].Trim();
+                int n = 1;
+                if (name.Length == 0 || (f.Length > 1 && !TryInt(f[1], out n)) || f.Length > 2) continue;
+                if (n < 1) continue;
+                o.Add(new KeyValuePair<string, int>(name, Math.Min(n, 99)));
+            }
+            return o;
+        }
+
+        /// <summary>The kit text of a facility's level (FacDef.Kit; "" when none).</summary>
+        public static string KitOf(string id, int level)
+        {
+            FacDef d = Def(id);
+            try { return d != null && d.Kit != null ? d.Kit(level) ?? "" : ""; }
+            catch (Exception) { return ""; }
+        }
+
+        /// <summary>The level's kit as item stacks (split to each item's stack size); an item the game does not know is left out, with one warning.</summary>
+        public static List<ItemStack> KitStacks(string id, int level)
+        {
+            var o = new List<ItemStack>();
+            foreach (KeyValuePair<string, int> e in ParseKit(KitOf(id, level)))
+            {
+                try
+                {
+                    ItemValue iv = ItemClass.GetItem(e.Key, true);
+                    if (iv == null || iv.IsEmpty() || iv.ItemClass == null)
+                    {
+                        ScLog.Once("facility-kit-" + e.Key, "facility kit: no item named '" + e.Key + "' (" + id + " level " + level + ") - left out");
+                        continue;
+                    }
+                    int per = Math.Max(1, iv.ItemClass.Stacknumber.Value), left = e.Value;
+                    while (left > 0)
+                    {
+                        int n = Math.Min(per, left);
+                        o.Add(new ItemStack(iv.Clone(), n));
+                        left -= n;
+                    }
+                }
+                catch (Exception ex) { ScLog.Once("facility-kit-" + e.Key, ex); }
+            }
+            return o;
+        }
+
+        /// <summary>The kit in words for the tab and the message: "Ugly Chair x2" (the item's own name; its setting name when it has none).</summary>
+        public static string KitText(string id, int level)
+        {
+            var parts = new List<string>();
+            foreach (KeyValuePair<string, int> e in ParseKit(KitOf(id, level)))
+            {
+                string name = e.Key;
+                try
+                {
+                    ItemClass ic = ItemClass.GetItemClass(e.Key, true);
+                    if (ic == null) continue;                    // not in the game: not given, not named
+                    string loc = ic.GetLocalizedItemName();
+                    if (!string.IsNullOrEmpty(loc)) name = loc;
+                }
+                catch (Exception) { }
+                parts.Add(name + " x" + e.Value.ToString(CultureInfo.InvariantCulture));
+            }
+            return string.Join(", ", parts.ToArray());
+        }
+
+        private static string KitLog(List<ItemStack> kit)
+        {
+            var parts = new List<string>();
+            foreach (ItemStack s in kit)
+            {
+                string n = s != null && s.itemValue != null && s.itemValue.ItemClass != null ? s.itemValue.ItemClass.GetItemName() : "?";
+                parts.Add(n + " x" + (s != null ? s.count : 0));
+            }
+            return string.Join(", ", parts.ToArray());
+        }
+
         // ------------------------------------------------------------------ the upgrade ----
 
-        /// <summary>Why the next level cannot be bought now, as a finished line; null = it can. A read (a client asks its copy).</summary>
+        /// <summary>
+        /// Why the next level cannot be bought now, as a finished line; null = it can. A read (a client asks its copy). User decision
+        /// 2026-12-01: a level can be bought ahead of the room - before it has the pieces (or before there is a room at all); what
+        /// works stays min(bought, what the room allows), and the kit the level gives is the pieces it adds.
+        /// </summary>
         public static string WhyNotUpgrade(string id)
         {
             FacDef d = Def(id);
@@ -576,8 +787,6 @@ namespace SurvivorCommunity
             int bought = Bought(id), top = Top(id);
             if (bought >= top) return string.Format(Localization.Get("scFacLevelTop"), Name(id), top);
             int next = bought + 1;
-            FacState s = State(id);
-            if (s.Allowed < next) return string.Format(Localization.Get("scFacLevelNeeds"), Name(id), next, NeedsText(id, next, s));
             int cost = CostOf(next), have = ScRegistry.Community.Get(Resource.Materials);
             if (have < cost) return string.Format(Localization.Get("scFacLevelNoMats"), cost, have, next);
             return null;
@@ -586,8 +795,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// The next level for stockpile materials (the Facilities tab's Upgrade, through facility.do: the server, for the player
         /// who pressed; the button's id carries the level shown, so a second press never buys two). Never on a client's copy.
+        /// give gets the level's kit (FacDef.Kit) for the player who pressed: facility.do hands it to that player's own machine.
         /// </summary>
-        public static bool TryUpgrade(string id, EntityPlayer player, out string message)
+        public static bool TryUpgrade(string id, EntityPlayer player, out string message, List<ItemStack> give = null)
         {
             message = null;
             if (!ScCommunity.IsHost || !ScRegistry.Loaded) { message = Localization.Get("scHostOnly"); return false; }
@@ -601,9 +811,14 @@ namespace SurvivorCommunity
                 c.FacLevels[id] = next;
                 ScRegistry.SaveAtomic();
                 ScMorale.Recompute();
+                List<ItemStack> kit = KitStacks(id, next);
+                if (give != null) give.AddRange(kit);
+                string kitText = KitText(id, next);
                 message = string.Format(Localization.Get("scFacLevelBought"), Name(id), next, cost);
+                if (kit.Count > 0 && kitText.Length > 0) message += " " + string.Format(Localization.Get("scFacLevelKitGiven"), kitText);
                 ScLog.Out("facility: " + id + " level " + next + " bought for " + cost + " materials" + (player != null ? " by " + player.EntityName : "")
-                          + " (the site allows " + State(id).Allowed + "; " + c.Get(Resource.Materials) + " materials left)");
+                          + " (the site allows " + State(id).Allowed + "; " + c.Get(Resource.Materials) + " materials left)"
+                          + (kit.Count > 0 ? "; kit: " + KitLog(kit) : ""));
                 return true;
             }
             catch (Exception e)
@@ -620,14 +835,6 @@ namespace SurvivorCommunity
             FacDef d = Def(id);
             string s = d != null ? Localization.Get(d.NameKey) : id;
             return string.IsNullOrEmpty(s) ? id : s;
-        }
-
-        /// <summary>What a level still needs from the site: "4 pieces in one room (3 now)" - the facility's own words (FacDef.Needs).</summary>
-        public static string NeedsText(string id, int level, FacState s)
-        {
-            FacDef d = Def(id);
-            try { return d != null && d.Needs != null ? d.Needs(level, s) ?? "" : ""; }
-            catch (FormatException) { return ""; }
         }
 
         /// <summary>"1 seat", "3 TVs" (a piece kind's words).</summary>
@@ -691,7 +898,23 @@ namespace SurvivorCommunity
                     ParseLevels(val, c.FacLevels);
                     break;
                 case "latrinepits": c.LatrinePits = Math.Max(0, Int(val)); break;
-                case "latrineclean": c.LatrineCleanDay = Math.Max(-1, Int(val)); break;
+                case "latrineclean":
+                {
+                    // any day, below 0 too (review fix 11); unreadable: no clock
+                    int d;
+                    c.LatrineCleanDay = TryInt(val, out d) && d != ScLatrine.NoClock ? d : ScLatrine.NoClock;
+                    break;
+                }
+                case "faclit":
+                    // Lights out's held TVs (x,y,z;x,y,z) - server only
+                    c.FacLitHeld.Clear();
+                    foreach (string part in (val ?? "").Split(';'))
+                    {
+                        Vector3i v;
+                        if (TryVec(part, out v) && !c.FacLitHeld.Contains(v)) c.FacLitHeld.Add(v);
+                    }
+                    c.FacDirty = true;
+                    break;
             }
         }
 
@@ -796,7 +1019,10 @@ namespace SurvivorCommunity
             return !string.IsNullOrEmpty(id) && id.IndexOfAny(new[] { ':', ',', ';', '=', '\n', '\r' }) < 0;
         }
 
-        /// <summary>ScRegistry's writer: facpieces= (never to a client: positions stay on the server), faclevels=, latrinepits=, latrineclean=.</summary>
+        /// <summary>
+        /// ScRegistry's writer: facpieces= and faclit= (never to a client: positions stay on the server), faclevels=, latrinepits=,
+        /// latrineclean= (while there is a clock - any day, below 0 too).
+        /// </summary>
         public static void WriteKeys(Community c, StringBuilder sb, bool forClients)
         {
             if (!forClients && c.FacPieces.Count > 0)
@@ -810,7 +1036,13 @@ namespace SurvivorCommunity
                 if (fl.Length > 0) sb.AppendLine("faclevels=" + fl);
             }
             if (c.LatrinePits > 0) sb.AppendLine("latrinepits=" + I(c.LatrinePits));
-            if (c.LatrineCleanDay >= 0) sb.AppendLine("latrineclean=" + I(c.LatrineCleanDay));
+            if (c.LatrineCleanDay != ScLatrine.NoClock) sb.AppendLine("latrineclean=" + I(c.LatrineCleanDay));
+            if (!forClients && c.FacLitHeld.Count > 0 && c.LightsOutUntil > 0UL)
+            {
+                var lit = new StringBuilder();
+                foreach (Vector3i v in c.FacLitHeld) { if (lit.Length > 0) lit.Append(';'); lit.Append(I(v.x)).Append(',').Append(I(v.y)).Append(',').Append(I(v.z)); }
+                sb.AppendLine("faclit=" + lit);
+            }
         }
 
         // ------------------------------------------------------------------ the clients' copy (faclv=) ----
@@ -819,8 +1051,9 @@ namespace SurvivorCommunity
         public const string MirrorKey = "faclv";
 
         /// <summary>
-        /// Server, ScMirror.BuildDerivedIn (the community in scope): every facility as id|allowed|insite|site|kind/in/out/off,...|extra,...
-        /// joined by ';' - no positions. A client never works a facility out; it reads this (MirrorState).
+        /// Server, ScMirror.BuildDerivedIn (the community in scope): every facility as id|allowed|insite|site|kind/in/out/off,...|extra,...|ax,ay,az
+        /// joined by ';' - the only position is a site's anchor (for the checklist HUD; empty with no site). A client never works a
+        /// facility out; it reads this (MirrorState).
         /// </summary>
         public static string EncodeDerived()
         {
@@ -850,6 +1083,9 @@ namespace SurvivorCommunity
             }
             sb.Append('|');
             if (extra != null) for (int i = 0; i < extra.Length; i++) { if (i > 0) sb.Append(','); sb.Append(I(extra[i])); }
+            // the checklist HUD's site (round FA1, user decision 2026-12-01): the anchor only - the bounds are the settings' R and V
+            sb.Append('|');
+            if (def.Bounded && s.HasSite) sb.Append(I(s.Anchor.x)).Append(',').Append(I(s.Anchor.y)).Append(',').Append(I(s.Anchor.z));
             return sb.ToString();
         }
 
@@ -892,6 +1128,8 @@ namespace SurvivorCommunity
                     s.Extra = new int[e.Length];
                     for (int i = 0; i < e.Length; i++) { TryInt(e[i], out n); s.Extra[i] = n; }
                 }
+                Vector3i anchor;
+                if (f.Length > 6 && TryVec(f[6], out anchor)) s.Anchor = anchor;
                 o[def.Id] = s;
             }
             return o;
@@ -930,6 +1168,8 @@ namespace SurvivorCommunity
             o.Add("new facilities (round FA1): " + n + " piece(s) in " + chunks + " counted chunk(s) (" + empty + " with none), " + c.FacMissing
                   + " zone chunk(s) never counted for pieces" + (c.FacMissing > 0 ? " - each facility may rise, not fall" : "") + "; " + KindCount + " kind(s), "
                   + ScScan.FacPieceTypes + " block type(s) recognized");
+            if (c.FacLitHeld.Count > 0)
+                o.Add("  Lights out holds " + c.FacLitHeld.Count + " TV(s) lit (lit when it was ordered)" + (c.LightsOutUntil > 0UL ? "" : " - not in force, ignored"));
             foreach (FacDef d in defs)
             {
                 FacState s = State(d.Id);

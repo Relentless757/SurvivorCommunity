@@ -43,10 +43,12 @@ namespace SurvivorCommunity
         public static int FacilitySpan = 2;
         /// <summary>The positive morale of Facilities, the Lounge and the Latrines together is at most this (0: no cap). Negatives are never capped.</summary>
         public static int FacilityMoraleCap = 20;
+        /// <summary>Standing in a facility's room shows its checklist panel at the HUD's right side (XUiC_ScFacilityHud; false: never).</summary>
+        public static bool FacilityHud = true;
 
         /// <summary>The Lounge's seats: block name prefixes (placement helpers never count), minus LoungeBlocksExclude.</summary>
         public static readonly List<string> LoungeBlocks = new List<string>();
-        public const string DefaultLoungeBlocks = "couch,sectionalLeatherCouchSofa,sectionalPlaidCouchSofa,oldChair1,officeChair01,barStool,chairWood01,parkBench,churchPew,chairCamping,chairFoldingMetalUnfolded";
+        public const string DefaultLoungeBlocks = "couch,sectionalLeatherCouchSofa,sectionalPlaidCouchSofa,sectionalLeatherChair,sectionalPlaidChair,oldChair1,officeChair01,barStool,chairWood01,parkBench,churchPew,chairCamping,chairFoldingMetalUnfolded";
         public static readonly List<string> LoungeBlocksExclude = new List<string>();
         public const string DefaultLoungeBlocksExclude = "oldChair1Broken,churchPewPile";
         /// <summary>The Lounge's powered TVs (prefixes): they count only while powered and switched on (meta bit 2, vanilla's PoweredLight).</summary>
@@ -58,6 +60,13 @@ namespace SurvivorCommunity
         public static int[] LoungeLevelPieces = { 2, 4, 8 };
         /// <summary>The Lounge's morale at levels 1, 2 and 3 (before the entertainer's multiplier).</summary>
         public static int[] LoungeMorale = { 2, 4, 6 };
+        /// <summary>
+        /// What buying Lounge level 2 / 3 gives the player who pressed Upgrade (user decision 2026-12-01): the seats that level adds,
+        /// as item:count,item:count - variant helpers, so the player picks the style. "": nothing.
+        /// </summary>
+        public static string LoungeKit2 = DefaultLoungeKit2, LoungeKit3 = DefaultLoungeKit3;
+        public const string DefaultLoungeKit2 = "couchUglySingleBlockVariantHelper:2";
+        public const string DefaultLoungeKit3 = "sectionalLeatherCouchSofaBlockVariantHelper:4";
         /// <summary>The Lounge's morale is multiplied by 1 + this per star of the best entertainer at home (rounded).</summary>
         public static float EntertainmentLoungePerStar = 0.1f;
 
@@ -98,6 +107,7 @@ namespace SurvivorCommunity
             FacilityLevelCost = new[] { 6, 12 };
             FacilitySpan = 2;
             FacilityMoraleCap = 20;
+            FacilityHud = true;
             LoungeBlocks.Clear();
             LoungeBlocks.AddRange(SplitList(DefaultLoungeBlocks));
             LoungeBlocksExclude.Clear();
@@ -107,6 +117,8 @@ namespace SurvivorCommunity
             LoungeRadius = 6;
             LoungeLevelPieces = new[] { 2, 4, 8 };
             LoungeMorale = new[] { 2, 4, 6 };
+            LoungeKit2 = DefaultLoungeKit2;
+            LoungeKit3 = DefaultLoungeKit3;
             EntertainmentLoungePerStar = 0.1f;
             LatrineBlocks.Clear();
             LatrineBlocks.AddRange(SplitList(DefaultLatrineBlocks));
@@ -138,12 +150,15 @@ namespace SurvivorCommunity
             ParseInts(p, "FacilityLevelCost", ref FacilityLevelCost, 0, 1000, 1, 2, false);
             ParseInt(p, "FacilitySpan", ref FacilitySpan, 0, 16);
             ParseInt(p, "FacilityMoraleCap", ref FacilityMoraleCap, 0, 100);
+            ParseBoolKey(p, "FacilityHud", ref FacilityHud);
             ParseList(p, "LoungeBlocks", LoungeBlocks);
             ParseList(p, "LoungeBlocksExclude", LoungeBlocksExclude);
             ParseList(p, "LoungeTvBlocks", LoungeTvBlocks);
             ParseInt(p, "LoungeRadius", ref LoungeRadius, 0, 32);
             ParseInts(p, "LoungeLevelPieces", ref LoungeLevelPieces, 1, 64, 3, 3, true);
             ParseInts(p, "LoungeMorale", ref LoungeMorale, 0, 50, 3, 3, false);
+            ParseKit(p, "LoungeKit2", ref LoungeKit2);
+            ParseKit(p, "LoungeKit3", ref LoungeKit3);
             ParseFloat(p, "EntertainmentLoungePerStar", ref EntertainmentLoungePerStar, 0f, 1f);
             ParseList(p, "LatrineBlocks", LatrineBlocks);
             ParseList(p, "LatrineBlocksExclude", LatrineBlocksExclude);
@@ -187,14 +202,33 @@ namespace SurvivorCommunity
             v = list.ToArray();
         }
 
+        /// <summary>
+        /// Round FA1: a facility level's kit (item:count,item:count; "" or "none": nothing). An entry it cannot read is left out with
+        /// one warning; whether the items exist is checked when the kit is given (the item list loads after the settings).
+        /// </summary>
+        private static void ParseKit(DynamicProperties p, string key, ref string v)
+        {
+            string raw;
+            if (!p.Values.TryGetValue(key, out raw)) return;
+            raw = (raw ?? "").Trim();
+            if (raw.Length == 0 || string.Equals(raw, "none", StringComparison.OrdinalIgnoreCase)) { v = ""; return; }
+            var ok = ScFacilityKinds.ParseKit(raw);
+            int entries = 0;
+            foreach (string part in raw.Split(',')) if (part.Trim().Length > 0) entries++;
+            if (ok.Count < entries) ScLog.Warn("config " + key + "=" + raw + ": " + (entries - ok.Count) + " entry(ies) are not item:count (1..99) - left out");
+            var parts = new List<string>();
+            foreach (KeyValuePair<string, int> e in ok) parts.Add(e.Key + ":" + e.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            v = string.Join(",", parts.ToArray());
+        }
+
         /// <summary>Round FA1: the config log line for the Lounge and the Latrine.</summary>
         private static string NewFacilitiesLine()
         {
             Func<int[], string> j = a => string.Join("/", Array.ConvertAll(a, x => x.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             return "levels 2-" + (FacilityLevelCost.Length + 1) + " for " + j(FacilityLevelCost) + " materials; sites " + FacilitySpan + " up or down; positive morale of facilities, lounge and latrines "
-                   + (FacilityMoraleCap > 0 ? "at most +" + FacilityMoraleCap : "not capped")
+                   + (FacilityMoraleCap > 0 ? "at most +" + FacilityMoraleCap : "not capped") + "; checklist HUD " + (FacilityHud ? "on" : "off")
                    + "; lounge: " + LoungeBlocks.Count + " seat prefix(es) (" + LoungeBlocksExclude.Count + " excluded), " + LoungeTvBlocks.Count + " powered TV prefix(es), radius "
-                   + LoungeRadius + ", levels at " + j(LoungeLevelPieces) + " pieces, morale +" + j(LoungeMorale) + " x(1 + " + F2(EntertainmentLoungePerStar) + " per entertainer star)"
+                   + LoungeRadius + ", levels at " + j(LoungeLevelPieces) + " pieces, morale +" + j(LoungeMorale) + " x(1 + " + F2(EntertainmentLoungePerStar) + " per entertainer star), kits: level 2 " + (LoungeKit2.Length > 0 ? LoungeKit2 : "none") + ", level 3 " + (LoungeKit3.Length > 0 ? LoungeKit3 : "none")
                    + "; latrine: " + LatrineBlocks.Count + " prefix(es) (" + LatrineBlocksExclude.Count + " excluded), 1 per " + LatrineMembersPer + " members from " + LatrineFromMembers
                    + ", +" + LatrineMorale + " / -" + LatrineShortMorale + " per one short, dirty after " + (LatrineDirtyDays > 0 ? LatrineDirtyDays + " day(s)" : "never")
                    + ", cleaning " + LatrineCleanWater + " water each, pit " + LatrinePitMaterials + " materials (at most " + LatrinePitsMax + ")";

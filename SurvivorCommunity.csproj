@@ -545,6 +545,8 @@
     <Compile Include="ScLounge.cs" />
     <Compile Include="ScLatrine.cs" />
     <Compile Include="ScFacilityTabRows.cs" />
+    <!-- and the checklist panel shown while standing in a facility's room (Config/XUi_InGame windowScFacilityHud) -->
+    <Compile Include="XUiC_ScFacilityHud.cs" />
   </ItemGroup>
   <!-- round MP2 (part W): the server's side of the community window, the Facilities tab, the Watch post and well radials -->
   <ItemGroup Condition="'$(ScGame)'=='34'">
