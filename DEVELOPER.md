@@ -5757,7 +5757,10 @@ review's three included). No new save key.
   -0.5 is the floor) unless the block sets `ModelOffset` (the wall ovens inherit `0,0.5,-1`: the model sits one block behind
   their cell), with +z the model's front, and a flame offset is the particle's root, not its flame (`candle_flame` shows 0.229
   above it); round kf1 measured the offsets from the meshes (`Config/blocks.xml`, the KS1 comment). `candle_flame`'s material
-  is additive and multiplies the start color by about (9.7, 5.7, 4.0), so a flame color's numbers are small. `CreativeMode None`: the helper `scStoveHelper` (variant helper)
+  is additive and multiplies the start color by about (9.7, 5.7, 4.0) and by the particle's color over lifetime (blue, then
+  orange), so a flame color's numbers are small; under a tint `KeepFadeOnly` whitens that gradient's colors and keeps its alpha.
+  Every flame copy uses SC's copy of its material without soft-particle fading (`NoSoftFade`: keyword `_FADING_ON` off, one copy
+  per vanilla material, never destroyed), since the material hides particles within 1 m of the surface behind them. `CreativeMode None`: the helper `scStoveHelper` (variant helper)
   places them. Heat like a campfire (`HeatMap*`), no `ActiveRadiusEffects` (no warmth).
   - **Lit only while cooking** (K2, `TileEntityWorkstation.UpdateLightState` prefix): the server writes meta 15 / 0 - gas:
     burning with an item queued; power: plugged with an item queued; a client's copy never writes it. The look comes from that

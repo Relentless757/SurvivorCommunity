@@ -285,8 +285,9 @@ namespace SurvivorCommunity
         /// Copies of the spec's particle (vanilla's loaded prefab, ParticleEffect.GetDynamicTransform) as children of the model at
         /// each offset, active only while on. Only the first copy keeps the particle's light (one light a stove, not one a burner);
         /// made on first use, destroyed when the model is pooled. Round kf1: the spec's tint (FlameColor on every copy's particles,
-        /// FlameLight on the kept light) is set as each copy is made; LightLOD only writes a light's intensity and range, never its
-        /// color. A particle the game did not load is checked first
+        /// whose own color over lifetime then keeps only its fading; FlameLight on the kept light) is set as each copy is made
+        /// (LightLOD only writes a light's intensity and range, never its color), and every copy skips soft-particle fading
+        /// (NoSoftFade). A particle the game did not load is checked first
         /// (ParticleEffect.IsAvailable): GetDynamicTransform would log an error on every lit stove.
         /// </summary>
         private void ShowFlames(ScLookSpec _spec, bool _on)
@@ -323,13 +324,75 @@ namespace SurvivorCommunity
                         {
                             ParticleSystem.MainModule main = ps.main;
                             main.startColor = new ParticleSystem.MinMaxGradient(_spec.FlameColor);
+                            KeepFadeOnly(ps);
                         }
+                    foreach (ParticleSystemRenderer r in t.GetComponentsInChildren<ParticleSystemRenderer>(true)) NoSoftFade(r);
                     flames.Add(t.gameObject);
                 }
                 flamesFor = key;
             }
             for (int i = 0; i < flames.Count; i++)
                 if (flames[i] != null && flames[i].activeSelf != _on) flames[i].SetActive(_on);
+        }
+
+        /// <summary>
+        /// Round kf1 (review): a particle's own color over lifetime multiplies its start color (candle_flame goes blue, then
+        /// orange), so under a tint it keeps only its fading: every color white, the alpha as it was.
+        /// </summary>
+        private static void KeepFadeOnly(ParticleSystem _ps)
+        {
+            ParticleSystem.ColorOverLifetimeModule col = _ps.colorOverLifetime;
+            if (!col.enabled) return;
+            ParticleSystem.MinMaxGradient g = col.color;
+            switch (g.mode)
+            {
+                case ParticleSystemGradientMode.Gradient:
+                    col.color = new ParticleSystem.MinMaxGradient(Whitened(g.gradient));
+                    break;
+                case ParticleSystemGradientMode.TwoGradients:
+                    col.color = new ParticleSystem.MinMaxGradient(Whitened(g.gradientMin), Whitened(g.gradientMax));
+                    break;
+                case ParticleSystemGradientMode.Color:
+                    col.color = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, g.color.a));
+                    break;
+                case ParticleSystemGradientMode.TwoColors:
+                    col.color = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, g.colorMin.a), new Color(1f, 1f, 1f, g.colorMax.a));
+                    break;
+            }
+        }
+
+        private static Gradient Whitened(Gradient _g)
+        {
+            var w = new Gradient();
+            if (_g == null) return w;
+            w.mode = _g.mode;
+            w.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, _g.alphaKeys);
+            return w;
+        }
+
+        /// <summary>SC's copies of flame materials without soft-particle fading, one per vanilla material, never destroyed.</summary>
+        private static readonly Dictionary<Material, Material> hardFlameMats = new Dictionary<Material, Material>();
+
+        /// <summary>
+        /// Round kf1 (review): candle_flame's material fades a particle within 1 m of the surface behind it (soft particles,
+        /// keyword _FADING_ON), and a burner's flame sits 3-4 cm over the cooktop, so seen from above it would all but vanish.
+        /// The flame copies use SC's copy of the material with that keyword off (made once per material; the vanilla one is
+        /// untouched).
+        /// </summary>
+        private static void NoSoftFade(ParticleSystemRenderer _r)
+        {
+            Material src = _r.sharedMaterial;
+            if (src == null || !src.IsKeywordEnabled("_FADING_ON")) return;
+            Material hard;
+            if (!hardFlameMats.TryGetValue(src, out hard) || hard == null)
+            {
+                hard = new Material(src);
+                hard.name = src.name + " (SC, no soft fade)";
+                hard.DisableKeyword("_FADING_ON");
+                if (hard.HasProperty("_SoftParticlesEnabled")) hard.SetFloat("_SoftParticlesEnabled", 0f);
+                hardFlameMats[src] = hard;
+            }
+            _r.sharedMaterial = hard;
         }
 
         /// <summary>Round kf1: the tint part of the flames' key, so a pooled model shown for a differently tinted stove remakes them.</summary>
