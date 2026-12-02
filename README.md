@@ -483,7 +483,8 @@ Seats and powered TVs in one room of the base make a **lounge**, a place to unwi
   they count when you find them in a building.
 - **Powered TVs:** craft **Powered TVs** at a workbench, wire one to a generator, battery bank or solar bank and switch it
   on. A TV counts only while it is powered and switched on. The game's ordinary TVs don't count. A TV that was on when you
-  ordered **Lights out** keeps counting until the lights come back, though its generator is off.
+  ordered **Lights out** keeps counting through the night, though its generator is off, and at dawn until the base sees it
+  on again (a game hour at most).
 - **One room:** the pieces within 6 blocks of a seat (sideways, a square) and 2 blocks up or down count together. Only the
   best room counts; the Facilities tab names the pieces that are too far away ("1 seat too far away") and the TVs with no
   power.
@@ -520,7 +521,8 @@ A community of **4 or more** needs **1 latrine for every 6 members** (rounded up
 - **Morale:** +2 with enough of them; **-2 for each one short**.
 - **Cleaning:** latrines nobody has cleaned for **3 days** are dirty and count as missing. **Clean the latrines** on the
   Latrines row takes **1 water per latrine** and cleans them all; it works once they are dirty. They share one cleaning day:
-  a new latrine is due with the others, and taking them all away doesn't clean them (one put back is as dirty as they were).
+  a new latrine is due with the others. While the base has none their days stand still, so one put back is as clean, or as
+  dirty, as they were when the last went.
   Moving the community's home starts over: no pit, no cleaning day. The day's summary tells you when they need it.
 
 ### The feast

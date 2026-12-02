@@ -84,6 +84,37 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round FA1, part 3 (2026-12-01): the second review's fixes
+
+Why: the Fable review of part 2 (no majors). **At dawn the lounge no longer drops a level for a few seconds**: the TVs
+Lights out held stay held until a scan has seen them again with the power back on (at most a game hour, so it never sticks;
+kept across a save). **Right after a load, a TV whose power has not been worked out yet keeps its last state** instead of
+reading off (the power graph's first step after the load). **The latrines' clock stops while there are none**: one put back
+has the days left, or the dirt, the old ones had when the last went. The checklist's "TVs switched on" row counts only the
+TVs in the room. Clean the latrines no longer says "0 more days" when they have no cleaning day yet. The Level fact says
+"None (2 bought)" for a level bought ahead of the room. A kit setting's count above 99 is now reported as "99 given". Built
+on branch `fa1`, DLL 30210ea5; **not deployed**. Still **protocol 14**. Save keys: `latrineclean=D:I` while there is no
+latrine (I: the day the last one went), `faclit=end@T;...` while a hold waits after the lights came back. Checked offline
+(`fa1h`, 261 checks: the hold's release - too soon, power not stepping, chunk not counted, counted, an hour later, the clock
+set back, a new order, a save; the power graph not stepped; the frozen clock and its save; the room's TVs only; the "no
+clock yet" refusal; the Level fact) and with every earlier harness. The part 2 and FA1 steps below changed where marked
+"part 3".
+
+**Single player**
+- [ ] **Dawn after Lights out:** a level-2 lounge with 2 seats and 2 TVs on a generator. Order Lights out, then `settime` to
+      just before dawn (or Lights on): when the generator comes back, the lounge stays level 2 and Pour a round stays
+      available the whole time; `sc facility` shows "the lights are back: until a scan sees them again", and within about 15
+      seconds the hold line is gone with the TVs counted as lit.
+- [ ] **Dawn, nobody near:** order Lights out, walk far from the base (its chunks unloaded) and wait for dawn: the hold stays
+      while you are away and goes at the latest a game hour after dawn (`sc facility` from where you are).
+- [ ] **Dawn, saved in between:** Lights on, then save and quit at once, load: the lounge keeps its level until a scan sees
+      the TVs; `sc facility` shows the hold waiting, then gone.
+- [ ] **A load with TVs on:** a lounge whose level needs a lit TV. Save and quit, load and stand in the room: the lounge
+      never drops a level after the load (`sc facility` right away: the TV still lit).
+- [ ] **The room's TVs only:** a switched-off TV in another building and none off in the lounge: the checklist has no "TVs
+      switched on" row. Switch a TV in the room off: "TVs switched on: 1 / 2".
+- [ ] **Bought ahead, no room:** buy level 2 with no seat placed: the Level fact says "None (2 bought)" (amber).
+
 ## Round FA1, part 2 (2026-12-01): levels bought ahead with their seats, the checklist panel, and the review's fixes
 
 Why: the user's decisions on round FA1 and the Fable review's fixes, on the same branch before it ships. **Levels can be
@@ -93,7 +124,8 @@ checklist panel** at the right of the screen while you stand in the lounge's roo
 The **sectional armchairs** count as seats. A TV's lit state now comes from its **power (powered and switched on)**, not
 the block's light bit, which a reload could leave on for a switched-off TV. The latrines' cleaning day is **kept when every
 latrine is gone**, and a new home starts it over (and the pits); **Clean the latrines works only once they are dirty**. A
-zone that changed shape no longer keeps counting a chunk it left. Built on branch `fa1`, DLL 56a18e85; **not deployed**.
+zone that changed shape no longer keeps counting a chunk it left. Built on branch `fa1`, DLL 56a18e85, then part 3's (above)
+30210ea5; **not deployed**.
 Still **protocol 14**. New save key `faclit=` (server only, while Lights out is on); `faclv=` gains the room's anchor. Checked
 offline (`fa1h`, now 234 checks: the kits, the tile entity's lit state on a faked server, the anchor, buying ahead, the
 clock, the refusals, Lights out's hold, the checklist, the scan's drops), with every earlier harness, and the panel's XUi
@@ -126,13 +158,16 @@ below with these changes (marked "part 2" there).
 - [ ] **Lights out:** a level-1 lounge of a seat and a TV on a generator (switched on). Order Lights out on the Defense row:
       the generator goes off, the TV's screen goes dark, but the lounge stays level 1 (+2) and `sc facility` says "Lights out
       holds 1 TV(s) lit". A second TV that was already off before the order stays off. Lights on (or dawn): the generator
-      runs again, the TV lights, and within seconds the hold line is gone and the lounge is as before.
+      runs again, the TV lights, and within about 15 seconds the hold line is gone with the lounge as before - it never drops
+      in between (part 3).
 - [ ] **Lights out, save and load:** order Lights out, save and quit, load: the lounge is still level 1 until dawn.
 - [ ] **A switched-off TV after a reload (review fix 7):** a powered TV switched off (hold E) next to one seat: the lounge
       has 1 piece. Save and quit, load: still 1 piece, the TV still `(not lit)` in `sc facility pieces` (FA1 read it lit).
-- [ ] **Latrines, none left (review fix 8):** `sc facility latrine dirty` (Dirty), then remove every latrine (break the
-      porta potties, `sc facility latrine pits 0`): `sc facility` says "none (clock day ..., dirty: one put back is dirty
-      too)". Place a porta potty: the row says Dirty at once. Clean them: clean for 3 days.
+- [ ] **Latrines, none left (review fix 8, part 3):** `sc facility latrine dirty` (Dirty), then remove every latrine (break
+      the porta potties, `sc facility latrine pits 0`): `sc facility` says "none (clock day ..., frozen since day N: one put
+      back is dirty)". Place a porta potty: the row says Dirty at once. Clean them: clean for 3 days. Then, with 2 days
+      left, remove them all again, move the world 5 days on (`settime <today + 5> 8 0`), and place one back: "Clean, 2 days left" - the empty days did not
+      count. Save and load while there are none in between: the same.
 - [ ] **Clean only when dirty (review fix 11):** clean latrines (2 days left): Clean the latrines is dim; pressing it says
       "The latrines aren't dirty yet: 2 more days." and no water goes. On world day 1 or 2, `sc facility latrine dirty`
       makes them Dirty (it did nothing there before).
@@ -207,10 +242,12 @@ placing, the rows, the HUD morale and multiplayer.
       dirty yet: 3 more days." (part 2). `sc facility latrine dirty`: "Dirty, clean them", the subtitle "Dirty latrines count as missing", morale
       -4 with 2 needed. With 1 water for 2 latrines: refused, "Cleaning the latrines takes 2 water (2 latrines); the
       stockpile has 1." With 2: "The latrines are clean (2 of them, -2 water). They stay clean for 3 days.", morale +2.
-- [ ] **The days pass:** `sc day` three times with no cleaning: the third day's summary says "the latrines are dirty: clean
-      them (Facilities tab)", and the row shows Dirty.
+- [ ] **The days pass:** let three days pass with no cleaning (or `settime` 3 days on; `sc day` alone does not move the
+      world's day, which the cleaning counts): the third day's summary says "the latrines are dirty: clean them (Facilities
+      tab)", and the row shows Dirty.
 - [ ] **None left:** remove every latrine (break the porta potties, `sc facility latrine pits 0`): no cleaning shown; a new
-      porta potty keeps the old cleaning day - dirty if they were (part 2; FA1 started it clean).
+      porta potty has the days left, or the dirt, the old ones had when the last went - the days with none don't count
+      (part 3; FA1 started it clean, part 2 kept the clock running).
 - [ ] **Save and load:** the lounge's level, its pieces, the pit and the cleaning day are as before; `sc facility` the same.
 - [ ] **Far away:** walk far from the base: the Lounge and Latrines rows stay as they were.
 - [ ] **An older save** (from before this build): the first time you are home the lounge and latrines appear within

@@ -5456,6 +5456,9 @@ fridge (decision 67: round KS1). **Protocol 14** (`ScNet.Protocol`, was 13). No 
 be bought ahead of the room and come with the seats they add; a checklist panel while standing in a facility's room; Lights out
 keeps the TVs that were on; the sectional armchairs are seats; a TV's lit state from its tile entity; the latrines' clock kept
 when none are left and reset by a new home; stale chunks always dropped; clean days below 0; no cleaning while clean.
+**Part 3** (the second review's fixes, marked "part 3"): Lights out's hold waits for a scan after dawn; a TV is unknown until
+the power graph has stepped since the load; the latrines' clock frozen while there are none; the checklist's TV row counts the
+room's TVs only; no "0 more days" without a clock; "None (2 bought)"; the kit warning says a count above 99 is given as 99.
 
 - **The framework** (`ScFacilityKinds.cs`), built so FA2a (the Infirmary's cabinet anchor and equipment levels), FA3a (the gym,
   the range's lanes) and KS1 (the Kitchen's stoves) only register theirs:
@@ -5526,10 +5529,16 @@ when none are left and reset by a new home; stale chunks always dropped; clean d
   `ScFeatures.Has("lounge")` is true, so Entertainment's card line no longer says "(coming later)".
   - **Part 2: Lights out keeps the TVs** (the user's decision): `ScLightsOut.Order` calls `ScFacilityKinds.HoldLit` before its
     generators go off - every powered piece lit at the last scan goes into `Community.FacLitHeld` (`faclit=x,y,z;...`, server
-    only, written while Lights out is on) - and `End` (the lights back, dawn, canceled or the home moved) calls `ReleaseLit`.
-    `Derive` works from `PiecesForDerive`: while `LightsOutUntil > 0` a held position's powered piece reads lit. A TV off at
-    the order stays off; a held TV taken away counts nowhere. Until the next scan after the lights come back the TVs read as
-    the scan last saw them (off while the generators were off): a few seconds.
+    only, written while Lights out is on) - and `End` (the lights back, dawn, canceled or the home moved) lets it go.
+    `Derive` works from `PiecesForDerive`: while the hold applies (`HoldActive`) a held position's powered piece reads lit. A
+    TV off at the order stays off; a held TV taken away counts nowhere. **Part 3 (review fix 1):** `End` switches the
+    generators back on, but the pieces keep the night's unlit bits until a scan sees the TVs again (up to the scan's 15 s), so
+    releasing at once dropped the lounge a level at dawn. `End` now calls `ReleaseLitLater(c, worldTime, now + 2 s)`: the hold
+    stays (`FacLitReleaseBy` = world time + `LitReleaseTicks`, 1000 = a game hour) until the first scan pass that may count
+    (`BeginPass`: 2 s after `End`, and `PowerTicked`) has counted every held TV's chunk (`NoteChunk` notes them in
+    `FacLitRecounted`; `AfterScan` -> `CheckLitRelease`), or the world time passes `FacLitReleaseBy` (a part of the base nobody
+    is near is never counted), or lies far before it (the clock set back). Saved as `faclit=end@T;x,y,z;...`. A new order while
+    a hold waits keeps those TVs (`HoldLit`); a new home drops it (`ForgetHome` -> `ReleaseLit`).
 - **Powered TVs** (decision 41): `scTv*` in `Config/blocks.xml` - each `Extends` a vanilla TV block (`param1="IndexName"`)
   with `Class=PoweredLight`, `RuntimeSwitch`, `RequiredPower` 5, `CreativeMode` None, crafted through
   `scTvBlockVariantHelper` (vanilla's TV helper's pattern and recipe, at a workbench). The model's own `LightLOD` switches the
@@ -5540,7 +5549,13 @@ when none are left and reset by a new home; stale chunks always dropped; clean d
   OnSetLocalChunkPosition`, `TileEntityPowered.UpdateTick`'s `activateDirty`), so a powered TV that was switched off read lit
   after a reload. A tile entity with **no power item yet** (a dedicated server attaches them after a load) is unknown: the
   piece keeps the lit bit the last scan gave it at that position (`PrevAux` on the chunk's last list; `ResolveLit`), else not
-  lit - never a flip to off for a moment. The scan reads the tile entity from the chunk it already holds (no `PowerManager`
+  lit - never a flip to off for a moment. **Part 3 (review fix 2):** the power item is attached when the tile entity is read
+  (`TileEntityPowered.InitializePowerData`), but its `isPowered` is not saved and reads false until `PowerManager.Update`'s
+  first step, which needs a player in a started game on the server. So a TV is also unknown until then: `PowerTicked` =
+  `PowerManager.HasInstance && PowerManager.Instance.updateTime > 0` - `updateTime` is 0 on the new manager each world
+  (`Cleanup` nulls the instance) and stays above 0 once the first step set it to 0.16 (it is reset to 0.16 whenever it runs
+  out, and not touched while no player is on). One field read per TV per scan; the same on single player, a host and a
+  dedicated server (the scan is server side). The scan reads the tile entity from the chunk it already holds (no `PowerManager`
   lookup). A TV whose power changes while its chunk is unloaded keeps its last state until the chunk loads (the scan's rule
   for every piece). The flickering screen shader is not driven by the light and may still animate unpowered (an in-game check).
 - **The Latrine** (`ScLatrine`): kind `potty` (`LatrineBlocks` `portaPotty` minus `LatrineBlocksExclude`); not bounded.
@@ -5552,7 +5567,10 @@ when none are left and reset by a new home; stale chunks always dropped; clean d
     starts the day the first latrine (a porta potty or a pit) is counted and is pulled back to today when the world's day was
     set back (`KeepClock`: `AfterScan`, the rollover, a dug pit). Part 2 (review fix 8): it is **kept** when the base has no
     latrine left (FA1 reset it, so taking them all away and putting one back cleaned them for free); only a new home resets
-    it. Part 2 (review fix 11): "no clock" is `ScLatrine.NoClock` (`int.MinValue`), not -1, so a clean day below 0 is a real
+    it. Part 3 (review fix 3): it is also **frozen** while there are none - `Community.LatrineIdleDay` is the day the last
+    went, every read uses `CleanDayNow` (the clean day moved on by the days since), and the first latrine back makes that
+    permanent (`ScLatrine.Clock`, pure) - so one put back has the days left, or the dirt, the old ones had then (part 2's
+    clock kept running: cleaned day 10, gone day 11, one back on day 30 was dirty at once). Part 2 (review fix 11): "no clock" is `ScLatrine.NoClock` (`int.MinValue`), not -1, so a clean day below 0 is a real
     day (the console's `dirty` on world day 1 sets -2); `IsDirty` / `DaysLeft` work in `long`. A latrine added later shares the running clock - it is due with the others (the chosen simplification: no
     per-block clocks, no positions on clients). Dirty when `Today - LatrineCleanDay >= LatrineDirtyDays` (3; 0 never): then
     every latrine counts as missing. **Clean the latrines**: `LatrineCleanWater` (1) Water per latrine, the clock reset to
@@ -5589,7 +5607,8 @@ when none are left and reset by a new home; stale chunks always dropped; clean d
   and the one bought ("Level 1 of 3 (2 bought)", `LevelLine`), and up to five rows from `FacDef.Checklist` - the Lounge's
   `ScLounge.ChecklistFor`: the target level (`Target`: the bought level while the room does not reach it, else the next; 0 at
   the top) and its pieces "Seats and TVs for level 2: 3 / 4", buying it when it is above the level bought, "TVs switched on:
-  1 / 2" while any TV is off, and a note for pieces too far away. Done rows get vanilla's check, rows to do a cross, notes a dot.
+  1 / 2" while any TV in the room is off (part 3: `FacState.OffIn`, the unlit pieces in the chosen site - `Off` counts every
+  unlit one in the base, which the tab's notes still name), and a note for pieces too far away. Done rows get vanilla's check, rows to do a cross, notes a dot.
   Refreshed every 0.5 s; hidden while a modal window is open and with `FacilityHud` false. SC's look under AshfallUI (it dresses
   panels by element name: plate, strip, stripIcon, title, level, rowN, rowNIcon - a handover note went to its session),
   vanilla's without it, MothUI's look and Edit HUD entry with MothUI.
@@ -5602,13 +5621,15 @@ when none are left and reset by a new home; stale chunks always dropped; clean d
     An older build drops it; the next scan rebuilds the loaded chunks, and the others fall under "rise, not fall".
   - `faclevels=id:level,...` - levels above 1, sorted; any id is kept (KS1's `kitchen` survives FA1). An older build drops
     it: **bought levels are lost** (the Materials spent).
-  - `latrinepits=N` (while above 0) and `latrineclean=D` (while there is a clock; any day, below 0 too - part 2). An older
+  - `latrinepits=N` (while above 0) and `latrineclean=D[:I]` (while there is a clock; any day, below 0 too - part 2; `:I`, the
+    day the last latrine went, while there is none - part 3). An older
     build drops them (pits lost; the clock starts again with the next count).
-  - `faclit=x,y,z;...` (part 2, **server only**, while Lights out is on): the TVs held lit.
+  - `faclit=[end@T;]x,y,z;...` (part 2, **server only**, while Lights out is on or, part 3, its hold waits: `end@T`, released by
+    world time T at the latest): the TVs held lit.
 - **Multiplayer:** counts, sites, levels, pits and the clock are each community's (MP6). Clients get `faclevels=`,
   `latrinepits=` and `latrineclean=` with the snapshot and the derived values in the derived block's **`faclv=`**
-  (`ScFacilityKinds.EncodeDerived` / `DecodeDerived`; any length both ways): `id|allowed|insite|site|kind/in/out/off,...|extra,...|ax,ay,az`
-  per facility, `;` between - the only position is a bounded site's anchor (part 2, for the checklist HUD; empty with no
+  (`ScFacilityKinds.EncodeDerived` / `DecodeDerived`; any length both ways): `id|allowed|insite|site|kind/in/out/off/offin,...|extra,...|ax,ay,az`
+  per facility, `;` between (part 3: `offin`, the unlit ones in the site) - the only position is a bounded site's anchor (part 2, for the checklist HUD; empty with no
   site; FA1's first form without it still reads). The Latrine's extras: need, usable, dirty, days left, total, pits. The three new
   morale parts (`Lounge`, `Latrines`, `FacilityCut`) go at the **end** of `parts=` (25 values): `ScMirror.Ints` reads the
   first n, so an older client still reads its 22 correctly. The actions go through `facility.do` (Community access).
@@ -5619,7 +5640,7 @@ when none are left and reset by a new home; stale chunks always dropped; clean d
   `sc facility latrine dirty|clean|pits <n>` sets the clock (dirty now, clean from today) or the pits dug. Part 2: a line
   for the TVs Lights out holds, and with no latrine left the latrines line still names the kept clock ("dirty: one put back is
   dirty too"); `setlevel` gives no kit.
-- **Checks** (an offline harness, `fa1h`, 234 checks with part 2's): every vanilla and SC block name classified, the lists in code equal
+- **Checks** (an offline harness, `fa1h`, 261 checks with parts 2 and 3): every vanilla and SC block name classified, the lists in code equal
   the shipped settings, the helpers place what counts; the site picker on synthetic lists (one and two rooms, the bounds as a
   square and one floor, the level before the pieces, ties to the lowest x, z, y and 50 shuffles, TVs lit and not, no anchor,
   the latrine's capacity, 40 random lounges against a brute force); chunk borders, an unloaded chunk, a never-counted chunk
@@ -5632,7 +5653,10 @@ when none are left and reset by a new home; stale chunks always dropped; clean d
   entity on a faked offline server (on and switched on lit; powered but switched off not lit though meta bit 2 and the last
   scan say lit; no power item: the last scan's bit); `faclv=`'s anchor; the kit settings' reader; buying ahead; the clock kept
   and days below 0; the cleaning refusals; `ForgetHome`; Lights out's hold; the checklist's target, rows, bounds and
-  bindings; and `ScScan.Run`'s IL against the older build (its `ScanChunks.Count` / `Voxel.Count` guards gone). Every XML patch replayed on
+  bindings; and `ScScan.Run`'s IL against the older build (its `ScanChunks.Count` / `Voxel.Count` guards gone). Part 3: the
+  hold's release (too soon, the power not stepping, the chunk not counted, counted, an hour on, the clock set back, a new
+  order, a save), `PowerTicked` on a faked `PowerManager`, the frozen latrine clock (`Clock`, `CleanDayNow`, its key), the
+  room's TVs only (`OffIn`, its `faclv=` field), the "no clock yet" refusal and "None (2 bought)". Every XML patch replayed on
   vanilla 3.4 with lxml (each xpath matches exactly one node; the new blocks' `Extends`, alternates, icons and the recipes'
   ingredients exist).
 
