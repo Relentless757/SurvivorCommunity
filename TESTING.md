@@ -98,7 +98,7 @@ withdrawing around the line sends no stream of messages). What ends and comes ba
 each member's extra -10 mood and the `buffSCHungry` / `buffSCThirsty` buff. The ordinary Food term (-4 with one day of
 food) stays. Without rationing, "enough" is the Home Status panel's red line: the moment the food figure there stops
 being red, the hunger ends (with rationing enacted today the panel still shows an ordinary day, so it ends earlier).
-Built on branch `hc1` (from `port-3.4` 33ecc0bd), DLL dee9c549; **not deployed**. No protocol change (13), no new Harmony
+Built on branch `hc1` (from `port-3.4` 33ecc0bd), DLL dee9c549; **deployed 2026-12-01** (`port-3.4` 51e59600, with the user's answers, the approved guide line and the review fixes). No protocol change (13), no new Harmony
 target (257 of 257 resolve); new save keys `hungryday=` / `thirstyday=` (the day whose rollover found it short, written
 only then, never to a client), which an older build drops - it then only loses the coming back. Checked offline (`hc1h`,
 148 checks): the scenarios below, the 3-second wait, the coming back, rationing, 600 random communities where the check
