@@ -138,7 +138,8 @@ whose plug's chunk arrives after its own hums once the plug shows. **Minor 7:** 
 keeps), and a missing particle would now be one warning, not an error on every lit stove. **Nits:** a missing 0-XNPCCore field
 is one warning; Lights out no longer holds electric stoves (they count only with power; fridges are held as before); **one gas
 can now cooks for 10 seconds in a stove** (new setting `StoveGasSecondsPerCan`, 10; 0 is the game's 2 seconds, about 30 cans a
-cooking minute), and the stove window's burn time and the cans members fetch follow it.
+cooking minute), and the stove window's burn time and the cans members fetch follow it. **Guide:** the Facilities topic's
+Campfire bullet is now the user-approved Kitchen text, and the Morale topic's feast line names the Kitchen.
 
 **Single player** (a save with a home and 4 residents, one of them a cook; F1 console; `sc give mats 30`, `sc give food 10`;
 a generator with fuel)
@@ -206,6 +207,9 @@ a generator with fuel)
       With only an unpowered electric stove: the feast is dim and says "Needs a working stove or a campfire in the base".
 - [ ] **Two sites:** a stove and seats close together (the kitchen's and the lounge's sites overlap): the checklist shows the
       facility whose stove or seat is nearest to you sideways.
+- [ ] **GUIDE:** Your base's facilities has a Kitchen bullet ("Working stoves cook everything a campfire cooks. ...") where
+      the Campfire one was, and Morale says "Prepare a feast in the Kitchen needs a cook at home and a working stove or a
+      campfire".
 - [ ] **Save and load:** the stoves, levels and speeds are as before; an electric kitchen does not drop a level just after the
       load; a gas stove that was cooking carries on, and so does a powered electric one (no jump in its queue).
 - [ ] **CATUI** (with ZZZ_CATUI installed): open a gas and an electric stove, queue 4 items, close and reopen them, then save
