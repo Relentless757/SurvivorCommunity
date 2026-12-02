@@ -90,7 +90,7 @@ Why: the user recruited a survivor at high morale and, entering the base, he sai
 fumes." - a low-mood greeting. The log: his walk-up greeting was said 0.2 s after he joined, as "member, uneasy",
 from his stranger profile's mood (44); the morale tick that sets a member's mood runs every 5 s. Admit now runs
 `ScMorale.Recompute()` right after she joins, so her mood (and the community's morale with her counted) is current
-before any greeting. Built on branch `gr1` (from `port-3.4` b4e166de); **not deployed**. No protocol change (13), no new
+before any greeting. Built on branch `gr1` (from `port-3.4` b4e166de); **deployed 2026-12-01** (`port-3.4` 254c0e62, DLL 5b2d20b5, with the review fix). No protocol change (13), no new
 Harmony target, no save change.
 
 **Single player** (a save with a home and morale 50 or more; DebugLogging on)
