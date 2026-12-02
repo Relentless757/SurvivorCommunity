@@ -34,7 +34,7 @@ namespace SurvivorCommunity
                 StatusColor = level > 0 ? Good : s.HasSite ? Warn : Off,
                 Sub = tooFar.Length > 0 ? Fmt("scUiFacTooFar", tooFar) : L("scUiFacLoungeSub"),
             };
-            e.Fact("scUiFacLevel", LevelText(level, bought, top), level > 0 ? (level < bought ? Warn : Body) : Off);
+            e.Fact("scUiFacLevel", LevelText(level, bought, top), level > 0 ? (level < bought ? Warn : Body) : bought > 1 ? Warn : Off);
             e.Fact("scUiFacLoungePieces", s.OutTotal > 0 ? Fmt("scUiFacPiecesFar", s.InSite, s.OutTotal) : N(s.InSite),
                    s.OutTotal > 0 ? Warn : s.InSite > 0 ? Body : Off);
             e.Fact("scUiFacMorale", Signed(morale), morale > 0 ? Good : Body);
@@ -80,10 +80,10 @@ namespace SurvivorCommunity
             into.Add(e);
         }
 
-        /// <summary>"2 of 3", "1 of 3 (2 bought)", "None".</summary>
+        /// <summary>"2 of 3", "1 of 3 (2 bought)", "None", "None (2 bought)".</summary>
         private static string LevelText(int level, int bought, int top)
         {
-            if (level <= 0) return L("scUiFacLevelNone");
+            if (level <= 0) return bought > 1 ? Fmt("scUiFacLevelNoneBought", bought) : L("scUiFacLevelNone");   // part 3 (review fix 8): a level bought ahead shows
             return level < bought ? Fmt("scUiFacLevelOfBought", level, top, bought) : Fmt("scUiFacLevelOf", level, top);
         }
 

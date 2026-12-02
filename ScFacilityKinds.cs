@@ -109,6 +109,8 @@ namespace SurvivorCommunity
         public bool HasSite;
         public Vector3i Anchor;
         public int[] In = new int[0], Out = new int[0], Off = new int[0];
+        /// <summary>Part 3 (review fix 5): the pieces not counted now (Off) that lie in the chosen site - the checklist's "TVs switched on".</summary>
+        public int[] OffIn = new int[0];
         public int[] Extra = new int[0];
 
         public int OutTotal { get { int n = 0; foreach (int v in Out) n += v; return n; } }
@@ -321,7 +323,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Server: a powered block's state from its tile entity - lit = powered and switched on (vanilla's own test). known is false
-        /// when there is no TileEntityPoweredBlock at p or it has no power item yet (the server attaches them after a load).
+        /// when there is no TileEntityPoweredBlock at p, it has no power item yet (the server attaches them after a load), or the
+        /// power graph has not stepped since the load (PowerTicked: until then every powered item reads unpowered).
         /// </summary>
         internal static bool PoweredLit(Chunk ch, Vector3i p, out bool known)
         {
@@ -330,6 +333,9 @@ namespace SurvivorCommunity
             {
                 TileEntityPoweredBlock te = ch != null ? ch.GetTileEntity(new Vector3i(p.x & 15, p.y, p.z & 15)) as TileEntityPoweredBlock : null;
                 if (te == null || te.GetPowerItem() == null) return false;
+                // part 3 (review fix 2): the power item is attached when the tile entity is read, but its isPowered is not saved and
+                // reads false until the power graph's first step after the load - unknown until then
+                if (!PowerTicked()) return false;
                 bool lit = te.IsPowered && te.IsToggled;
                 known = true;
                 return lit;
@@ -394,6 +400,7 @@ namespace SurvivorCommunity
         /// <summary>ScScan.Count: one counted chunk's pieces replace its last list (an empty one marks it counted). True when it changed.</summary>
         internal static bool NoteChunk(Community c, long key, List<FacPiece> pieces)
         {
+            if (c.FacLitCounting) c.FacLitRecounted.Add(key);           // part 3: a waiting Lights out hold sees this chunk counted again
             List<FacPiece> now = Normalize(pieces), was;
             if (c.FacPieces.TryGetValue(key, out was) && Same(was, now)) return false;
             c.FacPieces[key] = now;
@@ -410,9 +417,10 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// ScScan.Run, after its pass: the lists of chunks no longer in the zone go (zone = ScanChunks, already trimmed), and the
-        /// zone chunks never counted under FA1 are noted for Derive's "rise, not fall". True when a list went.
+        /// zone chunks never counted under FA1 are noted for Derive's "rise, not fall". Part 3: a waiting Lights out hold is released
+        /// when due (worldTime: the world's time, 0 = unknown: only a full recount releases it). True when a list or the hold went.
         /// </summary>
-        internal static bool AfterScan(Community c, ICollection<long> zoneChunks)
+        internal static bool AfterScan(Community c, ICollection<long> zoneChunks, ulong worldTime)
         {
             bool changed = false;
             if (c.FacPieces.Count > 0)
@@ -426,6 +434,8 @@ namespace SurvivorCommunity
             foreach (long k in zoneChunks) if (!c.FacPieces.ContainsKey(k)) missing++;
             if (missing != c.FacMissing) c.FacDirty = true;      // a held state ("rise, not fall") is worked out again once all are counted
             c.FacMissing = missing;
+            if (CheckLitRelease(c, worldTime)) changed = true;
+            c.FacLitCounting = false;
             if (ScLatrine.KeepClock(c)) changed = true;
             return changed;
         }
@@ -441,41 +451,121 @@ namespace SurvivorCommunity
             c.FacDirty = true;
             c.LatrinePits = 0;
             c.LatrineCleanDay = ScLatrine.NoClock;
-            c.FacLitHeld.Clear();
+            c.LatrineIdleDay = ScLatrine.NoClock;
+            ReleaseLit(c);
         }
 
         // ------------------------------------------------------------------ Lights out (Fable review fix 4) ----
 
         /// <summary>
         /// ScLightsOut.Order (server), before its generators go off: every powered piece lit at the last scan is held lit while the
-        /// order lasts, so a lounge does not lose its TVs to an order the players gave for the night. Returns how many.
+        /// order lasts, so a lounge does not lose its TVs to an order the players gave for the night. A hold still waiting to be
+        /// released (a new order soon after the last one ended) keeps its TVs: the scan may not have seen them on again yet. Returns
+        /// how many.
         /// </summary>
         internal static int HoldLit(Community c)
         {
+            var keep = c.FacLitReleaseBy > 0UL ? new List<Vector3i>(c.FacLitHeld) : new List<Vector3i>();
             c.FacLitHeld.Clear();
             foreach (List<FacPiece> l in c.FacPieces.Values)
                 foreach (FacPiece f in l)
                 {
                     FacKind k = Kind(f.Kind);
-                    if (k != null && k.Powered && (f.Aux & AuxLit) != 0 && !c.FacLitHeld.Contains(f.Pos)) c.FacLitHeld.Add(f.Pos);
+                    if (k == null || !k.Powered) continue;
+                    if (((f.Aux & AuxLit) != 0 || keep.Contains(f.Pos)) && !c.FacLitHeld.Contains(f.Pos)) c.FacLitHeld.Add(f.Pos);
                 }
+            ClearRelease(c);
             c.FacDirty = true;
             return c.FacLitHeld.Count;
         }
 
-        /// <summary>ScLightsOut.End (the lights are back, or the order went with the home): the hold goes.</summary>
+        /// <summary>A hold ends now (released, or a new home).</summary>
         internal static void ReleaseLit(Community c)
         {
-            if (c.FacLitHeld.Count == 0) return;
+            bool had = c.FacLitHeld.Count > 0 || c.FacLitReleaseBy > 0UL;
             c.FacLitHeld.Clear();
+            ClearRelease(c);
+            if (had) c.FacDirty = true;
+        }
+
+        private static void ClearRelease(Community c)
+        {
+            c.FacLitReleaseBy = 0UL;
+            c.FacLitSettleAt = 0f;
+            c.FacLitCounting = false;
+            c.FacLitRecounted.Clear();
+        }
+
+        /// <summary>World time a hold may outlast the order by at most (1000 = one game hour): it can never stick.</summary>
+        public const ulong LitReleaseTicks = 1000UL;
+
+        /// <summary>
+        /// Part 3 (review fix 1). ScLightsOut.End (the lights back at dawn, canceled, or the home moved): the generators are
+        /// switched on in the same call, but the pieces still hold the night's unlit bits until a scan sees the TVs again - up to a
+        /// scan's interval with the lounge a level down. So the hold stays until the first scan, from settleAt on (the session's
+        /// Time.unscaledTime: the power graph's next tick has passed), that counted every held TV's chunk with the power ticking
+        /// (BeginPass, NoteChunk, AfterScan), and at the latest until worldTime + LitReleaseTicks (a part of the base nobody is
+        /// near is never counted). Kept across a save (faclit='s end@T).
+        /// </summary>
+        internal static void ReleaseLitLater(Community c, ulong worldTime, float settleAt)
+        {
+            if (c.FacLitHeld.Count == 0) { ReleaseLit(c); return; }
+            c.FacLitReleaseBy = Math.Max(1UL, worldTime + LitReleaseTicks);
+            c.FacLitSettleAt = settleAt;
+            c.FacLitCounting = false;
+            c.FacLitRecounted.Clear();
             c.FacDirty = true;
         }
 
-        /// <summary>The pieces a facility is worked out from: a held TV (Lights out) reads lit while the order lasts.</summary>
+        /// <summary>The hold applies: Lights out is on, or it has ended and the release is still waiting.</summary>
+        internal static bool HoldActive(Community c)
+        {
+            return c.FacLitHeld.Count > 0 && (c.LightsOutUntil > 0UL || c.FacLitReleaseBy > 0UL);
+        }
+
+        /// <summary>
+        /// Server: the power graph has run since the world loaded - PowerManager.Update only steps on a server with a player in a
+        /// started game, and its first step sets updateTime above 0 for good (0 until then; PowerManager is new for each world).
+        /// Before it, a powered item's isPowered (not saved) still reads false, so a TV's state is not known yet.
+        /// </summary>
+        internal static bool PowerTicked()
+        {
+            try { return PowerManager.HasInstance && PowerManager.Instance.updateTime > 0f; }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>ScScan.Run, before its pass: may this pass's counts release a waiting hold (settled, and the power ticking)?</summary>
+        internal static void BeginPass(Community c, float now, bool powerTicked)
+        {
+            c.FacLitCounting = c.FacLitReleaseBy > 0UL && powerTicked && now >= c.FacLitSettleAt;
+        }
+
+        /// <summary>
+        /// AfterScan: a waiting hold goes once every held TV's chunk was counted in a pass that may release it, or once the world
+        /// time passes FacLitReleaseBy (or lies far before it: the clock set back). True when it went.
+        /// </summary>
+        internal static bool CheckLitRelease(Community c, ulong worldTime)
+        {
+            if (c.FacLitReleaseBy == 0UL) return false;
+            if (c.LightsOutUntil > 0UL) return false;                        // a new order: HoldLit took over
+            bool due = worldTime > 0UL && (worldTime >= c.FacLitReleaseBy || worldTime + 2UL * LitReleaseTicks < c.FacLitReleaseBy);
+            if (!due)
+            {
+                due = true;
+                foreach (Vector3i v in c.FacLitHeld)
+                    if (!c.FacLitRecounted.Contains(WorldChunkCache.MakeChunkKey(World.toChunkXZ(v.x), World.toChunkXZ(v.z)))) { due = false; break; }
+            }
+            if (!due) return false;
+            ScLog.Verbose("lights out: the " + c.FacLitHeld.Count + " held TV(s) released (" + (c.FacLitRecounted.Count > 0 ? "counted again with the power back" : "time") + ")");
+            ReleaseLit(c);
+            return true;
+        }
+
+        /// <summary>The pieces a facility is worked out from: a held TV (Lights out) reads lit while the hold applies.</summary>
         internal static List<FacPiece> PiecesForDerive(Community c)
         {
             List<FacPiece> all = AllPieces(c);
-            if (c.FacLitHeld.Count == 0 || c.LightsOutUntil == 0UL) return all;
+            if (!HoldActive(c)) return all;
             for (int i = 0; i < all.Count; i++)
             {
                 FacPiece f = all[i];
@@ -491,7 +581,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// One facility's best site over every piece the base has (any chunk). Pieces of other facilities are ignored; a powered one
-        /// that is not lit counts nowhere (Off). Not bounded: every counted piece is in. Bounded: each anchor in (x, z, y) order
+        /// that is not lit counts nowhere (Off; OffIn: those in the chosen site). Not bounded: every counted piece is in. Bounded: each anchor in (x, z, y) order
         /// takes the counted pieces with max(|dx|, |dz|) &lt;= Radius and |dy| &lt;= Span; the best is the one whose pieces allow the
         /// highest level, then the one with the most pieces; a tie stays with the first (the lowest x, z, y), so the pick never
         /// flips between two equal rooms. Pure: no game state but the settings the def reads.
@@ -499,9 +589,10 @@ namespace SurvivorCommunity
         public static FacState Pick(FacDef def, IList<FacPiece> all)
         {
             int nk = def.KindIdx.Length;
-            var st = new FacState { Id = def.Id, In = new int[nk], Out = new int[nk], Off = new int[nk] };
+            var st = new FacState { Id = def.Id, In = new int[nk], Out = new int[nk], Off = new int[nk], OffIn = new int[nk] };
             var counted = new List<FacPiece>();
             var slot = new List<int>();
+            var unlit = new List<KeyValuePair<FacPiece, int>>();      // part 3: where the pieces not counted lie (OffIn)
             if (all != null)
             {
                 for (int i = 0; i < all.Count; i++)
@@ -510,13 +601,14 @@ namespace SurvivorCommunity
                     int k = Array.IndexOf(def.KindIdx, f.Kind);
                     if (k < 0) continue;
                     FacKind fk = Kind(f.Kind);
-                    if (fk != null && fk.Powered && (f.Aux & AuxLit) == 0) { st.Off[k]++; continue; }
+                    if (fk != null && fk.Powered && (f.Aux & AuxLit) == 0) { st.Off[k]++; unlit.Add(new KeyValuePair<FacPiece, int>(f, k)); continue; }
                     counted.Add(f);
                     slot.Add(k);
                 }
             }
             if (!def.Bounded)
             {
+                Array.Copy(st.Off, st.OffIn, nk);
                 for (int j = 0; j < counted.Count; j++) st.In[slot[j]]++;
                 st.InSite = counted.Count;
                 st.HasSite = counted.Count > 0;
@@ -574,6 +666,9 @@ namespace SurvivorCommunity
             st.InSite = bestN;
             st.Allowed = bestLv;
             for (int j = 0; j < counted.Count; j++) if (!bestMask[j]) st.Out[slot[j]]++;
+            FacPiece an = counted[bestA];
+            foreach (KeyValuePair<FacPiece, int> u in unlit)
+                if (Math.Abs(u.Key.X - an.X) <= r && Math.Abs(u.Key.Z - an.Z) <= r && Math.Abs(u.Key.Y - an.Y) <= v) st.OffIn[u.Value]++;
             return st;
         }
 
@@ -624,7 +719,7 @@ namespace SurvivorCommunity
         {
             FacDef d = Def(id);
             int nk = d != null ? d.KindIdx.Length : 0;
-            return new FacState { Id = id ?? "", In = new int[nk], Out = new int[nk], Off = new int[nk] };
+            return new FacState { Id = id ?? "", In = new int[nk], Out = new int[nk], Off = new int[nk], OffIn = new int[nk] };
         }
 
         /// <summary>A facility of the community in scope: the server's own working-out, or a client's copy (faclv=). Never null.</summary>
@@ -686,7 +781,7 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ the level kits (user decision 2026-12-01) ----
 
         /// <summary>
-        /// A kit setting read: item:count entries split by ',' (a count left out is 1; counts 1..99). Entries it cannot read are
+        /// A kit setting read: item:count entries split by ',' (a count left out is 1; a count above 99 is 99). Entries it cannot read are
         /// skipped. Pure: whether the items exist is GiveStacks' business (the item list is not loaded when the settings are).
         /// </summary>
         public static List<KeyValuePair<string, int>> ParseKit(string text)
@@ -900,18 +995,29 @@ namespace SurvivorCommunity
                 case "latrinepits": c.LatrinePits = Math.Max(0, Int(val)); break;
                 case "latrineclean":
                 {
-                    // any day, below 0 too (review fix 11); unreadable: no clock
-                    int d;
-                    c.LatrineCleanDay = TryInt(val, out d) && d != ScLatrine.NoClock ? d : ScLatrine.NoClock;
+                    // D[:I] - the clean day, any day, below 0 too (review fix 11; unreadable: no clock), and while there is no latrine the
+                    // day the last one went (part 3, review fix 3: the clock frozen)
+                    string[] f = (val ?? "").Split(':');
+                    int d, idle;
+                    c.LatrineCleanDay = TryInt(f[0], out d) && d != ScLatrine.NoClock ? d : ScLatrine.NoClock;
+                    c.LatrineIdleDay = c.LatrineCleanDay != ScLatrine.NoClock && f.Length > 1 && TryInt(f[1], out idle) && idle != ScLatrine.NoClock ? idle : ScLatrine.NoClock;
                     break;
                 }
                 case "faclit":
-                    // Lights out's held TVs (x,y,z;x,y,z) - server only
+                    // Lights out's held TVs ([end@T;]x,y,z;x,y,z) - server only; end@T: the lights are back, released by world time T
                     c.FacLitHeld.Clear();
+                    c.FacLitReleaseBy = 0UL;
                     foreach (string part in (val ?? "").Split(';'))
                     {
+                        string e = part.Trim();
+                        ulong t;
+                        if (e.StartsWith("end@", StringComparison.Ordinal))
+                        {
+                            if (ulong.TryParse(e.Substring(4), NumberStyles.Integer, CultureInfo.InvariantCulture, out t) && t > 0UL) c.FacLitReleaseBy = t;
+                            continue;
+                        }
                         Vector3i v;
-                        if (TryVec(part, out v) && !c.FacLitHeld.Contains(v)) c.FacLitHeld.Add(v);
+                        if (TryVec(e, out v) && !c.FacLitHeld.Contains(v)) c.FacLitHeld.Add(v);
                     }
                     c.FacDirty = true;
                     break;
@@ -1036,10 +1142,12 @@ namespace SurvivorCommunity
                 if (fl.Length > 0) sb.AppendLine("faclevels=" + fl);
             }
             if (c.LatrinePits > 0) sb.AppendLine("latrinepits=" + I(c.LatrinePits));
-            if (c.LatrineCleanDay != ScLatrine.NoClock) sb.AppendLine("latrineclean=" + I(c.LatrineCleanDay));
-            if (!forClients && c.FacLitHeld.Count > 0 && c.LightsOutUntil > 0UL)
+            if (c.LatrineCleanDay != ScLatrine.NoClock)
+                sb.AppendLine("latrineclean=" + I(c.LatrineCleanDay) + (c.LatrineIdleDay != ScLatrine.NoClock ? ":" + I(c.LatrineIdleDay) : ""));
+            if (!forClients && HoldActive(c))
             {
                 var lit = new StringBuilder();
+                if (c.LightsOutUntil == 0UL) lit.Append("end@").Append(c.FacLitReleaseBy.ToString(CultureInfo.InvariantCulture));   // part 3: released after a scan
                 foreach (Vector3i v in c.FacLitHeld) { if (lit.Length > 0) lit.Append(';'); lit.Append(I(v.x)).Append(',').Append(I(v.y)).Append(',').Append(I(v.z)); }
                 sb.AppendLine("faclit=" + lit);
             }
@@ -1051,7 +1159,7 @@ namespace SurvivorCommunity
         public const string MirrorKey = "faclv";
 
         /// <summary>
-        /// Server, ScMirror.BuildDerivedIn (the community in scope): every facility as id|allowed|insite|site|kind/in/out/off,...|extra,...|ax,ay,az
+        /// Server, ScMirror.BuildDerivedIn (the community in scope): every facility as id|allowed|insite|site|kind/in/out/off/offin,...|extra,...|ax,ay,az
         /// joined by ';' - the only position is a site's anchor (for the checklist HUD; empty with no site). A client never works a
         /// facility out; it reads this (MirrorState).
         /// </summary>
@@ -1079,7 +1187,8 @@ namespace SurvivorCommunity
             {
                 FacKind k = Kind(def.KindIdx[i]);
                 if (i > 0) sb.Append(',');
-                sb.Append(k != null ? k.Id : "?").Append('/').Append(I(At(s.In, i))).Append('/').Append(I(At(s.Out, i))).Append('/').Append(I(At(s.Off, i)));
+                sb.Append(k != null ? k.Id : "?").Append('/').Append(I(At(s.In, i))).Append('/').Append(I(At(s.Out, i))).Append('/').Append(I(At(s.Off, i)))
+                  .Append('/').Append(I(At(s.OffIn, i)));      // part 3: the ones of those in the site
             }
             sb.Append('|');
             if (extra != null) for (int i = 0; i < extra.Length; i++) { if (i > 0) sb.Append(','); sb.Append(I(extra[i])); }
@@ -1120,6 +1229,7 @@ namespace SurvivorCommunity
                         if (q.Length > 1 && TryInt(q[1], out n)) s.In[slot] = Math.Max(0, n);
                         if (q.Length > 2 && TryInt(q[2], out n)) s.Out[slot] = Math.Max(0, n);
                         if (q.Length > 3 && TryInt(q[3], out n)) s.Off[slot] = Math.Max(0, n);
+                        if (q.Length > 4 && TryInt(q[4], out n)) s.OffIn[slot] = Math.Max(0, n);
                     }
                 }
                 if (f.Length > 5 && f[5].Length > 0)
@@ -1169,7 +1279,9 @@ namespace SurvivorCommunity
                   + " zone chunk(s) never counted for pieces" + (c.FacMissing > 0 ? " - each facility may rise, not fall" : "") + "; " + KindCount + " kind(s), "
                   + ScScan.FacPieceTypes + " block type(s) recognized");
             if (c.FacLitHeld.Count > 0)
-                o.Add("  Lights out holds " + c.FacLitHeld.Count + " TV(s) lit (lit when it was ordered)" + (c.LightsOutUntil > 0UL ? "" : " - not in force, ignored"));
+                o.Add("  Lights out holds " + c.FacLitHeld.Count + " TV(s) lit (lit when it was ordered)" + (c.LightsOutUntil > 0UL ? ""
+                      : c.FacLitReleaseBy > 0UL ? " - the lights are back: until a scan sees them again (" + c.FacLitRecounted.Count + " chunk(s) counted so far), by world time " + c.FacLitReleaseBy + " at the latest"
+                      : " - not in force, ignored"));
             foreach (FacDef d in defs)
             {
                 FacState s = State(d.Id);

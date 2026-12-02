@@ -203,6 +203,9 @@ namespace SurvivorCommunity
         /// with their engines in and not by water (one the player switched on meanwhile is left as it is). Returns how many went
         /// back on. Saves the registry and the power graph.
         /// </summary>
+        /// <summary>Round FA1 part 3: a scan this long after the lights come back may release the TVs Lights out held (the power graph steps every 0.16 s).</summary>
+        private const float LitSettleSeconds = 2f;
+
         private static int End(string why)
         {
             Community c = ScRegistry.Community;
@@ -236,7 +239,9 @@ namespace SurvivorCommunity
                 c.LightsOutGens.Clear();
                 c.LightsOutUntil = 0UL;
                 c.LightsOutHome = Vector3i.zero;
-                ScFacilityKinds.ReleaseLit(c);         // round FA1 (review fix 4): the TVs count as they are again
+                // round FA1 (review fix 4): the TVs count as they are again - part 3 (review fix 1): once a scan has seen them with the
+                // power back (the generators above only light them at the power graph's next step), at the latest in a game hour
+                ScFacilityKinds.ReleaseLitLater(c, w != null ? w.worldTime : 0UL, Time.unscaledTime + LitSettleSeconds);
                 ScNoise.RefreshNow();
                 ScRegistry.SaveAtomic();
                 SavePower();

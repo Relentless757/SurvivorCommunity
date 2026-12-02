@@ -736,11 +736,25 @@ namespace SurvivorCommunity
         /// </summary>
         public int LatrineCleanDay = ScLatrine.NoClock;
         /// <summary>
+        /// Round FA1 (part 3, review fix 3): the day the last latrine went (ScLatrine.NoClock: there are latrines, or no clock).
+        /// While it is set the clock is frozen - the days since it count for nothing - so a latrine put back has the days left (or
+        /// the dirt) the old ones had. latrineclean=D:I.
+        /// </summary>
+        public int LatrineIdleDay = ScLatrine.NoClock;
+        /// <summary>
         /// Round FA1 (Fable review fix 4): the powered pieces (TVs) that were lit when Lights out was ordered: they still count
-        /// while it lasts (the generators it switched off are the order's, not the players'), and the list goes when the lights
-        /// come back (ScLightsOut.End). Server only; faclit=x,y,z;... while Lights out is on.
+        /// while it lasts (the generators it switched off are the order's, not the players'). Part 3 (review fix 1): when the lights
+        /// come back (ScLightsOut.End) the hold stays until a scan has counted every held TV's chunk again with the power back on
+        /// (or FacLitReleaseBy passes). Server only; faclit=[end@T;]x,y,z;... while Lights out is on or the release is pending.
         /// </summary>
         public readonly List<Vector3i> FacLitHeld = new List<Vector3i>();
+        /// <summary>Part 3: the world time the held TVs are released by at the latest, once Lights out has ended (0: not ending).</summary>
+        public ulong FacLitReleaseBy;
+        /// <summary>Server, not saved: the session time (Time.unscaledTime) from which a scan's count may release the hold.</summary>
+        internal float FacLitSettleAt;
+        /// <summary>Server, not saved: this pass may release the hold (ScFacilityKinds.BeginPass), and the chunks counted since.</summary>
+        internal bool FacLitCounting;
+        internal readonly HashSet<long> FacLitRecounted = new HashSet<long>();
         /// <summary>Server, not saved: the pieces changed since the facilities were last worked out (ScFacilityKinds.Derive).</summary>
         internal bool FacDirty = true;
         /// <summary>Server, not saved: zone chunks whose pieces were never counted at the last scan (the "rise, not fall" rule).</summary>

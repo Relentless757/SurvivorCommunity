@@ -223,6 +223,7 @@ namespace SurvivorCommunity
                 int beds = 0, facilities = 0, crops = 0, defences = 0, water = 0, chunks = 0, loaded = 0, missing = 0;
                 int medCrops = 0, otherCrops = 0;      // round FP1
                 ScanState st = homes.Current;
+                ScFacilityKinds.BeginPass(c, now0, ScFacilityKinds.PowerTicked());   // round FA1 part 3: may this pass release a Lights out hold
                 st.LastVoxelChunks = st.LastVoxelLayers = 0;
                 st.LastVoxelMs = 0;
                 for (int cx = cxMin; cx <= cxMax; cx++)
@@ -311,7 +312,7 @@ namespace SurvivorCommunity
                     if (dropS.Count > 0) sitesChanged = true;
                 }
                 // round FA1: the facility pieces of chunks that left the zone go, and the zone chunks never counted for pieces are noted
-                if (ScFacilityKinds.AfterScan(c, visited)) facChanged = true;
+                if (ScFacilityKinds.AfterScan(c, visited, w.worldTime)) facChanged = true;
 
                 // part of the zone has never been seen: a total may rise, not fall
                 if (missing > 0)

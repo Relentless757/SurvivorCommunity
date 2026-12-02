@@ -203,8 +203,9 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round FA1: a facility level's kit (item:count,item:count; "" or "none": nothing). An entry it cannot read is left out with
-        /// one warning; whether the items exist is checked when the kit is given (the item list loads after the settings).
+        /// Round FA1: a facility level's kit (item:count,item:count; "" or "none": nothing). An entry it cannot read is left out, and a count
+        /// above 99 is kept as 99, each with a warning; whether the items exist is checked when the kit is given (the item list loads
+        /// after the settings).
         /// </summary>
         private static void ParseKit(DynamicProperties p, string key, ref string v)
         {
@@ -215,7 +216,16 @@ namespace SurvivorCommunity
             var ok = ScFacilityKinds.ParseKit(raw);
             int entries = 0;
             foreach (string part in raw.Split(',')) if (part.Trim().Length > 0) entries++;
-            if (ok.Count < entries) ScLog.Warn("config " + key + "=" + raw + ": " + (entries - ok.Count) + " entry(ies) are not item:count (1..99) - left out");
+            if (ok.Count < entries) ScLog.Warn("config " + key + "=" + raw + ": " + (entries - ok.Count) + " entry(ies) are not item or item:count (a count of 1 or more) - left out");
+            // part 3 (review fix 7): a count above 99 is kept as 99, not left out - say so
+            int over = 0;
+            foreach (string part in raw.Split(','))
+            {
+                string[] f = part.Trim().Split(':');
+                int n;
+                if (f.Length == 2 && f[0].Trim().Length > 0 && int.TryParse(f[1].Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out n) && n > 99) over++;
+            }
+            if (over > 0) ScLog.Warn("config " + key + "=" + raw + ": " + over + " count(s) above 99 - 99 given");
             var parts = new List<string>();
             foreach (KeyValuePair<string, int> e in ok) parts.Add(e.Key + ":" + e.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
             v = string.Join(",", parts.ToArray());

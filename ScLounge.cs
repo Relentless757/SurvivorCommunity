@@ -62,7 +62,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The rows for a state, the level bought, the top and the stockpile's materials (pure but for the words): the pieces the
-        /// target level needs (seats and TVs that are on, in the room), buying it when it is above the level bought, the TVs that
+        /// target level needs (seats and TVs that are on, in the room), buying it when it is above the level bought, the room's TVs that
         /// are off, and the pieces too far away to count; at the top, "Top level reached".
         /// </summary>
         public static List<FacCheck> ChecklistFor(FacState s, int bought, int top, int materials)
@@ -85,7 +85,7 @@ namespace SurvivorCommunity
             int tv = d != null ? Array.IndexOf(d.KindIdx, ScFacilityKinds.Kind(ScFacilityKinds.KindTv).Index) : -1;
             if (tv >= 0)
             {
-                int on = tv < s.In.Length ? s.In[tv] : 0, off = tv < s.Off.Length ? s.Off[tv] : 0;
+                int on = tv < s.In.Length ? s.In[tv] : 0, off = tv < s.OffIn.Length ? s.OffIn[tv] : 0;   // part 3 (review fix 5): the TVs off in this room only
                 if (on + off > 0) o.Add(new FacCheck(string.Format(Localization.Get("scFacHudTvs"), on, on + off), off == 0 ? FacCheck.Done : FacCheck.Todo));
             }
             string far = ScFacilityKinds.CountsText(Id, s.Out);

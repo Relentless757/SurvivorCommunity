@@ -1397,6 +1397,7 @@ scUiFacLoungeSub,UI,Menu,,,,Where the community unwinds
 scUiFacTooFar,UI,Menu,,,,{0} too far away
 scUiFacLevelNone,UI,Menu,,,,None
 scUiFacLevelOfBought,UI,Menu,,,,{0} of {1} ({2} bought)
+scUiFacLevelNoneBought,UI,Menu,,,,None ({0} bought)
 scUiFacLoungePieces,UI,Menu,,,,In the lounge
 scUiFacPiecesFar,UI,Menu,,,,{0} ({1} too far away)
 scUiFacLoungeAbout,UI,Menu,,,,"Seats (couches, armchairs, office chairs, bar stools, benches, pews, camp and folding chairs) and powered TVs that are switched on make a lounge. The pieces within {0} blocks of a seat, and {1} blocks up or down, count as one room; only the best room counts. Levels 1, 2 and 3 need {2}, {3} and {4} pieces. Level 1 is free; levels 2 and 3 are bought here with materials, before the room is ready too, and each comes with the seats it adds."
@@ -1440,6 +1441,7 @@ scLatNoneToClean,UI,Menu,,,,There are no latrines to clean.
 scLatNeverDirty,UI,Menu,,,,The latrines never get dirty here (LatrineDirtyDays is 0): there is nothing to clean.
 scLatNotDirty,UI,Menu,,,,The latrines aren't dirty yet: {0} more days.
 scLatNotDirtyOne,UI,Menu,,,,The latrines aren't dirty yet: 1 more day.
+scLatNotDirtyYet,UI,Menu,,,,The latrines aren't dirty yet.
 scLatCleanNoWater,UI,Menu,,,,Cleaning the latrines takes {0} water ({2} latrines); the stockpile has {1}.
 scLatCleaned,UI,Menu,,,,"The latrines are clean ({0} of them, -{1} water). They stay clean for {2} days."
 scLatPitsOff,UI,Menu,,,,Pit latrines are switched off (LatrinePitsMax in the settings).
