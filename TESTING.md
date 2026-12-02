@@ -91,6 +91,28 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round kf1 (2026-12-02): stove flames and glows where the models are
+
+Why: in game the gas stove's flames floated more than a block above the burners (the user's screenshot). KS1's offsets assumed a
+model's origin is its block's floor; it is the block's center (vanilla places a 1x1 model at the block position plus 0.5 on
+each axis), and vanilla's "gas range" is a flat cooktop on its block's floor, so y 0.93 put the flames about 1.4 m over the
+burners, plus `candle_flame`'s own 0.23 m (its flame sits that far above the particle's root). The electric stoves' glow (y
+0.98) sat above their control panels and the wall ovens' (0.35, 0.25) inside the oven body. **Fix (XML only,
+`Config/blocks.xml`; no code, the DLL is KS1's):** offsets measured from vanilla 3.4's meshes (`appliances.bundle`,
+`lootcontainers.bundle`): the four burners at x +-0.235, z 0.148 and -0.135 with the flame 2-3 cm above the burner caps (y
+-0.7 = the caps' -0.50 + 0.03 - 0.229); the electric glow at (0, 0.6, 0.1), 0.11 above the middle of the cooktop (y 0.49); the
+wall ovens' at (0, -0.1, 0.66), in front of the door (z 0.54) at the oven's middle. **Checked:** the meshes' vertices and
+colliders read with UnityPy (the cooktop's collider is y -0.525 to -0.445 on a 0.96 m square), vanilla's placement code
+(`Chunk`, `BlockShapeModelEntity.GetRotatedOffset`), every XML patch replayed on vanilla 3.4 and every harness on KS1's DLL.
+**What only the game can show:** how the flames and glows look now.
+
+- [ ] **Gas stoves** (white, gray and black): queue a meal: one flame on each of the four burners, sitting on the burner (not
+      above it, not sunk in the counter). Place one facing each of the four ways: the flames turn with it.
+- [ ] **Electric stoves** (old and modern) with a powered plug, cooking: the glow lights the cooktop from just above its
+      middle, not above the control panel.
+- [ ] **Wall ovens** (each color) with a powered plug, cooking: the glow lights the oven's door from the front, at
+      mid-height.
+
 ## Round KS1 (2026-12-02): working stoves, the appliance plug and the Kitchen
 
 Why: the facilities plan's Kitchen round (KS1: section 2b, revisions 2-7, decisions 7, 39-42, 47-49 and 52-68, and the kitchen
@@ -121,7 +143,7 @@ full ones) and its cost, the speed rule and its caps, the plug's touch rule on s
 checklist rows, the meta2 level, the keys on every real save and the FA1 build reading them, and each review fix; `fa1h`, 267
 checks; every
 earlier harness; every XML patch replayed on vanilla 3.4, the stove windows and groups included). **What only the game can
-show:** where the flames and the glow sit on each model (the offsets are a first guess), the plug's stand-in model (a fuse
+show:** where the flames and the glow sit on each model (measured in round kf1, above), the plug's stand-in model (a fuse
 box), the fridges' hum switching, the repair radial on real POI stoves, members fetching gas and cooking at a stove, the
 speed in real crafting, the checklist where the kitchen and the lounge overlap, other UI mods' look of the stove windows, and
 multiplayer.

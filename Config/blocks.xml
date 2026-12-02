@@ -3317,7 +3317,11 @@
 	     fuel slot and need SC's appliance plug against them (the window says so). Lit only while cooking: flames on the burners
 	     and a quiet fire loop for gas (StoveFlames: model-local offsets of candle_flame copies), a warm point light for electric
 	     (StoveGlow: r,g,b,range,intensity at StoveGlowOffset). Heat like a campfire while cooking (HeatMap*); no warmth buff.
-	     The offsets are a first guess: checked in game (TESTING.md, round KS1).
+	     The offsets are measured from vanilla's meshes (round kf1): a model's origin is its block's center (y -0.5 is the
+	     floor) and +z its front. The gas range is a flat cooktop (top y -0.445; burner caps y -0.50 at x +-0.235, z 0.148 and
+	     -0.135); candle_flame shows its flame 0.229 above each offset, so the offsets sit 0.229 below the flame. The electric
+	     stoves' cooktop is at y 0.49 (the glow 0.11 above its middle); the wall ovens' front is at z 0.54 (the glow in front
+	     of the door, at the oven's middle).
 	     CreativeMode None: they come from the stove helper below, crafted at a workbench (recipes.xml), or from repairing a
 	     vanilla stove (StoveRepairMap). -->
 	<append xpath="/blocks">
@@ -3333,7 +3337,7 @@
 			<property name="StoveEnergy" value="gas" />
 			<property name="StoveFuel" value="ammoGasCan" />
 			<property name="StoveFlameParticle" value="candle_flame" />
-			<property name="StoveFlames" value="-0.2,0.93,-0.17;0.2,0.93,-0.17;-0.2,0.93,0.17;0.2,0.93,0.17" />
+			<property name="StoveFlames" value="-0.235,-0.7,0.148;0.235,-0.7,0.148;-0.235,-0.7,-0.135;0.235,-0.7,-0.135" />
 			<property name="StoveLoop" value="FireSmallLoop" />
 			<property name="DescriptionKey" value="scStoveGasDesc" />
 			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
@@ -3365,7 +3369,7 @@
 			<property name="StoveEnergy" value="gas" />
 			<property name="StoveFuel" value="ammoGasCan" />
 			<property name="StoveFlameParticle" value="candle_flame" />
-			<property name="StoveFlames" value="-0.2,0.93,-0.17;0.2,0.93,-0.17;-0.2,0.93,0.17;0.2,0.93,0.17" />
+			<property name="StoveFlames" value="-0.235,-0.7,0.148;0.235,-0.7,0.148;-0.235,-0.7,-0.135;0.235,-0.7,-0.135" />
 			<property name="StoveLoop" value="FireSmallLoop" />
 			<property name="DescriptionKey" value="scStoveGasDesc" />
 			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
@@ -3397,7 +3401,7 @@
 			<property name="StoveEnergy" value="gas" />
 			<property name="StoveFuel" value="ammoGasCan" />
 			<property name="StoveFlameParticle" value="candle_flame" />
-			<property name="StoveFlames" value="-0.2,0.93,-0.17;0.2,0.93,-0.17;-0.2,0.93,0.17;0.2,0.93,0.17" />
+			<property name="StoveFlames" value="-0.235,-0.7,0.148;0.235,-0.7,0.148;-0.235,-0.7,-0.135;0.235,-0.7,-0.135" />
 			<property name="StoveLoop" value="FireSmallLoop" />
 			<property name="DescriptionKey" value="scStoveGasDesc" />
 			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
@@ -3428,7 +3432,7 @@
 			<property name="WorkstationWindow" value="workstation_scStovePower" />
 			<property name="StoveEnergy" value="power" />
 			<property name="StoveGlow" value="1,0.45,0.2,1.2,1.5" />
-			<property name="StoveGlowOffset" value="0,0.98,0.05" />
+			<property name="StoveGlowOffset" value="0,0.6,0.1" />
 			<property name="CustomIcon" value="cntStoveOldVer1Closed" />
 			<property name="DescriptionKey" value="scStoveElectricDesc" />
 			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
@@ -3459,7 +3463,7 @@
 			<property name="WorkstationWindow" value="workstation_scStovePower" />
 			<property name="StoveEnergy" value="power" />
 			<property name="StoveGlow" value="1,0.45,0.2,1.2,1.5" />
-			<property name="StoveGlowOffset" value="0,0.98,0.05" />
+			<property name="StoveGlowOffset" value="0,0.6,0.1" />
 			<property name="CustomIcon" value="cntStoveModernVer1Closed" />
 			<property name="DescriptionKey" value="scStoveElectricDesc" />
 			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
@@ -3490,7 +3494,7 @@
 			<property name="WorkstationWindow" value="workstation_scStovePower" />
 			<property name="StoveEnergy" value="power" />
 			<property name="StoveGlow" value="1,0.55,0.25,1,1.2" />
-			<property name="StoveGlowOffset" value="0,0.35,0.25" />
+			<property name="StoveGlowOffset" value="0,-0.1,0.66" />
 			<property name="CustomIcon" value="cntwallOvenFullWhite" />
 			<property name="DescriptionKey" value="scWallOvenDesc" />
 			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
@@ -3521,7 +3525,7 @@
 			<property name="WorkstationWindow" value="workstation_scStovePower" />
 			<property name="StoveEnergy" value="power" />
 			<property name="StoveGlow" value="1,0.55,0.25,1,1.2" />
-			<property name="StoveGlowOffset" value="0,0.35,0.25" />
+			<property name="StoveGlowOffset" value="0,-0.1,0.66" />
 			<property name="CustomIcon" value="cntwallOvenFullGrey" />
 			<property name="DescriptionKey" value="scWallOvenDesc" />
 			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
@@ -3552,7 +3556,7 @@
 			<property name="WorkstationWindow" value="workstation_scStovePower" />
 			<property name="StoveEnergy" value="power" />
 			<property name="StoveGlow" value="1,0.55,0.25,1,1.2" />
-			<property name="StoveGlowOffset" value="0,0.35,0.25" />
+			<property name="StoveGlowOffset" value="0,-0.1,0.66" />
 			<property name="CustomIcon" value="cntwallOvenFullBlack" />
 			<property name="DescriptionKey" value="scWallOvenDesc" />
 			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />

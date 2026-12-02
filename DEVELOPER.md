@@ -5751,7 +5751,10 @@ review's three included). No new save key.
   with its own `Workstation` class block (`CraftingAreaRecipes campfire`, modules `tools,output` plus `fuel` for gas) and the
   campfire's category tabs (`Config/ui_display.xml`, one `crafting_category_list` per stove). Properties: `StoveEnergy`
   (gas|power), `StoveFuel` (default `ammoGasCan`), `StoveFlameParticle` / `StoveFlames` (model-local offsets), `StoveLoop`,
-  `StoveGlow` (r,g,b,range,intensity) / `StoveGlowOffset`. `CreativeMode None`: the helper `scStoveHelper` (variant helper)
+  `StoveGlow` (r,g,b,range,intensity) / `StoveGlowOffset`. Model-local means from the block's **center** (vanilla puts a 1x1
+  model's root at the block position + 0.5 on each axis; y -0.5 is the floor) with +z the model's front, and a flame offset is
+  the particle's root, not its flame (`candle_flame` shows 0.229 above it); round kf1 measured the offsets from the meshes
+  (`Config/blocks.xml`, the KS1 comment). `CreativeMode None`: the helper `scStoveHelper` (variant helper)
   places them. Heat like a campfire (`HeatMap*`), no `ActiveRadiusEffects` (no warmth).
   - **Lit only while cooking** (K2, `TileEntityWorkstation.UpdateLightState` prefix): the server writes meta 15 / 0 - gas:
     burning with an item queued; power: plugged with an item queued; a client's copy never writes it. The look comes from that
