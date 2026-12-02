@@ -5,7 +5,7 @@ using System.Globalization;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// Round LG1 (2026-12-02; FACILITIES_PLAN.md revision 8, decision 80, without the piano): the config keys of recreation
+    /// Round LG1 (2026-12-02; FACILITIES_PLAN.md revision 8, decision 80): the config keys of recreation
     /// (ScRecreation) - game night at the video game console, the pool tournament, card night - and the Recreation morale part.
     /// Config/blocks.xml, block ConfigSurvivorCommunity, right after the KS1 kitchen keys; each key is commented there.
     /// </summary>
@@ -31,7 +31,7 @@ namespace SurvivorCommunity
         /// <summary>The pool tournament: the morale (times the entertainer's multiplier), for this many game hours, once a game day.</summary>
         public static int PoolMorale = 6;
         public static float PoolHours = 2f;
-        /// <summary>The tournament needs this many residents at home.</summary>
+        /// <summary>The tournament needs this many residents at home who are not down (ScRecreation.UpAtHome).</summary>
         public static int PoolMinResidents = 2;
         /// <summary>The winner's mood lifts this much for the rest of the day (0: no winner's lift).</summary>
         public static int PoolWinnerMood = 5;

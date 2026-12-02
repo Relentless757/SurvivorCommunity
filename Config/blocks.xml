@@ -373,8 +373,8 @@
 			     switched on), both in the Lounge's site (LoungeRadius sideways and FacilitySpan up or down of its seat):
 			     +GameNightMorale for GameNightHours. Lights out's hold does not count as lit here.
 			     THE POOL TOURNAMENT: a pool table (PoolTableBlocks, prefixes; vanilla's, crafted at a workbench) in the Lounge's site
-			     and PoolMinResidents residents at home: +PoolMorale for PoolHours. A random resident at home wins it: her mood lifts
-			     PoolWinnerMood for the rest of the game day (0: no winner's lift).
+			     and PoolMinResidents residents at home who are not down (asleep ones count): +PoolMorale for PoolHours. A random one
+			     of them wins it: her mood lifts PoolWinnerMood for the rest of the game day (0: no winner's lift).
 			     CARD NIGHT: Cards and Board Games (CardNightItems, exact item names; SC's scGameBox, crafted in the backpack) in any
 			     container in the base (the boxes linked storage would link; looked through every 10 s while the base is loaded), a
 			     Lounge of level CardNightLoungeLevel or more (0: none), from CardNightFromHour up to (not at) CardNightToHour (24:
@@ -3674,13 +3674,12 @@
 	<!-- Round LG1 (2026-12-02): the video game console - SC's own model (Resources/SCGameConsole.unity3d, prefab SC_GameConsole,
 	     built by Tools/build_console_bundle.py; about 0.57 x 0.12 x 0.6 m with its gamepad), a small table prop set up like
 	     vanilla's desktop PC: it stands on whatever it is placed on and faces the player who places it. In the Lounge's site and
-	     beside a lit TV it is what game night needs (GameConsoleBlocks). Crafted at a workbench (recipes.xml); the desktop PC's
-	     icon stands in until SC has its own. -->
+	     beside a lit TV it is what game night needs (GameConsoleBlocks). Crafted at a workbench (recipes.xml). No CustomIcon:
+	     the block's name is its icon, UIAtlases/ItemIconAtlas/scGameConsole.png (160 x 160). -->
 	<append xpath="/blocks">
 		<block name="scGameConsole">
 			<property name="Extends" value="decoEntityMetalMaster" param1="RepairItems,CustomIcon" />
 			<property name="CreativeMode" value="Player" />
-			<property name="CustomIcon" value="decoComputerDeskTopPC" />
 			<property name="DescriptionKey" value="scGameConsoleDesc" />
 			<property name="Model" value="#@modfolder:Resources/SCGameConsole.unity3d?SC_GameConsole" />
 			<property name="ModelOffset" value="0,0,0" />

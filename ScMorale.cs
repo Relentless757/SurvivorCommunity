@@ -296,7 +296,12 @@ namespace SurvivorCommunity
             if (p.Lounge != 0) sb.Append('\n').Append(Term("scMoraleLounge", p.Lounge));            // round FA1
             if (p.Latrines != 0) sb.Append('\n').Append(Term("scMoraleLatrines", p.Latrines));
             if (p.FacilityCut > 0) sb.Append('\n').Append(string.Format(Localization.Get("scMoraleFacilityCap"), ScConfig.FacilityMoraleCap, p.FacilityCut));
-            if (p.Recreation != 0) sb.Append('\n').Append(Term("scMoraleRecreation", p.Recreation)).Append(" (").Append(ScRecreation.ActiveText()).Append(')');   // round LG1
+            if (p.Recreation != 0)                                  // round LG1: the activities running in brackets, none when there is none
+            {
+                string running = ScRecreation.ActiveText();
+                sb.Append('\n').Append(Term("scMoraleRecreation", p.Recreation));
+                if (running.Length > 0) sb.Append(" (").Append(running).Append(')');
+            }
             sb.Append('\n').Append(Term("scMoraleSupplies", p.Supplies));
             if (p.Traits != 0) sb.Append('\n').Append(Term("scMoraleTraits", p.Traits));
             if (p.Deaths != 0) sb.Append('\n').Append(Term("scMoraleDeaths", p.Deaths));

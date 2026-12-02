@@ -15,13 +15,14 @@ namespace SurvivorCommunity
     }
 
     /// <summary>
-    /// Round LG1 (2026-12-02; FACILITIES_PLAN.md revision 8, decision 80 - the piano was dropped by the user the same day): the
-    /// Lounge's recreation. Three activities, each once a game day, none costing supplies, each a morale boost for a few game
-    /// hours times the Lounge's entertainer multiplier (ScLifeSkills.LoungeMoraleMult, rounded half up as ScLounge.MoraleAt):
+    /// Round LG1 (2026-12-02; FACILITIES_PLAN.md revision 8, decision 80): the Lounge's recreation. Three activities, each once
+    /// a game day, none costing supplies, each a morale boost for a few game hours times the Lounge's entertainer multiplier
+    /// (ScLifeSkills.LoungeMoraleMult, rounded half up as ScLounge.MoraleAt):
     ///  - Game night (Game): a video game console (GameConsoleBlocks, SC's scGameConsole) within GameNightTvDistance blocks of a
     ///    lit TV - powered and switched on at the last scan, never a TV Lights out only holds lit - both in the Lounge's site.
-    ///  - The pool tournament (Pool): a pool table (PoolTableBlocks) in the Lounge's site and PoolMinResidents residents at home;
-    ///    one of them, picked at random, wins and has PoolWinnerMood on her mood for the rest of the day (ScHidden's mood terms).
+    ///  - The pool tournament (Pool): a pool table (PoolTableBlocks) in the Lounge's site and PoolMinResidents residents at home
+    ///    and not down (UpAtHome; asleep ones count); one of them, picked at random, wins and has PoolWinnerMood on her mood
+    ///    for the rest of the day (ScHidden's mood terms).
     ///  - Card night (Cards): from CardNightFromHour to CardNightToHour, a Lounge of CardNightLoungeLevel, and a game box
     ///    (CardNightItems) in any of the base's containers (the boxes linked storage links, ScStorage.Linkable; read only).
     /// The boosts add up in their own morale part, Recreation, at most RecreationMoraleCap and outside FacilityMoraleCap. The
@@ -152,6 +153,17 @@ namespace SurvivorCommunity
             return o;
         }
 
+        /// <summary>
+        /// The residents at home and not down (ScDowned.MemberDown) - the pool tournament's players: its gate and its winner.
+        /// Asleep ones count. A member whose body is not loaded is not down.
+        /// </summary>
+        public static List<Member> UpAtHome()
+        {
+            List<Member> o = AtHome();
+            o.RemoveAll(ScDowned.MemberDown);
+            return o;
+        }
+
         /// <summary>Is the boost of this activity running now?</summary>
         public static bool Running(string id, out RecBoost b)
         {
@@ -244,7 +256,8 @@ namespace SurvivorCommunity
             }
             if (id == Pool)
             {
-                if (home < ScConfig.PoolMinResidents) return string.Format(Localization.Get("scRecFewHome"), name, ScConfig.PoolMinResidents, home);
+                int up = UpAtHome().Count;          // a downed resident does not play
+                if (up < ScConfig.PoolMinResidents) return string.Format(Localization.Get("scRecFewHome"), name, ScConfig.PoolMinResidents, up);
                 if (!lounge.HasSite) return string.Format(Localization.Get("scRecNeedLounge"), name);
                 if (Fact(f, XTables) <= 0) return Localization.Get("scRecPoolNoTable");
                 return null;
@@ -286,7 +299,7 @@ namespace SurvivorCommunity
                 ulong until = Begin(id, amount);
                 if (id == Pool)
                 {
-                    List<Member> home = AtHome();
+                    List<Member> home = UpAtHome();
                     winner = home.Count > 0 ? home[UnityEngine.Random.Range(0, home.Count)] : null;
                     if (winner != null && ScConfig.PoolWinnerMood > 0)
                         ScHidden.AddMoodMod(winner, WinnerWhy, "", ScConfig.PoolWinnerMood, ScCommunity.Today + 1);   // gone at the next rollover
@@ -352,6 +365,7 @@ namespace SurvivorCommunity
                             if (timeUp) ScPlayers.TellCommunityKey("scRecOver_" + id, "");
                             ScLog.Out("recreation: " + id + (timeUp ? " is over" : " dropped (it ended more than a day ahead: the clock was set back)"));
                         }
+                        ScRegistry.SaveAtomic();            // saved now, so a load does not tell "is over" again
                         ScMorale.Recompute();
                     }
                 }
@@ -504,7 +518,7 @@ namespace SurvivorCommunity
                 string won = "";
                 if (id == Pool)
                 {
-                    List<Member> home = AtHome();
+                    List<Member> home = UpAtHome();
                     Member winner = home.Count > 0 ? home[UnityEngine.Random.Range(0, home.Count)] : null;
                     if (winner != null && ScConfig.PoolWinnerMood > 0) ScHidden.AddMoodMod(winner, WinnerWhy, "", ScConfig.PoolWinnerMood, ScCommunity.Today + 1);
                     if (winner != null) won = ", " + winner.Name + " won";

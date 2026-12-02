@@ -181,7 +181,7 @@ public static class BuildScGameConsole
     {
         var mi = AssetImporter.GetAtPath(path) as ModelImporter;
         if (mi == null) throw new System.Exception("no model importer for " + path);
-        // The file's values taken as metres (the tool wrote them scaled already), no materials from the file, the file's
+        // The file's values taken as meters (the tool wrote them scaled already), no materials from the file, the file's
         // normals, Mikk tangents for the normal map, and welding off, which keeps each corner on its own UV.
         mi.useFileScale = false;
         mi.globalScale = 1f;
