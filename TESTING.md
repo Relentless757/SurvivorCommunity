@@ -93,7 +93,7 @@ reading off (the power graph's first step after the load). **The latrines' clock
 has the days left, or the dirt, the old ones had when the last went. The checklist's "TVs switched on" row counts only the
 TVs in the room. Clean the latrines no longer says "0 more days" when they have no cleaning day yet. The Level fact says
 "None (2 bought)" for a level bought ahead of the room. A kit setting's count above 99 is now reported as "99 given". Built
-on branch `fa1`, DLL c79853c0; **not deployed**. Still **protocol 14**. Save keys: `latrineclean=D:I` while there is no
+on branch `fa1`, DLL c79853c0; **deployed 2026-12-01** (`port-3.4` 03042b8a, DLL c79853c0). Still **protocol 14**. Save keys: `latrineclean=D:I` while there is no
 latrine (I: the day the last one went), `faclit=end@T;...` while a hold waits after the lights came back. Checked offline
 (`fa1h`, 267 checks: the hold's release - too soon, power not stepping, chunk not counted, counted, an hour later (a TV
 nobody counted again keeps its lit state, a recounted one the scan's), the clock set back, a new order, a save; the power graph not stepped; the frozen clock and its save; the room's TVs only; the "no
@@ -127,7 +127,7 @@ The **sectional armchairs** count as seats. A TV's lit state now comes from its 
 the block's light bit, which a reload could leave on for a switched-off TV. The latrines' cleaning day is **kept when every
 latrine is gone**, and a new home starts it over (and the pits); **Clean the latrines works only once they are dirty**. A
 zone that changed shape no longer keeps counting a chunk it left. Built on branch `fa1`, DLL 56a18e85, then part 3's (above)
-30210ea5; **not deployed**.
+30210ea5; **deployed 2026-12-01** with part 3 (DLL c79853c0).
 Still **protocol 14**. New save key `faclit=` (server only, while Lights out is on); `faclv=` gains the room's anchor. Checked
 offline (`fa1h`, now 234 checks: the kits, the tile entity's lit state on a faked server, the anchor, buying ahead, the
 clock, the refusals, Lights out's hold, the checklist, the scan's drops), with every earlier harness, and the panel's XUi
@@ -196,7 +196,7 @@ and 8 pieces, +2/+4/+6 morale, more with an entertainer; level 1 free, levels 2 
 **Latrines** (porta potties anywhere in the base plus one pit; 1 per 6 members from 4 members; +2 morale with enough, -2 per
 one short; dirty after 3 days without cleaning). **The round of drinks moved to the Lounge and needs one.** Facilities, the
 lounge and the latrines give at most +20 morale together. New: **Powered TVs** and **Porta Potties**, both crafted at a
-workbench. Built on branch `fa1` (from `port-3.4` e56ef17f), DLL 73c32c52, then part 2's (above) 56a18e85; **not deployed**. **Protocol 14** (was 13): every
+workbench. Built on branch `fa1` (from `port-3.4` e56ef17f), DLL 73c32c52, then part 2's (above) 56a18e85; **deployed 2026-12-01** with parts 2 and 3 (`port-3.4` 03042b8a, DLL c79853c0). **Protocol 14** (was 13): every
 machine needs this build. No new Harmony target (257 of 257 resolve). New save keys `facpieces=` (server only),
 `faclevels=`, `latrinepits=`, `latrineclean=`; an older build drops them (bought lounge levels and pits are lost). Checked
 offline (`fa1h`, 180 checks: every vanilla block name classified, the room picker on made-up bases, chunk borders and
