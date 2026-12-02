@@ -561,6 +561,15 @@
     <Compile Include="ScFacilityTabKitchen.cs" />
     <Compile Include="XUiC_ScStove.cs" />
   </ItemGroup>
+  <!-- round FA2a (2026-12-02): the Infirmary (cabinet, beds, equipment, Treat everyone, Dry out), latrine sickness and the
+       once-a-day facility actions' days - 3.4 only -->
+  <ItemGroup Condition="'$(ScGame)'=='34'">
+    <Compile Include="ScConfigInfirmary.cs" />
+    <Compile Include="ScFacDays.cs" />
+    <Compile Include="ScInfirmary.cs" />
+    <Compile Include="ScSickness.cs" />
+    <Compile Include="ScFacilityTabInfirmary.cs" />
+  </ItemGroup>
   <!-- round MP2 (part W): the server's side of the community window, the Facilities tab, the Watch post and well radials -->
   <ItemGroup Condition="'$(ScGame)'=='34'">
     <Compile Include="ScActionsWindow.cs" />

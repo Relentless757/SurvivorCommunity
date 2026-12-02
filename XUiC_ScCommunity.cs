@@ -1746,6 +1746,12 @@ namespace SurvivorCommunity
             if (held.Length > 0) s += " (" + held + ")";
             if (m.Injured) s += " + " + Localization.Get("scStInjured");
 #if SC_V34
+            // round FA2a: "+ Sick (2 days)", "+ Drying out (day 2 of 5)"
+            string sickText = ScSickness.StatusText(m);
+            if (sickText.Length > 0) s += " + " + sickText;
+            if (ScInfirmary.DryingOut(m)) s += " + " + string.Format(Localization.Get("scStDryOut"), m.DryOut + 1, ScConfig.DryOutDays);
+#endif
+#if SC_V34
             // round nc1 (D3): after a revive, 0-XNPCCore's re-down window - going down again while it runs is a real death
             string fragile = ScDowned.FragileText(m, brief);
             if (fragile != null) s += " + " + fragile;
@@ -1850,6 +1856,9 @@ namespace SurvivorCommunity
         {
             var sb = new StringBuilder();
             if (withInjured && m.Injured) sb.Append(Localization.Get("scWinInjured"));
+#if SC_V34
+            if (ScSickness.IsSick(m)) { if (sb.Length > 0) sb.Append(", "); sb.Append(ScSickness.StatusText(m)); }   // round FA2a
+#endif
             if (c.Hungry) { if (sb.Length > 0) sb.Append(", "); sb.Append(Localization.Get("scWinHungry")); }
             if (c.Thirsty) { if (sb.Length > 0) sb.Append(", "); sb.Append(Localization.Get("scWinThirsty")); }
             if (c.ThreatMemberId == m.Id) { if (sb.Length > 0) sb.Append(", "); sb.Append(Localization.Get("scWinThreat")); }
@@ -1862,6 +1871,9 @@ namespace SurvivorCommunity
             if (m == null) return "";
             return ScMorale.StatusText(m) + " - " + string.Format(Localization.Get("scWinMood"), m.Mood, ScMorale.MoodWord(m.Mood))
                    + (m.Injured ? " - " + Localization.Get("scWinInjured") : "")
+#if SC_V34
+                   + (ScSickness.IsSick(m) ? " - " + ScSickness.StatusText(m) : "")     // round FA2a: "Sick (2 days)"
+#endif
                    + (m.Status == MemberStatus.OnRun ? " - " + ScRuns.StatusLine(m) : "")
                    + (m.Status == MemberStatus.Transit ? " - " + ScGarrison.TransitLine(m) : "");   // round op1
         }
@@ -1877,6 +1889,9 @@ namespace SurvivorCommunity
         {
             if (m == null) return "0,0,0,0";
             if (m.Injured) return selected ? "190,110,110,255" : "140,80,80,255";
+#if SC_V34
+            if (ScSickness.IsSick(m)) return selected ? "190,110,110,255" : "140,80,80,255";   // round FA2a: the sick like the injured
+#endif
             switch (m.Status)
             {
                 case MemberStatus.Following:

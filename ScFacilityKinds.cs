@@ -187,6 +187,7 @@ namespace SurvivorCommunity
                 Extras = s => ScLatrine.Extras(s),
             });
             ScKitchen.Register();      // round KS1: the stoves, the fridges and the Kitchen
+            ScInfirmary.Register();    // round FA2a: the cabinets, beds, IV stands, sinks, X-ray viewers, curtains and the Infirmary
         }
 
         // ------------------------------------------------------------------ the registry ----
@@ -1354,6 +1355,7 @@ namespace SurvivorCommunity
                 o.Add(sb.ToString());
                 if (d.Id == Latrine) o.Add("    " + ScLatrine.ConsoleLine());
                 if (d.Id == ScKitchen.Id) o.Add("    " + ScKitchen.ConsoleLine());
+                if (d.Id == ScInfirmary.Id) { o.Add("    " + ScInfirmary.ConsoleLine()); o.Add("    " + ScSickness.ConsoleLine()); }   // round FA2a
             }
             if (pieces)
             {

@@ -480,6 +480,9 @@ namespace SurvivorCommunity
             if (m.Status != MemberStatus.Resident || ScMissing.IsMissing(m)) { error = "scWatchNotHome"; return false; }
             if (m.Injured) { error = "scWatchInjured"; return false; }
 #if SC_V34
+            if (ScSickness.IsSick(m)) { error = "scWatchSick"; return false; }      // round FA2a: latrine sickness
+#endif
+#if SC_V34
             if (ScDowned.RefuseVerb(m)) { error = "scDownedBusy"; return false; }   // round U2: no watch for a downed member
 #endif
             if (ScConfig.RefusesForMood(m)) { error = "scRefuseMood"; return false; }   // P2: never by default
@@ -896,6 +899,9 @@ namespace SurvivorCommunity
                     if (!ScConfig.WatchPosts) why = "WatchPosts is off";
                     else if (m.Status != MemberStatus.Resident) why = "no longer living at home (" + m.Status + ")";
                     else if (m.Injured) { why = "injured (no meds for them)"; key = "scWatchInjured"; }   // D4: hurt in a fight without the player
+#if SC_V34
+                    else if (ScSickness.IsSick(m)) { why = "sick (latrine sickness)"; key = "scWatchSick"; }   // round FA2a: she fell sick on watch
+#endif
                     else if (!c.HasHome || !c.WatchPosts.Contains(m.WatchPost)) { why = "the post is no Watch post any more"; key = "scWatchPostGone"; }
                     else if (t >= m.WatchStart + ShiftTicks) { why = "the shift is over"; key = "scWatchShiftOver"; full = true; }
                     if (why != null) End(m, null, key, full, why, player);

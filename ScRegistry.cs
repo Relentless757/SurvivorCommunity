@@ -1849,6 +1849,7 @@ namespace SurvivorCommunity
                 case "scansites": case "lightsout": case "lastattack": case "towers": ScFacilityTab.ParseKey(c, key, val); break;
                 // round FA1: the new facilities' pieces (server only), bought levels, pits and the latrines' clean clock (keys an older build ignores)
                 case "facpieces": case "faclevels": case "latrinepits": case "latrineclean": case "faclit": ScFacilityKinds.ParseKey(c, key, val); break;
+                case "facday": ScFacDays.Parse(c, val); break;      // round FA2a: the once-a-day facility actions (a key an older build ignores)
                 case "grudge": ScRelations.ParseGrudge(c, val); break;           // round MP6 (part relations): a player its people hold a grudge against
                 // round IN1: each player's Influence with the community (infl=pid:balance[:g]) and its shared pool while on (inflpool=N);
                 // an older build has no case for them (this switch has no default), so it ignores them and drops them at its next save
@@ -1958,6 +1959,9 @@ namespace SurvivorCommunity
                 case "revealed": ScHidden.DecodeRevealed(m, val); break;
                 case "moodmods": ScHidden.DecodeMoodMods(m, val); break;
                 case "hstate": ScHidden.DecodeState(m, val); break;
+                // round FA2a: latrine sickness's days left and Dry out's days done (keys older builds ignore; absent = well, not drying out)
+                case "sick": { int n; if (int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) m.Sick = Math.Max(0, Math.Min(n, 365)); break; }
+                case "dryout": { int n; if (int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) m.DryOut = n < 0 ? -1 : Math.Min(n, 365); break; }
 #endif
                 case "run":
                 {
@@ -2499,6 +2503,7 @@ namespace SurvivorCommunity
             if (c.RationDay >= 0) sb.AppendLine("rationday=" + c.RationDay);
             ScFacilityTab.WriteKeys(c, sb);       // round m1f: scansites=, lightsout=, lastattack=, towers=
             ScFacilityKinds.WriteKeys(c, sb, forClients);   // round FA1: facpieces= (never to a client), faclevels=, latrinepits=, latrineclean=
+            ScFacDays.Write(c, sb);                         // round FA2a: facday= (clients too: Treat everyone's button)
             ScRelations.WriteGrudges(sb, c, forClients);    // round MP6 (part relations): grudge= (never to a client)
             ScInfluence.Write(sb, c, forClients);           // round IN1: inflpool= and infl= (never to a client)
             if (legacy) WriteEnclaveIds(sb, WorldState);                   // round MP6 (core): enclaveid=, enclaveseed= (the world's)
@@ -2985,6 +2990,8 @@ namespace SurvivorCommunity
                 string hstate = ScHidden.EncodeState(m);
                 if (hstate != null) sb.AppendLine("hstate=" + Clean(hstate));
             }
+            if (m.Sick > 0) sb.AppendLine("sick=" + m.Sick.ToString(CultureInfo.InvariantCulture));        // round FA2a (clients too)
+            if (m.DryOut >= 0) sb.AppendLine("dryout=" + m.DryOut.ToString(CultureInfo.InvariantCulture)); // round FA2a (clients too)
 #else
             if (m.Traits.Count > 0) sb.AppendLine("traits=" + string.Join(",", m.Traits.ToArray()));
 #endif

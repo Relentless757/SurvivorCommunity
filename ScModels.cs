@@ -297,6 +297,17 @@ namespace SurvivorCommunity
         /// and a second reveal never add them twice. Saved in hstate=.
         /// </summary>
         public readonly List<string> HiddenSkills = new List<string>();
+        // ---- round FA2a (the Infirmary and latrine sickness: ScSickness, ScInfirmary) ----
+        /// <summary>
+        /// Round FA2a: the days she stays sick (latrine sickness, ScSickness; 0 = well), counted down at each rollover. Saved as
+        /// sick=N (clients get it: "Sick (2 days)"); an older build ignores the key and she is well there.
+        /// </summary>
+        public int Sick;
+        /// <summary>
+        /// Round FA2a: Dry out (ScInfirmary) - the days she has spent drying out in the Infirmary, -1 = not drying out. Saved as
+        /// dryout=N while she is (clients get it); an older build ignores the key and she stops.
+        /// </summary>
+        public int DryOut = -1;
 #endif
         /// <summary>
         /// The rounds for their gun they carried when last seen (ScAmmo: ammo item name -> count, the inventory window plus
@@ -761,6 +772,11 @@ namespace SurvivorCommunity
         internal int FacMissing;
         /// <summary>Server, not saved: each facility as last worked out (ScFacilityKinds.Derive), by facility id.</summary>
         internal Dictionary<string, FacState> FacStates;
+        /// <summary>
+        /// Round FA2a (ScFacDays): the world day each once-a-day facility action was last used, by id (facday=infirmary:12,...; the
+        /// Infirmary's Treat everyone). Clients get it too. Unknown ids are kept.
+        /// </summary>
+        public readonly Dictionary<string, int> FacDays = new Dictionary<string, int>(StringComparer.Ordinal);
 
         public int Get(Resource r) { return Stock[(int)r]; }
         public void Set(Resource r, int v) { Stock[(int)r] = Math.Max(0, v); }

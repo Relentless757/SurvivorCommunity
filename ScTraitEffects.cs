@@ -31,6 +31,7 @@ namespace SurvivorCommunity
             switch (feature)
             {
                 case Lounge: return true;          // round FA1: the Lounge (ScLounge), Entertainment's multiplier is live
+                case Latrine: return ScConfig.LatrineSickness;   // round FA2a: latrine sickness (ScSickness), Iron Stomach's immunity is live
                 default: return false;
             }
         }
@@ -162,7 +163,7 @@ namespace SurvivorCommunity
             return 1f - miss;
         }
 
-        /// <summary>Iron Stomach - for #8's latrine sickness (inert now): her chance of it x this; 0 = immune.</summary>
+        /// <summary>Iron Stomach - latrine sickness (round FA2a, ScSickness.Roll): her chance of it x this; 0 = immune.</summary>
         public static float SicknessMult(Member m)
         {
             float f = 1f;
@@ -254,6 +255,7 @@ namespace SurvivorCommunity
             foreach (Member m in ScRegistry.Members.Values)
             {
                 if (m.Status != MemberStatus.Resident || m.Injured) continue;
+                if (ScSickness.IsSick(m)) continue;          // round FA2a: the sick are not fit to defend (ScDefence.Rating)
                 for (int i = 0; i < m.Traits.Count; i++)
                 {
                     TraitDef t = ScTraits.Find(m.Traits[i]);

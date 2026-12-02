@@ -1709,6 +1709,7 @@ namespace SurvivorCommunity
             ResetRetreat();                        // round rt1 (ScConfigRetreat.cs): hurt members retreat inside / kite (round k5)
             ResetFacilities();                     // round m1f (ScConfigFacilities.cs): Lights out, Watch fatigue, Salvage
             ResetKitchen();                        // round KS1 (ScConfigKitchen.cs): working stoves, the plug, the Kitchen
+            ResetInfirmary();                      // round FA2a (ScConfigInfirmary.cs): the Infirmary, latrine sickness, Dry out
             ResetNames();                          // round 30 (ScConfigNames.cs): streamer names
             ResetSkins();                          // round 31 (ScConfigSkins.cs): skin-matched voices and hair colors
 #if SC_V34
@@ -2948,6 +2949,7 @@ namespace SurvivorCommunity
                 ParseRetreat(p);                   // round rt1 (ScConfigRetreat.cs): hurt members retreat inside / kite (round k5)
                 ParseFacilities(p);                // round m1f (ScConfigFacilities.cs): Lights out, Watch fatigue, Salvage
                 ParseKitchen(p);                   // round KS1 (ScConfigKitchen.cs): working stoves, the plug, the Kitchen
+                ParseInfirmary(p);                 // round FA2a (ScConfigInfirmary.cs): the Infirmary, latrine sickness, Dry out
                 ParseNames(p);                     // round 30 (ScConfigNames.cs): streamer names
                 ParseSkins(p);                     // round 31 (ScConfigSkins.cs): skin-matched voices and hair colors
 #if SC_V34
@@ -3263,6 +3265,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: base defense BD1 " + FacilitiesLine());   // round m1f (ScConfigFacilities.cs)
                 ScLog.Out("config: facilities FA1 " + NewFacilitiesLine());   // round FA1 (ScConfigFacilities.cs): the Lounge, the Latrine
                 ScLog.Out("config: kitchen KS1 " + KitchenLine());   // round KS1 (ScConfigKitchen.cs): working stoves, the plug, the Kitchen
+                ScLog.Out("config: infirmary FA2a " + InfirmaryLine());   // round FA2a (ScConfigInfirmary.cs): the Infirmary, latrine sickness, Dry out
                 ScLog.Out("config: life skills " + LifeSkillsLine());   // round m1t (ScConfigTraits.cs); ms/m1all
                 ScLog.Out("config: medical restock " + MedsLine());   // round md1 (ScMedic.Restock)
                 ScLog.Out("config: healing " + HealLine());   // round k2 (ScMedic)

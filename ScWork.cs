@@ -262,6 +262,9 @@ namespace SurvivorCommunity
             if (ScWatch.OnWatch(m)) { error = "scWatchBusy"; return false; }
             if (npc == null || npc.IsDead() || npc.Buffs == null) { error = "scNotLoaded"; return false; }
             if (ScDowned.RefuseVerb(m)) { error = "scDownedBusy"; return false; }   // round U2: no shift starts on a downed member
+#if SC_V34
+            if (ScSickness.IsSick(m)) { error = "scWorkSick"; return false; }       // round FA2a: latrine sickness
+#endif
             if (!ScXnpc.HasXnpcLevels(npc) || !HasWorkPackage(npc)) { error = "scWorkCantCraft"; return false; }
             if (!ScZone.HasHome || !ScZone.Contains(npc.GetBlockPosition()) || !ScZone.Contains(player.GetBlockPosition())) { error = "scWorkNotHome"; return false; }
             return true;

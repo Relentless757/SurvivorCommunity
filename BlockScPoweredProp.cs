@@ -19,7 +19,10 @@ using UnityEngine.Scripting;
 ///   PoweredChild (name)    - a child GameObject of the model, active only while on;
 ///   PoweredLoop (sound)    - a sounds.xml loop played from the model only while on (a vanilla AudioPlayer, which stops by
 ///                            itself when the model goes: chunk unload, pickup, destruction);
-///   MuteModelAudio (bool)  - the model's own AudioPlayers silent while off (a fridge model's hum).
+///   MuteModelAudio (bool)  - the model's own AudioPlayers silent while off (a fridge model's hum);
+///   PoweredLight (bool)    - round FA2a: the model's own light (its MainLight / "Point light" LightLOD, as vanilla's
+///                            BlockPoweredLight drives it) on only while on - SC's X-ray viewer, vanilla's always-lit display
+///                            model made a powered consumer.
 /// SurvivorCommunity.ScPoweredLook, a component on the model, does the work and puts the model back as the prefab made it
 /// when the game pools it, because a pooled model can go to another block that uses the same prefab.
 /// </summary>
@@ -33,6 +36,8 @@ public class BlockScPoweredProp : BlockPowered
     public string PoweredChild;
     public string PoweredLoop;
     public bool MuteModelAudio;
+    /// <summary>Round FA2a: the model's LightLOD follows the on bit (PoweredLight).</summary>
+    public bool PoweredLight;
     /// <summary>Round KS1: the four properties as the shared look description (SurvivorCommunity.ScPoweredLook shows it).</summary>
     public SurvivorCommunity.ScLookSpec Look = new SurvivorCommunity.ScLookSpec();
 
@@ -52,6 +57,7 @@ public class BlockScPoweredProp : BlockPowered
         base.Init();
         Properties.ParseBool("PoweredEmission", ref PoweredEmission);
         Properties.ParseBool("MuteModelAudio", ref MuteModelAudio);
+        Properties.ParseBool("PoweredLight", ref PoweredLight);      // round FA2a
         PoweredChild = Prop("PoweredChild");
         PoweredLoop = Prop("PoweredLoop");
         Look = new SurvivorCommunity.ScLookSpec { Emission = PoweredEmission, Child = PoweredChild, Loop = PoweredLoop, MuteModelAudio = MuteModelAudio };
@@ -143,11 +149,15 @@ public class BlockScPoweredProp : BlockPowered
     public override void OnBlockValueChanged(WorldBase _world, Chunk _chunk, Vector3i _blockPos, BlockValue _oldBlockValue, BlockValue _newBlockValue)
     {
         base.OnBlockValueChanged(_world, _chunk, _blockPos, _oldBlockValue, _newBlockValue);
-        if (_newBlockValue.ischild || !HasLook || GameManager.IsDedicatedServer || !ThreadManager.IsMainThread()) return;
+        if (_newBlockValue.ischild || (!HasLook && !PoweredLight) || GameManager.IsDedicatedServer || !ThreadManager.IsMainThread()) return;
         try
         {
             BlockEntityData bed = _chunk != null ? _chunk.GetBlockEntity(_blockPos) : null;
-            if (bed != null && bed.bHasTransform && bed.transform != null) Show(bed.transform, IsOn(_newBlockValue));
+            if (bed != null && bed.bHasTransform && bed.transform != null)
+            {
+                if (HasLook) Show(bed.transform, IsOn(_newBlockValue));
+                if (PoweredLight) SwitchLight(_world, _blockPos, _newBlockValue, bed);     // round FA2a
+            }
         }
         catch (Exception e)
         {
@@ -159,14 +169,49 @@ public class BlockScPoweredProp : BlockPowered
     public override void OnBlockEntityTransformAfterActivated(WorldBase _world, Vector3i _blockPos, BlockValue _blockValue, BlockEntityData _ebcd)
     {
         base.OnBlockEntityTransformAfterActivated(_world, _blockPos, _blockValue, _ebcd);
-        if (_blockValue.ischild || !HasLook || GameManager.IsDedicatedServer) return;
+        if (_blockValue.ischild || (!HasLook && !PoweredLight) || GameManager.IsDedicatedServer) return;
         try
         {
-            if (_ebcd != null && _ebcd.transform != null) Show(_ebcd.transform, IsOn(_blockValue));
+            if (_ebcd != null && _ebcd.transform != null)
+            {
+                if (HasLook) Show(_ebcd.transform, IsOn(_blockValue));
+                if (PoweredLight) SwitchLight(_world, _blockPos, _blockValue, _ebcd);    // round FA2a
+            }
         }
         catch (Exception e)
         {
             SurvivorCommunity.ScLog.Once("powered-prop-model", e);
+        }
+    }
+
+    /// <summary>The model's light children vanilla's BlockPoweredLight switches (updateLightState).</summary>
+    private static readonly string[] LightChildren = { "MainLight", "Point light" };
+
+    /// <summary>
+    /// Round FA2a (PoweredLight): vanilla BlockPoweredLight.updateLightState's switch - on = the on bit and, with a powered tile
+    /// entity, its switch (IsToggled) - for the MainLight and "Point light" LightLODs (any LightLOD in the model when it has
+    /// neither). SetBlockEntityData lets the LightLOD read the block's bit 2 itself when it wakes (LightLOD.CheckInitialBlock).
+    /// </summary>
+    private void SwitchLight(WorldBase _world, Vector3i _blockPos, BlockValue _blockValue, BlockEntityData _bed)
+    {
+        bool on = IsOn(_blockValue);
+        TileEntityPoweredBlock te = _world != null ? _world.GetTileEntity(_blockPos) as TileEntityPoweredBlock : null;
+        if (te != null) on = on && te.IsToggled;
+        bool any = false;
+        foreach (string n in LightChildren)
+        {
+            Transform t = _bed.transform.Find(n);
+            LightLOD l = t != null ? t.GetComponent<LightLOD>() : null;
+            if (l == null) continue;
+            l.SwitchOnOff(on);
+            l.SetBlockEntityData(_bed);
+            any = true;
+        }
+        if (any) return;
+        foreach (LightLOD l in _bed.transform.GetComponentsInChildren<LightLOD>(true))
+        {
+            l.SwitchOnOff(on);
+            l.SetBlockEntityData(_bed);
         }
     }
 

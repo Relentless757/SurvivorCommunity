@@ -44,6 +44,9 @@ namespace SurvivorCommunity
             if (ScDowned.RefuseVerb(m)) { error = "scDownedBusy"; return false; }   // round U2: no run for a downed member (mining too)
 #endif
             if (m.Injured) { error = "scRunInjured"; return false; }
+#if SC_V34
+            if (ScSickness.IsSick(m)) { error = "scRunSick"; return false; }      // round FA2a: latrine sickness
+#endif
             if (ScConfig.RefusesForMood(m)) { error = "scRefuseMood"; return false; }   // P2: never by default
             if (Runners() >= ScConfig.MaxRunners) { error = "scRunTooMany"; return false; }
             return true;

@@ -63,15 +63,24 @@ namespace SurvivorCommunity
             float s = ScConfig.BaseDefenceBase;
             Line(why, "base", ScConfig.BaseDefenceBase);
             int fit = 0, stars = 0, injured = 0;
+#if SC_V34
+            int sick = 0;                                     // round FA2a: latrine sickness - not fit to defend
+#endif
             foreach (Member m in ScRegistry.Members.Values)
             {
                 if (m.Status != MemberStatus.Resident) continue;
                 if (m.Injured) { injured++; continue; }
+#if SC_V34
+                if (ScSickness.IsSick(m)) { sick++; continue; }
+#endif
                 fit++;
                 stars += Math.Max(0, m.Stars(Skill.Fighting) + m.Stars(Skill.Shooting) - 2);
             }
             s += ScConfig.BaseDefencePerResident * fit;
             Line(why, fit + " fit resident(s)" + (injured > 0 ? " (" + injured + " injured: none)" : ""), ScConfig.BaseDefencePerResident * fit);
+#if SC_V34
+            if (sick > 0) Line(why, sick + " sick resident(s): none (round FA2a, latrine sickness)", 0);
+#endif
             s += ScConfig.BaseDefencePerCombatStar * stars;
             Line(why, stars + " combat star(s) above 2 (Fighting + Shooting)", ScConfig.BaseDefencePerCombatStar * stars);
 #if SC_V34
