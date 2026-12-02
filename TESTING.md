@@ -112,8 +112,10 @@ fading; the gas stoves' `0.06,0.24,1,0.06` adds about (0.035, 0.08, 0.24) a part
 UnityPy (the cooktop's collider is y -0.525 to -0.445 on a 0.96 m square), vanilla's placement code (`Chunk`,
 `BlockShapeModelEntity.GetRotatedOffset`), vanilla's `LightLOD` (it writes a light's intensity and range, never its color),
 the game's particle shader (no soft-particle variant is compiled, so nothing fades the flames near the cooktop),
-every XML patch replayed on vanilla 3.4 and every harness. **What only the game can show:** how the flames and glows look now;
-the blue's exact shade may need one more pass.
+every XML patch replayed on vanilla 3.4 and every harness. Built on branch `kf1` (from `port-3.4` 00bcdbb0), DLL c405ec42;
+**deployed 2026-12-02** (`port-3.4` 2e897e12). Protocol 15 unchanged, no new Harmony target (272 of 272 resolve), no new save
+key; a machine on KS1's DLL still joins, its stoves just keep the old pink flames. **What only the game can show:** how the
+flames and glows look now; the blue's exact shade may need one more pass.
 
 - [ ] **Gas stoves** (white, gray and black): with gas cans in the fuel slot, queue a meal: one blue flame on each of the four
       burners, sitting on the burner (not above it, not sunk in the counter), and a soft blue light. Place one facing each of
