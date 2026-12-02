@@ -11,7 +11,8 @@ namespace SurvivorCommunity
     /// (Community.DrinksLeft, counted down here by the ticker while the game runs unpaused, saved with the registry), once
     /// per game day (DrinksDay). Meant for the days after a death. Host only.
     /// Round m1f: the Activities tab is gone - each activity is an action of the facility that hosts it (All's fifth column,
-    /// a ScFacilityTab entry id), shown on the Facilities tab. The round of drinks is the campfire's for now (the Lounge's later).
+    /// a ScFacilityTab entry id), shown on the Facilities tab. Round FA1 (decision 11): the round of drinks is the Lounge's, and
+    /// needs one (WhyNotDrinks: no Lounge, no round); the feast and rationing stay at the campfire.
     /// Round fd1 (the user 2026-11-21), two more on the campfire, the base's food crafting station:
     ///   "Prepare a feast" - with a cook at home (the best one's level) and a campfire in the base, FeastFood food buys
     ///   +FeastMorale morale and +FeastStamina max stamina (each cook level above the first adds FeastMoralePerLevel and
@@ -34,7 +35,7 @@ namespace SurvivorCommunity
         /// <summary>The activities: id, name and description keys, icon, and the Facilities tab entry that hosts it (round m1f).</summary>
         public static readonly string[][] All =
         {
-            new[] { Drinks, "scActDrinks", "scActDrinksDesc", "ui_game_symbol_beer", ScFacilityTab.Campfire },
+            new[] { Drinks, "scActDrinks", "scActDrinksDesc", "ui_game_symbol_beer", ScFacilityTab.Lounge },           // round FA1: the Lounge's
             new[] { Feast, "scActFeast", "scActFeastDesc", "ui_game_symbol_fork", ScFacilityTab.Campfire },          // round fd1
             new[] { Ration, "scActRation", "scActRationDesc", "ui_game_symbol_hunger", ScFacilityTab.Campfire },
         };
@@ -311,6 +312,7 @@ namespace SurvivorCommunity
             if (ScRegistry.Members.Count == 0) return Localization.Get("scActNoMembers");
             Community c = ScRegistry.Community;
             if (c.DrinksDay == ScCommunity.Today) return Localization.Get(DrinksActive ? "scActDrinksRunning" : "scActDrinksToday");
+            if (!ScLounge.Has()) return string.Format(Localization.Get("scActDrinksNoLounge"), ScConfig.LoungeLevelPieces[0]);   // round FA1 (decision 11)
             if (c.Get(Resource.Luxury) < ScConfig.DrinksLuxury || c.Get(Resource.Food) < ScConfig.DrinksFood)
                 return string.Format(Localization.Get("scActDrinksShort"), ScConfig.DrinksLuxury, ScConfig.DrinksFood, c.Get(Resource.Luxury), c.Get(Resource.Food));
             return null;

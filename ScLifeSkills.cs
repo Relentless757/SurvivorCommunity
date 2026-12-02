@@ -20,8 +20,8 @@ namespace SurvivorCommunity
     ///   Recon               the radio's scouting marks ReconScoutCount (5) sites instead of RadioScoutCount (3).
     ///   Fitness             the gym's bonus: waits for #8 (inert).
     ///   Firearms Instructor the range's bonus: waits for #8 (inert).
-    ///   Entertainment       the lounge's morale waits for #8; until then a round of drinks lifts morale one more per two of
-    ///                       her stars (rounded up: +1 at 1-2, +4 at 7).
+    ///   Entertainment       a round of drinks lifts morale one more per two of her stars (rounded up: +1 at 1-2, +4 at 7);
+    ///                       round FA1: the Lounge's morale x(1 + 0.1 per star) (LoungeMoraleMult).
     /// "Her" is the best of that life skill at home (ScSkills.BestSpecialist: a resident, not out on a run). Host only.
     /// </summary>
     public static class ScLifeSkills
@@ -260,8 +260,18 @@ namespace SurvivorCommunity
             Pay(who, ScConfig.LifeSkillUseXp);
         }
 
-        /// <summary>#8's lounge (inert now): its morale x this with an entertainer at home.</summary>
-        public static float LoungeMoraleMult() { return 1f; }
+        /// <summary>
+        /// Round FA1 (the Lounge, ScLounge): its morale x this - 1 + EntertainmentLoungePerStar (0.1) per star of the best
+        /// entertainer at home (1 with none; 1.7 with a 7-star one). who: that entertainer, or null.
+        /// </summary>
+        public static float LoungeMoraleMult(out Member who)
+        {
+            int stars = ScSkills.BestSpecialist(Specialty.Entertainment, out who);
+            if (stars <= 0 || ScConfig.EntertainmentLoungePerStar <= 0f) { who = null; return 1f; }
+            return 1f + ScConfig.EntertainmentLoungePerStar * Math.Min(Member.MaxStars, stars);
+        }
+
+        public static float LoungeMoraleMult() { Member who; return LoungeMoraleMult(out who); }
 
         // ------------------------------------------------------------------ Fitness, Firearms Instructor, the wall (inert) ----
 

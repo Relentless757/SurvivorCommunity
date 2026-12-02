@@ -47,6 +47,9 @@ namespace SurvivorCommunity
         /// is in a chunk's model list), 0 for every other type. Built with kinds.
         /// </summary>
         private static byte[] voxelKinds;
+        /// <summary>Round FA1: each block type's facility piece kind (ScFacilityKinds.KindOf; 0 none), beside kinds and checked on its own,
+        /// so a type can be a bed and a facility piece at once (a later round's hospital bed). Built with kinds.</summary>
+        private static byte[] facKinds;
         /// <summary>Round FP1: a voxel crop type pays (food or medicinal: the pass runs at all); one has an id under 256 (a layer
         /// with no 24-bit array can hold it, so such layers are not skipped); the pass threw once (off for the world).</summary>
         private static bool voxelPays, voxelLowIds, voxelBroken;
@@ -125,6 +128,8 @@ namespace SurvivorCommunity
         /// <summary>Block types: CropTypes every counted crop (food, medicinal, other); round FP1: the medicinal, other, wild ones and
         /// the ones the voxel pass counts (not model blocks). VoxelActive: the pass runs (a paying kind has such a type).</summary>
         public static int BedTypes, FacilityTypes, CropTypes, MedCropTypes, OtherCropTypes, WildCropTypes, VoxelCropTypes;
+        /// <summary>Round FA1: block types that are facility pieces (seats, powered TVs, porta potties).</summary>
+        public static int FacPieceTypes;
         public static bool VoxelActive { get { return voxelPays && !voxelBroken; } }
 
         /// <summary>Per-world reset (ModEvents.GameStarting): the block table belongs to the old Block.list.</summary>
@@ -133,6 +138,8 @@ namespace SurvivorCommunity
             tableFor = null;
             kinds = null;
             voxelKinds = null;                     // round FP1
+            facKinds = null;                       // round FA1
+            FacPieceTypes = 0;
             voxelPays = voxelLowIds = voxelBroken = false;
             homes.Reset();                         // round MP6 (part H): every community's last run, chunks, cells (round rt1) and figures
             BedTypes = FacilityTypes = CropTypes = MedCropTypes = OtherCropTypes = WildCropTypes = VoxelCropTypes = 0;
@@ -172,6 +179,7 @@ namespace SurvivorCommunity
                     homes.Current.Voxel.Clear();
                     bedCells.Clear();                  // round rt1: the shelter seeds belong to the old home too
                     stationCells.Clear();
+                    ScFacilityKinds.ForgetHome(c);     // round FA1: the facility pieces too
                     c.ScanHome = c.Home;
                     c.HasScanHome = true;
                 }
@@ -207,6 +215,7 @@ namespace SurvivorCommunity
                 visited.Clear();
 
                 sitesChanged = false;                  // round m1f
+                facChanged = false;                    // round FA1
                 pending.Clear();
                 List<long> fresh = w.newlyLoadedChunksThisUpdate;
                 if (fresh != null) lock (fresh) { for (int i = 0; i < fresh.Count; i++) pending.Add(fresh[i]); }
@@ -302,6 +311,8 @@ namespace SurvivorCommunity
                     for (int i = 0; i < dropS.Count; i++) c.ScanSites.Remove(dropS[i]);
                     if (dropS.Count > 0) sitesChanged = true;
                 }
+                // round FA1: the facility pieces of chunks that left the zone go, and the zone chunks never counted for pieces are noted
+                if (ScFacilityKinds.AfterScan(c, visited)) facChanged = true;
 
                 // part of the zone has never been seen: a total may rise, not fall
                 if (missing > 0)
@@ -316,7 +327,8 @@ namespace SurvivorCommunity
                 }
                 bool changed = beds != c.Beds || facilities != c.Facilities || crops != c.Crops || defences != c.HomeDefences || water != c.HomeWater
                                || medCrops != c.MedCrops || otherCrops != c.OtherCrops      // round FP1
-                               || sitesChanged;      // round m1f: a station swapped for another, a well upgraded
+                               || sitesChanged       // round m1f: a station swapped for another, a well upgraded
+                               || facChanged;        // round FA1: a facility piece placed, removed, turned or switched on/off
                 c.Beds = beds;
                 c.Facilities = facilities;
                 c.Crops = crops;
@@ -401,12 +413,19 @@ namespace SurvivorCommunity
             med += vMed;
             other += vOther;
             var stubs = ch.blockEntityStubs;
-            if (stubs == null) return n;
+            if (stubs == null)
+            {
+                // round FA1: no model blocks at all - counted, with no facility pieces
+                if (ScFacilityKinds.NoteChunk(ScRegistry.Community, WorldChunkCache.MakeChunkKey(cx, cz), null)) facChanged = true;
+                return n;
+            }
             List<BlockEntityData> list = stubs.list;
             byte[] k = kinds;
             List<Vector3i> dews = null;
             List<Vector3i> beds = null, stations = null;   // round rt1 (I6): positions only, the counts are unchanged
             List<KeyValuePair<Vector3i, string>> sites = null;   // round m1f: the Facilities tab's stations, water and radios
+            List<FacPiece> pieces = null;                          // round FA1: the facility pieces (seats, powered TVs, porta potties)
+            byte[] fk = facKinds;
             long key = WorldChunkCache.MakeChunkKey(cx, cz);
             for (int i = 0; i < list.Count; i++)
             {
@@ -418,13 +437,15 @@ namespace SurvivorCommunity
                 if (t <= 0 || t >= k.Length) continue;
                 byte kind = k[t];
                 bool fac = ScFacilities.IsFacility(t);
-                if (kind == KNone && !fac) continue;
+                byte piece = fk != null && t < fk.Length ? fk[t] : (byte)0;     // round FA1
+                if (kind == KNone && !fac && piece == 0) continue;
                 Vector3i p = d.pos;
                 if (fac && ScFacilities.IsDew(t)) { if (dews == null) dews = new List<Vector3i>(); dews.Add(p); }
                 if (r > 0 && (Math.Abs(p.x - home.x) > r || Math.Abs(p.z - home.z) > r)) continue;
                 if (!ScZone.Contains(p)) continue;
                 if (fac) water += ScFacilities.WaterAt(p, bv);
                 if (fac || kind == KFacility || kind == KRadio) (sites ?? (sites = new List<KeyValuePair<Vector3i, string>>())).Add(new KeyValuePair<Vector3i, string>(p, SiteName(t)));
+                if (piece != 0) (pieces ?? (pieces = new List<FacPiece>())).Add(ScFacilityKinds.MakePiece(ch, piece, p, bv));   // round FA1
                 switch (kind)
                 {
                     case KBed: n[2]++; (beds ?? (beds = new List<Vector3i>())).Add(p); break;
@@ -440,6 +461,7 @@ namespace SurvivorCommunity
             if (beds != null) bedCells[key] = beds; else bedCells.Remove(key);
             if (stations != null) stationCells[key] = stations; else stationCells.Remove(key);
             NoteSites(key, sites);                       // round m1f
+            if (ScFacilityKinds.NoteChunk(ScRegistry.Community, key, pieces)) facChanged = true;   // round FA1: an empty list marks it counted
             // a dew collector picked up or broken: its level goes with it (this chunk's entries only - it is loaded and settled)
             Dictionary<Vector3i, int> levels = ScRegistry.Community.DewLevels;
             if (levels.Count > 0)
@@ -465,6 +487,8 @@ namespace SurvivorCommunity
 
         /// <summary>Set by a scan whose site lists differ from the saved ones (the registry is saved then, as for a count change).</summary>
         private static bool sitesChanged;
+        /// <summary>Round FA1: set by a scan whose facility pieces differ from the saved ones (or whose clean clock moved).</summary>
+        private static bool facChanged;
 
         private static string SiteName(int type)
         {
@@ -555,6 +579,9 @@ namespace SurvivorCommunity
             }
             kinds = k;
             voxelKinds = vk;
+            int pieceT;
+            facKinds = ScFacilityKinds.BuildTable(list, out pieceT);      // round FA1
+            FacPieceTypes = pieceT;
             voxelPays = pays;
             voxelLowIds = low;
             tableFor = list;
@@ -562,7 +589,7 @@ namespace SurvivorCommunity
             MedCropTypes = medT; OtherCropTypes = otherT; WildCropTypes = wildT; VoxelCropTypes = voxT;
             ScLog.Out("scan: " + bedT + " bed, " + facT + " facility and " + cropT + " crop block types recognized (crops: " + (cropT - medT - otherT) + " food, "
                       + medT + " medicinal, " + otherT + " other; " + wildT + " wild ones never count; " + voxT + " not model blocks, counted from the block layers"
-                      + (pays ? "" : " - none pays, so that pass is off") + ")");
+                      + (pays ? "" : " - none pays, so that pass is off") + "); " + pieceT + " facility piece block types (round FA1: seats, powered TVs, porta potties)");
             return true;
         }
 

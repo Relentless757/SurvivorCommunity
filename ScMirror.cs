@@ -446,17 +446,19 @@ namespace SurvivorCommunity
             p.Leadership = a[7]; p.Territory = a[8]; p.Defence = a[9]; p.Water = a[10]; p.Activity = a[11]; p.Feast = a[12];
             p.Rationing = a[13]; p.Allies = a[14]; p.Comfort = a[15]; p.EnclaveLost = a[16]; p.Nests = a[17]; p.FoodDays = a[18];
             p.WaterDays = a[19]; p.Total = a[20]; p.FedTotal = a[21];
+            p.Lounge = a[22]; p.Latrines = a[23]; p.FacilityCut = a[24];     // round FA1: at the end, so an older client reads its 22 as before
             return true;
         }
 
-        private const int PartCount = 22;
+        private const int PartCount = 25;
 
         private static string EncodeParts(ScMorale.Parts p)
         {
             int[] a =
             {
                 p.Food, p.Meds, p.Beds, p.Facilities, p.Supplies, p.Traits, p.Deaths, p.Leadership, p.Territory, p.Defence, p.Water,
-                p.Activity, p.Feast, p.Rationing, p.Allies, p.Comfort, p.EnclaveLost, p.Nests, p.FoodDays, p.WaterDays, p.Total, p.FedTotal
+                p.Activity, p.Feast, p.Rationing, p.Allies, p.Comfort, p.EnclaveLost, p.Nests, p.FoodDays, p.WaterDays, p.Total, p.FedTotal,
+                p.Lounge, p.Latrines, p.FacilityCut     // round FA1: the new parts go last (Ints reads the first n)
             };
             return Join(a);
         }
@@ -798,6 +800,10 @@ namespace SurvivorCommunity
             Kv(sb, "nests", ScInfestations.NearHome().Count);
             Kv(sb, "opslots", ScOutposts.Slots());
             Kv(sb, "scanmissing", ScScan.LastMissing);
+            // round FA1: each new facility's level its site allows, its pieces in and out of the site and the Latrine's need and clean
+            // state (ScFacilityKinds.EncodeDerived) - never positions (facpieces= stays on the server)
+            try { Kv(sb, ScFacilityKinds.MirrorKey, ScFacilityKinds.EncodeDerived()); }
+            catch (Exception e) { ScLog.Once("mirror-derived-facilities", e); }
             int horde = ScFacilityTab.DefenseHorde(ScPlayers.Anchor(cid));
             Kv(sb, "defhorde", horde);
             Kv(sb, "defrating", ScDefence.Rating(horde, null));

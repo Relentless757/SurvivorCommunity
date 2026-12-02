@@ -56,6 +56,12 @@ namespace SurvivorCommunity
             /// </summary>
             public int Nests;
             /// <summary>
+            /// Round FA1: the Lounge (ScLounge.Morale: +2/+4/+6 by its level, x the entertainer's multiplier) and the Latrines
+            /// (ScLatrine.Morale: +2 with enough clean ones, -2 per one short, 0 with no need). FacilityCut: what the cap
+            /// (FacilityMoraleCap, decision 6) took off the positive part of Facilities + Lounge + Latrines (from Facilities first).
+            /// </summary>
+            public int Lounge, Latrines, FacilityCut;
+            /// <summary>
             /// Whole days the food lasts at the next rollover's use, the cook's saving included (round ie1: ScEconomy.FoodEaten,
             /// the figure the rollover takes; it ignored the cook and showed a fraction before). 99 = nobody eats.
             /// </summary>
@@ -98,6 +104,8 @@ namespace SurvivorCommunity
             p.Beds = members == 0 ? 0 : (deficit <= 0 ? 10 : Math.Max(-15, -5 * deficit));
 
             p.Facilities = Math.Min(15, 3 * c.Facilities);
+            p.Lounge = ScLounge.Morale();                           // round FA1
+            p.Latrines = ScLatrine.Morale();
             p.Supplies = (c.Get(Resource.Ammo) > 0 ? 2 : 0) + (c.Get(Resource.Materials) > 0 ? 2 : 0) + (c.Get(Resource.Fuel) > 0 ? 2 : 0);
             foreach (var m in ScRegistry.Members.Values) p.Traits += ScTraits.MoraleOffset(m);
             p.Deaths = -Mathf.RoundToInt(c.DeathPenalty);
@@ -135,10 +143,14 @@ namespace SurvivorCommunity
                 p.EnclaveLost = ScLeadership.Shielded(p.EnclaveLost, shield);
                 p.Nests = ScLeadership.Shielded(p.Nests, shield);
                 p.Rationing = ScLeadership.Shielded(p.Rationing, shield);
+                p.Latrines = ScLeadership.Shielded(p.Latrines, shield);     // round FA1: short of latrines is a negative part too
             }
+            // round FA1 (decision 6): the positive part of Facilities + Lounge + Latrines together at most FacilityMoraleCap; negatives never
+            p.FacilityCut = ScFacilityKinds.ApplyMoraleCap(ref p.Facilities, ref p.Lounge, ref p.Latrines, ScConfig.FacilityMoraleCap);
 
             int total = 50 + p.Food + p.Meds + p.Beds + p.Facilities + p.Supplies + p.Traits + p.Deaths + p.Leadership + p.Territory + p.Defence
-                        + p.Water + p.Activity + p.Feast + p.Rationing + p.Allies + p.Comfort + p.EnclaveLost + p.Nests;
+                        + p.Water + p.Activity + p.Feast + p.Rationing + p.Allies + p.Comfort + p.EnclaveLost + p.Nests
+                        + p.Lounge + p.Latrines;                 // round FA1
             p.Total = Mathf.Clamp(total, 0, 100);
             p.FedTotal = p.Total;
             if (c.Hungry)
@@ -277,6 +289,9 @@ namespace SurvivorCommunity
             int allyBeds = ScEncAllies.ExtraBeds();
             if (allyBeds > 0) sb.Append(' ').Append(string.Format(Localization.Get("scMoraleBedsAllies"), allyBeds));
             sb.Append('\n').Append(Term("scMoraleFacilities", p.Facilities)).Append(" (").Append(ScRegistry.Community.Facilities).Append(')');
+            if (p.Lounge != 0) sb.Append('\n').Append(Term("scMoraleLounge", p.Lounge));            // round FA1
+            if (p.Latrines != 0) sb.Append('\n').Append(Term("scMoraleLatrines", p.Latrines));
+            if (p.FacilityCut > 0) sb.Append('\n').Append(string.Format(Localization.Get("scMoraleFacilityCap"), ScConfig.FacilityMoraleCap, p.FacilityCut));
             sb.Append('\n').Append(Term("scMoraleSupplies", p.Supplies));
             if (p.Traits != 0) sb.Append('\n').Append(Term("scMoraleTraits", p.Traits));
             if (p.Deaths != 0) sb.Append('\n').Append(Term("scMoraleDeaths", p.Deaths));

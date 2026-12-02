@@ -75,7 +75,7 @@ namespace SurvivorCommunity
     /// The community window's Facilities tab (round m1f, 2026-11-17; ROADMAP.md section 3 item 4, the user's decisions of the
     /// day): it replaces the Activities tab. The list on the left, the selected facility's detail and actions on the right, the
     /// pattern of Members and Outposts. Activities are actions of the facility that hosts them (ScActivities.All's fifth
-    /// column): the round of drinks is the campfire's.
+    /// column): the feast and rationing are the campfire's; round FA1: the round of drinks is the Lounge's.
     ///
     /// All is the registry, in list order - like ScActivities.All, a table: each row a facility id and the provider that adds
     /// its entries. Later features add theirs here, or with Register from their own file (Kitchen, Infirmary, Latrine, Lounge,
@@ -88,10 +88,11 @@ namespace SurvivorCommunity
     /// (Build(viewer)), and its buttons ask the server (facility.do, ScActionsWindow), which rebuilds the entry for that player,
     /// re-checks it and runs it there. A client's Ready colors are a hint.
     /// </summary>
-    public static class ScFacilityTab
+    public static partial class ScFacilityTab
     {
         public const string Defense = "defense", Beds = "beds", Water = "water", Workshop = "workshop", Campfire = "campfire",
-                            Radio = "radio", Watch = "watch", Tower = "tower", Sites = "sites", Farm = "farm";
+                            Radio = "radio", Watch = "watch", Tower = "tower", Sites = "sites", Farm = "farm",
+                            Latrine = ScFacilityKinds.Latrine, Lounge = ScFacilityKinds.Lounge;      // round FA1 (ScFacilityTabRows.cs)
         public const string Body = "226,220,208,255", Dim = "190,182,166,255", Off = "140,134,124,255", Good = "142,208,108,255",
                             Warn = "220,170,70,255", Bad = "226,108,86,255";
 
@@ -104,6 +105,8 @@ namespace SurvivorCommunity
             new KeyValuePair<string, FacilityProvider>(Farm, AddFarm),            // round fd2
             new KeyValuePair<string, FacilityProvider>(Workshop, AddWorkshop),
             new KeyValuePair<string, FacilityProvider>(Campfire, AddCampfire),
+            new KeyValuePair<string, FacilityProvider>(Latrine, AddLatrine),      // round FA1 (ScFacilityTabRows.cs)
+            new KeyValuePair<string, FacilityProvider>(Lounge, AddLounge),
             new KeyValuePair<string, FacilityProvider>(Radio, AddRadio),
             new KeyValuePair<string, FacilityProvider>(Watch, AddWatch),
             new KeyValuePair<string, FacilityProvider>(Tower, AddTower),
@@ -636,7 +639,8 @@ namespace SurvivorCommunity
             return families.Count > 0 ? string.Join(", ", families.ToArray()) : "-";
         }
 
-        // ------------------------------------------------------------------ the campfire, host of the round of drinks ----
+        // ------------------------------------------------------------------ the campfire, host of the feast and rationing ----
+        // (round FA1: the round of drinks moved to the Lounge, ScFacilityTabRows.cs)
 
         private static void AddCampfire(List<FacilityEntry> into, EntityPlayer viewer)
         {
@@ -649,14 +653,13 @@ namespace SurvivorCommunity
                 Key = Campfire,
                 Name = L("scUiFacCampfire"),
                 Icon = "ui_game_symbol_campfire",
-                Status = DrinksStatus(),           // the round of drinks: what can be done here (the count is a fact)
-                StatusColor = DrinksStatusColor(),
+                Status = FeastStatus(),            // round FA1: the feast (the round of drinks is the Lounge's now; the count is a fact)
+                StatusColor = FeastStatusColor(),
                 Sub = L("scUiFacCampfireSub"),
             };
             // round fd1 (review): the window has four fact rows (FacilityFactSlots) - the count and each activity's state;
             // what each costs and gives is in the About text below, with this base's numbers
             e.Fact("scUiFacCampfiresCount", partStations ? Fmt("scUiFacCountPart", fires) : N(fires), partStations ? Warn : fires > 0 ? Body : Off);
-            e.Fact("scUiFacDrinks", DrinksStatus(), DrinksStatusColor());
             e.Fact("scUiFacFeast", FeastStatus(), FeastStatusColor());
             e.Fact("scUiFacRation", RationStatus(), RationStatusColor());
             Member cook;
@@ -687,6 +690,7 @@ namespace SurvivorCommunity
                                                        Access = ScActionAccess.Owner });
             }
             about.Append(L(ScConfig.CampfireGathering ? "scUiFacCampfireAbout" : "scUiFacCampfireAboutOff"));
+            about.Append('\n').Append(L("scUiFacCampfireDrinksMoved"));       // round FA1
             e.About = about.ToString();
             into.Add(e);
         }

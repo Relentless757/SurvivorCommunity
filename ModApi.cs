@@ -139,6 +139,7 @@ namespace SurvivorCommunity
                 ScActivities.Reset();
                 ScStockpile.Reset();                   // round HC1: when hunger and thirst last ended (sc status)
                 ScFacilityTab.Reset();                 // round m1f: the Facilities tab
+                ScFacilityKinds.Reset();               // round FA1: a client's copy of the new facilities (faclv=)
                 ScLightsOut.Reset();                   // round m1f (BD1): Lights out
                 ScWatchFatigue.Reset();                // round m1f (BD1): watch fatigue's last terms
                 ScSalvage.Reset();                     // round m1f (BD1): salvage's noted horde size

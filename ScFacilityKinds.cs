@@ -1,0 +1,988 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using UnityEngine;
+
+namespace SurvivorCommunity
+{
+    /// <summary>
+    /// Round FA1: one facility piece the home scan saw - its kind (ScFacilityKinds' table index), its world position (the parent
+    /// cell), its rotation and its kind's extra (Aux: bit 0 lit, for a powered piece; a later round's range target keeps its lane
+    /// length above it).
+    /// </summary>
+    public struct FacPiece : IEquatable<FacPiece>
+    {
+        public byte Kind;
+        public int X, Y, Z;
+        public byte Rot;
+        public int Aux;
+
+        public FacPiece(byte kind, int x, int y, int z, byte rot, int aux)
+        {
+            Kind = kind; X = x; Y = y; Z = z; Rot = rot; Aux = aux;
+        }
+
+        public Vector3i Pos { get { return new Vector3i(X, Y, Z); } }
+
+        public bool Equals(FacPiece o) { return Kind == o.Kind && X == o.X && Y == o.Y && Z == o.Z && Rot == o.Rot && Aux == o.Aux; }
+        public override bool Equals(object o) { return o is FacPiece && Equals((FacPiece)o); }
+        public override int GetHashCode() { return ((X * 397) ^ (Z * 31) ^ Y) * 7 + Kind; }
+    }
+
+    /// <summary>
+    /// Round FA1: a kind of facility piece - which blocks are one (name prefixes, minus excludes; a placement helper never is),
+    /// the facility it belongs to, whether it may anchor that facility's site, and whether it counts only while lit.
+    /// </summary>
+    public sealed class FacKind
+    {
+        /// <summary>Its value in the scan's table (1..255); 0 is "no piece".</summary>
+        public byte Index;
+        /// <summary>Its word in the save (facpieces=) and in faclv=: short, no ':', ';', ',', '|' or '/'.</summary>
+        public string Id = "";
+        /// <summary>The facility it belongs to (FacDef.Id).</summary>
+        public string Facility = "";
+        /// <summary>A piece of this kind can be the anchor of its facility's site.</summary>
+        public bool Anchor;
+        /// <summary>Counts only while lit: the block's meta bit 2 at the scan (vanilla PoweredLight's on state), kept as Aux bit 0.</summary>
+        public bool Powered;
+        /// <summary>The block name prefixes, and the prefixes left out (the settings' lists).</summary>
+        public Func<List<string>> Names, Excludes;
+        /// <summary>Localization keys: "1 seat" and "{0} seats".</summary>
+        public string OneKey = "", ManyKey = "";
+        /// <summary>
+        /// A later round's own Aux, read at the scan from the chunk, the piece's cell and its block (the range's lane length, a
+        /// stove's plug): null = the default (Powered: the lit bit). Runs on the server's main thread, in the scan.
+        /// </summary>
+        public Func<Chunk, Vector3i, BlockValue, int> AuxOf;
+    }
+
+    /// <summary>
+    /// Round FA1: a facility made of pieces. Bounded: one site - an anchor piece and the pieces of the facility within Radius
+    /// sideways (a square) and Span up or down of it; only the best site counts. Not bounded (the Latrine): every piece in the zone
+    /// counts (capacity). Allowed: the level a site allows from its counted pieces by kind (in KindIdx's order), or for capacity
+    /// the number that counts. Levels: bought levels 2..MaxLevel on top of a free level 1 (the Latrine has none).
+    /// </summary>
+    public sealed class FacDef
+    {
+        public string Id = "", NameKey = "";
+        public bool Bounded, Levels;
+        public Func<int> Radius = () => 0, Span = () => 0, MaxLevel = () => 0;
+        public Func<int[], int> Allowed = c => 0;
+        /// <summary>Its kinds' table values, in the order every per-kind array of its FacState uses.</summary>
+        public byte[] KindIdx = new byte[0];
+        /// <summary>Server: what clients get besides the counts (faclv='s last field) - the Latrine's need and clean state.</summary>
+        public Func<FacState, int[]> Extras;
+        /// <summary>What a level still needs from the site, in words ("4 seats or powered TVs in one room (3 now)"); null: nothing to say.</summary>
+        public Func<int, FacState, string> Needs;
+    }
+
+    /// <summary>
+    /// Round FA1: one facility as last worked out: the level its best site allows (or, for capacity, the pieces that count), the
+    /// counted pieces in that site, whether there is a site and its anchor, and by kind the pieces in it (In), the counted ones
+    /// outside it (Out: "too far away") and the ones that do not count now (Off: a TV with no power). Extra: the facility's own
+    /// figures for clients (the Latrine's).
+    /// </summary>
+    public sealed class FacState
+    {
+        public string Id = "";
+        public int Allowed, InSite;
+        public bool HasSite;
+        public Vector3i Anchor;
+        public int[] In = new int[0], Out = new int[0], Off = new int[0];
+        public int[] Extra = new int[0];
+
+        public int OutTotal { get { int n = 0; foreach (int v in Out) n += v; return n; } }
+        public int OffTotal { get { int n = 0; foreach (int v in Off) n += v; return n; } }
+        public int Extra1(int i) { return Extra != null && i >= 0 && i < Extra.Length ? Extra[i] : 0; }
+    }
+
+    /// <summary>
+    /// Round FA1 (2026-12-01; FACILITIES_PLAN.md sections 2a, 4a, 5, 6; decisions 1, 5, 6, 24-27): the new facilities' pieces, sites
+    /// and levels, built so later rounds plug in (the Infirmary's cabinet anchor and equipment levels, the gym, the range's lanes,
+    /// the Kitchen's stoves): a round adds its kinds and its facility with RegisterKind / RegisterFacility.
+    ///  - The scan (ScScan.Count) records every piece in the zone per chunk (Community.FacPieces) from a second type table
+    ///    (BuildTable: KindOf each block name), each with its position, rotation and Aux (a powered piece's lit bit, read from the
+    ///    chunk's own block - the model stub's copy is not kept up to date where no model is shown, a dedicated server). A chunk
+    ///    not loaded keeps its last list; one that leaves the zone drops it; while any zone chunk was never counted the result
+    ///    may rise but not fall (Derive).
+    ///  - A changed list marks the community dirty; Derive then picks each facility's best site over the union of every chunk's
+    ///    list (Pick): pieces carry world positions, so a room across a chunk border is one site.
+    ///  - Levels: one per facility per community. Level 1 is free once the site allows it; 2 and 3 are bought (FacilityLevelCost)
+    ///    in the Facilities tab (TryUpgrade, through facility.do). The effect uses min(bought, what the site allows).
+    ///  - Saves: facpieces= (server only), faclevels=, latrinepits=, latrineclean=. Clients get faclv= in the derived block.
+    /// </summary>
+    public static class ScFacilityKinds
+    {
+        public const string Lounge = "lounge", Latrine = "latrine";
+        public const string KindSeat = "seat", KindTv = "tv", KindPotty = "potty";
+        /// <summary>A powered piece's Aux bit: lit (powered and switched on) at the scan.</summary>
+        public const int AuxLit = 1;
+        /// <summary>A chunk keeps at most this many pieces of one kind (a whole hospital or church is under it).</summary>
+        public const int MaxPerKindPerChunk = 64;
+        /// <summary>The save's word for a chunk counted with no pieces (facpieces=c:cx:cz).</summary>
+        private const string ChunkMark = "c";
+
+        private static readonly List<FacKind> kinds = new List<FacKind> { null };
+        private static readonly List<FacDef> defs = new List<FacDef>();
+
+        static ScFacilityKinds()
+        {
+            byte seat = RegisterKind(new FacKind
+            {
+                Id = KindSeat, Facility = Lounge, Anchor = true, Names = () => ScConfig.LoungeBlocks, Excludes = () => ScConfig.LoungeBlocksExclude,
+                OneKey = "scFacKindSeat1", ManyKey = "scFacKindSeatN",
+            });
+            byte tv = RegisterKind(new FacKind
+            {
+                Id = KindTv, Facility = Lounge, Powered = true, Names = () => ScConfig.LoungeTvBlocks, Excludes = () => null,
+                OneKey = "scFacKindTv1", ManyKey = "scFacKindTvN",
+            });
+            byte potty = RegisterKind(new FacKind
+            {
+                Id = KindPotty, Facility = Latrine, Names = () => ScConfig.LatrineBlocks, Excludes = () => ScConfig.LatrineBlocksExclude,
+                OneKey = "scFacKindPotty1", ManyKey = "scFacKindPottyN",
+            });
+            RegisterFacility(new FacDef
+            {
+                Id = Lounge, NameKey = "scUiFacLounge", Bounded = true, Levels = true,
+                Radius = () => ScConfig.LoungeRadius, Span = () => ScConfig.FacilitySpan,
+                MaxLevel = () => Math.Min(ScConfig.LoungeLevelPieces.Length, ScConfig.FacilityLevelCost.Length + 1),
+                Allowed = c => LevelFrom(Sum(c), ScConfig.LoungeLevelPieces),
+                KindIdx = new[] { seat, tv },
+                Needs = (level, s) =>
+                {
+                    int[] steps = ScConfig.LoungeLevelPieces;
+                    int want = level >= 1 && level <= steps.Length ? steps[level - 1] : 0;
+                    return string.Format(Localization.Get(s.HasSite ? "scFacLoungeNeedsPieces" : "scFacLoungeNeedsSeat"), want, s.InSite);
+                },
+            });
+            RegisterFacility(new FacDef
+            {
+                Id = Latrine, NameKey = "scUiFacLatrine", Bounded = false, Levels = false,
+                Allowed = c => Sum(c),
+                KindIdx = new[] { potty },
+                Extras = s => ScLatrine.Extras(s),
+            });
+        }
+
+        // ------------------------------------------------------------------ the registry ----
+
+        /// <summary>A later round's piece kind (call before the first world loads). Its table index; an id already known keeps the old one.</summary>
+        public static byte RegisterKind(FacKind k)
+        {
+            if (k == null || string.IsNullOrEmpty(k.Id)) return 0;
+            for (int i = 1; i < kinds.Count; i++) if (kinds[i].Id == k.Id) return kinds[i].Index;
+            if (kinds.Count > 255) return 0;
+            k.Index = (byte)kinds.Count;
+            kinds.Add(k);
+            return k.Index;
+        }
+
+        /// <summary>A later round's facility (call before the first world loads); one with the same id is replaced.</summary>
+        public static void RegisterFacility(FacDef d)
+        {
+            if (d == null || string.IsNullOrEmpty(d.Id)) return;
+            defs.RemoveAll(x => x.Id == d.Id);
+            defs.Add(d);
+        }
+
+        public static IList<FacDef> Defs { get { return defs; } }
+        public static int KindCount { get { return kinds.Count - 1; } }
+
+        public static FacKind Kind(byte index) { return index > 0 && index < kinds.Count ? kinds[index] : null; }
+
+        public static FacKind Kind(string id)
+        {
+            for (int i = 1; i < kinds.Count; i++) if (kinds[i].Id == id) return kinds[i];
+            return null;
+        }
+
+        public static FacDef Def(string id)
+        {
+            for (int i = 0; i < defs.Count; i++) if (defs[i].Id == id) return defs[i];
+            return null;
+        }
+
+        /// <summary>How many of steps (rising) n reaches: the level 2, 4, 8 pieces give.</summary>
+        public static int LevelFrom(int n, int[] steps)
+        {
+            int lv = 0;
+            if (steps == null) return 0;
+            for (int i = 0; i < steps.Length; i++) if (n >= steps[i]) lv = i + 1;
+            return lv;
+        }
+
+        private static int Sum(int[] a)
+        {
+            int n = 0;
+            if (a != null) foreach (int v in a) n += v;
+            return n;
+        }
+
+        // ------------------------------------------------------------------ classification ----
+
+        /// <summary>
+        /// The piece kind of a block name (0: none): the first kind with a name prefix that matches and no exclude prefix that
+        /// does, never a name with Helper in it (a placement helper is never in the world). Case does not matter.
+        /// </summary>
+        public static byte KindOf(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return 0;
+            if (name.IndexOf("Helper", StringComparison.OrdinalIgnoreCase) >= 0) return 0;
+            for (int i = 1; i < kinds.Count; i++)
+            {
+                FacKind k = kinds[i];
+                if (!Prefixed(name, k.Names != null ? k.Names() : null)) continue;
+                if (Prefixed(name, k.Excludes != null ? k.Excludes() : null)) continue;
+                return k.Index;
+            }
+            return 0;
+        }
+
+        private static bool Prefixed(string name, List<string> list)
+        {
+            if (list == null) return false;
+            for (int i = 0; i < list.Count; i++)
+                if (!string.IsNullOrEmpty(list[i]) && name.StartsWith(list[i], StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        /// <summary>ScScan.EnsureTable: each block type's piece kind (0 none), once per world; types = how many are pieces.</summary>
+        internal static byte[] BuildTable(Block[] list, out int types)
+        {
+            types = 0;
+            var t = new byte[list.Length];
+            for (int i = 1; i < list.Length; i++)
+            {
+                Block b = list[i];
+                if (b == null) continue;
+                string name;
+                try { name = b.GetBlockName(); } catch (Exception) { continue; }
+                byte k = KindOf(name);
+                if (k == 0) continue;
+                t[i] = k;
+                types++;
+            }
+            return t;
+        }
+
+        // ------------------------------------------------------------------ the scan's side ----
+
+        /// <summary>
+        /// ScScan.Count: one piece at p (the stub's parent cell) - its rotation and lit bit from the chunk's own block (the stub's
+        /// copy is only refreshed where a model is shown, never on a dedicated server; BlockShapeModelEntity.OnBlockValueChanged).
+        /// </summary>
+        internal static FacPiece MakePiece(Chunk ch, byte kind, Vector3i p, BlockValue stub)
+        {
+            BlockValue bv = stub;
+            try
+            {
+                BlockValue live = ch.GetBlockNoDamage(p.x & 15, p.y, p.z & 15);
+                if (live.type == stub.type) bv = live;
+            }
+            catch (Exception) { }
+            FacKind k = Kind(kind);
+            int aux = k != null && k.Powered && (bv.meta & 2) != 0 ? AuxLit : 0;
+            if (k != null && k.AuxOf != null)
+            {
+                try { aux = Math.Max(0, k.AuxOf(ch, p, bv)); }
+                catch (Exception e) { ScLog.Once("facility-aux-" + k.Id, e); }
+            }
+            return new FacPiece(kind, p.x, p.y, p.z, bv.rotation, aux);
+        }
+
+        /// <summary>A chunk's pieces in one order (x, z, y, kind), each position once, at most MaxPerKindPerChunk of a kind.</summary>
+        internal static List<FacPiece> Normalize(List<FacPiece> l)
+        {
+            var o = new List<FacPiece>();
+            if (l == null || l.Count == 0) return o;
+            var sorted = new List<FacPiece>(l);
+            sorted.Sort(Compare);
+            var per = new Dictionary<byte, int>();
+            for (int i = 0; i < sorted.Count; i++)
+            {
+                FacPiece f = sorted[i];
+                if (o.Count > 0 && o[o.Count - 1].X == f.X && o[o.Count - 1].Y == f.Y && o[o.Count - 1].Z == f.Z) continue;
+                int n;
+                per.TryGetValue(f.Kind, out n);
+                if (n >= MaxPerKindPerChunk) continue;
+                per[f.Kind] = n + 1;
+                o.Add(f);
+            }
+            return o;
+        }
+
+        private static int Compare(FacPiece a, FacPiece b)
+        {
+            int s = a.X.CompareTo(b.X);
+            if (s != 0) return s;
+            s = a.Z.CompareTo(b.Z);
+            if (s != 0) return s;
+            s = a.Y.CompareTo(b.Y);
+            return s != 0 ? s : a.Kind.CompareTo(b.Kind);
+        }
+
+        /// <summary>ScScan.Count: one counted chunk's pieces replace its last list (an empty one marks it counted). True when it changed.</summary>
+        internal static bool NoteChunk(Community c, long key, List<FacPiece> pieces)
+        {
+            List<FacPiece> now = Normalize(pieces), was;
+            if (c.FacPieces.TryGetValue(key, out was) && Same(was, now)) return false;
+            c.FacPieces[key] = now;
+            c.FacDirty = true;
+            return true;
+        }
+
+        private static bool Same(List<FacPiece> a, List<FacPiece> b)
+        {
+            if (a == null || b == null || a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++) if (!a[i].Equals(b[i])) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// ScScan.Run, after its pass: the lists of chunks no longer in the zone go (zone = ScanChunks, already trimmed), and the
+        /// zone chunks never counted under FA1 are noted for Derive's "rise, not fall". True when a list went.
+        /// </summary>
+        internal static bool AfterScan(Community c, ICollection<long> zoneChunks)
+        {
+            bool changed = false;
+            if (c.FacPieces.Count > 0)
+            {
+                var drop = new List<long>();
+                foreach (long k in c.FacPieces.Keys) if (!c.ScanChunks.ContainsKey(k)) drop.Add(k);
+                for (int i = 0; i < drop.Count; i++) c.FacPieces.Remove(drop[i]);
+                if (drop.Count > 0) { changed = true; c.FacDirty = true; }
+            }
+            int missing = 0;
+            foreach (long k in zoneChunks) if (!c.FacPieces.ContainsKey(k)) missing++;
+            if (missing != c.FacMissing) c.FacDirty = true;      // a held state ("rise, not fall") is worked out again once all are counted
+            c.FacMissing = missing;
+            if (ScLatrine.KeepClock(c)) changed = true;
+            return changed;
+        }
+
+        /// <summary>A new home (ScScan.Run): the old home's pieces go.</summary>
+        internal static void ForgetHome(Community c)
+        {
+            c.FacPieces.Clear();
+            c.FacStates = null;
+            c.FacDirty = true;
+        }
+
+        // ------------------------------------------------------------------ the site picker ----
+
+        /// <summary>
+        /// One facility's best site over every piece the base has (any chunk). Pieces of other facilities are ignored; a powered one
+        /// that is not lit counts nowhere (Off). Not bounded: every counted piece is in. Bounded: each anchor in (x, z, y) order
+        /// takes the counted pieces with max(|dx|, |dz|) &lt;= Radius and |dy| &lt;= Span; the best is the one whose pieces allow the
+        /// highest level, then the one with the most pieces; a tie stays with the first (the lowest x, z, y), so the pick never
+        /// flips between two equal rooms. Pure: no game state but the settings the def reads.
+        /// </summary>
+        public static FacState Pick(FacDef def, IList<FacPiece> all)
+        {
+            int nk = def.KindIdx.Length;
+            var st = new FacState { Id = def.Id, In = new int[nk], Out = new int[nk], Off = new int[nk] };
+            var counted = new List<FacPiece>();
+            var slot = new List<int>();
+            if (all != null)
+            {
+                for (int i = 0; i < all.Count; i++)
+                {
+                    FacPiece f = all[i];
+                    int k = Array.IndexOf(def.KindIdx, f.Kind);
+                    if (k < 0) continue;
+                    FacKind fk = Kind(f.Kind);
+                    if (fk != null && fk.Powered && (f.Aux & AuxLit) == 0) { st.Off[k]++; continue; }
+                    counted.Add(f);
+                    slot.Add(k);
+                }
+            }
+            if (!def.Bounded)
+            {
+                for (int j = 0; j < counted.Count; j++) st.In[slot[j]]++;
+                st.InSite = counted.Count;
+                st.HasSite = counted.Count > 0;
+                st.Allowed = Math.Max(0, def.Allowed(st.In));
+                return st;
+            }
+            int r = Math.Max(0, def.Radius()), v = Math.Max(0, def.Span());
+            var anchors = new List<int>();
+            for (int j = 0; j < counted.Count; j++)
+            {
+                FacKind fk = Kind(counted[j].Kind);
+                if (fk != null && fk.Anchor) anchors.Add(j);
+            }
+            anchors.Sort((a, b) =>
+            {
+                FacPiece pa = counted[a], pb = counted[b];
+                int s = pa.X.CompareTo(pb.X);
+                if (s != 0) return s;
+                s = pa.Z.CompareTo(pb.Z);
+                if (s != 0) return s;
+                s = pa.Y.CompareTo(pb.Y);
+                return s != 0 ? s : a.CompareTo(b);
+            });
+            int bestA = -1, bestLv = -1, bestN = -1;
+            int[] bestIn = null;
+            bool[] bestMask = null;
+            for (int ai = 0; ai < anchors.Count; ai++)
+            {
+                FacPiece a = counted[anchors[ai]];
+                var inK = new int[nk];
+                var mask = new bool[counted.Count];
+                int n = 0;
+                for (int j = 0; j < counted.Count; j++)
+                {
+                    FacPiece f = counted[j];
+                    if (Math.Abs(f.X - a.X) > r || Math.Abs(f.Z - a.Z) > r || Math.Abs(f.Y - a.Y) > v) continue;
+                    inK[slot[j]]++;
+                    mask[j] = true;
+                    n++;
+                }
+                int lv = Math.Max(0, def.Allowed(inK));
+                if (lv > bestLv || (lv == bestLv && n > bestN))
+                {
+                    bestA = anchors[ai]; bestLv = lv; bestN = n; bestIn = inK; bestMask = mask;
+                }
+            }
+            if (bestA < 0)
+            {
+                for (int j = 0; j < counted.Count; j++) st.Out[slot[j]]++;
+                return st;
+            }
+            st.HasSite = true;
+            st.Anchor = counted[bestA].Pos;
+            st.In = bestIn;
+            st.InSite = bestN;
+            st.Allowed = bestLv;
+            for (int j = 0; j < counted.Count; j++) if (!bestMask[j]) st.Out[slot[j]]++;
+            return st;
+        }
+
+        /// <summary>Is a better than b (the level it allows, then its pieces)? Derive's "rise, not fall".</summary>
+        public static bool Better(FacState a, FacState b)
+        {
+            if (a == null) return false;
+            if (b == null) return true;
+            return a.Allowed > b.Allowed || (a.Allowed == b.Allowed && a.InSite > b.InSite);
+        }
+
+        /// <summary>Every piece the base has, over every chunk's list.</summary>
+        public static List<FacPiece> AllPieces(Community c)
+        {
+            var all = new List<FacPiece>();
+            foreach (List<FacPiece> l in c.FacPieces.Values) all.AddRange(l);
+            return all;
+        }
+
+        /// <summary>
+        /// Server: every facility as it stands (cached until the pieces change). While a zone chunk was never counted
+        /// (Community.FacMissing, from the last scan), a facility may rise but not fall: the state worked out before stays when it
+        /// was better. Then the facility's own Extras (the Latrine's need and clean state, which follow the day) are added fresh.
+        /// </summary>
+        public static Dictionary<string, FacState> Derive(Community c)
+        {
+            if (c.FacDirty || c.FacStates == null)
+            {
+                List<FacPiece> all = AllPieces(c);
+                var next = new Dictionary<string, FacState>(StringComparer.Ordinal);
+                foreach (FacDef d in defs)
+                {
+                    FacState s = Pick(d, all);
+                    FacState was;
+                    if (c.FacMissing > 0 && c.FacStates != null && c.FacStates.TryGetValue(d.Id, out was) && Better(was, s)) s = was;
+                    next[d.Id] = s;
+                }
+                c.FacStates = next;
+                c.FacDirty = false;
+            }
+            return c.FacStates;
+        }
+
+        // ------------------------------------------------------------------ reads (any machine) ----
+
+        private static FacState Empty(string id)
+        {
+            FacDef d = Def(id);
+            int nk = d != null ? d.KindIdx.Length : 0;
+            return new FacState { Id = id ?? "", In = new int[nk], Out = new int[nk], Off = new int[nk] };
+        }
+
+        /// <summary>A facility of the community in scope: the server's own working-out, or a client's copy (faclv=). Never null.</summary>
+        public static FacState State(string id)
+        {
+            try
+            {
+                if (!ScRegistry.Ready) return Empty(id);
+                if (ScMirror.Active) return MirrorState(id);
+                FacState s;
+                return Derive(ScRegistry.Community).TryGetValue(id ?? "", out s) && s != null ? s : Empty(id);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("facility-state", e);
+                return Empty(id);
+            }
+        }
+
+        /// <summary>The level bought (at least the free 1; a facility with no levels: 0).</summary>
+        public static int Bought(string id)
+        {
+            FacDef d = Def(id);
+            if (d == null || !d.Levels || !ScRegistry.Ready) return d != null && d.Levels ? 1 : 0;
+            int lv;
+            return ScRegistry.Community.FacLevels.TryGetValue(id, out lv) ? Math.Max(1, Math.Min(lv, Top(id))) : 1;
+        }
+
+        /// <summary>The top level (FacilityLevelCost's length + 1, and no more than the facility has steps for).</summary>
+        public static int Top(string id)
+        {
+            FacDef d = Def(id);
+            return d != null && d.Levels ? Math.Max(1, d.MaxLevel()) : 0;
+        }
+
+        /// <summary>The rule: min(bought, what the site allows, the top), and 0 with no site.</summary>
+        public static int EffectiveLevel(int bought, int allowed, int top)
+        {
+            if (allowed <= 0 || top <= 0) return 0;
+            return Math.Max(0, Math.Min(Math.Min(Math.Max(1, bought), allowed), top));
+        }
+
+        /// <summary>The level that works now (0: none, or a facility with no levels).</summary>
+        public static int Effective(string id)
+        {
+            FacDef d = Def(id);
+            if (d == null || !d.Levels) return 0;
+            return EffectiveLevel(Bought(id), State(id).Allowed, Top(id));
+        }
+
+        /// <summary>Materials the given level costs (2 and 3: FacilityLevelCost; 0 for level 1 or past the list).</summary>
+        public static int CostOf(int level)
+        {
+            int i = level - 2;
+            int[] cost = ScConfig.FacilityLevelCost;
+            return cost != null && i >= 0 && i < cost.Length ? Math.Max(0, cost[i]) : 0;
+        }
+
+        // ------------------------------------------------------------------ the upgrade ----
+
+        /// <summary>Why the next level cannot be bought now, as a finished line; null = it can. A read (a client asks its copy).</summary>
+        public static string WhyNotUpgrade(string id)
+        {
+            FacDef d = Def(id);
+            if (d == null || !d.Levels) return Localization.Get("scInternal");
+            if (!ScRegistry.Ready || !ScRegistry.Community.HasHome) return Localization.Get("scNeedHome");
+            int bought = Bought(id), top = Top(id);
+            if (bought >= top) return string.Format(Localization.Get("scFacLevelTop"), Name(id), top);
+            int next = bought + 1;
+            FacState s = State(id);
+            if (s.Allowed < next) return string.Format(Localization.Get("scFacLevelNeeds"), Name(id), next, NeedsText(id, next, s));
+            int cost = CostOf(next), have = ScRegistry.Community.Get(Resource.Materials);
+            if (have < cost) return string.Format(Localization.Get("scFacLevelNoMats"), cost, have, next);
+            return null;
+        }
+
+        /// <summary>
+        /// The next level for stockpile materials (the Facilities tab's Upgrade, through facility.do: the server, for the player
+        /// who pressed; the button's id carries the level shown, so a second press never buys two). Never on a client's copy.
+        /// </summary>
+        public static bool TryUpgrade(string id, EntityPlayer player, out string message)
+        {
+            message = null;
+            if (!ScCommunity.IsHost || !ScRegistry.Loaded) { message = Localization.Get("scHostOnly"); return false; }
+            message = WhyNotUpgrade(id);
+            if (message != null) return false;
+            try
+            {
+                Community c = ScRegistry.Community;
+                int next = Bought(id) + 1, cost = CostOf(next);
+                c.Add(Resource.Materials, -cost);
+                c.FacLevels[id] = next;
+                ScRegistry.SaveAtomic();
+                ScMorale.Recompute();
+                message = string.Format(Localization.Get("scFacLevelBought"), Name(id), next, cost);
+                ScLog.Out("facility: " + id + " level " + next + " bought for " + cost + " materials" + (player != null ? " by " + player.EntityName : "")
+                          + " (the site allows " + State(id).Allowed + "; " + c.Get(Resource.Materials) + " materials left)");
+                return true;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("facility-upgrade", e);
+                message = Localization.Get("scInternal");
+                return false;
+            }
+        }
+
+        /// <summary>A facility's name ("Lounge").</summary>
+        public static string Name(string id)
+        {
+            FacDef d = Def(id);
+            string s = d != null ? Localization.Get(d.NameKey) : id;
+            return string.IsNullOrEmpty(s) ? id : s;
+        }
+
+        /// <summary>What a level still needs from the site: "4 pieces in one room (3 now)" - the facility's own words (FacDef.Needs).</summary>
+        public static string NeedsText(string id, int level, FacState s)
+        {
+            FacDef d = Def(id);
+            try { return d != null && d.Needs != null ? d.Needs(level, s) ?? "" : ""; }
+            catch (FormatException) { return ""; }
+        }
+
+        /// <summary>"1 seat", "3 TVs" (a piece kind's words).</summary>
+        public static string CountText(byte kind, int n)
+        {
+            FacKind k = Kind(kind);
+            if (k == null) return n.ToString(CultureInfo.InvariantCulture);
+            try { return n == 1 ? Localization.Get(k.OneKey) : string.Format(Localization.Get(k.ManyKey), n); }
+            catch (FormatException) { return n + " " + k.Id; }
+        }
+
+        /// <summary>The pieces of a per-kind array as words ("1 seat, 2 TVs"); "" when every one is 0.</summary>
+        public static string CountsText(string id, int[] counts)
+        {
+            FacDef d = Def(id);
+            if (d == null || counts == null) return "";
+            var parts = new List<string>();
+            for (int i = 0; i < d.KindIdx.Length && i < counts.Length; i++) if (counts[i] > 0) parts.Add(CountText(d.KindIdx[i], counts[i]));
+            return string.Join(", ", parts.ToArray());
+        }
+
+        // ------------------------------------------------------------------ the morale cap (decision 6) ----
+
+        /// <summary>
+        /// The positive part of Facilities + Lounge + Latrines together at most cap (0: no cap); negatives are never touched. What is
+        /// over comes off Facilities first (the workshop's +3 a station), then the Lounge, then the Latrines, so the new facilities'
+        /// own figures show as long as they can. Returns how much came off.
+        /// </summary>
+        public static int ApplyMoraleCap(ref int facilities, ref int lounge, ref int latrines, int cap)
+        {
+            if (cap <= 0) return 0;
+            int over = Math.Max(0, facilities) + Math.Max(0, lounge) + Math.Max(0, latrines) - cap;
+            if (over <= 0) return 0;
+            int cut = over;
+            Trim(ref facilities, ref over);
+            Trim(ref lounge, ref over);
+            Trim(ref latrines, ref over);
+            return cut - over;
+        }
+
+        private static void Trim(ref int v, ref int over)
+        {
+            if (over <= 0 || v <= 0) return;
+            int t = Math.Min(v, over);
+            v -= t;
+            over -= t;
+        }
+
+        // ------------------------------------------------------------------ save keys ----
+
+        /// <summary>ScRegistry.ParseCommunity: facpieces=, faclevels=, latrinepits=, latrineclean= (an older build ignores all four).</summary>
+        public static void ParseKey(Community c, string key, string val)
+        {
+            switch (key)
+            {
+                case "facpieces":
+                    ParsePieces(val, c.FacPieces);
+                    c.FacDirty = true;
+                    break;
+                case "faclevels":
+                    ParseLevels(val, c.FacLevels);
+                    break;
+                case "latrinepits": c.LatrinePits = Math.Max(0, Int(val)); break;
+                case "latrineclean": c.LatrineCleanDay = Math.Max(-1, Int(val)); break;
+            }
+        }
+
+        /// <summary>
+        /// facpieces=: entries split by ';'. A piece is kind:x,y,z:rot[:aux[:more]] - any number of fields from three on, so a later
+        /// build may add some and this one reads its first four; an unknown kind is skipped (its chunk still counts as counted). A
+        /// chunk counted with no pieces is c:cx:cz. Pieces go to the chunk their position is in, each position once.
+        /// </summary>
+        public static void ParsePieces(string val, Dictionary<long, List<FacPiece>> into)
+        {
+            into.Clear();
+            foreach (string raw in (val ?? "").Split(';'))
+            {
+                string part = raw.Trim();
+                if (part.Length == 0) continue;
+                string[] f = part.Split(':');
+                if (f.Length < 3) continue;
+                if (f[0] == ChunkMark)
+                {
+                    int cx, cz;
+                    if (!TryInt(f[1], out cx) || !TryInt(f[2], out cz)) continue;
+                    long ck = WorldChunkCache.MakeChunkKey(cx, cz);
+                    if (!into.ContainsKey(ck)) into[ck] = new List<FacPiece>();
+                    continue;
+                }
+                Vector3i v;
+                int rot;
+                if (!TryVec(f[1], out v) || !TryInt(f[2], out rot)) continue;
+                long key = WorldChunkCache.MakeChunkKey(World.toChunkXZ(v.x), World.toChunkXZ(v.z));
+                List<FacPiece> l;
+                if (!into.TryGetValue(key, out l)) into[key] = l = new List<FacPiece>();
+                FacKind k = Kind(f[0]);
+                if (k == null) continue;
+                int aux = 0;
+                if (f.Length > 3) TryInt(f[3], out aux);
+                bool dup = false;
+                for (int i = 0; i < l.Count; i++) if (l[i].X == v.x && l[i].Y == v.y && l[i].Z == v.z) { dup = true; break; }
+                if (!dup) l.Add(new FacPiece(k.Index, v.x, v.y, v.z, (byte)Math.Max(0, Math.Min(255, rot)), Math.Max(0, aux)));
+            }
+            var keys = new List<long>(into.Keys);
+            foreach (long k in keys) into[k] = Normalize(into[k]);
+        }
+
+        /// <summary>facpieces='s text: the chunks in (cx, cz) order, each as its pieces or c:cx:cz. "" with none.</summary>
+        public static string WritePieces(Dictionary<long, List<FacPiece>> from)
+        {
+            var keys = new List<long>(from.Keys);
+            keys.Sort((a, b) =>
+            {
+                int s = WorldChunkCache.extractX(a).CompareTo(WorldChunkCache.extractX(b));
+                return s != 0 ? s : WorldChunkCache.extractZ(a).CompareTo(WorldChunkCache.extractZ(b));
+            });
+            var sb = new StringBuilder();
+            foreach (long key in keys)
+            {
+                List<FacPiece> l = from[key];
+                int written = 0;
+                if (l != null)
+                {
+                    foreach (FacPiece f in l)
+                    {
+                        FacKind k = Kind(f.Kind);
+                        if (k == null) continue;
+                        if (sb.Length > 0) sb.Append(';');
+                        sb.Append(k.Id).Append(':').Append(I(f.X)).Append(',').Append(I(f.Y)).Append(',').Append(I(f.Z)).Append(':').Append(I(f.Rot));
+                        if (f.Aux != 0) sb.Append(':').Append(I(f.Aux));
+                        written++;
+                    }
+                }
+                if (written > 0) continue;
+                if (sb.Length > 0) sb.Append(';');
+                sb.Append(ChunkMark).Append(':').Append(I(WorldChunkCache.extractX(key))).Append(':').Append(I(WorldChunkCache.extractZ(key)));
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>faclevels=id:level,... (levels above 1; any id is kept, so a later round's facility survives this build).</summary>
+        public static void ParseLevels(string val, Dictionary<string, int> into)
+        {
+            into.Clear();
+            foreach (string raw in (val ?? "").Split(','))
+            {
+                string[] f = raw.Trim().Split(':');
+                int lv;
+                if (f.Length < 2 || f[0].Length == 0 || !TryInt(f[1], out lv) || lv <= 1) continue;
+                into[f[0]] = Math.Min(lv, 99);
+            }
+        }
+
+        public static string WriteLevels(Dictionary<string, int> from)
+        {
+            var ids = new List<string>();
+            foreach (KeyValuePair<string, int> kv in from) if (kv.Value > 1 && Clean(kv.Key)) ids.Add(kv.Key);
+            ids.Sort(StringComparer.Ordinal);
+            var sb = new StringBuilder();
+            foreach (string id in ids) { if (sb.Length > 0) sb.Append(','); sb.Append(id).Append(':').Append(I(from[id])); }
+            return sb.ToString();
+        }
+
+        private static bool Clean(string id)
+        {
+            return !string.IsNullOrEmpty(id) && id.IndexOfAny(new[] { ':', ',', ';', '=', '\n', '\r' }) < 0;
+        }
+
+        /// <summary>ScRegistry's writer: facpieces= (never to a client: positions stay on the server), faclevels=, latrinepits=, latrineclean=.</summary>
+        public static void WriteKeys(Community c, StringBuilder sb, bool forClients)
+        {
+            if (!forClients && c.FacPieces.Count > 0)
+            {
+                string fp = WritePieces(c.FacPieces);
+                if (fp.Length > 0) sb.AppendLine("facpieces=" + fp);
+            }
+            if (c.FacLevels.Count > 0)
+            {
+                string fl = WriteLevels(c.FacLevels);
+                if (fl.Length > 0) sb.AppendLine("faclevels=" + fl);
+            }
+            if (c.LatrinePits > 0) sb.AppendLine("latrinepits=" + I(c.LatrinePits));
+            if (c.LatrineCleanDay >= 0) sb.AppendLine("latrineclean=" + I(c.LatrineCleanDay));
+        }
+
+        // ------------------------------------------------------------------ the clients' copy (faclv=) ----
+
+        /// <summary>The derived block's key.</summary>
+        public const string MirrorKey = "faclv";
+
+        /// <summary>
+        /// Server, ScMirror.BuildDerivedIn (the community in scope): every facility as id|allowed|insite|site|kind/in/out/off,...|extra,...
+        /// joined by ';' - no positions. A client never works a facility out; it reads this (MirrorState).
+        /// </summary>
+        public static string EncodeDerived()
+        {
+            var sb = new StringBuilder();
+            Dictionary<string, FacState> d = Derive(ScRegistry.Community);
+            foreach (FacDef def in defs)
+            {
+                FacState s;
+                if (!d.TryGetValue(def.Id, out s) || s == null) s = Empty(def.Id);
+                int[] extra = def.Extras != null ? def.Extras(s) : null;
+                if (sb.Length > 0) sb.Append(';');
+                sb.Append(Encode(def, s, extra));
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>One facility's faclv= entry.</summary>
+        public static string Encode(FacDef def, FacState s, int[] extra)
+        {
+            var sb = new StringBuilder();
+            sb.Append(def.Id).Append('|').Append(I(s.Allowed)).Append('|').Append(I(s.InSite)).Append('|').Append(s.HasSite ? '1' : '0').Append('|');
+            for (int i = 0; i < def.KindIdx.Length; i++)
+            {
+                FacKind k = Kind(def.KindIdx[i]);
+                if (i > 0) sb.Append(',');
+                sb.Append(k != null ? k.Id : "?").Append('/').Append(I(At(s.In, i))).Append('/').Append(I(At(s.Out, i))).Append('/').Append(I(At(s.Off, i)));
+            }
+            sb.Append('|');
+            if (extra != null) for (int i = 0; i < extra.Length; i++) { if (i > 0) sb.Append(','); sb.Append(I(extra[i])); }
+            return sb.ToString();
+        }
+
+        private static int At(int[] a, int i) { return a != null && i < a.Length ? a[i] : 0; }
+
+        /// <summary>
+        /// faclv='s text read back: each known facility's state (Extra holds its extras). Any length: missing fields read 0, more fields
+        /// than this build knows are ignored, an unknown facility or kind is skipped.
+        /// </summary>
+        public static Dictionary<string, FacState> DecodeDerived(string text)
+        {
+            var o = new Dictionary<string, FacState>(StringComparer.Ordinal);
+            foreach (string entry in (text ?? "").Split(';'))
+            {
+                if (entry.Length == 0) continue;
+                string[] f = entry.Split('|');
+                FacDef def = Def(f[0]);
+                if (def == null) continue;
+                FacState s = Empty(def.Id);
+                int n;
+                if (f.Length > 1 && TryInt(f[1], out n)) s.Allowed = Math.Max(0, n);
+                if (f.Length > 2 && TryInt(f[2], out n)) s.InSite = Math.Max(0, n);
+                if (f.Length > 3) s.HasSite = f[3] == "1";
+                if (f.Length > 4)
+                {
+                    foreach (string kc in f[4].Split(','))
+                    {
+                        string[] q = kc.Split('/');
+                        FacKind k = q.Length > 0 ? Kind(q[0]) : null;
+                        int slot = k != null ? Array.IndexOf(def.KindIdx, k.Index) : -1;
+                        if (slot < 0) continue;
+                        if (q.Length > 1 && TryInt(q[1], out n)) s.In[slot] = Math.Max(0, n);
+                        if (q.Length > 2 && TryInt(q[2], out n)) s.Out[slot] = Math.Max(0, n);
+                        if (q.Length > 3 && TryInt(q[3], out n)) s.Off[slot] = Math.Max(0, n);
+                    }
+                }
+                if (f.Length > 5 && f[5].Length > 0)
+                {
+                    string[] e = f[5].Split(',');
+                    s.Extra = new int[e.Length];
+                    for (int i = 0; i < e.Length; i++) { TryInt(e[i], out n); s.Extra[i] = n; }
+                }
+                o[def.Id] = s;
+            }
+            return o;
+        }
+
+        private static int mirrorVersion = -1;
+        private static Dictionary<string, FacState> mirrorStates;
+
+        private static FacState MirrorState(string id)
+        {
+            if (mirrorStates == null || mirrorVersion != ScMirror.Version)
+            {
+                mirrorStates = DecodeDerived(ScMirror.Str(MirrorKey));
+                mirrorVersion = ScMirror.Version;
+            }
+            FacState s;
+            return mirrorStates.TryGetValue(id ?? "", out s) ? s : Empty(id);
+        }
+
+        /// <summary>Per-world reset: the client's cache.</summary>
+        public static void Reset()
+        {
+            mirrorStates = null;
+            mirrorVersion = -1;
+        }
+
+        // ------------------------------------------------------------------ console ----
+
+        /// <summary>sc facility: a line per new facility - its site, pieces, levels (and the Latrine's state) - and the scan's piece lists.</summary>
+        public static List<string> ConsoleLines(bool pieces)
+        {
+            var o = new List<string>();
+            Community c = ScRegistry.Community;
+            int n = 0, chunks = 0, empty = 0;
+            foreach (List<FacPiece> l in c.FacPieces.Values) { chunks++; n += l.Count; if (l.Count == 0) empty++; }
+            o.Add("new facilities (round FA1): " + n + " piece(s) in " + chunks + " counted chunk(s) (" + empty + " with none), " + c.FacMissing
+                  + " zone chunk(s) never counted for pieces" + (c.FacMissing > 0 ? " - each facility may rise, not fall" : "") + "; " + KindCount + " kind(s), "
+                  + ScScan.FacPieceTypes + " block type(s) recognized");
+            foreach (FacDef d in defs)
+            {
+                FacState s = State(d.Id);
+                var sb = new StringBuilder("  ").Append(d.Id).Append(": ");
+                if (d.Levels)
+                    sb.Append("level ").Append(Effective(d.Id)).Append(" (bought ").Append(Bought(d.Id)).Append(" of ").Append(Top(d.Id)).Append(", the site allows ")
+                      .Append(s.Allowed).Append(")");
+                else sb.Append(s.Allowed).Append(" counted");
+                if (d.Bounded)
+                    sb.Append(s.HasSite ? "; site at " + s.Anchor.x + " " + s.Anchor.y + " " + s.Anchor.z + " (R " + d.Radius() + ", " + d.Span() + " up or down): " + s.InSite + " piece(s)"
+                                        : "; no site (no anchor piece)");
+                string inText = CountsText(d.Id, s.In), outText = CountsText(d.Id, s.Out), offText = CountsText(d.Id, s.Off);
+                if (inText.Length > 0) sb.Append(" - ").Append(inText);
+                if (outText.Length > 0) sb.Append("; too far: ").Append(outText);
+                if (offText.Length > 0) sb.Append("; not lit: ").Append(offText);
+                o.Add(sb.ToString());
+                if (d.Id == Latrine) o.Add("    " + ScLatrine.ConsoleLine());
+            }
+            if (pieces)
+            {
+                foreach (FacPiece f in AllPieces(c))
+                {
+                    FacKind k = Kind(f.Kind);
+                    o.Add("    " + (k != null ? k.Id : "?") + " at " + f.X + " " + f.Y + " " + f.Z + " rot " + f.Rot + (f.Aux != 0 ? " aux " + f.Aux : "")
+                          + (k != null && k.Powered ? ((f.Aux & AuxLit) != 0 ? " (lit)" : " (not lit)") : ""));
+                }
+            }
+            return o;
+        }
+
+        // ------------------------------------------------------------------ helpers ----
+
+        private static string I(int v) { return v.ToString(CultureInfo.InvariantCulture); }
+
+        private static int Int(string s)
+        {
+            int v;
+            return TryInt(s, out v) ? v : 0;
+        }
+
+        private static bool TryInt(string s, out int v)
+        {
+            return int.TryParse((s ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out v);
+        }
+
+        private static bool TryVec(string s, out Vector3i v)
+        {
+            v = Vector3i.zero;
+            string[] p = (s ?? "").Split(',');
+            int x, y, z;
+            if (p.Length != 3 || !TryInt(p[0], out x) || !TryInt(p[1], out y) || !TryInt(p[2], out z)) return false;
+            v = new Vector3i(x, y, z);
+            return true;
+        }
+    }
+}

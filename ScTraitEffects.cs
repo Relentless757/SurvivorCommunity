@@ -25,11 +25,12 @@ namespace SurvivorCommunity
         /// <summary>#14 Auto-built perimeter wall: Construction's build speed (its repair tiers are live now).</summary>
         public const string Wall = "wall";
 
-        /// <summary>Does the community have this feature yet? None of them exists in round m1t.</summary>
+        /// <summary>Does the community have this feature yet? None of them existed in round m1t; round FA1 builds the Lounge.</summary>
         public static bool Has(string feature)
         {
             switch (feature)
             {
+                case Lounge: return true;          // round FA1: the Lounge (ScLounge), Entertainment's multiplier is live
                 default: return false;
             }
         }

@@ -29,6 +29,21 @@
 			<ingredient name="resourceDuctTape" count="2"/>
 		</recipe>
 	</append>
+	<!-- Round FA1 (2026-12-01): the Lounge's powered TVs (vanilla's TV helper's recipe: they are vanilla's TVs on vanilla's
+	     powered-light class) and the Latrine's porta potties (vanilla's are POI-only; a plastic shell, a pipe or two and the door's
+	     spring), both at a workbench. -->
+	<append xpath="/recipes">
+		<recipe name="scTvBlockVariantHelper" count="1" craft_time="60" craft_area="workbench" tags="workbenchCrafting">
+			<ingredient name="resourceScrapPolymers" count="8"/>
+			<ingredient name="resourceElectricParts" count="12"/>
+			<ingredient name="glassBlockVariantHelper" count="1"/>
+		</recipe>
+		<recipe name="scPortaPottyBlockVariantHelper" count="1" craft_time="60" craft_area="workbench" tags="workbenchCrafting">
+			<ingredient name="resourceScrapPolymers" count="20"/>
+			<ingredient name="resourceMetalPipe" count="2"/>
+			<ingredient name="resourceMechanicalParts" count="1"/>
+		</recipe>
+	</append>
 	<!-- The Watch post (base defence D3): cheap, crafted in the backpack. Since 2026-10-07 it is the shape family's helper
 	     (any shape from the shape menu); the old cube scWatchPost is no longer crafted. -->
 	<append xpath="/recipes">

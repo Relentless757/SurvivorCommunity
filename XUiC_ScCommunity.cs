@@ -1255,6 +1255,8 @@ namespace SurvivorCommunity
             AddPart(p.Meds, Localization.Get("scMoraleMeds"), "ui_game_symbol_medical");
             AddPart(p.Beds, string.Format(Localization.Get("scMoraleBedsCount"), ScEncAllies.TotalBeds(), members), "ui_game_symbol_map_bed");
             AddPart(p.Facilities, Localization.Get("scMoraleFacilities"), "ui_game_symbol_workbench");
+            AddPart(p.Lounge, Localization.Get("scMoraleLounge"), "ui_game_symbol_beer");            // round FA1
+            AddPart(p.Latrines, Localization.Get("scMoraleLatrines"), "ui_game_symbol_dysentery");
             AddPart(p.Supplies, Localization.Get("scMoraleSupplies"), "ui_game_symbol_loot_sack");
             AddPart(p.Traits, Localization.Get("scMoraleTraits"), "ui_game_symbol_players");
             AddPart(p.Deaths, Localization.Get("scMoraleDeaths"), "ui_game_symbol_skull");

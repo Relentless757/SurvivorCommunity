@@ -824,6 +824,7 @@ namespace SurvivorCommunity
                 else if (ScRelations.Several) ScRelations.DailyCommunity(day, player, summary);
                 ScBaseAttack.Daily(day);                 // the Defence morale part fades
                 ScScan.Run(false);                     // beds / facilities / crops (unloaded chunks keep their last count)
+                ScLatrine.Daily(day, summary);          // round FA1: the latrines' clean clock, and a line when the ones needed are dirty
 #if SC_V34
                 ScHidden.Daily(day, summary);            // round H1: hidden traits - mood terms end, a drinker drinks, a thief steals, the reveals
 #endif

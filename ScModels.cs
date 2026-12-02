@@ -716,6 +716,28 @@ namespace SurvivorCommunity
         /// <summary>Guard Towers SC built (ScTower), by the cell of their Watch post (towers=x,y,z;...).</summary>
         public readonly List<Vector3i> Towers = new List<Vector3i>();
 
+        // ---- round FA1 (2026-12-01): the new facilities (ScFacilityKinds; the Lounge and the Latrine). Read and written by
+        // ScFacilityKinds.ParseKey / WriteKeys; every key is new in [community], so an older build ignores them.
+        /// <summary>
+        /// The home scan's facility pieces per zone chunk (key WorldChunkCache.MakeChunkKey): each seat, powered TV and porta potty
+        /// the scan saw there, with its world position, rotation and its kind's extra (a TV: lit). An empty list is a chunk counted
+        /// with none; a zone chunk with no entry was never counted under FA1. Like the counts, a chunk that is not loaded keeps its
+        /// last list. Saved as facpieces= (server only, never to a client).
+        /// </summary>
+        public readonly Dictionary<long, List<FacPiece>> FacPieces = new Dictionary<long, List<FacPiece>>();
+        /// <summary>Bought facility levels above the free level 1, by facility id (faclevels=lounge:2,...). Unknown ids are kept.</summary>
+        public readonly Dictionary<string, int> FacLevels = new Dictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>Pit latrines dug (the Latrine's Dig a pit latrine; latrinepits=N).</summary>
+        public int LatrinePits;
+        /// <summary>The world day the latrines were last cleaned, or the day the first one was counted (-1: no clock). latrineclean=D.</summary>
+        public int LatrineCleanDay = -1;
+        /// <summary>Server, not saved: the pieces changed since the facilities were last worked out (ScFacilityKinds.Derive).</summary>
+        internal bool FacDirty = true;
+        /// <summary>Server, not saved: zone chunks whose pieces were never counted at the last scan (the "rise, not fall" rule).</summary>
+        internal int FacMissing;
+        /// <summary>Server, not saved: each facility as last worked out (ScFacilityKinds.Derive), by facility id.</summary>
+        internal Dictionary<string, FacState> FacStates;
+
         public int Get(Resource r) { return Stock[(int)r]; }
         public void Set(Resource r, int v) { Stock[(int)r] = Math.Max(0, v); }
         public void Add(Resource r, int delta) { Set(r, Get(r) + delta); }

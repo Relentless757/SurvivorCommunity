@@ -262,6 +262,49 @@
 			<property name="RationStamina" value="15" />
 			<property name="RationMinutes" value="60" />
 
+			<!-- round FA1 (2026-12-01), THE NEW FACILITIES: the Lounge and the Latrine, rows of the community window's Facilities
+			     tab. The home scan records every facility piece inside the zone (its position, kept per chunk: a part of the base
+			     that is not loaded keeps its last list). Block lists are name PREFIXES (placement helpers never count) minus the
+			     ...Exclude prefixes, so other mods' blocks can join.
+			     Levels: one per facility per community. Level 1 is free once the pieces allow it; levels 2 and 3 are bought on the
+			     Facilities tab for FacilityLevelCost materials (6 and 12). What works is the lower of the level bought and the level
+			     the pieces allow, so losing pieces lowers the effect, not what was bought.
+			     A site: a facility counts only the pieces of one room - within its radius sideways (a square) of an anchor piece and
+			     FacilitySpan blocks up or down (2: one floor). Only the best room counts; the tab names the pieces too far away.
+			     FacilityMoraleCap: the positive morale of Facilities (the workshop's), the Lounge and the Latrines together is at most
+			     this (0: no cap); what is over comes off Facilities first. Negative parts are never capped.
+			     LOUNGE: LoungeBlocks are the seats (any seat anchors the room); LoungeTvBlocks are powered TVs (SC's, vanilla TV models
+			     that need power: craft "Powered TVs" at a workbench), which count only while powered and switched on. Pieces within
+			     LoungeRadius of a seat; levels 1, 2, 3 at LoungeLevelPieces pieces; morale LoungeMorale at those levels, times 1 +
+			     EntertainmentLoungePerStar per star of the best entertainer at home (rounded). The round of drinks needs a lounge.
+			     LATRINE: no room and no levels - every LatrineBlocks block in the zone counts, plus the pit latrines dug on the
+			     Facilities tab (LatrinePitMaterials each, at most LatrinePitsMax). Toilets do not count until a water system exists:
+			     add cntToilet (and urinalCommercialMounted) to LatrineBlocks then. The community needs 1 latrine per LatrineMembersPer
+			     members (rounded up) once it has LatrineFromMembers members: enough give +LatrineMorale morale, each one short costs
+			     LatrineShortMorale. Latrines not cleaned for LatrineDirtyDays days (0: never) are dirty and count as missing; one
+			     cleaning day for all of them (a new one is due with the others). Clean the latrines costs LatrineCleanWater water
+			     each. Craft porta potties at a workbench ("Porta Potties"). -->
+			<property name="FacilityLevelCost" value="6,12" />
+			<property name="FacilitySpan" value="2" />
+			<property name="FacilityMoraleCap" value="20" />
+			<property name="LoungeBlocks" value="couch,sectionalLeatherCouchSofa,sectionalPlaidCouchSofa,oldChair1,officeChair01,barStool,chairWood01,parkBench,churchPew,chairCamping,chairFoldingMetalUnfolded" />
+			<property name="LoungeBlocksExclude" value="oldChair1Broken,churchPewPile" />
+			<property name="LoungeTvBlocks" value="scTv" />
+			<property name="LoungeRadius" value="6" />
+			<property name="LoungeLevelPieces" value="2,4,8" />
+			<property name="LoungeMorale" value="2,4,6" />
+			<property name="EntertainmentLoungePerStar" value="0.1" />
+			<property name="LatrineBlocks" value="portaPotty" />
+			<property name="LatrineBlocksExclude" value="portaPottyBack,portaPottyTopSides,portaPottyDoor,portaPottyDamaged" />
+			<property name="LatrineMembersPer" value="6" />
+			<property name="LatrineFromMembers" value="4" />
+			<property name="LatrineMorale" value="2" />
+			<property name="LatrineShortMorale" value="2" />
+			<property name="LatrineDirtyDays" value="3" />
+			<property name="LatrineCleanWater" value="1" />
+			<property name="LatrinePitMaterials" value="2" />
+			<property name="LatrinePitsMax" value="1" />
+
 			<!-- morale consequences -->
 			<property name="LowMoraleDays" value="2" />
 			<!-- a member unseen this many days while the base is loaded is written off -->
@@ -1927,8 +1970,8 @@
 			     morale this much more per star of the entertainer at home (rounded up). LifeSkillUseXp: specialty XP
 			     for a barter, a scouting or a round of drinks her skill improved. Fitness and Firearms Instructor wait
 			     for the gym and the range, so they weigh 0 until those exist (the user, 2026-11-21: a skill that does nothing
-			     yet should not roll; survivors who already have one keep it); Construction's wall and Entertainment's lounge
-			     wait for those features. -->
+			     yet should not roll; survivors who already have one keep it); Construction's wall waits for that feature.
+			     Round FA1: Entertainment also multiplies the Lounge's morale (EntertainmentLoungePerStar, with the Lounge's settings). -->
 			<property name="SpecialtyWeights" value="Medicine:3,Cooking:3,Mechanics:3,Gardening:3,Chemistry:3,Craftsmanship:3,Construction:2,Logistics:2,Bartering:2,Recon:2,Entertainment:2,Fitness:0,FirearmsInstructor:0" />
 			<property name="LogisticsShareTop" value="0.85" />
 			<property name="LogisticsXpPerBundle" value="1" />
@@ -3011,6 +3054,189 @@
 			<drop event="Destroy" count="0" />
 			<drop event="Fall" count="0" prob="0" />
 			<property name="FilterTags" value="MC_building,SC_decor" />
+		</block>
+	</append>
+	<!-- Round FA1 (2026-12-01; the facilities plan's decision 41): powered TVs for the Lounge. Each is vanilla's own TV model and
+	     block (Extends, so the look, collision and drops are vanilla's) on vanilla's PoweredLight class: it needs power, has an
+	     on/off switch (RuntimeSwitch), and its screen light - and the old TV's hum (tvcrt_lp) - follows power through the
+	     model's own LightLOD, with no SC code. The on state is the block's meta bit 2, which vanilla's PoweredLight writes when
+	     power or the switch changes (ActivateBlock): the home scan reads that bit, so a TV counts toward the Lounge only while it
+	     is powered and switched on (ScFacilityKinds). Vanilla's always-lit POI TVs and the craftable unpowered ones do not count.
+	     CreativeMode None: they come from the helper below (vanilla's TV helper's pattern), crafted at a workbench. -->
+	<append xpath="/blocks">
+		<block name="scTvSmallStand1x1">
+			<property name="Extends" value="tvSmallStand1x1" param1="IndexName" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="PoweredLight" />
+			<property name="RequiredPower" value="5" />
+			<property name="RuntimeSwitch" value="true" />
+			<property name="TakeDelay" value="2" />
+			<property name="CustomIcon" value="tvSmallStand1x1" />
+			<property name="DescriptionKey" value="scTvDesc" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
+			<property name="SortOrder1" value="B165" />
+			<property name="SortOrder2" value="0900" />
+		</block>
+		<block name="scTvSmallWall1x1">
+			<property name="Extends" value="tvSmallWall1x1" param1="IndexName" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="PoweredLight" />
+			<property name="RequiredPower" value="5" />
+			<property name="RuntimeSwitch" value="true" />
+			<property name="TakeDelay" value="2" />
+			<property name="CustomIcon" value="tvSmallWall1x1" />
+			<property name="DescriptionKey" value="scTvDesc" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
+			<property name="SortOrder1" value="B165" />
+			<property name="SortOrder2" value="0901" />
+		</block>
+		<block name="scTvSmallStand2x1">
+			<property name="Extends" value="tvSmallStand2x1" param1="IndexName" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="PoweredLight" />
+			<property name="RequiredPower" value="5" />
+			<property name="RuntimeSwitch" value="true" />
+			<property name="TakeDelay" value="2" />
+			<property name="CustomIcon" value="tvSmallStand2x1" />
+			<property name="DescriptionKey" value="scTvDesc" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
+			<property name="SortOrder1" value="B165" />
+			<property name="SortOrder2" value="0902" />
+		</block>
+		<block name="scTvSmallWall2x1">
+			<property name="Extends" value="tvSmallWall2x1" param1="IndexName" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="PoweredLight" />
+			<property name="RequiredPower" value="5" />
+			<property name="RuntimeSwitch" value="true" />
+			<property name="TakeDelay" value="2" />
+			<property name="CustomIcon" value="tvSmallWall2x1" />
+			<property name="DescriptionKey" value="scTvDesc" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
+			<property name="SortOrder1" value="B165" />
+			<property name="SortOrder2" value="0903" />
+		</block>
+		<block name="scTvLargeStand2x2">
+			<property name="Extends" value="tvLargeStand2x2" param1="IndexName" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="PoweredLight" />
+			<property name="RequiredPower" value="5" />
+			<property name="RuntimeSwitch" value="true" />
+			<property name="TakeDelay" value="2" />
+			<property name="CustomIcon" value="tvLargeStand2x2" />
+			<property name="DescriptionKey" value="scTvDesc" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
+			<property name="SortOrder1" value="B165" />
+			<property name="SortOrder2" value="0904" />
+		</block>
+		<block name="scTvLargeWall2x2">
+			<property name="Extends" value="tvLargeWall2x2" param1="IndexName" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="PoweredLight" />
+			<property name="RequiredPower" value="5" />
+			<property name="RuntimeSwitch" value="true" />
+			<property name="TakeDelay" value="2" />
+			<property name="CustomIcon" value="tvLargeWall2x2" />
+			<property name="DescriptionKey" value="scTvDesc" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
+			<property name="SortOrder1" value="B165" />
+			<property name="SortOrder2" value="0905" />
+		</block>
+		<block name="scTvLargeStand3x2">
+			<property name="Extends" value="tvLargeStand3x2" param1="IndexName" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="PoweredLight" />
+			<property name="RequiredPower" value="5" />
+			<property name="RuntimeSwitch" value="true" />
+			<property name="TakeDelay" value="2" />
+			<property name="CustomIcon" value="tvLargeStand3x2" />
+			<property name="DescriptionKey" value="scTvDesc" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
+			<property name="SortOrder1" value="B165" />
+			<property name="SortOrder2" value="0906" />
+		</block>
+		<block name="scTvLargeWall3x2">
+			<property name="Extends" value="tvLargeWall3x2" param1="IndexName" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="PoweredLight" />
+			<property name="RequiredPower" value="5" />
+			<property name="RuntimeSwitch" value="true" />
+			<property name="TakeDelay" value="2" />
+			<property name="CustomIcon" value="tvLargeWall3x2" />
+			<property name="DescriptionKey" value="scTvDesc" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
+			<property name="SortOrder1" value="B165" />
+			<property name="SortOrder2" value="0907" />
+		</block>
+		<block name="scTvExtraSmallStand1x1">
+			<property name="Extends" value="tvExtraSmallStand1x1" param1="IndexName" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="PoweredLight" />
+			<property name="RequiredPower" value="5" />
+			<property name="RuntimeSwitch" value="true" />
+			<property name="TakeDelay" value="2" />
+			<property name="CustomIcon" value="tvExtraSmallStand1x1" />
+			<property name="DescriptionKey" value="scTvDesc" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
+			<property name="SortOrder1" value="B165" />
+			<property name="SortOrder2" value="0908" />
+		</block>
+		<block name="scTvExtraSmallWall1x1">
+			<property name="Extends" value="tvExtraSmallWall1x1" param1="IndexName" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="PoweredLight" />
+			<property name="RequiredPower" value="5" />
+			<property name="RuntimeSwitch" value="true" />
+			<property name="TakeDelay" value="2" />
+			<property name="CustomIcon" value="tvExtraSmallWall1x1" />
+			<property name="DescriptionKey" value="scTvDesc" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
+			<property name="SortOrder1" value="B165" />
+			<property name="SortOrder2" value="0909" />
+		</block>
+		<block name="scTvCRT">
+			<property name="Extends" value="tvCRT" param1="IndexName" />
+			<property name="CreativeMode" value="None" />
+			<property name="Class" value="PoweredLight" />
+			<property name="RequiredPower" value="5" />
+			<property name="RuntimeSwitch" value="true" />
+			<property name="TakeDelay" value="2" />
+			<property name="CustomIcon" value="tvCRT" />
+			<property name="DescriptionKey" value="scTvDesc" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
+			<property name="SortOrder1" value="B165" />
+			<property name="SortOrder2" value="0910" />
+		</block>
+		<block name="scTvBlockVariantHelper">
+			<property name="Extends" value="scTvSmallStand1x1" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CustomIcon" value="tvSmallStand1x1" />
+			<property name="ItemTypeIcon" value="all_blocks" />
+			<property name="DescriptionKey" value="scTvBlockVariantHelperDesc" />
+			<property name="SelectAlternates" value="true" />
+			<property name="PlaceAltBlockValue" value="scTvSmallStand1x1,scTvSmallWall1x1,scTvSmallStand2x1,scTvSmallWall2x1,scTvLargeStand2x2,scTvLargeWall2x2,scTvLargeStand3x2,scTvLargeWall3x2,scTvExtraSmallStand1x1,scTvExtraSmallWall1x1,scTvCRT" />
+			<property name="SortOrder1" value="U200" />
+			<property name="SortOrder2" value="0900" />
+			<property name="FilterTags" value="MC_helpers,SC_residential,MC_playerBlocks,SC_playerHelpers" />
+			<property name="SoundPickup" value="appliance_grab" />
+			<property name="SoundPlace" value="appliance_place" />
+		</block>
+	</append>
+	<!-- Round FA1 (decision 51): vanilla's porta potties are POI-only developer blocks; this helper (vanilla's toilet helper's
+	     pattern: SelectAlternates places the listed blocks) places them in any color. A porta potty inside the zone counts as a
+	     latrine; one found in a claimed building counts too. Its loose parts (Back, TopSides, Door) and damaged ones never do. -->
+	<append xpath="/blocks">
+		<block name="scPortaPottyBlockVariantHelper">
+			<property name="Extends" value="portaPottyWhite" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CustomIcon" value="portaPottyWhite" />
+			<property name="ItemTypeIcon" value="all_blocks" />
+			<property name="DescriptionKey" value="scPortaPottyBlockVariantHelperDesc" />
+			<property name="SelectAlternates" value="true" />
+			<property name="PlaceAltBlockValue" value="portaPottyWhite,portaPottyBrown,portaPottyRed,portaPottyOrange,portaPottyYellow,portaPottyGreen,portaPottyBlue,portaPottyPurple,portaPottyGrey,portaPottyPink" />
+			<property name="SortOrder1" value="U200" />
+			<property name="SortOrder2" value="0901" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_playerHelpers" />
 		</block>
 	</append>
 	<!-- BEGIN GENERATED: XnpcWeapons IZY Classic (Tools/gen_arsenal.py) -->
