@@ -484,7 +484,7 @@ Seats and powered TVs in one room of the base make a **lounge**, a place to unwi
 - **Powered TVs:** craft **Powered TVs** at a workbench, wire one to a generator, battery bank or solar bank and switch it
   on. A TV counts only while it is powered and switched on. The game's ordinary TVs don't count. A TV that was on when you
   ordered **Lights out** keeps counting through the night, though its generator is off, and at dawn until the base sees it
-  on again (a game hour at most).
+  on again - while nobody is near to see it, it keeps counting.
 - **One room:** the pieces within 6 blocks of a seat (sideways, a square) and 2 blocks up or down count together. Only the
   best room counts; the Facilities tab names the pieces that are too far away ("1 seat too far away") and the TVs with no
   power.

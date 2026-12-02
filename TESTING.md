@@ -93,10 +93,10 @@ reading off (the power graph's first step after the load). **The latrines' clock
 has the days left, or the dirt, the old ones had when the last went. The checklist's "TVs switched on" row counts only the
 TVs in the room. Clean the latrines no longer says "0 more days" when they have no cleaning day yet. The Level fact says
 "None (2 bought)" for a level bought ahead of the room. A kit setting's count above 99 is now reported as "99 given". Built
-on branch `fa1`, DLL 30210ea5; **not deployed**. Still **protocol 14**. Save keys: `latrineclean=D:I` while there is no
+on branch `fa1`, DLL c79853c0; **not deployed**. Still **protocol 14**. Save keys: `latrineclean=D:I` while there is no
 latrine (I: the day the last one went), `faclit=end@T;...` while a hold waits after the lights came back. Checked offline
-(`fa1h`, 261 checks: the hold's release - too soon, power not stepping, chunk not counted, counted, an hour later, the clock
-set back, a new order, a save; the power graph not stepped; the frozen clock and its save; the room's TVs only; the "no
+(`fa1h`, 267 checks: the hold's release - too soon, power not stepping, chunk not counted, counted, an hour later (a TV
+nobody counted again keeps its lit state, a recounted one the scan's), the clock set back, a new order, a save; the power graph not stepped; the frozen clock and its save; the room's TVs only; the "no
 clock yet" refusal; the Level fact) and with every earlier harness. The part 2 and FA1 steps below changed where marked
 "part 3".
 
@@ -105,8 +105,10 @@ clock yet" refusal; the Level fact) and with every earlier harness. The part 2 a
       just before dawn (or Lights on): when the generator comes back, the lounge stays level 2 and Pour a round stays
       available the whole time; `sc facility` shows "the lights are back: until a scan sees them again", and within about 15
       seconds the hold line is gone with the TVs counted as lit.
-- [ ] **Dawn, nobody near:** order Lights out, walk far from the base (its chunks unloaded) and wait for dawn: the hold stays
-      while you are away and goes at the latest a game hour after dawn (`sc facility` from where you are).
+- [ ] **Away at dawn:** a level-2 lounge that needs its lit TVs. Order Lights out, walk far from the base (its chunks
+      unloaded) and wait past dawn and one more game hour: the lounge keeps its level and morale the whole time you are away
+      (`sc facility` from where you are: the hold waits, then is gone, and the TVs still count as lit). Come back: the scan
+      counts them as they really are (on, with the generator running again).
 - [ ] **Dawn, saved in between:** Lights on, then save and quit at once, load: the lounge keeps its level until a scan sees
       the TVs; `sc facility` shows the hold waiting, then gone.
 - [ ] **A load with TVs on:** a lounge whose level needs a lit TV. Save and quit, load and stand in the room: the lounge

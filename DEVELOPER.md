@@ -5537,7 +5537,11 @@ room's TVs only; no "0 more days" without a clock; "None (2 bought)"; the kit wa
     stays (`FacLitReleaseBy` = world time + `LitReleaseTicks`, 1000 = a game hour) until the first scan pass that may count
     (`BeginPass`: 2 s after `End`, and `PowerTicked`) has counted every held TV's chunk (`NoteChunk` notes them in
     `FacLitRecounted`; `AfterScan` -> `CheckLitRelease`), or the world time passes `FacLitReleaseBy` (a part of the base nobody
-    is near is never counted), or lies far before it (the clock set back). Saved as `faclit=end@T;x,y,z;...`. A new order while
+    is near is never counted), or lies far before it (the clock set back). A release by time (the re-check's fix) gives each
+    held TV whose chunk was not counted again its lit bit back in `FacPieces` (`RestoreUnrecounted`): the night's scans
+    recorded it unlit, and under the scan's rule an unloaded chunk keeps its last count - here the one from before Lights out -
+    so a player away at dawn does not come back to a lounge that dropped while they were gone; a recounted chunk keeps the
+    scan's bit, and a clock set back restores nothing. Saved as `faclit=end@T;x,y,z;...`. A new order while
     a hold waits keeps those TVs (`HoldLit`); a new home drops it (`ForgetHome` -> `ReleaseLit`).
 - **Powered TVs** (decision 41): `scTv*` in `Config/blocks.xml` - each `Extends` a vanilla TV block (`param1="IndexName"`)
   with `Class=PoweredLight`, `RuntimeSwitch`, `RequiredPower` 5, `CreativeMode` None, crafted through
@@ -5640,7 +5644,7 @@ room's TVs only; no "0 more days" without a clock; "None (2 bought)"; the kit wa
   `sc facility latrine dirty|clean|pits <n>` sets the clock (dirty now, clean from today) or the pits dug. Part 2: a line
   for the TVs Lights out holds, and with no latrine left the latrines line still names the kept clock ("dirty: one put back is
   dirty too"); `setlevel` gives no kit.
-- **Checks** (an offline harness, `fa1h`, 261 checks with parts 2 and 3): every vanilla and SC block name classified, the lists in code equal
+- **Checks** (an offline harness, `fa1h`, 267 checks with parts 2 and 3): every vanilla and SC block name classified, the lists in code equal
   the shipped settings, the helpers place what counts; the site picker on synthetic lists (one and two rooms, the bounds as a
   square and one floor, the level before the pieces, ties to the lowest x, z, y and 50 shuffles, TVs lit and not, no anchor,
   the latrine's capacity, 40 random lounges against a brute force); chunk borders, an unloaded chunk, a never-counted chunk
@@ -5655,7 +5659,7 @@ room's TVs only; no "0 more days" without a clock; "None (2 bought)"; the kit wa
   and days below 0; the cleaning refusals; `ForgetHome`; Lights out's hold; the checklist's target, rows, bounds and
   bindings; and `ScScan.Run`'s IL against the older build (its `ScanChunks.Count` / `Voxel.Count` guards gone). Part 3: the
   hold's release (too soon, the power not stepping, the chunk not counted, counted, an hour on, the clock set back, a new
-  order, a save), `PowerTicked` on a faked `PowerManager`, the frozen latrine clock (`Clock`, `CleanDayNow`, its key), the
+  order, a save, a time release restoring an unrecounted TV), `PowerTicked` on a faked `PowerManager`, the frozen latrine clock (`Clock`, `CleanDayNow`, its key), the
   room's TVs only (`OffIn`, its `faclv=` field), the "no clock yet" refusal and "None (2 bought)". Every XML patch replayed on
   vanilla 3.4 with lxml (each xpath matches exactly one node; the new blocks' `Extends`, alternates, icons and the recipes'
   ingredients exist).
