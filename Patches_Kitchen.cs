@@ -220,7 +220,25 @@ namespace SurvivorCommunity
         /// <summary>A stove waiting for power has its chunk marked for the save at most this often (no packet): the saved clock stays recent.</summary>
         public const float UnpoweredSaveSeconds = 60f;
 
-        private sealed class PowerGate { public TickGate Last = TickGate.Run; public float SavedAt = -1f; }
+        /// <summary>What a tick of a stove waiting for power saves: nothing, its state once (setModified: chunk and packet), or the chunk only.</summary>
+        public enum WaitSave { None, Send, Mark }
+
+        /// <summary>
+        /// Pure (review fix minor 2 and the re-check's idle stove): wasRunning - it ran (powered) at its last tick in this session,
+        /// so this is the change to no power: sent once, queue or not. Otherwise only a stove with a recipe queued saves: once as it
+        /// starts waiting (its chunk just loaded, or the power just became known), then the chunk only, at most every
+        /// <paramref name="every"/> seconds. An idle stove waiting for power saves nothing.
+        /// </summary>
+        public static WaitSave WaitSaveFor(bool wasRunning, bool firstWait, bool queued, float now, float savedAt, float every)
+        {
+            if (wasRunning) return WaitSave.Send;
+            if (!queued) return WaitSave.None;
+            if (firstWait) return WaitSave.Send;
+            return now - savedAt >= every || now < savedAt ? WaitSave.Mark : WaitSave.None;
+        }
+
+        /// <summary>Seen: this stove's gate has been read at least once since its tile entity was made (a chunk load makes a new one).</summary>
+        private sealed class PowerGate { public TickGate Last = TickGate.Run; public bool Seen; public float SavedAt = -1f; }
         private static readonly ConditionalWeakTable<TileEntityWorkstation, PowerGate> gates = new ConditionalWeakTable<TileEntityWorkstation, PowerGate>();
 
         /// <summary>K1.</summary>
@@ -249,7 +267,9 @@ namespace SurvivorCommunity
                     TickGate g = GateFor(ScKitchen.Plugged(world, pos, bv), ScFacilityKinds.PowerTicked());
                     PowerGate pg = gates.GetOrCreateValue(__instance);
                     TickGate was = pg.Last;
+                    bool seen = pg.Seen;
                     pg.Last = g;
+                    pg.Seen = true;
                     if (g == TickGate.Run) return true;                         // powered: vanilla's tick, with any time banked while unknown
                     if (g == TickGate.Hold)
                     {
@@ -259,20 +279,23 @@ namespace SurvivorCommunity
                     }
                     // no power: the time since the last tick is dropped (the queue waits, nothing banks), no heat, the light off, and
                     // vanilla's packet every tick with a recipe queued is not sent - once on the change, then the chunk is only marked
+                    // (WaitSaveFor; an idle stove saves nothing after the change)
                     __instance.lastTickTime = GameTimer.Instance.ticks;
                     __instance.UpdateLightState(world, bv);
                     float now = Time.time;
-                    if (was != TickGate.Wait)
+                    bool queued = __instance.hasRecipeInQueue();
+                    WaitSave save = WaitSaveFor(seen && was == TickGate.Run, was != TickGate.Wait, queued, now, pg.SavedAt, UnpoweredSaveSeconds);
+                    if (save == WaitSave.Send)
                     {
                         __instance.setModified();
                         pg.SavedAt = now;
                     }
-                    else if (now - pg.SavedAt >= UnpoweredSaveSeconds || now < pg.SavedAt)
+                    else if (save == WaitSave.Mark)
                     {
                         __instance.SetChunkModified();
                         pg.SavedAt = now;
                     }
-                    if (__instance.hasRecipeInQueue()) Count("k1-unpowered-wait");
+                    if (queued) Count("k1-unpowered-wait");
                     return false;
                 }
                 catch (Exception e)
@@ -1029,11 +1052,15 @@ namespace SurvivorCommunity
         private sealed class GiveUpClock { public float NextAt; public float Since = -1f; }
         private static readonly Dictionary<int, GiveUpClock> giveUp = new Dictionary<int, GiveUpClock>();
 
-        /// <summary>Her station order's power, as GiveUpStep reads it (0-XNPCCore's order types used directly: a missing member is a caught exception).</summary>
-        private static int OrderPower(World world, EntityAlive self)
+        /// <summary>
+        /// Her station order's power, as GiveUpStep reads it (0-XNPCCore's order types used directly: a missing member is a caught
+        /// exception). atStation: false when she has no station order (then only the order is read).
+        /// </summary>
+        private static int OrderPower(World world, EntityAlive self, out bool atStation)
         {
             SdcsCraftJob.Order o = SdcsCraftJob.Get(self.entityId);
-            if (o == null || !o.AtStation) return 1;
+            atStation = o != null && o.AtStation;
+            if (!atStation) return 1;
             Vector3i p = o.Station;
             BlockValue bv = world.GetBlock(p);
             p = ScFacilities.ParentOf(world, p, ref bv);
@@ -1065,12 +1092,14 @@ namespace SurvivorCommunity
                     if (giveUp.TryGetValue(self.entityId, out g) && now < g.NextAt) return;
                     World world = GameManager.Instance != null ? GameManager.Instance.World : null;
                     if (world == null) return;
-                    int power = OrderPower(world, self);
-                    if (power > 0)
+                    bool atStation;
+                    int power = OrderPower(world, self, out atStation);
+                    if (!atStation)
                     {
-                        giveUp.Remove(self.entityId);
+                        giveUp.Remove(self.entityId);                   // no station order: nothing to look at until she has one
                         return;
                     }
+                    // a station order: looked at once a second, powered or not (powered resets the clock: Since -1)
                     if (g == null) giveUp[self.entityId] = g = new GiveUpClock();
                     g.NextAt = now + GiveUpCheckSeconds;
                     if (!GiveUpStep(power, ref g.Since, now, GiveUpSeconds)) return;
