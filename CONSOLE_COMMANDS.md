@@ -188,6 +188,10 @@ Example: `sc value resourceClayLump`
 Prints the round-of-drinks state (cost, morale, whether you can pour now). `on` pours one free and marks today; `off` ends it and allows another today. [CHEAT for on/off]
 Example: `sc drinks on`
 
+### `sc recreation [<game|pool|cards> <on|off>]` (round LG1)
+Prints what recreation sees: the consoles in the lounge's room and how many are beside a lit TV, the pool tables, the containers in the base holding Cards and Board Games (or "not looked yet"), its morale against the cap, and each activity's state (on until when, ready, or why not). `on` starts that activity free of every rule (the pool's winner too) and marks today; `off` ends it and allows another today. `sc facility` has the same counts under the recreation facility, and `sc facility pieces` lists the `console` and `pool` pieces. [READ; CHEAT for on/off]
+Example: `sc recreation pool on`
+
 ### `sc sleep` [READ]
 Sleeping at night (README section 4): whether `SleepAtNight` is on and whether it is bedtime now, or why not (daytime, too soon after dusk, a blood moon night, 0-XNPCCore's own routine switched off in its settings); this session's counts (put to bed, taken back, refused) with the last refusal; the home zone's beds and how many of them are within `SleepZoneHeight` of the land claim block in loaded chunks (only those count; with none, nobody at home goes to bed); then one line per member: `ASLEEP/leased` (in bed, or on the way to it) or `SC's own routine`, the reason when not (not a resident at home, on watch, on a work shift, following you, busy with you, not inside the home zone, not enough beds), and 0-XNPCCore's three routine values for a bug report. Members who are not loaded are listed as such; enclave people are not listed. Nothing is changed.
 Example: `sc sleep`

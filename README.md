@@ -270,7 +270,7 @@ Each survivor has one **specialty**, starting at 1 star and growing to 7. Their 
 | **Recon** | Scout | Radio scouting marks 5 sites instead of 3 | | |
 | **Fitness** | Trainer | *Coming later:* makes training at the gym count for more | | |
 | **Firearms Instructor** | Instructor | *Coming later:* makes training at the range count for more | | |
-| **Entertainment** | Entertainer | A round of drinks lifts morale 1 more per 2 stars (rounded up: +1 at 1 star, +4 at 7), and the **lounge's** morale is a tenth higher per star (+6 becomes +10 with a 7-star entertainer) | | |
+| **Entertainment** | Entertainer | A round of drinks lifts morale 1 more per 2 stars (rounded up: +1 at 1 star, +4 at 7), and the **lounge's** morale is a tenth higher per star (+6 becomes +10 with a 7-star entertainer), and so are game night, the pool tournament and card night | | |
 
 - **Thirteen life skills.** New survivors roll one of them: the first six are the most common, Construction, Logistics,
   Bartering, Recon and Entertainment a little rarer. Fitness and Firearms Instructor don't roll at all until the gym and
@@ -369,11 +369,13 @@ bars: below `LowMoraleThreshold`, 25 by default), the same steps as the words be
 | A round of drinks | +15 while it lasts (section 4, The round of drinks) |
 | A feast | +10 while it lasts, +1 per level of the cook above the first (section 4, The feast) |
 | Rationing | **-15** while its penalty lasts (section 4, Rationing) |
+| Recreation | Game night, the pool tournament and card night: **+10**, **+6** and **+4** while each lasts, more with an entertainer at home; **at most +15** together (section 4, Recreation) |
 | Allies, enclaves | See section 12 |
 | Infestations near home | See section 14 |
 
 Facilities, the lounge and the latrines give **at most +20 morale together**; what is over comes off Facilities first.
 What they cost you (short of latrines) is never capped.
+Recreation is not part of that +20: it has its own limit, +15.
 
 Each member's **mood** is the community's morale plus their own trait offset, **-15 while injured**, **-10 while the
 community is hungry** (not for Eats Like a Bird) and **-10 while it is thirsty**, plus their **Bond** with you (below), and a guard's **watch
@@ -511,6 +513,25 @@ On the community window's **Facilities** tab, the **Lounge** hosts **Pour a roun
 - Gives **+15 morale for 15 minutes** of real play time (the clock stops while the game is paused).
 - Once per game day. It is meant for the days after a death.
 - Free residents still gather around a campfire while it lasts.
+
+### Recreation
+
+The **Recreation** row of the **Facilities** tab, right below the Lounge, starts three activities. Each runs once a game
+day, costs nothing and lifts morale for a few game hours; an entertainer at home makes each a tenth more per star
+(rounded), as in the lounge. They add up, to **at most +15**, on top of the +20 the facilities, the lounge and the latrines
+can give.
+
+- **Game night** (+10 for 1 hour): a **Video Game Console** (craft it at a workbench) within **2 blocks** of a TV that has
+  power and is switched on, both in the lounge's room. Set it on a table beside the TV: it faces you as you place it. A TV
+  that Lights out switched off doesn't count. Needs a resident at home.
+- **The pool tournament** (+6 for 2 hours): a **pool table** in the lounge's room (the game's own, now crafted at a
+  workbench) and **2 residents at home**. One of them, picked at random, wins it: her mood is **+5 for the rest of the
+  day**, and the reply names her.
+- **Card night** (+4 for 2 hours): **Cards and Board Games** (craft it in your backpack) in any container in the base, a
+  lounge of **level 1** or more, and the evening: from **18:00 to midnight**. Needs a resident at home.
+- A dim button says why it can't start yet. When a boost ends, the whole community is told. A boost carries over a save
+  and load and ends by the game's clock.
+- Consoles and pool tables don't count toward the lounge's level.
 
 ### Latrines
 
@@ -2292,6 +2313,9 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
 - **Lounge:** its level, the pieces in it (and the ones too far away), its morale and the round of drinks; **Upgrade** and
   **Pour a round**. Its notes say what the level you bought still needs, and what the next level costs, needs and gives
   (section 4, The lounge). Upgrade works before the room is ready, and the seats the level adds go to the one who pressed it.
+- **Recreation:** its morale and the state of game night, the pool tournament and card night (on until when, held today,
+  ready or not), with what each needs and the consoles, pool tables and boxes of games the base has; **Game night**,
+  **Pool tournament** and **Card night** (section 4, Recreation).
 - **Radio station:** whether it has power, relays at outposts, and when the next air drop can be called.
 - **Watch posts:** each post and its guard, who is resting, and **Assign guard** for the first empty post.
 - **Guard Tower:** towers built and whether there is room for one more.
@@ -2315,6 +2339,9 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **Porta Potties** | The game's porta potty in any color (pick one with Shape); counts as a latrine | Workbench: 20 polymer scrap, 2 metal pipes, 1 mechanical part |
 | **Working Stove** (8 models: 3 gas ranges, 2 electric stoves, 3 wall ovens; pick one as you place it) | A cooking station with the campfire's recipes and tools: a gas stove burns gas cans, an electric one needs a powered Appliance Plug; working stoves make the kitchen | Workbench: 10 forged iron, 4 mechanical parts, 4 electrical parts, 2 metal pipes; or repair a stove you find (hold E: 5 forged iron, 2 mechanical parts, 2 electrical parts, 1 metal pipe) |
 | **Appliance Plug** | Wired to power (10), it powers every electric stove, wall oven and fridge it touches; a fuse box stands in for its model | Backpack: 2 electrical parts, 4 scrap iron |
+| **Video Game Console** | A games console with its gamepad; beside a lit TV in the lounge it hosts game night (section 4, Recreation). The desktop PC's icon stands in for its own | Workbench: 6 electrical parts, 6 polymer scrap, 1 forged iron |
+| **Pool Table** (the game's own) | Now craftable; one in the lounge's room hosts the pool tournament | Workbench: 40 wood, 10 cloth, 4 forged iron, 10 nails |
+| **Cards and Board Games** | A box of cards and games; one in any container in the base makes card night possible. The cardboard box's icon stands in for its own | Backpack: 8 paper, 2 wood, 2 cloth |
 | **Guard Tower** | Kit that puts up a watch tower with a Watch Post | Backpack: 782 wood, 4 nails |
 | **Land Claim Block** (the game's own, new look) | Your land claim, now a desk with a lamp and the claim ledger beside a tall steel locker (3 x 2 x 1); it starts and holds your community (section 2) | As in the game |
 | **Outpost Claim Block** | A land claim that becomes an outpost when placed in a cleared building away from home; it looks like the land claim block | Backpack: 5 small stones, 5 cloth, 5 scrap iron |
@@ -2476,6 +2503,11 @@ These are the ones you are most likely to change. The file has many more.
 | `StoveRepairMap` | the game's 18 gas ranges, electric stoves and wall ovens | `game:sc` pairs (exact block names): which block repairs into which working stove; add another mod's stoves here |
 | `StoveRepairNeedsSearch` | true | A stove with loot must have been searched before it can be repaired |
 | `FridgeHumNeedsPower` / `FridgeHumBlocks` | true / cntRetroFridge,cntFridgeStainlessSteel | These fridges (block name beginnings) hum only while a powered plug touches them (false: they hum as in the game) |
+| `RecreationMoraleCap` / `RecreationMinResidents` | 15 / 1 | Recreation's boosts give at most this much morale together (0: no cap), outside `FacilityMoraleCap`; game night and card night need this many residents at home (0: none) |
+| `GameConsoleBlocks` / `GameNightMorale` / `GameNightHours` / `GameNightTvDistance` | scGameConsole / 10 / 1 / 2 | The consoles (block name beginnings), game night's morale and game hours, and how close (blocks, sideways and up or down) a console must be to a lit TV |
+| `PoolTableBlocks` / `PoolMorale` / `PoolHours` / `PoolMinResidents` / `PoolWinnerMood` | decoPoolTable / 6 / 2 / 2 / 5 | The pool tables (block name beginnings), the tournament's morale, game hours and residents at home, and the winner's mood for the rest of the day (0: none) |
+| `CardNightItems` / `CardNightMorale` / `CardNightHours` | scGameBox / 4 / 2 | What a container in the base must hold (exact item names), and card night's morale and game hours |
+| `CardNightFromHour` / `CardNightToHour` / `CardNightLoungeLevel` | 18 / 24 / 1 | Card night starts from the first hour up to (not at) the second (24: midnight), with a lounge of this level or more (0: none) |
 
 ### Traits and life skills
 
@@ -2493,7 +2525,7 @@ These are the ones you are most likely to change. The file has many more.
 | `ReconScoutCount` | 5 | Sites the radio's scouting marks with a Recon member at home |
 | `ConstructionRepairTiers` | 1,1,2,2,3,3,3 | By the Construction member's stars 1 to 7, the strongest blocks she repairs: 1 cobblestone, 2 concrete, 3 steel |
 | `EntertainmentDrinksPerStar` | 0.5 | Extra morale from a round of drinks per star of the entertainer at home (rounded up) |
-| `EntertainmentLoungePerStar` | 0.1 | The lounge's morale is multiplied by 1 + this per star of the entertainer at home (rounded) |
+| `EntertainmentLoungePerStar` | 0.1 | The lounge's morale and recreation's boosts are multiplied by 1 + this per star of the entertainer at home (rounded) |
 | `LogisticsXpPerBundle` / `ConstructionXpPerRepairXp` / `LifeSkillUseXp` | 1 / 0.25 / 3 | Specialty XP for an opened bundle, for each point of 0-XNPCCore repair XP, and for a barter, a scouting or a round of drinks |
 
 ### Supply runs and radio

@@ -75,6 +75,14 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `fridge` pieces with `(lit)` for the working ones. `sc feast` counts the working stoves beside the campfires, and `sc craft`
   ends with the kitchen hooks (members at a stove, gas fetched, unpowered stoves skipped).
 
+**Recreation (round LG1)**
+
+- `sc recreation` lists what recreation sees (consoles in the Lounge's site and how many are beside a lit TV, pool tables,
+  the base's containers holding Cards and Board Games), its morale against the cap, and each activity's state or why it can't
+  start. `sc recreation <game|pool|cards> on` starts one free of every rule (the pool winner too) and marks today; `off` ends
+  it and allows another today. `sc facility` has a recreation line, and `sc facility pieces` lists the `console` and `pool`
+  pieces.
+
 **Voices (round vo12)**
 
 - `sc voice where [id|name]` (`scl voice where` on a client) makes that NPC, or the nearest survivor within 20 m or raider within
@@ -90,6 +98,79 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   happen now (no chance roll, any day). `sc bond <name> set 8` and `settime` test the Bond and 10-day reveals.
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
+
+## Round LG1 (2026-12-02): recreation - game night, the pool tournament and card night
+
+Why: the facilities plan's Lounge games round (revision 8, decision 80). Three activities the
+Facilities tab's new **Recreation** row starts, each once a game day and free, each lifting morale for a few game hours times
+the entertainer's Lounge multiplier: **Game night** (+10 for 1 hour) needs the new **Video Game Console** within 2 blocks of a
+TV that has power and is switched on, both in the Lounge's room; the **Pool tournament** (+6 for 2 hours) needs a pool table
+in the Lounge's room and 2 residents at home, and a random resident at home wins it (+5 mood for the rest of the day, named in
+the reply); **Card night** (+4 for 2 hours) needs **Cards and Board Games** in any container in the base, a Lounge of level 1
+and the hour between 18:00 and midnight. Game night and card night need a resident at home. The boosts add up in their own
+morale part, **Recreation**, at most +15, outside the facilities' +20. The console and pool tables never count toward the
+Lounge's level. New: the console block (SC's own model, `Resources/SCGameConsole.unity3d`; workbench: 6 electrical parts, 6
+polymer scrap, 1 forged iron; the desktop PC's icon stands in), a workbench recipe for the game's pool table (40 wood, 10
+cloth, 4 forged iron, 10 nails) and the Cards and Board Games item (backpack: 8 paper, 2 wood, 2 cloth; the cardboard box's
+icon stands in). Built on branch `lg1` (from `port-3.4` 19d0996d; code commit bd59c248), DLL 1be15974; **not deployed**. **Protocol 16** (was 15):
+every machine needs this build. No new Harmony target (272 of 272 resolve, client and server). **Save keys** in
+`[community]`: `recboost=game:10:52500,...` (each boost running, its morale and the world time it ends) and
+`recday=game:52,...` (the day each activity last ran); the console and pool tables are new kinds in `facpieces=` (`console:...`,
+`pool:...`); `faclv=` has a recreation entry (its extras: consoles, consoles beside a lit TV, tables, boxes); `parts=` has a
+26th value. A KS1 build reading this save drops the new keys and pieces and keeps the rest. Checked offline (`lg1h`, 86 checks:
+the settings in code against the shipped XML, every vanilla and SC block name classified against the KS1 build (only the
+console and the two pool tables change), the boost and cap math, "beside a lit TV" on synthetic pieces, the Lounge's level
+with and without consoles and tables, every gate in order on a real save, the cap with three boosts, the keys on every real
+save and the KS1 build reading them; the XML replayed on vanilla 3.4 with the LG1 block, item, recipes, keys and every
+Localization key the code uses; the bundle read back with UnityPy; `fa1h` and `ks1h` copies with the protocol and `parts=`
+count updated; every earlier harness). **What only the game can show:** the console's look and size on a table beside a TV
+first, then the rest: the Recreation row, the boosts ending by the clock, the winner's mood line, card night's box check, and
+multiplayer.
+
+**Single player** (a save with a home and 3 residents at home; F1 console; `sc give mats 30`; a generator with fuel; a Lounge
+of level 1 or more: a couch and a Powered TV, wired and switched on)
+- [ ] **The console first:** craft a Video Game Console at a workbench (6 electrical parts, 6 polymer scrap, 1 forged iron;
+      the desktop PC's icon). Place it on a table next to the TV. It sits on the tabletop (not floating, not sunk in), about
+      the size of a real console with its gamepad (about 0.57 m wide, 0.6 m deep, 0.12 m tall: the body about 0.35 m), its
+      gamepad toward you. Note the look from close up and from 5 m: the textures, how shiny it is, any part showing through
+      from inside (its faces show from the front only), and how it looks at night with no light on it (it may stay a little
+      bright). Place a few facing each way: each faces the player who placed it. Pick it up again.
+- [ ] The log at the start has `config: recreation LG1 ...`, and `patch verification` has no `MISSING PATCH`.
+- [ ] **The tab:** FACILITIES has a **Recreation** row right after the Lounge (a trophy icon), its facts Morale, Game night,
+      Pool tournament and Card night, and three buttons: Game night, Pool tournament, Card night. Press a dim button: it
+      says why under the buttons (for example "Game night needs the console within 2 blocks of a TV in the lounge that has power and is switched
+      on."). The notes say what each needs, the counts (consoles in the lounge, beside a lit TV, tables, boxes), the cap and
+      the entertainer.
+- [ ] **Game night:** with the console within 2 blocks of the lit TV, press Game night: "Game night begins: +10 morale until
+      HH:MM." (an hour on). The morale breakdown has "Recreation +10 (Game night until HH:MM)". The button is dim now ("still
+      going"), and after it ends "already held today". At HH:MM everyone at the base reads "Game night is over." and morale
+      drops back. Switch the TV off and wait for a scan (or `sc scan`): the button says why.
+- [ ] **The pool tournament:** craft a pool table at a workbench (40 wood, 10 cloth, 4 forged iron, 10 nails), place it in the
+      lounge. With 2 or more residents at home: "The pool tournament is on: +6 morale until HH:MM. NAME wins it (+5 mood
+      today)." The winner's mood has a "Won the pool tournament" +5 term until the day ends. With one resident at home the button
+      says it needs 2.
+- [ ] **Card night:** craft Cards and Board Games in the backpack (8 paper, 2 wood, 2 cloth), put one in a storage box in the
+      base. Before 18:00 the button says card night is in the evening; at 18:00 or later, "Card night begins: +4 morale until
+      HH:MM.". Take the box's game out and wait 10 seconds: the button says it needs Cards and Board Games in a container.
+- [ ] **The cap:** all three on the same evening: Recreation reads +15 (not +20) and the breakdown ends "at most +15".
+- [ ] **The entertainer:** with an entertainer at home (Entertainment specialty), each start's reply ends "NAME entertains
+      (x1.3)." (by her stars) and the morale is the base times that, rounded.
+- [ ] **The Lounge is unchanged:** consoles and pool tables don't change the Lounge's level or its piece count.
+- [ ] **Save and load** while a boost runs: it is still there after the load and ends at the same game time; the day's
+      activities stay done.
+- [ ] `sc recreation`, `sc recreation pool on`, `sc recreation pool off` (another can start today), `sc facility pieces`
+      (the console and pool lines). The log has no `recreation-` error.
+
+**Dedicated server** (players A and B in one community; every machine on this build)
+- [ ] A and B join with no version warning; both see the Recreation row as the server counts it (the counts, the dim
+      buttons and their reasons).
+- [ ] A starts game night: A gets the reply, both see the morale and the row change, and both read "Game night is over."
+      when it ends.
+- [ ] B starts the pool tournament: the winner's name is in B's reply; A's member list shows the winner's mood +5.
+- [ ] A puts Cards and Board Games in a base box: within about 10 seconds B's Card night button stops saying it needs one.
+- [ ] A and B press the same activity at once: one starts it, the other is told it is still going.
+- [ ] A client on the KS1 build (protocol 15) cannot play with this server: SC says the versions differ, or it fails earlier
+      while loading the server's blocks (the console's model is not in its mod folder). Note which, and what the player sees.
 
 ## Round kf1 (2026-12-02): stove flames and glows where the models are, and blue gas flames
 

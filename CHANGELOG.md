@@ -1,5 +1,14 @@
 # Unreleased
 
+- **Recreation:** a new Recreation row on the Facilities tab, right below the Lounge, starts three activities, each once a
+  day and free: **game night** (+10 morale for an hour) with a Video Game Console within 2 blocks of a powered TV that is
+  switched on, both in the lounge; **the pool tournament** (+6 for 2 hours) with a pool table in the lounge and 2 residents at
+  home, won by one of them (+5 mood for the rest of the day); and **card night** (+4 for 2 hours, from 18:00 to midnight)
+  with Cards and Board Games in any container in the base and a lounge of level 1. An entertainer at home makes each more.
+  Together they give at most +15, on top of the facilities' +20 (section 4, Recreation).
+- **New:** the Video Game Console (workbench: 6 electrical parts, 6 polymer scrap, 1 forged iron), its own model, set on a
+  table beside a TV; Cards and Board Games (backpack: 8 paper, 2 wood, 2 cloth); and the game's pool table can be crafted at
+  a workbench (40 wood, 10 cloth, 4 forged iron, 10 nails). Consoles and pool tables don't count toward the lounge's level.
 - **Investigations end:** a resident sent to an idle zombie inside the base who gets no closer to it and sees nobody hit
   it for a minute gives up and goes back to her routine, and isn't sent to that zombie again for two minutes; the next
   free resident goes instead. Once two residents have given up on the same zombie, it is left to the base defense for as
@@ -53,7 +62,7 @@
   when the last went (section 4).
 - **Facilities, the lounge and the latrines give at most +20 morale together;** what they cost you is never capped.
 - **Entertainment** now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
-- **Multiplayer: every player needs this same build.** SC's network protocol is now 15. A player on another SC build is
+- **Multiplayer: every player needs this same build.** SC's network protocol is now 16. A player on another SC build is
   told the versions differ when they join, and SC's windows stay empty for them until they update.
 - **A new member greets you in the community's mood:** a survivor who has just joined no longer greets you with a
   gloomy line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the
