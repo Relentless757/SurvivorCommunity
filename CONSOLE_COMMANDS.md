@@ -166,6 +166,10 @@ Writes the SC registry to disk now.
 `list` [READ]: every well and dew collector in the loaded chunks of the home zone, with level and water per day. `level` [CHEAT]: sets one's level (a well is replaced by that level's block, free; the level is clamped to the block's maximum). Use the parent block's coordinates exactly as `list` prints them.
 Example: `sc facility level 812 60 -144 3`
 
+### `sc facility pieces`, `sc facility setlevel lounge <level>` and `sc facility latrine dirty|clean|pits <n>` (round FA1)
+`sc facility` (list) [READ] ends with a line per new facility: the lounge's level bought and working, its room (the anchor seat, the radius) with the pieces in it, the ones too far away and the TVs not lit; and the latrines' porta potties, pits, need, cleaning day, usable count and morale. `pieces` [READ]: every seat, powered TV and porta potty the scan recorded, with its position and, for a TV, whether it is lit. `setlevel` [CHEAT]: sets the lounge's bought level (1-3) free; the room still caps what works. `latrine dirty` [CHEAT] makes the latrines dirty now, `clean` clean from today, `pits <n>` sets the pit latrines dug.
+Example: `sc facility setlevel lounge 3`
+
 ### `sc facility tab` [READ]
 The community window's Facilities tab as text: every entry in order with its status, its facts and its buttons (a dim one could not act now; "picks a resident" opens the member pick).
 

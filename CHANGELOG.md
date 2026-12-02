@@ -1,5 +1,22 @@
 # Unreleased
 
+- **The lounge:** seats and powered TVs in one room of the base make a lounge, which lifts morale (+2, +4 or +6 by its
+  level, more with an entertainer at home). Couches, armchairs, office chairs, bar stools, benches, pews, camp and folding
+  chairs count; a TV counts while it is powered and switched on. Two pieces make level 1 (free), four level 2 and eight
+  level 3, which you buy with 6 and 12 materials on the Facilities tab. Only the best room counts, and the tab names the
+  pieces too far away (section 4).
+- **Powered TVs:** craft them at a workbench (the game's 11 TV models, picked with Shape). Wire one up and switch it on: its
+  screen lights up and it counts toward the lounge (section 18).
+- **The round of drinks needs a lounge now:** Pour a round has moved from the Campfire to the Lounge on the Facilities tab,
+  and it needs at least two seats or powered TVs together in one room. A drinker's round still counts as her drink.
+- **Latrines:** a community of 4 or more needs one latrine for every 6 members. Enough of them lift morale a little; each
+  one short costs 2. Porta potties anywhere in the base count (craft them at a workbench in any color, or claim a building
+  that has some), and you can dig one pit latrine for 2 materials. Toilets don't count yet: there's no running water.
+  Latrines nobody has cleaned for 3 days are dirty and count as missing; Clean the latrines costs 1 water each (section 4).
+- **Facilities, the lounge and the latrines give at most +20 morale together;** what they cost you is never capped.
+- **Entertainment** now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
+- **Multiplayer: every player needs this same build.** SC's network protocol is now 14. A player on another SC build is
+  told the versions differ when they join, and SC's windows stay empty for them until they update.
 - **A new member greets you in the community's mood:** a survivor who has just joined no longer greets you with a
   gloomy line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the
   community's the moment she joins, not a few seconds later.

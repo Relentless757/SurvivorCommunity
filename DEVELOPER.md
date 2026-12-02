@@ -14,7 +14,7 @@ kicked (only warned with its server setting `KickProtocolMismatch` false). Since
 marks, secure quests and red placement preview work for every player; 1.6.0 adds texts in each player's own language and the server
 taking back a land claim block placed where the rules forbid it (`RevertIllegalPlacement`, default true).
 Harmony mod: EAC must be off. **Multiplayer** (rounds MP0 onward): a dedicated server or a hosted game, every machine on the same SC
-build (`ScNet.Protocol`, 13 since round IN4); see "Multiplayer" below and README section 21.
+build (`ScNet.Protocol`, 14 since round FA1); see "Multiplayer" below and README section 21.
 
 ## Milestone 1 - what works now
 
@@ -5445,6 +5445,143 @@ soon the player restocked. No protocol change (13), no new Harmony target (257);
   `DailyConsume` run on the same state, rationed ones included; two communities kept apart, debounce included;
   `TickCovered`'s save mark, texts, the one ledger line (replaced, found after a load, 7 changes costing one summary) and
   console line; the keys' round trip, the closed escape after a load, the deployed FP1 build reading them; every real save.
+
+## The new facilities: pieces, sites, levels, the Lounge and the Latrine (round FA1)
+
+Round FA1 (2026-12-01; `FACILITIES_PLAN.md` sections 2a, 2d, 2e, 2h, 4, 5, 6 and 7 with revisions 2-5, decisions 1, 5, 6, 10 -> 41,
+11, 24-27, 50, 51 and 67). The scan keeps the facility pieces with their positions, a facility is one site (one room), levels
+are bought per community, and the first two facilities ship: the **Lounge** and the **Latrine**. No Kitchen, appliance plug or
+fridge (decision 67: round KS1). **Protocol 14** (`ScNet.Protocol`, was 13). No new Harmony target (257). New save keys below.
+
+- **The framework** (`ScFacilityKinds.cs`), built so FA2a (the Infirmary's cabinet anchor and equipment levels), FA3a (the gym,
+  the range's lanes) and KS1 (the Kitchen's stoves) only register theirs:
+  - `FacKind` - a piece kind: its save id (`seat`, `tv`, `potty`), its facility, whether it may **anchor** a site, whether it
+    is **powered** (counts only while lit), its block name prefixes and excludes (the settings' lists), its words ("1 seat",
+    "{0} seats"), and an optional `AuxOf(chunk, pos, block)` for a later round's own extra (a lane length). `RegisterKind`.
+  - `FacDef` - a facility: `Bounded` (one site: an anchor and the pieces within `Radius` sideways - a square,
+    `max(|dx|, |dz|)` - and `Span` up or down) or not (capacity: every piece in the zone); `Levels`; `Allowed(counts by kind)`
+    (the level a site allows, or for capacity the count); `MaxLevel`; `Needs(level, state)` (the words for what a level
+    still needs); `Extras(state)` (what clients get besides the counts). `RegisterFacility`.
+  - `FacState` - one facility as worked out: `Allowed`, `InSite`, `HasSite`, `Anchor`, and per kind `In` (in the site),
+    `Out` (counted but outside it: "too far away") and `Off` (not counted now: a TV with no power), plus `Extra`.
+- **Classification** (`KindOf`): the first kind whose prefixes match the name and whose excludes do not; never a name with
+  `Helper` in it; case does not matter. `ScScan.EnsureTable` builds a **second table** (`facKinds`, `BuildTable`) beside
+  `kinds[]`, checked on its own, so a type can be a bed and a piece at once (FA2a's hospital beds). Every vanilla 3.4 name
+  classified (the harness): 138 seats (couches, sectional sofas, `oldChair1` but not `oldChair1Broken*`, office chairs, bar
+  stools, `chairWood01`, park benches, church pews but not `churchPewPile`, camp chairs, unfolded folding chairs), the 10
+  `portaPotty<Color>` blocks (their `Back`, `TopSides`, `Door` and `Damaged` blocks never), no toilet, no vanilla TV; SC's 11
+  powered TVs. `woodChair1` is `Shape=New`: the scan cannot see it, so it is not listed.
+- **The scan** (`ScScan.Count`): every piece in the zone (and `ScanRadius`) of a counted chunk becomes a `FacPiece` (kind,
+  world position of the parent cell, rotation, `Aux`) in `Community.FacPieces[chunk]`. `MakePiece` reads the rotation and a
+  powered piece's lit bit from the **chunk's own block** (`Chunk.GetBlockNoDamage`), not the model stub's copy: the stub's
+  `blockValue` is only refreshed where the model has a transform (`BlockShapeModelEntity.OnBlockValueChanged` returns early
+  without one), never on a dedicated server. `NoteChunk` normalizes the list (sorted by x, z, y, kind; each position once; at
+  most 64 of a kind per chunk) and replaces the chunk's last list when it differs; an **empty list marks a chunk counted with
+  none** (a chunk with no model list too). A changed list sets `Community.FacDirty` and the scan's `facChanged` (the
+  registry is saved). A chunk that is not loaded keeps its last list. `AfterScan` (end of `Run`) drops the lists of chunks
+  that left the zone (not in `ScanChunks`), counts the zone chunks with no list (`Community.FacMissing`, session only) and
+  keeps the latrines' clean clock. A new home (`ForgetHome`) starts the lists over.
+- **The site picker** (`Pick`, pure): over the union of every chunk's list (pieces carry world positions, so a room across a
+  chunk border is one site). Pieces of other facilities are ignored; a powered piece not lit goes to `Off`. Not bounded:
+  every counted piece is in. Bounded: each anchor in `(x, z, y)` order takes the counted pieces within R and V of it; the
+  best site allows the highest level, then holds the most pieces; a tie stays with the first, the lowest `(x, z, y)`, so the
+  pick never flips between two equal rooms. The counted pieces outside it are `Out`. No anchor: no site, level 0, every
+  counted piece `Out`. O(anchors x pieces), a few dozen each, run only when dirty.
+- **Derive** (server; `Community.FacStates`, cached until `FacDirty`): `Pick` for each facility. **Rise, not fall:** while any
+  zone chunk was never counted (`FacMissing > 0`), a facility keeps the state it had when that was better (by `Allowed`, then
+  `InSite`); a change in `FacMissing` marks it dirty, so once every chunk is counted it falls to the truth. `State(id)` is
+  the one read: the server's `Derive`, or on a client its copy (`faclv=`).
+- **Levels** (decisions 1, 5): one per facility per community. Level 1 is free once the site allows it; levels 2 and 3 cost
+  `FacilityLevelCost` (6, 12) Materials. **Effective = min(bought, what the site allows, the top)**, 0 with no site
+  (`EffectiveLevel`); losing pieces lowers the effect, never the level bought. The Facilities tab's **Upgrade** buys the
+  next level only once the site already allows it (`WhyNotUpgrade`: "Lounge level 2 needs 4 seats or powered TVs in one room
+  (3 now)", then the Materials), through `facility.do` (`TryUpgrade`, server only); its id carries the bought level shown
+  (`scUiFacUpgrade@<level>`, the wells' rule), so two presses never buy two levels. The Latrine has no levels.
+- **The Lounge** (`ScLounge`): kinds `seat` (`LoungeBlocks` minus `LoungeBlocksExclude`, anchors) and `tv`
+  (`LoungeTvBlocks`, powered). Site `LoungeRadius` (6) and `FacilitySpan` (2). Levels at `LoungeLevelPieces` (2, 4, 8) pieces.
+  Morale part **Lounge**: `LoungeMorale` (2, 4, 6) at the effective level times `ScLifeSkills.LoungeMoraleMult` - 1 +
+  `EntertainmentLoungePerStar` (0.1) per star of the best entertainer at home - rounded half up (a 7-star one: 3, 7, 10).
+  `ScFeatures.Has("lounge")` is true, so Entertainment's card line no longer says "(coming later)".
+- **Powered TVs** (decision 41): `scTv*` in `Config/blocks.xml` - each `Extends` a vanilla TV block (`param1="IndexName"`)
+  with `Class=PoweredLight`, `RuntimeSwitch`, `RequiredPower` 5, `CreativeMode` None, crafted through
+  `scTvBlockVariantHelper` (vanilla's TV helper's pattern and recipe, at a workbench). The model's own `LightLOD` switches the
+  screen light (and the old TV's `tvcrt_lp` hum) with power: no SC code. **The lit state is vanilla PoweredLight's meta bit 2**,
+  read at the scan from the chunk's block: `BlockPoweredLight.ActivateBlock` writes `isOn` there (powered and switched on)
+  with `SetBlockRPC`, the same bit that draws the light. Why the bit and not the power graph: it is the one thing the player
+  sees (the light on or off), it is in the chunk the scan already reads (no `PowerManager` lookup per TV), it behaves the
+  same in single player, on a host and on a dedicated server (the scan is server side and the server's chunk holds the bit),
+  and it follows the scan's rule for every other piece (an unloaded chunk keeps its last list). The cost: a TV whose power
+  changes while its chunk is unloaded keeps its last state until the chunk loads (on a dedicated server vanilla's load-time
+  `ActivateBlock` waits for a model, so until a player is near). The flickering screen shader is not driven by the light and
+  may still animate unpowered (an in-game check).
+- **The Latrine** (`ScLatrine`): kind `potty` (`LatrineBlocks` `portaPotty` minus `LatrineBlocksExclude`); not bounded.
+  Toilets do not count (decision 26: no water system yet; the setting can add `cntToilet` back). Latrines = porta potties +
+  `min(LatrinePits, LatrinePitsMax)`. **Need** `ceil(members / LatrineMembersPer)` (6) from `LatrineFromMembers` (4) members,
+  else 0 (at most 2 with `MaxMembers` 12). **Morale part Latrines:** no need 0; enough usable +`LatrineMorale` (2); short
+  -`LatrineShortMorale` (2) per missing.
+  - **The clean clock** (decision 50): **one clock for the community**, `Community.LatrineCleanDay` (`latrineclean=`). It
+    starts the day the first latrine (a porta potty or a pit) is counted, goes back to none when the base has none (the next
+    one starts clean) and is pulled back to today when the world's day was set back (`KeepClock`: `AfterScan`, the rollover,
+    a dug pit). A latrine added later shares the running clock - it is due with the others (the chosen simplification: no
+    per-block clocks, no positions on clients). Dirty when `Today - LatrineCleanDay >= LatrineDirtyDays` (3; 0 never): then
+    every latrine counts as missing. **Clean the latrines**: `LatrineCleanWater` (1) Water per latrine, the clock reset to
+    today, once a day; refused with the Water line when short ("Cleaning the latrines takes 3 water (3 latrines); the
+    stockpile has 1."). **Dig a pit latrine**: `LatrinePitMaterials` (2) Materials, +1 latrine with no block, at most
+    `LatrinePitsMax` (1); its id carries the pits shown. A pit gets dirty with the rest. The rollover's summary says when
+    the latrines that are needed are dirty (`ScLatrine.Daily`).
+  - **Getting porta potties** (decision 51): `scPortaPottyBlockVariantHelper` (the toilet helper's pattern; vanilla's porta
+    potties are `CreativeMode Dev`, POI only) places the 10 colors; workbench recipe 20 polymer scrap, 2 metal pipes, 1
+    mechanical part. A claimed building's porta potties count.
+  - FA2a's sickness reads the same `ScLatrine.Now()` figures.
+- **The morale cap** (decision 6; `ScFacilityKinds.ApplyMoraleCap`, in `ScMorale.Compute` after Leadership's shield): the
+  positive part of Facilities + Lounge + Latrines together at most `FacilityMoraleCap` (20; 0 none); what is over comes off
+  Facilities first (the workshop's +3 a station), then the Lounge, then the Latrines. Negatives are never capped. The cut is
+  `Parts.FacilityCut` (the breakdown says it).
+- **The round of drinks** (decision 11): `ScActivities.All`'s Drinks row is the Lounge's, and `WhyNotDrinks` refuses it with
+  no Lounge (effective level 0: "A round of drinks needs a lounge: at least 2 seats or powered TVs together in one room of the
+  base."). The Campfire row keeps the feast and rationing (its status is the feast's now). H1's Alcoholic is unchanged: a
+  round poured since her last drink still counts as hers (`ScHidden.Drink` reads `DrinksDay`), so without a Lounge she can
+  only drink from the stockpile's Luxury. The evening gathering stays at the campfire (`ScSocial`).
+- **The Facilities tab** (`ScFacilityTabRows.cs`, `ScFacilityTab` is `partial`): **Latrines** and **Lounge** after the
+  Campfire (12 rows plus the water sources: two pages). Four facts and up to three buttons each (`FacilityFactSlots`); the
+  pieces too far away, the TVs with no power, what the next level needs and the rules are in the About text. Lounge: level,
+  pieces in the lounge (with the ones too far away), morale, the round of drinks; Upgrade and Pour a round. Latrines: count
+  (with the pit), needed, morale, cleaning; Clean the latrines and Dig a pit latrine. Icons: `ui_game_symbol_beer` and the
+  stand-in `ui_game_symbol_dysentery` (the plan's own latrine glyph comes later). The window XML is unchanged
+  (`Tools/generate_community_ui.py` not touched); AshfallUI needs nothing.
+- **Morale panel**: two parts, "Lounge" and "Latrines" (`XUiC_ScCommunity.BuildMoraleParts`).
+- **Saves** (all in `[community]`; `ParseCommunity` has no default, so an older build ignores and drops them):
+  - `facpieces=` (**server only**, never in a client's snapshot): entries split by `;` - a piece `kind:x,y,z:rot[:aux]`
+    (`aux` written only when not 0) or a chunk counted with none `c:cx:cz`. **Any length:** a piece needs 3 fields and the
+    parser reads 4, so a later build may add more; an unknown kind is skipped but still marks its chunk counted; a position
+    is kept once; chunks in `(cx, cz)` order, so write, read, write is the same text. `scanmap=`'s five fields are untouched.
+    An older build drops it; the next scan rebuilds the loaded chunks, and the others fall under "rise, not fall".
+  - `faclevels=id:level,...` - levels above 1, sorted; any id is kept (KS1's `kitchen` survives FA1). An older build drops
+    it: **bought levels are lost** (the Materials spent).
+  - `latrinepits=N` (while above 0) and `latrineclean=D` (while the clock runs). An older build drops them (pits lost; the
+    clock starts again with the next count).
+- **Multiplayer:** counts, sites, levels, pits and the clock are each community's (MP6). Clients get `faclevels=`,
+  `latrinepits=` and `latrineclean=` with the snapshot and the derived values in the derived block's **`faclv=`**
+  (`ScFacilityKinds.EncodeDerived` / `DecodeDerived`; any length both ways): `id|allowed|insite|site|kind/in/out/off,...|extra,...`
+  per facility, `;` between - no positions. The Latrine's extras: need, usable, dirty, days left, total, pits. The three new
+  morale parts (`Lounge`, `Latrines`, `FacilityCut`) go at the **end** of `parts=` (25 values): `ScMirror.Ints` reads the
+  first n, so an older client still reads its 22 correctly. The actions go through `facility.do` (Community access).
+  **Protocol 14**: `faclv=`, the parts and the new actions a client must show.
+- **Console:** `sc facility` ends with a line per new facility (its level bought and working, the site's anchor, R and span,
+  pieces in, too far and not lit) and the latrines' line (porta potties, pits, need, the clock, usable, morale);
+  `sc facility pieces` lists every recorded piece; `sc facility setlevel lounge <1-3>` sets the bought level (free);
+  `sc facility latrine dirty|clean|pits <n>` sets the clock (dirty now, clean from today) or the pits dug.
+- **Checks** (an offline harness, `fa1h`, 180 checks): every vanilla and SC block name classified, the lists in code equal
+  the shipped settings, the helpers place what counts; the site picker on synthetic lists (one and two rooms, the bounds as a
+  square and one floor, the level before the pieces, ties to the lowest x, z, y and 50 shuffles, TVs lit and not, no anchor,
+  the latrine's capacity, 40 random lounges against a brute force); chunk borders, an unloaded chunk, a never-counted chunk
+  (rise, not fall, then the truth), a chunk leaving the zone, a TV switched on and off, two communities, a new home;
+  `MakePiece` reading the lit bit and rotation from the chunk over a stale stub; the any-length parsers; the effective-level
+  rule (25 cases), costs, the top level and the settings' parser; the latrine's need, dirty, days left, clock and refusals;
+  the drinks' and the upgrade's refusals; the morale cap; the keys' round trip on every real save, the snapshot without
+  `facpieces=`, the deployed gr1 build reading FA1's save, `parts=` read by an older client. Every XML patch replayed on
+  vanilla 3.4 with lxml (each xpath matches exactly one node; the new blocks' `Extends`, alternates, icons and the recipes'
+  ingredients exist).
 
 ## How it hangs together (for modders)
 

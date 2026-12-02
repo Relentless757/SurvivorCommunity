@@ -84,6 +84,83 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round FA1 (2026-12-01): the Lounge, the Latrines and facility rooms
+
+Why: the facilities plan's first build round (FA1: revisions 2-5 and the user's decisions). The scan now remembers every
+seat, powered TV and porta potty in the base with its position, a facility counts only one room (the best one), and levels
+are bought per community. Two facilities ship: the **Lounge** (seats and powered TVs that are switched on; levels at 2, 4
+and 8 pieces, +2/+4/+6 morale, more with an entertainer; level 1 free, levels 2 and 3 for 6 and 12 materials) and the
+**Latrines** (porta potties anywhere in the base plus one pit; 1 per 6 members from 4 members; +2 morale with enough, -2 per
+one short; dirty after 3 days without cleaning). **The round of drinks moved to the Lounge and needs one.** Facilities, the
+lounge and the latrines give at most +20 morale together. New: **Powered TVs** and **Porta Potties**, both crafted at a
+workbench. Built on branch `fa1` (from `port-3.4` e56ef17f), DLL 73c32c52; **not deployed**. **Protocol 14** (was 13): every
+machine needs this build. No new Harmony target (257 of 257 resolve). New save keys `facpieces=` (server only),
+`faclevels=`, `latrinepits=`, `latrineclean=`; an older build drops them (bought lounge levels and pits are lost). Checked
+offline (`fa1h`, 180 checks: every vanilla block name classified, the room picker on made-up bases, chunk borders and
+unloaded chunks, the parsers, the level rule, the latrine rules, the morale cap, the keys on every real save and an older
+build reading them) and with every earlier harness; every XML patch replayed on vanilla 3.4. **What only the game can
+show:** the scan in a real base, a TV's lit state following power (and how its screen looks unpowered), the helpers'
+placing, the rows, the HUD morale and multiplayer.
+
+**Single player** (a save with a home and 4 residents; F1 console; `sc give mats 30`, `sc give water 10`, `sc give luxury 10`, `sc give food 10`)
+- [ ] The log at the start has `scan: ...; 159 facility piece block types (round FA1: seats, powered TVs, porta potties)`
+      (with no other block mod) and a `config: facilities FA1 ...` line.
+- [ ] **The tab:** FACILITIES lists Latrines and Lounge after the Campfire (two pages now). The Campfire's status is the
+      feast's, it has no round of drinks, and its notes end "The round of drinks is poured in the Lounge now."
+- [ ] **No lounge:** the Lounge row says No lounge; its notes say to put a seat in the base. Pour a round is dim and says
+      "A round of drinks needs a lounge: at least 2 seats or powered TVs together in one room of the base."
+- [ ] **One seat:** place a couch inside the base. Within a few seconds (at once with the window open): Too small yet,
+      In the lounge 1, and the notes "Level 1 needs 2 pieces in one room (1 now)."
+- [ ] **Level 1:** a second seat within 6 blocks: "Level 1, +2 morale", the morale panel has Lounge +2, Pour a round lights
+      up and works as before (+15 morale for 15 minutes).
+- [ ] **Too far:** a seat 10 blocks away: the row's subtitle says "1 seat too far away", In the lounge "2 (1 too far
+      away)", the notes "Too far from the lounge to count: 1 seat." A seat one floor up (4 blocks higher) is too far too.
+- [ ] **Buy level 2:** 4 seats in the room: the notes say "Level 2: 6 materials (stockpile: 30)." Upgrade: "Lounge is level
+      2 now (-6 materials).", Level "2 of 3", morale +4. Press Upgrade twice quickly: one level, 6 materials. Upgrade again
+      with 4 pieces: refused, "Lounge level 3 needs 8 seats or powered TVs in one room (4 now)."
+- [ ] **Losing pieces:** break a seat (3 left): Level "1 of 3 (2 bought)", morale +2, the notes "Level 2 is bought, but it
+      needs 4 pieces in the room (3 now)." Put a seat back: level 2 again, no materials spent.
+- [ ] **Powered TVs:** craft Powered TVs at a workbench (8 polymer scrap, 12 electrical parts, 1 glass); Shape offers 11
+      models. Place one by the seats, not wired: it does not count, the notes say "Not counted now: 1 TV with no power or
+      switched off." Note how its screen looks unpowered (dark, or still flickering?). Wire it to a generator and switch it
+      on: the screen lights (the old TV hums), and within seconds it counts. Switch it off (hold E): it stops counting. Let
+      the generator run dry: it stops counting. `sc facility pieces` shows it `(lit)` / `(not lit)`.
+- [ ] **The entertainer:** `sc spec <name> set Entertainment 7`, a level-3 lounge: Lounge +10 (6 x 1.7); the notes say
+      "<name> entertains: x1.7."; her card's Entertainment line no longer says "(coming later)".
+- [ ] **The cap:** 5 workshop stations (+15), a level-3 lounge (+6) and enough clean latrines (+2): the panel shows
+      Facilities +12, Lounge +6, Latrines +2, and `sc morale` has "Facilities, the lounge and the latrines give at most +20
+      morale together (3 less now)".
+- [ ] **Latrines not needed yet:** with 3 members: "None until 4 members", morale 0.
+- [ ] **Short:** 4 members, no latrine: "Short 1 of 1", Latrines -2 in the panel. Dig a pit latrine: "A pit latrine is dug
+      (-2 materials).", "1 for 1 needed", +2, Latrines "1 (1 a pit)". Dig again: refused, at most 1.
+- [ ] **Porta potties:** craft Porta Potties at a workbench, place one (pick a color with Shape): Latrines 2, the door opens
+      and closes. In a claimed building, its porta potties count, its loose porta potty parts don't. Toilets don't count.
+- [ ] **7 members:** Needed "2 for 7 members".
+- [ ] **Cleaning:** the day the first latrine came: "Clean, 3 days left"; Clean the latrines is refused, "The latrines were
+      cleaned today." `sc facility latrine dirty`: "Dirty, clean them", the subtitle "Dirty latrines count as missing", morale
+      -4 with 2 needed. With 1 water for 2 latrines: refused, "Cleaning the latrines takes 2 water (2 latrines); the
+      stockpile has 1." With 2: "The latrines are clean (2 of them, -2 water). They stay clean for 3 days.", morale +2.
+- [ ] **The days pass:** `sc day` three times with no cleaning: the third day's summary says "the latrines are dirty: clean
+      them (Facilities tab)", and the row shows Dirty.
+- [ ] **None left:** remove every latrine (break the porta potties, `sc facility latrine pits 0`): no cleaning shown; a new
+      porta potty starts clean (3 days left).
+- [ ] **Save and load:** the lounge's level, its pieces, the pit and the cleaning day are as before; `sc facility` the same.
+- [ ] **Far away:** walk far from the base: the Lounge and Latrines rows stay as they were.
+- [ ] **An older save** (from before this build): the first time you are home the lounge and latrines appear within
+      seconds; no error in the log.
+- [ ] The log has no `facility-`, `latrine-` or `mirror-derived-facilities` error.
+
+**Dedicated server** (players A and B in one community; every machine on this build)
+- [ ] A and B join with no version warning. Both FACILITIES tabs show the Lounge and Latrines rows as the server counts them.
+- [ ] B places two seats at the base: within seconds both rows show Lounge level 1. A pours a round from the Lounge row:
+      both get the morale.
+- [ ] A buys level 2 (4 seats): the materials go once; B's row shows Level 2 of 3.
+- [ ] B wires and switches on a powered TV: both see the screen lit, and A's row counts it.
+- [ ] B cleans the latrines; A digs the pit: both rows follow.
+- [ ] A client on the previous build is told the versions differ.
+- [ ] **Two communities** (`CommunityMode` PerPlayer, A and C each with their own): C's seats and latrines count only for
+      C; A's rows don't change.
+
 ## Round gr1 (2026-12-01): a new member's mood is set the moment she joins
 
 Why: the user recruited a survivor at high morale and, entering the base, he said "Hey, boss. Everyone's running on

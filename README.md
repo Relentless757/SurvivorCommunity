@@ -270,7 +270,7 @@ Each survivor has one **specialty**, starting at 1 star and growing to 7. Their 
 | **Recon** | Scout | Radio scouting marks 5 sites instead of 3 | | |
 | **Fitness** | Trainer | *Coming later:* makes training at the gym count for more | | |
 | **Firearms Instructor** | Instructor | *Coming later:* makes training at the range count for more | | |
-| **Entertainment** | Entertainer | A round of drinks lifts morale 1 more per 2 stars (rounded up: +1 at 1 star, +4 at 7). Running the lounge is *coming later* | | |
+| **Entertainment** | Entertainer | A round of drinks lifts morale 1 more per 2 stars (rounded up: +1 at 1 star, +4 at 7), and the **lounge's** morale is a tenth higher per star (+6 becomes +10 with a 7-star entertainer) | | |
 
 - **Thirteen life skills.** New survivors roll one of them: the first six are the most common, Construction, Logistics,
   Bartering, Recon and Entertainment a little rarer. Fitness and Firearms Instructor don't roll at all until the gym and
@@ -359,6 +359,8 @@ bars: below `LowMoraleThreshold`, 25 by default), the same steps as the words be
 | Medicine | +5 with medical bundles in stock; **-10** with an injured member and none in stock |
 | Beds | **+10** when everyone has a bed; **-5 per missing bed** (at most -15) |
 | Facilities | +3 each (campfire, workbench, forge, chemistry station, cement mixer), up to +15 |
+| Lounge | +2, +4 or +6 by the lounge's level, more with an entertainer at home (section 4, The lounge) |
+| Latrines | +2 when there are enough clean latrines; **-2 per latrine short** (section 4, Latrines) |
 | Ammo, materials, fuel | +2 each when there is any in stock |
 | Traits | The members' trait offsets |
 | Recent deaths | **-15 per death**, fading 5 a day (gone after three days) |
@@ -369,6 +371,9 @@ bars: below `LowMoraleThreshold`, 25 by default), the same steps as the words be
 | Rationing | **-15** while its penalty lasts (section 4, Rationing) |
 | Allies, enclaves | See section 12 |
 | Infestations near home | See section 14 |
+
+Facilities, the lounge and the latrines give **at most +20 morale together**; what is over comes off Facilities first.
+What they cost you (short of latrines) is never capped.
 
 Each member's **mood** is the community's morale plus their own trait offset, **-15 while injured**, **-10 while the
 community is hungry** (not for Eats Like a Bird) and **-10 while it is thirsty**, plus their **Bond** with you (below), and a guard's **watch
@@ -453,6 +458,7 @@ SC counts what you build inside the home zone every few seconds:
   - **Other crops** (cotton and hops) give nothing yet; the Facilities tab lists them.
   - `MedicinalCrops` and `OtherCrops` (section 20) sort other mods' crops.
 - A part of the claim that is not loaded keeps its last count, so walking away does not lose your beds.
+- **Seats, powered TVs and porta potties** count for the lounge and the latrines (below).
 - The community window's **Facilities** tab lists them with what each one does (section 17).
 
 ### Water facilities
@@ -468,18 +474,49 @@ Hold **E** and pick **Upgrade** to raise its level with stockpile materials: **4
 to 5. The community window's **Facilities** tab lists every well and dew collector with its level and water, and its
 **Upgrade** button does the same while you are at the base.
 
+### The lounge
+
+Seats and powered TVs in one room of the base make a **lounge**, a place to unwind:
+
+- **Seats:** couches and sofas, armchairs, office chairs, bar stools, wooden chairs, park benches, church pews, camp chairs
+  and folding chairs (unfolded). A broken chair or a pile of pews doesn't count. Camp and folding chairs can't be crafted;
+  they count when you find them in a building.
+- **Powered TVs:** craft **Powered TVs** at a workbench, wire one to a generator, battery bank or solar bank and switch it
+  on. A TV counts only while it is powered and switched on. The game's ordinary TVs don't count.
+- **One room:** the pieces within 6 blocks of a seat (sideways, a square) and 2 blocks up or down count together. Only the
+  best room counts; the Facilities tab names the pieces that are too far away ("1 seat too far away") and the TVs with no
+  power.
+- **Levels:** 2 pieces make level 1, 4 pieces level 2, 8 pieces level 3. Level 1 is free; levels 2 and 3 cost **6 and 12
+  materials**, bought with **Upgrade** on the Lounge's row once the room is big enough. What works is the lower of the level
+  you bought and the level the room allows, so losing a couch lowers the effect, not what you paid for.
+- **Morale:** +2, +4 or +6 at levels 1, 2 and 3. An entertainer at home makes it a tenth more per star (rounded).
+- A part of the base that is not loaded keeps its last count.
+
 ### The round of drinks
 
-On the community window's **Facilities** tab, the **Campfire** hosts **Pour a round** (**Prepare a round of drinks**):
+On the community window's **Facilities** tab, the **Lounge** hosts **Pour a round** (**Prepare a round of drinks**):
 
+- **Needs a lounge** (level 1 or more: at least 2 seats or powered TVs together in one room).
 - Costs **4 luxuries + 1 food** from the stockpile.
 - Gives **+15 morale for 15 minutes** of real play time (the clock stops while the game is paused).
 - Once per game day. It is meant for the days after a death.
-- You don't need a campfire to pour one, but free residents gather around one while it lasts.
+- Free residents still gather around a campfire while it lasts.
+
+### Latrines
+
+A community of **4 or more** needs **1 latrine for every 6 members** (rounded up: 2 for 7 to 12 members):
+
+- **Porta potties** anywhere in the base count, including the ones in a building you claimed. Craft **Porta Potties** at a
+  workbench (any color). Toilets don't count: there's no running water yet.
+- **Dig a pit latrine** on the Latrines row: 2 materials for a latrine with no block. The base can have 1.
+- **Morale:** +2 with enough of them; **-2 for each one short**.
+- **Cleaning:** latrines nobody has cleaned for **3 days** are dirty and count as missing. **Clean the latrines** on the
+  Latrines row takes **1 water per latrine** and cleans them all, once a day. They share one cleaning day: a new latrine is
+  due with the others. The day's summary tells you when they need it.
 
 ### The feast
 
-The **Campfire** on the **Facilities** tab also hosts **Prepare a feast**:
+The **Campfire** on the **Facilities** tab hosts **Prepare a feast**:
 
 - Needs a **cook at home** (a member whose specialty is Cooking, not out on a run) and a **campfire inside the base**.
 - Costs **3 food** from the stockpile.
@@ -2180,8 +2217,12 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
   takes. Its notes name the gardener and the medic who lower that, and how many more crops make the next unit.
 - **Workshop:** workbenches, forges, chemistry stations and cement mixers. **Call to work** shows your residents: pick
   one, and they come to you for a work shift (pick someone already on one to end it).
-- **Campfire:** the state of the round of drinks, the feast and rationing, what each costs and gives (with your
-  cook's level for the feast), and **Pour a round**, **Prepare a feast** and **Enact rationing**.
+- **Campfire:** the state of the feast and rationing, what each costs and gives (with your cook's level for the feast),
+  and **Prepare a feast** and **Enact rationing**.
+- **Latrines:** how many (porta potties and the pit), how many the community needs, their morale and when they need
+  cleaning; **Clean the latrines** and **Dig a pit latrine** (section 4, Latrines).
+- **Lounge:** its level, the pieces in it (and the ones too far away), its morale and the round of drinks; **Upgrade** and
+  **Pour a round**. Its notes say what the next level needs (section 4, The lounge).
 - **Radio station:** whether it has power, relays at outposts, and when the next air drop can be called.
 - **Watch posts:** each post and its guard, who is resting, and **Assign guard** for the first empty post.
 - **Guard Tower:** towers built and whether there is room for one more.
@@ -2201,6 +2242,8 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **Ham Radio** (the game's own) | Now picked up from buildings (not in a trader's compound or another player's land claim); crafts into a Radio Station | Found in buildings |
 | **Handheld Radio** | Opens the radio window from anywhere (with home power); lets runners talk to you | Workbench: 3 electrical parts, 2 mechanical parts, 5 polymer scrap, 2 duct tape; rare electrical loot; traders now and then; rare raider drop |
 | **Watch Post** (any shape) | A post for a guard on watch | Backpack: 10 wood, 4 nails |
+| **Powered TVs** | The game's TVs that need power (11 models: pick one with Shape); a TV that is powered and switched on counts toward the lounge | Workbench: 8 polymer scrap, 12 electrical parts, 1 glass |
+| **Porta Potties** | The game's porta potty in any color (pick one with Shape); counts as a latrine | Workbench: 20 polymer scrap, 2 metal pipes, 1 mechanical part |
 | **Guard Tower** | Kit that puts up a watch tower with a Watch Post | Backpack: 782 wood, 4 nails |
 | **Land Claim Block** (the game's own, new look) | Your land claim, now a desk with a lamp and the claim ledger beside a tall steel locker (3 x 2 x 1); it starts and holds your community (section 2) | As in the game |
 | **Outpost Claim Block** | A land claim that becomes an outpost when placed in a cleared building away from home; it looks like the land claim block | Backpack: 5 small stones, 5 cloth, 5 scrap iron |
@@ -2337,6 +2380,17 @@ These are the ones you are most likely to change. The file has many more.
 | `DrinksLuxury` / `DrinksFood` / `DrinksMorale` / `DrinksMinutes` | 4 / 1 / 15 / 15 | The round of drinks |
 | `FeastFood` / `FeastMorale` / `FeastMoralePerLevel` / `FeastStamina` / `FeastStaminaPerLevel` / `FeastMinutes` | 3 / 10 / 1 / 10 / 2 / 60 | The feast: its food cost, morale and max stamina at a level-1 cook, what each level above adds, and how long it lasts |
 | `RationShare` / `RationMorale` / `RationStamina` / `RationMinutes` | 0.5 / 15 / 15 / 60 | Rationing: the share of the day's food eaten (rounded up), and its morale and max stamina penalty and how long that lasts |
+| `FacilityLevelCost` | 6,12 | Materials for the lounge's levels 2 and 3 |
+| `FacilitySpan` | 2 | A lounge's room reaches this many blocks up or down |
+| `FacilityMoraleCap` | 20 | Facilities, the lounge and the latrines give at most this much morale together (0: no cap) |
+| `LoungeBlocks` / `LoungeBlocksExclude` | couches, chairs, stools, benches, pews / broken chairs, pew piles | The lounge's seats: block name beginnings, minus the excluded ones; add another mod's seats here |
+| `LoungeTvBlocks` | scTv | The powered TVs: they count only while powered and switched on |
+| `LoungeRadius` / `LoungeLevelPieces` / `LoungeMorale` | 6 / 2,4,8 / 2,4,6 | The lounge's room (blocks from a seat), the pieces for levels 1 to 3, and their morale |
+| `LatrineBlocks` / `LatrineBlocksExclude` | portaPotty / its loose parts and damaged ones | What counts as a latrine; add `cntToilet` once a water system mod is installed |
+| `LatrineMembersPer` / `LatrineFromMembers` | 6 / 4 | One latrine per this many members, once the community has this many |
+| `LatrineMorale` / `LatrineShortMorale` | 2 / 2 | Morale with enough latrines, and lost per latrine short |
+| `LatrineDirtyDays` / `LatrineCleanWater` | 3 / 1 | Latrines are dirty after this many days without cleaning (0: never); cleaning takes this much water per latrine |
+| `LatrinePitMaterials` / `LatrinePitsMax` | 2 / 1 | A pit latrine's materials, and how many the base can have |
 
 ### Traits and life skills
 
@@ -2354,6 +2408,7 @@ These are the ones you are most likely to change. The file has many more.
 | `ReconScoutCount` | 5 | Sites the radio's scouting marks with a Recon member at home |
 | `ConstructionRepairTiers` | 1,1,2,2,3,3,3 | By the Construction member's stars 1 to 7, the strongest blocks she repairs: 1 cobblestone, 2 concrete, 3 steel |
 | `EntertainmentDrinksPerStar` | 0.5 | Extra morale from a round of drinks per star of the entertainer at home (rounded up) |
+| `EntertainmentLoungePerStar` | 0.1 | The lounge's morale is multiplied by 1 + this per star of the entertainer at home (rounded) |
 | `LogisticsXpPerBundle` / `ConstructionXpPerRepairXp` / `LifeSkillUseXp` | 1 / 0.25 / 3 | Specialty XP for an opened bundle, for each point of 0-XNPCCore repair XP, and for a barter, a scouting or a round of drinks |
 
 ### Supply runs and radio
