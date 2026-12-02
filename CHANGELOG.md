@@ -1,5 +1,12 @@
 # Unreleased
 
+- **Move the HUD panels:** the Home Status panel and the facility checklist move like the talk card. Press **Move HUD
+  panels** at the bottom of the community window, or type `sc ui move` in the console (`scl ui move` on a client): both
+  panels show, with sample values when they have nothing to show, even one turned off in the settings. Drag a panel to move
+  it, right-click it to put it back, then press Done (or Esc). Your places are kept across worlds and saves, and `sc ui
+  reset` puts both panels back too. Where a UI mod places a panel stays its default. With MothUI (and not Ashfall UI),
+  MothUI's Edit HUD moves them instead and the button is hidden.
+- **Log:** the startup no longer warns "patched an unlisted method: Quest::HandleUnlockPOI".
 - **Investigations end:** a resident sent to an idle zombie inside the base who gets no closer to it and sees nobody hit
   it for a minute gives up and goes back to her routine, and isn't sent to that zombie again for two minutes; the next
   free resident goes instead. Once two residents have given up on the same zombie, it is left to the base defense for as

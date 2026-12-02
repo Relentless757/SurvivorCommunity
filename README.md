@@ -1308,6 +1308,12 @@ While you stand inside the home zone, a **Home Status** panel shows at the top o
 
 It hides while a menu is open, and with the HUD (F7).
 
+**Moving it:** press **Move HUD panels** at the bottom of the community window (section 17), or type `sc ui move` in the
+console. The Home Status panel and the facility checklist both show, framed in gold, with sample values when they have
+nothing to show (also when you turned one off in the settings): drag a panel where you want it, right-click a panel to put it
+back, and press **Done** or Esc. They stay there across worlds and saves; `sc ui reset` puts them back. With MothUI (and not
+Ashfall UI) its Edit HUD moves them instead, and the button is hidden.
+
 ### Noise and attention
 
 Your base makes **noise**, and noise draws the dead's **attention**.
@@ -2241,6 +2247,9 @@ Press it again, or Players, to go back to morale.
 getting started to the settings, and the picked topic's text on the right, which scrolls with the mouse wheel or its
 scroll bar. It is there before you have a community too. Press it again (it reads CLOSE GUIDE then), Players or your
 Influence to go back.
+
+**Move HUD panels**, at the bottom of the window, closes it and lets you drag the Home Status panel and the facility checklist
+where you want them on the screen (section 9). It is hidden with MothUI's layout, whose Edit HUD moves them.
 
 ### Members
 

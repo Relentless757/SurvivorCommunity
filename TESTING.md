@@ -91,6 +91,86 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round HM1 (2026-12-02): the Home Status panel and the facility checklist move
+
+Why: the user's ask (facilities plan decision 79): "the community overview panel and facility info panel should be movable like
+the survivor snapshot", so other UI layouts can't trap them under their own HUD. **What:** a **Move HUD panels** mode, opened
+by **MOVE HUD PANELS** at the bottom of the community window or by `sc ui move` (it opens once the console closes). A small
+window above the screen's middle (cursor on, Done; Esc closes it too) says what to do; while it is open both panels show, each
+with a gold frame over its whole area: drag a panel to move it, right-click it to put it back. A panel with nothing to show
+shows sample values (Home Status: a dash in every cell with no community home; the checklist: "Facility checklist", "Level 1
+of 3 (sample)" and a done, a to-do and a note row outside every facility site), and a panel turned off in the settings
+shows too, named in the window's note line, and stays hidden after. Each panel's default place is where the XML puts it after
+every UI mod's patches (CATUI's, Ashfall UI's ...), so only a drag changes it; the places go into the same `ui_layout.txt` as
+the talk card's (`homestatus=`, `facilityhud=`), across worlds and saves. `sc ui reset` puts both back too, and `sc ui` says
+where they are. **With MothUI's layout** (MothUI loaded, Ashfall UI not) MothUI's Edit HUD moves both panels: SC's mover is
+off, the button is hidden and `sc ui move` says so. Also: `Quest::HandleUnlockPOI` (patched since round r2) joins the
+patch list, so the log loses its "patched an unlisted method: Quest::HandleUnlockPOI" warning. Built on branch `hm1` (from
+`port-3.4` 19d0996d), DLL eb22bbd3; **not deployed**. Protocol 15 unchanged, no save key (the places are the player's own
+file), 273 of 273 Harmony targets resolve (the one more is HandleUnlockPOI, no new patch). **Checked offline:** the XML
+replayed on vanilla 3.4 for no UI mod, Ashfall UI, MothUI, SteelUI, Steelshot UI, CATUI and the pairs, with CATUI's and Ashfall
+UI's live configs replayed after SC's (the frames untouched; Ashfall UI dresses the mode's window as any dialog), every binding
+answered by a fresh controller, the sample values, the MothUI gate, and every earlier harness. Vanilla's code says a modal
+window leaves the HUD's toolbelt group open and its windows clickable, and the panels are raised over the toolbelt while the
+mode is open. **What only the game can show:** the first five steps below - that the frames really take the press and the
+drag with the mode's window open, the cursor, the raise over the toolbelt, the console's hand-over, and the clamp at the
+screen's edges.
+
+**Single player, no UI mod** (a save with a home, residents and a lounge; F1 console)
+- [ ] **The mode opens:** open the community window and press **MOVE HUD PANELS** (bottom row, between the hint and the
+      motto; its tooltip says what it does). The community window closes; the **Move HUD panels** window shows above the
+      screen's middle with the cursor, and both panels show with a gold frame, wherever you stand. Hover a panel: "Drag to
+      move this panel. Right-click to put it back."
+- [ ] **Dragging:** drag the Home Status panel by its middle, then by a corner: it follows the mouse and stops at each screen
+      edge (fully on screen). Drag the checklist down onto the toolbelt and press on the part over the toolbelt: the
+      checklist moves (it is drawn over the toolbelt while the mode is open), the toolbelt slot underneath does not react.
+- [ ] **Right-click** each panel: it jumps back to its default place (Home Status right of the compass, the checklist at
+      the right edge's middle).
+- [ ] **Done** closes the mode: the frames go, the panels hide again unless they would show anyway (Home Status in the home
+      zone, the checklist in a facility), at their new places. Walk into the zone and the lounge to see them there. A
+      checklist left over the toolbelt draws under the toolbelt now (as before the round); the toolbelt works.
+- [ ] **`sc ui move`** in the F1 console: it answers that the mode opens when you close the console. Close it with F1: the
+      mode opens within half a second. Again, closing the console with Esc: it opens, and stays open. Type `sc ui move` and
+      open the inventory before closing the console: the mode opens after the inventory is closed (within a minute).
+- [ ] **Esc mid-drag:** start a drag, keep the button down and press Esc: the mode closes, the panel stays where it was and
+      is remembered (open the mode again: it is there).
+- [ ] **Remembered:** quit to the menu and load another save, then quit the game and start again: both panels are where you
+      left them. `%APPDATA%\7DaysToDie\SurvivorCommunity\ui_layout.txt` has `homestatus=` and `facilityhud=` lines.
+- [ ] **`sc ui`** lists the places, then "Home Status panel at ..., facility checklist at ...; Move HUD panels: type sc ui
+      move". **`sc ui reset`** puts the talk card, the member inventory panel and both HUD panels back (two lines say so);
+      `sc ui` then shows no `homestatus` / `facilityhud` place.
+- [ ] **Sample and real values:** with the mode open outside the home zone, Home Status shows the community's real numbers;
+      in a new world before founding a community it shows a dash in every cell and no noise or Influence. Outside every
+      facility site the checklist shows "Facility checklist", "Level 1 of 3 (sample)" and three rows (a green tick, an
+      amber cross, a gray dot); standing in the lounge it shows the lounge's real checklist.
+- [ ] **Turned off:** set `HomeStatusHud` and `FacilityHud` to false (restart): the mode still shows both panels, and its
+      note line reads "Off in the settings, shown here only to place it: Home Status, Facility checklist". After Done they
+      stay hidden. Set them back.
+- [ ] **The screen changes:** move a panel to the right edge, then switch to a smaller resolution or a larger UI scale: it
+      is pulled back on screen. Back to the old setting: it stays where it was saved.
+- [ ] **Gamepad** (if you have one): open the mode from the community window; Done can be reached and pressed. Note whether
+      the virtual cursor can drag a panel (not designed for it).
+- [ ] The log: no `patched an unlisted method: Quest::HandleUnlockPOI` line, and `patch verification` has no MISSING PATCH.
+
+**CATUI**
+- [ ] The Home Status panel's default place is below CATUI's clock and alert bar; the mode shows it there, a drag moves it,
+      right-click puts it back below the clock (not at the vanilla place).
+
+**Ashfall UI** (installed and enabled)
+- [ ] The mode's window takes Ashfall UI's dialog look (its frame and button art); both panels keep Ashfall UI's dress with
+      the gold frame over them, and the drag and right-click work. The community window's MOVE HUD PANELS sits in its footer
+      in Ashfall UI's button art.
+
+**MothUI** (only if it is installed)
+- [ ] MothUI without Ashfall UI: the community window has no MOVE HUD PANELS; `sc ui move` says MothUI's Edit HUD moves the
+      panels; Edit HUD still moves both, and SC never snaps them back (wait a minute after moving them).
+- [ ] MothUI with Ashfall UI: the button shows and SC's mode moves the panels.
+
+**Dedicated server, one client**
+- [ ] On the client, `scl ui move` opens the mode on the client (after the console closes) and the drag, right-click, Done
+      and `scl ui reset` work there; `sc ui move` typed on the client answers "type scl ui move instead". On the server's
+      own console `sc ui move` says a dedicated server has no HUD. The server's log has no SC error.
+
 ## Round kf1 (2026-12-02): stove flames and glows where the models are, and blue gas flames
 
 Why: in game the gas stove's flames floated more than a block above the burners, and they looked pink (the user's screenshot).
