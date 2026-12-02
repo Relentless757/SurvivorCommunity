@@ -35,7 +35,7 @@ namespace SurvivorCommunity
         {
             stoveKind = ScFacilityKinds.RegisterKind(new FacKind
             {
-                Id = KindStove, Facility = Id, Anchor = true, Powered = true, Names = () => ScConfig.KitchenStoveBlocks, Excludes = () => null,
+                Id = KindStove, Facility = Id, Anchor = true, Powered = true, NoHold = true, Names = () => ScConfig.KitchenStoveBlocks, Excludes = () => null,
                 OneKey = "scFacKindStove1", ManyKey = "scFacKindStoveN", AuxOf = StoveAux,
             });
             fridgeKind = ScFacilityKinds.RegisterKind(new FacKind
@@ -279,6 +279,64 @@ namespace SurvivorCommunity
                 ScLog.Once("kitchen-stamp", e);
             }
             return changed;
+        }
+
+        /// <summary>
+        /// Pure (review fix minor 1): the stove pieces of was that now does not hold at the same cell (now null: all of them) - the
+        /// stoves that left the community's pieces (the zone shrank or moved, the home moved, a chunk left the scan).
+        /// </summary>
+        public static List<Vector3i> LeftStoves(IList<FacPiece> was, IList<FacPiece> now)
+        {
+            var o = new List<Vector3i>();
+            if (was == null || stoveKind == 0) return o;
+            var stay = new HashSet<Vector3i>();
+            if (now != null) for (int i = 0; i < now.Count; i++) if (now[i].Kind == stoveKind) stay.Add(now[i].Pos);
+            for (int i = 0; i < was.Count; i++)
+                if (was[i].Kind == stoveKind && !stay.Contains(was[i].Pos) && !o.Contains(was[i].Pos)) o.Add(was[i].Pos);
+            return o;
+        }
+
+        /// <summary>
+        /// Server (review fix minor 1): stoves that left the pieces carry no level any more - meta2 back to 0 now on every loaded one
+        /// (SetBlockRPC, only when it changed), not when its chunk next loads. One in an unloaded chunk is lowered by CheckLoaded.
+        /// </summary>
+        public static int Unstamp(List<Vector3i> gone)
+        {
+            int changed = 0;
+            if (gone == null || gone.Count == 0 || !ScCommunity.IsHost) return 0;
+            try
+            {
+                GameManager gm = GameManager.Instance;
+                World w = gm != null ? gm.World : null;
+                if (w == null) return 0;
+                for (int i = 0; i < gone.Count; i++)
+                {
+                    Vector3i p = gone[i];
+                    if (w.GetChunkFromWorldPos(p) == null) continue;
+                    BlockValue bv = w.GetBlock(p);
+                    if (bv.ischild || !(bv.Block is BlockScStove) || bv.meta2 == 0) continue;
+                    bv.meta2 = 0;
+                    w.SetBlockRPC(p, bv);
+                    changed++;
+                }
+                if (changed > 0) ScLog.Verbose("kitchen: " + changed + " stove(s) left the community's pieces - they cook at Kitchen level 0 now");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("kitchen-unstamp", e);
+            }
+            return changed;
+        }
+
+        /// <summary>
+        /// Server (review fix minor 1): a level bought (TryUpgrade) or set (sc facility setlevel), the community in scope: the
+        /// Kitchen's stoves get the level that works now, not at the next scan.
+        /// </summary>
+        public static void AfterLevelChange(string facility)
+        {
+            if (facility != Id || !ScCommunity.IsHost || !ScRegistry.Loaded) return;
+            GameManager gm = GameManager.Instance;
+            Stamp(ScRegistry.Community, gm != null ? gm.World : null);
         }
 
         /// <summary>

@@ -40,6 +40,12 @@ namespace SurvivorCommunity
         public static bool StoveGasOutWhenDone = true;
         /// <summary>... after it has had nothing to cook for this many seconds (a member may light it a moment before she queues).</summary>
         public static float StoveGasOutSeconds = 10f;
+        /// <summary>
+        /// Review fix (gas burn rate): seconds of cooking one gas can gives an SC gas stove, on the stove's own clock (the one its
+        /// craft times run on; vanilla's gas can: FuelValue 2, a wood 50). Every item on the stove's StoveFuel list burns this long;
+        /// 0: the item's vanilla FuelValue. Campfires, forges, generators and vehicles are not touched.
+        /// </summary>
+        public static int StoveGasSecondsPerCan = 10;
 
         /// <summary>Vanilla stoves, gas ranges and wall ovens get "Repair into a working stove" on their hold-E radial (decision 68).</summary>
         public static bool StoveRepair = true;
@@ -82,6 +88,7 @@ namespace SurvivorCommunity
             KitchenKit3 = DefaultKitchenKit3;
             StoveGasOutWhenDone = true;
             StoveGasOutSeconds = 10f;
+            StoveGasSecondsPerCan = 10;
             StoveRepair = true;
             StoveRepairCost = DefaultStoveRepairCost;
             StoveRepairMap.Clear();
@@ -107,6 +114,7 @@ namespace SurvivorCommunity
             ParseKit(p, "KitchenKit3", ref KitchenKit3);
             ParseBoolKey(p, "StoveGasOutWhenDone", ref StoveGasOutWhenDone);
             ParseFloat(p, "StoveGasOutSeconds", ref StoveGasOutSeconds, 0f, 600f);
+            ParseInt(p, "StoveGasSecondsPerCan", ref StoveGasSecondsPerCan, 0, 3600);
             ParseBoolKey(p, "StoveRepair", ref StoveRepair);
             ParseKit(p, "StoveRepairCost", ref StoveRepairCost);
             string raw;
@@ -149,6 +157,7 @@ namespace SurvivorCommunity
                    + ", " + j(KitchenSpeed) + "% faster at its stoves, a cook " + F2(CookSpeedPerLevel) + "% a Cooking level (at most " + CookSpeedMaxCut + "% together)"
                    + ", kits: level 2 " + (KitchenKit2.Length > 0 ? KitchenKit2 : "none") + ", level 3 " + (KitchenKit3.Length > 0 ? KitchenKit3 : "none")
                    + "; gas stoves " + (StoveGasOutWhenDone ? "go out " + F2(StoveGasOutSeconds) + " s after the last item" : "burn until turned off")
+                   + ", a can burns " + (StoveGasSecondsPerCan > 0 ? StoveGasSecondsPerCan + " s" : "its FuelValue")
                    + "; repair " + (StoveRepair ? "on (" + StoveRepairMap.Count + " vanilla block(s), cost " + (StoveRepairCost.Length > 0 ? StoveRepairCost : "nothing")
                                                   + (StoveRepairNeedsSearch ? ", loot searched first" : "") + ")" : "off")
                    + "; fridge hum " + (FridgeHumNeedsPower ? "only with a powered plug (" + FridgeHumBlocks.Count + " prefix(es))" : "vanilla");

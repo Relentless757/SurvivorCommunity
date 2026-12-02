@@ -1096,6 +1096,7 @@ namespace SurvivorCommunity
                 if (lv > 1) c.FacLevels[d.Id] = lv; else c.FacLevels.Remove(d.Id);
                 ScRegistry.SaveAtomic();
                 ScMorale.Recompute();
+                ScKitchen.AfterLevelChange(d.Id);                     // round KS1 (review fix minor 1): the stoves get it now
                 Output("[SC] " + d.Id + ": bought level set to " + lv + " - works at " + ScFacilityKinds.Effective(d.Id) + " (the site allows " + ScFacilityKinds.State(d.Id).Allowed + ")");
                 return;
             }

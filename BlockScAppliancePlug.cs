@@ -9,7 +9,8 @@ using UnityEngine.Scripting;
 /// (ScKitchen.Touch) - so one plug serves a stove and a fridge side by side. No tile entity of its own beyond the power one,
 /// no save key: the bit travels with the block, so every machine reads the same rule.
 /// On a machine that renders, a change of the bit (or the plug going) re-shows the hum of the fridges it touches, a frame
-/// later so the world already holds the new block (Patches_Kitchen.RefreshHumAround).
+/// later so the world already holds the new block (Patches_Kitchen.RefreshHumAround). So does its model showing (review fix
+/// minor 6): a fridge whose chunk arrived before the plug's read the plug as missing and stayed quiet.
 /// </summary>
 [Preserve]
 public class BlockScAppliancePlug : BlockScPoweredProp
@@ -18,6 +19,14 @@ public class BlockScAppliancePlug : BlockScPoweredProp
     {
         base.OnBlockValueChanged(_world, _chunk, _blockPos, _oldBlockValue, _newBlockValue);
         if (_newBlockValue.ischild || IsOn(_oldBlockValue) == IsOn(_newBlockValue)) return;
+        RefreshLater(_world, _blockPos);
+    }
+
+    /// <summary>The plug's model shows (its chunk arrived on this machine): the fridges it touches look again, a frame later.</summary>
+    public override void OnBlockEntityTransformAfterActivated(WorldBase _world, Vector3i _blockPos, BlockValue _blockValue, BlockEntityData _ebcd)
+    {
+        base.OnBlockEntityTransformAfterActivated(_world, _blockPos, _blockValue, _ebcd);
+        if (_blockValue.ischild || !IsOn(_blockValue)) return;
         RefreshLater(_world, _blockPos);
     }
 

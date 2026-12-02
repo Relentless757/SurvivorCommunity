@@ -46,6 +46,8 @@ namespace SurvivorCommunity
         public bool Anchor;
         /// <summary>Counts only while lit: powered and switched on at the scan (its tile entity, as vanilla's PoweredLight reads it), kept as Aux bit 0.</summary>
         public bool Powered;
+        /// <summary>Round KS1 (review nit): Lights out never holds it lit - it counts only while it really has power (the electric stoves).</summary>
+        public bool NoHold;
         /// <summary>The block name prefixes, and the prefixes left out (the settings' lists).</summary>
         public Func<List<string>> Names, Excludes;
         /// <summary>Localization keys: "1 seat" and "{0} seats".</summary>
@@ -412,6 +414,7 @@ namespace SurvivorCommunity
             if (c.FacLitCounting) c.FacLitRecounted.Add(key);           // part 3: a waiting Lights out hold sees this chunk counted again
             List<FacPiece> now = Normalize(pieces), was;
             if (c.FacPieces.TryGetValue(key, out was) && Same(was, now)) return false;
+            if (was != null) ScKitchen.Unstamp(ScKitchen.LeftStoves(was, now));   // round KS1 (review fix minor 1): a stove that left keeps no level
             c.FacPieces[key] = now;
             c.FacDirty = true;
             return true;
@@ -436,7 +439,12 @@ namespace SurvivorCommunity
             {
                 var drop = new List<long>();
                 foreach (long k in c.FacPieces.Keys) if (!c.ScanChunks.ContainsKey(k)) drop.Add(k);
-                for (int i = 0; i < drop.Count; i++) c.FacPieces.Remove(drop[i]);
+                for (int i = 0; i < drop.Count; i++)
+                {
+                    List<FacPiece> l;
+                    if (c.FacPieces.TryGetValue(drop[i], out l)) ScKitchen.Unstamp(ScKitchen.LeftStoves(l, null));   // round KS1 (review fix minor 1)
+                    c.FacPieces.Remove(drop[i]);
+                }
                 if (drop.Count > 0) { changed = true; c.FacDirty = true; }
             }
             int missing = 0;
@@ -455,6 +463,7 @@ namespace SurvivorCommunity
         /// </summary>
         internal static void ForgetHome(Community c)
         {
+            foreach (List<FacPiece> l in c.FacPieces.Values) ScKitchen.Unstamp(ScKitchen.LeftStoves(l, null));   // round KS1 (review fix minor 1)
             c.FacPieces.Clear();
             c.FacStates = null;
             c.FacDirty = true;
@@ -479,13 +488,18 @@ namespace SurvivorCommunity
             foreach (List<FacPiece> l in c.FacPieces.Values)
                 foreach (FacPiece f in l)
                 {
-                    FacKind k = Kind(f.Kind);
-                    if (k == null || !k.Powered) continue;
+                    if (!Holdable(Kind(f.Kind))) continue;
                     if (((f.Aux & AuxLit) != 0 || keep.Contains(f.Pos)) && !c.FacLitHeld.Contains(f.Pos)) c.FacLitHeld.Add(f.Pos);
                 }
             ClearRelease(c);
             c.FacDirty = true;
             return c.FacLitHeld.Count;
+        }
+
+        /// <summary>A kind Lights out holds lit: powered, and not NoHold (round KS1: the electric stoves count only with power).</summary>
+        internal static bool Holdable(FacKind k)
+        {
+            return k != null && k.Powered && !k.NoHold;
         }
 
         /// <summary>A hold ends now (released, or a new home).</summary>
@@ -591,8 +605,7 @@ namespace SurvivorCommunity
                 for (int i = 0; i < l.Count; i++)
                 {
                     FacPiece f = l[i];
-                    FacKind k = Kind(f.Kind);
-                    if (k == null || !k.Powered || f.X != v.x || f.Y != v.y || f.Z != v.z || (f.Aux & AuxLit) != 0) continue;
+                    if (!Holdable(Kind(f.Kind)) || f.X != v.x || f.Y != v.y || f.Z != v.z || (f.Aux & AuxLit) != 0) continue;
                     f.Aux |= AuxLit;
                     l[i] = f;
                     n++;
@@ -610,8 +623,7 @@ namespace SurvivorCommunity
             for (int i = 0; i < all.Count; i++)
             {
                 FacPiece f = all[i];
-                FacKind k = Kind(f.Kind);
-                if (k == null || !k.Powered || (f.Aux & AuxLit) != 0 || !c.FacLitHeld.Contains(f.Pos)) continue;
+                if (!Holdable(Kind(f.Kind)) || (f.Aux & AuxLit) != 0 || !c.FacLitHeld.Contains(f.Pos)) continue;
                 f.Aux |= AuxLit;
                 all[i] = f;
             }
@@ -947,6 +959,7 @@ namespace SurvivorCommunity
                 c.FacLevels[id] = next;
                 ScRegistry.SaveAtomic();
                 ScMorale.Recompute();
+                ScKitchen.AfterLevelChange(id);                       // round KS1 (review fix minor 1): the stoves get it now, not at the next scan
                 List<ItemStack> kit = KitStacks(id, next);
                 if (give != null) give.AddRange(kit);
                 string kitText = KitText(id, next);

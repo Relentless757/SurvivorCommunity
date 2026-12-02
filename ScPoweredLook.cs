@@ -274,10 +274,14 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------------------------------- flames, glow (KS1) ----
 
+        /// <summary>Particles asked for and not loaded (review fix minor 7): looked up once, one warning, never again.</summary>
+        private static readonly HashSet<string> missingFlames = new HashSet<string>(StringComparer.Ordinal);
+
         /// <summary>
         /// Copies of the spec's particle (vanilla's loaded prefab, ParticleEffect.GetDynamicTransform) as children of the model at
         /// each offset, active only while on. Only the first copy keeps the particle's light (one light a stove, not one a burner);
-        /// made on first use, destroyed when the model is pooled.
+        /// made on first use, destroyed when the model is pooled. A particle the game did not load is checked first
+        /// (ParticleEffect.IsAvailable): GetDynamicTransform would log an error on every lit stove.
         /// </summary>
         private void ShowFlames(ScLookSpec _spec, bool _on)
         {
@@ -287,12 +291,16 @@ namespace SurvivorCommunity
             if (!want) return;
             if (flames.Count == 0)
             {
-                if (!_on) return;
+                if (!_on || missingFlames.Contains(_spec.FlameParticle)) return;
                 Transform prefab = null;
-                try { prefab = ParticleEffect.GetDynamicTransform(ParticleEffect.ToId(_spec.FlameParticle)); }
+                try
+                {
+                    if (ParticleEffect.IsAvailable(_spec.FlameParticle)) prefab = ParticleEffect.GetDynamicTransform(ParticleEffect.ToId(_spec.FlameParticle));
+                }
                 catch (Exception e) { ScLog.Once("stove-flame-prefab", e); }
                 if (prefab == null)
                 {
+                    missingFlames.Add(_spec.FlameParticle);
                     ScLog.Once("stove-flame-missing-" + _spec.FlameParticle, "stove flames: no particle '" + _spec.FlameParticle + "' is loaded - the extra burners show no flame");
                     return;
                 }

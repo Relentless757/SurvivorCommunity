@@ -317,16 +317,20 @@
 			<!-- round KS1 (2026-12-02), WORKING STOVES AND THE KITCHEN. SC's stoves (the stove helper, crafted at a workbench, places
 			     any of them) are vanilla's gas ranges, electric stoves and wall ovens made into cooking stations with the campfire's
 			     recipes and tools. Gas stoves burn gas cans (their fuel slot takes nothing else; members fetch gas, never wood) and go
-			     out StoveGasOutSeconds after the last item when StoveGasOutWhenDone is true (nobody has it open). Electric stoves and
-			     wall ovens need SC's appliance plug: wire it like a light (10 power) and set it against the stove - one powered plug
-			     powers every stove and fridge any of its faces touches. Without power the queue waits (no time passes for it).
+			     out StoveGasOutSeconds after the last item when StoveGasOutWhenDone is true (nobody has it open). One can cooks for
+			     StoveGasSecondsPerCan seconds in a stove (10; 0: vanilla's FuelValue, which is 2 for a gas can - about 30 cans a
+			     cooking minute); the stove window's burn time and the cans members fetch follow it, nothing else that burns gas does.
+			     Electric stoves and wall ovens need SC's appliance plug: wire it like a light (10 power) and set it against the stove -
+			     one powered plug powers every stove and fridge any of its faces touches. Without power the queue waits (no time passes
+			     for it), and a member cooking there gives the stove up after 10 seconds (what she had not made yet goes back).
 			     A stove shows flames or a glow only while it cooks, and draws zombies like a campfire while it cooks; no warmth.
 			     THE KITCHEN (a row of the Facilities tab, where the Campfire row was): a working SC stove anchors it (KitchenStoveBlocks,
 			     name prefixes; a gas stove always works, an electric one while powered). Pieces within KitchenRadius blocks of it
 			     sideways and FacilitySpan up or down count; levels 1, 2, 3 need KitchenLevelStoves working stoves, and from level
 			     KitchenFridgeFromLevel on a powered fridge (KitchenFridgeBlocks minus KitchenFridgeBlocksExclude, prefixes; a plug
 			     touching it). Levels 2 and 3 are bought like the Lounge's (FacilityLevelCost); KitchenKit2 / KitchenKit3 are what
-			     buying them gives (item:count,...; "none": nothing).
+			     buying them gives (item:count,...; "none": nothing). Lights out holds the Kitchen's powered fridges like the Lounge's
+			     TVs, but never its electric stoves: one counts only while it has power.
 			     Speed: everything made at the Kitchen's own working stoves takes KitchenSpeed percent less time at levels 1, 2, 3 (the
 			     stove carries the level, so an ally cooking there gets it too); a cook (a member whose specialty is Cooking) cooks
 			     CookSpeedPerLevel percent faster per Cooking level wherever she cooks; the two add up, at most CookSpeedMaxCut percent.
@@ -351,6 +355,7 @@
 			<property name="KitchenKit3" value="scStoveHelper:1" />
 			<property name="StoveGasOutWhenDone" value="true" />
 			<property name="StoveGasOutSeconds" value="10" />
+			<property name="StoveGasSecondsPerCan" value="10" />
 			<property name="StoveRepair" value="true" />
 			<property name="StoveRepairCost" value="resourceForgedIron:5,resourceMechanicalParts:2,resourceElectricParts:2,resourceMetalPipe:1" />
 			<property name="StoveRepairMap" value="cntgasRangeWhite:scStoveGasWhite,cntgasRangeGrey:scStoveGasGray,cntgasRangeBlack:scStoveGasBlack,cntStoveOldVer1Closed:scStoveElectricRetro,cntStoveOldVer1Closed_Player:scStoveElectricRetro,cntStoveOldVer2Open:scStoveElectricRetro,cntStoveModernVer1Closed:scStoveElectricModern,cntStoveModernVer1Closed_Player:scStoveElectricModern,cntStoveModernVer2Open:scStoveElectricModern,cntwallOvenFullWhite:scWallOvenWhite,cntwallOvenFullWhite_Player:scWallOvenWhite,cntwallOvenEmptyWhite:scWallOvenWhite,cntwallOvenFullGrey:scWallOvenGray,cntwallOvenFullGrey_Player:scWallOvenGray,cntwallOvenEmptyGrey:scWallOvenGray,cntwallOvenFullBlack:scWallOvenBlack,cntwallOvenFullBlack_Player:scWallOvenBlack,cntwallOvenEmptyBlack:scWallOvenBlack" />

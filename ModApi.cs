@@ -654,6 +654,7 @@ namespace SurvivorCommunity
             Add(t, "SdcsStationCraft::QueueIn", Patches_Kitchen.QueueInTarget());
             Add(t, "UAITaskCraftSdcs::BeginItem", Patches_Kitchen.BeginItemTarget());
             Add(t, "SdcsStationCraft::AddFuel", Patches_Kitchen.AddFuelTarget());
+            Add(t, "UAITaskCraftSdcs::Update", Patches_Kitchen.CraftUpdateTarget());   // K11 (review fix): she gives up a stove that lost its power
             // round nc4: C1p - a member's crafting skills and book perks back in her effect lists after 0-XNPCCore 3.4.07's perk prune
             Add(t, "Progression::SetupData", Patches_Craft.SetupDataTarget());
             // C1g (review #3): 0-XNPCCore's owner-gated weapon picks skip a resident on a work shift
@@ -784,6 +785,9 @@ namespace SurvivorCommunity
             Add(t, "Block::OnBlockEntityTransformAfterActivated", Patches_Kitchen.ModelTarget());
             Add(t, "BlockCompositeTileEntity::GetBlockActivationCommands", Patches_Kitchen.CompositeCommandsTarget());
             Add(t, "BlockCompositeTileEntity::OnBlockActivated(string)", Patches_Kitchen.CompositeActivatedTarget());
+            // K12 (review fix): an SC gas stove's cans burn StoveGasSecondsPerCan seconds
+            Add(t, "TileEntityWorkstation::GetFuelTime", Patches_Kitchen.FuelTimeTarget());
+            Add(t, "TileEntityWorkstation::getTotalFuelSeconds", Patches_Kitchen.TotalFuelTarget());
             // Patches_VoiceControl.cs - members are never billed by 0-XNPCCore 3.2's Voice Control (only when it is loaded)
             if (Patches_VoiceControl.ChatType != null)
             {

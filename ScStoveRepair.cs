@@ -240,8 +240,28 @@ namespace SurvivorCommunity
             ScActions.Request(Op, new[] { pos.x, pos.y, pos.z, bv.type }, strs, r =>
             {
                 if (!r.Ok) ScItemTx.GiveToLocal(lp, taken);
-                ScCommunity.Tell(lp, r.Text, r.Sound);
+                ScCommunity.Tell(lp, ReplyText(r), r.Sound);
             });
+        }
+
+        /// <summary>The hint naming the stove a repair made (its block name; the reply's text is formatted on the player's machine).</summary>
+        public const string HintTo = "to";
+
+        /// <summary>
+        /// Review fix minor 5: the server answers with keys only, like every other reply; the two that take a value are formatted
+        /// here in this player's language - the cost (this machine's settings, as the press checked them) and the new stove's name
+        /// (the hint's block, localized here).
+        /// </summary>
+        private static string ReplyText(ScActionReply r)
+        {
+            if (r.Message == "scStoveRepairMissing") return string.Format(Loc("scStoveRepairMissing"), CostText());
+            if (r.Ok && r.Message == "scStoveRepaired")
+            {
+                string to = r.HintStr(HintTo, null);
+                Block b = !string.IsNullOrEmpty(to) ? Block.GetBlockByName(to, true) : null;
+                return string.Format(Loc("scStoveRepaired"), b != null ? ScFacilities.NameOf(b.ToBlockValue()) : to ?? "");
+            }
+            return r.Text;
         }
 
         // ------------------------------------------------------------------ the server ----
@@ -280,7 +300,7 @@ namespace SurvivorCommunity
             var paid = new List<KeyValuePair<string, int>>();
             foreach (ItemStack s in ScItemTx.DecodeAll(args.Strs))
                 if (s != null && !s.IsEmpty() && s.itemValue.ItemClass != null) paid.Add(new KeyValuePair<string, int>(s.itemValue.ItemClass.GetItemName(), s.count));
-            if (Shortfall(cost, paid).Count > 0) { reply.Fail(string.Format(Localization.Get("scStoveRepairMissing"), CostText())); return; }
+            if (Shortfall(cost, paid).Count > 0) { reply.Fail("scStoveRepairMissing"); return; }        // the player's machine adds the cost (ReplyText)
 
             string from = bv.Block.GetBlockName();
             BlockValue nv = target.ToBlockValue();
@@ -288,7 +308,7 @@ namespace SurvivorCommunity
             w.SetBlockRPC(pos, nv);
             MarkPlayerPlaced(w, pos);
             ScLog.Out("kitchen: " + sender.PlayerDisplayName + " repaired " + from + " at " + pos + " into " + target.GetBlockName());
-            reply.Done(string.Format(Localization.Get("scStoveRepaired"), ScFacilities.NameOf(nv)), "");
+            reply.Done("scStoveRepaired", "").SetHint(HintTo, target.GetBlockName());                   // the player's machine names it (ReplyText)
         }
 
         /// <summary>The new stove's workstation counts as player placed (BlockWorkstation.PlaceBlock's flag: Take in your land claim); a frame later when it is not there yet.</summary>

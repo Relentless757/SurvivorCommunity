@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
@@ -13,8 +14,13 @@ namespace SurvivorCommunity
     /// Kitchen need, on vanilla and on 0-XNPCCore (NPCSdcsCharacters.dll, its internal types found by name in SdcsCraft's
     /// assembly; member signatures only).
     ///
-    ///   K1 TileEntityWorkstation.UpdateTick(World)              prefix   an SC electric stove with no powered plug touching it: no time
-    ///                                                                    passes for its queue (lastTickTime now) and no heat
+    ///   K1 TileEntityWorkstation.UpdateTick(World)              prefix   an SC electric stove with no powered plug touching it: vanilla's
+    ///                                                                    tick is skipped - no time passes for its queue (lastTickTime
+    ///                                                                    now), no heat, the light off, no packet every tick (review fix
+    ///                                                                    minor 2: one on the change, the chunk saved at most once a
+    ///                                                                    minute); while the power is not known yet (the plug's chunk not
+    ///                                                                    loaded, the power graph not stepped since the load) nothing at
+    ///                                                                    all, the time kept until it is known
     ///                                                           postfix  the server: a gas SC stove with nothing left to cook, closed and
     ///                                                                    idle StoveGasOutSeconds, goes out (StoveGasOutWhenDone)
     ///   K2 TileEntityWorkstation.UpdateLightState(World, BlockValue) prefix  SC stoves: lit (meta 15) only while cooking - gas: burning
@@ -33,6 +39,14 @@ namespace SurvivorCommunity
     ///   K9 UAITaskCraftSdcs.BeginItem(context, self, order)      postfix  backpack cooking: the cook's part on order.Seconds
     ///   K10 SdcsStationCraft.AddFuel(npc, order, te, post, craftLeft, burnLeft) prefix/finalizer  at a gas SC stove 0-XNPCCore's
     ///                                                                    station fuel list is the stove's own (gas cans) for the call
+    ///                                                                    (review fix M1: its getter makes the list on first use), and
+    ///                                                                    the seconds she weighs are in cans of StoveGasSecondsPerCan
+    ///   K11 UAITaskCraftSdcs.Update(context)                     prefix   review fix minor 3: a member whose station order is at an
+    ///                                                                    SC electric stove that has had no power for GiveUpSeconds gives
+    ///                                                                    it up (ScWork.DropJob: what it held goes back)
+    ///   K12 TileEntityWorkstation.GetFuelTime(ItemStack),        postfix  an SC gas stove's own fuel burns StoveGasSecondsPerCan seconds a
+    ///       getTotalFuelSeconds()                                         can (0: vanilla's FuelValue), so the window's burn time and
+    ///                                                                    every fuel sum follow it; any other workstation is vanilla
     /// Every 0-XNPCCore lookup is in its own method so a missing type is a caught exception and an inert patch (Prepare false).
     /// `sc craft` shows the hit counters (Report).
     /// </summary>
@@ -60,6 +74,7 @@ namespace SurvivorCommunity
         {
             hits.Clear();
             humTable = null;
+            giveUp.Clear();
         }
 
         private static bool IsServer
@@ -142,6 +157,16 @@ namespace SurvivorCommunity
             return t != null && order != null ? AccessTools.DeclaredMethod(t, "BeginItem", new[] { typeof(UAI.Context), typeof(EntityAlive), order }) : null;
         }
 
+        public static MethodBase CraftUpdateTarget()
+        {
+            Type t = T("UAI.UAITaskCraftSdcs");
+            return t != null ? AccessTools.DeclaredMethod(t, "Update", new[] { typeof(UAI.Context) }) : null;
+        }
+
+        public static MethodBase FuelTimeTarget() { return AccessTools.DeclaredMethod(typeof(TileEntityWorkstation), "GetFuelTime", new[] { typeof(ItemStack) }); }
+
+        public static MethodBase TotalFuelTarget() { return AccessTools.DeclaredMethod(typeof(TileEntityWorkstation), "getTotalFuelSeconds", Type.EmptyTypes); }
+
         /// <summary>A Prepare's lookup (Patches_Craft's pattern): a missing target is one warning and an inert patch.</summary>
         private static bool Bound(Func<MethodBase> target, string label)
         {
@@ -157,10 +182,46 @@ namespace SurvivorCommunity
             return false;
         }
 
+        /// <summary>A Prepare's field lookup on 0-XNPCCore's types (review nit): a miss is one warning, like Bound's, and an inert patch.</summary>
+        private static bool Fields(Func<bool> look, string label)
+        {
+            try
+            {
+                if (look()) return true;
+                ScLog.Once("kitchen-fields-" + label, "kitchen: " + label + " not found - that SurvivorCommunity patch is off (0-XNPCCore update?)");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("kitchen-fields-" + label, e);
+            }
+            return false;
+        }
+
         // ------------------------------------------------------------------ K1, K2: power, the gas going out, the lit state ----
 
         private sealed class IdleSince { public float At = -1f; }
         private static readonly ConditionalWeakTable<TileEntityWorkstation, IdleSince> idle = new ConditionalWeakTable<TileEntityWorkstation, IdleSince>();
+
+        /// <summary>What K1 does with an electric stove's tick: vanilla's (powered), nothing (power not known yet) or wait (no power).</summary>
+        public enum TickGate { Run, Hold, Wait }
+
+        /// <summary>
+        /// Pure (review fix minor 2): plugged is ScKitchen.Plugged (1 a powered plug touches it, 0 none, -1 a neighbor's chunk not
+        /// loaded); powerTicked is false until the power graph has stepped since the load (until then every plug reads unpowered).
+        /// Not known: Hold - the time since the last tick stays banked and is decided once it is known (used when powered, dropped
+        /// when not). Known without power: Wait.
+        /// </summary>
+        public static TickGate GateFor(int plugged, bool powerTicked)
+        {
+            if (!powerTicked || plugged < 0) return TickGate.Hold;
+            return plugged > 0 ? TickGate.Run : TickGate.Wait;
+        }
+
+        /// <summary>A stove waiting for power has its chunk marked for the save at most this often (no packet): the saved clock stays recent.</summary>
+        public const float UnpoweredSaveSeconds = 60f;
+
+        private sealed class PowerGate { public TickGate Last = TickGate.Run; public float SavedAt = -1f; }
+        private static readonly ConditionalWeakTable<TileEntityWorkstation, PowerGate> gates = new ConditionalWeakTable<TileEntityWorkstation, PowerGate>();
 
         /// <summary>K1.</summary>
         [HarmonyPatch]
@@ -173,31 +234,51 @@ namespace SurvivorCommunity
             public static MethodBase TargetMethod() { return TickTarget(); }
 
             [HarmonyPrefix]
-            public static void Prefix(TileEntityWorkstation __instance, World world, out bool __state)
+            public static bool Prefix(TileEntityWorkstation __instance, World world, out bool __state)
             {
                 __state = false;
                 try
                 {
-                    if (world == null) return;
+                    if (world == null) return true;
                     BlockValue bv;
                     Vector3i pos = __instance.ToWorldPos();
                     BlockScStove st = StoveAt(world, pos, out bv);
-                    if (st == null) return;
+                    if (st == null) return true;
                     __state = st.UsesGas;
-                    if (st.UsesGas || ScKitchen.IsPlugged(world, pos, bv)) return;
-                    // no power: the time since the last tick is dropped (the queue waits, nothing banks), and no heat is made
-                    __instance.lastTickTime = GameTimer.Instance.ticks;
-                    if (__instance.heapMapUpdateTime <= world.worldTime)
+                    if (st.UsesGas) return true;
+                    TickGate g = GateFor(ScKitchen.Plugged(world, pos, bv), ScFacilityKinds.PowerTicked());
+                    PowerGate pg = gates.GetOrCreateValue(__instance);
+                    TickGate was = pg.Last;
+                    pg.Last = g;
+                    if (g == TickGate.Run) return true;                         // powered: vanilla's tick, with any time banked while unknown
+                    if (g == TickGate.Hold)
                     {
-                        // TileEntity.emitHeatMapEvent skips while worldTime < heapMapUpdateTime (a pending delay is kept as it is)
-                        __instance.heapMapLastTime = world.worldTime;
-                        __instance.heapMapUpdateTime = world.worldTime + 1UL;
+                        // not known yet: nothing changes (the light, the queue, the clock) until it is
+                        if (was != TickGate.Hold) Count("k1-power-unknown");
+                        return false;
+                    }
+                    // no power: the time since the last tick is dropped (the queue waits, nothing banks), no heat, the light off, and
+                    // vanilla's packet every tick with a recipe queued is not sent - once on the change, then the chunk is only marked
+                    __instance.lastTickTime = GameTimer.Instance.ticks;
+                    __instance.UpdateLightState(world, bv);
+                    float now = Time.time;
+                    if (was != TickGate.Wait)
+                    {
+                        __instance.setModified();
+                        pg.SavedAt = now;
+                    }
+                    else if (now - pg.SavedAt >= UnpoweredSaveSeconds || now < pg.SavedAt)
+                    {
+                        __instance.SetChunkModified();
+                        pg.SavedAt = now;
                     }
                     if (__instance.hasRecipeInQueue()) Count("k1-unpowered-wait");
+                    return false;
                 }
                 catch (Exception e)
                 {
                     ScLog.Once("kitchen-tick", e);
+                    return true;
                 }
             }
 
@@ -561,7 +642,7 @@ namespace SurvivorCommunity
         public static class Patch_InReach
         {
             [HarmonyPrepare]
-            public static bool Prepare() { return Bound(InReachTarget, "SdcsStations.InReach(...)") && StationFields(); }
+            public static bool Prepare() { return Bound(InReachTarget, "SdcsStations.InReach(...)") && Fields(StationFields, "SdcsStations+Station's Pos and Area"); }
 
             [HarmonyTargetMethods]
             public static IEnumerable<MethodBase> TargetMethods()
@@ -730,7 +811,7 @@ namespace SurvivorCommunity
         public static class Patch_BeginItem
         {
             [HarmonyPrepare]
-            public static bool Prepare() { return Bound(BeginItemTarget, "UAITaskCraftSdcs.BeginItem(Context, EntityAlive, Order)") && OrderFields(); }
+            public static bool Prepare() { return Bound(BeginItemTarget, "UAITaskCraftSdcs.BeginItem(Context, EntityAlive, Order)") && Fields(OrderFields, "SdcsCraftJob+Order's Recipe, Seconds and AtStation"); }
 
             [HarmonyTargetMethod]
             public static MethodBase TargetMethod() { return BeginItemTarget(); }
@@ -763,14 +844,88 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ K10: gas for a member's stove ----
 
         private static FieldInfo fuelList;
+        private static MethodInfo fuelGetter;
+
+        /// <summary>0-XNPCCore's getter of its station fuel list (AvatarSdcsNpcController.CraftStationFuel, static), null when gone.</summary>
+        public static MethodInfo FuelGetter()
+        {
+            if (fuelGetter == null) fuelGetter = AccessTools.PropertyGetter(typeof(AvatarSdcsNpcController), "CraftStationFuel");
+            return fuelGetter;
+        }
+
+        /// <summary>0-XNPCCore's station fuel list field (made by the getter on first use), null when gone.</summary>
+        public static FieldInfo FuelField()
+        {
+            if (fuelList == null) fuelList = AccessTools.Field(typeof(AvatarSdcsNpcController), "sdcsCraftStationFuel");
+            return fuelList;
+        }
 
         private static List<string> FuelList()
         {
-            if (fuelList == null) fuelList = AccessTools.Field(typeof(AvatarSdcsNpcController), "sdcsCraftStationFuel");
-            return fuelList != null ? fuelList.GetValue(null) as List<string> : null;
+            FieldInfo f = FuelField();
+            MethodInfo g = FuelGetter();
+            return ResolveFuelList(f != null ? (Func<object>)(() => f.GetValue(null)) : null,
+                                   g != null && g.IsStatic ? (Func<object>)(() => g.Invoke(null, null)) : null);
         }
 
-        /// <summary>K10. 0-XNPCCore fetches fuel (from her bag and the base's crates) by its station fuel list: the stove's own for this call.</summary>
+        /// <summary>
+        /// Pure but for the two readers (review fix M1): the list AddFuel will read. The field is made lazily, only by its getter,
+        /// whose one caller is AddFuel - so on the session's first call the field is still null and the getter is called here to
+        /// make it. The getter must hand out the same list twice (it keeps it): a swap on a list it does not keep would never reach
+        /// AddFuel, so that is a miss (null: fail closed) as much as a missing field and getter are.
+        /// </summary>
+        public static List<string> ResolveFuelList(Func<object> readField, Func<object> callGetter)
+        {
+            List<string> l = readField != null ? readField() as List<string> : null;
+            if (l != null || callGetter == null) return l;
+            List<string> made = callGetter() as List<string>;
+            if (made == null) return null;
+            return ReferenceEquals(callGetter() as List<string>, made) ? made : null;
+        }
+
+        /// <summary>
+        /// Pure: the factor K10 puts on the seconds a member weighs at a gas stove (her crafting left, the stove's burn time left),
+        /// so that 0-XNPCCore - which counts its fuel units at the item's own FuelValue (vanilla) seconds - asks for cans of
+        /// StoveGasSecondsPerCan seconds: vanilla / setting (1 when either is not above 0).
+        /// </summary>
+        public static float FetchScale(float vanillaSeconds, int secondsPerCan)
+        {
+            return secondsPerCan > 0 && vanillaSeconds > 0f ? vanillaSeconds / secondsPerCan : 1f;
+        }
+
+        /// <summary>Pure: the cans a craft needs at StoveGasSecondsPerCan (the overfetch check's yardstick); -1 when the setting is 0.</summary>
+        public static int CansNeeded(float craftLeft, float burnLeft, int secondsPerCan)
+        {
+            if (secondsPerCan <= 0) return -1;
+            float s = craftLeft - burnLeft;
+            return s <= 0f ? 0 : (int)Math.Ceiling(s / secondsPerCan - 0.0001f);
+        }
+
+        /// <summary>The stove's own fuel items in a tile entity's fuel slots (the overfetch check).</summary>
+        private static int StoveFuelCount(TileEntityWorkstation te, BlockScStove st)
+        {
+            ItemStack[] fuel = te != null ? te.fuel : null;
+            int n = 0;
+            if (fuel == null) return 0;
+            for (int i = 0; i < fuel.Length; i++)
+                if (fuel[i] != null && !fuel[i].IsEmpty() && st.AllowsFuel(fuel[i].itemValue)) n += fuel[i].count;
+            return n;
+        }
+
+        /// <summary>K10's state from the prefix to the finalizer.</summary>
+        public sealed class FuelSwap
+        {
+            public List<string> Was;
+            public BlockScStove Stove;
+            public TileEntityWorkstation Te;
+            public int Before, Needed = -1;
+        }
+
+        /// <summary>
+        /// K10. 0-XNPCCore fetches fuel (from her bag and the base's crates) by its station fuel list: the stove's own for this call.
+        /// The seconds she weighs are scaled (FetchScale), so she fetches cans of StoveGasSecondsPerCan; the finalizer counts what
+        /// she put in and warns once when it is well above what was needed (0-XNPCCore not counting the way FetchScale expects).
+        /// </summary>
         [HarmonyPatch]
         public static class Patch_AddFuel
         {
@@ -781,7 +936,7 @@ namespace SurvivorCommunity
             public static MethodBase TargetMethod() { return AddFuelTarget(); }
 
             [HarmonyPrefix]
-            public static bool Prefix(TileEntityWorkstation __2, ref int __result, out List<string> __state)
+            public static bool Prefix(TileEntityWorkstation __2, ref float __4, ref float __5, ref int __result, out FuelSwap __state)
             {
                 __state = null;
                 try
@@ -798,10 +953,23 @@ namespace SurvivorCommunity
                         Count("k10-no-fuel-list");
                         return false;
                     }
-                    __state = new List<string>(list);
+                    __state = new FuelSwap { Was = new List<string>(list), Stove = st, Te = __2, Before = StoveFuelCount(__2, st) };
                     list.Clear();
                     list.AddRange(st.Fuel);
                     Count("k10-gas-fuel");
+                    int per = ScConfig.StoveGasSecondsPerCan;
+                    if (per > 0)
+                    {
+                        ItemValue first = ItemClass.GetItem(st.FirstFuel, true);
+                        float k = FetchScale(first != null && !first.IsEmpty() ? ItemClass.GetFuelValue(first) : 0f, per);
+                        __state.Needed = CansNeeded(__4, __5, per);
+                        if (Math.Abs(k - 1f) > 0.0001f)
+                        {
+                            __4 *= k;
+                            __5 *= k;
+                            Count("k10-gas-seconds-scaled");
+                        }
+                    }
                     return true;
                 }
                 catch (Exception e)
@@ -812,17 +980,183 @@ namespace SurvivorCommunity
             }
 
             [HarmonyFinalizer]
-            public static void Finalizer(List<string> __state)
+            public static void Finalizer(FuelSwap __state)
             {
                 if (__state == null) return;
                 try
                 {
                     List<string> list = FuelList();
-                    if (list == null) return;
-                    list.Clear();
-                    list.AddRange(__state);
+                    if (list != null)
+                    {
+                        list.Clear();
+                        list.AddRange(__state.Was);
+                    }
+                    int added = StoveFuelCount(__state.Te, __state.Stove) - __state.Before;
+                    if (added <= 0) return;
+                    Count("k10-gas-cans-put-in");
+                    if (__state.Needed >= 0 && added > __state.Needed + 1)
+                    {
+                        Count("k10-gas-overfetch");
+                        ScLog.Once("kitchen-gas-overfetch", "kitchen: a member put " + added + " gas can(s) into a stove where about " + __state.Needed
+                                   + " were needed at StoveGasSecondsPerCan " + ScConfig.StoveGasSecondsPerCan + " - 0-XNPCCore may count its fuel another way now");
+                    }
                 }
                 catch (Exception e) { ScLog.Once("kitchen-addfuel-restore", e); }
+            }
+        }
+
+        // ------------------------------------------------------------------ K11: giving up on a stove without power ----
+
+        /// <summary>A member's station order at an SC electric stove with no power for this long (seconds, known unpowered) is given up.</summary>
+        public const float GiveUpSeconds = 10f;
+
+        /// <summary>How often K11 looks (seconds a member).</summary>
+        public const float GiveUpCheckSeconds = 1f;
+
+        /// <summary>
+        /// Pure (review fix minor 3): one look at her station. power: 1 the order's station works as far as power goes (powered, a
+        /// gas stove, not an SC stove, no station order), 0 an SC electric stove known to have no power, -1 not known (hold: the
+        /// clock neither starts nor runs out). since: when the power was first seen gone (-1 not). True: give it up now.
+        /// </summary>
+        public static bool GiveUpStep(int power, ref float since, float now, float grace)
+        {
+            if (power > 0) { since = -1f; return false; }
+            if (power < 0) return false;
+            if (since < 0f || now < since) { since = now; return false; }
+            return now - since >= grace;
+        }
+
+        private sealed class GiveUpClock { public float NextAt; public float Since = -1f; }
+        private static readonly Dictionary<int, GiveUpClock> giveUp = new Dictionary<int, GiveUpClock>();
+
+        /// <summary>Her station order's power, as GiveUpStep reads it (0-XNPCCore's order types used directly: a missing member is a caught exception).</summary>
+        private static int OrderPower(World world, EntityAlive self)
+        {
+            SdcsCraftJob.Order o = SdcsCraftJob.Get(self.entityId);
+            if (o == null || !o.AtStation) return 1;
+            Vector3i p = o.Station;
+            BlockValue bv = world.GetBlock(p);
+            p = ScFacilities.ParentOf(world, p, ref bv);
+            BlockScStove st = bv.ischild ? null : bv.Block as BlockScStove;
+            if (st == null || !st.UsesPower) return 1;
+            TickGate g = GateFor(ScKitchen.Plugged(world, p, bv), ScFacilityKinds.PowerTicked());
+            return g == TickGate.Run ? 1 : g == TickGate.Wait ? 0 : -1;
+        }
+
+        /// <summary>K11. Before her crafting task's tick: a station order at a stove that lost its power is dropped, and the task's own lost-order path ends it.</summary>
+        [HarmonyPatch]
+        public static class Patch_GiveUpUnpowered
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return Bound(CraftUpdateTarget, "UAITaskCraftSdcs.Update(Context)"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return CraftUpdateTarget(); }
+
+            [HarmonyPrefix]
+            public static void Prefix(UAI.Context __0)
+            {
+                try
+                {
+                    EntityAlive self = __0 != null ? __0.Self : null;
+                    if (self == null || !IsServer) return;
+                    float now = Time.time;
+                    GiveUpClock g;
+                    if (giveUp.TryGetValue(self.entityId, out g) && now < g.NextAt) return;
+                    World world = GameManager.Instance != null ? GameManager.Instance.World : null;
+                    if (world == null) return;
+                    int power = OrderPower(world, self);
+                    if (power > 0)
+                    {
+                        giveUp.Remove(self.entityId);
+                        return;
+                    }
+                    if (g == null) giveUp[self.entityId] = g = new GiveUpClock();
+                    g.NextAt = now + GiveUpCheckSeconds;
+                    if (!GiveUpStep(power, ref g.Since, now, GiveUpSeconds)) return;
+                    giveUp.Remove(self.entityId);
+                    ScWork.DropJob(self, "her stove has had no power for " + GiveUpSeconds.ToString(CultureInfo.InvariantCulture) + " s");
+                    Count("k11-unpowered-gave-up");
+                }
+                catch (Exception e) { ScLog.Once("kitchen-giveup", e); }
+            }
+        }
+
+        // ------------------------------------------------------------------ K12: how long a gas can burns in a stove ----
+
+        /// <summary>
+        /// Pure: how long one unit of a fuel burns in an SC gas stove - StoveGasSecondsPerCan for the stove's own fuel (0: the
+        /// item's vanilla FuelValue), the vanilla value for anything else.
+        /// </summary>
+        public static float GasUnitSeconds(bool stoveFuel, float vanillaSeconds, int secondsPerCan)
+        {
+            return stoveFuel && secondsPerCan > 0 ? secondsPerCan : vanillaSeconds;
+        }
+
+        /// <summary>The SC gas stove a workstation tile entity belongs to (its own block, read from its chunk), null for any other.</summary>
+        private static BlockScStove GasStoveOf(TileEntityWorkstation te)
+        {
+            if (te == null || te.chunk == null) return null;
+            BlockValue bv = te.blockValue;
+            BlockScStove st = bv.ischild ? null : bv.Block as BlockScStove;
+            return st != null && st.UsesGas ? st : null;
+        }
+
+        /// <summary>K12a. The unit HandleFuel takes next: its seconds.</summary>
+        [HarmonyPatch]
+        public static class Patch_GasUnit
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return Bound(FuelTimeTarget, "TileEntityWorkstation.GetFuelTime(ItemStack)"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return FuelTimeTarget(); }
+
+            [HarmonyPostfix]
+            public static void Postfix(TileEntityWorkstation __instance, ItemStack __0, ref float __result)
+            {
+                try
+                {
+                    int per = ScConfig.StoveGasSecondsPerCan;
+                    if (per <= 0 || __0 == null || __0.itemValue.type == 0) return;
+                    BlockScStove st = GasStoveOf(__instance);
+                    if (st == null) return;
+                    __result = GasUnitSeconds(st.AllowsFuel(__0.itemValue), __result, per);
+                }
+                catch (Exception e) { ScLog.Once("kitchen-gas-unit", e); }
+            }
+        }
+
+        /// <summary>K12b. The seconds the fuel slots hold (BurnTotalTimeLeft: the window's burn time, the tick's, 0-XNPCCore's).</summary>
+        [HarmonyPatch]
+        public static class Patch_GasTotal
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return Bound(TotalFuelTarget, "TileEntityWorkstation.getTotalFuelSeconds()"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return TotalFuelTarget(); }
+
+            [HarmonyPostfix]
+            public static void Postfix(TileEntityWorkstation __instance, ref float __result)
+            {
+                try
+                {
+                    int per = ScConfig.StoveGasSecondsPerCan;
+                    if (per <= 0) return;
+                    BlockScStove st = GasStoveOf(__instance);
+                    ItemStack[] fuel = st != null ? __instance.fuel : null;
+                    if (fuel == null) return;
+                    float n = 0f;
+                    for (int i = 0; i < fuel.Length; i++)
+                    {
+                        ItemStack s = fuel[i];
+                        if (s == null || s.IsEmpty()) continue;
+                        n += GasUnitSeconds(st.AllowsFuel(s.itemValue), ItemClass.GetFuelValue(s.itemValue), per) * s.count;
+                    }
+                    __result = n;
+                }
+                catch (Exception e) { ScLog.Once("kitchen-gas-total", e); }
             }
         }
     }
