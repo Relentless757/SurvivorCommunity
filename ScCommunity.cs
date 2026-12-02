@@ -544,9 +544,14 @@ namespace SurvivorCommunity
                 bool homeGround = (ScConfig.ResidentRoamZone || ScRetreat.Owns(npc)) && ScZone.DistanceOutside(pos) <= ScConfig.ResidentRoamZoneMargin;
                 if (away > farLimit && !(wide && ScBaseAttack.InDefenceArea(pos, ScBaseAttack.LeashExtra)) && !homeGround && !onShift) m.AwaySeconds++; else m.AwaySeconds = 0;
                 int noGain = ScConfig.StuckNoGain ? ScStuck.GainSeconds(m) : 0;
+                // round sk1: the perch rule - on a model (or in a wreck's hull) in a fight, no gain on her target and no way down for
+                // StuckOnModelSeconds; it needs no route or move target (the still and no-gain rules do, and a body with no route from
+                // up there never counted: the user's log, 20 minutes on a dew collector)
+                string perch = ScPosture.PerchStuck(npc, ScConfig.StuckOnModelSeconds);
                 // round nv1: the two walking verdicts (walking: true) remember the cell she could not get into
                 if (m.StillSeconds >= stuckLimit) Stuck(m, npc, "no progress for " + m.StillSeconds + " s" + (fighting ? ", fighting" : ""), fighting, now, onShift, true);
                 else if (noGain >= gainLimit) Stuck(m, npc, "no 1 m gain toward the path's end in " + noGain + " s of trying" + (fighting ? ", fighting" : ""), fighting, now, onShift, true);
+                else if (perch != null) Stuck(m, npc, perch + (fighting ? ", fighting" : ""), fighting, now, onShift);
                 else if (m.AwaySeconds >= 90) Stuck(m, npc, (int)away + " m from the post for " + m.AwaySeconds + " s" + (fighting ? ", fighting" : ""), fighting, now, onShift);
                 else ScStuck.NoVerdict(m);
             }

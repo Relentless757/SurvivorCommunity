@@ -158,6 +158,14 @@ namespace SurvivorCommunity
             /// <summary>Round cb1: where she stood still since when (a step off a model waits for StepStillSeconds).</summary>
             public Vector3 StillPos;
             public float StillAt;
+            /// <summary>
+            /// Round sk1: her PERCH - in a fight she stands on a model (or in a wreck's hull) since PerchSince (0: not), on PerchWhat;
+            /// her progress on her target there (Perch: a meter closer, or a hit on it); the next look (once a second). The watchdog's
+            /// perch rule reads it (PerchStuck).
+            /// </summary>
+            public float PerchSince, PerchNext;
+            public string PerchWhat = "";
+            public readonly ScInvestigate.GainClock Perch = new ScInvestigate.GainClock();
             /// <summary>Round cb1 (point 1): the pair gun she has no rounds for in a fight (null: none or rounds); told once per episode.</summary>
             public string NoAmmoGun;
             public bool NoAmmoTold;
@@ -462,7 +470,7 @@ namespace SurvivorCommunity
                 if (mw == null)
                 {
                     melee = true;
-                    why = ScTeam.MatchedText(e) + ", " + Pct(Share(e)) + " health, " + Who(t) + " in " + ScRetreat.Her(e) + " reach";
+                    why = ScTeam.MatchedText(e) + ", " + Pct(Share(e)) + " health, " + Who(t) + " " + ReachText(e, t);
                     // round wp1 (decision 2): her verdict turned matched again moments ago (after TeamLeaveRecounts recounts in a row) -
                     // the switch to melee is prompt: no dwell, and MELEE's swap does not wait for the hand clock
                     if (ScTeam.MatchedAgainWithin(e, MatchedAgainUrgentSeconds))
@@ -790,7 +798,8 @@ namespace SurvivorCommunity
         /// </summary>
         private static void StepOffCheck(EntityAlive e, State st, Posture want, EntityAlive t, float now)
         {
-            if (!(IsFight(want) || want == Posture.Shelter || st.Stand)) { st.StillAt = 0f; return; }
+            if (!(IsFight(want) || want == Posture.Shelter || st.Stand)) { st.StillAt = 0f; EndPerch(e, st, "the fight is over"); return; }
+            NotePerch(e, st, want, t, now);                                    // round sk1
             if (st.StillAt <= 0f || (e.position - st.StillPos).sqrMagnitude > 1f) { st.StillPos = e.position; st.StillAt = now; return; }
             if (now - st.StillAt < StepStillSeconds) return;
             st.StillAt = now;                                                  // round cb1 (review CB1-n2): the next look in StepStillSeconds
@@ -810,6 +819,77 @@ namespace SurvivorCommunity
                     ScLog.Verbose(ScRetreat.Name(e) + ": no melee walk to " + Who(t) + " for " + F1(StepOffMarkSeconds) + " s - " + ScRetreat.She(e) + " stood " + what
                                   + " by it and stepped off (round cb1 re-check)");
             }
+        }
+
+        /// <summary>Round sk1: the perch is looked at this often (OnObstacle's block reads).</summary>
+        private const float PerchLookSeconds = 1f;
+        /// <summary>Round sk1: "in her reach" only this close (ScArms's MeleeReach); farther, the posture line says how far.</summary>
+        private const float ReachSay = 3f;
+
+        /// <summary>
+        /// Round sk1 (the user's log: "zombieCandyDGZ (725) in his reach" for a zombie 39 m off): MELEE's line said "in her reach"
+        /// for any target she may swing at (MeleeWhy is about the weapon and the fight, not the distance) - now only within
+        /// ReachSay; farther, how far.
+        /// </summary>
+        private static string ReachText(EntityAlive e, EntityAlive t)
+        {
+            if (t == null) return "in " + ScRetreat.Her(e) + " reach";
+            float d = Vector3.Distance(e.position, t.position);
+            return d <= ReachSay ? "in " + ScRetreat.Her(e) + " reach" : F1(d) + " m off";
+        }
+
+        /// <summary>
+        /// Round sk1: once a second in a fight posture (not a last stand), her perch - on a model (or in a wreck's hull): the spell
+        /// starts, and each look notes her progress on her target (a meter closer, or a hit on it); off it, or out of a fight
+        /// posture, the spell ends (and ScBackOff's stuck spell with it: its summary). X5 only.
+        /// </summary>
+        private static void NotePerch(EntityAlive e, State st, Posture want, EntityAlive t, float now)
+        {
+            if (now < st.PerchNext) return;
+            st.PerchNext = now + PerchLookSeconds;
+            string what = null;
+            if (!IsFight(want) || st.Stand) { EndPerch(e, st, st.Stand ? "a last stand" : "out of the fight"); return; }
+            if (!ScBackOff.OnObstacle(e.world, e.position, out what)) { EndPerch(e, st, ScRetreat.She(e) + " is off it"); return; }
+            if (st.PerchSince <= 0f)
+            {
+                st.PerchSince = now;
+                st.PerchWhat = what;
+                st.Perch.Clear();
+                Patches_Xnpc.Count("posture-perch");
+            }
+            if (t != null && !t.IsDead()) st.Perch.Look(t.entityId, Vector3.Distance(e.position, t.position), t.Health, now);
+        }
+
+        private static void EndPerch(EntityAlive e, State st, string how)
+        {
+            if (st.PerchSince <= 0f) return;
+            st.PerchSince = 0f;
+            st.PerchWhat = "";
+            st.Perch.Clear();
+            ScBackOff.EndStuckSpell(e, how);
+        }
+
+        /// <summary>
+        /// Round sk1 (the user's log: Eli stood on a dew collector for 20 minutes - the step down found no way, his walk got no route,
+        /// so the watchdog's still and no-gain rules, which need a route or a move target, never counted): the watchdog's PERCH
+        /// rule - in a fight posture (fresh) she stands on a model or in a wreck's hull for limit seconds, with no gain on her
+        /// target (no meter closer, no hit on it) for as long, and her step down found no way (ScBackOff.StepStuck: none found
+        /// or the steps did not get there, and no step runs): why, else null. limit 0: off. A pure read.
+        /// </summary>
+        internal static string PerchStuck(EntityAlive e, float limit)
+        {
+            State st;
+            if (limit <= 0f || e == null || !states.TryGetValue(e.entityId, out st) || st.PerchSince <= 0f) return null;
+            float now = Time.time;
+            if (st.At <= 0f || now - st.At > FreshSeconds || !IsFight(st.P) || st.Stand) return null;
+            if (now - st.PerchSince < limit || !st.Perch.Expired(now, limit)) return null;
+            int tries;
+            string last;
+            if (!ScBackOff.StepStuck(e, out tries, out last)) return null;
+            EntityAlive t = Entity(e, st.Perch.Target);
+            return "stands " + st.PerchWhat + " in a fight for " + (now - st.PerchSince).ToString("0", CultureInfo.InvariantCulture) + " s with no gain on "
+                   + (t != null ? Who(t) : "#" + st.Perch.Target) + " for " + st.Perch.Idle(now).ToString("0", CultureInfo.InvariantCulture) + " s and no way down ("
+                   + tries + " tr" + (tries == 1 ? "y" : "ies") + "; last: " + last + "; round sk1)";
         }
 
         /// <summary>Round wp2 (2a): a new or renewed hold needs no enemy after her within this (HoldBreakDist + 1.5 m: a zombie's second of walking).</summary>
@@ -1304,6 +1384,10 @@ namespace SurvivorCommunity
                     lines.Add("[SC]   cannot swing at #" + kv.Key + ": " + kv.Value.Why + " - KITE against it " + (kv.Value.Until - now).ToString("0", CultureInfo.InvariantCulture) + " s more (time " + kv.Value.Fails + ")");
             EntityAlive inv = ScInvestigate.IntruderOf(e);
             if (inv != null) lines.Add("[SC]   responder: sent to " + Who(inv) + " at " + F1((inv.position - e.position).magnitude) + " m (an intruder after nobody; sc team lists them)");
+            if (st.PerchSince > 0f)                                            // round sk1
+                lines.Add("[SC]   perch: stands " + st.PerchWhat + " in a fight for " + (now - st.PerchSince).ToString("0", CultureInfo.InvariantCulture) + " s, no gain on #"
+                          + st.Perch.Target + " for " + st.Perch.Idle(now).ToString("0", CultureInfo.InvariantCulture) + " s (last: " + st.Perch.How + "); the watchdog's perch rule after "
+                          + (ScConfig.StuckOnModelSeconds > 0f ? ScConfig.StuckOnModelSeconds.ToString("0", CultureInfo.InvariantCulture) + " s with no way down" : "- off (StuckOnModelSeconds 0)"));
         }
 
         /// <summary>One line for sc team's list and sc xnpc &lt;id&gt;.</summary>

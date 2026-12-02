@@ -178,6 +178,7 @@ namespace SurvivorCommunity
             stepStates.Clear();                                               // round cb1
             farRuns = farFailed = farTimeouts = runs = 0;
             stepsAsked = stepsReached = stepsNone = 0;
+            hops = spells = 0;                                                // round sk1
         }
 
         // ------------------------------------------------------------------ who ----
@@ -668,10 +669,68 @@ namespace SurvivorCommunity
             public float WantedUntil, Deadline, CooldownUntil;
             public bool Walking, Retried;
             public string Why = "";
+            /// <summary>Round sk1: the step is a hop off a multi-block model's top - the move target set straight (no route from up there); its next re-set.</summary>
+            public bool Hop;
+            public float HopAt;
+            /// <summary>Round sk1: her stuck spell (StuckSpell, pure) - the failures since the last step that got her off.</summary>
+            public readonly StuckSpell Spell = new StuckSpell();
+            /// <summary>Round sk1: the spots whose step failed in this spell (not tried again in it).</summary>
+            public readonly List<Vector3i> SpellBad = new List<Vector3i>();
+        }
+
+        /// <summary>
+        /// Round sk1 (the user's log, 2026-12-02: "would step to open ground ... but finds none" 246 times in 20 minutes): one body's
+        /// STUCK SPELL - the requests that found no open ground and the steps that did not get there, from the first until one gets
+        /// her off (or the fight ends, or none for GapSeconds). Its first failure is logged (Note true); the rest are counted, and
+        /// its end gives one summary line (End, when more than one was held back). Pure (the caller passes the clock): the sk1
+        /// harness drives it offline.
+        /// </summary>
+        internal sealed class StuckSpell
+        {
+            /// <summary>A spell with no new failure for this long is over (a request comes every StepCooldown + 1.5 s while she stays stuck).</summary>
+            internal const float GapSeconds = 15f;
+            /// <summary>After this many steps that did not get there, no more are tried in the spell (the watchdog's perch rule has her).</summary>
+            internal const int MaxFailedSteps = 3;
+            public float Since, Last;
+            public int None, Failed;
+            public string Why = "", LastWhy = "";
+            public bool Logged;
+
+            public bool On { get { return Since > 0f; } }
+            public int Tries { get { return None + Failed; } }
+            /// <summary>Its last failure is older than GapSeconds (the next request ends it first).</summary>
+            public bool Stale(float now) { return Since > 0f && now - Last > GapSeconds; }
+
+            /// <summary>A failure: none found (none true) or a step that did not get there. True: log it (the spell's first).</summary>
+            public bool Note(string why, string detail, bool none, float now)
+            {
+                if (Since <= 0f) { Since = now; None = Failed = 0; Why = why ?? ""; Logged = false; }
+                Last = now;
+                if (none) None++; else Failed++;
+                LastWhy = detail ?? "";
+                if (Logged) return false;
+                Logged = true;
+                return true;
+            }
+
+            /// <summary>The spell ends: its summary line (null when nothing was held back), and it is cleared.</summary>
+            public string End(string how)
+            {
+                if (Since <= 0f) return null;
+                string line = Logged && Tries > 1
+                    ? "stuck spell is over (" + how + "): " + (Last - Since).ToString("0", CultureInfo.InvariantCulture) + " s, " + None + " request(s) found no open ground, "
+                      + Failed + " step(s) did not get there - " + (Tries - 1) + " line(s) held back; last: " + LastWhy
+                    : null;
+                Since = Last = 0f;
+                None = Failed = 0;
+                Why = LastWhy = "";
+                Logged = false;
+                return line;
+            }
         }
 
         private static readonly Dictionary<int, StepState> stepStates = new Dictionary<int, StepState>();
-        private static int stepsAsked, stepsReached, stepsNone;
+        private static int stepsAsked, stepsReached, stepsNone, hops, spells;
 
         /// <summary>
         /// Round cb1: she stands on a model (furniture, a coffin: a colliding model block in her feet cell, or one under her feet) or
@@ -706,6 +765,33 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round sk1: the model she stands on (as OnObstacle: a colliding model in her feet cell, or one under her feet; not a wreck's
+        /// hull) - its root cell (a multi-block's parent), else false. A read.
+        /// </summary>
+        private static bool PerchRoot(World w, Vector3 pos, out Vector3i root)
+        {
+            root = Vector3i.zero;
+            if (w == null) return false;
+            Vector3i feet = World.worldToBlockPos(pos);
+            BlockValue at = w.GetBlock(feet);
+            if (ModelFloor(at, true)) { root = RootOf(feet, at); return true; }
+            Vector3i bc = new Vector3i(feet.x, feet.y - 1, feet.z);
+            BlockValue below = w.GetBlock(bc);
+            if (at.isair && ModelFloor(below, false)) { root = RootOf(bc, below); return true; }
+            return false;
+        }
+
+        private static Vector3i RootOf(Vector3i cell, BlockValue bv) { return bv.ischild ? cell + bv.parent : cell; }
+
+        /// <summary>Round sk1: this cell holds a cell of the model whose root is root. A read.</summary>
+        private static bool OfModel(World w, int x, int y, int z, Vector3i root)
+        {
+            Vector3i c = new Vector3i(x, y, z);
+            BlockValue bv = w.GetBlock(c);
+            return ModelFloor(bv, false) && RootOf(c, bv) == root;
+        }
+
+        /// <summary>
         /// Round cb1: open ground for a short step - on StepRings up to maxR, 12 directions starting straight away from "from" (any
         /// order without one): a floor 1 up to 3 down from her level, inside the base, not in bad, a real floor she may be sent to
         /// with nothing round it (GoodPost strict: no furniture or wreck beside it, room on most sides; a relaxed real floor only
@@ -715,8 +801,23 @@ namespace SurvivorCommunity
         /// </summary>
         internal static bool StepSpot(EntityAlive self, EntityAlive from, bool needLine, float maxR, List<Vector3i> bad, out Vector3 spot, out string why)
         {
+            bool hop;
+            return StepSpot(self, from, needLine, maxR, bad, false, out spot, out why, out hop);
+        }
+
+        /// <summary>
+        /// Round sk1: StepSpot, and with hopOk (RequestStep's own steps) the HOP off a multi-block model she stands on (a dew collector,
+        /// 3 x 3 x 3; a workbench): the walk's cells over her own model's footprint are its top, not a floor to step up to - before,
+        /// its top (standable in the block grid over the model's highest cells) took the first cell's 3 m down, and every walk off
+        /// it failed "no floor under the step". The line is tested level at her chest to above the landing, then straight down to
+        /// it (the model's edge no longer blocks it). hop: the best spot needs it (StepStart sets the move target straight: no
+        /// route from up there). Without hopOk, as before (the shelter's step).
+        /// </summary>
+        internal static bool StepSpot(EntityAlive self, EntityAlive from, bool needLine, float maxR, List<Vector3i> bad, bool hopOk, out Vector3 spot, out string why, out bool hop)
+        {
             spot = Vector3.zero;
             why = null;
+            hop = false;
             World w = self != null ? self.world : null;
             if (w == null) { why = "no world"; return false; }
             Vector3 me = self.position;
@@ -727,6 +828,8 @@ namespace SurvivorCommunity
             dir0.Normalize();
             Vector3 up = new Vector3(0f, WalkLineHeight, 0f);
             Vector3 chest = from != null ? from.position + up : Vector3.zero;
+            Vector3i root = Vector3i.zero;
+            bool perch = hopOk && PerchRoot(w, me, out root);                // round sk1: her own model's cells are its top
             GatherAll(self, maxR + 4f, from);                                 // round cb1 (review CB1-M2): "from" apart
             string lastWhy = "no floor near " + ScRetreat.Her(self) + " level";
             try
@@ -735,6 +838,7 @@ namespace SurvivorCommunity
                 {
                     bool strict = pass == 0;
                     float best = float.MaxValue;
+                    bool bestHop = false;
                     for (int ri = 0; ri < StepRings.Length; ri++)
                     {
                         float r = StepRings[ri];
@@ -779,16 +883,21 @@ namespace SurvivorCommunity
                                 if (fd < 3f) crowd++;
                             }
                             if (near) { lastWhy = "an enemy at it or ahead on the way"; continue; }
-                            if (!StepFloor(w, me, pc, yRef, y)) { lastWhy = "no floor under the step"; continue; }
-                            if (!ScShelter.ClearLine(w, me + up, pc + up, true)) { lastWhy = "a wall, door or glass in the way"; continue; }
+                            bool over;
+                            if (!StepFloor(w, me, pc, yRef, y, perch, root, out over)) { lastWhy = "no floor under the step"; continue; }
+                            // round sk1: a hop over her model's top - level at her chest to above the landing, then down to it
+                            Vector3 above = new Vector3(pc.x, me.y, pc.z) + up;
+                            if (over ? !ScShelter.ClearLine(w, me + up, above, true) || !ScShelter.ClearLine(w, above, pc + up, true)
+                                     : !ScShelter.ClearLine(w, me + up, pc + up, true)) { lastWhy = "a wall, door or glass in the way"; continue; }
                             if (needLine && !ScShelter.ClearLine(w, pc + up, chest, true)) { lastWhy = "no clear swing at " + Who(from) + " from there"; continue; }
                             float score = r + 2f * crowd;
-                            if (score < best) { best = score; spot = pc; }
+                            if (score < best) { best = score; spot = pc; bestHop = over; }
                         }
                     }
                     if (best < float.MaxValue)
                     {
-                        why = (strict ? "open ground" : "a real floor") + (needLine ? " with a clear swing at " + Who(from) : "");
+                        hop = bestHop;
+                        why = (strict ? "open ground" : "a real floor") + (needLine ? " with a clear swing at " + Who(from) : "") + (hop ? " (a hop off the model's top)" : "");
                         return true;
                     }
                 }
@@ -827,8 +936,9 @@ namespace SurvivorCommunity
         /// bed or cab, stacked coffins), every later one within 1 cell of the last, and the landing within 1 of the last sample (3 down
         /// when the step has no sample between).
         /// </summary>
-        private static bool StepFloor(World w, Vector3 me, Vector3 pc, int yRef, int yEnd)
+        private static bool StepFloor(World w, Vector3 me, Vector3 pc, int yRef, int yEnd, bool perch, Vector3i root, out bool over)
         {
+            over = false;
             Vector3 walk = pc - me;
             walk.y = 0f;
             float len = walk.magnitude;
@@ -842,6 +952,9 @@ namespace SurvivorCommunity
                 if (x == lx && z == lz) continue;
                 lx = x;
                 lz = z;
+                // round sk1: a cell of the model she stands on (at her level or under it) is its top - walked over at her level, and
+                // the first cell off it still has the 3 m down
+                if (perch && (OfModel(w, x, yRef, z, root) || OfModel(w, x, yRef - 1, z, root))) { over = true; continue; }
                 int down = first ? 3 : 1;
                 first = false;
                 bool ok = false;
@@ -855,6 +968,54 @@ namespace SurvivorCommunity
 
         /// <summary>Round cb1 (review CB1-m4): a body's step state goes with the body (ScPosture.Forget; entity ids are recycled).</summary>
         internal static void ForgetStep(int entityId) { stepStates.Remove(entityId); }
+
+        /// <summary>
+        /// Round sk1: her stuck spell ends (ScPosture: the fight is over, she is off the model) - its summary line when lines were held
+        /// back. Main thread.
+        /// </summary>
+        internal static void EndStuckSpell(EntityAlive self, string how)
+        {
+            StepState s;
+            if (self == null || !stepStates.TryGetValue(self.entityId, out s) || !s.Spell.On) return;
+            EndSpell(self, s, how);
+        }
+
+        private static void EndSpell(EntityAlive self, StepState s, string how)
+        {
+            s.SpellBad.Clear();
+            string line = s.Spell.End(how);
+            if (line != null) ScLog.Verbose(ScRetreat.Name(self) + "'s " + line + " (round sk1)");
+        }
+
+        private static void NoteFail(EntityAlive self, StepState s, string why, string detail, bool none, float now, bool logged)
+        {
+            if (!s.Spell.On) s.SpellBad.Clear();
+            if (s.Spell.Note(why, detail, none, now))
+            {
+                spells++;
+                Patches_Xnpc.Count("step-spell");
+                if (!logged) ScLog.Verbose(ScRetreat.Name(self) + " would step to open ground (" + why + ") but finds none: " + detail
+                                           + " (round cb1; once per stuck spell, a summary at its end - round sk1)");
+            }
+            else Patches_Xnpc.Count("step-spell-quiet");
+        }
+
+        /// <summary>
+        /// Round sk1: the watchdog's perch rule asks - her stuck spell is on (a request that found no ground or a step that did not get
+        /// there, the last within StuckSpell.GapSeconds) and no step is wanted or running now: tries and the last reason. A pure read.
+        /// </summary>
+        internal static bool StepStuck(EntityAlive self, out int tries, out string last)
+        {
+            tries = 0;
+            last = null;
+            StepState s;
+            if (self == null || !stepStates.TryGetValue(self.entityId, out s) || !s.Spell.On) return false;
+            float now = Time.time;
+            if (s.Spell.Stale(now) || s.Walking || now < s.WantedUntil) return false;
+            tries = s.Spell.Tries;
+            last = s.Spell.LastWhy;
+            return true;
+        }
 
         /// <summary>
         /// Round cb1 (review CB1-M1, part c): the X5 tick's look at her bounded run at home - another UAI action took over (its own end,
@@ -909,17 +1070,30 @@ namespace SurvivorCommunity
             if (!s.Walking && s.WantedUntil > 0f && now >= s.WantedUntil) { s.CooldownUntil = Mathf.Max(s.CooldownUntil, s.WantedUntil + StepCooldown); s.WantedUntil = 0f; }
             if (s.Walking || now < s.WantedUntil) return true;
             if (now < s.CooldownUntil) return false;
+            // round sk1: a spell with no failure for StuckSpell.GapSeconds is over (its summary); one with MaxFailedSteps steps that did
+            // not get there tries no more (the watchdog's perch rule has her) - each request still counts in it
+            if (s.Spell.Stale(now)) EndSpell(self, s, "no new failure for " + F1(StuckSpell.GapSeconds) + " s");
             Vector3 spot;
             string sw;
-            if (!StepSpot(self, from, needLine, StepMax, null, out spot, out sw))
+            bool hop = false;
+            if (s.Spell.Failed >= StuckSpell.MaxFailedSteps)
             {
                 s.CooldownUntil = now + StepCooldown;
                 stepsNone++;
                 Patches_Xnpc.Count("step-no-ground");
-                ScLog.Verbose(ScRetreat.Name(self) + " would step to open ground (" + why + ") but finds none: " + sw + " (round cb1)");
+                NoteFail(self, s, why, StuckSpell.MaxFailedSteps + " steps in this spell did not get there - no more tried", true, now, false);
+                return false;
+            }
+            if (!StepSpot(self, from, needLine, StepMax, s.Spell.On ? s.SpellBad : null, true, out spot, out sw, out hop))
+            {
+                s.CooldownUntil = now + StepCooldown;
+                stepsNone++;
+                Patches_Xnpc.Count("step-no-ground");
+                NoteFail(self, s, why, sw, true, now, false);               // round sk1: logged once per stuck spell (was each request)
                 return false;
             }
             s.Point = spot;
+            s.Hop = hop;
             s.WantedUntil = now + StepWantSeconds;
             s.Walking = false;
             s.Retried = false;
@@ -953,9 +1127,21 @@ namespace SurvivorCommunity
             s.Deadline = now + StepSeconds;
             ScCommunity.DropPath(self);
             if (self.moveHelper != null) self.moveHelper.CanBreakBlocks = false;
+            if (s.Hop && self.moveHelper != null)
+            {
+                // round sk1: off a model's top there is no route - the move target is set straight (re-set in StepTick)
+                self.moveHelper.SetMoveTo(s.Point, false, ScRetreat.RunSpeed(self));
+                s.HopAt = now + HopResetSeconds;
+                hops++;
+                Patches_Xnpc.Count("step-hop");
+                return true;
+            }
             self.FindPath(s.Point, ScRetreat.RunSpeed(self), false, null);
             return true;
         }
+
+        /// <summary>Round sk1: a hop's move target is set again this often (SCore stops a human's mover that fails twice).</summary>
+        private const float HopResetSeconds = 0.25f;
 
         /// <summary>Round cb1: ScStepClear's Update - arrived, out of time or no path (after one retry) ends the step. True: it goes on.</summary>
         internal static bool StepTick(EntityAlive self)
@@ -965,6 +1151,16 @@ namespace SurvivorCommunity
             float now = Time.time;
             if (ScRunners.XZ(self.position, s.Point) <= StepArrive && Mathf.Abs(self.position.y - s.Point.y) < 1.5f) { EndStep(self, s, "reached it", true); return false; }
             if (now > s.Deadline) { EndStep(self, s, "out of time (" + F1(StepSeconds) + " s)", false); return false; }
+            if (s.Hop)
+            {
+                // round sk1: a hop has no route - its move target again, now and then
+                if (now >= s.HopAt && self.moveHelper != null)
+                {
+                    s.HopAt = now + HopResetSeconds;
+                    self.moveHelper.SetMoveTo(s.Point, false, ScRetreat.RunSpeed(self));
+                }
+                return true;
+            }
             GamePath.PathNavigate nav = self.getNavigator();
             if (nav != null && nav.noPathAndNotPlanningOne())
             {
@@ -983,10 +1179,18 @@ namespace SurvivorCommunity
         private static void EndStep(EntityAlive self, StepState s, string how, bool reached)
         {
             s.Walking = false;
-            s.CooldownUntil = Time.time + StepCooldown;
+            float now = Time.time;
+            s.CooldownUntil = now + StepCooldown;
+            if (s.Hop && self.moveHelper != null) self.moveHelper.Stop();     // round sk1: a hop's straight move target goes
             if (reached) { stepsReached++; Patches_Xnpc.Count("step-reached"); }
             else Patches_Xnpc.Count("step-ended");
-            ScLog.Verbose(ScRetreat.Name(self) + "'s step to open ground at " + ScRetreat.Cell(s.Point) + " ends: " + how + " (" + s.Why + "; round cb1)");
+            // round sk1: a step that did not get there is one more failure of her stuck spell (its spot is not tried again in it) - logged
+            // as before only as the spell's first line
+            bool quiet = !reached && s.Spell.Logged;
+            if (!quiet) ScLog.Verbose(ScRetreat.Name(self) + "'s step to open ground at " + ScRetreat.Cell(s.Point) + (s.Hop ? " (a hop)" : "") + " ends: " + how + " (" + s.Why + "; round cb1)");
+            if (reached) { EndSpell(self, s, "a step got " + ScRetreat.Her(self) + " off"); return; }
+            NoteFail(self, s, s.Why, "the step to " + ScRetreat.Cell(s.Point) + (s.Hop ? " (a hop)" : "") + " ended: " + how, false, now, true);
+            s.SpellBad.Add(World.worldToBlockPos(s.Point));                    // after NoteFail: a new spell starts with an empty list
         }
 
         /// <summary>Round cb1: ScStepClear stopped (done, or a higher action took her): the path goes, the next step waits StepCooldown.</summary>
@@ -1659,7 +1863,8 @@ namespace SurvivorCommunity
             // round cb1: the run pace, the far runs and the steps to open ground
             string cb1 = "; round cb1: " + runs + " run(s) at her run pace, " + farRuns + " far run(s) to shoot from (" + farFailed + " path(s) unusable, " + farTimeouts
                          + " too long; " + F1(ScConfig.BackOffBaseMeters) + " m + " + F1(ScConfig.BackOffPerShootingStar) + " m per Shooting star), steps to open ground "
-                         + stepsAsked + " asked (" + stepsReached + " reached, " + stepsNone + " with none found)";
+                         + stepsAsked + " asked (" + stepsReached + " reached, " + stepsNone + " with none found, " + hops + " hop(s) off a model's top; "
+                         + spells + " stuck spell(s), each logged once - round sk1)";
             if (!ScConfig.BackOffHome) return "OFF (BackOffHome=false: 0-XNPCCore's own back-off at home, unbounded; " + noGain + " that gained nothing, "
                                               + handed + " member-wide beat(s) handed to the shot); members back off within " + F1(ScConfig.BackupKeepDistanceMax) + " m" + cb1;
             return (bindOk ? "on" : "NOT BOUND (see the log)") + " - members at home back off inside the base, steps " + ScConfig.BackOffStepsText() + " m on 7 directions; "

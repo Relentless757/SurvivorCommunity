@@ -148,6 +148,14 @@ namespace SurvivorCommunity
         public static float InvestigateRadius = 0f;
         public static float InvestigateEnterMargin = 0f;
         public static float InvestigateHeight = 6f;
+        /// <summary>
+        /// Round sk1 (the user's log, 2026-12-02: a responder stood on a dew collector for 20 minutes, never reaching her intruder):
+        /// a responder who gains no meter toward her intruder and sees no hit on it for InvestigateGiveUpSeconds gives up (0: never,
+        /// k4's rule) - back to her routine, not sent to it again for InvestigateRetrySeconds; when nobody answering it is left, the
+        /// intruder is left to the base defense for as long (0: no cooldown, she may be sent again at once).
+        /// </summary>
+        public static float InvestigateGiveUpSeconds = 60f;
+        public static float InvestigateRetrySeconds = 120f;
         /// <summary>T: the threat table as the config spells it (parsed into TeamThreats on first use).</summary>
         public static string TeamThreatTags = DefaultTeamThreatTags;
         public static string TeamThreatTagMult = DefaultTeamThreatTagMult;
@@ -255,6 +263,8 @@ namespace SurvivorCommunity
             InvestigateRadius = 0f;
             InvestigateEnterMargin = 0f;
             InvestigateHeight = 6f;
+            InvestigateGiveUpSeconds = 60f;
+            InvestigateRetrySeconds = 120f;
             TeamThreatTags = DefaultTeamThreatTags;
             TeamThreatTagMult = DefaultTeamThreatTagMult;
             TeamThreatMult = DefaultTeamThreatMult;
@@ -328,6 +338,8 @@ namespace SurvivorCommunity
             ParseFloat(p, "InvestigateRadius", ref InvestigateRadius, 0f, 500f);
             ParseFloat(p, "InvestigateEnterMargin", ref InvestigateEnterMargin, 0f, 20f);
             ParseFloat(p, "InvestigateHeight", ref InvestigateHeight, 1f, 64f);
+            ParseFloat(p, "InvestigateGiveUpSeconds", ref InvestigateGiveUpSeconds, 0f, 600f);     // round sk1
+            ParseFloat(p, "InvestigateRetrySeconds", ref InvestigateRetrySeconds, 0f, 1800f);
             // round k4 retired three keys (the posture replaced them); a config that still sets one is told so once
             foreach (string gone in RetiredTeamKeys)
                 if (p.Values.ContainsKey(gone)) ScLog.Warn("config " + gone + " is no longer used (round k4: one posture per member replaced it) - ignored");
@@ -423,7 +435,9 @@ namespace SurvivorCommunity
                    + " m; investigate idle intruders: " + (InvestigateIntruders ? InvestigateResponders + " responder(s) each, "
                    + (InvestigateRadius > 0f ? "within " + f(InvestigateRadius) + " m" : "anywhere in the zone") + ", entered "
                    + (InvestigateEnterMargin > 0f ? "within " + f(InvestigateEnterMargin) + " m of the zone" : "inside the zone") + ", " + f(InvestigateHeight)
-                   + " m above and below the base's levels" : "off (InvestigateIntruders false: n08's rule, wanderers left alone)");
+                   + " m above and below the base's levels, "
+                   + (InvestigateGiveUpSeconds > 0f ? "a responder gives up after " + f(InvestigateGiveUpSeconds) + " s with no gain (not sent again for "
+                      + f(InvestigateRetrySeconds) + " s)" : "no give-up") : "off (InvestigateIntruders false: n08's rule, wanderers left alone)");
         }
     }
 }

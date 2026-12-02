@@ -431,6 +431,12 @@
 			<property name="RoamUnreachableMinutes" value="5" />
 			<property name="StuckNoGain" value="true" />
 			<property name="StuckSeenWaitSeconds" value="60" />
+			<!-- round sk1: a survivor in a fight or an investigation who stands on a model block (a dew collector, a table, a
+			     workbench) and can neither get closer to the enemy nor step down for this many seconds counts as stuck for the
+			     watchdog above (moved back to their post, with the same wait while you look), even when no route was planned.
+			     The step down off a model also looks across the model's top now, and its "finds none" line is written once
+			     per stuck spell with a summary when the spell ends. 0: off. -->
+			<property name="StuckOnModelSeconds" value="20" />
 			<!-- defend the base: a stationed survivor goes after any awake enemy inside the home zone within this many metres
 			     of its post - also one it cannot see from there - fights it and walks back (SCResident's ScDefendBase in
 			     Config/utilityai.xml). Sleepers stay asleep, Cowardly members stay put, followers, runners and outpost
@@ -1172,6 +1178,13 @@
 			<property name="InvestigateRadius" value="0" />
 			<property name="InvestigateEnterMargin" value="0" />
 			<property name="InvestigateHeight" value="6" />
+			<!-- round sk1: a survivor sent to an idle intruder who gets no meter closer to it and sees it take no hit for
+			     InvestigateGiveUpSeconds gives up: back to their routine, and not sent to that intruder again for
+			     InvestigateRetrySeconds. When nobody answering it is left, the intruder is left to the base defense for as long
+			     (the defense still takes it once it goes after someone, and a survivor within EngageWanderersWithin of it still
+			     fights it). InvestigateGiveUpSeconds 0: never give up (as before). InvestigateRetrySeconds 0: no cooldown. -->
+			<property name="InvestigateGiveUpSeconds" value="60" />
+			<property name="InvestigateRetrySeconds" value="120" />
 			<property name="TeamThreatTags" value="walker:1,feral:2,radiated:3,charged:3.5,infernal:4.5,dog:1.2,wolf:1.2,coyote:1.2,mountainlion:2,bear:5,bear+zombie:6,vulture:0.6,spider:1.5" />
 			<property name="TeamThreatTagMult" value="special:1.5,strong:1.3" />
 			<property name="TeamThreatMult" value="crawler:0.6" />
