@@ -542,23 +542,55 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// AfterScan: a waiting hold goes once every held TV's chunk was counted in a pass that may release it, or once the world
-        /// time passes FacLitReleaseBy (or lies far before it: the clock set back). True when it went.
+        /// time passes FacLitReleaseBy (or lies far before it: the clock set back). True when it went. Released by time (part 3's
+        /// re-check): a held TV whose chunk was not counted again since the lights came back gets its lit bit back in the pieces -
+        /// the night's scans recorded it unlit, and with nobody near its chunk is not counted again, so under the scan's rule (an
+        /// unloaded chunk keeps its last count) it keeps the state it had before Lights out instead of the night's. A recounted
+        /// chunk keeps the scan's bit; a release because the clock was set back restores nothing (a new home drops the pieces).
         /// </summary>
         internal static bool CheckLitRelease(Community c, ulong worldTime)
         {
             if (c.FacLitReleaseBy == 0UL) return false;
             if (c.LightsOutUntil > 0UL) return false;                        // a new order: HoldLit took over
-            bool due = worldTime > 0UL && (worldTime >= c.FacLitReleaseBy || worldTime + 2UL * LitReleaseTicks < c.FacLitReleaseBy);
+            bool byTime = worldTime > 0UL && worldTime >= c.FacLitReleaseBy;
+            bool due = byTime || (worldTime > 0UL && worldTime + 2UL * LitReleaseTicks < c.FacLitReleaseBy);
             if (!due)
             {
                 due = true;
                 foreach (Vector3i v in c.FacLitHeld)
-                    if (!c.FacLitRecounted.Contains(WorldChunkCache.MakeChunkKey(World.toChunkXZ(v.x), World.toChunkXZ(v.z)))) { due = false; break; }
+                    if (!c.FacLitRecounted.Contains(ChunkKeyOf(v))) { due = false; break; }
             }
             if (!due) return false;
-            ScLog.Verbose("lights out: the " + c.FacLitHeld.Count + " held TV(s) released (" + (c.FacLitRecounted.Count > 0 ? "counted again with the power back" : "time") + ")");
+            int restored = byTime ? RestoreUnrecounted(c) : 0;
+            ScLog.Verbose("lights out: the " + c.FacLitHeld.Count + " held TV(s) released (" + (byTime ? "time; " + restored + " not counted again keep their lit state"
+                          : c.FacLitRecounted.Count > 0 ? "counted again with the power back" : "the clock set back") + ")");
             ReleaseLit(c);
             return true;
+        }
+
+        private static long ChunkKeyOf(Vector3i v) { return WorldChunkCache.MakeChunkKey(World.toChunkXZ(v.x), World.toChunkXZ(v.z)); }
+
+        /// <summary>A release by time: each held TV in a chunk not counted again gets its lit bit back in FacPieces. How many.</summary>
+        private static int RestoreUnrecounted(Community c)
+        {
+            int n = 0;
+            foreach (Vector3i v in c.FacLitHeld)
+            {
+                long key = ChunkKeyOf(v);
+                List<FacPiece> l;
+                if (c.FacLitRecounted.Contains(key) || !c.FacPieces.TryGetValue(key, out l) || l == null) continue;
+                for (int i = 0; i < l.Count; i++)
+                {
+                    FacPiece f = l[i];
+                    FacKind k = Kind(f.Kind);
+                    if (k == null || !k.Powered || f.X != v.x || f.Y != v.y || f.Z != v.z || (f.Aux & AuxLit) != 0) continue;
+                    f.Aux |= AuxLit;
+                    l[i] = f;
+                    n++;
+                }
+            }
+            if (n > 0) c.FacDirty = true;
+            return n;
         }
 
         /// <summary>The pieces a facility is worked out from: a held TV (Lights out) reads lit while the hold applies.</summary>
