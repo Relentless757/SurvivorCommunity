@@ -5880,6 +5880,64 @@ review's three included). No new save key.
   updated, every earlier harness, and every XML patch replayed on vanilla 3.4 with lxml (the stoves, helper and plug, their
   names and descriptions, the recipes, `ui_display.xml`, the two windows and groups with every binding answered).
 
+## The Gym and the Range (round FA3a)
+
+Round FA3a (2026-12-02; `FACILITIES_PLAN.md` sections 2f, 2g and 2h with revisions 2-8, decisions 4, 12, 13, 18, 22-27,
+33-35 and 38). FA1's framework's fourth and fifth facilities. **Protocol 16** (`ScNet.Protocol`, was 15). No new Harmony
+target (272). One new save key, `facday=`.
+
+- **Kinds** (`ScGym.Register`, `ScRange.Register`, from `ScFacilityKinds`' static constructor): `gymgear` (anchor, not
+  powered; `GymBlocks` minus `GymBlocksExclude`: vanilla's weight bar, bench press and treadmill, never the helper) and
+  `target` (anchor; `RangeBlocks` minus `RangeBlocksExclude`: the shooting range target and the two posters). Facilities
+  `gym` and `range`: bounded (`GymRadius` / `RangeRadius` squares, `FacilitySpan`), `Allowed` = the highest
+  `GymLevelPieces` / `RangeLevelTargets` step reached, `MaxLevel` = min(steps, `FacilityLevelCost` + 1), kits `GymKit2/3` and
+  `RangeKit2/3`, icons `ui_game_symbol_muscle` and `ui_game_symbol_marksmanship`.
+- **Lanes** (`ScRange`, decisions 33-35): the target kind's `AuxOf` (`TargetAux`: the scan, the server's main thread, block
+  reads only) packs the lane into the piece's Aux, so `facpieces=` keeps its format: bits 0-4 the lane's length (`LaneCap`
+  31), 5-9 the stand spot's distance, bit 10 the back side (`PackAux`, `LaneOf`, `StandOf`, `BackOf`). `LaneSide` steps out
+  along `Facing(rot)` (rot 0 +Z, 1 +X, 2 -Z, 3 -X; rotations 4-27 get Aux 0, no lane): the cell at the target's height and the
+  one above must not `IsCollideBullets`; the first step at `RangeStandMin` or more with `StandAt` (two room cells over a floor
+  that is neither room nor water, at dy 0, -1, +1: `ScCommunity.StandableWalk`'s rule) is the stand spot. A two-sided target
+  (`RangeTwoSidedBlocks`) takes the side that counts, then the longer, a tie to the front. **Water:** since the water rework 3.4
+  keeps water in the chunk's water layer (`Chunk.IsWater`); `BlockValue.isWater` only knows the old water blocks, so
+  `WorldCell` reads both. A water cell is no stand spot and no floor, and does not stop a bullet. -1 (a cell's chunk not
+  loaded or not ready) keeps the previous Aux (KS1's rule in `MakePiece`), unless a known side already counts at full length.
+- **`FacKind.Counts` and `FacDef.OffSite`** (framework additions): `Counts(piece)` lets a kind say a piece does not count now
+  (a target without a lane); it goes to `Off` / `OffIn` like an unlit powered piece, and `sc facility` says "no clear lane" for
+  the range's. With no counted anchor, `OffSite` picks a level-0 site at the uncounted anchor piece with the most such
+  neighbors, so the checklist panel and the tab can say "no clear lane" beside targets that have none.
+- **Daily XP** (`ScGym.Daily`, `ScRange.Daily`, from `ScStockpile.DailyConsume` after Wits; their lines join the day's
+  summary after the "used" sentence): `XpFor(base, mult, trait)` = base x (1 + `ScLifeSkills.GymBonus` / `RangeBonus`: the
+  best Fitness / Firearms Instructor at home, `FitnessGymPerStar` / `FirearmsRangePerStar` a star) x
+  `ScTraitEffects.GymXpMult` / `RangeXpMult` (Brawler / Gun Nut), then `ScSkills.AddXp` with its own multipliers. At home =
+  `MemberStatus.Resident` and not missing. The trainer or instructor earns `LifeSkillUseXp` (`OnGymTrained` /
+  `OnRangeTrained`) once a day when anyone trained. `ScTraitEffects.Has(Gym|Range)` is true now (no "(coming later)").
+- **The bout gate** (decision 38, ready for FA3b): `ScRange.Earns(RangeXpNeedsBout, FiredBout(m, day))`. `NoteBout(m, day)`
+  records a day per member id, **this session only** (not saved); `FiredBout` takes the day the rollover closes and the
+  current one. `PracticeBuilt` (false) makes the tab say "After target practice (coming later)". FA3b: set `PracticeBuilt`,
+  call `NoteBout` when a member finishes a bout, decide whether bouts are saved, place the shooter with the Aux's stand
+  distance and back bit, and give Target practice the Range row's free action slot (it has one of three).
+- **Sparring day** (`ScGym.HoldSparring`; the tab's `scUiFacSparDo` through `facility.do`, server): `WhyNotSparring` (a home,
+  not held today, `SparringNeedsGym`, the settings, the food, anyone to spar), `Lowest(pool, SparringMembers)` (below
+  `Member.MaxStars` Fighting; the lowest level, then the least XP, then the lowest id), `SparringXp` x trainer x Brawler,
+  `SparringFood` off the stockpile, `ScFacDay.Mark`, save.
+- **`ScFacDay`** (`facday=` on the community: `id:day,...`, unknown ids kept): a once-a-day record for facility actions,
+  `UsedToday` / `UsedOn` / `Mark`. Written to clients too (the tab's "Held today."). An older build drops it and only loses
+  today's mark. Round fa2 plans a `facday=` as well: the two belong in one map.
+- **The tab** (`ScFacilityTabTraining.cs`, partial `ScFacilityTab`): the Gym and Range rows after the Lounge, four facts each;
+  actions Gym: Upgrade and Sparring day, Range: Upgrade.
+- **Config** (`ScConfigTraining.cs`): the keys above; a `RangeLaneMin` or `RangeStandMin` above `RangeLaneMax` is lowered to
+  it with a warning. `SpecialtyWeights`: `Fitness:2,FirearmsInstructor:2`.
+- **Helpers:** `scGymEquipmentHelper` (workbench) and `scRangeTargetHelper` (backpack; `Place TowardsPlacerInverted`,
+  `AllowedRotations Basic90`), `SelectAlternates` over the vanilla models (vanilla's helper pattern: `OnBlockPlaceBefore`
+  keeps the helper's rotation). Decision 13: vanilla's pickup rule for the placed blocks is left as it is.
+- **Console:** `sc facility` (`ScGym.ConsoleLine`, `ScRange.ConsoleLine`), `sc facility pieces` (each target's lane,
+  `ScRange.Describe`), `setlevel gym|range`, `bout <id|name>`, `sparring [reset]`.
+- **Checks** (an offline harness, `fa3h`, 174 checks): the settings in code against `blocks.xml`, every vanilla block
+  classified, the helpers, recipes and kits, the lane rule on synthetic grids (walls, the upper cell, two-sided, water,
+  unknown cells, stand spots), the aux layout, `OffSite`, the level and checklist rules, the XP math, the bout gate, Sparring
+  day, `facday=`, and the keys on every real save read by this build and the KS1 build.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

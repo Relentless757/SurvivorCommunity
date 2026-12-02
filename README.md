@@ -268,13 +268,12 @@ Each survivor has one **specialty**, starting at 1 star and growing to 7. Their 
 | **Logistics** | Quartermaster | Opened bundles give more back: from 75% of their packing value up to 85% at 7 stars | | |
 | **Bartering** | Trader | Radio and ally barters cost one bundle less, two less from 5 stars (never better than one for one) | | |
 | **Recon** | Scout | Radio scouting marks 5 sites instead of 3 | | |
-| **Fitness** | Trainer | *Coming later:* makes training at the gym count for more | | |
-| **Firearms Instructor** | Instructor | *Coming later:* makes training at the range count for more | | |
+| **Fitness** | Trainer | Your best trainer at home makes the **gym's** training a tenth more per star (x1.7 at 7 stars), Sparring day's too | | |
+| **Firearms Instructor** | Instructor | Your best instructor at home makes the **range's** training a tenth more per star. The range trains only after target practice, *coming later* | | |
 | **Entertainment** | Entertainer | A round of drinks lifts morale 1 more per 2 stars (rounded up: +1 at 1 star, +4 at 7), and the **lounge's** morale is a tenth higher per star (+6 becomes +10 with a 7-star entertainer) | | |
 
 - **Thirteen life skills.** New survivors roll one of them: the first six are the most common, Construction, Logistics,
-  Bartering, Recon and Entertainment a little rarer. Fitness and Firearms Instructor don't roll at all until the gym and
-  range exist (they do nothing yet); a survivor who already has one keeps it.
+  Bartering, Recon, Entertainment, Fitness and Firearms Instructor a little rarer.
   Survivors you already have keep theirs. Point at the specialty row on a member's card to read what it does; a part that
   needs a feature not built yet says "(coming later)".
 - The new life skills work when they are used, with the best of them at home: a barter, a scouting, an opened bundle, a
@@ -316,8 +315,8 @@ Survivors you already have keep their traits; only new survivors roll from the f
 | Fast Healer | An injury heals without a medical bundle half of the time |
 | Iron Stomach | *Coming later:* never gets sick from the latrine |
 | Bookworm | Learns half again as much from magazines |
-| Gun Nut | *Coming later:* trains Shooting faster at the range |
-| Brawler | *Coming later:* trains Fighting faster at the gym |
+| Gun Nut | Trains Shooting faster at the range (x1.5); the range trains only after target practice, *coming later* |
+| Brawler | Trains Fighting faster at the gym (x1.5), on Sparring day too |
 | Squeamish | Never takes the medic role: never Medicine, never revives anyone, never the party medic |
 | Clumsy | Wears out the tools she chops, mines and digs with half again as fast (not on a Base repair duty, and not knives) |
 | Steady Hands | A fifth less aim error with any gun or bow |
@@ -460,6 +459,7 @@ SC counts what you build inside the home zone every few seconds:
   - `MedicinalCrops` and `OtherCrops` (section 20) sort other mods' crops.
 - A part of the claim that is not loaded keeps its last count, so walking away does not lose your beds.
 - **Seats, powered TVs and porta potties** count for the lounge and the latrines (below).
+- **Gym equipment and range targets** count for the gym and the range (below).
 - The community window's **Facilities** tab lists them with what each one does (section 17).
 
 ### Water facilities
@@ -600,6 +600,56 @@ The **Kitchen** also hosts **Enact rationing**:
   food (one member eating 1 food a day), or while a feast is going on.
 - The Food line of morale and the days of food left go by an ordinary day's food, so rationing doesn't make them
   look better.
+
+### The gym
+
+Weight bars, bench presses and treadmills in the base make a **gym**, the **Gym** row of the Facilities tab:
+
+- **Gym Equipment:** craft it at a workbench (8 forged iron, 4 metal pipes, 4 springs) and pick a weight bar, a bench press
+  or a treadmill as you place it. The ones you find in a building count too, once the building is inside the base.
+- **The gym's reach:** the equipment within **5 blocks** of a piece (sideways, a square) and **2 blocks** up or down counts
+  together. Only the best gym counts; the tab names the pieces too far away.
+- **Levels:** 1, 2 and 3 pieces make levels 1, 2 and 3. Level 1 is free; levels 2 and 3 cost **6 and 12 materials**, bought
+  with **Upgrade** on the Gym's row (before the gym is ready too), and each gives you a Gym Equipment.
+- **Training:** at each day's start every resident at home (not out on a run, not following you) gains **2, 4 or 6 Fighting
+  XP** at levels 1, 2 and 3. Your best **trainer** at home (a member whose specialty is Fitness) makes it a tenth more per
+  star (x1.7 at 7 stars) and earns specialty XP from it; a **Brawler** gains half as much again. The usual XP bonuses (high
+  morale, traits) count too. The day's summary says how many trained.
+- **The checklist:** standing at the gym shows the checklist panel, as in the lounge: the equipment the next level needs,
+  buying it, and the pieces too far away.
+
+### Sparring day
+
+The **Gym** row also hosts **Sparring day**:
+
+- Needs a **gym** (level 1 or more) and costs **2 food** from the stockpile.
+- The **4 residents at home with the lowest Fighting** spar: **+10 Fighting XP** each, more with a trainer at home or for a
+  Brawler. A member with 7 Fighting stars has nothing left to learn there and sits it out.
+- Once per game day. The trainer earns specialty XP from it.
+
+### The range
+
+Shooting range targets and target posters in the base make a **range**, the **Range** row of the Facilities tab:
+
+- **Range Targets:** craft them in your backpack (8 wood, 4 paper) and pick a shooting range target or one of two target
+  posters as you place it. A target placed this way faces you, square to the blocks around it.
+- **Each target needs a lane:** at least **3 blocks** in front of it that a bullet passes, at the target's height and the
+  block above (up to 20 are checked), and in that lane a **spot to stand** at least **3 blocks** back: two free blocks over
+  solid, dry ground, level with the target's floor or a block up or down. Anything that stops a bullet ends the lane, another
+  target too. A **poster** counts only from its front; the **shooting range target** can be shot from either side, and the
+  better of its two lanes counts. A target turned at an angle has no lane.
+- **The range's reach:** the targets with a lane within **8 blocks** of one another (sideways) and **2 blocks** up or down
+  count together. The tab names the targets with no clear lane and the ones too far away.
+- **Levels:** 1, 2 and 3 targets with a lane make levels 1, 2 and 3; levels 2 and 3 cost **6 and 12 materials**, and each
+  gives you a Range Targets.
+- **Training:** a resident at home who **fired a practice bout** that day gains **6, 12 or 18 Shooting XP** at the next day's
+  start (Shooting needs three times the XP of the other skills per star). Your best **Firearms Instructor** at home makes it
+  a tenth more per star; a **Gun Nut** gains half as much again. *Target practice, where residents fire their bouts, is
+  coming later:* until then the range gives no Shooting XP, unless `RangeXpNeedsBout` is false (then every resident at home
+  trains there every day, like at the gym).
+- **The checklist:** standing at the range shows the checklist panel: the targets with a lane the next level needs, buying
+  it, the targets without a clear lane with what a lane needs, and the ones too far away.
+- The lanes are read with the rest of the base; a part of the base that is not loaded keeps its last count.
 
 ### Staying home, roaming and defending
 
@@ -2292,6 +2342,12 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
 - **Lounge:** its level, the pieces in it (and the ones too far away), its morale and the round of drinks; **Upgrade** and
   **Pour a round**. Its notes say what the level you bought still needs, and what the next level costs, needs and gives
   (section 4, The lounge). Upgrade works before the room is ready, and the seats the level adds go to the one who pressed it.
+- **Gym:** its level and Fighting XP a day, its equipment (and the pieces too far away), your best trainer at home and Sparring
+  day; **Upgrade** and **Sparring day**. Its notes say what the level you bought still needs, and what the next level costs,
+  needs and gives (section 4, The gym).
+- **Range:** its level and lanes, its targets with a lane (and the ones without one or too far away), the Shooting XP a day
+  and your best instructor at home; **Upgrade**. Its notes say what a lane needs, and what the next level costs, needs and
+  gives (section 4, The range).
 - **Radio station:** whether it has power, relays at outposts, and when the next air drop can be called.
 - **Watch posts:** each post and its guard, who is resting, and **Assign guard** for the first empty post.
 - **Guard Tower:** towers built and whether there is room for one more.
@@ -2315,6 +2371,8 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **Porta Potties** | The game's porta potty in any color (pick one with Shape); counts as a latrine | Workbench: 20 polymer scrap, 2 metal pipes, 1 mechanical part |
 | **Working Stove** (8 models: 3 gas ranges, 2 electric stoves, 3 wall ovens; pick one as you place it) | A cooking station with the campfire's recipes and tools: a gas stove burns gas cans, an electric one needs a powered Appliance Plug; working stoves make the kitchen | Workbench: 10 forged iron, 4 mechanical parts, 4 electrical parts, 2 metal pipes; or repair a stove you find (hold E: 5 forged iron, 2 mechanical parts, 2 electrical parts, 1 metal pipe) |
 | **Appliance Plug** | Wired to power (10), it powers every electric stove, wall oven and fridge it touches; a fuse box stands in for its model | Backpack: 2 electrical parts, 4 scrap iron |
+| **Gym Equipment** (a weight bar, a bench press or a treadmill; pick one as you place it) | The game's gym equipment; it counts toward the gym | Workbench: 8 forged iron, 4 metal pipes, 4 springs |
+| **Range Targets** (a shooting range target or one of two target posters; pick one as you place it) | The game's targets, placed facing you; one with a clear lane counts toward the range | Backpack: 8 wood, 4 paper |
 | **Guard Tower** | Kit that puts up a watch tower with a Watch Post | Backpack: 782 wood, 4 nails |
 | **Land Claim Block** (the game's own, new look) | Your land claim, now a desk with a lamp and the claim ledger beside a tall steel locker (3 x 2 x 1); it starts and holds your community (section 2) | As in the game |
 | **Outpost Claim Block** | A land claim that becomes an outpost when placed in a cleared building away from home; it looks like the land claim block | Backpack: 5 small stones, 5 cloth, 5 scrap iron |
@@ -2451,10 +2509,10 @@ These are the ones you are most likely to change. The file has many more.
 | `DrinksLuxury` / `DrinksFood` / `DrinksMorale` / `DrinksMinutes` | 4 / 1 / 15 / 15 | The round of drinks |
 | `FeastFood` / `FeastMorale` / `FeastMoralePerLevel` / `FeastStamina` / `FeastStaminaPerLevel` / `FeastMinutes` | 3 / 10 / 1 / 10 / 2 / 60 | The feast: its food cost, morale and max stamina at a level-1 cook, what each level above adds, and how long it lasts |
 | `RationShare` / `RationMorale` / `RationStamina` / `RationMinutes` | 0.5 / 15 / 15 / 60 | Rationing: the share of the day's food eaten (rounded up), and its morale and max stamina penalty and how long that lasts |
-| `FacilityLevelCost` | 6,12 | Materials for levels 2 and 3 of the lounge and of the kitchen |
-| `FacilitySpan` | 2 | A lounge's room and a kitchen reach this many blocks up or down |
+| `FacilityLevelCost` | 6,12 | Materials for levels 2 and 3 of the lounge, the kitchen, the gym and the range |
+| `FacilitySpan` | 2 | A lounge's room, a kitchen, a gym and a range reach this many blocks up or down |
 | `FacilityMoraleCap` | 20 | Facilities, the lounge and the latrines give at most this much morale together (0: no cap) |
-| `FacilityHud` | true | Standing in the lounge's room or the kitchen shows its checklist panel at the right of the screen (false: never) |
+| `FacilityHud` | true | Standing in the lounge's room, the kitchen, the gym or the range shows its checklist panel at the right of the screen (false: never) |
 | `LoungeBlocks` / `LoungeBlocksExclude` | couches, chairs, stools, benches, pews / broken chairs, pew piles | The lounge's seats: block name beginnings, minus the excluded ones; add another mod's seats here |
 | `LoungeTvBlocks` | scTv | The powered TVs: they count only while powered and switched on |
 | `LoungeRadius` / `LoungeLevelPieces` / `LoungeMorale` | 6 / 2,4,8 / 2,4,6 | The lounge's room (blocks from a seat), the pieces for levels 1 to 3, and their morale |
@@ -2476,6 +2534,18 @@ These are the ones you are most likely to change. The file has many more.
 | `StoveRepairMap` | the game's 18 gas ranges, electric stoves and wall ovens | `game:sc` pairs (exact block names): which block repairs into which working stove; add another mod's stoves here |
 | `StoveRepairNeedsSearch` | true | A stove with loot must have been searched before it can be repaired |
 | `FridgeHumNeedsPower` / `FridgeHumBlocks` | true / cntRetroFridge,cntFridgeStainlessSteel | These fridges (block name beginnings) hum only while a powered plug touches them (false: they hum as in the game) |
+| `GymBlocks` / `GymBlocksExclude` | decoWeightBar,decoTreadmill,decoBenchPress / none | The gym's equipment: block name beginnings, minus the excluded ones; add another mod's gym equipment here |
+| `GymRadius` / `GymLevelPieces` / `GymFightingXp` | 5 / 1,2,3 / 2,4,6 | The gym's reach (blocks from a piece), the pieces for levels 1 to 3, and the Fighting XP each resident at home gains a day at each |
+| `GymKit2` / `GymKit3` | scGymEquipmentHelper:1 / scGymEquipmentHelper:1 | What buying level 2 / 3 gives the player who bought it (item:count, a comma between; `none`: nothing) |
+| `FitnessGymPerStar` | 0.1 | The gym's XP (and Sparring day's) rises this much per star of the best trainer at home |
+| `SparringFood` / `SparringXp` / `SparringMembers` / `SparringNeedsGym` | 2 / 10 / 4 / true | Sparring day: its food, the Fighting XP each, how many residents spar (the lowest Fighting first), and whether it needs a gym |
+| `RangeBlocks` / `RangeBlocksExclude` | shootingRangeTarget,targetPoster / none | The range's targets: block name beginnings, minus the excluded ones |
+| `RangeTwoSidedBlocks` | shootingRangeTarget | Targets that can be shot from either side (the better lane counts); the rest count only from the front |
+| `RangeRadius` / `RangeLevelTargets` / `RangeShootingXp` | 8 / 1,2,3 / 6,12,18 | The range's reach (blocks from a target with a lane), the targets with a lane for levels 1 to 3, and the Shooting XP a day at each |
+| `RangeLaneMin` / `RangeLaneMax` / `RangeStandMin` | 3 / 20 / 3 | A lane counts with at least this many clear blocks in front of the target, checked up to this many (at most 31), and a spot to stand at least this many blocks back |
+| `RangeXpNeedsBout` | true | The range's XP only for residents who fired a practice bout that day (target practice is coming later; false: every resident at home, every day) |
+| `RangeKit2` / `RangeKit3` | scRangeTargetHelper:1 / scRangeTargetHelper:1 | What buying level 2 / 3 gives the player who bought it |
+| `FirearmsRangePerStar` | 0.1 | The range's XP rises this much per star of the best Firearms Instructor at home |
 
 ### Traits and life skills
 
@@ -2487,7 +2557,7 @@ These are the ones you are most likely to change. The file has many more.
 | `HiddenTraitChance` | 0.33 | The share of new recruits who join with a hidden trait (0: none) |
 | `HiddenRevealBond` / `HiddenRevealDays` | 8 / 10 | A hidden trait shows once the member's Bond reaches this, or after this many days as a member (0: never) |
 | `HiddenTraitRefusals` | true | A hidden trait can make a member refuse orders while their mood is low (false: never) |
-| `SpecialtyWeights` | 3 each for the first six, 2 for Construction, Logistics, Bartering, Recon and Entertainment, 1 for Fitness and Firearms Instructor | How often new survivors roll each life skill (left out: never) |
+| `SpecialtyWeights` | 3 each for the first six, 2 for Construction, Logistics, Bartering, Recon, Entertainment, Fitness and Firearms Instructor | How often new survivors roll each life skill (left out: never) |
 | `LogisticsShareTop` | 0.85 | What an opened bundle is worth with a 7-star Logistics member at home (a seventh of the way up from `BundleOpenValueShare` per star) |
 | `BarteringCutByStars` | 1,1,1,1,2,2,2 | Bundles fewer a radio or ally barter costs, by the Bartering member's stars 1 to 7 |
 | `ReconScoutCount` | 5 | Sites the radio's scouting marks with a Recon member at home |

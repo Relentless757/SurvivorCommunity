@@ -1,5 +1,21 @@
 # Unreleased
 
+- **The gym:** weight bars, bench presses and treadmills in the base make a gym, a new row of the Facilities tab. One, two
+  or three pieces within 5 blocks of one make levels 1, 2 and 3; levels 2 and 3 cost 6 and 12 materials and come with the
+  piece they add. Every resident at home gains 2, 4 or 6 Fighting XP a day, more with a Fitness trainer at home or for a
+  Brawler. Craft Gym Equipment at a workbench and pick the model as you place it (section 4, The gym).
+- **Sparring day:** once a day, for 2 food, the four residents at home with the lowest Fighting spar for +10 Fighting XP
+  each. It needs a gym.
+- **The range:** shooting range targets and target posters in the base make a range, each with a clear lane: 3 or more
+  blocks in front of it that a bullet passes, and a spot to stand 3 or more blocks back. One, two or three targets with a
+  lane make levels 1, 2 and 3. Craft Range Targets in your backpack; they face you when placed. The range's Shooting XP goes
+  to residents who fired a practice bout that day, and target practice comes in a later update, so for now the range gives
+  no XP (`RangeXpNeedsBout` false gives it to everyone at home each day) (section 4, The range).
+- **Fitness and Firearms Instructor** now roll for new survivors like Construction or Recon, and they work: a trainer or an
+  instructor at home makes the gym's or the range's training a tenth more per star. **Brawler** and **Gun Nut** no longer say
+  "coming later".
+- The checklist panel shows at the gym and the range too.
+- **Multiplayer:** SC's network protocol is now 16; every player needs this same build.
 - **Investigations end:** a resident sent to an idle zombie inside the base who gets no closer to it and sees nobody hit
   it for a minute gives up and goes back to her routine, and isn't sent to that zombie again for two minutes; the next
   free resident goes instead. Once two residents have given up on the same zombie, it is left to the base defense for as

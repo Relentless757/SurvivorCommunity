@@ -75,6 +75,18 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `fridge` pieces with `(lit)` for the working ones. `sc feast` counts the working stoves beside the campfires, and `sc craft`
   ends with the kitchen hooks (members at a stove, gas fetched, unpowered stoves skipped).
 
+**Gym and Range (round FA3a)**
+
+- `sc facility` has a gym and a range line: the level, the XP a day, the trainer or instructor at home, Sparring day's
+  state, the practice bouts noted and the lanes read; `sc facility pieces` lists the `gymgear` and `target` pieces, each
+  target with its lane ("counts: lane 7 block(s) in front, a spot to stand 3 away"); `sc facility setlevel gym|range <1-3>`
+  sets the bought level (free, no kit).
+- `sc facility bout <id|name>` notes a practice bout for that member today (round FA3b's live target practice will), so the
+  next `sc day` pays the Range's Shooting XP; `sc facility sparring` lists who would spar and why not, `sc facility sparring
+  reset` clears today's Sparring day.
+- `sc spec <name> set Fitness 5` / `sc spec <name> set FirearmsInstructor 5` makes a trainer or an instructor; `sc traits
+  <name> add Brawler` / `add GunNut`.
+
 **Voices (round vo12)**
 
 - `sc voice where [id|name]` (`scl voice where` on a client) makes that NPC, or the nearest survivor within 20 m or raider within
@@ -90,6 +102,103 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   happen now (no chance roll, any day). `sc bond <name> set 8` and `settime` test the Bond and 10-day reveals.
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
+
+## Round FA3a (2026-12-02): the Gym and the Range
+
+Why: the facilities plan's training round, part a (FA3a: sections 2f, 2g and 2h, revisions 2-8, decisions 4, 12, 13, 18,
+22-27, 33-35 and 38). **The Gym:** weight bars, bench presses and treadmills (`GymBlocks`) within 5 blocks of one (2 up or
+down) make the Facilities tab's new **Gym** row; 1/2/3 pieces make levels 1/2/3, levels 2 and 3 bought for 6 and 12 materials
+with a **Gym Equipment** each (crafted at a workbench). At each rollover every resident at home gains 2/4/6 Fighting XP, times
+the best Fitness trainer at home (+0.1 a star) and Brawler (x1.5); the trainer earns `LifeSkillUseXp`. **Sparring day** (the
+Gym row's second button, once a day, needs a gym): 2 food for +10 Fighting XP for the 4 residents at home with the lowest
+Fighting. **The Range:** shooting range targets and target posters (`RangeBlocks`) count only with a **lane**: 3 or more
+blocks in front that a bullet passes, at the target's height and one above (read up to 20 blocks out), and in it a spot to
+stand (two free cells over solid, dry ground, level or one up or down) 3 or more blocks back. Posters count only from the
+front, the shooting range target from either side (`RangeTwoSidedBlocks`). Targets with a lane within 8 blocks of one make
+the **Range** row; 1/2/3 targets make levels 1/2/3, levels 2 and 3 bought with a **Range Targets** each (crafted in the
+backpack; it faces the player). The Range's XP (6/12/18 Shooting XP, times the Firearms Instructor and Gun Nut) goes only to
+residents who fired a practice bout that day (`RangeXpNeedsBout`); the live bout is round FA3b, so **in this build the range
+gives no Shooting XP** unless `sc facility bout` notes one or the setting is false. Fitness and Firearms Instructor now roll
+(weight 2); Brawler and Gun Nut no longer say "(coming later)". The checklist panel shows at the gym and the range too.
+Built on branch `fa3` (from `port-3.4` 19d0996d), DLL cc1f6f8d; **not deployed**. **Protocol 16** (was 15): every
+machine needs this build. No new Harmony target (272 of 272 resolve, client and server). Save keys: **one new**, `facday=`
+on the community (each facility's once-a-day action and its day, `gym:D`; written to clients too, for the tab's "Held
+today."). The pieces are two new kinds in `facpieces=` (`gymgear:x,y,z:rot` and `target:x,y,z:rot:aux`, the aux holding the
+lane: bits 0-4 its length, 5-9 the stand spot's distance, bit 10 the back side), the bought levels are `faclevels=gym:N` and
+`range:N`, and `faclv=` has gym and range entries. A KS1 build keeps the levels and drops the two kinds and `facday=` (it only
+forgets that today's Sparring day was held); this build finds the pieces and their lanes again at its next scan. Practice
+bouts are not saved (this session only; FA3b decides). Checked offline (`fa3h`, 174 checks: the settings in code against the
+shipped XML, every vanilla block classified (the gym kind is exactly the weight bar, bench press and treadmill, the target
+kind exactly the shooting range target and the two posters, never the helpers), the helpers, recipes and kits, the lane rule
+on synthetic grids (walls, the upper cell, two-sided targets, water, unknown cells, stand spots up and down), the aux layout,
+the site picker with targets that have no lane, the level and checklist rules, the XP math with the trainer and the traits,
+the bout gate, Sparring day's choice, food and once a day, `facday=`, the keys on every real save and the KS1 build reading
+them; `fa1h` and `ks1h` with protocol 16 (267 and 176 checks); every earlier harness; every XML patch replayed on vanilla 3.4).
+**What only the game can show:** which way each target model's front really faces (the lane is measured from the side that
+faces you as you place it), the helpers' Shape menu, the lanes at real ranges and yards (fences, bars, glass, plants and
+half blocks in the lane, water), the rollover lines, Sparring day's message, the tab and checklist rows, and multiplayer.
+
+**Single player** (a save with a home and 4 residents; F1 console; `sc give mats 30`, `sc give food 10`)
+- [ ] The log at the start has `config: training FA3a gym: 3 prefix(es) ...` and the scan line's facility piece block types
+      are 6 more than with KS1 (the weight bar, bench press, treadmill, shooting range target and the two posters).
+      `patch verification` has no `MISSING PATCH`.
+- [ ] **The tab:** FACILITIES has a **Gym** row (a flexed-arm icon) and a **Range** row (a crosshair icon) after the Lounge:
+      "No gym" / "No range", four facts each and the buttons (Gym: Upgrade, Sparring day; Range: Upgrade). The Range's
+      Shooting XP fact reads "After target practice (coming later)". The notes say what to place.
+- [ ] **The helpers:** craft **Gym Equipment** at a workbench (8 forged iron, 4 metal pipes, 4 springs) and **Range Targets**
+      in the backpack (8 wood, 4 paper). Each offers its 3 models with Shape (weight bar, bench press, treadmill; shooting
+      range target and two target posters), with their names and descriptions. A placed target faces you and turns only in
+      quarter turns. **Note whether each poster's printed side faces you.**
+- [ ] **Gym level 1:** one piece in the base: the row reads "Level 1, +2 Fighting XP a day"; standing beside it shows the
+      checklist panel ("Gym equipment for level 2: 1 / 2" and the buy row). A piece 6 or more blocks from the others is
+      listed as too far away.
+- [ ] **Levels 2 and 3:** Upgrade costs 6, then 12 materials and puts a Gym Equipment in your bag; placed beside the first,
+      level 2 (then 3) works: "+4" ("+6") Fighting XP a day.
+- [ ] **The rollover:** `sc day`: the day's summary has "- 4 trained at the gym (+4 Fighting XP each)",
+      and the log `gym: level 2 trained 4 resident(s) at home ...`; each resident's Fighting XP rose by about that (more with
+      high morale or a trait). A resident out on a run, or following you, is left out.
+- [ ] **The trainer:** `sc spec <name> set Fitness 5`: the Trainer fact reads "<name> (Fitness 5), x1.5" and `sc day` gives
+      +6 each at level 2; the trainer's Fitness XP rises. **Brawler:** `sc traits <name> add Brawler`: the card has no
+      "(coming later)", and her share is x1.5.
+- [ ] **Sparring day:** press it: 2 food go and "Sparring day: A, B, C, D trained hard (+10 Fighting XP each, -2 food)."
+      names the 4 residents at home with the lowest Fighting; the row says "Held today." and a second press refuses ("The
+      community already had its sparring day today."). After `sc day` it can be held again. With 1 food: "A sparring day
+      takes 2 food; the stockpile has 1."; with no gym: "A sparring day needs a gym ...". `sc facility sparring` agrees.
+- [ ] **A target with a lane:** a shooting range target in an open yard with 5 or more clear blocks in front: the Range row
+      reads "Level 1, 1 lanes" and `sc facility pieces` shows "counts: lane N block(s) in front, a spot to stand 3 away".
+- [ ] **Blocking a lane:** a block 2 blocks in front of a poster at its height, or at head height over that cell: within a
+      few seconds (`sc scan` counts at once) the row shows "Not ready yet" with "Targets without a clear lane: 1", and the checklist
+      panel shows that and what a lane needs. Remove it: it counts again. A shooting range target with its front blocked and
+      its back clear still counts ("behind (two-sided)"); a poster facing a wall does not.
+- [ ] **The spot to stand:** a lane over a drop of 2 or more blocks, or over a pond, with no dry floor 3 or more blocks out
+      does not count; one whose ground steps one block up or down does.
+- [ ] **Real ranges:** in a claimed building with a shooting range, or a yard of your own: note which targets count and any
+      that should or should not (fences, bars, glass, plants and half blocks in the lane).
+- [ ] **The Range's XP waits for a bout:** with a level-1 range, `sc day`: no range line in the summary, and the log says
+      "no Shooting XP today: none of the N resident(s) at home fired a practice bout". `sc facility bout <name>`, then
+      `sc day`: "- 1 practiced at the range (+6 Shooting XP each)" and her Shooting XP rose. `RangeXpNeedsBout` false in
+      `Config/blocks.xml`, restart: every resident at home gains it each day, and the fact reads "+6 each".
+- [ ] **The instructor and Gun Nut:** `sc spec <name> set FirearmsInstructor 5`: the Instructor fact reads "<name> (Firearms
+      Instructor 5), x1.5"; with a bout, `sc day` gives +9. Gun Nut (`sc traits <name> add GunNut`) x1.5.
+- [ ] **New recruits** can roll Fitness and Firearms Instructor (`sc spec sim 300` lists both); their cards say what the
+      skill does, with no "(coming later)".
+- [ ] **Save and load:** the gym's and the range's levels, the pieces with their lanes and "Held today." are as before; a
+      bout noted with `sc facility bout` is gone (this session only).
+- [ ] A target in a part of the base that is not loaded keeps its lane (walk away until it unloads; `sc facility pieces`).
+- [ ] `sc facility setlevel gym 3` / `range 3` sets the bought level (free, no kit). The log has no `gym-`, `range-` or
+      `facday` error.
+
+**Dedicated server** (players A and B in one community; every machine on this build)
+- [ ] A and B join with no version warning; both FACILITIES tabs show the Gym and Range rows as the server counts them.
+- [ ] B places gym equipment and a target with a lane: both rows change for A and B within a few seconds.
+- [ ] A presses Sparring day: the food goes once; B's row says "Held today." and B pressing it is refused.
+- [ ] A buys Range level 2: the materials go once and A gets the Range Targets; B's row shows level 2.
+- [ ] `sc day` on the server: both see the gym line in the day's summary.
+- [ ] Restart the server: "Held today." is still there.
+- [ ] A client on the KS1 build (protocol 15) is told the versions differ (the two helpers are plain vanilla block classes,
+      so the server's blocks load on it). Note what the player sees.
+- [ ] **Two communities** (`CommunityMode` PerPlayer, A and C each with their own): C's gym counts only for C; A's row does
+      not change.
 
 ## Round kf1 (2026-12-02): stove flames and glows where the models are, and blue gas flames
 
