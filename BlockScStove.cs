@@ -22,7 +22,8 @@ using UnityEngine.Scripting;
 ///    one coordinate system places all of them.
 ///  - Heat like a campfire while it cooks (HeatMapStrength), no warmth buff (no ActiveRadiusEffects).
 /// Block properties (all optional): StoveEnergy (gas|power, default gas), StoveFuel (item names, default ammoGasCan),
-/// StoveFlameParticle (default candle_flame), StoveFlames (model-local offsets x,y,z;x,y,z), StoveLoop (a sounds.xml loop),
+/// StoveFlameParticle (default candle_flame), StoveFlames (model-local offsets x,y,z;x,y,z), StoveFlameColor (r,g,b[,a]: the
+/// flame particles' start color, round kf1), StoveFlameLight (r,g,b: the first flame's light), StoveLoop (a sounds.xml loop),
 /// StoveGlow (r,g,b,range,intensity: 0-1 colors) and StoveGlowOffset (x,y,z).
 /// </summary>
 [Preserve]
@@ -58,6 +59,19 @@ public class BlockScStove : BlockWorkstation
             {
                 look.Flames = at.ToArray();
                 look.FlameParticle = Prop("StoveFlameParticle") ?? "candle_flame";
+                Color c;
+                string tint = Prop("StoveFlameColor");
+                if (tint != null)
+                {
+                    if (TryColor(tint, out c)) { look.FlameTint = true; look.FlameColor = c; }
+                    else SurvivorCommunity.ScLog.Warn("block " + GetBlockName() + ": StoveFlameColor '" + tint + "' is not r,g,b or r,g,b,a - the particle's own color");
+                }
+                string light = Prop("StoveFlameLight");
+                if (light != null)
+                {
+                    if (TryColor(light, out c)) { look.FlameLightTint = true; look.FlameLight = new Color(c.r, c.g, c.b); }
+                    else SurvivorCommunity.ScLog.Warn("block " + GetBlockName() + ": StoveFlameLight '" + light + "' is not r,g,b - the particle's own light color");
+                }
             }
         }
         string glow = Prop("StoveGlow");
@@ -199,6 +213,17 @@ public class BlockScStove : BlockWorkstation
     private static bool F(string s, out float v)
     {
         return float.TryParse((s ?? "").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out v);
+    }
+
+    /// <summary>Round kf1: "r,g,b" or "r,g,b,a", each 0-1 (clamped; alpha 1 when left out).</summary>
+    private static bool TryColor(string s, out Color c)
+    {
+        c = Color.white;
+        string[] p = (s ?? "").Split(',');
+        float r, g, b, a = 1f;
+        if ((p.Length != 3 && p.Length != 4) || !F(p[0], out r) || !F(p[1], out g) || !F(p[2], out b) || (p.Length == 4 && !F(p[3], out a))) return false;
+        c = new Color(Mathf.Clamp01(r), Mathf.Clamp01(g), Mathf.Clamp01(b), Mathf.Clamp01(a));
+        return true;
     }
 
     private static bool TryVec(string s, out Vector3 v)

@@ -3315,13 +3315,17 @@
 	     cooking stations (BlockScStove: a Workstation with the campfire's recipes, tools and category tabs). Gas stoves have a
 	     fuel slot that takes only gas cans (StoveFuel) and the campfire window's layout; electric stoves and wall ovens have no
 	     fuel slot and need SC's appliance plug against them (the window says so). Lit only while cooking: flames on the burners
-	     and a quiet fire loop for gas (StoveFlames: model-local offsets of candle_flame copies), a warm point light for electric
-	     (StoveGlow: r,g,b,range,intensity at StoveGlowOffset). Heat like a campfire while cooking (HeatMap*); no warmth buff.
+	     and a quiet fire loop for gas (StoveFlames: model-local offsets of candle_flame copies, tinted blue by StoveFlameColor,
+	     the start color r,g,b,a, and StoveFlameLight, the first flame's light), a warm point light for electric (StoveGlow:
+	     r,g,b,range,intensity at StoveGlowOffset). Heat like a campfire while cooking (HeatMap*); no warmth buff.
 	     The offsets are measured from vanilla's meshes (round kf1): a model's origin is its block's center (y -0.5 is the
-	     floor) and +z its front. The gas range is a flat cooktop (top y -0.445; burner caps y -0.50 at x +-0.235, z 0.148 and
-	     -0.135); candle_flame shows its flame 0.229 above each offset, so the offsets sit 0.229 below the flame. The electric
-	     stoves' cooktop is at y 0.49 (the glow 0.11 above its middle); the wall ovens' front is at z 0.54 (the glow in front
-	     of the door, at the oven's middle).
+	     floor) unless the block sets ModelOffset, and +z is its front. The wall ovens inherit ModelOffset 0,0.5,-1: their model
+	     sits one block behind their cell, set into the wall. The gas range is a flat cooktop (top y -0.445; burner caps y -0.50
+	     at x +-0.235, z 0.148 and -0.135, the second pair with a grate hub over its center at -0.475, so its flames sit 1.5 cm
+	     higher); candle_flame shows its flame 0.229 above each offset. Its material is additive and multiplies the start color
+	     by about (9.7, 5.7, 4.0), so the flame color's numbers are small: 0.06,0.24,1 at 0.25 adds about (0.15, 0.34, 1.0).
+	     The electric stoves' cooktop is at y 0.49 (the glow 0.11 above its middle); the wall ovens' front is at z 0.54 (the
+	     glow in front of the door, at the oven's middle).
 	     CreativeMode None: they come from the stove helper below, crafted at a workbench (recipes.xml), or from repairing a
 	     vanilla stove (StoveRepairMap). -->
 	<append xpath="/blocks">
@@ -3337,7 +3341,9 @@
 			<property name="StoveEnergy" value="gas" />
 			<property name="StoveFuel" value="ammoGasCan" />
 			<property name="StoveFlameParticle" value="candle_flame" />
-			<property name="StoveFlames" value="-0.235,-0.7,0.148;0.235,-0.7,0.148;-0.235,-0.7,-0.135;0.235,-0.7,-0.135" />
+			<property name="StoveFlames" value="-0.235,-0.7,0.148;0.235,-0.7,0.148;-0.235,-0.685,-0.135;0.235,-0.685,-0.135" />
+			<property name="StoveFlameColor" value="0.06,0.24,1,0.25" />
+			<property name="StoveFlameLight" value="0.55,0.7,1" />
 			<property name="StoveLoop" value="FireSmallLoop" />
 			<property name="DescriptionKey" value="scStoveGasDesc" />
 			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
@@ -3369,7 +3375,9 @@
 			<property name="StoveEnergy" value="gas" />
 			<property name="StoveFuel" value="ammoGasCan" />
 			<property name="StoveFlameParticle" value="candle_flame" />
-			<property name="StoveFlames" value="-0.235,-0.7,0.148;0.235,-0.7,0.148;-0.235,-0.7,-0.135;0.235,-0.7,-0.135" />
+			<property name="StoveFlames" value="-0.235,-0.7,0.148;0.235,-0.7,0.148;-0.235,-0.685,-0.135;0.235,-0.685,-0.135" />
+			<property name="StoveFlameColor" value="0.06,0.24,1,0.25" />
+			<property name="StoveFlameLight" value="0.55,0.7,1" />
 			<property name="StoveLoop" value="FireSmallLoop" />
 			<property name="DescriptionKey" value="scStoveGasDesc" />
 			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />
@@ -3401,7 +3409,9 @@
 			<property name="StoveEnergy" value="gas" />
 			<property name="StoveFuel" value="ammoGasCan" />
 			<property name="StoveFlameParticle" value="candle_flame" />
-			<property name="StoveFlames" value="-0.235,-0.7,0.148;0.235,-0.7,0.148;-0.235,-0.7,-0.135;0.235,-0.7,-0.135" />
+			<property name="StoveFlames" value="-0.235,-0.7,0.148;0.235,-0.7,0.148;-0.235,-0.685,-0.135;0.235,-0.685,-0.135" />
+			<property name="StoveFlameColor" value="0.06,0.24,1,0.25" />
+			<property name="StoveFlameLight" value="0.55,0.7,1" />
 			<property name="StoveLoop" value="FireSmallLoop" />
 			<property name="DescriptionKey" value="scStoveGasDesc" />
 			<property name="WorkstationIcon" value="ui_game_symbol_cookware" />

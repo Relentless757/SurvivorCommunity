@@ -23,6 +23,10 @@ namespace SurvivorCommunity
         /// <summary>Round KS1: copies of this vanilla particle (ParticleEffect's name, no p_) at Flames, model-local, only while on.</summary>
         public string FlameParticle;
         public Vector3[] Flames;
+        /// <summary>Round kf1: when FlameTint, every flame copy's particles start with FlameColor (r,g,b,a: the gas stoves' blue);
+        /// when FlameLightTint, the first copy's kept light takes FlameLight.</summary>
+        public bool FlameTint, FlameLightTint;
+        public Color FlameColor = Color.white, FlameLight = Color.white;
         /// <summary>Round KS1: a point light at GlowOffset (model-local) only while on.</summary>
         public bool Glow;
         public Color GlowColor = new Color(1f, 0.55f, 0.25f);
@@ -280,13 +284,15 @@ namespace SurvivorCommunity
         /// <summary>
         /// Copies of the spec's particle (vanilla's loaded prefab, ParticleEffect.GetDynamicTransform) as children of the model at
         /// each offset, active only while on. Only the first copy keeps the particle's light (one light a stove, not one a burner);
-        /// made on first use, destroyed when the model is pooled. A particle the game did not load is checked first
+        /// made on first use, destroyed when the model is pooled. Round kf1: the spec's tint (FlameColor on every copy's particles,
+        /// FlameLight on the kept light) is set as each copy is made; LightLOD only writes a light's intensity and range, never its
+        /// color. A particle the game did not load is checked first
         /// (ParticleEffect.IsAvailable): GetDynamicTransform would log an error on every lit stove.
         /// </summary>
         private void ShowFlames(ScLookSpec _spec, bool _on)
         {
             bool want = _spec.FlameParticle != null && _spec.Flames != null && _spec.Flames.Length > 0;
-            string key = want ? _spec.FlameParticle + "|" + _spec.Flames.Length : null;
+            string key = want ? _spec.FlameParticle + "|" + _spec.Flames.Length + "|" + TintKey(_spec) : null;
             if (flamesFor != key) DropFlames();
             if (!want) return;
             if (flames.Count == 0)
@@ -311,12 +317,26 @@ namespace SurvivorCommunity
                     t.localPosition = _spec.Flames[i];
                     t.localRotation = Quaternion.identity;
                     if (i > 0) foreach (Light l in t.GetComponentsInChildren<Light>(true)) l.enabled = false;
+                    else if (_spec.FlameLightTint) foreach (Light l in t.GetComponentsInChildren<Light>(true)) l.color = _spec.FlameLight;
+                    if (_spec.FlameTint)
+                        foreach (ParticleSystem ps in t.GetComponentsInChildren<ParticleSystem>(true))
+                        {
+                            ParticleSystem.MainModule main = ps.main;
+                            main.startColor = new ParticleSystem.MinMaxGradient(_spec.FlameColor);
+                        }
                     flames.Add(t.gameObject);
                 }
                 flamesFor = key;
             }
             for (int i = 0; i < flames.Count; i++)
                 if (flames[i] != null && flames[i].activeSelf != _on) flames[i].SetActive(_on);
+        }
+
+        /// <summary>Round kf1: the tint part of the flames' key, so a pooled model shown for a differently tinted stove remakes them.</summary>
+        private static string TintKey(ScLookSpec _spec)
+        {
+            return (_spec.FlameTint ? ColorUtility.ToHtmlStringRGBA(_spec.FlameColor) : "-") + "|"
+                + (_spec.FlameLightTint ? ColorUtility.ToHtmlStringRGB(_spec.FlameLight) : "-");
         }
 
         private void DropFlames()
