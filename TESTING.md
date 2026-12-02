@@ -110,17 +110,20 @@ Quest::HandleUnlockPOI" warning. **Fix round** (the review): the mode's window m
 middle (a panel dragged under it could not be seen); a `sc ui move` with another window open as the console closes is dropped,
 with a line, instead of opening the mode whenever that window closes, and a world exit drops it too; a panel drag that a
 dialog, the tip window or a quest offer cuts short is kept; `sc ui` on a dedicated server says it has no HUD; the panels'
-default places are kept on screen too. Built on branch `hm1` (from `port-3.4` 19d0996d), DLL 7f7c80ef (the first build was
-eb22bbd3); **not deployed**. Protocol 15 unchanged, no save key (the places are the player's own file), 273 of 273 Harmony
-targets resolve (the one more is HandleUnlockPOI, no new patch). **Checked offline:** the XML replayed on vanilla 3.4 for no UI
-mod, Ashfall UI, MothUI, SteelUI, Steelshot UI, CATUI and the pairs, with CATUI's and Ashfall UI's live configs replayed after
-SC's (the frames untouched; Ashfall UI dresses the mode's window as any dialog), every binding answered by a fresh controller,
-the sample values, the MothUI gate, the mode window's place (clear of both panels' default places at 16:9 and 4:3, and over the
-toolbelt, Ashfall UI's toolbelt frame and CATUI's center stat bars), and every earlier harness. Vanilla's code says a modal
-window leaves the HUD's toolbelt group open and its windows clickable, and the panels are raised over the toolbelt while the
-mode is open. **What only the game can show:** the first five steps below - that the frames really take the press and the drag
-with the mode's window open, the cursor, the raise over the toolbelt, the console's hand-over, and the clamp at the screen's
-edges.
+default places are kept on screen too. **Final round** (the re-check): a waiting `sc ui move` is decided on the first frame
+after the console closes from SC's every-frame update, not from the HUD panels (the ESC menu closes their group, so over the
+ESC menu the mode used to open on resuming, with no line); a drag cut short is kept whether or not the mode is open again; `sc
+ui reset` on a dedicated server prints only the no-HUD line. Built on branch `hm1` (from `port-3.4` 19d0996d), DLL abf73ead
+(earlier builds eb22bbd3, 7f7c80ef); **not deployed**. Protocol 15 unchanged, no save key (the places are the player's own
+file), 273 of 273 Harmony targets resolve (the one more is HandleUnlockPOI, no new patch). **Checked offline:** the XML
+replayed on vanilla 3.4 for no UI mod, Ashfall UI, MothUI, SteelUI, Steelshot UI, CATUI and the pairs, with CATUI's and Ashfall
+UI's live configs replayed after SC's (the frames untouched; Ashfall UI dresses the mode's window as any dialog), every binding
+answered by a fresh controller, the sample values, the MothUI gate, the mode window's place (clear of both panels' default
+places at 16:9 and 4:3, and over the toolbelt, Ashfall UI's toolbelt frame and CATUI's center stat bars), and every earlier
+harness. Vanilla's code says a modal window leaves the HUD's toolbelt group open and its windows clickable, and the panels are
+raised over the toolbelt while the mode is open. **What only the game can show:** the first five steps below - that the frames
+really take the press and the drag with the mode's window open, the cursor, the raise over the toolbelt, the console's
+hand-over, and the clamp at the screen's edges.
 
 **Single player, no UI mod** (a save with a home, residents and a lounge; F1 console)
 - [ ] **The mode opens:** open the community window and press **MOVE HUD PANELS** (bottom row, between the hint and the
@@ -140,10 +143,13 @@ edges.
       zone, the checklist in a facility), at their new places. Walk into the zone and the lounge to see them there. A
       checklist left over the toolbelt draws under the toolbelt now (as before the round); the toolbelt works.
 - [ ] **`sc ui move`** in the F1 console: it answers that the mode opens when you close the console. Close it with F1: the
-      mode opens within half a second. Again, closing the console with Esc: it opens, and stays open. Now open the
-      inventory first, then F1, type `sc ui move` and close the console with F1: the inventory stays open, the mode does
-      not open, and a line says "Move HUD panels did not open: another window was open...". Close the inventory and wait
-      a minute: nothing opens.
+      mode opens at once. Again, closing the console with Esc: it opens, and stays open. Now open the inventory first,
+      then F1, type `sc ui move` and close the console with F1: the inventory stays open, the mode does not open, and a
+      line says "Move HUD panels did not open: another window was open...". Close the inventory and wait a minute: nothing
+      opens.
+- [ ] **`sc ui move` over the ESC menu:** press Esc for the game menu, then F1, type `sc ui move` and close the console with
+      F1: the menu stays, the mode does not open, and the same "did not open" line shows (it may only appear once you
+      resume). Resume the game and wait a minute: nothing opens.
 - [ ] **Esc mid-drag:** start a drag, keep the button down and press Esc: the mode closes, the panel stays where it was and
       is remembered (open the mode again: it is there). The same while dragging the mode's window by its title bar.
 - [ ] **Remembered:** quit to the menu and load another save, then quit the game and start again: both panels are where you

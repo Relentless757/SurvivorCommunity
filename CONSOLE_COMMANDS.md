@@ -816,8 +816,8 @@ Re-shoots portraits for the community window. `sc portrait frame [fov dist yaw e
 Where SC's two movable windows sit: the talk card (the survivor card shown while you talk) and the member inventory panel ("Equipment..." on a member). It shows their saved places, where the talk card is, whether the panel is switched on (`MemberInventoryPanel`) and, while the panel is open, whose inventory it shows and how full her pack and bag are. `sc ui reset` forgets both saved places, so the talk card opens left of the spoken line again and the panel left of your backpack (each jumps there if it is open). Right-clicking a window's title bar (the talk card's name bar) does the same for that window. The places are kept in `%APPDATA%\7DaysToDie\SurvivorCommunity\ui_layout.txt`. On a client in multiplayer use `scl ui [reset]` (section 16): `sc ui` would look at the server's windows.
 
 The two HUD panels move too: `sc ui move` opens the **Move HUD panels** mode as soon as you close the console (NGUI takes no
-clicks while the console is open). If another window is open when the console closes (your backpack, a trader...), the mode
-does not open and a line says so: close that window and type it again. In the mode the Home Status panel and the facility
+clicks while the console is open). If another window is open when the console closes (your backpack, a trader, the ESC
+menu...), the mode does not open and a line says so: close that window and type it again. In the mode the Home Status panel and the facility
 checklist show framed in gold: drag one to move it, right-click it to put it back, Done or Esc to finish; drag the mode's own
 window by its title bar to move it out of the way. `sc ui` also says where the panels and that window sit, and `sc ui reset`
 puts all three back as well (`homestatus=`, `facilityhud=` and `hudmove=` in the same file). With MothUI's layout (MothUI
