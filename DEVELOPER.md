@@ -5901,9 +5901,11 @@ Round FA2a (2026-12-02; `FACILITIES_PLAN.md` sections 2c and 2d with revisions 3
   (`cabinet`, `beds:N`, `iv`, `sink`, `xray`, `xrayon` for an unlit one in the site), worded by `MissingText`; the row's
   subtitle, its About and the checklist use them. `FarText` (`FarTextFor`) is empty without a site and leaves cabinets, sinks
   and curtains out of "too far" (another cabinet is another site, a sink may be a kitchen's or a bathroom's, curtains are
-  comfort); beds count only up to `NearBedsOut`: the beds outside the site within 2 x `InfirmaryRadius` sideways and 2 x
-  `FacilitySpan` up or down of any cabinet (`NearBedsFor`; the server's from the scan's pieces, kept per `FacState`; sent as the
-  infirmary's `faclv=` extra through `FacDef.Extras`, which a client reads). The tab's beds fact uses it too. Lights out holds
+  comfort); beds and IV stands count only up to `NearOut`: the ones outside the site within 2 x `InfirmaryRadius` sideways
+  and 2 x `FacilitySpan` up or down of any cabinet (`NearBedsFor` per kind; the server's from the scan's pieces, cached on the
+  `FacState` itself (`FacState.Near`, so each community keeps its own); sent as the infirmary's two `faclv=` extras through
+  `FacDef.Extras`, which a client reads - an older faclv= with one extra names no IV stand). The tab's beds fact uses
+  `NearBedsOut` (the first figure). Lights out holds
   a lit viewer like a TV (the kind is not `NoHold`).
 - **The X-ray viewer** (`scXRayViewer`): `BlockScPoweredProp` with the new `PoweredLight` property (RequiredPower 5) on the
   vanilla `lightDisplayXRayFull` model. With `PoweredLight` and no `Look`, `SwitchLight` does what vanilla's
@@ -5949,7 +5951,9 @@ Round FA2a (2026-12-02; `FACILITIES_PLAN.md` sections 2c and 2d with revisions 3
   2 XP. `ScHidden.Daily` skips the drink while she is drying out. With `DryOutDays` 0 or less `DryingOut` is false (she drinks,
   no freeze), `WhyNotDryOutAny` still allows a stop while anyone is on a course (`DryingOutCount` before the off check), and
   `SettleOff` (before her drink in `ScHidden.Daily`, and in `DryOutDaily`) ends her course as a stop does (`DryOut` -1,
-  `DrankDay` the day: no withdrawal). The card's day is `DayShown`, clamped to 1..`DryOutDays`.
+  `DrankDay` the day: no withdrawal) and writes `scDailyDryOutOff` into the morning summary (once: her course is gone after
+  it). The card's day is `DayShown`, clamped to 1..`DryOutDays`. One who falls sick (`ScSickness.Roll`, `sc sick`) comes off a
+  work shift only (`OnWorkShift`): a talk hold keeps its link, as in `ScWork.Tick`.
 - **The row** (`ScFacilityTabInfirmary.cs`): status, four facts (level, beds, free care with the medic's extra, patients), the
   About (the rule, each level's recipe, curtains, care, Treat everyone, sickness while on, Dry out while on, too far, unpowered,
   the next step) and exactly 3 actions: Upgrade (FA1's `UpgradeWithKit`), Treat everyone, Dry out. No fourth action fits the
@@ -5973,7 +5977,9 @@ Round FA2a (2026-12-02; `FACILITIES_PLAN.md` sections 2c and 2d with revisions 3
   values), the kf1 build reading them and this build reading that back; `faclv=` for an older client; the protocol. The fix
   round's: `TreatLists` (sick only, injured only, both, a mix, the bundles running out) with the message's counts; `FarTextFor`,
   `NearBedsFor` and the near beds through `faclv=`; `SettleOff`, `DayShown` and `WaitKey` with `DryOutDays` 0; the new gates
-  and the nits in the IL; the new Localization rows. FA1's and
+  and the nits in the IL; the new Localization rows. The re-check's (171 checks): IV stands capped like beds, the near figures
+  on the `FacState` (two states, two answers) and through `faclv=`, `SettleOff`'s summary line once, `OnWorkShift` in `Roll`
+  and `sc sick`. FA1's and
   KS1's harnesses with the protocol check moved to 16, every earlier harness, and every XML patch replayed on vanilla 3.4.
 
 ## How it hangs together (for modders)

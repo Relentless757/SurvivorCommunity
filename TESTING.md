@@ -119,7 +119,10 @@ Built on branch `fa2` (from `port-3.4` 19d0996d), DLL f123a5a7, then after a rev
 (`a40bb8c098db89abc7d6ec02e4f3709c`); **not deployed**. The fix round: Treat everyone counts a member both sick and injured
 right (cured and healed); a talk can't start a sick member's work shift, and one who falls sick on a shift comes off it; a sick
 member can't be posted to an outpost; Dry out with `DryOutDays` 0 never freezes anyone, and a course's waiting days are in the
-morning's summary; "too far" names no sink, and a bed only near a medicine cabinet.
+morning's summary; "too far" names no sink, and a bed only near a medicine cabinet. A re-check round after it: Treat everyone's
+expected text with no medic, a talk keeps its link when she falls sick, the near beds kept per community, a summary line when
+the setting stops a course, and IV stands named only near a cabinet, like beds: DLL cbd187c4
+(`cbd187c4ddd29ff91d0f408b6204bf01`, 171 harness checks); **not deployed**.
 **Protocol 16** (was 15): every machine needs this build. No new Harmony target (272 of 272 resolve, client and server).
 Save keys: a member's **`sick=N`** (days left) and **`dryout=N`** (days done; absent: not drying out), the community's
 **`facday=infirmary:D`** (the world day Treat everyone was last used; later rounds' once-a-day facility actions use the same
@@ -157,9 +160,10 @@ meds 10`; a generator with fuel; no latrines yet)
 - [ ] **Buy level 2:** Upgrade: "-6 materials", two Infirmary Furniture and a Commercial Counter Sink. Place a second bed (a
       gurney), an IV stand and the sink within reach: the rows tick, Level 2, "treats 2 free a day".
 - [ ] **Too far:** a bed 8 blocks from the cabinet: the subtitle and the notes say it is too far, and the checklist has a
-      "too far" note. A second medicine cabinet, curtains or a sink outside the reach are never named. A hospital bed more
-      than 12 blocks from every medicine cabinet (a dormitory across the base) is never named either, and the Infirmary beds
-      fact doesn't count it as too far. With no medicine cabinet at all nothing is "too far".
+      "too far" note. A second medicine cabinet, curtains or a sink outside the reach are never named. A hospital bed or an IV
+      stand more than 12 blocks from every medicine cabinet (a dormitory or a ward across the base) is never named either, and
+      the Infirmary beds fact doesn't count the bed as too far; an IV stand 8 blocks from the cabinet is named ("1 IV stand").
+      With no medicine cabinet at all nothing is "too far".
 - [ ] **Curtains:** clean drapes around the beds change nothing on the row; `sc facility pieces` lists them as `curtain`; dirty
       drapes and the bare rod are not listed.
 - [ ] **The X-ray viewer:** craft an **X-ray Viewer** at a workbench (4 forged iron, 6 electrical parts, a headlight, a glass
@@ -181,8 +185,8 @@ meds 10`; a generator with fuel; no latrines yet)
 - [ ] **Treat everyone, sick and injured at once:** one member both sick (`sc sick <name>`) and injured (`sc injure <name>`), nobody
       else hurt: "Treated 1 sick and 1 injured (-N medical)." and her card has neither Sick nor Injured. Then one sick, one
       both and one injured, with too few medical bundles for all four treatments: the sick two are treated first, the message's
-      counts add up to what was done ("Treated 2 sick and 0 injured ...; 2 still need care - the medical supplies ran out."
-      with one bundle and no medic), and whoever is left still shows Injured.
+      counts add up to what was done (with two bundles and no medic at home, a bundle heals one: "Treated 2 sick and 0 injured
+      (-2 medical); 2 still need care - the medical supplies ran out."), and whoever is left still shows Injured.
 - [ ] **Sickness:** `sc sick` with no latrines and 5 members: 1 latrine needed, 1 missing, 5%. `sc sick roll` until someone
       falls sick (or `sc sick <name>`): her card and roster say "Sick (2 days)", her row is red like an injured one's, and her
       mood drops 10. She can't be sent on a run ("They are sick and cannot go."), put on watch ("<name> is sick and can't keep
@@ -212,7 +216,8 @@ meds 10`; a generator with fuel; no latrines yet)
       Dry out is dim, "Dry out is switched off".
 - [ ] **`DryOutDays` 0 mid-course:** set it to 0 while a member is on day 3 of 5, restart: her card no longer says "Drying out"
       (never "day 3 of 0"), Dry out still lets you pick her to stop ("<name> stops drying out."), and if you don't, the next `sc
-      day` ends her course (the log: "dry out: <name> stops after 2 day(s) - DryOutDays is 0") with no withdrawal line for her.
+      day` ends her course (the log: "dry out: <name> stops after 2 day(s) - DryOutDays is 0"; the summary, once: "- <name>'s
+      drying out stopped: Dry out is switched off") with no withdrawal line for her; a second `sc day` doesn't say it again.
       Back to 5 later: Dry out starts from day 1 again.
 - [ ] The log has no `infirmary-`, `sickness-` or `dryout-` error.
 
@@ -223,6 +228,8 @@ meds 10`; a generator with fuel; no latrines yet)
 - [ ] A starts a Dry out: both cards say "Drying out (day 1 of 5)"; B picks her on Dry out and it stops for both.
 - [ ] `sc sick <name>` on the server: both see "Sick (2 days)"; neither can send her on a run.
 - [ ] A buys level 2: the materials go once and A gets the kit; B's row shows level 2.
+- [ ] A bed and an IV stand 8 blocks from the cabinet, and a second bed 20 blocks away: B's subtitle, notes and Infirmary beds
+      fact say the same "too far" as the host's (1 bed and 1 IV stand; the far bed never named).
 - [ ] A client on the kf1 build (protocol 15) joining: it should get past the blocks (the X-ray viewer's class is one the
       kf1 build has) and be told the versions differ, SC's windows empty. Note what the player sees.
 - [ ] **Two communities** (`CommunityMode` PerPlayer, A and C each with their own): C's cabinet and beds make only C's

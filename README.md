@@ -617,8 +617,8 @@ A **medicine cabinet** in the base makes the community's **infirmary**, the **In
 - **Its reach:** hospital beds, gurneys, IV stands, sinks and X-ray viewers within **6 blocks** of the cabinet (sideways, a
   square) and **2 blocks** up or down count. A cabinet in a building you've claimed counts too, the looted ones included.
   Only the best infirmary counts; the tab and the checklist panel name what a level still needs, and the beds, IV stands
-  and X-ray viewers too far away. A bed is named only within 12 blocks of a medicine cabinet, so a dormitory's hospital beds
-  across the base aren't; sinks never are.
+  and X-ray viewers too far away. A bed or an IV stand is named only within 12 blocks of a medicine cabinet, so a dormitory's
+  hospital beds across the base aren't; sinks never are.
 - **Levels:** level 1 is the cabinet and **1 bed** (a hospital bed or a gurney); level 2 needs **2 beds, an IV stand and a
   sink** (the commercial counter sink); level 3 **3 beds and a powered X-ray viewer**, with level 2's IV stand and sink. Level
   1 is free; levels 2 and 3 cost **6 and 12 materials**, bought with **Upgrade** on the row, before the infirmary is ready
@@ -2529,7 +2529,7 @@ These are the ones you are most likely to change. The file has many more.
 | `InfirmaryKit2` / `InfirmaryKit3` | scInfirmaryBedHelper:2,counterMountedSinkCommercial:1 / scInfirmaryBedHelper:1,scXRayViewer:1 | What buying level 2 / 3 gives the player who bought it (item:count, a comma between; `none`: nothing) |
 | `LatrineSickness` | true | Latrine sickness on or off (off: nobody is sick, and Iron Stomach's card says "coming later") |
 | `LatrineSickChance` / `LatrineSickDays` / `LatrineSickMood` | 0.05 / 2 / 10 | A member's chance each morning for each latrine missing (times her traits': Iron Stomach 0), the days she stays sick untreated, and the mood she loses meanwhile |
-| `DryOutDays` | 5 | Days a member who drinks spends drying out in the infirmary (0: no Dry out; one drying out stops the next morning, with no withdrawal) |
+| `DryOutDays` | 5 | Days a member who drinks spends drying out in the infirmary (0: no Dry out; one drying out stops the next morning, with no withdrawal, and the morning's summary says so) |
 
 ### Traits and life skills
 

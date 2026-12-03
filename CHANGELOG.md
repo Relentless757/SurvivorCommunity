@@ -5,7 +5,7 @@
   level 1 needs one bed, level 2 two beds, an IV stand and a sink, level 3 three beds and a powered X-ray viewer. Levels 2 and
   3 cost 6 and 12 materials and come with what they add. Curtains around the beds are welcome but never needed. Hospital
   beds still count as beds to sleep in. The tab and the checklist panel name what a level still needs and what is too far
-  away - a bed only within 12 blocks of a medicine cabinet, never a sink (section 4, The infirmary).
+  away - a bed or an IV stand only within 12 blocks of a medicine cabinet, never a sink (section 4, The infirmary).
 - **Free care:** every morning the infirmary treats 1, 2 or 3 members at home for free, by its level, the sick before the
   injured; with a medic at home every medical bundle heals one more. **Treat everyone** on its row treats every sick or
   injured member at home at once, at the usual price in medical bundles, once a day.
