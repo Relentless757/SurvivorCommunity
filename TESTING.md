@@ -112,20 +112,20 @@ resident at home. The boosts add up in their own
 morale part, **Recreation**, at most +15, outside the facilities' +20. The console and pool tables never count toward the
 Lounge's level. New: the console block (SC's own model, `Resources/SCGameConsole.unity3d`; workbench: 6 electrical parts, 6
 polymer scrap, 1 forged iron; its own icon), a workbench recipe for the game's pool table (40 wood, 10
-cloth, 4 forged iron, 10 nails) and the Cards and Board Games item (backpack: 8 paper, 2 wood, 2 cloth; the cardboard box's
-icon stands in). Built on branch `lg1` (from `port-3.4` 19d0996d; code commits bd59c248 and, after the review, 92a75766), build
-`sc34_lg1b`, DLL 1e086dab; **not deployed**. **Protocol 16** (was 15):
+cloth, 4 forged iron, 10 nails) and the Cards and Board Games item (backpack: 8 paper, 2 wood, 2 cloth; its own icon).
+Built on branch `lg1` (from `port-3.4` 19d0996d; code commits bd59c248 and, after the reviews, 92a75766 and 651bfcd9; the
+game box's icon 4e0372ef), build `sc34_lg1c`, DLL 01f8960a; **not deployed**. **Protocol 16** (was 15):
 every machine needs this build. No new Harmony target (272 of 272 resolve, client and server). **Save keys** in
 `[community]`: `recboost=game:10:52500,...` (each boost running, its morale and the world time it ends) and
 `recday=game:52,...` (the day each activity last ran); the console and pool tables are new kinds in `facpieces=` (`console:...`,
 `pool:...`); `faclv=` has a recreation entry (its extras: consoles, consoles beside a lit TV, tables, boxes); `parts=` has a
-26th value. A KS1 build reading this save drops the new keys and pieces and keeps the rest. Checked offline (`lg1h`, 94 checks:
+26th value. A KS1 build reading this save drops the new keys and pieces and keeps the rest. Checked offline (`lg1h`, 103 checks:
 the settings in code against the shipped XML, every vanilla and SC block name classified against the KS1 build (only the
 console and the two pool tables change), the boost and cap math, "beside a lit TV" on synthetic pieces, the Lounge's level
 with and without consoles and tables, every gate in order on a real save, the cap with three boosts, the parts adding up
-to the total in the window and the breakdown (no empty brackets), the pool's downed check and the ticker's save, the keys
-on every real save and the KS1 build reading them; the XML replayed on vanilla 3.4 with the LG1 block, item, recipes,
-keys and every
+to the total in the window and the breakdown (no empty brackets), the pool's downed checks (a loaded body, and a
+down record with no body loaded), no tournament with nobody up, the ticker's save, the keys on every real save and the
+KS1 build reading them; the XML replayed on vanilla 3.4 with the LG1 block, item, recipes, keys, both icons and every
 Localization key the code uses; the bundle read back with UnityPy; `fa1h` and `ks1h` copies with the protocol and `parts=`
 count updated; every earlier harness). **What only the game can show:** the console's look and size on a table beside a TV
 first, then the rest: the Recreation row, the boosts ending by the clock, the winner's mood line, card night's box check, and
@@ -136,6 +136,11 @@ panel lists Recreation; the pool tournament counts only residents at home who ar
 winner; an ended boost is saved at once, so a load doesn't announce it again; the breakdown has no empty brackets; the
 "needs residents" reply reads "needs more residents at home (1 of 2)"; the guide's Morale and Facilities topics have the
 recreation lines. No protocol or save change from bd59c248.
+
+**After the re-check (651bfcd9):** a resident whose body unloaded while she was down (she stays down) no longer counts
+for the pool tournament or wins it; the tournament never starts, or gives its boost, with nobody up; the Recreation
+row's pool note says "residents at home who aren't down". Cards and Board Games has its own icon (4e0372ef, XML and
+the picture only).
 
 **Single player** (a save with a home and 3 residents at home; F1 console; `sc give mats 30`; a generator with fuel; a Lounge
 of level 1 or more: a couch and a Powered TV, wired and switched on)
@@ -171,9 +176,16 @@ of level 1 or more: a couch and a Powered TV, wired and switched on)
       says "Pool tournament: needs more residents at home (1 of 2)." With 2 at home and one of them down (`sc down <name>`,
       or a real down) it says the same; once she is revived (`sc revive <name>`) it can start. An asleep resident counts.
       With 3 at home and one down, start it a few times (`sc recreation pool off` in between): the downed one never wins.
+      **Down and unloaded:** with exactly 2 at home, `sc down <name>` one, then walk far enough from the base that her body
+      unloads (the log says "body unloaded while down"): the button still says "(1 of 2)". Come back (she loads again,
+      still down), revive her: it can start. The Recreation row's note says "2 residents at home who aren't down".
 - [ ] **Card night:** craft Cards and Board Games in the backpack (8 paper, 2 wood, 2 cloth), put one in a storage box in the
       base. Before 18:00 the button says card night is in the evening; at 18:00 or later, "Card night begins: +4 morale until
       HH:MM.". Take the box's game out and wait 10 seconds: the button says it needs Cards and Board Games in a container.
+- [ ] **The game box's icon** (new): an open wooden box with cards, checkers and dice, not the cardboard box. Look at it
+      in the backpack's crafting list and its recipe, in the backpack, in a storage box, and on the hotbar (toolbelt)
+      while held. It is whole (not cut off at the edges), centered, with no white or black fringe, and it reads on a dark
+      background (an empty slot) and a light one (the selected hotbar slot, and a light UI theme if one is installed).
 - [ ] **The cap:** all three on the same evening: Recreation reads +15 (not +20) and the breakdown ends "at most +15".
 - [ ] **The entertainer:** with an entertainer at home (Entertainment specialty), each start's reply ends "NAME entertains
       (x1.3)." (by her stars) and the morale is the base times that, rounded.

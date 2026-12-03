@@ -2341,7 +2341,7 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **Appliance Plug** | Wired to power (10), it powers every electric stove, wall oven and fridge it touches; a fuse box stands in for its model | Backpack: 2 electrical parts, 4 scrap iron |
 | **Video Game Console** | A games console with its gamepad; beside a lit TV in the lounge it hosts game night (section 4, Recreation) | Workbench: 6 electrical parts, 6 polymer scrap, 1 forged iron |
 | **Pool Table** (the game's own) | Now craftable; one in the lounge's room hosts the pool tournament | Workbench: 40 wood, 10 cloth, 4 forged iron, 10 nails |
-| **Cards and Board Games** | A box of cards and games; one in any container in the base makes card night possible. The cardboard box's icon stands in for its own | Backpack: 8 paper, 2 wood, 2 cloth |
+| **Cards and Board Games** | A box of cards and games; one in any container in the base makes card night possible | Backpack: 8 paper, 2 wood, 2 cloth |
 | **Guard Tower** | Kit that puts up a watch tower with a Watch Post | Backpack: 782 wood, 4 nails |
 | **Land Claim Block** (the game's own, new look) | Your land claim, now a desk with a lamp and the claim ledger beside a tall steel locker (3 x 2 x 1); it starts and holds your community (section 2) | As in the game |
 | **Outpost Claim Block** | A land claim that becomes an outpost when placed in a cleared building away from home; it looks like the land claim block | Backpack: 5 small stones, 5 cloth, 5 scrap iron |

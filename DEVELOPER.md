@@ -5900,16 +5900,20 @@ the boosts, the keys, the ticker, the console), `ScConfigRecreation.cs` (17 keys
   locked ones too); -1 ("not checked yet") when none was found and a chunk was not loaded.
 - **The gates** (`WhyNot`, any machine, a client's is a hint from its copy; the server checks again in `Start`): home,
   members, running, done today, then per activity: residents at home (`Resident`, not missing; `RecreationMinResidents`,
-  the pool's `PoolMinResidents` counting only those not down: `UpAtHome`, `ScDowned.MemberDown`; asleep ones count), the
-  Lounge's site, a console, one beside a lit TV; a table; the Lounge's level
+  the pool's `PoolNeed`, `PoolMinResidents` but at least 1, counting only those not down: `UpAtHome` drops a loaded body
+  that is down, `ScDowned.MemberDown`, and on the host one with a down record that is not rising,
+  `ScDowned.HasDownRecord` - round nc1 keeps the record while a downed body is unloaded; a client has no records and
+  reads its own entities; asleep ones count), the Lounge's site, a console, one beside a lit TV; a table; the Lounge's level
   (`CardNightLoungeLevel`), the hour (`[CardNightFromHour, CardNightToHour)`, `ToHour` not after `FromHour` is set to 24
   with a warning), the boxes.
 - **The boosts:** `Start` fixes the amount when it runs, `Amount(BaseMorale, ScLifeSkills.LoungeMoraleMult)` rounded half up
   (`ScLounge.MoraleAt`'s rule), stores `RecBoost(amount, until)` (until = world time + hours x 1000) and today's stamp, picks
-  the pool's winner with `UnityEngine.Random` among the residents at home who are not down (`UpAtHome`) and gives her
+  the pool's winner with `UnityEngine.Random` among the residents at home who are not down (`UpAtHome`, taken before
+  anything is given: none, and `Start` refuses with no boost and no day stamp) and gives her
   `ScHidden.AddMoodMod(m, "pool", "", PoolWinnerMood, Today + 1)` (label `scMoodMod_pool`; mood terms apply with
-  `HiddenTraits` off too), then saves, recomputes and replies to the presser only (the drinks pattern). `ScMorale.Parts.Recreation = Cap(sum of running boosts,
-  RecreationMoraleCap)`, added to the total after FA1's cap and outside it; `parts=` gains a 26th value at the end
+  `HiddenTraits` off too), then saves, recomputes and replies to the presser only (the drinks pattern).
+  `ScMorale.Parts.Recreation = Cap(sum of running boosts, RecreationMoraleCap)`, added to the total after FA1's cap and
+  outside it; `parts=` gains a 26th value at the end
   (`ScMirror.PartCount` 26; an older client reads its 25). The ticker ends a boost whose time is up (the community is told
   `scRecOver_<id>`, the registry is saved at once so a load doesn't tell it again, morale is recomputed) and drops one
   ending more than 25 h ahead (a clock set back). The window's morale panel shows the part (`BuildMoraleParts`, a
@@ -5926,18 +5930,22 @@ the boosts, the keys, the ticker, the console), `ScConfigRecreation.cs` (17 keys
   #@modfolder:Resources/SCGameConsole.unity3d?SC_GameConsole`, `ModelOffset 0,0,0`, `GndAlign 1`, `Place
   TowardsPlacerInverted`, `CanPickup`, no `MeshDamage`, no `CustomIcon` (`param1` keeps the metal master's out too), so
   its icon is its name: `UIAtlases/ItemIconAtlas/scGameConsole.png` (160 x 160 RGBA). The item
-  `scGameBox` (`CustomIcon cntCardboardBox`). Recipes: the console and `decoPoolTable` at a workbench, the box in the
-  backpack. The model's build is the last section of this file.
+  `scGameBox` (no `CustomIcon` and no `Extends`: its icon is `UIAtlases/ItemIconAtlas/scGameBox.png`, 160 x 160
+  RGBA). Recipes: the console and `decoPoolTable` at a workbench, the box in the backpack. The model's build is the last
+  section of this file.
 - **Accepted limits:** the box count lags up to 10 s and only refreshes while the base is loaded; the lit TV is the last
   scan's; a boost is fixed when it starts (an entertainer leaving doesn't lower it); while no world is running (`Now` 0) every
   stored boost is written.
-- **Checks** (an offline harness, `lg1h`, 94 checks): the settings in code against `blocks.xml` and `ParseRecreation`'s keys;
+- **Checks** (an offline harness, `lg1h`, 103 checks; the XML replay checks both icons): the settings in code against
+  `blocks.xml` and `ParseRecreation`'s keys;
   `KindOf` over every vanilla and SC block name against the KS1 build (only the console and the two pool tables change);
   `Amount`, `Cap`, `InSite`, `InWindow` and `CountPieces` (distance, the cube, unlit, outside the site, no TV); the Lounge's
   `Pick` with and without consoles and tables; every gate in order on a real save with injected pieces, the cap with three
   boosts, `ScMorale.Compute` (the parts add up to the total; `BuildMoraleParts` reads every summed part; the breakdown's
   brackets, and none for a part with nothing it names); `Extras`', `Start`'s, `ConsoleSet`'s and `WhyNot`'s calls
-  (`UpAtHome`, `ScDowned.MemberDown`), the ticker's save; the keys on every real save (read, written, round trip, for
+  (`UpAtHome`, `ScDowned.MemberDown`, `HasDownRecord`, `PoolNeed`), the ticker's save; a down record with no body
+  loaded (and rising) against `UpAtHome`, `WhyNot` and `Start`, and `PoolMinResidents` 0 with nobody up; the keys on
+  every real save (read, written, round trip, for
   clients) and the KS1 build reading them; `faclv=` for a new and an older client; `parts=`; the protocol. The XML replayed on
   vanilla 3.4 (the block's resolved properties, the item, the three recipes, every Localization key the code uses and their
   format arguments), the bundle read back with UnityPy, and every earlier harness (`fa1h` and `ks1h` copies with the
