@@ -6826,7 +6826,8 @@ collection), `ScTraining.cs` (the timed session), `ScConfigAssign.cs` (five sett
   `ProjectileManager.RemoveProjectile`, or `Destroy` when it is not managed; it counts `arrowsDespawned` and returns true
   only for a live arrow (`Live`: not `Dead`, `Destroyed` or `StickyDestroyed`). The practice tick (`SweepArrows`) drops gone
   arrows from the list and despawns any left lying past `KeepSeconds` (`ArrowKeepSeconds` 150, before vanilla's own 180 s,
-  or for a longer string its `BoutSeconds` + `RangeWalkSeconds` + `VisitExtraSeconds`, so its visit always finds them);
+  or for a longer string its `BoutSeconds` + `RangeWalkSeconds` + `VisitExtraSeconds`, so its visit finds them - vanilla still
+  destroys a stuck arrow itself after 180 s with no drop, so with strings of 15 or more the first ones are booked lost);
   `FinishBow` despawns hers (`DespawnArrows`), and `ModApi`'s world shutdown all (`DespawnAllArrows`), so none drops on the
   way out.
 - **Pickups** (the review's finding 5): vanilla's `ProjectileMoveScript.TryCollect` (from

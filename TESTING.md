@@ -139,7 +139,7 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## The merged build (2026-12-03): rounds IC1, BX1, GY2, AS1 and AR1 ship together
 
-The five rounds below were built and reviewed on their own branches and ship as one build: branch `int9`, DLL @@DLL@@.
+The five rounds below were built and reviewed on their own branches and ship as one build: branch `int9`, DLL f458e21b (`f458e21ba570e4c1a0a687f32cf99422`).
 **Protocol 17** (was 16): every machine needs this build. **274** Harmony targets resolve, client and server (none new), so
 the log at the start says `patch verification: all 274 targets patched`. Each round's own build figures in its section
 describe that branch's build, not the shipped one. Where two rounds' steps disagree, the later round wins: AS1's Refusals
@@ -411,7 +411,7 @@ few Flaming Arrows; `sc facility train` and `sc facility practice` open in anoth
        lies stuck (a miss, before her visit), pick it up like any stuck arrow: it goes into your inventory (vanilla's own
        pickup; only the host or a single player can, as her arrows never stick on a client). `sc facility practice` counts
        it ("picked up by a player 1"), `sc facility train` shows her "1 picked up by a player", she is handed a replacement
-       before her next string as for a lost one, and if you stop her early its worth (2.4 points for a Stone Arrow) comes
+       before her next string as for a lost one, and if you stop her early its worth (3 points for a Stone Arrow: 2.4, rounded up) comes
        off the refund (the log's `not back`).
 9. [ ] **No damage:** her arrows never damage the targets or the blocks around them (hit a target with a pick first to see
        its health, then check it after a few strings: unchanged), including the last arrow of a string still in the air when

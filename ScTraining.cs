@@ -1359,11 +1359,19 @@ namespace SurvivorCommunity
                 // a fight, on her string, picked up by a player, her body not loaded) cost the refund their worth (BowBack)
                 s.Taken += ScRangePractice.TakeTaken(ScRegistry.CurrentId, m.Id);
                 outNow = BowOut(s.Handed, s.Spent, s.Taken);
-                EntityAlive npc = outNow > 0 ? ScCommunity.FindNpc(m.Id) : null;
-                if (npc != null)
+                try
                 {
-                    took = Math.Min(outNow, ScAmmo.TakeRounds(npc, ItemClass.GetItem(s.Ammo, true), outNow));
-                    if (took > 0) { ScAmmo.Record(m, npc); arrowsBack += took; }
+                    EntityAlive npc = outNow > 0 ? ScCommunity.FindNpc(m.Id) : null;
+                    if (npc != null)
+                    {
+                        took = Math.Min(outNow, ScAmmo.TakeRounds(npc, ItemClass.GetItem(s.Ammo, true), outNow));
+                        if (took > 0) { ScAmmo.Record(m, npc); arrowsBack += took; }
+                    }
+                }
+                catch (Exception e)
+                {
+                    took = 0;                                                       // merged build review: a failed take-back charges the arrows,
+                    ScLog.Once("train-finish-bow-takeback", e);                     // never the whole refund
                 }
                 notBack = Math.Max(0, outNow - took);
                 refund = BowRefund(s.Paid, s.Done, s.Length);

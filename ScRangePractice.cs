@@ -1315,6 +1315,7 @@ namespace SurvivorCommunity
                 b.DrawBefore = null;
                 return false;
             }
+            b.DrawBefore = Union(b.DrawBefore, d);                 // merged build review: an arrow loaded during the draw is hers if it lets go by itself
             float now = Time.time, held = now - b.DrawAt;
             if (held < DrawSeconds()) return true;
             string hold = AimHold(self, b);
@@ -1670,6 +1671,9 @@ namespace SurvivorCommunity
                 ProjectileMoveScript p = a.Pms;
                 if (p == null) { if (PickedUp(p)) NoteTaken(a); continue; }      // gone already (broken on impact, vanilla's own time, picked up)
                 if (ArrowCovers(p.state == ProjectileMoveScript.State.Active, a.Fired, now)) { keep.Add(a); continue; }
+                // merged build review: picked up by a player this frame (vanilla's Destroy is deferred, so it is still here, Sticky
+                // with no id) - the player's now, never bagged for her too
+                if (p.state == ProjectileMoveScript.State.Sticky && p.ProjectileID == -1) { NoteTaken(a); continue; }
                 if (a.Bout == b && bagged < room && p.state == ProjectileMoveScript.State.Sticky && p.itemValueProjectile != null
                     && Collects(WorldPos(p), b.Aim, ScConfig.RangeBowCollectMeters))
                 {
