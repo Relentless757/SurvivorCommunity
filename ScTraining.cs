@@ -175,6 +175,13 @@ namespace SurvivorCommunity
             /// and at its end they come back out of her bag or off the refund.
             /// </summary>
             public int Spent, Taken;
+            /// <summary>
+            /// Round PB1 part 2: the item she held before a bag session put her pair's melee weapon (or bare hands) in her hand (ScArms.GymDraw) - her gun,
+            /// to go back at the session's end, whatever ends it (ScArms.GymBack; "": none). It outlives the session (Kind None), so a
+            /// session that ended while she was away from the player still gives it back. Saved: a gym session's field 10, a no-session
+            /// value's field 3 (an older build ignores both).
+            /// </summary>
+            public string Back = "";
 
             /// <summary>Round AR1: a bow or crossbow session.</summary>
             public bool IsBow { get { return Kind == KindRange && Weapon == BowId; } }
@@ -207,6 +214,7 @@ namespace SurvivorCommunity
                     case KindGym:
                         sb.Append("gym:").Append(I(Day)).Append(':').Append(I(Count)).Append(':').Append(Piece).Append(':').Append(I(Trains)).Append(':').Append(V(At))
                           .Append(':').Append(U(Start)).Append(':').Append(U(Length)).Append(':').Append(U(Done)).Append(':').Append(L(Work));
+                        if (Back.Length > 0) sb.Append(':').Append(Back);          // round PB1 part 2: field 10
                         break;
                     case KindRange:
                         sb.Append("range:").Append(I(Day)).Append(':').Append(I(Count)).Append(':').Append(V(At)).Append(':').Append(I(Rounds)).Append(':').Append(I(Handed))
@@ -220,6 +228,7 @@ namespace SurvivorCommunity
                         break;
                     default:
                         sb.Append("none:").Append(I(Day)).Append(':').Append(I(Count));
+                        if (Back.Length > 0) sb.Append(':').Append(Back);          // round PB1 part 2: field 3
                         break;
                 }
                 return sb.ToString();
@@ -259,8 +268,10 @@ namespace SurvivorCommunity
                     s.Length = length;
                     s.Done = Math.Min(done, length);
                     s.Work = Math.Max(0L, work);
+                    if (f.Length > 10) s.Back = f[10].Trim();         // round PB1 part 2: what goes back after a bag session
                     return s;
                 }
+                if (f[0] == "none" && f.Length > 3) { s.Back = f[3].Trim(); return s; }     // round PB1 part 2: a give-back still due
                 if (f[0] == "range" && f.Length >= 14)
                 {
                     // round AR1: field 14 is the weapon kind - none (AS1's 14 fields) or "firearm" a firearm session, "bow" a bow
@@ -337,13 +348,15 @@ namespace SurvivorCommunity
         public static string EncodeOf(Member m)
         {
             Session s = m != null ? m.Train : null;
-            if (s == null || (s.Kind == KindNone && s.Count <= 0)) return null;
+            if (s == null || (s.Kind == KindNone && s.Count <= 0 && s.Back.Length == 0)) return null;
             return s.Encode();
         }
 
         // ------------------------------------------------------------------ reads (any caller, a client's copy too) ----
 
         private static int sessionsStarted, sessionsDone, sessionsStopped, sessionsEnded, stringsFired, clipsPlayed, clipsFailed, swings;
+        /// <summary>Round PB1 part 2: bag sessions' melee weapon taken (ScArms.GymDraw), the gun given back after one, and given up.</summary>
+        private static int bagDraws, bagBacks, bagBacksDropped;
         private static long roundsRefunded;
         /// <summary>Round AR1: bow sessions' points given back on an early end, and arrows handed out.</summary>
         private static long pointsRefunded;
@@ -356,6 +369,7 @@ namespace SurvivorCommunity
         public static void Reset()
         {
             sessionsStarted = sessionsDone = sessionsStopped = sessionsEnded = stringsFired = clipsPlayed = clipsFailed = swings = 0;
+            bagDraws = bagBacks = bagBacksDropped = 0;
             roundsRefunded = 0;
             pointsRefunded = 0;
             arrowsHanded = 0;
@@ -381,6 +395,51 @@ namespace SurvivorCommunity
         public static Session RangeOf(Member m) { return m != null && m.Train != null && m.Train.Kind == KindRange ? m.Train : null; }
 
         public static Session GymOf(int entityId) { return ScRegistry.Ready ? GymOf(ScRegistry.GetMember(entityId)) : null; }
+
+        /// <summary>Round PB1 part 2 (ScArms.GymDraw): her bag session once she stands at her spot (null: none, or on her way there).</summary>
+        public static Session BagAt(Member m)
+        {
+            Session s = GymOf(m);
+            return s != null && s.Trains == TrainBoth && s.Arrived ? s : null;
+        }
+
+        /// <summary>
+        /// Round PB1 part 2 (ScArms.GymBack): the item to put back in her hand now that her bag session is over - stopped, done, refused
+        /// or gone, or ended while she was away (null: nothing due, or a bag session still on).
+        /// </summary>
+        public static string BackDue(Member m)
+        {
+            Session s = m != null ? m.Train : null;
+            if (s == null || s.Back.Length == 0) return null;
+            if (s.Kind == KindGym && s.Trains == TrainBoth) return null;
+            return s.Back;
+        }
+
+        /// <summary>Round PB1 part 2 (ScArms.GymDraw): her pair's melee weapon (or bare hands) is in her hand for the bag; held is what goes back. Saved.</summary>
+        public static void NoteDrawn(Member m, string held)
+        {
+            Session s = m != null ? m.Train : null;
+            if (s == null || string.IsNullOrEmpty(held) || held.IndexOf(':') >= 0) return;
+            if (s.Back.Length == 0) s.Back = held;       // a second draw in the same session (after a fight) keeps the first gun
+            bagDraws++;
+            ScRegistry.SaveAtomic();
+        }
+
+        /// <summary>Round PB1 part 2 (ScArms.GymBack): the give-back is made (why null) or given up (why: her hand changed, ...). Saved.</summary>
+        public static void BackDone(Member m, string why)
+        {
+            Session s = m != null ? m.Train : null;
+            if (s == null || s.Back.Length == 0) return;
+            string item = s.Back;
+            s.Back = "";
+            if (why == null) bagBacks++;
+            else
+            {
+                bagBacksDropped++;
+                ScLog.Verbose("training: no " + item + " back for " + m.Name + " after the bag: " + why);
+            }
+            ScRegistry.SaveAtomic();
+        }
 
         /// <summary>
         /// The ordinary resupply (ScAmmo.Resupply) skips her: a range session with rounds not yet handed out - the stockpile paid for
@@ -878,6 +937,14 @@ namespace SurvivorCommunity
         public static Vector3 AimPoint(Vector3i piece, Vector3 aim, Quaternion turn)
         {
             return new Vector3(piece.x + 0.5f, piece.y, piece.z + 0.5f) + turn * aim;
+        }
+
+        /// <summary>Round PB1 part 2 (ScBagSway): the world point a piece's TrainAim names - the bag's middle - or its cell's middle when it has none.</summary>
+        public static Vector3 AimPointOf(World w, Vector3i p)
+        {
+            Vector3 aim;
+            Quaternion turn;
+            return AimOf(w, p, out aim, out turn) ? AimPoint(p, aim, turn) : new Vector3(p.x + 0.5f, p.y + 1f, p.z + 0.5f);
         }
 
         /// <summary>Round PB1: the piece at p's aim, turned as it stands (false: it has no TrainAim).</summary>
@@ -1477,6 +1544,7 @@ namespace SurvivorCommunity
         /// <summary>Death or leaving (ScCommunity.RecordDeath, Leave; her community in scope): the session goes, its credit refunded, nothing paid.</summary>
         public static void OnGone(Member m, string why)
         {
+            if (m != null && m.Train != null) m.Train.Back = "";      // round PB1 part 2: no body to give it back to
             if (!Busy(m)) return;
             Finish(m, "left: " + why, false, false);
         }
@@ -1813,8 +1881,11 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The task, at a bag: one swing (EntityAlive.Attack(false) / Attack(true), SCore's pair) each SwingSeconds - only with a melee
-        /// weapon or bare hands in her hand (never a gun), and nobody else within SwingClearMeters of the bag. The bag takes no
-        /// damage from her (BlockScPunchingBag), and the weapon no wear (put back after each swing).
+        /// weapon or bare hands in her hand, and nobody else within SwingClearMeters of the bag. Round PB1 part 2: a resident holding
+        /// her gun gets her pair's melee weapon for the session once she stands at the bag (ScArms.GymDraw, from the hand rule) -
+        /// bare hands when her pair has none - and her gun back at its end, whatever ends it (ScArms.GymBack); until the swap she
+        /// does not swing (the session pays the same). The bag takes no damage from her (BlockScPunchingBag), the
+        /// weapon no wear (put back after each swing), and each swing sways the bag (ScBagSway.TraineeSwing).
         /// </summary>
         public static void GymSwing(EntityAlive self, Session s)
         {
@@ -1840,6 +1911,7 @@ namespace SurvivorCommunity
             self.Attack(true);
             swings++;
             KeepWear(self, s);
+            ScBagSway.TraineeSwing(self, s.At);
         }
 
         /// <summary>A melee weapon or bare hands: its first action a melee one, not ranged.</summary>
@@ -2035,7 +2107,8 @@ namespace SurvivorCommunity
             foreach (KeyValuePair<string, int> kv in endWhys) ends.Append(ends.Length > 0 ? ", " : "").Append(kv.Key).Append(' ').Append(kv.Value);
             return "training: this session " + sessionsStarted + " started, " + sessionsDone + " done, " + sessionsStopped + " stopped, " + sessionsEnded + " ended early, "
                    + stringsFired + " string(s), " + roundsRefunded + " round(s) refunded, bow sessions " + arrowsHanded + " arrow(s) handed out, " + arrowsBack + " taken back at the end, "
-                   + arrowsNotBack + " not back (" + pointsCharged + " point(s) off the refunds) and " + pointsRefunded + " point(s) refunded, clips " + clipsPlayed + " played / " + clipsFailed + " not, " + swings + " swing(s); clips "
+                   + arrowsNotBack + " not back (" + pointsCharged + " point(s) off the refunds) and " + pointsRefunded + " point(s) refunded, clips " + clipsPlayed + " played / " + clipsFailed + " not, " + swings + " swing(s)"
+                   + ", the bag's melee weapon (or bare hands) taken " + bagDraws + " time(s), the gun back " + bagBacks + " (given up " + bagBacksDropped + "); clips "
                    + (clipBound ? (clipOk ? "bound" : "NOT BOUND") : "not tried yet") + (ends.Length > 0 ? "; ends: " + ends : "");
         }
 
@@ -2058,9 +2131,12 @@ namespace SurvivorCommunity
             output("[SC] " + ConsoleLine());
             output("[SC] gym assign: " + (WhyNotGym() ?? "ready") + "; range assign: " + (WhyNotRange() ?? "ready") + "; daily cap " + (ScConfig.TrainSessionsPerDay > 0 ? ScConfig.TrainSessionsPerDay.ToString(CultureInfo.InvariantCulture) : "none"));
             int dayLen = DayMinutes();
+            output("[SC] " + ScBagSway.Report());              // round PB1 part 2: this machine's counts (the host's)
             foreach (Member m in ScRegistry.Members.Values)
             {
                 Session s = m.Train;
+                if (s != null && s.Back.Length > 0 && (s.Kind == KindNone || BagAt(m) == null))     // round PB1 part 2
+                    output("[SC]   " + m.Name + ": " + s.Back + " to give back after the bag's melee swap");
                 if (s == null || s.Kind == KindNone) continue;
                 EntityAlive npc = ScCommunity.FindNpc(m.Id);
                 if (s.Kind == KindGym)

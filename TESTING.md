@@ -141,41 +141,82 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 Why: the Gym's third kind of equipment (`GymBagBlocks`, train both half and half) had its code since rounds GY2 and AS1 but
 no block. `scPunchingBag` is the user's model (a red bag on a boom-arm stand, 0.97 x 1.88 x 0.74 m, one block wide and two
-tall), placed with Gym Equipment (its fourth shape, after the treadmill), with the user's concept icon. A resident training
-at it faces the bag (`TrainAim`) and stands in front of it or beside it, not behind the post unless no other side is free.
-Built on branch `pb1` (from `port-3.4` 8a38a884); **not deployed**. No protocol, save or Harmony change: protocol 17, 274
-targets. Checked offline (`pb1h`; the earlier harnesses with the bag's expectations updated). **What only the game can
-show:** the model's size, facing and look, the collider, the hit sounds, the trainee's spot and swings, and the texts.
+tall), placed with Gym Equipment (its fourth shape, after the treadmill). A resident training at it faces the bag
+(`TrainAim`) and stands in front of it or beside it, not behind the post unless no other side is free.
+Part 2 (the user's decisions on part 1): the icon is now a render of the model; the maps are the source's full 2048; a
+resident who holds a gun swings at the bag with her pair's melee weapon (bare hands when she has none) and gets the gun back
+when the session ends, however it ends; and the bag **sways** on its chains when hit (a damped swing of a few degrees, away
+from the hitter, still again in about two seconds), seen by every player near it.
+Built on branch `pb1` (from `port-3.4` 8a38a884); **not deployed**. Protocol **18** (a new package, `NetPackageScBagHit`, and
+a field at the end of a member's `train=`); no Harmony change: 274 targets. Checked offline (`pb1h`; the earlier harnesses
+with the bag's and protocol 18's expectations updated). **What only the game can show:** the model's size, facing and look,
+the collider, the hit sounds, the sway, the trainee's spot, swap and swings, and the texts.
 
-**Single player** (a save with a home and 4 residents, at least one with a melee weapon or none; F1 console; `sc give mats 30`)
+**Single player** (a save with a home and 4 residents, one holding a gun with a melee weapon in her pair, one holding a gun
+with no melee weapon; F1 console; `sc give mats 30`)
 - [ ] **Place it:** craft Gym Equipment at a workbench, put it on the hotbar, hold Reload and pick Shape: the fourth shape
-      is "Punching Bag" with its red icon (the first three are still the weight bar, the bench press and the treadmill).
-      Place it on flat ground: it stands two blocks tall, the bag hanging to the right of the post as you face it, nothing
-      sticking out of its cell. R turns it a quarter turn at a time (no 45-degree turn). It will not go where the block above
-      is taken. Place one on a slope and one on a wooden floor: it stands on both.
+      is "Punching Bag", its icon a picture of the bag on its stand (the first three are still the weight bar, the bench
+      press and the treadmill). Place it on flat ground: it stands two blocks tall, the bag hanging to the right of the post
+      as you face it, nothing sticking out of its cell. R turns it a quarter turn at a time (no 45-degree turn). It will not
+      go where the block above is taken. Place one on a slope and one on a wooden floor: it stands on both.
 - [ ] **Its look:** walk around it: the straps on the bag's top, the tape's loose end and the base plates show from both
-      sides (no holes from behind); the bag is red, the stand gray steel, not too shiny.
+      sides (no holes from behind); the bag is red, the stand gray steel, not too shiny. Up close the leather's creases,
+      the tape and the stand's scratches are sharp (2048 maps), not blurry. The icon in the inventory and the shape menu is
+      readable at slot size.
 - [ ] **It counts:** in the base, the Gym row counts it (a bag alone: "Level 1, +1 Fighting, +1 Cardio XP a day"); `sc
       facility pieces` lists it as `gymbag` once; `sc facility` shows "(0 strength, 0 cardio, 1 bag)". The checklist panel
       beside it ends with "Punching bags train Fighting and Cardio" in full, and the tab's About names punching bags.
-- [ ] **Assign:** Gym row, Assign, a resident: "Both" is offered. She walks to the bag's front or the side away from the
-      post (never behind the post while those are free), faces the bag and hits it every second and a half. Hold a repair
-      tool and look at the bag after a minute: it has taken no damage. With someone standing next to her she stops swinging,
-      and starts again when they step away.
-- [ ] **A gun in her hands:** assign a resident holding a gun: she stands at the bag and does not swing; the session still
-      pays at the end.
+- [ ] **Assign:** Gym row, Assign, a resident with a melee weapon in hand: "Both" is offered. She walks to the bag's front
+      or the side away from the post (never behind the post while those are free), faces the bag and hits it every second
+      and a half. Hold a repair tool and look at the bag after a minute: it has taken no damage. With someone standing next
+      to her she stops swinging, and starts again when they step away.
+- [ ] **The sway, her swings:** each of her swings sets the bag swinging gently away from her, a few degrees, and it is still
+      again in about two seconds. The stand, the hook and the boom arm never move; the ring stays on the hook.
+- [ ] **A gun in her hands:** assign the resident holding a gun with a melee weapon in her pair: on her way the gun is down
+      (relaxed); at the bag she puts it away, takes her melee weapon and swings; `sc facility train` shows her `train=`
+      ending in the gun's name. End it each of these ways, one per try, and each time she has her gun in her hand again
+      within a few seconds, not the melee weapon: `sc facility train stop <name>`; the session running out (15 real
+      minutes); picking the bag up ("gone"); taking her along as a follower ("away"). Once more with a zombie coming in: she
+      fights with what her fight posture picks, the session pauses and goes on after it, and at its end the gun is back
+      (unless the fight left another weapon in her hand: then she keeps that, and `sc facility train` counts a give-back
+      "given up").
+- [ ] **No melee weapon:** the same with the resident whose pair has no melee weapon: at the bag she puts the gun away and
+      punches the bag bare-handed; the gun is back when the session ends. (If she never punches, write down what she holds:
+      the bare-hands equip is 0-XNPCCore's own, untested here.)
+- [ ] **Save and quit:** while the gun-holder is at the bag swinging her melee weapon, save and quit to the menu, load
+      again: the session goes on and at its end the gun comes back. Again, but stop her session with `sc facility train stop
+      <name>` and quit within a second: after loading, her gun comes back.
+- [ ] **Relaxed elsewhere:** assign gun-holders to the weight bar, the bench press and the treadmill: the gun stays out of
+      sight there (arms down) for the whole session. At the range her gun is up while she shoots. If a gun shows at the
+      weights or the treadmill, `sc xnpc <name>` names why (an enemy in her sight range, an empty magazine she is loading, an
+      attack or revenge target) - write the reason down.
 - [ ] **Your hits:** punch it and hit it with a club, at the bag and at the post, low and high (the upper block too): each
-      hit damages it, the bag's hits sound like cloth. Bullets and arrows stop on it; you can't walk through it.
+      hit damages it, and every hit, the post's too, sounds like cloth (the block's material is `Mmetal_cloth`). Each hit
+      sways the bag away from you - a harder hit a little more - and a hit on the post sways the bag too. Shoot it and
+      put an arrow in it: each makes a small sway. Bullets and arrows stop on it; you can't walk through it. Hit it many times
+      fast: the swing grows but stays small (never more than 8 degrees).
 - [ ] **Pick it up:** hold E on it, Pick up: a Punching Bag goes into your inventory and both blocks are gone. If a resident
-      was training at it, her session ends "gone" and pays what she did. Place it again: it counts again.
+      was training at it, her session ends "gone" and pays what she did. Place it again: it counts again and hangs straight.
+- [ ] **Far away and back:** hit it, walk 200 m away and come back: it hangs straight (no frozen tilt).
 - [ ] **The rollover:** a weight bar, a treadmill and a bag at level 3: `sc day` gives "+3 Fighting, +3 Cardio XP each".
 - [ ] **Sounds of three older blocks** (fixed this round: they named `metal_grab` and `metal_place`, which 3.4 does not have, so
       they were silent): place and pick up a Radio Station, an Appliance Plug and an X-Ray Viewer: each makes the appliance
       sound the game console makes.
+- [ ] `sc facility train` ends its first lines with "bag sway (round PB1): ..." - after a few hits, "hit(s) worked out here"
+      and "shown here" have counted them and "with no model here" / "with no Swing child" are 0.
 
-**Multiplayer** (a dedicated server and a client)
+**Multiplayer** (a dedicated server and two clients, all on this build; then a listen host and a client)
 - [ ] The client places a bag from Gym Equipment and sees it as the host does; the client's Gym row counts it; a resident
       assigned to it from the client swings at the bag and the client sees the swings.
+- [ ] **The sway everywhere:** client A hits the bag: A sees it sway at once, client B (standing near) sees the same sway a
+      moment later; the trainee's swings sway it on both clients. On a listen host, the host's hits sway it for the client and
+      the client's for the host. Client B far away (more than 96 m) sees nothing, and the bag hangs straight when B comes back.
+- [ ] **The dedicated server** logs no error about the bag, and its `sc facility train` shows "shown here 0" (no models
+      there) while "sent to clients" counts.
+- [ ] **The swap on a server:** a gun-holder assigned from a client takes her melee weapon at the bag and gets the gun back at
+      the end; the clients see the same weapon in her hand as the host.
+- [ ] **An older client** (protocol 17) joining this server: SC's hello logs the protocol mismatch as before; the bag still
+      works for it as a block, it just doesn't see the sway.
 
 ## Round ox1 (2026-12-03): a fainter area outline, a gym note that fits, two guide lines
 

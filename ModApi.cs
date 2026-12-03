@@ -127,6 +127,7 @@ namespace SurvivorCommunity
                 ScMelee.Reset();
                 ScShooting.Reset();
                 ScRelax.Reset();
+                ScBagSway.Reset();                     // round PB1 part 2: the punching bag sway counts
                 ScNoise.Reset();
                 ScBaseAttack.Reset();
                 ScWatch.Reset();

@@ -11,6 +11,10 @@ using UnityEngine.Scripting;
 /// session trains both skills at this very bag). Everyone else, and she outside her session, damages it as vanilla does.
 /// Round PB1 (2026-12-03) shipped the bag: Config/blocks.xml's scPunchingBag (GymBagBlocks' default) names
 /// Class="ScPunchingBag, SurvivorCommunity". It is two blocks high, so a hit on its upper cell (a child) is checked at its parent.
+/// Round PB1 part 2: every other hit sways the bag (SurvivorCommunity.ScBagSway.Hit, on the machine that worked the hit out); her
+/// own swings sway it from ScTraining.GymSwing instead, since they deal it nothing. A model built or taken out of the pool starts
+/// at rest (OnBlockEntityTransformAfterActivated). Vanilla sends a hit on the child cell to the parent through OnBlockDamaged,
+/// not DamageBlock, so each hit reaches DamageBlock once.
 /// </summary>
 [Preserve]
 public class BlockScPunchingBag : Block
@@ -25,6 +29,7 @@ public class BlockScPunchingBag : Block
             {
                 Vector3i parent = _blockValue.ischild && isMultiBlock && multiBlockPos != null ? multiBlockPos.GetParentPos(pos, _blockValue) : pos;
                 if (SurvivorCommunity.ScTraining.TrainsAtBag(_entityIdThatDamaged, parent)) return 0;
+                SurvivorCommunity.ScBagSway.Hit(_world, parent, _entityIdThatDamaged, _attackHitInfo, _damagePoints);
             }
         }
         catch (Exception e)
@@ -32,5 +37,19 @@ public class BlockScPunchingBag : Block
             SurvivorCommunity.ScLog.Once("punching-bag-damage", e);
         }
         return base.DamageBlock(_world, _blockValueRef, _blockValue, _damagePoints, _entityIdThatDamaged, _attackHitInfo, _bUseHarvestTool, _bBypassMaxDamage);
+    }
+
+    public override void OnBlockEntityTransformAfterActivated(WorldBase _world, Vector3i _blockPos, BlockValue _blockValue, BlockEntityData _ebcd)
+    {
+        base.OnBlockEntityTransformAfterActivated(_world, _blockPos, _blockValue, _ebcd);
+        if (_blockValue.ischild || GameManager.IsDedicatedServer) return;
+        try
+        {
+            if (_ebcd != null && _ebcd.transform != null) SurvivorCommunity.ScBagSway.AtRest(_ebcd.transform);
+        }
+        catch (Exception e)
+        {
+            SurvivorCommunity.ScLog.Once("punching-bag-model", e);
+        }
     }
 }

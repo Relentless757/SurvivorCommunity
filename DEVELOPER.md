@@ -6878,7 +6878,8 @@ collection), `ScTraining.cs` (the timed session), `ScConfigAssign.cs` (five sett
 ## The punching bag (round PB1)
 
 Round PB1 (2026-12-03): the `scPunchingBag` block, the `gymbag` kind's first piece (GY2 and AS1 wrote its code paths ahead of
-it). No new Harmony target (274), no new save key, no protocol change (17).
+it). No new Harmony target (274). Part 2 (the user's decisions on part 1, below): **protocol 18** (`NetPackageScBagHit`), a
+new last field in a member's `train=`, the icon a render of the model, 2048 maps, the bag's melee swap and its sway.
 
 - **The block** (`Config/blocks.xml`): `Extends decoEntityMetalMaster` minus its `RepairItems` and `CustomIcon`, as the console
   does (`CopyDroppedFrom` merges drops by name, so the master's `Fall` scrap pile and empty `Destroy` stay and its 10 scrap
@@ -6891,7 +6892,8 @@ it). No new Harmony target (274), no new save key, no protocol change (17).
   `AllowedRotations Basic90`, since a 45-degree turn would take the 0.97 x 0.74 m stand out of its cell. `CanPickup`, sounds
   `iron_misc_hvy_grab` / `_place` (vanilla's metal furniture helper's), `Collide movement,melee,bullet,arrow,rocket`,
   `StabilitySupport false`, `DisplayType blockMulti`, sorted after the treadmill (`B432` / `0004`). No `CustomIcon`: the icon is
-  `UIAtlases/ItemIconAtlas/scPunchingBag.png` (the user's concept, 160 x 160). No recipe: it is the fourth alternate of
+  `UIAtlases/ItemIconAtlas/scPunchingBag.png` (160 x 160; part 1 shipped the user's concept, part 2 the model's own render,
+  `icon_candidate_160.png`, which the bundle tool now copies there). No recipe: it is the fourth alternate of
   `scGymEquipmentHelper`, appended at the end so a held stack's `Meta` (the variant's index) keeps meaning the same piece.
 - **Where she stands** (`ScTraining.GymStand`): a block property `TrainAim` ("x,y,z", meters from the parent cell's floor
   middle in the model's frame; the bag's is `-0.29,1.1,0`, the bag's middle on x and z at chest height) is read off the
@@ -6903,8 +6905,8 @@ it). No new Harmony target (274), no new save key, no protocol change (17).
   child sits above it), so a bag has four stand candidates.
 - **The rest was in place:** `KindOf("scPunchingBag")` is `gymbag` (prefix match; "Helper" names are rejected, so the helper is
   never a piece); the home scan skips `ischild` and counts the parent once; `GymPieces` filters by the facility area like
-  any piece; a session at a bag sets `Trains = TrainBoth`, swings with melee or bare hands (`GymSwing`; a gun in her hands
-  means no swing, the session still accrues), and its hits reach `BlockScPunchingBag.DamageBlock` at the parent (the
+  any piece; a session at a bag sets `Trains = TrainBoth`, swings with melee or bare hands (`GymSwing`; part 2 swaps a gun
+  for them, below), and its hits reach `BlockScPunchingBag.DamageBlock` at the parent (the
   collider's `RootTransformRefParent`, or a child's position mapped through `multiBlockPos.GetParentPos`), where
   `TrainsAtBag` drops them for her alone. Picking the bag up ends her session as "gone", paid.
 - **Checks:** `pb1h` (92 checks): the block after a cumulative replay of every SC `blocks.xml` patch on vanilla's (Class,
@@ -6913,7 +6915,67 @@ it). No new Harmony target (274), no new save key, no protocol change (17).
   against the source's open shells, the textures decode, `TrainAim` against the bag in the mesh), the icon (160 x 160 RGBA),
   the localization keys, and the built DLL's `KindOf`, `BlockScPunchingBag`, `ParseAim`, `AimSide` and `AimPoint` over the
   four turns, `PickStand` with the filter and the fallback, and `GymStand`'s IL. GY2's, AS1's and FA3a/FA3b's harnesses
-  expected no bag (and a helper of three); their copies expect this one.
+  expected no bag (and a helper of three); their copies expect this one. Part 2 extends `pb1h` (below).
+
+### Part 2: the relaxed hand, the bag's melee swap, the sway
+
+The user's decisions on part 1 (2026-12-03): guns showed at home; at the bag a resident should swing her melee weapon; the
+bag should sway when hit; the icon the model's render; the source's full 2048 maps.
+
+- **Why guns showed (findings):** `ScRelax` (X7: `sc_relaxed`, the hidden weapon and the arms-down hold types) is intact against
+  3.4 and 0-XNPCCore 3.4.08 - the hold type goes through `_setInt`, the carry is written only on a change, nothing else writes
+  the renderers, and 0-XNPCCore's own holster goes through `Hand.HoldingMode.Bare`, which X7's postfix leaves alone
+  (`Hand.IsHolstered`). The only SC paths that raise a weapon outside a fight are the range (`AtSpot`, by design) and the
+  bag's swings; nothing in SC raises it at the weights or the treadmill. Relax **hides** the weapon but leaves it the held
+  item, which is why `GymSwing` (it tests the held item) never swung for a gun-holder. What raises a gun at home otherwise
+  is X7's alert list, read per resident by `sc xnpc <name>`: an awake enemy within her sight range (a sphere of
+  `sightRangeBase`, 30 to 90 m, no line of sight needed), a reload or an empty magazine being loaded, an attack or revenge
+  target (vanilla's revenge timer is 500 ticks), a watch post. That this is what the user saw is an inference: the log of
+  that session carries no relax diagnostics.
+- **The swap** (`ScArms.GymDraw` / `GymBack`, from the X5 hand rule at 5 Hz, host only, members only): `GymDraw` runs from the
+  None posture's switch once her bag session has her at her spot (`ScTraining.BagAt`: a gym session, `TrainBoth`, `Arrived`)
+  with no target and a ranged weapon in hand: her pair's melee weapon through 0-XNPCCore's equip by name (`TakeMelee`, site
+  `sc-melee-first`), or with no melee weapon in her pair bare hands (`TakeBare`: `meleeHandPlayer`, 0-XNPCCore's own bare-hand
+  item, the way its torch and any-weapon code equip it), the hand clock allowing (`ScPosture.HandClockAllows`), checked by
+  `EquipTook`. The gun's name is saved as `Session.Back` (`ScTraining.NoteDrawn`; a second draw in one session keeps the
+  first). `GymBack` runs from the None and Hold postures once `ScTraining.BackDue` names it - the session over, however it
+  ended (stopped, done, gone, away, any `Finish`), or ended while she was away - and she is free (no 0-XNPCCore bout, no
+  target, no practice bout): `DrawGun` for her pair's gun (attachments and all), else the equip by name with site
+  `sc-gun-first`. It gives up (`BackDone` with a reason, counted) when her hand no longer holds the melee weapon or bare
+  hands, when she is on watch (the watch keeps its gun), or after 3 refused equips `EquipBackoffSeconds` apart. Death or
+  leaving clears it (`OnGone`).
+- **Saved:** `train=` gains `Back` as a gym session's field 10 and a no-session record's field 3 (`none:<day>:<count>:<item>`),
+  so a save and quit at any point keeps the give-back; `EncodeOf` keeps a record whose only content is a give-back. An older
+  build reads both and ignores the extra field. A range session does not carry it: a give-back still due when she is put on
+  the range is lost on a quit during that range session (the range draws her gun itself).
+- **Counts:** `x5-gym-bag-melee`, `x5-gym-bag-bare` and `x5-gym-bag-back` in X5's hook list; the training console's line
+  counts draws, backs and backs given up, and lists any give-back still due.
+- **The sway** (`ScBagSway`, a `MonoBehaviour` on the bundle's `Swing` child): a damped pendulum per bag, in degrees of the
+  bottom's displacement along world X and Z: natural frequency 5.2 rad/s (a period of about 1.2 s), damping ratio 0.33 (5%
+  left after about 1.75 s), semi-implicit Euler with dt capped at 0.05 s, the angle capped at 8 degrees. A kick is the peak
+  angle it gives from rest (`SpeedPerDeg` turns it into a start speed): melee 3 degrees plus one per 50 damage up to 5, a
+  trainee's swing 3, a bullet or an arrow 1 (`AttackHitInfo.WeaponTypeTag`, else the hitter's held item). The push is
+  horizontal, from the hitter toward the bag's `TrainAim` point. `Pose` turns the Swing about `dir x up` through its parent's
+  rotation, so it works for every block rotation. Still under 0.1 degree and 0.6 degree/s (or after 8 s): put at rest and
+  `enabled = false`, so a bag at rest has no `Update`. The component is added on a bag's first hit.
+- **Where hits come from:** `BlockScPunchingBag.DamageBlock` (positive damage, a real attacker) calls `ScBagSway.Hit` on the
+  machine that worked the hit out (vanilla's `ItemActionAttack.Hit`: a player's own game for a player's melee, bullet or
+  arrow; the server for an NPC's or a zombie's). Vanilla passes a hit on the child cell to the parent through
+  `OnBlockDamaged`, not `DamageBlock`, so each hit is seen once. Her own swings deal the bag nothing (`TrainsAtBag` returns
+  0 before the sway) and an NPC's swing may not reach the block at all, so `ScTraining.GymSwing` sways it itself
+  (`TraineeSwing`, on the host, 0.35 s after the swing starts).
+- **Sync** (protocol 18, `NetPackageScBagHit`: the parent cell, the push's X and Z, the kick): nothing the game already sends
+  carries it - a trainee's swing changes no block, and a player's hit changes the block's damage but not where it came from
+  or how hard. `Spread`: the machine shows it (never on a dedicated server: no models), then a client sends it to the server
+  (once its hello matched and the server knows the package), and the server sends it to every client whose SC said hello
+  with this protocol and whose player is within 96 m of the bag, never back to the client it came from. The server checks a
+  client's word (a bag at that cell, the client within 96 m, no NaN, the kick clamped to 5) before showing and relaying it.
+- **Models come and go:** `Show` looks the bag up each time (`Chunk.GetBlockEntity`, `transform.Find("Swing")`): a bag picked
+  up, not built on this machine, or built from a bundle before the split is simply not found (`noModel` / `noSwing`
+  counts). Block models are pooled: `OnDisable` puts the Swing at rest, and `BlockScPunchingBag.OnBlockEntityTransformAfterActivated`
+  does too for a model out of the pool (not on a dedicated server, not for the child cell).
+- **Console:** `sc facility train` prints `ScBagSway.Report()` (this machine's counts: hits worked out here, trainee swings,
+  sent, relayed, taken and refused, shown, no model, no Swing child). `ScBagSway.Reset()` runs with the other per-world resets.
 
 ## How it hangs together (for modders)
 
@@ -7035,8 +7097,9 @@ normalized to 1 m tall; it stays **outside the repo** (`--glb` or `SC_PUNCHINGBA
 committed**. What is here: `Tools/build_punchingbag_bundle.py` (the driver; it imports the console driver's glTF reader, tag
 list, mesh checks and icon cut-out) and `art/punchingbag/BuildScPunchingBag.cs` (the Unity editor script).
 
-    python -I Tools/build_punchingbag_bundle.py --glb <SCPunchingBag.glb> --project <Unity project>             # build, check, copy into Resources/
+    python -I Tools/build_punchingbag_bundle.py --glb <SCPunchingBag.glb> --project <Unity project>             # build, check, copy into Resources/ and the icon
     python -I Tools/build_punchingbag_bundle.py --glb <SCPunchingBag.glb> --project <Unity project> --no-copy   # build and check only
+    ... --map-size 1024                                                                                       # smaller maps (default 2048)
 
 It runs as the console's does (check no Unity has the project open first), with these differences:
 
@@ -7049,12 +7112,26 @@ It runs as the console's does (check no Unity has the project open first), with 
   straps, the tape's end, the plates, the tube ends, the bolt heads, some chain links) and adds a copy of each with its
   winding reversed and its normals turned round. The bag's body and the other closed parts stay single-sided: 3656
   triangles in all. The winding check counts the copies too (98% agree).
-- **Maps at 1024**, as the console's: the source's 2048 maps are resized by the driver (Lanczos; the normal map resampled as
-  vectors and renormalized).
-- **One BoxCollider** round the whole model (centered at 0.94 m, 0.969 x 1.88 x 0.737), on the `Collision` child: it fills
-  most of both cells, so melee, bullets and movement stop at the stand, and a trainee's swings at the bag land on it.
+- **The split (part 2):** the hanging assembly is its own child, `Swing`, so `ScBagSway` can turn it. The driver cuts the model
+  into its connected parts and puts a part in the swing when all of it lies at x < -0.05 (the bag's side), above 0.25 m and
+  below 1.765 m: the bag, the four straps and tabs, the tape, the chain links and shackles and the ring (23 parts, 1768 of
+  the 2501 source triangles; 2278 with their flipped copies). The hook (up to 1.781 m), the boom arm, the braces, the post,
+  the plates, bolts, base and feet stay in the stand (1378 triangles). The pivot is the ring's top in its middle, (-0.2893,
+  1.7542, -0.0083), where it hangs on the hook under the boom arm's end. `PunchingBagSwing.obj` holds the swing's vertices
+  relative to the pivot and names it in a `# pivot x y z` line, which the editor script reads to place `Swing`. Both the
+  editor script and the driver check the split: no stand vertex between 0.45 and 1.25 m, every swing vertex on -X, the two
+  meshes' triangles adding up to 3656, their union the scaled model, `Swing` a child of the root at the pivot with no turn,
+  the LODGroup holding both renderers. One material for both.
+- **Maps at 2048** (part 2; `MAP_SIZE`, or `--map-size`): the source's own size, so nothing is resampled; the editor script's
+  `maxTextureSize` is 8192 so Unity never shrinks them. The bundle grew from 2.3 MB to 7.1 MB. The console's driver is
+  unchanged (its maps stay 1024).
+- **One BoxCollider** round the whole model at rest (centered at 0.94 m, 0.969 x 1.88 x 0.737), on the `Collision` child: it fills
+  most of both cells, so melee, bullets and movement stop at the stand, and a trainee's swings at the bag land on it. It
+  stays put while the bag sways.
 - **Pictures:** `preview_front34.png`, `preview_front.png`, `preview_side.png`, `preview_back34.png`, `preview_top.png`,
-  `preview_straps_back.png` (the open straps from behind) and `icon_candidate_160.png` next to the .glb (`--pictures`
-  elsewhere). The block ships with the user's concept icon; the candidate is not used.
+  `preview_straps_back.png` (the open straps from behind), the split's proof - `preview_split_stand.png` (the stand alone),
+  `preview_split_swing.png` (the swing alone) and `preview_split_tilt_front.png` / `preview_split_tilt_side.png` (the swing
+  turned 12 degrees about the pivot) - and `icon_candidate_160.png` next to the .glb (`--pictures` elsewhere). The icon is
+  copied to `UIAtlases/ItemIconAtlas/scPunchingBag.png` with the bundle (part 2: the block's icon is this render).
 
 Known limits are the console's: no `_MacroAO` dimming, so it may look a little bright in the dark.

@@ -5,7 +5,9 @@
   the treadmill; it faces you when placed. It trains **Fighting and Cardio, half and half**, both in the gym's daily XP and
   on **Assign** (Both). A resident assigned to it stands in front of the bag or beside it, never behind the post while
   another side is free, and hits it with her melee weapon or bare hands without damaging it; your own hits damage it like
-  any block. Pick it up to move it.
+  any block. A resident who holds a gun swaps it for her melee weapon (or bare hands) at the bag and gets the gun back when
+  the session ends, however it ends. The bag **sways on its chains** when anyone hits it (a few degrees, away from the
+  hit), and every player near it sees the same. Pick it up to move it.
 - **Edit a facility's area:** the Lounge, Kitchen, Infirmary, Gym and Range rows of the Facilities tab have a small **Edit
   area** button. Standing in your home zone, press it to set which blocks count as that facility: a window with - and + for
   each side (shift-click: 5) shows the area's size and what it would count, and an outline in the world, seen through walls
@@ -171,7 +173,7 @@
   when the last went (section 4).
 - **Facilities, the lounge and the latrines give at most +20 morale together;** what they cost you is never capped.
 - **Entertainment** now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
-- **Multiplayer: every player needs this same build.** SC's network protocol is now 17. A player on another SC build is
+- **Multiplayer: every player needs this same build.** SC's network protocol is now 18. A player on another SC build is
   told the versions differ when they join, and SC's windows stay empty for them until they update.
 - **A new member greets you in the community's mood:** a survivor who has just joined no longer greets you with a
   gloomy line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the

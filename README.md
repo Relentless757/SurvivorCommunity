@@ -689,7 +689,9 @@ Weight bars and bench presses train **Fighting**; treadmills train **Cardio**; p
   base.
 - **The punching bag** is the mod's own: a red bag on a steel stand, one block wide and two blocks tall. It faces you when
   placed and turns a quarter turn at a time. A resident training at it never damages it; your hits (and zombies') do, as on
-  any block. Pick it up to move it.
+  any block. It **sways on its chains** when hit - your punches and swings, a resident's, and a little for bullets and
+  arrows - a few degrees away from the hit, still again in about two seconds; every player nearby sees it. Pick it up to
+  move it.
 - **The gym's reach:** the equipment within **5 blocks** of a piece (sideways, a square) and **2 blocks** up or down counts
   together. Only the best gym counts; the tab names the pieces too far away. **Edit area** sets it by hand (A facility's
   area, below).
@@ -779,8 +781,11 @@ resident at home; pick one who is training (on either row) to stop her.
   XP** at gym levels 1, 2 and 3 for the time she spent at her piece: all of it for the whole session, what she had earned
   (in whole XP) for an early end. If she can't get to her piece, she tries another side of it. A Fitness trainer at home
   raises it; a Brawler learns Fighting faster. At a **punching bag** she stands in front of the bag or beside it (behind the
-  post only when no other side is free) and hits it every second and a half, with her melee weapon or bare hands, while
-  nobody else is within a few steps of it; with a gun in her hands she doesn't swing, but the session pays the same.
+  post only when no other side is free) and hits it every second and a half while nobody else is within a few steps of it.
+  If she holds a gun or a bow, she puts it away at the bag and swings with her melee weapon (bare hands if she has none),
+  and when the session ends - finished, stopped, or cut short - the gun goes back in her hand, even after a save and
+  reload. At the weights and the treadmill her weapon stays out of sight unless something puts her on guard (an enemy in
+  sight, a reload), and at the range her gun is up.
 - **At the range:** she needs a firearm with ammo (or a bow or a crossbow, below; not a launcher) and a free target with a
   lane. With a firearm, **2 Ammo bundles** leave the stockpile at once and become rounds of her gun's ammo at its value (444 rounds of 9mm Ammo, 400
   of .44 Magnum Ammo); the points left over go to the stockpile's open bundle. She fires them in **strings of 30**, by day

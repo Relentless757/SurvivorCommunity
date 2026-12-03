@@ -598,6 +598,8 @@
     <Compile Include="ScTraining.cs" />
     <Compile Include="UaiTraining.cs" />
     <Compile Include="BlockScPunchingBag.cs" />
+    <Compile Include="ScBagSway.cs" />   <!-- round PB1 part 2: the bag sways when hit -->
+    <Compile Include="NetPackageScBagHit.cs" />   <!-- round PB1 part 2 (protocol 18): a bag hit, to and from the server -->
   </ItemGroup>
   <!-- round MP2 (part W): the server's side of the community window, the Facilities tab, the Watch post and well radials -->
   <ItemGroup Condition="'$(ScGame)'=='34'">
