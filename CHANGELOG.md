@@ -101,9 +101,12 @@
 - **Bows and crossbows at the range:** Assign on the Range row now takes a resident with a bow or a crossbow and plain
   arrows or bolts (still not a launcher). 1 Ammo bundle pays for a 15-minute session; she is handed 10 arrows from it,
   fires them as a string, walks up to the target, gathers her arrows, reacts to her score and walks back for the next.
-  Lost or broken arrows are replaced free and any she leaves lying despawn. The whole session pays the same 45, 70 or 90
-  Shooting XP as the firearm assignment; stopping her early pays for the minutes trained and gives back the unused share
-  of the bundle. Automatic daily bouts stay firearms only (section 4, Training on assignment).
+  Lost or broken arrows are replaced free and any she leaves lying despawn (you can pick one up while it lies, but its worth
+  comes off her refund). The whole session pays the same 45, 70 or 90 Shooting XP as the firearm assignment; a string
+  counts by the arrows it fired, so one that fires nothing trains nothing. Stopping her early pays for the minutes trained
+  and gives back the unused share of the bundle, less the worth of the session's arrows she no longer has (the ones in her
+  bag are taken back first), so a quick stop never leaves you extra arrows. Automatic daily bouts stay firearms only
+  (section 4, Training on assignment).
 - **Fitness and Firearms Instructor** now roll for new survivors like Construction or Recon, and they work: a trainer or an
   instructor at home makes the gym's or the range's training a tenth more per star. **Brawler** and **Gun Nut** no longer say
   "coming later" (Firearms Instructor and Gun Nut say it again only if `RangePractice` is switched off while

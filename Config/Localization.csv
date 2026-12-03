@@ -1704,6 +1704,7 @@ scTrainGymStarted,UI,Menu,,,,{0} trains {1} at the gym for {2} minutes.
 scTrainNoGun,UI,Menu,,,,{0} has no firearm with ammo for the range.
 scTrainBow,UI,Menu,,,,"{0} holds a launcher - the range takes firearms, bows and crossbows."
 scTrainBowAmmo,UI,Menu,,,,"{0} needs plain arrows or bolts for the range, not exploding or flaming ones."
+scTrainBowNoAmmo,UI,Menu,,,,{0}'s bow or crossbow has no arrows or bolts the range can use.
 scTrainRangeStarted,UI,Menu,,,,{0} heads to the range with {1} rounds ({2} Ammo bundles).
 scTrainBowStarted,UI,Menu,,,,{0} takes the {1} to the range for {2} minutes ({3} Ammo bundle(s)).
 scTrainStopped,UI,Menu,,,,{0} stopped training: {1}.

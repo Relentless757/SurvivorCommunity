@@ -370,7 +370,10 @@ replaced free; the ones she leaves lying despawn. A bow is held drawn for 1 seco
 arrow; a crossbow fires on the pull. The whole session pays 45/70/90 Shooting XP; an early stop pays for the minutes trained
 and gives back the unused share. Automatic daily bouts are unchanged (firearms only). Built on branch `ar1` (AS1 with its
 review fixes merged in); **not deployed**. **Protocol 17** (no change), no new Harmony target (274). Checked offline (`ar1h`,
-144 checks; `as1h`, `gy2h` and the FA1-FA3b harnesses as on AS1). **What only the game can show:** whether she hits the
+182 checks after the review; `as1h`, `gy2h` and the FA1-FA3b harnesses as on AS1). **Review fixes (same day):** her arrows
+are handed out only once a target is free; a string's time counts at its end by the arrows it fired (none fired: none);
+at an early end the session's arrows still in her bag are taken back and the worth of any she no longer has comes off the
+refund; she gathers only that string's arrows; arrows you pick up are counted and charged the same way. **What only the game can show:** whether she hits the
 target at 3, 10 and 20 blocks (the plan's open risk), the draw, the crossbow's reload, the gather, the arrows that stick and
 get collected, the despawn, multiplayer and night.
 
@@ -389,21 +392,27 @@ few Flaming Arrows; `sc facility train` and `sc facility practice` open in anoth
        on the draw), and whether any arrow comes out without a draw. `sc facility practice` counts the draws.
 4. [ ] **A let-down:** while she holds a draw, walk into her line and stay: about 4 seconds later she lowers the bow without
        shooting (`sc facility practice`: "draws let down" rises). Step out: her next draw and release work normally, and she
-       is not stuck in a pose or firing on her own.
+       is not stuck in a pose or firing on her own. If you stay in her line until her string ends without an arrow fired,
+       `sc facility train`'s minutes left don't drop for that string (a string counts by the arrows it fired).
 5. [ ] **Aim at 3, 10 and 20 blocks** (the plan's open risk): the log names each string's spot (`her spot N block(s) out`)
        and `sc facility practice` its hits ("(N on target)"). Note the hits per string at about 3, 10 and 20 blocks. To force
        the distance, set `RangeDistPerStar` to 0 and `RangeDistBase` to 3, then 10, then 20 in `Config/blocks.xml` (load the
        world again after each); her spot is then at most that far. Watch where the arrows land: short (in the floor before
        the target), high, or to one side. Put the settings back after.
-6. [ ] **The walk and the gather:** after her 10th arrow she walks up to the target; if any of her arrows stuck within 3 m of
-       it, she plays a gather clip for about 3 seconds, then her emote by score (good at 7 of 10 or more, OK at 4 or more).
+6. [ ] **The walk and the gather:** after her 10th arrow she walks up to the target; if any of that string's arrows stuck
+       within 3 m of it, she plays a gather clip for about 3 seconds, then her emote by score (good at 7 of 10 or more, OK at 4 or more).
        `sc facility practice` counts the arrows collected. The arrows near the target disappear from it as she gathers.
 7. [ ] **Lost arrows replaced:** before her next string the log hands her exactly the arrows she lost (`is handed N
        ammoArrowStone for her next string`, N = 10 less the ones gathered), never more than 10, and the stockpile's Ammo does
        not move.
-8. [ ] **Despawn:** arrows that missed and stuck farther than 3 m from the target (in the walls, the ground, the backstop)
-       disappear when she gathers, and none drops as an item you can pick up. An arrow left lying for 2.5 minutes disappears
-       too. After the session ends (or you Stop her), no arrow of hers is left stuck anywhere.
+8. [ ] **Despawn and pickups:** arrows that missed and stuck farther than 3 m from the target (in the walls, the ground, the
+       backstop) disappear when she gathers, and none drops as an item. An arrow left lying for 2.5 minutes disappears too.
+       After the session ends (or you Stop her), no arrow of hers is left stuck anywhere. **Pick one up:** while one of hers
+       lies stuck (a miss, before her visit), pick it up like any stuck arrow: it goes into your inventory (vanilla's own
+       pickup; only the host or a single player can, as her arrows never stick on a client). `sc facility practice` counts
+       it ("picked up by a player 1"), `sc facility train` shows her "1 picked up by a player", she is handed a replacement
+       before her next string as for a lost one, and if you stop her early its worth (2.4 points for a Stone Arrow) comes
+       off the refund (the log's `not back`).
 9. [ ] **No damage:** her arrows never damage the targets or the blocks around them (hit a target with a pick first to see
        its health, then check it after a few strings: unchanged), including the last arrow of a string still in the air when
        she starts walking. That last arrow still counts on her score if it hits.
@@ -418,33 +427,49 @@ few Flaming Arrows; `sc facility train` and `sc facility practice` open in anoth
        have 1." while a bow resident starts.
 12. [ ] **In a fight:** bring zombies near during a bow session: she fights with her bow, the minutes stop counting (`sc
        facility train`: PAUSED), and once she holds fewer than 10 arrows she is handed 20 from her session (the log: `is
-       handed 20 ammoArrowStone in danger`), at most once a minute; the stockpile's Ammo does not move. After the fight her
-       strings go on. If she had Flaming Arrows too and has one on her string after the fight, the session ends: "<name>
+       handed 20 ammoArrowStone in danger`), at most once a minute; the stockpile's Ammo does not move. `sc facility train`
+       counts the 20 as the session's arrows "out" and shows how many more it can hand out (never more than its bundle
+       buys). After the fight her strings go on; stop her right after one instead, and the ones she fired come off the
+       refund (step 14). If she had Flaming Arrows too and has one on her string after the fight, the session ends: "<name>
        stopped training (their gun or ammo changed): +N Shooting." and the unused share comes back.
 13. [ ] **Night:** Assign a bow resident at night: she trains and can still see to aim (note her hits against the day's at
        the same distance); at bedtime she is not sent to bed until it is over.
-14. [ ] **Stop refunds:** about 5 minutes into a session at range level 3, pick her again: "<name> stopped training: +N
-       Shooting." with N about 30 (90 x 5/15; more with an instructor at home or Gun Nut). The log: `... N point(s) of 2000
-       back (0 bundle(s) to the stockpile, about 1333 to the open bundle)`: the stockpile's Ammo count stays, its open bundle
-       rises. Stopped within the first minute: "nothing earned yet." and 1 whole bundle back to the stockpile (the Ammo count
-       rises by 1).
+14. [ ] **Stop refunds:** about 5 minutes into a session at range level 3, pick her again between strings: "<name> stopped
+       training: +N Shooting." with N about 30 (90 x 5/15; more with an instructor at home or Gun Nut; a little less if a
+       string was cut short). The log: `... M taken back, K not back, ...` (the session's arrows in her bag leave it; K is
+       usually 1, the arrow on her bow's string) and `N point(s) of 2000 back (about 1333 unused less 3 for the arrows not
+       back; 0 bundle(s) to the stockpile, ... to the open bundle)`: the stockpile's Ammo count stays, its open bundle rises,
+       and she keeps none of the session's arrows but the one on her string.
 15. [ ] **Done:** let a session run: after 15 minutes of strings (longer with pauses) "<name> finished at the range: +90
        Shooting." (level 3), and every arrow of hers is gone.
 16. [ ] **The card and the row:** her card reads "At the range (12 min left, last string: 7 of 10 on target)" and the Range
        row's notes "At the range now: <name> (12 min left, last string: 7 of 10 on target)." The row's notes name the bow
-       session's price and length.
-17. [ ] **Save and load mid-session:** quit a few strings in, load: the card shows the same minutes left, the session goes on
-       with its next string, no Ammo is taken again, and no arrow of hers is left stuck around the target (they despawn on
-       quit and never drop as items).
+       session's price and length. The minutes left drop when each string ends (its time counts then), not during it.
+17. [ ] **Save and load mid-session:** quit a few strings in, load: the card shows the same minutes left (the string on when
+       you quit doesn't count), the session goes on with its next string, no Ammo is taken again, and no arrow of hers is
+       left stuck around the target (they despawn on quit and never drop as items).
+18. [ ] **Assign, then Stop at once** (the review's main fix): note the stockpile's Ammo and its open bundle (`sc facility`),
+       Assign a bow resident with no arrows of her own, and pick her again within a few seconds, before her first arrow:
+       "nothing earned yet."; the log: `10 handed out, 0 lost, 0 picked up by a player, 10 out: 10 taken back, 0 not back`
+       and `2000 point(s) of 2000 back (... 1 bundle(s) to the stockpile, 0 to the open bundle)`: the Ammo is back where it
+       was and she holds none of the 10 arrows (`0 handed out` if you were quicker than her first tick: the same). If she
+       already had one on her bow's string: `9 taken back, 1 not back`, and 1997 points go to the open bundle instead of a
+       whole bundle. Do it three times in a row: the Ammo and the open bundle never end above where they started, and her
+       arrows never pile up.
+19. [ ] **A wait for a lane:** with an automatic bout at every target (`sc facility practice <member>` for a gun resident at
+       each), Assign a bow resident: she waits, and the log has no `is handed ... for her next string` line until a target
+       frees; then she is handed her 10 and starts. Stop her while she waits: the whole bundle comes back (`0 handed out`).
 
 **Multiplayer** (a dedicated server and a client)
 
-18. [ ] **The Assign on a client** with 1 Ammo bundle in the stockpile: Assign on the Range row opens; pick a resident with
+20. [ ] **The Assign on a client** with 1 Ammo bundle in the stockpile: Assign on the Range row opens; pick a resident with
        a bow: the session starts and the client sees the message and her card.
-19. [ ] **No ghost arrows on the client:** watch her strings from the client: her arrows fly and disappear where they land
-       on the client (none stays stuck there that the host doesn't show), nothing is left after she gathers, and the target's
-       health on the client is unchanged. The draw, the walk, the gather clip and the emote show on the client.
-20. [ ] **Stop from the client:** pick her again from the client: the stop message and the refund as in step 14.
+21. [ ] **No ghost arrows on the client:** watch her strings from the client: her arrows fly and disappear where they land
+       on the client (none stays stuck there that the host doesn't show, and none can be picked up there), nothing is left
+       after she gathers, and the target's health on the client is unchanged. The draw, the walk, the gather clip and the
+       emote show on the client.
+22. [ ] **Stop from the client:** pick her again from the client: the stop message and the refund as in step 14 (on a
+       dedicated server nobody can pick up her arrows).
 
 ## Round AS1 (2026-12-02): assigning residents to the Gym and the Range
 

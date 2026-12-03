@@ -169,6 +169,12 @@ namespace SurvivorCommunity
             public string Weapon = FirearmId;
             public long Paid;
             public int Owed;
+            /// <summary>
+            /// Round AR1 review: a bow session's arrows lost at the target (Spent: fired in her strings, not collected) and picked up by a
+            /// player (Taken). Handed - Spent + Taken are out of the session and not back (BowOut): never more than Paid buys (BowCredit),
+            /// and at its end they come back out of her bag or off the refund.
+            /// </summary>
+            public int Spent, Taken;
 
             /// <summary>Round AR1: a bow or crossbow session.</summary>
             public bool IsBow { get { return Kind == KindRange && Weapon == BowId; } }
@@ -187,6 +193,8 @@ namespace SurvivorCommunity
             public bool NoReach;
             /// <summary>Round AR1: a bow session's next danger top-up is due then (-1: any time; not saved).</summary>
             public float DangerNext = -1f;
+            /// <summary>Round AR1 review: a bow session's ticks of the string on now - booked at its end by the arrows it fired (BowStringTime; not saved).</summary>
+            public ulong Pending;
             public ItemValue WearItem;
             public float WearMark;
 
@@ -207,7 +215,8 @@ namespace SurvivorCommunity
                         // round AR1: a bow session's kind and clock after AS1's 14 fields (Rounds 0 there, so an AS1 build keeps the day
                         // and count only); a firearm session is written exactly as AS1 wrote it
                         if (Weapon == BowId)
-                            sb.Append(':').Append(BowId).Append(':').Append(U(Length)).Append(':').Append(U(Done)).Append(':').Append(L(Paid)).Append(':').Append(I(Owed));
+                            sb.Append(':').Append(BowId).Append(':').Append(U(Length)).Append(':').Append(U(Done)).Append(':').Append(L(Paid)).Append(':').Append(I(Owed))
+                              .Append(':').Append(I(Spent)).Append(':').Append(I(Taken));      // round AR1 review: after owed, so the first AR1 build reads it
                         break;
                     default:
                         sb.Append("none:").Append(I(Day)).Append(':').Append(I(Count));
@@ -221,6 +230,7 @@ namespace SurvivorCommunity
         /// Pure: train= read back - tolerant and forward-reading: a kind it does not know, or a field it cannot read, keeps only the day
         /// and count (no session); fields after the ones it knows are ignored (a later build's). Null for nothing usable. Round AR1: a
         /// range session's field 14 is its weapon kind (AS1's 14 fields: a firearm session; "bow": a bow session, its clock after it).
+        /// Round AR1 review: a bow session's Spent and Taken follow its Owed (fields 19 and 20; none: 0).
         /// </summary>
         public static Session Parse(string val)
         {
@@ -258,7 +268,7 @@ namespace SurvivorCommunity
                     string weapon = f.Length > 14 ? f[14] : FirearmId;
                     bool bow = weapon == BowId;
                     if (!bow && weapon != FirearmId) return s;
-                    int rounds, handed, fired, level, hits, shots, strings, owed = 0;
+                    int rounds, handed, fired, level, hits, shots, strings, owed = 0, spent = 0, taken = 0;
                     Vector3i at;
                     long each, paid = 0;
                     ulong since, length = 0, done = 0;
@@ -266,7 +276,7 @@ namespace SurvivorCommunity
                         || !TryL(f[8], out each) || (bow ? each < 0 : each <= 0) || !TryI(f[9], out level) || !TryI(f[10], out hits) || !TryI(f[11], out shots) || !TryI(f[12], out strings)
                         || !TryU(f[13], out since)) return s;
                     if (bow && (f.Length < 18 || !TryU(f[15], out length) || length == 0 || !TryU(f[16], out done) || !TryL(f[17], out paid) || paid < 0
-                                || (f.Length > 18 && !TryI(f[18], out owed)))) return s;
+                                || (f.Length > 18 && !TryI(f[18], out owed)) || (f.Length > 19 && !TryI(f[19], out spent)) || (f.Length > 20 && !TryI(f[20], out taken)))) return s;
                     s.Kind = KindRange;
                     s.Weapon = bow ? BowId : FirearmId;
                     s.At = at;
@@ -277,6 +287,8 @@ namespace SurvivorCommunity
                         s.Done = Math.Min(done, length);
                         s.Paid = paid;
                         s.Owed = Math.Max(0, owed);
+                        s.Spent = Math.Max(0, spent);
+                        s.Taken = Math.Max(0, taken);
                     }
                     s.Handed = bow ? Math.Max(0, handed) : Math.Max(0, Math.Min(handed, rounds));
                     s.Fired = bow ? Math.Max(0, fired) : Math.Max(0, Math.Min(fired, rounds));
@@ -336,6 +348,9 @@ namespace SurvivorCommunity
         /// <summary>Round AR1: bow sessions' points given back on an early end, and arrows handed out.</summary>
         private static long pointsRefunded;
         private static int arrowsHanded;
+        /// <summary>Round AR1 review: bow sessions' arrows taken back out of her bag at the end, the ones not back (their worth off the refund) and those points.</summary>
+        private static int arrowsBack, arrowsNotBack;
+        private static long pointsCharged;
         private static readonly Dictionary<string, int> endWhys = new Dictionary<string, int>();
 
         public static void Reset()
@@ -344,6 +359,8 @@ namespace SurvivorCommunity
             roundsRefunded = 0;
             pointsRefunded = 0;
             arrowsHanded = 0;
+            arrowsBack = arrowsNotBack = 0;
+            pointsCharged = 0;
             endWhys.Clear();
         }
 
@@ -367,12 +384,14 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The ordinary resupply (ScAmmo.Resupply) skips her: a range session with rounds not yet handed out - the stockpile paid for
-        /// them already. Round AR1: a bow session, all of it (its arrows and their replacements come from the session).
+        /// them already. Round AR1: a bow session, while it may still hand out arrows (its arrows and their replacements come from
+        /// the session; round AR1 review: BowCredit, what its points buy less the arrows out and not back).
         /// </summary>
         public static bool HasCredit(Member m)
         {
             Session s = RangeOf(m);
-            return s != null && (s.IsBow || s.Handed < s.Rounds);
+            if (s == null) return false;
+            return s.IsBow ? BowCredit(s.Paid, s.Each, s.Handed, s.Spent, s.Taken) > 0 : s.Handed < s.Rounds;
         }
 
         /// <summary>A target held by another member's range session (the community in scope): one shooter per target, between strings too.</summary>
@@ -494,6 +513,47 @@ namespace SurvivorCommunity
         {
             if (paid <= 0 || length == 0 || done >= length) return 0;
             return (long)Math.Floor(paid * (double)(length - done) / length);
+        }
+
+        /// <summary>
+        /// Round AR1 review, pure: a bow session's arrows out and not back - handed out, less the ones lost at the target (her
+        /// training used them up), plus the ones a player picked up (lost to her too, but a player has them). Never below 0.
+        /// </summary>
+        public static int BowOut(int handed, int spent, int taken)
+        {
+            return (int)Math.Max(0L, Math.Max(0L, handed) - Math.Max(0L, spent) + Math.Max(0L, taken));
+        }
+
+        /// <summary>
+        /// Round AR1 review, pure: the arrows a bow session may still hand out - what its points buy at its price (PiecesFor, rounded
+        /// down) less those out and not back (BowOut). So the arrows out are never worth more than it paid.
+        /// </summary>
+        public static int BowCredit(long paid, long each, int handed, int spent, int taken)
+        {
+            long buys = ScCategories.PiecesFor(paid, Math.Max(1L, each));
+            return (int)Math.Max(0L, Math.Min(int.MaxValue, buys - BowOut(handed, spent, taken)));
+        }
+
+        /// <summary>
+        /// Round AR1 review, pure: the points a bow session gives back - its unused share (BowRefund) less the worth of its arrows out
+        /// and not back at its end (PointsUp: rounded up), never below 0. With BowCredit, no stop, stall or danger hand-out ever
+        /// leaves the community more than it had.
+        /// </summary>
+        public static long BowBack(long refund, long each, int notBack)
+        {
+            return Math.Max(0L, refund - ScCategories.PointsUp(Math.Max(1L, each), Math.Max(0, notBack)));
+        }
+
+        /// <summary>
+        /// Round AR1 review, pure: the ticks a bow string earns at its end - its time (pending) by the arrows it fired of its size:
+        /// none for a string that fired nothing, all of it once it fired them all, else that share (rounded down).
+        /// </summary>
+        public static ulong BowStringTime(ulong pending, int shots, int size)
+        {
+            if (shots <= 0 || pending == 0) return 0;
+            int n = Math.Max(1, size);
+            if (shots >= n) return pending;
+            return (ulong)Math.Floor(pending * (double)shots / n);
         }
 
         /// <summary>
@@ -1080,7 +1140,7 @@ namespace SurvivorCommunity
             message = null;
             int have;
             ItemValue ammo = ScAmmoChoice.ResupplyAmmo(m, npc, gun, ScAmmo.RangedAction(gun), out have);
-            if (ammo == null || ammo.IsEmpty() || ammo.ItemClass == null) { message = string.Format(Localization.Get("scTrainNoGun"), m.Name); return false; }
+            if (ammo == null || ammo.IsEmpty() || ammo.ItemClass == null) { message = string.Format(Localization.Get("scTrainBowNoAmmo"), m.Name); return false; }    // round AR1 review: a bow's own words
             if (!ScRangePractice.PlainArrow(ammo.ItemClass) || !ScRangePractice.LoadedPlain(npc, gun)) { message = string.Format(Localization.Get("scTrainBowAmmo"), m.Name); return false; }
             Community c = ScRegistry.Community;
             int bundles = Math.Max(1, ScConfig.RangeBowBundles);
@@ -1109,7 +1169,8 @@ namespace SurvivorCommunity
             s.Done = 0;
             s.Work = 0;
             s.Paid = points;
-            s.Owed = 0;
+            s.Owed = s.Spent = s.Taken = 0;
+            ScRangePractice.TakeTaken(ScRegistry.CurrentId, m.Id);      // round AR1 review: an earlier session's pickups are not this one's
             ClearMemory(s);
             s.Count++;
             m.Train = s;
@@ -1255,41 +1316,82 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round AR1, Finish for a bow session (her string already ended): BowXp for the time trained (pay; the instructor and Gun Nut
         /// apply), the unused share of what it took back (BowRefund; as the AS1 review's firearm refund, whole bundles to the stockpile
-        /// closed, the rest to the open bundle), and her arrows left in the world despawned (no item drop). The XP text ("" none);
-        /// shown: the Shooting XP the tell shows (0 none).
+        /// closed, the rest to the open bundle), and her arrows left in the world despawned (no item drop). Round AR1 review: the
+        /// arrows out and not back are taken back out of her bag, and the worth of those she no longer has comes off the refund
+        /// (BowBack); the XP, the arrows and the refund each in their own try. The XP text ("" none); shown: the Shooting XP the
+        /// tell shows (0 none).
         /// </summary>
         private static string FinishBow(Member m, Session s, string why, bool pay, out int shown)
         {
             string paid = "";
             shown = 0;
-            int xp = BowXp(ScGym.XpAt(s.Level, ScConfig.RangeAssignXp), s.Done, s.Length);
-            if (pay && xp > 0)
+            int xp = 0;
+            try
             {
-                Member instructor;
-                float mult = ScRange.InstructorMult(out instructor);
-                if (ScSkills.AddXp(m, Skill.Shooting, ScGym.XpFor(xp, mult, ScTraitEffects.RangeXpMult(m)))) ScGym.Stamp(m);
-                shown = ScGym.Shown(xp, mult);
-                paid = string.Format(Localization.Get("scTrainXpShooting"), shown);
-            }
-            long back = BowRefund(s.Paid, s.Done, s.Length);
-            int wholeBack = 0;
-            long restBack = 0;
-            if (back > 0)
-            {
-                Community c = ScRegistry.Community;
-                SplitRefund(back, ScConfig.PointsPerBundle[(int)Resource.Ammo], out wholeBack, out restBack);
-                if (wholeBack > 0)
+                xp = BowXp(ScGym.XpAt(s.Level, ScConfig.RangeAssignXp), s.Done, s.Length);
+                if (pay && xp > 0)
                 {
-                    c.Add(Resource.Ammo, wholeBack);
-                    if (s.Day == ScCommunity.Today) c.AmmoOpened = Math.Max(0, c.AmmoOpened - wholeBack);
+                    Member instructor;
+                    float mult = ScRange.InstructorMult(out instructor);
+                    if (ScSkills.AddXp(m, Skill.Shooting, ScGym.XpFor(xp, mult, ScTraitEffects.RangeXpMult(m)))) ScGym.Stamp(m);
+                    shown = ScGym.Shown(xp, mult);
+                    paid = string.Format(Localization.Get("scTrainXpShooting"), shown);
                 }
-                c.AmmoOpenPoints += (int)Math.Min(int.MaxValue, restBack);
-                pointsRefunded += back;
             }
-            int gone = ScRangePractice.DespawnArrows(ScRegistry.CurrentId, m.Id);
+            catch (Exception e)
+            {
+                ScLog.Once("train-finish-bow-xp", e);             // round AR1 review: the arrows and the refund still go on
+            }
+            int gone = 0;
+            try
+            {
+                gone = ScRangePractice.DespawnArrows(ScRegistry.CurrentId, m.Id);     // notes her arrows a player picked up, too
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("train-finish-bow-arrows", e);
+            }
+            long refund = 0, back = 0, restBack = 0;
+            int wholeBack = 0, outNow = 0, took = 0, notBack = 0;
+            try
+            {
+                // round AR1 review: the arrows out and not back (BowOut) come back out of her bag; the ones she no longer has (fired in
+                // a fight, on her string, picked up by a player, her body not loaded) cost the refund their worth (BowBack)
+                s.Taken += ScRangePractice.TakeTaken(ScRegistry.CurrentId, m.Id);
+                outNow = BowOut(s.Handed, s.Spent, s.Taken);
+                EntityAlive npc = outNow > 0 ? ScCommunity.FindNpc(m.Id) : null;
+                if (npc != null)
+                {
+                    took = Math.Min(outNow, ScAmmo.TakeRounds(npc, ItemClass.GetItem(s.Ammo, true), outNow));
+                    if (took > 0) { ScAmmo.Record(m, npc); arrowsBack += took; }
+                }
+                notBack = Math.Max(0, outNow - took);
+                refund = BowRefund(s.Paid, s.Done, s.Length);
+                back = BowBack(refund, s.Each, notBack);
+                arrowsNotBack += notBack;
+                pointsCharged += refund - back;
+                if (back > 0)
+                {
+                    Community c = ScRegistry.Community;
+                    SplitRefund(back, ScConfig.PointsPerBundle[(int)Resource.Ammo], out wholeBack, out restBack);
+                    if (wholeBack > 0)
+                    {
+                        c.Add(Resource.Ammo, wholeBack);
+                        if (s.Day == ScCommunity.Today) c.AmmoOpened = Math.Max(0, c.AmmoOpened - wholeBack);
+                    }
+                    c.AmmoOpenPoints += (int)Math.Min(int.MaxValue, restBack);
+                    pointsRefunded += back;
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("train-finish-bow-refund", e);
+            }
             ScLog.Out("training: " + m.Name + "'s bow session ended (" + why + ") after " + s.Done + " of " + s.Length + " ticks: " + s.Fired + " arrow(s) fired in " + s.Strings + " string(s), "
-                      + s.Handed + " handed out, " + gone + " left lying despawned"
-                      + (back > 0 ? ", " + back + " point(s) of " + s.Paid + " back (" + wholeBack + " bundle(s) to the stockpile, " + restBack + " to the open bundle)" : "")
+                      + s.Handed + " handed out, " + s.Spent + " lost, " + s.Taken + " picked up by a player, " + outNow + " out: " + took + " taken back, " + notBack + " not back, "
+                      + gone + " left lying despawned"
+                      + (refund > 0 ? ", " + back + " point(s) of " + s.Paid + " back (" + refund + " unused less " + (refund - back) + " for the arrows not back; " + wholeBack
+                                      + " bundle(s) to the stockpile, " + restBack + " to the open bundle)" : "")
                       + (pay && xp > 0 ? " - paid " + xp + " Shooting XP before multipliers" : pay ? " - nothing to pay" : " - not paid"));
             return paid;
         }
@@ -1342,6 +1444,7 @@ namespace SurvivorCommunity
             s.BadStands = null;
             s.NoReach = false;
             s.DangerNext = -1f;
+            s.Pending = 0;
         }
 
         // ------------------------------------------------------------------ the tick (the server, 1 Hz, each community in scope) ----
@@ -1469,11 +1572,12 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Her rounds from the credit (counted in Handed), recorded as the resupply records its own (round AS1 review: a body that
-        /// unloads before the next tick keeps them); saved. The rounds added. Round AR1: a bow session's arrows (free, no credit to run
-        /// out) pay off what she is owed first.
+        /// unloads before the next tick keeps them); saved. The rounds added. Round AR1: a bow session's arrows pay off what she is
+        /// owed first; round AR1 review: never more than its BowCredit.
         /// </summary>
         private static int GiveRounds(Member m, Session s, EntityAlive npc, ItemValue ammo, int count, string what)
         {
+            if (s.IsBow) count = Math.Min(count, BowCredit(s.Paid, s.Each, s.Handed, s.Spent, s.Taken));   // round AR1 review: never past what it paid
             int added = count > 0 ? ScAmmo.AddRounds(npc, ammo, count) : 0;
             if (added <= 0) return 0;
             s.Handed += added;
@@ -1489,19 +1593,24 @@ namespace SurvivorCommunity
         /// paused; a string on runs to its end (past the clock too). Between strings: done at Length; the range, her Shooting, the
         /// stall rule and her weapon and ammo as a firearm session's; paused, the danger top-up (BowDangerHandOut); else the free
         /// hand-out (BowGive: the arrows lost, or up to a string's worth) and the next string (BeginAssigned with BowStringSize arrows).
+        /// Round AR1 review: the string's ticks wait in Pending for its end (OnStringEnd); the hand-out comes only once nothing is in
+        /// her way (WhyNotVisitor) and a lane is free, never past BowCredit; her arrows a player picked up are booked (Taken).
         /// </summary>
         private static void TickBow(World w, Member m, Session s, EntityAlive npc, float now)
         {
+            s.Taken += ScRangePractice.TakeTaken(ScRegistry.CurrentId, m.Id);      // round AR1 review: her arrows a player picked up
             ScRangePractice.Bout live = npc != null ? ScRangePractice.BoutOf(npc.entityId) : null;
             if (live != null && !live.Assigned) { ScRangePractice.EndFor(npc.entityId, "assigned to the range"); live = null; }
             ulong wt = w.worldTime;
             if (wt < s.Start) s.Start = wt;
             int dayLen = DayMinutes();
-            ulong before = s.Done;
-            Accrue(s, wt, live != null && !Paused(npc), 0, StepCap(dayLen));
-            ulong minute = Math.Max(1UL, SessionTicks(1, dayLen));
-            if (before / minute != s.Done / minute) ScRegistry.SaveAtomic();    // each minute trained: saved, and the clients' copy follows
+            // round AR1 review: a string's time waits for its end - OnStringEnd books it by the arrows it fired (BowStringTime), so a
+            // string that fires nothing trains nothing and the stall rule still ends a session of them
+            ulong got = Accrue(s, wt, live != null && !Paused(npc), 0, StepCap(dayLen));
+            s.Done -= got;
+            s.Pending = Math.Min(s.Length - s.Done, s.Pending + got);
             if (live != null) return;                                // a string is on (its end comes back through OnStringEnd)
+            s.Pending = 0;
             if (s.Done >= s.Length) { Finish(m, "done", true, true); return; }
             if (!ScConfig.RangePractice || ScRange.Level() <= 0) { Finish(m, "gone: the range no longer works", true, true); return; }
             if (m.Skill(Skill.Shooting).Level >= Member.MaxStars) { Finish(m, "maxed", true, true); return; }
@@ -1518,24 +1627,33 @@ namespace SurvivorCommunity
             {
                 // the AS1 review's danger top-up, for a bow: the ordinary resupply skips her (HasCredit), so her session hands her
                 // arrows as it would - XnpcResupplyArrows once she holds fewer than XnpcResupplyBelow, at most once a
-                // XnpcResupplyCooldown (free arrows have no credit to run out); arrows she fires in a fight are not training
+                // XnpcResupplyCooldown (round AR1 review: never past its BowCredit, and the ones not back come off its refund);
+                // arrows she fires in a fight are not training
                 if (DangerDue(s.DangerNext, now))
                 {
-                    int got = GiveRounds(m, s, npc, ammo, BowDangerHandOut(have, ScConfig.XnpcResupplyBelow, ScConfig.XnpcResupplyArrows, s.Owed), "in danger");
-                    if (got > 0) s.DangerNext = now + Math.Max(0f, ScConfig.XnpcResupplyCooldown);
+                    int given = GiveRounds(m, s, npc, ammo, BowDangerHandOut(have, ScConfig.XnpcResupplyBelow, ScConfig.XnpcResupplyArrows, s.Owed), "in danger");
+                    if (given > 0) s.DangerNext = now + Math.Max(0f, ScConfig.XnpcResupplyCooldown);
                 }
                 s.RetryAt = now + PausedRetrySeconds;
                 return;
             }
             // a flaming or exploding arrow on her string (she reloaded one in a fight, or was handed her bow so): no practice with it
             if (!ScRangePractice.LoadedPlain(npc, gun)) { Finish(m, "gun: her bow is loaded with an arrow that is not plain", true, true); return; }
-            have += GiveRounds(m, s, npc, ammo, BowGive(k.StringRounds(), have, s.Owed), "for her next string");
-            int size = BowStringSize(k.StringRounds(), have);
-            if (size <= 0) { s.RetryAt = now + RetrySeconds; return; }    // no room in her bag: tried again
-            string no = ScRangePractice.WhyNotShooter(m, npc, true, k);
+            // round AR1 review: arrows go to her only when a string can start - nothing in her way and a free lane first
+            string no = ScRangePractice.WhyNotVisitor(m, npc);
             if (no != null) { s.RetryAt = now + RetrySeconds; ScLog.Verbose("training: no string for " + m.Name + " now: " + no); return; }
             FacPiece? t = FreeTarget(ScRegistry.Community, m.Id, s.At, true);
             if (t == null) { s.RetryAt = now + RetrySeconds; return; }
+            have += GiveRounds(m, s, npc, ammo, BowGive(k.StringRounds(), have, s.Owed), "for her next string");
+            int size = BowStringSize(k.StringRounds(), have);
+            if (size <= 0)
+            {
+                if (BowCredit(s.Paid, s.Each, s.Handed, s.Spent, s.Taken) <= 0) { Finish(m, "ammo: the session's arrows are used up", true, true); return; }
+                s.RetryAt = now + RetrySeconds;                       // no room in her bag: tried again
+                return;
+            }
+            no = ScRangePractice.WhyNotShooter(m, npc, true, k);
+            if (no != null) { s.RetryAt = now + RetrySeconds; ScLog.Verbose("training: no string for " + m.Name + " now: " + no); return; }
             string why;
             if (!ScRangePractice.BeginAssigned(w, m, npc, t.Value, k, size, out why))
             {
@@ -1550,6 +1668,7 @@ namespace SurvivorCommunity
         /// ScRangePractice.End, an assigned bout (her string) over, the bout's community in scope: its practice rounds count as fired
         /// (never past the rounds bought), its score is kept, the next string waits a moment. End saves when it fired.
         /// Round AR1: a bow string's arrows not collected at the target are owed to her (Lost), replaced before the next string.
+        /// Round AR1 review: they are Spent too, and the string's time (Pending) is booked by the arrows it fired.
         /// </summary>
         public static void OnStringEnd(ScRangePractice.Bout b, string why)
         {
@@ -1559,7 +1678,7 @@ namespace SurvivorCommunity
             if (s == null) return;
             int shots = Math.Max(0, b.Shots);
             s.Fired = s.IsBow ? s.Fired + shots : Math.Min(s.Rounds, s.Fired + shots);
-            if (s.IsBow) s.Owed += Lost(shots, b.Collected);
+            if (s.IsBow) BookBowString(s, shots, b.Collected, b.StringRounds);
             if (shots > 0)
             {
                 s.LastShots = shots;
@@ -1573,6 +1692,21 @@ namespace SurvivorCommunity
             ScLog.Out("training: " + m.Name + "'s string ended (" + why + "): " + s.LastHits + " of " + shots + " on target (score "
                       + Score(b.Hits, shots).ToString("0.00", CultureInfo.InvariantCulture) + "), "
                       + (s.IsBow ? s.Fired + " arrow(s) fired, " + b.Collected + " collected, " + s.Owed + " owed" : s.Fired + " of " + s.Rounds + " fired"));
+        }
+
+        /// <summary>
+        /// Round AR1 review, pure: a bow string's end on its session - the arrows it lost (fired, not collected) are owed to her and
+        /// spent by the session (BowOut), and its time (Pending) is booked by the arrows it fired (BowStringTime: none for a string
+        /// that fired nothing), never past the session's length.
+        /// </summary>
+        public static void BookBowString(Session s, int shots, int collected, int size)
+        {
+            if (s == null) return;
+            int lost = Lost(shots, collected);
+            s.Owed += lost;
+            s.Spent += lost;
+            s.Done = Math.Min(s.Length, s.Done + BowStringTime(s.Pending, shots, size));
+            s.Pending = 0;
         }
 
         /// <summary>ScTicker.PauseShift: a community paused in multiplayer - its sessions' clocks move on by the time it missed.</summary>
@@ -1831,7 +1965,8 @@ namespace SurvivorCommunity
             var ends = new StringBuilder();
             foreach (KeyValuePair<string, int> kv in endWhys) ends.Append(ends.Length > 0 ? ", " : "").Append(kv.Key).Append(' ').Append(kv.Value);
             return "training: this session " + sessionsStarted + " started, " + sessionsDone + " done, " + sessionsStopped + " stopped, " + sessionsEnded + " ended early, "
-                   + stringsFired + " string(s), " + roundsRefunded + " round(s) refunded, bow sessions " + arrowsHanded + " arrow(s) handed out and " + pointsRefunded + " point(s) refunded, clips " + clipsPlayed + " played / " + clipsFailed + " not, " + swings + " swing(s); clips "
+                   + stringsFired + " string(s), " + roundsRefunded + " round(s) refunded, bow sessions " + arrowsHanded + " arrow(s) handed out, " + arrowsBack + " taken back at the end, "
+                   + arrowsNotBack + " not back (" + pointsCharged + " point(s) off the refunds) and " + pointsRefunded + " point(s) refunded, clips " + clipsPlayed + " played / " + clipsFailed + " not, " + swings + " swing(s); clips "
                    + (clipBound ? (clipOk ? "bound" : "NOT BOUND") : "not tried yet") + (ends.Length > 0 ? "; ends: " + ends : "");
         }
 
@@ -1864,9 +1999,11 @@ namespace SurvivorCommunity
                            + GymXp(s).ToString("0.##", CultureInfo.InvariantCulture) + " XP so far, " + (Time.time <= s.AtUntil ? "at the piece" : "not at the piece")
                            + (npc != null && Paused(npc) ? ", PAUSED (danger)" : "") + "; train=" + s.Encode());
                 else if (s.IsBow)                                     // round AR1
-                    output("[SC]   " + m.Name + ": bow, target " + s.Atn() + ", " + s.Done + "/" + s.Length + " ticks (" + MinutesLeft(s, dayLen) + " min left), " + s.Fired + " arrow(s) fired, "
-                           + s.Handed + " handed out, " + s.Owed + " owed, " + s.Strings + " string(s), last " + s.LastHits + "/" + s.LastShots + ", " + s.Ammo + ", " + s.Paid + " point(s) paid ("
-                           + BowRefund(s.Paid, s.Done, s.Length) + " back if stopped now), " + BowXp(ScGym.XpAt(s.Level, ScConfig.RangeAssignXp), s.Done, s.Length) + " XP so far, "
+                    output("[SC]   " + m.Name + ": bow, target " + s.Atn() + ", " + s.Done + "/" + s.Length + " ticks (" + MinutesLeft(s, dayLen) + " min left; " + s.Pending + " on the string now), "
+                           + s.Fired + " arrow(s) fired, " + s.Handed + " handed out, " + s.Spent + " lost, " + s.Taken + " picked up by a player, " + BowOut(s.Handed, s.Spent, s.Taken)
+                           + " out (" + BowCredit(s.Paid, s.Each, s.Handed, s.Spent, s.Taken) + " more can be handed), " + s.Owed + " owed, " + s.Strings + " string(s), last " + s.LastHits
+                           + "/" + s.LastShots + ", " + s.Ammo + ", " + s.Paid + " point(s) paid (" + BowRefund(s.Paid, s.Done, s.Length) + " unused now, less the worth of the arrows out she no longer has), "
+                           + BowXp(ScGym.XpAt(s.Level, ScConfig.RangeAssignXp), s.Done, s.Length) + " XP so far, "
                            + ScRangePractice.ArrowCount(m.Id) + " arrow(s) of hers out; string live: " + (npc != null && ScRangePractice.BoutOf(npc.entityId) != null ? "yes" : "no")
                            + (npc != null && Paused(npc) ? ", PAUSED (danger)" : "") + "; train=" + s.Encode());
                 else
