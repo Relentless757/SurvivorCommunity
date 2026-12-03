@@ -876,4 +876,44 @@
 			</append>
 		</if>
 	</conditional>
+
+	<!--
+	  Round FA2b (2026-12-02, FACILITIES_PLAN.md section 2c, decisions 30 and 31): patients and the medic's rounds (ScPatients in the
+	  DLL; the 1 Hz ticker decides who lies where and who does a round, the considerations only read it).
+	  - ScPatient 3.78: by day a sick or injured member at home walks to the floor beside her Infirmary bed (the ReviveSC walk at her
+	    walking pace) and stands there while 0-XNPCCore's sleep posture (ScPatientPose) lays her down and holds her; the task then
+	    touches nothing. Its clips end when she starts to walk, so this action has to outrank every walk of hers at home while she
+	    lies: ScChat (3.75), ScGather (3.7), ScNightIdle (3.6), ScRoam (3.4), ScAtPost (3.2), Guard and Stay (3.0).
+	  - ScRounds 3.77: a medic on her rounds walks to each patient's bedside and faces her; at the bed the ticker plays the check (or
+	    Treat everyone's SdcsMedic.Begin, whose busy action, 12, holds her). SdcsMayAct first, as on ScRevive.
+	  Both under RoutineWalk 3.8 (never both at once: patients get up at dusk, the night lease opens later) and every fight, flee,
+	  retreat, defense, follow, travel and the leash (4 and up): a fight gets a patient up (the ticker, at once). EnemyNotNear 15 and
+	  NoActiveChat as on ScChat. The leash (ScReturn, 5.5) gets ScNotInInfirmary: a bed may be further from her post than its 25 m.
+	  Only with 0-XNPCCore 3.4's packages (its posture, SdcsMayAct and Voice Control's NoActiveChat).
+	-->
+	<conditional>
+		<if cond="xpath('/utility_ai/ai_packages/ai_package[@name=&quot;SdcsNpcCore&quot;]') != null">
+			<append xpath="/utility_ai/ai_packages/ai_package[@name='SCResident']">
+				<action name="ScPatient" weight="3.78" entity_filter="IsSelf">
+					<task class="PatientSC, SurvivorCommunity" />
+					<consideration class="ScIsResident, SurvivorCommunity" />
+					<consideration class="ScPatientHeld, SurvivorCommunity" />
+					<consideration class="EnemyNotNear, SCore" distance="15" />
+					<consideration class="NoActiveChat, 1-XNPCVoiceControl" />
+				</action>
+				<action name="ScRounds" weight="3.77" entity_filter="IsSelf">
+					<task class="RoundsSC, SurvivorCommunity" />
+					<consideration class="SdcsMayAct, NPCSdcsCharacters" />
+					<consideration class="ScIsResident, SurvivorCommunity" />
+					<consideration class="ScOnRounds, SurvivorCommunity" />
+					<consideration class="EnemyNotNear, SCore" distance="15" />
+					<consideration class="NoActiveChat, 1-XNPCVoiceControl" />
+				</action>
+			</append>
+			<append xpath="/utility_ai/ai_packages/ai_package[@name='SCResident']/action[@name='ScReturn']">
+				<consideration class="ScNotInInfirmary, SurvivorCommunity" />
+			</append>
+		</if>
+	</conditional>
+	<!-- (end of round FA2b) -->
 </configs>

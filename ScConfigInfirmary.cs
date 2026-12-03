@@ -7,7 +7,8 @@ namespace SurvivorCommunity
     /// <summary>
     /// Round FA2a (2026-12-02; FACILITIES_PLAN.md sections 2c and 2d, revisions 3 and 8, decisions 3, 9, 28, 29, 46): the config
     /// keys of the Infirmary (ScInfirmary), latrine sickness (ScSickness) and Dry out (the hidden Alcoholic's cure). Config/blocks.xml,
-    /// block ConfigSurvivorCommunity, right after the KS1 kitchen keys; each key is commented there.
+    /// block ConfigSurvivorCommunity, right after the KS1 kitchen keys; each key is commented there. Round FA2b adds the patients'
+    /// three (ScPatients): InfirmaryPatients, InfirmaryRoundHours, InfirmaryCurtainMood.
     /// </summary>
     public static partial class ScConfig
     {
@@ -58,6 +59,14 @@ namespace SurvivorCommunity
         /// <summary>Dry out: days in the Infirmary with a medic at home that cure a drinker (the hidden Alcoholic); 0: no Dry out.</summary>
         public static int DryOutDays = 5;
 
+        // round FA2b: patients and the medic's rounds (ScPatients)
+        /// <summary>By day the sick and the injured at home lie in the Infirmary's beds (0-XNPCCore's sleep posture).</summary>
+        public static bool InfirmaryPatients = true;
+        /// <summary>A medic at home visits the patients every this many game hours (0: no rounds; Treat everyone still sends one).</summary>
+        public static int InfirmaryRoundHours = 3;
+        /// <summary>A patient lying with a clean curtain within 2 blocks of her bed: mood plus this (0: no bonus).</summary>
+        public static int InfirmaryCurtainMood = 5;
+
         private static void ResetInfirmary()
         {
             InfirmaryFill(InfirmaryCabinetBlocks, DefaultInfirmaryCabinetBlocks);
@@ -81,6 +90,9 @@ namespace SurvivorCommunity
             LatrineSickDays = 2;
             LatrineSickMood = 10;
             DryOutDays = 5;
+            InfirmaryPatients = true;               // round FA2b
+            InfirmaryRoundHours = 3;
+            InfirmaryCurtainMood = 5;
         }
 
         private static void InfirmaryFill(List<string> into, string value)
@@ -112,6 +124,9 @@ namespace SurvivorCommunity
             ParseInt(p, "LatrineSickDays", ref LatrineSickDays, 1, 30);
             ParseInt(p, "LatrineSickMood", ref LatrineSickMood, 0, 100);
             ParseInt(p, "DryOutDays", ref DryOutDays, 0, 60);
+            ParseBoolKey(p, "InfirmaryPatients", ref InfirmaryPatients);           // round FA2b
+            ParseInt(p, "InfirmaryRoundHours", ref InfirmaryRoundHours, 0, 24);
+            ParseInt(p, "InfirmaryCurtainMood", ref InfirmaryCurtainMood, 0, 50);
         }
 
         /// <summary>Round FA2a: the config log line.</summary>
@@ -126,7 +141,10 @@ namespace SurvivorCommunity
                    + " a day, +" + InfirmaryMedicBundleHeals + " heal(s) a Meds bundle with a medic at home; kits: level 2 " + (InfirmaryKit2.Length > 0 ? InfirmaryKit2 : "none")
                    + ", level 3 " + (InfirmaryKit3.Length > 0 ? InfirmaryKit3 : "none")
                    + "; latrine sickness " + (LatrineSickness ? "on: " + F2(LatrineSickChance * 100f) + "% a missing latrine a day, " + LatrineSickDays + " day(s), mood -" + LatrineSickMood : "off")
-                   + "; dry out " + (DryOutDays > 0 ? DryOutDays + " day(s)" : "off");
+                   + "; dry out " + (DryOutDays > 0 ? DryOutDays + " day(s)" : "off")
+                   // round FA2b
+                   + "; patients " + (InfirmaryPatients ? "on" : "off") + ", rounds " + (InfirmaryRoundHours > 0 ? "every " + InfirmaryRoundHours + " game hour(s)" : "off")
+                   + ", curtain mood +" + InfirmaryCurtainMood;
         }
     }
 }

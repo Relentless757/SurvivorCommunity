@@ -570,6 +570,13 @@
     <Compile Include="ScSickness.cs" />
     <Compile Include="ScFacilityTabInfirmary.cs" />
   </ItemGroup>
+  <!-- round FA2b (2026-12-02): patients in the Infirmary's beds (0-XNPCCore's sleep posture behind ScPatientPose), the medic's
+       rounds, the curtain's comfort; ScPatient and ScRounds' UAI classes - 3.4 only -->
+  <ItemGroup Condition="'$(ScGame)'=='34'">
+    <Compile Include="ScPatientPose.cs" />
+    <Compile Include="ScPatients.cs" />
+    <Compile Include="UaiPatients.cs" />
+  </ItemGroup>
   <!-- round MP2 (part W): the server's side of the community window, the Facilities tab, the Watch post and well radials -->
   <ItemGroup Condition="'$(ScGame)'=='34'">
     <Compile Include="ScActionsWindow.cs" />

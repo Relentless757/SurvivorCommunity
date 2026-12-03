@@ -184,6 +184,7 @@ namespace SurvivorCommunity
                     mood += ScTraitEffects.SituationalMood(m);   // round m1t: Night Owl on a night watch
                     mood += ScHidden.MoodTerm(m);                // round H1: her timed terms (a withdrawal), a drinker's extra lift from a round
                     mood += ScSickness.MoodTerm(m);              // round FA2a: latrine sickness (-LatrineSickMood while sick)
+                    mood += ScPatients.MoodTerm(m);              // round FA2b: lying in an Infirmary bed with a clean curtain beside it (+InfirmaryCurtainMood)
 #endif
                     mood += ScWatchFatigue.MoodTerm(m);   // round m1f (BD1): a long watch tires, a night watch suits a night person
                     m.Mood = Mathf.Clamp(mood, 0, 100);

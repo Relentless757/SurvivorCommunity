@@ -70,6 +70,7 @@ namespace SurvivorCommunity
                     ScCraftFromBase.Reset();         // round MP4 (review cfs1 M1): no open-box set or base list carries into a new world
 #if SC_V34
                     ScSleep.Reset();                 // round n06: no night lease carries into a new world
+                    ScPatients.Reset();              // round FA2b: no patient or round carries into a new world (nothing is saved)
                     ScSocial.Reset();                // round U3: no exchange, walk-over or gathering carries into a new world
                     ScReach.Reset();                 // round n08: mark counts are per session
                     ScLoadout.ResetModCache();       // round n08: canonical weapon mods are rolled per world

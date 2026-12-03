@@ -408,6 +408,14 @@
 			<property name="LatrineSickDays" value="2" />
 			<property name="LatrineSickMood" value="10" />
 			<property name="DryOutDays" value="5" />
+			<!-- Round FA2b: patients and the medic's rounds. By day the sick and the injured at home who are free lie in the Infirmary's
+			     beds (one each, the most hurt first) until they are well, are called away or a fight starts; at night the sleep lease
+			     takes over. InfirmaryPatients: on (true) or off. InfirmaryRoundHours: a medic at home visits them every this many game
+			     hours (0: no rounds; Treat everyone still sends one). InfirmaryCurtainMood: a patient lying with a clean curtain within
+			     2 blocks of her bed is this much happier (0: no bonus). -->
+			<property name="InfirmaryPatients" value="true" />
+			<property name="InfirmaryRoundHours" value="3" />
+			<property name="InfirmaryCurtainMood" value="5" />
 
 			<!-- morale consequences -->
 			<property name="LowMoraleDays" value="2" />

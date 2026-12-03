@@ -25,7 +25,8 @@ namespace SurvivorCommunity
     ///    the Infirmary with a medic at home other than herself (Member.DryOut counts them; saved as dryout=); away, with no
     ///    Infirmary or no medic, the days wait. Done: the drinker trait is gone. No more at once than the site's beds.
     /// No save key of its own for the pieces (FA1's facpieces=, faclevels=infirmary:N); an FA1 build skips the unknown kinds.
-    /// Round FA2b reads InfBedKind and BedsInSite for its patients (the ScPatientPose seam).
+    /// Round FA2b reads InfBedKind and SiteBeds for its patients (ScPatients, the posture behind ScPatientPose); Treat everyone sends a
+    /// round of its own after its bookkeeping (ScPatients.OnTreatEveryone).
     /// </summary>
     public static class ScInfirmary
     {
@@ -350,6 +351,8 @@ namespace SurvivorCommunity
                 Patients(sickList, hurtList);
                 TreatLists(sickList, hurtList, ref meds, per, out sick, out hurt, out left, out used);
                 if (meds != before) c.Add(Resource.Meds, meds - before);
+                // round FA2b: the bookkeeping above is all of it; the treated patients lying down stay in bed until a medic has been to them
+                ScPatients.OnTreatEveryone(medic, sickList, sick, hurtList, hurt);
                 ScFacDays.MarkToday(Id);
                 if (sick + hurt > 0 && medic != null && medicStars > 0) ScSkills.AddSpecialtyXp(medic, 2f);
                 ScMorale.Recompute();
