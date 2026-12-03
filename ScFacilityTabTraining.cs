@@ -36,10 +36,10 @@ namespace SurvivorCommunity
                 Icon = "ui_game_symbol_muscle",
                 Status = level > 0 ? Fmt("scUiFacGymRow", level, Rounded(xp * mult)) : L(s.HasSite ? "scUiFacGymSmall" : "scUiFacGymNone"),
                 StatusColor = level > 0 ? Good : s.HasSite ? Warn : Off,
-                Sub = tooFar.Length > 0 ? Fmt("scUiFacTooFar", tooFar) : L("scUiFacGymSub"),
+                Sub = tooFar.Length > 0 ? Fmt(s.Custom ? "scUiFacOutside" : "scUiFacTooFar", tooFar) : L("scUiFacGymSub"),
             };
             e.Fact("scUiFacLevel", LevelText(level, bought, top), level > 0 ? (level < bought ? Warn : Body) : bought > 1 ? Warn : Off);
-            e.Fact("scUiFacGymPieces", s.OutTotal > 0 ? Fmt("scUiFacPiecesFar", s.InSite, s.OutTotal) : N(s.InSite), s.OutTotal > 0 ? Warn : s.InSite > 0 ? Body : Off);
+            e.Fact("scUiFacGymPieces", s.OutTotal > 0 ? Fmt(s.Custom ? "scUiFacPiecesOutside" : "scUiFacPiecesFar", s.InSite, s.OutTotal) : N(s.InSite), s.OutTotal > 0 ? Warn : s.InSite > 0 ? Body : Off);
             e.Fact("scUiFacGymXp", level > 0 && xp > 0 ? Fmt("scUiFacXpEach", Rounded(xp * mult)) : L("scUiFacLevelNone"), level > 0 && xp > 0 ? Good : Off);
             e.Fact("scUiFacTrainer", trainer != null ? Fmt("scUiFacTrainerVal", trainer.Name, trainer.SpecLevel, Mathf01(mult)) : L("scUiFacNobodyHome"),
                    trainer != null ? Body : Off);
@@ -47,7 +47,8 @@ namespace SurvivorCommunity
             var about = new StringBuilder();
             int[] steps = ScConfig.GymLevelPieces, gx = ScConfig.GymFightingXp;
             about.Append(Fmt("scUiFacGymAbout", ScConfig.GymRadius, ScConfig.FacilitySpan, At(steps, 0), At(steps, 1), At(steps, 2)));
-            if (tooFar.Length > 0) about.Append('\n').Append(Fmt("scUiFacGymFarAbout", tooFar));
+            if (s.Custom) about.Append('\n').Append(ScFacilityArea.AboutText(s));      // round BX1: the area set by hand
+            if (tooFar.Length > 0) about.Append('\n').Append(Fmt(s.Custom ? "scUiFacOutsideAbout" : "scUiFacGymFarAbout", tooFar));
             about.Append('\n').Append(GymNext(s, bought, top, c));
             about.Append('\n').Append(Fmt("scUiFacGymXpAbout", At(gx, 0), At(gx, 1), At(gx, 2), Mathf01(ScConfig.FitnessGymPerStar)));
             about.Append('\n').Append(Fmt("scUiFacSparAbout", ScConfig.SparringFood, ScConfig.SparringMembers, ScConfig.SparringXp))
@@ -127,12 +128,12 @@ namespace SurvivorCommunity
                 Icon = "ui_game_symbol_marksmanship",
                 Status = level > 0 ? Fmt("scUiFacRangeRow", level, lanes) : L(s.HasSite ? "scUiFacRangeSmall" : "scUiFacRangeNone"),
                 StatusColor = level > 0 ? Good : s.HasSite ? Warn : Off,
-                Sub = noLane > 0 ? Fmt("scUiFacRangeSubNoLane", noLane) : far > 0 ? Fmt("scUiFacTooFar", ScFacilityKinds.CountsText(id, s.Out)) : L("scUiFacRangeSub"),
+                Sub = noLane > 0 ? Fmt("scUiFacRangeSubNoLane", noLane) : far > 0 ? Fmt(s.Custom ? "scUiFacOutside" : "scUiFacTooFar", ScFacilityKinds.CountsText(id, s.Out)) : L("scUiFacRangeSub"),
             };
             e.Fact("scUiFacLevel", LevelText(level, bought, top), level > 0 ? (level < bought ? Warn : Body) : bought > 1 ? Warn : Off);
             var extra = new List<string>();
             if (noLane > 0) extra.Add(Fmt("scUiFacRangeNoLanePart", noLane));
-            if (far > 0) extra.Add(Fmt("scUiFacRangeFarPart", far));
+            if (far > 0) extra.Add(Fmt(s.Custom ? "scUiFacRangeOutsidePart" : "scUiFacRangeFarPart", far));
             e.Fact("scUiFacRangeTargets", extra.Count > 0 ? Fmt("scUiFacRangeTargetsMore", lanes, string.Join(", ", extra.ToArray())) : N(lanes),
                    extra.Count > 0 ? Warn : lanes > 0 ? Body : Off);
             string xpText;
@@ -149,8 +150,9 @@ namespace SurvivorCommunity
             int[] steps = ScConfig.RangeLevelTargets, rx = ScConfig.RangeShootingXp;
             about.Append(Fmt("scUiFacRangeAbout", ScConfig.RangeLaneMin, ScConfig.RangeLaneMax, ScConfig.RangeStandMin, ScConfig.RangeRadius, ScConfig.FacilitySpan,
                              At(steps, 0), At(steps, 1), At(steps, 2)));
+            if (s.Custom) about.Append('\n').Append(ScFacilityArea.AboutText(s));      // round BX1: the area set by hand
             if (noLane > 0) about.Append('\n').Append(Fmt("scUiFacRangeNoLaneAbout", ScFacilityKinds.CountsText(id, s.Off)));
-            if (far > 0) about.Append('\n').Append(Fmt("scUiFacRangeFarAbout", ScFacilityKinds.CountsText(id, s.Out)));
+            if (far > 0) about.Append('\n').Append(Fmt(s.Custom ? "scUiFacOutsideAbout" : "scUiFacRangeFarAbout", ScFacilityKinds.CountsText(id, s.Out)));
             about.Append('\n').Append(RangeNext(s, bought, top, c));
             about.Append('\n').Append(Fmt(ScConfig.RangeXpNeedsBout ? "scUiFacRangeXpAbout" : "scUiFacRangeXpAboutAll", At(rx, 0), At(rx, 1), At(rx, 2),
                                           Mathf01(ScConfig.FirearmsRangePerStar)));

@@ -240,7 +240,7 @@ namespace SurvivorCommunity
                     o.Add(new FacCheck(string.Format(Localization.Get("scFacHudBuy"), target, ScFacilityKinds.CostOf(target), materials), FacCheck.Todo));
             }
             string far = ScFacilityKinds.CountsText(Id, s.Out);
-            if (far.Length > 0) o.Add(new FacCheck(string.Format(Localization.Get("scFacHudFar"), far), FacCheck.Note));
+            if (far.Length > 0) o.Add(new FacCheck(string.Format(Localization.Get(s.Custom ? "scFacHudOutside" : "scFacHudFar"), far), FacCheck.Note));
             return o;
         }
 

@@ -57,6 +57,14 @@
 			<window name="windowScHudMove"/>
 		</window_group>
 	</append>
+	<!-- Round BX1: the facility area editor (XUiC_ScFacilityArea), opened modal like the Move HUD panels mode: the cursor shows and
+	     Esc cancels; deliberately NO actionset attribute (actionset="false" leaves such a group unclickable). Its Look around
+	     closes it to walk and look while the draft's outline stays in the world. -->
+	<append xpath="/xui">
+		<window_group name="scfacarea">
+			<window name="windowScFacilityArea"/>
+		</window_group>
+	</append>
 	<!-- The survivor snapshot rides the NPC dialog's own group, so it opens and closes with every conversation; its
 	     controller shows it only for a survivor (XUiC_ScSnapshot). -->
 	<append xpath="/xui/window_group[@name='dialog']">

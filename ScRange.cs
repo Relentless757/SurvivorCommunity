@@ -433,7 +433,7 @@ namespace SurvivorCommunity
                 o.Add(new FacCheck(string.Format(Localization.Get("scFacHudLaneRule"), ScConfig.RangeLaneMin, ScConfig.RangeStandMin), FacCheck.Note));
             }
             string far = ScFacilityKinds.CountsText(Id, s.Out);
-            if (far.Length > 0) o.Add(new FacCheck(string.Format(Localization.Get("scFacHudFar"), far), FacCheck.Note));
+            if (far.Length > 0) o.Add(new FacCheck(string.Format(Localization.Get(s.Custom ? "scFacHudOutside" : "scFacHudFar"), far), FacCheck.Note));
             return o;
         }
 

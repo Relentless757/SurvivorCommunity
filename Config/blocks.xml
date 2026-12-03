@@ -294,6 +294,11 @@
 			<property name="FacilitySpan" value="2" />
 			<property name="FacilityMoraleCap" value="20" />
 			<property name="FacilityHud" value="true" />
+			<!-- Round BX1: a facility's area can be set by hand (the Facilities tab's Edit area): at most FacilityAreaMaxSide blocks
+			     across each way (1-64) and FacilityAreaMaxHeight blocks tall (1-32; 12 is three stories), inside the home zone. The
+			     latrines have no area; game night and pool use the Lounge's. With no area set, a facility uses its square as before. -->
+			<property name="FacilityAreaMaxSide" value="32" />
+			<property name="FacilityAreaMaxHeight" value="12" />
 			<property name="LoungeBlocks" value="couch,sectionalLeatherCouchSofa,sectionalPlaidCouchSofa,sectionalLeatherChair,sectionalPlaidChair,oldChair1,officeChair01,barStool,chairWood01,parkBench,churchPew,chairCamping,chairFoldingMetalUnfolded" />
 			<property name="LoungeBlocksExclude" value="oldChair1Broken,churchPewPile" />
 			<property name="LoungeTvBlocks" value="scTv" />

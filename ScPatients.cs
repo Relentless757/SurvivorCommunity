@@ -450,18 +450,32 @@ namespace SurvivorCommunity
             catch (Exception e) { ScLog.Once("patients-tick", e); }
         }
 
-        /// <summary>The awake enemies around the Infirmary's site this pass (FightMeters from a body is a fight).</summary>
+        /// <summary>
+        /// The awake enemies around the Infirmary's site this pass (FightMeters from a body is a fight). Round BX1: an area set by
+        /// hand is searched as its own cells plus twice FightMeters sideways and FightMeters up or down; the default square as before.
+        /// </summary>
         private static void ScanFoes(World w)
         {
             foes.Clear();
             FacState s = ScFacilityKinds.State(ScInfirmary.Id);
             if (s == null || !s.HasSite) return;
             FacDef d = ScFacilityKinds.Def(ScInfirmary.Id);
-            float half = (d != null ? d.Radius() : ScConfig.InfirmaryRadius) + FightMeters * 2f;
-            float span = (d != null ? d.Span() : 4) + FightMeters;
-            Vector3 c = new Vector3(s.Anchor.x + 0.5f, s.Anchor.y, s.Anchor.z + 0.5f);
+            Bounds around;
+            if (s.Custom)
+            {
+                around = new Bounds();
+                around.SetMinMax(new Vector3(s.Box.X1 - FightMeters * 2f, s.Box.Y1 - FightMeters, s.Box.Z1 - FightMeters * 2f),
+                                 new Vector3(s.Box.X2 + 1f + FightMeters * 2f, s.Box.Y2 + 1f + FightMeters, s.Box.Z2 + 1f + FightMeters * 2f));
+            }
+            else
+            {
+                float half = (d != null ? d.Radius() : ScConfig.InfirmaryRadius) + FightMeters * 2f;
+                float span = (d != null ? d.Span() : 4) + FightMeters;
+                Vector3 c = new Vector3(s.Anchor.x + 0.5f, s.Anchor.y, s.Anchor.z + 0.5f);
+                around = new Bounds(c, new Vector3(half * 2f, span * 2f, half * 2f));
+            }
             scratch.Clear();
-            w.GetEntitiesInBounds(typeof(EntityAlive), new Bounds(c, new Vector3(half * 2f, span * 2f, half * 2f)), scratch);
+            w.GetEntitiesInBounds(typeof(EntityAlive), around, scratch);
             foreach (Entity e in scratch)
             {
                 EntityAlive a = e as EntityAlive;

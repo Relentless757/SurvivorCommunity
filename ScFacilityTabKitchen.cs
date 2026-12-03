@@ -35,10 +35,10 @@ namespace SurvivorCommunity
                 Icon = "ui_game_symbol_cookware",
                 Status = level > 0 ? Fmt("scUiFacKitchenRow", level, pct) : L(s.HasSite ? "scUiFacKitchenSmall" : "scUiFacKitchenNone"),
                 StatusColor = level > 0 ? Good : s.HasSite ? Warn : Off,
-                Sub = tooFar.Length > 0 ? Fmt("scUiFacTooFar", tooFar) : L("scUiFacKitchenSub"),
+                Sub = tooFar.Length > 0 ? Fmt(s.Custom ? "scUiFacOutside" : "scUiFacTooFar", tooFar) : L("scUiFacKitchenSub"),
             };
             e.Fact("scUiFacLevel", LevelText(level, bought, top), level > 0 ? (level < bought ? Warn : Body) : bought > 1 ? Warn : Off);
-            e.Fact("scUiFacKitchenStoves", stovesFar > 0 ? Fmt("scUiFacPiecesFar", stovesIn, stovesFar) : N(stovesIn),
+            e.Fact("scUiFacKitchenStoves", stovesFar > 0 ? Fmt(s.Custom ? "scUiFacPiecesOutside" : "scUiFacPiecesFar", stovesIn, stovesFar) : N(stovesIn),
                    stovesFar > 0 ? Warn : stovesIn > 0 ? Body : Off);
             e.Fact("scUiFacFeast", FeastStatus(), FeastStatusColor());
             e.Fact("scUiFacRation", RationStatus(), RationStatusColor());
@@ -47,6 +47,7 @@ namespace SurvivorCommunity
             int[] steps = ScConfig.KitchenLevelStoves, speed = ScConfig.KitchenSpeed;
             about.Append(Fmt("scUiFacKitchenAbout", ScConfig.KitchenRadius, ScConfig.FacilitySpan, At(steps, 0), At(steps, 1), At(steps, 2),
                              Math.Max(1, ScConfig.KitchenFridgeFromLevel)));
+            if (s.Custom) about.Append('\n').Append(ScFacilityArea.AboutText(s));      // round BX1: the area set by hand
             about.Append('\n').Append(Fmt("scUiFacKitchenSpeedAbout", At(speed, 0), At(speed, 1), At(speed, 2),
                                           ScConfig.CookSpeedPerLevel.ToString("0.#", CultureInfo.InvariantCulture)));
             Member cook;
@@ -54,7 +55,7 @@ namespace SurvivorCommunity
             if (cook != null && cookLevel > 0)
                 about.Append(' ').Append(Fmt("scUiFacKitchenCook", cook.Name, cookLevel,
                                              ScKitchen.CookPercent(true, true, cookLevel, ScConfig.CookSpeedPerLevel).ToString("0.#", CultureInfo.InvariantCulture)));
-            if (tooFar.Length > 0) about.Append('\n').Append(Fmt("scUiFacKitchenFarAbout", tooFar));
+            if (tooFar.Length > 0) about.Append('\n').Append(Fmt(s.Custom ? "scUiFacOutsideAbout" : "scUiFacKitchenFarAbout", tooFar));
             if (unpowered.Length > 0) about.Append('\n').Append(Fmt("scUiFacKitchenOffAbout", unpowered));
             about.Append('\n').Append(KitchenNext(s, bought, top, c));
             about.Append('\n').Append(Fmt("scUiFacKitchenCampfires", partStations ? Fmt("scUiFacCountPart", fires) : N(fires)));

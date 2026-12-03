@@ -40,6 +40,36 @@ namespace SurvivorCommunity
             HookOptional("btnFacPrev", () => TurnFacilities(-1));
             HookOptional("btnFacNext", () => TurnFacilities(1));
             for (int k = 0; k < FacilityActionSlots; k++) { int slot = k; HookOptional("btnFacDo" + (k + 1), () => OnFacilityDo(slot)); }
+            HookOptional("btnFacArea", OnFacilityArea);          // round BX1: the area editor (its own small button: no free action slot)
+        }
+
+        /// <summary>
+        /// Round BX1: Edit area - the selected boxed facility's area editor (XUiC_ScFacilityArea.Begin, on this machine: no server
+        /// call until the editor's preview or save). The community window closes first; a reason (not in the home zone) shows here.
+        /// </summary>
+        private void OnFacilityArea()
+        {
+            try
+            {
+                FacilityEntry sel = FacilitySelected;
+                if (sel == null || !FacilityAreaShown(sel)) return;
+                EntityPlayerLocal p = Player;
+                if (p == null) return;
+                if (!ScZone.Contains(p.GetBlockPosition())) { facMessage = Localization.Get("scFacAreaNotHome"); RefreshBindings(); return; }
+                Close();
+                string why;
+                if (!XUiC_ScFacilityArea.Begin(p, sel.Key, out why)) ScCommunity.Tell(p, why, "ui_denied");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("community-facility-area", e);
+            }
+        }
+
+        /// <summary>Round BX1: Edit area shows for the five boxed facilities, with a home (not for a personal record).</summary>
+        private static bool FacilityAreaShown(FacilityEntry e)
+        {
+            return e != null && ScRegistry.Ready && ScRegistry.Community.HasHome && ScFacilityArea.Boxed(ScFacilityKinds.Def(e.Key));
         }
 
         /// <summary>OnOpen: no message, no pick, the first page (the selection is kept).</summary>
@@ -209,7 +239,7 @@ namespace SurvivorCommunity
         /// <summary>
         /// tabfacilities, facilitycount, facsummary, the rows fac&lt;1..8&gt;&lt;visible|selected|name|icon|status|statuscolor&gt;,
         /// the pager, and the detail: facname, facicon, facsub, facabout, facfact&lt;1..4&gt;[label|color|visible],
-        /// facdo&lt;1..3&gt;&lt;label|color|visible&gt;, facactionsvisible, facmessage.
+        /// facdo&lt;1..3&gt;&lt;label|color|visible&gt;, facactionsvisible, facmessage; round BX1: facareavisible.
         /// </summary>
         private bool FacilityBinding(string name, ref string value)
         {
@@ -239,6 +269,7 @@ namespace SurvivorCommunity
                 case "facabout": value = sel != null ? sel.About : Localization.Get("scUiFacSelectHint"); return true;
                 case "facactionsvisible": value = (sel != null && sel.Actions.Count > 0).ToString(); return true;
                 case "facmessage": value = facMessage ?? ""; return true;
+                case "facareavisible": value = FacilityAreaShown(sel).ToString(); return true;        // round BX1: Edit area
             }
             // the rows: fac<1..8><field>
             if (name.Length > 4 && name[3] >= '1' && name[3] <= '0' + FacilitySlots)

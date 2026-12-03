@@ -176,6 +176,8 @@ namespace SurvivorCommunity
                     // round HM1 (final round): a waiting sc ui move decided on the first frame after the console closes - here, not
                     // from the HUD panels, whose group the ESC menu and dialogs close (a float test a frame while nothing waits)
                     try { XUiC_ScHudMove.FrameTick(); } catch (Exception e) { ScLog.Once("hud-move-tick", e); }
+                    // round BX1: the facility area editor's draft - its outline, its debounced preview, its end (a bool test while none is open)
+                    try { XUiC_ScFacilityArea.FrameTick(); } catch (Exception e) { ScLog.Once("area-editor-tick", e); }
 #endif
                 });
                 ModEvents.WorldShuttingDown.RegisterHandler((ref ModEvents.SWorldShuttingDownData _d) =>
@@ -199,6 +201,7 @@ namespace SurvivorCommunity
                     ScRadioTalk.Reset();                     // R2: no runner's line left playing or queued into the menu
                     ScRunnerCall.Reset();                    // round 29b: no runner's call for help (or its marker) into the next world
                     XUiC_ScHudMove.DropRequest();            // round HM1 (fix round): a waiting sc ui move never opens in the next world
+                    try { XUiC_ScFacilityArea.DropDraft(); } catch (Exception e) { ScLog.Once("area-editor-drop", e); }   // round BX1: no draft or outline into the next world
 #endif
                     // round 30 review M2: streamer names on bodies the save will not keep go back to the list, before the last save
                     ScStreamerNames.OnWorldShuttingDown();
