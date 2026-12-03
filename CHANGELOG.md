@@ -5,9 +5,12 @@
   the treadmill; it faces you when placed. It trains **Fighting and Cardio, half and half**, both in the gym's daily XP and
   on **Assign** (Both). A resident assigned to it stands in front of the bag or beside it, never behind the post while
   another side is free, and hits it with her melee weapon or bare hands without damaging it; your own hits damage it like
-  any block. A resident who holds a gun swaps it for her melee weapon (or bare hands) at the bag and gets the gun back when
-  the session ends, however it ends. The bag **sways on its chains** when anyone hits it (a few degrees, away from the
-  hit), and every player near it sees the same. Pick it up to move it.
+  any block. A resident who holds a gun swaps it for her melee weapon (or bare hands) at the bag and gets her gun back when
+  the session ends - finished, stopped or cut short, even across a save and reload. She keeps what she holds instead when
+  something else changed her hand in between (a fight, you, or the NPC framework's night torch) or the gun would not go
+  back after three tries; if you changed her weapon pair meanwhile, she gets the pair's gun, and nothing when the pair has
+  none. The bag **sways on its chains** when anyone hits it (a few degrees, away from the hit), and every player near it
+  sees the same. Pick it up to move it.
 - **Edit a facility's area:** the Lounge, Kitchen, Infirmary, Gym and Range rows of the Facilities tab have a small **Edit
   area** button. Standing in your home zone, press it to set which blocks count as that facility: a window with - and + for
   each side (shift-click: 5) shows the area's size and what it would count, and an outline in the world, seen through walls

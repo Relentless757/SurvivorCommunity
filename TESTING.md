@@ -145,8 +145,14 @@ tall), placed with Gym Equipment (its fourth shape, after the treadmill). A resi
 (`TrainAim`) and stands in front of it or beside it, not behind the post unless no other side is free.
 Part 2 (the user's decisions on part 1): the icon is now a render of the model; the maps are the source's full 2048; a
 resident who holds a gun swings at the bag with her pair's melee weapon (bare hands when she has none) and gets the gun back
-when the session ends, however it ends; and the bag **sways** on its chains when hit (a damped swing of a few degrees, away
+when the session ends, whichever way it ends - but not when something else changed her hand in between (a fight, you, or
+0-XNPCCore's night torch: she keeps what she holds) or the equip refused the gun 3 times, and when her pair changed she gets
+the pair's gun (nothing if it has none); and the bag **sways** on its chains when hit (a damped swing of a few degrees, away
 from the hitter, still again in about two seconds), seen by every player near it.
+Review fixes (after Fable's review of part 2): a bag-hit package with an infinite number is refused like a NaN, the server
+takes bag hits only from a client with SC's protocol and at most 20 a second from each, a guard gets her gun back after the
+bag (it was given up on watch), the give-back draws only her current pair's gun, a pooled (inactive) model is not swayed,
+and a gun whose name a save cannot hold is not swapped at all.
 Built on branch `pb1` (from `port-3.4` 8a38a884); **not deployed**. Protocol **18** (a new package, `NetPackageScBagHit`, and
 a field at the end of a member's `train=`); no Harmony change: 274 targets. Checked offline (`pb1h`; the earlier harnesses
 with the bag's and protocol 18's expectations updated). **What only the game can show:** the model's size, facing and look,
@@ -183,6 +189,13 @@ with no melee weapon; F1 console; `sc give mats 30`)
 - [ ] **No melee weapon:** the same with the resident whose pair has no melee weapon: at the bag she puts the gun away and
       punches the bag bare-handed; the gun is back when the session ends. (If she never punches, write down what she holds:
       the bare-hands equip is 0-XNPCCore's own, untested here.)
+- [ ] **On watch, and a changed pair** (review fixes): stop the gun-holder's session with `sc facility train stop <name>` and
+      at once `sc watch assign <post> <name>`: she ends up on watch with her gun in her hand, not the melee weapon (`sc xnpc`
+      counts `x5-gym-bag-back`, and `x5-gym-bag-back-watch` when the give-back came on watch). Again, but while she swings
+      put another gun on her Ranged slot (her inventory panel), then stop the session: she draws the new gun, not the old one
+      (`x5-gym-bag-back-pair`; if the panel already put the new gun in her hand, she just keeps it and the give-back counts
+      as given up - also fine). Once more with her Ranged slot emptied: she keeps the melee weapon and `sc facility train`
+      counts a give-back given up.
 - [ ] **Save and quit:** while the gun-holder is at the bag swinging her melee weapon, save and quit to the menu, load
       again: the session goes on and at its end the gun comes back. Again, but stop her session with `sc facility train stop
       <name>` and quit within a second: after loading, her gun comes back.
@@ -203,7 +216,7 @@ with no melee weapon; F1 console; `sc give mats 30`)
       they were silent): place and pick up a Radio Station, an Appliance Plug and an X-Ray Viewer: each makes the appliance
       sound the game console makes.
 - [ ] `sc facility train` ends its first lines with "bag sway (round PB1): ..." - after a few hits, "hit(s) worked out here"
-      and "shown here" have counted them and "with no model here" / "with no Swing child" are 0.
+      and "shown here" have counted them and "with no model here" / "with no Swing child" / "with the model inactive" are 0.
 
 **Multiplayer** (a dedicated server and two clients, all on this build; then a listen host and a client)
 - [ ] The client places a bag from Gym Equipment and sees it as the host does; the client's Gym row counts it; a resident
@@ -212,7 +225,8 @@ with no melee weapon; F1 console; `sc give mats 30`)
       moment later; the trainee's swings sway it on both clients. On a listen host, the host's hits sway it for the client and
       the client's for the host. Client B far away (more than 96 m) sees nothing, and the bag hangs straight when B comes back.
 - [ ] **The dedicated server** logs no error about the bag, and its `sc facility train` shows "shown here 0" (no models
-      there) while "sent to clients" counts.
+      there) while "sent to clients" counts. Two clients punching the bag as fast as they can: "taken from clients" counts
+      their hits with "0 refused, 0 over the rate" (the server takes up to 20 a second from each), and both see the sway.
 - [ ] **The swap on a server:** a gun-holder assigned from a client takes her melee weapon at the bag and gets the gun back at
       the end; the clients see the same weapon in her hand as the host.
 - [ ] **An older client** (protocol 17) joining this server: SC's hello logs the protocol mismatch as before; the bag still

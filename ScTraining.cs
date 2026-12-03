@@ -177,7 +177,8 @@ namespace SurvivorCommunity
             public int Spent, Taken;
             /// <summary>
             /// Round PB1 part 2: the item she held before a bag session put her pair's melee weapon (or bare hands) in her hand (ScArms.GymDraw) - her gun,
-            /// to go back at the session's end, whatever ends it (ScArms.GymBack; "": none). It outlives the session (Kind None), so a
+            /// to go back at the session's end, whichever way it ends (ScArms.GymBack; "": none) - her current pair's gun, and not when
+            /// her hand changed meanwhile, her pair has no gun now, or the equip refused it 3 times. It outlives the session (Kind None), so a
             /// session that ended while she was away from the player still gives it back. Saved: a gym session's field 10, a no-session
             /// value's field 3 (an older build ignores both).
             /// </summary>
@@ -415,11 +416,44 @@ namespace SurvivorCommunity
             return s.Back;
         }
 
+        /// <summary>
+        /// Pure (round PB1 part 2's review, a nit): an item name train= can hold as the give-back and read back the same - not empty,
+        /// no ':' (its field separator), ';' or '=' (the save line's, which ScRegistry.Clean rewrites), no line break, no space at
+        /// either end (Parse trims). ScArms.GymDraw makes no swap for a gun that fails it, so no swap goes without its give-back.
+        /// </summary>
+        public static bool Savable(string item)
+        {
+            return !string.IsNullOrEmpty(item) && item.IndexOfAny(Unsavable) < 0 && item.Trim().Length == item.Length;
+        }
+
+        private static readonly char[] Unsavable = { ':', ';', '=', '\r', '\n' };
+
+        /// <summary>
+        /// Pure (round PB1 part 2's review, minor 4): the gun the give-back draws - always her current pair's ranged weapon
+        /// (pairRanged; null or "": her pair has none). The one the bag's swap took (back), or, when her pair changed during the
+        /// session, the pair's new one (other = true): never an item outside her current pair, which SCore's equip by name could
+        /// look for in an inventory that no longer holds it. Null when her pair has no gun now: the give-back is dropped.
+        /// </summary>
+        public static string BackChoice(string back, string pairRanged, out bool other)
+        {
+            other = false;
+            if (string.IsNullOrEmpty(back) || string.IsNullOrEmpty(pairRanged)) return null;
+            other = !string.Equals(back, pairRanged, StringComparison.OrdinalIgnoreCase);
+            return pairRanged;
+        }
+
         /// <summary>Round PB1 part 2 (ScArms.GymDraw): her pair's melee weapon (or bare hands) is in her hand for the bag; held is what goes back. Saved.</summary>
         public static void NoteDrawn(Member m, string held)
         {
             Session s = m != null ? m.Train : null;
-            if (s == null || string.IsNullOrEmpty(held) || held.IndexOf(':') >= 0) return;
+            if (s == null) return;
+            if (!Savable(held))
+            {
+                // GymDraw checks the name before it swaps; this is the net under it (the review's nit: never silent)
+                ScLog.Once("training-back-unsavable", "training: " + m.Name + "'s give-back after the bag not noted: the item's name (" + (held ?? "none")
+                           + ") cannot be saved in train= (logged once)");
+                return;
+            }
             if (s.Back.Length == 0) s.Back = held;       // a second draw in the same session (after a fight) keeps the first gun
             bagDraws++;
             ScRegistry.SaveAtomic();
@@ -1883,7 +1917,8 @@ namespace SurvivorCommunity
         /// The task, at a bag: one swing (EntityAlive.Attack(false) / Attack(true), SCore's pair) each SwingSeconds - only with a melee
         /// weapon or bare hands in her hand, and nobody else within SwingClearMeters of the bag. Round PB1 part 2: a resident holding
         /// her gun gets her pair's melee weapon for the session once she stands at the bag (ScArms.GymDraw, from the hand rule) -
-        /// bare hands when her pair has none - and her gun back at its end, whatever ends it (ScArms.GymBack); until the swap she
+        /// bare hands when her pair has none - and her pair's gun back at its end (ScArms.GymBack: not when her hand changed in between,
+        /// her pair has no gun now, or the equip refused it 3 times); until the swap she
         /// does not swing (the session pays the same). The bag takes no damage from her (BlockScPunchingBag), the
         /// weapon no wear (put back after each swing), and each swing sways the bag (ScBagSway.TraineeSwing).
         /// </summary>

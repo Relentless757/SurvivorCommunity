@@ -783,9 +783,10 @@ resident at home; pick one who is training (on either row) to stop her.
   raises it; a Brawler learns Fighting faster. At a **punching bag** she stands in front of the bag or beside it (behind the
   post only when no other side is free) and hits it every second and a half while nobody else is within a few steps of it.
   If she holds a gun or a bow, she puts it away at the bag and swings with her melee weapon (bare hands if she has none),
-  and when the session ends - finished, stopped, or cut short - the gun goes back in her hand, even after a save and
-  reload. At the weights and the treadmill her weapon stays out of sight unless something puts her on guard (an enemy in
-  sight, a reload), and at the range her gun is up.
+  and when the session ends - finished, stopped, or cut short - her pair's gun goes back in her hand, even after a save and
+  reload (not if something else changed her hand in between, such as a fight or the NPC framework's night torch: then she
+  keeps what she holds). At the weights and the treadmill her weapon stays out of sight unless something puts her on
+  guard (an enemy in sight, a reload), and at the range her gun is up.
 - **At the range:** she needs a firearm with ammo (or a bow or a crossbow, below; not a launcher) and a free target with a
   lane. With a firearm, **2 Ammo bundles** leave the stockpile at once and become rounds of her gun's ammo at its value (444 rounds of 9mm Ammo, 400
   of .44 Magnum Ammo); the points left over go to the stockpile's open bundle. She fires them in **strings of 30**, by day

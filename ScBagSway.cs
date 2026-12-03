@@ -23,7 +23,9 @@ namespace SurvivorCommunity
     /// tells the server; the server sways its own copy (never on a dedicated server: it has no models) and sends the hit to every
     /// other client with SC's protocol whose player is within RelayMeters of the bag. Nothing the game already sends carries it: a
     /// trainee's swing changes no block (it deals no damage), and a player's hit changes the block's damage but not where it came
-    /// from or how hard.
+    /// from or how hard. The review's fixes (minors 1 and 2): a package's numbers must be finite (Sane: no NaN, no infinity, a
+    /// direction that has one) on both ends, the server takes hits only from a client that said hello with this protocol, and at
+    /// most SenderPerSecond from each (Allow: a token bucket; the rest dropped, said once per sender).
     ///
     /// The cost: nothing at rest. The component goes onto a bag's Swing at its first hit and turns itself off (enabled = false: no
     /// Update) once it is still; a hit only looks up the block's model (Chunk.GetBlockEntity) and turns it on. A model is pooled and
@@ -49,6 +51,8 @@ namespace SurvivorCommunity
         public const float RelayMeters = 96f;
         /// <summary>A trainee's swing lands this long after it starts: the bag sways then.</summary>
         public const float SwingImpactSeconds = 0.35f;
+        /// <summary>The server takes at most this many hits a second from one client (a token bucket SenderBurst deep); the rest are dropped.</summary>
+        public const float SenderPerSecond = 20f, SenderBurst = 20f;
 
         /// <summary>The start speed (degrees a second) that peaks at one degree: the damped pendulum's peak from rest is speed x this.</summary>
         public static readonly float SpeedPerDeg = 1f / PeakPerSpeed(Omega, Zeta);
@@ -57,7 +61,45 @@ namespace SurvivorCommunity
         private Vector2 angle, speed;
         private float since;
 
-        private static int hitsHere, trainee, sent, relayed, taken, refused, shown, noModel, noSwing;
+        private static int hitsHere, trainee, sent, relayed, taken, refused, flooded, shown, noModel, noSwing, inactive;
+
+        /// <summary>The server's allowance per client (entity id): what is left of its bucket and when it was topped up. Reset per world.</summary>
+        private sealed class Allowance { public float Tokens, At; }
+        private static readonly System.Collections.Generic.Dictionary<int, Allowance> allowances = new System.Collections.Generic.Dictionary<int, Allowance>();
+
+        /// <summary>Pure: a number (neither NaN nor an infinity).</summary>
+        public static bool Finite(float f)
+        {
+            return !float.IsNaN(f) && !float.IsInfinity(f);
+        }
+
+        /// <summary>
+        /// Pure (the review's minor 1): a hit's direction and kick as a package carries them, made safe to show - the direction
+        /// unit length, the kick within 0 to MeleeMaxDeg. False (refused) for any value that is not finite, or a direction too
+        /// short to have one (its length is checked too: finite parts can still overflow it).
+        /// </summary>
+        public static bool Sane(ref Vector2 dir, ref float kick)
+        {
+            if (!Finite(dir.x) || !Finite(dir.y) || !Finite(kick)) return false;
+            float m = dir.magnitude;
+            if (!Finite(m) || m < 0.01f) return false;
+            dir /= m;
+            kick = Mathf.Clamp(kick, 0f, MeleeMaxDeg);
+            return true;
+        }
+
+        /// <summary>
+        /// Pure (the review's minor 2): a token bucket - SenderBurst deep, refilled at SenderPerSecond. True when a package at now
+        /// fits (it takes a token), false when it is over the rate (nothing taken). A clock that went back refills nothing.
+        /// </summary>
+        public static bool Allow(ref float tokens, ref float at, float now)
+        {
+            if (now > at) tokens = Mathf.Min(SenderBurst, tokens + (now - at) * SenderPerSecond);
+            at = now;
+            if (tokens < 1f) return false;
+            tokens -= 1f;
+            return true;
+        }
 
         /// <summary>Pure: a damped pendulum's peak angle from rest per unit of start speed.</summary>
         public static float PeakPerSpeed(float omega, float zeta)
@@ -103,6 +145,7 @@ namespace SurvivorCommunity
 
         public void Push(Vector2 dir, float kickDeg)
         {
+            if (!Finite(dir.x) || !Finite(dir.y) || !Finite(kickDeg)) return;     // the review's minor 1: never a NaN pose
             speed += dir * (kickDeg * SpeedPerDeg);
             since = 0f;
             if (!enabled) enabled = true;
@@ -114,7 +157,8 @@ namespace SurvivorCommunity
             if (dt <= 0f) return;
             Step(ref angle, ref speed, dt);
             since += dt;
-            if ((angle.sqrMagnitude < RestDeg * RestDeg && speed.sqrMagnitude < RestDegPerSecond * RestDegPerSecond) || since > MaxSeconds)
+            if (!Finite(angle.x) || !Finite(angle.y) || !Finite(speed.x) || !Finite(speed.y)          // never a NaN pose (the review's minor 1)
+                || (angle.sqrMagnitude < RestDeg * RestDeg && speed.sqrMagnitude < RestDegPerSecond * RestDegPerSecond) || since > MaxSeconds)
             {
                 Still();
                 enabled = false;
@@ -223,30 +267,47 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>NetPackageScBagHit on the server: a client's hit - taken from a client near a real bag, with a sane kick - shown and sent on.</summary>
+        /// <summary>
+        /// NetPackageScBagHit on the server: a client's hit - taken only from a remote client that said hello with SC's protocol
+        /// (ScNet.ClientMatches, as ScLooks.OnLookRequest checks it), within its allowance (Allow: SenderPerSecond; the rest dropped,
+        /// said once per sender), with finite numbers (Sane), at a real bag it stands near - then shown and sent on.
+        /// </summary>
         public static void FromClient(ClientInfo sender, Vector3i parent, Vector2 dir, float kick)
         {
             World w = GameManager.Instance != null ? GameManager.Instance.World : null;
-            EntityPlayer p = w != null && sender != null ? w.GetEntity(sender.entityId) as EntityPlayer : null;
-            if (p == null || !IsBag(w, parent) || float.IsNaN(kick) || float.IsNaN(dir.x) || float.IsNaN(dir.y)
+            EntityPlayer p = w != null && sender != null ? ScPlayers.ByEntity(sender.entityId) : null;
+            if (p == null || p is EntityPlayerLocal || !ScNet.ClientMatches(p)) { refused++; return; }
+            if (!Allowed(p.entityId))
+            {
+                flooded++;
+                ScLog.Once("bag-sway-flood-" + p.entityId, "bag sway: " + p.PlayerDisplayName + " (entity " + p.entityId + ") sent more than "
+                           + SenderPerSecond.ToString("0", CultureInfo.InvariantCulture) + " bag hits a second; the extra ones are dropped (said once per sender)");
+                return;
+            }
+            if (!Sane(ref dir, ref kick) || !IsBag(w, parent)
                 || (p.position - new Vector3(parent.x + 0.5f, parent.y + 1f, parent.z + 0.5f)).sqrMagnitude > RelayMeters * RelayMeters)
             {
                 refused++;
                 return;
             }
-            float m = dir.magnitude;
-            if (m < 0.01f) { refused++; return; }
             taken++;
-            Spread(parent, dir / m, Mathf.Clamp(kick, 0f, MeleeMaxDeg), sender.entityId);
+            Spread(parent, dir, kick, p.entityId);
         }
 
-        /// <summary>NetPackageScBagHit on a client: the server's word of a hit.</summary>
+        /// <summary>The server's allowance for this client now (real time; a full bucket for one it has not seen).</summary>
+        private static bool Allowed(int entityId)
+        {
+            float now = Time.realtimeSinceStartup;
+            Allowance a;
+            if (!allowances.TryGetValue(entityId, out a)) allowances[entityId] = a = new Allowance { Tokens = SenderBurst, At = now };
+            return Allow(ref a.Tokens, ref a.At, now);
+        }
+
+        /// <summary>NetPackageScBagHit on a client: the server's word of a hit (finite numbers only: Sane).</summary>
         public static void FromServer(Vector3i parent, Vector2 dir, float kick)
         {
-            if (float.IsNaN(kick) || float.IsNaN(dir.x) || float.IsNaN(dir.y)) return;
-            float m = dir.magnitude;
-            if (m < 0.01f) return;
-            Show(parent, dir / m, Mathf.Clamp(kick, 0f, MeleeMaxDeg));
+            if (!Sane(ref dir, ref kick)) return;
+            Show(parent, dir, kick);
         }
 
         private static bool IsBag(World w, Vector3i parent)
@@ -255,9 +316,13 @@ namespace SurvivorCommunity
             return !bv.ischild && bv.Block is BlockScPunchingBag;
         }
 
-        /// <summary>This machine's model of the bag at parent sways (not found: not built here, or picked up - nothing to do).</summary>
+        /// <summary>
+        /// This machine's model of the bag at parent sways (not found: not built here, or picked up - nothing to do). A model that is
+        /// not active (in the pool) is left alone: its component would start with no OnDisable to come and play a stale sway later.
+        /// </summary>
         private static void Show(Vector3i parent, Vector2 dir, float kick)
         {
+            if (!Finite(dir.x) || !Finite(dir.y) || !Finite(kick)) return;       // the review's minor 1
             try
             {
                 World w = GameManager.Instance != null ? GameManager.Instance.World : null;
@@ -266,6 +331,7 @@ namespace SurvivorCommunity
                 if (bed == null || !bed.bHasTransform || bed.transform == null) { noModel++; return; }
                 Transform swing = bed.transform.Find(SwingChild);
                 if (swing == null) { noSwing++; return; }        // a bundle from before the split
+                if (!swing.gameObject.activeInHierarchy) { inactive++; return; }
                 ScBagSway s = swing.GetComponent<ScBagSway>();
                 if (s == null) s = swing.gameObject.AddComponent<ScBagSway>();
                 s.Push(dir, kick);
@@ -289,14 +355,16 @@ namespace SurvivorCommunity
 
         public static void Reset()
         {
-            hitsHere = trainee = sent = relayed = taken = refused = shown = noModel = noSwing = 0;
+            hitsHere = trainee = sent = relayed = taken = refused = flooded = shown = noModel = noSwing = inactive = 0;
+            allowances.Clear();
         }
 
         public static string Report()
         {
             return "bag sway (round PB1): " + hitsHere + " hit(s) worked out here, " + trainee + " trainee swing(s), " + sent + " sent to the server, "
-                   + relayed + " sent to clients, " + taken + " taken from clients (" + refused + " refused), " + shown + " shown here ("
-                   + noModel + " with no model here, " + noSwing + " with no Swing child); kick " + MeleeDeg.ToString("0.#", CultureInfo.InvariantCulture)
+                   + relayed + " sent to clients, " + taken + " taken from clients (" + refused + " refused, " + flooded + " over the rate), "
+                   + shown + " shown here (" + noModel + " with no model here, " + noSwing + " with no Swing child, " + inactive + " with the model inactive); kick "
+                   + MeleeDeg.ToString("0.#", CultureInfo.InvariantCulture)
                    + "-" + MeleeMaxDeg.ToString("0.#", CultureInfo.InvariantCulture) + " deg melee, " + TraineeDeg.ToString("0.#", CultureInfo.InvariantCulture)
                    + " a trainee, " + RangedDeg.ToString("0.#", CultureInfo.InvariantCulture) + " ranged";
         }

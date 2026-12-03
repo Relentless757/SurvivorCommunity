@@ -6920,7 +6920,11 @@ new last field in a member's `train=`, the icon a render of the model, 2048 maps
 ### Part 2: the relaxed hand, the bag's melee swap, the sway
 
 The user's decisions on part 1 (2026-12-03): guns showed at home; at the bag a resident should swing her melee weapon; the
-bag should sway when hit; the icon the model's render; the source's full 2048 maps.
+bag should sway when hit; the icon the model's render; the source's full 2048 maps. Fable's review of part 2 (no major)
+asked for four fixes, folded into the notes below: a bag-hit package's numbers must be finite (an infinity got past the
+NaN check), the server checks the sender and rate-limits it, a guard gets her gun back after the bag (it was given up on
+watch), and the give-back draws only her current pair's gun; plus a pooled model is not swayed and a gun whose name a save
+cannot hold is not swapped.
 
 - **Why guns showed (findings):** `ScRelax` (X7: `sc_relaxed`, the hidden weapon and the arms-down hold types) is intact against
   3.4 and 0-XNPCCore 3.4.08 - the hold type goes through `_setInt`, the carry is written only on a change, nothing else writes
@@ -6938,18 +6942,27 @@ bag should sway when hit; the icon the model's render; the source's full 2048 ma
   `sc-melee-first`), or with no melee weapon in her pair bare hands (`TakeBare`: `meleeHandPlayer`, 0-XNPCCore's own bare-hand
   item, the way its torch and any-weapon code equip it), the hand clock allowing (`ScPosture.HandClockAllows`), checked by
   `EquipTook`. The gun's name is saved as `Session.Back` (`ScTraining.NoteDrawn`; a second draw in one session keeps the
-  first). `GymBack` runs from the None and Hold postures once `ScTraining.BackDue` names it - the session over, however it
-  ended (stopped, done, gone, away, any `Finish`), or ended while she was away - and she is free (no 0-XNPCCore bout, no
-  target, no practice bout): `DrawGun` for her pair's gun (attachments and all), else the equip by name with site
-  `sc-gun-first`. It gives up (`BackDone` with a reason, counted) when her hand no longer holds the melee weapon or bare
-  hands, when she is on watch (the watch keeps its gun), or after 3 refused equips `EquipBackoffSeconds` apart. Death or
-  leaving clears it (`OnGone`).
+  first). A gun whose name `train=` cannot hold (`ScTraining.Savable`: no `:`, `;`, `=`, line break or edge space) is not
+  swapped at all (logged once), so no swap goes without its give-back noted. `GymBack` runs from the None and Hold postures
+  once `ScTraining.BackDue` names it - the session over, however it ended (stopped, done, gone, away, any `Finish`), or
+  ended while she was away - and she is free (no 0-XNPCCore bout, no target, no practice bout): `DrawGun` for her current
+  pair's gun (attachments and all), and nothing else - `ScTraining.BackChoice` gives the gun taken, or the pair's new one
+  when her pair changed during the session (`x5-gym-bag-back-pair`), never an item outside her pair (SCore's equip by name
+  would look for it in an inventory that may no longer hold it). On watch too (Hold posture; `x5-gym-bag-back-watch`): she
+  holds the bag's melee weapon or bare hands, and a guard keeps a gun (`HoldHand`). It gives up (`BackDone` with a reason,
+  counted) when her hand no longer holds the melee weapon or bare hands (a fight, the player, or 0-XNPCCore's night torch
+  changed it), when her pair has no gun now, or after 3 refused equips `EquipBackoffSeconds` apart. Death or leaving
+  clears it (`OnGone`).
 - **Saved:** `train=` gains `Back` as a gym session's field 10 and a no-session record's field 3 (`none:<day>:<count>:<item>`),
   so a save and quit at any point keeps the give-back; `EncodeOf` keeps a record whose only content is a give-back. An older
   build reads both and ignores the extra field. A range session does not carry it: a give-back still due when she is put on
   the range is lost on a quit during that range session (the range draws her gun itself).
-- **Counts:** `x5-gym-bag-melee`, `x5-gym-bag-bare` and `x5-gym-bag-back` in X5's hook list; the training console's line
-  counts draws, backs and backs given up, and lists any give-back still due.
+- **Counts:** `x5-gym-bag-melee`, `x5-gym-bag-bare`, `x5-gym-bag-back`, `x5-gym-bag-back-pair` (her pair's new gun) and
+  `x5-gym-bag-back-watch` (given back on watch) in X5's hook list; the training console's line counts draws, backs and
+  backs given up, and lists any give-back still due.
+- **Checks:** `pb1h` (part 2 and its review fixes): the package's layout, the pendulum, the hookups, the saved give-back,
+  the swap's IL, `Sane` (NaN, both infinities and an overflowing length refused), `Allow` (the burst, the rate, a clock
+  that went back), `FromClient`'s sender check, `BackChoice` (the same gun, a changed pair, none) and `Savable`.
 - **The sway** (`ScBagSway`, a `MonoBehaviour` on the bundle's `Swing` child): a damped pendulum per bag, in degrees of the
   bottom's displacement along world X and Z: natural frequency 5.2 rad/s (a period of about 1.2 s), damping ratio 0.33 (5%
   left after about 1.75 s), semi-implicit Euler with dt capped at 0.05 s, the angle capped at 8 degrees. A kick is the peak
@@ -6969,13 +6982,21 @@ bag should sway when hit; the icon the model's render; the source's full 2048 ma
   or how hard. `Spread`: the machine shows it (never on a dedicated server: no models), then a client sends it to the server
   (once its hello matched and the server knows the package), and the server sends it to every client whose SC said hello
   with this protocol and whose player is within 96 m of the bag, never back to the client it came from. The server checks a
-  client's word (a bag at that cell, the client within 96 m, no NaN, the kick clamped to 5) before showing and relaying it.
+  client's word before showing and relaying it: the sender a remote client that said hello with this protocol
+  (`ScNet.ClientMatches`, as `ScLooks.OnLookRequest` does), within its allowance (`ScBagSway.Allow`: a token bucket per
+  client, 20 deep, 20 a second; the excess dropped and counted, logged once per sender), every number finite and the
+  direction long enough to have one (`ScBagSway.Sane`: no NaN, no infinity), a bag at that cell and the client within 96 m;
+  the kick clamped to 5. A client checks the server's word the same way (`Sane`), and `Push` and `Show` ignore a non-finite
+  direction or kick, so no NaN pose is ever set. The package needs no registering: the game finds every `NetPackage` class
+  by reflection (`ModApi` gained only `ScBagSway.Reset()`).
 - **Models come and go:** `Show` looks the bag up each time (`Chunk.GetBlockEntity`, `transform.Find("Swing")`): a bag picked
   up, not built on this machine, or built from a bundle before the split is simply not found (`noModel` / `noSwing`
   counts). Block models are pooled: `OnDisable` puts the Swing at rest, and `BlockScPunchingBag.OnBlockEntityTransformAfterActivated`
-  does too for a model out of the pool (not on a dedicated server, not for the child cell).
+  does too for a model out of the pool (not on a dedicated server, not for the child cell). A model that is not active (in
+  the pool) is not swayed (`inactive` count): its component would start with no `OnDisable` to come.
 - **Console:** `sc facility train` prints `ScBagSway.Report()` (this machine's counts: hits worked out here, trainee swings,
-  sent, relayed, taken and refused, shown, no model, no Swing child). `ScBagSway.Reset()` runs with the other per-world resets.
+  sent, relayed, taken, refused and over the rate, shown, no model, no Swing child, model inactive). `ScBagSway.Reset()`
+  runs with the other per-world resets and empties the per-client allowances.
 
 ## How it hangs together (for modders)
 

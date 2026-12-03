@@ -2010,7 +2010,8 @@ namespace SurvivorCommunity
         /// melee weapon through 0-XNPCCore's own equip (TakeMelee), the hand clock allowing, as the practice's swap back does; the
         /// gun is noted to go back at the session's end (ScTraining.NoteDrawn, saved). With no melee weapon in her pair she puts
         /// the gun away for bare hands (BareHand, through the same equip: 0-XNPCCore's own way to bare hands, as its torch and
-        /// any-weapon code do it). A melee weapon, bare hands, a torch or a job's tool are left as they are. True when it swapped.
+        /// any-weapon code do it). A melee weapon, bare hands, a torch or a job's tool are left as they are, and so is a gun whose
+        /// name train= cannot hold (ScTraining.Savable; logged once): no swap without its give-back noted. True when it swapped.
         /// Counted.
         /// </summary>
         private static bool GymDraw(AvatarSdcsNpcController c, EntityAlive e, Watch st, float now)
@@ -2020,6 +2021,13 @@ namespace SurvivorCommunity
             string was = HeldItemName(e);
             Loadout l = ScLoadout.Current(e);
             if (was == null || l == null || now < st.MeleeBackoffUntil) return false;
+            if (!ScTraining.Savable(was))
+            {
+                // the review's nit: a name train= cannot hold would be swapped away with no give-back noted - no swap for it
+                ScLog.Once("arms-gym-bag-name-" + was, ScCommunity.DisplayName(e) + " (" + e.entityId + "): no melee swap at the bag for the " + was
+                           + ": its name cannot be saved for the give-back (it holds ':', ';', '=' or a line break) - she keeps it (logged once)");
+                return false;
+            }
             bool bare = string.IsNullOrEmpty(l.Melee);
             string melee = bare ? BareHand : l.Melee;
             if (!ScPosture.HandClockAllows(e, now)) { ScPosture.NoteHeld(e); return false; }
@@ -2068,10 +2076,13 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round PB1 part 2: her bag session is over - stopped, done, refused or gone, or ended while she was away; the give-back is
         /// saved (ScTraining.Session.Back), so a quit and a reload keep it - and once she is free (no fight posture, no target, no
-        /// 0-XNPCCore close-melee bout, no practice bout) the gun she held goes back through 0-XNPCCore's own equip (GiveBack), the
-        /// hand clock allowing. Given up - she keeps what she holds - when her hand no longer holds her pair's melee weapon or bare
-        /// hands (a fight or you changed it), she is on watch (the watch keeps its own gun), or the equip refused it GymBackTries
-        /// times. Not while a new bag session runs (BackDue). True when it swapped. Counted.
+        /// 0-XNPCCore close-melee bout, no practice bout) her pair's gun goes back in her hand as DrawGun draws it (0-XNPCCore's own
+        /// equip, its attachments too), the hand clock allowing. On watch too (the review's minor 3): she holds the bag's melee
+        /// weapon or bare hands, and a guard keeps a gun (HoldHand). Only ever her current pair's gun (the review's minor 4,
+        /// ScTraining.BackChoice): the one taken, or the pair's new one if her pair changed during the session. Given up - she
+        /// keeps what she holds - when her hand no longer holds her pair's melee weapon or bare hands (a fight, you, or
+        /// 0-XNPCCore's night torch changed it), her pair has no gun now, or the equip refused it GymBackTries times. Not while a
+        /// new bag session runs (BackDue). True when it swapped. Counted.
         /// </summary>
         private static bool GymBack(AvatarSdcsNpcController c, EntityAlive e, Watch st, bool bout, float now)
         {
@@ -2087,32 +2098,24 @@ namespace SurvivorCommunity
                 ScTraining.BackDone(m, "her hand changed since (" + (held ?? "nothing") + ")");
                 return false;
             }
-            if (ScWatch.Guarding(e.entityId)) { ScTraining.BackDone(m, "on watch: the watch keeps its own gun"); return false; }
+            bool other;
+            string gun = ScTraining.BackChoice(back, l.HasRanged ? l.Ranged : null, out other);
+            if (gun == null) { ScTraining.BackDone(m, "the " + back + " is not in her weapon pair now, and the pair has no gun"); return false; }
             if (now < st.GunBackoffUntil) return false;
             if (!ScPosture.HandClockAllows(e, now)) { ScPosture.NoteHeld(e); return false; }
-            if (!GiveBack(c, e, l, back, st, now))
+            if (!DrawGun(c, e, l, st, now))
             {
                 st.GunBackoffUntil = Mathf.Max(st.GunBackoffUntil, now + EquipBackoffSeconds);     // the tries EquipBackoffSeconds apart
-                if (++st.GymBackFails >= GymBackTries) { st.GymBackFails = 0; ScTraining.BackDone(m, "the equip refused the " + back + " " + GymBackTries + " times"); }
+                if (++st.GymBackFails >= GymBackTries) { st.GymBackFails = 0; ScTraining.BackDone(m, "the equip refused the " + gun + " " + GymBackTries + " times"); }
                 return false;
             }
             st.GymBackFails = 0;
             ScTraining.BackDone(m, null);
-            ScPosture.NoteSwap(e, back, true, false);
-            Patches_Xnpc.Count("x5-gym-bag-back");
+            ScPosture.NoteSwap(e, gun, true, false);
+            Patches_Xnpc.Count(other ? "x5-gym-bag-back-pair" : "x5-gym-bag-back");
+            if (ScWatch.Guarding(e.entityId)) Patches_Xnpc.Count("x5-gym-bag-back-watch");
+            if (other) ScLog.Verbose(ScCommunity.DisplayName(e) + " (" + e.entityId + "): her pair's " + gun + " back after the bag (the " + back + " is not in her pair now)");
             return true;
-        }
-
-        /// <summary>Round PB1 part 2: the item back in her hand - her pair's gun as DrawGun draws it (its attachments too), any other through the same equip.</summary>
-        private static bool GiveBack(AvatarSdcsNpcController c, EntityAlive e, Loadout l, string item, Watch st, float now)
-        {
-            if (l.HasRanged && string.Equals(item, l.Ranged, StringComparison.OrdinalIgnoreCase)) return DrawGun(c, e, l, st, now);
-            MethodBase equip = Patches_Xnpc.EquipByNameTarget();
-            if (ItemClass.GetItemClass(item, true) == null || equip == null) return false;
-            rememberedField.SetValue(c, null);
-            object ok = equip.Invoke(c, new object[] { item, "sc-gun-first" });
-            if (!(ok is bool) || !(bool)ok) return false;
-            return EquipTook(e, item, "the gun back after the bag", ref st.GunBackoffUntil, now);
         }
 #endif
 
