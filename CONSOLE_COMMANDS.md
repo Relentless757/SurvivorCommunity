@@ -812,8 +812,17 @@ of 0-XNPCCore's aiming writes were kept off SC's pose (with whether its two call
 ### `sc portrait <id|name|all>`
 Re-shoots portraits for the community window. `sc portrait frame [fov dist yaw eyelift aimlift]` shows or sets the camera framing for this session. On a client in multiplayer use `scl portrait ...` (section 16): `sc portrait` would shoot them on the server.
 
-### `sc ui` [READ] and `sc ui reset`
+### `sc ui` [READ], `sc ui reset` and `sc ui move`
 Where SC's two movable windows sit: the talk card (the survivor card shown while you talk) and the member inventory panel ("Equipment..." on a member). It shows their saved places, where the talk card is, whether the panel is switched on (`MemberInventoryPanel`) and, while the panel is open, whose inventory it shows and how full her pack and bag are. `sc ui reset` forgets both saved places, so the talk card opens left of the spoken line again and the panel left of your backpack (each jumps there if it is open). Right-clicking a window's title bar (the talk card's name bar) does the same for that window. The places are kept in `%APPDATA%\7DaysToDie\SurvivorCommunity\ui_layout.txt`. On a client in multiplayer use `scl ui [reset]` (section 16): `sc ui` would look at the server's windows.
+
+The two HUD panels move too: `sc ui move` opens the **Move HUD panels** mode as soon as you close the console (NGUI takes no
+clicks while the console is open). If another window is open when the console closes (your backpack, a trader, the ESC
+menu...), the mode does not open and a line says so: close that window and type it again. In the mode the Home Status panel and the facility
+checklist show framed in gold: drag one to move it, right-click it to put it back, Done or Esc to finish; drag the mode's own
+window by its title bar to move it out of the way. `sc ui` also says where the panels and that window sit, and `sc ui reset`
+puts all three back as well (`homestatus=`, `facilityhud=` and `hudmove=` in the same file). With MothUI's layout (MothUI
+loaded, Ashfall UI not) its Edit HUD places the panels, and `sc ui move` says so. On a dedicated server's own console
+`sc ui move` and `sc ui` say there is no HUD there.
 
 ### `sc voice` [READ]
 Voice switches, player in use, voices found, and the voice gate.
@@ -892,7 +901,7 @@ Examples: `lcbu near 3`, `lcbu set 2`, `lcbu verify`, `lcbu net`, `lcbuc`
 
 | Syntax | What it does |
 |---|---|
-| `scl ui` [READ] and `scl ui reset` | As `sc ui`: where your talk card and member inventory panel sit; `reset` puts both back to their default places. |
+| `scl ui` [READ], `scl ui reset` and `scl ui move` | As `sc ui`: where your talk card, member inventory panel and two HUD panels sit; `reset` puts them all back to their default places; `move` opens the Move HUD panels mode in your game. |
 | `scl portrait <id\|name\|all>` | As `sc portrait`: re-shoots portraits in your own community window. |
 | `scl portrait frame [fov dist yaw eyelift aimlift]` | As `sc portrait frame`: shows or sets your camera framing for this session. |
 | `scl voice` [READ] | Your game's voice switches, the voices found and the voice gate. |

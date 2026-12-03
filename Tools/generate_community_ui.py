@@ -84,6 +84,10 @@ RULES THAT MATTER:
   guideScroll, at a depth over the window's panel). Every word is Localization's (scGuide_<key>_title / _body, the order in scGuide_order:
   Tools/guide_import.py writes them). The header's layout: the title and the community name clamp to NAME_W (a long name ends in "..."), so
   GUIDE sits at a fixed x after them, then the Influence group, PLAYERS, OPEN STORAGE and X - none of them can overlap (main()'s asserts).
+- Round HM1 (2026-12-02, the user's ask: the two HUD panels movable like the talk card): MOVE HUD PANELS in the footer (btnMoveHud,
+  MOVE_X / MOVE_W, shown by {hudmovevisible}: hidden with MothUI's layout, whose Edit HUD moves the panels) closes this window and opens
+  the Move HUD panels mode (XUiC_ScHudMove). The hint's box is HINT_W wide (it was 700; its line needs about 340), so the button sits
+  between the hint and the motto, both where they were (main()'s asserts).
 """
 
 import io
@@ -114,6 +118,9 @@ M = 24
 RES_Y, RES_H = 88, 88                 # the resources strip
 PAN_Y, PAN_H = 188, 696               # the three panels
 FOOT_Y = 892
+HINT_W = 560                          # round HM1: the footer's hint box (was 700; the line needs about 340)
+MOVE_X, MOVE_W = M + 150 + HINT_W + 16, 210   # round HM1: MOVE HUD PANELS, between the hint and the motto
+MOTTO_W = 420
 MEM_X, MEM_W = M, 440
 DET_X, DET_W = MEM_X + MEM_W + 12, 560
 MOR_X = DET_X + DET_W + 12
@@ -1083,8 +1090,14 @@ def footer():
             centred(M, -FOOT_Y, 58, 28, 16, BODY, text="ESC", extra='justify="center"'),
             label(M + 68, -(FOOT_Y + 3), 80, 22, 19, BODY, key="scUiBack"),
             rule(M + 136, -(FOOT_Y + 2), 2, 24),
-            label(M + 150, -(FOOT_Y + 3), 700, 22, 17, DIM, key="scUiHint"),
-            label(WIN_W - M - 420, -(FOOT_Y + 4), 420, 22, 16, GOLD, key="scUiMotto", extra='justify="right" upper_case="true"')]
+            label(M + 150, -(FOOT_Y + 3), HINT_W, 22, 17, DIM, key="scUiHint"),
+            # round HM1: MOVE HUD PANELS - the Move HUD panels mode (XUiC_ScHudMove); hidden under MothUI's layout ({hudmovevisible})
+            '<rect depth="0" pos="0,0" width="%d" height="%d" visible="{hudmovevisible}">' % (WIN_W, WIN_H),
+            "	" + button("btnMoveHud", MOVE_X, -FOOT_Y, MOVE_W, 28, extra='tooltip_key="scUiMoveHudTip"'),
+            "	" + icon("ui_game_symbol_hand", MOVE_X + 18, -(FOOT_Y + 14), 18, depth=4),
+            "	" + centred(MOVE_X + 32, -FOOT_Y, MOVE_W - 38, 28, 15, BODY, key="scUiMoveHud", extra='justify="center" upper_case="true"'),
+            "</rect>",
+            label(WIN_W - M - MOTTO_W, -(FOOT_Y + 4), MOTTO_W, 22, 16, GOLD, key="scUiMotto", extra='justify="right" upper_case="true"')]
 
 
 HEADER_H = RES_Y - 10                   # the vanilla look's header bar: the title, the name and the two buttons on it
@@ -1153,6 +1166,9 @@ def main():
     assert cells[-1][2] + cells[-1][3] == 24 + DET_W - 48, "the run picker does not end at the panel's text edge"
     assert min(c[3] for c in cells) >= 44, "a run button is too narrow for a 4-letter label at 13 px"
     assert FOOT_Y + 28 <= WIN_H, "the footer runs past the window"
+    # round HM1: MOVE HUD PANELS clears the hint's box and the motto's
+    assert M + 150 + HINT_W + 16 <= MOVE_X and MOVE_X + MOVE_W + 16 <= WIN_W - M - MOTTO_W, "MOVE HUD PANELS overlaps the hint or the motto"
+    assert HINT_W >= 400, "the footer's hint has under 400 units (its line needs about 340 at 17 px)"
     assert 3 + HEADER_H <= RES_Y - 4, "the vanilla header bar runs into the resources"
     # round MP7 (part U); round IN4 / gd1: the header's row, right to left, never overlaps (the name and title are clamped to NAME_W)
     assert NAME_X + NAME_W + 16 <= GUIDE_X, "the community name runs into GUIDE"

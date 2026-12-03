@@ -48,6 +48,15 @@
 	<append xpath="/xui/window_group[@name='toolbelt']">
 		<window name="windowScFacilityHud"/>
 	</append>
+	<!-- Round HM1: the Move HUD panels mode (XUiC_ScHudMove), opened modal (the cursor, Esc closes it) over the HUD: the toolbelt
+	     group stays open under a modal window, so the two panels above show and take their drag frames' presses. No
+	     close_compass_on_open (the compass stays, to line the panels up by), and deliberately NO actionset attribute:
+	     actionset="false" leaves such a group unclickable. -->
+	<append xpath="/xui">
+		<window_group name="schudmove">
+			<window name="windowScHudMove"/>
+		</window_group>
+	</append>
 	<!-- The survivor snapshot rides the NPC dialog's own group, so it opens and closes with every conversation; its
 	     controller shows it only for a survivor (XUiC_ScSnapshot). -->
 	<append xpath="/xui/window_group[@name='dialog']">

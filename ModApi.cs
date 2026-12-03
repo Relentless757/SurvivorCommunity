@@ -168,6 +168,11 @@ namespace SurvivorCommunity
                     ScWeaponWarm.Update();             // NPC weapon models in the background (round wp)
                     ScBarks.Tick();                    // V2: SC's greetings, chatter and raider taunts (each paces itself)
                     ScLooks.NetTick();                 // round MP1: a client asks for the server's looks and rebuilds a body with one (out at once elsewhere)
+#if SC_V34
+                    // round HM1 (final round): a waiting sc ui move decided on the first frame after the console closes - here, not
+                    // from the HUD panels, whose group the ESC menu and dialogs close (a float test a frame while nothing waits)
+                    try { XUiC_ScHudMove.FrameTick(); } catch (Exception e) { ScLog.Once("hud-move-tick", e); }
+#endif
                 });
                 ModEvents.WorldShuttingDown.RegisterHandler((ref ModEvents.SWorldShuttingDownData _d) =>
                 {
@@ -189,6 +194,7 @@ namespace SurvivorCommunity
 #if SC_V34
                     ScRadioTalk.Reset();                     // R2: no runner's line left playing or queued into the menu
                     ScRunnerCall.Reset();                    // round 29b: no runner's call for help (or its marker) into the next world
+                    XUiC_ScHudMove.DropRequest();            // round HM1 (fix round): a waiting sc ui move never opens in the next world
 #endif
                     // round 30 review M2: streamer names on bodies the save will not keep go back to the list, before the last save
                     ScStreamerNames.OnWorldShuttingDown();
@@ -537,6 +543,8 @@ namespace SurvivorCommunity
             Add(t, "Quest::StartQuest", AccessTools.Method(typeof(Quest), "StartQuest", new[] { typeof(bool), typeof(bool) }));
 #endif
             Add(t, "Quest::CloseQuest", AccessTools.Method(typeof(Quest), "CloseQuest", new[] { typeof(Quest.QuestState), typeof(List<BaseReward>) }));
+            // round HM1: Patches_Quest.Patch_RescueNoUnlock (round r2) was patched but never listed ("patched an unlisted method")
+            Add(t, "Quest::HandleUnlockPOI", AccessTools.Method(typeof(Quest), "HandleUnlockPOI", new[] { typeof(EntityPlayer) }));
             Add(t, "XUiC_QuestListWindow::Update", AccessTools.Method(typeof(XUiC_QuestListWindow), "Update", new[] { typeof(float) }));
             // Patches_Menu.cs - the ESC menu entry
             Add(t, "XUiC_InGameMenuWindow::Init", AccessTools.Method(typeof(XUiC_InGameMenuWindow), "Init", new Type[0]));
