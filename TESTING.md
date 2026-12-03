@@ -148,7 +148,7 @@ higher, `TrainAim` is `-0.29,1.57,0`. The base and the bag keep their sizes. Thr
 **Metal** (the source's metallic, its smoothness scaled to 0.25: matte), the bag **Fabric** (no metallic, smoothness about 0.13,
 a woven detail normal map; the tape on it about 0.5, no weave) and the straps **Leather** (about 0.25). The icon is a new render.
 A bag placed before PB2 keeps its two cells, and a new bag can't be placed straight on top of one (`BlockScPunchingBag`).
-Built on branch `pb2` (from `port-3.4` caa4f9c7), DLL 5d1ecefe (`5d1ecefe779cf8858d4497954225801f`); **not deployed**. Protocol **18** (unchanged); no Harmony
+Built on branch `pb2` (from `port-3.4` caa4f9c7), DLL 5d1ecefe (`5d1ecefe779cf8858d4497954225801f`); **deployed 2026-12-03** (the game install and the dedicated server). Protocol **18** (unchanged); no Harmony
 change: 274 targets. Checked offline (`pb2h`: the bundle's lift, submeshes, materials and maps, the block's 1,3,1 and the
 guard). The build's pictures (`preview_*.png`, next to the .glb) show the model; **what only the game can show:** its height
 and fit, the materials under the game's lights, the sway, a trainee's facing and swings, and old bags.
