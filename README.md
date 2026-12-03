@@ -765,8 +765,8 @@ resident at home; pick one who is training (on either row) to stop her.
   XP** at gym levels 1, 2 and 3 for the time she spent at her piece: all of it for the whole session, what she had earned
   (in whole XP) for an early end. If she can't get to her piece, she tries another side of it. A Fitness trainer at home
   raises it; a Brawler learns Fighting faster.
-- **At the range:** she needs a firearm with ammo (not a bow, a crossbow or a launcher) and a free target with a lane. **2
-  Ammo bundles** leave the stockpile at once and become rounds of her gun's ammo at its value (444 rounds of 9mm Ammo, 400
+- **At the range:** she needs a firearm with ammo (or a bow or a crossbow, below; not a launcher) and a free target with a
+  lane. With a firearm, **2 Ammo bundles** leave the stockpile at once and become rounds of her gun's ammo at its value (444 rounds of 9mm Ammo, 400
   of .44 Magnum Ammo); the points left over go to the stockpile's open bundle. She fires them in **strings of 30**, by day
   or by night, each from a spot in the target's lane as in target practice, with the same safety rules. After each string
   she walks up to the target, looks at it and shows how it went: pleased with **70%** or more of the string on the target, a
@@ -776,6 +776,18 @@ resident at home; pick one who is training (on either row) to stop her.
   bundle). Her strings count as practice bouts for the range's daily XP too. While she has rounds left, the ordinary ammo
   top-up passes her by; if she runs low in a fight she is topped up from her own rounds (rounds fired in a fight don't count
   toward her total, and once all of hers are handed out, the ordinary top-up covers the rest). One shooter to a target.
+- **With a bow or a crossbow** she trains by time instead of by rounds, with plain arrows or bolts (stone, iron or steel;
+  a bow with an exploding or flaming one on its string is refused, and one loaded in a fight ends her session after it). **1 Ammo bundle** leaves the stockpile for a session of
+  **15 real minutes**, which count while she is at a string (walking to her spot, shooting, visiting the target), not while
+  a fight pauses her. She is handed **10 arrows** from the session, never from the stockpile, and fires them as a string
+  from a spot in the target's lane: a bow is drawn for about a second before each arrow, a crossbow fires on the pull and
+  is reloaded. Then she walks up to the target, gathers her arrows lying within **3 m** of it, reacts to how many hit it as
+  with a firearm, and walks to a new spot for the next string. Arrows that broke or that she couldn't find are replaced
+  free before the next string; any she leaves lying despawn (they never drop as items). Her arrows never damage the
+  targets or the base, even one still in the air when her string ends. A whole session pays **45, 70 or 90 Shooting XP** at
+  range levels 1, 2 and 3 (an instructor at home and Gun Nut raise it); an early end pays for the minutes she trained and
+  gives back the unused share of the bundle (whole bundles closed, the rest to the open bundle), and so does her death or
+  leaving, unpaid. In a fight she is topped up with arrows from her session, as the ordinary top-up would.
 - **While she trains** she takes no orders: no runs, outposts, watch, work, following you or Voice Control jobs, each
   refused with "They're training - stop them with Assign on the Gym or Range row first." She trains by day and by night
   (she goes to bed once it is over), and small talk, the campfire, target practice, the infirmary's beds and
@@ -785,7 +797,8 @@ resident at home; pick one who is training (on either row) to stop her.
   range stops counting, when her gun or its ammo changes, when she can't get to her piece at all, or when she has nothing
   left to learn there; she is paid for what she did. A gym session not over within twice its length ends too. If she dies or
   leaves, nothing is paid, but the rounds never handed to her still come back. The community is told how each session went.
-- Her card says "Training Cardio (12 min left)" or "At the range (380 rounds left, last string: 24 of 30 on target)", and
+- Her card says "Training Cardio (12 min left)", "At the range (380 rounds left, last string: 24 of 30 on target)" or, with
+  a bow, "At the range (12 min left, last string: 7 of 10 on target)", and
   the row's notes name who trains there now. `TrainSessionsPerDay` limits the sessions one member can start in a day (0,
   the default: no limit).
 
@@ -2502,8 +2515,8 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
   Its notes say who trains there now, what the level you bought still needs, and what the next level costs, needs and
   gives (section 4, The gym and Training on assignment).
 - **Range:** its level and lanes, its targets with a lane (and the ones without one or too far away), the Shooting XP a day
-  and your best instructor at home; **Upgrade**, **Target practice** and **Assign** (pick a resident with a firearm; pick one
-  training to stop her). Its notes say what a lane needs, what the next level costs, needs and gives, how target practice
+  and your best instructor at home; **Upgrade**, **Target practice** and **Assign** (pick a resident with a firearm, a bow or a
+  crossbow; pick one training to stop her). Its notes say what a lane needs, what the next level costs, needs and gives, how target practice
   works, the bouts fired today and who shoots there now (section 4, The range, Target practice and Training on assignment).
 - **Radio station:** whether it has power, relays at outposts, and when the next air drop can be called.
 - **Watch posts:** each post and its guard, who is resting, and **Assign guard** for the first empty post.
@@ -2734,7 +2747,9 @@ These are the ones you are most likely to change. The file has many more.
 | `RangeWalkSeconds` / `RangeBoutSeconds` / `RangeDrawSeconds` | 45 / 60 / 8 | A bout ends if she has not reached her spot in this many seconds (counted again each time she leaves it), this many seconds after she first got there, or with no firearm in her hand this many seconds after she got there |
 | `RangeAutoBouts` / `RangeAutoGapSeconds` | 2 / 60 | Bouts a day for each target with a lane that start on their own (the lowest Shooting first; 0: only Target practice), and the fewest seconds between two starting |
 | `GymSessionMinutes` / `GymSessionXp` | 15 / 8,12,15 | Assign at the gym: a session's length in real minutes, and the XP a whole session pays at gym levels 1 to 3 |
-| `RangeAssignBundles` / `RangeAssignStringRounds` / `RangeAssignXp` | 2 / 30 / 45,70,90 | Assign at the range: the Ammo bundles it takes, the rounds of a string, and the Shooting XP all its rounds pay at range levels 1 to 3 |
+| `RangeAssignBundles` / `RangeAssignStringRounds` / `RangeAssignXp` | 2 / 30 / 45,70,90 | Assign at the range: the Ammo bundles it takes, the rounds of a string, and the Shooting XP all its rounds (or a whole bow session) pay at range levels 1 to 3 |
+| `RangeBowSessionMinutes` / `RangeBowBundles` / `RangeAssignStringArrows` | 15 / 1 / 10 | Assign at the range with a bow or a crossbow: a session's length in real minutes, the Ammo bundles it takes, and the arrows of a string |
+| `RangeBowDrawSeconds` / `RangeBowCollectMeters` | 1 / 3 | How long she holds a bow drawn before she lets go (0: at once; a crossbow fires on the pull), and how near the target's middle her arrows must lie for her to collect them |
 | `RangeScoreGood` / `RangeScoreOk` | 0.7 / 0.4 | The share of a string's rounds on the target that makes it a good string, and an OK one (how she reacts after it) |
 | `TrainSessionsPerDay` | 0 | Assigned sessions one member may start in a day (0: no limit) |
 
