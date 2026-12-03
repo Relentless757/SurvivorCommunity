@@ -46,7 +46,7 @@ namespace UAI
             ScRangePractice.NoteTask(b);
             retryAt.Remove(self.entityId);
             if (b.Phase == ScRangePractice.PhaseFire && Near(self, b.Stand, DriftMeters)) { ScCommunity.DropPath(self); return; }
-            if (b.Phase == ScRangePractice.PhaseFire) ScRangePractice.LeaveFire(self, b);   // the fix round: off her spot, a running burst stops
+            if (b.Phase == ScRangePractice.PhaseFire) ScRangePractice.LeaveFire(self, b, Time.time);   // the fix round: off her spot, a running burst stops
             b.Phase = ScRangePractice.PhaseWalk;
             if (Near(self, b.Stand, ScRangePractice.ArriveMeters))
             {
@@ -83,7 +83,7 @@ namespace UAI
             // leaves the guard's scope, and a running burst stops (LeaveFire); each update counts the rounds, puts back the gun's
             // wear and stops a burst that reached the bout's rounds (FireUpdate)
             if (ScRangePractice.FightOn(self, b)) { ScRangePractice.EndNow(b); Stop(_context); return; }
-            if (!Near(self, b.Stand, DriftMeters)) { ScRangePractice.LeaveFire(self, b); Go(self, b); return; }
+            if (!Near(self, b.Stand, DriftMeters)) { ScRangePractice.LeaveFire(self, b, Time.time); Go(self, b); return; }
             if (self.moveHelper != null && self.moveHelper.IsActive) self.moveHelper.Stop();
             self.SetLookPosition(b.Aim);
             self.RotateTo(b.Aim.x, b.Aim.y, b.Aim.z, 30f, 30f);
@@ -117,7 +117,7 @@ namespace UAI
             try
             {
                 ScRangePractice.Bout b = ScRangePractice.BoutOf(self.entityId);
-                if (b != null && b.Phase == ScRangePractice.PhaseFire) ScRangePractice.LeaveFire(self, b);
+                if (b != null && b.Phase == ScRangePractice.PhaseFire) ScRangePractice.LeaveFire(self, b, Time.time);
             }
             catch (System.Exception e)
             {

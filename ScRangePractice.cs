@@ -91,6 +91,12 @@ namespace SurvivorCommunity
             public int Phase = PhaseWalk;
             public int Shots, LastMeta = -1, GunType = -1;
             public float Started, ArrivedAt = -1f, LastTask = -1f, NextShot, LastPull = -1f;
+            /// <summary>
+            /// The final-delta nits 1 and 2: when she last left her spot (LeaveFire; -1 never) - the walk's limit counts from there,
+            /// not from the bout's start - and her first arrival (Arrive; -1 not yet) - the bout's time at the spot counts from
+            /// there, however often she leaves and comes back (ArrivedAt, the latest, times her draw and a leftover burst).
+            /// </summary>
+            public float WalkFrom = -1f, FirstArrivedAt = -1f;
             /// <summary>KeepWear: the gun (this very ItemValue) and its UseTimes when practice first saw it in her hand.</summary>
             public ItemValue WearGun;
             public float WearMark;
@@ -195,7 +201,8 @@ namespace SurvivorCommunity
         /// <summary>
         /// Pure: the burst her own pull started is still firing - the marked gun data's burst running, its key unchanged (KeyOf: a
         /// burst started later, the fight's, has another) and its time not past (BurstUntil). A gun with infinite ammo (never one of
-        /// SC's: her rounds come from her bag) has no fixed key, so its burst is never marked as hers and only the scope covers it.
+        /// SC's: her rounds come from her bag) is marked, but its magazine does not drop, so its key changes with its 2nd round:
+        /// from there it is not hers, and only the bout's scope covers it.
         /// </summary>
         public static bool OwnBurst(Bout b)
         {
@@ -392,16 +399,18 @@ namespace SurvivorCommunity
         public static int AutoCap(int targets, int perTarget) { return Math.Max(0, targets) * Math.Max(0, perTarget); }
 
         /// <summary>
-        /// Pure: is a bout over by its own count and clocks - its rounds fired, the walk too long, its time at the spot up, its task
-        /// not run for TaskLostSeconds (another action took her)? The reason, or null.
+        /// Pure: is a bout over by its own count and clocks - its rounds fired, the walk too long (from the bout's start, or from
+        /// when she last left her spot: WalkFrom), its time at the spot up (from her first arrival: FirstArrivedAt), its task not
+        /// run for TaskLostSeconds (another action took her)? The reason, or null.
         /// </summary>
         public static string Expired(Bout b, float now, int boutRounds, int walkSeconds, int boutSeconds)
         {
             if (b == null) return "gone";
             if (b.EndWhy != null) return b.EndWhy;
             if (b.Shots >= Math.Max(1, boutRounds)) return "done";
-            if (b.Phase == PhaseWalk && now - b.Started > walkSeconds) return "could not reach the spot in " + walkSeconds + " s";
-            if (b.Phase == PhaseFire && b.ArrivedAt >= 0f && now - b.ArrivedAt > boutSeconds) return "time";
+            if (b.Phase == PhaseWalk && now - Math.Max(b.Started, b.WalkFrom) > walkSeconds) return "could not reach the spot in " + walkSeconds + " s";
+            float arrived = b.FirstArrivedAt >= 0f ? b.FirstArrivedAt : (b.Phase == PhaseFire ? b.ArrivedAt : -1f);
+            if (arrived >= 0f && now - arrived > boutSeconds) return "time";
             if (now - Math.Max(b.Started, b.LastTask) > TaskLostSeconds) return "another action took her";
             return null;
         }
@@ -655,8 +664,10 @@ namespace SurvivorCommunity
         /// <summary>A live bout's reason to end now (null: it goes on). Server, the bout's community in scope.</summary>
         private static string EndWhy(World w, Bout b, float now)
         {
-            string over = Expired(b, now, ScConfig.RangeBoutRounds, ScConfig.RangeWalkSeconds, ScConfig.RangeBoutSeconds);
-            if (over != null) return over;
+            // the final-delta nit 1: the task's reason and the rounds first, then the world's reasons (a fight, an enemy, a talk...),
+            // and only then the bout's own clocks (Expired), so an interruption is logged and counted as what it was
+            if (b.EndWhy != null) return b.EndWhy;
+            if (b.Shots >= Math.Max(1, ScConfig.RangeBoutRounds)) return "done";
             if (!ScConfig.RangePractice) return "target practice is switched off";
             if (!w.IsDaytime()) return "night fell";
             EntityAlive npc = w.GetEntity(b.Entity) as EntityAlive;
@@ -670,7 +681,7 @@ namespace SurvivorCommunity
             bool target = false;
             foreach (FacPiece t in Targets(ScRegistry.Community)) if (t.Pos == b.Target) { target = true; break; }
             if (!target) return "the target no longer counts (gone, turned or its lane blocked)";
-            return null;
+            return Expired(b, now, ScConfig.RangeBoutRounds, ScConfig.RangeWalkSeconds, ScConfig.RangeBoutSeconds);
         }
 
         /// <summary>An enemy near her: SCore's IsEnemyNearby at EnemyNearMeters (what EnemyNotNear asks), or a live foe within FoeMeters.</summary>
@@ -810,6 +821,7 @@ namespace SurvivorCommunity
             if (b == null || b.Phase == PhaseFire) return;
             b.Phase = PhaseFire;
             b.ArrivedAt = Time.time;
+            if (b.FirstArrivedAt < 0f) b.FirstArrivedAt = b.ArrivedAt;      // the final-delta nit 2: the bout's time runs from here
             b.NextShot = Time.time + 0.6f;                  // a moment to turn first
             bool person;
             if (!Line(self, b, out person)) { blockedLines++; b.EndWhy = "the line to the target is blocked"; }
@@ -946,9 +958,10 @@ namespace SurvivorCommunity
         /// The task: she leaves her spot - shoved off it (she walks back), or another action takes her (the task's Stop, the
         /// re-check's minor B) - so the bout leaves the guard's scope right here: practice's own burst stops whatever is on her,
         /// any other burst too when no fight is on, her rounds so far are counted and the gun's practice wear put back (every
-        /// round up to now was practice's: UAI stops this task before another action's first pull).
+        /// round up to now was practice's: UAI stops this task before another action's first pull). The walk back's limit counts
+        /// from now (WalkFrom: the final-delta nit 1), so a short interruption late in a bout resumes rather than timing out.
         /// </summary>
-        public static void LeaveFire(EntityAlive self, Bout b)
+        public static void LeaveFire(EntityAlive self, Bout b, float now)
         {
             if (b == null) return;
             StopOwnBurst(b);
@@ -956,6 +969,7 @@ namespace SurvivorCommunity
             CountShots(self, b);
             KeepWear(self, b);
             b.Phase = PhaseWalk;
+            b.WalkFrom = now;
         }
 
         private static ItemActionRanged.ItemActionDataRanged RangedData(EntityAlive e, out ItemActionRanged action)
@@ -1252,7 +1266,7 @@ namespace SurvivorCommunity
                     if (g == GuardScope || g == GuardNone) ForgetBurst(b);     // not a round of her marked burst: that burst is over
                     if (g == GuardNone) return true;
                     if (g == GuardOwnStop) StopMidRound(b);                    // the re-check's minor A: a fight came mid-burst
-                    if (fight) fightRounds++;
+                    if (g == GuardOwnStop) fightRounds++;                     // once per round (the final-delta nit 3): its other rays are GuardStopped
                     if (GameUtils.IsBlockOrTerrain(hitInfo.tag))
                     {
                         savedBlock = ItemActionAttack.BlockDamagePercent;
