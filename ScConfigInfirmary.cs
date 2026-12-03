@@ -14,7 +14,7 @@ namespace SurvivorCommunity
         /// <summary>The Infirmary's anchor: medicine cabinets (prefixes; looted POI ones count). Its site is around one.</summary>
         public static readonly List<string> InfirmaryCabinetBlocks = new List<string>();
         public const string DefaultInfirmaryCabinetBlocks = "cntMedicineCabinet";
-        /// <summary>The Infirmary's beds (prefixes): only these count, and only in the cabinet's site. They stay sleeping beds too (BedBlocks).</summary>
+        /// <summary>The Infirmary's beds (prefixes): only these count, and only in the cabinet's site. BedBlocks decides which are also beds to sleep in (hospital beds, not gurneys).</summary>
         public static readonly List<string> InfirmaryBlocks = new List<string>();
         public const string DefaultInfirmaryBlocks = "hospitalBed,gurneyBed";
         /// <summary>IV stands, sinks and SC's X-ray viewers (prefixes): the level 2 and 3 equipment. An X-ray viewer counts only while lit.</summary>

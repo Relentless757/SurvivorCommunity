@@ -366,7 +366,8 @@
 			<!-- Round FA2a: THE INFIRMARY, LATRINE SICKNESS AND DRY OUT.
 			     THE INFIRMARY (a row of the Facilities tab, after the Kitchen): a medicine cabinet anchors it (InfirmaryCabinetBlocks,
 			     name prefixes: any cntMedicineCabinet piece, looted POI ones too). Pieces within InfirmaryRadius blocks of it sideways
-			     and FacilitySpan up or down count: hospital and gurney beds (InfirmaryBlocks; they stay sleeping beds too, BedBlocks),
+			     and FacilitySpan up or down count: hospital and gurney beds (InfirmaryBlocks; BedBlocks decides which are also beds to
+			     sleep in: hospital beds are, gurneys aren't),
 			     IV stands (InfirmaryIvBlocks), sinks (InfirmarySinkBlocks; any sink by setting, e.g. add sinkKitchen) and SC's X-ray
 			     viewers (InfirmaryXRayBlocks; one counts only while it is wired, powered and switched on, and Lights out holds a lit
 			     one lit like the Lounge's TVs). Curtains (InfirmaryCurtainBlocks minus InfirmaryCurtainBlocksExclude: the clean drapes)

@@ -10,8 +10,9 @@ namespace SurvivorCommunity
     /// Round FA2a (2026-12-02; FACILITIES_PLAN.md section 2c, revisions 2, 3 and 8, decisions 9, 28, 29, 46): the Infirmary.
     ///  - Pieces (FA1's framework, ScFacilityKinds): a medicine cabinet (InfirmaryCabinetBlocks: any cntMedicineCabinet piece,
     ///    looted POI ones too) anchors the site (InfirmaryRadius sideways, FacilitySpan up or down). Only the hospital and gurney
-    ///    beds in it count (InfirmaryBlocks; they stay sleeping beds as well, decision 29), with its equipment: IV stands, sinks
-    ///    and SC's X-ray viewers (counted only while powered and switched on; Lights out holds one lit as it holds a TV).
+    ///    beds in it count (InfirmaryBlocks; BedBlocks decides which also stay beds to sleep in: hospital beds do, gurneys don't,
+    ///    decision 29), with its equipment: IV stands, sinks and SC's X-ray viewers (counted only while powered and switched on;
+    ///    Lights out holds one lit as it holds a TV).
     ///    Curtains (the clean drapes) are counted for round FA2b's patient comfort and never change the level.
     ///  - Levels (decision 46): 1 a cabinet and InfirmaryLevelBeds[0] (1) bed; 2: 2 beds, an IV stand and a sink; 3: 3 beds and
     ///    a lit X-ray viewer, the level 2 pieces kept (the From-level settings move each piece). Level 1 is free, 2 and 3 bought
@@ -80,6 +81,7 @@ namespace SurvivorCommunity
                 KindIdx = new[] { cabinetKind, bedKind, ivKind, sinkKind, xrayKind, curtainKind },
                 Kit = level => level == 2 ? ScConfig.InfirmaryKit2 : level == 3 ? ScConfig.InfirmaryKit3 : null,
                 Checklist = s => Checklist(s),
+                Extras = s => Extras(s),        // review fix 5: the beds near a cabinet but outside the site, for a client's "too far"
             });
         }
 
@@ -276,15 +278,43 @@ namespace SurvivorCommunity
         {
             var sick = new List<Member>();
             var hurt = new List<Member>();
-            if (!ScRegistry.Ready) return sick;
+            Patients(sick, hurt);
+            sick.AddRange(hurt);      // one who is both is in twice: each is its own treatment
+            return sick;
+        }
+
+        /// <summary>
+        /// Treat everyone's patients in two lists (review fix 1): the sick, and the injured. One who is both is in each - her sickness
+        /// and her injury are two treatments - and the lists keep which is which.
+        /// </summary>
+        public static void Patients(List<Member> sick, List<Member> hurt)
+        {
+            if (!ScRegistry.Ready) return;
             foreach (Member m in ScRegistry.Members.Values)
             {
                 if (!ScSickness.AtHome(m) || ScDowned.MemberDown(m)) continue;
                 if (ScSickness.IsSick(m)) sick.Add(m);
                 if (m.Injured) hurt.Add(m);
             }
-            sick.AddRange(hurt);      // one who is both is in twice: each is its own treatment
-            return sick;
+        }
+
+        /// <summary>
+        /// Treat everyone's treatments (review fix 1): the sick list first (each is cured), then the injured list (each is no longer
+        /// injured), one heal each from the open Meds bundle (per heals a bundle, a new one opened while meds last). One who is both
+        /// is in both lists and is cured once and healed once. sickDone and hurtDone count the treatments given, left the ones the
+        /// meds didn't reach, used the bundles opened (meds goes down by it). Touches only the members and the counts.
+        /// </summary>
+        public static void TreatLists(List<Member> sick, List<Member> hurt, ref int meds, int per, out int sickDone, out int hurtDone, out int left, out int used)
+        {
+            int free = 0, clinic = 0, healsLeft = 0;
+            sickDone = hurtDone = left = used = 0;
+            int ns = sick != null ? sick.Count : 0, nh = hurt != null ? hurt.Count : 0;
+            for (int i = 0; i < ns + nh; i++)
+            {
+                if (Step(true, false, ref free, ref clinic, ref healsLeft, ref meds, ref used, per) == CareNone) { left++; continue; }
+                if (i < ns) { ScSickness.Cure(sick[i]); sickDone++; }
+                else { hurt[i - ns].Injured = false; hurtDone++; }
+            }
         }
 
         /// <summary>Why Treat everyone can't act now (null: it can). Any machine (a client's is a hint).</summary>
@@ -313,23 +343,15 @@ namespace SurvivorCommunity
                 Member medic;
                 int medicStars = ScSkills.BestSpecialist(Specialty.Medicine, out medic);
                 int per = 1 + (int)Math.Floor(medicStars * ScConfig.MedicPerStar) + MedicBonus(medic);
-                int free = 0, clinic = 0, healsLeft = 0, meds = c.Get(Resource.Meds), before = meds, used = 0, sick = 0, hurt = 0, left = 0;
-                var done = new HashSet<Member>();
-                List<Member> patients = Patients();
-                int sickCount = 0;
-                foreach (Member m in patients) if (ScSickness.IsSick(m)) sickCount++;
-                for (int i = 0; i < patients.Count; i++)
-                {
-                    Member m = patients[i];
-                    bool forSick = i < sickCount;
-                    if (Step(true, false, ref free, ref clinic, ref healsLeft, ref meds, ref used, per) == CareNone) { left++; continue; }
-                    if (forSick) { ScSickness.Cure(m); sick++; }
-                    else { m.Injured = false; hurt++; }
-                    done.Add(m);
-                }
+                int meds = c.Get(Resource.Meds), before = meds, used, sick, hurt, left;
+                // review fix 1: the sick and the injured in their own lists - one who is both gets two treatments, each counted once
+                var sickList = new List<Member>();
+                var hurtList = new List<Member>();
+                Patients(sickList, hurtList);
+                TreatLists(sickList, hurtList, ref meds, per, out sick, out hurt, out left, out used);
                 if (meds != before) c.Add(Resource.Meds, meds - before);
                 ScFacDays.MarkToday(Id);
-                if (done.Count > 0 && medic != null && medicStars > 0) ScSkills.AddSpecialtyXp(medic, 2f);
+                if (sick + hurt > 0 && medic != null && medicStars > 0) ScSkills.AddSpecialtyXp(medic, 2f);
                 ScMorale.Recompute();
                 ScRegistry.SaveAtomic();
                 message = string.Format(Localization.Get(left > 0 ? "scInfTreatedShort" : "scInfTreated"), sick, hurt, before - meds, left);
@@ -359,8 +381,29 @@ namespace SurvivorCommunity
             return null;
         }
 
-        /// <summary>Is she drying out now (any machine)?</summary>
-        public static bool DryingOut(Member m) { return m != null && m.DryOut >= 0; }
+        /// <summary>
+        /// Is she drying out now (any machine)? Never while DryOutDays is 0 or less (review fix 4): her course stops at the next
+        /// rollover (SettleOff) or a pick of Dry out, and until then she drinks as before - no freeze.
+        /// </summary>
+        public static bool DryingOut(Member m) { return m != null && m.DryOut >= 0 && ScConfig.DryOutDays > 0; }
+
+        /// <summary>
+        /// Review fix 4, server: with DryOutDays 0 or less one still on a course stops as a pick of Dry out stops her - DryOut
+        /// cleared, her drink clock restarted at day - so she gets neither a withdrawal for the days she was drying out nor a
+        /// freeze. True when she was stopped now. ScHidden.Daily calls it before her drink, DryOutDaily for everyone.
+        /// </summary>
+        internal static bool SettleOff(Member m, int day)
+        {
+            if (m == null || m.DryOut < 0 || ScConfig.DryOutDays > 0) return false;
+            int had = m.DryOut;
+            m.DryOut = -1;
+            m.DrankDay = day;
+            ScLog.Out("dry out: " + m.Name + " stops after " + had + " day(s) - DryOutDays is " + ScConfig.DryOutDays + " (her drink clock starts again on day " + day + ")");
+            return true;
+        }
+
+        /// <summary>The card's "day N of D" for one drying out: N clamped to 1..D (review fix 4: never "day 6 of 5" or "of 0").</summary>
+        public static int DayShown(int dryOut, int days) { return Math.Max(1, Math.Min(dryOut + 1, Math.Max(1, days))); }
 
         /// <summary>The best medic at home who is not the patient herself (a resident, not missing, one who may be a medic); null: none.</summary>
         public static Member MedicBesides(Member patient)
@@ -378,7 +421,7 @@ namespace SurvivorCommunity
         /// <summary>Infirmary beds in its site now (the most that dry out at once).</summary>
         public static int BedsInSite() { return At(ScFacilityKinds.State(Id).In, SlotBed); }
 
-        /// <summary>How many are drying out now.</summary>
+        /// <summary>How many are on a course now (with DryOutDays off too, until the rollover stops them: a pick can stop one).</summary>
         public static int DryingOutCount()
         {
             int n = 0;
@@ -391,8 +434,8 @@ namespace SurvivorCommunity
         public static string WhyNotDryOutAny()
         {
             if (!ScRegistry.Ready || !ScRegistry.Community.HasHome) return Localization.Get("scNeedHome");
+            if (DryingOutCount() > 0) return null;                 // stopping one is always possible (review fix 4: before the off check)
             if (ScConfig.DryOutDays <= 0) return Localization.Get("scDryOutOff");
-            if (DryingOutCount() > 0) return null;                 // stopping one is always possible
             if (Level() < 1) return Localization.Get("scInfNone");
             foreach (Member m in ScRegistry.Members.Values) if (KnownDrinker(m) != null) return null;
             return Localization.Get("scDryOutNobody");
@@ -443,21 +486,25 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The rollover's Dry out: each one drying out counts a day while she is at home, the Infirmary works and another medic is at
-        /// home (else the day waits); at DryOutDays her drinker traits go (Done). One no longer a drinker stops. Server only.
+        /// home (else the day waits, and the day's summary says why: one line each, once a rollover); at DryOutDays her drinker
+        /// traits go (Done). One no longer a drinker stops. With DryOutDays off everyone still on a course stops (SettleOff). Server only.
         /// </summary>
         internal static void DryOutDaily(int day, StringBuilder lines)
         {
-            if (!ScRegistry.Loaded || ScConfig.DryOutDays <= 0) return;      // off: the days wait (the setting may come back)
+            if (!ScRegistry.Loaded) return;
             foreach (Member m in new List<Member>(ScRegistry.Members.Values))
             {
                 try
                 {
                     if (m.DryOut < 0) continue;
+                    if (SettleOff(m, day)) continue;           // review fix 4: off - she stops, no withdrawal and no freeze
                     if (KnownDrinker(m) == null) { m.DryOut = -1; ScLog.Out("dry out: " + m.Name + " is no longer a known drinker - stopped"); continue; }
                     Member medic = MedicBesides(m);
-                    if (!ScSickness.AtHome(m) || Level() < 1 || medic == null)
+                    string waits = WaitKey(ScSickness.AtHome(m), Level(), medic != null);
+                    if (waits != null)
                     {
-                        ScLog.Out("dry out: " + m.Name + "'s day " + (m.DryOut + 1) + " waits (" + (!ScSickness.AtHome(m) ? "away" : Level() < 1 ? "no infirmary" : "no other medic at home") + ")");
+                        ScLog.Out("dry out: " + m.Name + "'s day " + (m.DryOut + 1) + " waits (" + waits + ")");
+                        ScSickness.Append(lines, string.Format(Localization.Get(waits), m.Name));    // review fix 4: the summary says so
                         continue;
                     }
                     m.DryOut++;
@@ -471,6 +518,18 @@ namespace SurvivorCommunity
                     ScLog.Once("dryout-daily-" + e.GetType().Name, e);
                 }
             }
+        }
+
+        /// <summary>
+        /// Why her Dry out day waits, as the summary line's key (null: it counts) - away first, then no working Infirmary, then no
+        /// other medic at home (review fix 4).
+        /// </summary>
+        public static string WaitKey(bool atHome, int level, bool medic)
+        {
+            if (!atHome) return "scDailyDryOutWaitAway";
+            if (level < 1) return "scDailyDryOutWaitNoInf";
+            if (!medic) return "scDailyDryOutWaitNoMedic";
+            return null;
         }
 
         /// <summary>Dry out done: her drinker traits (and their withdrawal) go, her buffs and cvars follow. Returns the trait's name.</summary>
@@ -545,15 +604,74 @@ namespace SurvivorCommunity
             return o;
         }
 
-        /// <summary>The counted pieces outside the site, as words - beds and equipment only (other cabinets and curtains are not "too far").</summary>
-        public static string FarText(FacState s)
+        /// <summary>The counted pieces outside the site, as words: FarTextFor with the beds near a cabinet (NearBedsOut).</summary>
+        public static string FarText(FacState s) { return FarTextFor(s, NearBedsOut(s)); }
+
+        /// <summary>
+        /// The counted pieces outside the site, as words (review fix 5): nothing without a site (no cabinet, no "too far from its
+        /// cabinet"); the IV stands and X-ray viewers; the beds only up to nearBeds - the ones within twice InfirmaryRadius of a
+        /// cabinet (NearBedsFor), so hospital beds in a dormitory across the base aren't named for ever. Other cabinets, sinks (a
+        /// kitchen's or a bathroom's) and curtains are never "too far".
+        /// </summary>
+        public static string FarTextFor(FacState s, int nearBeds)
         {
-            if (s == null || s.Out == null) return "";
+            if (s == null || !s.HasSite || s.Out == null) return "";
             var out2 = (int[])s.Out.Clone();
             if (out2.Length > SlotCabinet) out2[SlotCabinet] = 0;
+            if (out2.Length > SlotSink) out2[SlotSink] = 0;
             if (out2.Length > SlotCurtain) out2[SlotCurtain] = 0;
+            if (out2.Length > SlotBed) out2[SlotBed] = Math.Max(0, Math.Min(out2[SlotBed], nearBeds));
             return ScFacilityKinds.CountsText(Id, out2);
         }
+
+        /// <summary>
+        /// The bed pieces outside the site at anchor (radius sideways, span up or down) that lie within twice radius sideways and
+        /// twice span up or down of any cabinet piece (review fix 5). Pure.
+        /// </summary>
+        public static int NearBedsFor(IList<FacPiece> pieces, Vector3i anchor, byte bed, byte cabinet, int radius, int span)
+        {
+            if (pieces == null) return 0;
+            var cabs = new List<Vector3i>();
+            foreach (FacPiece f in pieces) if (f.Kind == cabinet) cabs.Add(f.Pos);
+            int n = 0, r2 = 2 * Math.Max(0, radius), v2 = 2 * Math.Max(0, span);
+            foreach (FacPiece f in pieces)
+            {
+                if (f.Kind != bed || XUiC_ScFacilityHud.InSite(f.Pos, anchor, radius, span)) continue;
+                foreach (Vector3i c in cabs)
+                    if (XUiC_ScFacilityHud.InSite(f.Pos, c, r2, v2)) { n++; break; }
+            }
+            return n;
+        }
+
+        private static FacState nearFor;
+        private static int nearCount;
+
+        /// <summary>
+        /// The beds near a cabinet outside the site (NearBedsFor). Server: from the scan's pieces, kept while the state is the same
+        /// (Derive keeps one until the pieces change); a client: the server's figure (faclv='s extras: Extras).
+        /// </summary>
+        public static int NearBedsOut(FacState s)
+        {
+            try
+            {
+                if (s == null || !s.HasSite) return 0;
+                if (ScMirror.Active || !ScRegistry.Loaded) return s.Extra1(0);
+                if (ReferenceEquals(s, nearFor)) return nearCount;
+                FacDef d = ScFacilityKinds.Def(Id);
+                if (d == null) return 0;
+                nearCount = NearBedsFor(ScFacilityKinds.AllPieces(ScRegistry.Community), s.Anchor, bedKind, cabinetKind, d.Radius(), d.Span());
+                nearFor = s;
+                return nearCount;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("infirmary-near-beds", e);
+                return 0;
+            }
+        }
+
+        /// <summary>Server (ScFacilityKinds.EncodeDerived): what clients get - the beds near a cabinet outside the site.</summary>
+        internal static int[] Extras(FacState s) { return new[] { NearBedsOut(s) }; }
 
         /// <summary>The tab's and the checklist's "Level 3 needs: ..." for the level worked toward ("" when nothing is missing).</summary>
         public static string NeedsText(FacState s, int bought, int top)
@@ -578,7 +696,7 @@ namespace SurvivorCommunity
             {
                 if (ScSickness.IsSick(m)) sick++;
                 if (m.Injured) hurt++;
-                if (m.DryOut >= 0) dry.Add(m.Name + " " + m.DryOut + "/" + ScConfig.DryOutDays);
+                if (m.DryOut >= 0) dry.Add(m.Name + " " + m.DryOut + "/" + ScConfig.DryOutDays + (DryingOut(m) ? "" : " (off: stops at the rollover)"));
             }
             return "infirmary: level " + lv + " treats " + FreeCareToday() + " free at the rollover; a bundle heals " + (1 + (int)Math.Floor(stars * ScConfig.MedicPerStar) + MedicBonus(medic))
                    + " (medic " + (medic != null ? medic.Name + " " + stars : "none") + ", +" + MedicBonus(medic) + " from the infirmary); " + sick + " sick, " + hurt + " injured; Treat everyone "

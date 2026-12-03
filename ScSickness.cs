@@ -108,7 +108,8 @@ namespace SurvivorCommunity
                 var names = new List<string>();
                 foreach (Member m in new List<Member>(ScRegistry.Members.Values))
                 {
-                    if (!Rolls(true, AtHome(m), sickAtStart != null && sickAtStart.Contains(m.Id))) continue;
+                    // review nit: one sick now never rolls (sc sick roll passes no sickAtStart) - she keeps her days
+                    if (!Rolls(true, AtHome(m), (sickAtStart != null && sickAtStart.Contains(m.Id)) || m.Sick > 0)) continue;
                     float p = ChanceFor(ScConfig.LatrineSickChance, missing, ScTraitEffects.SicknessMult(m));
                     if (p <= 0f || ScTraitEffects.Rand01(rnd) >= p) continue;
                     m.Sick = Math.Max(1, ScConfig.LatrineSickDays);

@@ -1749,7 +1749,7 @@ namespace SurvivorCommunity
             // round FA2a: "+ Sick (2 days)", "+ Drying out (day 2 of 5)"
             string sickText = ScSickness.StatusText(m);
             if (sickText.Length > 0) s += " + " + sickText;
-            if (ScInfirmary.DryingOut(m)) s += " + " + string.Format(Localization.Get("scStDryOut"), m.DryOut + 1, ScConfig.DryOutDays);
+            if (ScInfirmary.DryingOut(m)) s += " + " + string.Format(Localization.Get("scStDryOut"), ScInfirmary.DayShown(m.DryOut, ScConfig.DryOutDays), ScConfig.DryOutDays);   // review fix 4: clamped
 #endif
 #if SC_V34
             // round nc1 (D3): after a revive, 0-XNPCCore's re-down window - going down again while it runs is a real death

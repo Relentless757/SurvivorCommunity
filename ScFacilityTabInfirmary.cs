@@ -27,7 +27,8 @@ namespace SurvivorCommunity
             Member medic;
             ScSkills.BestSpecialist(Specialty.Medicine, out medic);
             int bonus = ScInfirmary.MedicBonusFor(level, medic != null, ScConfig.InfirmaryMedicBundleHeals);
-            int bedsIn = At(s.In, ScInfirmary.SlotBed), bedsFar = At(s.Out, ScInfirmary.SlotBed);
+            // review fix 5: only the beds near a cabinet are "too far" (no site: none) - a dormitory's hospital beds aren't
+            int bedsIn = At(s.In, ScInfirmary.SlotBed), bedsFar = s.HasSite ? Math.Min(At(s.Out, ScInfirmary.SlotBed), ScInfirmary.NearBedsOut(s)) : 0;
             string tooFar = ScInfirmary.FarText(s), unpowered = ScFacilityKinds.CountsText(id, s.Off), needs = ScInfirmary.NeedsText(s, bought, top);
             int sick = 0, hurt = 0, dry = 0;
             foreach (Member m in ScRegistry.Members.Values)
@@ -94,7 +95,7 @@ namespace SurvivorCommunity
                 PickHint = L("scUiFacPickDryOut"),
                 Pick = DryOutPick,
                 // like Call to work: one drying out stops, anyone else starts - the state seen goes with the pick
-                PickState = m => ScInfirmary.DryingOut(m) ? 0 : 1,
+                PickState = m => m.DryOut >= 0 ? 0 : 1,      // review fix 4: one on a course reads "stop" even with DryOutDays off
             });
             into.Add(e);
         }

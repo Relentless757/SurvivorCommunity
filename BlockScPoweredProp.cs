@@ -203,14 +203,14 @@ public class BlockScPoweredProp : BlockPowered
             Transform t = _bed.transform.Find(n);
             LightLOD l = t != null ? t.GetComponent<LightLOD>() : null;
             if (l == null) continue;
-            l.SwitchOnOff(on);
+            l.SwitchOnOff(on, true);   // round FA2a (review nit): the light follows the block, whatever the prefab's bToggleable
             l.SetBlockEntityData(_bed);
             any = true;
         }
         if (any) return;
         foreach (LightLOD l in _bed.transform.GetComponentsInChildren<LightLOD>(true))
         {
-            l.SwitchOnOff(on);
+            l.SwitchOnOff(on, true);   // round FA2a (review nit): the light follows the block, whatever the prefab's bToggleable
             l.SetBlockEntityData(_bed);
         }
     }

@@ -929,6 +929,11 @@ namespace SurvivorCommunity
             if (s.OwnerGone) { End(m, npc, "the player left the game", true, false); return; }    // round mt1 (review fix H-n1): she is up now
             if (npc.Buffs.GetCustomVar("Owner") <= 0f) { End(m, npc, "the owner link is gone", true); return; }
             if (ScWatch.OnWatch(m)) { End(m, npc, "posted on watch", true); return; }
+#if SC_V34
+            // round FA2a (review fix 2): she fell sick on her shift between rollovers (sc sick ...) - it ends, as the watch's does. A
+            // talk hold goes on (she may talk while sick); its first job is refused below
+            if (s.Phase != Phase.Talk && ScSickness.IsSick(m)) { End(m, npc, "sick (latrine sickness)", true); return; }
+#endif
             int mode = SdcsLootMode.Mode(npc);
             // round 29a (J29, the user's decision 2): residents do home jobs only. A field job that got past ScJobs' refusals (a
             // save from before this round, another caller) is taken back: Follow + loot ends the shift (it told her to follow),
@@ -964,6 +969,18 @@ namespace SurvivorCommunity
                     TalkTick(m, npc, s);
                     return;
                 }
+#if SC_V34
+                // round FA2a (review fix 2): the talk hold has no sick gate, so her first job would start a shift past CanStart's. A
+                // sick member's job is dropped instead (refunded, the job mode cleared, as the craft window's Cancel) and the hold goes on
+                if (ScSickness.IsSick(m))
+                {
+                    DropJob(npc, "she is sick");
+                    SdcsLootMode.Clear(npc);
+                    ScLog.Out(m.Name + " is sick: her job from the talk is dropped, no work shift starts");
+                    ScCommunity.TellKey(OwnerOf(s), "scWorkSick", "");
+                    return;
+                }
+#endif
                 Promote(m, npc, s, mode);
             }
             if (working)

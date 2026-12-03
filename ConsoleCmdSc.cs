@@ -1094,7 +1094,7 @@ namespace SurvivorCommunity
                 int lv;
                 FacDef d = p.Count > 2 ? ScFacilityKinds.Def(p[2].ToLowerInvariant()) : null;
                 if (d == null || !d.Levels || p.Count < 4 || !int.TryParse(p[3], out lv))
-                { Output("[SC] usage: sc facility setlevel <lounge|kitchen> <1-" + ScFacilityKinds.Top(ScFacilityKinds.Lounge) + "> (the bought level, free; the site still caps it)"); return; }   // round KS1: the kitchen too
+                { Output("[SC] usage: sc facility setlevel <lounge|kitchen|infirmary> <1-" + ScFacilityKinds.Top(ScFacilityKinds.Lounge) + "> (the bought level, free; the site still caps it)"); return; }   // round KS1: the kitchen too; FA2a: the infirmary
                 lv = Math.Max(1, Math.Min(lv, ScFacilityKinds.Top(d.Id)));
                 if (lv > 1) c.FacLevels[d.Id] = lv; else c.FacLevels.Remove(d.Id);
                 ScRegistry.SaveAtomic();

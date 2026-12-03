@@ -661,8 +661,13 @@ namespace SurvivorCommunity
                     {
                         TraitDef t = ScTraits.Find(m.Traits[i]);
                         if (t == null) continue;
-                        // round FA2a: Dry out - no drink and no withdrawal while she dries out in the Infirmary
-                        if (t.DrinkEvery > 0 && !ScInfirmary.DryingOut(m)) Drink(m, t, day, summary, false);
+                        // round FA2a: Dry out - no drink and no withdrawal while she dries out in the Infirmary. Review fix 4: with
+                        // DryOutDays off her course stops first (SettleOff: her clock restarts today, so no withdrawal either)
+                        if (t.DrinkEvery > 0)
+                        {
+                            ScInfirmary.SettleOff(m, day);
+                            if (!ScInfirmary.DryingOut(m)) Drink(m, t, day, summary, false);
+                        }
                         if (t.StealChance > 0f && CanSteal(m) && ScTraitEffects.Rand01(rnd) < t.StealChance) Steal(m, t, summary, false);
                         // round H2: Anger Issues - a resident at home under outburstbelow= rolls outburst= (an outburst needs someone to blow up at)
                         if (t.OutburstChance > 0f && CanSteal(m) && m.Mood < t.OutburstBelow && ScTraitEffects.Rand01(rnd) < t.OutburstChance)
