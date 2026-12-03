@@ -172,6 +172,17 @@ namespace SurvivorCommunity
             return e != null && !e.IsDead() && IsDown(e);
         }
 
+        /// <summary>
+        /// Round LG1 (the pool tournament's players, ScRecreation.UpAtHome): the host holds a down record for this member that
+        /// is not rising - she is down whether her body is loaded or not (round nc1 keeps the record while a downed body is
+        /// unloaded, as 0-XNPCCore keeps her down). False on a client (the records are the host's) and once she is up.
+        /// </summary>
+        public static bool HasDownRecord(int id)
+        {
+            Down d;
+            return downs.TryGetValue(id, out d) && !d.Rising;
+        }
+
         /// <summary>A verb refused on a downed member (counted for sc downed). True: refuse it.</summary>
         public static bool RefuseVerb(Member m)
         {

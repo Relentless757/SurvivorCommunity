@@ -447,10 +447,11 @@ namespace SurvivorCommunity
             p.Rationing = a[13]; p.Allies = a[14]; p.Comfort = a[15]; p.EnclaveLost = a[16]; p.Nests = a[17]; p.FoodDays = a[18];
             p.WaterDays = a[19]; p.Total = a[20]; p.FedTotal = a[21];
             p.Lounge = a[22]; p.Latrines = a[23]; p.FacilityCut = a[24];     // round FA1: at the end, so an older client reads its 22 as before
+            p.Recreation = a[25];                                            // round LG1: at the end too
             return true;
         }
 
-        private const int PartCount = 25;
+        private const int PartCount = 26;     // round LG1: 25 -> 26 (Recreation)
 
         private static string EncodeParts(ScMorale.Parts p)
         {
@@ -458,7 +459,8 @@ namespace SurvivorCommunity
             {
                 p.Food, p.Meds, p.Beds, p.Facilities, p.Supplies, p.Traits, p.Deaths, p.Leadership, p.Territory, p.Defence, p.Water,
                 p.Activity, p.Feast, p.Rationing, p.Allies, p.Comfort, p.EnclaveLost, p.Nests, p.FoodDays, p.WaterDays, p.Total, p.FedTotal,
-                p.Lounge, p.Latrines, p.FacilityCut     // round FA1: the new parts go last (Ints reads the first n)
+                p.Lounge, p.Latrines, p.FacilityCut,    // round FA1: the new parts go last (Ints reads the first n)
+                p.Recreation                            // round LG1
             };
             return Join(a);
         }

@@ -93,7 +93,8 @@ namespace SurvivorCommunity
         public const string Defense = "defense", Beds = "beds", Water = "water", Workshop = "workshop", Campfire = "campfire",
                             Radio = "radio", Watch = "watch", Tower = "tower", Sites = "sites", Farm = "farm",
                             Latrine = ScFacilityKinds.Latrine, Lounge = ScFacilityKinds.Lounge,      // round FA1 (ScFacilityTabRows.cs)
-                            Kitchen = ScKitchen.Id;            // round KS1: the Campfire row became the Kitchen (ScFacilityTabKitchen.cs)
+                            Kitchen = ScKitchen.Id,            // round KS1: the Campfire row became the Kitchen (ScFacilityTabKitchen.cs)
+                            Recreation = ScRecreation.Id;      // round LG1: game night, the pool tournament, card night (ScFacilityTabRecreation.cs)
         public const string Body = "226,220,208,255", Dim = "190,182,166,255", Off = "140,134,124,255", Good = "142,208,108,255",
                             Warn = "220,170,70,255", Bad = "226,108,86,255";
 
@@ -108,6 +109,7 @@ namespace SurvivorCommunity
             new KeyValuePair<string, FacilityProvider>(Kitchen, AddKitchen),      // round KS1: was the Campfire row (ScFacilityTabKitchen.cs)
             new KeyValuePair<string, FacilityProvider>(Latrine, AddLatrine),      // round FA1 (ScFacilityTabRows.cs)
             new KeyValuePair<string, FacilityProvider>(Lounge, AddLounge),
+            new KeyValuePair<string, FacilityProvider>(Recreation, AddRecreation),   // round LG1 (ScFacilityTabRecreation.cs)
             new KeyValuePair<string, FacilityProvider>(Radio, AddRadio),
             new KeyValuePair<string, FacilityProvider>(Watch, AddWatch),
             new KeyValuePair<string, FacilityProvider>(Tower, AddTower),

@@ -5940,6 +5940,77 @@ facility checklist (`XUiC_ScFacilityHud`, `windowScFacilityHud`) move like the t
   untouched by their patches; Ashfall UI's generic dialog dressing reaches the mode's window; the mode window's place against
   the panels and the bottom HUD). Not offline: the clamp (it needs the UI camera) and NGUI's input.
 
+## Recreation: game night, the pool tournament and card night (round LG1)
+
+Round LG1 (2026-12-02; `FACILITIES_PLAN.md` revision 8, decision 80). `ScRecreation.cs` (the rules,
+the boosts, the keys, the ticker, the console), `ScConfigRecreation.cs` (17 keys, `Config/blocks.xml` after KS1's),
+`ScFacilityTabRecreation.cs` (the row). **Protocol 16** (`ScNet.Protocol`, was 15). No new Harmony target (272).
+
+- **The facility:** `recreation` is FA1's framework's fourth facility, registered from `ScFacilityKinds`' static constructor
+  after the Kitchen (`ScRecreation.Register`): two kinds, `console` (`GameConsoleBlocks`, `scGameConsole`) and `pool`
+  (`PoolTableBlocks`, `decoPoolTable`, which also takes `decoPoolTableBlue`), neither powered; `Bounded = false`,
+  `Levels = false`, so it has no site, no checklist and no level, and its pieces never reach the Lounge's `Pick` (the
+  Lounge's kinds are still `seat,tv`). The scan records them like any piece (`facpieces=console:...`, `pool:...`).
+- **The extras** (`Extras`, server; `faclv=` carries them as the facility's extra ints, a client reads `State(Id).Extra`):
+  consoles in the Lounge's site (its anchor, `LoungeRadius` sideways, `FacilitySpan` up or down), those within
+  `GameNightTvDistance` (a cube, from the parent cells) of a TV in the site whose **raw** scan bit is lit
+  (`AllPieces`, never `PiecesForDerive`: a TV Lights out only holds lit doesn't count), pool tables in the site
+  (`CountPieces`, pure), and `Community.RecCardBoxes`. The boxes: every 10 s while the zone is loaded the ticker walks the
+  zone's chunks and counts `ScStorage.Linkable` containers in the zone holding a `CardNightItems` item type (read only,
+  locked ones too); -1 ("not checked yet") when none was found and a chunk was not loaded.
+- **The gates** (`WhyNot`, any machine, a client's is a hint from its copy; the server checks again in `Start`): home,
+  members, running, done today, then per activity: residents at home (`Resident`, not missing; `RecreationMinResidents`,
+  the pool's `PoolNeed`, `PoolMinResidents` but at least 1, counting only those not down: `UpAtHome` drops a loaded body
+  that is down, `ScDowned.MemberDown`, and on the host one with a down record that is not rising,
+  `ScDowned.HasDownRecord` - round nc1 keeps the record while a downed body is unloaded; a client has no records and
+  reads its own entities; asleep ones count), the Lounge's site, a console, one beside a lit TV; a table; the Lounge's level
+  (`CardNightLoungeLevel`), the hour (`[CardNightFromHour, CardNightToHour)`, `ToHour` not after `FromHour` is set to 24
+  with a warning), the boxes.
+- **The boosts:** `Start` fixes the amount when it runs, `Amount(BaseMorale, ScLifeSkills.LoungeMoraleMult)` rounded half up
+  (`ScLounge.MoraleAt`'s rule), stores `RecBoost(amount, until)` (until = world time + hours x 1000) and today's stamp, picks
+  the pool's winner with `UnityEngine.Random` among the residents at home who are not down (`UpAtHome`, taken before
+  anything is given: none, and `Start` refuses with no boost and no day stamp) and gives her
+  `ScHidden.AddMoodMod(m, "pool", "", PoolWinnerMood, Today + 1)` (label `scMoodMod_pool`; mood terms apply with
+  `HiddenTraits` off too), then saves, recomputes and replies to the presser only (the drinks pattern).
+  `ScMorale.Parts.Recreation = Cap(sum of running boosts, RecreationMoraleCap)`, added to the total after FA1's cap and
+  outside it; `parts=` gains a 26th value at the end
+  (`ScMirror.PartCount` 26; an older client reads its 25). The ticker ends a boost whose time is up (the community is told
+  `scRecOver_<id>`, the registry is saved at once so a load doesn't tell it again, morale is recomputed) and drops one
+  ending more than 25 h ahead (a clock set back). The window's morale panel shows the part (`BuildMoraleParts`, a
+  trophy) like the Lounge and the Latrines; the breakdown names the activities running in brackets and leaves the
+  brackets out when it names none (a client's copy of the boosts can lag the server's part). A boost still running at
+  the day rollover counts in that rollover's morale reading: that is intended (an evening's game night counts toward
+  that night's morale).
+- **Save keys** (`[community]`, `ScRegistry` parse and write; written for clients too): `recboost=id:amount:until,...` (only
+  boosts not over yet) and `recday=id:day,...`; unknown ids and malformed entries are skipped. A KS1 build drops both and
+  the two new kinds' pieces and keeps the rest.
+- **Console:** `sc recreation [<game|pool|cards> <on|off>]` (`on`: free of every rule, the winner too, marks today; `off`:
+  ends it and clears today's stamp); `sc facility` has `ScRecreation.ConsoleLine` under the recreation facility.
+- **The console block** (`scGameConsole`): `Extends decoEntityMetalMaster` like vanilla's desktop PC, `Model
+  #@modfolder:Resources/SCGameConsole.unity3d?SC_GameConsole`, `ModelOffset 0,0,0`, `GndAlign 1`, `Place
+  TowardsPlacerInverted`, `CanPickup`, no `MeshDamage`, no `CustomIcon` (`param1` keeps the metal master's out too), so
+  its icon is its name: `UIAtlases/ItemIconAtlas/scGameConsole.png` (160 x 160 RGBA). The item
+  `scGameBox` (no `CustomIcon` and no `Extends`: its icon is `UIAtlases/ItemIconAtlas/scGameBox.png`, 160 x 160
+  RGBA). Recipes: the console and `decoPoolTable` at a workbench, the box in the backpack. The model's build is the last
+  section of this file.
+- **Accepted limits:** the box count lags up to 10 s and only refreshes while the base is loaded; the lit TV is the last
+  scan's; a boost is fixed when it starts (an entertainer leaving doesn't lower it); while no world is running (`Now` 0) every
+  stored boost is written.
+- **Checks** (an offline harness, `lg1h`, 103 checks; the XML replay checks both icons): the settings in code against
+  `blocks.xml` and `ParseRecreation`'s keys;
+  `KindOf` over every vanilla and SC block name against the KS1 build (only the console and the two pool tables change);
+  `Amount`, `Cap`, `InSite`, `InWindow` and `CountPieces` (distance, the cube, unlit, outside the site, no TV); the Lounge's
+  `Pick` with and without consoles and tables; every gate in order on a real save with injected pieces, the cap with three
+  boosts, `ScMorale.Compute` (the parts add up to the total; `BuildMoraleParts` reads every summed part; the breakdown's
+  brackets, and none for a part with nothing it names); `Extras`', `Start`'s, `ConsoleSet`'s and `WhyNot`'s calls
+  (`UpAtHome`, `ScDowned.MemberDown`, `HasDownRecord`, `PoolNeed`), the ticker's save; a down record with no body
+  loaded (and rising) against `UpAtHome`, `WhyNot` and `Start`, and `PoolMinResidents` 0 with nobody up; the keys on
+  every real save (read, written, round trip, for
+  clients) and the KS1 build reading them; `faclv=` for a new and an older client; `parts=`; the protocol. The XML replayed on
+  vanilla 3.4 (the block's resolved properties, the item, the three recipes, every Localization key the code uses and their
+  format arguments), the bundle read back with UnityPy, and every earlier harness (`fa1h` and `ks1h` copies with the
+  protocol and `parts=` count updated).
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars
@@ -6018,3 +6089,37 @@ Block-side facts worth keeping:
 - The vanilla `_rmom` maps are repacked by `make_maps.py` into one Standard-shader mask each (R metallic, G occlusion,
   A smoothness). The `_rmom` channel meaning is **inferred** from materials whose physics are known, not read off the
   game's shader; if it is wrong, metallic reads ~0 and the model just looks a little flat.
+
+## The video game console's model (`Resources/SCGameConsole.unity3d`, round LG1)
+
+The `scGameConsole` block's model: a games console with its gamepad and plug. The source is a binary glTF made for this
+mod; it stays **outside the repo** (`--glb` or `SC_CONSOLE_GLB`), and the built bundle **is committed**. What
+is here: `Tools/build_console_bundle.py` (the driver) and `art/gameconsole/BuildScGameConsole.cs` (the Unity editor script
+it copies into the shared project).
+
+    python -I Tools/build_console_bundle.py --glb <LoungeGameConsole.glb> --project <Unity project>             # build, check, copy into Resources/
+    python -I Tools/build_console_bundle.py --glb <LoungeGameConsole.glb> --project <Unity project> --no-copy   # build and check only
+
+1. Check no Unity process has the project open; the driver runs Unity 2022.3.62f2 in batch mode (`--unity` or
+   `SC_UNITY_EXE`, by default Unity Hub's usual place under Program Files).
+2. The project has no glTF importer, so the driver converts the .glb itself into `Assets/SurvivorCommunity/GameConsole/`:
+   `GameConsole.obj` (scale 0.6, centered on x and z, standing on y = 0, every triangle kept, turned half round so its
+   front comes out on +Z - Unity's OBJ importer maps (x, y, z) to (x, y, -z)) and the maps as PNGs (base color, normal, and
+   the metallic-roughness map repacked for the Standard shader: R metallic, A smoothness = 1 - roughness).
+3. The editor script (`BuildScGameConsole.Build`) imports them (no welding, imported normals, Mikk tangents, textures at
+   most 1024), checks the front (the gamepad, the highest point, at +z), makes the prefab `SC_GameConsole` in
+   `Assets/_genscgameconsole` - the root tagged `T_Block` on layer 16 with a LODGroup and no collider, a `Collision` child
+   (`T_Block`, layer 16, `RootTransformRefParent`, one BoxCollider fitting the mesh) and a `Model` child (the mesh, one
+   Standard material) - and builds the bundle `scgameconsole` into `BuiltScGameConsole/` for Direct3D 11, Vulkan and
+   OpenGL Core (the graphics API list is put back afterwards, and the driver restores `ProjectSettings.asset`).
+4. The driver reads the bundle back with UnityPy (tags, layers, components, the collider, the triangle count, the bounds,
+   the winding, the textures' mips, the shader's platforms), writes `preview_front34.png`, `preview_front.png`,
+   `preview_top.png` and `icon_candidate_160.png` next to the .glb (`--pictures` to put them elsewhere), and copies the
+   bundle to `Resources/SCGameConsole.unity3d`.
+
+Block-side facts: `ModelOffset 0,0,0` with `GndAlign 1` puts the model's origin (its base) on whatever is below the cell, as
+vanilla's desktop PC and TVs do; `TowardsPlacerInverted` turns the model's +Z toward the player who places it. The
+block's icon is `UIAtlases/ItemIconAtlas/scGameConsole.png`, a picture made for the mod (160 x 160 RGBA, cut out);
+the driver's `icon_candidate_160.png` is only a rendered candidate. Known
+limits: the Standard shader has none of the game's `_MacroAO` world-light dimming, so the console may look a little bright
+in the dark, and it draws front faces only (the source is double-sided).

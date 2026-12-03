@@ -363,6 +363,41 @@
 			<property name="FridgeHumNeedsPower" value="true" />
 			<property name="FridgeHumBlocks" value="cntRetroFridge,cntFridgeStainlessSteel" />
 
+			<!-- round LG1 (2026-12-02), RECREATION. Three activities a player starts from the Facilities tab's Recreation row (the
+			     row after the Lounge's), each once a game day and free. Each lifts morale for a few game hours, times the Lounge's
+			     entertainer multiplier (EntertainmentLoungePerStar; fixed when it starts), and they add up in their own morale part,
+			     Recreation: at most RecreationMoraleCap (0: no cap), outside FacilityMoraleCap. A boost survives save and load and
+			     ends by world time. Game night and card night need RecreationMinResidents residents at home (0: none).
+			     GAME NIGHT: a video game console (GameConsoleBlocks, name prefixes; SC's scGameConsole, crafted at a workbench)
+			     within GameNightTvDistance blocks (sideways, and up or down) of a TV the last scan saw lit (a Lounge TV with power,
+			     switched on), both in the Lounge's site (LoungeRadius sideways and FacilitySpan up or down of its seat):
+			     +GameNightMorale for GameNightHours. Lights out's hold does not count as lit here.
+			     THE POOL TOURNAMENT: a pool table (PoolTableBlocks, prefixes; vanilla's, crafted at a workbench) in the Lounge's site
+			     and PoolMinResidents residents at home who are not down (asleep ones count): +PoolMorale for PoolHours. A random one
+			     of them wins it: her mood lifts PoolWinnerMood for the rest of the game day (0: no winner's lift).
+			     CARD NIGHT: Cards and Board Games (CardNightItems, exact item names; SC's scGameBox, crafted in the backpack) in any
+			     container in the base (the boxes linked storage would link; looked through every 10 s while the base is loaded), a
+			     Lounge of level CardNightLoungeLevel or more (0: none), from CardNightFromHour up to (not at) CardNightToHour (24:
+			     midnight): +CardNightMorale for CardNightHours.
+			     Consoles and pool tables never count toward the Lounge's level. -->
+			<property name="RecreationMoraleCap" value="15" />
+			<property name="RecreationMinResidents" value="1" />
+			<property name="GameConsoleBlocks" value="scGameConsole" />
+			<property name="GameNightMorale" value="10" />
+			<property name="GameNightHours" value="1" />
+			<property name="GameNightTvDistance" value="2" />
+			<property name="PoolTableBlocks" value="decoPoolTable" />
+			<property name="PoolMorale" value="6" />
+			<property name="PoolHours" value="2" />
+			<property name="PoolMinResidents" value="2" />
+			<property name="PoolWinnerMood" value="5" />
+			<property name="CardNightItems" value="scGameBox" />
+			<property name="CardNightMorale" value="4" />
+			<property name="CardNightHours" value="2" />
+			<property name="CardNightFromHour" value="18" />
+			<property name="CardNightToHour" value="24" />
+			<property name="CardNightLoungeLevel" value="1" />
+
 			<!-- morale consequences -->
 			<property name="LowMoraleDays" value="2" />
 			<!-- a member unseen this many days while the base is loaded is written off -->
@@ -3633,6 +3668,40 @@
 			<property name="SortOrder1" value="B152" />
 			<property name="SortOrder2" value="0900" />
 			<property name="Group" value="Basics,Building,advBuilding,Science" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
+		</block>
+	</append>
+	<!-- Round LG1 (2026-12-02): the video game console - SC's own model (Resources/SCGameConsole.unity3d, prefab SC_GameConsole,
+	     built by Tools/build_console_bundle.py; about 0.57 x 0.12 x 0.6 m with its gamepad), a small table prop set up like
+	     vanilla's desktop PC: it stands on whatever it is placed on and faces the player who places it. In the Lounge's site and
+	     beside a lit TV it is what game night needs (GameConsoleBlocks). Crafted at a workbench (recipes.xml). No CustomIcon:
+	     the block's name is its icon, UIAtlases/ItemIconAtlas/scGameConsole.png (160 x 160). -->
+	<append xpath="/blocks">
+		<block name="scGameConsole">
+			<property name="Extends" value="decoEntityMetalMaster" param1="RepairItems,CustomIcon" />
+			<property name="CreativeMode" value="Player" />
+			<property name="DescriptionKey" value="scGameConsoleDesc" />
+			<property name="Model" value="#@modfolder:Resources/SCGameConsole.unity3d?SC_GameConsole" />
+			<property name="ModelOffset" value="0,0,0" />
+			<property name="GndAlign" value="1" />
+			<property name="WaterFlow" value="permitted" />
+			<property name="Path" value="solid" />
+			<property name="Place" value="TowardsPlacerInverted" />
+			<property name="CanPickup" value="true" />
+			<property name="EconomicValue" value="60" />
+			<property class="RepairItems">
+				<property name="resourceScrapPolymers" value="2" />
+				<property name="resourceElectricParts" value="2" />
+			</property>
+			<drop event="Harvest" name="terrStone" count="0" tool_category="Disassemble" />
+			<drop event="Harvest" name="resourceScrapPolymers" count="1,3" tag="allHarvest,perkJunkMiner" />
+			<drop event="Harvest" name="resourceElectricParts" count="1,3" tag="salvageHarvest" />
+			<drop event="Destroy" name="resourceScrapPolymers" count="1,2" />
+			<property name="SoundPickup" value="appliance_grab" />
+			<property name="SoundPlace" value="appliance_place" />
+			<property name="SortOrder1" value="B163" />
+			<property name="SortOrder2" value="0900" />
+			<property name="Group" value="Building,advBuilding,Science" />
 			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
 		</block>
 	</append>

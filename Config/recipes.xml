@@ -58,6 +58,27 @@
 			<ingredient name="resourceScrapIron" count="4"/>
 		</recipe>
 	</append>
+	<!-- Round LG1 (2026-12-02): recreation. The video game console at a workbench (a small electronics job, about vanilla's
+	     desktop PC's parts); vanilla's pool table, which has no recipe of its own, at a workbench (wood, felt and a frame);
+	     Cards and Board Games in the backpack (paper, a little wood and cloth). No schematics. -->
+	<append xpath="/recipes">
+		<recipe name="scGameConsole" count="1" craft_time="60" craft_area="workbench" tags="workbenchCrafting">
+			<ingredient name="resourceElectricParts" count="6"/>
+			<ingredient name="resourceScrapPolymers" count="6"/>
+			<ingredient name="resourceForgedIron" count="1"/>
+		</recipe>
+		<recipe name="decoPoolTable" count="1" craft_time="90" craft_area="workbench" tags="workbenchCrafting">
+			<ingredient name="resourceWood" count="40"/>
+			<ingredient name="resourceCloth" count="10"/>
+			<ingredient name="resourceForgedIron" count="4"/>
+			<ingredient name="resourceNail" count="10"/>
+		</recipe>
+		<recipe name="scGameBox" count="1" craft_time="20" tags="packMuleCrafting">
+			<ingredient name="resourcePaper" count="8"/>
+			<ingredient name="resourceWood" count="2"/>
+			<ingredient name="resourceCloth" count="2"/>
+		</recipe>
+	</append>
 	<!-- The Watch post (base defence D3): cheap, crafted in the backpack. Since 2026-10-07 it is the shape family's helper
 	     (any shape from the shape menu); the old cube scWatchPost is no longer crafted. -->
 	<append xpath="/recipes">

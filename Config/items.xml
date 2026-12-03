@@ -239,6 +239,26 @@
 			<property name="SoundPlace" value="parts_place"/>
 		</item>
 	</append>
+	<!-- Round LG1 (2026-12-02): Cards and Board Games - a deck, dice and a couple of board games in a box. One in any container
+	     in the base lets the Facilities tab's Recreation row start card night (CardNightItems). Crafted in the backpack
+	     (recipes.xml). No CustomIcon (and no Extends): the item's name is its icon, UIAtlases/ItemIconAtlas/scGameBox.png
+	     (160 x 160). -->
+	<append xpath="/items">
+		<item name="scGameBox">
+			<property name="Tags" value="scgamebox"/>
+			<property name="CreativeMode" value="Player"/>
+			<property name="HoldType" value="45"/>
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+			<property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+			<property name="Material" value="Mpaper"/>
+			<property name="Stacknumber" value="5"/>
+			<property name="EconomicValue" value="60"/>
+			<property name="Group" value="Basics"/>
+			<property name="DescriptionKey" value="scGameBoxDesc"/>
+			<property name="SoundPickup" value="paper_grab"/>
+			<property name="SoundPlace" value="paper_place"/>
+		</item>
+	</append>
 	<!-- IZY Classic's replacement Hunting Rifle (IGP_Classic with Combat Sandbox, unless Disable_VRP) lost vanilla's
 	     T1,weapon,ranged tags, so 0-XNPCCore took it for a melee weapon and survivors and raiders carrying one walked up
 	     and clubbed with it (found 2026-10-08). The add skips any tag it already has. -->

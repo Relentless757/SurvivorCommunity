@@ -354,6 +354,9 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
 - `sc facility setlevel kitchen <1-3>` *(round KS1)* - the kitchen's bought level, free (its stoves and fridge still cap it,
   no kit given). `sc facility` has a kitchen line (level, speed, working stoves, the hooks' counts) and `pieces` lists the
   stoves and fridges; `sc feast` counts the working stoves, and `sc craft` ends with the kitchen hooks
+- `sc recreation [<game|pool|cards> <on|off>]` *(round LG1)* - what recreation sees (consoles, those beside a lit TV, pool
+  tables, boxes of games), its morale and each activity's state; `on` starts one free (the winner too) and marks today,
+  `off` ends it and allows another today. `sc facility pieces` lists the `console` and `pool` pieces
 
 ## Home, defense and the watch
 
