@@ -2823,7 +2823,7 @@ scUiFacRecSub,UI,Menu,,,,"Game night, pool and cards"
 scUiFacRecAbout,UI,Menu,,,,"Activities a player starts here, each once a day and free. Each lifts morale for a while; together they give at most +{0}, on top of what the facilities give."
 scUiFacRecAboutNoCap,UI,Menu,,,,"Activities a player starts here, each once a day and free. Each lifts morale for a while, and they add up, on top of what the facilities give."
 scUiFacRecGameAbout,UI,Menu,,,,Game night: +{0} morale for {1} h. It needs a video game console within {2} blocks of a TV in the lounge that has power and is switched on (consoles in the lounge: {3}; beside a lit TV: {4}).
-scUiFacRecPoolAbout,UI,Menu,,,,Pool tournament: +{0} morale for {1} h. It needs a pool table in the lounge and {2} residents at home (tables: {3}).
+scUiFacRecPoolAbout,UI,Menu,,,,Pool tournament: +{0} morale for {1} h. It needs a pool table in the lounge and {2} residents at home who aren't down (tables: {3}).
 scUiFacRecPoolWinner,UI,Menu,,,,The winner's mood lifts +{0} for the rest of the day.
 scUiFacRecCardsAbout,UI,Menu,,,,"Card night: +{0} morale for {1} h, from {2}:00 to {3}:00. It needs a lounge of level {4} or more and Cards and Board Games in one of the base's containers (boxes: {5})."
 scUiFacRecBoxesUnknown,UI,Menu,,,,not checked yet

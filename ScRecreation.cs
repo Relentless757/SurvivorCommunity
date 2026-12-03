@@ -154,15 +154,19 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The residents at home and not down (ScDowned.MemberDown) - the pool tournament's players: its gate and its winner.
-        /// Asleep ones count. A member whose body is not loaded is not down.
+        /// The residents at home and not down - the pool tournament's players: its gate and its winner. Down: her loaded body
+        /// is (ScDowned.MemberDown), or the host holds her down record (ScDowned.HasDownRecord: a body unloaded while down stays
+        /// down). Asleep ones count. A client reads its own entities only (its hint; the host checks again in Start).
         /// </summary>
         public static List<Member> UpAtHome()
         {
             List<Member> o = AtHome();
-            o.RemoveAll(ScDowned.MemberDown);
+            o.RemoveAll(m => ScDowned.MemberDown(m) || ScDowned.HasDownRecord(m.Id));
             return o;
         }
+
+        /// <summary>The players the pool tournament needs: PoolMinResidents, and never fewer than 1 (no tournament with nobody up).</summary>
+        public static int PoolNeed { get { return Math.Max(1, ScConfig.PoolMinResidents); } }
 
         /// <summary>Is the boost of this activity running now?</summary>
         public static bool Running(string id, out RecBoost b)
@@ -257,7 +261,7 @@ namespace SurvivorCommunity
             if (id == Pool)
             {
                 int up = UpAtHome().Count;          // a downed resident does not play
-                if (up < ScConfig.PoolMinResidents) return string.Format(Localization.Get("scRecFewHome"), name, ScConfig.PoolMinResidents, up);
+                if (up < PoolNeed) return string.Format(Localization.Get("scRecFewHome"), name, PoolNeed, up);
                 if (!lounge.HasSite) return string.Format(Localization.Get("scRecNeedLounge"), name);
                 if (Fact(f, XTables) <= 0) return Localization.Get("scRecPoolNoTable");
                 return null;
@@ -294,23 +298,29 @@ namespace SurvivorCommunity
             try
             {
                 Member host, winner = null;
+                if (id == Pool)
+                {
+                    // the players before anything is given: with nobody up there is no tournament, no boost and no winner
+                    List<Member> players = UpAtHome();
+                    if (players.Count == 0)
+                    {
+                        message = string.Format(Localization.Get("scRecFewHome"), Localization.Get(NameKey(id)), PoolNeed, 0);
+                        return false;
+                    }
+                    winner = players[UnityEngine.Random.Range(0, players.Count)];
+                }
                 float mult = ScLifeSkills.LoungeMoraleMult(out host);
                 int amount = Amount(BaseMorale(id), mult);
                 ulong until = Begin(id, amount);
-                if (id == Pool)
-                {
-                    List<Member> home = UpAtHome();
-                    winner = home.Count > 0 ? home[UnityEngine.Random.Range(0, home.Count)] : null;
-                    if (winner != null && ScConfig.PoolWinnerMood > 0)
-                        ScHidden.AddMoodMod(winner, WinnerWhy, "", ScConfig.PoolWinnerMood, ScCommunity.Today + 1);   // gone at the next rollover
-                }
+                if (winner != null && ScConfig.PoolWinnerMood > 0)
+                    ScHidden.AddMoodMod(winner, WinnerWhy, "", ScConfig.PoolWinnerMood, ScCommunity.Today + 1);   // gone at the next rollover
                 ScRegistry.SaveAtomic();
                 ScMorale.Recompute();
                 string clock = Clock(until);
                 if (id == Game) message = string.Format(Localization.Get("scRecGameStarted"), amount, clock);
                 else if (id == Cards) message = string.Format(Localization.Get("scRecCardsStarted"), amount, clock);
-                else message = string.Format(Localization.Get(winner != null && ScConfig.PoolWinnerMood > 0 ? "scRecPoolStarted" : "scRecPoolStartedNoMood"),
-                                             amount, clock, winner != null ? winner.Name : "?", ScConfig.PoolWinnerMood);
+                else message = string.Format(Localization.Get(ScConfig.PoolWinnerMood > 0 ? "scRecPoolStarted" : "scRecPoolStartedNoMood"),
+                                             amount, clock, winner.Name, ScConfig.PoolWinnerMood);   // the pool always has its winner here
                 if (host != null && amount != BaseMorale(id))
                     message += " " + string.Format(Localization.Get("scRecHost"), host.Name, mult.ToString("0.#", CultureInfo.InvariantCulture));
                 ScLog.Out("recreation: " + id + " started by " + (player != null ? player.EntityName : "?") + ", +" + amount + " morale (base " + BaseMorale(id)
@@ -521,7 +531,7 @@ namespace SurvivorCommunity
                     List<Member> home = UpAtHome();
                     Member winner = home.Count > 0 ? home[UnityEngine.Random.Range(0, home.Count)] : null;
                     if (winner != null && ScConfig.PoolWinnerMood > 0) ScHidden.AddMoodMod(winner, WinnerWhy, "", ScConfig.PoolWinnerMood, ScCommunity.Today + 1);
-                    if (winner != null) won = ", " + winner.Name + " won";
+                    won = winner != null ? ", " + winner.Name + " won" : ", nobody up to win it";
                 }
                 ScRegistry.SaveAtomic();
                 ScMorale.Recompute();

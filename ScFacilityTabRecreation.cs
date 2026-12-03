@@ -43,7 +43,7 @@ namespace SurvivorCommunity
             else about.Append(' ').Append(Fmt("scUiFacLoungeNoHost", Mathf01(ScConfig.EntertainmentLoungePerStar)));
             about.Append('\n').Append(Fmt("scUiFacRecGameAbout", ScConfig.GameNightMorale, RecHours(ScConfig.GameNightHours), ScConfig.GameNightTvDistance,
                                           ScRecreation.Fact(f, ScRecreation.XConsoles), ScRecreation.Fact(f, ScRecreation.XConsolesReady)));
-            about.Append('\n').Append(Fmt("scUiFacRecPoolAbout", ScConfig.PoolMorale, RecHours(ScConfig.PoolHours), ScConfig.PoolMinResidents,
+            about.Append('\n').Append(Fmt("scUiFacRecPoolAbout", ScConfig.PoolMorale, RecHours(ScConfig.PoolHours), ScRecreation.PoolNeed,
                                           ScRecreation.Fact(f, ScRecreation.XTables)));
             if (ScConfig.PoolWinnerMood > 0) about.Append(' ').Append(Fmt("scUiFacRecPoolWinner", ScConfig.PoolWinnerMood));
             int boxes = ScRecreation.Fact(f, ScRecreation.XCardBoxes, -1);
