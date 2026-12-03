@@ -2576,7 +2576,7 @@ These are the ones you are most likely to change. The file has many more.
 | `RangePractice` | true | Residents fire practice bouts at the range's targets (false: none; with `RangeXpNeedsBout` the range then gives no XP) |
 | `RangeBoutRounds` / `RangeBoutMinRounds` / `RangeShotSeconds` | 8 / 8 / 1.2 | The rounds a bout fires, the rounds a resident needs for her gun to start one, and the fewest seconds between two shots |
 | `RangeDistBase` / `RangeDistPerStar` | 3 / 2 | Her spot is at most this many blocks out, plus this many for each Shooting star (never nearer than `RangeStandMin`, never past the lane) |
-| `RangeWalkSeconds` / `RangeBoutSeconds` / `RangeDrawSeconds` | 45 / 60 / 8 | A bout ends if she has not reached her spot in this many seconds, after this many at it, or with no firearm in her hand this many seconds after she got there |
+| `RangeWalkSeconds` / `RangeBoutSeconds` / `RangeDrawSeconds` | 45 / 60 / 8 | A bout ends if she has not reached her spot in this many seconds (counted again each time she leaves it), this many seconds after she first got there, or with no firearm in her hand this many seconds after she got there |
 | `RangeAutoBouts` / `RangeAutoGapSeconds` | 2 / 60 | Bouts a day for each target with a lane that start on their own (the lowest Shooting first; 0: only Target practice), and the fewest seconds between two starting |
 
 ### Traits and life skills

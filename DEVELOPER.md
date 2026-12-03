@@ -5962,7 +5962,9 @@ bout records.
   `ScRange.NoteBout(c, m, Today)` and saves, one that did not is marked `NoteUnfired`),
   `EndNow` (a reason the task found: ended at once inside `ScRegistry.Use(b.Cid)`), `Tick` (1 Hz from
   `ScTicker.TickCommunity` after `ScSocial.Tick`, in each community's scope: `EndWhy` for its bouts, then at most one
-  automatic bout).
+  automatic bout). `EndWhy` tests the task's reason and the rounds, then the world's reasons (practice off, night, her body,
+  her membership, `InFight`, `EnemyNear`, `WhyNotShooter` - a talk among them - and the target), and `Expired`'s clocks
+  last (the final delta's nit 1), so an interruption is logged and counted as what it was.
 - **The spot** (pure `MaxDistance`, `PickDistance`): lane steps from max(`RangeStandMin`, `RangeDistBase`) to min(lane,
   `RangeDistBase` + `RangeDistPerStar` x stars (1-7)); a random standable one (`ScRange.StandAt` on `WorldCell`, only inside
   `ScZone`), else the lane's nearest standable step from `RangeStandMin`. The direction is the piece's rot with the Aux's back
@@ -5999,9 +6001,12 @@ bout records.
   `ItemActionRanged.OnHoldingUpdate` on later frames (`Hand.OnUpdate`). Rounds are counted from the magazine's `Meta` drops
   (`CountShots`), so each round of a burst counts once. Shoved more than 2 m off her spot she walks back (`LeaveFire`:
   practice's own burst stops whatever is on her, any burst with no fight on her, her rounds are counted and the wear put
-  back, and the bout leaves `PhaseFire`). The task's `Stop` with the bout at its spot - another action chosen over it - calls
-  `LeaveFire` too (the re-check's minor B), so the guard's scope never outlives the task. `Expired`: `RangeBoutRounds` fired,
-  `RangeWalkSeconds`, `RangeBoutSeconds` at the spot, or the task not run for 6 s.
+  back, the bout leaves `PhaseFire`, and `WalkFrom` is now: the walk back has its own `RangeWalkSeconds`, the final delta's nit
+  1). The task's `Stop` with the bout at its spot - another action chosen over it - calls `LeaveFire` too (the re-check's minor
+  B), so the guard's scope never outlives the task. `Expired`: `RangeBoutRounds` fired, `RangeWalkSeconds` of walking (from
+  the start or from `WalkFrom`, the later), `RangeBoutSeconds` from her first arrival (`FirstArrivedAt`: coming back to her
+  spot does not restart it, nit 2; `ArrivedAt`, the latest arrival, still times `RangeDrawSeconds` and a leftover burst's wait,
+  since a gun drawn again needs its own draw time), or the task not run for 6 s.
 - **The wear** (`KeepWear`): vanilla adds `DegradationPerUse` to `UseTimes` for each round (`ItemActionRanged.cs` after the
   shot) and SC has no repair for its people's guns, so practice puts it back: the first time practice sees a gun in her hand
   it remembers that very `ItemValue` object and its `UseTimes`; each update (and at `Fire` and `End`) a higher value goes back
@@ -6052,8 +6057,10 @@ bout records.
   starts a clean burst, never hers. `FightOn` (with the fight), `LeaveFire` and `End` (whatever is on her) stop it
   (`StopOwnBurst`, counted in "bursts stopped"). The mark goes when its burst is over: `FireUpdate` each update, any round of
   hers that is not of it (`Hit`), `Fire`, `StopOwnBurst` - so it never covers a combat burst; a burst that is not hers is
-  never stopped as hers. A gun with infinite ammo has no fixed key and is only covered by the scope (none of SC's: her rounds
-  come from her bag). "own-burst rounds guarded in a fight" counts the rounds `Hit` guarded with a fight on.
+  never stopped as hers. A gun with infinite ammo is marked, but its magazine does not drop, so its key changes with its 2nd
+  round: from there it is not hers and only the bout's scope covers it (none of SC's: her rounds come from her bag).
+  "own-burst rounds guarded in a fight" counts once per round, the round `Hit` stopped her burst on (`GuardOwnStop`; that
+  round's other rays are `GuardStopped`), not each ray.
 - **Left as they are (the fix round's nits, noted):** a guarded hit still fires vanilla's `onSelfPrimaryActionRayHit` (and the
   ray miss / miss-entity events) on her from `fireShot`, outside `Hit` - buffs and item effects that trigger on a ranged hit
   (none of SC's) see practice rounds as hits. A target block removed mid-bout ends the bout only at the next 1 Hz tick
@@ -6075,7 +6082,7 @@ bout records.
 - **Config** (`ScConfigPractice.cs`): `RangePractice`, `RangeBoutRounds`, `RangeBoutMinRounds`, `RangeShotSeconds`,
   `RangeDistBase`, `RangeDistPerStar`, `RangeWalkSeconds`, `RangeBoutSeconds`, `RangeDrawSeconds`, `RangeAutoBouts`,
   `RangeAutoGapSeconds`.
-- **Checks** (`fa3bh`, 271 checks: FA3a's, plus the FA3b settings against `blocks.xml` and their clamps, `MaxDistance` and
+- **Checks** (`fa3bh`, 274 checks: FA3a's, plus the FA3b settings against `blocks.xml` and their clamps, `MaxDistance` and
   `PickDistance` by stars, `Lowest` by Shooting, `UnfiredLast` and the unfired marks, `AutoCap`, `Expired`, the bout record in
   `facday=` (text, parse, `FiredBout`, `FiredOn`, `DropStale`, `PaidBout`), a bout saved, read back and paid once on a real
   save, `XpLive` with `RangePractice`, `WhyNotTargetPractice` and `TargetPractice` offline, the guard's parameter binding and
@@ -6087,7 +6094,10 @@ bout records.
   mark goes), `StopMidRound` and the round's other rays, `StopOwnBurst` never stopping a burst not hers, `FightOn` and
   `LeaveFire` with no fight run and with a fight read from their IL (Unity's null test reads a body not set up as null, so no
   fight can be faked offline), `End` and the task's `Stop` from their IL, `Enemy` with `SideEnemy` bound to SCore's
-  `IsEnemy(EntityAlive, Entity)`, and `PruneBacks`), the targets harness (273), and the `utilityai.xml` replay with every installed mod (the action between `ScChat` 3.75 and
+  `IsEnemy(EntityAlive, Entity)`, and `PruneBacks`; the final delta's `Expired` with `WalkFrom` and `FirstArrivedAt` - the
+  walk back's limit from leaving her spot, the bout's time from her first arrival while walking and at the spot - `LeaveFire`
+  stamping `WalkFrom`, and `EndWhy`'s order from its IL: `InFight`, `EnemyNear` and `WhyNotShooter` before `Expired`), the
+  targets harness (273), and the `utilityai.xml` replay with every installed mod (the action between `ScChat` 3.75 and
   `RoutineWalk` 3.8).
 
 ## How it hangs together (for modders)

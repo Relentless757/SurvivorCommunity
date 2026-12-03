@@ -118,9 +118,9 @@ star (`RangeDistBase`, `RangeDistPerStar`; never nearer than `RangeStandMin`, ne
 leash), a random one of those. She checks her line to the target (a block in it ends the bout; a person in it holds her fire),
 turns, gets her gun into her hand (0-XNPCCore's own draw), and fires up to 8 real rounds (`RangeBoutRounds`), one each 1.2 s at
 most (`RangeShotSeconds`), through SCore's own position-target path (look at the target's middle, turn, `Attack`), with her
-Shooting stars' aim error at the target's distance. One shooter to a target. A bout ends after 8 rounds, 60 s at the spot
-(`RangeBoutSeconds`), 45 s of walking (`RangeWalkSeconds`), 8 s at the spot with no firearm in hand (`RangeDrawSeconds`), and **at
-once** when an enemy comes within 15 m (or a foe within 30), night falls, a block gets in her line, the target stops counting,
+Shooting stars' aim error at the target's distance. One shooter to a target. A bout ends after 8 rounds, 60 s from her first
+arrival at the spot (`RangeBoutSeconds`), 45 s of walking (`RangeWalkSeconds`; counted again from each time she leaves her
+spot), 8 s at the spot with no firearm in hand (`RangeDrawSeconds`), and **at once** when an enemy comes within 15 m (or a foe within 30), night falls, a block gets in her line, the target stops counting,
 or another action holds her for 6 s. **Who:** each day 2 automatic bouts for each target with a lane (`RangeAutoBouts`), 60 s
 apart (`RangeAutoGapSeconds`; the first 30 s after a load), the lowest Shooting first among those who have not fired today; a
 slot is used when its bout starts; a resident whose bout ended unfired goes after everyone else for the rest of the day (the
@@ -144,14 +144,16 @@ later)" (they do again only with `RangePractice` false while `RangeXpNeedsBout` 
 FA3a review fixes (0f744c99), then the FA3b fix round (the guard by the bout, enemies only, no wear, the swap back, unfired
 bouts last, the pitch, `GuardInPlace`), then its re-check round (practice's own burst guarded and stopped when a fight
 starts mid-burst, the task's Stop leaving the spot at once, hostile survivors as enemies, a leftover burst's wait from her
-arrival, old swaps back dropped), DLL 6b0af911; **not deployed** (no earlier FA3b build was: cf07db93, 6a61db25). **Protocol 16**, unchanged: FA3a and FA3b ship together, Target
+arrival, old swaps back dropped), then its final delta (the walk back's 45 s from leaving her spot, a fight, an enemy or a
+talk logged before the bout's clocks, the bout's 60 s from her first arrival, the fight count once a round), DLL 883d4de5;
+**not deployed** (no earlier FA3b build was: cf07db93, 6a61db25, 6b0af911). **Protocol 16**, unchanged: FA3a and FA3b ship together, Target
 practice goes through `facility.do` and the bout records through the same `facday=`. **One new Harmony target**,
 `ItemActionAttack::Hit` (273 of 273 resolve, client and server). No new save key (`facday=` gains `bout.<id>:D` entries; an
 older build drops `facday=` whole). **Multiplayer, from the code:** the bout runs on the server; each shot is vanilla's
 `ItemActionRanged.ExecuteAction`, whose `GameManager.ItemActionEffectsServer` plays it there and sends
 `NetPackageItemActionEffects` to every client (flash, sound, tracer), and the impact is `SpawnParticleEffectServer` with
 `_worldSpawn` (sent to clients) - so a remote client should see and hear the shots; a burst's later rounds go the same way
-(`OnHoldingUpdate` -> `TryExecuteAction`, on the server). Checked offline (`fa3bh`, 271 checks: FA3a's
+(`OnHoldingUpdate` -> `TryExecuteAction`, on the server). Checked offline (`fa3bh`, 274 checks: FA3a's
 plus the FA3b settings against the shipped XML and their clamps, the spot's distance by stars over every roll, who practices
 (the lowest Shooting, not Fighting), the day's slots, a bout's limits, the bout record in `facday=` (written, parsed back, paid
 once, stale ones dropped) and on a real save (saved, read back, paid at the next rollover, gone after), `XpLive` with
@@ -164,7 +166,8 @@ vanilla's `ResetBurstShot`, the pitch test, the swap back's bookkeeping and `Gua
 over its rounds and the next burst's, her own burst guarded off her spot and stopped mid-round with a fight on - that round's
 other rays still guarded, the fight's next burst not hers - a burst not hers never stopped as hers, `LeaveFire` and `End`
 stopping hers whatever is on her, the task's `Stop` calling `LeaveFire`, `Enemy` bound to SCore's `IsEnemy`, old swaps back
-dropped); the `utilityai.xml`
+dropped; the final delta: the walk back's clock from `LeaveFire`, the bout's time from her first arrival, and the tick testing
+the fight, the enemy and why she cannot shoot before its clocks); the `utilityai.xml`
 replay with every installed mod (3.77: above small talk 3.75 and the campfire 3.7, below RoutineWalk 3.8, the leash 5.5, travel
 4.5 and the flee 6; NoActiveChat added with 0-XNPCCore); `fa1h`, `ks1h`, `fa3h` (its two old stand-one-up and BonusMult checks
 fail as expected after the review fixes) and every earlier harness; every XML patch replayed on vanilla 3.4.
@@ -226,6 +229,11 @@ yard with 10 or more clear blocks in front; F1 console; `sc give ammo 10`)
 - [ ] **Another action takes her mid-burst** (minor B): during a Tactical AR bout, talk to her right after a pull. The burst
       stops at once, the bout ends within a second (the talk is its reason), its rounds are counted in the log line, and
       her gun's durability is unchanged.
+- [ ] **A late interruption** (the final delta): pick a resident whose spot is far from where she stands (a long walk), and
+      once she has fired a few rounds, spawn a zombie about 10 m from her (or talk to her). The bout's reason in the log and
+      in the ends count is "an enemy came near", "a fight started" or the talk's, never "could not reach the spot in 45 s".
+      Then, in another bout, push her more than 2 m off her spot after a few rounds: she walks back and fires on (the walk
+      back has its own 45 s), and the bout still ends 60 s after she first got to her spot, not 60 s after she got back.
 - [ ] **Only enemies take a practice round** (minor 2): park a vehicle (a minibike) or place a turret, and let a dog or a
       trader-type NPC stand behind the target or in the lane: none of them takes damage from practice rounds. A zombie that
       walks into the lane does (and ends the bout); so would a hostile survivor (SCore's `IsEnemy`), though one near ends the
