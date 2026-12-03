@@ -366,6 +366,9 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
   why not), the posture's binding, the beds paused for no free floor beside them, and each sick or injured member lying,
   walking to her bed (STALE when no pass kept her for 5 s) or why not; the round now or the next one's time (`now`: one is
   due at once)
+- `sc facility area <lounge|kitchen|infirmary|gym|range> [show|reset]` *(round BX1)* - the facility's area (set by hand or
+  the default square), its edit counter, the level it allows and the pieces inside and outside it; `reset` deletes the area
+  set by hand (the default comes back, and an editor open on it is refused)
 
 ## Home, defense and the watch
 

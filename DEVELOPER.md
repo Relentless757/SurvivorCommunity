@@ -14,7 +14,7 @@ kicked (only warned with its server setting `KickProtocolMismatch` false). Since
 marks, secure quests and red placement preview work for every player; 1.6.0 adds texts in each player's own language and the server
 taking back a land claim block placed where the rules forbid it (`RevertIllegalPlacement`, default true).
 Harmony mod: EAC must be off. **Multiplayer** (rounds MP0 onward): a dedicated server or a hosted game, every machine on the same SC
-build (`ScNet.Protocol`, 16 since round FA2a); see "Multiplayer" below and README section 21.
+build (`ScNet.Protocol`, 17 since rounds AS1 and BX1, one bump for both); see "Multiplayer" below and README section 21.
 
 ## Milestone 1 - what works now
 
@@ -6435,6 +6435,112 @@ bout records.
   stamping `WalkFrom`, and `EndWhy`'s order from its IL: `InFight`, `EnemyNear` and `WhyNotShooter` before `Expired`), the
   targets harness (273), and the `utilityai.xml` replay with every installed mod (the action between `ScChat` 3.75 and
   `RoutineWalk` 3.8).
+
+## Facility areas (round BX1)
+
+Round BX1 (2026-12-03; `BOUNDS_BOX_PILLCASE_RESEARCH.md` sections A, B, C and E; decisions 92-96). A bounded facility's area
+can be set by hand in the world. **Protocol 17** (`ScNet.Protocol`, was 16; one bump shared with round AS1, which ships with it).
+No new Harmony target (274). One new save key, `facbox=`; `faclv=` gains a field.
+
+- **The box** (`FacBox`, `ScFacilityArea.cs`): an inclusive box of block cells, `X1..X2`, `Y1..Y2`, `Z1..Z2`, sorted per axis
+  (any two corners). A piece is in it when its parent cell is (`FacPiece.Pos`). `FacBox.Around(anchor, R, V)` holds exactly
+  the cells FA1's square holds (max(|dx|, |dz|) <= R and |dy| <= V), so with no saved box nothing changes: `Pick`, the HUD,
+  the Kitchen's level at a stove, the Infirmary's beds, the Recreation counts and the range's targets read the same cells as
+  before. `Expand`, `Volume`, `SizeX/Y/Z`, `Text` / `TryParse` (`x1,y1,z1,x2,y2,z2`). North is +Z, east +X.
+- **The model:** `Community.FacBoxes`, facility id to `FacArea { Box, Custom, Edits }`, one per bounded facility
+  (`ScFacilityArea.Boxed`: Lounge, Kitchen, Infirmary, Gym, Range). The Latrine has none (porta potties anywhere count);
+  Recreation has none and reads the Lounge's state's box. Saved areas are world-fixed. `FacState` gains `Box` (the effective
+  area: the saved one, else `Around(Anchor, Radius, Span)` of the best anchor), `Custom` (set by hand) and `AnchorIn`.
+- **Picking:** `ScFacilityKinds.PickFor(c, def, all)` = `Pick(def, all, box)` when `ScFacilityArea.TryCustom`, else FA1's
+  `Pick(def, all)` (unchanged but for filling `Box` and `AnchorIn`; its first pass is now `Sort`, shared). The box overload
+  has no anchor loop: the area is the site (`HasSite`, `Custom`). Counted pieces inside are `In`, the others `Out`; pieces
+  not counted now (unlit, no lane) inside are `OffIn`. The level comes from `In` only with a counted anchor inside, else 0;
+  `AnchorIn` is true with any anchor piece inside, counted or not (a target with no lane). `Anchor` is the first anchor
+  inside in `(x, z, y)` order, counted ones first; with none, the box's bottom center. `Derive` calls `PickFor`.
+- **Rise, not fall:** a save, a reset and the console's reset drop `Community.FacStates` and set `FacDirty`
+  (`ScFacilityArea.Invalidate`), so the next `Derive` works the new area out with no state held from the old one, even
+  while `FacMissing > 0`; after that the rule holds again (decision 92).
+- **The users** (the nine square tests now read `FacState.Box`):
+  - `XUiC_ScFacilityHud.SiteAt`: where two sites hold the player, with an area set by hand among them the smallest
+    `Volume` wins; with only default squares round KS1's rule stays (the anchor nearest sideways); a tie goes to the first in
+    `Defs`. `ScFacilityArea.NeedsAnchorRow` puts "Needs 1 seat inside its area" first on the checklist of an area set by
+    hand with no anchor inside.
+  - `ScKitchen`: the level at a stove (`LevelAt`) and the stove stamping (`WantedLevel`) test the stove's parent cell. The
+    Appliance Plugs are not pieces: a plug outside the area still powers a stove inside it.
+  - `ScInfirmary`: `SiteBeds` (the patients' beds), `NearBedsFor(all, box, custom, ...)` (the "too far" beds and IV stands:
+    with an area set by hand, those outside it within `box.Expand(InfirmaryRadius, FacilitySpan)`; with the square, FA2a's
+    rule, within twice the radius and span of a cabinet) and the checklist's cabinet count (an area set by hand may hold
+    none). `ScPatients.ScanFoes`: an area set by hand is searched as its cells plus 2 x `FightMeters` sideways and
+    `FightMeters` up or down.
+  - `ScRangePractice`: the targets that count are those in the area; their lanes and the shooters' spots may reach past it.
+  - `ScRecreation.CountPieces(all, lounge.Box, ...)`; the anchor overload stays as a wrapper over `Around`.
+  - The tab, its notes and the checklist say "outside its area" (`scUiFacOutside`, `scUiFacPiecesOutside`,
+    `scUiFacRangeOutsidePart`, `scUiFacOutsideAbout`, `scFacHudOutside`) instead of "too far away" when `Custom`, and the
+    notes add the area's size (`ScFacilityArea.AboutText`, `scUiFacAreaAbout`).
+- **Limits** (`Limit` and `Push`, pure; `LimitToZone` and `PushInZone` with `ScZone.Bounds` and the settings): inside the
+  zone's bounding rectangle, Y within 0-255, at most `FacilityAreaMaxSide` (32; 1-64) across each horizontal way and
+  `FacilityAreaMaxHeight` (12; 1-32) tall, never less than 1 cell each way (an oversized side keeps its min corner). `Push`
+  moves one side out or in, the opposite side fixed. The server limits every draft again.
+- **The op `facility.area`** (`ScFacilityArea.AreaOp`, `[ScAction]`, **Owner** access: the owner and admins, in Shared mode
+  anyone unless `SharedOwnerOnly`): strs `id`; ints `mode` (0 save, 1 reset, 2 preview), the draft `x1, y1, z1, x2, y2, z2`,
+  and `seen`, the edit counter the editor opened at. Refusals: `scFacAreaNoBox` (not a boxed facility), `scNeedHome`,
+  `scActionChanged` (a bad mode), `scFacAreaChanged` (save or reset with `seen` != the counter). Preview never saves: it works
+  the draft out over the pieces now (`Pick`'s box overload over `PiecesForDerive`) into the hints `lv` (what the area
+  allows), `eff` (what would work: min with the bought level and the top), `anchor` (1: an anchor inside), `in` and `out`
+  (per-kind counts in the facility's kind order), `box` and `edits`. Save and reset add one to the counter, save the
+  registry, recompute morale and re-stamp the Kitchen's stoves (`ScKitchen.AfterLevelChange`), and reply with `edits` and
+  the effective `box`; the server logs `facility area: <id> set to ...`.
+- **The edit counter** (`FacArea.Edits`): every save and reset counts, and it survives a reset (`id:-:edits`), so an editor
+  opened before another player's change is refused even when the box came back to what it was (no ABA). `ForgetHome`
+  (`ScFacilityArea.ForgetAll`) clears every area set by hand and counts one edit for each, so an editor open over a home move
+  is refused.
+- **Saves:** `facbox=id:x1,y1,z1,x2,y2,z2:edits;id:-:edits` in `[community]`, sorted by id; an entry per facility ever
+  edited (`-`: back to the default square, the counter kept). Any clean id is kept, so a later round's facility survives;
+  an unreadable entry is skipped. Written to clients too (the editor starts from it). An older build drops it: the areas are
+  lost there (README, Known limitations).
+- **`faclv=` field 7** (`EncodeDerived` / `DecodeDerived`): a bounded facility with a site adds
+  `|x1,y1,z1,x2,y2,z2,c`, its effective area, `c` 1 when set by hand. A client tests the same box the server does and needs
+  no radius settings; `AnchorIn` is derived on the client from `In` + `OffIn` of the anchor kinds (`AnchorInFrom`). With no
+  field 7 (an older server) a client uses the square around the anchor with its own settings. A 16 client would not read the
+  field and would test the old square: hence protocol 17.
+- **The editor** (`XUiC_ScFacilityArea`, `windowScFacilityArea` in group `scfacarea`, no `actionset`, like HM1's mode window):
+  opened by the Facilities tab's **Edit area** (`btnFacArea`, binding `facareavisible`: the five boxed facilities, with a
+  home, not a personal record; generated by `Tools/generate_community_ui.py` in both editions of the community window). It
+  needs the player in the home zone. The draft starts from the area set by hand (`facbox=`), else the effective square
+  (`faclv=`), else a square of the facility's size at the player's feet, limited to the zone and the caps. Six -/+ pairs
+  (`btn<Side>Minus/Plus`, shift-click: 5) call `PushInZone`; the size line, the state line (saved, default, changed) and the
+  preview line (mode 2, 0.3 s after the last click on a client, at once on the host and in single player) follow, and a
+  warning line when no anchor is inside (`NoAnchorWarning`). Done saves (mode 0), Reset resets now (mode 1), Cancel and Esc
+  drop the draft; a stale save or reset drops the draft with the refusal's line. **Look around** closes the window and keeps
+  the draft and its outline; Edit area on the same facility opens it again. A draft ends when the player is gone or dead,
+  leaves the home zone, after `DraftLapseSeconds` (600) untouched while the window is closed, and with the world
+  (`DropDraft` from `ModApi`'s world shutdown). The title bar drags it (`ScWindowMover`, `ScUiLayout.FacArea`, `facarea=` in
+  `ui_layout.txt`; right-click and `sc ui reset` put it back). Bindings: `scfatitle`, `scfasize`, `scfastate`, `scfapreview`, `scfawarn`, `scfawarnvisible`,
+  `scfaside0color` to `scfaside5color` (the side moved last in amber).
+- **The outline** (`ScAreaOutline`, decision 94, research section C): a client-only mesh on `ScPostArrow`'s pattern: the 12
+  edges as thin bars, the 6 sides as faint panes, the side moved last tinted amber. It draws through walls with Unity's
+  built-in `Hidden/Internal-Colored` (`_ZTest` Always, no depth write) and stays on the world's origin as it moves. Shown
+  only while this player's own draft is open (`XUiC_ScFacilityArea.FrameTick` calls `Show` every frame; the keeper's
+  `LateUpdate` hides it the frame nobody did), so other players see nothing. Never on a dedicated server or without a local
+  player; a build that fails logs one line and stays off until the next world.
+- **Config** (`ScConfigFacilities.cs`, `Config/blocks.xml`): `FacilityAreaMaxSide` 32 (1-64), `FacilityAreaMaxHeight` 12
+  (1-32); the config log line at load names them.
+- **Console:** `sc facility area <id> [show|reset]` (`ScFacilityArea.ConsoleCmd`): the area (set by hand or the square),
+  the counter and the caps, the effective area, its level and the pieces inside and outside; `reset` as the editor's Reset.
+  `sc facility` says "area set by hand" and "outside its area" for a facility with one.
+- **Localization:** 44 new keys (`scFacArea*`, `scUiFacEditArea*`, `scUiFac*Outside*`, `scUiFacAreaAbout`,
+  `scFacHudOutside`, `scFacHudNeedsInside`).
+- **Checks** (an offline harness, `bx1h`, 180 checks): `FacBox` math; `Limit` and `Push` at every cap and the zone's edge;
+  the default area against the earlier build (`Around` against `InSite` on every cell, 700 random piece lists through
+  `Pick`, `CountPieces` and `NearBedsFor`); the box overload per facility (plugs, the Latrine and Recreation, `AnchorIn`, a
+  target with no lane); `facbox=` and `faclv=` on every real save (field 7 the square, the rest as the earlier build writes
+  it, the earlier build dropping `facbox=`), parse and write with bad input; `SiteAt` on overlaps; the users above; the
+  rise-not-fall bypass; the op through `Dispatch` with a fake local player (preview saves nothing, every refusal, a second
+  editor refused, reset, ABA, the clamp, the per-facility counter, `FacMissing`); `ForgetHome`; the console; protocol 17;
+  the settings against `blocks.xml`; the XUi (ids, bindings answered by a fresh controller, the layout key, the button in
+  both editions, the generator) and the localization (no duplicate or missing key, American English). Every earlier
+  harness runs clean on this build with its protocol expectation moved to 17 (FA1's also with `faclv=`'s anchor as field 6
+  of 8), and the targets harness (274).
 
 ## How it hangs together (for modders)
 

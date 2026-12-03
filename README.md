@@ -493,7 +493,8 @@ Seats and powered TVs in one room of the base make a **lounge**, a place to unwi
   on again - while nobody is near to see it, it keeps counting.
 - **One room:** the pieces within 6 blocks of a seat (sideways, a square) and 2 blocks up or down count together. Only the
   best room counts; the Facilities tab names the pieces that are too far away ("1 seat too far away") and the TVs with no
-  power.
+  power. **Edit area** sets the room by hand (A facility's area, below): then the pieces inside it count, and the tab names
+  the ones outside it.
 - **Levels:** 2 pieces make level 1, 4 pieces level 2, 8 pieces level 3. Level 1 is free; levels 2 and 3 cost **6 and 12
   materials**, bought with **Upgrade** on the Lounge's row - any time, before the room is ready too. What works is the lower
   of the level you bought and the level the room allows, so losing a couch lowers the effect, not what you paid for.
@@ -502,8 +503,8 @@ Seats and powered TVs in one room of the base make a **lounge**, a place to unwi
   the color or the piece when you place them. `LoungeKit2` and `LoungeKit3` set what each level gives.
 - **The checklist:** while you stand in the lounge's room, a small panel at the right of the screen names it, says its level
   (and the one bought) and ticks off what the next level still needs: "Seats and TVs for level 2: 3 / 4", buying it, "TVs
-  switched on: 1 / 2", and the pieces too far away. If the level you bought isn't working yet, it shows that level's needs
-  first. It goes away when you leave the room, and `FacilityHud` turns it off.
+  switched on: 1 / 2", and the pieces too far away (or outside its area). If the level you bought isn't working yet, it shows
+  that level's needs first. It goes away when you leave the room, and `FacilityHud` turns it off.
 - **Morale:** +2, +4 or +6 at levels 1, 2 and 3. An entertainer at home makes it a tenth more per star (rounded).
 - A part of the base that is not loaded keeps its last count.
 
@@ -535,6 +536,7 @@ can give.
 - A dim button says why it can't start yet. When a boost ends, the whole community is told. A boost carries over a save
   and load and ends by the game's clock.
 - Consoles and pool tables don't count toward the lounge's level.
+- With an area set for the lounge (A facility's area, below), "the lounge's room" is that area.
 
 ### Latrines
 
@@ -586,7 +588,7 @@ Working stoves make the community's **kitchen**, the **Kitchen** row of the Faci
   up or down count together. A gas stove always works; an electric stove or wall oven, and a fridge, only while a powered plug
   touches it. Only the best kitchen counts; the tab names the stoves too far away and the ones without power. **Lights out**
   keeps a powered fridge counting through the night, like a lounge's TV, but never an electric stove: it counts only while
-  it has power.
+  it has power. **Edit area** sets the kitchen's reach by hand (A facility's area, below); a plug may sit outside it.
 - **Levels:** 1, 2 and 3 working stoves make levels 1, 2 and 3, and from level 2 on the kitchen also needs a **powered
   fridge** (a closed retro or stainless steel fridge with a plug against it). Level 1 is free; levels 2 and 3 cost **6 and 12
   materials**, bought with **Upgrade** on the Kitchen's row, before the kitchen is ready too. Buying level 2 gives you a
@@ -639,7 +641,8 @@ A **medicine cabinet** in the base makes the community's **infirmary**, the **In
   square) and **2 blocks** up or down count. A cabinet in a building you've claimed counts too, the looted ones included.
   Only the best infirmary counts; the tab and the checklist panel name what a level still needs, and the beds, IV stands
   and X-ray viewers too far away. A bed or an IV stand is named only within 12 blocks of a medicine cabinet, so a dormitory's
-  hospital beds across the base aren't; sinks never are.
+  hospital beds across the base aren't; sinks never are. **Edit area** sets the reach by hand (A facility's area, below):
+  then a bed or an IV stand outside it is named within 6 blocks of it, and patients lie only in the beds inside it.
 - **Levels:** level 1 is the cabinet and **1 bed** (a hospital bed or a gurney); level 2 needs **2 beds, an IV stand and a
   sink** (the commercial counter sink); level 3 **3 beds and a powered X-ray viewer**, with level 2's IV stand and sink. Level
   1 is free; levels 2 and 3 cost **6 and 12 materials**, bought with **Upgrade** on the row, before the infirmary is ready
@@ -678,7 +681,8 @@ Weight bars, bench presses and treadmills in the base make a **gym**, the **Gym*
 - **Gym Equipment:** craft it at a workbench (8 forged iron, 4 metal pipes, 4 springs) and pick a weight bar, a bench press
   or a treadmill as you place it. The ones you find in a building count too, once the building is inside the base.
 - **The gym's reach:** the equipment within **5 blocks** of a piece (sideways, a square) and **2 blocks** up or down counts
-  together. Only the best gym counts; the tab names the pieces too far away.
+  together. Only the best gym counts; the tab names the pieces too far away. **Edit area** sets it by hand (A facility's
+  area, below).
 - **Levels:** 1, 2 and 3 pieces make levels 1, 2 and 3. Level 1 is free; levels 2 and 3 cost **6 and 12 materials**, bought
   with **Upgrade** on the Gym's row (before the gym is ready too), and each gives you a Gym Equipment.
 - **Training:** at each day's start every resident at home (not out on a run, not following you) gains **2, 4 or 6 Fighting
@@ -710,7 +714,8 @@ Shooting range targets and target posters in the base make a **range**, the **Ra
   target too. A **poster** counts only from its front; the **shooting range target** can be shot from either side, and the
   better of its two lanes counts. A target turned at an angle has no lane.
 - **The range's reach:** the targets with a lane within **8 blocks** of one another (sideways) and **2 blocks** up or down
-  count together. The tab names the targets with no clear lane and the ones too far away.
+  count together. The tab names the targets with no clear lane and the ones too far away. **Edit area** sets it by hand (A
+  facility's area, below): it picks the targets only, and their lanes and the spots to stand may reach past it.
 - **Levels:** 1, 2 and 3 targets with a lane make levels 1, 2 and 3; levels 2 and 3 cost **6 and 12 materials**, and each
   gives you a Range Targets.
 - **Training:** a resident at home who **fired a practice bout** that day gains **6, 12 or 18 Shooting XP** at the next day's
@@ -747,6 +752,36 @@ Residents train at the range by firing **practice bouts** at its targets:
   The bout is saved, so one fired before you quit still counts.
 - The Range row's notes say how it works, how many bouts were fired today and whether Target practice was called.
   `RangePractice` false switches it off (with `RangeXpNeedsBout` the range then gives no XP).
+
+### A facility's area
+
+The lounge, the kitchen, the infirmary, the gym and the range each count the pieces in one **area**:
+
+- **The default area** is the square in each one's section above (the lounge's 6 blocks around a seat, the kitchen's 5
+  around a working stove, and so on, 2 blocks up or down), around the spot that makes the best room. Until you set an area,
+  nothing changes.
+- **Edit area:** pick one of the five on the Facilities tab and press the small **Edit area** button above its buttons. You
+  must stand in your home zone. A small window opens, and the area shows in the world as an outline you can see through
+  walls; the side you moved last is amber. Only you see it.
+  - **-** and **+** beside North, South, East, West, Up and Down move that side in or out by 1 block (shift-click: 5).
+  - The window shows the size ("8 by 6 blocks, 4 tall") and what the area would count: its level, the pieces inside and
+    the ones outside.
+  - It warns when no seat, working stove, medicine cabinet, piece of gym equipment or range target (the piece the
+    facility is built around) is inside: without one the facility stays at level 0, and its checklist says so.
+  - **Done** saves the area. **Cancel** (or Esc) drops your changes. **Reset** deletes the saved area at once, and the
+    default comes back.
+  - **Look around** closes the window so you can walk around the outline; press Edit area on the same facility to go on.
+    Changes you haven't saved are dropped if you leave the home zone, or after 10 minutes of looking around.
+- **The limits:** at most **32 blocks** across each way and **12 tall** (`FacilityAreaMaxSide` and
+  `FacilityAreaMaxHeight`, section 20), at least 1 block each way, and never outside the home zone.
+- **Only pieces inside count.** The tab, its notes and the checklist say "outside its area" instead of "too far away", and
+  the notes give the area's size. The checklist shows while you stand in the area; where two areas overlap, the smaller
+  one's shows.
+- **What it covers:** the kitchen's Appliance Plugs may sit outside its area, and the range's lanes and spots to stand may
+  reach past it. Recreation uses the lounge's area. Latrines have no area: porta potties anywhere in the base count.
+- **Two people at once:** if someone else saves or resets the area while your window is open, your Done is refused
+  ("Someone changed this area. Open it again.") so you don't overwrite their change.
+- Moving the community's home deletes the areas.
 
 ### Staying home, roaming and defending
 
@@ -2462,6 +2497,8 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
 - **Range:** its level and lanes, its targets with a lane (and the ones without one or too far away), the Shooting XP a day
   and your best instructor at home; **Upgrade** and **Target practice**. Its notes say what a lane needs, what the next level
   costs, needs and gives, how target practice works and the bouts fired today (section 4, The range and Target practice).
+- **Edit area** (a small button above the buttons of the Kitchen, Lounge, Infirmary, Gym and Range) sets which blocks count as
+  that facility; with an area set, the notes give its size and the pieces outside it (section 4, A facility's area).
 - **Radio station:** whether it has power, relays at outposts, and when the next air drop can be called.
 - **Watch posts:** each post and its guard, who is resting, and **Assign guard** for the first empty post.
 - **Guard Tower:** towers built and whether there is room for one more.
@@ -2632,6 +2669,7 @@ These are the ones you are most likely to change. The file has many more.
 | `FacilitySpan` | 2 | A lounge's room, a kitchen, an infirmary, a gym and a range reach this many blocks up or down |
 | `FacilityMoraleCap` | 20 | Facilities, the lounge and the latrines give at most this much morale together (0: no cap) |
 | `FacilityHud` | true | Standing in the lounge's room, the kitchen, the infirmary, the gym or the range shows its checklist panel at the right of the screen (false: never) |
+| `FacilityAreaMaxSide` / `FacilityAreaMaxHeight` | 32 / 12 | An area set with Edit area is at most this many blocks across each way, and this many tall (section 4, A facility's area) |
 | `LoungeBlocks` / `LoungeBlocksExclude` | couches, chairs, stools, benches, pews / broken chairs, pew piles | The lounge's seats: block name beginnings, minus the excluded ones; add another mod's seats here |
 | `LoungeTvBlocks` | scTv | The powered TVs: they count only while powered and switched on |
 | `LoungeRadius` / `LoungeLevelPieces` / `LoungeMorale` | 6 / 2,4,8 / 2,4,6 | The lounge's room (blocks from a seat), the pieces for levels 1 to 3, and their morale |
@@ -2959,8 +2997,8 @@ start or join a community.
   the Influence held with the community are lost (its players online are told how much); storage boxes keep their items,
   and every player keeps the community's relations with the enclaves.
 - **The owner's orders:** in PerPlayer and PerParty only the owner and the server's admins dismiss members, disband
-  outposts, move the home and order rationing. In PerParty the leader of a party holding one of the community's players
-  may too while the owner is offline. In Shared mode every player may, unless `SharedOwnerOnly` is true (then only the
+  outposts, move the home, order rationing and edit a facility's area. In PerParty the leader of a party holding one of
+  the community's players may too while the owner is offline. In Shared mode every player may, unless `SharedOwnerOnly` is true (then only the
   owner, the player who started it, and admins). Moving the home never changes the owner.
 - **Admins** manage communities from the console: `sc community list` lists them; `sc community join <id> <player>` and
   `sc community leave <player>` move a player in or out (a player an admin moved in is never taken out by an ally or
@@ -2985,6 +3023,7 @@ There is always one community, whatever the mode. **Players** shows only you and
 - **Do not remove the mod from a save that used it.** Loading that save without SC can damage the chunks its blocks are in.
 - **Going back to an older build** drops the newer life skills (Construction to Entertainment): those members are left with
   none.
+- **Going back to an older build loses the facility areas** set with Edit area: each facility counts its default area again.
 - **Going back to pre-release 4 after this build loses everything since.** The first load in this build moves the
   community into a new save file (`survivor_communities.txt`) and leaves the old one as it was, so an older build reads the
   old one: the members, stock and relations you gained since are gone there.
