@@ -24,7 +24,9 @@ namespace UAI
     /// SCore's pair) each RangeShotSeconds while she holds her firearm, no fight is on her, the gun is not busy (a reload, its
     /// delay, a burst still firing), she is turned to the target and her look ray is on it, the line is clear and no enemy is near
     /// (ScRangePractice.ShotHold). Shoved off her spot she walks back to it.
-    /// Stops when the bout is gone; what ends a bout is ScRangePractice's (its tick, or the reason this task leaves on it). The
+    /// Stops when the bout is gone; what ends a bout is ScRangePractice's (its tick, or the reason this task leaves on it). Stopped
+    /// with the bout at its spot (another action takes her), she leaves the fire phase right there (ScRangePractice.LeaveFire: the
+    /// re-check's minor B - practice's burst stops, her rounds are counted, the gun's wear put back, the guard's scope gone). The
     /// look is released and the move stopped as ScGather's does; Guard and the roam take her back to her post after.
     /// </summary>
     public class UAITaskRangePracticeSC : UAITaskBase
@@ -112,6 +114,15 @@ namespace UAI
         public override void Stop(Context _context)
         {
             EntityAlive self = _context.Self;
+            try
+            {
+                ScRangePractice.Bout b = ScRangePractice.BoutOf(self.entityId);
+                if (b != null && b.Phase == ScRangePractice.PhaseFire) ScRangePractice.LeaveFire(self, b);
+            }
+            catch (System.Exception e)
+            {
+                ScLog.Once("practice-stop", e);
+            }
             retryAt.Remove(self.entityId);
             ScStraightWalk.End(self);
             self.getNavigator().clearPath();

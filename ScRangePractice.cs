@@ -27,10 +27,14 @@ namespace SurvivorCommunity
     ///    later frames): every hit from her firearm while her bout is at its spot (PhaseFire) and she is in no fight (no live
     ///    attack or revenge target: InFight) - a hit on a block or the terrain runs with vanilla's own BlockDamagePercent /
     ///    TerrainDamagePercent at 0 (no damage, the impact effect and sound kept), and a hit on any entity that is not an enemy
-    ///    (Enemy: a zombie, a hostile animal or a raider) is skipped - a player, a member, a trader, a pet, a vehicle, a drone
-    ///    or a turret takes nothing. A fight starting ends the guard at once (and the bout); a bout that ends, or leaves its
-    ///    spot, stops a burst still running (StopBurst), so no practice round flies unguarded. Every other hit in the game,
-    ///    hers in a fight included, is untouched. If Harmony shows the guard is not on Hit, no bout starts (GuardInPlace).
+    ///    (Enemy: a zombie, a hostile animal, a raider, or an NPC SCore's IsEnemy names her enemy - a hostile survivor) is
+    ///    skipped - a player, a member, a trader, a pet, a vehicle, a drone or a turret takes nothing. The burst her own pull
+    ///    started is marked as practice's (the re-check's minor A: MarkBurst, OwnBurst): its rounds stay guarded even when a fight
+    ///    starts mid-burst, and the first of them with a fight on stops it (StopMidRound) - the fight's first pull starts a clean
+    ///    burst of its own, never guarded. A fight ends the bout; a bout that ends or leaves its spot (shoved, or another action
+    ///    taking her: the task's Stop, the re-check's minor B) stops practice's burst whatever is on her (StopOwnBurst), so no
+    ///    practice round flies unguarded. Every other hit in the game, hers in a fight included, is untouched. If Harmony shows
+    ///    the guard is not on Hit, no bout starts (GuardInPlace).
     ///    No bout starts while an enemy is near (SCore's IsEnemyNearby at 15 m, a live foe within 30 m), and one ends at once
     ///    when one comes: the action's EnemyNotNear 15, the task's own test before every shot, and the 1 Hz tick. One shooter
     ///    per target. By day only.
@@ -93,6 +97,17 @@ namespace SurvivorCommunity
             /// <summary>ScArms.PracticeDraw drew her gun for this bout (DrawnType), over her pair's melee weapon (BackToMelee).</summary>
             public bool Drew, BackToMelee;
             public int DrawnType = -1;
+            /// <summary>
+            /// The re-check's minor A: the burst her own pull started (Fire: MarkBurst) - the gun's data and action, its key (the
+            /// magazine plus the burst's count: the same on each of its rounds, KeyOf) and the latest a round of it can fire
+            /// (BurstUntil). Its rounds are practice's, a fight on or not. BurstStopped: the guard stopped it in the middle of a round
+            /// (StopMidRound) - that round's other rays (BurstStopShot, BurstStopMeta) are still guarded.
+            /// </summary>
+            public ItemActionRanged.ItemActionDataRanged Burst;
+            public ItemActionRanged BurstAction;
+            public int BurstKey, BurstStopMeta;
+            public float BurstUntil, BurstStopShot;
+            public bool BurstStopped;
             /// <summary>Set by the task (a blocked line, no gun drawn, an enemy): the tick ends the bout with it.</summary>
             public string EndWhy;
             public string Origin = "";
@@ -113,7 +128,7 @@ namespace SurvivorCommunity
         /// <summary>GuardInPlace looked at Harmony's patch info on Hit once (guardApplied: SC's prefix and finalizer are on it).</summary>
         private static bool guardChecked, guardApplied;
         private static int started, firedBouts, unfiredBouts, rounds, guardedBlockHits, skippedEntityHits, heldForLine, blockedLines, heldForAim,
-                           pulls, staleBursts, stoppedBursts, swapsBack, backsDropped;
+                           pulls, staleBursts, stoppedBursts, swapsBack, backsDropped, fightRounds;
         private static float wearUndone;
         private static readonly Dictionary<string, int> endWhys = new Dictionary<string, int>();
 
@@ -128,7 +143,7 @@ namespace SurvivorCommunity
             backs.Clear();
             endWhys.Clear();
             started = firedBouts = unfiredBouts = rounds = guardedBlockHits = skippedEntityHits = heldForLine = blockedLines = heldForAim = 0;
-            pulls = staleBursts = stoppedBursts = swapsBack = backsDropped = 0;
+            pulls = staleBursts = stoppedBursts = swapsBack = backsDropped = fightRounds = 0;
             wearUndone = 0f;
         }
 
@@ -152,23 +167,72 @@ namespace SurvivorCommunity
 
         public static int LiveCount { get { return bouts.Count; } }
 
-        /// <summary>ScShooting.Aim: the distance to the target for a shot in the guard's scope (InScope), else -1 (its in-range angle).</summary>
+        /// <summary>ScShooting.Aim: the distance to the target for a practice round (Guard: one the guard covers), else -1 (its in-range angle).</summary>
         public static float AimDistance(EntityAlive e)
         {
             Bout b;
-            if (e == null || !InScope(e.entityId, id => InFight(e)) || !bouts.TryGetValue(e.entityId, out b)) return -1f;
+            if (e == null || bouts.Count == 0 || !bouts.TryGetValue(e.entityId, out b) || Guard(b, InFight(e)) == GuardNone) return -1f;
             return Vector3.Distance(Eye(e), b.Aim);
         }
 
+        /// <summary>Guard's answers: not practice's; the bout's scope; her own burst; her own burst with a fight on (stop it); the rest of a round the guard stopped.</summary>
+        public const int GuardNone = 0, GuardScope = 1, GuardOwn = 2, GuardOwnStop = 3, GuardStopped = 4;
+
         /// <summary>
-        /// The guard's scope (pure but for inFight): this attacker has a bout at its spot (PhaseFire) and is in no fight. Every
-        /// shot she fires then is a practice round, the burst's later frames included; another entity's never is.
+        /// The guard's decision for a round of hers (pure: no world, no clock). Her own burst (OwnBurst) is practice's, a fight on or
+        /// not - with a fight on it is to be stopped (GuardOwnStop); the rest of a round the guard stopped (StoppedRound) is still
+        /// covered; otherwise the bout's scope: at its spot (PhaseFire) with no fight on her, every round is practice's, a burst's
+        /// later frames included. Anything else is not (GuardNone): her rounds in a fight are the fight's.
         /// </summary>
-        public static bool InScope(int attackerId, Func<int, bool> inFight)
+        public static int Guard(Bout b, bool fight)
         {
-            Bout b;
-            if (bouts.Count == 0 || !bouts.TryGetValue(attackerId, out b) || b.Phase != PhaseFire) return false;
-            return inFight == null || !inFight(attackerId);
+            if (b == null) return GuardNone;
+            if (OwnBurst(b)) return fight ? GuardOwnStop : GuardOwn;
+            if (StoppedRound(b)) return GuardStopped;
+            return b.Phase == PhaseFire && !fight ? GuardScope : GuardNone;
+        }
+
+        /// <summary>
+        /// Pure: the burst her own pull started is still firing - the marked gun data's burst running, its key unchanged (KeyOf: a
+        /// burst started later, the fight's, has another) and its time not past (BurstUntil). A gun with infinite ammo (never one of
+        /// SC's: her rounds come from her bag) has no fixed key, so its burst is never marked as hers and only the scope covers it.
+        /// </summary>
+        public static bool OwnBurst(Bout b)
+        {
+            int key;
+            ItemActionRanged.ItemActionDataRanged d = b != null ? b.Burst : null;
+            return d != null && BurstRunning(d) && KeyOf(d, out key) && key == b.BurstKey && d.m_LastShotTime <= b.BurstUntil;
+        }
+
+        /// <summary>Pure: a hit from the very round the guard stopped her burst in (StopMidRound) - its other rays (a shotgun's pellets).</summary>
+        public static bool StoppedRound(Bout b)
+        {
+            int meta;
+            ItemActionRanged.ItemActionDataRanged d = b != null && b.BurstStopped ? b.Burst : null;
+            return d != null && !d.burstShotStarted && d.m_LastShotTime == b.BurstStopShot && MetaOf(d, out meta) && meta == b.BurstStopMeta;
+        }
+
+        /// <summary>
+        /// Pure: a burst's key - the gun's magazine (Meta) plus the burst's count (curBurstCount). Each round takes one from the
+        /// first and adds one to the second (vanilla's TryExecuteAction: curBurstCount++ and ConsumeAmmo before fireShot), so every
+        /// round of one burst has the same key, and a burst started after it has a lower one (the rounds fired in between).
+        /// </summary>
+        public static bool KeyOf(ItemActionRanged.ItemActionDataRanged d, out int key)
+        {
+            int meta;
+            key = 0;
+            if (!MetaOf(d, out meta)) return false;
+            key = meta + d.curBurstCount;
+            return true;
+        }
+
+        private static bool MetaOf(ItemActionRanged.ItemActionDataRanged d, out int meta)
+        {
+            meta = 0;
+            ItemStack s = d != null && d.invData != null ? d.invData.stack : null;
+            if (s == null || s.itemValue == null) return false;
+            meta = s.itemValue.Meta;
+            return true;
         }
 
         /// <summary>A fight on her: a live attack target or a live revenge target. Her shots are then her own, never guarded.</summary>
@@ -181,11 +245,11 @@ namespace SurvivorCommunity
             return t != null && !t.IsDead();
         }
 
-        /// <summary>InFight by id, in the world now (an entity not found is in no fight: the guard holds).</summary>
-        private static bool InFightId(int id)
+        /// <summary>The shooter by id, in the world now (null: none, or offline - InFight(null) is no fight, so the guard holds).</summary>
+        private static EntityAlive Attacker(int id)
         {
             World w = GameManager.Instance != null ? GameManager.Instance.World : null;
-            return w != null && InFight(w.GetEntity(id) as EntityAlive);
+            return w != null ? w.GetEntity(id) as EntityAlive : null;
         }
 
         /// <summary>
@@ -196,6 +260,34 @@ namespace SurvivorCommunity
         public static bool Enemy(Entity hit)
         {
             return hit is EntityEnemy || ScXnpc.IsRaider(hit);
+        }
+
+        /// <summary>
+        /// What her practice round may hit: Enemy, or an NPC that SCore's IsEnemy names her enemy (the re-check's suggestion: a
+        /// hostile survivor - an enclave turned hostile, a drifter band against the community; SC's GetFactionRelationship postfix
+        /// decides). Never a player (not an EntityNPC) or a drone. IsEnemy is SCore's stateless faction test, the one SC's own
+        /// server-side code (ScBackOff, ScArms) and SCore's UAI target filters already call on a dedicated server. An error in
+        /// it is no enemy (logged once).
+        /// </summary>
+        public static bool Enemy(EntityAlive attacker, Entity hit)
+        {
+            if (Enemy(hit)) return true;
+            if (attacker == null || !(hit is EntityNPC) || hit is EntityDrone) return false;
+            try
+            {
+                return SideEnemy(attacker, hit);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("practice-enemy", e);
+                return false;
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static bool SideEnemy(EntityAlive attacker, Entity hit)
+        {
+            return EntityTargetingUtilities.IsEnemy(attacker, hit);
         }
 
         /// <summary>Pure: how far apart two directions are in pitch (their angles above the flat), in degrees.</summary>
@@ -481,11 +573,12 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Server, the bout's community in scope: the bout is over, whatever ended it. With no fight on her, a burst still running
-        /// stops (StopBurst: no round leaves after the guard's scope), her last rounds are counted and the gun's practice wear
-        /// undone (KeepWear); in a fight her gun is the fight's and is left alone. A bout that drew her gun over her melee weapon
-        /// leaves the swap back (NoteBack). A bout that fired notes the day for the Range's XP; one that did not is marked
-        /// unfired for the day (UnfiredLast).
+        /// Server, the bout's community in scope: the bout is over, whatever ended it. Practice's own burst stops, a fight on or
+        /// not (StopOwnBurst: no round of it leaves after the bout); at her spot (PhaseFire: the task still had her) any other
+        /// burst stops too when no fight is on (a fight's burst is the fight's), her last rounds are counted and the gun's
+        /// practice wear undone (KeepWear) - a bout already off its spot did that when it left (LeaveFire), and her gun is
+        /// another action's since. A bout that drew her gun over her melee weapon leaves the swap back (NoteBack). A bout that
+        /// fired notes the day for the Range's XP; one that did not is marked unfired for the day (UnfiredLast).
         /// </summary>
         public static void End(Bout b, string why)
         {
@@ -495,12 +588,13 @@ namespace SurvivorCommunity
             endWhys[why ?? "?"] = n + 1;
             try
             {
+                StopOwnBurst(b);                                   // the re-check's minor A: practice's burst, whatever is on her
                 World w = GameManager.Instance != null ? GameManager.Instance.World : null;
                 EntityAlive npc = w != null ? w.GetEntity(b.Entity) as EntityAlive : null;
                 bool alive = npc != null && !npc.IsDead();
-                if (alive && !InFight(npc))
+                if (alive && b.Phase == PhaseFire)
                 {
-                    StopBurst(npc);
+                    if (!InFight(npc)) StopBurst(npc);
                     CountShots(npc, b);
                     KeepWear(npc, b);
                 }
@@ -600,6 +694,7 @@ namespace SurvivorCommunity
             {
                 int cid = ScRegistry.CurrentId;
                 float now = Time.time;
+                PruneBacks(now);                                   // the re-check's nit D: a swap back nobody asked for again (she died, unloaded)
                 if (bouts.Count > 0)
                 {
                     var mine = new List<Bout>();
@@ -772,7 +867,9 @@ namespace SurvivorCommunity
             if (FightOn(self, b)) return "a fight";
             if (BurstRunning(self))
             {
-                if (b.LastPull < 0f || Time.time - b.LastPull <= BurstWaitSeconds) return "the burst is running";
+                // the wait runs from her last pull - or from her arrival, for a burst left from before her first pull (the re-check's nit C)
+                float since = b.LastPull >= 0f ? b.LastPull : b.ArrivedAt;
+                if (Time.time - since <= BurstWaitSeconds) return "the burst is running";
                 StopBurst(self);                               // never finished: stopped, so it cannot hold her fire for the rest of the bout
             }
             if (b.Shots >= Math.Max(1, ScConfig.RangeBoutRounds)) { b.EndWhy = "done"; return "done"; }
@@ -790,18 +887,21 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The task: one trigger pull - EntityAlive.Attack(false) then Attack(true), SCore's own pair. The guard covers it by the
-        /// bout (InScope), so a burst gun's later rounds (ItemActionRanged.OnHoldingUpdate, on later frames) are covered too. A
-        /// stale finished burst is cleared first, so the pull is never a dud. The rounds it used are counted from the magazine and
+        /// bout (Guard), so a burst gun's later rounds (ItemActionRanged.OnHoldingUpdate, on later frames) are covered too. A
+        /// stale finished burst is cleared first, so the pull is never a dud. A burst the pull started is marked as practice's
+        /// (MarkBurst: its rounds stay guarded if a fight starts mid-burst). The rounds it used are counted from the magazine and
         /// the gun's wear put back.
         /// </summary>
         public static void Fire(EntityAlive self, Bout b)
         {
             b.NextShot = Time.time + Mathf.Max(0.3f, ScConfig.RangeShotSeconds);
+            ForgetBurst(b);
             ClearStaleBurst(self);
             b.LastPull = Time.time;
             self.Attack(false);
             self.Attack(true);
             pulls++;
+            MarkBurst(self, b);
             CountShots(self, b);
             KeepWear(self, b);
         }
@@ -817,36 +917,44 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The task, each update at her spot (before anything else): a fight on her ends the bout now (its rounds are hers from
-        /// here, unguarded). True when it did (b.EndWhy set).
+        /// The task, each update at her spot (before anything else): a fight on her ends the bout now, and practice's own burst
+        /// stops (the re-check's minor A: the fight's first pull starts a clean burst, its own and unguarded). True when it did
+        /// (b.EndWhy set).
         /// </summary>
         public static bool FightOn(EntityAlive self, Bout b)
         {
             if (!InFight(self)) return false;
+            StopOwnBurst(b);
             b.EndWhy = "a fight started";
             return true;
         }
 
         /// <summary>
-        /// The task, each update at her spot, after FightOn: the rounds fired since the last look, the gun's wear put back, and a
-        /// burst that reached the bout's rounds stopped.
+        /// The task, each update at her spot, after FightOn: practice's burst mark goes once that burst is over (it never covers
+        /// another), the rounds fired since the last look are counted, the gun's wear put back, and a burst that reached the
+        /// bout's rounds stopped.
         /// </summary>
         public static void FireUpdate(EntityAlive self, Bout b)
         {
+            if (b.Burst != null && !OwnBurst(b)) ForgetBurst(b);
             CountShots(self, b);
             KeepWear(self, b);
             if (b.Shots >= Math.Max(1, ScConfig.RangeBoutRounds)) StopBurst(self);
         }
 
-        /// <summary>The task: shoved off her spot she walks back - the bout leaves the guard's scope, so a running burst stops first.</summary>
+        /// <summary>
+        /// The task: she leaves her spot - shoved off it (she walks back), or another action takes her (the task's Stop, the
+        /// re-check's minor B) - so the bout leaves the guard's scope right here: practice's own burst stops whatever is on her,
+        /// any other burst too when no fight is on, her rounds so far are counted and the gun's practice wear put back (every
+        /// round up to now was practice's: UAI stops this task before another action's first pull).
+        /// </summary>
         public static void LeaveFire(EntityAlive self, Bout b)
         {
-            if (!InFight(self))
-            {
-                StopBurst(self);
-                CountShots(self, b);
-                KeepWear(self, b);
-            }
+            if (b == null) return;
+            StopOwnBurst(b);
+            if (!InFight(self)) StopBurst(self);
+            CountShots(self, b);
+            KeepWear(self, b);
             b.Phase = PhaseWalk;
         }
 
@@ -907,6 +1015,79 @@ namespace SurvivorCommunity
             if (a == null || d == null || !d.burstShotFinished) return false;
             a.ResetBurstShot(d);
             return true;
+        }
+
+        /// <summary>Fire, right after her pull: a burst it started (still running: a burst gun's 2nd..Nth round to come) is practice's.</summary>
+        private static void MarkBurst(EntityAlive self, Bout b)
+        {
+            ItemActionRanged a;
+            ItemActionRanged.ItemActionDataRanged d = RangedData(self, out a);
+            if (a == null || !BurstRunning(d)) return;
+            MarkBurst(b, a, d, a.GetBurstCount(d));
+        }
+
+        /// <summary>
+        /// MarkBurst on the gun's action and its data (pure: no world, no clock - the burst's own m_LastShotTime, its first round's
+        /// time). True when marked: a running burst with a key (KeyOf); its rounds can fire until BurstSpan after the first.
+        /// </summary>
+        public static bool MarkBurst(Bout b, ItemActionRanged a, ItemActionRanged.ItemActionDataRanged d, int burstCount)
+        {
+            int key;
+            if (b == null || a == null || !BurstRunning(d) || !KeyOf(d, out key)) return false;
+            b.Burst = d;
+            b.BurstAction = a;
+            b.BurstKey = key;
+            b.BurstUntil = d.m_LastShotTime + BurstSpan(burstCount, d.Delay);
+            b.BurstStopped = false;
+            return true;
+        }
+
+        /// <summary>
+        /// Pure: how long after its first round a burst of this many rounds can still fire one - vanilla fires each next round on
+        /// the first frame its Delay (60 / RoundsPerMinute) has passed, so a tenth of a second for each and half a second on top.
+        /// </summary>
+        public static float BurstSpan(int burstCount, float delay)
+        {
+            return Math.Max(0, burstCount - 1) * (Math.Max(0.05f, delay) + 0.1f) + 0.5f;
+        }
+
+        /// <summary>The mark goes: the burst is over (finished, stopped, or another's round was seen).</summary>
+        public static void ForgetBurst(Bout b)
+        {
+            if (b == null) return;
+            b.Burst = null;
+            b.BurstAction = null;
+            b.BurstStopped = false;
+        }
+
+        /// <summary>
+        /// Practice's own burst stops, whatever is on her (FightOn, LeaveFire, End: pure, no world, no clock), and the mark goes.
+        /// True when a running burst was stopped.
+        /// </summary>
+        public static bool StopOwnBurst(Bout b)
+        {
+            if (b == null || b.Burst == null) return false;
+            bool stopped = OwnBurst(b) && StopBurst(b.BurstAction, b.Burst);
+            if (stopped) stoppedBursts++;
+            ForgetBurst(b);
+            return stopped;
+        }
+
+        /// <summary>
+        /// The guard, on a round of her own burst with a fight on (GuardOwnStop; pure): that round stays guarded, and the burst
+        /// stops - vanilla's ResetBurstShot inside its TryExecuteAction is safe, the burst's end test after fireShot then finds it
+        /// not started. The round is remembered (its time and magazine) so its other rays stay guarded (StoppedRound).
+        /// </summary>
+        public static bool StopMidRound(Bout b)
+        {
+            int meta;
+            if (b == null || b.Burst == null || !MetaOf(b.Burst, out meta)) return false;
+            b.BurstStopped = true;
+            b.BurstStopShot = b.Burst.m_LastShotTime;
+            b.BurstStopMeta = meta;
+            bool stopped = StopBurst(b.BurstAction, b.Burst);
+            if (stopped) stoppedBursts++;
+            return stopped;
         }
 
         /// <summary>
@@ -979,6 +1160,21 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// The tick (pure but for the log): swaps back past BackSeconds that nobody asked for again - she died or unloaded, so
+        /// BackPending never ran for her - are dropped (the re-check's nit D). How many.
+        /// </summary>
+        public static int PruneBacks(float now)
+        {
+            if (backs.Count == 0) return 0;
+            List<int> old = null;
+            foreach (KeyValuePair<int, Back> kv in backs)
+                if (now > kv.Value.Until) (old ?? (old = new List<int>())).Add(kv.Key);
+            if (old == null) return 0;
+            foreach (int id in old) DropBack(id, "not asked for in " + BackSeconds.ToString("0") + " s (died or unloaded)");
+            return old.Count;
+        }
+
+        /// <summary>
         /// The guard is really on Hit (the fix round's nit): Prepare found Hit, and Harmony's patch info on it shows SC's Prefix and
         /// Finalizer. Looked at once; without it no bout starts this session (logged once) - no practice round may fly unguarded.
         /// </summary>
@@ -1018,11 +1214,13 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Practice shots do no block damage, and hit nothing but enemies. In the guard's scope (InScope: her bout at its spot,
-        /// no fight on her - every frame of a burst included), from her firearm: a block or terrain hit runs with vanilla's
-        /// BlockDamagePercent and TerrainDamagePercent at 0 for that one call (no damage; the impact effect and sound stay; the
-        /// cached per-block damage is invalidated after it, so her next real shot recomputes it); a hit on any entity that is not
-        /// an Enemy (a zombie, a hostile animal, a raider) is skipped. Everything else passes untouched.
+        /// Practice shots do no block damage, and hit nothing but enemies. On a round the guard covers (Guard: her bout at its
+        /// spot with no fight on her - every frame of a burst included - or a round of her own burst, a fight on or not), from her
+        /// firearm: a block or terrain hit runs with vanilla's BlockDamagePercent and TerrainDamagePercent at 0 for that one call
+        /// (no damage; the impact effect and sound stay; the cached per-block damage is invalidated after it, so her next real
+        /// shot recomputes it); a hit on any entity that is not an Enemy (a zombie, a hostile animal, a raider, a hostile
+        /// survivor) is skipped. A round of her own burst with a fight on stops that burst (StopMidRound). Everything else passes
+        /// untouched.
         /// </summary>
         [HarmonyPatch]
         public static class Patch_PracticeHit
@@ -1043,11 +1241,18 @@ namespace SurvivorCommunity
             public static bool Prefix(WorldRayHitInfo hitInfo, int _attackerEntityId, ItemValue damagingItemValue, ref bool __state)
             {
                 __state = false;
-                if (bouts.Count == 0) return true;
+                Bout b;
+                if (bouts.Count == 0 || !bouts.TryGetValue(_attackerEntityId, out b)) return true;
                 try
                 {
-                    if (!InScope(_attackerEntityId, InFightId)) return true;
                     if (hitInfo == null || hitInfo.tag == null || damagingItemValue == null || !Firearm(damagingItemValue.ItemClass)) return true;
+                    EntityAlive me = Attacker(_attackerEntityId);
+                    bool fight = InFight(me);
+                    int g = Guard(b, fight);
+                    if (g == GuardScope || g == GuardNone) ForgetBurst(b);     // not a round of her marked burst: that burst is over
+                    if (g == GuardNone) return true;
+                    if (g == GuardOwnStop) StopMidRound(b);                    // the re-check's minor A: a fight came mid-burst
+                    if (fight) fightRounds++;
                     if (GameUtils.IsBlockOrTerrain(hitInfo.tag))
                     {
                         savedBlock = ItemActionAttack.BlockDamagePercent;
@@ -1065,7 +1270,7 @@ namespace SurvivorCommunity
                         Entity hit = null;
                         try { hit = ItemActionAttack.FindHitEntity(hitInfo); }
                         catch (Exception e) { ScLog.Once("practice-hit-entity", e); }       // not found: it takes nothing
-                        if (!Enemy(hit))
+                        if (!Enemy(me, hit))
                         {
                             skippedEntityHits++;
                             return false;
@@ -1104,7 +1309,7 @@ namespace SurvivorCommunity
                    + (c != null && ScFacDay.UsedOn(c, ScRange.PracticeDay, day) ? "called" : "not called") + "; this session " + started + " started, " + firedBouts + " fired ("
                    + rounds + " rounds), " + unfiredBouts + " unfired, " + pulls + " pulls, block hits guarded " + guardedBlockHits + ", non-enemy hits skipped " + skippedEntityHits
                    + ", held for someone in the line " + heldForLine + ", held for her aim " + heldForAim + ", lines blocked " + blockedLines
-                   + ", bursts stopped " + stoppedBursts + ", stale bursts cleared " + staleBursts + ", wear undone " + wearUndone.ToString("0.##", CultureInfo.InvariantCulture)
+                   + ", bursts stopped " + stoppedBursts + ", stale bursts cleared " + staleBursts + ", own-burst rounds guarded in a fight " + fightRounds + ", wear undone " + wearUndone.ToString("0.##", CultureInfo.InvariantCulture)
                    + " uses, swaps back " + swapsBack + " (dropped " + backsDropped + ", waiting " + backs.Count + ")" + (guardChecked && !guardApplied ? "; THE GUARD IS NOT ON HIT: no bouts" : "")
                    + (ends.Length > 0 ? "; ends: " + ends : "");
         }
