@@ -2155,7 +2155,7 @@ namespace SurvivorCommunity
             if (p.Count > 2) { if (!int.TryParse(p[2], out days)) { Output("[SC] sick <id|name> [days] (0: well) | sick roll"); return; } }
             else days = m.Sick > 0 ? 0 : Math.Max(1, ScConfig.LatrineSickDays);
             m.Sick = Math.Max(0, Math.Min(days, 365));
-            if (m.Sick > 0 && ScWork.OnShift(m.Id)) ScWork.End(m, ScCommunity.FindNpc(m.Id), "sick", true);
+            if (m.Sick > 0 && ScWork.OnWorkShift(m.Id)) ScWork.End(m, ScCommunity.FindNpc(m.Id), "sick", true);   // FA2a re-check: a talk keeps its link
             ScMorale.Recompute();
             ScRegistry.SaveAtomic();
             Output("[SC] " + m.Name + (m.Sick > 0 ? " is sick for " + m.Sick + " day(s)" : " is well") + (ScConfig.LatrineSickness ? "" : " (LatrineSickness is off: nobody counts as sick)")

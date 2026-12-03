@@ -665,7 +665,7 @@ namespace SurvivorCommunity
                         // DryOutDays off her course stops first (SettleOff: her clock restarts today, so no withdrawal either)
                         if (t.DrinkEvery > 0)
                         {
-                            ScInfirmary.SettleOff(m, day);
+                            ScInfirmary.SettleOff(m, day, summary);
                             if (!ScInfirmary.DryingOut(m)) Drink(m, t, day, summary, false);
                         }
                         if (t.StealChance > 0f && CanSteal(m) && ScTraitEffects.Rand01(rnd) < t.StealChance) Steal(m, t, summary, false);

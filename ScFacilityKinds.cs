@@ -115,6 +115,12 @@ namespace SurvivorCommunity
         /// <summary>Part 3 (review fix 5): the pieces not counted now (Off) that lie in the chosen site - the checklist's "TVs switched on".</summary>
         public int[] OffIn = new int[0];
         public int[] Extra = new int[0];
+        /// <summary>
+        /// FA2a re-check: server only - a facility's own figures worked out from the pieces this state was picked from (the
+        /// Infirmary's beds and IV stands near a cabinet outside the site), cached on the state so each community keeps its own;
+        /// null until worked out. Never saved or sent itself (the facility's Extras send what clients need).
+        /// </summary>
+        public int[] Near;
 
         public int OutTotal { get { int n = 0; foreach (int v in Out) n += v; return n; } }
         public int OffTotal { get { int n = 0; foreach (int v in Off) n += v; return n; } }

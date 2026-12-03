@@ -117,7 +117,8 @@ namespace SurvivorCommunity
                     names.Add(m.Name);
                     ScLog.Out("sickness: " + m.Name + " fell sick on day " + day + " (" + missing + " latrine(s) missing, chance "
                               + (p * 100f).ToString("0.#", CultureInfo.InvariantCulture) + "%) - sick for " + m.Sick + " day(s)");
-                    if (ScWork.OnShift(m.Id)) ScWork.End(m, ScCommunity.FindNpc(m.Id), "sick", true);
+                    // FA2a re-check: a work shift only (a talk hold keeps its link, as in ScWork.Tick)
+                    if (ScWork.OnWorkShift(m.Id)) ScWork.End(m, ScCommunity.FindNpc(m.Id), "sick", true);
                 }
                 if (names.Count > 0 && lines != null)
                     Append(lines, string.Format(Localization.Get("scDailySickNew"), string.Join(", ", names.ToArray()), missing));

@@ -1566,6 +1566,7 @@ scDailyDryOutDone,UI,Tooltip,,,,"- {0} has dried out: {1} no more"
 scDailyDryOutWaitAway,UI,Tooltip,,,,"- {0}'s drying out waits: away from home"
 scDailyDryOutWaitNoInf,UI,Tooltip,,,,"- {0}'s drying out waits: no working infirmary"
 scDailyDryOutWaitNoMedic,UI,Tooltip,,,,"- {0}'s drying out waits: no other medic at home"
+scDailyDryOutOff,UI,Tooltip,,,,"- {0}'s drying out stopped: Dry out is switched off"
 scOpPostSick,UI,Tooltip,,,,Too sick to hold an outpost.
 scFacHudInfBeds,UI,HUD,,,,Infirmary beds for level {0}: {1} / {2}
 scFacHudInfIvSink,UI,HUD,,,,"IV stand: {0} / 1, sink: {1} / 1"

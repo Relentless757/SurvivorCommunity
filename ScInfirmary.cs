@@ -392,13 +392,15 @@ namespace SurvivorCommunity
         /// cleared, her drink clock restarted at day - so she gets neither a withdrawal for the days she was drying out nor a
         /// freeze. True when she was stopped now. ScHidden.Daily calls it before her drink, DryOutDaily for everyone.
         /// </summary>
-        internal static bool SettleOff(Member m, int day)
+        internal static bool SettleOff(Member m, int day, StringBuilder lines)
         {
             if (m == null || m.DryOut < 0 || ScConfig.DryOutDays > 0) return false;
             int had = m.DryOut;
             m.DryOut = -1;
             m.DrankDay = day;
             ScLog.Out("dry out: " + m.Name + " stops after " + had + " day(s) - DryOutDays is " + ScConfig.DryOutDays + " (her drink clock starts again on day " + day + ")");
+            // FA2a re-check: the morning summary says so - once, as her course is gone after this
+            ScSickness.Append(lines, string.Format(Localization.Get("scDailyDryOutOff"), m.Name));
             return true;
         }
 
@@ -497,7 +499,7 @@ namespace SurvivorCommunity
                 try
                 {
                     if (m.DryOut < 0) continue;
-                    if (SettleOff(m, day)) continue;           // review fix 4: off - she stops, no withdrawal and no freeze
+                    if (SettleOff(m, day, lines)) continue;           // review fix 4: off - she stops, no withdrawal and no freeze
                     if (KnownDrinker(m) == null) { m.DryOut = -1; ScLog.Out("dry out: " + m.Name + " is no longer a known drinker - stopped"); continue; }
                     Member medic = MedicBesides(m);
                     string waits = WaitKey(ScSickness.AtHome(m), Level(), medic != null);
@@ -604,16 +606,17 @@ namespace SurvivorCommunity
             return o;
         }
 
-        /// <summary>The counted pieces outside the site, as words: FarTextFor with the beds near a cabinet (NearBedsOut).</summary>
-        public static string FarText(FacState s) { return FarTextFor(s, NearBedsOut(s)); }
+        /// <summary>The counted pieces outside the site, as words: FarTextFor with the beds and IV stands near a cabinet (NearOut).</summary>
+        public static string FarText(FacState s) { int[] n = NearOut(s); return FarTextFor(s, n[0], n[1]); }
 
         /// <summary>
         /// The counted pieces outside the site, as words (review fix 5): nothing without a site (no cabinet, no "too far from its
-        /// cabinet"); the IV stands and X-ray viewers; the beds only up to nearBeds - the ones within twice InfirmaryRadius of a
-        /// cabinet (NearBedsFor), so hospital beds in a dormitory across the base aren't named for ever. Other cabinets, sinks (a
-        /// kitchen's or a bathroom's) and curtains are never "too far".
+        /// cabinet"); the X-ray viewers (SC's own block, always the player's); the beds only up to nearBeds and the IV stands only
+        /// up to nearIv (FA2a re-check) - the ones within twice InfirmaryRadius of a cabinet (NearBedsFor), so a hospital's beds
+        /// and stands across the base aren't named for ever. Other cabinets, sinks (a kitchen's or a bathroom's) and curtains are
+        /// never "too far".
         /// </summary>
-        public static string FarTextFor(FacState s, int nearBeds)
+        public static string FarTextFor(FacState s, int nearBeds, int nearIv)
         {
             if (s == null || !s.HasSite || s.Out == null) return "";
             var out2 = (int[])s.Out.Clone();
@@ -621,12 +624,14 @@ namespace SurvivorCommunity
             if (out2.Length > SlotSink) out2[SlotSink] = 0;
             if (out2.Length > SlotCurtain) out2[SlotCurtain] = 0;
             if (out2.Length > SlotBed) out2[SlotBed] = Math.Max(0, Math.Min(out2[SlotBed], nearBeds));
+            if (out2.Length > SlotIv) out2[SlotIv] = Math.Max(0, Math.Min(out2[SlotIv], nearIv));
             return ScFacilityKinds.CountsText(Id, out2);
         }
 
         /// <summary>
-        /// The bed pieces outside the site at anchor (radius sideways, span up or down) that lie within twice radius sideways and
-        /// twice span up or down of any cabinet piece (review fix 5). Pure.
+        /// The pieces of one kind (bed) outside the site at anchor (radius sideways, span up or down) that lie within twice radius
+        /// sideways and twice span up or down of any cabinet piece (review fix 5; the FA2a re-check counts IV stands with it too).
+        /// Pure.
         /// </summary>
         public static int NearBedsFor(IList<FacPiece> pieces, Vector3i anchor, byte bed, byte cabinet, int radius, int span)
         {
@@ -643,35 +648,37 @@ namespace SurvivorCommunity
             return n;
         }
 
-        private static FacState nearFor;
-        private static int nearCount;
-
         /// <summary>
-        /// The beds near a cabinet outside the site (NearBedsFor). Server: from the scan's pieces, kept while the state is the same
-        /// (Derive keeps one until the pieces change); a client: the server's figure (faclv='s extras: Extras).
+        /// FA2a re-check: the beds and the IV stands near a cabinet outside the site, { beds, iv } (NearBedsFor each). Server: from
+        /// the scan's pieces, cached on the state (FacState.Near; Derive keeps a state until the pieces change, and each community
+        /// has its own); a client: the server's figures (faclv='s extras: Extras). Never null.
         /// </summary>
-        public static int NearBedsOut(FacState s)
+        public static int[] NearOut(FacState s)
         {
             try
             {
-                if (s == null || !s.HasSite) return 0;
-                if (ScMirror.Active || !ScRegistry.Loaded) return s.Extra1(0);
-                if (ReferenceEquals(s, nearFor)) return nearCount;
+                if (s == null || !s.HasSite) return new int[2];
+                if (ScMirror.Active || !ScRegistry.Loaded) return new[] { s.Extra1(0), s.Extra1(1) };
+                if (s.Near != null && s.Near.Length >= 2) return s.Near;
                 FacDef d = ScFacilityKinds.Def(Id);
-                if (d == null) return 0;
-                nearCount = NearBedsFor(ScFacilityKinds.AllPieces(ScRegistry.Community), s.Anchor, bedKind, cabinetKind, d.Radius(), d.Span());
-                nearFor = s;
-                return nearCount;
+                if (d == null) return new int[2];
+                List<FacPiece> all = ScFacilityKinds.AllPieces(ScRegistry.Community);
+                s.Near = new[] { NearBedsFor(all, s.Anchor, bedKind, cabinetKind, d.Radius(), d.Span()),
+                                 NearBedsFor(all, s.Anchor, ivKind, cabinetKind, d.Radius(), d.Span()) };
+                return s.Near;
             }
             catch (Exception e)
             {
                 ScLog.Once("infirmary-near-beds", e);
-                return 0;
+                return new int[2];
             }
         }
 
-        /// <summary>Server (ScFacilityKinds.EncodeDerived): what clients get - the beds near a cabinet outside the site.</summary>
-        internal static int[] Extras(FacState s) { return new[] { NearBedsOut(s) }; }
+        /// <summary>The beds near a cabinet outside the site (NearOut's first figure).</summary>
+        public static int NearBedsOut(FacState s) { return NearOut(s)[0]; }
+
+        /// <summary>Server (ScFacilityKinds.EncodeDerived): what clients get - the beds and the IV stands near a cabinet outside the site.</summary>
+        internal static int[] Extras(FacState s) { return (int[])NearOut(s).Clone(); }
 
         /// <summary>The tab's and the checklist's "Level 3 needs: ..." for the level worked toward ("" when nothing is missing).</summary>
         public static string NeedsText(FacState s, int bought, int top)
