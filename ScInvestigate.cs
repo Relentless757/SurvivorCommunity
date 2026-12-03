@@ -604,6 +604,7 @@ namespace SurvivorCommunity
 #if SC_V34
             if (ScDowned.IsDown(npc)) return "down";                                              // round U2: down, or a medic on her way to one
             if (ScDowned.IsReviving(npc.entityId)) return "on the way to revive a downed member";
+            if (ScPatients.Held(npc)) return "a patient in the Infirmary";                         // round FA2b: she lies sick or injured
 #endif
             if (m.Status != MemberStatus.Resident || m.Post == Vector3i.zero) return "not a resident at a post";
             if (!UAI.UAIConsiderationScNotHomeMember.AtHome(npc.position)) return "not at home";

@@ -13,7 +13,7 @@ namespace SurvivorCommunity
     public class ConsoleCmdSc : ConsoleCmdAbstract
     {
         public override string[] getCommands() { return new[] { "sc", "survivorcommunity" }; }
-        public override string getDescription() { return "SurvivorCommunity: status, members, day, morale <n>, give <food|meds|ammo|mats|fuel|water|luxury> <n>, value <item>, facility [list | tab | pieces] | facility level <x y z> <1-5> | facility setlevel <lounge|kitchen> <1-3> | facility latrine <dirty|clean|pits <n>>, drinks [on|off], recreation [<game|pool|cards> <on|off>], lightsout [on|off], xp <id|name> <cardio|wits|fighting|shooting|spec> <n>, injure <id|name>, scan, run <id|name> <res|mine|clay> | run <id|name> <recall|home|skip|offline|hurt [share]>, runners, distress <id|name>, spawn [hostile] [male|female] [T1|T2|T3] [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] [Set] (sc weapons lists them; melee|bow|firearm pick one of that family), raiders [r], weapons, loadout <id|name> [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] | loadout near [r] | loadout sim [n] [hostile] [T1|T2|T3] [any], skills sim [T1|T2|T3] [n], voice [play <line> [id|name] | stop | rescan | gate | sayline [line] [seconds] | context [id|name] | who [id|name] | greet [id|name] | chatter [id|name] | taunt <event> [id|name] | barks | line <words> | morale [uneasy|breaking|drop|threat] [id|name] | hello [<pool> [id|name] | back [on|off]] | opener [id|name]], arms <id|name> [melee|ranged], look <id|name> [tone], paint <id|name> [body <id> | face <id> | tattoo <shape>[/ink] | none | roll], gear <id|name> <Set|Outfit|none> | gear sim [n] [hostile] [T1|T2|T3] [any] [male|female], anim <id|name>, aim [id|name], portrait <id|name|all> | portrait frame [fov dist yaw eyelift aimlift], poi [near <r> | classify <prefab> | census], outpost [list | add [row] | remove <id> | yield | pending <id> <n> | reclassify <id> | state <id> <state> | post <id> <member> | recall <member> | skip <member> | upgrade <id> | level <id> <1-3> | mode <id> <normal|quiet|push> | security <id> | attack <id> [raid] | overrun <id> | demand <id> | pay <id> | refuse <id> | repair <id>], enclave [list | info <id> | people <id> | spawn <id> | despawn <id> | standing <id> <points> | hostile <id> | kill <id> [<person id>|all] | trade <id> | release <id> | requests | request <id> [offer <resource|generator|gun|missing|infestation> [res] [size] [force] | accept | complete [points] | fail | lapse | clear | fate <alive|dead>] | siege <id> [now [force] | win | lose | clear] | refill [now] | gift <id> [give <res> [size] [force]] | barter <id> [<give> [get]] | call <id> [fighter|drop [force] [now] | cancel] | raid <id> [<outpost id> [demand|now]] | move <id> [sim|now] | join <id> [sim|now [force]] | arrivals [now] | reveal <id|all> | hide <id|all> | sim [late] | names [n] [hostile] | reseed confirm], band [list | info <id> | spawn [drifters|raiders] [trouble] | here <id> | advance <id> [hours] | kill <id> [<person id>|all] | clear <id|all> | trust <id> | roll], infest [list | info <id> | add [<x> <z>] | clear <id|all> | spread <id> | roll | reveal <id|all> | hide <id|all>], sleepers [status | scan | repair], scout <res>, barter <give> <get>, radio, restore <member>, repost <member>, stuck [list | clear], relink, home [set], dump, save, sleep, downed [id|name], down <id|name>, revive <id|name>, chat [<a> <b> [force] | meet <a> <b> | gather [end] | lines [id|name]], craft [table | station [radius] | <id|name> [spec <Specialty> | end]], ui [reset | move], xnpc [id|name], mags [id|name [trim [confirm]]], team [id|name [auto | hurt [share]]], meds [id|name [give]], retreat [id|name | shelters [n | rescan]], saferoom [id|name], trust <id|name> [forgive], recruit <id|name>, names [reload | reset | test [n] [male|female]], noise [add <n> | clear], attention <0-100>, attack [now] [size] | attack status | attack end | attack settle [held|damaged|overrun], defence [horde], siege [held|damaged|overrun], watch [list] | watch assign <post> <member> | watch relieve <post|member> | watch end <post|member> | watch rest <member> [clear] | watch place <post|member> | watch scan | watch fatigue, tower [info] | tower check [rot] | tower stamp [rot] | tower repaint [radius], bond [id|name [add <n> | set <n> | event <gift [points]|revive|bloodmoon|down|kill>] | decay], perks [id|name [apply]], party, traits [sim [n] | hidden | <id|name> [set <trait> [trait ...] [force] | add <trait> [force] | remove <trait> | reveal [trait] | conceal <trait> | steal | drink | outburst]], spec [sim [n] | <id|name> [set <Specialty> [stars] [force]]], community [list | new <name> | join <id> [player] | leave [player] | use [id] | owner <id> <player> | mode <PerPlayer|PerParty> confirm | disband <id> confirm [force]], influence [[player] <player> [add <n> | set <n>] | log [player]]"; }   // round db1: disband (round db1 (review): force); round IN1: influence; round vo11: voice hello, voice opener; round LG1: recreation
+        public override string getDescription() { return "SurvivorCommunity: status, members, day, morale <n>, give <food|meds|ammo|mats|fuel|water|luxury> <n>, value <item>, facility [list | tab | pieces] | facility level <x y z> <1-5> | facility setlevel <lounge|kitchen|infirmary> <1-3> | facility latrine <dirty|clean|pits <n>> | facility infirmary [treat [reset] | dryout <id|name> [days] | patients | rounds [now]], drinks [on|off], recreation [<game|pool|cards> <on|off>], lightsout [on|off], xp <id|name> <cardio|wits|fighting|shooting|spec> <n>, injure <id|name>, sick [<id|name> [days] | roll], scan, run <id|name> <res|mine|clay> | run <id|name> <recall|home|skip|offline|hurt [share]>, runners, distress <id|name>, spawn [hostile] [male|female] [T1|T2|T3] [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] [Set] (sc weapons lists them; melee|bow|firearm pick one of that family), raiders [r], weapons, loadout <id|name> [weapon] [weapon|meleeonly] [ranged-lead|melee-lead] | loadout near [r] | loadout sim [n] [hostile] [T1|T2|T3] [any], skills sim [T1|T2|T3] [n], voice [play <line> [id|name] | stop | rescan | gate | sayline [line] [seconds] | context [id|name] | who [id|name] | greet [id|name] | chatter [id|name] | taunt <event> [id|name] | barks | line <words> | morale [uneasy|breaking|drop|threat] [id|name] | hello [<pool> [id|name] | back [on|off]] | opener [id|name]], arms <id|name> [melee|ranged], look <id|name> [tone], paint <id|name> [body <id> | face <id> | tattoo <shape>[/ink] | none | roll], gear <id|name> <Set|Outfit|none> | gear sim [n] [hostile] [T1|T2|T3] [any] [male|female], anim <id|name>, aim [id|name], portrait <id|name|all> | portrait frame [fov dist yaw eyelift aimlift], poi [near <r> | classify <prefab> | census], outpost [list | add [row] | remove <id> | yield | pending <id> <n> | reclassify <id> | state <id> <state> | post <id> <member> | recall <member> | skip <member> | upgrade <id> | level <id> <1-3> | mode <id> <normal|quiet|push> | security <id> | attack <id> [raid] | overrun <id> | demand <id> | pay <id> | refuse <id> | repair <id>], enclave [list | info <id> | people <id> | spawn <id> | despawn <id> | standing <id> <points> | hostile <id> | kill <id> [<person id>|all] | trade <id> | release <id> | requests | request <id> [offer <resource|generator|gun|missing|infestation> [res] [size] [force] | accept | complete [points] | fail | lapse | clear | fate <alive|dead>] | siege <id> [now [force] | win | lose | clear] | refill [now] | gift <id> [give <res> [size] [force]] | barter <id> [<give> [get]] | call <id> [fighter|drop [force] [now] | cancel] | raid <id> [<outpost id> [demand|now]] | move <id> [sim|now] | join <id> [sim|now [force]] | arrivals [now] | reveal <id|all> | hide <id|all> | sim [late] | names [n] [hostile] | reseed confirm], band [list | info <id> | spawn [drifters|raiders] [trouble] | here <id> | advance <id> [hours] | kill <id> [<person id>|all] | clear <id|all> | trust <id> | roll], infest [list | info <id> | add [<x> <z>] | clear <id|all> | spread <id> | roll | reveal <id|all> | hide <id|all>], sleepers [status | scan | repair], scout <res>, barter <give> <get>, radio, restore <member>, repost <member>, stuck [list | clear], relink, home [set], dump, save, sleep, downed [id|name], down <id|name>, revive <id|name>, chat [<a> <b> [force] | meet <a> <b> | gather [end] | lines [id|name]], craft [table | station [radius] | <id|name> [spec <Specialty> | end]], ui [reset | move], xnpc [id|name], mags [id|name [trim [confirm]]], team [id|name [auto | hurt [share]]], meds [id|name [give]], retreat [id|name | shelters [n | rescan]], saferoom [id|name], trust <id|name> [forgive], recruit <id|name>, names [reload | reset | test [n] [male|female]], noise [add <n> | clear], attention <0-100>, attack [now] [size] | attack status | attack end | attack settle [held|damaged|overrun], defence [horde], siege [held|damaged|overrun], watch [list] | watch assign <post> <member> | watch relieve <post|member> | watch end <post|member> | watch rest <member> [clear] | watch place <post|member> | watch scan | watch fatigue, tower [info] | tower check [rot] | tower stamp [rot] | tower repaint [radius], bond [id|name [add <n> | set <n> | event <gift [points]|revive|bloodmoon|down|kill>] | decay], perks [id|name [apply]], party, traits [sim [n] | hidden | <id|name> [set <trait> [trait ...] [force] | add <trait> [force] | remove <trait> | reveal [trait] | conceal <trait> | steal | drink | outburst]], spec [sim [n] | <id|name> [set <Specialty> [stars] [force]]], community [list | new <name> | join <id> [player] | leave [player] | use [id] | owner <id> <player> | mode <PerPlayer|PerParty> confirm | disband <id> confirm [force]], influence [[player] <player> [add <n> | set <n>] | log [player]]"; }   // round db1: disband (round db1 (review): force); round IN1: influence; round vo11: voice hello, voice opener; round LG1: recreation; round FA2a: sick, facility infirmary; round FA2b: facility infirmary patients, rounds
         public override string getHelp() { return getDescription(); }
 
         /// <summary>
@@ -490,6 +490,9 @@ namespace SurvivorCommunity
                     case "ration": case "rationing": RationCmd(_params); break;
                     case "xp": Xp(_params); break;
                     case "injure": Injure(_params); break;
+#if SC_V34
+                    case "sick": SickCmd(_params); break;              // round FA2a: latrine sickness
+#endif
                     case "scan": Scan(); break;
                     case "settled": SettledCmd(_params); break;      // round MP0.1 [READ]
                     case "run": Run(_params); break;
@@ -1136,7 +1139,7 @@ namespace SurvivorCommunity
                 int lv;
                 FacDef d = p.Count > 2 ? ScFacilityKinds.Def(p[2].ToLowerInvariant()) : null;
                 if (d == null || !d.Levels || p.Count < 4 || !int.TryParse(p[3], out lv))
-                { Output("[SC] usage: sc facility setlevel <lounge|kitchen> <1-" + ScFacilityKinds.Top(ScFacilityKinds.Lounge) + "> (the bought level, free; the site still caps it)"); return; }   // round KS1: the kitchen too
+                { Output("[SC] usage: sc facility setlevel <lounge|kitchen|infirmary> <1-" + ScFacilityKinds.Top(ScFacilityKinds.Lounge) + "> (the bought level, free; the site still caps it)"); return; }   // round KS1: the kitchen too; FA2a: the infirmary
                 lv = Math.Max(1, Math.Min(lv, ScFacilityKinds.Top(d.Id)));
                 if (lv > 1) c.FacLevels[d.Id] = lv; else c.FacLevels.Remove(d.Id);
                 ScRegistry.SaveAtomic();
@@ -1153,6 +1156,9 @@ namespace SurvivorCommunity
                 Output("[SC] " + ScLatrine.ConsoleSet(what, n));
                 return;
             }
+#if SC_V34
+            if (sub == "infirmary") { InfirmaryCmd(p); return; }      // round FA2a: the Infirmary's care, Treat everyone, Dry out
+#endif
             if (sub == "level")
             {
                 int x, y, z, lv;
@@ -2181,6 +2187,95 @@ namespace SurvivorCommunity
             ScRegistry.SaveAtomic();
             Output("[SC] " + m.Name + " injured = " + m.Injured);
         }
+
+#if SC_V34
+        // ------------------------------------------------------------------ round FA2a: the Infirmary and latrine sickness ----
+
+        /// <summary>
+        /// sc sick: the community's sick and the roll's figures; sc sick &lt;id|name&gt; makes her sick (LatrineSickDays) or well; sc sick
+        /// &lt;id|name&gt; &lt;days&gt; sets her days (0: well); sc sick roll rolls the rollover's sickness now (the latrines as they are).
+        /// </summary>
+        private static void SickCmd(List<string> p)
+        {
+            if (!ScRegistry.Loaded) { Output("[SC] no registry"); return; }
+            if (p.Count < 2) { Output("[SC] " + ScSickness.ConsoleLine()); return; }
+            if (p[1].Equals("roll", StringComparison.OrdinalIgnoreCase))
+            {
+                var lines = new System.Text.StringBuilder();
+                World w = ScCommunity.World;
+                int n = ScSickness.Roll(ScCommunity.Today, lines, null, w != null ? w.GetGameRandom() : null);
+                ScMorale.Recompute();
+                ScRegistry.SaveAtomic();
+                Output("[SC] sickness roll: " + n + " fell sick" + (lines.Length > 0 ? " - " + lines : "") + (ScConfig.LatrineSickness ? "" : " (LatrineSickness is off)"));
+                Output("[SC] " + ScSickness.ConsoleLine());
+                return;
+            }
+            Member m = FindMember(p[1]);
+            if (m == null) { Output("[SC] no member '" + p[1] + "'"); return; }
+            int days;
+            if (p.Count > 2) { if (!int.TryParse(p[2], out days)) { Output("[SC] sick <id|name> [days] (0: well) | sick roll"); return; } }
+            else days = m.Sick > 0 ? 0 : Math.Max(1, ScConfig.LatrineSickDays);
+            m.Sick = Math.Max(0, Math.Min(days, 365));
+            if (m.Sick > 0 && ScWork.OnWorkShift(m.Id)) ScWork.End(m, ScCommunity.FindNpc(m.Id), "sick", true);   // FA2a re-check: a talk keeps its link
+            ScMorale.Recompute();
+            ScRegistry.SaveAtomic();
+            Output("[SC] " + m.Name + (m.Sick > 0 ? " is sick for " + m.Sick + " day(s)" : " is well") + (ScConfig.LatrineSickness ? "" : " (LatrineSickness is off: nobody counts as sick)")
+                   + "; mood " + m.Mood);
+        }
+
+        /// <summary>
+        /// sc facility infirmary: the care now, the sick and Dry out; ... treat runs Treat everyone for you (once a day); ... treat
+        /// reset allows it again today; ... dryout &lt;id|name&gt; starts or stops her Dry out as the tab does; ... dryout &lt;id|name&gt;
+        /// &lt;days&gt; sets her days done (-1: not drying out; DryOutDays or more: done now). Round FA2b: ... patients lists the patients
+        /// (walking or lying, the bed, the curtain) and why each sick or injured member is not one; ... rounds shows the medic's rounds,
+        /// ... rounds now makes one due at once.
+        /// </summary>
+        private static void InfirmaryCmd(List<string> p)
+        {
+            string what = p.Count > 2 ? p[2].ToLowerInvariant() : "";
+            if (what == "treat")
+            {
+                if (p.Count > 3 && p[3].Equals("reset", StringComparison.OrdinalIgnoreCase))
+                {
+                    ScRegistry.Community.FacDays.Remove(ScInfirmary.Id);
+                    ScRegistry.SaveAtomic();
+                    Output("[SC] Treat everyone may be used again today");
+                    return;
+                }
+                string msg;
+                bool ok = ScInfirmary.Treat(Me, out msg);
+                Output("[SC] Treat everyone: " + (ok ? "" : "refused - ") + msg);
+                return;
+            }
+            // round FA2b: the patients and the medic's rounds
+            if (what == "patients") { ScPatients.ConsolePatients(Output); return; }
+            if (what == "rounds") { ScPatients.ConsoleRounds(p.Count > 3 && p[3].Equals("now", StringComparison.OrdinalIgnoreCase), Output); return; }
+            if (what == "dryout")
+            {
+                Member m = p.Count > 3 ? FindMember(p[3]) : null;
+                if (m == null) { Output("[SC] usage: sc facility infirmary dryout <id|name> [days done, -1 to stop]"); return; }
+                int days;
+                if (p.Count > 4 && int.TryParse(p[4], out days))
+                {
+                    if (days < 0) { m.DryOut = -1; m.DrankDay = ScCommunity.Today; Output("[SC] " + m.Name + " is not drying out"); }
+                    else if (ScConfig.DryOutDays > 0 && days >= ScConfig.DryOutDays) { string t = ScInfirmary.Done(m); Output("[SC] " + m.Name + " dried out: " + (t.Length > 0 ? t + " gone" : "she had no known drinker trait")); }
+                    else { m.DryOut = days; Output("[SC] " + m.Name + " has dried out " + days + " of " + ScConfig.DryOutDays + " day(s)"); }
+                    ScRegistry.SaveAtomic();
+                    return;
+                }
+                string msg;
+                bool ok = ScInfirmary.StartOrStop(m, Me, out msg);
+                Output("[SC] Dry out: " + (ok ? "" : "refused - ") + msg);
+                return;
+            }
+            Output("[SC] " + ScInfirmary.ConsoleLine());
+            Output("[SC] " + ScSickness.ConsoleLine());
+            FacState s = ScFacilityKinds.State(ScInfirmary.Id);
+            string needs = ScInfirmary.NeedsText(s, ScFacilityKinds.Bought(ScInfirmary.Id), ScFacilityKinds.Top(ScInfirmary.Id));
+            if (needs.Length > 0) Output("[SC] " + needs);
+            Output("[SC] usage: sc facility infirmary [treat [reset] | dryout <id|name> [days] | patients | rounds [now]] - sc facility setlevel infirmary <n>, sc sick");
+        }
+#endif
 
         private static void RunnersCmd()
         {

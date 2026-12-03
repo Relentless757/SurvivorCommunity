@@ -83,6 +83,24 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   it and allows another today. `sc facility` has a recreation line, and `sc facility pieces` lists the `console` and `pool`
   pieces.
 
+**Infirmary and sickness (round FA2a)**
+
+- `sc facility infirmary` prints the infirmary's care (free care, a bundle's heals, the medic), who is sick, injured or drying
+  out, whether Treat everyone was used today, and what the level worked toward still needs; `... treat` runs Treat everyone,
+  `... treat reset` allows it again today; `... dryout <name>` starts or stops her Dry out as the tab does, `... dryout <name>
+  <days>` sets her days done (-1 stops it, 5 finishes it now). `sc facility setlevel infirmary <1-3>` sets the bought level
+  (free, no kit); `sc facility pieces` lists the `cabinet`, `infbed`, `iv`, `sink`, `xray` and `curtain` pieces.
+- `sc sick` shows the latrines needed, usable and missing and a resident's chance; `sc sick <name>` makes her sick for 2 days
+  (or well again), `sc sick <name> <days>` sets her days (0: well); `sc sick roll` rolls the morning's sickness now.
+
+**Patients and rounds (round FA2b)**
+
+- `sc facility infirmary patients` prints whether patients lie down now (or why not: the setting, no posture, no home, no
+  infirmary, night, a base attack), the posture's binding and this session's counts, and each sick or injured member: LYING
+  or walking (her bed, a curtain, waiting for Treat everyone's medic, the posture running) or why she isn't a patient now.
+  `sc facility infirmary rounds` shows the round now (the medic, the beds left) or when the next is due; `... rounds now`
+  makes one due at once (it starts at the next pass if someone lies in a bed and a medic is free).
+
 **Voices (round vo12)**
 
 - `sc voice where [id|name]` (`scl voice where` on a client) makes that NPC, or the nearest survivor within 20 m or raider within
@@ -309,6 +327,242 @@ of level 1 or more: a couch and a Powered TV, wired and switched on)
 - [ ] A client on the KS1 build (protocol 15) joins this server: it is not a crash. Expect SC's "your version differs from
       the server's" message, plus red "Model ... not found" errors in that client's log for the console's model, which is
       not in its mod folder (the game falls back to its missing-prefab placeholder, block_missingPrefab).
+
+## Round FA2a (2026-12-02): the Infirmary, latrine sickness and Dry out
+
+Why: the facilities plan's Infirmary round (FA2a: section 2c and 2d, revisions 3 and 8, decisions 3, 9, 28, 29 and 46, and
+the hidden traits plan's Dry out). **The Infirmary:** a medicine cabinet makes it (one in a claimed building too); hospital
+beds and gurneys, IV stands, sinks and SC's new X-ray viewer within 6 blocks of the cabinet (2 up or down) count. Level 1: the
+cabinet and 1 bed; level 2: 2 beds, an IV stand and a sink; level 3: 3 beds and a lit X-ray viewer (level 2's IV stand and sink
+kept). Curtains count for comfort only. Levels 2 and 3 cost 6 and 12 materials with a kit (level 2: two Infirmary Furniture
+helpers and a Commercial Counter Sink; level 3: one helper and an X-ray Viewer). Hospital beds still count as beds to sleep in.
+**Care:** each rollover the Infirmary treats 1/2/3 members at home for free (the sick before the injured); with a medic at
+home every medical bundle heals one more. **Treat everyone** (once a day) treats every sick or injured member at home now at
+the usual price. **Latrine sickness:** while a community of 4 or more is short of clean latrines, each resident at home may
+fall sick at the rollover (5% for each latrine missing, times her `SicknessMult`; Iron Stomach 0): 2 days, mood -10, no runs,
+watch or work shifts, not counted fit for the defense rating; the next rollover's free care or a medical bundle cures her.
+**Dry out:** a known drinker spends 5 days in the Infirmary with a medic at home (someone else) and loses the drinking trait.
+Built on branch `fa2` (from `port-3.4` 19d0996d), DLL f123a5a7, then after a review's fix round DLL a40bb8c0
+(`a40bb8c098db89abc7d6ec02e4f3709c`); **not deployed**. The fix round: Treat everyone counts a member both sick and injured
+right (cured and healed); a talk can't start a sick member's work shift, and one who falls sick on a shift comes off it; a sick
+member can't be posted to an outpost; Dry out with `DryOutDays` 0 never freezes anyone, and a course's waiting days are in the
+morning's summary; "too far" names no sink, and a bed only near a medicine cabinet. A re-check round after it: Treat everyone's
+expected text with no medic, a talk keeps its link when she falls sick, the near beds kept per community, a summary line when
+the setting stops a course, and IV stands named only near a cabinet, like beds: DLL cbd187c4
+(`cbd187c4ddd29ff91d0f408b6204bf01`, 171 harness checks); **not deployed**.
+**Protocol 16** (was 15): every machine needs this build. No new Harmony target (272 of 272 resolve, client and server).
+Save keys: a member's **`sick=N`** (days left) and **`dryout=N`** (days done; absent: not drying out), the community's
+**`facday=infirmary:D`** (the world day Treat everyone was last used; later rounds' once-a-day facility actions use the same
+key); all three reach clients. The pieces are new kinds in `facpieces=` (`cabinet`, `infbed`, `iv`, `sink`, `xray`,
+`curtain`), the bought level is `faclevels=infirmary:N`, and `faclv=` has an infirmary entry. The kf1 build reading a save
+from this one forgets the three keys (she is well, not drying out, and Treat everyone works again that day), drops the new
+pieces and keeps `infirmary:N`. Checked offline (a new harness, 162 checks after the fix round: the settings in code against the shipped XML;
+every vanilla and SC block name classified (exactly the cabinets, the hospital bed and gurney, the IV stand, the two
+commercial sinks, SC's viewer and 99 clean curtains; never a helper, a dirty curtain, the rod or a vanilla X-ray light); the
+kits; the level rule, `Pick` on synthetic sites and the checklist rows; the care order and the Meds the next rollover needs;
+the sickness chance and gates; the wiring in the IL; the keys on every real save, the snapshot, the kf1 build reading them
+and this build reading that back; `faclv=` for an older client; Treat everyone's counts with one both sick and injured; Dry
+out with `DryOutDays` 0; "too far" without a site, with sinks and with beds near and far from a cabinet. FA1's and KS1's harnesses with their protocol check moved to
+16; every earlier harness; every XML patch replayed on vanilla 3.4). **What only the game can show:** the X-ray viewer's light
+switching with power and its wire's switch; real POI cabinets and the hospital beds (two blocks long) counted where they
+stand; the checklist panel in the infirmary; the rollover's care and sickness over several days; Dry out over 5 days;
+multiplayer.
+
+**Single player** (a save with a home and 5 residents at home, one of them a medic; F1 console; `sc give mats 30`, `sc give
+meds 10`; a generator with fuel; no latrines yet)
+- [ ] The log at the start has `config: infirmary FA2a ...`, and the scan line's facility piece block types are about 109 more
+      than with KS1 and end "round FA2a: medicine cabinets, infirmary beds, IV stands, sinks, X-ray viewers, curtains".
+      `patch verification` has no `MISSING PATCH`.
+- [ ] **The tab:** FACILITIES has an **Infirmary** row after the Kitchen (a medical icon): "No infirmary", its facts (level,
+      infirmary beds, free care, patients) and the buttons Upgrade, Treat everyone and Dry out. Its notes say to place a
+      medicine cabinet with a hospital bed or gurney near it.
+- [ ] **The helper:** craft **Infirmary Furniture** at a workbench (40 cloth, 10 springs, 8 metal pipes, 10 polymer scrap, a
+      first aid kit). Placing it offers a hospital bed, a gurney, a medicine cabinet, an IV stand and a pill case; its name and
+      description read right.
+- [ ] **Level 1:** a medicine cabinet and a hospital bed within 6 blocks: within seconds the row says "Level 1, treats 1 free a
+      day" and Infirmary beds 1. The Beds row still counts the hospital bed (a gurney is not a bed to sleep in). With the
+      cabinet alone the subtitle says "Level 1 needs: 1 more bed".
+- [ ] **The checklist:** standing by the cabinet shows the panel: "Infirmary beds for level 2: 1 / 2", "IV stand: 0 / 1, sink:
+      0 / 1" and buying level 2.
+- [ ] **Buy level 2:** Upgrade: "-6 materials", two Infirmary Furniture and a Commercial Counter Sink. Place a second bed (a
+      gurney), an IV stand and the sink within reach: the rows tick, Level 2, "treats 2 free a day".
+- [ ] **Too far:** a bed 8 blocks from the cabinet: the subtitle and the notes say it is too far, and the checklist has a
+      "too far" note. A second medicine cabinet, curtains or a sink outside the reach are never named. A hospital bed or an IV
+      stand more than 12 blocks from every medicine cabinet (a dormitory or a ward across the base) is never named either, and
+      the Infirmary beds fact doesn't count the bed as too far; an IV stand 8 blocks from the cabinet is named ("1 IV stand").
+      With no medicine cabinet at all nothing is "too far".
+- [ ] **Curtains:** clean drapes around the beds change nothing on the row; `sc facility pieces` lists them as `curtain`; dirty
+      drapes and the bare rod are not listed.
+- [ ] **The X-ray viewer:** craft an **X-ray Viewer** at a workbench (4 forged iron, 6 electrical parts, a headlight, a glass
+      block, 4 polymer scrap) and place it: dark. Wire it to the generator: the light box lights up. A switch in its wire
+      turned off: dark; on: lit. **Note how it looks** lit and dark.
+- [ ] **Level 3:** buy it (12 materials: one Infirmary Furniture and an X-ray Viewer); 3 beds, the IV stand, the sink and the
+      viewer unlit: "Level 3 needs: power for the X-ray viewer (wired and switched on)" and the checklist "X-ray viewer: give
+      it power, switched on"; lit: Level 3, "treats 3 free a day". Order **Lights out** with the viewer on the base's
+      generator: it keeps counting through the night, like a lounge's TV.
+- [ ] **A found infirmary:** in a hospital or clinic you've claimed, a medicine cabinet with hospital beds near it makes the
+      infirmary; each two-block bed counts once.
+- [ ] **Free care:** level 1, `sc injure <a>` and `sc injure <b>` (both at home), `sc day`: the summary has "- the infirmary
+      treated 1 for free"; the other is healed with a medical bundle. A member away is never treated for free.
+- [ ] **The medic:** with a medic at home the Free care fact says "1 a day, +1 a bundle (medic)" and `sc facility infirmary`
+      shows a bundle healing one more than without the infirmary.
+- [ ] **Treat everyone:** injure two members at home and press it: "Treated 0 sick and 2 injured (-N medical)." Pressed again:
+      dim, "Everyone was treated today - again tomorrow." (`sc facility infirmary treat reset` allows it again). With no
+      medical: "The stockpile has no medical supplies."; with nobody hurt: "Nobody at home is sick or injured."
+- [ ] **Treat everyone, sick and injured at once:** one member both sick (`sc sick <name>`) and injured (`sc injure <name>`), nobody
+      else hurt: "Treated 1 sick and 1 injured (-N medical)." and her card has neither Sick nor Injured. Then one sick, one
+      both and one injured, with too few medical bundles for all four treatments: the sick two are treated first, the message's
+      counts add up to what was done (with two bundles and no medic at home, a bundle heals one: "Treated 2 sick and 0 injured
+      (-2 medical); 2 still need care - the medical supplies ran out."), and whoever is left still shows Injured.
+- [ ] **Sickness:** `sc sick` with no latrines and 5 members: 1 latrine needed, 1 missing, 5%. `sc sick roll` until someone
+      falls sick (or `sc sick <name>`): her card and roster say "Sick (2 days)", her row is red like an injured one's, and her
+      mood drops 10. She can't be sent on a run ("They are sick and cannot go."), put on watch ("<name> is sick and can't keep
+      watch.") or called to work ("They are sick and can't work."); `sc defence` has "1 sick resident(s): none". A guard who
+      falls sick leaves her post within seconds; a member on a work shift comes off it.
+- [ ] **Sick, more refusals:** posting her to an outpost: "Too sick to hold an outpost." Talk to her (the talk still opens)
+      and give her a craft order: the order is dropped (what it held comes back), "They are sick and can't work.", and no work
+      shift starts (the talk goes on; nothing in the log about a shift). `sc sick roll` again while she is sick: her days stay
+      as they were (`sc sick` shows the same count).
+- [ ] **The cure:** `sc day` with free care or medical left: "- treated for sickness: <name>". With neither: "- 1 sick with no
+      medical supplies", and after a second `sc day` she is well. The stockpile's medical warning counts the sick too.
+- [ ] **Iron Stomach:** its card line no longer says "(coming later)"; a member with it (`sc traits <name> add IronStomach`)
+      never falls sick, however often `sc sick roll` runs. Place a porta potty (or two for 7+ members): `sc sick` says 0
+      missing, and nobody falls sick; dirty latrines count as missing again.
+- [ ] **Dry out:** give a member a known drinker trait (`sc traits <name> add Alcoholic`, then `sc traits <name> reveal`), with
+      another member a medic at home. Dry out, pick her: "<name> starts drying out: 5 days in the infirmary, with <medic>
+      keeping an eye on things."; her card says "Drying out (day 1 of 5)" and the Patients fact counts her. She doesn't drink
+      while drying out. `sc day` five times (or `sc facility infirmary dryout <name> 4` and `sc day`): "- <name> has dried out:
+      Alcoholic no more", the trait gone from her card and buffs. Start another and pick her again: "<name> stops drying out."
+      With the medic away: "Drying out needs a medic at home (someone else)."; a medic who drinks can't dry herself out.
+- [ ] **Dry out waits:** during a course, send the only other medic on a supply run and `sc day`: the summary has "- <name>'s
+      drying out waits: no other medic at home" once, and her day doesn't count (her card's day stays). With her away: "...
+      waits: away from home"; with no working infirmary: "... waits: no working infirmary".
+- [ ] **Save and load:** the sick, the days of a Dry out and Treat everyone's day are as before.
+- [ ] `LatrineSickness` false in `Config/blocks.xml`, restart: nobody is sick (a sick member shows well), the infirmary's notes
+      have no sickness line, and Iron Stomach's card line says "(coming later)" again. `DryOutDays` 0 with nobody drying out:
+      Dry out is dim, "Dry out is switched off".
+- [ ] **`DryOutDays` 0 mid-course:** set it to 0 while a member is on day 3 of 5, restart: her card no longer says "Drying out"
+      (never "day 3 of 0"), Dry out still lets you pick her to stop ("<name> stops drying out."), and if you don't, the next `sc
+      day` ends her course (the log: "dry out: <name> stops after 2 day(s) - DryOutDays is 0"; the summary, once: "- <name>'s
+      drying out stopped: Dry out is switched off") with no withdrawal line for her; a second `sc day` doesn't say it again.
+      Back to 5 later: Dry out starts from day 1 again.
+- [ ] The log has no `infirmary-`, `sickness-` or `dryout-` error.
+
+**Dedicated server** (players A and B in one community; every machine on this build)
+- [ ] A and B join with no version warning; both see the Infirmary row as the server counts it, and the X-ray viewer lit or
+      dark alike.
+- [ ] B presses Treat everyone: the medical goes once and B gets the message; A's button is dim ("Everyone was treated today").
+- [ ] A starts a Dry out: both cards say "Drying out (day 1 of 5)"; B picks her on Dry out and it stops for both.
+- [ ] `sc sick <name>` on the server: both see "Sick (2 days)"; neither can send her on a run.
+- [ ] A buys level 2: the materials go once and A gets the kit; B's row shows level 2.
+- [ ] A bed and an IV stand 8 blocks from the cabinet, and a second bed 20 blocks away: B's subtitle, notes and Infirmary beds
+      fact say the same "too far" as the host's (1 bed and 1 IV stand; the far bed never named).
+- [ ] A client on the kf1 build (protocol 15) joining: it should get past the blocks (the X-ray viewer's class is one the
+      kf1 build has) and be told the versions differ, SC's windows empty. Note what the player sees.
+- [ ] **Two communities** (`CommunityMode` PerPlayer, A and C each with their own): C's cabinet and beds make only C's
+      infirmary; A's row does not change.
+
+## Round FA2b (2026-12-02): patients in the Infirmary's beds and a medic's rounds
+
+Why: the facilities plan's patients round (FA2b: section 2c Patients, Medic rounds and Comfort, section 9, decisions 30 to 32;
+research B2 and B3). **Patients:** by day a sick or injured member at home with nothing else to do (no watch, work shift,
+talk, run, following, order other than Guard, fight, defense or hurt retreat) gets an Infirmary bed in the site, one to a
+bed, the most hurt first (the lowest health, then the injured before the only sick); one at least 15 points of health worse
+off takes the least hurt one's bed. She walks to the floor beside it and lies in it through 0-XNPCCore's own sleep posture
+(the one its residents sleep in at night) until she is well, is called away (a talk, an order, a job), a fight starts near
+her (an awake enemy within 20 m, a live foe within 30 m, SCore's enemy check at 15 m) or a base attack opens (she gets up at
+once), or her bed is broken or picked up. At dusk everyone gets up and the night lease takes over as for anyone; the next day,
+once the lease lets her go, she is a patient again. Drying out alone is no reason to lie down. **Rounds:** every 3 game hours
+(the first as soon as someone lies down) a free medic at home (the Medicine specialty) walks to each patient's bedside,
+nearest first, faces her and plays 0-XNPCCore's bandage motion (nothing used). **Treat everyone** keeps its bookkeeping and
+then sends a round of its own: each treated patient lying down stays in bed until the medic has been to her, and the medic
+uses a medical item of her own on her (0-XNPCCore's `SdcsMedic.Begin`, the cheapest that fits), or checks her when she has
+none. **Comfort:** a patient lying with a clean curtain within 2 blocks of her bed gets +5 mood (`InfirmaryCurtainMood`).
+Built on branch `fa2` after FA2a's re-check, DLL fd86403c (`fd86403cf48da75c4361a44351442004`); **not deployed**. Protocol 16 unchanged (no new package or
+field: the posture is 0-XNPCCore's and reaches every machine and a late joiner by itself), no new Harmony target (272 of 272
+resolve), nothing saved: after a load nobody is held, and a body loaded again still shown lying with nothing behind it is
+stood up. Checked offline (a new harness, 160 checks: the settings in code against the shipped XML and the parser's ranges;
+the posture binder against the real 0-XNPCCore 3.4.08 types and against fake types, failing closed by name for each missing
+or reshaped member; every refusal and its threat flag; by day only; the bed choice; every release; the curtain and its mood;
+the round's timing; the wiring in the IL; every SC class in `utilityai.xml`; the ReviveSC walk unchanged), the UAI XML
+replayed on vanilla 3.4 with 0-SCore and 0-XNPCCore (the weights in order), FA2a's, FA1's and KS1's harnesses, every earlier
+harness and every XML patch replayed on vanilla 3.4. **What only the game can show:** the posture on the hospital bed and the
+gurney; the walks; the rounds; multiplayer.
+
+**Must pass before release** (the posture is 0-XNPCCore's internal sleep posture, bound by reflection; these three settle
+whether it holds a patient)
+- [ ] **Woken by noise:** 0-XNPCCore's noise wake covers only the residents its own night routine laid down, so a patient
+      never wakes to noise and SC gets her up itself. A patient lying by day (`sc injure <name>`; `sc facility infirmary
+      patients` says LYING), a zombie spawned 25 m away and coming: she gets up within a second or two of it coming within 20 m
+      (the log: "patients: <name> gets up - a fight"), before it reaches the bed, and fights or flees like anyone. Shots you
+      fire outside, with no enemy near: she stays down. A zombie spawned at the bedside (within 4 m before SC's next pass):
+      0-XNPCCore's own wake gets her up; note which came first and that she isn't stood up twice.
+- [ ] **SdcsMedic.Begin on a lying patient:** two injured patients lying, a medic at home carrying a bandage or first aid kit,
+      Treat everyone: the medic walks to the nearest bed, faces her and plays 0-XNPCCore's first aid on the LYING patient (its
+      "medic.firstaid" line; the item gone from the medic's inventory); the patient stays lying through it and isn't stood up,
+      turned or pushed off the bed; then the medic goes to the second. The log: "patients: <medic> at <name>'s bed - used <item>
+      on her (SdcsMedic.Begin)". With nothing in the medic's inventory: "a check instead". Note whether the first aid reaches
+      down to the bed or plays in the air.
+- [ ] **The posture on the bed:** a hospital bed and a gurney, each facing all four ways, and a gurney against a wall: she
+      walks to its long side, lies on the mattress at its height (not sunk into it, not floating), her head at the pillow end,
+      face up, and doesn't slide off; she gets up on the side she came from. Compare her with a resident asleep in a hospital
+      bed at night (the same posture). Note any bed whose height or facing is wrong.
+
+**Single player** (FA2a's save: a level 2 infirmary with 2 beds, a medic and 4 other residents at home, by day)
+- [ ] The log's `config: infirmary FA2a ...` line ends "; patients on, rounds every 3 game hour(s), curtain mood +5", and there
+      is no "patients: 0-XNPCCore's sleep posture is not there" warning; `sc facility infirmary patients` says "posture:
+      0-XNPCCore's sleep posture bound, check clip bound".
+- [ ] **One patient:** `sc injure <a>`: within a few seconds she walks (not runs) to a bed, stands beside it and lies down; the
+      log: "patients: <a> (injured, health N%) walks to the Infirmary bed at ..." then "... lies down ...". She stays lying
+      while the others walk about, chat or gather, and nobody walks over to chat with her.
+- [ ] **Healed:** `sc day` with free care (or a medical bundle): she is well and gets up within a second ("well again") and
+      goes back to her routine.
+- [ ] **The most hurt first:** three injured, 2 beds: the two with the lowest health lie down, the third waits ("waiting for a
+      free bed"). Hurt the third much worse: she takes the least hurt one's bed, who gets up ("gives her bed to <name>, who is
+      more hurt").
+- [ ] **Sick:** `sc sick <b>`: she lies down too; at equal health an injured member goes first.
+- [ ] **Drying out alone:** a member drying out who is neither sick nor injured never lies down.
+- [ ] **Called away:** a lying patient: put her on watch, start a work shift, send her on a run, tell her to follow or give
+      her an order (Stay): she gets up at once and does it. Talk to her: the talk opens as usual (she gets up first); she lies
+      down again within a minute or two after it ends.
+- [ ] **Downed and hurt retreat:** a downed member is never given a bed; the medic who goes to revive her is not on a round. A
+      member sheltering or kiting hurt is not given a bed, and a patient who starts one gets up.
+- [ ] **Dusk and dawn:** at dusk every patient gets up ("night (the night lease has her)") and the night lease puts those off
+      duty to bed as usual, a hospital bed included; nobody is left lying in or standing at an Infirmary bed all night. At
+      dawn, once the lease lets her go, a member still hurt lies down in an Infirmary bed again.
+- [ ] **The bed goes:** pick up or break the bed under a lying patient: she gets up at once and isn't stuck in the floor; with
+      no bed free she waits.
+- [ ] **She dies or leaves:** kill a lying patient and dismiss another: neither stays in `sc facility infirmary patients`;
+      the bed is free for the next.
+- [ ] **A far bed:** an Infirmary bed more than 25 m from her post: she walks to it and stays; the leash doesn't pull her back
+      and the watchdog doesn't move her to her post. A bed she can't reach (walled in): she gives up after about 30 seconds
+      ("could not get to her bed"), the cell goes on the stuck list (`sc stuck list`) and she isn't sent again for 5 minutes.
+- [ ] **On a model:** a patient whose walk takes her onto a table or a dew collector hops off as residents do (sk1).
+- [ ] **Rounds:** with someone lying, `sc facility infirmary rounds now`: the medic walks (not runs) to each bed, nearest first,
+      stands beside it facing the patient and plays a short bandage motion, nothing used; then the next bed; then "round ends -
+      N bed(s) visited; the next in 3 game hour(s)". `sc facility infirmary rounds` shows the next one's time. With the medic on
+      watch or away: "a round is due but nobody can do it" once, asked again 10 game minutes later.
+- [ ] **A medic called away mid-round:** a talk, watch or a run ends her round ("is called away"); the patients stay lying.
+- [ ] **Curtains:** a clean curtain within 2 blocks of a patient's bed: her mood is 5 higher while she lies there (her card,
+      `sc morale`); nothing with a dirty curtain or none, and it goes when she gets up.
+- [ ] **A base attack:** `sc attack now` with patients lying: everyone gets up at once and defends; nobody lies down until it
+      is over.
+- [ ] **Save and load:** save with a patient lying, quit and load: she isn't left lying with nothing behind it (within a few
+      seconds she stands; the log "was shown lying with no posture behind it ... she stands" if she was) and, still hurt by day,
+      lies down again. Go far enough to unload the base and come back: the same.
+- [ ] `InfirmaryPatients` false: nobody lies down. `InfirmaryRoundHours` 0: no rounds, but Treat everyone still sends its
+      medic. `InfirmaryCurtainMood` 0: no curtain mood.
+- [ ] The log has no `patients-` error.
+
+**Dedicated server** (players A and B in one community; every machine on this build)
+- [ ] A patient lies down: A and B both see her lying in the bed the same way (head end, height, facing) and getting up again.
+- [ ] B joins (or rejoins) while a patient lies: B sees her lying, not standing beside the bed.
+- [ ] A round and Treat everyone's round: both see the medic walk to the beds and the motion; the item leaves the medic's
+      inventory once.
+- [ ] B talks to a lying patient: she gets up for B, and A sees it too.
+- [ ] With no player near the base nothing breaks (no posture or round needs a local player); back at the base by day, the
+      patients lie down again.
+- [ ] **Two communities** (`CommunityMode` PerPlayer): C's sick lie in C's infirmary only, and A's medic never visits C's beds.
 
 ## Round kf1 (2026-12-02): stove flames and glows where the models are, and blue gas flames
 

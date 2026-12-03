@@ -397,6 +397,59 @@
 			<property name="CardNightFromHour" value="18" />
 			<property name="CardNightToHour" value="24" />
 			<property name="CardNightLoungeLevel" value="1" />
+			<!-- Round FA2a: THE INFIRMARY, LATRINE SICKNESS AND DRY OUT.
+			     THE INFIRMARY (a row of the Facilities tab, after the Kitchen): a medicine cabinet anchors it (InfirmaryCabinetBlocks,
+			     name prefixes: any cntMedicineCabinet piece, looted POI ones too). Pieces within InfirmaryRadius blocks of it sideways
+			     and FacilitySpan up or down count: hospital and gurney beds (InfirmaryBlocks; BedBlocks decides which are also beds to
+			     sleep in: hospital beds are, gurneys aren't),
+			     IV stands (InfirmaryIvBlocks), sinks (InfirmarySinkBlocks; any sink by setting, e.g. add sinkKitchen) and SC's X-ray
+			     viewers (InfirmaryXRayBlocks; one counts only while it is wired, powered and switched on, and Lights out holds a lit
+			     one lit like the Lounge's TVs). Curtains (InfirmaryCurtainBlocks minus InfirmaryCurtainBlocksExclude: the clean drapes)
+			     are counted but never change the level (patient comfort, a later round). Levels 1, 2, 3 need InfirmaryLevelBeds beds,
+			     and from InfirmaryIvFromLevel / InfirmarySinkFromLevel / InfirmaryXRayFromLevel on also an IV stand / a sink / a lit
+			     X-ray viewer (0: never). Levels 2 and 3 are bought like the Lounge's (FacilityLevelCost); InfirmaryKit2 / InfirmaryKit3
+			     are what buying them gives (item:count,...; "none": nothing).
+			     Care: at each daybreak the Infirmary treats InfirmaryFreeCare members at home for free at levels 1, 2, 3 (the sick
+			     before the injured); with a medic at home every Meds bundle heals InfirmaryMedicBundleHeals more. The Meds kept back
+			     for the next daybreak (MedsResupplyKeepForInjured) count both. Treat everyone (the tab, once a day) treats every sick
+			     or injured member at home at once, at the normal Meds price.
+			     LATRINE SICKNESS (LatrineSickness): from LatrineFromMembers members, while the base has fewer usable latrines than it
+			     needs, at each daybreak every member at home rolls LatrineSickChance x the latrines missing x her trait's sickness
+			     multiplier (Iron Stomach: 0, immune). Sick for LatrineSickDays days: mood -LatrineSickMood, no supply runs, no watch,
+			     no work shifts, not counted for the defense rating. The Infirmary's free care or a Meds heal at daybreak cures her
+			     sooner. Off: nobody falls sick and anyone sick is well at the next daybreak.
+			     DRY OUT: a known drinker (the hidden Alcoholic, once revealed) picked in the Infirmary row spends DryOutDays days in
+			     the Infirmary with a medic at home who is not herself (away, or with no Infirmary or medic, the days wait); she does
+			     not drink or withdraw meanwhile, and at the end the drinking trait is gone. At most one per Infirmary bed. 0: off. -->
+			<property name="InfirmaryCabinetBlocks" value="cntMedicineCabinet" />
+			<property name="InfirmaryBlocks" value="hospitalBed,gurneyBed" />
+			<property name="InfirmaryIvBlocks" value="standIV" />
+			<property name="InfirmarySinkBlocks" value="counterMountedSinkCommercial" />
+			<property name="InfirmaryXRayBlocks" value="scXRayViewer" />
+			<property name="InfirmaryCurtainBlocks" value="curtainDrapes" />
+			<property name="InfirmaryCurtainBlocksExclude" value="curtainDrapesRod,curtainDrapesFullTopDirty,curtainDrapesFullTileDirty,curtainDrapesFullBottomDirty,curtainDrapesLeftHalfTopDirty,curtainDrapesLeftHalfTileDirty,curtainDrapesLeftHalfBottomDirty,curtainDrapesRightHalfTopDirty,curtainDrapesRightHalfTileDirty,curtainDrapesRightHalfBottomDirty" />
+			<property name="InfirmaryRadius" value="6" />
+			<property name="InfirmaryLevelBeds" value="1,2,3" />
+			<property name="InfirmaryIvFromLevel" value="2" />
+			<property name="InfirmarySinkFromLevel" value="2" />
+			<property name="InfirmaryXRayFromLevel" value="3" />
+			<property name="InfirmaryFreeCare" value="1,2,3" />
+			<property name="InfirmaryMedicBundleHeals" value="1" />
+			<property name="InfirmaryKit2" value="scInfirmaryBedHelper:2,counterMountedSinkCommercial:1" />
+			<property name="InfirmaryKit3" value="scInfirmaryBedHelper:1,scXRayViewer:1" />
+			<property name="LatrineSickness" value="true" />
+			<property name="LatrineSickChance" value="0.05" />
+			<property name="LatrineSickDays" value="2" />
+			<property name="LatrineSickMood" value="10" />
+			<property name="DryOutDays" value="5" />
+			<!-- Round FA2b: patients and the medic's rounds. By day the sick and the injured at home who are free lie in the Infirmary's
+			     beds (one each, the most hurt first) until they are well, are called away or a fight starts; at night the sleep lease
+			     takes over. InfirmaryPatients: on (true) or off. InfirmaryRoundHours: a medic at home visits them every this many game
+			     hours (0: no rounds; Treat everyone still sends one). InfirmaryCurtainMood: a patient lying with a clean curtain within
+			     2 blocks of her bed is this much happier (0: no bonus). -->
+			<property name="InfirmaryPatients" value="true" />
+			<property name="InfirmaryRoundHours" value="3" />
+			<property name="InfirmaryCurtainMood" value="5" />
 
 			<!-- morale consequences -->
 			<property name="LowMoraleDays" value="2" />
@@ -3702,6 +3755,62 @@
 			<property name="SortOrder1" value="B163" />
 			<property name="SortOrder2" value="0900" />
 			<property name="Group" value="Building,advBuilding,Science" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
+		</block>
+	</append>
+	<!-- Round FA2a (FACILITIES_PLAN.md revision 3, decisions 9 and 46): the Infirmary's pieces.
+	     scInfirmaryBedHelper (vanilla's toilet helper's pattern: SelectAlternates places the listed blocks) places vanilla's
+	     hospital bed, gurney, open medicine cabinet (the anchor; the closed one is a loot container), IV stand and freestanding
+	     pill case (decor). Crafted at a workbench (recipes.xml). The beds also count as sleeping beds.
+	     scXRayViewer is vanilla's X-ray display model (lightDisplayXRayFull, a POI light that is always on) made a powered
+	     consumer on PW1's powered prop (BlockScPoweredProp, RequiredPower 5, wired like a light): dark without power, lit while
+	     it has power (PoweredLight: the model's own light, switched the way vanilla's powered lights switch theirs). It has no
+	     switch of its own - put a switch in its wire. It counts toward the Infirmary's level 3 only while lit (the home scan
+	     reads its tile entity: powered and switched on). Crafted at a workbench (recipes.xml). -->
+	<append xpath="/blocks">
+		<block name="scInfirmaryBedHelper">
+			<property name="Extends" value="hospitalBed" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CustomIcon" value="hospitalBed" />
+			<property name="ItemTypeIcon" value="all_blocks" />
+			<property name="DescriptionKey" value="scInfirmaryBedHelperDesc" />
+			<property name="SelectAlternates" value="true" />
+			<property name="PlaceAltBlockValue" value="hospitalBed,gurneyBed,cntMedicineCabinetOpen,standIV,cntPillCaseEmpty" />
+			<property name="SortOrder1" value="U200" />
+			<property name="SortOrder2" value="0903" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_playerHelpers" />
+		</block>
+		<block name="scXRayViewer">
+			<property name="CreativeMode" value="Player" />
+			<property name="Class" value="ScPoweredProp, SurvivorCommunity" />
+			<property name="PoweredLight" value="true" />
+			<property name="RequiredPower" value="5" />
+			<property name="TakeDelay" value="2" />
+			<property name="DescriptionKey" value="scXRayViewerDesc" />
+			<property name="CustomIcon" value="lightDisplayXRayFull" />
+			<property name="Material" value="Mmetal_thin" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="@:Entities/Electrical/lightDisplayXRayFullPrefab.prefab" />
+			<property name="ImposterDontBlock" value="true" />
+			<property name="WaterFlow" value="permitted" />
+			<property name="HandleFace" value="South" />
+			<property name="Collide" value="movement,melee,bullet,arrow,rocket" />
+			<property name="StabilitySupport" value="false" />
+			<property name="EconomicValue" value="76" />
+			<property name="SoundPickup" value="metal_grab" />
+			<property name="SoundPlace" value="metal_place" />
+			<property class="RepairItems">
+				<property name="resourceForgedIron" value="1" />
+				<property name="resourceElectricParts" value="3" />
+			</property>
+			<drop event="Harvest" name="terrStone" count="0" tool_category="Disassemble" />
+			<drop event="Harvest" name="resourceElectricParts" count="1,4" tag="salvageHarvest" />
+			<drop event="Harvest" name="resourceScrapPolymers" count="1,2" tag="allHarvest,perkJunkMiner" />
+			<drop event="Destroy" name="resourceScrapIron" count="5" />
+			<drop event="Fall" name="scrapMetalPile" count="1" prob="0.75" stick_chance="1" />
+			<property name="SortOrder1" value="B202" />
+			<property name="SortOrder2" value="3401" />
+			<property name="Group" value="Basics,Building,advBuilding,Science" />
 			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
 		</block>
 	</append>

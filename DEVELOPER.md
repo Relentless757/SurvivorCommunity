@@ -14,7 +14,7 @@ kicked (only warned with its server setting `KickProtocolMismatch` false). Since
 marks, secure quests and red placement preview work for every player; 1.6.0 adds texts in each player's own language and the server
 taking back a land claim block placed where the rules forbid it (`RevertIllegalPlacement`, default true).
 Harmony mod: EAC must be off. **Multiplayer** (rounds MP0 onward): a dedicated server or a hosted game, every machine on the same SC
-build (`ScNet.Protocol`, 15 since round KS1); see "Multiplayer" below and README section 21.
+build (`ScNet.Protocol`, 16 since round FA2a); see "Multiplayer" below and README section 21.
 
 ## Milestone 1 - what works now
 
@@ -6010,6 +6010,175 @@ the boosts, the keys, the ticker, the console), `ScConfigRecreation.cs` (17 keys
   vanilla 3.4 (the block's resolved properties, the item, the three recipes, every Localization key the code uses and their
   format arguments), the bundle read back with UnityPy, and every earlier harness (`fa1h` and `ks1h` copies with the
   protocol and `parts=` count updated).
+
+## The Infirmary, latrine sickness and Dry out (round FA2a)
+
+Round FA2a (2026-12-02; `FACILITIES_PLAN.md` sections 2c and 2d with revisions 3 and 8, decisions 3, 9, 28, 29 and 46, and
+`HIDDEN_TRAITS_PLAN.md` decision 2). The Infirmary is FA1's framework's fourth facility. **Protocol 16** (`ScNet.Protocol`, was
+15). No new Harmony target (272). New save keys `sick=`, `dryout=` (member) and `facday=` (community).
+
+- **The pieces** (`ScInfirmary.Register`, from `ScFacilityKinds`' static constructor, after the Kitchen): kinds `cabinet`
+  (anchor; `InfirmaryCabinetBlocks`: every `cntMedicineCabinet*`, looted POI ones too), `infbed` (`InfirmaryBlocks`:
+  `hospitalBed`, `gurneyBed`), `iv` (`standIV`), `sink` (`counterMountedSinkCommercial`, its `Offset` variant too), `xray`
+  (powered; `scXRayViewer` only - the vanilla X-ray lights have no switchable state SC reads) and `curtain`
+  (`curtainDrapes` minus `InfirmaryCurtainBlocksExclude`: the nine dirty pieces and the rod; 99 clean pieces). Every one is a
+  `ModelEntity`, so the scan sees each at its parent cell (a hospital bed is 1x1x2: one piece). Slots 0-5 in that order
+  (`ScInfirmary.Slot*`).
+- **The facility:** bounded (`InfirmaryRadius` square, `FacilitySpan`), icon `ui_game_symbol_medical`; `Allowed` =
+  `AllowedFor`: 0 without a cabinet, else the highest level L whose `InfirmaryLevelBeds[L-1]` beds are in the site and whose
+  required pieces are there (`Needs(from, L)`: an IV stand from `InfirmaryIvFromLevel`, a sink from `InfirmarySinkFromLevel`,
+  a lit viewer from `InfirmaryXRayFromLevel`; a piece needed from level 2 stays needed at 3). Curtains never change it.
+  `MaxLevel` = min(steps, `FacilityLevelCost` + 1); kits `InfirmaryKit2` / `InfirmaryKit3`. `MissingFor` returns tokens
+  (`cabinet`, `beds:N`, `iv`, `sink`, `xray`, `xrayon` for an unlit one in the site), worded by `MissingText`; the row's
+  subtitle, its About and the checklist use them. `FarText` (`FarTextFor`) is empty without a site and leaves cabinets, sinks
+  and curtains out of "too far" (another cabinet is another site, a sink may be a kitchen's or a bathroom's, curtains are
+  comfort); beds and IV stands count only up to `NearOut`: the ones outside the site within 2 x `InfirmaryRadius` sideways
+  and 2 x `FacilitySpan` up or down of any cabinet (`NearBedsFor` per kind; the server's from the scan's pieces, cached on the
+  `FacState` itself (`FacState.Near`, so each community keeps its own); sent as the infirmary's two `faclv=` extras through
+  `FacDef.Extras`, which a client reads - an older faclv= with one extra names no IV stand). The tab's beds fact uses
+  `NearBedsOut` (the first figure). Lights out holds
+  a lit viewer like a TV (the kind is not `NoHold`).
+- **The X-ray viewer** (`scXRayViewer`): `BlockScPoweredProp` with the new `PoweredLight` property (RequiredPower 5) on the
+  vanilla `lightDisplayXRayFull` model. With `PoweredLight` and no `Look`, `SwitchLight` does what vanilla's
+  `BlockPoweredLight.updateLightState` does: the model's `MainLight` (or `Point light`) `LightLOD.SwitchOnOff(on, true)` (the
+  prefab's `bToggleable` ignored) and
+  `SetBlockEntityData`, on = the PW1 on bit (meta bit 2) and the tile entity's `IsToggled`; with no such child every `LightLOD`
+  under the model. No switch on the block: a switch in its wire turns it off. The scan's lit bit is FA1's for a powered kind
+  (the tile entity's `IsPowered` and `IsToggled`), as for the lounge's TVs.
+- **Care at the rollover** (`ScStockpile.DailyConsume`, SC_V34): `ScSickness.CountDown` first (who was sick at the start, then
+  each `Sick` minus a day; `LatrineSickness` off clears them); `FreeCareToday` = `InfirmaryFreeCare[level-1]`; the bundle's
+  heals + `MedicBonus` (`InfirmaryMedicBundleHeals` with a working infirmary and `BestSpecialist`'s medic); `TreatSick` (each
+  sick member, through `Step`: free care at home, else a heal from the open bundle; the bundle it opens heals the injured
+  after); in the injured loop, after the Fast Healer and Former Medic paths and before the clinic, free care for one at home;
+  then `ScSickness.Roll` and `DryOutDaily`. Their lines go in the day's summary. `MedsForRollover` = `RolloverMeds` (the sick
+  still sick after the count-down and the injured, less the free care and the clinic, through the pure `MedsNeeded`).
+- **Treat everyone** (`ScInfirmary.Treat`, the row's `Run` through `facility.do`): host only; `Patients(sick, hurt)` (at home,
+  not downed; two lists - one who is both is in each: two treatments) and `TreatLists` (the sick list, then the injured list,
+  through `Step` with no free care or clinic; the message's counts come from the lists, never from `IsSick`, so one both sick
+  and injured is cured, healed and counted once in each - the review's fix 1); bundles at
+  1 + the medic's stars x `MedicPerStar` + `MedicBonus`; `ScFacDays.MarkToday("infirmary")`; medic XP 2 when anyone was
+  treated; `SaveAtomic`. `WhyNotTreat` dims the button (no home, no infirmary, used today, nobody, no medical).
+- **`ScFacDays`** (`facday=id:D,...`, the community, clients too): a once-a-day facility action's last world day, compared ==
+  `Today` as `feastday=` is (a day set back allows one more use that day). Generic: later rounds' gym and range actions add
+  ids. Unknown ids are kept; an older build ignores the key and drops it at its next save.
+- **Latrine sickness** (`ScSickness`): `Roll` (server, after the care): `ScLatrine.Now()`'s need minus usable (dirty latrines
+  are not usable; need is 0 below `LatrineFromMembers`); each `Rolls` member (on, a resident at home not missing, not sick at
+  the rollover's start nor now: `sc sick roll` keeps her days) with `ChanceFor(LatrineSickChance, missing, ScTraitEffects.SicknessMult(m))` (Iron Stomach 0) falls sick
+  for `LatrineSickDays`; one on a work shift comes off it (`ScWork.End`). `IsSick` = `Sick > 0 && LatrineSickness` (any
+  machine). Gates: `ScRuns.CanSend` (`scRunSick`), `ScWatch.CanAssign` (`scWatchSick`) and its tick (a sick guard is relieved),
+  `ScWork.CanStart` (`scWorkSick`), `ScWork.Tick` (a talk hold has no sick gate, so its first job is dropped - `DropJob`, the
+  job mode cleared - with `scWorkSick` instead of `Promote`; a shift whose member falls sick ends), `ScGarrison.CanPost`
+  (`scOpPostSick`, after the injured), `ScDefence.Rating` (not fit: "N sick resident(s): none") and
+  `ScTraitEffects.DefenseBonusAll` (her trait bonus skipped). `ScMorale.Recompute` adds `MoodTerm` (-`LatrineSickMood`).
+  `ScFeatures.Has(Latrine)` = `LatrineSickness`, so Iron Stomach's "(coming later)" goes. The card, roster and row color show
+  it (`XUiC_ScCommunity`).
+- **Dry out** (`ScInfirmary`, the row's third action, a member pick like Call to work): `KnownDrinker` = a trait with
+  `DrinkEvery > 0` that is not concealed; `WhyNotDryOut`: `DryOutDays` > 0, a known drinker, a working infirmary, at home,
+  `MedicBesides(her)` (a resident medic at home other than her who `CanBeMedic`), and fewer drying out than the site's beds.
+  `StartOrStop` (server): `DryOut` 0, or -1 with `DrankDay` = today (no withdrawal for the days she dried out). `DryOutDaily`
+  (rollover): +1 day at home with an infirmary and another medic, else the day waits and the summary says why (`WaitKey`:
+  away, no infirmary, no other medic; one line for each a rollover); at `DryOutDays`, `Done`: her known drinker
+  traits, their `Revealed` entries and withdrawal `MoodMods` go, buffs and cvars are re-applied, `DrankDay` -1; the medic earns
+  2 XP. `ScHidden.Daily` skips the drink while she is drying out. With `DryOutDays` 0 or less `DryingOut` is false (she drinks,
+  no freeze), `WhyNotDryOutAny` still allows a stop while anyone is on a course (`DryingOutCount` before the off check), and
+  `SettleOff` (before her drink in `ScHidden.Daily`, and in `DryOutDaily`) ends her course as a stop does (`DryOut` -1,
+  `DrankDay` the day: no withdrawal) and writes `scDailyDryOutOff` into the morning summary (once: her course is gone after
+  it). The card's day is `DayShown`, clamped to 1..`DryOutDays`. One who falls sick (`ScSickness.Roll`, `sc sick`) comes off a
+  work shift only (`OnWorkShift`): a talk hold keeps its link, as in `ScWork.Tick`.
+- **The row** (`ScFacilityTabInfirmary.cs`): status, four facts (level, beds, free care with the medic's extra, patients), the
+  About (the rule, each level's recipe, curtains, care, Treat everyone, sickness while on, Dry out while on, too far, unpowered,
+  the next step) and exactly 3 actions: Upgrade (FA1's `UpgradeWithKit`), Treat everyone, Dry out. No fourth action fits the
+  tab's 3 buttons; one would need the planned action list.
+- **Saves:** member `sick=N` (1-365; written while > 0) and `dryout=N` (0-365; written while >= 0), community `facday=`; all in
+  the client snapshot. `facpieces=` gains the six kinds, `faclevels=infirmary:N`, `faclv=` an infirmary entry (its extra: the
+  near beds). An older build
+  ignores the three keys (the member switch has no default) and skips the kinds.
+- **Seam for round FA2b** (patients in the beds): `ScInfirmary.SiteBeds()` (server: the `infbed` pieces in the site, each the
+  bed's parent cell and rotation), `InfBedKind`, `BedsInSite()`, and the `curtain` kind's slot 5 for comfort.
+- **Console:** `sc facility` has `ScInfirmary.ConsoleLine` and `ScSickness.ConsoleLine`; `sc facility infirmary [treat [reset] |
+  dryout <id|name> [days]]`; `sc facility setlevel infirmary <1-3>`; `sc sick [<id|name> [days] | roll]`.
+- **Checks** (an offline harness, 162 checks after the review's fix round): the 21 settings in code against `blocks.xml` and
+  their defaults; `KindOf` over
+  every vanilla and SC block name (each kind exactly what its prefixes promise; helpers, dirty curtains, the rod and the vanilla
+  X-ray lights out; every piece a model block); the helper's variants; the kits (real, obtainable, a helper per bed and IV
+  stand the level adds, the sink, the viewer); `BedBlocks`; `AllowedFor`, `MissingFor`, `Pick` on synthetic sites (two
+  cabinets, too far, too high, an unlit viewer, curtains), the checklist rows, `FarText` and `NeedsText`; `FreeCareFor`,
+  `MedicBonusFor`, `Step`'s order and `MedsNeeded`; the sickness math and gates; the wiring in the IL (the rollover's order,
+  the gates, the row's 3 actions); the keys on every real save (read, written, round trip, snapshot, out-of-range and junk
+  values), the kf1 build reading them and this build reading that back; `faclv=` for an older client; the protocol. The fix
+  round's: `TreatLists` (sick only, injured only, both, a mix, the bundles running out) with the message's counts; `FarTextFor`,
+  `NearBedsFor` and the near beds through `faclv=`; `SettleOff`, `DayShown` and `WaitKey` with `DryOutDays` 0; the new gates
+  and the nits in the IL; the new Localization rows. The re-check's (171 checks): IV stands capped like beds, the near figures
+  on the `FacState` (two states, two answers) and through `faclv=`, `SettleOff`'s summary line once, `OnWorkShift` in `Roll`
+  and `sc sick`. FA1's and
+  KS1's harnesses with the protocol check moved to 16, every earlier harness, and every XML patch replayed on vanilla 3.4.
+
+## Patients and the medic's rounds (round FA2b)
+
+Round FA2b (2026-12-02; `FACILITIES_PLAN.md` section 2c Patients, Medic rounds and Comfort, section 9, decisions 30 to 32;
+`BOUNDS_POWER_RANGE_RESEARCH.md` B2 and B3). Server only, 1 Hz, nothing saved. Protocol 16 unchanged (no package or field), no
+new Harmony target (272).
+
+- **`ScPatients`** (`ScPatients.cs`): `Tick` runs from `ScTicker` in each community's pass right after `ScSleep.Tick` (the night
+  lease) and before `ScSocial.Tick`. `OffWhy` (pure): `InfirmaryPatients`, the posture bound, a home, `ScInfirmary.Level()` of 1
+  or more, no base attack (a threat: up at once), then by day only (`World.IsDaytime`). Then `ScanFoes` (the awake
+  `EntityAlive`s around the site's anchor), each held patient released (off) or kept (`Keep`), `Sweep`, `Rounds`, `Assign`.
+- **Who** (`FreeWhy`, pure, over `Facts` from `FactsOf`): a member, resident and not missing, a live local body, not down or
+  reviving, not on watch, a work shift or a talk (`ScWork.OnShift`, `InTalk`), not following (`Leader`), not busy with a player
+  (`Owner`), on the Guard order (`CurrentOrder`), not in the night lease (`SdcsResident`), no voice talk (`ScVoice.Holds`), no
+  Voice Control chat (`ScSocial.VcChatting`, now internal), no inventory window, not healing herself (`SdcsIsHealing`,
+  `SdcsHealSeq`), not in a hurt retreat (threat), at home (`UAIConsiderationScNotHomeMember.AtHome`), no intruder of hers
+  (threat), no fight (`Fight`: an awake enemy within `FightMeters` 20 by `EntityTargetingUtilities.IsEnemy`,
+  `ScCommunity.LiveFoe` 30, SCore's `IsEnemyNearby` 15; threat), not on her rounds.
+- **Which bed** (`Assign`): `ScInfirmary.SiteBeds()` (FA2a's seam). Candidates are injured (`Member.Injured`) or sick
+  (`ScSickness.IsSick`) only, so Dry out alone never lays anyone down; Dry out's beds are a count (`BedsInSite`), not a bed she
+  lies in, so patients may use every bed. `PlanBeds` (pure): `Compare` (the lowest health ratio, then the injured, then the
+  id), each the nearest free bed, one per bed; with every bed held `Preempt` releases the least hurt (never one waiting for
+  Treat everyone's medic) when the best candidate is `PreemptMargin` (0.15) more hurt. The floor beside the bed is 0-XNPCCore's
+  own rule (`ScPatientPose.Spot`: `SdcsSleep.BedCells` and `SleepRules.PickBedSpot` over standable cells). `CurtainNear`: a
+  `curtain` piece within `CurtainCells` (2) of a bed cell, sideways and up or down.
+- **Keep** (`KeepWhy`, pure): FreeWhy's refusal (with its threat); the bed's block gone or changed (threat); Treat everyone's
+  medic late (`TreatWaitSeconds` 240); well again (not while she waits for that medic); the posture stopped under her after
+  `LieCheckSeconds` 2 (a talk, an order, a wake: asked again in 120 s); a walk with no meter gained in `WalkGiveUpSeconds` 30
+  (sk1's rule: `ScStuck.RememberSpot`, asked again in 300 s). Within `LieXZ` 1 m and `LieDy` 1.2 of the spot it calls
+  `ScPatientPose.Lie`; a refusal releases her. `Release`: `Rise` (threat or order), `ResetStill`, `ResetGain`, `AwaySeconds` 0, a
+  retry time.
+- **The posture** (`ScPatientPose.cs`, the one adapter: `Lie`, `Rise`, `Lying`, `Running`, `Clear`, `Check`, `Spot`): 0-XNPCCore
+  3.4.08's sleep posture, internal, bound by reflection in `BindFrom` (all or nothing, exact parameter types, one warning
+  naming what is missing): `AvatarSdcsNpcController.SdcsSleepBegin(raised, bed 1, surface, lyingYaw, headYaw, loop, resume
+  false, step, floorSpot)`, `SdcsSleepWake(WakeCause.Threat or Order)`, `SdcsSleepClear(false)`, `SdcsSleeping`, the statics
+  `RoutineBedYawOffset`, `RoutineRaisedBedMetres` and `RoutineBedStepOffMetres`; `SdcsSleep.BedSurface` (private) and
+  `BedCells`; the public `SleepRules` members are checked there and called directly. The check is the public
+  `StartForcedBandage(true)`, bound apart (without it a visit is a look). The posture's clips are emote clips, not busy ones:
+  they end when she walks, so `ScPatient` (3.78) holds her still while she lies. 0-XNPCCore's noise wake covers only its own
+  sleepers, so SC's `Fight` gets a patient up. It syncs itself (force-sent cvars, `NetPackageSdcsAnimClip`, `SleepLateJoin`);
+  the cvars are saved with the entity, so `Sweep` clears (`SdcsSleepClear`) a member shown lying with no run and no lease
+  after a load or a chunk reload.
+- **Rounds** (`Rounds`, `Continue`, `EndRound`): `RoundDue` (pure: hours above 0, none running, someone lying, `NextAt` reached;
+  the first at once) and `NextRoundAt` (`InfirmaryRoundHours` x 1000 world ticks); no free medic moves `NextAt` on by
+  `NoMedicTicks` (166, 10 game minutes). The medic (`MedicWhy`: the Medicine specialty, `CanBeMedic`, `FreeWhy` with her own
+  heal ignored once she is going, not a patient, health of at least `ReviveMedicMinHealth`): the most stars, then the nearest;
+  the beds nearest first. At a bed (`RoundReachXZ` 2.2) `Visit`, then `CheckSeconds` 5 and her busy cvars; no gain in
+  `ReviveNoGainSeconds`: `ScStuck.RememberSpot` and the next bed; `RoundMaxSeconds` 300. `OnTreatEveryone` (from
+  `ScInfirmary.Treat`, after its unchanged bookkeeping): the treated lying patients wait (`TreatWait`), Treat everyone's medic
+  first; `Visit` uses `SdcsMedic.Begin(medic, patient, LowHealth, MedicRules.CheapestItem(...))` (public, a real item use;
+  `NoInlining` wrappers), else the check.
+- **UAI** (`UaiPatients.cs`; `Config/utilityai.xml`'s round FA2b block, only with `SdcsNpcCore`): `ScPatient` 3.78 (`PatientSC`)
+  and `ScRounds` 3.77 (`RoundsSC`, `SdcsMayAct` first) in `SCResident`, above `ScChat` 3.75 and every walk at home, under
+  RoutineWalk 3.8 and every fight, flee, retreat, defense, follow, travel and the leash. Both subclass `UAITaskReviveSC`: round
+  U2's walk gained virtuals (`Target`, `Speed`, `ArriveXZ`, `Faces`, `FightsBack`, `HandsOff`; ReviveSC's values unchanged).
+  `ScNotInInfirmary` gates `ScReturn` (a bed may be past the 25 m leash), and the ticker's watchdog skips patients and a rounds
+  medic (`SkipsWatchdog`).
+- **Hooks:** `ScSleep.Common` refuses a held patient; `ScSocial.BodyWhy` a patient and a rounds medic; `ScInvestigate.NotFree` a
+  patient; `ScMorale.Recompute` adds `MoodTerm` (`InfirmaryCurtainMood` while she lies with a curtain); `ScLooks.Forget` calls
+  `Forget`; `ModApi`'s GameStarting calls `Reset`; `ScInfirmary.Treat` calls `OnTreatEveryone`.
+- **Settings:** `InfirmaryPatients` (true), `InfirmaryRoundHours` (3, 0 to 24, 0: no rounds), `InfirmaryCurtainMood` (5, 0 to 50).
+- **Console:** `sc facility infirmary patients` (`ConsolePatients`) and `sc facility infirmary rounds [now]` (`ConsoleRounds`).
+- **Checks:** an offline harness (160 checks): the settings and the parser's ranges (by IL); `BindFrom` against the real 3.4.08
+  types and emitted fakes (each member missing or reshaped fails closed by name); `FreeWhy`, `OffWhy`, `Compare`, `PlanBeds`,
+  `KeepWhy`, `RetryFor`, `CurtainNear`, `MoodTerm`, `RoundDue` and `NextRoundAt`; the wiring in the IL; every SC UAI class in
+  `utilityai.xml`. The UAI XML replayed on vanilla 3.4 with 0-SCore and 0-XNPCCore (the weights in order); every earlier
+  harness.
 
 ## How it hangs together (for modders)
 

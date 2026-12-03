@@ -595,7 +595,7 @@ namespace SurvivorCommunity
             MedCropTypes = medT; OtherCropTypes = otherT; WildCropTypes = wildT; VoxelCropTypes = voxT;
             ScLog.Out("scan: " + bedT + " bed, " + facT + " facility and " + cropT + " crop block types recognized (crops: " + (cropT - medT - otherT) + " food, "
                       + medT + " medicinal, " + otherT + " other; " + wildT + " wild ones never count; " + voxT + " not model blocks, counted from the block layers"
-                      + (pays ? "" : " - none pays, so that pass is off") + "); " + pieceT + " facility piece block types (round FA1: seats, powered TVs, porta potties; round KS1: working stoves, fridges)");
+                      + (pays ? "" : " - none pays, so that pass is off") + "); " + pieceT + " facility piece block types (round FA1: seats, powered TVs, porta potties; round KS1: working stoves, fridges; round FA2a: medicine cabinets, infirmary beds, IV stands, sinks, X-ray viewers, curtains)");
             return true;
         }
 

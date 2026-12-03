@@ -79,6 +79,25 @@
 			<ingredient name="resourceCloth" count="2"/>
 		</recipe>
 	</append>
+	<!-- Round FA2a (decision 9): the Infirmary's helper (a hospital bed, gurney, medicine cabinet, IV stand or pill case; on the
+	     scale of vanilla's bed helper - cloth, springs and pipes - plus a first aid kit) and the X-ray viewer (a light's
+	     electronics: a bulb, wiring and a glass pane), both at a workbench, no schematic. -->
+	<append xpath="/recipes">
+		<recipe name="scInfirmaryBedHelper" count="1" craft_time="60" craft_area="workbench" tags="workbenchCrafting">
+			<ingredient name="resourceCloth" count="40"/>
+			<ingredient name="resourceSpring" count="10"/>
+			<ingredient name="resourceMetalPipe" count="8"/>
+			<ingredient name="resourceScrapPolymers" count="10"/>
+			<ingredient name="medicalFirstAidKit" count="1"/>
+		</recipe>
+		<recipe name="scXRayViewer" count="1" craft_time="60" craft_area="workbench" tags="workbenchCrafting">
+			<ingredient name="resourceForgedIron" count="4"/>
+			<ingredient name="resourceElectricParts" count="6"/>
+			<ingredient name="resourceHeadlight" count="1"/>
+			<ingredient name="glassBlockVariantHelper" count="1"/>
+			<ingredient name="resourceScrapPolymers" count="4"/>
+		</recipe>
+	</append>
 	<!-- The Watch post (base defence D3): cheap, crafted in the backpack. Since 2026-10-07 it is the shape family's helper
 	     (any shape from the shape menu); the old cube scWatchPost is no longer crafted. -->
 	<append xpath="/recipes">

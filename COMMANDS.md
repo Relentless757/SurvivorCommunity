@@ -357,6 +357,14 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
 - `sc recreation [<game|pool|cards> <on|off>]` *(round LG1)* - what recreation sees (consoles, those beside a lit TV, pool
   tables, boxes of games), its morale and each activity's state; `on` starts one free (the winner too) and marks today,
   `off` ends it and allows another today. `sc facility pieces` lists the `console` and `pool` pieces
+- `sc facility infirmary [treat [reset] | dryout <id|name> [days]]` · `sc facility setlevel infirmary <1-3>` · `sc sick
+  [<id|name> [days] | roll]` *(round FA2a)* - the infirmary's care, the sick, injured and drying out, and what the level worked
+  toward needs; `treat` runs Treat everyone (`reset`: again today); `dryout` starts or stops her Dry out, with days sets the
+  days done (-1 stops, `DryOutDays` finishes it). `sc sick` shows the latrines missing and the chance; with a member it makes
+  her sick (or well), with days sets them (0: well); `roll` rolls the morning's sickness now (one already sick keeps her days). `setlevel infirmary` gives no kit
+- `sc facility infirmary patients` · `sc facility infirmary rounds [now]` *(round FA2b)* - whether patients lie down now (or
+  why not), the posture's binding, and each sick or injured member lying, walking to her bed or why not; the round now or
+  the next one's time (`now`: one is due at once)
 
 ## Home, defense and the watch
 

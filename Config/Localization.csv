@@ -1503,6 +1503,96 @@ scLatPitsFull,UI,Menu,,,,The base already has its pit latrines (at most {0}).
 scLatPitNoMats,UI,Menu,,,,Digging a pit latrine takes {0} materials; the stockpile has {1}.
 scLatPitDug,UI,Menu,,,,A pit latrine is dug (-{0} materials).
 scDailyLatrinesDirty,UI,Menu,,,,- the latrines are dirty: clean them (Facilities tab)
+scFacKindCabinet1,UI,Menu,,,,1 medicine cabinet
+scFacKindCabinetN,UI,Menu,,,,{0} medicine cabinets
+scFacKindInfBed1,UI,Menu,,,,1 infirmary bed
+scFacKindInfBedN,UI,Menu,,,,{0} infirmary beds
+scFacKindIv1,UI,Menu,,,,1 IV stand
+scFacKindIvN,UI,Menu,,,,{0} IV stands
+scFacKindSink1,UI,Menu,,,,1 sink
+scFacKindSinkN,UI,Menu,,,,{0} sinks
+scFacKindXRay1,UI,Menu,,,,1 X-ray viewer
+scFacKindXRayN,UI,Menu,,,,{0} X-ray viewers
+scFacKindCurtain1,UI,Menu,,,,1 curtain
+scFacKindCurtainN,UI,Menu,,,,{0} curtains
+scUiFacInfirmary,UI,Menu,,,,Infirmary
+scUiFacInfRow,UI,Menu,,,,"Level {0}, treats {1} free a day"
+scUiFacInfSmall,UI,Menu,,,,Not ready yet
+scUiFacInfNone,UI,Menu,,,,No infirmary
+scUiFacInfSub,UI,Menu,,,,Where the sick and injured are cared for
+scUiFacInfBeds,UI,Menu,,,,Infirmary beds
+scUiFacInfFree,UI,Menu,,,,Free care
+scUiFacInfFreeVal,UI,Menu,,,,{0} a day
+scUiFacInfFreeMedic,UI,Menu,,,,"{0} a day, +{1} a bundle (medic)"
+scUiFacInfPatients,UI,Menu,,,,Patients
+scUiFacInfPatientsVal,UI,Menu,,,,"{0} sick, {1} injured"
+scUiFacInfPatientsDry,UI,Menu,,,,"{0} sick, {1} injured, {2} drying out"
+scUiFacInfAbout,UI,Menu,,,,"A medicine cabinet makes an infirmary (one in a building you've claimed counts too). Hospital beds, gurneys and the equipment within {0} blocks of it, and {1} blocks up or down, count. Hospital beds still count as beds to sleep in."
+scUiFacInfLevelAbout,UI,Menu,,,,Level {0}: {1}.
+scUiFacInfCurtainAbout,UI,Menu,,,,"Curtains around the beds are welcome, but no level needs them."
+scUiFacInfCareAbout,UI,Menu,,,,"Every morning the infirmary treats {0}, {1} or {2} members at home for free (levels 1, 2, 3), the sick before the injured; the rest use medical supplies as usual. With a medic at home, every medical bundle treats {3} more."
+scUiFacInfMedic,UI,Menu,,,,Your medic: {0}.
+scUiFacInfTreatAbout,UI,Menu,,,,"Treat everyone: every sick or injured member at home is treated now, with medical supplies at the usual rate. Once a day."
+scUiFacInfSickAbout,UI,Menu,,,,"Latrine sickness: from {0} members on, while there are too few clean latrines, each member at home may fall sick in the morning ({1}% for each missing latrine). Sick: {2} days, mood -{3}, no supply runs, watch or work shifts, and no help defending the base. The infirmary or medical supplies cure it sooner."
+scUiFacInfDryAbout,UI,Menu,,,,"Dry out: a member known to drink spends {0} days in the infirmary with a medic at home (someone else) and stops drinking for good. Away from home, or with no infirmary or medic, the days wait. Pick them again to stop."
+scUiFacInfFarAbout,UI,Menu,,,,Too far from the infirmary's cabinet to count: {0}.
+scUiFacInfOffAbout,UI,Menu,,,,"Not counted now, without power or switched off: {0}."
+scUiFacInfNextCabinet,UI,Menu,,,,"To start an infirmary, place a medicine cabinet in the base (or use one in a building you've claimed) with a hospital bed or gurney near it."
+scUiFacInfNextBuy,UI,Menu,,,,Level {0} costs {1} materials (stockpile: {2}) and works with {3} in the infirmary; you can buy it before the infirmary is ready.
+scUiFacInfTreatDo,UI,Menu,,,,Treat everyone
+scUiFacInfDryDo,UI,Menu,,,,Dry out
+scUiFacPickDryOut,UI,Menu,,,,Pick who dries out (pick someone drying out to stop).
+scInfNeeds,UI,Menu,,,,Level {0} needs: {1}
+scInfNeedBed1,UI,Menu,,,,1 more bed
+scInfNeedBedN,UI,Menu,,,,{0} more beds
+scInfNeed_cabinet,UI,Menu,,,,a medicine cabinet
+scInfNeed_iv,UI,Menu,,,,an IV stand
+scInfNeed_sink,UI,Menu,,,,a sink
+scInfNeed_xray,UI,Menu,,,,a powered X-ray viewer
+scInfNeed_xrayon,UI,Menu,,,,power for the X-ray viewer (wired and switched on)
+scInfBed1,UI,Menu,,,,1 bed
+scInfBedN,UI,Menu,,,,{0} beds
+scInfNone,UI,Menu,,,,The base has no working infirmary: a medicine cabinet with a hospital bed or gurney near it.
+scInfTreatUsed,UI,Menu,,,,Everyone was treated today - again tomorrow.
+scInfTreatNobody,UI,Menu,,,,Nobody at home is sick or injured.
+scInfTreatNoMeds,UI,Menu,,,,The stockpile has no medical supplies.
+scInfTreated,UI,Menu,,,,Treated {0} sick and {1} injured (-{2} medical).
+scInfTreatedShort,UI,Menu,,,,Treated {0} sick and {1} injured (-{2} medical); {3} still need care - the medical supplies ran out.
+scDryOutOff,UI,Menu,,,,Dry out is switched off (DryOutDays in the settings).
+scDryOutNobody,UI,Menu,,,,Nobody is known to drink.
+scDryOutNotDrinker,UI,Menu,,,,{0} isn't known to drink.
+scDryOutAway,UI,Menu,,,,{0} has to be at home to dry out.
+scDryOutNoMedic,UI,Menu,,,,Drying out needs a medic at home (someone else).
+scDryOutFull,UI,Menu,,,,The infirmary's {0} beds are all taken by people drying out.
+scDryOutStarted,UI,Menu,,,,"{0} starts drying out: {1} days in the infirmary, with {2} keeping an eye on things."
+scDryOutStopped,UI,Menu,,,,{0} stops drying out.
+scStSick,UI,Menu,,,,Sick ({0} days)
+scStSickOne,UI,Menu,,,,Sick (1 day)
+scStDryOut,UI,Menu,,,,Drying out (day {0} of {1})
+scRunSick,UI,Tooltip,,,,They are sick and cannot go.
+scWatchSick,UI,Tooltip,,,,{0} is sick and can't keep watch.
+scWorkSick,UI,Tooltip,,,,They are sick and can't work.
+scDailySickNew,UI,Tooltip,,,,"- {0} fell sick ({1} latrines short)"
+scDailySickCured,UI,Tooltip,,,,"- treated for sickness: {0}"
+scDailySickStill,UI,Tooltip,,,,- {0} sick with no medical supplies
+scDailyInfFree,UI,Tooltip,,,,- the infirmary treated {0} for free
+scDailyDryOutDone,UI,Tooltip,,,,"- {0} has dried out: {1} no more"
+scDailyDryOutWaitAway,UI,Tooltip,,,,"- {0}'s drying out waits: away from home"
+scDailyDryOutWaitNoInf,UI,Tooltip,,,,"- {0}'s drying out waits: no working infirmary"
+scDailyDryOutWaitNoMedic,UI,Tooltip,,,,"- {0}'s drying out waits: no other medic at home"
+scDailyDryOutOff,UI,Tooltip,,,,"- {0}'s drying out stopped: Dry out is switched off"
+scOpPostSick,UI,Tooltip,,,,Too sick to hold an outpost.
+scFacHudInfBeds,UI,HUD,,,,Infirmary beds for level {0}: {1} / {2}
+scFacHudInfIvSink,UI,HUD,,,,"IV stand: {0} / 1, sink: {1} / 1"
+scFacHudInfIv,UI,HUD,,,,IV stand: {0} / 1
+scFacHudInfSink,UI,HUD,,,,Sink: {0} / 1
+scFacHudInfXRay,UI,HUD,,,,Powered X-ray viewer: 0 / 1
+scFacHudInfXRayPower,UI,HUD,,,,"X-ray viewer: give it power, switched on"
+scFacHudInfXRayOn,UI,HUD,,,,Powered X-ray viewer: 1 / 1
+scInfirmaryBedHelper,Block,Block,,,,Infirmary Furniture
+scXRayViewer,Block,Block,,,,X-ray Viewer
+scInfirmaryBedHelperDesc,Block,Block,,,,"Places a hospital bed, a gurney, a medicine cabinet, an IV stand or a pill case: pick the one you want from its variants. A medicine cabinet with hospital beds or gurneys near it makes the community's Infirmary (the Facilities tab); level 2 also needs an IV stand and a sink, level 3 a powered X-ray viewer. Hospital beds still count as beds to sleep in."
+scXRayViewerDesc,Block,Block,,,,"An X-ray light box. Wire it to power (5): it lights up while it has power and its wire is switched on. A lit one gives the community's Infirmary its level 3."
 scUiFacAboutDrinks,UI,Menu,,,,"Round of drinks: {0} luxuries and {1} food for +{2} morale for {3} minutes. Once a day, for the days after a loss."
 scUiFacAboutFeast,UI,Menu,,,,"Feast: with a cook at home and a working stove or a campfire in the base, {0} food for +{1} morale and +{2} max stamina for everyone for {3} minutes (a better cook gives more). Once a day."
 scUiFacAboutRation,UI,Menu,,,,"Rationing: tonight the community eats {0}% of its food (rounded up), for -{1} morale and -{2} max stamina for {3} minutes. Once a day."

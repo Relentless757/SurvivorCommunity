@@ -463,6 +463,8 @@ namespace SurvivorCommunity
             if (npc.Buffs == null) return "no buffs";
             if (Downed(npc)) return "downed";
             if (ScDowned.IsReviving(npc.entityId)) return "reviving a downed member";   // the combined review, finding 1
+            if (ScPatients.Held(npc)) return "a patient in the Infirmary";                  // round FA2b
+            if (ScPatients.OnRounds(npc)) return "on her rounds in the Infirmary";          // round FA2b
             if (ScSleep.IsAsleep(npc)) return "asleep";
             if (npc.Buffs.GetCustomVar("SdcsResident") >= 0.5f) return "in bed for the night (the night lease)";
             if (npc.Buffs.GetCustomVar("Leader") > 0f) return "following";
@@ -1220,8 +1222,8 @@ namespace SurvivorCommunity
         private static bool chatBound;
         private static MethodInfo mChatting;
 
-        /// <summary>Voice Control is chatting with the player on her (0-XNPCCore's SdcsEmoteReactions.Chatting, internal: by reflection).</summary>
-        private static bool VcChatting(EntityAlive npc)
+        /// <summary>Voice Control is chatting with the player on her (0-XNPCCore's SdcsEmoteReactions.Chatting, internal: by reflection). Round FA2b: ScPatients reads it too.</summary>
+        internal static bool VcChatting(EntityAlive npc)
         {
             if (!chatBound)
             {

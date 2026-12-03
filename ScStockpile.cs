@@ -541,6 +541,16 @@ namespace SurvivorCommunity
             int selfHealed = 0;
             GameRandom healRnd = ScCommunity.World != null ? ScCommunity.World.GetGameRandom() : null;
 #endif
+#if SC_V34
+            // round FA2a: latrine sickness counts down a day (who was sick at the start rolls no new sickness today); the
+            // Infirmary's free care (members at home) and its medic's extra heals a bundle; the sick are treated before the
+            // injured below (a bundle opened for them heals the injured too)
+            var fa2a = new StringBuilder();
+            HashSet<int> sickAtStart = ScSickness.CountDown();
+            int infFree = ScInfirmary.FreeCareToday(), infFreeInjured = 0, infFreeSick;
+            healsPerBundle += ScInfirmary.MedicBonus(medic);
+            healed += ScInfirmary.TreatSick(ref infFree, ref healsLeft, ref medsUsed, healsPerBundle, fa2a, out infFreeSick);
+#endif
             foreach (var m in ScRegistry.Members.Values)
             {
                 if (!m.Injured) continue;
@@ -550,12 +560,24 @@ namespace SurvivorCommunity
                 // round H2: Former Medic (medic=) at home patches her up - no Meds bundle, no clinic place
                 if (ScHidden.FreeHeal(m, day, summary)) continue;      // its own line names who patched up whom
 #endif
+#if SC_V34
+                // round FA2a: the Infirmary's free care for a member at home, before the clinic's places
+                if (infFree > 0 && ScSickness.AtHome(m)) { infFree--; infFreeInjured++; m.Injured = false; healed++; continue; }
+#endif
                 if (clinic > 0) { clinic--; m.Injured = false; healed++; continue; }
                 if (healsLeft == 0 && c.Get(Resource.Meds) > 0) { c.Add(Resource.Meds, -1); medsUsed++; healsLeft = healsPerBundle; }
                 if (healsLeft > 0) { healsLeft--; m.Injured = false; healed++; }
                 else stillInjured++;
             }
             if (healed > 0 && medic != null && medicStars > 0) ScSkills.AddSpecialtyXp(medic, 2f);
+#if SC_V34
+            // round FA2a: the day's new sickness while latrines are short (after the care: one cured today is not sick again
+            // today), then Dry out's day; their lines follow the day's others
+            if (infFreeSick + infFreeInjured > 0)
+                ScSickness.Append(fa2a, string.Format(Localization.Get("scDailyInfFree"), infFreeSick + infFreeInjured));
+            ScSickness.Roll(day, fa2a, sickAtStart, healRnd);
+            ScInfirmary.DryOutDaily(day, fa2a);
+#endif
 
             // Wits: every day lived
             foreach (var m in ScRegistry.Members.Values) ScSkills.AddXp(m, Skill.Wits, ScConfig.DailyWitsXp);
@@ -585,6 +607,7 @@ namespace SurvivorCommunity
             if (stillInjured > 0) summary.Append(' ').Append(string.Format(Localization.Get("scDailyInjured"), stillInjured));
 #if SC_V34
             if (selfHealed > 0) summary.Append(' ').Append(string.Format(Localization.Get("scDailySelfHealed"), selfHealed));   // round m1t
+            if (fa2a.Length > 0) summary.Append(' ').Append(fa2a);      // round FA2a: the infirmary, sickness, Dry out
 #endif
             if (dryAmmo) summary.Append(' ').Append(Localization.Get("scDailyNoAmmo"));
         }
@@ -821,11 +844,16 @@ namespace SurvivorCommunity
             Member medic;
             int medicStars = ScSkills.BestSpecialist(Specialty.Medicine, out medic);
             int healsPerBundle = 1 + (int)Math.Floor(medicStars * ScConfig.MedicPerStar);
+#if SC_V34
+            // round FA2a: the sick too (treated first), less the Infirmary's free care, with its medic's extra heals a bundle
+            return ScInfirmary.RolloverMeds(healsPerBundle, medic);
+#else
             int injured = 0;
             foreach (var m in ScRegistry.Members.Values)
                 if (m.Injured) injured++;
             if (ScOutpostPerks.PerkActive(Resource.Meds)) injured = Math.Max(0, injured - ScConfig.OutpostClinicHeals);
             return (injured + healsPerBundle - 1) / healsPerBundle;
+#endif
         }
     }
 }

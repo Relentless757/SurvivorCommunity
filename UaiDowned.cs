@@ -35,6 +35,9 @@ namespace UAI
     /// gone (SCore clears a stalled human's path). Four times a second it looks for an enemy after her within
     /// ScDowned.FightBackRange: then it notes the fight (ScDowned.NoteFight, 2.5 s) and stops - the consideration is 0 meanwhile
     /// and the pack's attacks take her - and she goes on after. Progress, the reach and the treatment are ScDowned.Tick's.
+    /// Round FA2b: the walk is shared - its goal, pace, reach, facing and fight-back are virtual (Target, Speed, ArriveXZ, Faces,
+    /// FightsBack, HandsOff), so ScPatient (UAITaskPatientSC) and ScRounds (UAITaskRoundsSC) reuse it; ReviveSC's own answers are
+    /// exactly the walk it had.
     /// </summary>
     public class UAITaskReviveSC : UAITaskBase
     {
@@ -45,7 +48,33 @@ namespace UAI
         }
 
         private readonly Dictionary<int, Walk> walks = new Dictionary<int, Walk>();
-        private const float RepathSeconds = 2f, ScanSeconds = 0.25f, ArriveXZ = 1.6f, ArriveDy = 1.5f;
+        private const float RepathSeconds = 2f, ScanSeconds = 0.25f, ArriveDy = 1.5f;
+
+        /// <summary>Where she walks and what she faces there; false when the walk no longer holds. ReviveSC: the downed member ScDowned sent her to.</summary>
+        protected virtual bool Target(EntityAlive self, out Vector3 at, out Vector3 look)
+        {
+            EntityAlive p;
+            at = look = Vector3.zero;
+            if (!ScDowned.Walking(self) || !ScDowned.WalkTarget(self, out p)) return false;
+            at = p.position;
+            look = p.position + new Vector3(0f, 0.5f, 0f);
+            return true;
+        }
+
+        /// <summary>Her pace. ReviveSC: her run (ScRetreat.RunSpeed, trap 11).</summary>
+        protected virtual float Speed(EntityAlive self) { return ScRetreat.RunSpeed(self); }
+
+        /// <summary>How near (sideways) counts as there. ReviveSC: 1.6 m.</summary>
+        protected virtual float ArriveXZ { get { return 1.6f; } }
+
+        /// <summary>She turns to look at the target once there. ReviveSC: yes.</summary>
+        protected virtual bool Faces { get { return true; } }
+
+        /// <summary>She stops for an enemy after her (ScDowned.FoeOnMe). ReviveSC: yes.</summary>
+        protected virtual bool FightsBack { get { return true; } }
+
+        /// <summary>Someone else moves her now (round FA2b: 0-XNPCCore's posture): the task touches neither path nor move helper. ReviveSC: never.</summary>
+        protected virtual bool HandsOff(EntityAlive self) { return false; }
 
         public override void Start(Context _context)
         {
@@ -53,13 +82,13 @@ namespace UAI
             EntityAlive self = _context.Self;
             try
             {
-                EntityAlive p;
+                Vector3 at, look;
                 // SCore re-starts a finished task before the action is scored again: bail out here when it no longer holds
-                if (!ScDowned.Walking(self) || !ScDowned.WalkTarget(self, out p)) { Stop(_context); return; }
+                if (!Target(self, out at, out look)) { Stop(_context); return; }
                 Walk wk = new Walk();
                 walks[self.entityId] = wk;
                 if (self.moveHelper != null) self.moveHelper.CanBreakBlocks = false;
-                Go(self, p, wk, Time.time);
+                if (!HandsOff(self)) Go(self, at, wk, Time.time);
             }
             catch (System.Exception e)
             {
@@ -68,23 +97,23 @@ namespace UAI
             }
         }
 
-        private static void Go(EntityAlive self, EntityAlive p, Walk wk, float now)
+        private void Go(EntityAlive self, Vector3 at, Walk wk, float now)
         {
             wk.NextPath = now + RepathSeconds;
             wk.LastPath = now;
-            if (Arrived(self, p))
+            if (Arrived(self, at))
             {
                 if (!wk.Holding) ScCommunity.DropPath(self);
                 wk.Holding = true;
                 return;
             }
             wk.Holding = false;
-            self.FindPath(p.position, ScRetreat.RunSpeed(self), false, null);
+            self.FindPath(at, Speed(self), false, null);
         }
 
-        private static bool Arrived(EntityAlive self, EntityAlive p)
+        private bool Arrived(EntityAlive self, Vector3 at)
         {
-            return ScRunners.XZ(self.position, p.position) <= ArriveXZ && Mathf.Abs(self.position.y - p.position.y) < ArriveDy;
+            return ScRunners.XZ(self.position, at) <= ArriveXZ && Mathf.Abs(self.position.y - at.y) < ArriveDy;
         }
 
         public override void Update(Context _context)
@@ -93,10 +122,11 @@ namespace UAI
             try
             {
                 Walk wk;
-                EntityAlive p;
-                if (!ScDowned.Walking(self) || !ScDowned.WalkTarget(self, out p) || !walks.TryGetValue(self.entityId, out wk)) { Stop(_context); return; }
+                Vector3 at, look;
+                if (!Target(self, out at, out look) || !walks.TryGetValue(self.entityId, out wk)) { Stop(_context); return; }
+                if (HandsOff(self)) { wk.Holding = true; return; }
                 float now = Time.time;
-                if (now >= wk.NextScan)
+                if (FightsBack && now >= wk.NextScan)
                 {
                     wk.NextScan = now + ScanSeconds;
                     EntityAlive foe = ScDowned.FoeOnMe(self);
@@ -107,17 +137,19 @@ namespace UAI
                         return;
                     }
                 }
-                if (Arrived(self, p))
+                if (Arrived(self, at))
                 {
                     if (!wk.Holding) { ScCommunity.DropPath(self); wk.Holding = true; }
                     else if (self.moveHelper != null && self.moveHelper.IsActive) self.moveHelper.Stop();
-                    Vector3 look = p.position + new Vector3(0f, 0.5f, 0f);
-                    self.SetLookPosition(look);
-                    self.RotateTo(look.x, look.y, look.z, 30f, 0f);
+                    if (Faces)
+                    {
+                        self.SetLookPosition(look);
+                        self.RotateTo(look.x, look.y, look.z, 30f, 0f);
+                    }
                     return;
                 }
                 bool noPath = self.getNavigator() != null && self.getNavigator().noPathAndNotPlanningOne();
-                if (wk.Holding || now >= wk.NextPath || (noPath && now >= wk.LastPath + 0.5f)) Go(self, p, wk, now);
+                if (wk.Holding || now >= wk.NextPath || (noPath && now >= wk.LastPath + 0.5f)) Go(self, at, wk, now);
             }
             catch (System.Exception e)
             {
@@ -134,7 +166,7 @@ namespace UAI
                 if (self != null)
                 {
                     walks.Remove(self.entityId);
-                    ScCommunity.DropPath(self);
+                    if (!HandsOff(self)) ScCommunity.DropPath(self);      // round FA2b: never under 0-XNPCCore's step or posture
                     if (self.moveHelper != null) self.moveHelper.CanBreakBlocks = true;
                 }
             }
