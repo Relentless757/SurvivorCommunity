@@ -79,7 +79,7 @@
 			<ingredient name="resourceCloth" count="2"/>
 		</recipe>
 	</append>
-	<!-- Round FA2a (decision 9): the Infirmary's helper (a hospital bed, gurney, medicine cabinet, IV stand or pill case; on the
+	<!-- Round FA2a (decision 9): the Infirmary's helper (a hospital bed, gurney, pill case or IV stand - round IC1; on the
 	     scale of vanilla's bed helper - cloth, springs and pipes - plus a first aid kit) and the X-ray viewer (a light's
 	     electronics: a bulb, wiring and a glass pane), both at a workbench, no schematic. -->
 	<append xpath="/recipes">

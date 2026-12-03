@@ -12,9 +12,10 @@ namespace SurvivorCommunity
     /// </summary>
     public static partial class ScConfig
     {
-        /// <summary>The Infirmary's anchor: medicine cabinets (prefixes; looted POI ones count). Its site is around one.</summary>
+        /// <summary>The Infirmary's anchor: pill cases (prefixes; round IC1, was cntMedicineCabinet - cntPillCase is the closed case
+        /// and the open, empty one an emptied case turns into; looted POI ones count). Its site is around one.</summary>
         public static readonly List<string> InfirmaryCabinetBlocks = new List<string>();
-        public const string DefaultInfirmaryCabinetBlocks = "cntMedicineCabinet";
+        public const string DefaultInfirmaryCabinetBlocks = "cntPillCase";
         /// <summary>The Infirmary's beds (prefixes): only these count, and only in the cabinet's site. BedBlocks decides which are also beds to sleep in (hospital beds, not gurneys).</summary>
         public static readonly List<string> InfirmaryBlocks = new List<string>();
         public const string DefaultInfirmaryBlocks = "hospitalBed,gurneyBed";
@@ -133,7 +134,7 @@ namespace SurvivorCommunity
         private static string InfirmaryLine()
         {
             Func<int[], string> j = a => string.Join("/", Array.ConvertAll(a, x => x.ToString(CultureInfo.InvariantCulture)));
-            return InfirmaryCabinetBlocks.Count + " cabinet prefix(es) (the anchor), " + InfirmaryBlocks.Count + " bed prefix(es), radius " + InfirmaryRadius
+            return InfirmaryCabinetBlocks.Count + " pill case prefix(es) (the anchor), " + InfirmaryBlocks.Count + " bed prefix(es), radius " + InfirmaryRadius
                    + ", levels at " + j(InfirmaryLevelBeds) + " beds" + (InfirmaryIvFromLevel > 0 ? ", an IV stand from level " + InfirmaryIvFromLevel : "")
                    + (InfirmarySinkFromLevel > 0 ? ", a sink from level " + InfirmarySinkFromLevel : "")
                    + (InfirmaryXRayFromLevel > 0 ? ", a lit X-ray viewer from level " + InfirmaryXRayFromLevel : "")
