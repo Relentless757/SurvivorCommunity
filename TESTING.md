@@ -137,6 +137,30 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round ox1 (2026-12-03): a fainter area outline, a gym note that fits, two guide lines
+
+Why: the user's test of the merged build: the area editor's box was too opaque (6 tinted sides drawn through walls), and the
+gym's note in the checklist panel was cut off ("...train Fighti..").
+
+Changes:
+- `ScAreaOutline.Fill`: the 12 edges as before; a pane only on the side moved last (amber, alpha 0.08, was 0.35), none on
+  the other 5 sides (were alpha 0.12) and none before a side has moved.
+- `scFacHudGymTrains` is now "Weights: Fighting. Treadmills: Cardio." (38 characters; the label is 246 wide at font 16 and
+  fits about 40); `scFacHudGymTrainsBag` is "Punching bags train Fighting and Cardio" (39; no bag can be placed yet). The tab's
+  `scUiFacGymTrains(Bag)` wrap, so they keep the long text.
+- The guide: the approved bow sentence on the facilities section's Assign bullet, and the Gym line names Cardio (user-approved
+  2026-12-03).
+- No protocol, save or Harmony change: protocol 17, 274 targets.
+
+Steps (a save with a home and a gym with a treadmill):
+- [ ] **The outline:** Edit area on any facility: only the 12 thin edges show, through walls; press + or - on a side: that
+      side's edges turn amber with a faint amber pane, the rest of the room is not tinted. Press another side: the pane
+      moves there.
+- [ ] **The gym note:** stand in the gym: the checklist panel's last row reads "Weights: Fighting. Treadmills: Cardio." in
+      full, no "..".
+- [ ] **The guide:** the Guide tab's Facilities section has the bow sentence after Assign and the Gym line says weight
+      bars and bench presses train Fighting, treadmills Cardio.
+
 ## The merged build (2026-12-03): rounds IC1, BX1, GY2, AS1 and AR1 ship together
 
 The five rounds below were built and reviewed on their own branches and ship as one build: branch `int9`, DLL f458e21b (`f458e21ba570e4c1a0a687f32cf99422`); **deployed 2026-12-03** (`port-3.4`,
@@ -176,9 +200,9 @@ button above their buttons on the Facilities tab. Standing in the home zone it o
 preview of what the area would count (the level, the pieces inside and outside) and a warning when no seat, working stove,
 medical cabinet, gym equipment or target is inside. **Done** saves, **Reset** deletes the saved area at once (the default
 square comes back), **Cancel** or Esc drops the changes, **Look around** closes the window and keeps the outline so you can
-walk around it (Edit area on the same facility brings it back). The outline: thin edges seen through walls, faint sides, the
-side moved last in amber, shown only to the player editing. Only the pieces inside an area count, and the tab, its notes and
-the checklist say "outside its area" instead of "too far away". An area is at most 32 blocks across and 12 tall
+walk around it (Edit area on the same facility brings it back). The outline: thin edges seen through walls, the side moved
+last in amber with a faint amber pane (round ox1; until then all 6 sides had panes), shown only to the player editing. Only
+the pieces inside an area count, and the tab, its notes and the checklist say "outside its area" instead of "too far away". An area is at most 32 blocks across and 12 tall
 (`FacilityAreaMaxSide`, `FacilityAreaMaxHeight`), at least 1 block, and inside the home zone. Recreation uses the Lounge's
 area; latrines have none. A save or reset from an editor opened before someone else's change is refused ("Someone changed
 this area. Open it again."). Moving the home deletes the areas. With no area saved, everything works exactly as before. New
@@ -586,8 +610,8 @@ the checklist panel, the rollover's summary, and the Cardio stars on a member's 
 **Single player** (a save with a home and 4 residents; F1 console; `sc give mats 30`)
 - [ ] The log at the start has `config: training ... gym: 2 strength, 1 cardio and 1 bag prefix(es)` and no new warning.
 - [ ] **A treadmill alone:** one treadmill in the base (Gym Equipment, Shape: treadmill): the Gym row reads "Level 1, +2
-      Cardio XP a day", the XP a day fact "+2 Cardio each". The checklist panel beside it ends with "Weight bars and bench
-      presses train Fighting, treadmills train Cardio". `sc facility pieces` lists it as `gymcardio`.
+      Cardio XP a day", the XP a day fact "+2 Cardio each". The checklist panel beside it ends with "Weights: Fighting.
+      Treadmills: Cardio." (round ox1's shorter text). `sc facility pieces` lists it as `gymcardio`.
 - [ ] **A mix:** add a weight bar and a bench press (Upgrade to levels 2 and 3): "Level 3, +4 Fighting, +2 Cardio XP a day".
       The About text says weights train Fighting and treadmills train Cardio.
 - [ ] **The rollover:** `sc day`: the day's summary has "- 4 trained at the gym (+4 Fighting, +2 Cardio XP each)", the log

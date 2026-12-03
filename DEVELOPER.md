@@ -6573,7 +6573,8 @@ No new Harmony target (274). One new save key, `facbox=`; `faclv=` gains a field
   `ui_layout.txt`; right-click and `sc ui reset` put it back). Bindings: `scfatitle`, `scfasize`, `scfastate`, `scfapreview`, `scfawarn`, `scfawarnvisible`,
   `scfaside0color` to `scfaside5color` (the side moved last in amber).
 - **The outline** (`ScAreaOutline`, decision 94, research section C): a client-only mesh on `ScPostArrow`'s pattern: the 12
-  edges as thin bars, the 6 sides as faint panes, the side moved last tinted amber. It draws through walls with Unity's
+  edges as thin bars and, on the side moved last only, one faint amber pane (alpha 0.08) with that side's edges amber
+  (round ox1: 6 panes drawn through walls read as an opaque box). It draws through walls with Unity's
   built-in `Hidden/Internal-Colored` (`_ZTest` Always, no depth write) and stays on the world's origin as it moves. Shown
   only while this player's own draft is open (`XUiC_ScFacilityArea.FrameTick` calls `Show` every frame; the keeper's
   `LateUpdate` hides it the frame nobody did), so other players see nothing. Never on a dedicated server or without a local
@@ -6625,7 +6626,8 @@ protocol change of its own (the branch's protocol bump comes with round AS1).
 - **Texts:** `XpText(fighting, cardio)` builds "+4 Fighting, +2 Cardio" (a 0 part left out) for the tab's status and XP
   fact, the day's summary (`scDailyGym`'s {1}) and nothing else; `Shown` rounds a figure x the trainer like the tab always
   did. The checklist ends with a note naming what each piece trains (`scFacHudGymTrains`, or `...Bag` when a bag is in or
-  near the gym), the tab's About gets the same line. The kind words: "weight station(s)", "treadmill(s)", "punching
+  near the gym; round ox1 cut both to 40 characters or less, so they fit the 246-wide row), the tab's About gets the
+  longer `scUiFacGymTrains(Bag)`, which wraps. The kind words: "weight station(s)", "treadmill(s)", "punching
   bag(s)".
 - **Saves and clients:** `facpieces=` writes the new kind words; an older build skips them (those pieces come back at this
   build's next scan of their chunk). A save made before GY2 holds its treadmills as `gymgear` until their chunk is scanned

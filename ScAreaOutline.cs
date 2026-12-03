@@ -7,9 +7,10 @@ namespace SurvivorCommunity
 {
     /// <summary>
     /// Round BX1 (decision 94; research section C): the facility area editor's outline in the world - SC's own client-only mesh on
-    /// ScPostArrow's pattern. Its 12 edges are thin bars, its 6 sides faint panes, and the side changed last is tinted amber with
-    /// its edges. It draws through walls: Hidden/Internal-Colored (Unity's built-in "unity default resources" shader, the one
-    /// ScPostArrow uses; its _ZTest property was read from the 3.4 build's resources) with _ZTest Always and no depth write.
+    /// ScPostArrow's pattern. Its 12 edges are thin bars; only the side changed last gets a pane, faint amber, with its edges in
+    /// amber (round ox1: 6 panes drawn through walls looked like an opaque box). It draws through walls: Hidden/Internal-Colored
+    /// (Unity's built-in "unity default resources" shader, the one ScPostArrow uses; its _ZTest property was read from the 3.4
+    /// build's resources) with _ZTest Always and no depth write.
     /// Shown only while this player's own editor draft is open (XUiC_ScFacilityArea.FrameTick calls Show every frame; the
     /// keeper's LateUpdate hides it the frame nobody did), so other players see nothing. Never on a dedicated server, never
     /// without a local player; a build that fails logs one line and stays off until the next world (Reset).
@@ -28,9 +29,8 @@ namespace SurvivorCommunity
         private static Vector3 worldMin;
 
         private static readonly Color Edge = new Color(1f, 0.92f, 0.45f, 0.95f);
-        private static readonly Color Pane = new Color(1f, 0.92f, 0.45f, 0.12f);
         private static readonly Color HotEdge = new Color(1f, 0.6f, 0.12f, 1f);
-        private static readonly Color HotPane = new Color(1f, 0.6f, 0.12f, 0.35f);
+        private static readonly Color HotPane = new Color(1f, 0.6f, 0.12f, 0.08f);
 
         public static void Reset()
         {
@@ -152,7 +152,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The mesh for box with its min corner at the origin: 6 panes and 12 edge bars, the side's pane and its 4 edges in amber.
+        /// The mesh for box with its min corner at the origin: 12 edge bars, plus one faint amber pane on the side changed last,
+        /// whose 4 edges are amber too.
         /// Pure but for m.
         /// </summary>
         internal static void Fill(Mesh m, FacBox box, int side)
@@ -161,13 +162,14 @@ namespace SurvivorCommunity
             var v = new List<Vector3>(320);
             var c = new List<Color>(320);
             var t = new List<int>(480);
-            // the panes: North z=sz, South z=0, East x=sx, West x=0, Up y=sy, Down y=0 (ScFacilityArea's side numbers)
-            Quad(v, c, t, new Vector3(0, 0, sz), new Vector3(sx, 0, sz), new Vector3(sx, sy, sz), new Vector3(0, sy, sz), side == ScFacilityArea.North ? HotPane : Pane);
-            Quad(v, c, t, new Vector3(0, 0, 0), new Vector3(sx, 0, 0), new Vector3(sx, sy, 0), new Vector3(0, sy, 0), side == ScFacilityArea.South ? HotPane : Pane);
-            Quad(v, c, t, new Vector3(sx, 0, 0), new Vector3(sx, 0, sz), new Vector3(sx, sy, sz), new Vector3(sx, sy, 0), side == ScFacilityArea.East ? HotPane : Pane);
-            Quad(v, c, t, new Vector3(0, 0, 0), new Vector3(0, 0, sz), new Vector3(0, sy, sz), new Vector3(0, sy, 0), side == ScFacilityArea.West ? HotPane : Pane);
-            Quad(v, c, t, new Vector3(0, sy, 0), new Vector3(sx, sy, 0), new Vector3(sx, sy, sz), new Vector3(0, sy, sz), side == ScFacilityArea.Up ? HotPane : Pane);
-            Quad(v, c, t, new Vector3(0, 0, 0), new Vector3(sx, 0, 0), new Vector3(sx, 0, sz), new Vector3(0, 0, sz), side == ScFacilityArea.Down ? HotPane : Pane);
+            // the one pane, on the hot side only (round ox1: 6 panes through walls read as an opaque box): North z=sz, South z=0,
+            // East x=sx, West x=0, Up y=sy, Down y=0 (ScFacilityArea's side numbers); none while no side is hot
+            if (side == ScFacilityArea.North) Quad(v, c, t, new Vector3(0, 0, sz), new Vector3(sx, 0, sz), new Vector3(sx, sy, sz), new Vector3(0, sy, sz), HotPane);
+            else if (side == ScFacilityArea.South) Quad(v, c, t, new Vector3(0, 0, 0), new Vector3(sx, 0, 0), new Vector3(sx, sy, 0), new Vector3(0, sy, 0), HotPane);
+            else if (side == ScFacilityArea.East) Quad(v, c, t, new Vector3(sx, 0, 0), new Vector3(sx, 0, sz), new Vector3(sx, sy, sz), new Vector3(sx, sy, 0), HotPane);
+            else if (side == ScFacilityArea.West) Quad(v, c, t, new Vector3(0, 0, 0), new Vector3(0, 0, sz), new Vector3(0, sy, sz), new Vector3(0, sy, 0), HotPane);
+            else if (side == ScFacilityArea.Up) Quad(v, c, t, new Vector3(0, sy, 0), new Vector3(sx, sy, 0), new Vector3(sx, sy, sz), new Vector3(0, sy, sz), HotPane);
+            else if (side == ScFacilityArea.Down) Quad(v, c, t, new Vector3(0, 0, 0), new Vector3(sx, 0, 0), new Vector3(sx, 0, sz), new Vector3(0, 0, sz), HotPane);
             // the edges: 4 along each axis, each a thin bar; an edge is hot when it bounds the hot side
             float[] xs = { 0f, sx }, ys = { 0f, sy }, zs = { 0f, sz };
             foreach (float y in ys) foreach (float z in zs)
