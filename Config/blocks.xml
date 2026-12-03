@@ -398,7 +398,7 @@
 			<property name="CardNightToHour" value="24" />
 			<property name="CardNightLoungeLevel" value="1" />
 			<!-- Round FA2a: THE INFIRMARY, LATRINE SICKNESS AND DRY OUT.
-			     THE INFIRMARY (a row of the Facilities tab, after the Kitchen): a pill case anchors it (InfirmaryCabinetBlocks,
+			     THE INFIRMARY (a row of the Facilities tab, after the Kitchen): a pill case (Medical Cabinet in game) anchors it (InfirmaryCabinetBlocks,
 			     name prefixes: cntPillCase, the closed case and the open, empty one that a closed case turns into once emptied and
 			     closed; looted POI ones too; round IC1, it was cntMedicineCabinet). Pieces within InfirmaryRadius blocks of it sideways
 			     and FacilitySpan up or down count: hospital and gurney beds (InfirmaryBlocks; BedBlocks decides which are also beds to

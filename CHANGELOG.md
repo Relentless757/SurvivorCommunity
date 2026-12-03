@@ -1,11 +1,11 @@
 # Unreleased
 
-- **The infirmary starts from a pill case now, not a medicine cabinet.** A pill case (the game calls it a Medical Cabinet)
-  with a hospital bed or gurney within 6 blocks makes the infirmary, one in a building you've claimed too. Open or closed,
-  both count: a closed one you empty and close turns into the open one. Infirmary Furniture now places a hospital bed, a
-  gurney, a pill case or an IV stand; its pill case starts empty, never with loot, and holds 12 slots of storage. **An
-  infirmary you already built around a medicine cabinet stops working (level 0) until you place a pill case near its
-  beds**; the levels you bought are kept, so it is back at once (section 4, The infirmary).
+- **The infirmary starts from a medical cabinet now, not a bathroom medicine cabinet.** A medical cabinet with a hospital
+  bed or gurney within 6 blocks makes the infirmary, one in a building you've claimed too. Open or closed, both count: a
+  closed one you empty and close turns into the open one. Infirmary Furniture now places a hospital bed, a gurney, a
+  medical cabinet or an IV stand; its medical cabinet starts empty, never with loot, and holds 12 slots of storage. **An
+  infirmary you already built around a medicine cabinet stops working (level 0) until you place a medical cabinet near
+  its beds**; the levels you bought are kept, so it is back at once (section 4, The infirmary).
 - **Move the HUD panels:** the Home Status panel and the facility checklist move like the talk card. Press **Move HUD
   panels** at the bottom of the community window, or type `sc ui move` in the console (`scl ui move` on a client): both
   panels show, with sample values when they have nothing to show, even one turned off in the settings. Drag a panel to move

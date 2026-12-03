@@ -6018,45 +6018,47 @@ Round FA2a (2026-12-02; `FACILITIES_PLAN.md` sections 2c and 2d with revisions 3
 15). No new Harmony target (272). New save keys `sick=`, `dryout=` (member) and `facday=` (community).
 
 - **The pieces** (`ScInfirmary.Register`, from `ScFacilityKinds`' static constructor, after the Kitchen): kinds `pillcase`
-  (anchor; `InfirmaryCabinetBlocks`: `cntPillCase`, so `cntPillCaseClosed` and `cntPillCaseEmpty`, looted POI ones too;
-  `cabinet` / `cntMedicineCabinet*` before round IC1, below), `infbed` (`InfirmaryBlocks`:
+  (anchor, the medical cabinet; `InfirmaryCabinetBlocks`: `cntPillCase`, so `cntPillCaseClosed` and `cntPillCaseEmpty`,
+  looted POI ones too; `cabinet` / `cntMedicineCabinet*` before round IC1, below), `infbed` (`InfirmaryBlocks`:
   `hospitalBed`, `gurneyBed`), `iv` (`standIV`), `sink` (`counterMountedSinkCommercial`, its `Offset` variant too), `xray`
   (powered; `scXRayViewer` only - the vanilla X-ray lights have no switchable state SC reads) and `curtain`
   (`curtainDrapes` minus `InfirmaryCurtainBlocksExclude`: the nine dirty pieces and the rod; 99 clean pieces). Every one is a
   `ModelEntity`, so the scan sees each at its parent cell (a hospital bed is 1x1x2: one piece). Slots 0-5 in that order
   (`ScInfirmary.Slot*`).
 - **The facility:** bounded (`InfirmaryRadius` square, `FacilitySpan`), icon `ui_game_symbol_medical`; `Allowed` =
-  `AllowedFor`: 0 without a pill case, else the highest level L whose `InfirmaryLevelBeds[L-1]` beds are in the site and whose
+  `AllowedFor`: 0 without a medical cabinet, else the highest level L whose `InfirmaryLevelBeds[L-1]` beds are in the site and whose
   required pieces are there (`Needs(from, L)`: an IV stand from `InfirmaryIvFromLevel`, a sink from `InfirmarySinkFromLevel`,
   a lit viewer from `InfirmaryXRayFromLevel`; a piece needed from level 2 stays needed at 3). Curtains never change it.
   `MaxLevel` = min(steps, `FacilityLevelCost` + 1); kits `InfirmaryKit2` / `InfirmaryKit3`. `MissingFor` returns tokens
   (`pillcase`, `beds:N`, `iv`, `sink`, `xray`, `xrayon` for an unlit one in the site), worded by `MissingText`; the row's
-  subtitle, its About and the checklist use them. `FarText` (`FarTextFor`) is empty without a site and leaves pill cases, sinks
-  and curtains out of "too far" (another pill case is another site, a sink may be a kitchen's or a bathroom's, curtains are
+  subtitle, its About and the checklist use them. `FarText` (`FarTextFor`) is empty without a site and leaves medical cabinets,
+  sinks and curtains out of "too far" (another medical cabinet is another site, a sink may be a kitchen's or a bathroom's, curtains are
   comfort); beds and IV stands count only up to `NearOut`: the ones outside the site within 2 x `InfirmaryRadius` sideways
-  and 2 x `FacilitySpan` up or down of any pill case (`NearBedsFor` per kind; the server's from the scan's pieces, cached on the
+  and 2 x `FacilitySpan` up or down of any medical cabinet (`NearBedsFor` per kind; the server's from the scan's pieces, cached on the
   `FacState` itself (`FacState.Near`, so each community keeps its own); sent as the infirmary's two `faclv=` extras through
   `FacDef.Extras`, which a client reads - an older faclv= with one extra names no IV stand). The tab's beds fact uses
   `NearBedsOut` (the first figure). Lights out holds
   a lit viewer like a TV (the kind is not `NoHold`).
-- **Round IC1: the pill case anchor** (2026-12-02; `FACILITIES_PLAN.md` revision 9, decision 82). The anchor was the medicine
-  cabinet; it is vanilla's pill case. `InfirmaryCabinetBlocks` (the setting's name is kept) is the prefix `cntPillCase`, so
-  the closed case (`cntPillCaseClosed`, storage with loot list `medicalPillCase`) and the empty one (`cntPillCaseEmpty`, no
-  tile entity) both count: that loot list has `destroy_on_close="empty"`, so closing an emptied closed case (a player's own
-  too) downgrades it to the empty one (`DowngradeBlock`), and POIs place the empty one two times in three
+- **Round IC1: the medical cabinet anchor** (2026-12-02; `FACILITIES_PLAN.md` revision 9, decision 82). The anchor was the
+  bathroom medicine cabinet (`cntMedicineCabinet*`, "Medicine Cabinet"); it is vanilla's pill case block, which the game
+  calls "Medical Cabinet" (`cntPillCaseClosed`) and "Medical Cabinet Empty" (`cntPillCaseEmpty`). Player-facing text says
+  **medical cabinet** (user-approved wording, 2026-12-02); internal names say pill case or Cabinet. `InfirmaryCabinetBlocks`
+  (the setting's name is kept) is the prefix `cntPillCase`, so the closed one (storage with loot list `medicalPillCase`) and
+  the empty one (no tile entity) both count: that loot list has `destroy_on_close="empty"`, so closing an emptied closed one
+  (a player's own too) downgrades it to the empty one (`DowngradeBlock`), and POIs place the empty one two times in three
   (`blockplaceholders.xml`). `KindOf`'s Helper rule skips `cntPillCaseRandomLootHelper`; no other SC list or code string
-  names a pill case. The kind id is `pillcase` (`ScInfirmary.KindCabinet`; the C# names keep "Cabinet"), its words
+  names a pill case block. The kind id is `pillcase` (`ScInfirmary.KindCabinet`; the C# names keep "Cabinet"), its words
   `scFacKindPillCase1` / `scFacKindPillCaseN`, `MissingFor`'s token `pillcase` (`scInfNeed_pillcase`), the start line
-  `scUiFacInfNextPillCase` (it says the game calls it a Medical Cabinet, vanilla's English name, and that a medicine cabinet
-  no longer counts). An older save's `cabinet:` pieces are an unknown kind to `ParsePieces`: skipped with nothing logged,
-  their chunk still counted, so an infirmary built on a medicine cabinet drops to level 0 at load until a pill case is placed
-  (no free care, patients, checklist or Dry out meanwhile); `faclevels=infirmary:N`, the bought level, is kept. The helper
-  offers `cntPillCaseClosed` instead of the open medicine cabinet and the empty pill case: a player-placed case starts
-  touched, player-owned and empty (`TEFeatureStorage.OnAdded`), so it never fills with loot; neither pill case can be picked
-  up (no `CanPickup`). No save key, protocol 16 unchanged, no new Harmony target. Checks: a new offline harness (`ic1h`, 85
-  checks: the setting, `KindOf` over every vanilla and SC block name, the vanilla facts above, the helper, the tokens, `Pick`
-  with either case, `ParsePieces` and every real save with old `cabinet:` pieces, the Localization rows), FA2a's harness and
-  XML replay with their anchor expectations moved to the pill case, and every earlier check.
+  `scUiFacInfNextPillCase` (it ends "A bathroom medicine cabinet doesn't count."). An older save's `cabinet:` pieces are an
+  unknown kind to `ParsePieces`: skipped with nothing logged, their chunk still counted, so an infirmary built on a medicine
+  cabinet drops to level 0 at load until a medical cabinet is placed (no free care, patients, checklist or Dry out
+  meanwhile); `faclevels=infirmary:N`, the bought level, is kept. The helper offers `cntPillCaseClosed` instead of the open
+  medicine cabinet and the empty pill case: a player-placed one starts touched, player-owned and empty
+  (`TEFeatureStorage.OnAdded`), so it never fills with loot; neither can be picked up (no `CanPickup`). No save key, protocol
+  16 unchanged, no new Harmony target. Checks: a new offline harness (`ic1h`, 92 checks: the setting, `KindOf` over every
+  vanilla and SC block name, the vanilla facts above with the English names, the helper, the tokens, `Pick` with either
+  block, `ParsePieces` and every real save with old `cabinet:` pieces, the Localization rows), FA2a's harness and XML replay
+  with their anchor expectations moved to the pill case block, and every earlier check.
 - **The X-ray viewer** (`scXRayViewer`): `BlockScPoweredProp` with the new `PoweredLight` property (RequiredPower 5) on the
   vanilla `lightDisplayXRayFull` model. With `PoweredLight` and no `Look`, `SwitchLight` does what vanilla's
   `BlockPoweredLight.updateLightState` does: the model's `MainLight` (or `Point light`) `LightLOD.SwitchOnOff(on, true)` (the

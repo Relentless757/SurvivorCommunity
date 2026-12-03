@@ -8,7 +8,7 @@ namespace SurvivorCommunity
 {
     /// <summary>
     /// Round FA2a (2026-12-02; FACILITIES_PLAN.md section 2c, revisions 2, 3 and 8, decisions 9, 28, 29, 46): the Infirmary.
-    ///  - Pieces (FA1's framework, ScFacilityKinds): a pill case (InfirmaryCabinetBlocks: cntPillCaseClosed, or cntPillCaseEmpty
+    ///  - Pieces (FA1's framework, ScFacilityKinds): a pill case (Medical Cabinet in game; InfirmaryCabinetBlocks: cntPillCaseClosed, or cntPillCaseEmpty
     ///    that a closed one turns into once emptied, looted POI ones too; round IC1, decision 82 - it was the medicine cabinet)
     ///    anchors the site (InfirmaryRadius sideways, FacilitySpan up or down). Only the hospital and gurney
     ///    beds in it count (InfirmaryBlocks; BedBlocks decides which also stay beds to sleep in: hospital beds do, gurneys don't,
