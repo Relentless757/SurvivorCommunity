@@ -5996,9 +5996,10 @@ new Harmony target (272).
   reviving, not on watch, a work shift or a talk (`ScWork.OnShift`, `InTalk`), not following (`Leader`), not busy with a player
   (`Owner`), on the Guard order (`CurrentOrder`), not in the night lease (`SdcsResident`), no voice talk (`ScVoice.Holds`), no
   Voice Control chat (`ScSocial.VcChatting`, now internal), no inventory window, not healing herself (`SdcsIsHealing`,
-  `SdcsHealSeq`), not in a hurt retreat (threat), at home (`UAIConsiderationScNotHomeMember.AtHome`), no intruder of hers
-  (threat), no fight (`Fight`: an awake enemy within `FightMeters` 20 by `EntityTargetingUtilities.IsEnemy`,
-  `ScCommunity.LiveFoe` 30, SCore's `IsEnemyNearby` 15; threat), not on her rounds.
+  `SdcsHealSeq`) nor about to (the fix round: `ScMedic.IsUsing`, `ScMedic.WouldTreatSelf`), not in a hurt retreat (threat),
+  at home (`UAIConsiderationScNotHomeMember.AtHome`), no intruder of hers (threat), no fight (`Fight`: an awake enemy within
+  `FightMeters` 20 by `EntityTargetingUtilities.IsEnemy`, `ScCommunity.LiveFoe` 30, SCore's `IsEnemyNearby` 15; threat), not
+  on her rounds.
 - **Which bed** (`Assign`): `ScInfirmary.SiteBeds()` (FA2a's seam). Candidates are injured (`Member.Injured`) or sick
   (`ScSickness.IsSick`) only, so Dry out alone never lays anyone down; Dry out's beds are a count (`BedsInSite`), not a bed she
   lies in, so patients may use every bed. `PlanBeds` (pure): `Compare` (the lowest health ratio, then the injured, then the
@@ -6018,8 +6019,10 @@ new Harmony target (272).
   false, step, floorSpot)`, `SdcsSleepWake(WakeCause.Threat or Order)`, `SdcsSleepClear(false)`, `SdcsSleeping`, the statics
   `RoutineBedYawOffset`, `RoutineRaisedBedMetres` and `RoutineBedStepOffMetres`; `SdcsSleep.BedSurface` (private) and
   `BedCells`; the public `SleepRules` members are checked there and called directly. The check is the public
-  `StartForcedBandage(true)`, bound apart (without it a visit is a look). The posture's clips are emote clips, not busy ones:
-  they end when she walks, so `ScPatient` (3.78) holds her still while she lies. 0-XNPCCore's noise wake covers only its own
+  `StartForcedBandage(true)`, bound apart (without it a visit is a look). The posture's clips are profile `emote` ones
+  (`SdcsAnimClips.xml`), and `SdcsAnimPlayback.SetsBusy(Emote)` is true, so they set `SdcsAnimBusy`: 0-XNPCCore's busy action
+  (12) holds her while they play and every `TryHeal` waits (`xnpcBusyWaits`), hence the fix round's heal-first rule; `ScPatient`
+  (3.78) holds her through the walk and the gaps around the clips. 0-XNPCCore's noise wake covers only its own
   sleepers, so SC's `Fight` gets a patient up. It syncs itself (force-sent cvars, `NetPackageSdcsAnimClip`, `SleepLateJoin`);
   the cvars are saved with the entity, so `Sweep` clears (`SdcsSleepClear`) a member shown lying with no run and no lease
   after a load or a chunk reload.
@@ -6033,8 +6036,9 @@ new Harmony target (272).
   first; `Visit` uses `SdcsMedic.Begin(medic, patient, LowHealth, MedicRules.CheapestItem(...))` (public, a real item use;
   `NoInlining` wrappers), else the check.
 - **UAI** (`UaiPatients.cs`; `Config/utilityai.xml`'s round FA2b block, only with `SdcsNpcCore`): `ScPatient` 3.78 (`PatientSC`)
-  and `ScRounds` 3.77 (`RoundsSC`, `SdcsMayAct` first) in `SCResident`, above `ScChat` 3.75 and every walk at home, under
-  RoutineWalk 3.8 and every fight, flee, retreat, defense, follow, travel and the leash. Both subclass `UAITaskReviveSC`: round
+  and `ScRounds` 3.776 (`RoundsSC`, `SdcsMayAct` first; 3.77 is round FA3's `ScRangePractice`) in `SCResident`, above
+  `ScChat` 3.75 and every walk at home, under RoutineWalk 3.8 and every fight, flee, retreat, defense, follow, travel and the
+  leash. Both subclass `UAITaskReviveSC`: round
   U2's walk gained virtuals (`Target`, `Speed`, `ArriveXZ`, `Faces`, `FightsBack`, `HandsOff`; ReviveSC's values unchanged).
   `ScNotInInfirmary` gates `ScReturn` (a bed may be past the 25 m leash), and the ticker's watchdog skips patients and a rounds
   medic (`SkipsWatchdog`).
@@ -6043,11 +6047,36 @@ new Harmony target (272).
   `Forget`; `ModApi`'s GameStarting calls `Reset`; `ScInfirmary.Treat` calls `OnTreatEveryone`.
 - **Settings:** `InfirmaryPatients` (true), `InfirmaryRoundHours` (3, 0 to 24, 0: no rounds), `InfirmaryCurtainMood` (5, 0 to 50).
 - **Console:** `sc facility infirmary patients` (`ConsolePatients`) and `sc facility infirmary rounds [now]` (`ConsoleRounds`).
-- **Checks:** an offline harness (160 checks): the settings and the parser's ranges (by IL); `BindFrom` against the real 3.4.08
-  types and emitted fakes (each member missing or reshaped fails closed by name); `FreeWhy`, `OffWhy`, `Compare`, `PlanBeds`,
-  `KeepWhy`, `RetryFor`, `CurtainNear`, `MoodTerm`, `RoundDue` and `NextRoundAt`; the wiring in the IL; every SC UAI class in
-  `utilityai.xml`. The UAI XML replayed on vanilla 3.4 with 0-SCore and 0-XNPCCore (the weights in order); every earlier
-  harness.
+- **The fix round** (the Fable review):
+  - *Her own heal first (M1).* `ScMedic.PickItem` is `TryHeal`'s pick moved out unchanged; `ScMedic.WouldTreatSelf` (a read)
+    is true while a use runs or when she is at or below `HealBelow` (or bleeding) and `PickItem` finds an item, with a
+    working item counted as done. `FactsOf`'s `Healing` adds it and `IsUsing`, so she isn't assigned and a lying patient is
+    let go. `FreeWhy` now returns a retry kind: `KeepHeal` (20 s) for her heal, `KeepThreat` (120 s) for a threat. The night
+    lease has the same block (its posture is the same) and is left as it is.
+  - *The hold and the tick (m3).* `Clock` (Time.time; the harness sets its own); every held patient is stamped after its pass
+    and every round in `Rounds`/`StartRound`; `Held`, `SkipsWatchdog`, `WalkSpot`, `MoodTerm` and `MedicRound` count a stamp
+    only within `StaleSeconds` (5). `Tick` keeps each patient in her own try (`Fault`: logged once, released, or dropped from
+    `held` if the release throws too). `WalkSpot`'s hands-off is `ScPatientPose.Running` only.
+  - *Drift (m4).* `KeepWhy` takes `drift`: lying more than `LyingDriftMeters` (2.5) from her spot she gets up (threat). The
+    body stays on the floor spot while she lies (0-XNPCCore offsets only the hips onto the surface), so this is a carry, a
+    push or a teleport.
+  - *Beds (m5).* `PlaceBeds` (pure) asks `spotOk` of each placement in order and replans past a refused bed; `Assign` pauses
+    a refused bed in `badBeds` for `BedBlockSeconds` (120, `Block`, logged once) and leaves paused beds out; `Preempt` skips
+    a paused bed and asks `ScPatientPose.Spot` before it releases anyone.
+  - *Ratio (m6) and the curtain.* `Keep` refreshes `Ratio`, `Injured` and `Sick`, and `ResampleCurtain` every
+    `CurtainCheckSeconds` (5); `Forget` recomputes the mood in her community when she lay with a curtain.
+  - *Treat everyone (m2).* `VisitUsesItem`: an item only with `TreatMinMissing` (5) or more missing; else the check.
+  - *Nits.* The `medics` set, kept by `SetMedic`, gates `MedicRound` before it copies the rows. A fight near her walk is
+    logged once (`quiet`) until she lies down or the hours end. `ScPatientPose` names 0-XNPCCore types only in its
+    NoInlining `BindReal`, `Ctrl` (returns object), `Begin` and `PickSpot`, so `Bind` compiles without 0-XNPCCore and
+    latches "unavailable" once.
+- **Checks:** an offline harness (197 checks): the settings and the parser's ranges (by IL); `BindFrom` against the real 3.4.08
+  types and emitted fakes (each member missing or reshaped fails closed by name); `FreeWhy` (with its retry kinds), `OffWhy`,
+  `Compare`, `PlanBeds`, `PlaceBeds`, `KeepWhy` (the drift too), `RetryFor`, `CurtainNear`, `MoodTerm` and `SkipsWatchdog` on
+  a stale stamp, the medics set, `Block`, `VisitUsesItem`, `RoundDue` and `NextRoundAt`; the wiring in the IL (`TryHeal` and
+  `WouldTreatSelf` share `PickItem`, the per-patient try, no 0-XNPCCore type outside the posture's helpers); every SC UAI
+  class in `utilityai.xml`. The UAI XML replayed on vanilla 3.4 with 0-SCore and 0-XNPCCore (the weights in order, no tie);
+  every earlier harness.
 
 ## How it hangs together (for modders)
 

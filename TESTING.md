@@ -88,8 +88,9 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 **Patients and rounds (round FA2b)**
 
 - `sc facility infirmary patients` prints whether patients lie down now (or why not: the setting, no posture, no home, no
-  infirmary, night, a base attack), the posture's binding and this session's counts, and each sick or injured member: LYING
-  or walking (her bed, a curtain, waiting for Treat everyone's medic, the posture running) or why she isn't a patient now.
+  infirmary, night, a base attack), the posture's binding and this session's counts, the beds paused for no free floor
+  beside them, and each sick or injured member: LYING or walking (her bed, a curtain, waiting for Treat everyone's medic, the
+  posture running, STALE when no pass kept her for 5 s) or why she isn't a patient now ("healing herself" included).
   `sc facility infirmary rounds` shows the round now (the medic, the beds left) or when the next is due; `... rounds now`
   makes one due at once (it starts at the next pass if someone lies in a bed and a medic is free).
 
@@ -125,16 +126,28 @@ nearest first, faces her and plays 0-XNPCCore's bandage motion (nothing used). *
 then sends a round of its own: each treated patient lying down stays in bed until the medic has been to her, and the medic
 uses a medical item of her own on her (0-XNPCCore's `SdcsMedic.Begin`, the cheapest that fits), or checks her when she has
 none. **Comfort:** a patient lying with a clean curtain within 2 blocks of her bed gets +5 mood (`InfirmaryCurtainMood`).
-Built on branch `fa2` after FA2a's re-check, DLL fd86403c (`fd86403cf48da75c4361a44351442004`); **not deployed**. Protocol 16 unchanged (no new package or
+Built on branch `fa2` after FA2a's re-check, DLL fd86403c, then after the Fable review's fix round DLL feb097f3
+(`feb097f35316cf692834f08bbdf9c493`); **not deployed**. Protocol 16 unchanged (no new package or
 field: the posture is 0-XNPCCore's and reaches every machine and a late joiner by itself), no new Harmony target (272 of 272
 resolve), nothing saved: after a load nobody is held, and a body loaded again still shown lying with nothing behind it is
-stood up. Checked offline (a new harness, 160 checks: the settings in code against the shipped XML and the parser's ranges;
+stood up. **The fix round:** 0-XNPCCore's lying posture holds every heal of her own (its clips set the busy flag that SC's
+heal waits for), so a member at 60% health or less (or bleeding) who carries something to use uses it first and is given a
+bed after (a short wait of about 20 s); a lying patient carried, pushed or teleported more than 2.5 m from her bed gets up; a
+bed with no free floor beside it is skipped for 2 minutes and the next nearest is given in the same second (it no longer
+leaves the most hurt waiting); a fight near a patient's walk makes her wait 2 minutes, logged once until she lies down;
+Treat everyone's visit spends nothing on a patient missing less than 5 health (the check instead); a patient's hold lapses 5
+seconds after SC's 1 Hz pass stops, and a fault in one patient's pass lets her go; the curtain mood follows a curtain put up
+or taken down while she lies, and goes at once when she dies; the medic's rounds action is 3.776 (FA3's range practice has
+3.77). The night lease has the same block (a leased sleeper at 60% or less doesn't use her own items until she wakes); it is
+unchanged. Checked offline (a new harness, 197 checks: the settings in code against the shipped XML and the parser's ranges;
 the posture binder against the real 0-XNPCCore 3.4.08 types and against fake types, failing closed by name for each missing
-or reshaped member; every refusal and its threat flag; by day only; the bed choice; every release; the curtain and its mood;
-the round's timing; the wiring in the IL; every SC class in `utilityai.xml`; the ReviveSC walk unchanged), the UAI XML
-replayed on vanilla 3.4 with 0-SCore and 0-XNPCCore (the weights in order), FA2a's, FA1's and KS1's harnesses, every earlier
-harness and every XML patch replayed on vanilla 3.4. **What only the game can show:** the posture on the hospital bed and the
-gurney; the walks; the rounds; multiplayer.
+or reshaped member; every refusal, its threat flag and its retry; by day only; the bed choice, a bed with no floor included;
+every release, the drift included; the curtain and its mood; the stale hold; the round's timing; Treat everyone's item rule;
+the wiring in the IL, the heal check shared with the medic code; no 0-XNPCCore type outside the posture's own helpers; every
+SC class in `utilityai.xml`; the ReviveSC walk unchanged), the UAI XML replayed on vanilla 3.4 with 0-SCore and 0-XNPCCore
+(the weights in order, no tie), FA2a's, FA1's and KS1's harnesses, every earlier harness and every XML patch replayed on
+vanilla 3.4. **What only the game can show:** the posture on the hospital bed and the gurney; the walks; the rounds;
+multiplayer.
 
 **Must pass before release** (the posture is 0-XNPCCore's internal sleep posture, bound by reflection; these three settle
 whether it holds a patient)
@@ -144,8 +157,10 @@ whether it holds a patient)
       (the log: "patients: <name> gets up - a fight"), before it reaches the bed, and fights or flees like anyone. Shots you
       fire outside, with no enemy near: she stays down. A zombie spawned at the bedside (within 4 m before SC's next pass):
       0-XNPCCore's own wake gets her up; note which came first and that she isn't stood up twice.
-- [ ] **SdcsMedic.Begin on a lying patient:** two injured patients lying, a medic at home carrying a bandage or first aid kit,
-      Treat everyone: the medic walks to the nearest bed, faces her and plays 0-XNPCCore's first aid on the LYING patient (its
+- [ ] **SdcsMedic.Begin on a lying patient:** two injured patients lying, each hurt to about 70-80% health first (a zombie's
+      hits or a fall: missing health, but above the 60% at which she uses her own items before lying down), a medic at home
+      carrying a bandage or first aid kit, Treat everyone: the medic walks to the nearest bed, faces her and plays
+      0-XNPCCore's first aid on the LYING patient (its
       "medic.firstaid" line; the item gone from the medic's inventory); the patient stays lying through it and isn't stood up,
       turned or pushed off the bed; then the medic goes to the second. The log: "patients: <medic> at <name>'s bed - used <item>
       on her (SdcsMedic.Begin)". With nothing in the medic's inventory: "a check instead". Note whether the first aid reaches
@@ -164,6 +179,11 @@ whether it holds a patient)
       while the others walk about, chat or gather, and nobody walks over to chat with her.
 - [ ] **Healed:** `sc day` with free care (or a medical bundle): she is well and gets up within a second ("well again") and
       goes back to her routine.
+- [ ] **A hurt patient with a bandage uses it before lying down** (the fix round): a resident carrying a first aid bandage,
+      hurt to about 50% health (below 60%), then `sc injure <name>`: she uses the bandage where she stands
+      (`sc facility infirmary patients` says "healing herself" meanwhile) and only then walks to a bed and lies down, about 20
+      seconds after the use. She isn't laid down and stood up again over and over. With nothing to use she lies down at once.
+      A lying patient who starts bleeding, carrying a bandage: she gets up ("healing herself"), uses it and lies down again.
 - [ ] **The most hurt first:** three injured, 2 beds: the two with the lowest health lie down, the third waits ("waiting for a
       free bed"). Hurt the third much worse: she takes the least hurt one's bed, who gets up ("gives her bed to <name>, who is
       more hurt").
@@ -191,7 +211,21 @@ whether it holds a patient)
       watch or away: "a round is due but nobody can do it" once, asked again 10 game minutes later.
 - [ ] **A medic called away mid-round:** a talk, watch or a run ends her round ("is called away"); the patients stay lying.
 - [ ] **Curtains:** a clean curtain within 2 blocks of a patient's bed: her mood is 5 higher while she lies there (her card,
-      `sc morale`); nothing with a dirty curtain or none, and it goes when she gets up.
+      `sc morale`); nothing with a dirty curtain or none, and it goes when she gets up. Hang one beside a patient already lying
+      (or take it down): within about 5 seconds her mood follows. Kill a patient lying beside one: the mood goes at once.
+- [ ] **A full-health sick patient's visit spends nothing** (the fix round): `sc sick <b>` on a member at full health, lying;
+      a medic carrying a bandage; Treat everyone: the medic visits her and plays the check; the log (Verbose): "nothing to heal
+      (0 health missing), nothing used - the check"; the medic still has her bandage.
+- [ ] **Taken away from the bed** (the fix round): a lying patient carried off by a Charger, knocked back hard or teleported
+      more than about 2.5 m from her bed: she gets up ("taken away from her bed (carried, pushed or teleported)") and isn't
+      left lying in the air somewhere else.
+- [ ] **A bed with no floor beside it** (the fix round): two beds, one walled in on every side (no cell beside it to stand
+      in), one injured member: she is sent to the other bed in the same second, the log says once "no free floor beside the
+      Infirmary bed at ... nobody is sent to it for 120 s", and `sc facility infirmary patients` lists one bed as paused.
+      Open it up again: after 2 minutes it is used again.
+- [ ] **A fight near the walk** (the fix round): an enemy held about 20 m from the path to the beds (behind a fence): a hurt
+      member who starts her walk stops ("a fight", asked again in 120 s) and isn't sent again for 2 minutes; the log shows
+      the stop and the walk once, not every 2 minutes, until she lies down.
 - [ ] **A base attack:** `sc attack now` with patients lying: everyone gets up at once and defends; nobody lies down until it
       is over.
 - [ ] **Save and load:** save with a patient lying, quit and load: she isn't left lying with nothing behind it (within a few
