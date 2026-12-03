@@ -39,6 +39,8 @@ namespace UAI
     /// SwingSeconds (ScTraining.GymSwing), at a bench, a bar or a treadmill a warm-up or a stretch clip each ClipEverySeconds
     /// (ScTraining.GymClip). Shoved more than DriftMeters off her spot she walks back. No spot to stand: she waits near the piece
     /// (no accrual) and the spot is looked for again. The look is released and the move stopped on Stop.
+    /// Round AS1 review: a spot not reached in ScTraining.StandRepickSeconds is left out and another picked (none left: the tick
+    /// ends the session); our own clip's busy action stopping the task keeps her mark and her arrival (ScTraining.ClipHolds).
     /// </summary>
     public class UAITaskGymSessionSC : UAITaskBase
     {
@@ -57,9 +59,9 @@ namespace UAI
             retryAt.Remove(self.entityId);
             Vector3 stand, face;
             if (!ScTraining.GymStand(self, s, out stand, out face)) { s.Arrived = false; return; }
-            if (Near(self, stand, s.Arrived ? DriftMeters : ArriveMeters)) { ScCommunity.DropPath(self); s.Arrived = true; return; }
+            if (Near(self, stand, s.Arrived ? DriftMeters : ArriveMeters)) { ScCommunity.DropPath(self); s.Arrived = true; s.StandFrom = -1f; return; }
             s.Arrived = false;
-            Go(self, stand);
+            GoStand(self, s, stand);
         }
 
         public override void Update(Context _context)
@@ -81,12 +83,22 @@ namespace UAI
                 {
                     ScCommunity.DropPath(self);
                     s.Arrived = true;
+                    s.StandFrom = -1f;
                 }
                 else
                 {
+                    if (ScTraining.RepickDue(s.StandFrom, Time.time, s.Arrived))
+                    {
+                        // round AS1 review: this spot is not reached - another (none left: NoReach, and the tick ends the session)
+                        ScStraightWalk.End(self);
+                        self.getNavigator().clearPath();
+                        ScTraining.GiveUpStand(s, self.EntityName);
+                        if (ScTraining.GymStand(self, s, out stand, out face)) GoStand(self, s, stand);
+                        return;
+                    }
                     if (ScStraightWalk.Tick(self, GymLine, stand)) { self.SetLookPosition(stand); return; }
                     float t;
-                    if (self.getNavigator().noPathAndNotPlanningOne() && (!retryAt.TryGetValue(self.entityId, out t) || Time.time >= t)) Go(self, stand);
+                    if (self.getNavigator().noPathAndNotPlanningOne() && (!retryAt.TryGetValue(self.entityId, out t) || Time.time >= t)) GoStand(self, s, stand);
                     self.SetLookPosition(stand);
                     return;
                 }
@@ -94,7 +106,7 @@ namespace UAI
             else if (!Near(self, stand, DriftMeters))
             {
                 s.Arrived = false;
-                Go(self, stand);
+                GoStand(self, s, stand);
                 return;
             }
             if (self.moveHelper != null && self.moveHelper.IsActive) self.moveHelper.Stop();
@@ -103,6 +115,13 @@ namespace UAI
             ScTraining.AtPiece(s);
             if (s.Trains == ScTraining.TrainBoth) ScTraining.GymSwing(self, s);
             else ScTraining.GymClip(self, s);
+        }
+
+        /// <summary>Round AS1 review: a walk to her standing spot - its clock (StandFrom) starts with the first try, not each retry.</summary>
+        private void GoStand(EntityAlive self, ScTraining.Session s, Vector3 stand)
+        {
+            if (s.StandFrom < 0f) s.StandFrom = Time.time;
+            Go(self, stand);
         }
 
         private void Go(EntityAlive self, Vector3 spot)
@@ -124,7 +143,9 @@ namespace UAI
             try
             {
                 ScTraining.Session s = ScTraining.GymOf(self.entityId);
-                if (s != null) { s.Arrived = false; s.AtUntil = -1f; }
+                // round AS1 review: our own clip's busy action took the task - she is still at her piece (its mark runs on)
+                if (s != null && !ScTraining.ClipHolds(s.ClipUntil, Time.time)) { s.Arrived = false; s.AtUntil = -1f; }
+                if (s != null) s.StandFrom = -1f;
             }
             catch (System.Exception e)
             {

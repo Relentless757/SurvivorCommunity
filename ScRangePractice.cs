@@ -446,7 +446,8 @@ namespace SurvivorCommunity
             if (b.Phase == PhaseVisit)
             {
                 if (b.VisitFrom >= 0f && now - b.VisitFrom > walkSeconds + VisitExtraSeconds) return "string done (the visit ran long)";
-                return now - Math.Max(b.Started, b.LastTask) > TaskLostSeconds ? "another action took her" : null;
+                // round AS1 review: her emote's busy action holds the task while it plays - counted from the emote's end
+                return now - Math.Max(Math.Max(b.Started, b.LastTask), b.EmoteUntil) > TaskLostSeconds ? "another action took her" : null;
             }
             if (!b.Assigned && b.Shots >= Math.Max(1, boutRounds)) return "done";
             if (b.Phase == PhaseWalk && now - Math.Max(b.Started, b.WalkFrom) > walkSeconds) return "could not reach the spot in " + walkSeconds + " s";

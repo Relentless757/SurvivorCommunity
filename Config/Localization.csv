@@ -1706,9 +1706,16 @@ scTrainRangeStarted,UI,Menu,,,,{0} heads to the range with {1} rounds ({2} Ammo 
 scTrainStopped,UI,Menu,,,,{0} stopped training: {1}.
 scTrainNothingYet,UI,Menu,,,,nothing earned yet
 scTrainXpShooting,UI,Menu,,,,+{0} Shooting
-scTrainDoneGym,UI,Menu,,,,{0} finished a gym session: {1}.
-scTrainDoneRange,UI,Menu,,,,{0} finished at the range: {1}.
-scTrainEnded,UI,Menu,,,,{0} stopped training ({1}): {2}.
+scTrainDoneF,UI,Menu,,,,{0} finished a gym session: +{1} Fighting.
+scTrainDoneC,UI,Menu,,,,{0} finished a gym session: +{1} Cardio.
+scTrainDoneFC,UI,Menu,,,,"{0} finished a gym session: +{1} Fighting, +{2} Cardio."
+scTrainDoneS,UI,Menu,,,,{0} finished at the range: +{1} Shooting.
+scTrainDoneNone,UI,Menu,,,,{0} finished training: nothing earned.
+scTrainEndedF,UI,Menu,,,,{0} stopped training ({1}): +{2} Fighting.
+scTrainEndedC,UI,Menu,,,,{0} stopped training ({1}): +{2} Cardio.
+scTrainEndedFC,UI,Menu,,,,"{0} stopped training ({1}): +{2} Fighting, +{3} Cardio."
+scTrainEndedS,UI,Menu,,,,{0} stopped training ({1}): +{2} Shooting.
+scTrainEndedNone,UI,Menu,,,,{0} stopped training ({1}): nothing earned yet.
 scTrainWhy_done,UI,Menu,,,,done
 scTrainWhy_stopped,UI,Menu,,,,stopped
 scTrainWhy_hurt,UI,Menu,,,,hurt
@@ -1721,6 +1728,7 @@ scTrainWhy_maxed,UI,Menu,,,,nothing left to learn
 scTrainWhy_time,UI,Menu,,,,out of time
 scTrainWhy_ammo,UI,Menu,,,,out of ammo
 scTrainWhy_left,UI,Menu,,,,left the community
+scTrainWhy_reach,UI,Menu,,,,couldn't get to the equipment
 scTrainWhy_other,UI,Menu,,,,interrupted
 scStTrainGym,UI,Menu,,,,Training {0} ({1} min left)
 scStTrainGymBrief,UI,Menu,,,,Training ({0} min)

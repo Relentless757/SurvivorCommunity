@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text;
 using UnityEngine;
 
@@ -108,6 +109,10 @@ namespace SurvivorCommunity
         public const float NextStringSeconds = 1f, RetrySeconds = 10f;
         /// <summary>The longest an emote holds the end of the visit.</summary>
         public const float EmoteHoldSeconds = 6f;
+        /// <summary>Round AS1 review: walking this long to her standing spot at a gym piece without getting there, she tries another spot.</summary>
+        public const float StandRepickSeconds = 20f;
+        /// <summary>Round AS1 review: while danger pauses a range session, how often her rounds are looked at (and topped up from her credit).</summary>
+        public const float PausedRetrySeconds = 3f;
 
         /// <summary>The weapon kinds of an assigned range session (the first that fits). Firearms only this round.</summary>
         public static readonly List<PracticeKind> Kinds = new List<PracticeKind> { new FirearmPractice() };
@@ -138,6 +143,12 @@ namespace SurvivorCommunity
             public int ClipTurn;
             public bool StandKnown, Arrived;
             public Vector3 Stand, Face;
+            /// <summary>Round AS1 review: our own listed clip plays until then (-1: none) - the task's Stop keeps her mark at the piece meanwhile.</summary>
+            public float ClipUntil = -1f;
+            /// <summary>Round AS1 review: when her walk to the standing spot began (-1: there, or not walking); the spots she could not reach; none left to try.</summary>
+            public float StandFrom = -1f;
+            public List<Vector3i> BadStands;
+            public bool NoReach;
             public ItemValue WearItem;
             public float WearMark;
 
@@ -425,6 +436,76 @@ namespace SurvivorCommunity
             return hit.x == target.x && hit.z == target.z && hit.y >= target.y && hit.y <= target.y + 1;
         }
 
+        /// <summary>Round AS1 review, pure: the whole XP a gym session pays - what it earned, rounded down (an early end under 1 XP pays nothing).</summary>
+        public static int PaidWhole(float xp)
+        {
+            return xp <= 0f ? 0 : (int)Math.Floor(xp + 0.0001);
+        }
+
+        /// <summary>
+        /// Round AS1 review, pure: rounds handed from her credit while danger pauses her session - as the resupply hands them (it skips
+        /// her while credit is left): XnpcResupplyAmmo once she holds fewer than XnpcResupplyBelow, never past the credit.
+        /// </summary>
+        public static int DangerHandOut(int have, int below, int amount, int rounds, int handed)
+        {
+            if (have >= Math.Max(0, below)) return 0;
+            return Math.Max(0, Math.Min(Math.Max(0, amount), rounds - handed));
+        }
+
+        /// <summary>Round AS1 review, pure: her mark at the piece through one of our clips (the clip's busy action holds the task meanwhile).</summary>
+        public static float ClipMark(float atUntil, float now, float clipSeconds)
+        {
+            return Math.Max(atUntil, now + Math.Max(0f, clipSeconds) + AtPieceSeconds);
+        }
+
+        /// <summary>Round AS1 review, pure: our own clip still plays (the task's Stop then keeps her mark and her arrival).</summary>
+        public static bool ClipHolds(float clipUntil, float now) { return clipUntil >= 0f && now < clipUntil; }
+
+        /// <summary>Round AS1 review, pure: the wait before the next string after one ended - a string done, its visit too long included, or anything else.</summary>
+        public static float NextWait(string why)
+        {
+            return why != null && why.StartsWith("string done", StringComparison.Ordinal) ? NextStringSeconds : RetrySeconds;
+        }
+
+        /// <summary>Round AS1 review, pure: a standing spot she has not failed to reach (by its column).</summary>
+        public static bool StandAllowed(Vector3i v, List<Vector3i> bad)
+        {
+            if (bad == null) return true;
+            foreach (Vector3i b in bad) if (b.x == v.x && b.z == v.z) return false;
+            return true;
+        }
+
+        /// <summary>Round AS1 review, pure: walking to her spot too long without getting there - another spot is due.</summary>
+        public static bool RepickDue(float standFrom, float now, bool arrived)
+        {
+            return !arrived && standFrom >= 0f && now - standFrom > StandRepickSeconds;
+        }
+
+        /// <summary>Round AS1 review, pure: a refund in whole bundles (back to the stockpile closed) and the points left (to the open bundle).</summary>
+        public static void SplitRefund(long back, int perBundle, out int whole, out long rest)
+        {
+            int per = Math.Max(1, perBundle);
+            whole = back > 0 ? (int)Math.Min(int.MaxValue, back / per) : 0;
+            rest = back > 0 ? back - (long)whole * per : 0;
+        }
+
+        /// <summary>
+        /// Round AS1 review, pure: the tell for a session's end, by what it paid (shown figures): scTrainDone* (done) or scTrainEnded*
+        /// (anything else), then S (Shooting), FC, F, C or None. Its figures go as numbers, so each player reads it in their language.
+        /// </summary>
+        public static string TellKey(bool done, int fighting, int cardio, int shooting)
+        {
+            string p = done ? "scTrainDone" : "scTrainEnded";
+            if (shooting > 0) return p + "S";
+            if (fighting > 0 && cardio > 0) return p + "FC";
+            if (fighting > 0) return p + "F";
+            if (cardio > 0) return p + "C";
+            return p + "None";
+        }
+
+        /// <summary>Round AS1 review, pure: a client's count of free pieces of one kind - those in the site (faclv=) less the other trainees on it.</summary>
+        public static bool CountFree(int inSite, int heldByOthers) { return inSite > Math.Max(0, heldByOthers); }
+
         /// <summary>Pure: her day's sessions reached the cap (0: no cap).</summary>
         public static bool CapReached(Session s, int today, int cap)
         {
@@ -598,7 +679,13 @@ namespace SurvivorCommunity
             World w = self.world;
             List<Vector3i> foot = Footprint(w, s.At);
             Vector3i feet;
-            if (!PickStand(foot, v => ScRange.WorldCell(w, v), v => ScZone.Contains(v), self.position, out feet)) return false;
+            List<Vector3i> bad = s.BadStands;
+            if (!PickStand(foot, v => ScRange.WorldCell(w, v), v => ScZone.Contains(v) && StandAllowed(v, bad), self.position, out feet))
+            {
+                // round AS1 review: every standable spot beside it was tried and not reached - the tick ends the session
+                if (bad != null && bad.Count > 0 && PickStand(foot, v => ScRange.WorldCell(w, v), v => ScZone.Contains(v), self.position, out feet)) s.NoReach = true;
+                return false;
+            }
             var mid = Vector3.zero;
             foreach (Vector3i c in foot) mid += new Vector3(c.x + 0.5f, c.y + 0.6f, c.z + 0.5f);
             mid /= foot.Count;
@@ -608,6 +695,17 @@ namespace SurvivorCommunity
             stand = s.Stand;
             face = s.Face;
             return true;
+        }
+
+        /// <summary>Round AS1 review, the task: her spot was not reached in StandRepickSeconds - it is left out and another picked.</summary>
+        public static void GiveUpStand(Session s, string name)
+        {
+            if (s == null || !s.StandKnown) return;
+            var feet = new Vector3i(Mathf.FloorToInt(s.Stand.x), Mathf.FloorToInt(s.Stand.y), Mathf.FloorToInt(s.Stand.z));
+            (s.BadStands ?? (s.BadStands = new List<Vector3i>())).Add(feet);
+            s.StandKnown = false;
+            s.StandFrom = -1f;
+            ScLog.Out("training: " + name + " did not reach her spot " + feet + " at the " + s.Piece + " at " + s.At + " in " + StandRepickSeconds + " s - another spot");
         }
 
         /// <summary>The task: she stands at her piece now (the tick accrues while this lasts).</summary>
@@ -629,6 +727,7 @@ namespace SurvivorCommunity
             if (!ScRegistry.Ready || !ScRegistry.Community.HasHome) return Localization.Get("scNeedHome");
             if (AnyTraining(KindGym)) return null;
             if (ScGym.Level() <= 0) return Localization.Get("scTrainNoGym");
+            if (ScMirror.Active) return null;      // round AS1 review: a client has no pieces (facpieces= is the server's) - the server checks and says why
             foreach (FacPiece f in GymPieces(ScRegistry.Community)) if (!PieceHeld(f.Pos, -1)) return null;
             return Localization.Get("scTrainNoPiece");
         }
@@ -642,6 +741,7 @@ namespace SurvivorCommunity
             if (ScRange.Level() <= 0) return Localization.Get("scTrainNoRange");
             int have = ScRegistry.Community.Get(Resource.Ammo), need = Math.Max(1, ScConfig.RangeAssignBundles);
             if (have < need) return string.Format(Localization.Get("scTrainNoAmmo"), need, have);
+            if (ScMirror.Active) return null;      // round AS1 review: a client has no targets (facpieces= is the server's) - the server checks and says why
             if (FreeTarget(ScRegistry.Community, -1, Vector3i.zero, false) == null) return Localization.Get("scTrainNoTarget");
             return null;
         }
@@ -652,13 +752,39 @@ namespace SurvivorCommunity
             var o = new List<FacilityChoice>();
             if (m == null || !ScRegistry.Ready) return o;
             Community c = ScRegistry.Community;
-            bool f = CanLearn(m, TrainFighting) && FreePieces(c, TrainFighting, m.Id, null).Count > 0;
-            bool k = CanLearn(m, TrainCardio) && FreePieces(c, TrainCardio, m.Id, null).Count > 0;
-            bool b = CanLearn(m, TrainBoth) && FreePieces(c, TrainBoth, m.Id, null).Count > 0;
+            bool f, k, b;
+            if (ScMirror.Active)
+            {
+                // round AS1 review: a client has no pieces - the free ones from the mirrored per-kind counts (faclv=) less the other
+                // trainees on that kind; the server checks the kind picked again (GymPick: scTrainNoPieceFor)
+                FacState st = ScFacilityKinds.State(ScGym.Id);
+                f = CanLearn(m, TrainFighting) && CountFree(ScGym.Slot(st.In, ScGym.SlotStrength), HeldBy(TrainFighting, m.Id));
+                k = CanLearn(m, TrainCardio) && CountFree(ScGym.Slot(st.In, ScGym.SlotCardio), HeldBy(TrainCardio, m.Id));
+                b = CanLearn(m, TrainBoth) && CountFree(ScGym.Slot(st.In, ScGym.SlotBag), HeldBy(TrainBoth, m.Id));
+            }
+            else
+            {
+                f = CanLearn(m, TrainFighting) && FreePieces(c, TrainFighting, m.Id, null).Count > 0;
+                k = CanLearn(m, TrainCardio) && FreePieces(c, TrainCardio, m.Id, null).Count > 0;
+                b = CanLearn(m, TrainBoth) && FreePieces(c, TrainBoth, m.Id, null).Count > 0;
+            }
             SkillState sf = m.Skill(Skill.Fighting), sc = m.Skill(Skill.Cardio);
             foreach (int t in ChoiceOrder(sf.Level, sf.Xp, sc.Level, sc.Xp, f, k, b))
                 o.Add(new FacilityChoice { Id = ChoiceId(t), Label = TrainsText(t) });
             return o;
+        }
+
+        /// <summary>Round AS1 review: the other members' gym sessions on this kind (a client's copy too).</summary>
+        public static int HeldBy(int trains, int exceptMemberId)
+        {
+            int n = 0;
+            if (!ScRegistry.Ready) return 0;
+            foreach (Member o in ScRegistry.Members.Values)
+            {
+                Session g = GymOf(o);
+                if (g != null && o.Id != exceptMemberId && g.Trains == trains) n++;
+            }
+            return n;
         }
 
         public static string ChoiceId(int trains) { return trains == TrainCardio ? "cardio" : trains == TrainBoth ? "both" : "fighting"; }
@@ -858,21 +984,25 @@ namespace SurvivorCommunity
             Session s = m != null ? m.Train : null;
             if (s == null || s.Kind == KindNone) return "";
             string paid = "";
+            int shownF = 0, shownC = 0, shownS = 0;
             try
             {
                 EntityAlive npc = ScCommunity.FindNpc(m.Id);
                 if (s.Kind == KindRange && npc != null) ScRangePractice.EndFor(npc.entityId, "the range session ended (" + why + ")");
+                if (s.Kind == KindGym && npc != null && s.ClipUntil >= 0f) EndOwnClip(npc, s);     // round AS1 review: our clip, if still on
                 if (s.Kind == KindGym)
                 {
                     float xp = GymXp(s);
-                    int whole = (int)Math.Round(xp, MidpointRounding.AwayFromZero), f, c;
+                    int whole = PaidWhole(xp), f, c;          // round AS1 review: rounded down - a stop and a new start never pay a part twice
                     SplitGym(whole, s.Trains, out f, out c);
                     if (pay && whole > 0)
                     {
                         Member trainer;
                         float mult = ScGym.TrainerMult(out trainer);
                         ScGym.Grant(m, f, c, mult);
-                        paid = ScGym.XpText(ScGym.Shown(f, mult), ScGym.Shown(c, mult));
+                        shownF = f > 0 ? ScGym.Shown(f, mult) : 0;
+                        shownC = c > 0 ? ScGym.Shown(c, mult) : 0;
+                        paid = ScGym.XpText(shownF, shownC);
                     }
                     ScLog.Out("training: " + m.Name + "'s gym session ended (" + why + ") after " + s.Done + " of " + s.Length + " ticks: " + xp.ToString("0.##", CultureInfo.InvariantCulture)
                               + " XP earned" + (pay && whole > 0 ? " - paid +" + f + " Fighting +" + c + " Cardio before multipliers" : pay ? " - nothing to pay" : " - not paid"));
@@ -885,17 +1015,29 @@ namespace SurvivorCommunity
                         Member instructor;
                         float mult = ScRange.InstructorMult(out instructor);
                         if (ScSkills.AddXp(m, Skill.Shooting, ScGym.XpFor(xp, mult, ScTraitEffects.RangeXpMult(m)))) ScGym.Stamp(m);
-                        paid = string.Format(Localization.Get("scTrainXpShooting"), ScGym.Shown(xp, mult));
+                        shownS = ScGym.Shown(xp, mult);
+                        paid = string.Format(Localization.Get("scTrainXpShooting"), shownS);
                     }
                     long back = Refund(s.Each, s.Rounds, s.Handed);
+                    int wholeBack = 0;
+                    long restBack = 0;
                     if (back > 0)
                     {
+                        // round AS1 review: whole bundles never used go back to the stockpile closed and come off today's "ammo used"
+                        // (RangePick booked them opened); the rest goes to the open bundle
                         Community c = ScRegistry.Community;
-                        c.AmmoOpenPoints += (int)Math.Min(int.MaxValue, back);
+                        SplitRefund(back, ScConfig.PointsPerBundle[(int)Resource.Ammo], out wholeBack, out restBack);
+                        if (wholeBack > 0)
+                        {
+                            c.Add(Resource.Ammo, wholeBack);
+                            if (s.Day == ScCommunity.Today) c.AmmoOpened = Math.Max(0, c.AmmoOpened - wholeBack);
+                        }
+                        c.AmmoOpenPoints += (int)Math.Min(int.MaxValue, restBack);
                         roundsRefunded += s.Rounds - s.Handed;
                     }
                     ScLog.Out("training: " + m.Name + "'s range session ended (" + why + "): " + s.Fired + " of " + s.Rounds + " rounds fired in " + s.Strings + " string(s), " + s.Handed
-                              + " handed out" + (back > 0 ? ", " + back + " point(s) back to the open bundle" : "") + (pay && xp > 0 ? " - paid " + xp + " Shooting XP before multipliers" : pay ? " - nothing to pay" : " - not paid"));
+                              + " handed out" + (back > 0 ? ", " + back + " point(s) back (" + wholeBack + " bundle(s) to the stockpile, " + restBack + " to the open bundle)" : "")
+                              + (pay && xp > 0 ? " - paid " + xp + " Shooting XP before multipliers" : pay ? " - nothing to pay" : " - not paid"));
                 }
             }
             catch (Exception e)
@@ -915,10 +1057,14 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    // round MP4's pattern: the keys go as LocArg, so each player reads them in their own language
-                    object got = paid.Length > 0 ? (object)paid : ScCommunity.LocArg("scTrainNothingYet");
-                    if (why == "done") ScPlayers.TellCommunityKey(kind == KindGym ? "scTrainDoneGym" : "scTrainDoneRange", "", m.Name, got);
-                    else ScPlayers.TellCommunityKey("scTrainEnded", "", m.Name, ScCommunity.LocArg("scTrainWhy_" + key), got);
+                    // round MP4's pattern: the keys go as LocArg and the figures as numbers, so each player reads it in their own language
+                    // (round AS1 review: the XP was a text in the server's language)
+                    bool done = why == "done";
+                    var args = new List<object> { m.Name };
+                    if (!done) args.Add(ScCommunity.LocArg("scTrainWhy_" + key));
+                    if (shownS > 0) args.Add(shownS);
+                    else { if (shownF > 0) args.Add(shownF); if (shownC > 0) args.Add(shownC); }
+                    ScPlayers.TellCommunityKey(TellKey(done, shownF, shownC, shownS), "", args.ToArray());
                 }
                 catch (Exception e)
                 {
@@ -933,7 +1079,7 @@ namespace SurvivorCommunity
         public static string WhyKey(string why)
         {
             if (string.IsNullOrEmpty(why)) return "other";
-            foreach (string k in new[] { "done", "stopped", "hurt", "sick", "down", "away", "gone", "gun", "maxed", "time", "ammo", "left" })
+            foreach (string k in new[] { "done", "stopped", "hurt", "sick", "down", "away", "gone", "gun", "maxed", "time", "ammo", "left", "reach" })
                 if (why.StartsWith(k, StringComparison.Ordinal)) return k;
             return "other";
         }
@@ -943,6 +1089,23 @@ namespace SurvivorCommunity
         {
             if (!Busy(m)) return;
             Finish(m, "left: " + why, false, false);
+        }
+
+        /// <summary>
+        /// Round AS1 review: a record dropped by the ticker (an entity id reused, the missing-days purge; before RemoveMember): OnGone
+        /// in her own community's scope (ScRegistry.Use(m)), so her credit not handed out goes back.
+        /// </summary>
+        public static void OnRecordDropped(Member m, string why)
+        {
+            if (!Busy(m)) return;
+            try
+            {
+                using (ScRegistry.Use(m)) OnGone(m, why);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("train-record-dropped", e);
+            }
         }
 
         private static void ClearMemory(Session s)
@@ -955,6 +1118,10 @@ namespace SurvivorCommunity
             s.StandKnown = false;
             s.Arrived = false;
             s.WearItem = null;
+            s.ClipUntil = -1f;
+            s.StandFrom = -1f;
+            s.BadStands = null;
+            s.NoReach = false;
         }
 
         // ------------------------------------------------------------------ the tick (the server, 1 Hz, each community in scope) ----
@@ -987,13 +1154,20 @@ namespace SurvivorCommunity
                 float now = Time.time;
                 foreach (Member m in busy)
                 {
-                    Session s = m.Train;
-                    EntityAlive npc = ScCommunity.FindNpc(m.Id);
-                    if (npc != null && npc.IsDead()) npc = null;
-                    string end = CommonEnd(m, npc);
-                    if (end != null) { Finish(m, end, true, true); continue; }
-                    if (s.Kind == KindGym) TickGym(w, m, s, npc);
-                    else if (s.Kind == KindRange) TickRange(w, m, s, npc, now);
+                    try        // round AS1 review: one member's failure never starves the others
+                    {
+                        Session s = m.Train;
+                        EntityAlive npc = ScCommunity.FindNpc(m.Id);
+                        if (npc != null && npc.IsDead()) npc = null;
+                        string end = CommonEnd(m, npc);
+                        if (end != null) { Finish(m, end, true, true); continue; }
+                        if (s.Kind == KindGym) TickGym(w, m, s, npc);
+                        else if (s.Kind == KindRange) TickRange(w, m, s, npc, now);
+                    }
+                    catch (Exception e)
+                    {
+                        ScLog.Once("train-tick-member", e);
+                    }
                 }
             }
             catch (Exception e)
@@ -1011,6 +1185,7 @@ namespace SurvivorCommunity
             bool stands = false;
             foreach (FacPiece f in GymPieces(ScRegistry.Community)) if (f.Pos == s.At && TrainsOf(f.Kind) == s.Trains) { stands = true; break; }
             if (!stands) { Finish(m, "gone: her piece no longer counts", true, true); return; }
+            if (s.NoReach) { Finish(m, "reach: no spot beside her piece she can get to", true, true); return; }     // round AS1 review
             if (!CanLearn(m, s.Trains)) { Finish(m, "maxed", true, true); return; }
             bool working = npc != null && Time.time <= s.AtUntil && !Paused(npc);
             int dayLen = DayMinutes();
@@ -1040,21 +1215,17 @@ namespace SurvivorCommunity
             int have;
             ItemValue ammo = ScAmmoChoice.ResupplyAmmo(m, npc, gun, ScAmmo.RangedAction(gun), out have);
             if (ammo == null || ammo.IsEmpty() || ammo.ItemClass == null || ammo.ItemClass.GetItemName() != s.Ammo) { Finish(m, "gun: her gun or ammo changed", true, true); return; }
-            if (Paused(npc)) { s.RetryAt = now + RetrySeconds; return; }
             if (have < 0) have = ScAmmo.Rounds(npc, gun);
-            int size = StringSize(k.StringRounds(), s.Rounds, s.Fired);
-            int give = HandOut(size, ScConfig.XnpcResupplyBelow, have, s.Rounds, s.Handed);
-            if (give > 0)
+            if (Paused(npc))
             {
-                int added = ScAmmo.AddRounds(npc, ammo, give);
-                if (added > 0)
-                {
-                    s.Handed += added;
-                    have += added;
-                    ScLog.Out("training: " + m.Name + " is handed " + added + " " + s.Ammo + " for her next string (" + s.Handed + " of " + s.Rounds + " handed out)");
-                    ScRegistry.SaveAtomic();
-                }
+                // round AS1 review: the ordinary resupply skips her while credit is left, so in danger her credit tops her up as it
+                // would (rounds she fires in a fight are not training: only a string's practice rounds count as fired)
+                GiveRounds(m, s, npc, ammo, DangerHandOut(have, ScConfig.XnpcResupplyBelow, ScConfig.XnpcResupplyAmmo, s.Rounds, s.Handed), "in danger");
+                s.RetryAt = now + PausedRetrySeconds;
+                return;
             }
+            int size = StringSize(k.StringRounds(), s.Rounds, s.Fired);
+            have += GiveRounds(m, s, npc, ammo, HandOut(size, ScConfig.XnpcResupplyBelow, have, s.Rounds, s.Handed), "for her next string");
             if (have <= 0)
             {
                 if (s.Handed >= s.Rounds) { Finish(m, "ammo: every round handed out and none left", true, true); return; }
@@ -1073,6 +1244,21 @@ namespace SurvivorCommunity
                 return;
             }
             if (s.At != t.Value.Pos) { s.At = t.Value.Pos; ScRegistry.SaveAtomic(); }
+        }
+
+        /// <summary>
+        /// Her rounds from the credit (counted in Handed), recorded as the resupply records its own (round AS1 review: a body that
+        /// unloads before the next tick keeps them); saved. The rounds added.
+        /// </summary>
+        private static int GiveRounds(Member m, Session s, EntityAlive npc, ItemValue ammo, int count, string what)
+        {
+            int added = count > 0 ? ScAmmo.AddRounds(npc, ammo, count) : 0;
+            if (added <= 0) return 0;
+            s.Handed += added;
+            ScAmmo.Record(m, npc);
+            ScLog.Out("training: " + m.Name + " is handed " + added + " " + s.Ammo + " " + what + " (" + s.Handed + " of " + s.Rounds + " handed out)");
+            ScRegistry.SaveAtomic();
+            return added;
         }
 
         /// <summary>
@@ -1096,7 +1282,7 @@ namespace SurvivorCommunity
                 World w = ScCommunity.World;
                 if (w != null) s.Start = w.worldTime;
             }
-            s.RetryAt = Time.time + (why == "string done" ? NextStringSeconds : RetrySeconds);
+            s.RetryAt = Time.time + NextWait(why);      // round AS1 review: "string done (the visit ran long)" too
             ScLog.Out("training: " + m.Name + "'s string ended (" + why + "): " + s.LastHits + " of " + shots + " on target (score "
                       + Score(b.Hits, shots).ToString("0.00", CultureInfo.InvariantCulture) + "), " + s.Fired + " of " + s.Rounds + " fired");
         }
@@ -1123,7 +1309,14 @@ namespace SurvivorCommunity
             float secs;
             string why;
             string id = GymClips[s.ClipTurn++ % GymClips.Length];
-            if (PlayClip(self, id, out secs, out why)) clipsPlayed++;
+            if (PlayClip(self, id, out secs, out why))
+            {
+                clipsPlayed++;
+                // round AS1 review: the clip's busy action takes the task over while it plays - she is still at her piece
+                float now = Time.time;
+                s.ClipUntil = now + Math.Max(0f, secs);
+                s.AtUntil = ClipMark(s.AtUntil, now, secs);
+            }
             else { clipsFailed++; ScLog.Verbose("training: no " + id + " clip for " + self.EntityName + ": " + why); }
         }
 
@@ -1187,7 +1380,7 @@ namespace SurvivorCommunity
 
         private static bool clipBound, clipOk;
         private static Type avatarType;
-        private static MethodInfo clipStart;
+        private static MethodInfo clipStart, clipEnd;
         private static PropertyInfo clipProbing;
 
         /// <summary>
@@ -1216,6 +1409,9 @@ namespace SurvivorCommunity
                         }
                     }
                     clipProbing = avatarType.GetProperty("IsAnimProbing", BindingFlags.Public | BindingFlags.Instance);
+                    // round AS1 review: ends the clip on her now, if its profile lets an order end it (null: not offered - the clip runs out)
+                    MethodInfo end = avatarType.GetMethod("SdcsEndClipOnOrder", BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null);
+                    clipEnd = end != null && end.ReturnType == typeof(bool) ? end : null;
                 }
                 clipOk = clipStart != null;
             }
@@ -1251,6 +1447,22 @@ namespace SurvivorCommunity
                 ScLog.Once("train-clip-play", e);
                 why = e.GetType().Name;
                 return false;
+            }
+        }
+
+        /// <summary>Round AS1 review: a session's end with our own clip still on her - 0-XNPCCore's SdcsEndClipOnOrder, when it has one.</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void EndOwnClip(EntityAlive npc, Session s)
+        {
+            try
+            {
+                if (!ClipHolds(s.ClipUntil, Time.time) || !BindClips() || clipEnd == null) return;
+                object ac = npc.emodel != null ? npc.emodel.avatarController : null;
+                if (ac != null && avatarType.IsInstanceOfType(ac)) clipEnd.Invoke(ac, null);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("train-clip-end", e);
             }
         }
 

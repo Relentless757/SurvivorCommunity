@@ -763,26 +763,28 @@ resident at home; pick one who is training (on either row) to stop her.
   first. Only a skill she can still learn on a free piece is offered, and each piece takes one trainee. She walks to the
   piece and trains beside it for **15 real minutes**, warming up or stretching now and then. The session pays **8, 12 or 15
   XP** at gym levels 1, 2 and 3 for the time she spent at her piece: all of it for the whole session, what she had earned
-  for an early end. A Fitness trainer at home raises it; a Brawler learns Fighting faster.
+  (in whole XP) for an early end. If she can't get to her piece, she tries another side of it. A Fitness trainer at home
+  raises it; a Brawler learns Fighting faster.
 - **At the range:** she needs a firearm with ammo (not a bow, a crossbow or a launcher) and a free target with a lane. **2
   Ammo bundles** leave the stockpile at once and become rounds of her gun's ammo at its value (444 rounds of 9mm Ammo, 400
   of .44 Magnum Ammo); the points left over go to the stockpile's open bundle. She fires them in **strings of 30**, by day
   or by night, each from a spot in the target's lane as in target practice, with the same safety rules. After each string
-  she walks up to the target, looks at it and shows how it went: pleased with **70%** or more of the string on the target,
-  a nod with 40% or more, annoyed below that. Then the next string, from a new spot. When every round is fired she gains
-  **45, 70 or 90 Shooting XP** at range levels 1, 2 and 3 (an instructor at home and Gun Nut raise it); an early end pays
-  for the rounds she fired, and the rounds never handed to her go back to the open bundle. Her strings count as practice
-  bouts for the range's daily XP too. While she has rounds left, the ordinary ammo top-up passes her by. One shooter to a
-  target.
+  she walks up to the target, looks at it and shows how it went: pleased with **70%** or more of the string on the target, a
+  nod with 40% or more, annoyed below that. Then the next string, from a new spot. When every round is fired she gains **45,
+  70 or 90 Shooting XP** at range levels 1, 2 and 3 (an instructor at home and Gun Nut raise it); an early end pays for the
+  rounds she fired, and the rounds never handed to her go back to the stockpile (whole bundles closed, the rest to the open
+  bundle). Her strings count as practice bouts for the range's daily XP too. While she has rounds left, the ordinary ammo
+  top-up passes her by; if she runs low in a fight she is topped up from her own rounds (rounds fired in a fight don't count
+  toward her total, and once all of hers are handed out, the ordinary top-up covers the rest). One shooter to a target.
 - **While she trains** she takes no orders: no runs, outposts, watch, work, following you or Voice Control jobs, each
   refused with "They're training - stop them with Assign on the Gym or Range row first." She trains by day and by night
   (she goes to bed once it is over), and small talk, the campfire, target practice, the infirmary's beds and
   investigations leave her be. A fight, an enemy near or a base attack pauses her session; she defends herself and goes
   back to it after.
 - **It ends** when it is done, when you stop her, when she is hurt, sick, down or away from home, when her piece or the
-  range stops counting, when her gun or its ammo changes, or when she has nothing left to learn there; she is paid for what
-  she did. A gym session not over within twice its length ends too. If she dies or leaves, nothing is paid, but the rounds
-  never handed to her still come back. The community is told how each session went.
+  range stops counting, when her gun or its ammo changes, when she can't get to her piece at all, or when she has nothing
+  left to learn there; she is paid for what she did. A gym session not over within twice its length ends too. If she dies or
+  leaves, nothing is paid, but the rounds never handed to her still come back. The community is told how each session went.
 - Her card says "Training Cardio (12 min left)" or "At the range (380 rounds left, last string: 24 of 30 on target)", and
   the row's notes name who trains there now. `TrainSessionsPerDay` limits the sessions one member can start in a day (0,
   the default: no limit).

@@ -668,6 +668,7 @@ namespace SurvivorCommunity
                 {
 #if SC_V34
                     ScHanded.OnRecordGone(ScRegistry.GetMember(id), null, "dropped: her entity id was reused");   // n12 review: logged
+                    ScTraining.OnRecordDropped(ScRegistry.GetMember(id), "dropped: her entity id was reused");     // round AS1 review: her range credit back
 #endif
                     ScRegistry.RemoveMember(id);          // round MP6 (core fix): from whichever community holds her (review C-M2)
                     ScLooks.Forget(id);
@@ -817,6 +818,7 @@ namespace SurvivorCommunity
                     ScLog.Warn("member " + (m != null ? m.Name : gone[i].ToString()) + " has not been seen for " + ScConfig.MissingDaysToPurge + " days while the base was loaded - removed");
 #if SC_V34
                     ScHanded.OnRecordGone(m, null, "not seen for " + ScConfig.MissingDaysToPurge + " days");   // round n12 review: logged
+                    ScTraining.OnRecordDropped(m, "not seen for " + ScConfig.MissingDaysToPurge + " days");     // round AS1 review: her range credit back
 #endif
                     ScRegistry.RemoveMember(gone[i]);     // round MP6 (core fix): from whichever community holds her (review C-M2)
                     ScLooks.Forget(gone[i]);

@@ -146,14 +146,20 @@ minutes (`GymSessionMinutes`), warm-up and stretch clips now and then, for 8/12/
 while she stands at it and paid at the end. **Range:** 2 Ammo bundles (`RangeAssignBundles`) leave the stockpile at once and
 become rounds of her gun's ammo; she fires them in strings of 30 (`RangeAssignStringRounds`), each from a fresh spot; after
 each she walks to the target, looks, and reacts by the string's score (`RangeScoreGood` 0.7, `RangeScoreOk` 0.4). All rounds
-pay 45/70/90 Shooting XP (`RangeAssignXp`); rounds never handed out go back to the open bundle. **While she trains** every
+pay 45/70/90 Shooting XP (`RangeAssignXp`); rounds never handed out go back to the stockpile. **While she trains** every
 order refuses her ("They're training - stop them with Assign on the Gym or Range row first."), she trains day and night, a
 fight, an enemy near or a base attack pauses her, and hurt, sick, down or away ends it (paid). Picking her again on either row
 stops her. Built on branch `as1` after GY2; **not deployed**. **Protocol 17.** No new Harmony target (274). New member key
-`train=`. Checked offline (`as1h`, 194 checks: the clocks, the ammo math, the score and emote pick, `train=`, every busy
+`train=`. Checked offline (`as1h`, 219 checks: the clocks, the ammo math, the score and emote pick, `train=`, every busy
 gate, sessions on real saves, the AI weights; `gy2h`; the FA1-FA3b harnesses with the protocol at 17). **What only the game
 can show:** the walks, the clips and the emotes, the visit at the target, the noise of about 400 shots, night training, and
 multiplayer.
+
+**Review fixes** (same day, before any deploy): a client's Assign now opens (it has no piece list; the server checks) and
+its gym choices come from the mirrored counts; a range trainee in a fight is topped up from her own rounds; the clips no
+longer stop the gym's clock; a long emote no longer cuts the string short; the gym pays whole XP only; unused whole Ammo
+bundles go back to the stockpile closed; a spot she can't reach beside her piece is given up after 20 seconds; the
+community's messages are keyed for each player's language. `as1h` has a check for each, and each fails on the build before.
 
 **Single player** (a save with a home and 4 residents, a level 3 gym (a weight bar, a bench press, a treadmill) and a range of
 2 targets with lanes; F1 console; `sc give ammo 10`)
@@ -169,7 +175,13 @@ multiplayer.
 - [ ] **Done:** after 15 real minutes, "<name> finished a gym session: +15 Cardio." (level 3), and her Cardio XP rose by that
       (`sc members`). She goes back to her routine.
 - [ ] **Stop:** start another session and pick her again with Assign (on the Gym or the Range row): "<name> stopped
-      training: +N ..." for the minutes she did.
+      training: +N ..." for the minutes she did, in whole XP. Stopped within the first minute: "<name> stopped training:
+      nothing earned yet." (a part of 1 XP is not paid).
+- [ ] **The clips don't stop the clock:** watch `sc facility train` over a few clips: it says "at the piece" through each
+      clip, and an uninterrupted session ends after about 15 real minutes, not more.
+- [ ] **A spot she can't reach:** block the cell she walks to beside her piece while she walks there: about 20 seconds
+      later she picks another side (the log: `training: <name> did not reach her spot ... - another spot`). Wall the piece
+      in on every side: "<name> stopped training (couldn't get to the equipment): ...".
 - [ ] **Pause:** during a session bring a zombie near her (or `sc attack now`): she fights; `sc facility train` says PAUSED
       (danger) and the minutes left stop counting down; she goes back to her piece after.
 - [ ] **Hurt ends it:** `sc injure <name>` during a session: "<name> stopped training (hurt): +N ...".
@@ -180,14 +192,17 @@ multiplayer.
       string on the target, a nod, a thoughtful shake or an acknowledgment for 40% or more, a head shake or a dismissive
       wave below. Her card: "At the range (414 rounds left, last string: 24 of 30 on target)"; the Range row's notes and
       `sc facility practice` ("at the target after her string", "(24 on target)") agree. The next string starts from a new
-      spot.
+      spot. A long emote plays to its end and the log never says `another action took her` for it.
 - [ ] **One shooter to a target:** with one target free, Target practice and automatic bouts never send anyone to her target,
       between her strings too.
 - [ ] **Refusals:** a resident holding a bow: "... holds a bow, a crossbow or a launcher - the range takes firearms only.";
       with 1 Ammo bundle in the stockpile: "A range assignment takes 2 Ammo bundles - you have 1."
+- [ ] **In a fight:** during a range assignment bring zombies near until she runs low: she is handed rounds from her own
+      (the log: `training: <name> is handed N <ammo> in danger (H of R handed out)`), the stockpile's Ammo does not move,
+      and after the fight her strings go on. The rounds she fired in the fight don't count toward her total.
 - [ ] **Stop refunds:** a few strings in, pick her again: "<name> stopped training: +N Shooting." for the rounds she fired;
-      the log `training: ... N point(s) back to the open bundle`, and the stockpile's Ammo (with its open bundle) rose by
-      the rounds never handed to her.
+      the log `training: ... N point(s) back (B bundle(s) to the stockpile, P to the open bundle)`: after one string of 444
+      9mm rounds, 1 whole bundle comes back closed (the stockpile's Ammo rises by 1) and the rest goes to the open bundle.
 - [ ] **Done at the range:** let one assignment run to its end: "<name> finished at the range: +90 Shooting." (level 3), and
       the next morning the range's daily Shooting XP once too (her strings count as bouts).
 - [ ] **Noise:** a whole assignment is about 400 real gunshots. Note whether it draws zombies or screamers to the base more
@@ -205,10 +220,16 @@ multiplayer.
       ("<name> has already trained today (at most 1 a day)."). Put it back to 0.
 
 **Multiplayer** (a dedicated server and a client)
-- [ ] The client opens the Facilities tab: Assign on the Gym row, a member, then the choice buttons; the session starts and the
-      client sees the message. Her card on the client shows the training line, and the Gym row's notes who trains.
-- [ ] A range assignment started from the client: the string, the walk and the emote show on the client; picking her again
-      from the client stops it.
+- [ ] **The choice list on a client:** the client opens the Facilities tab: Assign on the Gym row opens (it no longer says
+      "Every piece of gym equipment is in use." on a client), and after a member the buttons list what the server would:
+      with the treadmill taken by another trainee Cardio is not offered, and a member who can't learn Cardio any more
+      doesn't get it. Pick one: the session starts and the client sees the message. If two players pick the last free piece
+      at once, the second gets "No free equipment trains what <name> can still learn." Her card on the client shows the
+      training line, and the Gym row's notes who trains.
+- [ ] **The messages on a client** read like the host's ("<name> finished a gym session: +15 Cardio.", "<name> stopped
+      training (hurt): +N ..."), in the client's own language.
+- [ ] A range assignment started from the client (Assign on the Range row opens there too): the string, the walk and the
+      emote show on the client; picking her again from the client stops it.
 - [ ] A client on the previous build (protocol 16) is told the versions differ.
 
 ## Round GY2 (2026-12-02): a skill per gym piece
