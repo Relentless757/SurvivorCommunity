@@ -1,7 +1,7 @@
 # Unreleased
 
 - **Punching bag:** the gym's third kind of equipment is here - a red bag on a steel stand, the mod's own model, one block
-  wide and two blocks tall. Pick it with **Gym Equipment** (hold Reload, Shape) after the weight bar, the bench press and
+  wide and three blocks tall. Pick it with **Gym Equipment** (hold Reload, Shape) after the weight bar, the bench press and
   the treadmill; it faces you when placed. It trains **Fighting and Cardio, half and half**, both in the gym's daily XP and
   on **Assign** (Both). A resident assigned to it stands in front of the bag or beside it, never behind the post while
   another side is free, and hits it with her melee weapon or bare hands without damaging it; your own hits damage it like
@@ -11,6 +11,14 @@
   back after three tries; if you changed her weapon pair meanwhile, she gets the pair's gun, and nothing when the pair has
   none. The bag **sways on its chains** when anyone hits it (a few degrees, away from the hit), and every player near it
   sees the same. Pick it up to move it.
+- **Punching bag, taller and new materials:** the bag now stands **three blocks tall** - the post is longer and the bag
+  hangs about half a block higher (from about 0.8 to 1.9 m), so you punch it at chest height. The stand is matte steel with
+  no shine, the bag looks like woven fabric up close, the tape round its middle has a slight sheen and the straps are
+  leather. **A bag placed with an earlier build** (two blocks tall) keeps its two blocks: it still works and counts, its
+  top just pokes about a third of a block into the cell above. To make it three blocks tall, **pick it up and place it
+  again** (repair it first: a damaged block can't be picked up). **Never place a new bag straight on top of an old one** -
+  the game now refuses that spot, because picking the old one up later would take the new one's bottom block with it and
+  leave its top behind. If two of your old bags already stand one on the other, **pick up the top one first**.
 - **Edit a facility's area:** the Lounge, Kitchen, Infirmary, Gym and Range rows of the Facilities tab have a small **Edit
   area** button. Standing in your home zone, press it to set which blocks count as that facility: a window with - and + for
   each side (shift-click: 5) shows the area's size and what it would count, and an outline in the world, seen through walls

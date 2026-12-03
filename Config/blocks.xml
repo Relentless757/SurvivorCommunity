@@ -3991,8 +3991,10 @@
 		</block>
 	</append>
 	<!-- Round PB1 (2026-12-03): the punching bag - SC's own model (Resources/SCPunchingBag.unity3d, prefab SC_PunchingBag, built
-	     by Tools/build_punchingbag_bundle.py): a red vinyl bag on a boom-arm stand, 0.97 x 1.88 x 0.74 m, standing in one cell
-	     two blocks high (MultiBlockDim 1,2,1; the model's origin is the bottom cell's floor middle, ModelOffset 0,0,0). One box
+	     by Tools/build_punchingbag_bundle.py): a red fabric bag on a boom-arm stand, 0.97 x 2.35 x 0.74 m, standing in one cell
+	     three blocks high (MultiBlockDim 1,3,1; the model's origin is the bottom cell's floor middle, ModelOffset 0,0,0). Round
+	     PB2 made it a block taller (it was 1.88 m in two cells): the post is longer, the bag the same, hung 0.47 m higher; a
+	     bag placed before PB2 keeps its two cells (BlockScPunchingBag: no new bag is placed straight on top of one). One box
 	     collider round the whole stand. Its front (the side you see the bag hang to the right of the post) faces the player who
 	     places it, square to the grid (Basic90: turned 45 degrees it would stick out of its cell). The Gym's third kind
 	     (GymBagBlocks: trains Fighting and Cardio half and half), placed with scGymEquipmentHelper (no recipe of its own).
@@ -4012,9 +4014,9 @@
 			<property name="MaxDamage" value="300" />
 			<property name="Model" value="#@modfolder:Resources/SCPunchingBag.unity3d?SC_PunchingBag" />
 			<property name="ModelOffset" value="0,0,0" />
-			<property name="MultiBlockDim" value="1,2,1" />
+			<property name="MultiBlockDim" value="1,3,1" />
 			<property name="DisplayType" value="blockMulti" />
-			<property name="TrainAim" value="-0.29,1.1,0" />
+			<property name="TrainAim" value="-0.29,1.57,0" />
 			<property name="WaterFlow" value="permitted" />
 			<property name="Path" value="solid" />
 			<property name="Place" value="TowardsPlacerInverted" />

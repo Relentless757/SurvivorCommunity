@@ -1599,7 +1599,7 @@ scUiFacAboutRation,UI,Menu,,,,"Rationing: tonight the community eats {0}% of its
 scGymEquipmentHelper,Block,Block,,,,Gym Equipment
 scGymEquipmentHelperDesc,Block,Block,,,,"A weight bar, a bench press, a treadmill or a punching bag. Inside your community's base, gym equipment makes a Gym (the Facilities tab): every resident at home trains each day - weights train Fighting, a treadmill trains Cardio, a punching bag trains both. Put it on your hotbar, hold Reload and pick Shape to choose a piece."
 scPunchingBag,Block,Block,,,,Punching Bag
-scPunchingBagDesc,Block,Block,,,,"A heavy bag on a steel stand, two blocks tall. Inside your community's base it is gym equipment that trains Fighting and Cardio, half each (the Facilities tab). A resident training at it never damages it; your own hits do. Make it from Gym Equipment: hold Reload and pick Shape."
+scPunchingBagDesc,Block,Block,,,,"A heavy bag on a steel stand, three blocks tall. Inside your community's base it is gym equipment that trains Fighting and Cardio, half each (the Facilities tab). A resident training at it never damages it; your own hits do. Make it from Gym Equipment: hold Reload and pick Shape."
 scRangeTargetHelper,Block,Block,,,,Range Targets
 scRangeTargetHelperDesc,Block,Block,,,,"A shooting range target or a target poster. Inside your community's base, a target with a clear lane in front of it makes a shooting Range (the Facilities tab). It faces you when placed. Put it on your hotbar, hold Reload and pick Shape to choose one."
 scFacKindGym1,UI,Menu,,,,1 weight station

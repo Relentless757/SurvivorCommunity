@@ -6875,19 +6875,26 @@ collection), `ScTraining.cs` (the timed session), `ScConfigAssign.cs` (five sett
   build reading it; the IL order of the hand-out, `Collect`'s string test, the draw's snapshots and `FinishBow`'s three tries;
   `scTrainBowNoAmmo`. It fails on AS1's build, and its review checks fail on the first AR1 build.
 
-## The punching bag (round PB1)
+## The punching bag (rounds PB1, PB2)
 
 Round PB1 (2026-12-03): the `scPunchingBag` block, the `gymbag` kind's first piece (GY2 and AS1 wrote its code paths ahead of
 it). No new Harmony target (274). Part 2 (the user's decisions on part 1, below): **protocol 18** (`NetPackageScBagHit`), a
 new last field in a member's `train=`, the icon a render of the model, 2048 maps, the bag's melee swap and its sway.
 
+Round PB2 (2026-12-03, the user's feedback on PB1 in game: "about 1 block taller", the stand "more rough so there isn't a
+shine", the bag "its own material layers to look like fabric", the tape "a bit of shine"): the block is **three cells high**
+(`MultiBlockDim 1,3,1`, `TrainAim -0.29,1.57,0`), its model's post 0.47 m longer with the bag, the boom arm and the hook
+moved up with it, and the model in three materials (the model's section below). A bag placed before PB2 keeps its two
+cells (below). `BlockScPunchingBag.CanPlaceBlockAt` is new; no network or Harmony change (protocol 18, 274 targets).
+
 - **The block** (`Config/blocks.xml`): `Extends decoEntityMetalMaster` minus its `RepairItems` and `CustomIcon`, as the console
   does (`CopyDroppedFrom` merges drops by name, so the master's `Fall` scrap pile and empty `Destroy` stay and its 10 scrap
   iron `Harvest` gives way to the bag's 4-8; `IsTerrainDecoration` comes along, as vanilla's gym pieces have it).
   `Class ScPunchingBag`; `Material Mmetal_cloth` (vanilla's clothes racks: metal's damage category, cloth's
-  `surface_category`, which picks the hit sound and particle) with `MaxDamage 300` (the treadmill's); `MultiBlockDim 1,2,1`
-  with `ModelOffset 0,0,0`, so the model's origin is the bottom (parent) cell's floor middle (`GetRotatedOffset` with an odd
-  footprint); the upper cell is a plain multi-block child with no model or collider of its own. `Place
+  `surface_category`, which picks the hit sound and particle) with `MaxDamage 300` (the treadmill's); `MultiBlockDim 1,3,1`
+  (round PB2; it was `1,2,1`) with `ModelOffset 0,0,0`, so the model's origin is the bottom (parent) cell's floor middle
+  (`GetRotatedOffset` with an odd footprint; the y dimension adds nothing); the upper cells are plain multi-block children
+  with no model or collider of their own. `Place
   TowardsPlacerInverted` turns the model's +Z (the bag to the right of the post as you face it) toward the placer;
   `AllowedRotations Basic90`, since a 45-degree turn would take the 0.97 x 0.74 m stand out of its cell. `CanPickup`, sounds
   `iron_misc_hvy_grab` / `_place` (vanilla's metal furniture helper's), `Collide movement,melee,bullet,arrow,rocket`,
@@ -6896,13 +6903,28 @@ new last field in a member's `train=`, the icon a render of the model, 2048 maps
   `icon_candidate_160.png`, which the bundle tool now copies there). No recipe: it is the fourth alternate of
   `scGymEquipmentHelper`, appended at the end so a held stack's `Meta` (the variant's index) keeps meaning the same piece.
 - **Where she stands** (`ScTraining.GymStand`): a block property `TrainAim` ("x,y,z", meters from the parent cell's floor
-  middle in the model's frame; the bag's is `-0.29,1.1,0`, the bag's middle on x and z at chest height) is read off the
+  middle in the model's frame; the bag's is `-0.29,1.57,0`, the bag's middle on x and z at chest height - round PB2 added the
+  model's 0.47 m lift to PB1's 1.1) is read off the
   parent (`AimOf`: `Properties.Values.TryGetValue`, `ParseAim`), turned by `shape.GetRotation(bv)`, and makes the point she
   faces (`AimPoint`, in place of the footprint's middle 0.6 m up). Her stand cell must also pass `AimSide`: the side's
   direction dotted with the turned aim above -0.05, so the post's side is out and the bag's side and the two flanks are in.
   Only when no such cell is free does the pick fall back to every side. The `NoReach` test is unchanged, and pieces with no
   `TrainAim` (the vanilla ones) pick and face exactly as before. `Footprint` still returns the parent's layer only (the
-  child sits above it), so a bag has four stand candidates.
+  children sit above it), so a bag has four stand candidates.
+- **Bags placed before round PB2** (vanilla 3.4, read from the decompile): a multi-block's children are added only when it is
+  placed (`OnBlockAdded` -> `MultiBlockArray.AddChilds`) or turned (`OnBlockValueChanged` on a rotation change); nothing
+  re-checks them on load (`OnBlockLoaded` skips children). So an old bag keeps its parent and ONE child (`parenty` -1), and
+  draws the new 2.35 m model from its parent: the top 0.35 m reaches into the cell above its two, which stays free (a block
+  placed there just meets the model). Its removal (`OnBlockRemoved` -> `RemoveChilds`, also when its child is the cell
+  destroyed: `RemoveParentBlock`) walks the NEW shape's offsets, (0,1,0) and (0,2,0), and sets each to air when that cell's
+  type is the bag's - the type alone, no `ischild` or parent check - with `_wasChild` true, so the cleared block's own
+  `OnBlockRemoved` never runs. A normal block at (0,2,0) is left alone; a punching bag's PARENT there (one bag standing
+  straight on another) is wiped without its children, which stay behind (inferred: invisible cells of the bag's type with
+  no model or collider). `BlockScPunchingBag.CanPlaceBlockAt` (after vanilla's own checks) refuses a new bag whose cell below
+  is an old bag's top (`OnOldBagTop`, pure: the bag's type, `ischild`, `parenty` -1, `parentx` and `parentz` 0; a three-high
+  bag's middle cell matches too, but nothing can be placed right above it: its top cell is there), logging once
+  (`punching-bag-on-old-bag`). Two old bags already stacked that way must be picked up top one first (TESTING, round PB2).
+  A damaged bag can't be picked up until repaired (vanilla's `ttRepairBeforePickup`).
 - **The rest was in place:** `KindOf("scPunchingBag")` is `gymbag` (prefix match; "Helper" names are rejected, so the helper is
   never a piece); the home scan skips `ischild` and counts the parent once; `GymPieces` filters by the facility area like
   any piece; a session at a bag sets `Trains = TrainBoth`, swings with melee or bare hands (`GymSwing`; part 2 swaps a gun
@@ -7111,9 +7133,9 @@ the driver's `icon_candidate_160.png` is only a rendered candidate. Known
 limits: the Standard shader has none of the game's `_MacroAO` world-light dimming, so the console may look a little bright
 in the dark, and it draws front faces only (the source is double-sided).
 
-## The punching bag's model (`Resources/SCPunchingBag.unity3d`, round PB1)
+## The punching bag's model (`Resources/SCPunchingBag.unity3d`, rounds PB1, PB2)
 
-The `scPunchingBag` block's model: a red vinyl bag on a boom-arm stand, made for this mod. The source is a binary glTF
+The `scPunchingBag` block's model: a red fabric bag on a boom-arm stand, made for this mod. The source is a binary glTF
 normalized to 1 m tall; it stays **outside the repo** (`--glb` or `SC_PUNCHINGBAG_GLB`), and the built bundle **is
 committed**. What is here: `Tools/build_punchingbag_bundle.py` (the driver; it imports the console driver's glTF reader, tag
 list, mesh checks and icon cut-out) and `art/punchingbag/BuildScPunchingBag.cs` (the Unity editor script).
@@ -7124,10 +7146,20 @@ list, mesh checks and icon cut-out) and `art/punchingbag/BuildScPunchingBag.cs` 
 
 It runs as the console's does (check no Unity has the project open first), with these differences:
 
-- **Scale 1.88:** 0.969 x 1.88 x 0.737 m, inside the 1 x 1 x 2 cells with 1.5 cm to spare on x. The half turn and the
-  importer's flip put the source's +x on Unity's -X: the bag hangs on -X (its middle at (-0.288, -0.011), 0.31 to 1.47 m
-  up), the post on +X. The editor script and the driver both check that only the bag has vertices between 0.45 and 1.25 m
-  and that they are all on -X, and the driver checks `TrainAim` in this tree's `blocks.xml` against the bag's middle (3 cm).
+- **Scale 1.88, then the lift (round PB2):** 0.969 x 1.88 x 0.737 m from the source; the post is then lengthened (below) to
+  0.969 x 2.35 x 0.737 m, inside the 1 x 1 x 3 cells with 1.5 cm to spare on x and 0.65 m above. The half turn and the
+  importer's flip put the source's +x on Unity's -X: the bag hangs on -X (its middle at (-0.288, -0.011), 0.78 to 1.94 m
+  up), the post on +X. The editor script and the driver both check that only the bag has vertices between 0.92 and 1.72 m
+  (PB1's 0.45 to 1.25 plus the lift) and that they are all on -X, and the driver checks `TrainAim` and `MultiBlockDim 1,3,1`
+  in this tree's `blocks.xml`: the aim against the bag's middle (3 cm) at a height on the bag.
+- **The lift (round PB2; `lift`, `CUT` 0.922 m, `LIFT` 0.47 m):** the user asked for the bag "about 1 block taller" and chose a
+  longer post with the same bag. The stand has no vertex between the lower brace's top (0.362 m) and the upper brace's bottom
+  (1.482 m): only the post's long faces (16 upright triangles of one part, the post and boom arm's shell, 0.093 to 1.876 m)
+  cross the cut there. Every stand vertex above it - the post's top, the boom arm, the upper braces and plates, the hook -
+  and the whole swing go up 0.47 m, so only those faces stretch (1.78 m of post becomes 2.25 m, x1.26 along the post; its
+  UVs stay, so its texture stretches as much: `preview_post.png`). The pivot goes up with the swing, to (-0.2893, 2.2242,
+  -0.0083); the swing's own shape (the pendulum's length) is unchanged. The driver refuses a cut with a stand vertex within
+  0.3 m of it, or crossed by more than one part, or by a face that is not upright.
 - **Double-sided:** the source's material is double-sided and Standard culls back faces, so the driver finds the open shells
   (connected parts, welded by position, with an edge only one triangle has: 36 of 51 parts, 1155 of 2501 triangles - the
   straps, the tape's end, the plates, the tube ends, the bolt heads, some chain links) and adds a copy of each with its
@@ -7138,21 +7170,52 @@ It runs as the console's does (check no Unity has the project open first), with 
   below 1.765 m: the bag, the four straps and tabs, the tape, the chain links and shackles and the ring (23 parts, 1768 of
   the 2501 source triangles; 2278 with their flipped copies). The hook (up to 1.781 m), the boom arm, the braces, the post,
   the plates, bolts, base and feet stay in the stand (1378 triangles). The pivot is the ring's top in its middle, (-0.2893,
-  1.7542, -0.0083), where it hangs on the hook under the boom arm's end. `PunchingBagSwing.obj` holds the swing's vertices
-  relative to the pivot and names it in a `# pivot x y z` line, which the editor script reads to place `Swing`. Both the
-  editor script and the driver check the split: no stand vertex between 0.45 and 1.25 m, every swing vertex on -X, the two
-  meshes' triangles adding up to 3656, their union the scaled model, `Swing` a child of the root at the pivot with no turn,
-  the LODGroup holding both renderers. One material for both.
+  1.7542, -0.0083) before the lift, where it hangs on the hook under the boom arm's end. The swing's files (round PB2: three,
+  `PunchingBagSwing_Fabric.obj`, `_Leather.obj`, `_Metal.obj`; PB1's one `PunchingBagSwing.obj` is deleted from the project
+  if found) hold its vertices relative to the pivot and name it in a `# pivot x y z` line, which the editor script reads to
+  place `Swing` (all three must agree). Both the editor script and the driver check the split: no stand vertex between 0.92
+  and 1.72 m, every swing vertex on -X, the two meshes' triangles adding up to 3656, their union the scaled, lifted model,
+  `Swing` a child of the root at the pivot with no turn, the LODGroup holding both renderers.
+- **Three materials (round PB2; `classify`, `label_map`, `material_maps`):** each triangle is Fabric (the hanging part with
+  the most triangles: the bag's body and top cap, 670 triangles; the tape is painted on its texture, not a part), Leather
+  (the hanging UV islands other than the bag's that start below the bag's top and are taller than 0.12 m: the four straps,
+  145 source triangles, 290 with their flipped copies, 17.5 cm tall; the D-rings and other bits beside them are 7.4 cm or
+  less, and the chains, up to 13 cm, start above the bag's top) or Metal (the rest: the whole stand, the hook, chains,
+  shackles, D-rings and ring). The stand's mesh is one submesh (Metal); the swing's three (Fabric 670, Leather 290, Metal
+  1318 triangles), which the editor script joins from the three files (`CombineMeshes`, `mergeSubMeshes` false; saved as
+  `PunchingBagSwing.asset`), in that order. `preview_partmap.png` and `preview_partmap_top.png` draw each material in one
+  flat color (Metal blue, Fabric red, Leather yellow). All three are Standard and share `_d`, `_n` and `_ms` (2048):
+  - **Metal** (`SC_PunchingBag_Metal`): the mask map's metal texels as the source had them (glTF's blue metallic, 1 - green
+    roughness), `_GlossMapScale` 0.25 (`METAL_GLOSS`): its smoothness, 0.33 to 0.45 at the median, becomes 0.08 to 0.11 -
+    no shine.
+  - **Fabric** (`SC_PunchingBag_Fabric`): the bag's texels get metallic 0 and smoothness 0.13 (`FABRIC_SMOOTH`), the tape's
+    0.5 (`TAPE_SMOOTH`), each plus 0.3 x the source's departure from its median there (its wear); `_GlossMapScale` 1. The
+    tape is the bag's light gray texels (saturation under 0.3, value over 0.4; closed and opened 7 and 5 pixels, blurred
+    1.5), about 18% of the bag's texels. On the detail slot (`_DETAIL_MULX2`, the first UV set): `PunchingBag_weave_n.png`,
+    a procedural tileable plain weave (512, 32 threads each way, over and under by turns, fibers along each; seeded, so the
+    same each build) at `_DetailNormalMapScale` 0.6, tiled 16 per UV unit (`_DetailAlbedoMap`'s scale, which the shader
+    uses for both detail maps; no detail albedo is set, so the shader's gray default leaves the color as it is). The bag's
+    UVs run 1.99 m per unit both ways (measured: u and v within 7%, square), so a thread is 3.9 mm on the bag.
+    `PunchingBag_fabricmask.png` (1024, its alpha 1 on the fabric and 0 on the tape and everywhere else) is `_DetailMask`,
+    so the tape stays smooth.
+  - **Leather** (`SC_PunchingBag_Leather`): the straps' texels get metallic 0 and smoothness 0.25 (`LEATHER_SMOOTH`, plus
+    their wear), `_GlossMapScale` 1.
+  The label map is the triangles drawn in UV space (metal first, then leather, the fabric last: where a tiny metal sliver's
+  island touches the bag's, the bag wins), spread 8 pixels into the padding so the mips keep each value. Texels outside
+  every island keep the source's values.
 - **Maps at 2048** (part 2; `MAP_SIZE`, or `--map-size`): the source's own size, so nothing is resampled; the editor script's
-  `maxTextureSize` is 8192 so Unity never shrinks them. The bundle grew from 2.3 MB to 7.1 MB. The console's driver is
-  unchanged (its maps stay 1024).
-- **One BoxCollider** round the whole model at rest (centered at 0.94 m, 0.969 x 1.88 x 0.737), on the `Collision` child: it fills
-  most of both cells, so melee, bullets and movement stop at the stand, and a trainee's swings at the bag land on it. It
-  stays put while the bag sways.
+  `maxTextureSize` is 8192 so Unity never shrinks them. The bundle grew from 2.3 MB to 7.1 MB (round PB2's weave and fabric
+  mask add little: 6.96 MB). The console's driver is unchanged (its maps stay 1024).
+- **One BoxCollider** round the whole model at rest (centered at 1.175 m, 0.969 x 2.35 x 0.737; PB1's was 1.88 high), on the
+  `Collision` child: it fills most of the three cells' lower 2.35 m, so melee, bullets and movement stop at the stand, and a
+  trainee's swings at the bag land on it. It stays put while the bag sways.
 - **Pictures:** `preview_front34.png`, `preview_front.png`, `preview_side.png`, `preview_back34.png`, `preview_top.png`,
   `preview_straps_back.png` (the open straps from behind), the split's proof - `preview_split_stand.png` (the stand alone),
   `preview_split_swing.png` (the swing alone) and `preview_split_tilt_front.png` / `preview_split_tilt_side.png` (the swing
-  turned 12 degrees about the pivot) - and `icon_candidate_160.png` next to the .glb (`--pictures` elsewhere). The icon is
-  copied to `UIAtlases/ItemIconAtlas/scPunchingBag.png` with the bundle (part 2: the block's icon is this render).
+  turned 12 degrees about the pivot), round PB2's `preview_post.png` (the lengthened post), `preview_closeup_bag.png`,
+  `preview_closeup_weave.png` and `preview_closeup_post.png` (the materials at 0.85 m and 0.4 m under a lamp beside the
+  camera, so a shine shows where there is one) and the part maps - and `icon_candidate_160.png` next to the .glb
+  (`--pictures` elsewhere). The icon is copied to `UIAtlases/ItemIconAtlas/scPunchingBag.png` with the bundle (part 2: the
+  block's icon is this render; round PB2 re-rendered it from the taller model).
 
 Known limits are the console's: no `_MacroAO` dimming, so it may look a little bright in the dark.

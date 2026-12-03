@@ -137,6 +137,67 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round PB2 (2026-12-03): the punching bag a block taller, matte steel and a fabric bag
+
+Why: the user's feedback on PB1 in game - "Punching bag should be about 1 block taller. its material should also be more rough
+so there isn't a shine. The punching bag itself needs its own material layers to look like fabric, and for the tape to have a
+bit of shine." The user chose a longer post with the same bag. Now `scPunchingBag` is **three blocks high** (`MultiBlockDim
+1,3,1`; it was 1,2,1): the model's post is 0.47 m longer (2.35 m in all; it was 1.88), and the boom arm, the hook and the
+whole hanging assembly moved up with it - the bag hangs from 0.78 to 1.94 m (it was 0.31 to 1.47), the sway's pivot is 0.47 m
+higher, `TrainAim` is `-0.29,1.57,0`. The base and the bag keep their sizes. Three materials: the stand, hook, chains and rings
+**Metal** (the source's metallic, its smoothness scaled to 0.25: matte), the bag **Fabric** (no metallic, smoothness about 0.13,
+a woven detail normal map; the tape on it about 0.5, no weave) and the straps **Leather** (about 0.25). The icon is a new render.
+A bag placed before PB2 keeps its two cells, and a new bag can't be placed straight on top of one (`BlockScPunchingBag`).
+Built on branch `pb2` (from `port-3.4` caa4f9c7), DLL 5d1ecefe (`5d1ecefe779cf8858d4497954225801f`); **not deployed**. Protocol **18** (unchanged); no Harmony
+change: 274 targets. Checked offline (`pb2h`: the bundle's lift, submeshes, materials and maps, the block's 1,3,1 and the
+guard). The build's pictures (`preview_*.png`, next to the .glb) show the model; **what only the game can show:** its height
+and fit, the materials under the game's lights, the sway, a trainee's facing and swings, and old bags.
+
+**Single player** (a save with a home and a resident; F1 console; `sc give mats 30`)
+- [ ] **Three blocks tall:** in a room with exactly three blocks of air between floor and ceiling, place a bag from Gym
+      Equipment (the fourth shape): it fits, the boom arm's top about two thirds of the way up the third block, nothing in
+      the ceiling. The bag's bottom is about knee high and its top a little above your eyes; its middle is at your chest.
+      The post has no gap, no step and no seam where it was lengthened, and the braces at its foot and under the boom arm
+      look as before (only the post is longer). The base still fits its one cell.
+- [ ] **Two blocks of room refuse it:** under a ceiling two blocks up the bag won't place, nor where any of the three
+      cells is taken.
+- [ ] **The materials up close**, in daylight and again at night under your flashlight, standing where you would punch it:
+      the stand's steel is matte - no bright streak sliding along the post as you move (the scratches and worn edges painted
+      on it stay); the chains, shackles and rings are dull too. The bag shows a fine woven texture, like canvas, that fades
+      smoothly as you step back (no shimmer, no moving lines at 2 to 6 m); the tape round its middle has a soft sheen as you
+      walk round it that the fabric doesn't; the straps are dull leather. Compare a vanilla metal block nearby: the stand is
+      no shinier.
+- [ ] **The sway at the new pivot:** punch the bag and hit it with a club: it swings from the hook under the boom arm's end,
+      away from you, a few degrees; the ring stays on the hook, the chains stay on the ring and the straps; still again in
+      about two seconds; the stand never moves.
+- [ ] **A trainee:** assign a resident (Gym, Assign): she stands in front of the bag or beside it (not behind the post), her
+      head turned to the bag's middle (not over or under it), and her swings land on the bag and sway it; it takes no damage
+      from her. A gun-holder swaps to her melee weapon at it and gets the gun back at the end, as in round PB1.
+- [ ] **All three blocks:** hit the post low, in the middle and high (the third block: the boom arm and the hook): each hit
+      damages it and sways the bag. Pick it up: one Punching Bag comes back and all three blocks are gone; place it again.
+- [ ] The inventory icon shows the taller bag.
+
+**A bag placed with PB1's build** (only on a save where you placed one before this build; that save is the only place one
+can come from). What the game does with it (from the game's code): it keeps its two blocks; it now draws 2.35 m tall from its
+bottom block, so its top 0.35 m pokes into the block above, which stays free (a block placed there just meets the model);
+picking it up clears its own two blocks and the block above only when that block is another punching bag's bottom block.
+- [ ] Load the save: the old bag stands, draws taller (its boom arm in the block above), counts in the Gym, trains a resident
+      and sways. The advice to check: **pick it up and place it again** to make it three blocks tall - repair it first if it is
+      damaged (the game says "repair before pickup"). Do it: one Punching Bag back, its two blocks gone, and a block you had
+      put in the cell above it is still there.
+- [ ] **The guard:** before picking it up, try to place a new bag straight on top of the old one (on its upper block): it is
+      refused, and the log says once "punching bag: not placed at ..., straight on top of a bag placed before round PB2 (two
+      blocks high)". One block to the side it places.
+- [ ] **Two old bags stacked** (only if you stacked one on another with PB1's build): **pick up the top one first**, then the
+      lower one: both come back and nothing is left (walk through both spots, place a block in each of the four cells). Picking
+      the lower one first would wipe the upper one's bottom block and leave its top as a block you can't see - don't, unless
+      you want to see that happen (then placing a block in that cell fails: it is taken).
+
+**Multiplayer** (a dedicated server and a client on this build)
+- [ ] The client places a bag: it is three blocks tall on the server's other clients too, and its sway (from the client's hits
+      and a trainee's swings) looks the same on both clients, from the new pivot. The client is refused the spot on top of an
+      old bag as well.
+
 ## Round PB1 (2026-12-03): the punching bag
 
 Why: the Gym's third kind of equipment (`GymBagBlocks`, train both half and half) had its code since rounds GY2 and AS1 but
@@ -163,13 +224,14 @@ the collider, the hit sounds, the sway, the trainee's spot, swap and swings, and
 with no melee weapon; F1 console; `sc give mats 30`)
 - [ ] **Place it:** craft Gym Equipment at a workbench, put it on the hotbar, hold Reload and pick Shape: the fourth shape
       is "Punching Bag", its icon a picture of the bag on its stand (the first three are still the weight bar, the bench
-      press and the treadmill). Place it on flat ground: it stands two blocks tall, the bag hanging to the right of the post
-      as you face it, nothing sticking out of its cell. R turns it a quarter turn at a time (no 45-degree turn). It will not
-      go where the block above is taken. Place one on a slope and one on a wooden floor: it stands on both.
+      press and the treadmill). Place it on flat ground: it stands three blocks tall (round PB2; two in PB1), the bag
+      hanging to the right of the post as you face it, nothing sticking out of its cell. R turns it a quarter turn at a time
+      (no 45-degree turn). It will not go where a block above is taken. Place one on a slope and one on a wooden floor: it
+      stands on both.
 - [ ] **Its look:** walk around it: the straps on the bag's top, the tape's loose end and the base plates show from both
-      sides (no holes from behind); the bag is red, the stand gray steel, not too shiny. Up close the leather's creases,
-      the tape and the stand's scratches are sharp (2048 maps), not blurry. The icon in the inventory and the shape menu is
-      readable at slot size.
+      sides (no holes from behind); the bag is red, the stand gray steel, not shiny (round PB2: matte). Up close the
+      bag's weave, the tape and the stand's scratches are sharp (2048 maps), not blurry. The icon in the inventory and the
+      shape menu is readable at slot size.
 - [ ] **It counts:** in the base, the Gym row counts it (a bag alone: "Level 1, +1 Fighting, +1 Cardio XP a day"); `sc
       facility pieces` lists it as `gymbag` once; `sc facility` shows "(0 strength, 0 cardio, 1 bag)". The checklist panel
       beside it ends with "Punching bags train Fighting and Cardio" in full, and the tab's About names punching bags.
@@ -204,13 +266,14 @@ with no melee weapon; F1 console; `sc give mats 30`)
       sight there (arms down) for the whole session. At the range her gun is up while she shoots. If a gun shows at the
       weights or the treadmill, `sc xnpc <name>` names why (an enemy in her sight range, an empty magazine she is loading, an
       attack or revenge target) - write the reason down.
-- [ ] **Your hits:** punch it and hit it with a club, at the bag and at the post, low and high (the upper block too): each
+- [ ] **Your hits:** punch it and hit it with a club, at the bag and at the post, low and high (the upper blocks too): each
       hit damages it, and every hit, the post's too, sounds like cloth (the block's material is `Mmetal_cloth`). Each hit
       sways the bag away from you - a harder hit a little more - and a hit on the post sways the bag too. Shoot it and
       put an arrow in it: each makes a small sway. Bullets and arrows stop on it; you can't walk through it. Hit it many times
       fast: the swing grows but stays small (never more than 8 degrees).
-- [ ] **Pick it up:** hold E on it, Pick up: a Punching Bag goes into your inventory and both blocks are gone. If a resident
-      was training at it, her session ends "gone" and pays what she did. Place it again: it counts again and hangs straight.
+- [ ] **Pick it up:** hold E on it, Pick up: a Punching Bag goes into your inventory and all its blocks are gone. If a
+      resident was training at it, her session ends "gone" and pays what she did. Place it again: it counts again and hangs
+      straight.
 - [ ] **Far away and back:** hit it, walk 200 m away and come back: it hangs straight (no frozen tilt).
 - [ ] **The rollover:** a weight bar, a treadmill and a bag at level 3: `sc day` gives "+3 Fighting, +3 Cardio XP each".
 - [ ] **Sounds of three older blocks** (fixed this round: they named `metal_grab` and `metal_place`, which 3.4 does not have, so

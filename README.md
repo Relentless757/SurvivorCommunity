@@ -687,11 +687,14 @@ Weight bars and bench presses train **Fighting**; treadmills train **Cardio**; p
 - **Gym Equipment:** craft it at a workbench (8 forged iron, 4 metal pipes, 4 springs) and pick a weight bar, a bench press,
   a treadmill or a punching bag as you place it. The ones you find in a building count too, once the building is inside the
   base.
-- **The punching bag** is the mod's own: a red bag on a steel stand, one block wide and two blocks tall. It faces you when
-  placed and turns a quarter turn at a time. A resident training at it never damages it; your hits (and zombies') do, as on
-  any block. It **sways on its chains** when hit - your punches and swings, a resident's, and a little for bullets and
-  arrows - a few degrees away from the hit, still again in about two seconds; every player nearby sees it. Pick it up to
-  move it.
+- **The punching bag** is the mod's own: a red fabric bag, taped round the middle, on a matte steel stand, one block wide
+  and three blocks tall (it needs three free cells; the bag hangs from about 0.8 to 1.9 m). It faces you when placed and
+  turns a quarter turn at a time. A bag placed with an earlier build stays two blocks tall (its top pokes a little into the
+  cell above, which stays free): pick it up (repair it first) and place it again to make it three, and never place a new
+  bag straight on top of an old one (the game refuses that spot; see the changelog). A resident training at it never
+  damages it; your hits (and zombies') do, as on any block. It **sways on its chains** when hit - your punches and swings,
+  a resident's, and a little for bullets and arrows - a few degrees away from the hit, still again in about two seconds;
+  every player nearby sees it. Pick it up to move it.
 - **The gym's reach:** the equipment within **5 blocks** of a piece (sideways, a square) and **2 blocks** up or down counts
   together. Only the best gym counts; the tab names the pieces too far away. **Edit area** sets it by hand (A facility's
   area, below).
