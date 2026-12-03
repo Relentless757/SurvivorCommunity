@@ -663,11 +663,12 @@ A **medicine cabinet** in the base makes the community's **infirmary**, the **In
   well, the most hurt first, one to a bed (one much more hurt takes a less hurt one's bed). She gets up for a fight near her,
   a base attack, a talk, an order or a job (watch, a work shift, a run), or when her bed is broken or picked up; at dusk
   everyone gets up and goes to bed as usual, and the next day she lies down again. Drying out alone doesn't put her in a bed.
+  A badly hurt member who carries a bandage or a first aid kit uses it first and lies down after.
   She lies the way residents sleep at night, so this needs 0-XNPCCore 3.4 (without its sleep posture nobody lies down and the
   rest of the infirmary works). `InfirmaryPatients` turns it off.
 - **Rounds:** every **3 game hours** a medic at home walks to each patient's bed, faces her and checks on her. After **Treat
   everyone** a medic sees each treated patient while she stays in bed, using a medical item of her own on her when she has
-  one.
+  one and the patient is missing health (a patient only sick, at full health, gets the check and nothing is used).
 - **Comfort:** a patient whose bed has a **clean curtain** within 2 blocks is happier (+5 mood) while she lies there.
 
 ### The gym
