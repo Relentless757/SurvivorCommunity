@@ -646,20 +646,7 @@ namespace SurvivorCommunity
             bool working = e.Buffs.GetCustomVar("medicalRegHealthAmount") > 0f;    // an item is already working
             bool member = ScXnpc.IsCommunity(e);                                    // round k2's rules: members and stand-ins
 
-            string pick = null;
-            if (low && !working)
-            {
-                int missing = max - e.Health;
-                // round k2: low enough, the kit first whatever she is missing (a first aid bandage's 30 is gone in two hits)
-                bool kitFirst = missing >= KitWorthMissing || (member && e.Health < max * KitFirstBelow);
-                if (kitFirst && Count(e, "medicalFirstAidKit") > 0) pick = "medicalFirstAidKit";
-                else if (Count(e, "medicalFirstAidBandage") > 0) pick = "medicalFirstAidBandage";
-                else if (Count(e, "medicalFirstAidKit") > 0) pick = "medicalFirstAidKit";
-                // round U4 (D9): with no first aid kit or bandage left, a member's painkillers - her last resort
-                else if (member && ScConfig.MedicPainkillers && Count(e, Painkillers) > 0) pick = Painkillers;
-            }
-            // round hr1: no cloth bandage for a bleed in a last stand (a heal item stops it too; the kit comes first below KitFirstBelow)
-            if (pick == null && bleeding && (low || !InFight(e))) pick = FirstCarried(e, member && ScPosture.InStand(e) ? BleedItemsInStand : BleedItems);
+            string pick = PickItem(e, max, low, bleeding, working, member);    // round FA2b: the pick on its own, shared with WouldTreatSelf
             if (pick == null) { ClearWait(e.entityId); return; }
             // round md2: no item is spent while the animation cannot play - she is down, her ragdoll or get-up still runs, she is
             // seated, her hand is switching, or it is stowed (a talk, a station, loot) and has not been drawn in StowWaitSeconds (then
@@ -698,6 +685,52 @@ namespace SurvivorCommunity
                 ScLog.Verbose("medic: " + e.entityId + " is bleeding - " + pick);
             }
         }
+
+        // ---- round FA2b (the Fable review's M1): TryHeal's pick on its own, and whether she heals herself now or soon ----
+
+        /// <summary>
+        /// TryHeal's pick, moved here unchanged by round FA2b so WouldTreatSelf asks the same rule: low with nothing working, the kit
+        /// first when she misses KitWorthMissing (or a member under KitFirstBelow), else a first aid bandage, a kit, a member's
+        /// painkillers; then a bleed's cheapest stopper (low, or out of a fight; no cloth bandage in a last stand). Null: nothing.
+        /// </summary>
+        private static string PickItem(EntityAlive e, int max, bool low, bool bleeding, bool working, bool member)
+        {
+            string pick = null;
+            if (low && !working)
+            {
+                int missing = max - e.Health;
+                // round k2: low enough, the kit first whatever she is missing (a first aid bandage's 30 is gone in two hits)
+                bool kitFirst = missing >= KitWorthMissing || (member && e.Health < max * KitFirstBelow);
+                if (kitFirst && Count(e, "medicalFirstAidKit") > 0) pick = "medicalFirstAidKit";
+                else if (Count(e, "medicalFirstAidBandage") > 0) pick = "medicalFirstAidBandage";
+                else if (Count(e, "medicalFirstAidKit") > 0) pick = "medicalFirstAidKit";
+                // round U4 (D9): with no first aid kit or bandage left, a member's painkillers - her last resort
+                else if (member && ScConfig.MedicPainkillers && Count(e, Painkillers) > 0) pick = Painkillers;
+            }
+            // round hr1: no cloth bandage for a bleed in a last stand (a heal item stops it too; the kit comes first below KitFirstBelow)
+            if (pick == null && bleeding && (low || !InFight(e))) pick = FirstCarried(e, member && ScPosture.InStand(e) ? BleedItemsInStand : BleedItems);
+            return pick;
+        }
+
+        /// <summary>
+        /// Round FA2b: she heals herself now or soon - a use is running, or she is at or below HealBelow (or bleeding) and carries
+        /// what TryHeal would use (an item still working counts as done: she uses the next one after it). ScPatients reads it as
+        /// "healing herself": 0-XNPCCore's lying posture sets SdcsAnimBusy, which holds every TryHeal (xnpcBusyWaits), so a patient
+        /// heals first and lies down after. A read, main thread.
+        /// </summary>
+        internal static bool WouldTreatSelf(EntityAlive e)
+        {
+            if (e == null || e.Buffs == null || e.IsDead()) return false;
+            if (uses.ContainsKey(e.entityId)) return true;
+            int max = e.GetMaxHealth();
+            if (max <= 0) return false;
+            bool low = e.Health <= max * HealBelow;
+            bool bleeding = e.Buffs.HasBuff(BleedBuff);
+            if (!low && !bleeding) return false;
+            return PickItem(e, max, low, bleeding, false, ScXnpc.IsCommunity(e)) != null;
+        }
+
+        // ---- (end of round FA2b) ----
 
         /// <summary>
         /// Round md2 (final check R28-m2): an awake enemy after her within a held wait's reach (MedicSafeDistance + the back-off's

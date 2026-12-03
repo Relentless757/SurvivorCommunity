@@ -13,7 +13,7 @@ namespace SurvivorCommunity
     /// from ScTicker in each community's pass, right after the night lease. Nothing here is saved.
     ///
     /// Patients. By day, a sick or injured member at home who is free (no watch, work shift, talk, run, follow, order, fight, defense
-    /// or retreat; not down, not reviving anyone, not healing herself) gets an Infirmary bed in the site (ScInfirmary.SiteBeds): one
+    /// or retreat; not down, not reviving anyone, not healing herself nor about to) gets an Infirmary bed in the site (ScInfirmary.SiteBeds): one
     /// patient per bed, the most hurt first (the lowest health, then the injured before the only sick, then the member id); one
     /// clearly more hurt (PreemptMargin) takes the bed of the least hurt. She walks to the floor beside it (ScPatient, 3.78: the
     /// ReviveSC walk at her walking pace) and lies down through ScPatientPose (0-XNPCCore's sleep posture) until she is healed or
@@ -26,10 +26,16 @@ namespace SurvivorCommunity
     ///
     /// Rounds. Every InfirmaryRoundHours (game hours; the first as soon as someone lies down) a free medic at home (the Medicine
     /// specialty, not squeamish, not a patient, above ReviveMedicMinHealth) walks to each lying patient's bedside, nearest first
-    /// (ScRounds, 3.77), faces her and plays 0-XNPCCore's bandage motion with its display prop, nothing used up (ScPatientPose.Check).
+    /// (ScRounds, 3.776), faces her and plays 0-XNPCCore's bandage motion with its display prop, nothing used up (ScPatientPose.Check).
     /// Treat everyone keeps its bookkeeping exactly as before and then sends a round of its own (OnTreatEveryone): each treated
     /// patient lying down stays in bed until the medic has been to her, and the medic uses an item of her own on her through
-    /// 0-XNPCCore's public SdcsMedic.Begin (LowHealth, the cheapest that fits), or a plain check with none. With no medic they get up.
+    /// 0-XNPCCore's public SdcsMedic.Begin (LowHealth, the cheapest that fits), or a plain check with none (or with less than
+    /// TreatMinMissing health missing). With no medic they get up.
+    ///
+    /// Round FA2b fix (the Fable review): the lying posture's clips set SdcsAnimBusy, which holds every TryHeal, so one who would heal
+    /// herself (ScMedic.WouldTreatSelf) does that first; every hold is stamped each pass and lapses StaleSeconds after the tick stops;
+    /// a fault in one patient's pass lets her go; a lying patient taken away from her spot gets up; a bed with no floor beside it
+    /// waits BedBlockSeconds while the next nearest is tried; a fight near her walk backs off ThreatRetrySeconds, logged once.
     ///
     /// Comfort (decision 32, the mood half): a patient lying in a bed with a clean curtain within CurtainCells blocks feels
     /// InfirmaryCurtainMood better (MoodTerm, ScMorale).
@@ -47,6 +53,13 @@ namespace SurvivorCommunity
         public const float RoundReachXZ = 2.2f, RoundReachDy = 1.5f, CheckSeconds = 5f, RoundMaxSeconds = 300f;
         /// <summary>No free medic for a round that is due: asked again this many world ticks later (10 game minutes).</summary>
         public const ulong NoMedicTicks = 166;
+        /// <summary>
+        /// Round FA2b fix (the Fable review): the retry after her own heal and after a fight near her walk, the drift that ends a
+        /// lie-down, how old a hold's stamp may be (the tick stopped), the curtain's re-check, a floorless bed's pause, and the least
+        /// missing health a Treat everyone visit spends an item on.
+        /// </summary>
+        public const float HealRetrySeconds = 20f, ThreatRetrySeconds = 120f, LyingDriftMeters = 2.5f, StaleSeconds = 5f, CurtainCheckSeconds = 5f, BedBlockSeconds = 120f;
+        public const int TreatMinMissing = 5;
 
         /// <summary>One patient: the bed and the floor beside it, and where she is in it.</summary>
         internal sealed class Patient
@@ -58,6 +71,8 @@ namespace SurvivorCommunity
             public bool Lying, Curtain, TreatWait, Injured, Sick;
             public float Since, LaidAt, GainAt, Best = float.MaxValue, TreatSince;
             public float Ratio;
+            public float Stamp, CurtainAt;                 // round FA2b fix: the last pass that kept her; the curtain's next re-check
+            public List<(int x, int z)> Cells;             // round FA2b fix: the bed's cells, for that re-check
         }
 
         /// <summary>One community's round: the medic, the beds still to visit (member ids, nearest first) and the visit now.</summary>
@@ -70,6 +85,7 @@ namespace SurvivorCommunity
             public float StartedAt, VisitGainAt, VisitBest = float.MaxValue, CheckUntil;
             public string LastNoMedic = "";
             public int Done;
+            public float Stamp;                            // round FA2b fix: the last pass that saw this round
         }
 
         private static readonly Dictionary<int, Patient> held = new Dictionary<int, Patient>();
@@ -79,12 +95,23 @@ namespace SurvivorCommunity
         private static readonly List<Entity> scratch = new List<Entity>();
         private static int laid, released, sweeps, roundsDone, visits;
         private static string lastOff = "";
+        // round FA2b fix (the Fable review): every round's medic, kept with rounds (MedicRound copies the rows only for one); the members a
+        // fight near their walk let go this cycle (logged once until they lie down); the beds with no free floor beside them, until when
+        private static readonly HashSet<int> medics = new HashSet<int>();
+        private static readonly HashSet<int> quiet = new HashSet<int>();
+        private static readonly Dictionary<Vector3i, float> badBeds = new Dictionary<Vector3i, float>();
+
+        /// <summary>Round FA2b fix: the clock holds are stamped and read with (Time.time; the harness sets its own).</summary>
+        internal static Func<float> Clock = () => Time.time;
 
         public static void Reset()
         {
             held.Clear();
             retryAt.Clear();
             rounds.ForEach((cid, r) => { r.NextAt = 0; r.Medic = -1; r.Queue.Clear(); r.Treat = r.Checking = false; r.Done = 0; r.LastNoMedic = ""; });
+            medics.Clear();
+            quiet.Clear();
+            badBeds.Clear();
             laid = released = sweeps = roundsDone = visits = 0;
             lastOff = "";
             ScPatientPose.Reset();
@@ -93,33 +120,54 @@ namespace SurvivorCommunity
         /// <summary>The body is gone (ScLooks.Forget): her record goes, with no get-up (a body loaded again is swept).</summary>
         public static void Forget(int entityId)
         {
+            Patient p;
+            bool mood = held.TryGetValue(entityId, out p) && p.Lying && p.Curtain;
             held.Remove(entityId);
             retryAt.Remove(entityId);
+            quiet.Remove(entityId);
             foreach (KeyValuePair<int, Round> kv in rounds.Rows())
             {
                 Round r = kv.Value;
                 r.Queue.Remove(entityId);
-                if (r.Medic == entityId) { r.Medic = -1; r.Queue.Clear(); r.Checking = false; }
+                if (r.Medic == entityId) { SetMedic(r, -1); r.Queue.Clear(); r.Checking = false; }
+            }
+            // round FA2b fix (review nit): her curtain's mood goes with her now, not at the next recompute
+            if (mood && ScConfig.InfirmaryCurtainMood > 0 && ScRegistry.Loaded)
+            {
+                try { using (ScRegistry.Use(p.Cid)) ScMorale.Recompute(); }
+                catch (Exception e) { ScLog.Once("patients-forget-mood", e); }
             }
         }
 
         // ------------------------------------------------------------------ reads (the UAI, ScSleep, ScSocial, ScInvestigate, the ticker) ----
 
-        /// <summary>She is a patient now: walking to her Infirmary bed or lying in it. A pure read.</summary>
-        public static bool Held(EntityAlive npc) { return npc != null && held.ContainsKey(npc.entityId); }
+        /// <summary>
+        /// She is a patient now: walking to her Infirmary bed or lying in it, and a pass kept her within StaleSeconds (round FA2b fix:
+        /// a hold never outlives the tick). A pure read.
+        /// </summary>
+        public static bool Held(EntityAlive npc) { Patient p; return npc != null && held.TryGetValue(npc.entityId, out p) && LiveHold(p); }
 
-        /// <summary>A patient (walking or lying) or the medic of a round: the watchdog leaves her be (the ticker).</summary>
-        public static bool SkipsWatchdog(int entityId) { return held.ContainsKey(entityId) || MedicRound(entityId) != null; }
+        /// <summary>A patient (walking or lying) or the medic of a round, both live: the watchdog leaves her be (the ticker).</summary>
+        public static bool SkipsWatchdog(int entityId) { Patient p; return (held.TryGetValue(entityId, out p) && LiveHold(p)) || MedicRound(entityId) != null; }
 
-        /// <summary>ScPatient's walk (UAITaskPatientSC): the floor beside her bed while she walks; false while she lies or 0-XNPCCore steps her.</summary>
+        /// <summary>Round FA2b fix (review m3): a pass stamped this hold within StaleSeconds.</summary>
+        private static bool LiveHold(Patient p) { return p != null && Clock() - p.Stamp <= StaleSeconds; }
+
+        /// <summary>Round FA2b fix: a pass saw this round within StaleSeconds.</summary>
+        private static bool LiveRound(Round r) { return r != null && Clock() - r.Stamp <= StaleSeconds; }
+
+        /// <summary>
+        /// ScPatient's walk (UAITaskPatientSC): the floor beside her bed; handsOff while 0-XNPCCore's posture runs on her (round FA2b
+        /// fix: its own flag only - a lying record with no posture under it is the ticker's to let go).
+        /// </summary>
         public static bool WalkSpot(EntityAlive npc, out Vector3 spot, out bool handsOff)
         {
             spot = Vector3.zero;
             handsOff = false;
             Patient p;
-            if (npc == null || !held.TryGetValue(npc.entityId, out p)) return false;
+            if (npc == null || !held.TryGetValue(npc.entityId, out p) || !LiveHold(p)) return false;
             spot = p.Spot;
-            handsOff = p.Lying || ScPatientPose.Running(npc);
+            handsOff = ScPatientPose.Running(npc);
             return true;
         }
 
@@ -145,16 +193,24 @@ namespace SurvivorCommunity
 
         private static Round MedicRound(int entityId)
         {
-            if (entityId < 0) return null;
-            foreach (KeyValuePair<int, Round> kv in rounds.Rows()) if (kv.Value.Medic == entityId) return kv.Value;
+            if (entityId < 0 || !medics.Contains(entityId)) return null;      // round FA2b fix (review nit): no copy of the rows for anyone else
+            foreach (KeyValuePair<int, Round> kv in rounds.Rows()) if (kv.Value.Medic == entityId) return LiveRound(kv.Value) ? kv.Value : null;
             return null;
+        }
+
+        /// <summary>Round FA2b fix (review nit): a round's medic, with the medics set kept alongside.</summary>
+        private static void SetMedic(Round r, int id)
+        {
+            if (r.Medic >= 0) medics.Remove(r.Medic);
+            r.Medic = id;
+            if (id >= 0) medics.Add(id);
         }
 
         /// <summary>ScMorale.Recompute: InfirmaryCurtainMood while she lies in a bed with a clean curtain beside it, else 0.</summary>
         public static int MoodTerm(Member m)
         {
             Patient p;
-            return m != null && ScConfig.InfirmaryCurtainMood > 0 && held.TryGetValue(m.Id, out p) && p.Lying && p.Curtain ? ScConfig.InfirmaryCurtainMood : 0;
+            return m != null && ScConfig.InfirmaryCurtainMood > 0 && held.TryGetValue(m.Id, out p) && LiveHold(p) && p.Lying && p.Curtain ? ScConfig.InfirmaryCurtainMood : 0;
         }
 
         // ------------------------------------------------------------------ the rules (pure) ----
@@ -168,11 +224,12 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Why she may not be a patient (or keep being one) now, null when she may. threat: she gets up at once (a fight, a retreat, an
-        /// intruder she answers). Pure.
+        /// intruder she answers). retry (round FA2b fix): KeepHeal for her own heal, KeepThreat for a threat, else KeepRetry. Pure.
         /// </summary>
-        internal static string FreeWhy(Facts f, out bool threat)
+        internal static string FreeWhy(Facts f, out bool threat, out int retry)
         {
             threat = false;
+            retry = KeepRetry;
             if (!f.Member) return "no longer a member";
             if (!f.Resident || f.Missing) return "not living at home";
             if (!f.Body || f.Dead) return "not in the world";
@@ -188,11 +245,11 @@ namespace SurvivorCommunity
             if (f.Voice) return "in a talk with you";
             if (f.VcChat) return "chatting with you through Voice Control";
             if (f.Window) return "her inventory window is open";
-            if (f.Healing) return "healing herself";
-            if (f.Retreat) { threat = true; return "sheltering or kiting hurt"; }
+            if (f.Healing) { retry = KeepHeal; return "healing herself"; }
+            if (f.Retreat) { threat = true; retry = KeepThreat; return "sheltering or kiting hurt"; }
             if (!f.AtHome) return "not at home";
-            if (f.Intruder) { threat = true; return "answering an intruder"; }
-            if (f.Fight) { threat = true; return "a fight"; }
+            if (f.Intruder) { threat = true; retry = KeepThreat; return "answering an intruder"; }
+            if (f.Fight) { threat = true; retry = KeepThreat; return "a fight"; }
             if (f.OnRounds) return "on her rounds";
             return null;
         }
@@ -211,20 +268,21 @@ namespace SurvivorCommunity
         }
 
         /// <summary>The release kinds Keep answers with: how long before she is asked again.</summary>
-        internal const int KeepRetry = 0, KeepGotUp = 1, KeepGiveUp = 2, KeepGone = 3;
+        internal const int KeepRetry = 0, KeepGotUp = 1, KeepGiveUp = 2, KeepGone = 3, KeepHeal = 4, KeepThreat = 5;
 
         /// <summary>
-        /// Why a patient stops now (null: she stays). free: FreeWhy's answer (fightThreat its threat); needsCare: still sick or injured;
-        /// bedThere: the same bed block still stands at her bed; running: 0-XNPCCore's posture runs on her. retry: KeepRetry and the
-        /// others above. Pure.
+        /// Why a patient stops now (null: she stays). free: FreeWhy's answer (freeThreat and freeRetry its threat and retry); needsCare:
+        /// still sick or injured; bedThere: the same bed block still stands at her bed; running: 0-XNPCCore's posture runs on her;
+        /// drift (round FA2b fix): lying, how far she is from her spot. retry: KeepRetry and the others above. Pure.
         /// </summary>
-        internal static string KeepWhy(string free, bool fightThreat, bool needsCare, bool treatWait, bool treatTimedOut, bool bedThere, bool lying, bool running,
-                                       float sinceLaid, float sinceGain, out int retry, out bool threat)
+        internal static string KeepWhy(string free, bool freeThreat, int freeRetry, bool needsCare, bool treatWait, bool treatTimedOut, bool bedThere, bool lying,
+                                       bool running, float drift, float sinceLaid, float sinceGain, out int retry, out bool threat)
         {
             retry = KeepRetry;
             threat = false;
-            if (free != null) { threat = fightThreat; return free; }
+            if (free != null) { threat = freeThreat; retry = freeRetry; return free; }
             if (!bedThere) { threat = true; return "her bed is gone"; }
+            if (lying && drift > LyingDriftMeters) { threat = true; return "taken away from her bed (carried, pushed or teleported)"; }
             if (treatWait && treatTimedOut) return "the medic did not come";
             if (!needsCare && !treatWait) return "well again";
             if (lying)
@@ -239,7 +297,8 @@ namespace SurvivorCommunity
         /// <summary>The seconds before one let go is asked again.</summary>
         internal static float RetryFor(int kind)
         {
-            return kind == KeepGotUp ? GotUpRetrySeconds : kind == KeepGiveUp ? GiveUpRetrySeconds : kind == KeepGone ? PreemptRetrySeconds : RetrySeconds;
+            return kind == KeepGotUp ? GotUpRetrySeconds : kind == KeepGiveUp ? GiveUpRetrySeconds : kind == KeepGone ? PreemptRetrySeconds
+                 : kind == KeepHeal ? HealRetrySeconds : kind == KeepThreat ? ThreatRetrySeconds : RetrySeconds;
         }
 
         /// <summary>The order beds are given in: the lowest health first, then the injured before the only sick, then the member id. Pure.</summary>
@@ -289,6 +348,38 @@ namespace SurvivorCommunity
             return plan;
         }
 
+        /// <summary>
+        /// Round FA2b fix (review m5): PlanBeds, with spotOk(candidate id, bed index) asked of each placement in order: a bed it refuses
+        /// (no free floor beside it) goes on blocked and out of this pass, and the rest are planned again - the most hurt gets the next
+        /// nearest bed in the same pass. Pure (spotOk aside).
+        /// </summary>
+        internal static List<KeyValuePair<int, int>> PlaceBeds(List<Cand> cands, List<Vector3i> beds, HashSet<int> taken, Func<int, int, bool> spotOk, List<int> blocked)
+        {
+            var done = new List<KeyValuePair<int, int>>();
+            var used = new HashSet<int>(taken ?? new HashSet<int>());
+            var left = new List<Cand>(cands);
+            for (int pass = 0; pass <= beds.Count; pass++)
+            {
+                bool again = false;
+                foreach (KeyValuePair<int, int> kv in PlanBeds(left, beds, used))
+                {
+                    used.Add(kv.Value);
+                    if (spotOk == null || spotOk(kv.Key, kv.Value))
+                    {
+                        done.Add(kv);
+                        int id = kv.Key;
+                        left.RemoveAll(c => c != null && c.Id == id);
+                        continue;
+                    }
+                    if (blocked != null) blocked.Add(kv.Value);
+                    again = true;
+                    break;
+                }
+                if (!again) break;
+            }
+            return done;
+        }
+
         /// <summary>A clean curtain (one of CurtainKind's pieces) within CurtainCells blocks sideways and up or down of a bed cell. Pure.</summary>
         internal static bool CurtainNear(List<(int x, int z)> cells, int bedY, List<FacPiece> pieces, byte curtainKind)
         {
@@ -314,6 +405,9 @@ namespace SurvivorCommunity
             return hours > 0 ? now + (ulong)hours * 1000UL : ulong.MaxValue;
         }
 
+        /// <summary>Round FA2b fix (review m2): Treat everyone's visit spends an item only with TreatMinMissing health or more missing. Pure.</summary>
+        internal static bool VisitUsesItem(int missing) { return missing >= TreatMinMissing; }
+
         // ------------------------------------------------------------------ the tick ----
 
         /// <summary>1 Hz from ScTicker, each community's pass (its own members, its own Infirmary).</summary>
@@ -323,18 +417,25 @@ namespace SurvivorCommunity
             try
             {
                 int cid = ScRegistry.CurrentId;
-                float now = Time.time;
+                float now = Clock();
                 bool offThreat;
                 string off = OffWhy(ScConfig.InfirmaryPatients, ScPatientPose.Available, ScRegistry.Community.HasHome, ScInfirmary.Level(), w.IsDaytime(),
                                     ScBaseAttack.Open, out offThreat);
                 if (off != null && off != lastOff) ScLog.Verbose("patients: nobody lies in the Infirmary's beds now - " + off);
                 lastOff = off ?? "";
+                if (off != null && quiet.Count > 0) quiet.RemoveWhere(id => ScRegistry.GetMember(id) != null);     // round FA2b fix: a new cycle
                 ScanFoes(w);
                 foreach (Patient p in new List<Patient>(held.Values))
                 {
                     if (p.Cid != cid) continue;
-                    if (off != null) { Release(p, off, offThreat, RetrySeconds, now); continue; }
-                    Keep(w, p, now);
+                    // round FA2b fix (review m3): one patient's fault lets her go and never ends the others' pass; each kept one is stamped
+                    try
+                    {
+                        if (off != null) Release(p, off, offThreat, RetrySeconds, now);
+                        else Keep(w, p, now);
+                        p.Stamp = now;
+                    }
+                    catch (Exception e) { Fault(p, e, now); }
                 }
                 Sweep(cid);
                 Rounds(w, cid, now, off != null);
@@ -397,7 +498,9 @@ namespace SurvivorCommunity
             f.Voice = ScVoice.Holds(npc);
             f.VcChat = ScSocial.VcChatting(npc);
             f.Window = ScAmmo.IsWindowOpen(npc.entityId);
-            f.Healing = npc.Buffs.HasBuff("SdcsIsHealing") || npc.GetCVar("SdcsHealSeq") >= 0.5f;
+            // round FA2b fix (review M1): or about to - an SC use running, or low (or bleeding) with what TryHeal would use. 0-XNPCCore's
+            // lying posture sets SdcsAnimBusy, which holds every TryHeal, so she heals first and lies down after
+            f.Healing = npc.Buffs.HasBuff("SdcsIsHealing") || npc.GetCVar("SdcsHealSeq") >= 0.5f || ScMedic.IsUsing(npc.entityId) || ScMedic.WouldTreatSelf(npc);
             f.Retreat = ScRetreat.Owns(npc);
             f.AtHome = UAI.UAIConsiderationScNotHomeMember.AtHome(npc.position);
             f.Intruder = ScInvestigate.IntruderOf(npc) != null;
@@ -407,9 +510,9 @@ namespace SurvivorCommunity
         }
 
         /// <summary>Why this member may not be a patient now (null: she may); threat: she gets up at once.</summary>
-        private static string Free(Member m, EntityAlive npc, out bool threat)
+        private static string Free(Member m, EntityAlive npc, out bool threat, out int retry)
         {
-            return FreeWhy(FactsOf(m, npc, true), out threat);
+            return FreeWhy(FactsOf(m, npc, true), out threat, out retry);
         }
 
         private static void Keep(World w, Patient p, float now)
@@ -417,21 +520,30 @@ namespace SurvivorCommunity
             Member m = ScRegistry.GetMember(p.Id);
             EntityAlive npc = ScCommunity.FindNpc(p.Id);
             if (npc == null) { Drop(p, "her body is not loaded", now); return; }
-            bool fightThreat;
-            string free = Free(m, npc, out fightThreat);
+            bool freeThreat;
+            int freeRetry;
+            string free = Free(m, npc, out freeThreat, out freeRetry);
             bool needs = m != null && (m.Injured || ScSickness.IsSick(m));
+            // round FA2b fix (review m6): her health share, injury and sickness now - Preempt and the logs read them
+            if (m != null) { p.Injured = m.Injured; p.Sick = ScSickness.IsSick(m); }
+            int max = npc.GetMaxHealth();
+            if (max > 0) p.Ratio = (float)npc.Health / max;
+            if (now >= p.CurtainAt) ResampleCurtain(p, now);
             BlockValue bv = w.GetBlock(p.Bed);
             bool bedThere = !bv.isair && bv.type == p.BedType;
             float d = ScRunners.XZ(npc.position, p.Spot);
             if (!p.Lying && d < p.Best - 1f) { p.Best = d; p.GainAt = now; }
+            // round FA2b fix (review m4): lying, her body stays on her spot (0-XNPCCore moves only the hips onto the bed), so a carry, a
+            // push or a teleport shows as distance from it
+            float drift = p.Lying ? Vector3.Distance(npc.position, p.Spot) : 0f;
             int retry;
             bool threat;
-            string why = KeepWhy(free, fightThreat, needs, p.TreatWait, p.TreatWait && now - p.TreatSince > TreatWaitSeconds, bedThere, p.Lying,
-                                 ScPatientPose.Running(npc), now - p.LaidAt, now - p.GainAt, out retry, out threat);
+            string why = KeepWhy(free, freeThreat, freeRetry, needs, p.TreatWait, p.TreatWait && now - p.TreatSince > TreatWaitSeconds, bedThere, p.Lying,
+                                 ScPatientPose.Running(npc), drift, now - p.LaidAt, now - p.GainAt, out retry, out threat);
             if (why != null)
             {
                 if (retry == KeepGiveUp) ScStuck.RememberSpot(npc, "patient walk");
-                Release(p, why, threat, RetryFor(retry), now);
+                Release(p, why, threat, RetryFor(retry), now, retry == KeepThreat && !p.Lying);
                 return;
             }
             if (p.Lying) return;
@@ -445,13 +557,40 @@ namespace SurvivorCommunity
             p.Lying = true;
             p.LaidAt = now;
             laid++;
+            quiet.Remove(p.Id);         // round FA2b fix: she got there - a fight that breaks a later walk off is news again
             ScLog.Out("patients: " + p.Name + " lies down in the Infirmary bed at " + p.Bed + (p.Curtain ? " (a clean curtain beside it)" : "")
                       + " - " + (p.Injured && p.Sick ? "injured and sick" : p.Injured ? "injured" : "sick"));
             if (p.Curtain && ScConfig.InfirmaryCurtainMood > 0) ScMorale.Recompute();
         }
 
-        /// <summary>Lets her go: up (at once for a threat), the walk's counts back to zero, asked again after retry seconds.</summary>
-        private static void Release(Patient p, string why, bool threat, float retry, float now)
+        /// <summary>Round FA2b fix (review nit): the curtain sampled again (one put up or taken down while she lies), the mood with it.</summary>
+        private static void ResampleCurtain(Patient p, float now)
+        {
+            p.CurtainAt = now + CurtainCheckSeconds;
+            bool c = p.Cells != null && CurtainNear(p.Cells, p.Bed.y, ScFacilityKinds.AllPieces(ScRegistry.Community), ScInfirmary.CurtainKind);
+            if (c == p.Curtain) return;
+            p.Curtain = c;
+            if (p.Lying && ScConfig.InfirmaryCurtainMood > 0) ScMorale.Recompute();
+        }
+
+        /// <summary>Round FA2b fix (review m3): a fault in her pass (logged once) lets her go, so a hold never outlives a broken pass.</summary>
+        private static void Fault(Patient p, Exception e, float now)
+        {
+            ScLog.Once("patients-keep", e);
+            try { Release(p, "a fault in her pass (" + e.GetType().Name + ")", false, GiveUpRetrySeconds, now); }
+            catch (Exception e2)
+            {
+                ScLog.Once("patients-fault", e2);
+                held.Remove(p.Id);
+                retryAt[p.Id] = now + GiveUpRetrySeconds;
+            }
+        }
+
+        /// <summary>
+        /// Lets her go: up (at once for a threat), the walk's counts back to zero, asked again after retry seconds. loop (round FA2b
+        /// fix): a fight near her walk, logged once until she next lies down (it can come back every ThreatRetrySeconds).
+        /// </summary>
+        private static void Release(Patient p, string why, bool threat, float retry, float now, bool loop = false)
         {
             held.Remove(p.Id);
             retryAt[p.Id] = now + retry;
@@ -465,8 +604,10 @@ namespace SurvivorCommunity
                 ScStuck.ResetGain(m);
                 m.AwaySeconds = 0;
             }
-            ScLog.Out("patients: " + p.Name + (p.Lying ? " gets up" : " stops walking to her Infirmary bed") + " - " + why
-                      + (retry > RetrySeconds ? " (asked again in " + (int)retry + " s)" : ""));
+            string line = "patients: " + p.Name + (p.Lying ? " gets up" : " stops walking to her Infirmary bed") + " - " + why
+                          + (retry > RetrySeconds ? " (asked again in " + (int)retry + " s)" : "");
+            if (!loop || quiet.Add(p.Id)) ScLog.Out(line);
+            else ScLog.Verbose(line);
             if (p.Lying && p.Curtain && ScConfig.InfirmaryCurtainMood > 0) ScMorale.Recompute();
         }
 
@@ -510,6 +651,14 @@ namespace SurvivorCommunity
                 int i = beds.IndexOf(p.Bed);
                 if (i >= 0) taken.Add(i);
             }
+            // round FA2b fix (review m5): a bed with no free floor beside it is left out until its pause ends
+            for (int i = 0; i < beds.Count; i++)
+            {
+                float until;
+                if (!badBeds.TryGetValue(beds[i], out until)) continue;
+                if (now < until) taken.Add(i);
+                else badBeds.Remove(beds[i]);
+            }
             var cands = new List<Cand>();
             var bodies = new Dictionary<int, EntityAlive>();
             foreach (Member m in ScRegistry.Members.Values)
@@ -522,47 +671,77 @@ namespace SurvivorCommunity
                 EntityAlive npc = ScCommunity.FindNpc(m.Id);
                 if (npc == null) continue;
                 bool threat;
-                string why = Free(m, npc, out threat);
+                int kind;
+                string why = Free(m, npc, out threat, out kind);
                 if (why == null && (ScSleep.IsAsleep(npc) || ScPatientPose.Running(npc))) why = "already shown lying";
                 int max = npc.GetMaxHealth();
                 cands.Add(new Cand { Id = m.Id, Ratio = max > 0 ? (float)npc.Health / max : 1f, Injured = injured, Sick = sick, Why = why, Pos = npc.position });
                 bodies[m.Id] = npc;
             }
             if (cands.Count == 0) return;
-            if (taken.Count >= beds.Count) { Preempt(cands, now); return; }
+            if (taken.Count >= beds.Count) { Preempt(w, cands, now); return; }
             List<FacPiece> all = ScFacilityKinds.AllPieces(ScRegistry.Community);
-            foreach (KeyValuePair<int, int> kv in PlanBeds(cands, beds, taken))
+            // round FA2b fix (review m5): the floor beside each planned bed is found as the plan goes; a bed with none is paused and the
+            // rest planned again in this pass (PlaceBeds), so the most hurt is not left waiting on it
+            var spots = new Dictionary<int, KeyValuePair<Vector3, List<(int x, int z)>>>();
+            var blocked = new List<int>();
+            Func<int, int, bool> spotOk = (id, bi) =>
+            {
+                EntityAlive body;
+                if (!bodies.TryGetValue(id, out body)) return true;
+                var cells = new List<(int x, int z)>();
+                Vector3 spot;
+                if (!ScPatientPose.Spot(w, beds[bi], body.position, cells, out spot)) return false;
+                spots[id] = new KeyValuePair<Vector3, List<(int x, int z)>>(spot, cells);
+                return true;
+            };
+            List<KeyValuePair<int, int>> placed = PlaceBeds(cands, beds, taken, spotOk, blocked);
+            foreach (int bi in blocked) Block(beds[bi], now);
+            foreach (KeyValuePair<int, int> kv in placed)
             {
                 Member m = ScRegistry.GetMember(kv.Key);
                 EntityAlive npc;
-                if (m == null || !bodies.TryGetValue(kv.Key, out npc)) continue;
+                KeyValuePair<Vector3, List<(int x, int z)>> found;
+                if (m == null || !bodies.TryGetValue(kv.Key, out npc) || !spots.TryGetValue(kv.Key, out found)) continue;
                 Vector3i bed = beds[kv.Value];
-                var cells = new List<(int x, int z)>();
-                Vector3 spot;
-                if (!ScPatientPose.Spot(w, bed, npc.position, cells, out spot))
-                {
-                    retryAt[m.Id] = now + RetrySeconds;
-                    ScLog.Verbose("patients: no free floor beside the Infirmary bed at " + bed + " for " + m.Name);
-                    continue;
-                }
+                Vector3 spot = found.Key;
+                List<(int x, int z)> cells = found.Value;
                 Cand c = cands.Find(x => x.Id == m.Id);
                 var p = new Patient
                 {
                     Id = m.Id, Cid = cid, Name = m.Name, Bed = bed, BedType = w.GetBlock(bed).type, Spot = spot, Since = now, GainAt = now,
                     Injured = c != null && c.Injured, Sick = c != null && c.Sick, Ratio = c != null ? c.Ratio : 1f,
-                    Curtain = CurtainNear(cells, bed.y, all, ScInfirmary.CurtainKind),
+                    Curtain = CurtainNear(cells, bed.y, all, ScInfirmary.CurtainKind), Cells = cells, CurtainAt = now + CurtainCheckSeconds, Stamp = now,
                 };
                 p.Best = ScRunners.XZ(npc.position, spot);
                 held[m.Id] = p;
                 ScCommunity.ResetStill(m);
                 ScStuck.ResetGain(m);
-                ScLog.Out("patients: " + m.Name + " (" + (p.Injured && p.Sick ? "injured and sick" : p.Injured ? "injured" : "sick") + ", health "
-                          + Mathf.RoundToInt(p.Ratio * 100f) + "%) walks to the Infirmary bed at " + bed);
+                string line = "patients: " + m.Name + " (" + (p.Injured && p.Sick ? "injured and sick" : p.Injured ? "injured" : "sick") + ", health "
+                              + Mathf.RoundToInt(p.Ratio * 100f) + "%) walks to the Infirmary bed at " + bed;
+                if (quiet.Contains(m.Id)) ScLog.Verbose(line);      // round FA2b fix: a fight broke her last walk off - logged once
+                else ScLog.Out(line);
             }
         }
 
+        /// <summary>Round FA2b fix (review m5): no free floor beside this bed - nobody is sent to it for BedBlockSeconds (logged when it starts).</summary>
+        private static void Block(Vector3i bed, float now)
+        {
+            float until;
+            bool news = !badBeds.TryGetValue(bed, out until) || now >= until;
+            badBeds[bed] = now + BedBlockSeconds;
+            if (news) ScLog.Out("patients: no free floor beside the Infirmary bed at " + bed + " (a cell to stand in, two blocks high, beside it) - nobody is sent to it for "
+                                + (int)BedBlockSeconds + " s");
+        }
+
+        private static bool Blocked(Vector3i bed, float now)
+        {
+            float until;
+            return badBeds.TryGetValue(bed, out until) && now < until;
+        }
+
         /// <summary>Every bed is held: the most hurt free candidate takes the bed of the least hurt patient when PreemptMargin more hurt.</summary>
-        private static void Preempt(List<Cand> cands, float now)
+        private static void Preempt(World w, List<Cand> cands, float now)
         {
             Cand best = null;
             foreach (Cand c in cands)
@@ -570,8 +749,13 @@ namespace SurvivorCommunity
             if (best == null) return;
             Patient least = null;
             foreach (Patient p in held.Values)
-                if (p.Cid == ScRegistry.CurrentId && !p.TreatWait && (least == null || Compare(p.Ratio, p.Injured, p.Id, least.Ratio, least.Injured, least.Id) > 0)) least = p;
+                if (p.Cid == ScRegistry.CurrentId && !p.TreatWait && !Blocked(p.Bed, now)
+                    && (least == null || Compare(p.Ratio, p.Injured, p.Id, least.Ratio, least.Injured, least.Id) > 0)) least = p;
             if (least == null || least.Ratio < best.Ratio + PreemptMargin) return;
+            // round FA2b fix (review m5): only for a bed the new patient can be laid in from its floor
+            var cells = new List<(int x, int z)>();
+            Vector3 spot;
+            if (!ScPatientPose.Spot(w, least.Bed, best.Pos, cells, out spot)) { Block(least.Bed, now); return; }
             Release(least, "gives her bed to " + NameOf(best.Id) + ", who is more hurt", false, PreemptRetrySeconds, now);
         }
 
@@ -596,9 +780,10 @@ namespace SurvivorCommunity
             if (m == null || m.Specialty != Specialty.Medicine) return "not a medic";
             if (!ScTraitEffects.CanBeMedic(m)) return "squeamish (never the medic)";
             bool threat;
+            int retry;
             Facts f = FactsOf(m, npc, false);
             if (going) f.Healing = false;
-            string why = FreeWhy(f, out threat);
+            string why = FreeWhy(f, out threat, out retry);
             if (why != null) return why;
             if (held.ContainsKey(m.Id)) return "a patient herself";
             int max = npc.GetMaxHealth();
@@ -657,6 +842,7 @@ namespace SurvivorCommunity
         private static void Rounds(World w, int cid, float now, bool off)
         {
             Round r = rounds.Current;
+            r.Stamp = now;          // round FA2b fix (review m3): a round's hold lapses with the tick, as a patient's does
             if (r.Medic >= 0)
             {
                 if (off && !r.Treat) { EndRound(w, r, "nobody lies in the beds now", now); return; }
@@ -682,7 +868,8 @@ namespace SurvivorCommunity
 
         private static void StartRound(Round r, Member medic, EntityAlive body, List<Patient> list, bool treat, float now)
         {
-            r.Medic = medic.Id;
+            SetMedic(r, medic.Id);
+            r.Stamp = now;
             r.Treat = treat;
             r.Checking = false;
             r.StartedAt = now;
@@ -761,15 +948,19 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// At the bedside: Treat everyone's visit uses an item of the medic's own on her through 0-XNPCCore's SdcsMedic.Begin (LowHealth,
-        /// the cheapest that fits her missing health); any other visit, or one with no item, is the check. Returns what was done.
+        /// the cheapest that fits her missing health); any other visit, one with no item, or (round FA2b fix) one to a patient missing
+        /// less than TreatMinMissing health, is the check. Returns what was done.
         /// </summary>
         private static string Visit(EntityAlive me, EntityAlive patient, bool treat)
         {
             if (treat)
             {
+                int missing = Math.Max(0, patient.GetMaxHealth() - patient.Health);
+                if (!VisitUsesItem(missing))
+                    return "nothing to heal (" + missing + " health missing), nothing used - " + (ScPatientPose.Check(me) ? "the check" : "a look (the check clip did not start)");
                 try
                 {
-                    string item = MedicItem(me, patient);
+                    string item = MedicItem(me, missing);
                     if (item != null && Begin(me, patient, item)) return "used " + item + " on her (SdcsMedic.Begin)";
                     if (item == null) ScLog.Verbose("patients: " + me.EntityName + " carries nothing for Treat everyone's visit - a check instead");
                 }
@@ -779,9 +970,8 @@ namespace SurvivorCommunity
         }
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private static string MedicItem(EntityAlive me, EntityAlive patient)
+        private static string MedicItem(EntityAlive me, int missing)
         {
-            int missing = Math.Max(0, patient.GetMaxHealth() - patient.Health);
             return MedicRules.CheapestItem(MedicCondition.LowHealth, missing, SdcsMedic.MedicalItems(me));
         }
 
@@ -801,7 +991,7 @@ namespace SurvivorCommunity
             }
             ScLog.Out("patients: " + (mm != null ? mm.Name + "'s " : "the ") + (r.Treat ? "Treat everyone round" : "round") + " ends - "
                       + (why ?? r.Done + " bed(s) visited") + (ScConfig.InfirmaryRoundHours > 0 ? "; the next in " + ScConfig.InfirmaryRoundHours + " game hour(s)" : ""));
-            r.Medic = -1;
+            SetMedic(r, -1);
             r.Queue.Clear();
             r.Checking = false;
             r.Treat = false;
@@ -825,7 +1015,7 @@ namespace SurvivorCommunity
             {
                 if (!ScCommunity.IsHost || !ScRegistry.Loaded || ScCommunity.World == null) return;
                 int cid = ScRegistry.CurrentId;
-                float now = Time.time;
+                float now = Clock();
                 var treated = new HashSet<int>();
                 for (int i = 0; sick != null && i < sickDone && i < sick.Count; i++) treated.Add(sick[i].Id);
                 for (int i = 0; hurt != null && i < hurtDone && i < hurt.Count; i++) treated.Add(hurt[i].Id);
@@ -867,7 +1057,10 @@ namespace SurvivorCommunity
             output("[SC] patients: " + (off == null ? "on" : "nobody lies down now - " + off) + "; " + ScInfirmary.SiteBeds().Count + " Infirmary bed(s) in the site; this session "
                    + laid + " lay down, " + released + " let go, " + sweeps + " left-over posture(s) stood up");
             output("[SC] " + ScPatientPose.ConsoleLine());
-            float now = Time.time;
+            float now = Clock();
+            int paused = 0;
+            foreach (KeyValuePair<Vector3i, float> kv in badBeds) if (now < kv.Value) paused++;
+            if (paused > 0) output("[SC] " + paused + " bed(s) with no free floor beside them, paused (" + (int)BedBlockSeconds + " s each)");
             ScanFoes(w);
             foreach (Member m in ScRegistry.Members.Values)
             {
@@ -879,12 +1072,14 @@ namespace SurvivorCommunity
                 string state;
                 if (isHeld)
                     state = (p.Lying ? "LYING" : "walking") + " - bed " + p.Bed + (p.Curtain ? " (a curtain: +" + ScConfig.InfirmaryCurtainMood + " mood)" : "") + (p.TreatWait ? ", waits for Treat everyone's medic" : "")
-                            + (p.Lying && npc != null ? ", posture " + (ScPatientPose.Running(npc) ? "running" : "NOT running") : "");
+                            + (p.Lying && npc != null ? ", posture " + (ScPatientPose.Running(npc) ? "running" : "NOT running") : "")
+                            + (LiveHold(p) ? "" : ", STALE (no pass kept her for " + (int)(now - p.Stamp) + " s: her hold does not count)");
                 else
                 {
                     float at;
                     bool threat;
-                    string why = npc == null ? "not loaded" : Free(m, npc, out threat);
+                    int kind;
+                    string why = npc == null ? "not loaded" : Free(m, npc, out threat, out kind);
                     state = "not a patient - " + (why ?? (retryAt.TryGetValue(m.Id, out at) && now < at ? "asked again in " + (int)(at - now) + " s" : "waiting for a free bed"));
                 }
                 output("  " + m.Name + " (" + m.Id + ", " + (injured && sick ? "injured and sick" : injured ? "injured" : sick ? "sick" : "well") + ", health "
@@ -900,7 +1095,7 @@ namespace SurvivorCommunity
             Round r = rounds.Current;
             if (now)
             {
-                if (r.Medic >= 0) EndRound(w, r, "sc facility infirmary rounds now", Time.time);
+                if (r.Medic >= 0) EndRound(w, r, "sc facility infirmary rounds now", Clock());
                 r.NextAt = 0;
                 output("[SC] a round is due now (it starts at the next pass if someone lies in a bed and a medic is free)");
             }

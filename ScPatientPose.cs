@@ -17,8 +17,10 @@ namespace SurvivorCommunity
     ///    SdcsSleepWake(cause) are internal, so they are bound here by reflection, with the bed's surface (SdcsSleep.BedSurface,
     ///    private), its cells (SdcsSleep.BedCells, internal) and three of its Routine settings. A member missing means NO posture
     ///    at all (Available false, one warning, ScPatients assigns nobody); the rest of the Infirmary works as before.
-    ///  - The run is the controller's own: its frame plays lie_down_bed and a sleep loop, wakes her on a hostile within its
-    ///    WakeEnemyMetres / WakeHearMetres (4 m seen, 2 m unseen by default), on a talk (its EntityTrader lock patch) and on death,
+    ///  - The run is the controller's own: its frame plays lie_down_bed and a sleep loop (profile "emote" clips: they set
+    ///    SdcsAnimBusy, so 0-XNPCCore's busy action holds her and SC's TryHeal waits; a patient heals first, ScPatients), wakes
+    ///    her on a hostile within its WakeEnemyMetres / WakeHearMetres (4 m seen, 2 m unseen by default), on a talk (its
+    ///    EntityTrader lock patch) and on death,
     ///    and ends when another clip interrupts it. Its noise wake (SdcsSleep.Hear) covers only the sleepers its own routine laid
     ///    down, so a patient is not woken by noise: SC gets her up itself for a fight (ScPatients).
     ///  - It reaches every machine by itself: the server writes SdcsSleepBed, SdcsSleepLoop, SdcsSleepSurfX/Y/Z and SdcsSleepYaw
@@ -53,10 +55,10 @@ namespace SurvivorCommunity
         private static void Bind()
         {
             if (bound) return;
-            bound = true;
+            bound = true;            // latched: one try a session, a missing 0-XNPCCore included (round FA2b fix)
             try
             {
-                string why = BindFrom(typeof(AvatarSdcsNpcController), typeof(SdcsSleep), typeof(SleepRules));
+                string why = BindReal();
                 if (why != null)
                     ScLog.Warn("patients: 0-XNPCCore's sleep posture is not there (" + why + ") - nobody lies in an infirmary bed; the rest of the "
                                + "Infirmary works. Check the 0-XNPCCore version (3.4.08 was read).");
@@ -66,6 +68,16 @@ namespace SurvivorCommunity
                 ScLog.Once("patients-bind", e);
                 Unbind("0-XNPCCore's types (" + e.GetType().Name + ")");
             }
+        }
+
+        /// <summary>
+        /// Round FA2b fix (review nit): 0-XNPCCore's types are named only here (and in the NoInlining helpers that run once Available
+        /// is true), so Bind itself compiles without it and a missing 0-XNPCCore is a fault caught inside Bind's try, latched.
+        /// </summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static string BindReal()
+        {
+            return BindFrom(typeof(AvatarSdcsNpcController), typeof(SdcsSleep), typeof(SleepRules));
         }
 
         private static void Unbind(string why)
@@ -158,11 +170,17 @@ namespace SurvivorCommunity
             return m;
         }
 
-        private static AvatarSdcsNpcController Ctrl(EntityAlive npc)
+        /// <summary>
+        /// Her 0-XNPCCore controller as an object, null when she has none (a destroyed one too). Round FA2b fix: the callers hold
+        /// no 0-XNPCCore type, so none fails to compile without it; this runs only once Available is true.
+        /// </summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static object Ctrl(EntityAlive npc)
         {
             if (npc == null) return null;
             AvatarSdcsNpcController c = npc.emodel != null ? npc.emodel.avatarController as AvatarSdcsNpcController : null;
-            return c != null ? c : npc.GetComponent<AvatarSdcsNpcController>();
+            if (c == null) c = npc.GetComponent<AvatarSdcsNpcController>();
+            return c == null ? null : c;
         }
 
         private static float StaticFloat(PropertyInfo p) { return (float)p.GetValue(null, null); }
@@ -173,7 +191,7 @@ namespace SurvivorCommunity
             if (!Available || npc == null) return false;
             try
             {
-                AvatarSdcsNpcController c = Ctrl(npc);
+                object c = Ctrl(npc);
                 return c != null && (bool)pSleeping.GetValue(c, null);
             }
             catch (Exception e) { ScLog.Once("patients-running", e); return false; }
@@ -199,6 +217,7 @@ namespace SurvivorCommunity
             catch (Exception e) { ScLog.Once("patients-spot", e); return false; }
         }
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static bool PickSpot(World w, Vector3i bed, Vector3 her, List<(int x, int z)> cells, bool alongX, out Vector3 spot)
         {
             spot = Vector3.zero;
@@ -228,7 +247,7 @@ namespace SurvivorCommunity
             if (npc == null || npc.IsDead() || npc.isEntityRemote || npc.world == null) return "not a live local body";
             try
             {
-                AvatarSdcsNpcController c = Ctrl(npc);
+                object c = Ctrl(npc);
                 if (c == null) return "no 0-XNPCCore controller";
                 object[] a = { npc.world, bed, Vector3.zero, 0f, 0f, 0f };
                 if (!(bool)mSurface.Invoke(null, a)) return "no bed surface at " + bed;
@@ -244,7 +263,8 @@ namespace SurvivorCommunity
             }
         }
 
-        private static string Begin(EntityAlive npc, AvatarSdcsNpcController c, Vector3i bed, Vector3 spot, Vector3 surface, float top, float headYaw, float familyYaw)
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static string Begin(EntityAlive npc, object c, Vector3i bed, Vector3 spot, Vector3 surface, float top, float headYaw, float familyYaw)
         {
             float lyingYaw = SleepRules.LyingYaw(headYaw, familyYaw, StaticFloat(pYawOffset));
             bool raised = SleepRules.IsRaised(top, StaticFloat(pRaised));
@@ -264,7 +284,7 @@ namespace SurvivorCommunity
             if (!Available || npc == null) return false;
             try
             {
-                AvatarSdcsNpcController c = Ctrl(npc);
+                object c = Ctrl(npc);
                 if (c == null) return false;
                 if ((bool)pSleeping.GetValue(c, null))
                 {
@@ -286,7 +306,7 @@ namespace SurvivorCommunity
             if (!Available || npc == null || npc.isEntityRemote || !ScSleep.IsAsleep(npc)) return false;
             try
             {
-                AvatarSdcsNpcController c = Ctrl(npc);
+                object c = Ctrl(npc);
                 if (c == null || (bool)pSleeping.GetValue(c, null)) return false;
                 mClear.Invoke(c, new object[] { false });
                 clears++;
@@ -301,7 +321,7 @@ namespace SurvivorCommunity
             if (!CheckAvailable || medic == null || medic.isEntityRemote) return false;
             try
             {
-                AvatarSdcsNpcController c = Ctrl(medic);
+                object c = Ctrl(medic);
                 bool ok = c != null && (bool)mCheck.Invoke(c, new object[] { true });
                 if (ok) checks++;
                 return ok;
