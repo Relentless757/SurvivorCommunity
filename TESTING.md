@@ -139,7 +139,9 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## The merged build (2026-12-03): rounds IC1, BX1, GY2, AS1 and AR1 ship together
 
-The five rounds below were built and reviewed on their own branches and ship as one build: branch `int9`, DLL f458e21b (`f458e21ba570e4c1a0a687f32cf99422`).
+The five rounds below were built and reviewed on their own branches and ship as one build: branch `int9`, DLL f458e21b (`f458e21ba570e4c1a0a687f32cf99422`); **deployed 2026-12-03** (`port-3.4`,
+the game install and the dedicated server; the server's first load printed `patch verification: all 274 targets patched`
+and no new warning).
 **Protocol 17** (was 16): every machine needs this build. **274** Harmony targets resolve, client and server (none new), so
 the log at the start says `patch verification: all 274 targets patched`. Each round's own build figures in its section
 describe that branch's build, not the shipped one. Where two rounds' steps disagree, the later round wins: AS1's Refusals
