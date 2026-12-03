@@ -126,8 +126,8 @@ nearest first, faces her and plays 0-XNPCCore's bandage motion (nothing used). *
 then sends a round of its own: each treated patient lying down stays in bed until the medic has been to her, and the medic
 uses a medical item of her own on her (0-XNPCCore's `SdcsMedic.Begin`, the cheapest that fits), or checks her when she has
 none. **Comfort:** a patient lying with a clean curtain within 2 blocks of her bed gets +5 mood (`InfirmaryCurtainMood`).
-Built on branch `fa2` after FA2a's re-check, DLL fd86403c, then after the Fable review's fix round DLL feb097f3
-(`feb097f35316cf692834f08bbdf9c493`); **not deployed**. Protocol 16 unchanged (no new package or
+Built on branch `fa2` after FA2a's re-check, DLL fd86403c, then after the Fable review's fix round DLL feb097f3, then
+after its re-check DLL bf14d654 (`bf14d6549dcce875694ee022d661529a`); **not deployed**. Protocol 16 unchanged (no new package or
 field: the posture is 0-XNPCCore's and reaches every machine and a late joiner by itself), no new Harmony target (272 of 272
 resolve), nothing saved: after a load nobody is held, and a body loaded again still shown lying with nothing behind it is
 stood up. **The fix round:** 0-XNPCCore's lying posture holds every heal of her own (its clips set the busy flag that SC's
@@ -139,7 +139,10 @@ Treat everyone's visit spends nothing on a patient missing less than 5 health (t
 seconds after SC's 1 Hz pass stops, and a fault in one patient's pass lets her go; the curtain mood follows a curtain put up
 or taken down while she lies, and goes at once when she dies; the medic's rounds action is 3.776 (FA3's range practice has
 3.77). The night lease has the same block (a leased sleeper at 60% or less doesn't use her own items until she wakes); it is
-unchanged. Checked offline (a new harness, 197 checks: the settings in code against the shipped XML and the parser's ranges;
+unchanged. **The re-check:** a fight, a hurt retreat or an intruder comes before her own heal, so a patient hurt in a fight
+gets up at once for the fight; a bed that stays without floor is logged once until a patient is given it again; a bed paused
+while a patient held it is free again as soon as she gets up; holds are timed in real seconds, as SC's 1 Hz pass is, so a
+debug time scale doesn't make them flicker. Checked offline (a new harness, 207 checks: the settings in code against the shipped XML and the parser's ranges;
 the posture binder against the real 0-XNPCCore 3.4.08 types and against fake types, failing closed by name for each missing
 or reshaped member; every refusal, its threat flag and its retry; by day only; the bed choice, a bed with no floor included;
 every release, the drift included; the curtain and its mood; the stale hold; the round's timing; Treat everyone's item rule;
@@ -179,11 +182,15 @@ whether it holds a patient)
       while the others walk about, chat or gather, and nobody walks over to chat with her.
 - [ ] **Healed:** `sc day` with free care (or a medical bundle): she is well and gets up within a second ("well again") and
       goes back to her routine.
-- [ ] **A hurt patient with a bandage uses it before lying down** (the fix round): a resident carrying a first aid bandage,
-      hurt to about 50% health (below 60%), then `sc injure <name>`: she uses the bandage where she stands
-      (`sc facility infirmary patients` says "healing herself" meanwhile) and only then walks to a bed and lies down, about 20
-      seconds after the use. She isn't laid down and stood up again over and over. With nothing to use she lies down at once.
-      A lying patient who starts bleeding, carrying a bandage: she gets up ("healing herself"), uses it and lies down again.
+- [ ] **A hurt patient with a bandage uses it before lying down** (the fix round). Two ways in:
+      - *Lying:* `sc injure <name>` on a resident carrying a first aid bandage; once she lies, hurt her to about 55% with no
+        enemy near (a fire or a trap beside the bed; with an enemy within 20 m she gets up for the fight instead, which is right
+        too): she gets up ("healing herself"), uses the bandage beside the bed and lies down again about 20 seconds after.
+        A lying patient who starts bleeding, carrying a bandage, does the same.
+      - *Not yet a patient:* a resident carrying first aid bandages hurt below 60% uses one at once by herself, before you type
+        anything; `sc injure <name>` meanwhile: `sc facility infirmary patients` says "healing herself" until she is above 60%
+        or out of bandages, and then she is given a bed.
+      Either way she isn't laid down and stood up again over and over. With nothing to use she lies down at once.
 - [ ] **The most hurt first:** three injured, 2 beds: the two with the lowest health lie down, the third waits ("waiting for a
       free bed"). Hurt the third much worse: she takes the least hurt one's bed, who gets up ("gives her bed to <name>, who is
       more hurt").

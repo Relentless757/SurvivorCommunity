@@ -5995,11 +5995,11 @@ new Harmony target (272).
 - **Who** (`FreeWhy`, pure, over `Facts` from `FactsOf`): a member, resident and not missing, a live local body, not down or
   reviving, not on watch, a work shift or a talk (`ScWork.OnShift`, `InTalk`), not following (`Leader`), not busy with a player
   (`Owner`), on the Guard order (`CurrentOrder`), not in the night lease (`SdcsResident`), no voice talk (`ScVoice.Holds`), no
-  Voice Control chat (`ScSocial.VcChatting`, now internal), no inventory window, not healing herself (`SdcsIsHealing`,
-  `SdcsHealSeq`) nor about to (the fix round: `ScMedic.IsUsing`, `ScMedic.WouldTreatSelf`), not in a hurt retreat (threat),
-  at home (`UAIConsiderationScNotHomeMember.AtHome`), no intruder of hers (threat), no fight (`Fight`: an awake enemy within
+  Voice Control chat (`ScSocial.VcChatting`, now internal), no inventory window, not in a hurt retreat (threat), at home
+  (`UAIConsiderationScNotHomeMember.AtHome`), no intruder of hers (threat), no fight (`Fight`: an awake enemy within
   `FightMeters` 20 by `EntityTargetingUtilities.IsEnemy`, `ScCommunity.LiveFoe` 30, SCore's `IsEnemyNearby` 15; threat), not
-  on her rounds.
+  healing herself (`SdcsIsHealing`, `SdcsHealSeq`) nor about to (the fix round: `ScMedic.IsUsing`, `ScMedic.WouldTreatSelf`;
+  after the threats since its re-check, so a patient hurt in a fight gets up at once for the fight), not on her rounds.
 - **Which bed** (`Assign`): `ScInfirmary.SiteBeds()` (FA2a's seam). Candidates are injured (`Member.Injured`) or sick
   (`ScSickness.IsSick`) only, so Dry out alone never lays anyone down; Dry out's beds are a count (`BedsInSite`), not a bed she
   lies in, so patients may use every bed. `PlanBeds` (pure): `Compare` (the lowest health ratio, then the injured, then the
@@ -6053,7 +6053,9 @@ new Harmony target (272).
     working item counted as done. `FactsOf`'s `Healing` adds it and `IsUsing`, so she isn't assigned and a lying patient is
     let go. `FreeWhy` now returns a retry kind: `KeepHeal` (20 s) for her heal, `KeepThreat` (120 s) for a threat. The night
     lease has the same block (its posture is the same) and is left as it is.
-  - *The hold and the tick (m3).* `Clock` (Time.time; the harness sets its own); every held patient is stamped after its pass
+  - *The hold and the tick (m3).* `Clock` (`Time.unscaledTime` since the re-check: the ticker paces its 1 Hz pass by real
+    time, so with the scaled clock a debug time scale above 5 made holds flicker stale; every time in `ScPatients` is in real
+    seconds now; the harness sets its own); every held patient is stamped after its pass
     and every round in `Rounds`/`StartRound`; `Held`, `SkipsWatchdog`, `WalkSpot`, `MoodTerm` and `MedicRound` count a stamp
     only within `StaleSeconds` (5). `Tick` keeps each patient in her own try (`Fault`: logged once, released, or dropped from
     `held` if the release throws too). `WalkSpot`'s hands-off is `ScPatientPose.Running` only.
@@ -6061,8 +6063,10 @@ new Harmony target (272).
     body stays on the floor spot while she lies (0-XNPCCore offsets only the hips onto the surface), so this is a carry, a
     push or a teleport.
   - *Beds (m5).* `PlaceBeds` (pure) asks `spotOk` of each placement in order and replans past a refused bed; `Assign` pauses
-    a refused bed in `badBeds` for `BedBlockSeconds` (120, `Block`, logged once) and leaves paused beds out; `Preempt` skips
-    a paused bed and asks `ScPatientPose.Spot` before it releases anyone.
+    a refused bed in `badBeds` for `BedBlockSeconds` (120, `Block`) and leaves paused beds out; `Preempt` skips a paused bed
+    and asks `ScPatientPose.Spot` before it releases anyone. The re-check: `Block` logs a bed once (`floorless`) until a
+    patient is given it again; `Unhold` (every way a patient is let go: `Release`, `Drop`, `Fault`, `Forget`) clears her bed's
+    pause, so a bed `Preempt` paused while she held it is asked about again once she is up.
   - *Ratio (m6) and the curtain.* `Keep` refreshes `Ratio`, `Injured` and `Sick`, and `ResampleCurtain` every
     `CurtainCheckSeconds` (5); `Forget` recomputes the mood in her community when she lay with a curtain.
   - *Treat everyone (m2).* `VisitUsesItem`: an item only with `TreatMinMissing` (5) or more missing; else the check.
@@ -6070,10 +6074,11 @@ new Harmony target (272).
     logged once (`quiet`) until she lies down or the hours end. `ScPatientPose` names 0-XNPCCore types only in its
     NoInlining `BindReal`, `Ctrl` (returns object), `Begin` and `PickSpot`, so `Bind` compiles without 0-XNPCCore and
     latches "unavailable" once.
-- **Checks:** an offline harness (197 checks): the settings and the parser's ranges (by IL); `BindFrom` against the real 3.4.08
+- **Checks:** an offline harness (207 checks): the settings and the parser's ranges (by IL); `BindFrom` against the real 3.4.08
   types and emitted fakes (each member missing or reshaped fails closed by name); `FreeWhy` (with its retry kinds), `OffWhy`,
   `Compare`, `PlanBeds`, `PlaceBeds`, `KeepWhy` (the drift too), `RetryFor`, `CurtainNear`, `MoodTerm` and `SkipsWatchdog` on
-  a stale stamp, the medics set, `Block`, `VisitUsesItem`, `RoundDue` and `NextRoundAt`; the wiring in the IL (`TryHeal` and
+  a stale stamp, the medics set, `Block` (one log a bed), `Unhold`, `VisitUsesItem`, `RoundDue` and `NextRoundAt`; the threats
+  before her heal; the wiring in the IL (`TryHeal` and
   `WouldTreatSelf` share `PickItem`, the per-patient try, no 0-XNPCCore type outside the posture's helpers); every SC UAI
   class in `utilityai.xml`. The UAI XML replayed on vanilla 3.4 with 0-SCore and 0-XNPCCore (the weights in order, no tie);
   every earlier harness.
