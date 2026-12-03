@@ -21,17 +21,20 @@
   set on a table beside a TV; Cards and Board Games (backpack: 8 paper, 2 wood, 2 cloth), with its own icon too; and the
   game's pool table can be crafted at a workbench (40 wood, 10 cloth, 4 forged iron, 10 nails). Consoles and pool tables
   don't count toward the lounge's level.
-- **The infirmary:** a medicine cabinet in the base with a hospital bed or gurney near it makes the community's infirmary, a new
-  row on the Facilities tab. Beds, IV stands, sinks and X-ray viewers within 6 blocks of the cabinet (2 up or down) count:
+- **The infirmary:** a medical cabinet in the base with a hospital bed or gurney near it makes the community's infirmary, a
+  new row on the Facilities tab. Open or closed, both count (a closed one you empty and close turns into the open one), and
+  one in a building you've claimed counts too; a bathroom medicine cabinet doesn't. Beds, IV stands, sinks and X-ray
+  viewers within 6 blocks of the cabinet (2 up or down) count:
   level 1 needs one bed, level 2 two beds, an IV stand and a sink, level 3 three beds and a powered X-ray viewer. Levels 2 and
   3 cost 6 and 12 materials and come with what they add. Curtains around the beds are welcome but never needed. Hospital
   beds still count as beds to sleep in. The tab and the checklist panel name what a level still needs and what is too far
-  away - a bed or an IV stand only within 12 blocks of a medicine cabinet, never a sink (section 4, The infirmary).
+  away - a bed or an IV stand only within 12 blocks of a medical cabinet, never a sink (section 4, The infirmary).
 - **Free care:** every morning the infirmary treats 1, 2 or 3 members at home for free, by its level, the sick before the
   injured; with a medic at home every medical bundle heals one more. **Treat everyone** on its row treats every sick or
   injured member at home at once, at the usual price in medical bundles, once a day.
 - **Infirmary Furniture and the X-ray Viewer:** craft both at a workbench. Infirmary Furniture places a hospital bed, a gurney,
-  a medicine cabinet, an IV stand or a pill case. The X-ray Viewer lights up while it has power (5) and its wire is switched
+  a medical cabinet (closed or open) or an IV stand; its closed medical cabinet holds 12 slots of storage and starts empty,
+  never with loot. The X-ray Viewer lights up while it has power (5) and its wire is switched
   on, and only then counts.
 - **Latrine sickness:** while a community of 4 or more is short of clean latrines, each member at home may fall sick in the
   morning, 5% for each latrine missing. A sick member loses 10 mood, goes on no supply runs, watch, work shifts or outpost posts and doesn't

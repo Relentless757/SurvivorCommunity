@@ -462,7 +462,7 @@ SC counts what you build inside the home zone every few seconds:
   - **Other crops** (cotton and hops) give nothing yet; the Facilities tab lists them.
   - `MedicinalCrops` and `OtherCrops` (section 20) sort other mods' crops.
 - A part of the claim that is not loaded keeps its last count, so walking away does not lose your beds.
-- **Seats, powered TVs and porta potties** count for the lounge and the latrines, and **medicine cabinets, hospital beds,
+- **Seats, powered TVs and porta potties** count for the lounge and the latrines, and **medical cabinets, hospital beds,
   gurneys, IV stands, sinks, X-ray viewers and curtains** for the infirmary (below).
 - **Gym equipment and range targets** count for the gym and the range (below).
 - The community window's **Facilities** tab lists them with what each one does (section 17).
@@ -633,21 +633,25 @@ The **Kitchen** also hosts **Enact rationing**:
 
 ### The infirmary
 
-A **medicine cabinet** in the base makes the community's **infirmary**, the **Infirmary** row of the Facilities tab:
+A **medical cabinet** in the base makes the community's **infirmary**, the **Infirmary** row of the Facilities tab. A
+bathroom medicine cabinet doesn't count.
 
-- **Its reach:** hospital beds, gurneys, IV stands, sinks and X-ray viewers within **6 blocks** of the cabinet (sideways, a
-  square) and **2 blocks** up or down count. A cabinet in a building you've claimed counts too, the looted ones included.
-  Only the best infirmary counts; the tab and the checklist panel name what a level still needs, and the beds, IV stands
-  and X-ray viewers too far away. A bed or an IV stand is named only within 12 blocks of a medicine cabinet, so a dormitory's
-  hospital beds across the base aren't; sinks never are.
-- **Levels:** level 1 is the cabinet and **1 bed** (a hospital bed or a gurney); level 2 needs **2 beds, an IV stand and a
+- **Its reach:** hospital beds, gurneys, IV stands, sinks and X-ray viewers within **6 blocks** of the medical cabinet
+  (sideways, a square) and **2 blocks** up or down count. A medical cabinet in a building you've claimed counts too, the
+  looted ones included. Open or closed, both count: a closed medical cabinet you empty and close turns into the open, empty
+  one. Only the best infirmary counts; the tab and the checklist panel name what a level still needs, and the beds, IV
+  stands and X-ray viewers too far away. A bed or an IV stand is named only within 12 blocks of a medical cabinet, so a
+  dormitory's hospital beds across the base aren't; sinks never are.
+- **Levels:** level 1 is the medical cabinet and **1 bed** (a hospital bed or a gurney); level 2 needs **2 beds, an IV stand and a
   sink** (the commercial counter sink); level 3 **3 beds and a powered X-ray viewer**, with level 2's IV stand and sink. Level
   1 is free; levels 2 and 3 cost **6 and 12 materials**, bought with **Upgrade** on the row, before the infirmary is ready
   too. Level 2 gives you two Infirmary Furniture and a sink; level 3 one Infirmary Furniture and an X-ray Viewer.
 - **Curtains** (the clean drapes) around the beds are welcome: no level needs them, but a patient lying beside one is happier
   (below).
-- **Infirmary Furniture** (a workbench) places a hospital bed, a gurney, a medicine cabinet, an IV stand or a pill case: pick
-  one as you place it. Hospital beds still count as beds to sleep in; a gurney doesn't.
+- **Infirmary Furniture** (a workbench) places a hospital bed, a gurney, a medical cabinet (closed or open) or an IV stand:
+  pick one as you place it. Hospital beds still count as beds to sleep in; a gurney doesn't. The closed medical cabinet has
+  12 slots of storage and starts empty (never with loot); closed empty, it turns into the open one, which still counts. The
+  open one has no storage. A medical cabinet can't be picked up again, only broken.
 - **The X-ray Viewer** (a workbench) is a light box: wire it to a generator, battery bank or solar bank (5 power). It lights up
   while it has power and its wire is switched on (put a switch in the wire to turn it off), and only a lit one counts.
   **Lights out** keeps it counting through the night, like a lounge's TV.
@@ -2488,7 +2492,7 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **Video Game Console** | A games console with its gamepad; beside a lit TV in the lounge it hosts game night (section 4, Recreation) | Workbench: 6 electrical parts, 6 polymer scrap, 1 forged iron |
 | **Pool Table** (the game's own) | Now craftable; one in the lounge's room hosts the pool tournament | Workbench: 40 wood, 10 cloth, 4 forged iron, 10 nails |
 | **Cards and Board Games** | A box of cards and games; one in any container in the base makes card night possible | Backpack: 8 paper, 2 wood, 2 cloth |
-| **Infirmary Furniture** (a hospital bed, a gurney, a medicine cabinet, an IV stand or a pill case; pick one as you place it) | The game's hospital furniture; a medicine cabinet with beds near it makes the infirmary | Workbench: 40 cloth, 10 springs, 8 metal pipes, 10 polymer scrap, 1 first aid kit |
+| **Infirmary Furniture** (a hospital bed, a gurney, a medical cabinet, closed or open, or an IV stand; pick one as you place it) | The game's hospital furniture; a medical cabinet with beds near it makes the infirmary | Workbench: 40 cloth, 10 springs, 8 metal pipes, 10 polymer scrap, 1 first aid kit |
 | **X-ray Viewer** | The game's X-ray light box, wired to power (5); lit (powered and switched on) it gives the infirmary its level 3 | Workbench: 4 forged iron, 6 electrical parts, 1 headlight, 1 glass block, 4 polymer scrap |
 | **Gym Equipment** (a weight bar, a bench press or a treadmill; pick one as you place it) | The game's gym equipment; it counts toward the gym | Workbench: 8 forged iron, 4 metal pipes, 4 springs |
 | **Range Targets** (a shooting range target or one of two target posters; pick one as you place it) | The game's targets, placed facing you; one with a clear lane counts toward the range | Backpack: 8 wood, 4 paper |
@@ -2658,11 +2662,11 @@ These are the ones you are most likely to change. The file has many more.
 | `PoolTableBlocks` / `PoolMorale` / `PoolHours` / `PoolMinResidents` / `PoolWinnerMood` | decoPoolTable / 6 / 2 / 2 / 5 | The pool tables (block name beginnings), the tournament's morale, game hours and residents at home (not down), and the winner's mood for the rest of the day (0: none) |
 | `CardNightItems` / `CardNightMorale` / `CardNightHours` | scGameBox / 4 / 2 | What a container in the base must hold (exact item names), and card night's morale and game hours |
 | `CardNightFromHour` / `CardNightToHour` / `CardNightLoungeLevel` | 18 / 24 / 1 | Card night starts from the first hour up to (not at) the second (24: midnight), with a lounge of this level or more (0: none) |
-| `InfirmaryCabinetBlocks` | cntMedicineCabinet | The infirmary's medicine cabinets (block name beginnings): its reach is measured from one |
+| `InfirmaryCabinetBlocks` | cntPillCase | The infirmary's medical cabinets (block name beginnings: cntPillCase is the closed and the open one): its reach is measured from one |
 | `InfirmaryBlocks` | hospitalBed,gurneyBed | The infirmary's beds (block name beginnings); `BedBlocks` decides which are also beds to sleep in |
 | `InfirmaryIvBlocks` / `InfirmarySinkBlocks` / `InfirmaryXRayBlocks` | standIV / counterMountedSinkCommercial / scXRayViewer | Its IV stands, sinks and X-ray viewers (block name beginnings); an X-ray viewer counts only while it has power and its wire is switched on |
 | `InfirmaryCurtainBlocks` / `InfirmaryCurtainBlocksExclude` | curtainDrapes / the dirty drapes and the bare rod | Curtains around the beds: counted, never needed for a level |
-| `InfirmaryRadius` / `InfirmaryLevelBeds` | 6 / 1,2,3 | The infirmary's reach (blocks from the cabinet, sideways), and its beds for levels 1 to 3 |
+| `InfirmaryRadius` / `InfirmaryLevelBeds` | 6 / 1,2,3 | The infirmary's reach (blocks from the medical cabinet, sideways), and its beds for levels 1 to 3 |
 | `InfirmaryIvFromLevel` / `InfirmarySinkFromLevel` / `InfirmaryXRayFromLevel` | 2 / 2 / 3 | The level from which it also needs an IV stand, a sink, a powered X-ray viewer (0: never) |
 | `InfirmaryFreeCare` / `InfirmaryMedicBundleHeals` | 1,2,3 / 1 | Members at home it treats for free each morning at levels 1 to 3, and the extra heals of every medical bundle with a medic at home |
 | `InfirmaryKit2` / `InfirmaryKit3` | scInfirmaryBedHelper:2,counterMountedSinkCommercial:1 / scInfirmaryBedHelper:1,scXRayViewer:1 | What buying level 2 / 3 gives the player who bought it (item:count, a comma between; `none`: nothing) |

@@ -203,7 +203,7 @@ namespace SurvivorCommunity
             });
             ScKitchen.Register();      // round KS1: the stoves, the fridges and the Kitchen
             ScRecreation.Register();   // round LG1: the video game consoles, the pool tables and recreation
-            ScInfirmary.Register();    // round FA2a: the cabinets, beds, IV stands, sinks, X-ray viewers, curtains and the Infirmary
+            ScInfirmary.Register();    // round FA2a: the pill cases (round IC1), beds, IV stands, sinks, X-ray viewers, curtains and the Infirmary
             ScGym.Register();          // round FA3a: the gym equipment and the Gym
             ScRange.Register();        // round FA3a: the targets (with their lanes) and the Range
         }

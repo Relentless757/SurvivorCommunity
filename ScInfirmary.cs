@@ -8,13 +8,14 @@ namespace SurvivorCommunity
 {
     /// <summary>
     /// Round FA2a (2026-12-02; FACILITIES_PLAN.md section 2c, revisions 2, 3 and 8, decisions 9, 28, 29, 46): the Infirmary.
-    ///  - Pieces (FA1's framework, ScFacilityKinds): a medicine cabinet (InfirmaryCabinetBlocks: any cntMedicineCabinet piece,
-    ///    looted POI ones too) anchors the site (InfirmaryRadius sideways, FacilitySpan up or down). Only the hospital and gurney
+    ///  - Pieces (FA1's framework, ScFacilityKinds): a pill case (Medical Cabinet in game; InfirmaryCabinetBlocks: cntPillCaseClosed, or cntPillCaseEmpty
+    ///    that a closed one turns into once emptied, looted POI ones too; round IC1, decision 82 - it was the medicine cabinet)
+    ///    anchors the site (InfirmaryRadius sideways, FacilitySpan up or down). Only the hospital and gurney
     ///    beds in it count (InfirmaryBlocks; BedBlocks decides which also stay beds to sleep in: hospital beds do, gurneys don't,
     ///    decision 29), with its equipment: IV stands, sinks and SC's X-ray viewers (counted only while powered and switched on;
     ///    Lights out holds one lit as it holds a TV).
     ///    Curtains (the clean drapes) are counted for round FA2b's patient comfort and never change the level.
-    ///  - Levels (decision 46): 1 a cabinet and InfirmaryLevelBeds[0] (1) bed; 2: 2 beds, an IV stand and a sink; 3: 3 beds and
+    ///  - Levels (decision 46): 1 a pill case and InfirmaryLevelBeds[0] (1) bed; 2: 2 beds, an IV stand and a sink; 3: 3 beds and
     ///    a lit X-ray viewer, the level 2 pieces kept (the From-level settings move each piece). Level 1 is free, 2 and 3 bought
     ///    (FA1's TryUpgrade), each with its kit (InfirmaryKit2/3).
     ///  - Care: at each rollover the Infirmary treats InfirmaryFreeCare (1/2/3) members at home for free, the sick before the
@@ -31,7 +32,11 @@ namespace SurvivorCommunity
     public static class ScInfirmary
     {
         public const string Id = "infirmary";
-        public const string KindCabinet = "cabinet", KindBed = "infbed", KindIv = "iv", KindSink = "sink", KindXRay = "xray", KindCurtain = "curtain";
+        /// <summary>
+        /// The kinds' ids (facpieces=). The anchor's is "pillcase" since round IC1 (decision 82; its C# names keep "Cabinet"): an
+        /// older save's "cabinet" pieces (medicine cabinets) are an unknown kind, skipped at load, so the drop is clean.
+        /// </summary>
+        public const string KindCabinet = "pillcase", KindBed = "infbed", KindIv = "iv", KindSink = "sink", KindXRay = "xray", KindCurtain = "curtain";
         /// <summary>The slots of the Infirmary's per-kind arrays (FacState.In / Out / Off), in KindIdx order.</summary>
         public const int SlotCabinet = 0, SlotBed = 1, SlotIv = 2, SlotSink = 3, SlotXRay = 4, SlotCurtain = 5;
         /// <summary>The care a patient got at one step (Step).</summary>
@@ -45,7 +50,7 @@ namespace SurvivorCommunity
             cabinetKind = ScFacilityKinds.RegisterKind(new FacKind
             {
                 Id = KindCabinet, Facility = Id, Anchor = true, Names = () => ScConfig.InfirmaryCabinetBlocks, Excludes = () => null,
-                OneKey = "scFacKindCabinet1", ManyKey = "scFacKindCabinetN",
+                OneKey = "scFacKindPillCase1", ManyKey = "scFacKindPillCaseN",
             });
             bedKind = ScFacilityKinds.RegisterKind(new FacKind
             {
@@ -99,7 +104,7 @@ namespace SurvivorCommunity
         public static bool Needs(int fromLevel, int level) { return fromLevel > 0 && level >= fromLevel; }
 
         /// <summary>
-        /// The level a site allows: 0 without a cabinet; else the highest L whose beds step (bedSteps[L-1]) the site reaches and whose
+        /// The level a site allows: 0 without a pill case; else the highest L whose beds step (bedSteps[L-1]) the site reaches and whose
         /// required pieces (an IV stand from ivFrom, a sink from sinkFrom, a lit X-ray viewer from xrayFrom) are all in it.
         /// </summary>
         public static int AllowedFor(int cabinets, int beds, int iv, int sinks, int xrayLit, int[] bedSteps, int ivFrom, int sinkFrom, int xrayFrom)
@@ -119,14 +124,14 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// What level still needs, as tokens: "cabinet", "beds:N" (N more), "iv", "sink", "xray" (none in the site) or "xrayon" (one
+        /// What level still needs, as tokens: "pillcase", "beds:N" (N more), "iv", "sink", "xray" (none in the site) or "xrayon" (one
         /// there, not powered or not switched on). Empty: nothing is missing.
         /// </summary>
         public static List<string> MissingFor(int level, int cabinets, int beds, int iv, int sinks, int xrayLit, int xrayOff, int[] bedSteps, int ivFrom, int sinkFrom, int xrayFrom)
         {
             var o = new List<string>();
             if (level < 1) return o;
-            if (cabinets < 1) o.Add("cabinet");
+            if (cabinets < 1) o.Add("pillcase");
             int want = bedSteps != null && level <= bedSteps.Length ? bedSteps[level - 1] : 0;
             if (beds < want) o.Add("beds:" + (want - beds).ToString(CultureInfo.InvariantCulture));
             if (Needs(ivFrom, level) && iv < 1) o.Add("iv");

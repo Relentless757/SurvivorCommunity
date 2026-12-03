@@ -398,8 +398,9 @@
 			<property name="CardNightToHour" value="24" />
 			<property name="CardNightLoungeLevel" value="1" />
 			<!-- Round FA2a: THE INFIRMARY, LATRINE SICKNESS AND DRY OUT.
-			     THE INFIRMARY (a row of the Facilities tab, after the Kitchen): a medicine cabinet anchors it (InfirmaryCabinetBlocks,
-			     name prefixes: any cntMedicineCabinet piece, looted POI ones too). Pieces within InfirmaryRadius blocks of it sideways
+			     THE INFIRMARY (a row of the Facilities tab, after the Kitchen): a pill case (Medical Cabinet in game) anchors it (InfirmaryCabinetBlocks,
+			     name prefixes: cntPillCase, the closed case and the open, empty one that a closed case turns into once emptied and
+			     closed; looted POI ones too; round IC1, it was cntMedicineCabinet). Pieces within InfirmaryRadius blocks of it sideways
 			     and FacilitySpan up or down count: hospital and gurney beds (InfirmaryBlocks; BedBlocks decides which are also beds to
 			     sleep in: hospital beds are, gurneys aren't),
 			     IV stands (InfirmaryIvBlocks), sinks (InfirmarySinkBlocks; any sink by setting, e.g. add sinkKitchen) and SC's X-ray
@@ -421,7 +422,7 @@
 			     DRY OUT: a known drinker (the hidden Alcoholic, once revealed) picked in the Infirmary row spends DryOutDays days in
 			     the Infirmary with a medic at home who is not herself (away, or with no Infirmary or medic, the days wait); she does
 			     not drink or withdraw meanwhile, and at the end the drinking trait is gone. At most one per Infirmary bed. 0: off. -->
-			<property name="InfirmaryCabinetBlocks" value="cntMedicineCabinet" />
+			<property name="InfirmaryCabinetBlocks" value="cntPillCase" />
 			<property name="InfirmaryBlocks" value="hospitalBed,gurneyBed" />
 			<property name="InfirmaryIvBlocks" value="standIV" />
 			<property name="InfirmarySinkBlocks" value="counterMountedSinkCommercial" />
@@ -3833,10 +3834,12 @@
 			<property name="FilterTags" value="MC_playerBlocks,SC_electrical" />
 		</block>
 	</append>
-	<!-- Round FA2a (FACILITIES_PLAN.md revision 3, decisions 9 and 46): the Infirmary's pieces.
+	<!-- Round FA2a (FACILITIES_PLAN.md revision 3, decisions 9 and 46; round IC1, decision 82): the Infirmary's pieces.
 	     scInfirmaryBedHelper (vanilla's toilet helper's pattern: SelectAlternates places the listed blocks) places vanilla's
-	     hospital bed, gurney, open medicine cabinet (the anchor; the closed one is a loot container), IV stand and freestanding
-	     pill case (decor). Crafted at a workbench (recipes.xml). The beds also count as sleeping beds.
+	     hospital bed, gurney, closed pill case (cntPillCaseClosed, the game's "Medical Cabinet": the anchor, 12 slots of storage;
+	     placed by a player it starts empty and never fills with loot, and closed while empty it turns into cntPillCaseEmpty,
+	     which counts too), IV stand and open pill case (cntPillCaseEmpty, "Medical Cabinet Empty": an anchor too, no storage).
+	     Crafted at a workbench (recipes.xml). The beds also count as sleeping beds.
 	     scXRayViewer is vanilla's X-ray display model (lightDisplayXRayFull, a POI light that is always on) made a powered
 	     consumer on PW1's powered prop (BlockScPoweredProp, RequiredPower 5, wired like a light): dark without power, lit while
 	     it has power (PoweredLight: the model's own light, switched the way vanilla's powered lights switch theirs). It has no
@@ -3850,7 +3853,11 @@
 			<property name="ItemTypeIcon" value="all_blocks" />
 			<property name="DescriptionKey" value="scInfirmaryBedHelperDesc" />
 			<property name="SelectAlternates" value="true" />
-			<property name="PlaceAltBlockValue" value="hospitalBed,gurneyBed,cntMedicineCabinetOpen,standIV,cntPillCaseEmpty" />
+			<!-- Keep at least 5 entries, each at its index: a held stack stores the chosen variant as its Meta, and the game
+			     indexes this list with it with no bounds check (Block.GetAltBlock), so a shorter list breaks a stack left on a
+			     later variant (its icon, its preview, placing it). Round IC1 put the closed pill case at index 2 (it was the open
+			     medicine cabinet); index 4 was already the open pill case. -->
+			<property name="PlaceAltBlockValue" value="hospitalBed,gurneyBed,cntPillCaseClosed,standIV,cntPillCaseEmpty" />
 			<property name="SortOrder1" value="U200" />
 			<property name="SortOrder2" value="0903" />
 			<property name="FilterTags" value="MC_playerBlocks,SC_playerHelpers" />

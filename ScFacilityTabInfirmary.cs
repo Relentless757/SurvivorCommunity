@@ -116,13 +116,13 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// What the Infirmary's next step needs: first what the level bought still needs (a cabinet to start it, its pieces), then the
+        /// What the Infirmary's next step needs: first what the level bought still needs (a pill case to start it, its pieces), then the
         /// next level - its materials and what it works with (it can be bought before the room is ready) - or the top.
         /// </summary>
         private static string InfirmaryNext(FacState s, int bought, int top, Community c)
         {
             var sb = new StringBuilder();
-            if (!s.HasSite) sb.Append(L("scUiFacInfNextCabinet"));
+            if (!s.HasSite) sb.Append(L("scUiFacInfNextPillCase"));
             else if (s.Allowed < Math.Max(1, bought))
             {
                 List<string> miss = ScInfirmary.MissingFor(Math.Max(1, bought), Math.Max(1, At(s.In, ScInfirmary.SlotCabinet)), At(s.In, ScInfirmary.SlotBed),
