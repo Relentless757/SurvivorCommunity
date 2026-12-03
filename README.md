@@ -657,16 +657,22 @@ Residents train at the range by firing **practice bouts** at its targets:
 
 - **A bout:** by day, a resident at home with a firearm (not a bow, a crossbow or a launcher) and at least **8 rounds** for it
   walks to a spot in a target's lane, turns to the target, takes out her gun and fires **8 real rounds** at it, about one a
-  second. The better a shot she is, the farther back she stands: up to **3 blocks plus 2 for each Shooting star**, never past
-  the lane and never outside the base. Her Shooting stars decide how well she groups her shots. One shooter to a target.
+  second (a burst gun fires its bursts, waiting for each to finish). The better a shot she is, the farther back she stands: up
+  to **3 blocks plus 2 for each Shooting star**, never past the lane and never outside the base. Her Shooting stars decide how
+  well she groups her shots. One shooter to a target. If she took her gun out over her melee weapon, she puts the melee weapon
+  back in her hand once the bout is over and she is free (not during a fight, and not on watch).
 - **Who goes:** every day the residents with the **lowest Shooting** go on their own, **2 bouts a day for each target** with a
   lane, a minute or so apart. **Target practice** on the Range row (once a day) sends someone to every free target now, on top
   of those. A resident who already fired a bout today, has 7 Shooting stars, or is on watch, on a work shift, following you,
-  asleep, in a talk or told to stay sits it out.
+  asleep, in a talk or told to stay sits it out. One whose bout ended before she fired goes after everyone else for the
+  rest of the day.
 - **It stops** at once when an enemy comes near or a fight starts, at nightfall, or when a block gets in her line. Someone
   standing in her line makes her hold her fire until they move.
-- **Safe:** practice shots never damage blocks (the targets included) and never hurt you, other players or friendly
-  survivors. They are real gunfire, as loud as any, and the rounds come out of her ammo (she is topped up at home as usual).
+- **Safe:** practice shots never damage blocks (the targets included), and they hit nothing but zombies, hostile animals and
+  raiders: not you, other players, friendly survivors, traders, animals, vehicles, drones or turrets. Every round she fires
+  while she stands at her spot is covered, a burst gun's whole burst included; once a fight starts her shots are her own
+  again. They are real gunfire, as loud as any, and the rounds come out of her ammo (she is topped up at home as usual), but
+  practice does not wear her gun.
 - **The XP:** a resident who fired at least one round in a bout gets the range's Shooting XP at the next day's start, once.
   The bout is saved, so one fired before you quit still counts.
 - The Range row's notes say how it works, how many bouts were fired today and whether Target practice was called.

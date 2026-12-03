@@ -123,36 +123,52 @@ Shooting stars' aim error at the target's distance. One shooter to a target. A b
 once** when an enemy comes within 15 m (or a foe within 30), night falls, a block gets in her line, the target stops counting,
 or another action holds her for 6 s. **Who:** each day 2 automatic bouts for each target with a lane (`RangeAutoBouts`), 60 s
 apart (`RangeAutoGapSeconds`; the first 30 s after a load), the lowest Shooting first among those who have not fired today; a
-slot is used when its bout starts. The Range row's new **Target practice** button (once a day, `facday=practice:D`) sends the
-lowest-Shooting residents to every free target now, on top of the slots. **Guards:** while her own practice trigger pull runs,
-her shot does no block or terrain damage (a prefix on `ItemActionAttack.Hit` sets vanilla's `BlockDamagePercent` and
-`TerrainDamagePercent` to 0 for that one call; the impact effect and sound stay) and a hit on a player, a member or a friendly
-survivor is skipped; every other hit in the game, hers in a fight included, is untouched. **XP:** a bout that fired a round
+slot is used when its bout starts; a resident whose bout ended unfired goes after everyone else for the rest of the day (the
+slots and the button alike). The Range row's new **Target practice** button (once a day, `facday=practice:D`) sends the
+lowest-Shooting residents to every free target now, on top of the slots. **Guards** (scoped by the bout since the fix round):
+every round from her firearm while her bout is at its spot and no fight is on her (no live attack or revenge target) - a burst
+gun's 2nd and 3rd rounds, fired on later frames, included - does no block or terrain damage (a prefix on `ItemActionAttack.Hit`
+sets vanilla's `BlockDamagePercent` and `TerrainDamagePercent` to 0 for that call; the impact effect and sound stay), and a hit
+on anything but an enemy (a zombie, a hostile animal, a raider) is skipped: no player, member, trader, pet, vehicle, drone or
+turret takes a practice round. A fight starting ends the guard at once (and the bout); a bout that ends or leaves its spot stops
+a burst still running. If Harmony does not show the guard on `Hit`, no bout starts (logged once). Every other hit in the game,
+hers in a fight included, is untouched. **Burst guns** (`gunMGT2TacticalAR`, 3 rounds a pull) practice: the next pull waits
+for the burst to finish, rounds count as fired, and a burst that reaches the bout's 8 rounds is stopped. **No wear:** the
+rounds are real, but the gun's wear from practice is put back on that very gun. **Her hand:** if the bout drew her gun over
+her melee weapon, the melee weapon comes back once she is free (no fight, not on watch), whatever ended the bout. She fires only
+with her body turned and her look ray (its pitch) within 12 degrees of the target's middle. **XP:** a bout that fired a round
 notes `facday=bout.<member id>:D`; the next rollover pays the Range's XP once and drops it. **Bouts are saved now** (FA3a kept
 them for the session); a bout in progress is not (a load starts none). Gun Nut and Firearms Instructor no longer say "(coming
 later)" (they do again only with `RangePractice` false while `RangeXpNeedsBout` is true). Built on branch `fa3` on top of the
-FA3a review fixes (0f744c99), DLL cf07db93; **not deployed**. **Protocol 16**, unchanged: FA3a and FA3b ship together, Target
+FA3a review fixes (0f744c99), then the FA3b fix round (the guard by the bout, enemies only, no wear, the swap back, unfired
+bouts last, the pitch, `GuardInPlace`), DLL 6a61db25; **not deployed** (the first FA3b build, cf07db93, was never deployed). **Protocol 16**, unchanged: FA3a and FA3b ship together, Target
 practice goes through `facility.do` and the bout records through the same `facday=`. **One new Harmony target**,
 `ItemActionAttack::Hit` (273 of 273 resolve, client and server). No new save key (`facday=` gains `bout.<id>:D` entries; an
 older build drops `facday=` whole). **Multiplayer, from the code:** the bout runs on the server; each shot is vanilla's
 `ItemActionRanged.ExecuteAction`, whose `GameManager.ItemActionEffectsServer` plays it there and sends
 `NetPackageItemActionEffects` to every client (flash, sound, tracer), and the impact is `SpawnParticleEffectServer` with
-`_worldSpawn` (sent to clients) - so a remote client should see and hear the shots. Checked offline (`fa3bh`, 240 checks: FA3a's
+`_worldSpawn` (sent to clients) - so a remote client should see and hear the shots; a burst's later rounds go the same way
+(`OnHoldingUpdate` -> `TryExecuteAction`, on the server). Checked offline (`fa3bh`, 256 checks: FA3a's
 plus the FA3b settings against the shipped XML and their clamps, the spot's distance by stars over every roll, who practices
 (the lowest Shooting, not Fighting), the day's slots, a bout's limits, the bout record in `facday=` (written, parsed back, paid
 once, stale ones dropped) and on a real save (saved, read back, paid at the next rollover, gone after), `XpLive` with
 `RangePractice`, the tab's Target practice offline (host only; nobody with no bodies loaded, today not marked), and the guard's
-binding to `Hit`'s parameters and its scope with fake items (no pull, another attacker, a launcher, no item: untouched; her
-shot on a block or the terrain: 0 for the call, the old values and the damage cache back after it)); the `utilityai.xml`
+binding to `Hit`'s parameters and its bout scope with fake items (no bout, walking to her spot, another attacker in the same
+frame, a launcher, no item, a fight on her, after the bout: untouched; her round at her spot with no pull running - a burst's
+later frame - on a block or the terrain: 0 for the call, the old values and the damage cache back after it; an entity that is
+not an enemy: skipped), `Enemy` on vanilla's entity classes, the unfired order, `KeepWear` on the very gun, the burst helpers on
+vanilla's `ResetBurstShot`, the pitch test, the swap back's bookkeeping and `GuardInPlace`); the `utilityai.xml`
 replay with every installed mod (3.77: above small talk 3.75 and the campfire 3.7, below RoutineWalk 3.8, the leash 5.5, travel
 4.5 and the flee 6; NoActiveChat added with 0-XNPCCore); `fa1h`, `ks1h`, `fa3h` (its two old stand-one-up and BonusMult checks
 fail as expected after the review fixes) and every earlier harness; every XML patch replayed on vanilla 3.4.
 **What only the game can show:** whether one `Attack(false)` / `Attack(true)` pull with no entity target fires exactly one
-shot for every kind of gun (pistols, rifles, full-auto, shotguns) and reloads when the magazine runs dry mid-bout; whether
-0-XNPCCore keeps the drawn gun in her hand with no enemy about, or holsters or swaps it; where the shots land on each target
-model (the aim point is 0.65 m up, 1.1 m on a two-high poster) and how the stars' scatter looks; her turn and aim pose; whether
-the gunfire draws zombies; the walk to real spots (doors, fences, steps); that no block anywhere takes damage; and what a remote
-client sees and hears.
+shot for every kind of gun (pistols, rifles, full-auto, shotguns), and a burst gun its whole burst on the following frames,
+and reloads when the magazine runs dry mid-bout; whether 0-XNPCCore keeps the drawn gun in her hand with no enemy about, or
+holsters or swaps it, and whether the melee weapon really comes back after; whether her look ray's pitch reaches the target
+(else she holds her fire: "held for her aim" in `sc facility practice`); where the shots land on each target model (the aim
+point is 0.65 m up, 1.1 m on a two-high poster) and how the stars' scatter looks; her turn and aim pose; whether the gunfire
+draws zombies; the walk to real spots (doors, fences, steps); that no block anywhere takes damage and the gun's durability bar
+does not move; and what a remote client sees and hears.
 
 **Single player** (a save with a home and 3 or 4 residents with guns; a level-1 range: a shooting range target in an open
 yard with 10 or more clear blocks in front; F1 console; `sc give ammo 10`)
@@ -188,18 +204,38 @@ yard with 10 or more clear blocks in front; F1 console; `sc give ammo 10`)
       fact reads x1.5; a Gun Nut gains x1.5. Both cards have no "(coming later)".
 - [ ] **Saved:** fire a bout, save and quit, load: `sc facility` says 1 bout noted, unpaid; the next `sc day` pays it.
 - [ ] **Rounds:** her rounds drop by the shots she fired; she is topped up at home as usual.
+- [ ] **A burst gun** (fix round, MAJOR 1): give a resident a Tactical AR (`gunMGT2TacticalAR`, 3 rounds a pull) as her pair's
+      gun and start a bout (`sc facility practice <name>`). Each pull fires 3 rounds, about one pull every 1.2 s once the
+      burst is done; no pull is a dud (no click without a shot). The target and the blocks behind it take **no** damage from
+      any of the 3 rounds. Stand in her line after the first round of a burst: you are not hurt. The log has `fired 8 round(s)`
+      or `9` (a burst stopped at the bout's rounds); `sc facility practice` counts the pulls and "bursts stopped". A fight
+      that starts mid-bout (a zombie close by): her rounds hurt it as usual.
+- [ ] **Only enemies take a practice round** (minor 2): park a vehicle (a minibike) or place a turret, and let a dog or a
+      trader-type NPC stand behind the target or in the lane: none of them takes damage from practice rounds. A zombie that
+      walks into the lane does (and ends the bout).
+- [ ] **No wear** (minor 4): note her gun's durability in Equipment... before a bout; after the bout (8 or more rounds) it is
+      the same. In a real fight it wears as before. `sc facility practice` shows "wear undone N uses".
+- [ ] **Her melee weapon back** (minor 5): a resident holding her melee weapon is picked; she draws her gun at the spot, and
+      after the bout (whatever ends it: the 8 rounds, an enemy near once the fight is over, night, the target removed, a talk,
+      a Stay order) she puts the melee weapon back in her hand within a few seconds. One who held her gun already keeps it. On
+      watch she keeps the gun. `sc facility practice` counts "swaps back".
+- [ ] **An unfired bout goes last** (minor 3): put a block in the line of one target and let the lowest-Shooting resident's
+      bout there end unfired ("the line to the target is blocked"): the log says "she goes after the others today", the next
+      automatic bout (and Target practice) picks someone else first, and `sc facility practice` marks her "1 unfired today: last".
 - [ ] **A Stay order:** a resident told to stay is not picked, and one told to stay during her bout stops.
 - [ ] **Settings:** `RangePractice` false, restart: no bouts, the Range's XP fact reads "None: target practice is off", Gun
       Nut and Firearms Instructor say "(coming later)", and Target practice says it is turned off. `RangeAutoBouts` 0: only the
       button starts bouts.
 - [ ] `sc facility practice <name>` starts a bout for her now; `sc facility practice stop` ends it; `sc facility practice
       reset` clears today's Target practice. The log has no `practice-` error (`practice-tick`, `practice-hit`,
-      `practice-tab`, `practice-end-now`, `practice-enemy-near`).
+      `practice-hit-entity`, `practice-tab`, `practice-end-now`, `practice-end-hand`, `practice-enemy-near`,
+      `practice-guard-check`) and no "the no-damage guard is not on ItemActionAttack.Hit".
 
 **Dedicated server** (players A and B in one community; every machine on this build)
 - [ ] A and B join with no version warning; bouts start by day on the server.
 - [ ] **A remote client sees and hears the shots:** B, a client standing near the range, sees the shooter walk to her spot
-      and turn, sees the muzzle flashes and the impacts on the target, and hears every shot. Note anything missing.
+      and turn, sees the muzzle flashes and the impacts on the target, and hears every shot - with a burst gun, all 3 rounds of
+      each burst. Note anything missing.
 - [ ] B presses Target practice: the residents go, B gets the message; A's notes say "Target practice was called today." and
       A pressing it is refused.
 - [ ] No block takes damage from practice shots (B looks too), and neither A nor B is hurt walking through the line.
