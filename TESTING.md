@@ -134,6 +134,15 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## The merged build (2026-12-02): rounds HM1, LG1, FA2a, FA2b, FA3a and FA3b ship together
+
+The six rounds below were built and reviewed on their own branches and ship as one build: branch `int2`, DLL f590e955
+(`f590e9558f2f6adce94e47aed0541af5`); **not deployed**. **Protocol 16** (was 15): every machine needs this build. **274**
+Harmony targets resolve, client and server (HM1's `Quest::HandleUnlockPOI` and FA3b's `ItemActionAttack::Hit` on top of
+kf1's 272), so the log at the start says `patch verification: all 274 targets patched`. Each round's own build, protocol
+and target figures in its section describe that branch's build, not the shipped one. The once-a-day actions share one
+save key, `facday=` (`infirmary`, `gym`, `practice` and `bout.<member id>`).
+
 ## Round HM1 (2026-12-02): the Home Status panel and the facility checklist move
 
 Why: the user's ask (facilities plan decision 79): "the community overview panel and facility info panel should be movable like
@@ -798,7 +807,7 @@ does not move; and what a remote client sees and hears.
 **Single player** (a save with a home and 3 or 4 residents with guns; a level-1 range: a shooting range target in an open
 yard with 10 or more clear blocks in front; F1 console; `sc give ammo 10`)
 - [ ] The log at the start has `config: practice FA3b bouts of 8 rounds (8 needed), 45 s to walk, 60 s at the spot, ...`;
-      `patch verification: all 273 targets patched`.
+      `patch verification: all 274 targets patched` (273 on the fa3 branch's own build).
 - [ ] **The tab:** the Range row has **Upgrade** and **Target practice**; its Shooting XP fact reads "+6 each after a bout"; its
       notes end with how target practice works, "Bouts fired today: 0." and "Target practice can still be called today."
       `sc facility practice` lists who would practice next (the lowest Shooting first) and why each other resident can't.

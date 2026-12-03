@@ -6536,7 +6536,7 @@ it copies into the shared project).
    `Assets/_genscgameconsole` - the root tagged `T_Block` on layer 16 with a LODGroup and no collider, a `Collision` child
    (`T_Block`, layer 16, `RootTransformRefParent`, one BoxCollider fitting the mesh) and a `Model` child (the mesh, one
    Standard material) - and builds the bundle `scgameconsole` into `BuiltScGameConsole/` for Direct3D 11, Vulkan and
-   OpenGL Core (the graphics API list is put back afterwards, and the driver restores `ProjectSettings.asset`).
+   OpenGL Core (the graphics API list is put back afterward, and the driver restores `ProjectSettings.asset`).
 4. The driver reads the bundle back with UnityPy (tags, layers, components, the collider, the triangle count, the bounds,
    the winding, the textures' mips, the shader's platforms), writes `preview_front34.png`, `preview_front.png`,
    `preview_top.png` and `icon_candidate_160.png` next to the .glb (`--pictures` to put them elsewhere), and copies the
