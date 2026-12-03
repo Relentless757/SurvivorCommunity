@@ -61,6 +61,10 @@ namespace SurvivorCommunity
         /// <summary>A member's bout day in Community.FacDays (facday=bout.&lt;id&gt;:D).</summary>
         public const string BoutPrefix = "bout.";
         public const int PhaseWalk = 0, PhaseFire = 1;
+        /// <summary>Round AS1: an assigned bout's string is fired - she walks up to her target, looks at it and plays an emote by its score.</summary>
+        public const int PhaseVisit = 2;
+        /// <summary>Round AS1: the visit's walk and look have this long (past RangeWalkSeconds) before the string just ends.</summary>
+        public const float VisitExtraSeconds = 20f;
         /// <summary>She is at her spot within this many meters (flat).</summary>
         public const float ArriveMeters = 0.9f;
         /// <summary>A bout whose task has not run for this long (another action took her) ends.</summary>
@@ -117,6 +121,34 @@ namespace SurvivorCommunity
             /// <summary>Set by the task (a blocked line, no gun drawn, an enemy): the tick ends the bout with it.</summary>
             public string EndWhy;
             public string Origin = "";
+            /// <summary>
+            /// Round AS1: a string of an assigned range session (ScTraining) - its rounds (StringRounds, in place of RangeBoutRounds), its
+            /// weapon kind, the hits on her target so far (Patch_PracticeHit: once a round, HitFrame and HitMeta), and the visit after it
+            /// (PhaseVisit: where she stands at the target, since when, when she got there, when her emote ends).
+            /// </summary>
+            public bool Assigned;
+            public int StringRounds;
+            public PracticeKind Kind;
+            public int Hits, HitFrame = -1, HitMeta = int.MinValue;
+            public Vector3 VisitStand;
+            public float VisitFrom = -1f, VisitArrived = -1f, EmoteAt = -1f, EmoteUntil = -1f;
+        }
+
+        /// <summary>Round AS1: the rounds this bout fires - an assigned string's own count, else RangeBoutRounds.</summary>
+        public static int Limit(Bout b) { return b != null && b.Assigned ? Math.Max(1, b.StringRounds) : Math.Max(1, ScConfig.RangeBoutRounds); }
+
+        /// <summary>Round AS1: its time at the spot - RangeBoutSeconds, scaled up for an assigned string's rounds.</summary>
+        public static int BoutSeconds(Bout b)
+        {
+            if (b == null || !b.Assigned) return ScConfig.RangeBoutSeconds;
+            return (int)Math.Max(ScConfig.RangeBoutSeconds, Math.Ceiling(ScConfig.RangeBoutSeconds * (double)Limit(b) / Math.Max(1, ScConfig.RangeBoutRounds)));
+        }
+
+        /// <summary>Round AS1: she has a live assigned bout (a string of her range session, its visit included).</summary>
+        public static bool AssignedBout(int entityId)
+        {
+            Bout b;
+            return bouts.Count > 0 && bouts.TryGetValue(entityId, out b) && b.Assigned;
         }
 
         private static readonly Dictionary<int, Bout> bouts = new Dictionary<int, Bout>();
@@ -135,6 +167,8 @@ namespace SurvivorCommunity
         private static bool guardChecked, guardApplied;
         private static int started, firedBouts, unfiredBouts, rounds, guardedBlockHits, skippedEntityHits, heldForLine, blockedLines, heldForAim,
                            pulls, staleBursts, stoppedBursts, swapsBack, backsDropped, fightRounds;
+        /// <summary>Round AS1: visits to the target after a string (skipped: no spot to stand), and rounds counted on target.</summary>
+        private static int visits, visitsSkipped, hitsOnTarget;
         private static float wearUndone;
         private static readonly Dictionary<string, int> endWhys = new Dictionary<string, int>();
 
@@ -150,6 +184,7 @@ namespace SurvivorCommunity
             endWhys.Clear();
             started = firedBouts = unfiredBouts = rounds = guardedBlockHits = skippedEntityHits = heldForLine = blockedLines = heldForAim = 0;
             pulls = staleBursts = stoppedBursts = swapsBack = backsDropped = fightRounds = 0;
+            visits = visitsSkipped = hitsOnTarget = 0;
             wearUndone = 0f;
         }
 
@@ -407,7 +442,14 @@ namespace SurvivorCommunity
         {
             if (b == null) return "gone";
             if (b.EndWhy != null) return b.EndWhy;
-            if (b.Shots >= Math.Max(1, boutRounds)) return "done";
+            // round AS1: an assigned string's end is its visit (the task starts it at its rounds); the visit has its own clock
+            if (b.Phase == PhaseVisit)
+            {
+                if (b.VisitFrom >= 0f && now - b.VisitFrom > walkSeconds + VisitExtraSeconds) return "string done (the visit ran long)";
+                // round AS1 review: her emote's busy action holds the task while it plays - counted from the emote's end
+                return now - Math.Max(Math.Max(b.Started, b.LastTask), b.EmoteUntil) > TaskLostSeconds ? "another action took her" : null;
+            }
+            if (!b.Assigned && b.Shots >= Math.Max(1, boutRounds)) return "done";
             if (b.Phase == PhaseWalk && now - Math.Max(b.Started, b.WalkFrom) > walkSeconds) return "could not reach the spot in " + walkSeconds + " s";
             float arrived = b.FirstArrivedAt >= 0f ? b.FirstArrivedAt : (b.Phase == PhaseFire ? b.ArrivedAt : -1f);
             if (arrived >= 0f && now - arrived > boutSeconds) return "time";
@@ -447,9 +489,19 @@ namespace SurvivorCommunity
             return o;
         }
 
-        private static bool TargetBusy(Vector3i t)
+        /// <summary>
+        /// A target is taken: another's live bout is at it, or (round AS1) another member's range session holds it between her strings.
+        /// exceptMemberId: her own (-1: nobody's).
+        /// </summary>
+        private static bool TargetBusy(Vector3i t, int exceptMemberId)
         {
-            foreach (Bout b in bouts.Values) if (b.Target == t) return true;
+            return TargetTaken(t, exceptMemberId) || ScTraining.TargetHeld(t, exceptMemberId);
+        }
+
+        /// <summary>Round AS1: a live bout of anyone but exceptMemberId is at this target.</summary>
+        public static bool TargetTaken(Vector3i t, int exceptMemberId)
+        {
+            foreach (Bout b in bouts.Values) if (b.Target == t && b.MemberId != exceptMemberId) return true;
             return false;
         }
 
@@ -523,6 +575,18 @@ namespace SurvivorCommunity
             return null;
         }
 
+        /// <summary>Round AS1: why she cannot go on with her visit to the target (null: she can) - WhyNotShooter without the gun and its rounds.</summary>
+        public static string WhyNotVisitor(Member m, EntityAlive npc)
+        {
+            if (m == null) return "not a member";
+            if (!ScGym.AtHome(m)) return "not at home";
+            if (npc == null || npc.IsDead()) return "no body here";
+            string why = ScSocial.MemberWhy(m, npc, true);
+            if (why != null) return why;
+            if (Mathf.RoundToInt(npc.Buffs.GetCustomVar("CurrentOrder")) == OrderStay) return "told to stay";
+            return InFight(npc) ? "a fight on her (an attack or revenge target)" : null;
+        }
+
         /// <summary>Server: the members who can practice now and have not fired a bout today, the lowest Shooting first.</summary>
         public static List<Member> Candidates(int day, List<string> why)
         {
@@ -549,10 +613,25 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool Begin(World w, Member m, EntityAlive npc, FacPiece t, string origin, bool fromTab, out string why)
         {
+            return Begin(w, m, npc, t, origin, fromTab, null, 0, out why);
+        }
+
+        /// <summary>
+        /// Round AS1: a string of her assigned range session (ScTraining's tick, the member's community in scope) - a bout of size
+        /// rounds of that weapon kind at her target, not counted against the day's automatic slots; every other rule of Begin holds.
+        /// </summary>
+        public static bool BeginAssigned(World w, Member m, EntityAlive npc, FacPiece t, PracticeKind kind, int size, out string why)
+        {
+            if (kind == null || size <= 0) { why = "no weapon kind or no rounds"; return false; }
+            return Begin(w, m, npc, t, "assigned", true, kind, size, out why);
+        }
+
+        private static bool Begin(World w, Member m, EntityAlive npc, FacPiece t, string origin, bool fromTab, PracticeKind kind, int size, out string why)
+        {
             why = null;
             if (!GuardInPlace()) { why = "the no-damage guard is not on ItemActionAttack.Hit (see the log)"; return false; }
             if (npc == null) { why = "no body loaded"; return false; }
-            if (TargetBusy(t.Pos)) { why = "the target is taken"; return false; }
+            if (TargetBusy(t.Pos, m.Id)) { why = "the target is taken"; return false; }
             int stars = m.Stars(Skill.Shooting);
             Vector3i feet;
             int dist;
@@ -566,6 +645,7 @@ namespace SurvivorCommunity
                 Entity = npc.entityId, MemberId = m.Id, Cid = ScRegistry.CurrentId, Name = m.Name, Target = t.Pos, Feet = feet, Dist = dist,
                 Lane = ScRange.LaneOf(t.Aux), Stars = stars, Back = ScRange.BackOf(t.Aux), FromTab = fromTab, Stand = stand, Aim = aim,
                 Started = now, LastTask = now, NextShot = 0f, Origin = origin ?? "",
+                Assigned = kind != null, StringRounds = kind != null ? size : 0, Kind = kind,
             };
             Back back;
             if (backs.TryGetValue(b.Entity, out back))           // a swap back not made yet: this bout takes it over
@@ -578,7 +658,7 @@ namespace SurvivorCommunity
             bouts[b.Entity] = b;
             started++;
             if (!fromTab) CountAuto(b.Cid, ScCommunity.Today);     // the slot is used now, whatever the bout fires
-            ScLog.Out("practice: " + m.Name + " walks to the target at " + t.Pos + " (" + origin + "): lane " + b.Lane + (b.Back ? " behind" : "")
+            ScLog.Out("practice: " + m.Name + " walks to the target at " + t.Pos + " (" + origin + (b.Assigned ? ", a string of " + size + " " + kind.Id + " round(s)" : "") + "): lane " + b.Lane + (b.Back ? " behind" : "")
                       + ", her spot " + dist + " block(s) out (Shooting " + stars + ", up to " + MaxDistance(b.Lane, stars, ScConfig.RangeDistBase, ScConfig.RangeDistPerStar) + ")");
             return true;
         }
@@ -615,10 +695,15 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("practice-end-hand", e);
             }
+            if (b.Assigned)
+            {
+                try { ScTraining.OnStringEnd(b, why); }                   // round AS1: the string's rounds and score to her session
+                catch (Exception e) { ScLog.Once("practice-end-string", e); }
+            }
             if (b.Shots <= 0)
             {
                 unfiredBouts++;
-                NoteUnfired(b.Cid, b.MemberId, ScCommunity.Today);
+                if (!b.Assigned) NoteUnfired(b.Cid, b.MemberId, ScCommunity.Today);     // round AS1: a string is no automatic turn
                 ScLog.Out("practice: " + b.Name + "'s bout ended before a shot (" + why + ") - she goes after the others today");
                 return;
             }
@@ -650,6 +735,15 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>Round AS1: her live bout (if any) ends now with this reason, in its community's scope.</summary>
+        public static void EndFor(int entityId, string why)
+        {
+            Bout b = BoutOf(entityId);
+            if (b == null) return;
+            if (b.EndWhy == null) b.EndWhy = why;
+            EndNow(b);
+        }
+
         private static void CountAuto(int cid, int day)
         {
             int d;
@@ -669,21 +763,23 @@ namespace SurvivorCommunity
             // the final-delta nit 1: the task's reason and the rounds first, then the world's reasons (a fight, an enemy, a talk...),
             // and only then the bout's own clocks (Expired), so an interruption is logged and counted as what it was
             if (b.EndWhy != null) return b.EndWhy;
-            if (b.Shots >= Math.Max(1, ScConfig.RangeBoutRounds)) return "done";
+            if (!b.Assigned && b.Shots >= Limit(b)) return "done";         // round AS1: a string's end is its visit
             if (!ScConfig.RangePractice) return "target practice is switched off";
-            if (!w.IsDaytime()) return "night fell";
+            if (!b.Assigned && !w.IsDaytime()) return "night fell";         // round AS1: assigned sessions train at night too
             EntityAlive npc = w.GetEntity(b.Entity) as EntityAlive;
             if (npc == null || npc.IsDead()) return "her body is gone";
             Member m = ScRegistry.GetMember(b.Entity);
             if (m == null || m.Id != b.MemberId) return "not a member any more";
             if (InFight(npc)) return "a fight started";
             if (EnemyNear(npc)) return "an enemy came near";
-            string why = WhyNotShooter(m, npc, true);
+            // round AS1: on her visit to the target the gun and its rounds no longer matter (the string's last round may be her last)
+            string why = b.Phase == PhaseVisit ? WhyNotVisitor(m, npc) : WhyNotShooter(m, npc, true);
             if (why != null) return why;
             bool target = false;
             foreach (FacPiece t in Targets(ScRegistry.Community)) if (t.Pos == b.Target) { target = true; break; }
             if (!target) return "the target no longer counts (gone, turned or its lane blocked)";
-            return Expired(b, now, ScConfig.RangeBoutRounds, ScConfig.RangeWalkSeconds, ScConfig.RangeBoutSeconds);
+            if (b.Assigned && !ScTraining.Busy(m)) return "her range session ended";
+            return Expired(b, now, Limit(b), ScConfig.RangeWalkSeconds, BoutSeconds(b));
         }
 
         /// <summary>An enemy near her: SCore's IsEnemyNearby at EnemyNearMeters (what EnemyNotNear asks), or a live foe within FoeMeters.</summary>
@@ -726,7 +822,7 @@ namespace SurvivorCommunity
                 int day = ScCommunity.Today;
                 if (targets.Count == 0 || AutoUsed(cid, day) >= AutoCap(targets.Count, ScConfig.RangeAutoBouts)) return;
                 var free = new List<FacPiece>();
-                foreach (FacPiece t in targets) if (!TargetBusy(t.Pos)) free.Add(t);
+                foreach (FacPiece t in targets) if (!TargetBusy(t.Pos, -1)) free.Add(t);
                 if (free.Count == 0) return;
                 List<Member> who = Candidates(day, null);
                 nextAuto[cid] = now + Mathf.Max(5f, ScConfig.RangeAutoGapSeconds * 0.25f);     // nobody now: look again soon
@@ -778,7 +874,7 @@ namespace SurvivorCommunity
                 Community c = ScRegistry.Community;
                 int day = ScCommunity.Today;
                 var free = new List<FacPiece>();
-                foreach (FacPiece t in Targets(c)) if (!TargetBusy(t.Pos)) free.Add(t);
+                foreach (FacPiece t in Targets(c)) if (!TargetBusy(t.Pos, -1)) free.Add(t);
                 if (free.Count == 0) { message = Localization.Get("scPracticeNoTarget"); return false; }
                 List<Member> who = Candidates(day, null);
                 var names = new List<string>();
@@ -886,7 +982,7 @@ namespace SurvivorCommunity
                 if (Time.time - since <= BurstWaitSeconds) return "the burst is running";
                 StopBurst(self);                               // never finished: stopped, so it cannot hold her fire for the rest of the bout
             }
-            if (b.Shots >= Math.Max(1, ScConfig.RangeBoutRounds)) { b.EndWhy = "done"; return "done"; }
+            if (b.Shots >= Limit(b)) { if (!b.Assigned) b.EndWhy = "done"; return "done"; }     // round AS1: a string goes on to its visit
             if (self.IsHoldingItemInUse(0)) return "the gun is busy";
             float yaw = Mathf.Atan2(b.Aim.x - self.position.x, b.Aim.z - self.position.z) * Mathf.Rad2Deg;
             if (Mathf.Abs(Mathf.DeltaAngle(self.rotation.y, yaw)) > FaceDegrees) return "turning";
@@ -953,7 +1049,7 @@ namespace SurvivorCommunity
             if (b.Burst != null && !OwnBurst(b)) ForgetBurst(b);
             CountShots(self, b);
             KeepWear(self, b);
-            if (b.Shots >= Math.Max(1, ScConfig.RangeBoutRounds)) StopBurst(self);
+            if (b.Shots >= Limit(b)) StopBurst(self);
         }
 
         /// <summary>
@@ -972,6 +1068,131 @@ namespace SurvivorCommunity
             KeepWear(self, b);
             b.Phase = PhaseWalk;
             b.WalkFrom = now;
+        }
+
+        /// <summary>
+        /// Round AS1, the task: an assigned string's rounds are fired - she leaves her spot as LeaveFire does (practice's burst stops,
+        /// her rounds are counted, the gun's wear put back) and walks to her target: a standable cell in her own lane about a meter
+        /// and a half in front of its face (VisitSpot). No such cell: the string just ends.
+        /// </summary>
+        public static void StartVisit(EntityAlive self, Bout b)
+        {
+            if (b == null || b.Phase == PhaseVisit) return;
+            StopOwnBurst(b);
+            if (!InFight(self)) StopBurst(self);
+            CountShots(self, b);
+            KeepWear(self, b);
+            b.Phase = PhaseVisit;
+            b.VisitFrom = Time.time;
+            b.VisitArrived = b.EmoteAt = b.EmoteUntil = -1f;
+            World w = self != null ? self.world : null;
+            FacPiece t = default(FacPiece);
+            bool found = false;
+            if (ScRegistry.Ready) foreach (FacPiece f in Targets(ScRegistry.Community)) if (f.Pos == b.Target) { t = f; found = true; break; }
+            Vector3 stand;
+            if (w == null || !found || !VisitSpot(t.Pos, t.Rot, t.Aux, v => ScRange.WorldCell(w, v), ScZone.Contains, out stand))
+            {
+                b.EndWhy = "string done";
+                visitsSkipped++;
+                return;
+            }
+            b.VisitStand = stand;
+            visits++;
+        }
+
+        /// <summary>
+        /// Round AS1 (pure): where she stands to look at a target after a string - in its lane (the side it is shot from), the
+        /// second cell out, a quarter meter toward the target (about 1.25 m from its face), else the first cell out; a cell she can
+        /// stand in (ScRange.StandDy) inside the home zone. False for none (or a target with no lane).
+        /// </summary>
+        public static bool VisitSpot(Vector3i target, int rot, int aux, Func<Vector3i, int> cell, Func<Vector3i, bool> inZone, out Vector3 stand)
+        {
+            stand = Vector3.zero;
+            Vector3i f = ScRange.Facing(rot);
+            if (f == Vector3i.zero || cell == null) return false;
+            if (ScRange.BackOf(aux)) f = new Vector3i(-f.x, 0, -f.z);
+            foreach (int k in new[] { 2, 1 })
+            {
+                var at = new Vector3i(target.x + f.x * k, target.y, target.z + f.z * k);
+                if (inZone != null && !inZone(at)) continue;
+                bool unknown;
+                int dy = ScRange.StandDy(at, cell, out unknown);
+                if (dy == int.MinValue) continue;
+                float pull = k == 2 ? 0.25f : 0f;
+                stand = new Vector3(at.x + 0.5f - f.x * pull, at.y + dy, at.z + 0.5f - f.z * pull);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Round AS1, the task: she reached the spot in front of her target.</summary>
+        public static void VisitArrive(Bout b)
+        {
+            if (b == null || b.Phase != PhaseVisit || b.VisitArrived >= 0f) return;
+            b.VisitArrived = Time.time;
+        }
+
+        /// <summary>
+        /// Round AS1, the task, each update at the target: she looks at it for its kind's LookSeconds (and while the kind's own step
+        /// there runs: PracticeKind.AtTarget), then plays an emote by the string's score (ScTraining.PlayEmote: hits on her target /
+        /// rounds fired), holds it (EmoteHoldSeconds at most) and the string ends ("string done": the next starts from a new spot).
+        /// </summary>
+        public static void VisitStep(EntityAlive self, Bout b)
+        {
+            if (b == null || b.Phase != PhaseVisit || b.VisitArrived < 0f || b.EndWhy != null) return;
+            float now = Time.time, since = now - b.VisitArrived;
+            if (b.EmoteAt < 0f)
+            {
+                PracticeKind k = b.Kind;
+                if (since < (k != null ? k.LookSeconds : 3f)) return;
+                if (k != null && k.AtTarget(self, b, since)) return;
+                string clip;
+                float secs;
+                bool played = ScTraining.PlayEmote(self, b.Hits, b.Shots, rnd.NextDouble(), out clip, out secs);
+                b.EmoteAt = now;
+                b.EmoteUntil = now + (played ? Mathf.Min(Mathf.Max(0f, secs), ScTraining.EmoteHoldSeconds) + 0.5f : 0f);
+                return;
+            }
+            if (now >= b.EmoteUntil) b.EndWhy = "string done";
+        }
+
+        /// <summary>
+        /// Round AS1, the guard (pure but for the counts): a round of her assigned string that hit a block is on her target when its
+        /// kind says so (PracticeKind.CountsHit: the target's own cells or its multi-block parent) - once a round, a shotgun's pellets
+        /// and a penetrating round's later blocks included (one round: one frame and one magazine count). True when it counted.
+        /// </summary>
+        public static bool CountHit(Bout b, int frame, int meta, Vector3i hitBlock, Vector3i hitParent)
+        {
+            if (b == null || !b.Assigned || b.Phase != PhaseFire) return false;
+            if (b.HitFrame == frame && b.HitMeta == meta) return false;     // this round already counted
+            PracticeKind k = b.Kind;
+            bool on = k != null ? k.CountsHit(hitBlock, hitParent, b.Target) : ScTraining.OnTarget(hitBlock, b.Target) || hitParent == b.Target;
+            if (!on) return false;
+            b.HitFrame = frame;
+            b.HitMeta = meta;
+            b.Hits++;
+            return true;
+        }
+
+        /// <summary>
+        /// Round AS1, the guard: a block hit of her assigned string, counted on her target when it is (CountHit; the frame and the
+        /// magazine count make it once a round). Its own method, so the guard's Prefix reads no engine clock of its own.
+        /// </summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void NoteHit(Bout b, WorldRayHitInfo hitInfo, ItemValue gun)
+        {
+            try { if (CountHit(b, Time.frameCount, gun != null ? gun.Meta : 0, hitInfo.hit.blockPos, HitParent(hitInfo))) hitsOnTarget++; }
+            catch (Exception e) { ScLog.Once("practice-hit-count", e); }
+        }
+
+        /// <summary>The block hit and its multi-block parent (itself for a plain block).</summary>
+        private static Vector3i HitParent(WorldRayHitInfo hitInfo)
+        {
+            Vector3i pos = hitInfo.hit.blockPos;
+            BlockValue bv = hitInfo.hit.blockValue;
+            Block bl = bv.Block;
+            if (bl != null && bl.isMultiBlock && bv.ischild && bl.multiBlockPos != null) return bl.multiBlockPos.GetParentPos(pos, bv);
+            return pos;
         }
 
         private static ItemActionRanged.ItemActionDataRanged RangedData(EntityAlive e, out ItemActionRanged action)
@@ -1277,6 +1498,7 @@ namespace SurvivorCommunity
                         ItemActionAttack.TerrainDamagePercent = 0f;
                         __state = true;
                         guardedBlockHits++;
+                        if (b.Assigned && b.Phase == PhaseFire) NoteHit(b, hitInfo, damagingItemValue);     // round AS1: the string's score
                         return true;
                     }
                     if (hitInfo.tag.StartsWith("E_"))
@@ -1326,7 +1548,8 @@ namespace SurvivorCommunity
                    + rounds + " rounds), " + unfiredBouts + " unfired, " + pulls + " pulls, block hits guarded " + guardedBlockHits + ", non-enemy hits skipped " + skippedEntityHits
                    + ", held for someone in the line " + heldForLine + ", held for her aim " + heldForAim + ", lines blocked " + blockedLines
                    + ", bursts stopped " + stoppedBursts + ", stale bursts cleared " + staleBursts + ", own-burst rounds guarded in a fight " + fightRounds + ", wear undone " + wearUndone.ToString("0.##", CultureInfo.InvariantCulture)
-                   + " uses, swaps back " + swapsBack + " (dropped " + backsDropped + ", waiting " + backs.Count + ")" + (guardChecked && !guardApplied ? "; THE GUARD IS NOT ON HIT: no bouts" : "")
+                   + " uses, swaps back " + swapsBack + " (dropped " + backsDropped + ", waiting " + backs.Count + "), assigned strings' visits " + visits + " (no spot " + visitsSkipped
+                   + "), rounds on target " + hitsOnTarget + (guardChecked && !guardApplied ? "; THE GUARD IS NOT ON HIT: no bouts" : "")
                    + (ends.Length > 0 ? "; ends: " + ends : "");
         }
 
@@ -1367,7 +1590,7 @@ namespace SurvivorCommunity
                 string no = WhyNotShooter(m, npc, false);
                 FacPiece free = default(FacPiece);
                 bool any = false;
-                foreach (FacPiece t in Targets(c)) if (!TargetBusy(t.Pos)) { free = t; any = true; break; }
+                foreach (FacPiece t in Targets(c)) if (!TargetBusy(t.Pos, -1)) { free = t; any = true; break; }
                 if (!any) { output("[SC] no free target with a lane in a working range"); return; }
                 string why;
                 bool ok = Begin(w, m, npc, free, "console", true, out why);
@@ -1377,8 +1600,8 @@ namespace SurvivorCommunity
             output("[SC] " + ScRange.ConsoleLine());
             output("[SC] " + ConsoleLine());
             foreach (Bout b in bouts.Values)
-                output("[SC]   " + b.Name + " (" + b.Origin + "): target " + b.Target + ", spot " + b.Feet + " " + b.Dist + " out, " + (b.Phase == PhaseWalk ? "walking" : "at the spot")
-                       + ", " + b.Shots + "/" + ScConfig.RangeBoutRounds + " rounds, " + (Time.time - b.Started).ToString("0", CultureInfo.InvariantCulture) + " s");
+                output("[SC]   " + b.Name + " (" + b.Origin + "): target " + b.Target + ", spot " + b.Feet + " " + b.Dist + " out, " + (b.Phase == PhaseWalk ? "walking" : b.Phase == PhaseVisit ? "at the target after her string" : "at the spot")
+                       + ", " + b.Shots + "/" + Limit(b) + " rounds" + (b.Assigned ? " (" + b.Hits + " on target)" : "") + ", " + (Time.time - b.Started).ToString("0", CultureInfo.InvariantCulture) + " s");
             var why2 = new List<string>();
             List<Member> next = Candidates(ScCommunity.Today, why2);
             var names = new List<string>();

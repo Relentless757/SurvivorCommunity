@@ -1545,6 +1545,9 @@ namespace SurvivorCommunity
         {
             string why;
             if (!Eligible(m, e, standIn, out why) || ScMedic.IsUsing(e.entityId)) return;
+#if SC_V34
+            if (ScTraining.HasCredit(m)) return;     // round AS1: a range assignment hands her its own rounds (ScTraining) while credit is left
+#endif
             ItemClass gun = PairGun(e);
             ItemActionRanged r = RangedAction(gun);
             if (r == null) return;

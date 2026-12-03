@@ -459,11 +459,14 @@
 
 			<!-- round FA3a (2026-12-02), THE GYM AND THE RANGE: two more rows of the Facilities tab, built like the Lounge (a site
 			     of FacilitySpan up or down, the best one counts, levels 2 and 3 bought for FacilityLevelCost with a kit each).
-			     GYM: GymBlocks (name prefixes, minus GymBlocksExclude) are the equipment; any piece anchors the gym, pieces within
-			     GymRadius count, levels 1, 2, 3 need GymLevelPieces pieces. Craft "Gym Equipment" at a workbench (a weight bar, a
-			     bench press or a treadmill). At each day's rollover every resident at home gains GymFightingXp Fighting XP at
-			     levels 1, 2, 3, times 1 + FitnessGymPerStar per star of the best Fitness trainer at home (at most 7), times the
-			     Brawler trait's multiplier. The trainer earns LifeSkillUseXp for each day she trained them.
+			     GYM: the equipment is GymBlocks (strength, trains Fighting), GymCardioBlocks (trains Cardio) and GymBagBlocks
+			     (punching bags, train both half and half; none ships yet) - name prefixes, minus GymBlocksExclude. Any piece
+			     anchors the gym, pieces within GymRadius count, levels 1, 2, 3 need GymLevelPieces pieces of any kind. Craft
+			     "Gym Equipment" at a workbench (a weight bar, a bench press or a treadmill). At each day's rollover every resident
+			     at home gains GymFightingXp XP at levels 1, 2, 3, split between Fighting and Cardio by the gym's mix of equipment
+			     in whole numbers (a weight bar, a bench press and a treadmill at level 3: 4 Fighting, 2 Cardio), times 1 +
+			     FitnessGymPerStar per star of the best Fitness trainer at home (at most 7, both skills), times the Brawler
+			     trait's multiplier (Fighting only). The trainer earns LifeSkillUseXp for each day she trained them.
 			     SPARRING DAY (the Gym row's button, once a day): SparringFood food for +SparringXp Fighting XP (with the trainer's
 			     and Brawler's multipliers) for the SparringMembers residents at home with the lowest Fighting below its top;
 			     SparringNeedsGym: only with a gym of level 1 or more.
@@ -479,7 +482,9 @@
 			     RangeXpNeedsBout: only residents who fired a practice bout that day (round FA3b's target practice, below; with
 			     RangePractice false nobody fires one, so the range gives no Shooting XP); false: everyone at home, with no bout.
 			     GymKit2 / GymKit3 / RangeKit2 / RangeKit3: what buying level 2 / 3 gives (item:count,...; "none": nothing). -->
-			<property name="GymBlocks" value="decoWeightBar,decoTreadmill,decoBenchPress" />
+			<property name="GymBlocks" value="decoWeightBar,decoBenchPress" />
+			<property name="GymCardioBlocks" value="decoTreadmill" />
+			<property name="GymBagBlocks" value="scPunchingBag" />
 			<property name="GymBlocksExclude" value="" />
 			<property name="GymRadius" value="5" />
 			<property name="GymLevelPieces" value="1,2,3" />
@@ -529,6 +534,28 @@
 			<property name="RangeDrawSeconds" value="8" />
 			<property name="RangeAutoBouts" value="2" />
 			<property name="RangeAutoGapSeconds" value="60" />
+
+			<!-- round AS1 (2026-12-02), ASSIGNING MEMBERS TO THE GYM AND THE RANGE: the Gym's and the Range's Assign (the Facilities
+			     tab) pick a resident at home; picking one who trains stops her. While she trains no order takes her (runs, outposts,
+			     the watch, work, following, job orders), she is never put to bed for the night, and she trains by day and by night;
+			     a fight, an enemy near or a base attack pause her; hurt, sick, downed or away from home ends it (paid for what was done).
+			     GYM: she trains Fighting (a weight bar or bench press), Cardio (a treadmill) or both (a punching bag, half and half) on a
+			     free piece for GymSessionMinutes real minutes, and earns GymSessionXp (gym levels 1, 2, 3) for the whole session while
+			     she stands at it (the trainer and Brawler apply). RANGE: RangeAssignBundles whole Ammo bundles leave the stockpile at
+			     once and become rounds of her gun's ammo (the points left over go to the open bundle); she fires them in strings of
+			     RangeAssignStringRounds, walks up to her target after each and looks at it - a string with RangeScoreGood or more of its
+			     rounds on the target is a good one, RangeScoreOk or more an OK one, less a bad one (her reaction shows which). All her
+			     rounds fired pay RangeAssignXp Shooting XP (range levels 1, 2, 3; the instructor and Gun Nut apply), less for an early
+			     end; rounds never handed to her go back to the open bundle. Firearms only (not a bow, crossbow or launcher).
+			     TrainSessionsPerDay: sessions one member may start a day (0: no cap). -->
+			<property name="GymSessionMinutes" value="15" />
+			<property name="GymSessionXp" value="8,12,15" />
+			<property name="RangeAssignBundles" value="2" />
+			<property name="RangeAssignStringRounds" value="30" />
+			<property name="RangeAssignXp" value="45,70,90" />
+			<property name="RangeScoreGood" value="0.7" />
+			<property name="RangeScoreOk" value="0.4" />
+			<property name="TrainSessionsPerDay" value="0" />
 
 			<!-- morale consequences -->
 			<property name="LowMoraleDays" value="2" />

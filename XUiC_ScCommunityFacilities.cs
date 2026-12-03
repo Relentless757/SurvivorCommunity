@@ -24,6 +24,15 @@ namespace SurvivorCommunity
         /// <summary>Round MP2: the pick's entry key and button slot - what facility.do names it by (the list may be rebuilt meanwhile).</summary>
         private string facPickKey = "";
         private int facPickSlot = -1;
+        /// <summary>
+        /// Round AS1: a pick's second step (FacilityAction.Choices: the Gym's Assign - what she trains). After the member is picked
+        /// the window comes back to the facility and shows the choices in the action buttons' places; the one pressed goes with
+        /// facility.do. Null: none. Any tab click, another row or the window closing drops it.
+        /// </summary>
+        private FacilityAction facChoice;
+        private string facChoiceKey = "";
+        private int facChoiceSlot = -1, facChoiceMember = -1, facChoiceSeen = -1;
+        private readonly List<FacilityChoice> facChoices = new List<FacilityChoice>();
 
         /// <summary>From Init: the tab button, the rows, the pager and the action buttons (all optional in the XML).</summary>
         private void InitFacilities()
@@ -92,12 +101,22 @@ namespace SurvivorCommunity
         {
             facMessage = "";
             facPick = null;
+            EndFacilityChoice();
             facTop = 0;
+        }
+
+        /// <summary>Round AS1: the second step's choices are dropped (no message change).</summary>
+        private void EndFacilityChoice()
+        {
+            facChoice = null;
+            facChoices.Clear();
+            facChoiceMember = -1;
         }
 
         /// <summary>A facility pick still open is dropped (a tab click, the window closing). True when there was one.</summary>
         private bool EndFacilityPick()
         {
+            EndFacilityChoice();                    // round AS1: a second step open is dropped too
             if (facPick == null) return false;
             facPick = null;
             message = "";
@@ -145,6 +164,7 @@ namespace SurvivorCommunity
             if (e == null) return;
             facSelected = e.Key;
             facMessage = "";
+            EndFacilityChoice();                    // round AS1: another row (or the same one again) drops a second step
             RefreshBindingsSelfAndChildren();
         }
 
@@ -173,6 +193,7 @@ namespace SurvivorCommunity
         {
             FacilityEntry e = FacilitySelected;
             EntityPlayerLocal p = Player;
+            if (facChoice != null && e != null && e.Key == facChoiceKey) { OnFacilityChoice(slot); return; }     // round AS1
             if (e == null || p == null || slot >= e.Actions.Count) return;
             FacilityAction a = e.Actions[slot];
             string why = null;
@@ -231,7 +252,33 @@ namespace SurvivorCommunity
             if (a == null || a.Pick == null) { facPick = null; return false; }
             // round MP2 (review core/window M1): the pick's state as this machine sees it (Call to work: 1 call, 0 end; -1 none)
             int seen = a.PickState != null ? a.PickState(m) : -1;
-            ScActions.Request("facility.do", new[] { facPickSlot, m.Id, seen }, new[] { facPickKey, a.MatchKey }, r =>
+            // round AS1: a second step (what she does) when there is more than one choice for her - not for a pick that stops her
+            // (state 0); one choice goes with the pick as it is, none leaves it to the server (which says why)
+            string choice = "";
+            if (a.Choices != null && seen != 0)
+            {
+                List<FacilityChoice> ch = null;
+                try { ch = a.Choices(m); }
+                catch (Exception ex) { ScLog.Once("community-facility-choices", ex); }
+                if (ch != null && ch.Count > 1)
+                {
+                    string key = facPickKey;
+                    int aslot = facPickSlot;
+                    EndFacilityPick();
+                    tab = Tab.Facilities;
+                    facChoice = a;
+                    facChoiceKey = key;
+                    facChoiceSlot = aslot;
+                    facChoiceMember = m.Id;
+                    facChoiceSeen = seen;
+                    for (int i = 0; i < ch.Count && i < FacilityActionSlots; i++) facChoices.Add(ch[i]);
+                    facMessage = string.Format(Localization.Get("scUiFacTrainWhat"), m.Name);
+                    Refresh();
+                    return true;
+                }
+                if (ch != null && ch.Count == 1) choice = ch[0].Id;
+            }
+            ScActions.Request("facility.do", new[] { facPickSlot, m.Id, seen }, new[] { facPickKey, a.MatchKey, choice }, r =>
             {
                 if (!r.Ok)
                 {
@@ -249,6 +296,24 @@ namespace SurvivorCommunity
                 AfterReply();
             });
             return true;
+        }
+
+        /// <summary>
+        /// Round AS1: a choice of the second step pressed - the pick goes to the server with it (facility.do: the action's slot, the
+        /// member, the state seen; the entry key, the action id, the choice); the outcome under the buttons, the step closed.
+        /// </summary>
+        private void OnFacilityChoice(int slot)
+        {
+            FacilityAction a = facChoice;
+            if (a == null || slot < 0 || slot >= facChoices.Count) return;
+            string choice = facChoices[slot].Id;
+            ScActions.Request("facility.do", new[] { facChoiceSlot, facChoiceMember, facChoiceSeen }, new[] { facChoiceKey, a.MatchKey, choice }, r =>
+            {
+                if (facChoice == a) EndFacilityChoice();
+                facMessage = r.Text;
+                PlaySound(r.Sound);
+                AfterReply();
+            });
         }
 
         /// <summary>
@@ -320,6 +385,18 @@ namespace SurvivorCommunity
             if (name.Length >= 6 && name.StartsWith("facdo", StringComparison.Ordinal) && name[5] >= '1' && name[5] <= '0' + FacilityActionSlots)
             {
                 int k = name[5] - '1';
+                if (facChoice != null && sel != null && sel.Key == facChoiceKey)
+                {
+                    // round AS1: the second step's choices in the buttons' places (same buttons, same bindings)
+                    FacilityChoice ch = k < facChoices.Count ? facChoices[k] : null;
+                    switch (name.Substring(6))
+                    {
+                        case "label": value = ch != null ? ch.Label : ""; return true;
+                        case "color": value = ch != null ? ScFacilityTab.Good : ScFacilityTab.Off; return true;
+                        case "visible": value = (ch != null).ToString(); return true;
+                    }
+                    return false;
+                }
                 FacilityAction a = sel != null && k < sel.Actions.Count ? sel.Actions[k] : null;
                 switch (name.Substring(6))
                 {

@@ -681,21 +681,24 @@ bathroom medicine cabinet doesn't count.
 
 ### The gym
 
-Weight bars, bench presses and treadmills in the base make a **gym**, the **Gym** row of the Facilities tab:
+Weight bars, bench presses and treadmills in the base make a **gym**, the **Gym** row of the Facilities tab. Weight bars and
+bench presses train **Fighting**; treadmills train **Cardio**:
 
 - **Gym Equipment:** craft it at a workbench (8 forged iron, 4 metal pipes, 4 springs) and pick a weight bar, a bench press
   or a treadmill as you place it. The ones you find in a building count too, once the building is inside the base.
 - **The gym's reach:** the equipment within **5 blocks** of a piece (sideways, a square) and **2 blocks** up or down counts
   together. Only the best gym counts; the tab names the pieces too far away. **Edit area** sets it by hand (A facility's
   area, below).
-- **Levels:** 1, 2 and 3 pieces make levels 1, 2 and 3. Level 1 is free; levels 2 and 3 cost **6 and 12 materials**, bought
+- **Levels:** 1, 2 and 3 pieces (of any kind) make levels 1, 2 and 3. Level 1 is free; levels 2 and 3 cost **6 and 12 materials**, bought
   with **Upgrade** on the Gym's row (before the gym is ready too), and each gives you a Gym Equipment.
-- **Training:** at each day's start every resident at home (not out on a run, not following you) gains **2, 4 or 6 Fighting
-  XP** at levels 1, 2 and 3. Your best **trainer** at home (a member whose specialty is Fitness) makes it a tenth more per
-  star (x1.7 at 7 stars) and earns specialty XP from it; a **Brawler** gains half as much again. The usual XP bonuses (high
-  morale, traits) count too. The day's summary says how many trained.
+- **Training:** at each day's start every resident at home (not out on a run, not following you) gains **2, 4 or 6 XP** at
+  levels 1, 2 and 3, split between Fighting and Cardio by the gym's equipment, in whole numbers: a weight bar, a bench press
+  and a treadmill give **4 Fighting and 2 Cardio** at level 3, a bench press and a treadmill 2 and 2 at level 2, a gym of
+  treadmills only Cardio. Your best **trainer** at home (a member whose specialty is Fitness) makes both a tenth more per
+  star (x1.7 at 7 stars) and earns specialty XP from it; a **Brawler** gains half as much Fighting again. The usual XP
+  bonuses (high morale, traits) count too. The day's summary says how many trained and what each gained.
 - **The checklist:** standing at the gym shows the checklist panel, as in the lounge: the equipment the next level needs,
-  buying it, and the pieces too far away.
+  buying it, the pieces too far away, and what each piece trains.
 
 ### Sparring day
 
@@ -743,8 +746,8 @@ Residents train at the range by firing **practice bouts** at its targets:
   back in her hand once the bout is over and she is free (not during a fight, and not on watch).
 - **Who goes:** every day the residents with the **lowest Shooting** go on their own, **2 bouts a day for each target** with a
   lane, a minute or so apart. **Target practice** on the Range row (once a day) sends someone to every free target now, on top
-  of those. A resident who already fired a bout today, has 7 Shooting stars, or is on watch, on a work shift, following you,
-  asleep, in a talk or told to stay sits it out. One whose bout ended before she fired goes after everyone else for the
+  of those. A resident who already fired a bout today, has 7 Shooting stars, or is on watch, on a work shift, training (Assign,
+  below), following you, asleep, in a talk or told to stay sits it out. One whose bout ended before she fired goes after everyone else for the
   rest of the day.
 - **It stops** at once when an enemy comes near or a fight starts, at nightfall, or when a block gets in her line. Someone
   standing in her line makes her hold her fire until they move.
@@ -757,6 +760,44 @@ Residents train at the range by firing **practice bouts** at its targets:
   The bout is saved, so one fired before you quit still counts.
 - The Range row's notes say how it works, how many bouts were fired today and whether Target practice was called.
   `RangePractice` false switches it off (with `RangeXpNeedsBout` the range then gives no XP).
+
+### Training on assignment (Assign)
+
+**Assign** on the Gym row and on the Range row sends one resident to train there now, on top of the daily training. Pick a
+resident at home; pick one who is training (on either row) to stop her.
+
+- **Who can go:** a resident at home who is not on watch, on a work shift, following you, reviving someone, down, hurt or
+  sick, and who does not refuse orders over her mood.
+- **At the gym:** after the resident, the row's buttons become what she can train there: **Fighting** (a weight bar or a
+  bench press), **Cardio** (a treadmill) or **Both** (a punching bag, half and half; none ships yet), her weaker skill
+  first. Only a skill she can still learn on a free piece is offered, and each piece takes one trainee. She walks to the
+  piece and trains beside it for **15 real minutes**, warming up or stretching now and then. The session pays **8, 12 or 15
+  XP** at gym levels 1, 2 and 3 for the time she spent at her piece: all of it for the whole session, what she had earned
+  (in whole XP) for an early end. If she can't get to her piece, she tries another side of it. A Fitness trainer at home
+  raises it; a Brawler learns Fighting faster.
+- **At the range:** she needs a firearm with ammo (not a bow, a crossbow or a launcher) and a free target with a lane. **2
+  Ammo bundles** leave the stockpile at once and become rounds of her gun's ammo at its value (444 rounds of 9mm Ammo, 400
+  of .44 Magnum Ammo); the points left over go to the stockpile's open bundle. She fires them in **strings of 30**, by day
+  or by night, each from a spot in the target's lane as in target practice, with the same safety rules. After each string
+  she walks up to the target, looks at it and shows how it went: pleased with **70%** or more of the string on the target, a
+  nod with 40% or more, annoyed below that. Then the next string, from a new spot. When every round is fired she gains **45,
+  70 or 90 Shooting XP** at range levels 1, 2 and 3 (an instructor at home and Gun Nut raise it); an early end pays for the
+  rounds she fired, and the rounds never handed to her go back to the stockpile (whole bundles closed, the rest to the open
+  bundle). Her strings count as practice bouts for the range's daily XP too. While she has rounds left, the ordinary ammo
+  top-up passes her by; if she runs low in a fight she is topped up from her own rounds (rounds fired in a fight don't count
+  toward her total, and once all of hers are handed out, the ordinary top-up covers the rest). One shooter to a target.
+- **While she trains** she takes no orders: no runs, outposts, watch, work, following you or Voice Control jobs, each
+  refused with "They're training - stop them with Assign on the Gym or Range row first." She trains by day and by night
+  (she goes to bed once it is over), and small talk, the campfire, target practice, the infirmary's beds and
+  investigations leave her be. A fight, an enemy near or a base attack pauses her session; she defends herself and goes
+  back to it after.
+- **It ends** when it is done, when you stop her, when she is hurt, sick, down or away from home, when her piece or the
+  range stops counting, when her gun or its ammo changes, when she can't get to her piece at all, or when she has nothing
+  left to learn there; she is paid for what she did. A gym session not over within twice its length ends too. If she dies or
+  leaves, nothing is paid, but the rounds never handed to her still come back. The community is told how each session went.
+- Her card says "Training Cardio (12 min left)" or "At the range (380 rounds left, last string: 24 of 30 on target)", and
+  the row's notes name who trains there now. `TrainSessionsPerDay` limits the sessions one member can start in a day (0,
+  the default: no limit).
 
 ### A facility's area
 
@@ -2500,12 +2541,14 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
   with your medic's extra, and the sick, injured and drying out; **Upgrade**, **Treat everyone** and **Dry out** (pick a
   member; pick one drying out to stop). Its notes say what each level is made of, what the level you bought still needs and
   what the next one costs (section 4, The infirmary).
-- **Gym:** its level and Fighting XP a day, its equipment (and the pieces too far away), your best trainer at home and Sparring
-  day; **Upgrade** and **Sparring day**. Its notes say what the level you bought still needs, and what the next level costs,
-  needs and gives (section 4, The gym).
+- **Gym:** its level and XP a day (Fighting and Cardio), its equipment (and the pieces too far away), your best trainer at home and Sparring
+  day; **Upgrade**, **Sparring day** and **Assign** (pick a resident, then what she trains; pick one training to stop her).
+  Its notes say who trains there now, what the level you bought still needs, and what the next level costs, needs and
+  gives (section 4, The gym and Training on assignment).
 - **Range:** its level and lanes, its targets with a lane (and the ones without one or too far away), the Shooting XP a day
-  and your best instructor at home; **Upgrade** and **Target practice**. Its notes say what a lane needs, what the next level
-  costs, needs and gives, how target practice works and the bouts fired today (section 4, The range and Target practice).
+  and your best instructor at home; **Upgrade**, **Target practice** and **Assign** (pick a resident with a firearm; pick one
+  training to stop her). Its notes say what a lane needs, what the next level costs, needs and gives, how target practice
+  works, the bouts fired today and who shoots there now (section 4, The range, Target practice and Training on assignment).
 - **Edit area** (a small button above the buttons of the Kitchen, Lounge, Infirmary, Gym and Range) sets which blocks count as
   that facility; with an area set, the notes give its size and the pieces outside it (section 4, A facility's area).
 - **Radio station:** whether it has power, relays at outposts, and when the next air drop can be called.
@@ -2719,8 +2762,9 @@ These are the ones you are most likely to change. The file has many more.
 | `InfirmaryPatients` | true | By day the sick and injured at home lie in the infirmary's beds until they are well (needs 0-XNPCCore 3.4's sleep posture) |
 | `InfirmaryRoundHours` | 3 | Game hours between a medic's rounds of the patients (0: no rounds; Treat everyone still sends its medic) |
 | `InfirmaryCurtainMood` | 5 | Mood a patient gets while she lies with a clean curtain within 2 blocks of her bed (0: none) |
-| `GymBlocks` / `GymBlocksExclude` | decoWeightBar,decoTreadmill,decoBenchPress / none | The gym's equipment: block name beginnings, minus the excluded ones; add another mod's gym equipment here |
-| `GymRadius` / `GymLevelPieces` / `GymFightingXp` | 5 / 1,2,3 / 2,4,6 | The gym's reach (blocks from a piece), the pieces for levels 1 to 3, and the Fighting XP each resident at home gains a day at each |
+| `GymBlocks` / `GymCardioBlocks` | decoWeightBar,decoBenchPress / decoTreadmill | The gym's equipment that trains Fighting, and the equipment that trains Cardio: block name beginnings; add another mod's gym equipment here |
+| `GymBagBlocks` / `GymBlocksExclude` | scPunchingBag / none | Punching bags (train both, half and half; none ship yet), and the block name beginnings left out of every kind |
+| `GymRadius` / `GymLevelPieces` / `GymFightingXp` | 5 / 1,2,3 / 2,4,6 | The gym's reach (blocks from a piece), the pieces of any kind for levels 1 to 3, and the XP each resident at home gains a day at each, split between Fighting and Cardio by the equipment |
 | `GymKit2` / `GymKit3` | scGymEquipmentHelper:1 / scGymEquipmentHelper:1 | What buying level 2 / 3 gives the player who bought it (item:count, a comma between; `none`: nothing) |
 | `FitnessGymPerStar` | 0.1 | The gym's XP (and Sparring day's) rises this much per star of the best trainer at home |
 | `SparringFood` / `SparringXp` / `SparringMembers` / `SparringNeedsGym` | 2 / 10 / 4 / true | Sparring day: its food, the Fighting XP each, how many residents spar (the lowest Fighting first), and whether it needs a gym |
@@ -2736,6 +2780,10 @@ These are the ones you are most likely to change. The file has many more.
 | `RangeDistBase` / `RangeDistPerStar` | 3 / 2 | Her spot is at most this many blocks out, plus this many for each Shooting star (never nearer than `RangeStandMin`, never past the lane) |
 | `RangeWalkSeconds` / `RangeBoutSeconds` / `RangeDrawSeconds` | 45 / 60 / 8 | A bout ends if she has not reached her spot in this many seconds (counted again each time she leaves it), this many seconds after she first got there, or with no firearm in her hand this many seconds after she got there |
 | `RangeAutoBouts` / `RangeAutoGapSeconds` | 2 / 60 | Bouts a day for each target with a lane that start on their own (the lowest Shooting first; 0: only Target practice), and the fewest seconds between two starting |
+| `GymSessionMinutes` / `GymSessionXp` | 15 / 8,12,15 | Assign at the gym: a session's length in real minutes, and the XP a whole session pays at gym levels 1 to 3 |
+| `RangeAssignBundles` / `RangeAssignStringRounds` / `RangeAssignXp` | 2 / 30 / 45,70,90 | Assign at the range: the Ammo bundles it takes, the rounds of a string, and the Shooting XP all its rounds pay at range levels 1 to 3 |
+| `RangeScoreGood` / `RangeScoreOk` | 0.7 / 0.4 | The share of a string's rounds on the target that makes it a good string, and an OK one (how she reacts after it) |
+| `TrainSessionsPerDay` | 0 | Assigned sessions one member may start in a day (0: no limit) |
 
 ### Traits and life skills
 

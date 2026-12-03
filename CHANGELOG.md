@@ -69,8 +69,10 @@
 - **Curtains:** a patient lying with a clean curtain within 2 blocks of her bed gets +5 mood (`InfirmaryCurtainMood`).
 - **The gym:** weight bars, bench presses and treadmills in the base make a gym, a new row of the Facilities tab. One, two
   or three pieces within 5 blocks of one make levels 1, 2 and 3; levels 2 and 3 cost 6 and 12 materials and come with the
-  piece they add. Every resident at home gains 2, 4 or 6 Fighting XP a day, more with a Fitness trainer at home or for a
-  Brawler. Craft Gym Equipment at a workbench and pick the model as you place it (section 4, The gym).
+  piece they add. Every resident at home gains 2, 4 or 6 XP a day, split by the equipment: weight bars and bench presses
+  train Fighting, treadmills train Cardio (a weight bar, a bench press and a treadmill at level 3: 4 Fighting and 2
+  Cardio). A Fitness trainer at home raises both; a Brawler learns Fighting faster. Craft Gym Equipment at a workbench
+  and pick the model as you place it (section 4, The gym).
 - **Sparring day:** once a day, for 2 food, the four residents at home with the lowest Fighting spar for +10 Fighting XP
   each. It needs a gym.
 - **The range:** shooting range targets and target posters in the base make a range, each with a clear lane: 3 or more
@@ -89,6 +91,13 @@
   who took her gun out over her melee weapon puts it back once she is free. An enemy near, a fight or nightfall ends a bout
   at once; a resident whose bout ended before she fired goes after the others for the rest of the day (section 4, Target
   practice).
+- **Assign at the gym and the range:** a new Assign button on the Gym and Range rows sends a resident to train now. At the
+  gym, pick Fighting or Cardio (her weaker skill first): she trains beside a free piece for 15 real minutes for 8, 12 or 15
+  XP by the gym's level. At the range, 2 Ammo bundles become rounds of her gun's ammo; she fires them in strings of 30,
+  walks up to the target after each and reacts to how many hit it, and all the rounds pay 45, 70 or 90 Shooting XP by the
+  range's level. A trainee takes no orders until she is done or you stop her (pick her again). She trains by day and by
+  night; a fight or an enemy near pauses her, and getting hurt or sick ends it, paid for what was done. Rounds never handed
+  to her go back to the stockpile (section 4, Training on assignment).
 - **Fitness and Firearms Instructor** now roll for new survivors like Construction or Recon, and they work: a trainer or an
   instructor at home makes the gym's or the range's training a tenth more per star. **Brawler** and **Gun Nut** no longer say
   "coming later" (Firearms Instructor and Gun Nut say it again only if `RangePractice` is switched off while

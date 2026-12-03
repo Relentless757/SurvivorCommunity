@@ -225,6 +225,9 @@ namespace SurvivorCommunity
             // round op1: a missing resident has no body to send (Call back first)
             if (m.Status != MemberStatus.Resident || ScMissing.IsMissing(m)) { error = "scOpPostNotHome"; return false; }
             if (ScWatch.OnWatch(m)) { error = "scWatchBusy"; return false; }     // relieve them at the Watch post first (D3)
+#if SC_V34
+            if (ScTraining.Busy(m)) { error = ScTraining.BusyKey; return false; }     // round AS1: stop her training first (the Facilities tab)
+#endif
             if (m.Injured) { error = "scOpPostInjured"; return false; }
 #if SC_V34
             if (ScSickness.IsSick(m)) { error = "scOpPostSick"; return false; }      // round FA2a (review fix 3): latrine sickness, as runs, watch and work

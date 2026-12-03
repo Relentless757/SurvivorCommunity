@@ -1497,7 +1497,11 @@ namespace SurvivorCommunity
                     _value = sel != null && ((sel.Status == MemberStatus.OnRun
                              && !(ScRunners.IsPhysical(sel) && (sel.RunLeg == RunLeg.Outbound || (sel.RunLeg == RunLeg.AtSite && !ScRunners.Pinned(sel)))))
                              || sel.Status == MemberStatus.Arriving || RecallNeedsRadio(sel)
-                             || (sel.Status == MemberStatus.Transit && !ScGarrison.HeadingOut(sel)))       // round op1: walking home already
+                             || (sel.Status == MemberStatus.Transit && !ScGarrison.HeadingOut(sel))       // round op1: walking home already
+#if SC_V34
+                             || (sel.Status == MemberStatus.Resident && ScTraining.Busy(sel))              // round AS1: training (Follow refuses)
+#endif
+                             )
                         ? "70,70,70,255" : "50,80,120,255";
                     return true;
                 case "homevisible":
@@ -1742,6 +1746,9 @@ namespace SurvivorCommunity
                 case MemberStatus.Transit: s = ScGarrison.StatusText(m, brief); break;              // round op1: "On the way to X"
                 case MemberStatus.Resident when ScMissing.IsMissing(m): s = Localization.Get("scStMissing"); break;
                 case MemberStatus.Resident when ScWatch.OnWatch(m): s = ScWatch.StatusText(m, brief); break;   // base defence D3
+#if SC_V34
+                case MemberStatus.Resident when ScTraining.Busy(m): s = ScTraining.StatusText(m, brief); break;   // round AS1: a gym session or the range
+#endif
                 default: s = Localization.Get("scStAtBase"); break;
             }
             // a follower holding a voice / order-wheel order: "Following (holding)", "Heading home (guarding)" (ScOrders)

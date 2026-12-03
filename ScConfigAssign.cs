@@ -1,0 +1,66 @@
+using System;
+using System.Globalization;
+
+namespace SurvivorCommunity
+{
+    /// <summary>
+    /// Round AS1 (2026-12-02; ASSIGN_GYM_RANGE_RESEARCH.md, decisions 83-91): the config keys of assigning members to the Gym and
+    /// the Range (ScTraining). Config/blocks.xml, block ConfigSurvivorCommunity, right after FA3b's practice keys; each key is
+    /// commented there.
+    /// </summary>
+    public static partial class ScConfig
+    {
+        /// <summary>A gym session's length in real minutes (turned into world time from the day length when it starts).</summary>
+        public static int GymSessionMinutes = 15;
+        /// <summary>The XP a whole gym session pays at gym levels 1, 2, 3 (accrued while she trains at her piece; an early end pays what was done).</summary>
+        public static int[] GymSessionXp = { 8, 12, 15 };
+        /// <summary>Whole Ammo bundles a range assignment takes from the stockpile at once (turned into rounds of her ammo).</summary>
+        public static int RangeAssignBundles = 2;
+        /// <summary>The rounds one string fires before she walks to her target to look at it.</summary>
+        public static int RangeAssignStringRounds = 30;
+        /// <summary>The Shooting XP a whole assignment pays at range levels 1, 2, 3 (in proportion to the rounds fired).</summary>
+        public static int[] RangeAssignXp = { 45, 70, 90 };
+        /// <summary>A string's score (hits on her target / rounds fired) for a good and an OK emote; below RangeScoreOk is a bad one.</summary>
+        public static float RangeScoreGood = 0.7f, RangeScoreOk = 0.4f;
+        /// <summary>Sessions (gym or range) one member may start a day (0: no cap).</summary>
+        public static int TrainSessionsPerDay = 0;
+
+        private static void ResetAssign()
+        {
+            GymSessionMinutes = 15;
+            GymSessionXp = new[] { 8, 12, 15 };
+            RangeAssignBundles = 2;
+            RangeAssignStringRounds = 30;
+            RangeAssignXp = new[] { 45, 70, 90 };
+            RangeScoreGood = 0.7f;
+            RangeScoreOk = 0.4f;
+            TrainSessionsPerDay = 0;
+        }
+
+        private static void ParseAssign(DynamicProperties p)
+        {
+            ParseInt(p, "GymSessionMinutes", ref GymSessionMinutes, 1, 120);
+            ParseInts(p, "GymSessionXp", ref GymSessionXp, 0, 1000, 3, 3, false);
+            ParseInt(p, "RangeAssignBundles", ref RangeAssignBundles, 1, 20);
+            ParseInt(p, "RangeAssignStringRounds", ref RangeAssignStringRounds, 1, 300);
+            ParseInts(p, "RangeAssignXp", ref RangeAssignXp, 0, 10000, 3, 3, false);
+            ParseFloat(p, "RangeScoreGood", ref RangeScoreGood, 0f, 1f);
+            ParseFloat(p, "RangeScoreOk", ref RangeScoreOk, 0f, 1f);
+            if (RangeScoreOk > RangeScoreGood)
+            {
+                ScLog.Warn("config RangeScoreOk " + F2(RangeScoreOk) + " is above RangeScoreGood " + F2(RangeScoreGood) + " - using " + F2(RangeScoreGood) + " for both");
+                RangeScoreOk = RangeScoreGood;
+            }
+            ParseInt(p, "TrainSessionsPerDay", ref TrainSessionsPerDay, 0, 20);
+        }
+
+        /// <summary>Round AS1: the config log line.</summary>
+        private static string AssignLine()
+        {
+            Func<int[], string> j = a => string.Join("/", Array.ConvertAll(a, x => x.ToString(CultureInfo.InvariantCulture)));
+            return "gym sessions of " + GymSessionMinutes + " real minutes for " + j(GymSessionXp) + " XP; range assignments of " + RangeAssignBundles
+                   + " Ammo bundle(s) in strings of " + RangeAssignStringRounds + " rounds for " + j(RangeAssignXp) + " Shooting XP, scores " + F2(RangeScoreGood) + " good / "
+                   + F2(RangeScoreOk) + " OK; " + (TrainSessionsPerDay > 0 ? TrainSessionsPerDay + " session(s) a member a day" : "no daily cap");
+        }
+    }
+}

@@ -11,16 +11,30 @@ namespace SurvivorCommunity
     /// </summary>
     public static partial class ScConfig
     {
-        /// <summary>The Gym's equipment: block name prefixes (helpers never count), minus GymBlocksExclude.</summary>
+        /// <summary>
+        /// The Gym's strength equipment (trains Fighting): block name prefixes (helpers never count), minus GymBlocksExclude. Round GY2
+        /// (decision 83): the treadmill left it for GymCardioBlocks; a config that still lists it here is read right (the cardio and
+        /// bag kinds are matched first).
+        /// </summary>
         public static readonly List<string> GymBlocks = new List<string>();
-        public const string DefaultGymBlocks = "decoWeightBar,decoTreadmill,decoBenchPress";
+        public const string DefaultGymBlocks = "decoWeightBar,decoBenchPress";
+        /// <summary>Round GY2: the Gym's cardio equipment (trains Cardio): block name prefixes, minus GymBlocksExclude.</summary>
+        public static readonly List<string> GymCardioBlocks = new List<string>();
+        public const string DefaultGymCardioBlocks = "decoTreadmill";
+        /// <summary>Round GY2: the Gym's punching bags (train both, half and half): block name prefixes, minus GymBlocksExclude. Dormant until the bag ships.</summary>
+        public static readonly List<string> GymBagBlocks = new List<string>();
+        public const string DefaultGymBagBlocks = "scPunchingBag";
+        /// <summary>Left out of every kind of gym equipment (GymBlocks, GymCardioBlocks, GymBagBlocks).</summary>
         public static readonly List<string> GymBlocksExclude = new List<string>();
         public const string DefaultGymBlocksExclude = "";
         /// <summary>The Gym's site: equipment within this many blocks of a piece of equipment, sideways (a square).</summary>
         public static int GymRadius = 5;
         /// <summary>Pieces of equipment in the site for levels 1, 2 and 3.</summary>
         public static int[] GymLevelPieces = { 1, 2, 3 };
-        /// <summary>Fighting XP each resident at home gets at the rollover at levels 1, 2 and 3 (before the trainer, Brawler and the usual XP multipliers).</summary>
+        /// <summary>
+        /// The XP each resident at home gets at the rollover at levels 1, 2 and 3 (before the trainer, Brawler and the usual XP
+        /// multipliers). Round GY2 (decision 84): split between Fighting and Cardio by the site's mix of equipment (ScGym.Split).
+        /// </summary>
         public static int[] GymFightingXp = { 2, 4, 6 };
         /// <summary>What buying Gym level 2 / 3 gives the player who pressed Upgrade (item:count,...; "none": nothing).</summary>
         public static string GymKit2 = DefaultGymKit2, GymKit3 = DefaultGymKit3;
@@ -66,6 +80,10 @@ namespace SurvivorCommunity
         {
             GymBlocks.Clear();
             GymBlocks.AddRange(SplitList(DefaultGymBlocks));
+            GymCardioBlocks.Clear();
+            GymCardioBlocks.AddRange(SplitList(DefaultGymCardioBlocks));
+            GymBagBlocks.Clear();
+            GymBagBlocks.AddRange(SplitList(DefaultGymBagBlocks));
             GymBlocksExclude.Clear();
             GymBlocksExclude.AddRange(SplitList(DefaultGymBlocksExclude));
             GymRadius = 5;
@@ -99,6 +117,8 @@ namespace SurvivorCommunity
         private static void ParseTraining(DynamicProperties p)
         {
             ParseList(p, "GymBlocks", GymBlocks);
+            ParseList(p, "GymCardioBlocks", GymCardioBlocks);
+            ParseList(p, "GymBagBlocks", GymBagBlocks);
             ParseList(p, "GymBlocksExclude", GymBlocksExclude);
             ParseInt(p, "GymRadius", ref GymRadius, 0, 32);
             ParseInts(p, "GymLevelPieces", ref GymLevelPieces, 1, 32, 3, 3, true);
@@ -139,8 +159,9 @@ namespace SurvivorCommunity
         private static string TrainingLine()
         {
             Func<int[], string> j = a => string.Join("/", Array.ConvertAll(a, x => x.ToString(CultureInfo.InvariantCulture)));
-            return "gym: " + GymBlocks.Count + " prefix(es) (" + GymBlocksExclude.Count + " excluded), radius " + GymRadius + ", levels at " + j(GymLevelPieces)
-                   + " pieces, " + j(GymFightingXp) + " Fighting XP a day, a trainer +" + F2(FitnessGymPerStar) + " a star, kits: level 2 "
+            return "gym: " + GymBlocks.Count + " strength, " + GymCardioBlocks.Count + " cardio and " + GymBagBlocks.Count + " bag prefix(es) (" + GymBlocksExclude.Count
+                   + " excluded), radius " + GymRadius + ", levels at " + j(GymLevelPieces) + " pieces, " + j(GymFightingXp)
+                   + " XP a day split Fighting/Cardio by the equipment, a trainer +" + F2(FitnessGymPerStar) + " a star, kits: level 2 "
                    + (GymKit2.Length > 0 ? GymKit2 : "none") + ", level 3 " + (GymKit3.Length > 0 ? GymKit3 : "none")
                    + "; sparring " + SparringFood + " food, +" + SparringXp + " Fighting XP for the " + SparringMembers + " lowest" + (SparringNeedsGym ? " (needs the gym)" : "")
                    + "; range: " + RangeBlocks.Count + " prefix(es) (" + RangeBlocksExclude.Count + " excluded, " + RangeTwoSidedBlocks.Count + " two-sided), radius " + RangeRadius
