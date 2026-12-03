@@ -612,6 +612,7 @@ namespace SurvivorCommunity
 #if SC_V34
             if (ScWork.OnShift(m.Id)) return "on a work shift";
             if (ScSleep.IsAsleep(npc)) return "asleep";
+            if (ScTraining.Busy(m)) return "training";      // round AS1: she stays at her piece or target (a fight that comes to her is still hers)
 #endif
             if (npc.Buffs == null || !npc.Buffs.HasCustomVar("CurrentOrder")
                 || Mathf.RoundToInt(npc.Buffs.GetCustomVar("CurrentOrder")) != (int)EntityUtilities.Orders.Guard) return "not on the Guard order";

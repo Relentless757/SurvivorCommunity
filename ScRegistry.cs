@@ -1964,6 +1964,8 @@ namespace SurvivorCommunity
                 // round FA2a: latrine sickness's days left and Dry out's days done (keys older builds ignore; absent = well, not drying out)
                 case "sick": { int n; if (int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) m.Sick = Math.Max(0, Math.Min(n, 365)); break; }
                 case "dryout": { int n; if (int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) m.DryOut = n < 0 ? -1 : Math.Min(n, 365); break; }
+                // round AS1: her gym session or range assignment, and the day's count (a key older builds ignore; absent = free)
+                case "train": ScTraining.ParseInto(m, val); break;
 #endif
                 case "run":
                 {
@@ -2995,6 +2997,8 @@ namespace SurvivorCommunity
             }
             if (m.Sick > 0) sb.AppendLine("sick=" + m.Sick.ToString(CultureInfo.InvariantCulture));        // round FA2a (clients too)
             if (m.DryOut >= 0) sb.AppendLine("dryout=" + m.DryOut.ToString(CultureInfo.InvariantCulture)); // round FA2a (clients too)
+            string train = ScTraining.EncodeOf(m);
+            if (train != null) sb.AppendLine("train=" + Clean(train));                                     // round AS1 (clients too)
 #else
             if (m.Traits.Count > 0) sb.AppendLine("traits=" + string.Join(",", m.Traits.ToArray()));
 #endif

@@ -56,6 +56,11 @@ namespace SurvivorCommunity
             about.Append('\n').Append(Fmt("scUiFacGymXpAbout", At(gx, 0), At(gx, 1), At(gx, 2), Mathf01(ScConfig.FitnessGymPerStar)));
             about.Append('\n').Append(Fmt("scUiFacSparAbout", ScConfig.SparringFood, ScConfig.SparringMembers, ScConfig.SparringXp))
                  .Append(' ').Append(L(ScFacDay.UsedToday(Gym) ? "scUiFacSparToday" : ScConfig.SparringNeedsGym ? "scUiFacSparNeedsGym" : "scUiFacSparAnywhere"));
+            // round AS1: assigning a member, and who trains here now
+            int[] sx = ScConfig.GymSessionXp;
+            about.Append('\n').Append(Fmt("scUiFacGymAssignAbout", ScConfig.GymSessionMinutes, At(sx, 0), At(sx, 1), At(sx, 2)));
+            string gymNow = ScTraining.NowLine(ScTraining.KindGym);
+            if (gymNow.Length > 0) about.Append('\n').Append(gymNow);
             e.About = about.ToString();
 
             e.Actions.Add(new FacilityAction
@@ -74,6 +79,19 @@ namespace SurvivorCommunity
                 Ready = ScGym.WhyNotSparring() == null,
                 WhyNot = ScGym.WhyNotSparring,
                 Run = HoldSparring,
+            });
+            // round AS1: Assign - a member, then what she trains on a free piece (Fighting, Cardio, Both); picking one who trains stops her
+            e.Actions.Add(new FacilityAction
+            {
+                Label = L("scUiFacTrainDo"),
+                Id = "scUiFacTrainDo",
+                Ready = ScTraining.WhyNotGym() == null,
+                WhyNot = ScTraining.WhyNotGym,
+                PickHint = L("scUiFacPickTrainGym"),
+                Pick = (Member m, EntityPlayer p, out string msg) => TrainPick(ScTraining.GymPick, m, "", p, out msg),
+                PickWith = (Member m, string choice, EntityPlayer p, out string msg) => TrainPick(ScTraining.GymPick, m, choice, p, out msg),
+                Choices = ScTraining.GymChoices,
+                PickState = ScTraining.PickState,
             });
             into.Add(e);
         }
@@ -166,6 +184,11 @@ namespace SurvivorCommunity
                                                ScConfig.RangeDistPerStar, ScConfig.RangeAutoBouts));
                 about.Append(' ').Append(Fmt("scUiFacPracticeToday", ScRangePractice.FiredOn(c, today)))
                      .Append(' ').Append(L(ScFacDay.UsedOn(c, ScRange.PracticeDay, today) ? "scUiFacPracticeCalled" : "scUiFacPracticeNotCalled"));
+                // round AS1: assigning a member, and who shoots here now
+                int[] ax = ScConfig.RangeAssignXp;
+                about.Append('\n').Append(Fmt("scUiFacRangeAssignAbout", ScConfig.RangeAssignBundles, ScConfig.RangeAssignStringRounds, At(ax, 0), At(ax, 1), At(ax, 2)));
+                string rangeNow = ScTraining.NowLine(ScTraining.KindRange);
+                if (rangeNow.Length > 0) about.Append('\n').Append(rangeNow);
             }
             e.About = about.ToString();
 
@@ -186,7 +209,28 @@ namespace SurvivorCommunity
                 WhyNot = ScRangePractice.WhyNotTargetPractice,
                 Run = CallTargetPractice,
             });
+            // round AS1: Assign - a member with a firearm takes RangeAssignBundles of Ammo and shoots it in strings; picking one who shoots stops her
+            e.Actions.Add(new FacilityAction
+            {
+                Label = L("scUiFacTrainDo"),
+                Id = "scUiFacTrainDo",
+                Ready = ScTraining.WhyNotRange() == null,
+                WhyNot = ScTraining.WhyNotRange,
+                PickHint = L("scUiFacPickTrainRange"),
+                Pick = (Member m, EntityPlayer p, out string msg) => TrainPick(ScTraining.RangePick, m, "", p, out msg),
+                PickWith = (Member m, string choice, EntityPlayer p, out string msg) => TrainPick(ScTraining.RangePick, m, choice, p, out msg),
+                PickState = ScTraining.PickState,
+            });
             into.Add(e);
+        }
+
+        // round AS1, the Sparring day's pattern: the outcome reaches a remote player as a tooltip
+        private static bool TrainPick(FacilityAction.PickWithFn pick, Member m, string choice, EntityPlayer player, out string message)
+        {
+            if (HostOnly(out message)) return false;
+            bool ok = pick(m, choice, player, out message);
+            if (string.IsNullOrEmpty(message)) message = L("scInternal");
+            return ok;
         }
 
         // round FA3b, the Sparring day's pattern: the tell reaches a remote player as a tooltip

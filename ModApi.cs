@@ -145,6 +145,7 @@ namespace SurvivorCommunity
                 ScGym.Reset();                         // round FA3a: the gym's session counts
                 ScRange.Reset();                       // round FA3a: the practice bouts noted this session, the lane counts
                 ScRangePractice.Reset();               // round FA3b: the live bouts, the day's automatic count, the counters
+                ScTraining.Reset();                    // round AS1: the sessions' counters and the clip binding's log-once
                 ScLightsOut.Reset();                   // round m1f (BD1): Lights out
                 ScWatchFatigue.Reset();                // round m1f (BD1): watch fatigue's last terms
                 ScSalvage.Reset();                     // round m1f (BD1): salvage's noted horde size

@@ -6474,6 +6474,94 @@ protocol change of its own (the branch's protocol bump comes with round AS1).
   (mixed, treadmills only, strength only), `facpieces=` and `faclv=` with the FA3b build reading them, the checklist note,
   the tab's row, and every localization key the gym reads.
 
+## Assigning members to the Gym and the Range (round AS1)
+
+Round AS1 (2026-12-02; `FACILITIES_PLAN.md` revision 9, decisions 85-91, with the range loop changed the same day to strings,
+a walk to the target and an emote by score; `ASSIGN_GYM_RANGE_RESEARCH.md`). `ScTraining.cs` (the sessions), `UaiTraining.cs`
+(the gym's UAI action), `ScConfigAssign.cs` (the settings), `BlockScPunchingBag.cs` (the bag, for when it ships), and changes
+to `ScRangePractice.cs` (the assigned bout: its strings, score and visit). **Protocol 17** (`ScNet.Protocol`, was 16):
+the member key `train=` reaches clients, and `facility.do` carries a third string. No new Harmony target (274). One new
+save key, `train=` (member).
+
+- **The busy model:** a member has one `Member.Train` (`ScTraining.Session`): `Kind` (none, gym, range) and the daily cap's
+  `Day`/`Count`, which outlive the session. `ScTraining.Busy(m)` (a session runs) and `BusyBody(npc)` are the only tests the
+  gates use. Saved and snapshotted as `train=`:
+  `gym:day:count:piece:trains:x,y,z:start:length:done:work`, `range:day:count:x,y,z:rounds:handed:fired:ammo:each:level:hits:shots:strings:start`
+  or `none:day:count` (`trains` 1 Fighting, 2 Cardio, 3 both; `start`/`length`/`done` world ticks; `work` = XP x ticks;
+  `each` the round's price in thousandths of a point). The parser reads forward: a kind or a field it cannot read keeps only
+  the day and the count (no session), and fields past the ones it knows are ignored. An older build drops the key and the
+  member is free; a range credit already taken from the stockpile then stays spent.
+- **The gates** (every one refuses with `scTrainBusy`, "They're training - stop them with Assign on the Gym or Range row
+  first"): `ScRuns.CanSend` (runs and mining), `ScGarrison.CanPost` (outposts), `ScWatch.CanAssign` (the tab and `sc watch
+  assign`), `ScWork.CanStart` (work shifts; `ScWork.Start` goes through it), `ScWork.CanHold` (the talk hold; "training"),
+  `ScWork.CallOrEnd` (the tab's Call to work), `ScCommunity.Follow` (the `member.follow` action and Voice Control's follow),
+  and Voice Control's job order (`ScJobs`' prefix: counts `job-refused-training` and shows `scTrainBusySay` as text through
+  `scEncCallSays`; no voice line). The AI's free tests skip her: `ScSocial.BodyWhy` (small talk, the campfire, automatic
+  bouts; `practiceOk` lets her own string through), `ScPatients.FactsOf` -> `FreeWhy` (no patient's bed, no medic's rounds),
+  `ScSleep.MemberRefusal` (never leased for the night: sessions run day and night) and `ScInvestigate.NotFree`. Exemptions:
+  `UAIConsiderationScFarFromPost.OutsideLeash` and the stuck watchdog's far rule (`ScCommunity`, `BusyBody`) count a
+  trainee anywhere in the home zone plus `ResidentRoamZoneMargin` as home ground; `ScAmmo.Resupply` skips her while
+  `HasCredit` (rounds bought, not yet handed out). The window: her status line is `ScTraining.StatusText`, and Follow grays
+  for her. Not gated: `ScDowned`'s medic revive (a downed member outranks a session). Starting one checks
+  `WhyNotMember`: a resident at home, not missing, not on watch or a shift, loaded, not down, injured or sick, under
+  `TrainSessionsPerDay`, not following (the `Leader` cvar) or reviving, not refusing for mood.
+- **Start and stop** (`GymPick`, `RangePick`; server, through the tab's actions): picking a member who trains stops her
+  (`Stop` -> `Finish(..., "stopped by <player>", pay)`), from either row. The tab's `FacilityAction` gained `Choices` (a
+  pick's second step: the Gym's Fighting / Cardio / Both, `GymChoices`, the weaker skill first by level then XP, Both last,
+  only what `CanLearn` and a free piece allow) and `PickWith` (called with the choice id); the window shows the choices in
+  the action buttons' places (the `facdo1-3` labels) and sends the id as `facility.do`'s third string ("" when there was no
+  step: the first choice is taken).
+- **The gym session:** `Length` = `GymSessionMinutes` in world ticks at the day length (`SessionTicks`). The 1 Hz tick
+  (`ScTicker` -> `ScTraining.Tick`) accrues (`Accrue`, at most `StepSeconds` a tick) only while the task's `AtPiece` mark
+  is fresh (`AtPieceSeconds`) and nothing pauses her (`Paused`: a base attack, a fight on her, an enemy near); `Work` +=
+  the level's `GymSessionXp` x ticks. Paid on the end as round half up of `Work / Length`, split by `SplitGym` (a bag: the
+  odd point to Fighting) through `ScGym.Grant` (the trainer on both skills, Brawler on Fighting; a star stamps her cvars).
+  Ends: done; `GymDeadlineFactor` (2) x `Length` of world time without finishing; the gym's level 0 or her piece no longer
+  counting; nothing left to learn (`CanLearn`); and the common ends below. `ShiftPaused` moves the clocks on by a paused
+  community's gap in multiplayer.
+- **The gym's task** (`UAITaskGymSessionSC`, SCResident's `ScGymSession`, weight 3.772: over `ScRangePractice` 3.77, under
+  `ScRounds` 3.776, `ScPatient` 3.78, RoutineWalk 3.8 and every fight, flee, travel and leash action; `EnemyNotNear` 15,
+  `NoActiveChat` where 0-XNPCCore is present): `GymStand` picks a standable cell beside her piece (the nearest side; cached),
+  she walks there (straight across open ground, else a route), then faces the piece and marks `AtPiece`; shoved more than
+  2 m off she walks back. At a bench, a bar or a treadmill a `warmup` or `stretch` clip each `ClipEverySeconds` (60) through
+  0-XNPCCore's `AvatarSdcsNpcController.SdcsStartListedClip`, bound by reflection once (`BindClips`; not found: no clip,
+  she stands, and the log warns once). At a bag a swing each `SwingSeconds` (1.5) with melee or bare hands and nobody within
+  2.5 m; `BlockScPunchingBag.DamageBlock` returns 0 for her own bag session's hits (`TrainsAtBag`). The bag block does not
+  ship yet, so no `blocks.xml` names the class.
+- **The range credit:** `RangePick` takes `RangeAssignBundles` whole Ammo bundles at once; `Each` = `ScAmmo.MilliPerRound`
+  of the ammo in her gun; `Rounds` = `RoundsFor(points, Each)`, and the points left over (`Leftover`) go to
+  `AmmoOpenPoints` at once (2 bundles = 4000 points: 444 rounds of 9mm at 9, 400 of .44 at 10, 363 of 7.62 at 11). The range
+  level is fixed at the start (`Level`). Before each string the tick hands her `HandOut(StringSize, XnpcResupplyBelow, have,
+  Rounds, Handed)` rounds, never past the credit. Any end refunds `Refund(Each, Rounds, Handed)` to `AmmoOpenPoints`
+  (death and leaving too, unpaid). Done when `Fired` reaches `Rounds`: `RangeXp` = the level's `RangeAssignXp` x fired /
+  bought, rounded, x the instructor and `ScTraitEffects.RangeXpMult` (Gun Nut).
+- **The strings** (`ScRangePractice.BeginAssigned`, a bout with `Assigned`, `StringRounds` and its `PracticeKind`): a spot
+  rolled afresh each string, every bout safety rule kept, the daily slots and the by-day rule not (`ScPracticeHours`
+  replaces `ScIsDaytime` on the range action: by day, or any hour for an assigned bout). One shooter per target between
+  strings too (`TargetHeld`). The bout's time at the spot is `BoutSeconds` (`RangeBoutSeconds` scaled by the string's
+  rounds). Hits on her target count once a round (`Patch_PracticeHit` -> `NoteHit`, `PracticeKind.CountsHit`: the target's
+  cells or its multi-block parent). After the last round the bout enters `PhaseVisit`: she walks to a cell in front of the
+  target (`PickStand`, inside the zone), looks for `LookSeconds` (3), and plays `PickEmote(Band(Score))`: good at
+  `RangeScoreGood` (0.7) or more, OK at `RangeScoreOk` (0.4), else bad (`GoodEmotes`, `OkEmotes`, `BadEmotes`), holding
+  at most `EmoteHoldSeconds` (6); the visit has `RangeWalkSeconds` + `VisitExtraSeconds` (20) before the string just ends.
+  No spot to stand at the target: the visit is skipped. `OnStringEnd` adds the shots to `Fired`, keeps the last string's
+  hits, and waits `NextStringSeconds` (1) or `RetrySeconds` (10) before the next. A string that fired notes the day's bout
+  (`ScRange.NoteBout`) like any; an unfired one is not an automatic turn. Ends: done; `RangeStallFactor` (2) gym-session
+  lengths with no string fired; the range gone or `RangePractice` off; 7 Shooting stars; no firearm, or her ammo changed;
+  every round handed out and none left; and the common ends. `PracticeKind` is the seam for bows and crossbows (a later
+  round): only `FirearmPractice` is registered, and a bow, crossbow or launcher is refused.
+- **Common ends** (`CommonEnd`, paid): away from home or missing, hurt, sick, down. Death or leaving the community
+  (`OnGone`): not paid, refunded, not told. Every other end tells the community (`scTrainDoneGym`, `scTrainDoneRange`, `scTrainEnded` with
+  `scTrainWhy_<word>`, as `LocArg`s) and saves.
+- **Console:** `sc facility train [stop [<member>]]`; `sc facility practice` shows the visits and the rounds on target.
+- **Checks** (`as1h`, 194 checks): the settings against `blocks.xml`, their parser and clamp; the gym clock, `Accrue`'s caps
+  and pauses, `SplitGym`; the ammo math for the three vanilla calibers, `Refund`, `StringSize`, `HandOut`, `RangeXp`; `Score`,
+  `Band`, `PickEmote`, `OnTarget`; `train=` both ways, bad values, an old save, the snapshot and the deployed build reading
+  it; every gate refusing a trainee and letting her through after `Stop` (invoked where it can run offline, else in the IL);
+  sessions on real saves (pieces, choices, one trainee a piece, targets, the credit, Stop's refund); the UAI weights with
+  `utilityai.xml` replayed over 0-SCore's and 0-XNPCCore's; the wire (`facility.do`'s third string, the tab's actions);
+  every localization key it reads.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

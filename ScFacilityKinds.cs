@@ -1414,6 +1414,7 @@ namespace SurvivorCommunity
                 if (d.Id == ScGym.Id) o.Add("    " + ScGym.ConsoleLine());          // round FA3a
                 if (d.Id == ScRange.Id) o.Add("    " + ScRange.ConsoleLine());      // round FA3a
                 if (d.Id == ScRange.Id) o.Add("    " + ScRangePractice.ConsoleLine());   // round FA3b: target practice's state and counts
+                if (d.Id == ScRange.Id) o.Add("    " + ScTraining.ConsoleLine());        // round AS1: assigned gym sessions and range strings
             }
             if (pieces)
             {

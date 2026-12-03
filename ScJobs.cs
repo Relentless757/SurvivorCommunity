@@ -248,8 +248,18 @@ namespace SurvivorCommunity
                 try
                 {
                     int mode = ModeOfArg(__1);
+                    // round AS1: a resident in a gym session or a range assignment takes no job order at all (stop her training first)
+                    Member tm = Resident(__0);
+                    if (tm != null && ScTraining.Busy(tm))
+                    {
+                        Count("job-refused-training");
+                        EntityPlayerLocal p = ScCommunity.LocalPlayer;
+                        if (p != null) ScCommunity.TellKey(p, "scEncCallSays", "ui_denied", tm.Name, ScCommunity.LocArg("scTrainBusySay"));
+                        ScLog.Out(tm.Name + " was given " + ModeName(mode) + " - refused: she is training (stop her session first)");
+                        return false;
+                    }
                     if (!IsFieldJob(mode)) return true;
-                    Member m = Resident(__0);
+                    Member m = tm;
                     if (m == null) return true;
                     Count("field-job-refused-" + mode);
                     TellFieldJob(m, __0, mode);

@@ -483,6 +483,7 @@ namespace SurvivorCommunity
             if (ScCommunity.LiveFoe(npc, FightRange) != null) return "in a fight";
             if (EnemyInSight(npc)) return "an enemy in sight";
             if (!practiceOk && ScRangePractice.Practicing(npc.entityId)) return "at target practice";     // round FA3b
+            if (!practiceOk && ScTraining.BusyBody(npc)) return "training (a gym session or a range assignment)";   // round AS1
             return null;
         }
 

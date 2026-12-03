@@ -115,6 +115,9 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   not); `sc facility practice <id|name>` starts a bout for her now at a free target (her free test and the day's automatic
   bouts skipped); `sc facility practice stop [<id|name>]` ends bouts; `sc facility practice reset` clears today's Target
   practice. `sc facility` has a `practice:` line under the range's.
+- Round AS1: `sc facility train` lists every gym session and range assignment (what, where, the time or the rounds left, the
+  last string, at the piece or PAUSED) with its `train=` value, and this session's counts (clips bound or not, strings,
+  refunds, why sessions ended); `sc facility train stop [<id|name>]` stops one or all (paid, refunded).
 - `sc spec <name> set Fitness 5` / `sc spec <name> set FirearmsInstructor 5` makes a trainer or an instructor; `sc traits
   <name> add Brawler` / `add GunNut`.
 
@@ -133,6 +136,80 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   happen now (no chance roll, any day). `sc bond <name> set 8` and `settime` test the Bond and 10-day reveals.
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
+
+## Round AS1 (2026-12-02): assigning residents to the Gym and the Range
+
+Why: the facilities plan's revision 9, decisions 85-91, with the range loop changed the same day (strings of 30, a walk to the
+target and an emote by score). The Gym's and the Range's new **Assign** sends one resident to train now. **Gym:** pick her, then
+Fighting, Cardio or Both (a punching bag; none ships yet), her weaker skill first; she trains beside a free piece for 15 real
+minutes (`GymSessionMinutes`), warm-up and stretch clips now and then, for 8/12/15 XP by gym level (`GymSessionXp`), earned
+while she stands at it and paid at the end. **Range:** 2 Ammo bundles (`RangeAssignBundles`) leave the stockpile at once and
+become rounds of her gun's ammo; she fires them in strings of 30 (`RangeAssignStringRounds`), each from a fresh spot; after
+each she walks to the target, looks, and reacts by the string's score (`RangeScoreGood` 0.7, `RangeScoreOk` 0.4). All rounds
+pay 45/70/90 Shooting XP (`RangeAssignXp`); rounds never handed out go back to the open bundle. **While she trains** every
+order refuses her ("They're training - stop them with Assign on the Gym or Range row first."), she trains day and night, a
+fight, an enemy near or a base attack pauses her, and hurt, sick, down or away ends it (paid). Picking her again on either row
+stops her. Built on branch `as1` after GY2; **not deployed**. **Protocol 17.** No new Harmony target (274). New member key
+`train=`. Checked offline (`as1h`, 194 checks: the clocks, the ammo math, the score and emote pick, `train=`, every busy
+gate, sessions on real saves, the AI weights; `gy2h`; the FA1-FA3b harnesses with the protocol at 17). **What only the game
+can show:** the walks, the clips and the emotes, the visit at the target, the noise of about 400 shots, night training, and
+multiplayer.
+
+**Single player** (a save with a home and 4 residents, a level 3 gym (a weight bar, a bench press, a treadmill) and a range of
+2 targets with lanes; F1 console; `sc give ammo 10`)
+- [ ] The log at the start has `config: assign AS1 gym sessions of 15 real minutes for 8/12/15 XP; range assignments of 2
+      Ammo bundle(s) in strings of 30 rounds for 45/70/90 Shooting XP, scores 0.7 good / 0.4 OK; no daily cap` and `training:
+      0-XNPCCore's listed clips bound` once the first clip plays (`sc facility train` says "clips bound"; NOT BOUND means no
+      clips, and she just stands), with no new warning.
+- [ ] **Gym Assign:** Assign on the Gym row, pick a resident: the buttons become her choices, the weaker skill first (e.g.
+      "Cardio", "Fighting"). Pick one: "<name> trains Cardio at the gym for 15 minutes." She walks to the treadmill, stands
+      beside it facing it, and every minute plays a warm-up or a stretch. Her card: "Training Cardio (14 min left)"; the Gym
+      row's notes: "Training now: <name> (Cardio, 14 min left)."; `sc facility train` says "at the piece".
+- [ ] **One to a piece:** Assign a second resident while the treadmill is taken: Cardio is not offered to her.
+- [ ] **Done:** after 15 real minutes, "<name> finished a gym session: +15 Cardio." (level 3), and her Cardio XP rose by that
+      (`sc members`). She goes back to her routine.
+- [ ] **Stop:** start another session and pick her again with Assign (on the Gym or the Range row): "<name> stopped
+      training: +N ..." for the minutes she did.
+- [ ] **Pause:** during a session bring a zombie near her (or `sc attack now`): she fights; `sc facility train` says PAUSED
+      (danger) and the minutes left stop counting down; she goes back to her piece after.
+- [ ] **Hurt ends it:** `sc injure <name>` during a session: "<name> stopped training (hurt): +N ...".
+- [ ] **Range Assign:** a resident with a firearm and ammo (not a bow): Assign on the Range row, pick her: "<name> heads to
+      the range with 444 rounds (2 Ammo bundles)." (9mm; .44: 400). The stockpile's Ammo drops by 2 bundles at once.
+- [ ] **The string, the walk and the emote:** she walks to a spot in a free target's lane and fires 30 rounds; then she walks
+      up to the target, looks at it for about 3 seconds and reacts: a cheer, a fist bump or a hard nod for 70% or more of the
+      string on the target, a nod, a thoughtful shake or an acknowledgment for 40% or more, a head shake or a dismissive
+      wave below. Her card: "At the range (414 rounds left, last string: 24 of 30 on target)"; the Range row's notes and
+      `sc facility practice` ("at the target after her string", "(24 on target)") agree. The next string starts from a new
+      spot.
+- [ ] **One shooter to a target:** with one target free, Target practice and automatic bouts never send anyone to her target,
+      between her strings too.
+- [ ] **Refusals:** a resident holding a bow: "... holds a bow, a crossbow or a launcher - the range takes firearms only.";
+      with 1 Ammo bundle in the stockpile: "A range assignment takes 2 Ammo bundles - you have 1."
+- [ ] **Stop refunds:** a few strings in, pick her again: "<name> stopped training: +N Shooting." for the rounds she fired;
+      the log `training: ... N point(s) back to the open bundle`, and the stockpile's Ammo (with its open bundle) rose by
+      the rounds never handed to her.
+- [ ] **Done at the range:** let one assignment run to its end: "<name> finished at the range: +90 Shooting." (level 3), and
+      the next morning the range's daily Shooting XP once too (her strings count as bouts).
+- [ ] **Noise:** a whole assignment is about 400 real gunshots. Note whether it draws zombies or screamers to the base more
+      than target practice did, and whether that is too much.
+- [ ] **The gates:** while she trains, try to send her on a run, post her to an outpost, assign her to a watch post (`sc watch
+      assign` too), Call to work, and Follow (the button is grayed): each refuses with "They're training - stop them with
+      Assign on the Gym or Range row first." With Voice Control, "follow me" and a job order are refused (text only, no voice
+      line). Small talk and the campfire leave her be.
+- [ ] **Night:** Assign someone at night: she trains; at bedtime she is not sent to bed until it is over, then she goes.
+      Automatic bouts and Target practice still don't start at night.
+- [ ] **Save and load mid-session:** quit with a gym session half done and a range assignment a few strings in, load: both
+      cards show the same minutes and rounds left; the gym session goes on, the range one with its next string, and no
+      Ammo is taken again.
+- [ ] **The daily cap:** set `TrainSessionsPerDay` to 1 in `Config/blocks.xml`: a second Assign for her that day is refused
+      ("<name> has already trained today (at most 1 a day)."). Put it back to 0.
+
+**Multiplayer** (a dedicated server and a client)
+- [ ] The client opens the Facilities tab: Assign on the Gym row, a member, then the choice buttons; the session starts and the
+      client sees the message. Her card on the client shows the training line, and the Gym row's notes who trains.
+- [ ] A range assignment started from the client: the string, the walk and the emote show on the client; picking her again
+      from the client stops it.
+- [ ] A client on the previous build (protocol 16) is told the versions differ.
 
 ## Round GY2 (2026-12-02): a skill per gym piece
 

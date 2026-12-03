@@ -589,6 +589,12 @@
     <Compile Include="ScConfigPractice.cs" />
     <Compile Include="ScRangePractice.cs" />
     <Compile Include="UaiPractice.cs" />
+    <!-- round AS1 (2026-12-02): assigning members to the Gym and the Range - training sessions (train=), the busy gate, the
+         range's ammo credit and its strings, the gym's UAI action, the punching bag's block class -->
+    <Compile Include="ScConfigAssign.cs" />
+    <Compile Include="ScTraining.cs" />
+    <Compile Include="UaiTraining.cs" />
+    <Compile Include="BlockScPunchingBag.cs" />
   </ItemGroup>
   <!-- round MP2 (part W): the server's side of the community window, the Facilities tab, the Watch post and well radials -->
   <ItemGroup Condition="'$(ScGame)'=='34'">

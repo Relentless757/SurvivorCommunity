@@ -1685,6 +1685,59 @@ scPracticeNight,UI,Menu,,,,Target practice is by day only.
 scPracticeNoTarget,UI,Menu,,,,Every target already has a shooter.
 scPracticeNobody,UI,Menu,,,,"Nobody at home can practice now. It takes a firearm (not a bow, a crossbow or a launcher) with {0} rounds, a free moment and a spot to stand in a free target's lane; anyone who fired a bout today, or has all seven Shooting stars, sits it out."
 scPracticeStarted,UI,Menu,,,,"Target practice: {0} head to the range."
+scTrainBusy,UI,Tooltip,,,,They're training - stop them with Assign on the Gym or Range row first.
+scTrainBusySay,UI,Menu,,,,I'm training right now. Stop my session first.
+scTrainBothText,UI,Menu,,,,Fighting and Cardio
+scTrainNoGym,UI,Menu,,,,There is no working gym yet.
+scTrainNoPiece,UI,Menu,,,,Every piece of gym equipment is in use.
+scTrainNoRange,UI,Menu,,,,There is no working range yet.
+scTrainNoAmmo,UI,Menu,,,,A range assignment takes {0} Ammo bundles - you have {1}.
+scTrainNoTarget,UI,Menu,,,,Every target with a lane is in use.
+scTrainNotHome,UI,Menu,,,,{0} isn't at home.
+scTrainHurt,UI,Menu,,,,{0} is hurt or sick - no training now.
+scTrainCap,UI,Menu,,,,{0} has already trained today (at most {1} a day).
+scTrainBusyNow,UI,Menu,,,,{0} is busy right now (following you or reviving someone).
+scTrainNoPieceFor,UI,Menu,,,,No free equipment trains what {0} can still learn.
+scTrainMaxed,UI,Menu,,,,{0} has nothing left to learn there.
+scTrainGymStarted,UI,Menu,,,,{0} trains {1} at the gym for {2} minutes.
+scTrainNoGun,UI,Menu,,,,{0} has no firearm with ammo for the range.
+scTrainBow,UI,Menu,,,,"{0} holds a bow, a crossbow or a launcher - the range takes firearms only."
+scTrainRangeStarted,UI,Menu,,,,{0} heads to the range with {1} rounds ({2} Ammo bundles).
+scTrainStopped,UI,Menu,,,,{0} stopped training: {1}.
+scTrainNothingYet,UI,Menu,,,,nothing earned yet
+scTrainXpShooting,UI,Menu,,,,+{0} Shooting
+scTrainDoneGym,UI,Menu,,,,{0} finished a gym session: {1}.
+scTrainDoneRange,UI,Menu,,,,{0} finished at the range: {1}.
+scTrainEnded,UI,Menu,,,,{0} stopped training ({1}): {2}.
+scTrainWhy_done,UI,Menu,,,,done
+scTrainWhy_stopped,UI,Menu,,,,stopped
+scTrainWhy_hurt,UI,Menu,,,,hurt
+scTrainWhy_sick,UI,Menu,,,,sick
+scTrainWhy_down,UI,Menu,,,,downed
+scTrainWhy_away,UI,Menu,,,,away from home
+scTrainWhy_gone,UI,Menu,,,,the equipment or the range is gone
+scTrainWhy_gun,UI,Menu,,,,their gun or ammo changed
+scTrainWhy_maxed,UI,Menu,,,,nothing left to learn
+scTrainWhy_time,UI,Menu,,,,out of time
+scTrainWhy_ammo,UI,Menu,,,,out of ammo
+scTrainWhy_left,UI,Menu,,,,left the community
+scTrainWhy_other,UI,Menu,,,,interrupted
+scStTrainGym,UI,Menu,,,,Training {0} ({1} min left)
+scStTrainGymBrief,UI,Menu,,,,Training ({0} min)
+scStTrainRange,UI,Menu,,,,At the range ({0} rounds left)
+scStTrainRangeLast,UI,Menu,,,,"At the range ({0} rounds left, last string: {1} of {2} on target)"
+scStTrainRangeBrief,UI,Menu,,,,At the range ({0} left)
+scUiFacTrainEntryGym,UI,Menu,,,,"{0} ({1}, {2} min left)"
+scUiFacTrainEntryRange,UI,Menu,,,,{0} ({1} of {2} rounds fired)
+scUiFacTrainEntryRangeLast,UI,Menu,,,,"{0} ({1} of {2} rounds fired, last string: {3} of {4} on target)"
+scUiFacTrainNowGym,UI,Menu,,,,Training now: {0}.
+scUiFacTrainNowRange,UI,Menu,,,,At the range now: {0}.
+scUiFacTrainDo,UI,Menu,,,,Assign
+scUiFacPickTrainGym,UI,Menu,,,,Pick who trains at the gym (pick someone training to stop them).
+scUiFacPickTrainRange,UI,Menu,,,,Pick who shoots at the range (pick someone training to stop them).
+scUiFacTrainWhat,UI,Menu,,,,What should {0} train?
+scUiFacGymAssignAbout,UI,Menu,,,,"Assign: a resident trains on a free piece for {0} real minutes - Fighting on the weights, Cardio on a treadmill - for {1}/{2}/{3} XP by gym level (an early end pays what was done). Pick them again to stop."
+scUiFacRangeAssignAbout,UI,Menu,,,,"Assign: a resident with a firearm takes {0} Ammo bundles and fires them in strings of {1}, walking up to the target after each. All rounds fired pay {2}/{3}/{4} Shooting XP by range level; rounds never handed out go back to the stockpile. Pick them again to stop."
 scUiFacRadio,UI,Menu,,,,Radio station
 scUiFacRadioNone,UI,Menu,,,,None
 scUiFacRadioOn,UI,Menu,,,,Powered

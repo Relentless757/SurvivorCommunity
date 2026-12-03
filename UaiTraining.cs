@@ -1,0 +1,142 @@
+#if SC_V34
+using System.Collections.Generic;
+using SurvivorCommunity;
+using UnityEngine;
+
+// Round AS1 (2026-12-02; ASSIGN_GYM_RANGE_RESEARCH.md, decisions 83-91): SCResident's ScGymSession action and the range
+// action's hours (Config/utilityai.xml). The considerations only READ ScTraining and ScRangePractice, whose 1 Hz ticks start and
+// end the sessions and strings; the task walks the body to her gym piece and keeps her there. Task objects are shared
+// singletons (one per <task> element): per-entity state by entityId.
+namespace UAI
+{
+    /// <summary>ScGymTraining: 1 while she has a gym session (ScTraining.GymOf). A pure read.</summary>
+    public class UAIConsiderationScGymTraining : UAIConsiderationBase
+    {
+        public override float GetScore(Context _context, object target)
+        {
+            return ScTraining.GymOf(_context.Self.entityId) != null ? 1f : 0f;
+        }
+    }
+
+    /// <summary>
+    /// ScPracticeHours: 1 by day, or at any hour for a string of an assigned range session (ScRangePractice.AssignedBout) - the
+    /// range action's hours in place of ScIsDaytime. Automatic bouts and Target practice still start only by day.
+    /// </summary>
+    public class UAIConsiderationScPracticeHours : UAIConsiderationBase
+    {
+        public override float GetScore(Context _context, object target)
+        {
+            World w = GameManager.Instance != null ? GameManager.Instance.World : null;
+            if (w != null && w.IsDaytime()) return 1f;
+            return ScRangePractice.AssignedBout(_context.Self.entityId) ? 1f : 0f;
+        }
+    }
+
+    /// <summary>
+    /// GymSessionSC: a walk to a standable cell beside her piece (ScTraining.GymStand: the side nearest to her; straight across open
+    /// ground, else the route; a walk with no path asks again every 2 s), then she stays there facing it, marked at her piece each
+    /// update (ScTraining.AtPiece: the tick accrues her session while the mark lasts) - at a punching bag a swing each
+    /// SwingSeconds (ScTraining.GymSwing), at a bench, a bar or a treadmill a warm-up or a stretch clip each ClipEverySeconds
+    /// (ScTraining.GymClip). Shoved more than DriftMeters off her spot she walks back. No spot to stand: she waits near the piece
+    /// (no accrual) and the spot is looked for again. The look is released and the move stopped on Stop.
+    /// </summary>
+    public class UAITaskGymSessionSC : UAITaskBase
+    {
+        private const string GymLine = "gym";
+        /// <summary>Farther than this from her spot (a shove), she walks back to it.</summary>
+        private const float DriftMeters = 2f;
+        private const float ArriveMeters = 0.9f;
+        private readonly Dictionary<int, float> retryAt = new Dictionary<int, float>();
+
+        public override void Start(Context _context)
+        {
+            base.Start(_context);
+            EntityAlive self = _context.Self;
+            ScTraining.Session s = ScTraining.GymOf(self.entityId);
+            if (s == null) { Stop(_context); return; }
+            retryAt.Remove(self.entityId);
+            Vector3 stand, face;
+            if (!ScTraining.GymStand(self, s, out stand, out face)) { s.Arrived = false; return; }
+            if (Near(self, stand, s.Arrived ? DriftMeters : ArriveMeters)) { ScCommunity.DropPath(self); s.Arrived = true; return; }
+            s.Arrived = false;
+            Go(self, stand);
+        }
+
+        public override void Update(Context _context)
+        {
+            EntityAlive self = _context.Self;
+            ScTraining.Session s = ScTraining.GymOf(self.entityId);
+            if (s == null) { Stop(_context); return; }
+            Vector3 stand, face;
+            if (!ScTraining.GymStand(self, s, out stand, out face))
+            {
+                // no standable cell beside the piece now (a chunk not ready, the piece walled in): toward the piece, the spot looked for again
+                float t;
+                if (!retryAt.TryGetValue(self.entityId, out t) || Time.time >= t) Go(self, new Vector3(s.At.x + 0.5f, s.At.y, s.At.z + 0.5f));
+                return;
+            }
+            if (!s.Arrived)
+            {
+                if (Near(self, stand, ArriveMeters))
+                {
+                    ScCommunity.DropPath(self);
+                    s.Arrived = true;
+                }
+                else
+                {
+                    if (ScStraightWalk.Tick(self, GymLine, stand)) { self.SetLookPosition(stand); return; }
+                    float t;
+                    if (self.getNavigator().noPathAndNotPlanningOne() && (!retryAt.TryGetValue(self.entityId, out t) || Time.time >= t)) Go(self, stand);
+                    self.SetLookPosition(stand);
+                    return;
+                }
+            }
+            else if (!Near(self, stand, DriftMeters))
+            {
+                s.Arrived = false;
+                Go(self, stand);
+                return;
+            }
+            if (self.moveHelper != null && self.moveHelper.IsActive) self.moveHelper.Stop();
+            self.SetLookPosition(face);
+            self.RotateTo(face.x, face.y, face.z, 30f, 30f);
+            ScTraining.AtPiece(s);
+            if (s.Trains == ScTraining.TrainBoth) ScTraining.GymSwing(self, s);
+            else ScTraining.GymClip(self, s);
+        }
+
+        private void Go(EntityAlive self, Vector3 spot)
+        {
+            retryAt[self.entityId] = Time.time + 2f;
+            self.moveHelper.CanBreakBlocks = false;
+            if (!ScStraightWalk.TryGo(self, spot, self.GetMoveSpeed(), GymLine)) self.FindPath(spot, self.GetMoveSpeed(), false, null);
+        }
+
+        private static bool Near(EntityAlive self, Vector3 spot, float meters)
+        {
+            Vector3 d = self.position - spot;
+            return d.x * d.x + d.z * d.z <= meters * meters && Mathf.Abs(d.y) < 1.6f;
+        }
+
+        public override void Stop(Context _context)
+        {
+            EntityAlive self = _context.Self;
+            try
+            {
+                ScTraining.Session s = ScTraining.GymOf(self.entityId);
+                if (s != null) { s.Arrived = false; s.AtUntil = -1f; }
+            }
+            catch (System.Exception e)
+            {
+                ScLog.Once("gym-session-stop", e);
+            }
+            retryAt.Remove(self.entityId);
+            ScStraightWalk.End(self);
+            self.getNavigator().clearPath();
+            if (self.moveHelper != null) { self.moveHelper.Stop(); self.moveHelper.CanBreakBlocks = true; }
+            if (!self.IsDead()) self.SetLookPosition(Vector3.zero);
+            base.Stop(_context);
+        }
+    }
+}
+#endif

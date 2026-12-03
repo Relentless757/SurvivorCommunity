@@ -266,6 +266,7 @@ namespace SurvivorCommunity
                 ScPatients.Tick(w, player);           // round FA2b: by day the sick and the injured lie in the Infirmary's beds; the medic's rounds
                 ScSocial.Tick(w, player);             // round U3: small talk, walking over to chat, the evening campfire (after the lease)
                 ScRangePractice.Tick(w);              // round FA3b: target practice - the live bouts' ends, the day's automatic bouts
+                ScTraining.Tick(w);                   // round AS1: assigned gym sessions and range strings (after the bouts' ends)
                 ScReach.Tick(w, player);              // round n08: watches 0-XNPCCore's melee-unreachable marks (measurement only)
 #endif
                 ScRunners.Tick(w, player);            // physical supply runs: walk, capture out of range, re-create near the player
@@ -355,6 +356,9 @@ namespace SurvivorCommunity
             ScBaseAttack.ShiftPaused(c, gap);
             ScWatch.ShiftPaused(gap);
             ScOutpostRisk.ShiftPaused(gap);
+#if SC_V34
+            ScTraining.ShiftPaused(gap);              // round AS1: the sessions' clocks
+#endif
             ScRegistry.SaveAtomic();
         }
 

@@ -39,6 +39,9 @@ namespace SurvivorCommunity
             if (m.Status == MemberStatus.Transit) { error = "scOpOnTheWay"; return false; }     // round op1: on the road to or from an outpost
             if (m.Status != MemberStatus.Resident) { error = "scRunNotHome"; return false; }
             if (ScWatch.OnWatch(m)) { error = "scWatchBusy"; return false; }     // relieve them at the Watch post first (D3)
+#if SC_V34
+            if (ScTraining.Busy(m)) { error = ScTraining.BusyKey; return false; }     // round AS1: stop her training first (the Facilities tab)
+#endif
             if (npc == null && !BodyOnServer(m)) { error = "scNotLoaded"; return false; }      // round MP2: BodyOnServer (a client)
 #if SC_V34
             if (ScDowned.RefuseVerb(m)) { error = "scDownedBusy"; return false; }   // round U2: no run for a downed member (mining too)

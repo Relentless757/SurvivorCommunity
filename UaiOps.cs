@@ -629,6 +629,11 @@ namespace UAI
             // roam, not a chase; outside it the post leash applies as before. Not for a guard on watch.
             if (ScConfig.ResidentRoamZone && !ScWatch.OnWatch(m)
                 && ScZone.DistanceOutside(pos) <= ScConfig.ResidentRoamZoneMargin) return false;
+#if SC_V34
+            // round AS1: a trainee (a gym session, a range assignment) is where she was sent anywhere in the home zone - the leash
+            // would walk her off her piece or her target
+            if (ScTraining.Busy(m) && ScZone.DistanceOutside(pos) <= ScConfig.ResidentRoamZoneMargin) return false;
+#endif
             return Vector3.Distance(pos, post) > distance;
         }
 

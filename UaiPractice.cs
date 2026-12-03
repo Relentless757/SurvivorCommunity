@@ -28,6 +28,8 @@ namespace UAI
     /// with the bout at its spot (another action takes her), she leaves the fire phase right there (ScRangePractice.LeaveFire: the
     /// re-check's minor B - practice's burst stops, her rounds are counted, the gun's wear put back, the guard's scope gone). The
     /// look is released and the move stopped as ScGather's does; Guard and the roam take her back to her post after.
+    /// Round AS1: an assigned string (ScTraining's range session) fired, she walks to her target, looks at it and plays an emote by
+    /// the string's score (ScRangePractice.StartVisit, VisitStep); the bout then ends and the next string starts from a new spot.
     /// </summary>
     public class UAITaskRangePracticeSC : UAITaskBase
     {
@@ -45,6 +47,13 @@ namespace UAI
             if (b == null || b.EndWhy != null) { ScRangePractice.EndNow(b); Stop(_context); return; }
             ScRangePractice.NoteTask(b);
             retryAt.Remove(self.entityId);
+            if (b.Phase == ScRangePractice.PhaseVisit)                 // round AS1: on her way to the target, or at it
+            {
+                if (b.VisitArrived >= 0f && Near(self, b.VisitStand, DriftMeters)) { ScCommunity.DropPath(self); return; }
+                if (b.EmoteAt < 0f) b.VisitArrived = -1f;
+                Go(self, b.VisitStand);
+                return;
+            }
             if (b.Phase == ScRangePractice.PhaseFire && Near(self, b.Stand, DriftMeters)) { ScCommunity.DropPath(self); return; }
             if (b.Phase == ScRangePractice.PhaseFire) ScRangePractice.LeaveFire(self, b, Time.time);   // the fix round: off her spot, a running burst stops
             b.Phase = ScRangePractice.PhaseWalk;
@@ -64,6 +73,7 @@ namespace UAI
             ScRangePractice.Bout b = ScRangePractice.BoutOf(self.entityId);
             if (b == null || b.EndWhy != null) { ScRangePractice.EndNow(b); Stop(_context); return; }
             ScRangePractice.NoteTask(b);
+            if (b.Phase == ScRangePractice.PhaseVisit) { Visit(_context, self, b); return; }
             if (b.Phase == ScRangePractice.PhaseWalk)
             {
                 if (Near(self, b.Stand, ScRangePractice.ArriveMeters))
@@ -89,6 +99,13 @@ namespace UAI
             self.RotateTo(b.Aim.x, b.Aim.y, b.Aim.z, 30f, 30f);
             ScAim.StampHeld(self);
             ScRangePractice.FireUpdate(self, b);
+            if (b.Assigned && b.Shots >= ScRangePractice.Limit(b))     // round AS1: her string is fired - to the target
+            {
+                ScRangePractice.StartVisit(self, b);
+                if (b.EndWhy != null) { ScRangePractice.EndNow(b); Stop(_context); return; }
+                Go(self, b.VisitStand);
+                return;
+            }
             if (Time.time < b.NextShot) return;
             if (ScRangePractice.ShotHold(self, b) != null)
             {
@@ -98,11 +115,45 @@ namespace UAI
             ScRangePractice.Fire(self, b);
         }
 
-        private void Go(EntityAlive self, ScRangePractice.Bout b)
+        /// <summary>
+        /// Round AS1: her visit to the target - the walk there (straight, else the route), then at it the look at the target and the
+        /// emote (ScRangePractice.VisitStep) until the string ends. Shoved off before her emote she walks back and looks afresh.
+        /// </summary>
+        private void Visit(Context _context, EntityAlive self, ScRangePractice.Bout b)
+        {
+            if (b.VisitArrived < 0f)
+            {
+                if (!Near(self, b.VisitStand, ScRangePractice.ArriveMeters))
+                {
+                    if (ScStraightWalk.Tick(self, PracticeLine, b.VisitStand)) { self.SetLookPosition(b.VisitStand); return; }
+                    float t;
+                    if (self.getNavigator().noPathAndNotPlanningOne() && (!retryAt.TryGetValue(self.entityId, out t) || Time.time >= t)) Go(self, b.VisitStand);
+                    self.SetLookPosition(b.VisitStand);
+                    return;
+                }
+                ScCommunity.DropPath(self);
+                ScRangePractice.VisitArrive(b);
+            }
+            else if (b.EmoteAt < 0f && !Near(self, b.VisitStand, DriftMeters))
+            {
+                b.VisitArrived = -1f;
+                Go(self, b.VisitStand);
+                return;
+            }
+            if (self.moveHelper != null && self.moveHelper.IsActive) self.moveHelper.Stop();
+            self.SetLookPosition(b.Aim);
+            self.RotateTo(b.Aim.x, b.Aim.y, b.Aim.z, 30f, 30f);
+            ScRangePractice.VisitStep(self, b);
+            if (b.EndWhy != null) { ScRangePractice.EndNow(b); Stop(_context); }
+        }
+
+        private void Go(EntityAlive self, ScRangePractice.Bout b) { Go(self, b.Stand); }
+
+        private void Go(EntityAlive self, Vector3 spot)
         {
             retryAt[self.entityId] = Time.time + 2f;
             self.moveHelper.CanBreakBlocks = false;
-            if (!ScStraightWalk.TryGo(self, b.Stand, self.GetMoveSpeed(), PracticeLine)) self.FindPath(b.Stand, self.GetMoveSpeed(), false, null);
+            if (!ScStraightWalk.TryGo(self, spot, self.GetMoveSpeed(), PracticeLine)) self.FindPath(spot, self.GetMoveSpeed(), false, null);
         }
 
         private static bool Near(EntityAlive self, Vector3 spot, float meters)

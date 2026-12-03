@@ -44,9 +44,24 @@ namespace SurvivorCommunity
         /// that changed since (scActionChanged) instead of doing the opposite. Null: no check.
         /// </summary>
         public Func<Member, int> PickState;
+        /// <summary>
+        /// Round AS1: a pick with a second step - after the member, what she does (the Gym's Assign: Fighting, Cardio or Both). The
+        /// choices for her on this machine (one or none: no second step); the window shows them in the action buttons' places and
+        /// facility.do sends the one picked to PickWith (instead of Pick). Null: no second step.
+        /// </summary>
+        public Func<Member, List<FacilityChoice>> Choices;
+        public delegate bool PickWithFn(Member m, string choice, EntityPlayer player, out string message);
+        /// <summary>Round AS1: Pick with the choice picked ("" when none was shown); used in place of Pick when set.</summary>
+        public PickWithFn PickWith;
 
         /// <summary>Round MP2: what facility.do matches the action by (Id, else the Label).</summary>
         public string MatchKey { get { return !string.IsNullOrEmpty(Id) ? Id : Label ?? ""; } }
+    }
+
+    /// <summary>Round AS1: one choice of a pick's second step - its stable id (sent with facility.do) and its label (this machine's language).</summary>
+    public sealed class FacilityChoice
+    {
+        public string Id = "", Label = "";
     }
 
     /// <summary>One row of the Facilities tab and what its right-hand panel shows.</summary>

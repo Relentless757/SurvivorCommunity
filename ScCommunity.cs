@@ -542,6 +542,10 @@ namespace SurvivorCommunity
                 // only counts outside it, so a resident walking the base is never teleported back to the post
                 // round rt1: so is a member the retreat owns (a shelter spot or KITE's back-off point can be far from the post)
                 bool homeGround = (ScConfig.ResidentRoamZone || ScRetreat.Owns(npc)) && ScZone.DistanceOutside(pos) <= ScConfig.ResidentRoamZoneMargin;
+#if SC_V34
+                // round AS1: a trainee at a gym piece or the range is where she was sent, however far from her post (inside the zone)
+                if (!homeGround && ScTraining.BusyBody(npc) && ScZone.DistanceOutside(pos) <= ScConfig.ResidentRoamZoneMargin) homeGround = true;
+#endif
                 if (away > farLimit && !(wide && ScBaseAttack.InDefenceArea(pos, ScBaseAttack.LeashExtra)) && !homeGround && !onShift) m.AwaySeconds++; else m.AwaySeconds = 0;
                 int noGain = ScConfig.StuckNoGain ? ScStuck.GainSeconds(m) : 0;
                 // round sk1: the perch rule - on a model (or in a wreck's hull) in a fight, no gain on her target and no way down for
@@ -1303,6 +1307,7 @@ namespace SurvivorCommunity
             if (ScWatch.OnWatch(m)) { error = "scWatchBusy"; return false; }     // relieve them at the Watch post first (D3)
 #if SC_V34
             if (ScDowned.RefuseVerb(m)) { error = "scDownedBusy"; return false; }   // round U2: not while she is down (Follow ends a shift's link)
+            if (ScTraining.Busy(m)) { error = ScTraining.BusyKey; return false; }     // round AS1: stop her training first (Voice Control's follow too)
 #endif
             // E3: an enclave's people enlisted with the player count toward the limit too. Round MP7 (part F): the asking player's own
             // followers and enlisted people (per player in every mode; single player: the community's, as before)
@@ -1424,6 +1429,7 @@ namespace SurvivorCommunity
                 ScGarrison.RemoveStandIn(m);          // a posted member leaving takes their stand-in with them
 #if SC_V34
                 ScWork.EndFor(m, "leaving");          // C1: off the work shift first
+                ScTraining.OnGone(m, "leaving");      // round AS1: her session ends, its unhanded rounds back to the open bundle
 #endif
                 if (m.Status == MemberStatus.OnRun && m.RunDistress) ScRadio.EndDistress(World, ScGates.LocalPlayerOf(m.CommunityId), m);   // no orphaned rescue quest (round MP6 (part G): her community's)
                 // round op1: the body looked up before the snapshot goes - a posting traveler's snapshot is what says they have none
@@ -1569,6 +1575,8 @@ namespace SurvivorCommunity
 #if SC_V34
             // round n12 review: a death in the world dropped her handed items already (Patches_Npc); one off-world loses them - logged
             ScHanded.OnRecordGone(m, null, "died away from her body");
+            try { ScTraining.OnGone(m, "died"); }     // round AS1: her session ends, its unhanded rounds back to the open bundle
+            catch (Exception e) { ScLog.Once("train-death", e); }
 #endif
             ScRegistry.Members.Remove(m.Id);
             ScRunners.RebuildRunnerSet();

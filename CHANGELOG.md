@@ -74,6 +74,13 @@
   who took her gun out over her melee weapon puts it back once she is free. An enemy near, a fight or nightfall ends a bout
   at once; a resident whose bout ended before she fired goes after the others for the rest of the day (section 4, Target
   practice).
+- **Assign at the gym and the range:** a new Assign button on the Gym and Range rows sends a resident to train now. At the
+  gym, pick Fighting or Cardio (her weaker skill first): she trains beside a free piece for 15 real minutes for 8, 12 or 15
+  XP by the gym's level. At the range, 2 Ammo bundles become rounds of her gun's ammo; she fires them in strings of 30,
+  walks up to the target after each and reacts to how many hit it, and all the rounds pay 45, 70 or 90 Shooting XP by the
+  range's level. A trainee takes no orders until she is done or you stop her (pick her again). She trains by day and by
+  night; a fight or an enemy near pauses her, and getting hurt or sick ends it, paid for what was done. Rounds never handed
+  to her go back to the stockpile (section 4, Training on assignment).
 - **Fitness and Firearms Instructor** now roll for new survivors like Construction or Recon, and they work: a trainer or an
   instructor at home makes the gym's or the range's training a tenth more per star. **Brawler** and **Gun Nut** no longer say
   "coming later" (Firearms Instructor and Gun Nut say it again only if `RangePractice` is switched off while
@@ -132,7 +139,7 @@
   when the last went (section 4).
 - **Facilities, the lounge and the latrines give at most +20 morale together;** what they cost you is never capped.
 - **Entertainment** now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
-- **Multiplayer: every player needs this same build.** SC's network protocol is now 16. A player on another SC build is
+- **Multiplayer: every player needs this same build.** SC's network protocol is now 17. A player on another SC build is
   told the versions differ when they join, and SC's windows stay empty for them until they update.
 - **A new member greets you in the community's mood:** a survivor who has just joined no longer greets you with a
   gloomy line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the

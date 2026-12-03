@@ -225,6 +225,8 @@ namespace SurvivorCommunity
         {
             public bool Member, Resident, Missing, Body, Dead, Remote, Down, Reviving, OnWatch, OnShift, InTalk, Leader, Owner, NotGuard;
             public bool Lease, Voice, VcChat, Window, Healing, Retreat, AtHome, Intruder, Fight, OnRounds;
+            /// <summary>Round AS1: in a gym session or a range assignment (ScTraining.Busy).</summary>
+            public bool Training;
         }
 
         /// <summary>
@@ -243,6 +245,7 @@ namespace SurvivorCommunity
             if (f.Reviving) return "on the way to revive a downed member";
             if (f.OnWatch) return "on watch";
             if (f.OnShift) return f.InTalk ? "in a talk with you" : "on a work shift";
+            if (f.Training) return "training";                                     // round AS1
             if (f.Leader) return "following";
             if (f.Owner) return "busy with you (a talk or a work shift)";
             if (f.NotGuard) return "not on the Guard order (an order of yours)";
@@ -497,6 +500,7 @@ namespace SurvivorCommunity
             f.OnWatch = ScWatch.OnWatch(m);
             f.OnShift = ScWork.OnShift(m.Id);
             f.InTalk = ScWork.InTalk(m.Id);
+            f.Training = ScTraining.Busy(m);
             f.Leader = npc.Buffs.GetCustomVar("Leader") > 0f;
             f.Owner = npc.Buffs.GetCustomVar("Owner") > 0f;
             f.NotGuard = !npc.Buffs.HasCustomVar("CurrentOrder") || Mathf.RoundToInt(npc.Buffs.GetCustomVar("CurrentOrder")) != (int)EntityUtilities.Orders.Guard;

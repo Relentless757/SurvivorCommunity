@@ -308,6 +308,12 @@ namespace SurvivorCommunity
         /// dryout=N while she is (clients get it); an older build ignores the key and she stops.
         /// </summary>
         public int DryOut = -1;
+        /// <summary>
+        /// Round AS1: her training (ScTraining) - a gym session or a range assignment while one runs (ScTraining.Busy), and the
+        /// day's count of sessions after (the daily cap). Saved as train=... (clients get it: the tab and her card show it); an
+        /// older build ignores the key and she is free (her range credit then stays spent).
+        /// </summary>
+        public ScTraining.Session Train;
 #endif
         /// <summary>
         /// The rounds for their gun they carried when last seen (ScAmmo: ammo item name -> count, the inventory window plus

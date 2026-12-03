@@ -27,7 +27,7 @@ namespace SurvivorCommunity
     ///   outpost.disband      outpost id, forget (0/1)       Owner. Disband a held outpost, or forget a lost one's record
     ///   outpost.upgrade      outpost id, seen               repairs a damaged outpost, else buys its next level
     ///   outpost.mode         outpost id, seen               normal -> quiet -> push
-    ///   facility.do          slot, member (-1: none), pick state; s: entry key, s: action id   the Facilities tab's action (see FacilityDo)
+    ///   facility.do          slot, member (-1: none), pick state; s: entry key, s: action id[, s: choice (round AS1)]   the Facilities tab's action (see FacilityDo)
     ///   facility.upgrade     x, y, z, seen                  the well / dew collector radial's Upgrade (the parent block)
     ///   watch.relieve        x, y, z                        the Watch post radial's Relieve guard
     /// Round MP2 (review core/window M1): the toggles and the dual-purpose buttons carry what the button meant as their LAST
@@ -345,7 +345,12 @@ namespace SurvivorCommunity
                 int seen = args.Int(2, -1);
                 if (seen >= 0 && a.PickState != null && a.PickState(m) != seen) { reply.Fail("scActionChanged"); return; }
                 if (ScWork.RefuseHeldByOther(m, sender, reply)) return;     // round mt1 (re-check F2): another player's talk keeps her
-                try { ok = guardPick ? ScFacilityTab.AssignGuardAt(guardPost, m, sender, out msg) : a.Pick(m, sender, out msg); }   // re-check m1
+                string choice = args.Str(2);                    // round AS1: a pick's second step (the Gym's Assign: what she trains), "" none
+                try
+                {
+                    ok = guardPick ? ScFacilityTab.AssignGuardAt(guardPost, m, sender, out msg)   // re-check m1
+                       : a.PickWith != null ? a.PickWith(m, choice, sender, out msg) : a.Pick(m, sender, out msg);
+                }
                 catch (Exception ex) { ScLog.Once("community-facility-pick", ex); msg = Localization.Get("scInternal"); ok = false; }
             }
             else
