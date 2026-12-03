@@ -1545,7 +1545,7 @@ scUiFacRangeTargetsMore,UI,Menu,,,,{0} ({1})
 scUiFacRangeNoLanePart,UI,Menu,,,,{0} with no lane
 scUiFacRangeFarPart,UI,Menu,,,,{0} too far away
 scUiFacRangeXp,UI,Menu,,,,Shooting XP a day
-scUiFacRangeXpLater,UI,Menu,,,,After target practice (coming later)
+scUiFacRangeXpLater,UI,Menu,,,,None: target practice is off
 scUiFacRangeXpBout,UI,Menu,,,,+{0} each after a bout
 scUiFacInstructor,UI,Menu,,,,Instructor
 scUiFacInstructorVal,UI,Menu,,,,"{0} (Firearms Instructor {1}), x{2}"
@@ -1557,7 +1557,19 @@ scUiFacRangeNeeds,UI,Menu,,,,Level {0} needs {1} targets with a lane in the rang
 scUiFacRangeNextBuy,UI,Menu,,,,Level {0} costs {1} materials (stockpile: {2}) and works with {3} targets with a lane in the range; you can buy it before the range is ready.
 scUiFacRangeXpAbout,UI,Menu,,,,"Every resident at home who fired a practice bout that day gains {0}, {1} and {2} Shooting XP at levels 1, 2 and 3. A firearms instructor at home raises it: x(1 + {3} a star). Gun Nuts learn faster."
 scUiFacRangeXpAboutAll,UI,Menu,,,,"Every resident at home gains {0}, {1} and {2} Shooting XP a day at levels 1, 2 and 3. A firearms instructor at home raises it: x(1 + {3} a star). Gun Nuts learn faster."
-scUiFacRangePracticeLater,UI,Menu,,,,"Target practice, where residents fire their bouts, is coming later: until then the range gives no Shooting XP."
+scUiFacRangePracticeLater,UI,Menu,,,,"Target practice is turned off in the settings, so nobody fires a bout and the range gives no Shooting XP."
+scUiFacPracticeDo,UI,Menu,,,,Target practice
+scUiFacPracticeAbout,UI,Menu,,,,"Target practice: by day, with no enemy near, a resident with a firearm and at least {0} rounds walks to a spot in a target's lane and fires {1} real rounds at it, one shooter to a target. The better the shot, the farther back they stand: up to {2} blocks plus {3} for each Shooting star, within the lane. Each day the residents with the lowest Shooting go on their own, {4} bouts for each target; Target practice starts a bout at every free target now, once a day. Practice shots do not damage blocks or hurt the community's people."
+scUiFacPracticeToday,UI,Menu,,,,Bouts fired today: {0}.
+scUiFacPracticeCalled,UI,Menu,,,,Target practice was called today.
+scUiFacPracticeNotCalled,UI,Menu,,,,Target practice can still be called today.
+scPracticeOff,UI,Menu,,,,Target practice is turned off in the settings.
+scPracticeDoneToday,UI,Menu,,,,The community already had target practice today.
+scPracticeNeedsRange,UI,Menu,,,,Target practice needs a range: targets with a clear lane in the base.
+scPracticeNight,UI,Menu,,,,Target practice is by day only.
+scPracticeNoTarget,UI,Menu,,,,Every target already has a shooter.
+scPracticeNobody,UI,Menu,,,,"Nobody at home can practice now. It takes a firearm (not a bow, a crossbow or a launcher) with {0} rounds, a free moment and a spot to stand in a free target's lane; anyone who fired a bout today, or has all seven Shooting stars, sits it out."
+scPracticeStarted,UI,Menu,,,,"Target practice: {0} head to the range."
 scUiFacRadio,UI,Menu,,,,Radio station
 scUiFacRadioNone,UI,Menu,,,,None
 scUiFacRadioOn,UI,Menu,,,,Powered

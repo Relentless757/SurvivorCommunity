@@ -143,6 +143,7 @@ namespace SurvivorCommunity
                 Patches_Kitchen.Reset();               // round KS1: the kitchen hooks' counters and the fridge table
                 ScGym.Reset();                         // round FA3a: the gym's session counts
                 ScRange.Reset();                       // round FA3a: the practice bouts noted this session, the lane counts
+                ScRangePractice.Reset();               // round FA3b: the live bouts, the day's automatic count, the counters
                 ScLightsOut.Reset();                   // round m1f (BD1): Lights out
                 ScWatchFatigue.Reset();                // round m1f (BD1): watch fatigue's last terms
                 ScSalvage.Reset();                     // round m1f (BD1): salvage's noted horde size
@@ -751,6 +752,10 @@ namespace SurvivorCommunity
             // ScShooting.cs - the Shooting skill aims the gun: hitscan shots and launchers (round sh)
             Add(t, "ItemActionRanged::getDirectionOffset", ScShooting.Patch_ShotDirection.Target());
             Add(t, "ItemActionLauncher::GetActionEffectsValues", ScShooting.Patch_LauncherDirection.Target());
+#if SC_V34
+            // ScRangePractice.cs (round FA3b) - practice shots do no block damage and hurt none of the community's people
+            Add(t, "ItemActionAttack::Hit", ScRangePractice.HitTarget());
+#endif
             // ScRelax.cs - a relaxed body's controller writes the bare-hands hold type, and a reload starting raises it (its
             // attack prefixes share the EntityAlive::UseHoldingItem and the two ExecuteAction entries above)
             Add(t, "LegacyAvatarController::_setInt(int)", ScRelax.HoldTypeTarget());

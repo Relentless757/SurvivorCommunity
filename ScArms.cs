@@ -1119,7 +1119,7 @@ namespace SurvivorCommunity
                     case Posture.Investigate: return pv.Kiting ? KiteHand(c, e, st, pv, bout, now) : MeleeHand(c, e, st, pv, bout, now);
                     case Posture.Hold: return HoldHand(c, e, st, bout, now);
 #if SC_V34
-                    case Posture.None: return RunMeleeBack(c, e, st, now) ? false : IdleHand(c, e, bout);
+                    case Posture.None: return RunMeleeBack(c, e, st, now) || PracticeDraw(c, e, st, now) ? false : IdleHand(c, e, bout);   // round FA3b: the practice draw
 #else
                     case Posture.None: return IdleHand(c, e, bout);
 #endif
@@ -1941,6 +1941,29 @@ namespace SurvivorCommunity
             ScPosture.NoteSwap(e, l.Melee, false, false);
             Patches_Xnpc.Count("x5-poiclear-run-melee-back");
             ScLog.Verbose(ScCommunity.DisplayName(e) + " (" + e.entityId + "): her building clear's melee weapon back after a fight (" + l.Melee + ")");
+            return true;
+        }
+#endif
+
+#if SC_V34
+        /// <summary>
+        /// Round FA3b: no fight, a target practice bout (ScRangePractice) and not her firearm in her hand - her pair's gun through
+        /// 0-XNPCCore's own equip (DrawGun), the hand clock allowing, as HOLD's draw does. A bow, a crossbow or a launcher is no
+        /// practice gun. True when it swapped. Counted.
+        /// </summary>
+        private static bool PracticeDraw(AvatarSdcsNpcController c, EntityAlive e, Watch st, float now)
+        {
+            if (!ScRangePractice.Practicing(e.entityId) || CurrentTarget(e) != null) return false;
+            ItemValue held = e.inventory.holdingItemItemValue;
+            if (held != null && !held.IsEmpty() && ScRangePractice.Firearm(held.ItemClass)) return false;
+            Loadout l = ScLoadout.Current(e);
+            if (l == null || !l.HasRanged || now < st.GunBackoffUntil) return false;
+            ItemClass gun = ItemClass.GetItemClass(l.Ranged, true);
+            if (!ScRangePractice.Firearm(gun) || ScAmmo.Rounds(e, gun) <= 0) return false;
+            if (!ScPosture.HandClockAllows(e, now)) { ScPosture.NoteHeld(e); return false; }
+            if (!DrawGun(c, e, l, st, now)) return false;
+            ScPosture.NoteSwap(e, l.Ranged, true, false);
+            Patches_Xnpc.Count("x5-practice-draw");
             return true;
         }
 #endif

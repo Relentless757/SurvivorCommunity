@@ -382,8 +382,8 @@
 			     in the backpack (a shooting range target or a target poster; it faces you when placed).
 			     At each rollover every resident at home gains RangeShootingXp Shooting XP at levels 1, 2, 3, times 1 +
 			     FirearmsRangePerStar per star of the best Firearms Instructor at home, times the Gun Nut trait's multiplier.
-			     RangeXpNeedsBout: only residents who fired a practice bout that day (target practice comes in a later round, so
-			     until then the range gives no Shooting XP); false: everyone at home, with no bout.
+			     RangeXpNeedsBout: only residents who fired a practice bout that day (round FA3b's target practice, below; with
+			     RangePractice false nobody fires one, so the range gives no Shooting XP); false: everyone at home, with no bout.
 			     GymKit2 / GymKit3 / RangeKit2 / RangeKit3: what buying level 2 / 3 gives (item:count,...; "none": nothing). -->
 			<property name="GymBlocks" value="decoWeightBar,decoTreadmill,decoBenchPress" />
 			<property name="GymBlocksExclude" value="" />
@@ -410,6 +410,31 @@
 			<property name="RangeKit2" value="scRangeTargetHelper:1" />
 			<property name="RangeKit3" value="scRangeTargetHelper:1" />
 			<property name="FirearmsRangePerStar" value="0.1" />
+
+			<!-- round FA3b (2026-12-02), TARGET PRACTICE: residents fire practice bouts at the range's targets, which is what
+			     RangeXpNeedsBout pays for. RangePractice: false - no bouts at all. A bout: a resident at home with a firearm (not a
+			     bow, crossbow or launcher) and at least RangeBoutMinRounds rounds for it walks to a spot in a target's lane, within
+			     the base, and fires RangeBoutRounds real rounds at the target, one shot each RangeShotSeconds at most. Her spot is
+			     RangeDistBase blocks out plus RangeDistPerStar for each Shooting star at most (never nearer than RangeStandMin,
+			     never past the lane). One shooter to a target; by day only; an enemy near ends a bout at once, as does night, a
+			     blocked line or a fight. RangeWalkSeconds: the time to reach her spot; RangeBoutSeconds: the most time at it;
+			     RangeDrawSeconds: at her spot, the time to get her firearm in hand. Practice shots do no block damage and hurt
+			     neither players nor the community's people; they make real gunfire noise, and the rounds are real (refilled at
+			     home like any). WHO: each day RangeAutoBouts automatic bouts for each target with a lane, RangeAutoGapSeconds apart,
+			     for the residents with the lowest Shooting who have not fired that day (0: none); the Range row's Target practice
+			     (once a day) starts a bout at every free target now. A resident who fired at least one round in a bout gets that
+			     day's range XP at the next rollover (saved; each bout pays once). -->
+			<property name="RangePractice" value="true" />
+			<property name="RangeBoutRounds" value="8" />
+			<property name="RangeBoutMinRounds" value="8" />
+			<property name="RangeShotSeconds" value="1.2" />
+			<property name="RangeDistBase" value="3" />
+			<property name="RangeDistPerStar" value="2" />
+			<property name="RangeWalkSeconds" value="45" />
+			<property name="RangeBoutSeconds" value="60" />
+			<property name="RangeDrawSeconds" value="8" />
+			<property name="RangeAutoBouts" value="2" />
+			<property name="RangeAutoGapSeconds" value="60" />
 
 			<!-- morale consequences -->
 			<property name="LowMoraleDays" value="2" />

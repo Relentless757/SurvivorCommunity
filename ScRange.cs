@@ -26,8 +26,9 @@ namespace SurvivorCommunity
     ///  - Site: RangeRadius (8) around a target with a lane; levels 1, 2, 3 at RangeLevelTargets (1, 2, 3) targets with lanes.
     ///  - The rollover: RangeShootingXp (6/12/18) Shooting XP for each resident at home x(1 + RangeBonus: the best Firearms
     ///    Instructor at home) x Gun Nut (rangexp=1.5) - with RangeXpNeedsBout (decision 38) only for a resident who fired a
-    ///    practice bout the day before (NoteBout, which round FA3b's live practice calls); each bout pays once. Until FA3b no bout is
-    ///    ever noted, so the range gives no XP yet; the tab says so (XpLive).
+    ///    practice bout the day before (NoteBout, which round FA3b's live practice calls - ScRangePractice); each bout pays once.
+    ///    Round FA3b: the bout record is saved in the community's facday= as bout.&lt;member id&gt;:D (it was this session's only), so a
+    ///    bout fired before a quit still pays at the next rollover; the rollover drops it once paid, and any older one.
     /// </summary>
     public static class ScRange
     {
@@ -35,8 +36,8 @@ namespace SurvivorCommunity
         public const string KindTarget = "target";
         /// <summary>FA3b's once-a-day Target practice (facday=practice:D).</summary>
         public const string PracticeDay = "practice";
-        /// <summary>Round FA3b sets this when live practice exists: until then the tab says the range's XP waits for it.</summary>
-        public static bool PracticeBuilt = false;
+        /// <summary>Live practice exists (round FA3b, ScRangePractice): the range's XP is live unless RangePractice is switched off.</summary>
+        public static bool PracticeBuilt = true;
         /// <summary>A lane's length and a standing spot's distance are saved in 5 bits each.</summary>
         public const int LaneCap = 31;
         private const int LaneMask = 31, StandShift = 5, BackBit = 1 << 10;
@@ -44,7 +45,6 @@ namespace SurvivorCommunity
         public const int CellBullet = 1, CellRoom = 2, CellWater = 4;
 
         private static byte targetKind;
-        private static readonly Dictionary<int, int> boutDay = new Dictionary<int, int>();
         private static int daysTrained, lanesRead, lanesUnknown;
 
         /// <summary>ScFacilityKinds' static constructor: the Range's kind and facility (before the first world loads).</summary>
@@ -72,7 +72,6 @@ namespace SurvivorCommunity
 
         public static void Reset()
         {
-            boutDay.Clear();
             daysTrained = 0;
             lanesRead = 0;
             lanesUnknown = 0;
@@ -154,15 +153,25 @@ namespace SurvivorCommunity
         /// </summary>
         public static int StandAt(Vector3i at, Func<Vector3i, int> cell)
         {
-            bool unknown = false;
+            bool unknown;
+            return StandDy(at, cell, out unknown) != int.MinValue ? 1 : unknown ? -1 : 0;
+        }
+
+        /// <summary>
+        /// Round FA3b (pure): where she stands in the column of at - StandAt's rule, the same order - as the feet cell's offset from
+        /// the target's height (0 or -1), or int.MinValue for none; unknown: a cell it needed was not known.
+        /// </summary>
+        public static int StandDy(Vector3i at, Func<Vector3i, int> cell, out bool unknown)
+        {
+            unknown = false;
             foreach (int dy in new[] { 0, -1 })
             {
                 int h = at.y + dy;
                 int floor = cell(new Vector3i(at.x, h - 1, at.z)), c0 = cell(new Vector3i(at.x, h, at.z)), c1 = cell(new Vector3i(at.x, h + 1, at.z));
                 if (floor < 0 || c0 < 0 || c1 < 0) { unknown = true; continue; }
-                if ((c0 & CellRoom) != 0 && (c1 & CellRoom) != 0 && (floor & CellRoom) == 0 && (floor & CellWater) == 0) return 1;
+                if ((c0 & CellRoom) != 0 && (c1 & CellRoom) != 0 && (floor & CellRoom) == 0 && (floor & CellWater) == 0) return dy;
             }
-            return unknown ? -1 : 0;
+            return int.MinValue;
         }
 
         /// <summary>
@@ -250,44 +259,83 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ practice bouts (decision 38; round FA3b feeds them) ----
 
-        /// <summary>Round FA3b: a member fired a practice bout on this day (her Range XP at the next rollover). Server; this session only.</summary>
+        /// <summary>The bout record's facday= id for a member (round FA3b): bout.&lt;member id&gt;.</summary>
+        public static string BoutKey(Member m) { return ScRangePractice.BoutPrefix + m.Id.ToString(CultureInfo.InvariantCulture); }
+
+        /// <summary>A member fired a practice bout on this day (her Range XP at the next rollover). Server; the community in scope; saved (facday=).</summary>
         public static void NoteBout(Member m, int day)
         {
-            if (m != null) boutDay[m.Id] = day;
+            NoteBout(ScRegistry.Ready ? ScRegistry.Community : null, m, day);
+        }
+
+        /// <summary>Pure: the bout record of c (facday=bout.&lt;id&gt;:day).</summary>
+        public static void NoteBout(Community c, Member m, int day)
+        {
+            if (c != null && m != null) ScFacDay.Mark(c, BoutKey(m), day);
         }
 
         /// <summary>
         /// Did she fire a bout on the day the rollover of day `day` closes (day - 1)? Only that day (the FA3a review): a bout pays once,
-        /// at the next rollover (PaidBout drops it), and a clock set back never replays one.
+        /// at the next rollover (PaidBout drops it), and a clock set back never replays one. The community in scope.
         /// </summary>
         public static bool FiredBout(Member m, int day)
         {
-            int d;
-            return m != null && boutDay.TryGetValue(m.Id, out d) && d == day - 1;
+            return FiredBout(ScRegistry.Ready ? ScRegistry.Community : null, m, day);
         }
 
-        /// <summary>The rollover paid her bout: it is gone, so it never pays again.</summary>
+        /// <summary>Pure: FiredBout on c's record.</summary>
+        public static bool FiredBout(Community c, Member m, int day)
+        {
+            int d;
+            return c != null && m != null && c.FacDays.TryGetValue(BoutKey(m), out d) && d == day - 1;
+        }
+
+        /// <summary>Pure: has she a bout noted for this very day (fired today: no second one counts)?</summary>
+        public static bool FiredOn(Community c, Member m, int day)
+        {
+            int d;
+            return c != null && m != null && c.FacDays.TryGetValue(BoutKey(m), out d) && d == day;
+        }
+
+        /// <summary>The rollover paid her bout: it is gone, so it never pays again. The community in scope.</summary>
         public static void PaidBout(Member m)
         {
-            if (m != null) boutDay.Remove(m.Id);
+            PaidBout(ScRegistry.Ready ? ScRegistry.Community : null, m);
         }
 
-        /// <summary>The rollover of day `day`: bouts from before day - 1 can never pay; they are dropped.</summary>
-        private static void DropStale(int day)
+        /// <summary>Pure: PaidBout on c's record.</summary>
+        public static void PaidBout(Community c, Member m)
         {
-            if (boutDay.Count == 0) return;
-            var stale = new List<int>();
-            foreach (KeyValuePair<int, int> kv in boutDay) if (kv.Value < day - 1) stale.Add(kv.Key);
-            foreach (int id in stale) boutDay.Remove(id);
+            if (c != null && m != null) c.FacDays.Remove(BoutKey(m));
+        }
+
+        /// <summary>Pure, the rollover of day `day`: c's bouts from before day - 1 can never pay; they are dropped. How many.</summary>
+        public static int DropStale(Community c, int day)
+        {
+            if (c == null || c.FacDays.Count == 0) return 0;
+            var stale = new List<string>();
+            foreach (KeyValuePair<string, int> kv in c.FacDays)
+                if (kv.Key.StartsWith(ScRangePractice.BoutPrefix, StringComparison.Ordinal) && kv.Value < day - 1) stale.Add(kv.Key);
+            foreach (string k in stale) c.FacDays.Remove(k);
+            return stale.Count;
+        }
+
+        /// <summary>Bouts noted in c's record now (fired today or yesterday, not yet paid).</summary>
+        public static int BoutsNoted(Community c)
+        {
+            int n = 0;
+            if (c != null) foreach (string k in c.FacDays.Keys) if (k.StartsWith(ScRangePractice.BoutPrefix, StringComparison.Ordinal)) n++;
+            return n;
         }
 
         /// <summary>
-        /// Is the Range's daily XP live: without the bout rule (RangeXpNeedsBout false), or with target practice built (FA3b)? Gun Nut
-        /// and Firearms Instructor are inert while it is not (ScFeatures.Has(Range), the FA3a review), and the tab says the XP waits.
+        /// Is the Range's daily XP live: without the bout rule (RangeXpNeedsBout false), or with live practice built and switched on
+        /// (round FA3b: RangePractice)? Gun Nut and Firearms Instructor are inert while it is not (ScFeatures.Has(Range), the FA3a
+        /// review), and the tab says the XP waits.
         /// </summary>
         public static bool XpLive()
         {
-            return !ScConfig.RangeXpNeedsBout || PracticeBuilt;
+            return !ScConfig.RangeXpNeedsBout || (PracticeBuilt && ScConfig.RangePractice);
         }
 
         /// <summary>Pure: does she earn the Range's XP - always without the bout rule, else only after a bout.</summary>
@@ -311,7 +359,7 @@ namespace SurvivorCommunity
         {
             try
             {
-                DropStale(day);
+                DropStale(ScRegistry.Community, day);
                 int lv = Level();
                 int baseXp = ScGym.XpAt(lv, ScConfig.RangeShootingXp);
                 if (lv <= 0 || baseXp <= 0) return;
@@ -398,7 +446,8 @@ namespace SurvivorCommunity
             Member instructor;
             float mult = InstructorMult(out instructor);
             return "range: level " + lv + " gives +" + ScGym.XpAt(lv, ScConfig.RangeShootingXp) + " Shooting XP a day"
-                   + (ScConfig.RangeXpNeedsBout ? " to each resident who fired a practice bout (" + boutDay.Count + " bout(s) noted this session" + (PracticeBuilt ? "" : "; live practice is not built yet") + ")"
+                   + (ScConfig.RangeXpNeedsBout ? " to each resident who fired a practice bout (" + BoutsNoted(ScRegistry.Ready ? ScRegistry.Community : null) + " bout(s) noted, unpaid"
+                                                  + (XpLive() ? "" : "; target practice is switched off") + ")"
                                                 : " to each resident at home")
                    + ", x" + mult.ToString("0.##", CultureInfo.InvariantCulture) + (instructor != null ? " (instructor " + instructor.Name + ")" : " (no instructor at home)")
                    + "; lanes read this session: " + lanesRead + " (" + lanesUnknown + " unknown, kept the last); " + daysTrained + " training day(s)";

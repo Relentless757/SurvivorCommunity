@@ -472,6 +472,28 @@
 	</conditional>
 	<!-- (end of round U3) -->
 
+	<!-- round FA3b (2026-12-02): TARGET PRACTICE - a resident with a live practice bout (ScRangePractice: its 1 Hz tick starts and
+	     ends the bouts, the consideration only reads it) walks to her spot in a target's lane and fires the bout. Weighted under
+	     every fight, flee, travel and leash action and under RoutineWalk (3.8), over small talk (3.75) and gathering (3.7); no
+	     enemy within 15 blocks, by day; NoActiveChat where 0-XNPCCore is present (as U3's). -->
+	<append xpath="/utility_ai/ai_packages/ai_package[@name='SCResident']">
+		<action name="ScRangePractice" weight="3.77" entity_filter="IsSelf">
+			<task class="RangePracticeSC, SurvivorCommunity" />
+			<consideration class="ScIsResident, SurvivorCommunity" />
+			<consideration class="ScPracticing, SurvivorCommunity" />
+			<consideration class="ScIsDaytime, SurvivorCommunity" />
+			<consideration class="EnemyNotNear, SCore" distance="15" />
+		</action>
+	</append>
+	<conditional>
+		<if cond="xpath('/utility_ai/ai_packages/ai_package[@name=&quot;SdcsNpcCore&quot;]') != null">
+			<append xpath="/utility_ai/ai_packages/ai_package[@name='SCResident']/action[@name='ScRangePractice']">
+				<consideration class="NoActiveChat, 1-XNPCVoiceControl" />
+			</append>
+		</if>
+	</conditional>
+	<!-- (end of round FA3b) -->
+
 	<!-- A guard on watch (D3) never backs off or walks to a melee target: on a tower either one walks them off the edge.
 	     Round k4: 0-XNPCCore's BackupKeepDistance, BackupRanged and MeleeApproach no longer carry ScNotOnWatch (these three
 	     appends had no xpath() guard); the same live test sits inside the one posture consideration appended further down,

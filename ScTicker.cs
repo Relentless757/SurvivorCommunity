@@ -264,6 +264,7 @@ namespace SurvivorCommunity
                 // round MP6 (part H): every community's members in its own pass, against its own home's beds; the enclaves' people once
                 ScSleep.Tick(w, player, world);       // round n06: the night lease - off-duty people sleep through 0-XNPCCore's routine
                 ScSocial.Tick(w, player);             // round U3: small talk, walking over to chat, the evening campfire (after the lease)
+                ScRangePractice.Tick(w);              // round FA3b: target practice - the live bouts' ends, the day's automatic bouts
                 ScReach.Tick(w, player);              // round n08: watches 0-XNPCCore's melee-unreachable marks (measurement only)
 #endif
                 ScRunners.Tick(w, player);            // physical supply runs: walk, capture out of range, re-create near the player

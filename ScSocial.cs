@@ -443,7 +443,10 @@ namespace SurvivorCommunity
         }
 
         /// <summary>Why this member may not talk or gather now (null: free).</summary>
-        internal static string MemberWhy(Member m, EntityAlive npc)
+        internal static string MemberWhy(Member m, EntityAlive npc) { return MemberWhy(m, npc, false); }
+
+        /// <summary>Round FA3b: practiceOk - her own practice bout does not make her busy (ScRangePractice's check of a live bout).</summary>
+        internal static string MemberWhy(Member m, EntityAlive npc, bool practiceOk)
         {
             if (m.Status != MemberStatus.Resident) return "not at home (" + m.Status + ")";
             if (ScMissing.IsMissing(m)) return "missing";
@@ -451,11 +454,13 @@ namespace SurvivorCommunity
             if (ScWork.OnShift(m.Id)) return ScWork.InTalk(m.Id) ? "in a talk with you" : "on a work shift";
             if (!ScZone.Contains(npc.GetBlockPosition())) return "outside the home zone";
             if (ScBaseAttack.Open) return "a base attack";
-            return BodyWhy(npc);
+            return BodyWhy(npc, practiceOk);
         }
 
         /// <summary>The body's own tests, members and enclave people alike (null: free). Reads only.</summary>
-        internal static string BodyWhy(EntityAlive npc)
+        internal static string BodyWhy(EntityAlive npc) { return BodyWhy(npc, false); }
+
+        internal static string BodyWhy(EntityAlive npc, bool practiceOk)
         {
             if (npc == null || npc.IsDead()) return "gone";
             if (npc.isEntityRemote) return "not a local body";
@@ -475,6 +480,7 @@ namespace SurvivorCommunity
             if (ScPosture.Of(npc, out v) && v.P != Posture.None && v.P != Posture.Hold) return "posture " + ScPosture.Name(v.P, v.Kiting);
             if (ScCommunity.LiveFoe(npc, FightRange) != null) return "in a fight";
             if (EnemyInSight(npc)) return "an enemy in sight";
+            if (!practiceOk && ScRangePractice.Practicing(npc.entityId)) return "at target practice";     // round FA3b
             return null;
         }
 

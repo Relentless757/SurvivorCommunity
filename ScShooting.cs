@@ -245,6 +245,9 @@ namespace SurvivorCommunity
             Vector3 dir = result;
             EntityAlive t = AimedAt(e, forward);
             float distance = t != null ? (t.getHeadPosition() - e.getHeadPosition()).magnitude : -1f;
+#if SC_V34
+            if (t == null) distance = ScRangePractice.AimDistance(e);     // round FA3b: a practice shot - the distance to the target (-1 for any other)
+#endif
             if (ScConfig.ShootingAimChest && t != null)
             {
                 Vector3 toChest = t.getChestPosition() - e.getHeadPosition();

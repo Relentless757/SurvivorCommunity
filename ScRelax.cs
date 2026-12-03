@@ -189,6 +189,9 @@ namespace SurvivorCommunity
             string near = EnemyInRange(e);
             // a guard on watch stays alert all shift (base defence D3); the cvar carries it to every machine
             if (near == null && ScWatch.Guarding(e.entityId)) return "on watch";
+#if SC_V34
+            if (near == null && ScRangePractice.AtSpot(e.entityId)) return "at target practice";     // round FA3b: the gun up at her spot
+#endif
             return near;
         }
 

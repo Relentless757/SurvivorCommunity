@@ -567,6 +567,10 @@
     <Compile Include="ScGym.cs" />
     <Compile Include="ScRange.cs" />
     <Compile Include="ScFacilityTabTraining.cs" />
+    <!-- round FA3b (2026-12-02): live target practice - the bouts, the no-damage guard, the UAI action and its settings -->
+    <Compile Include="ScConfigPractice.cs" />
+    <Compile Include="ScRangePractice.cs" />
+    <Compile Include="UaiPractice.cs" />
   </ItemGroup>
   <!-- round MP2 (part W): the server's side of the community window, the Facilities tab, the Watch post and well radials -->
   <ItemGroup Condition="'$(ScGame)'=='34'">

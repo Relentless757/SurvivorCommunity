@@ -8,8 +8,9 @@ namespace SurvivorCommunity
     /// <summary>
     /// Round FA3a (FACILITIES_PLAN.md sections 2f, 2g, 4d): the Facilities tab's Gym and Range rows, after the Lounge. Built from saved
     /// state and the server's derived figures (a client: its copy, faclv= and facday=), like the Lounge's. Four facts each (level,
-    /// the pieces, the XP a day, the trainer or instructor); the Gym has Upgrade and Sparring day, the Range Upgrade (round FA3b adds
-    /// Target practice). The rest - the rule, the lanes, what is too far, the next level - is in the About text.
+    /// the pieces, the XP a day, the trainer or instructor); the Gym has Upgrade and Sparring day, the Range Upgrade and
+    /// (round FA3b) Target practice. The rest - the rule, the lanes, what is too far, the next level, how practice works and
+    /// today's bouts - is in the About text.
     /// </summary>
     public static partial class ScFacilityTab
     {
@@ -110,6 +111,7 @@ namespace SurvivorCommunity
         {
             Community c = ScRegistry.Community;
             string id = Range;
+            int today = ScCommunity.Today;
             FacState s = ScFacilityKinds.State(id);
             int bought = ScFacilityKinds.Bought(id), top = ScFacilityKinds.Top(id);
             int level = ScFacilityKinds.EffectiveLevel(bought, s.Allowed, top);
@@ -117,7 +119,7 @@ namespace SurvivorCommunity
             float mult = ScRange.InstructorMult(out instructor);
             int xp = ScGym.XpAt(level, ScConfig.RangeShootingXp);
             int lanes = At(s.In, 0), noLane = At(s.Off, 0), far = At(s.Out, 0);
-            bool waits = !ScRange.XpLive();       // decision 38: the XP needs a fired bout, and FA3b builds bouts
+            bool waits = !ScRange.XpLive();       // decision 38: the XP needs a fired bout (round FA3b: none while RangePractice is off)
             var e = new FacilityEntry
             {
                 Key = Range,
@@ -153,6 +155,14 @@ namespace SurvivorCommunity
             about.Append('\n').Append(Fmt(ScConfig.RangeXpNeedsBout ? "scUiFacRangeXpAbout" : "scUiFacRangeXpAboutAll", At(rx, 0), At(rx, 1), At(rx, 2),
                                           Mathf01(ScConfig.FirearmsRangePerStar)));
             if (waits) about.Append(' ').Append(L("scUiFacRangePracticeLater"));
+            // round FA3b: how target practice works, and today's bouts (facday=bout.<id>, a client: its copy)
+            if (ScConfig.RangePractice)
+            {
+                about.Append('\n').Append(Fmt("scUiFacPracticeAbout", ScConfig.RangeBoutMinRounds, ScConfig.RangeBoutRounds, ScConfig.RangeDistBase,
+                                               ScConfig.RangeDistPerStar, ScConfig.RangeAutoBouts));
+                about.Append(' ').Append(Fmt("scUiFacPracticeToday", ScRangePractice.FiredOn(c, today)))
+                     .Append(' ').Append(L(ScFacDay.UsedOn(c, ScRange.PracticeDay, today) ? "scUiFacPracticeCalled" : "scUiFacPracticeNotCalled"));
+            }
             e.About = about.ToString();
 
             e.Actions.Add(new FacilityAction
@@ -163,7 +173,24 @@ namespace SurvivorCommunity
                 WhyNot = () => ScFacilityKinds.WhyNotUpgrade(id),
                 Run = (EntityPlayer p, out string msg) => UpgradeWithKit(id, p, out msg),
             });
+            // round FA3b: Target practice (once a day; the server picks who and where)
+            e.Actions.Add(new FacilityAction
+            {
+                Label = L("scUiFacPracticeDo"),
+                Id = "scUiFacPracticeDo",
+                Ready = ScRangePractice.WhyNotTargetPractice() == null,
+                WhyNot = ScRangePractice.WhyNotTargetPractice,
+                Run = CallTargetPractice,
+            });
             into.Add(e);
+        }
+
+        // round FA3b, the Sparring day's pattern: the tell reaches a remote player as a tooltip
+        private static bool CallTargetPractice(EntityPlayer player, out string message)
+        {
+            bool ok = ScRangePractice.TargetPractice(player, out message);
+            if (ok && player != null) ScCommunity.Tell(player, message, "");
+            return ok;
         }
 
         /// <summary>What the Range's next step needs: what the level bought still needs (a target with a lane, its targets), then the next level, or the top.</summary>
