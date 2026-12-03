@@ -525,8 +525,8 @@ can give.
   power and is switched on, both in the lounge's room. Set it on a table beside the TV: it faces you as you place it. A TV
   that Lights out switched off doesn't count. Needs a resident at home.
 - **The pool tournament** (+6 for 2 hours): a **pool table** in the lounge's room (the game's own, now crafted at a
-  workbench) and **2 residents at home**. One of them, picked at random, wins it: her mood is **+5 for the rest of the
-  day**, and the reply names her.
+  workbench) and **2 residents at home** who aren't down (asleep ones count). One of them, picked at random, wins it:
+  her mood is **+5 for the rest of the day**, and the reply names her.
 - **Card night** (+4 for 2 hours): **Cards and Board Games** (craft it in your backpack) in any container in the base, a
   lounge of **level 1** or more, and the evening: from **18:00 to midnight**. Needs a resident at home.
 - A dim button says why it can't start yet. When a boost ends, the whole community is told. A boost carries over a save
@@ -2339,7 +2339,7 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **Porta Potties** | The game's porta potty in any color (pick one with Shape); counts as a latrine | Workbench: 20 polymer scrap, 2 metal pipes, 1 mechanical part |
 | **Working Stove** (8 models: 3 gas ranges, 2 electric stoves, 3 wall ovens; pick one as you place it) | A cooking station with the campfire's recipes and tools: a gas stove burns gas cans, an electric one needs a powered Appliance Plug; working stoves make the kitchen | Workbench: 10 forged iron, 4 mechanical parts, 4 electrical parts, 2 metal pipes; or repair a stove you find (hold E: 5 forged iron, 2 mechanical parts, 2 electrical parts, 1 metal pipe) |
 | **Appliance Plug** | Wired to power (10), it powers every electric stove, wall oven and fridge it touches; a fuse box stands in for its model | Backpack: 2 electrical parts, 4 scrap iron |
-| **Video Game Console** | A games console with its gamepad; beside a lit TV in the lounge it hosts game night (section 4, Recreation). The desktop PC's icon stands in for its own | Workbench: 6 electrical parts, 6 polymer scrap, 1 forged iron |
+| **Video Game Console** | A games console with its gamepad; beside a lit TV in the lounge it hosts game night (section 4, Recreation) | Workbench: 6 electrical parts, 6 polymer scrap, 1 forged iron |
 | **Pool Table** (the game's own) | Now craftable; one in the lounge's room hosts the pool tournament | Workbench: 40 wood, 10 cloth, 4 forged iron, 10 nails |
 | **Cards and Board Games** | A box of cards and games; one in any container in the base makes card night possible. The cardboard box's icon stands in for its own | Backpack: 8 paper, 2 wood, 2 cloth |
 | **Guard Tower** | Kit that puts up a watch tower with a Watch Post | Backpack: 782 wood, 4 nails |
@@ -2505,7 +2505,7 @@ These are the ones you are most likely to change. The file has many more.
 | `FridgeHumNeedsPower` / `FridgeHumBlocks` | true / cntRetroFridge,cntFridgeStainlessSteel | These fridges (block name beginnings) hum only while a powered plug touches them (false: they hum as in the game) |
 | `RecreationMoraleCap` / `RecreationMinResidents` | 15 / 1 | Recreation's boosts give at most this much morale together (0: no cap), outside `FacilityMoraleCap`; game night and card night need this many residents at home (0: none) |
 | `GameConsoleBlocks` / `GameNightMorale` / `GameNightHours` / `GameNightTvDistance` | scGameConsole / 10 / 1 / 2 | The consoles (block name beginnings), game night's morale and game hours, and how close (blocks, sideways and up or down) a console must be to a lit TV |
-| `PoolTableBlocks` / `PoolMorale` / `PoolHours` / `PoolMinResidents` / `PoolWinnerMood` | decoPoolTable / 6 / 2 / 2 / 5 | The pool tables (block name beginnings), the tournament's morale, game hours and residents at home, and the winner's mood for the rest of the day (0: none) |
+| `PoolTableBlocks` / `PoolMorale` / `PoolHours` / `PoolMinResidents` / `PoolWinnerMood` | decoPoolTable / 6 / 2 / 2 / 5 | The pool tables (block name beginnings), the tournament's morale, game hours and residents at home (not down), and the winner's mood for the rest of the day (0: none) |
 | `CardNightItems` / `CardNightMorale` / `CardNightHours` | scGameBox / 4 / 2 | What a container in the base must hold (exact item names), and card night's morale and game hours |
 | `CardNightFromHour` / `CardNightToHour` / `CardNightLoungeLevel` | 18 / 24 / 1 | Card night starts from the first hour up to (not at) the second (24: midnight), with a lounge of this level or more (0: none) |
 
