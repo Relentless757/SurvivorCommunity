@@ -153,7 +153,8 @@ Review fixes (after Fable's review of part 2): a bag-hit package with an infinit
 takes bag hits only from a client with SC's protocol and at most 20 a second from each, a guard gets her gun back after the
 bag (it was given up on watch), the give-back draws only her current pair's gun, a pooled (inactive) model is not swayed,
 and a gun whose name a save cannot hold is not swapped at all.
-Built on branch `pb1` (from `port-3.4` 8a38a884); **not deployed**. Protocol **18** (a new package, `NetPackageScBagHit`, and
+Built on branch `pb1` (from `port-3.4` 8a38a884), DLL 137afa4c (`137afa4c95c7b84e9666d29abf1f1d83`); **deployed 2026-12-03** (the
+game install and the dedicated server). Protocol **18** (a new package, `NetPackageScBagHit`, and
 a field at the end of a member's `train=`); no Harmony change: 274 targets. Checked offline (`pb1h`; the earlier harnesses
 with the bag's and protocol 18's expectations updated). **What only the game can show:** the model's size, facing and look,
 the collider, the hit sounds, the sway, the trainee's spot, swap and swings, and the texts.
