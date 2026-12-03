@@ -753,7 +753,7 @@ namespace SurvivorCommunity
             Add(t, "ItemActionRanged::getDirectionOffset", ScShooting.Patch_ShotDirection.Target());
             Add(t, "ItemActionLauncher::GetActionEffectsValues", ScShooting.Patch_LauncherDirection.Target());
 #if SC_V34
-            // ScRangePractice.cs (round FA3b) - practice shots do no block damage and hurt none of the community's people
+            // ScRangePractice.cs (round FA3b) - practice shots do no block damage and hit nothing but enemies
             Add(t, "ItemActionAttack::Hit", ScRangePractice.HitTarget());
 #endif
             // ScRelax.cs - a relaxed body's controller writes the bare-hands hold type, and a reload starting raises it (its
