@@ -6688,6 +6688,9 @@ save key, `train=` (member).
   twice), split by `SplitGym` (a bag: the odd point to Fighting) through `ScGym.Grant` (the trainer on both skills, Brawler
   on Fighting; a star stamps her cvars). Ends: done; `GymDeadlineFactor` (2) x `Length` of world time without finishing; the
   gym's level 0 or her piece no longer counting; nothing left to learn (`CanLearn`); and the common ends below.
+  `GymPieces` lists the gym's pieces inside `FacState.Box` (merged build, f401310e: round BX1's area, set by hand or the
+  default square around the anchor), as `ScRangePractice.Targets` does for the targets: a piece outside an area set by hand
+  is never offered, and an area shrunk past her piece ends her session as "gone" (paid).
   `ShiftPaused` moves the clocks on by a paused community's gap in multiplayer.
 - **The gym's task** (`UAITaskGymSessionSC`, SCResident's `ScGymSession`, weight 3.772: over `ScRangePractice` 3.77, under
   `ScRounds` 3.776, `ScPatient` 3.78, RoutineWalk 3.8 and every fight, flee, travel and leash action; `EnemyNotNear` 15,

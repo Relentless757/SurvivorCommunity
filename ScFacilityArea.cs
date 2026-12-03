@@ -422,18 +422,32 @@ namespace SurvivorCommunity
             return string.Join(" ", parts.ToArray());
         }
 
+        /// <summary>
+        /// "1 seat": the words for one anchor of a facility - its own key scFacAnchorOne_&lt;id&gt; where it has several anchor kinds (the
+        /// Gym since round GY2: weight stations, treadmills and bags each anchor it, so "1 piece of gym equipment"), else its anchor
+        /// kind's own words (IC1's pill case reads itself). Merged build, review finding 1.
+        /// </summary>
+        public static string AnchorWords(FacDef d)
+        {
+            if (d != null)
+            {
+                string key = "scFacAnchorOne_" + d.Id;
+                try { if (Localization.Exists(key)) return Localization.Get(key); } catch { }
+            }
+            byte k = AnchorKind(d);
+            return k != 0 ? ScFacilityKinds.CountText(k, 1) : "?";
+        }
+
         /// <summary>The editor's warning with no anchor inside the draft: "Needs 1 seat inside, or it stays at level 0."</summary>
         public static string NoAnchorWarning(FacDef d)
         {
-            byte k = AnchorKind(d);
-            return string.Format(Localization.Get("scFacAreaNoAnchor"), k != 0 ? ScFacilityKinds.CountText(k, 1) : "?");
+            return string.Format(Localization.Get("scFacAreaNoAnchor"), AnchorWords(d));
         }
 
-        /// <summary>"Needs 1 seat inside its area." (the facility's anchor kind's own words: IC1's pill case reads itself).</summary>
+        /// <summary>"Needs 1 seat inside its area." (AnchorWords: the facility's own words, or its anchor kind's).</summary>
         public static string NeedsAnchorText(FacDef d)
         {
-            byte k = AnchorKind(d);
-            return string.Format(Localization.Get("scFacHudNeedsInside"), k != 0 ? ScFacilityKinds.CountText(k, 1) : "?");
+            return string.Format(Localization.Get("scFacHudNeedsInside"), AnchorWords(d));
         }
 
         /// <summary>

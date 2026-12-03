@@ -78,6 +78,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc lightsout [on\|off]` | Lights out: its state and the home generators; order it now (any hour) or end it. [CHEAT for on] |
 | `sc facility tab` | The community window's Facilities tab as text. [READ] |
 | `sc facility area <id> [show\|reset]` | A facility's area (set by hand or the default) and what counts in it; reset it. [CHEAT for reset] |
+| `sc facility train [stop [<member>]]` | The Gym's and the Range's assignments: who trains where and how far along; stop them. [CHEAT for stop] |
 | `sc run <member> <res>` / `sc runners` | Send a supply run; list who is out. |
 | `sc run <member> mine` / `clay` | Send a mining run (Mine, Dig clay). [CHEAT] |
 | `sc radio` | Radio stations, power, handheld radio state, runner talk. [READ] |

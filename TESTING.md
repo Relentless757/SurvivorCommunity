@@ -144,7 +144,7 @@ the fixed square around its best piece. **What:** the Kitchen, Lounge, Infirmary
 button above their buttons on the Facilities tab. Standing in the home zone it opens a small window: a - and + for each side
 (North, South, East, West, Up, Down; shift-click: 5 blocks), the size ("8 by 6 blocks, 4 tall"), the saved state, the server's
 preview of what the area would count (the level, the pieces inside and outside) and a warning when no seat, working stove,
-medicine cabinet, gym equipment or target is inside. **Done** saves, **Reset** deletes the saved area at once (the default
+medical cabinet, gym equipment or target is inside. **Done** saves, **Reset** deletes the saved area at once (the default
 square comes back), **Cancel** or Esc drops the changes, **Look around** closes the window and keeps the outline so you can
 walk around it (Edit area on the same facility brings it back). The outline: thin edges seen through walls, faint sides, the
 side moved last in amber, shown only to the player editing. Only the pieces inside an area count, and the tab, its notes and
@@ -219,7 +219,7 @@ a fight near an area set by hand, the checklist's "Needs 1 seat inside its area"
       practice at those inside, and a lane may run past the area). Recreation's game night and pool tournament follow the
       Lounge's area. Set a Lounge area that holds the TV and the pool table but no seat: game night and the pool
       tournament say they need a lounge, and Recreation's notes count no consoles or tables. An Infirmary area with beds
-      but no medicine cabinet: nobody lies in those beds, and the tab's next step names the cabinet.
+      but no medical cabinet: nobody lies in those beds, and the tab's next step names the cabinet.
 - [ ] **14. A stale save:** Edit area on the Gym, change a side, Look around. In the console type `sc facility area gym
       reset`. Edit area on the Gym again (the same draft) and press Done: it is refused, "Someone changed this area. Open it
       again.", the draft and the outline go, and nothing is saved. Edit area again: it opens on the default area.

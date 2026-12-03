@@ -1606,6 +1606,7 @@ scFacKindGymCardio1,UI,Menu,,,,1 treadmill
 scFacKindGymCardioN,UI,Menu,,,,{0} treadmills
 scFacKindGymBag1,UI,Menu,,,,1 punching bag
 scFacKindGymBagN,UI,Menu,,,,{0} punching bags
+scFacAnchorOne_gym,UI,Menu,,,,1 piece of gym equipment
 scFacKindTarget1,UI,Menu,,,,1 target
 scFacKindTargetN,UI,Menu,,,,{0} targets
 scFacHudGym,UI,HUD,,,,Gym equipment for level {0}: {1} / {2}

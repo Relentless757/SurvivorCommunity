@@ -369,6 +369,9 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
 - `sc facility area <lounge|kitchen|infirmary|gym|range> [show|reset]` *(round BX1)* - the facility's area (set by hand or
   the default square), its edit counter, the level it allows and the pieces inside and outside it; `reset` deletes the area
   set by hand (the default comes back, and an editor open on it is refused)
+- `sc facility train [stop [<member>]]` *(round AS1)* - the Gym's and the Range's assignments: the counts, whether Assign
+  can be used now and why not, and each member training (her piece or target, time or rounds left, XP so far, PAUSED);
+  `stop` ends every session, or hers, as Assign does (paid for what was done, unused rounds back)
 
 ## Home, defense and the watch
 
