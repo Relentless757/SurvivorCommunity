@@ -241,7 +241,8 @@
 	</append>
 	<!-- Round LG1 (2026-12-02): Cards and Board Games - a deck, dice and a couple of board games in a box. One in any container
 	     in the base lets the Facilities tab's Recreation row start card night (CardNightItems). Crafted in the backpack
-	     (recipes.xml); vanilla's cardboard box icon stands in until SC has its own. -->
+	     (recipes.xml). No CustomIcon (and no Extends): the item's name is its icon, UIAtlases/ItemIconAtlas/scGameBox.png
+	     (160 x 160). -->
 	<append xpath="/items">
 		<item name="scGameBox">
 			<property name="Tags" value="scgamebox"/>
@@ -253,7 +254,6 @@
 			<property name="Stacknumber" value="5"/>
 			<property name="EconomicValue" value="60"/>
 			<property name="Group" value="Basics"/>
-			<property name="CustomIcon" value="cntCardboardBox"/>
 			<property name="DescriptionKey" value="scGameBoxDesc"/>
 			<property name="SoundPickup" value="paper_grab"/>
 			<property name="SoundPlace" value="paper_place"/>
