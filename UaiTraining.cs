@@ -33,7 +33,8 @@ namespace UAI
     }
 
     /// <summary>
-    /// GymSessionSC: a walk to a standable cell beside her piece (ScTraining.GymStand: the side nearest to her; straight across open
+    /// GymSessionSC: a walk to a standable cell beside her piece (ScTraining.GymStand: the side nearest to her, at a punching bag
+    /// the cell in front of the bag first (round PB3); straight across open
     /// ground, else the route; a walk with no path asks again every 2 s), then she stays there facing it, marked at her piece each
     /// update (ScTraining.AtPiece: the tick accrues her session while the mark lasts) - at a punching bag a swing each
     /// SwingSeconds (ScTraining.GymSwing), at a bench, a bar or a treadmill a warm-up or a stretch clip each ClipEverySeconds

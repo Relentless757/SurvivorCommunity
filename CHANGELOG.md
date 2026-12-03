@@ -3,8 +3,9 @@
 - **Punching bag:** the gym's third kind of equipment is here - a red bag on a steel stand, the mod's own model, one block
   wide and three blocks tall. Pick it with **Gym Equipment** (hold Reload, Shape) after the weight bar, the bench press and
   the treadmill; it faces you when placed. It trains **Fighting and Cardio, half and half**, both in the gym's daily XP and
-  on **Assign** (Both). A resident assigned to it stands in front of the bag or beside it, never behind the post while
-  another side is free, and hits it with her melee weapon or bare hands without damaging it; your own hits damage it like
+  on **Assign** (Both). A resident assigned to it stands right in front of the bag, across it from the post, facing it
+  (beside it only when that spot is taken or she can't get there, behind the post only when no other side is free), and
+  hits it with her melee weapon or bare hands without damaging it; your own hits damage it like
   any block. A resident who holds a gun swaps it for her melee weapon (or bare hands) at the bag and gets her gun back when
   the session ends - finished, stopped or cut short, even across a save and reload. She keeps what she holds instead when
   something else changed her hand in between (a fight, you, or the NPC framework's night torch) or the gun would not go

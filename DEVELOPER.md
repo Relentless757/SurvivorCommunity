@@ -6906,9 +6906,12 @@ cells (below). `BlockScPunchingBag.CanPlaceBlockAt` is new; no network or Harmon
   middle in the model's frame; the bag's is `-0.29,1.57,0`, the bag's middle on x and z at chest height - round PB2 added the
   model's 0.47 m lift to PB1's 1.1) is read off the
   parent (`AimOf`: `Properties.Values.TryGetValue`, `ParseAim`), turned by `shape.GetRotation(bv)`, and makes the point she
-  faces (`AimPoint`, in place of the footprint's middle 0.6 m up). Her stand cell must also pass `AimSide`: the side's
-  direction dotted with the turned aim above -0.05, so the post's side is out and the bag's side and the two flanks are in.
-  Only when no such cell is free does the pick fall back to every side. The `NoReach` test is unchanged, and pieces with no
+  faces (`AimPoint`, in place of the footprint's middle 0.6 m up). Round PB3 (the user saw a trainee pick a flank, beside the
+  stand, because it was nearer): the pick runs three times, each `PickStand` taking the nearest free cell its filter allows.
+  First `AimFront`, the side's direction dotted with the turned aim above +0.05, so only the bag's side, across the bag from
+  the post (its cell's middle is about 0.7 m from the bag, square to it, as a player stands). Then `AimSide`, above -0.05,
+  which adds the two flanks (a dot of 0). Then every side, the post's included. A front cell that is not reached in
+  `StandRepickSeconds` goes into `BadStands` as before, so the next pick takes a flank. The `NoReach` test is unchanged, and pieces with no
   `TrainAim` (the vanilla ones) pick and face exactly as before. `Footprint` still returns the parent's layer only (the
   children sit above it), so a bag has four stand candidates.
 - **Bags placed before round PB2** (vanilla 3.4, read from the decompile): a multi-block's children are added only when it is

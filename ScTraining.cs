@@ -967,6 +967,15 @@ namespace SurvivorCommunity
             return (at.x - piece.x) * offset.x + (at.z - piece.z) * offset.z > -0.05f;
         }
 
+        /// <summary>
+        /// Round PB3, pure: is this cell in front of a piece's (turned) aim - the side the aim points to, across the punching bag
+        /// from its post, where she squares up to the bag as a player does. A flank (a dot of 0) and the post's side are not.
+        /// </summary>
+        public static bool AimFront(Vector3i at, Vector3i piece, Vector3 offset)
+        {
+            return (at.x - piece.x) * offset.x + (at.z - piece.z) * offset.z > 0.05f;
+        }
+
         /// <summary>Round PB1, pure: the point she faces - the piece's parent cell's floor middle plus its aim, turned as the block is.</summary>
         public static Vector3 AimPoint(Vector3i piece, Vector3 aim, Quaternion turn)
         {
@@ -1006,15 +1015,22 @@ namespace SurvivorCommunity
             List<Vector3i> foot = Footprint(w, s.At);
             Vector3i feet;
             List<Vector3i> bad = s.BadStands;
-            // round PB1: a piece with a TrainAim (the punching bag) is faced at that point, and her spot is on its side of the piece
-            // (the post's side only when every other is taken or out of reach)
+            // round PB1: a piece with a TrainAim (the punching bag) is faced at that point, and her spot is on its side of the piece;
+            // round PB3: the cell in front of it first (across the bag from its post), then a flank, the post's side only when every
+            // other is taken or out of reach
             Vector3 aim;
             Quaternion turn;
             bool aimed = AimOf(w, s.At, out aim, out turn);
             Vector3 offset = turn * aim;
             Vector3i at = s.At;
-            if (!PickStand(foot, v => ScRange.WorldCell(w, v), v => ScZone.Contains(v) && StandAllowed(v, bad) && (!aimed || AimSide(v, at, offset)), self.position, out feet)
-                && (!aimed || !PickStand(foot, v => ScRange.WorldCell(w, v), v => ScZone.Contains(v) && StandAllowed(v, bad), self.position, out feet)))
+            Func<Vector3i, int> cell = v => ScRange.WorldCell(w, v);
+            Func<Vector3i, bool> open = v => ScZone.Contains(v) && StandAllowed(v, bad);
+            bool found = aimed
+                ? PickStand(foot, cell, v => open(v) && AimFront(v, at, offset), self.position, out feet)
+                  || PickStand(foot, cell, v => open(v) && AimSide(v, at, offset), self.position, out feet)
+                  || PickStand(foot, cell, open, self.position, out feet)
+                : PickStand(foot, cell, open, self.position, out feet);
+            if (!found)
             {
                 // round AS1 review: every standable spot beside it was tried and not reached - the tick ends the session
                 if (bad != null && bad.Count > 0 && PickStand(foot, v => ScRange.WorldCell(w, v), v => ScZone.Contains(v), self.position, out feet)) s.NoReach = true;

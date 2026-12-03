@@ -137,6 +137,36 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round PB3 (2026-12-03): a trainee squares up to the punching bag
+
+Why: the user, after PB2 in game, with two screenshots of a trainee standing beside the stand - "They should stand right in
+front of it like where my character is standing". The log of that session shows the bag's side was right (she never tried
+the post's side): she took a flank, the cell beside the stand, because any side but the post's counted and the nearest one
+won. Now `ScTraining.GymStand` tries the cell **in front of the bag** first (across the bag from the post, its middle about
+0.7 m from the bag, square to it: `AimFront`), then the two flanks (`AimSide`), then the post's side. Only pieces with a
+`TrainAim` (the punching bag) change; the weight bar, the bench press and the treadmill pick the nearest side as before.
+Built on branch `pb3` (from `port-3.4` 337c4c40), DLL 2354f706 (`2354f706da54040e758e961a49a43d28`); **not deployed**.
+Protocol **18** (unchanged); no Harmony change: 274 targets. Checked offline (`pb3h`, 37 checks: `AimFront` at the four turns,
+the three steps on a flat floor from every side, `GymStand`'s IL binding the front filter before the flank filter; the PB2
+suites give the same results as on PB2's DLL).
+
+**Single player** (a save with a home, a resident and a punching bag with open floor on all four sides)
+- [ ] **The front:** assign a resident to the bag (Gym, Assign, Both): she walks to the spot right in front of the bag, across
+      it from the post (where you would stand to punch it), and faces it square on, the bag about an arm and a half away; her
+      swings land on it and sway it. Do it again with her starting behind the post, and from each side of the stand: each time
+      she goes round to the front.
+- [ ] **The front taken:** put a block on the floor in front of the bag (or stand a chest there) and assign her again: she
+      stands beside the stand instead, still facing the bag's middle. Block that side and the other side too: she stands
+      behind the post. Clear the blocks: her next session is at the front again.
+- [ ] **A front she can't get to** (the front cell open but with no way to walk there, e.g. fenced off from her side): after
+      about 20 s the log says "training: <name> did not reach her spot ... - another spot" and she takes a side.
+- [ ] **An old bag** (two blocks tall, from PB1's build): she stands at its front too.
+- [ ] **The other gym pieces** (weight bar, bench press, treadmill): she still takes the nearest side, as before.
+
+**Multiplayer** (a dedicated server and a client on this build)
+- [ ] Assign a resident at a bag on the server: the client sees her at the bag's front, facing it, as in single player (her
+      spot is picked on the server).
+
 ## Round PB2 (2026-12-03): the punching bag a block taller, matte steel and a fabric bag
 
 Why: the user's feedback on PB1 in game - "Punching bag should be about 1 block taller. its material should also be more rough
