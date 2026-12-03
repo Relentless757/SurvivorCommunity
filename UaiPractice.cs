@@ -30,6 +30,9 @@ namespace UAI
     /// look is released and the move stopped as ScGather's does; Guard and the roam take her back to her post after.
     /// Round AS1: an assigned string (ScTraining's range session) fired, she walks to her target, looks at it and plays an emote by
     /// the string's score (ScRangePractice.StartVisit, VisitStep); the bout then ends and the next string starts from a new spot.
+    /// Round AR1: a bow string aims at LookPoint (the target raised for the arrow's drop); a bow's pull draws it (Attack(false)) and
+    /// DrawUpdate lets it go after RangeBowDrawSeconds (Attack(true)) once she is still on the target, or lets it down. At the target
+    /// her visit first collects her arrows (ScRangePractice.CollectStep, through the bow kind's AtTarget).
     /// </summary>
     public class UAITaskRangePracticeSC : UAITaskBase
     {
@@ -95,8 +98,9 @@ namespace UAI
             if (ScRangePractice.FightOn(self, b)) { ScRangePractice.EndNow(b); Stop(_context); return; }
             if (!Near(self, b.Stand, DriftMeters)) { ScRangePractice.LeaveFire(self, b, Time.time); Go(self, b); return; }
             if (self.moveHelper != null && self.moveHelper.IsActive) self.moveHelper.Stop();
-            self.SetLookPosition(b.Aim);
-            self.RotateTo(b.Aim.x, b.Aim.y, b.Aim.z, 30f, 30f);
+            Vector3 look = ScRangePractice.LookPoint(b);              // round AR1: a bow's aim point allows for the arrow's drop
+            self.SetLookPosition(look);
+            self.RotateTo(look.x, look.y, look.z, 30f, 30f);
             ScAim.StampHeld(self);
             ScRangePractice.FireUpdate(self, b);
             if (b.Assigned && b.Shots >= ScRangePractice.Limit(b))     // round AS1: her string is fired - to the target
@@ -104,6 +108,11 @@ namespace UAI
                 ScRangePractice.StartVisit(self, b);
                 if (b.EndWhy != null) { ScRangePractice.EndNow(b); Stop(_context); return; }
                 Go(self, b.VisitStand);
+                return;
+            }
+            if (ScRangePractice.DrawUpdate(self, b))                  // round AR1: a drawn bow - held, then let go (or let down)
+            {
+                if (b.EndWhy != null) { ScRangePractice.EndNow(b); Stop(_context); }
                 return;
             }
             if (Time.time < b.NextShot) return;

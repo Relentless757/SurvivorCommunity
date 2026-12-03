@@ -187,6 +187,7 @@ namespace SurvivorCommunity
                 // round AS1: assigning a member, and who shoots here now
                 int[] ax = ScConfig.RangeAssignXp;
                 about.Append('\n').Append(Fmt("scUiFacRangeAssignAbout", ScConfig.RangeAssignBundles, ScConfig.RangeAssignStringRounds, At(ax, 0), At(ax, 1), At(ax, 2)));
+                about.Append(' ').Append(Fmt("scUiFacRangeBowAbout", ScConfig.RangeBowBundles, ScConfig.RangeBowSessionMinutes, ScConfig.RangeAssignStringArrows));   // round AR1
                 string rangeNow = ScTraining.NowLine(ScTraining.KindRange);
                 if (rangeNow.Length > 0) about.Append('\n').Append(rangeNow);
             }
@@ -210,6 +211,7 @@ namespace SurvivorCommunity
                 Run = CallTargetPractice,
             });
             // round AS1: Assign - a member with a firearm takes RangeAssignBundles of Ammo and shoots it in strings; picking one who shoots stops her
+            // (round AR1: with a bow or crossbow, RangeBowBundles for a RangeBowSessionMinutes session)
             e.Actions.Add(new FacilityAction
             {
                 Label = L("scUiFacTrainDo"),

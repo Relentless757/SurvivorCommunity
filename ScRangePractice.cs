@@ -52,6 +52,21 @@ namespace SurvivorCommunity
     ///    mid-day can start a few more).
     ///  - XP (decision 38): a bout that fired at least one round notes the day (ScRange.NoteBout: facday=bout.&lt;member id&gt;:D,
     ///    saved, sent to clients with the rest of facday=), and the next rollover pays the Range's Shooting XP once (ScRange.Daily).
+    ///  - BOWS (round AR1, 2026-12-03; decisions 97-99): an assigned string of a bow or crossbow session (ScTraining, BowPractice)
+    ///    runs on the same bout. A bow is drawn (Attack(false)), held RangeBowDrawSeconds and let go (Attack(true): DrawUpdate); a
+    ///    crossbow fires on the press, as SCore's pair does. Her look point is raised by the arrow's drop over the distance
+    ///    (DropMeters, from the velocity and gravity vanilla's ProjectileMoveScript.Fire works out for her bow and arrow), and
+    ///    her Shooting stars scatter it as any launcher shot (ScShooting.AimLauncher, with AimDistance). Each arrow that leaves
+    ///    her bow on a practice pull is registered (Register: the projectiles that left ItemActionDataLauncher.projectileTs on
+    ///    that pull); the guard covers a registered arrow until it lands - after the string has ended too - by the hit point
+    ///    (ArrowLanding: her registered arrow in flight there). At the target after the string she collects her arrows lying
+    ///    within RangeBowCollectMeters of it into her bag (CollectStep: a gather clip) and the rest of hers despawn, with no item
+    ///    dropped (Despawn: ProjectileID -1 first, so ProjectileMoveScript.OnDestroy drops nothing); the tick despawns any she
+    ///    left (ArrowKeepSeconds), and the session's end and the world's shutdown despawn the rest.
+    ///    Multiplayer: no packet is added. A client simulates the arrow's flight from NetPackageItemActionEffects; with the shooter
+    ///    remote there, it dies at its first impact (ProjectileMoveScript.checkCollision: no Hit, no sticky arrow, SetState Dead),
+    ///    so a client never sees a stuck practice arrow; the stuck ones exist only on the server, where they are collected or
+    ///    despawned.
     /// Host only (the AI and the shot run there); the shots reach every client through vanilla's ItemActionEffectsServer
     /// (NetPackageItemActionEffects), the impacts through SpawnParticleEffectServer. Main thread. Bouts are per session: a world
     /// load starts with none.
@@ -81,6 +96,19 @@ namespace SurvivorCommunity
         public const float BackSeconds = 300f;
         /// <summary>A burst still marked running this long after her pull is stopped (a body whose OnHoldingUpdate never fires it).</summary>
         public const float BurstWaitSeconds = 3f;
+        /// <summary>Round AR1: a bow string's time at the spot is at least this many seconds an arrow (a draw and a reload each).</summary>
+        public const float BowSecondsPerArrow = 8f;
+        /// <summary>Round AR1: the guard covers a registered arrow in flight this long after its release (vanilla's arrows live 14 s).</summary>
+        public const float ArrowCoverSeconds = 20f;
+        /// <summary>Round AR1: an arrow of hers still lying this long after its release despawns (vanilla's own stuck arrows go at 180 s).</summary>
+        public const float ArrowKeepSeconds = 150f;
+        /// <summary>Round AR1: a hit is her arrow's landing when the arrow is within one physics step of it plus this slack (meters).</summary>
+        public const float LandingSlack = 1.5f;
+        /// <summary>Round AR1: the longest a drawn bow waits for a clear shot after its draw before the draw is let down.</summary>
+        public const float DrawWaitSeconds = 4f;
+        /// <summary>Round AR1: the gather clips at the target (0-XNPCCore's listed clips, looping: played GatherSeconds).</summary>
+        public static readonly string[] GatherClips = { "gather1", "gather2", "gather3" };
+        public const float GatherSeconds = 3f;
 
         /// <summary>One bout: her body and record, the target, her spot and the aim point, what she fired, the clocks.</summary>
         public sealed class Bout
@@ -132,6 +160,16 @@ namespace SurvivorCommunity
             public int Hits, HitFrame = -1, HitMeta = int.MinValue;
             public Vector3 VisitStand;
             public float VisitFrom = -1f, VisitArrived = -1f, EmoteAt = -1f, EmoteUntil = -1f;
+            /// <summary>
+            /// Round AR1: a bow string - the draw held since DrawAt (-1: none) with the bow's loaded projectiles before it (DrawBefore),
+            /// the arrows collected at the target (Collected) and the gathering's end (CollectUntil, -1 not started), and her look point
+            /// raised by the arrow's drop (LookAt, when LookKnown).
+            /// </summary>
+            public float DrawAt = -1f, CollectUntil = -1f;
+            public List<Transform> DrawBefore;
+            public int Collected;
+            public Vector3 LookAt;
+            public bool LookKnown;
         }
 
         /// <summary>Round AS1: the rounds this bout fires - an assigned string's own count, else RangeBoutRounds.</summary>
@@ -141,8 +179,14 @@ namespace SurvivorCommunity
         public static int BoutSeconds(Bout b)
         {
             if (b == null || !b.Assigned) return ScConfig.RangeBoutSeconds;
-            return (int)Math.Max(ScConfig.RangeBoutSeconds, Math.Ceiling(ScConfig.RangeBoutSeconds * (double)Limit(b) / Math.Max(1, ScConfig.RangeBoutRounds)));
+            int secs = (int)Math.Max(ScConfig.RangeBoutSeconds, Math.Ceiling(ScConfig.RangeBoutSeconds * (double)Limit(b) / Math.Max(1, ScConfig.RangeBoutRounds)));
+            // round AR1: a bow string's arrows each take a draw and a reload - BowSecondsPerArrow each at least
+            if (IsBowBout(b)) secs = (int)Math.Max(secs, Math.Ceiling(Limit(b) * BowSecondsPerArrow));
+            return secs;
         }
+
+        /// <summary>Round AR1: a bout of a bow or crossbow string.</summary>
+        public static bool IsBowBout(Bout b) { return b != null && b.Kind != null && b.Kind.Id == ScTraining.BowId; }
 
         /// <summary>Round AS1: she has a live assigned bout (a string of her range session, its visit included).</summary>
         public static bool AssignedBout(int entityId)
@@ -161,6 +205,22 @@ namespace SurvivorCommunity
         private sealed class Back { public int GunType; public float Until; }
         private static readonly Dictionary<int, Back> backs = new Dictionary<int, Back>();
         private static float savedBlock = 1f, savedTerrain = 1f;
+
+        /// <summary>
+        /// Round AR1: one practice arrow or bolt she let go (Register) - its shooter, her record and community, the projectile, the
+        /// string it was fired in (its hit counts there, once: Counted) and when it left.
+        /// </summary>
+        public sealed class Arrow
+        {
+            public int Owner, MemberId, Cid;
+            public ProjectileMoveScript Pms;
+            public Bout Bout;
+            public float Fired;
+            public bool Counted;
+        }
+        /// <summary>Round AR1: the practice arrows in the world now (server, every community).</summary>
+        private static readonly List<Arrow> arrows = new List<Arrow>();
+        private static int draws, drawsLetDown, arrowsRegistered, arrowsGuarded, arrowsCollected, arrowsDespawned, arrowHits;
         /// <summary>The no-damage guard found its target (Patch_PracticeHit.Prepare): without it no bout starts.</summary>
         private static bool guardReady;
         /// <summary>GuardInPlace looked at Harmony's patch info on Hit once (guardApplied: SC's prefix and finalizer are on it).</summary>
@@ -185,6 +245,8 @@ namespace SurvivorCommunity
             started = firedBouts = unfiredBouts = rounds = guardedBlockHits = skippedEntityHits = heldForLine = blockedLines = heldForAim = 0;
             pulls = staleBursts = stoppedBursts = swapsBack = backsDropped = fightRounds = 0;
             visits = visitsSkipped = hitsOnTarget = 0;
+            arrows.Clear();                                        // round AR1: a new world starts with none of them
+            draws = drawsLetDown = arrowsRegistered = arrowsGuarded = arrowsCollected = arrowsDespawned = arrowHits = 0;
             wearUndone = 0f;
         }
 
@@ -218,6 +280,8 @@ namespace SurvivorCommunity
 
         /// <summary>Guard's answers: not practice's; the bout's scope; her own burst; her own burst with a fight on (stop it); the rest of a round the guard stopped.</summary>
         public const int GuardNone = 0, GuardScope = 1, GuardOwn = 2, GuardOwnStop = 3, GuardStopped = 4;
+        /// <summary>Round AR1: the guard's answer for one of her registered practice arrows landing (ArrowLanding), whatever her bout does now.</summary>
+        public const int GuardArrow = 5;
 
         /// <summary>
         /// The guard's decision for a round of hers (pure: no world, no clock). Her own burst (OwnBurst) is practice's, a fight on or
@@ -381,6 +445,78 @@ namespace SurvivorCommunity
         {
             ItemActionRanged r = ScAmmo.RangedAction(ic);
             return r != null && !(r is ItemActionLauncher);
+        }
+
+        private static bool tagsMade;
+        private static FastTags<TagGroup.Global> bowTags, boomTags;
+
+        /// <summary>
+        /// Round AR1: a bow or crossbow she may practice with (BowPractice) - a launcher (ItemActionLauncher; a bow's is its
+        /// ItemActionCatapult) with finite ammo on Actions[0] (ScAmmo.RangedAction), tagged bow or crossbow and not an explosives
+        /// launcher (launcher, perkDemolitionsExpert: ScLoadout's sets), that takes at least one plain arrow or bolt (PlainArrow).
+        /// Never a firearm, a rocket launcher or the nailgun.
+        /// </summary>
+        public static bool Bow(ItemClass ic)
+        {
+            ItemActionLauncher r = ScAmmo.RangedAction(ic) as ItemActionLauncher;
+            if (r == null) return false;
+            if (!tagsMade)
+            {
+                bowTags = FastTags<TagGroup.Global>.Parse("bow,crossbow");
+                boomTags = FastTags<TagGroup.Global>.Parse("launcher,perkDemolitionsExpert");
+                tagsMade = true;
+            }
+            if (!ic.HasAnyTags(bowTags) || ic.HasAnyTags(boomTags)) return false;
+            foreach (string name in r.MagazineItemNames) if (PlainArrow(ItemClass.GetItemClass(name, true))) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Round AR1: a plain arrow or bolt - it sticks where it lands (IsSticky, so it can be collected) and does not explode (its
+        /// projectile action's explosion has no particle). Flaming and exploding ones are not; neither is anything that is no projectile.
+        /// </summary>
+        public static bool PlainArrow(ItemClass ammo)
+        {
+            if (ammo == null || !ammo.IsSticky) return false;
+            ItemActionProjectile p = ProjectileAction(ammo);
+            return p != null && p.Explosion.ParticleIndex <= 0;
+        }
+
+        /// <summary>Round AR1: an ammo item's projectile action (vanilla's launcher takes Actions[0] when it is one, else Actions[1]).</summary>
+        public static ItemActionProjectile ProjectileAction(ItemClass ammo)
+        {
+            if (ammo == null || ammo.Actions == null) return null;
+            for (int i = 0; i < ammo.Actions.Length && i < 2; i++) if (ammo.Actions[i] is ItemActionProjectile p) return p;
+            return null;
+        }
+
+        /// <summary>
+        /// Round AR1: the weapon her bout practices with - a firearm, or the weapon her assigned string's kind takes (a bow string's
+        /// bow or crossbow). An automatic bout (no kind) takes firearms only, as before.
+        /// </summary>
+        public static bool PracticeWeapon(Bout b, ItemClass ic)
+        {
+            if (Firearm(ic)) return true;
+            return b != null && b.Kind != null && ic != null && b.Kind.Fits(ic);
+        }
+
+        /// <summary>Round AR1: ScArms - this weapon is the one her live bout practices with (PracticeWeapon); a firearm with no bout.</summary>
+        public static bool PracticeFits(int entityId, ItemClass ic) { return PracticeWeapon(BoutOf(entityId), ic); }
+
+        /// <summary>Round AR1: her arrows or bolts of one type - in her stores, plus the one on her bow's string when it is that type.</summary>
+        public static int ArrowsOf(EntityAlive e, ItemClass gun, int ammoType)
+        {
+            if (e == null || gun == null) return 0;
+            int n = ScAmmo.InStores(e, ammoType);
+            ItemValue held = e.inventory != null ? e.inventory.holdingItemItemValue : null;
+            ItemActionRanged r = ScAmmo.RangedAction(gun);
+            if (held != null && !held.IsEmpty() && held.type == gun.Id && r != null && held.Meta > 0)
+            {
+                int i = held.SelectedAmmoTypeIndex;
+                ItemValue loaded = i >= 0 && i < r.MagazineItemNames.Length ? ItemClass.GetItem(r.MagazineItemNames[i], true) : null;
+                if (loaded != null && loaded.type == ammoType) n += held.Meta;
+            }
+            return n;
         }
 
         // ------------------------------------------------------------------ pure rules ----
@@ -552,9 +688,11 @@ namespace SurvivorCommunity
         /// Server: why this member cannot practice now (null: she can) - at home, free (ScSocial's tests: not on watch or a shift,
         /// in the zone, no fight, no enemy in sight, not asleep, not talking, ...), not in small talk or at the fire, no job tool in
         /// hand, Shooting below its top, a firearm with RangeBoutMinRounds rounds, and not past her leash at the target.
-        /// practiceOk: her own bout does not count against her (a live bout's own check).
+        /// practiceOk: her own bout does not count against her (a live bout's own check). Round AR1: kind - an assigned string's
+        /// weapon kind (null: a firearm, as an automatic bout); her pair's ranged weapon must be one that kind takes (a bow string:
+        /// a bow or a crossbow), with a round or arrow at least.
         /// </summary>
-        public static string WhyNotShooter(Member m, EntityAlive npc, bool practiceOk)
+        public static string WhyNotShooter(Member m, EntityAlive npc, bool practiceOk, PracticeKind kind = null)
         {
             if (m == null) return "not a member";
             if (!ScGym.AtHome(m)) return "not at home";
@@ -567,7 +705,8 @@ namespace SurvivorCommunity
             if (ScSocial.Holds(npc) || ScSocial.Gathering(npc)) return "in small talk or at the fire";
             if (UAI.UAITaskHarvestSdcs.HoldsJobTool(npc.entityId)) return "on a job";
             ItemClass gun = ScAmmo.PairGun(npc);
-            if (!Firearm(gun)) return "no firearm (a bow, a crossbow or a launcher does not practice)";
+            if (kind != null && kind.Id != ScTraining.FirearmId) { if (gun == null || !kind.Fits(gun)) return "no " + kind.Id + " for her " + kind.Id + " session"; }
+            else if (!Firearm(gun)) return "no firearm (a bow, a crossbow or a launcher does not practice)";
             int have = ScAmmo.Rounds(npc, gun);
             if (have < Math.Max(1, practiceOk ? 1 : ScConfig.RangeBoutMinRounds)) return "too few rounds (" + have + ")";
             return null;
@@ -683,6 +822,7 @@ namespace SurvivorCommunity
                 bool alive = npc != null && !npc.IsDead();
                 if (alive && b.Phase == PhaseFire)
                 {
+                    CancelDraw(npc, b);                            // round AR1: a drawn bow is let down, no arrow leaves
                     if (!InFight(npc)) StopBurst(npc);
                     CountShots(npc, b);
                     KeepWear(npc, b);
@@ -770,8 +910,10 @@ namespace SurvivorCommunity
             if (m == null || m.Id != b.MemberId) return "not a member any more";
             if (InFight(npc)) return "a fight started";
             if (EnemyNear(npc)) return "an enemy came near";
-            // round AS1: on her visit to the target the gun and its rounds no longer matter (the string's last round may be her last)
-            string why = b.Phase == PhaseVisit ? WhyNotVisitor(m, npc) : WhyNotShooter(m, npc, true);
+            // round AS1: on her visit to the target the gun and its rounds no longer matter (the string's last round may be her last;
+            // round AR1: from that last round on - a bow string's last arrow is her last until the hand-out - not only from the visit)
+            bool fired = b.Phase == PhaseVisit || (b.Assigned && b.Shots >= Limit(b));
+            string why = fired ? WhyNotVisitor(m, npc) : WhyNotShooter(m, npc, true, b.Assigned ? b.Kind : null);
             if (why != null) return why;
             bool target = false;
             foreach (FacPiece t in Targets(ScRegistry.Community)) if (t.Pos == b.Target) { target = true; break; }
@@ -802,6 +944,7 @@ namespace SurvivorCommunity
                 int cid = ScRegistry.CurrentId;
                 float now = Time.time;
                 PruneBacks(now);                                   // the re-check's nit D: a swap back nobody asked for again (she died, unloaded)
+                SweepArrows(now);                                  // round AR1: arrows gone, and ones left lying past ArrowKeepSeconds
                 if (bouts.Count > 0)
                 {
                     var mine = new List<Bout>();
@@ -966,12 +1109,18 @@ namespace SurvivorCommunity
         {
             ItemValue held = self.inventory != null ? self.inventory.holdingItemItemValue : null;
             ItemClass hc = held != null && !held.IsEmpty() ? held.ItemClass : null;
-            if (!Firearm(hc))
+            if (!PracticeWeapon(b, hc))                        // round AR1: a bow string's bow or crossbow too
             {
-                if (Time.time - b.ArrivedAt > ScConfig.RangeDrawSeconds) b.EndWhy = "no firearm in her hand after " + ScConfig.RangeDrawSeconds + " s";
+                if (Time.time - b.ArrivedAt > ScConfig.RangeDrawSeconds) b.EndWhy = "no " + (IsBowBout(b) ? "bow" : "firearm") + " in her hand after " + ScConfig.RangeDrawSeconds + " s";
                 return "drawing";
             }
             if (b.GunType != held.type) { b.GunType = held.type; b.LastMeta = held.Meta; }
+            if (IsBowBout(b))
+            {
+                // round AR1: only a plain arrow on a practice string (her bow switched to a flaming or exploding one: the string ends)
+                if (held.Meta > 0 && !PlainArrow(LoadedAmmo(held))) { b.EndWhy = "her bow is loaded with an arrow that is not plain (fire or explosive)"; return "not a plain arrow"; }
+                BowLook(self, b, held);
+            }
             if (FightOn(self, b)) return "a fight";
             if (BurstRunning(self))
             {
@@ -982,15 +1131,93 @@ namespace SurvivorCommunity
             }
             if (b.Shots >= Limit(b)) { if (!b.Assigned) b.EndWhy = "done"; return "done"; }     // round AS1: a string goes on to its visit
             if (self.IsHoldingItemInUse(0)) return "the gun is busy";
-            float yaw = Mathf.Atan2(b.Aim.x - self.position.x, b.Aim.z - self.position.z) * Mathf.Rad2Deg;
-            if (Mathf.Abs(Mathf.DeltaAngle(self.rotation.y, yaw)) > FaceDegrees) return "turning";
-            Ray look = self.GetLookRay();                      // the ray fireShot fires along (SCore's: from the head to the look position)
-            if (PitchOff(look.direction, b.Aim - look.origin) > FaceDegrees) { heldForAim++; return "aiming"; }
+            string aim = AimHold(self, b);
+            if (aim != null) return aim;
             if (EnemyNear(self)) { b.EndWhy = "an enemy came near"; return "an enemy"; }
             bool person;
             if (!Line(self, b, out person)) { blockedLines++; b.EndWhy = "the line to the target is blocked"; return "blocked"; }
             if (person) { heldForLine++; return "someone in the line"; }
             return null;
+        }
+
+        /// <summary>
+        /// Her turn and her look ray (null: on it) - her body's yaw toward the target, and the ray fireShot fires along (SCore's: from
+        /// the head to the look position) on her look point (LookPoint: round AR1's raised one for a bow).
+        /// </summary>
+        private static string AimHold(EntityAlive self, Bout b)
+        {
+            Vector3 at = LookPoint(b);
+            float yaw = Mathf.Atan2(at.x - self.position.x, at.z - self.position.z) * Mathf.Rad2Deg;
+            if (Mathf.Abs(Mathf.DeltaAngle(self.rotation.y, yaw)) > FaceDegrees) return "turning";
+            Ray look = self.GetLookRay();
+            if (PitchOff(look.direction, at - look.origin) > FaceDegrees) { heldForAim++; return "aiming"; }
+            return null;
+        }
+
+        /// <summary>Round AR1: where she looks at her spot - the target's middle, raised by her arrow's drop on a bow string (LookAt).</summary>
+        public static Vector3 LookPoint(Bout b) { return b == null ? Vector3.zero : b.LookKnown ? b.LookAt : b.Aim; }
+
+        /// <summary>
+        /// Round AR1, pure: how far an arrow drops over a distance - half the gravity times the flight time squared (time: distance /
+        /// speed; vanilla's projectile falls from its first step, FlyTime 0), at most half the distance. 0 for no speed or no gravity.
+        /// </summary>
+        public static float DropMeters(float distance, float speed, float gravity)
+        {
+            if (distance <= 0f || speed <= 0.1f || gravity >= 0f) return 0f;
+            float t = distance / speed;
+            return Mathf.Min(0.5f * -gravity * t * t, distance * 0.5f);
+        }
+
+        /// <summary>
+        /// Round AR1: the arrow on her bow's string is fit for the range - none (Meta 0: the next reload decides; a string ends on a
+        /// loaded one that is not plain, ShotHold) or a plain one. Her bow in her hands, else the first of it on her belt; not found: true.
+        /// </summary>
+        public static bool LoadedPlain(EntityAlive e, ItemClass gun)
+        {
+            if (e == null || e.inventory == null || gun == null) return true;
+            ItemValue iv = e.inventory.holdingItemItemValue;
+            if (iv == null || iv.IsEmpty() || iv.type != gun.Id)
+            {
+                iv = null;
+                for (int i = 0; i < e.inventory.SlotCount && iv == null; i++)
+                {
+                    ItemStack st = e.inventory.GetItem(i);
+                    if (st != null && !st.IsEmpty() && st.itemValue != null && st.itemValue.type == gun.Id) iv = st.itemValue;
+                }
+            }
+            return iv == null || iv.Meta <= 0 || PlainArrow(LoadedAmmo(iv));
+        }
+
+        /// <summary>Round AR1: the ammo on a launcher's string now (its selected type), or null.</summary>
+        public static ItemClass LoadedAmmo(ItemValue held)
+        {
+            ItemActionRanged r = held != null && !held.IsEmpty() ? ScAmmo.RangedAction(held.ItemClass) : null;
+            if (r == null) return null;
+            int i = held.SelectedAmmoTypeIndex;
+            return i >= 0 && i < r.MagazineItemNames.Length ? ItemClass.GetItemClass(r.MagazineItemNames[i], true) : null;
+        }
+
+        /// <summary>
+        /// Round AR1: her look point on a bow string (LookAt) - the target's middle raised by DropMeters over the distance from her
+        /// eye, with the speed and gravity vanilla's ProjectileMoveScript.Fire gives her arrow (the same EffectManager calls, on the
+        /// bow she holds and its loaded arrow's projectile action).
+        /// </summary>
+        private static void BowLook(EntityAlive self, Bout b, ItemValue held)
+        {
+            ItemActionProjectile p = ProjectileAction(LoadedAmmo(held));
+            if (p == null) { b.LookKnown = false; return; }
+            try
+            {
+                float v = EffectManager.GetValue(PassiveEffects.ProjectileVelocity, held, p.Velocity, self);
+                float g = EffectManager.GetValue(PassiveEffects.ProjectileGravity, held, p.Gravity, self);
+                b.LookAt = b.Aim + Vector3.up * DropMeters(Vector3.Distance(Eye(self), b.Aim), v, g);
+                b.LookKnown = true;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("practice-bow-look", e);
+                b.LookKnown = false;
+            }
         }
 
         /// <summary>
@@ -1002,6 +1229,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static void Fire(EntityAlive self, Bout b)
         {
+            if (IsBowBout(b)) { FireBow(self, b); return; }        // round AR1: a draw and a release, the arrow registered
             b.NextShot = Time.time + Mathf.Max(0.3f, ScConfig.RangeShotSeconds);
             ForgetBurst(b);
             ClearStaleBurst(self);
@@ -1012,6 +1240,117 @@ namespace SurvivorCommunity
             MarkBurst(self, b);
             CountShots(self, b);
             KeepWear(self, b);
+        }
+
+        /// <summary>
+        /// Round AR1, the task: a bow string's shot. A bow (ItemActionCatapult) is drawn - Attack(false) - and, with RangeBowDrawSeconds
+        /// above 0 and the draw on (m_bActivated: not reloading, not within its Delay), let go later by DrawUpdate; a crossbow (a
+        /// plain ItemActionLauncher) fires on the press, so it gets SCore's pair at once. An empty bow or crossbow is reloaded as in
+        /// a fight: 0-XNPCCore reloads an empty held launcher within a second (its ready preload, whatever AutoReload says - a
+        /// crossbow's is false), and a bow's pull on an empty string asks vanilla too. The arrows that leave on the pull are
+        /// registered (Register).
+        /// </summary>
+        public static void FireBow(EntityAlive self, Bout b)
+        {
+            float now = Time.time;
+            b.NextShot = now + Mathf.Max(0.3f, ScConfig.RangeShotSeconds);
+            ItemActionRanged a;
+            var d = RangedData(self, out a) as ItemActionLauncher.ItemActionDataLauncher;
+            List<Transform> before = d != null ? new List<Transform>(d.projectileTs) : null;
+            b.LastPull = now;
+            self.Attack(false);
+            pulls++;
+            var cd = d as ItemActionCatapult.ItemActionDataCatapult;
+            if (cd != null && cd.m_bActivated && DrawSeconds() > 0f)
+            {
+                b.DrawAt = now;
+                b.DrawBefore = before;
+                draws++;
+                return;
+            }
+            self.Attack(true);
+            AfterArrow(self, b, d, before);
+        }
+
+        /// <summary>Round AR1: how long a bow is held drawn (RangeBowDrawSeconds, 0 to 3).</summary>
+        public static float DrawSeconds() { return Mathf.Clamp(ScConfig.RangeBowDrawSeconds, 0f, 3f); }
+
+        /// <summary>
+        /// Round AR1, the task, each update at her spot while her bow is drawn (true: the draw holds the update - it waits, lets go
+        /// or is let down here). The draw gone (a swap, a reload: m_bActivated off) frees the update; held DrawSeconds, it lets go
+        /// (Attack(true)) once she is on her look point with a clear line - an enemy near or a blocked line ends the bout (the draw
+        /// let down); a draw still waiting DrawWaitSeconds past its time is let down, and the next pull draws again.
+        /// </summary>
+        public static bool DrawUpdate(EntityAlive self, Bout b)
+        {
+            if (b == null || b.DrawAt < 0f) return false;
+            ItemActionRanged a;
+            var d = RangedData(self, out a) as ItemActionCatapult.ItemActionDataCatapult;
+            if (d == null || !d.m_bActivated) { b.DrawAt = -1f; b.DrawBefore = null; return false; }
+            float now = Time.time, held = now - b.DrawAt;
+            if (held < DrawSeconds()) return true;
+            string hold = AimHold(self, b);
+            if (hold == null && EnemyNear(self)) { b.EndWhy = "an enemy came near"; hold = "an enemy"; }
+            bool person = false;
+            if (hold == null && !Line(self, b, out person)) { blockedLines++; b.EndWhy = "the line to the target is blocked"; hold = "blocked"; }
+            if (hold == null && person) { heldForLine++; hold = "someone in the line"; }
+            if (hold != null)
+            {
+                if (b.EndWhy != null || held > DrawSeconds() + DrawWaitSeconds) CancelDraw(self, b);
+                return true;
+            }
+            List<Transform> before = b.DrawBefore;
+            b.DrawAt = -1f;
+            b.DrawBefore = null;
+            self.Attack(true);
+            AfterArrow(self, b, d, before);
+            b.NextShot = now + Mathf.Max(0.3f, ScConfig.RangeShotSeconds);
+            return true;
+        }
+
+        /// <summary>Round AR1: a drawn bow is let down - vanilla's ItemActionCatapult.CancelAction (no arrow leaves); the draw mark goes.</summary>
+        public static void CancelDraw(EntityAlive self, Bout b)
+        {
+            if (b == null || b.DrawAt < 0f) return;
+            b.DrawAt = -1f;
+            b.DrawBefore = null;
+            try
+            {
+                ItemActionRanged a;
+                var d = RangedData(self, out a) as ItemActionCatapult.ItemActionDataCatapult;
+                if (d != null && d.m_bActivated && a is ItemActionCatapult cat) { cat.CancelAction(d); drawsLetDown++; }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("practice-bow-cancel", e);
+            }
+        }
+
+        /// <summary>Round AR1: after a bow's release (or a crossbow's pull) - its arrows registered, the arrow counted from the magazine, the wear put back.</summary>
+        private static void AfterArrow(EntityAlive self, Bout b, ItemActionLauncher.ItemActionDataLauncher d, List<Transform> before)
+        {
+            Register(self, b, d, before);
+            CountShots(self, b);
+            KeepWear(self, b);
+        }
+
+        /// <summary>
+        /// Round AR1: the arrows her pull let go - the projectiles that were on her bow before it (before) and have left its list
+        /// (ItemActionLauncher.ItemActionEffects fires them and takes them out, on the same call) and fly (State.Active) - are hers
+        /// to guard, collect and despawn.
+        /// </summary>
+        private static void Register(EntityAlive self, Bout b, ItemActionLauncher.ItemActionDataLauncher d, List<Transform> before)
+        {
+            if (self == null || b == null || d == null || before == null) return;
+            float now = Time.time;
+            foreach (Transform t in before)
+            {
+                if (t == null || d.projectileTs.Contains(t)) continue;
+                ProjectileMoveScript pms = t.GetComponent<ProjectileMoveScript>();
+                if (pms == null || pms.state != ProjectileMoveScript.State.Active) continue;
+                arrows.Add(new Arrow { Owner = self.entityId, MemberId = b.MemberId, Cid = b.Cid, Pms = pms, Bout = b, Fired = now });
+                arrowsRegistered++;
+            }
         }
 
         /// <summary>The rounds fired since the last look: the drops of the gun's magazine (Meta); a reload raises it and only resets the mark.</summary>
@@ -1060,6 +1399,7 @@ namespace SurvivorCommunity
         public static void LeaveFire(EntityAlive self, Bout b, float now)
         {
             if (b == null) return;
+            CancelDraw(self, b);                                   // round AR1: a drawn bow is let down
             StopOwnBurst(b);
             if (!InFight(self)) StopBurst(self);
             CountShots(self, b);
@@ -1076,6 +1416,7 @@ namespace SurvivorCommunity
         public static void StartVisit(EntityAlive self, Bout b)
         {
             if (b == null || b.Phase == PhaseVisit) return;
+            CancelDraw(self, b);                                   // round AR1 (none should be on: a string's last arrow is let go first)
             StopOwnBurst(b);
             if (!InFight(self)) StopBurst(self);
             CountShots(self, b);
@@ -1181,6 +1522,213 @@ namespace SurvivorCommunity
         {
             try { if (CountHit(b, Time.frameCount, gun != null ? gun.Meta : 0, hitInfo.hit.blockPos, HitParent(hitInfo))) hitsOnTarget++; }
             catch (Exception e) { ScLog.Once("practice-hit-count", e); }
+        }
+
+        // ------------------------------------------------------------------ round AR1: her arrows (server) ----
+
+        /// <summary>Round AR1, pure: the guard covers a registered arrow while it flies (State.Active), for ArrowCoverSeconds after its release at most.</summary>
+        public static bool ArrowCovers(bool flying, float fired, float now) { return flying && now - fired <= ArrowCoverSeconds; }
+
+        /// <summary>
+        /// Round AR1, pure: a hit is this arrow's landing - the arrow (where it is now: it moved there in the physics step that hit)
+        /// is within that step's travel (its speed x the step) plus LandingSlack of the hit point.
+        /// </summary>
+        public static bool LandingCovered(Vector3 hit, Vector3 arrowAt, float speed, float step)
+        {
+            float r = Math.Max(0f, speed) * Math.Max(0f, step) + LandingSlack;
+            return (arrowAt - hit).sqrMagnitude <= r * r;
+        }
+
+        /// <summary>Round AR1, pure: an arrow lying this close to the target's middle is collected (meters: RangeBowCollectMeters).</summary>
+        public static bool Collects(Vector3 arrowAt, Vector3 targetMiddle, float meters)
+        {
+            return meters > 0f && (arrowAt - targetMiddle).sqrMagnitude <= meters * meters;
+        }
+
+        /// <summary>Round AR1: an arrow's world position (its transform's, plus the floating origin's offset).</summary>
+        private static Vector3 WorldPos(ProjectileMoveScript p) { return p.transform.position + Origin.position; }
+
+        /// <summary>
+        /// Round AR1, the guard (its own method, so the Prefix reads no engine clock): the registered arrow of this shooter whose
+        /// landing this hit is (ArrowCovers, LandingCovered; the nearest), or null.
+        /// </summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static Arrow ArrowLanding(int attackerId, WorldRayHitInfo hitInfo)
+        {
+            if (hitInfo == null) return null;
+            try
+            {
+                float now = Time.time, step = Time.fixedDeltaTime, best = float.MaxValue;
+                Vector3 at = hitInfo.hit.pos;
+                Arrow found = null;
+                foreach (Arrow a in arrows)
+                {
+                    if (a.Owner != attackerId || a.Pms == null) continue;
+                    if (!ArrowCovers(a.Pms.state == ProjectileMoveScript.State.Active, a.Fired, now)) continue;
+                    Vector3 p = WorldPos(a.Pms);
+                    if (!LandingCovered(at, p, a.Pms.velocity.magnitude, step)) continue;
+                    float d = (p - at).sqrMagnitude;
+                    if (d < best) { best = d; found = a; }
+                }
+                return found;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("practice-arrow-landing", e);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Round AR1, the guard: her registered arrow landed on a block - counted once for its own string, on the target when its kind
+        /// says so (CountArrowHit), whatever that string does now (the last arrow lands while she walks to the target).
+        /// </summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void NoteArrowHit(Arrow a, WorldRayHitInfo hitInfo)
+        {
+            try { if (CountArrowHit(a, hitInfo.hit.blockPos, HitParent(hitInfo))) { hitsOnTarget++; arrowHits++; } }
+            catch (Exception e) { ScLog.Once("practice-arrow-hit", e); }
+        }
+
+        /// <summary>Round AR1, pure: an arrow's first block hit counts for its string - on her target (its kind's CountsHit) adds a hit. True when it did.</summary>
+        public static bool CountArrowHit(Arrow a, Vector3i hitBlock, Vector3i hitParent)
+        {
+            if (a == null || a.Counted) return false;
+            a.Counted = true;
+            Bout b = a.Bout;
+            if (b == null || !b.Assigned) return false;
+            PracticeKind k = b.Kind;
+            bool on = k != null ? k.CountsHit(hitBlock, hitParent, b.Target) : ScTraining.OnTarget(hitBlock, b.Target) || hitParent == b.Target;
+            if (!on) return false;
+            b.Hits++;
+            return true;
+        }
+
+        /// <summary>
+        /// Round AR1, BowPractice.AtTarget: at the target after a bow string (true while it holds the look). The first update gathers:
+        /// her arrows lying within RangeBowCollectMeters of the target's middle go back into her bag (by type), the rest of hers
+        /// despawn (no item dropped), and a gather clip plays GatherSeconds (none to collect: a moment's look). Later updates wait
+        /// for it to end.
+        /// </summary>
+        public static bool CollectStep(EntityAlive self, Bout b)
+        {
+            if (self == null || b == null) return false;
+            float now = Time.time;
+            if (b.CollectUntil >= 0f) return now < b.CollectUntil;
+            int got = Collect(self, b);
+            b.Collected += got;
+            float secs = 0f;
+            string why;
+            bool played = got > 0 && ScTraining.PlayClipFor(self, GatherClips[rnd.Next(GatherClips.Length)], GatherSeconds, out secs, out why);
+            b.CollectUntil = now + (got <= 0 ? 0.5f : played ? Mathf.Min(Mathf.Max(1f, secs), GatherSeconds + 1f) : 1.5f);
+            return true;
+        }
+
+        /// <summary>
+        /// Round AR1: her arrows of this community - the ones stuck within RangeBowCollectMeters of her target's
+        /// middle back into her bag, the others despawned; one still flying is left (the tick or the session's end takes it). How many
+        /// went into her bag.
+        /// </summary>
+        private static int Collect(EntityAlive self, Bout b)
+        {
+            var byType = new Dictionary<int, int>();
+            var keep = new List<Arrow>();
+            float now = Time.time;
+            foreach (Arrow a in arrows)
+            {
+                if (a.Owner != self.entityId || a.Cid != b.Cid) { keep.Add(a); continue; }
+                ProjectileMoveScript p = a.Pms;
+                if (p == null) continue;                                    // gone already (broken on impact, vanilla's own time)
+                if (ArrowCovers(p.state == ProjectileMoveScript.State.Active, a.Fired, now)) { keep.Add(a); continue; }
+                if (p.state == ProjectileMoveScript.State.Sticky && p.itemValueProjectile != null && Collects(WorldPos(p), b.Aim, ScConfig.RangeBowCollectMeters))
+                {
+                    int n;
+                    byType.TryGetValue(p.itemValueProjectile.type, out n);
+                    byType[p.itemValueProjectile.type] = n + 1;
+                }
+                Despawn(a);
+            }
+            arrows.Clear();
+            arrows.AddRange(keep);
+            int got = 0;
+            foreach (KeyValuePair<int, int> kv in byType)
+            {
+                ItemValue iv = new ItemValue(kv.Key);
+                int added = iv.ItemClass != null ? ScAmmo.AddRounds(self, iv, kv.Value) : 0;
+                got += added;
+                if (added < kv.Value) ScLog.Verbose("practice: " + b.Name + " has no room for " + (kv.Value - added) + " collected " + (iv.ItemClass != null ? iv.ItemClass.GetItemName() : "arrow(s)"));
+            }
+            arrowsCollected += got;
+            return got;
+        }
+
+        /// <summary>
+        /// Round AR1: an arrow of hers leaves the world with no item dropped - its ProjectileID set to -1 first (vanilla's OnDestroy
+        /// drops a stuck arrow only with an id), then out of ProjectileManager (which destroys it) or destroyed outright.
+        /// </summary>
+        private static void Despawn(Arrow a)
+        {
+            ProjectileMoveScript p = a != null ? a.Pms : null;
+            if (p == null) return;
+            try
+            {
+                int id = p.ProjectileID;
+                p.ProjectileID = -1;
+                if (id == -1 || !ProjectileManager.RemoveProjectile(id)) UnityEngine.Object.Destroy(p.gameObject);
+                arrowsDespawned++;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("practice-arrow-despawn", e);
+            }
+        }
+
+        /// <summary>Round AR1, ScTraining.FinishBow: her arrows (this community's member) still in the world despawn. How many.</summary>
+        public static int DespawnArrows(int cid, int memberId)
+        {
+            int n = 0;
+            for (int i = arrows.Count - 1; i >= 0; i--)
+            {
+                Arrow a = arrows[i];
+                if (a.Cid != cid || a.MemberId != memberId) continue;
+                if (a.Pms != null) { Despawn(a); n++; }
+                arrows.RemoveAt(i);
+            }
+            return n;
+        }
+
+        /// <summary>Round AR1, the world shutting down (before its save): every practice arrow despawns, so none drops as an item on the way out.</summary>
+        public static void DespawnAllArrows()
+        {
+            foreach (Arrow a in arrows) Despawn(a);
+            arrows.Clear();
+        }
+
+        /// <summary>Round AR1: the practice arrows of a member out in the world now (sc facility train).</summary>
+        public static int ArrowCount(int memberId)
+        {
+            int n = 0;
+            foreach (Arrow a in arrows) if (a.MemberId == memberId && a.Pms != null) n++;
+            return n;
+        }
+
+        /// <summary>
+        /// Round AR1, the tick: arrows gone (broken on impact, collected by a player, vanilla's own time) leave the list, and ones of
+        /// hers left lying past ArrowKeepSeconds despawn.
+        /// </summary>
+        public static void SweepArrows(float now)
+        {
+            if (arrows.Count == 0) return;
+            for (int i = arrows.Count - 1; i >= 0; i--)
+            {
+                Arrow a = arrows[i];
+                ProjectileMoveScript p = a.Pms;
+                bool gone = p == null || p.state == ProjectileMoveScript.State.Dead || p.state == ProjectileMoveScript.State.Destroyed
+                            || p.state == ProjectileMoveScript.State.StickyDestroyed;
+                if (!gone && now - a.Fired <= ArrowKeepSeconds) continue;
+                if (!gone) Despawn(a);
+                arrows.RemoveAt(i);
+            }
         }
 
         /// <summary>The block hit and its multi-block parent (itself for a plain block).</summary>
@@ -1340,7 +1888,7 @@ namespace SurvivorCommunity
         public static void KeepWear(ItemValue held, Bout b)
         {
             if (b == null) return;
-            if (held == null || held.IsEmpty() || !Firearm(held.ItemClass)) { b.WearGun = null; return; }
+            if (held == null || held.IsEmpty() || !PracticeWeapon(b, held.ItemClass)) { b.WearGun = null; return; }     // round AR1: a bow string's bow too
             if (!ReferenceEquals(held, b.WearGun)) { b.WearGun = held; b.WearMark = held.UseTimes; return; }
             float now = held.UseTimes;
             if (now > b.WearMark)
@@ -1455,7 +2003,9 @@ namespace SurvivorCommunity
         /// (no damage; the impact effect and sound stay; the cached per-block damage is invalidated after it, so her next real
         /// shot recomputes it); a hit on any entity that is not an Enemy (a zombie, a hostile animal, a raider, a hostile
         /// survivor) is skipped. A round of her own burst with a fight on stops that burst (StopMidRound). Everything else passes
-        /// untouched.
+        /// untouched. Round AR1: a bow string's bow or crossbow is her practice weapon too (PracticeWeapon), and one of her registered
+        /// practice arrows landing (ArrowLanding) is guarded the same way whatever her bout does by then - the string over, the bout
+        /// ended, a fight started - and its first block hit counts for its own string (NoteArrowHit).
         /// </summary>
         [HarmonyPatch]
         public static class Patch_PracticeHit
@@ -1476,14 +2026,19 @@ namespace SurvivorCommunity
             public static bool Prefix(WorldRayHitInfo hitInfo, int _attackerEntityId, ItemValue damagingItemValue, ref bool __state)
             {
                 __state = false;
-                Bout b;
-                if (bouts.Count == 0 || !bouts.TryGetValue(_attackerEntityId, out b)) return true;
+                Bout b = null;
+                if ((bouts.Count == 0 || !bouts.TryGetValue(_attackerEntityId, out b)) && arrows.Count == 0) return true;
                 try
                 {
-                    if (hitInfo == null || hitInfo.tag == null || damagingItemValue == null || !Firearm(damagingItemValue.ItemClass)) return true;
+                    // round AR1: one of her registered practice arrows landing is practice's, whatever her bout does now (or none)
+                    Arrow arrow = arrows.Count > 0 ? ArrowLanding(_attackerEntityId, hitInfo) : null;
+                    if (arrow == null && b == null) return true;
+                    if (hitInfo == null || hitInfo.tag == null || damagingItemValue == null) return true;
+                    if (arrow == null && !PracticeWeapon(b, damagingItemValue.ItemClass)) return true;     // round AR1: a bow string's bow too
                     EntityAlive me = Attacker(_attackerEntityId);
                     bool fight = InFight(me);
-                    int g = Guard(b, fight);
+                    int g = arrow != null ? GuardArrow : Guard(b, fight);
+                    if (g == GuardArrow) arrowsGuarded++;
                     if (g == GuardScope || g == GuardNone) ForgetBurst(b);     // not a round of her marked burst: that burst is over
                     if (g == GuardNone) return true;
                     if (g == GuardOwnStop) StopMidRound(b);                    // the re-check's minor A: a fight came mid-burst
@@ -1496,7 +2051,8 @@ namespace SurvivorCommunity
                         ItemActionAttack.TerrainDamagePercent = 0f;
                         __state = true;
                         guardedBlockHits++;
-                        if (b.Assigned && b.Phase == PhaseFire) NoteHit(b, hitInfo, damagingItemValue);     // round AS1: the string's score
+                        if (arrow != null) NoteArrowHit(arrow, hitInfo);                                // round AR1: once an arrow, for its string
+                        else if (b.Assigned && b.Phase == PhaseFire) NoteHit(b, hitInfo, damagingItemValue);     // round AS1: the string's score
                         return true;
                     }
                     if (hitInfo.tag.StartsWith("E_"))
@@ -1547,7 +2103,9 @@ namespace SurvivorCommunity
                    + ", held for someone in the line " + heldForLine + ", held for her aim " + heldForAim + ", lines blocked " + blockedLines
                    + ", bursts stopped " + stoppedBursts + ", stale bursts cleared " + staleBursts + ", own-burst rounds guarded in a fight " + fightRounds + ", wear undone " + wearUndone.ToString("0.##", CultureInfo.InvariantCulture)
                    + " uses, swaps back " + swapsBack + " (dropped " + backsDropped + ", waiting " + backs.Count + "), assigned strings' visits " + visits + " (no spot " + visitsSkipped
-                   + "), rounds on target " + hitsOnTarget + (guardChecked && !guardApplied ? "; THE GUARD IS NOT ON HIT: no bouts" : "")
+                   + "), rounds on target " + hitsOnTarget + "; bow strings: draws " + draws + " (let down " + drawsLetDown + "), arrows registered " + arrowsRegistered
+                   + ", landings guarded " + arrowsGuarded + " (" + arrowHits + " on target), collected " + arrowsCollected + ", despawned " + arrowsDespawned + ", out now " + arrows.Count
+                   + (guardChecked && !guardApplied ? "; THE GUARD IS NOT ON HIT: no bouts" : "")
                    + (ends.Length > 0 ? "; ends: " + ends : "");
         }
 

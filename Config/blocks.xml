@@ -540,8 +540,8 @@
 			     RangeAssignStringRounds, walks up to her target after each and looks at it - a string with RangeScoreGood or more of its
 			     rounds on the target is a good one, RangeScoreOk or more an OK one, less a bad one (her reaction shows which). All her
 			     rounds fired pay RangeAssignXp Shooting XP (range levels 1, 2, 3; the instructor and Gun Nut apply), less for an early
-			     end; rounds never handed to her go back to the open bundle. Firearms only (not a bow, crossbow or launcher).
-			     TrainSessionsPerDay: sessions one member may start a day (0: no cap). -->
+			     end; rounds never handed to her go back to the open bundle. A firearm, or a bow or crossbow (round AR1, below); not a
+			     launcher. TrainSessionsPerDay: sessions one member may start a day (0: no cap). -->
 			<property name="GymSessionMinutes" value="15" />
 			<property name="GymSessionXp" value="8,12,15" />
 			<property name="RangeAssignBundles" value="2" />
@@ -550,6 +550,21 @@
 			<property name="RangeScoreGood" value="0.7" />
 			<property name="RangeScoreOk" value="0.4" />
 			<property name="TrainSessionsPerDay" value="0" />
+			<!-- round AR1 (2026-12-03), BOWS AND CROSSBOWS AT THE RANGE: a resident whose ranged weapon is a bow or a crossbow with
+			     plain arrows or bolts trains by time, not by rounds. RangeBowBundles whole Ammo bundles leave the stockpile at once
+			     for a session of RangeBowSessionMinutes real minutes (they count while a string of hers is on - the walk to her spot,
+			     the shots, the visit to the target - not while a fight pauses her). She gets RangeAssignStringArrows arrows from the
+			     session, fires them in a string, walks up to her target, collects her arrows lying within RangeBowCollectMeters of
+			     its middle, reacts to her score and walks back. Arrows she loses are replaced free before the next string; arrows she
+			     leaves behind despawn (they never drop as items). A bow is held drawn RangeBowDrawSeconds before she lets go (0: at
+			     once; a crossbow fires on the pull). The whole session pays RangeAssignXp Shooting XP (range levels 1, 2, 3; the
+			     instructor and Gun Nut apply), in proportion to the minutes trained; an early end gives back the unused share of
+			     what it took. -->
+			<property name="RangeBowSessionMinutes" value="15" />
+			<property name="RangeBowBundles" value="1" />
+			<property name="RangeAssignStringArrows" value="10" />
+			<property name="RangeBowDrawSeconds" value="1" />
+			<property name="RangeBowCollectMeters" value="3" />
 
 			<!-- morale consequences -->
 			<property name="LowMoraleDays" value="2" />
