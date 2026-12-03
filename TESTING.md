@@ -129,9 +129,10 @@ lowest-Shooting residents to every free target now, on top of the slots. **Guard
 every round from her firearm while her bout is at its spot and no fight is on her (no live attack or revenge target) - a burst
 gun's 2nd and 3rd rounds, fired on later frames, included - does no block or terrain damage (a prefix on `ItemActionAttack.Hit`
 sets vanilla's `BlockDamagePercent` and `TerrainDamagePercent` to 0 for that call; the impact effect and sound stay), and a hit
-on anything but an enemy (a zombie, a hostile animal, a raider) is skipped: no player, member, trader, pet, vehicle, drone or
-turret takes a practice round. A fight starting ends the guard at once (and the bout); a bout that ends or leaves its spot stops
-a burst still running. If Harmony does not show the guard on `Hit`, no bout starts (logged once). Every other hit in the game,
+on anything but an enemy (a zombie, a hostile animal, a raider, a hostile survivor) is skipped: no player, member, trader, pet,
+vehicle, drone or turret takes a practice round. A fight starting ends the bout and the guard's scope, except for a burst her
+own practice pull started: its rounds stay guarded, and the first of them after the fight started stops it (the re-check's
+minor A); a bout that ends or leaves its spot (shoved, or another action taking her: minor B) stops a burst still running. If Harmony does not show the guard on `Hit`, no bout starts (logged once). Every other hit in the game,
 hers in a fight included, is untouched. **Burst guns** (`gunMGT2TacticalAR`, 3 rounds a pull) practice: the next pull waits
 for the burst to finish, rounds count as fired, and a burst that reaches the bout's 8 rounds is stopped. **No wear:** the
 rounds are real, but the gun's wear from practice is put back on that very gun. **Her hand:** if the bout drew her gun over
@@ -141,14 +142,16 @@ notes `facday=bout.<member id>:D`; the next rollover pays the Range's XP once an
 them for the session); a bout in progress is not (a load starts none). Gun Nut and Firearms Instructor no longer say "(coming
 later)" (they do again only with `RangePractice` false while `RangeXpNeedsBout` is true). Built on branch `fa3` on top of the
 FA3a review fixes (0f744c99), then the FA3b fix round (the guard by the bout, enemies only, no wear, the swap back, unfired
-bouts last, the pitch, `GuardInPlace`), DLL 6a61db25; **not deployed** (the first FA3b build, cf07db93, was never deployed). **Protocol 16**, unchanged: FA3a and FA3b ship together, Target
+bouts last, the pitch, `GuardInPlace`), then its re-check round (practice's own burst guarded and stopped when a fight
+starts mid-burst, the task's Stop leaving the spot at once, hostile survivors as enemies, a leftover burst's wait from her
+arrival, old swaps back dropped), DLL 6b0af911; **not deployed** (no earlier FA3b build was: cf07db93, 6a61db25). **Protocol 16**, unchanged: FA3a and FA3b ship together, Target
 practice goes through `facility.do` and the bout records through the same `facday=`. **One new Harmony target**,
 `ItemActionAttack::Hit` (273 of 273 resolve, client and server). No new save key (`facday=` gains `bout.<id>:D` entries; an
 older build drops `facday=` whole). **Multiplayer, from the code:** the bout runs on the server; each shot is vanilla's
 `ItemActionRanged.ExecuteAction`, whose `GameManager.ItemActionEffectsServer` plays it there and sends
 `NetPackageItemActionEffects` to every client (flash, sound, tracer), and the impact is `SpawnParticleEffectServer` with
 `_worldSpawn` (sent to clients) - so a remote client should see and hear the shots; a burst's later rounds go the same way
-(`OnHoldingUpdate` -> `TryExecuteAction`, on the server). Checked offline (`fa3bh`, 256 checks: FA3a's
+(`OnHoldingUpdate` -> `TryExecuteAction`, on the server). Checked offline (`fa3bh`, 271 checks: FA3a's
 plus the FA3b settings against the shipped XML and their clamps, the spot's distance by stars over every roll, who practices
 (the lowest Shooting, not Fighting), the day's slots, a bout's limits, the bout record in `facday=` (written, parsed back, paid
 once, stale ones dropped) and on a real save (saved, read back, paid at the next rollover, gone after), `XpLive` with
@@ -157,7 +160,11 @@ binding to `Hit`'s parameters and its bout scope with fake items (no bout, walki
 frame, a launcher, no item, a fight on her, after the bout: untouched; her round at her spot with no pull running - a burst's
 later frame - on a block or the terrain: 0 for the call, the old values and the damage cache back after it; an entity that is
 not an enemy: skipped), `Enemy` on vanilla's entity classes, the unfired order, `KeepWear` on the very gun, the burst helpers on
-vanilla's `ResetBurstShot`, the pitch test, the swap back's bookkeeping and `GuardInPlace`); the `utilityai.xml`
+vanilla's `ResetBurstShot`, the pitch test, the swap back's bookkeeping and `GuardInPlace`; the re-check round: a burst's key
+over its rounds and the next burst's, her own burst guarded off her spot and stopped mid-round with a fight on - that round's
+other rays still guarded, the fight's next burst not hers - a burst not hers never stopped as hers, `LeaveFire` and `End`
+stopping hers whatever is on her, the task's `Stop` calling `LeaveFire`, `Enemy` bound to SCore's `IsEnemy`, old swaps back
+dropped); the `utilityai.xml`
 replay with every installed mod (3.77: above small talk 3.75 and the campfire 3.7, below RoutineWalk 3.8, the leash 5.5, travel
 4.5 and the flee 6; NoActiveChat added with 0-XNPCCore); `fa1h`, `ks1h`, `fa3h` (its two old stand-one-up and BonusMult checks
 fail as expected after the review fixes) and every earlier harness; every XML patch replayed on vanilla 3.4.
@@ -210,9 +217,19 @@ yard with 10 or more clear blocks in front; F1 console; `sc give ammo 10`)
       any of the 3 rounds. Stand in her line after the first round of a burst: you are not hurt. The log has `fired 8 round(s)`
       or `9` (a burst stopped at the bout's rounds); `sc facility practice` counts the pulls and "bursts stopped". A fight
       that starts mid-bout (a zombie close by): her rounds hurt it as usual.
+- [ ] **A zombie in the lane mid-burst** (the re-check's minor A): with the Tactical AR bout running, spawn a zombie in the
+      lane, a few blocks in front of the target, right after a pull, so it comes while a burst is firing. The burst stops (no
+      round of it after she turns to the zombie), the bout ends ("a fight started" or "an enemy came near"), and the target
+      and the blocks behind it take **no** damage from that burst's rounds. Her next pulls are the fight's and hurt the zombie
+      as usual. `sc facility practice` counts "bursts stopped" and, when a round of the burst came after the fight started,
+      "own-burst rounds guarded in a fight". Do it a few times: the burst's 2nd and 3rd rounds never chip the target.
+- [ ] **Another action takes her mid-burst** (minor B): during a Tactical AR bout, talk to her right after a pull. The burst
+      stops at once, the bout ends within a second (the talk is its reason), its rounds are counted in the log line, and
+      her gun's durability is unchanged.
 - [ ] **Only enemies take a practice round** (minor 2): park a vehicle (a minibike) or place a turret, and let a dog or a
       trader-type NPC stand behind the target or in the lane: none of them takes damage from practice rounds. A zombie that
-      walks into the lane does (and ends the bout).
+      walks into the lane does (and ends the bout); so would a hostile survivor (SCore's `IsEnemy`), though one near ends the
+      bout first.
 - [ ] **No wear** (minor 4): note her gun's durability in Equipment... before a bout; after the bout (8 or more rounds) it is
       the same. In a real fight it wears as before. `sc facility practice` shows "wear undone N uses".
 - [ ] **Her melee weapon back** (minor 5): a resident holding her melee weapon is picked; she draws her gun at the spot, and
@@ -229,7 +246,7 @@ yard with 10 or more clear blocks in front; F1 console; `sc give ammo 10`)
 - [ ] `sc facility practice <name>` starts a bout for her now; `sc facility practice stop` ends it; `sc facility practice
       reset` clears today's Target practice. The log has no `practice-` error (`practice-tick`, `practice-hit`,
       `practice-hit-entity`, `practice-tab`, `practice-end-now`, `practice-end-hand`, `practice-enemy-near`,
-      `practice-guard-check`) and no "the no-damage guard is not on ItemActionAttack.Hit".
+      `practice-guard-check`, `practice-enemy`, `practice-stop`) and no "the no-damage guard is not on ItemActionAttack.Hit".
 
 **Dedicated server** (players A and B in one community; every machine on this build)
 - [ ] A and B join with no version warning; bouts start by day on the server.

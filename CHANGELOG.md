@@ -16,8 +16,9 @@
   at it, one shooter to a target; the better the shot, the farther back they stand (up to 3 blocks plus 2 for each Shooting
   star). The residents with the lowest Shooting go on their own, 2 bouts a day for each target, and the Range row's **Target
   practice** button (once a day) sends someone to every free target now. A resident who fired a bout gets the range's
-  Shooting XP at the next day's start, once. Practice shots never damage blocks and hit nothing but zombies, hostile
-  animals and raiders, a burst gun's whole burst included; they spend real rounds but don't wear the gun, and a resident
+  Shooting XP at the next day's start, once. Practice shots never damage blocks and hit nothing but enemies (zombies,
+  hostile animals, raiders and hostile survivors), a burst gun's whole burst included, even one a fight interrupts (it stops
+  there); they spend real rounds but don't wear the gun, and a resident
   who took her gun out over her melee weapon puts it back once she is free. An enemy near, a fight or nightfall ends a bout
   at once; a resident whose bout ended before she fired goes after the others for the rest of the day (section 4, Target
   practice).

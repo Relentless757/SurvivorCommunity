@@ -668,10 +668,10 @@ Residents train at the range by firing **practice bouts** at its targets:
   rest of the day.
 - **It stops** at once when an enemy comes near or a fight starts, at nightfall, or when a block gets in her line. Someone
   standing in her line makes her hold her fire until they move.
-- **Safe:** practice shots never damage blocks (the targets included), and they hit nothing but zombies, hostile animals and
-  raiders: not you, other players, friendly survivors, traders, animals, vehicles, drones or turrets. Every round she fires
-  while she stands at her spot is covered, a burst gun's whole burst included; once a fight starts her shots are her own
-  again. They are real gunfire, as loud as any, and the rounds come out of her ammo (she is topped up at home as usual), but
+- **Safe:** practice shots never damage blocks (the targets included), and they hit nothing but enemies (zombies, hostile
+  animals, raiders and hostile survivors): not you, other players, friendly survivors, traders, animals, vehicles, drones or
+  turrets. Every round she fires while she stands at her spot is covered, a burst gun's whole burst included, even when a
+  fight starts in the middle of it (the burst stops there); after that her shots are her own again. They are real gunfire, as loud as any, and the rounds come out of her ammo (she is topped up at home as usual), but
   practice does not wear her gun.
 - **The XP:** a resident who fired at least one round in a bout gets the range's Shooting XP at the next day's start, once.
   The bout is saved, so one fired before you quit still counts.
