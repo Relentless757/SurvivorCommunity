@@ -332,6 +332,92 @@ cabinet on placing, the downgrade on closing an empty one, real POI cabinets, an
       a medical cabinet the client places, empties and closes, or breaks changes the level as in steps 5 and 6. The
       server's log has no new warning.
 
+## Round AR1 (2026-12-03): bows and crossbows at the Range
+
+Why: the facilities plan's decisions 97-99. The Range's **Assign** now takes a resident with a bow or a crossbow and plain
+arrows or bolts. **1 Ammo bundle** (`RangeBowBundles`) pays for a **15-minute** session (`RangeBowSessionMinutes`); she is
+handed **10 arrows** (`RangeAssignStringArrows`) from the session, fires them as a string, walks up to the target, gathers
+her arrows lying within 3 m of it (`RangeBowCollectMeters`), reacts to her score, and walks to a new spot. Lost arrows are
+replaced free; the ones she leaves lying despawn. A bow is held drawn for 1 second (`RangeBowDrawSeconds`) before each
+arrow; a crossbow fires on the pull. The whole session pays 45/70/90 Shooting XP; an early stop pays for the minutes trained
+and gives back the unused share. Automatic daily bouts are unchanged (firearms only). Built on branch `ar1` (AS1 with its
+review fixes merged in); **not deployed**. **Protocol 17** (no change), no new Harmony target (274). Checked offline (`ar1h`,
+144 checks; `as1h`, `gy2h` and the FA1-FA3b harnesses as on AS1). **What only the game can show:** whether she hits the
+target at 3, 10 and 20 blocks (the plan's open risk), the draw, the crossbow's reload, the gather, the arrows that stick and
+get collected, the despawn, multiplayer and night.
+
+**Single player** (a save with a home and 2 or more residents, a range of level 3 with 2 targets whose lanes reach 20
+blocks or more; F1 console; `sc give ammo 5`; a Wooden Bow with Stone Arrows, an Iron Crossbow with Stone Crossbow Bolts, a
+few Flaming Arrows; `sc facility train` and `sc facility practice` open in another window if you can)
+
+1. [ ] The log at the start: the `config: assign AS1 ...` line ends with `; bow and crossbow sessions of 15 real minutes for
+       1 Ammo bundle(s) in strings of 10 arrows (draw 1 s, collected within 3 m)`, and no new warning.
+2. [ ] **A bow session starts:** give a resident the Wooden Bow and no arrows (her ranged slot). Assign on the Range row, pick
+       her: "<name> takes the Wooden Bow to the range for 15 minutes (1 Ammo bundle(s))." The stockpile's Ammo drops by 1 at
+       once. The log: `training: <name> is handed 10 ammoArrowStone for her next string (10 handed out this session)`. Her
+       card: "At the range (15 min left)".
+3. [ ] **The draw:** at her spot she draws the bow, holds it about a second, and lets go; 10 arrows, one about every 2
+       seconds or more. Note whether the draw and the release animate (the arm pulls back, the arrow leaves on the release, not
+       on the draw), and whether any arrow comes out without a draw. `sc facility practice` counts the draws.
+4. [ ] **A let-down:** while she holds a draw, walk into her line and stay: about 4 seconds later she lowers the bow without
+       shooting (`sc facility practice`: "draws let down" rises). Step out: her next draw and release work normally, and she
+       is not stuck in a pose or firing on her own.
+5. [ ] **Aim at 3, 10 and 20 blocks** (the plan's open risk): the log names each string's spot (`her spot N block(s) out`)
+       and `sc facility practice` its hits ("(N on target)"). Note the hits per string at about 3, 10 and 20 blocks. To force
+       the distance, set `RangeDistPerStar` to 0 and `RangeDistBase` to 3, then 10, then 20 in `Config/blocks.xml` (load the
+       world again after each); her spot is then at most that far. Watch where the arrows land: short (in the floor before
+       the target), high, or to one side. Put the settings back after.
+6. [ ] **The walk and the gather:** after her 10th arrow she walks up to the target; if any of her arrows stuck within 3 m of
+       it, she plays a gather clip for about 3 seconds, then her emote by score (good at 7 of 10 or more, OK at 4 or more).
+       `sc facility practice` counts the arrows collected. The arrows near the target disappear from it as she gathers.
+7. [ ] **Lost arrows replaced:** before her next string the log hands her exactly the arrows she lost (`is handed N
+       ammoArrowStone for her next string`, N = 10 less the ones gathered), never more than 10, and the stockpile's Ammo does
+       not move.
+8. [ ] **Despawn:** arrows that missed and stuck farther than 3 m from the target (in the walls, the ground, the backstop)
+       disappear when she gathers, and none drops as an item you can pick up. An arrow left lying for 2.5 minutes disappears
+       too. After the session ends (or you Stop her), no arrow of hers is left stuck anywhere.
+9. [ ] **No damage:** her arrows never damage the targets or the blocks around them (hit a target with a pick first to see
+       its health, then check it after a few strings: unchanged), including the last arrow of a string still in the air when
+       she starts walking. That last arrow still counts on her score if it hits.
+10. [ ] **A crossbow:** Stop her, give her the Iron Crossbow and no bolts, Assign again: "<name> takes the Iron Crossbow to the
+       range ...". She fires each bolt on the pull and reloads between bolts (about a second each), 10 a string, and
+       gathers them like arrows. Note if she ever stands at her spot with an empty crossbow and doesn't reload (the string
+       would end with no shots, and `sc facility train` would show no string after 10 seconds).
+11. [ ] **Refusals:** a resident whose bow has a Flaming Arrow on its string (let her reload one in a fight first): "<name>
+       needs plain arrows or bolts for the range, not exploding or flaming ones."; one holding a rocket launcher: "<name> holds a launcher - the range takes
+       firearms, bows and crossbows."; with 0 Ammo bundles in the stockpile the Assign refuses: "A range assignment takes 1
+       Ammo bundle(s) - you have 0."; with 1 bundle, a firearm resident: "A range assignment takes 2 Ammo bundle(s) - you
+       have 1." while a bow resident starts.
+12. [ ] **In a fight:** bring zombies near during a bow session: she fights with her bow, the minutes stop counting (`sc
+       facility train`: PAUSED), and once she holds fewer than 10 arrows she is handed 20 from her session (the log: `is
+       handed 20 ammoArrowStone in danger`), at most once a minute; the stockpile's Ammo does not move. After the fight her
+       strings go on. If she had Flaming Arrows too and has one on her string after the fight, the session ends: "<name>
+       stopped training (their gun or ammo changed): +N Shooting." and the unused share comes back.
+13. [ ] **Night:** Assign a bow resident at night: she trains and can still see to aim (note her hits against the day's at
+       the same distance); at bedtime she is not sent to bed until it is over.
+14. [ ] **Stop refunds:** about 5 minutes into a session at range level 3, pick her again: "<name> stopped training: +N
+       Shooting." with N about 30 (90 x 5/15; more with an instructor at home or Gun Nut). The log: `... N point(s) of 2000
+       back (0 bundle(s) to the stockpile, about 1333 to the open bundle)`: the stockpile's Ammo count stays, its open bundle
+       rises. Stopped within the first minute: "nothing earned yet." and 1 whole bundle back to the stockpile (the Ammo count
+       rises by 1).
+15. [ ] **Done:** let a session run: after 15 minutes of strings (longer with pauses) "<name> finished at the range: +90
+       Shooting." (level 3), and every arrow of hers is gone.
+16. [ ] **The card and the row:** her card reads "At the range (12 min left, last string: 7 of 10 on target)" and the Range
+       row's notes "At the range now: <name> (12 min left, last string: 7 of 10 on target)." The row's notes name the bow
+       session's price and length.
+17. [ ] **Save and load mid-session:** quit a few strings in, load: the card shows the same minutes left, the session goes on
+       with its next string, no Ammo is taken again, and no arrow of hers is left stuck around the target (they despawn on
+       quit and never drop as items).
+
+**Multiplayer** (a dedicated server and a client)
+
+18. [ ] **The Assign on a client** with 1 Ammo bundle in the stockpile: Assign on the Range row opens; pick a resident with
+       a bow: the session starts and the client sees the message and her card.
+19. [ ] **No ghost arrows on the client:** watch her strings from the client: her arrows fly and disappear where they land
+       on the client (none stays stuck there that the host doesn't show), nothing is left after she gathers, and the target's
+       health on the client is unchanged. The draw, the walk, the gather clip and the emote show on the client.
+20. [ ] **Stop from the client:** pick her again from the client: the stop message and the refund as in step 14.
+
 ## Round AS1 (2026-12-02): assigning residents to the Gym and the Range
 
 Why: the facilities plan's revision 9, decisions 85-91, with the range loop changed the same day (strings of 30, a walk to the
@@ -391,7 +477,8 @@ community's messages are keyed for each player's language. `as1h` has a check fo
 - [ ] **One shooter to a target:** with one target free, Target practice and automatic bouts never send anyone to her target,
       between her strings too.
 - [ ] **Refusals:** a resident holding a bow: "... holds a bow, a crossbow or a launcher - the range takes firearms only.";
-      with 1 Ammo bundle in the stockpile: "A range assignment takes 2 Ammo bundles - you have 1."
+      with 1 Ammo bundle in the stockpile: "A range assignment takes 2 Ammo bundles - you have 1." (The merged build ships
+      with round AR1: a bow or crossbow is accepted there and these texts changed - test them with AR1's step 11 instead.)
 - [ ] **In a fight:** during a range assignment bring zombies near until she runs low: she is handed rounds from her own
       (the log: `training: <name> is handed N <ammo> in danger (H of R handed out)`), the stockpile's Ammo does not move,
       and after the fight her strings go on. The rounds she fired in the fight don't count toward her total.

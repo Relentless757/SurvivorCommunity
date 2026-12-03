@@ -1692,7 +1692,7 @@ scTrainBothText,UI,Menu,,,,Fighting and Cardio
 scTrainNoGym,UI,Menu,,,,There is no working gym yet.
 scTrainNoPiece,UI,Menu,,,,Every piece of gym equipment is in use.
 scTrainNoRange,UI,Menu,,,,There is no working range yet.
-scTrainNoAmmo,UI,Menu,,,,A range assignment takes {0} Ammo bundles - you have {1}.
+scTrainNoAmmo,UI,Menu,,,,A range assignment takes {0} Ammo bundle(s) - you have {1}.
 scTrainNoTarget,UI,Menu,,,,Every target with a lane is in use.
 scTrainNotHome,UI,Menu,,,,{0} isn't at home.
 scTrainHurt,UI,Menu,,,,{0} is hurt or sick - no training now.
@@ -1702,8 +1702,10 @@ scTrainNoPieceFor,UI,Menu,,,,No free equipment trains what {0} can still learn.
 scTrainMaxed,UI,Menu,,,,{0} has nothing left to learn there.
 scTrainGymStarted,UI,Menu,,,,{0} trains {1} at the gym for {2} minutes.
 scTrainNoGun,UI,Menu,,,,{0} has no firearm with ammo for the range.
-scTrainBow,UI,Menu,,,,"{0} holds a bow, a crossbow or a launcher - the range takes firearms only."
+scTrainBow,UI,Menu,,,,"{0} holds a launcher - the range takes firearms, bows and crossbows."
+scTrainBowAmmo,UI,Menu,,,,"{0} needs plain arrows or bolts for the range, not exploding or flaming ones."
 scTrainRangeStarted,UI,Menu,,,,{0} heads to the range with {1} rounds ({2} Ammo bundles).
+scTrainBowStarted,UI,Menu,,,,{0} takes the {1} to the range for {2} minutes ({3} Ammo bundle(s)).
 scTrainStopped,UI,Menu,,,,{0} stopped training: {1}.
 scTrainNothingYet,UI,Menu,,,,nothing earned yet
 scTrainXpShooting,UI,Menu,,,,+{0} Shooting
@@ -1736,9 +1738,14 @@ scStTrainGymBrief,UI,Menu,,,,Training ({0} min)
 scStTrainRange,UI,Menu,,,,At the range ({0} rounds left)
 scStTrainRangeLast,UI,Menu,,,,"At the range ({0} rounds left, last string: {1} of {2} on target)"
 scStTrainRangeBrief,UI,Menu,,,,At the range ({0} left)
+scStTrainBow,UI,Menu,,,,At the range ({0} min left)
+scStTrainBowLast,UI,Menu,,,,"At the range ({0} min left, last string: {1} of {2} on target)"
+scStTrainBowBrief,UI,Menu,,,,At the range ({0} min)
 scUiFacTrainEntryGym,UI,Menu,,,,"{0} ({1}, {2} min left)"
 scUiFacTrainEntryRange,UI,Menu,,,,{0} ({1} of {2} rounds fired)
 scUiFacTrainEntryRangeLast,UI,Menu,,,,"{0} ({1} of {2} rounds fired, last string: {3} of {4} on target)"
+scUiFacTrainEntryBow,UI,Menu,,,,{0} ({1} min left)
+scUiFacTrainEntryBowLast,UI,Menu,,,,"{0} ({1} min left, last string: {2} of {3} on target)"
 scUiFacTrainNowGym,UI,Menu,,,,Training now: {0}.
 scUiFacTrainNowRange,UI,Menu,,,,At the range now: {0}.
 scUiFacTrainDo,UI,Menu,,,,Assign
@@ -1747,6 +1754,7 @@ scUiFacPickTrainRange,UI,Menu,,,,Pick who shoots at the range (pick someone trai
 scUiFacTrainWhat,UI,Menu,,,,What should {0} train?
 scUiFacGymAssignAbout,UI,Menu,,,,"Assign: a resident trains on a free piece for {0} real minutes - Fighting on the weights, Cardio on a treadmill - for {1}/{2}/{3} XP by gym level (an early end pays what was done). Pick them again to stop."
 scUiFacRangeAssignAbout,UI,Menu,,,,"Assign: a resident with a firearm takes {0} Ammo bundles and fires them in strings of {1}, walking up to the target after each. All rounds fired pay {2}/{3}/{4} Shooting XP by range level; rounds never handed out go back to the stockpile. Pick them again to stop."
+scUiFacRangeBowAbout,UI,Menu,,,,"With a bow or crossbow, a resident takes {0} Ammo bundle(s) and trains for {1} real minutes in strings of {2} arrows, collecting them at the target after each. Lost arrows are replaced free. The whole session pays the same Shooting XP; an early stop pays for the minutes trained and gives back the unused share."
 scUiFacRadio,UI,Menu,,,,Radio station
 scUiFacRadioNone,UI,Menu,,,,None
 scUiFacRadioOn,UI,Menu,,,,Powered

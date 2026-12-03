@@ -1950,17 +1950,18 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round FA3b: no fight, a target practice bout (ScRangePractice) and not her firearm in her hand - her pair's gun through
         /// 0-XNPCCore's own equip (DrawGun), the hand clock allowing, as HOLD's draw does. A bow, a crossbow or a launcher is no
-        /// practice gun. True when it swapped. Counted.
+        /// practice gun - round AR1: except a bow or crossbow for a bow string (ScRangePractice.PracticeFits). True when it swapped.
+        /// Counted.
         /// </summary>
         private static bool PracticeDraw(AvatarSdcsNpcController c, EntityAlive e, Watch st, float now)
         {
             if (!ScRangePractice.Practicing(e.entityId) || CurrentTarget(e) != null) return false;
             ItemValue held = e.inventory.holdingItemItemValue;
-            if (held != null && !held.IsEmpty() && ScRangePractice.Firearm(held.ItemClass)) return false;
+            if (held != null && !held.IsEmpty() && ScRangePractice.PracticeFits(e.entityId, held.ItemClass)) return false;
             Loadout l = ScLoadout.Current(e);
             if (l == null || !l.HasRanged || now < st.GunBackoffUntil) return false;
             ItemClass gun = ItemClass.GetItemClass(l.Ranged, true);
-            if (!ScRangePractice.Firearm(gun) || ScAmmo.Rounds(e, gun) <= 0) return false;
+            if (!ScRangePractice.PracticeFits(e.entityId, gun) || ScAmmo.Rounds(e, gun) <= 0) return false;
             if (!ScPosture.HandClockAllows(e, now)) { ScPosture.NoteHeld(e); return false; }
             bool heldMelee = !string.IsNullOrEmpty(l.Melee) && string.Equals(HeldItemName(e), l.Melee, StringComparison.OrdinalIgnoreCase);
             if (!DrawGun(c, e, l, st, now)) return false;

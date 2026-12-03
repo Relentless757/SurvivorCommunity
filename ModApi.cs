@@ -203,6 +203,8 @@ namespace SurvivorCommunity
                     ScRunnerCall.Reset();                    // round 29b: no runner's call for help (or its marker) into the next world
                     XUiC_ScHudMove.DropRequest();            // round HM1 (fix round): a waiting sc ui move never opens in the next world
                     try { XUiC_ScFacilityArea.DropDraft(); } catch (Exception e) { ScLog.Once("area-editor-drop", e); }   // round BX1: no draft or outline into the next world
+                    // round AR1: practice arrows still out go without an item drop (the world's projectiles go with it)
+                    try { ScRangePractice.DespawnAllArrows(); } catch (Exception e) { ScLog.Once("practice-arrows-shutdown", e); }
 #endif
                     // round 30 review M2: streamer names on bodies the save will not keep go back to the list, before the last save
                     ScStreamerNames.OnWorldShuttingDown();

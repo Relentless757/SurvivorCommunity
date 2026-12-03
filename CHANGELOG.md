@@ -98,6 +98,12 @@
   range's level. A trainee takes no orders until she is done or you stop her (pick her again). She trains by day and by
   night; a fight or an enemy near pauses her, and getting hurt or sick ends it, paid for what was done. Rounds never handed
   to her go back to the stockpile (section 4, Training on assignment).
+- **Bows and crossbows at the range:** Assign on the Range row now takes a resident with a bow or a crossbow and plain
+  arrows or bolts (still not a launcher). 1 Ammo bundle pays for a 15-minute session; she is handed 10 arrows from it,
+  fires them as a string, walks up to the target, gathers her arrows, reacts to her score and walks back for the next.
+  Lost or broken arrows are replaced free and any she leaves lying despawn. The whole session pays the same 45, 70 or 90
+  Shooting XP as the firearm assignment; stopping her early pays for the minutes trained and gives back the unused share
+  of the bundle. Automatic daily bouts stay firearms only (section 4, Training on assignment).
 - **Fitness and Firearms Instructor** now roll for new survivors like Construction or Recon, and they work: a trainer or an
   instructor at home makes the gym's or the range's training a tenth more per star. **Brawler** and **Gun Nut** no longer say
   "coming later" (Firearms Instructor and Gun Nut say it again only if `RangePractice` is switched off while

@@ -268,6 +268,9 @@ namespace SurvivorCommunity
             int stars = Stars(e, out source);
             EntityAlive t = AimedAt(e, direction);
             float distance = t != null ? (t.getHeadPosition() - e.getHeadPosition()).magnitude : -1f;
+#if SC_V34
+            if (t == null) distance = ScRangePractice.AimDistance(e);     // round AR1: a practice arrow - the distance to the target, as Aim's
+#endif
             launched++;
             return Cone(e, direction, ErrorTan(stars, distance) * ScTraitEffects.AimMult(e));   // round m1t: Steady Hands x0.8
         }
