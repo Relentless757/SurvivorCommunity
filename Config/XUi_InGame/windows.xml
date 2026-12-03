@@ -1033,7 +1033,7 @@
 							</rect>
 							<rect depth="1" pos="0,0" width="560" height="696" visible="{facareavisible}">
 								<button depth="2" name="btnFacArea" pos="386,-578" width="150" height="24" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip_key="scUiFacEditAreaTip"/>
-								<label depth="4" pos="386,-583" width="150" height="19" font_size="13" text_key="scUiFacEditArea" color="226,220,208,255" justify="center" upper_case="true"/>
+								<label depth="4" pos="386,-583" width="150" height="19" font_size="13" text_key="scUiFacEditArea" color="{facareacolor}" justify="center" upper_case="true"/>
 							</rect>
 							<rect depth="1" pos="0,0" width="560" height="696" visible="{facdo1visible}">
 								<button depth="2" name="btnFacDo1" pos="24,-606" width="165" height="40" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
@@ -2509,7 +2509,7 @@
 							<rect depth="1" pos="0,0" width="560" height="696" visible="{facareavisible}">
 								<button depth="2" name="btnFacArea" pos="386,-578" width="150" height="24" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip_key="scUiFacEditAreaTip"/>
 								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="386,-578" width="150" height="24"/>
-								<label depth="4" pos="386,-583" width="150" height="19" font_size="13" text_key="scUiFacEditArea" color="255,255,255,255" justify="center" upper_case="true"/>
+								<label depth="4" pos="386,-583" width="150" height="19" font_size="13" text_key="scUiFacEditArea" color="{facareacolor}" justify="center" upper_case="true"/>
 							</rect>
 							<rect depth="1" pos="0,0" width="560" height="696" visible="{facdo1visible}">
 								<button depth="2" name="btnFacDo1" pos="24,-606" width="165" height="40" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>

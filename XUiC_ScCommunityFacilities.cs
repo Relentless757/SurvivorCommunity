@@ -45,7 +45,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round BX1: Edit area - the selected boxed facility's area editor (XUiC_ScFacilityArea.Begin, on this machine: no server
-        /// call until the editor's preview or save). The community window closes first; a reason (not in the home zone) shows here.
+        /// call until the editor's preview or save). The community window closes first; a reason (no Owner access, not in the home
+        /// zone) shows here.
         /// </summary>
         private void OnFacilityArea()
         {
@@ -55,6 +56,14 @@ namespace SurvivorCommunity
                 if (sel == null || !FacilityAreaShown(sel)) return;
                 EntityPlayerLocal p = Player;
                 if (p == null) return;
+                if (FacilityAreaGated)
+                {
+                    // review fix 11: the op is Owner access, as the Owner-access facility actions (dim, and the server's reason)
+                    p.PlayOneShot("ui_denied");
+                    facMessage = Localization.Get("scActionDenied");
+                    RefreshBindings();
+                    return;
+                }
                 if (!ScZone.Contains(p.GetBlockPosition())) { facMessage = Localization.Get("scFacAreaNotHome"); RefreshBindings(); return; }
                 Close();
                 string why;
@@ -71,6 +80,12 @@ namespace SurvivorCommunity
         {
             return e != null && ScRegistry.Ready && ScRegistry.Community.HasHome && ScFacilityArea.Boxed(ScFacilityKinds.Def(e.Key));
         }
+
+        /// <summary>
+        /// Review fix 11: this player may not save an area (the op facility.area is Owner access: the community's owner or an admin
+        /// on a server where the owner decides) - Edit area shows dim, as the Owner-access facility actions do, and says why.
+        /// </summary>
+        private bool FacilityAreaGated { get { return view.Gated; } }
 
         /// <summary>OnOpen: no message, no pick, the first page (the selection is kept).</summary>
         private void ResetFacilities()
@@ -239,7 +254,7 @@ namespace SurvivorCommunity
         /// <summary>
         /// tabfacilities, facilitycount, facsummary, the rows fac&lt;1..8&gt;&lt;visible|selected|name|icon|status|statuscolor&gt;,
         /// the pager, and the detail: facname, facicon, facsub, facabout, facfact&lt;1..4&gt;[label|color|visible],
-        /// facdo&lt;1..3&gt;&lt;label|color|visible&gt;, facactionsvisible, facmessage; round BX1: facareavisible.
+        /// facdo&lt;1..3&gt;&lt;label|color|visible&gt;, facactionsvisible, facmessage; round BX1: facareavisible, facareacolor.
         /// </summary>
         private bool FacilityBinding(string name, ref string value)
         {
@@ -270,6 +285,7 @@ namespace SurvivorCommunity
                 case "facactionsvisible": value = (sel != null && sel.Actions.Count > 0).ToString(); return true;
                 case "facmessage": value = facMessage ?? ""; return true;
                 case "facareavisible": value = FacilityAreaShown(sel).ToString(); return true;        // round BX1: Edit area
+                case "facareacolor": value = FacilityAreaGated ? ScFacilityTab.Off : ScFacilityTab.Body; return true;     // review fix 11: dim without Owner access
             }
             // the rows: fac<1..8><field>
             if (name.Length > 4 && name[3] >= '1' && name[3] <= '0' + FacilitySlots)

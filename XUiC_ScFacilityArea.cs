@@ -44,7 +44,10 @@ namespace SurvivorCommunity
         private static bool previewDue, noAnchor;
         private static float previewAt;
         private static int previewToken;
+        private static int saveToken;           // review fix 2: a save's own token (a preview never moves it, so it never drops a save's reply)
         private static bool busy;               // a save or reset is on its way
+        private static string saveWarn = "";    // a save's refusal, shown until the next change (a preview's answer does not hide it)
+        private static bool startCropped;       // review fix 4: the start was cut to the caps or the zone, so it is not the default as it stands
         private static int version;             // the window refreshes its bindings when this moves
 
         private ScWindowMover mover;
@@ -152,6 +155,7 @@ namespace SurvivorCommunity
             if (!next.Equals(draft))
             {
                 draft = next;
+                saveWarn = "";
                 AskPreview();
             }
             version++;
@@ -165,24 +169,35 @@ namespace SurvivorCommunity
             CloseWindow();
         }
 
+        /// <summary>
+        /// Done (mode 0) or Reset (mode 1). Review fix 2: a save has its own token, and no preview goes while it is on its way (the
+        /// due one is dropped here and asked again after a refusal), so a debounced preview can never drop the save's reply. Review
+        /// fix 3: a client puts the reply's counter and box into its facbox= copy at once (ScFacilityArea.ApplyReply).
+        /// </summary>
         private void Save(int mode)
         {
             if (!open || busy) return;
             busy = true;
-            warnLine = "";
+            bool previewWasDue = previewDue;
+            previewDue = false;
+            previewToken++;                        // a preview on its way never writes over the outcome
+            saveWarn = "";
             version++;
             string id = draftId;
-            int token = ++previewToken;            // a late preview never writes over the outcome
+            int token = ++saveToken;
             ScActions.Request(ScFacilityArea.Op, new[] { mode, draft.X1, draft.Y1, draft.Z1, draft.X2, draft.Y2, draft.Z2, draftSeen }, new[] { id }, r =>
             {
+                // the server's counter moved even when this draft was dropped meanwhile: a client's copy follows it at once
+                if (r.Ok && ScMirror.Active && ScRegistry.Ready) ScFacilityArea.ApplyReply(ScRegistry.Community, id, mode, r);
+                if (token != saveToken) return;  // the draft was dropped (Drop moves the token on) or another began
                 busy = false;
                 version++;
-                if (!open || draftId != id || token != previewToken) return;
+                if (!open || draftId != id) return;
                 if (r.Ok)
                 {
                     EntityPlayerLocal p = draftPlayer;
                     End(true);
-                    ScCommunity.Tell(p, r.Text, "");
+                    ScCommunity.Tell(p, ScFacilityArea.DoneText(id, r), "");     // review fix 10: formatted here, in this player's language
                     return;
                 }
                 if (r.Message == "scFacAreaChanged")
@@ -192,7 +207,8 @@ namespace SurvivorCommunity
                     ScCommunity.Tell(p, r.Text, "ui_denied");
                     return;
                 }
-                warnLine = r.Text;
+                saveWarn = r.Text;
+                if (previewWasDue) AskPreview();  // the draft's preview the save held back
             });
         }
 
@@ -240,20 +256,26 @@ namespace SurvivorCommunity
             {
                 Community c = ScRegistry.Community;
                 FacBox start;
-                if (!ScFacilityArea.TryCustom(c, d, out start))
+                // the area set by hand (facbox=); else, a client right after its own Reset, the square the server answered with
+                // (review fix 3: faclv= may still show the old area); else the default square (faclv=; one still marked as set by
+                // hand is a client's copy from before a reset: not the default); else a square at the feet
+                if (!ScFacilityArea.TryCustom(c, d, out start) && !ScFacilityArea.TryResetHint(c, d, out start))
                 {
                     FacState s = ScFacilityKinds.State(d.Id);
-                    start = s.HasSite ? s.Box : FacBox.Around(feet, d.Radius(), d.Span());
+                    start = s.HasSite && !s.Custom ? s.Box : FacBox.Around(feet, d.Radius(), d.Span());
                 }
                 draft = ScFacilityArea.LimitToZone(start);
+                startCropped = !draft.Equals(start);       // review fix 4: then the state line says "changed", not "default"
                 draftId = d.Id;
                 draftSeen = ScFacilityArea.Edits(c, d.Id);
                 draftPlayer = player;
                 lastSide = -1;
                 previewLine = Localization.Get("scFacAreaChecking");
                 warnLine = "";
+                saveWarn = "";
                 noAnchor = false;
                 busy = false;
+                saveToken++;                               // a save of an older draft still on its way changes nothing here
                 open = true;
                 AskPreview();
             }
@@ -261,6 +283,7 @@ namespace SurvivorCommunity
             version++;
             if (!wm.IsWindowOpen(GroupName)) wm.Open(GroupName, true);
             if (wm.IsWindowOpen(GroupName)) return true;
+            Drop();                                        // review fix 9: no window, so no draft and no outline left behind
             why = Localization.Get("scFacAreaCannot");
             return false;
         }
@@ -274,7 +297,9 @@ namespace SurvivorCommunity
             lastSide = -1;
             previewDue = false;
             previewToken++;
+            saveToken++;            // review fix 2: a save on its way changes nothing here when it answers
             busy = false;
+            saveWarn = "";
             version++;
         }
 
@@ -295,7 +320,7 @@ namespace SurvivorCommunity
         private static void SendPreview()
         {
             previewDue = false;
-            if (!open) return;
+            if (!open || busy) return;          // review fix 2: never while a save is on its way
             string id = draftId;
             int token = ++previewToken;
             FacDef d = ScFacilityKinds.Def(id);
@@ -330,7 +355,7 @@ namespace SurvivorCommunity
                 if (why != null && p != null) ScCommunity.Tell(p, Localization.Get(why), "");
                 return;
             }
-            if (previewDue && Time.unscaledTime >= previewAt) SendPreview();
+            if (previewDue && !busy && Time.unscaledTime >= previewAt) SendPreview();     // review fix 2: not while a save is on its way
             ScAreaOutline.Show(draft, lastSide);
         }
 
@@ -349,8 +374,8 @@ namespace SurvivorCommunity
                 case "scfasize": _value = open ? ScFacilityArea.SizeText(draft) : ""; return true;
                 case "scfastate": _value = open ? StateLine() : ""; return true;
                 case "scfapreview": _value = open ? previewLine : ""; return true;
-                case "scfawarn": _value = open ? (busy ? Localization.Get("scFacAreaSaving") : warnLine) : ""; return true;
-                case "scfawarnvisible": _value = (open && (busy || warnLine.Length > 0)) ? "true" : "false"; return true;
+                case "scfawarn": _value = open ? (busy ? Localization.Get("scFacAreaSaving") : saveWarn.Length > 0 ? saveWarn : warnLine) : ""; return true;
+                case "scfawarnvisible": _value = (open && (busy || saveWarn.Length > 0 || warnLine.Length > 0)) ? "true" : "false"; return true;
             }
             // scfaside<0..5>color: the side changed last in amber
             if (_bindingName != null && _bindingName.StartsWith("scfaside", StringComparison.Ordinal) && _bindingName.Length == 14 && _bindingName.EndsWith("color", StringComparison.Ordinal))
@@ -362,15 +387,24 @@ namespace SurvivorCommunity
             return base.GetBindingValueInternal(ref _value, _bindingName);
         }
 
-        /// <summary>"Saved area", "Default area (none set yet)" or "Changed: not saved yet".</summary>
+        /// <summary>
+        /// "Saved area", "Default area (none set yet)" or "Changed: not saved yet". Review fix 4: a default square cut to the caps or
+        /// the zone at the start is a change (Done saves the smaller box), so it says so from the first frame.
+        /// </summary>
         private static string StateLine()
         {
             FacDef d = ScFacilityKinds.Def(draftId);
             FacBox saved = default(FacBox);
             bool custom = ScRegistry.Ready && ScFacilityArea.TryCustom(ScRegistry.Community, d, out saved);
-            if (custom && saved.Equals(draft)) return Localization.Get("scFacAreaStateSaved");
-            if (!custom && lastSide < 0) return Localization.Get("scFacAreaStateDefault");
-            return Localization.Get("scFacAreaStateDraft");
+            return Localization.Get(StateKey(custom, custom && saved.Equals(draft), lastSide, startCropped));
+        }
+
+        /// <summary>StateLine's key (pure: the harness checks it).</summary>
+        internal static string StateKey(bool custom, bool sameAsSaved, int lastSide, bool startCropped)
+        {
+            if (custom && sameAsSaved) return "scFacAreaStateSaved";
+            if (!custom && lastSide < 0 && !startCropped) return "scFacAreaStateDefault";
+            return "scFacAreaStateDraft";
         }
     }
 }

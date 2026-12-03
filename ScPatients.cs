@@ -458,7 +458,7 @@ namespace SurvivorCommunity
         {
             foes.Clear();
             FacState s = ScFacilityKinds.State(ScInfirmary.Id);
-            if (s == null || !s.HasSite) return;
+            if (s == null || !s.Anchored) return;          // round BX1 (review fix 1): as SiteBeds
             FacDef d = ScFacilityKinds.Def(ScInfirmary.Id);
             Bounds around;
             if (s.Custom)

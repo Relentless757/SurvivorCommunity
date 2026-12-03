@@ -124,9 +124,12 @@ namespace SurvivorCommunity
         {
             var sb = new StringBuilder();
             if (!s.HasSite) sb.Append(L("scUiFacInfNextCabinet"));
+            else if (s.Custom && !s.AnchorIn) sb.Append(ScFacilityArea.NeedsAnchorText(ScFacilityKinds.Def(Infirmary))).Append('.');   // review fix 5: an area set by hand with no cabinet
             else if (s.Allowed < Math.Max(1, bought))
             {
-                List<string> miss = ScInfirmary.MissingFor(Math.Max(1, bought), Math.Max(1, At(s.In, ScInfirmary.SlotCabinet)), At(s.In, ScInfirmary.SlotBed),
+                // round BX1: an area set by hand counts its own cabinets; the square always has its anchor
+                int cabinets = s.Custom ? At(s.In, ScInfirmary.SlotCabinet) : Math.Max(1, At(s.In, ScInfirmary.SlotCabinet));
+                List<string> miss = ScInfirmary.MissingFor(Math.Max(1, bought), cabinets, At(s.In, ScInfirmary.SlotBed),
                                                            At(s.In, ScInfirmary.SlotIv), At(s.In, ScInfirmary.SlotSink), At(s.In, ScInfirmary.SlotXRay),
                                                            At(s.OffIn, ScInfirmary.SlotXRay), ScConfig.InfirmaryLevelBeds, ScConfig.InfirmaryIvFromLevel,
                                                            ScConfig.InfirmarySinkFromLevel, ScConfig.InfirmaryXRayFromLevel);

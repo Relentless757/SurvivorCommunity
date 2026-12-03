@@ -88,6 +88,11 @@ namespace SurvivorCommunity
         public FacBox Box;
         public bool Custom;
         public int Edits;
+        /// <summary>
+        /// Review fix 3, a client only: its own Reset just went through and Box holds the default square the server answered with,
+        /// until the next facbox= replaces the entry (Parse makes new ones). Never written (Write: '-').
+        /// </summary>
+        public bool ResetHint;
     }
 
     /// <summary>
@@ -145,7 +150,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// A box inside the zone's bounding rectangle (inclusive) and the world's height, at most maxSide across each horizontal way
-        /// and maxHeight tall (each at least 1; an oversized side keeps its min corner). Never less than 1 cell each way. Pure.
+        /// and maxHeight tall (each at least 1). An oversized way is cut around the box's own center (review fix 4: the default
+        /// square's anchor is its center, so it stays inside), then slid back inside the zone. Never less than 1 cell each way. Pure.
         /// </summary>
         public static FacBox Limit(FacBox b, int xMin, int xMax, int zMin, int zMax, int maxSide, int maxHeight)
         {
@@ -156,10 +162,24 @@ namespace SurvivorCommunity
             int x1 = Clamp(b.X1, xMin, xMax), x2 = Clamp(b.X2, xMin, xMax);
             int z1 = Clamp(b.Z1, zMin, zMax), z2 = Clamp(b.Z2, zMin, zMax);
             int y1 = Clamp(b.Y1, WorldMinY, WorldMaxY), y2 = Clamp(b.Y2, WorldMinY, WorldMaxY);
-            if (x2 - x1 + 1 > maxSide) x2 = x1 + maxSide - 1;
-            if (z2 - z1 + 1 > maxSide) z2 = z1 + maxSide - 1;
-            if (y2 - y1 + 1 > maxHeight) y2 = y1 + maxHeight - 1;
+            Cut(ref x1, ref x2, (b.X1 + b.X2) >> 1, maxSide);
+            Cut(ref z1, ref z2, (b.Z1 + b.Z2) >> 1, maxSide);
+            Cut(ref y1, ref y2, (b.Y1 + b.Y2) >> 1, maxHeight);
             return new FacBox(x1, y1, z1, x2, y2, z2);
+        }
+
+        /// <summary>
+        /// One way of Limit: lo..hi (already inside the zone) cut to max cells around center (the box's center before the zone cut),
+        /// slid back inside lo..hi when the cut pokes out. A center inside lo..hi stays inside the cut.
+        /// </summary>
+        private static void Cut(ref int lo, ref int hi, int center, int max)
+        {
+            if (hi - lo + 1 <= max) return;
+            int a = center - max / 2, z = a + max - 1;
+            if (z > hi) { z = hi; a = hi - max + 1; }
+            if (a < lo) { a = lo; z = lo + max - 1; }
+            lo = a;
+            hi = z;
         }
 
         /// <summary>
@@ -208,8 +228,9 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Saves box as id's area in c (one more edit) and drops the worked-out states, so the next Derive works every facility out
-        /// afresh with no "rise, not fall" hold from the old area (decision 92). Pure but for c; the caller saves.
+        /// Saves box as id's area in c (one more edit) and drops id's worked-out state, so the next Derive works it out afresh with
+        /// no "rise, not fall" hold from the old area (decision 92); the other facilities keep theirs (review fix 7). Pure but for
+        /// c; the caller saves.
         /// </summary>
         public static void Set(Community c, string id, FacBox box)
         {
@@ -217,7 +238,7 @@ namespace SurvivorCommunity
             a.Box = box;
             a.Custom = true;
             a.Edits++;
-            Invalidate(c);
+            Invalidate(c, id);
         }
 
         /// <summary>Reset: id's area back to the default square (one more edit; the counter stays). The caller saves.</summary>
@@ -227,25 +248,31 @@ namespace SurvivorCommunity
             a.Custom = false;
             a.Box = default(FacBox);
             a.Edits++;
-            Invalidate(c);
+            Invalidate(c, id);
         }
 
-        /// <summary>ScFacilityKinds.ForgetHome: the old home's areas go (each counts as an edit, so an editor open over the move is refused).</summary>
-        internal static void ForgetAll(Community c)
+        /// <summary>
+        /// ScFacilityKinds.ForgetHome: the old home's areas go. moved (a home before this one, review fix 8): every bounded
+        /// facility's counter moves on, the default squares' too, so any editor open over the move is refused (scFacAreaChanged);
+        /// the first home ever only drops the areas set by hand (none on a new save), so facbox= stays empty.
+        /// </summary>
+        internal static void ForgetAll(Community c, bool moved)
         {
             if (c == null || c.FacBoxes == null) return;
+            if (moved) foreach (FacDef d in ScFacilityKinds.Defs) if (Boxed(d)) Entry(c, d.Id);
             foreach (FacArea a in c.FacBoxes.Values)
             {
-                if (a == null || !a.Custom) continue;
+                if (a == null || (!moved && !a.Custom)) continue;
                 a.Custom = false;
                 a.Box = default(FacBox);
                 a.Edits++;
             }
         }
 
-        private static void Invalidate(Community c)
+        /// <summary>Review fix 7: only the edited facility's held state goes ("rise, not fall" skipped once for it); the others keep theirs.</summary>
+        private static void Invalidate(Community c, string id)
         {
-            c.FacStates = null;       // no held state from the old area ("rise, not fall" skipped once)
+            if (c.FacStates != null) c.FacStates.Remove(id);
             c.FacDirty = true;
         }
 
@@ -292,7 +319,55 @@ namespace SurvivorCommunity
             reply.SetHint("edits", Edits(c, d.Id));
             reply.SetHint("box", s.HasSite ? s.Box.Text() : "");
             ScLog.Out("facility area: " + d.Id + (mode == ModeReset ? " back to its default square" : " set to " + Describe(draft)) + " (edit " + Edits(c, d.Id) + ") - the site now allows level " + s.Allowed);
-            reply.Done(string.Format(Localization.Get(mode == ModeReset ? "scFacAreaResetDone" : "scFacAreaSaved"), ScFacilityKinds.Name(d.Id)));
+            reply.Done(mode == ModeReset ? "scFacAreaResetDone" : "scFacAreaSaved");     // review fix 10: the key; the asker formats it (DoneText)
+        }
+
+        /// <summary>
+        /// Review fix 10: a save's or reset's "Saved the Kitchen's area." on the machine that asked, in its own language (the op
+        /// sends the key; the facility's name is the asker's too). A refusal: its reason.
+        /// </summary>
+        public static string DoneText(string id, ScActionReply r)
+        {
+            if (r == null) return "";
+            if (!r.Ok) return r.Text;
+            return string.Format(r.Text, ScFacilityKinds.Name(id));
+        }
+
+        /// <summary>
+        /// Review fix 3, a client after its save or reset went through: the reply's counter and box into its facbox= copy at once,
+        /// so an editor opened again before the server's next facbox= arrives starts from the new area and counter (a newer
+        /// facbox= replaces it as usual). The host has the real entry already. Returns whether it changed the entry.
+        /// </summary>
+        public static bool ApplyReply(Community c, string id, int mode, ScActionReply r)
+        {
+            if (c == null || c.FacBoxes == null || r == null || !r.Ok || !CleanId(id)) return false;
+            if (mode != ModeSave && mode != ModeReset) return false;
+            int edits = r.HintInt("edits", -1);
+            if (edits < 0) return false;
+            FacArea a = Entry(c, id);
+            if (a.Edits > edits) return false;                 // a newer facbox= came first
+            a.Edits = edits;
+            FacBox box;
+            bool hasBox = FacBox.TryParse(r.HintStr("box"), out box);
+            if (mode == ModeSave)
+            {
+                if (hasBox) { a.Box = box; a.Custom = true; a.ResetHint = false; }
+                return true;
+            }
+            a.Custom = false;                                  // reset: the default square, as the server worked it out (none: no anchor)
+            a.Box = hasBox ? box : default(FacBox);
+            a.ResetHint = hasBox;
+            return true;
+        }
+
+        /// <summary>A client right after its own Reset (ApplyReply): the default square the server answered with; false otherwise.</summary>
+        public static bool TryResetHint(Community c, FacDef d, out FacBox box)
+        {
+            box = default(FacBox);
+            FacArea a;
+            if (c == null || c.FacBoxes == null || d == null || !c.FacBoxes.TryGetValue(d.Id, out a) || a == null || a.Custom || !a.ResetHint) return false;
+            box = a.Box;
+            return true;
         }
 
         /// <summary>The draft worked out over the pieces now, into the reply's hints (the op's preview). Changes nothing.</summary>

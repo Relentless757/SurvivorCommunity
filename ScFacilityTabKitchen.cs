@@ -110,6 +110,7 @@ namespace SurvivorCommunity
             int stoves = At(s.In, 0), fridges = At(s.In, 1);
             var sb = new StringBuilder();
             if (!s.HasSite) sb.Append(L("scUiFacKitchenNextStove"));
+            else if (s.Custom && !s.AnchorIn) sb.Append(ScFacilityArea.NeedsAnchorText(ScFacilityKinds.Def(Kitchen))).Append('.');   // review fix 5: an area set by hand with no stove
             else if (s.Allowed < Math.Max(1, bought))
             {
                 int want = Math.Max(1, bought);

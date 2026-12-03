@@ -758,7 +758,8 @@ def facility_detail():
           # round BX1: Edit area (XUiC_ScCommunity.OnFacilityArea opens XUiC_ScFacilityArea)
           '<rect depth="1" pos="0,0" width="%d" height="%d" visible="{facareavisible}">' % (DET_W, PAN_H),
           "\t" + button("btnFacArea", 24 + tw - FAC_AREA_W, -FAC_AREA_Y, FAC_AREA_W, FAC_AREA_H, extra='tooltip_key="scUiFacEditAreaTip"'),
-          "\t" + centred(24 + tw - FAC_AREA_W, -FAC_AREA_Y, FAC_AREA_W, FAC_AREA_H, 13, BODY, key="scUiFacEditArea",
+          # review fix 11: dim without Owner access (facareacolor), as the Owner-access actions' facdo<k>color
+          "\t" + centred(24 + tw - FAC_AREA_W, -FAC_AREA_Y, FAC_AREA_W, FAC_AREA_H, 13, "{facareacolor}", key="scUiFacEditArea",
                          extra='justify="center" upper_case="true"'),
           "</rect>"]
     bw = (tw - 8 * (FAC_ACTIONS - 1)) // FAC_ACTIONS

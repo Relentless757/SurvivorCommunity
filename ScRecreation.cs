@@ -79,7 +79,7 @@ namespace SurvivorCommunity
         /// <summary>
         /// Server: the consoles and pool tables in the Lounge's site (its area, round BX1: set by hand, else its anchor, its Radius sideways and Span up or down), the
         /// consoles of those within GameNightTvDistance (sideways and up or down) of a TV in the site that the last scan saw lit,
-        /// and the game boxes in the base's containers. All zero with no Lounge site.
+        /// and the game boxes in the base's containers. All zero with no Lounge site (or an area set by hand with no seat inside).
         /// </summary>
         internal static int[] Extras()
         {
@@ -88,7 +88,7 @@ namespace SurvivorCommunity
             FacState lounge = ScFacilityKinds.State(ScLounge.Id);
             FacDef ld = ScFacilityKinds.Def(ScLounge.Id);
             FacKind tv = ScFacilityKinds.Kind(ScFacilityKinds.KindTv);
-            if (lounge.HasSite && ld != null && tv != null)
+            if (lounge.Anchored && ld != null && tv != null)      // round BX1 (review fix 1): an area set by hand with no seat is no room
                 n = CountPieces(ScFacilityKinds.AllPieces(c),     // the scan's own lit bits: never Lights out's hold
                                 lounge.Box, ScConfig.GameNightTvDistance, tv.Index, kConsole, kPool);    // round BX1: the Lounge's area
             return new[] { n[0], n[1], n[2], c.RecCardBoxes };
@@ -263,7 +263,7 @@ namespace SurvivorCommunity
             if (id == Game)
             {
                 if (home < ScConfig.RecreationMinResidents) return string.Format(Localization.Get("scRecFewHome"), name, ScConfig.RecreationMinResidents, home);
-                if (!lounge.HasSite) return string.Format(Localization.Get("scRecNeedLounge"), name);
+                if (!lounge.Anchored) return string.Format(Localization.Get("scRecNeedLounge"), name);     // round BX1 (review fix 1)
                 if (Fact(f, XConsoles) <= 0) return Localization.Get("scRecGameNoConsole");
                 if (Fact(f, XConsolesReady) <= 0) return string.Format(Localization.Get("scRecGameNoTv"), ScConfig.GameNightTvDistance);
                 return null;
@@ -272,7 +272,7 @@ namespace SurvivorCommunity
             {
                 int up = UpAtHome().Count;          // a downed resident does not play
                 if (up < PoolNeed) return string.Format(Localization.Get("scRecFewHome"), name, PoolNeed, up);
-                if (!lounge.HasSite) return string.Format(Localization.Get("scRecNeedLounge"), name);
+                if (!lounge.Anchored) return string.Format(Localization.Get("scRecNeedLounge"), name);     // round BX1 (review fix 1)
                 if (Fact(f, XTables) <= 0) return Localization.Get("scRecPoolNoTable");
                 return null;
             }

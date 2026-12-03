@@ -749,7 +749,7 @@ namespace SurvivorCommunity
                 if (!ScRegistry.Loaded || ScMirror.Active) return o;
                 FacDef d = ScFacilityKinds.Def(Id);
                 FacState s = ScFacilityKinds.State(Id);
-                if (d == null || !s.HasSite) return o;
+                if (d == null || !s.Anchored) return o;               // round BX1 (review fix 1): an area set by hand with no cabinet has no beds
                 foreach (FacPiece f in ScFacilityKinds.AllPieces(ScRegistry.Community))
                     if (f.Kind == bedKind && s.Box.Contains(f.X, f.Y, f.Z)) o.Add(f);          // round BX1: the Infirmary's area
             }

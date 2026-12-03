@@ -140,6 +140,12 @@ namespace SurvivorCommunity
         public bool Custom;
         /// <summary>Round BX1: a piece of an anchor kind lies in the site (counted or not). False: an area set by hand with none (level 0).</summary>
         public bool AnchorIn;
+        /// <summary>
+        /// Round BX1 (review fix 1): a site with its anchor - the default square always (it is built around one), an area set by hand
+        /// only with an anchor piece inside. An area set by hand is a site even with none (level 0, so the checklist and the tab can
+        /// name the anchor it needs); what needs a room (Recreation's game night, pool and counts, the Infirmary's beds) asks this.
+        /// </summary>
+        public bool Anchored { get { return HasSite && (!Custom || AnchorIn); } }
 
         public int OutTotal { get { int n = 0; foreach (int v in Out) n += v; return n; } }
         public int OffTotal { get { int n = 0; foreach (int v in Off) n += v; return n; } }
@@ -494,7 +500,7 @@ namespace SurvivorCommunity
         {
             foreach (List<FacPiece> l in c.FacPieces.Values) ScKitchen.Unstamp(ScKitchen.LeftStoves(l, null));   // round KS1 (review fix minor 1)
             c.FacPieces.Clear();
-            ScFacilityArea.ForgetAll(c);                 // round BX1: the old home's areas go with its pieces
+            ScFacilityArea.ForgetAll(c, c.HasScanHome);  // round BX1: the old home's areas go with its pieces (review fix 8: a move moves every counter on)
             c.FacStates = null;
             c.FacDirty = true;
             c.LatrinePits = 0;

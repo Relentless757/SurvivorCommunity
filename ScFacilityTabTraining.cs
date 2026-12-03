@@ -84,6 +84,7 @@ namespace SurvivorCommunity
             int[] steps = ScConfig.GymLevelPieces;
             var sb = new StringBuilder();
             if (!s.HasSite) sb.Append(L("scUiFacGymNextFirst"));
+            else if (s.Custom && !s.AnchorIn) sb.Append(ScFacilityArea.NeedsAnchorText(ScFacilityKinds.Def(Gym))).Append('.');   // review fix 5: an area set by hand with no equipment
             else if (s.Allowed < Math.Max(1, bought))
             {
                 int want = Math.Max(1, bought);
