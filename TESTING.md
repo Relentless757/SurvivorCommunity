@@ -137,6 +137,34 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## The merged build (2026-12-03): rounds IC1, BX1, GY2, AS1 and AR1 ship together
+
+The five rounds below were built and reviewed on their own branches and ship as one build: branch `int9`, DLL @@DLL@@.
+**Protocol 17** (was 16): every machine needs this build. **274** Harmony targets resolve, client and server (none new), so
+the log at the start says `patch verification: all 274 targets patched`. Each round's own build figures in its section
+describe that branch's build, not the shipped one. Where two rounds' steps disagree, the later round wins: AS1's Refusals
+step is replaced by AR1's step 11.
+
+Only the five together do these (a save with a home, a level 3 gym with a weight bar, a bench press and a treadmill, a level
+3 range with two targets with lanes, 4 residents, a firearm and a bow among them, and 3 Ammo bundles):
+- [ ] **Assign inside an area set by hand:** Edit area on the Gym so the treadmill is outside it, Done: the tab says the
+      treadmill is outside its area, and Assign on the Gym offers no Cardio (only Fighting, on the weight bar or the bench
+      press).
+- [ ] **Shrinking the area under her:** start a gym session on the weight bar, then Edit area so the weight bar is outside,
+      Done: within a few seconds "<name> stopped training (the equipment or the range is gone): +N Fighting." (or "nothing
+      earned yet"), paid for the time she spent.
+- [ ] **A target outside the Range's area:** Edit area on the Range so one target is outside: a range assignment (with a
+      firearm, then with a bow) and Target practice only ever use the target inside.
+- [ ] **A Gym area with nothing in it:** Edit area on the Gym and move it away from all the equipment: the window warns
+      "Needs 1 piece of gym equipment inside, or it stays at level 0."; Done: the checklist (standing in it) and the tab say
+      "Needs 1 piece of gym equipment inside its area". Place only a treadmill inside: the gym is level 1.
+- [ ] **The Range's notes fit:** with an area set by hand on the Range, a target without a lane, Target practice used today
+      and a resident training there, open the Range row: its notes read in full, nothing cut off at the bottom (same for the
+      Gym row with an area set by hand and a session running).
+- [ ] **Leaving the world mid-edit with arrows out:** open Edit area on any facility, close it with Look around, and quit to
+      the menu while a bow trainee's arrows are stuck in her target; load again: no outline shows, and no practice arrows lie
+      at the target.
+
 ## Round BX1 (2026-12-03): set a facility's area by hand
 
 Why: the user's decisions 92-96 (the facilities plan; the bounds research): choose which blocks count as a facility instead of
