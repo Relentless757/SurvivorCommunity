@@ -28,25 +28,29 @@ namespace SurvivorCommunity
             Member trainer;
             float mult = ScGym.TrainerMult(out trainer);
             int xp = ScGym.XpAt(level, ScConfig.GymFightingXp);
+            int fight, cardio;
+            ScGym.Split(xp, s.In, out fight, out cardio);                                       // round GY2: by the site's mix
+            string xpText = ScGym.XpText(ScGym.Shown(fight, mult), ScGym.Shown(cardio, mult));
             string tooFar = ScFacilityKinds.CountsText(id, s.Out);
             var e = new FacilityEntry
             {
                 Key = Gym,
                 Name = L("scUiFacGym"),
                 Icon = "ui_game_symbol_muscle",
-                Status = level > 0 ? Fmt("scUiFacGymRow", level, Rounded(xp * mult)) : L(s.HasSite ? "scUiFacGymSmall" : "scUiFacGymNone"),
+                Status = level > 0 ? Fmt("scUiFacGymRow", level, xpText) : L(s.HasSite ? "scUiFacGymSmall" : "scUiFacGymNone"),
                 StatusColor = level > 0 ? Good : s.HasSite ? Warn : Off,
                 Sub = tooFar.Length > 0 ? Fmt("scUiFacTooFar", tooFar) : L("scUiFacGymSub"),
             };
             e.Fact("scUiFacLevel", LevelText(level, bought, top), level > 0 ? (level < bought ? Warn : Body) : bought > 1 ? Warn : Off);
             e.Fact("scUiFacGymPieces", s.OutTotal > 0 ? Fmt("scUiFacPiecesFar", s.InSite, s.OutTotal) : N(s.InSite), s.OutTotal > 0 ? Warn : s.InSite > 0 ? Body : Off);
-            e.Fact("scUiFacGymXp", level > 0 && xp > 0 ? Fmt("scUiFacXpEach", Rounded(xp * mult)) : L("scUiFacLevelNone"), level > 0 && xp > 0 ? Good : Off);
+            e.Fact("scUiFacGymXp", level > 0 && xp > 0 ? Fmt("scUiFacGymXpEach", xpText) : L("scUiFacLevelNone"), level > 0 && xp > 0 ? Good : Off);
             e.Fact("scUiFacTrainer", trainer != null ? Fmt("scUiFacTrainerVal", trainer.Name, trainer.SpecLevel, Mathf01(mult)) : L("scUiFacNobodyHome"),
                    trainer != null ? Body : Off);
 
             var about = new StringBuilder();
             int[] steps = ScConfig.GymLevelPieces, gx = ScConfig.GymFightingXp;
             about.Append(Fmt("scUiFacGymAbout", ScConfig.GymRadius, ScConfig.FacilitySpan, At(steps, 0), At(steps, 1), At(steps, 2)));
+            about.Append('\n').Append(L(ScGym.Slot(s.In, ScGym.SlotBag) > 0 || ScGym.Slot(s.Out, ScGym.SlotBag) > 0 ? "scUiFacGymTrainsBag" : "scUiFacGymTrains"));   // round GY2
             if (tooFar.Length > 0) about.Append('\n').Append(Fmt("scUiFacGymFarAbout", tooFar));
             about.Append('\n').Append(GymNext(s, bought, top, c));
             about.Append('\n').Append(Fmt("scUiFacGymXpAbout", At(gx, 0), At(gx, 1), At(gx, 2), Mathf01(ScConfig.FitnessGymPerStar)));

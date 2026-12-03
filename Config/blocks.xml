@@ -453,11 +453,14 @@
 
 			<!-- round FA3a (2026-12-02), THE GYM AND THE RANGE: two more rows of the Facilities tab, built like the Lounge (a site
 			     of FacilitySpan up or down, the best one counts, levels 2 and 3 bought for FacilityLevelCost with a kit each).
-			     GYM: GymBlocks (name prefixes, minus GymBlocksExclude) are the equipment; any piece anchors the gym, pieces within
-			     GymRadius count, levels 1, 2, 3 need GymLevelPieces pieces. Craft "Gym Equipment" at a workbench (a weight bar, a
-			     bench press or a treadmill). At each day's rollover every resident at home gains GymFightingXp Fighting XP at
-			     levels 1, 2, 3, times 1 + FitnessGymPerStar per star of the best Fitness trainer at home (at most 7), times the
-			     Brawler trait's multiplier. The trainer earns LifeSkillUseXp for each day she trained them.
+			     GYM: the equipment is GymBlocks (strength, trains Fighting), GymCardioBlocks (trains Cardio) and GymBagBlocks
+			     (punching bags, train both half and half; none ships yet) - name prefixes, minus GymBlocksExclude. Any piece
+			     anchors the gym, pieces within GymRadius count, levels 1, 2, 3 need GymLevelPieces pieces of any kind. Craft
+			     "Gym Equipment" at a workbench (a weight bar, a bench press or a treadmill). At each day's rollover every resident
+			     at home gains GymFightingXp XP at levels 1, 2, 3, split between Fighting and Cardio by the gym's mix of equipment
+			     in whole numbers (a weight bar, a bench press and a treadmill at level 3: 4 Fighting, 2 Cardio), times 1 +
+			     FitnessGymPerStar per star of the best Fitness trainer at home (at most 7, both skills), times the Brawler
+			     trait's multiplier (Fighting only). The trainer earns LifeSkillUseXp for each day she trained them.
 			     SPARRING DAY (the Gym row's button, once a day): SparringFood food for +SparringXp Fighting XP (with the trainer's
 			     and Brawler's multipliers) for the SparringMembers residents at home with the lowest Fighting below its top;
 			     SparringNeedsGym: only with a gym of level 1 or more.
@@ -473,7 +476,9 @@
 			     RangeXpNeedsBout: only residents who fired a practice bout that day (round FA3b's target practice, below; with
 			     RangePractice false nobody fires one, so the range gives no Shooting XP); false: everyone at home, with no bout.
 			     GymKit2 / GymKit3 / RangeKit2 / RangeKit3: what buying level 2 / 3 gives (item:count,...; "none": nothing). -->
-			<property name="GymBlocks" value="decoWeightBar,decoTreadmill,decoBenchPress" />
+			<property name="GymBlocks" value="decoWeightBar,decoBenchPress" />
+			<property name="GymCardioBlocks" value="decoTreadmill" />
+			<property name="GymBagBlocks" value="scPunchingBag" />
 			<property name="GymBlocksExclude" value="" />
 			<property name="GymRadius" value="5" />
 			<property name="GymLevelPieces" value="1,2,3" />

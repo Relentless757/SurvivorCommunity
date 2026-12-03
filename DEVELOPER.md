@@ -6223,7 +6223,8 @@ Round FA3a (2026-12-02; `FACILITIES_PLAN.md` sections 2f, 2g and 2h with revisio
 target (272). One new save key, `facday=`.
 
 - **Kinds** (`ScGym.Register`, `ScRange.Register`, from `ScFacilityKinds`' static constructor): `gymgear` (anchor, not
-  powered; `GymBlocks` minus `GymBlocksExclude`: vanilla's weight bar, bench press and treadmill, never the helper) and
+  powered; `GymBlocks` minus `GymBlocksExclude`: vanilla's weight bar, bench press and treadmill, never the helper; round
+  GY2 moved the treadmill to its own kind, `gymcardio`, below) and
   `target` (anchor; `RangeBlocks` minus `RangeBlocksExclude`: the shooting range target and the two posters). Facilities
   `gym` and `range`: bounded (`GymRadius` / `RangeRadius` squares, `FacilitySpan`), `Allowed` = the highest
   `GymLevelPieces` / `RangeLevelTargets` step reached, `MaxLevel` = min(steps, `FacilityLevelCost` + 1), kits `GymKit2/3` and
@@ -6435,6 +6436,43 @@ bout records.
   stamping `WalkFrom`, and `EndWhy`'s order from its IL: `InFight`, `EnemyNear` and `WhyNotShooter` before `Expired`), the
   targets harness (273), and the `utilityai.xml` replay with every installed mod (the action between `ScChat` 3.75 and
   `RoutineWalk` 3.8).
+
+## A skill per gym piece (round GY2)
+
+Round GY2 (2026-12-02; `FACILITIES_PLAN.md` revision 9, decisions 83 and 84). No new Harmony target, no new save key, no
+protocol change of its own (the branch's protocol bump comes with round AS1).
+
+- **Kinds** (`ScGym.Register`): `gymcardio` (`GymCardioBlocks`, default `decoTreadmill`) and `gymbag` (`GymBagBlocks`,
+  default `scPunchingBag`: dormant - no bag block, helper alternate, recipe or model ships yet) beside `gymgear`
+  (`GymBlocks`, now `decoWeightBar,decoBenchPress` in the config and the code default). All three are anchors, not
+  powered, with no `Counts` rule; `GymBlocksExclude` serves all three. They are registered **before** `gymgear`:
+  `KindOf` is first-match, so a config whose `GymBlocks` still lists the treadmill (FA3a's default) still reads it as cardio.
+  Kind indexes are per session (never saved), so the order change is safe.
+- **The facility:** `KindIdx` = { gear, cardio, bag } (`ScGym.SlotStrength` / `SlotCardio` / `SlotBag` = 0 / 1 / 2 in every
+  per-kind array of its `FacState`); `Allowed` = `LevelFrom(Pieces(c), GymLevelPieces)` - pieces of any kind.
+- **The split** (`ScGym.Split`, pure): the day's `GymFightingXp` at the working level is split in whole numbers before
+  `AddXp`: Fighting = round half up of total x (strength + bags / 2) / pieces, in integers (total x (2s + b) / 2p), and
+  Cardio the rest, so the two always add up to the total; no pieces: all Fighting. It reads the site's `In` counts
+  (`ScFacilityKinds.State(gym)`), so it follows the pieces in the site, not the level bought. `BagFightingShare` (0.5)
+  documents the bag's half.
+- **Grants** (`ScGym.Grant`): Fighting x the trainer's multiplier x `GymXpMult` (Brawler), Cardio x the trainer's multiplier
+  only; a part of 0 is not granted (so `AddXp`'s floor of 1 never invents XP). A star gained calls `ScGym.Stamp` ->
+  `ScSkills.StampCvars` on her body when it is loaded (else the next relink stamps it). Sparring day stays Fighting and
+  stamps a star too.
+- **Texts:** `XpText(fighting, cardio)` builds "+4 Fighting, +2 Cardio" (a 0 part left out) for the tab's status and XP
+  fact, the day's summary (`scDailyGym`'s {1}) and nothing else; `Shown` rounds a figure x the trainer like the tab always
+  did. The checklist ends with a note naming what each piece trains (`scFacHudGymTrains`, or `...Bag` when a bag is in or
+  near the gym), the tab's About gets the same line. The kind words: "weight station(s)", "treadmill(s)", "punching
+  bag(s)".
+- **Saves and clients:** `facpieces=` writes the new kind words; an older build skips them (those pieces come back at this
+  build's next scan of their chunk). A save made before GY2 holds its treadmills as `gymgear` until their chunk is scanned
+  again (the home zone's chunks are rescanned whenever they load), so the first rollover after the update may still pay a
+  treadmill as strength. `faclv=` names each kind, so an older client keeps the strength count and skips the others.
+- **Checks:** `gy2h` (86 checks): the settings against the shipped XML, every vanilla and SC block through `KindOf`, an older
+  config's `GymBlocks`, the exclude list, the level over mixed sites, `Split` against an exact rational reference over 3444
+  cases, `Grant`'s multipliers against `AddXp`'s own, the stamp and the split in the IL, `Daily` end to end on real saves
+  (mixed, treadmills only, strength only), `facpieces=` and `faclv=` with the FA3b build reading them, the checklist note,
+  the tab's row, and every localization key the gym reads.
 
 ## How it hangs together (for modders)
 

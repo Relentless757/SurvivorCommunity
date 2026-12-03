@@ -673,20 +673,23 @@ A **medicine cabinet** in the base makes the community's **infirmary**, the **In
 
 ### The gym
 
-Weight bars, bench presses and treadmills in the base make a **gym**, the **Gym** row of the Facilities tab:
+Weight bars, bench presses and treadmills in the base make a **gym**, the **Gym** row of the Facilities tab. Weight bars and
+bench presses train **Fighting**; treadmills train **Cardio**:
 
 - **Gym Equipment:** craft it at a workbench (8 forged iron, 4 metal pipes, 4 springs) and pick a weight bar, a bench press
   or a treadmill as you place it. The ones you find in a building count too, once the building is inside the base.
 - **The gym's reach:** the equipment within **5 blocks** of a piece (sideways, a square) and **2 blocks** up or down counts
   together. Only the best gym counts; the tab names the pieces too far away.
-- **Levels:** 1, 2 and 3 pieces make levels 1, 2 and 3. Level 1 is free; levels 2 and 3 cost **6 and 12 materials**, bought
+- **Levels:** 1, 2 and 3 pieces (of any kind) make levels 1, 2 and 3. Level 1 is free; levels 2 and 3 cost **6 and 12 materials**, bought
   with **Upgrade** on the Gym's row (before the gym is ready too), and each gives you a Gym Equipment.
-- **Training:** at each day's start every resident at home (not out on a run, not following you) gains **2, 4 or 6 Fighting
-  XP** at levels 1, 2 and 3. Your best **trainer** at home (a member whose specialty is Fitness) makes it a tenth more per
-  star (x1.7 at 7 stars) and earns specialty XP from it; a **Brawler** gains half as much again. The usual XP bonuses (high
-  morale, traits) count too. The day's summary says how many trained.
+- **Training:** at each day's start every resident at home (not out on a run, not following you) gains **2, 4 or 6 XP** at
+  levels 1, 2 and 3, split between Fighting and Cardio by the gym's equipment, in whole numbers: a weight bar, a bench press
+  and a treadmill give **4 Fighting and 2 Cardio** at level 3, a bench press and a treadmill 2 and 2 at level 2, a gym of
+  treadmills only Cardio. Your best **trainer** at home (a member whose specialty is Fitness) makes both a tenth more per
+  star (x1.7 at 7 stars) and earns specialty XP from it; a **Brawler** gains half as much Fighting again. The usual XP
+  bonuses (high morale, traits) count too. The day's summary says how many trained and what each gained.
 - **The checklist:** standing at the gym shows the checklist panel, as in the lounge: the equipment the next level needs,
-  buying it, and the pieces too far away.
+  buying it, the pieces too far away, and what each piece trains.
 
 ### Sparring day
 
@@ -2456,7 +2459,7 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
   with your medic's extra, and the sick, injured and drying out; **Upgrade**, **Treat everyone** and **Dry out** (pick a
   member; pick one drying out to stop). Its notes say what each level is made of, what the level you bought still needs and
   what the next one costs (section 4, The infirmary).
-- **Gym:** its level and Fighting XP a day, its equipment (and the pieces too far away), your best trainer at home and Sparring
+- **Gym:** its level and XP a day (Fighting and Cardio), its equipment (and the pieces too far away), your best trainer at home and Sparring
   day; **Upgrade** and **Sparring day**. Its notes say what the level you bought still needs, and what the next level costs,
   needs and gives (section 4, The gym).
 - **Range:** its level and lanes, its targets with a lane (and the ones without one or too far away), the Shooting XP a day
@@ -2672,8 +2675,9 @@ These are the ones you are most likely to change. The file has many more.
 | `InfirmaryPatients` | true | By day the sick and injured at home lie in the infirmary's beds until they are well (needs 0-XNPCCore 3.4's sleep posture) |
 | `InfirmaryRoundHours` | 3 | Game hours between a medic's rounds of the patients (0: no rounds; Treat everyone still sends its medic) |
 | `InfirmaryCurtainMood` | 5 | Mood a patient gets while she lies with a clean curtain within 2 blocks of her bed (0: none) |
-| `GymBlocks` / `GymBlocksExclude` | decoWeightBar,decoTreadmill,decoBenchPress / none | The gym's equipment: block name beginnings, minus the excluded ones; add another mod's gym equipment here |
-| `GymRadius` / `GymLevelPieces` / `GymFightingXp` | 5 / 1,2,3 / 2,4,6 | The gym's reach (blocks from a piece), the pieces for levels 1 to 3, and the Fighting XP each resident at home gains a day at each |
+| `GymBlocks` / `GymCardioBlocks` | decoWeightBar,decoBenchPress / decoTreadmill | The gym's equipment that trains Fighting, and the equipment that trains Cardio: block name beginnings; add another mod's gym equipment here |
+| `GymBagBlocks` / `GymBlocksExclude` | scPunchingBag / none | Punching bags (train both, half and half; none ship yet), and the block name beginnings left out of every kind |
+| `GymRadius` / `GymLevelPieces` / `GymFightingXp` | 5 / 1,2,3 / 2,4,6 | The gym's reach (blocks from a piece), the pieces of any kind for levels 1 to 3, and the XP each resident at home gains a day at each, split between Fighting and Cardio by the equipment |
 | `GymKit2` / `GymKit3` | scGymEquipmentHelper:1 / scGymEquipmentHelper:1 | What buying level 2 / 3 gives the player who bought it (item:count, a comma between; `none`: nothing) |
 | `FitnessGymPerStar` | 0.1 | The gym's XP (and Sparring day's) rises this much per star of the best trainer at home |
 | `SparringFood` / `SparringXp` / `SparringMembers` / `SparringNeedsGym` | 2 / 10 / 4 / true | Sparring day: its food, the Fighting XP each, how many residents spar (the lowest Fighting first), and whether it needs a gym |

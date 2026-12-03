@@ -134,6 +134,42 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round GY2 (2026-12-02): a skill per gym piece
+
+Why: the facilities plan's revision 9 (decisions 83 and 84). Weight bars and bench presses (`GymBlocks`) train **Fighting**;
+the treadmill moved to its own kind, `GymCardioBlocks`, and trains **Cardio**; `GymBagBlocks` (punching bags, half and half)
+is ready but no bag ships yet. The level counts pieces of any kind (1/2/3). The day's 2/4/6 XP is split by the gym's mix in
+whole numbers before it is granted (a weight bar, a bench press and a treadmill at level 3: 4 Fighting + 2 Cardio). The
+Fitness trainer raises both; Brawler only Fighting; Sparring day stays Fighting. A star gained puts its levels on her body at
+once. The tab, the checklist panel and the day's summary name both skills. Built on branch `as1` (from `port-3.4` c3a818bc);
+**not deployed on its own** (it ships with round AS1). No new Harmony target (274), no new save key, no protocol change of
+its own. `facpieces=` writes the new kind words `gymcardio` and `gymbag`; an older build skips them. A save from before this
+round keeps its treadmills as `gymgear` until their chunk is scanned again. Checked offline (`gy2h`, 86 checks, and
+the FA3a/FA3b harnesses with GY2's three expectations updated). **What only the game can show:** the texts in the tab and
+the checklist panel, the rollover's summary, and the Cardio stars on a member's card.
+
+**Single player** (a save with a home and 4 residents; F1 console; `sc give mats 30`)
+- [ ] The log at the start has `config: training ... gym: 2 strength, 1 cardio and 1 bag prefix(es)` and no new warning.
+- [ ] **A treadmill alone:** one treadmill in the base (Gym Equipment, Shape: treadmill): the Gym row reads "Level 1, +2
+      Cardio XP a day", the XP a day fact "+2 Cardio each". The checklist panel beside it ends with "Weight bars and bench
+      presses train Fighting, treadmills train Cardio". `sc facility pieces` lists it as `gymcardio`.
+- [ ] **A mix:** add a weight bar and a bench press (Upgrade to levels 2 and 3): "Level 3, +4 Fighting, +2 Cardio XP a day".
+      The About text says weights train Fighting and treadmills train Cardio.
+- [ ] **The rollover:** `sc day`: the day's summary has "- 4 trained at the gym (+4 Fighting, +2 Cardio XP each)", the log
+      `gym: level 3 trained 4 resident(s) at home, +4 Fighting +2 Cardio XP x1 ...`; each resident's Fighting and Cardio XP
+      rose (`sc members`). `sc facility` shows "(1 strength, 1 cardio, 0 bag) gives +4 Fighting +2 Cardio".
+- [ ] **Brawler and the trainer:** `sc traits <name> add Brawler`: her Fighting gain is x1.5, her Cardio gain the same as
+      the others'. `sc spec <other> set Fitness 5`: both figures in the tab read x1.5 (+6 Fighting, +3 Cardio).
+- [ ] **A star:** bring a resident 1 or 2 XP short of her next Cardio star (`sc members` shows the XP; `sc xp <name> cardio
+      <n>`), then `sc day`: her card shows the new star at once, without reloading, and the log says "gained a star in Cardio".
+- [ ] **Three treadmills only:** "+6 Cardio XP a day"; `sc day` gives no Fighting XP.
+- [ ] **Sparring day:** still "+10 Fighting XP each".
+- [ ] **An older save:** load a save that had a treadmill in its gym before this build: after the base loads (walk in), `sc
+      facility pieces` lists the treadmill as `gymcardio`.
+
+**Multiplayer** (a dedicated server and a client)
+- [ ] The client's Gym row and checklist panel show the same figures as the host's.
+
 ## The merged build (2026-12-02): rounds HM1, LG1, FA2a, FA2b, FA3a and FA3b ship together
 
 The six rounds below were built and reviewed on their own branches and ship as one build: branch `int2`, DLL f590e955

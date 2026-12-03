@@ -52,8 +52,10 @@
 - **Curtains:** a patient lying with a clean curtain within 2 blocks of her bed gets +5 mood (`InfirmaryCurtainMood`).
 - **The gym:** weight bars, bench presses and treadmills in the base make a gym, a new row of the Facilities tab. One, two
   or three pieces within 5 blocks of one make levels 1, 2 and 3; levels 2 and 3 cost 6 and 12 materials and come with the
-  piece they add. Every resident at home gains 2, 4 or 6 Fighting XP a day, more with a Fitness trainer at home or for a
-  Brawler. Craft Gym Equipment at a workbench and pick the model as you place it (section 4, The gym).
+  piece they add. Every resident at home gains 2, 4 or 6 XP a day, split by the equipment: weight bars and bench presses
+  train Fighting, treadmills train Cardio (a weight bar, a bench press and a treadmill at level 3: 4 Fighting and 2
+  Cardio). A Fitness trainer at home raises both; a Brawler learns Fighting faster. Craft Gym Equipment at a workbench
+  and pick the model as you place it (section 4, The gym).
 - **Sparring day:** once a day, for 2 food, the four residents at home with the lowest Fighting spar for +10 Fighting XP
   each. It needs a gym.
 - **The range:** shooting range targets and target posters in the base make a range, each with a clear lane: 3 or more
