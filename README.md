@@ -634,8 +634,7 @@ The **Kitchen** also hosts **Enact rationing**:
 ### The infirmary
 
 A **medical cabinet** in the base makes the community's **infirmary**, the **Infirmary** row of the Facilities tab. A
-bathroom medicine cabinet doesn't: an infirmary built around one before this update shows level 0 until you place a medical
-cabinet near its beds, and the levels you bought are kept.
+bathroom medicine cabinet doesn't count.
 
 - **Its reach:** hospital beds, gurneys, IV stands, sinks and X-ray viewers within **6 blocks** of the medical cabinet
   (sideways, a square) and **2 blocks** up or down count. A medical cabinet in a building you've claimed counts too, the
@@ -649,10 +648,10 @@ cabinet near its beds, and the levels you bought are kept.
   too. Level 2 gives you two Infirmary Furniture and a sink; level 3 one Infirmary Furniture and an X-ray Viewer.
 - **Curtains** (the clean drapes) around the beds are welcome: no level needs them, but a patient lying beside one is happier
   (below).
-- **Infirmary Furniture** (a workbench) places a hospital bed, a gurney, a medical cabinet or an IV stand: pick one as you
-  place it. Hospital beds still count as beds to sleep in; a gurney doesn't. Its medical cabinet is a closed one with 12
-  slots of storage that starts empty (never with loot); closed empty, it turns into the open one, which still counts. A
-  medical cabinet can't be picked up again, only broken.
+- **Infirmary Furniture** (a workbench) places a hospital bed, a gurney, a medical cabinet (closed or open) or an IV stand:
+  pick one as you place it. Hospital beds still count as beds to sleep in; a gurney doesn't. The closed medical cabinet has
+  12 slots of storage and starts empty (never with loot); closed empty, it turns into the open one, which still counts. The
+  open one has no storage. A medical cabinet can't be picked up again, only broken.
 - **The X-ray Viewer** (a workbench) is a light box: wire it to a generator, battery bank or solar bank (5 power). It lights up
   while it has power and its wire is switched on (put a switch in the wire to turn it off), and only a lit one counts.
   **Lights out** keeps it counting through the night, like a lounge's TV.
@@ -2493,7 +2492,7 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **Video Game Console** | A games console with its gamepad; beside a lit TV in the lounge it hosts game night (section 4, Recreation) | Workbench: 6 electrical parts, 6 polymer scrap, 1 forged iron |
 | **Pool Table** (the game's own) | Now craftable; one in the lounge's room hosts the pool tournament | Workbench: 40 wood, 10 cloth, 4 forged iron, 10 nails |
 | **Cards and Board Games** | A box of cards and games; one in any container in the base makes card night possible | Backpack: 8 paper, 2 wood, 2 cloth |
-| **Infirmary Furniture** (a hospital bed, a gurney, a medical cabinet or an IV stand; pick one as you place it) | The game's hospital furniture; a medical cabinet with beds near it makes the infirmary | Workbench: 40 cloth, 10 springs, 8 metal pipes, 10 polymer scrap, 1 first aid kit |
+| **Infirmary Furniture** (a hospital bed, a gurney, a medical cabinet, closed or open, or an IV stand; pick one as you place it) | The game's hospital furniture; a medical cabinet with beds near it makes the infirmary | Workbench: 40 cloth, 10 springs, 8 metal pipes, 10 polymer scrap, 1 first aid kit |
 | **X-ray Viewer** | The game's X-ray light box, wired to power (5); lit (powered and switched on) it gives the infirmary its level 3 | Workbench: 4 forged iron, 6 electrical parts, 1 headlight, 1 glass block, 4 polymer scrap |
 | **Gym Equipment** (a weight bar, a bench press or a treadmill; pick one as you place it) | The game's gym equipment; it counts toward the gym | Workbench: 8 forged iron, 4 metal pipes, 4 springs |
 | **Range Targets** (a shooting range target or one of two target posters; pick one as you place it) | The game's targets, placed facing you; one with a clear lane counts toward the range | Backpack: 8 wood, 4 paper |

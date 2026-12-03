@@ -1591,7 +1591,7 @@ scFacHudInfXRayPower,UI,HUD,,,,"X-ray viewer: give it power, switched on"
 scFacHudInfXRayOn,UI,HUD,,,,Powered X-ray viewer: 1 / 1
 scInfirmaryBedHelper,Block,Block,,,,Infirmary Furniture
 scXRayViewer,Block,Block,,,,X-ray Viewer
-scInfirmaryBedHelperDesc,Block,Block,,,,"Places a hospital bed, a gurney, a medical cabinet or an IV stand: pick the one you want from its variants. A medical cabinet with hospital beds or gurneys near it makes the community's Infirmary (the Facilities tab); level 2 also needs an IV stand and a sink, level 3 a powered X-ray viewer. Closed while empty, a medical cabinet turns into an open one, which still counts. Hospital beds still count as beds to sleep in."
+scInfirmaryBedHelperDesc,Block,Block,,,,"Places a hospital bed, a gurney, a medical cabinet (closed or open) or an IV stand: pick the one you want from its variants. A medical cabinet with hospital beds or gurneys near it makes the community's Infirmary (the Facilities tab); level 2 also needs an IV stand and a sink, level 3 a powered X-ray viewer. Closed while empty, a medical cabinet turns into an open one, which still counts. Hospital beds still count as beds to sleep in."
 scXRayViewerDesc,Block,Block,,,,"An X-ray light box. Wire it to power (5): it lights up while it has power and its wire is switched on. A lit one gives the community's Infirmary its level 3."
 scUiFacAboutDrinks,UI,Menu,,,,"Round of drinks: {0} luxuries and {1} food for +{2} morale for {3} minutes. Once a day, for the days after a loss."
 scUiFacAboutFeast,UI,Menu,,,,"Feast: with a cook at home and a working stove or a campfire in the base, {0} food for +{1} morale and +{2} max stamina for everyone for {3} minutes (a better cook gives more). Once a day."

@@ -3838,7 +3838,8 @@
 	     scInfirmaryBedHelper (vanilla's toilet helper's pattern: SelectAlternates places the listed blocks) places vanilla's
 	     hospital bed, gurney, closed pill case (cntPillCaseClosed, the game's "Medical Cabinet": the anchor, 12 slots of storage;
 	     placed by a player it starts empty and never fills with loot, and closed while empty it turns into cntPillCaseEmpty,
-	     which counts too) and IV stand. Crafted at a workbench (recipes.xml). The beds also count as sleeping beds.
+	     which counts too), IV stand and open pill case (cntPillCaseEmpty, "Medical Cabinet Empty": an anchor too, no storage).
+	     Crafted at a workbench (recipes.xml). The beds also count as sleeping beds.
 	     scXRayViewer is vanilla's X-ray display model (lightDisplayXRayFull, a POI light that is always on) made a powered
 	     consumer on PW1's powered prop (BlockScPoweredProp, RequiredPower 5, wired like a light): dark without power, lit while
 	     it has power (PoweredLight: the model's own light, switched the way vanilla's powered lights switch theirs). It has no
@@ -3852,7 +3853,11 @@
 			<property name="ItemTypeIcon" value="all_blocks" />
 			<property name="DescriptionKey" value="scInfirmaryBedHelperDesc" />
 			<property name="SelectAlternates" value="true" />
-			<property name="PlaceAltBlockValue" value="hospitalBed,gurneyBed,cntPillCaseClosed,standIV" />
+			<!-- Keep at least 5 entries, each at its index: a held stack stores the chosen variant as its Meta, and the game
+			     indexes this list with it with no bounds check (Block.GetAltBlock), so a shorter list breaks a stack left on a
+			     later variant (its icon, its preview, placing it). Round IC1 put the closed pill case at index 2 (it was the open
+			     medicine cabinet); index 4 was already the open pill case. -->
+			<property name="PlaceAltBlockValue" value="hospitalBed,gurneyBed,cntPillCaseClosed,standIV,cntPillCaseEmpty" />
 			<property name="SortOrder1" value="U200" />
 			<property name="SortOrder2" value="0903" />
 			<property name="FilterTags" value="MC_playerBlocks,SC_playerHelpers" />

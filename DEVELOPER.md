@@ -6052,13 +6052,20 @@ Round FA2a (2026-12-02; `FACILITIES_PLAN.md` sections 2c and 2d with revisions 3
   `scUiFacInfNextPillCase` (it ends "A bathroom medicine cabinet doesn't count."). An older save's `cabinet:` pieces are an
   unknown kind to `ParsePieces`: skipped with nothing logged, their chunk still counted, so an infirmary built on a medicine
   cabinet drops to level 0 at load until a medical cabinet is placed (no free care, patients, checklist or Dry out
-  meanwhile); `faclevels=infirmary:N`, the bought level, is kept. The helper offers `cntPillCaseClosed` instead of the open
-  medicine cabinet and the empty pill case: a player-placed one starts touched, player-owned and empty
-  (`TEFeatureStorage.OnAdded`), so it never fills with loot; neither can be picked up (no `CanPickup`). No save key, protocol
-  16 unchanged, no new Harmony target. Checks: a new offline harness (`ic1h`, 92 checks: the setting, `KindOf` over every
-  vanilla and SC block name, the vanilla facts above with the English names, the helper, the tokens, `Pick` with either
-  block, `ParsePieces` and every real save with old `cabinet:` pieces, the Localization rows), FA2a's harness and XML replay
-  with their anchor expectations moved to the pill case block, and every earlier check.
+  meanwhile); `faclevels=infirmary:N`, the bought level, is kept. A medical cabinet that already stood in the base counts
+  once its chunk is scanned again (a player loading in near the base): the old save never listed it as a piece, so a
+  dedicated server's rollover with the base unloaded still runs at level 0 until then. The helper's `PlaceAltBlockValue`
+  keeps its 5 entries, each at its index: `hospitalBed,gurneyBed,cntPillCaseClosed,standIV,cntPillCaseEmpty` (index 2 was
+  the open medicine cabinet; index 4 was already the open pill case, which anchors too). It must never get shorter: a held
+  stack stores the chosen variant as its Meta, and `Block.GetAltBlock` indexes `placeAltBlockClasses` with it with no
+  bounds check, so a stack left on a later variant would throw on its icon, its preview and placing it. A player-placed
+  closed one starts touched, player-owned and empty (`TEFeatureStorage.OnAdded`), so it never fills with loot; the open
+  one is a plain model block, no storage; neither can be picked up (no `CanPickup`). No save key, no protocol change, no
+  new Harmony target. Checks: a new offline harness (`ic1h`, 95 checks: the setting, `KindOf` over every vanilla and SC
+  block name, the vanilla facts above with the English names, the helper's 5 alternates and every index a stack can hold,
+  the tokens, `Pick` with either block, `ParsePieces` and every real save with old `cabinet:` pieces, the Localization
+  rows), FA2a's harness and XML replay with their anchor expectations moved to the pill case block, and every earlier
+  check.
 - **The X-ray viewer** (`scXRayViewer`): `BlockScPoweredProp` with the new `PoweredLight` property (RequiredPower 5) on the
   vanilla `lightDisplayXRayFull` model. With `PoweredLight` and no `Look`, `SwitchLight` does what vanilla's
   `BlockPoweredLight.updateLightState` does: the model's `MainLight` (or `Point light`) `LightLOD.SwitchOnOff(on, true)` (the

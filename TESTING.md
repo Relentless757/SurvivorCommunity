@@ -139,60 +139,72 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 Why: the user's request (facilities plan revision 9, decision 82): the Infirmary starts from vanilla's **medical cabinet**
 (the pill case blocks, `cntPillCase*`), not the bathroom medicine cabinet (`cntMedicineCabinet*`). **What:**
 `InfirmaryCabinetBlocks` is `cntPillCase` (a prefix), so both the closed one (`cntPillCaseClosed`, "Medical Cabinet", 12
-slots of storage) and the open, empty one (`cntPillCaseEmpty`, "Medical Cabinet Empty") anchor. Both must count: closing a
-closed one while it is empty turns it into the empty one (its loot list empties on close), a player's own too, and POIs
-place the empty one two times in three. Infirmary Furniture offers a hospital bed, a gurney, the closed medical cabinet and
-an IV stand (no longer the open medicine cabinet or the empty medical cabinet); a player-placed medical cabinet starts empty
-and never fills with loot. Neither can be picked up. The kind id in `facpieces=` is `pillcase` (was `cabinet`): an older
-save's cabinet pieces are skipped at load, so **an infirmary built around a medicine cabinet drops to level 0 until a medical
-cabinet is placed**; the bought level (`faclevels=infirmary:N`) is kept. Every player-facing word for the anchor says
-"medical cabinet", the name the game shows (the tab, the checklist words, the helper's description, the guide's Infirmary
-line; wording approved by the user 2026-12-02); the tab's start line ends "A bathroom medicine cabinet doesn't count."
-Internal names keep "pill case" (the kind id, the Localization keys, the setting value, the log lines). Built on branch
-`ic1` (from `port-3.4` c3a818bc); **not deployed**. Protocol 16 unchanged, no save key, 274 Harmony targets (no new one).
-**Checked offline:** a new harness (92 checks: the setting; `KindOf` over every vanilla and SC block name - exactly the two
-pill case blocks anchor, the loot helper and every medicine cabinet are nothing; the vanilla facts the change rests on,
-with the game's English names; the helper's alternates; the tokens and the level with either block; `facpieces=` with old
-cabinet pieces on a test line and on every real save - dropped with no log line, the bought level kept, level 0 until a
-medical cabinet, level 2 with one; the Localization rows), FA2a's harness and XML replay with their anchor expectations
-moved to the pill case block, and every earlier check. **What only the game can show:** the steps below - the helper's
-variant, an empty cabinet on placing, the downgrade on closing an empty one, real POI cabinets, an older save.
+slots of storage) and the open, empty one (`cntPillCaseEmpty`, "Medical Cabinet Empty", no storage) anchor. Both must
+count: closing a closed one while it is empty turns it into the empty one (its loot list empties on close), a player's own
+too, and POIs place the empty one two times in three. Infirmary Furniture offers a hospital bed, a gurney, the closed
+medical cabinet, an IV stand and the open medical cabinet: still 5 variants, each at its index (the third was the open
+medicine cabinet; the fifth was already the open one). The list must never get shorter: a held stack keeps its variant as
+a number the game uses with no bounds check, so a stack left on a later variant would break. A player-placed closed medical
+cabinet starts empty and never fills with loot. Neither can be picked up. The kind id in `facpieces=` is `pillcase` (was
+`cabinet`): an older save's cabinet pieces are skipped at load, so **an infirmary built around a medicine cabinet drops to
+level 0 until a medical cabinet is placed** (or one already standing there is scanned again); the bought level
+(`faclevels=infirmary:N`) is kept. Every player-facing word for the anchor says "medical cabinet", the name the game shows
+(the tab, the checklist words, the helper's description, the guide's Infirmary line; wording approved by the user
+2026-12-02); the tab's start line ends "A bathroom medicine cabinet doesn't count." Internal names keep "pill case" (the
+kind id, the Localization keys, the setting value, the log lines). Built on branch `ic1` (from `port-3.4` c3a818bc); **not
+deployed**. No protocol change of its own (it ships in the merged build with BX1 and AS1, which raise it to 17), no save
+key, 274 Harmony targets (no new one). **Checked offline:** a new harness (95 checks: the setting; `KindOf` over every
+vanilla and SC block name - exactly the two pill case blocks anchor, the loot helper and every medicine cabinet are
+nothing; the vanilla facts the change rests on, with the game's English names; the helper's 5 alternates and every index
+a stack can hold; the tokens and the level with either block; `facpieces=` with old cabinet pieces on a test line and on
+every real save - dropped with no log line, the bought level kept, level 0 until a medical cabinet, level 2 with one; the
+Localization rows), FA2a's harness and XML replay with their anchor expectations moved to the pill case block, and every
+earlier check. **What only the game can show:** the steps below - the helper's variants, an old stack's variant, an empty
+cabinet on placing, the downgrade on closing an empty one, real POI cabinets, an older save and a cabinet already in it.
 
 **Single player** (a save with a home and residents; F1 console; `sc give mats 30`; a workbench)
 - [ ] **1. The log:** the start has `config: infirmary ... 1 pill case prefix(es) (the anchor)` (the log keeps the block's
       internal name), and the scan line ends "round FA2a: pill cases (round IC1), infirmary beds, IV stands, sinks, X-ray
       viewers, curtains", with 2 fewer facility piece block types than the merged build (4 medicine cabinets out, 2 pill
       case blocks in). No new warning.
-- [ ] **2. The helper:** craft **Infirmary Furniture** and hold it: its variants are a hospital bed, a gurney, the "Medical
-      Cabinet" and an IV stand - no "Medicine Cabinet", no "Medical Cabinet Empty". Its description says "medical cabinet"
-      and has no brackets after it.
-- [ ] **3. A new medical cabinet opens empty:** place the medical cabinet from the helper and open it: empty, never loot. Do
-      it again with a second helper somewhere else: empty too. Put a few items in and close it: it stays the closed model;
-      open it: the items are there.
-- [ ] **4. Empty it and close it:** with a hospital bed within 6 blocks (Level 1 on the Infirmary row), take everything out
+- [ ] **2. The helper:** craft **Infirmary Furniture** and hold it: its variants, in order, are a hospital bed, a gurney,
+      the "Medical Cabinet", an IV stand and the "Medical Cabinet Empty" - no "Medicine Cabinet". Its description starts
+      "Places a hospital bed, a gurney, a medical cabinet (closed or open) or an IV stand" and names no other game name.
+- [ ] **3. An old stack:** in a save from the merged build (f590e955), have one Infirmary Furniture stack left on its fifth
+      variant (then the empty pill case) and one on its third (then the open medicine cabinet), set before the update. After
+      it, each shows its icon and its placement preview and places without an error: the fifth the open medical cabinet,
+      the third the closed one. The log has no IndexOutOfRangeException.
+- [ ] **4. A new medical cabinet opens empty:** place the closed medical cabinet from the helper and open it: empty, never
+      loot. Do it again with a second helper somewhere else: empty too. Put a few items in and close it: it stays the closed
+      model; open it: the items are there. The open variant places the open, empty model: it has no storage and, near a
+      bed, counts the same.
+- [ ] **5. Empty it and close it:** with a hospital bed within 6 blocks (Level 1 on the Infirmary row), take everything out
       and close the cabinet: it turns into the open, empty model ("Medical Cabinet Empty"). The row stays "Level 1, treats 1
       free a day", the checklist panel stays, and `sc facility pieces` still lists one `pillcase`. A fresh cabinet opened and
       closed with nothing in it turns open the same way.
-- [ ] **5. No medical cabinet:** break the medical cabinet (a closed one first becomes the empty one, then breaks for wood):
+- [ ] **6. No medical cabinet:** break the medical cabinet (a closed one first becomes the empty one, then breaks for wood):
       the row says "No infirmary", its subtitle "Level 1 needs: a medical cabinet, 1 more bed", and the About's last line
       reads "To start an infirmary, place a medical cabinet in the base (or use one in a building you've claimed) with a
       hospital bed or gurney near it. A bathroom medicine cabinet doesn't count." Neither offers a pickup.
-- [ ] **6. A medicine cabinet:** place a vanilla bathroom medicine cabinet beside the beds: nothing changes, and
+- [ ] **7. A medicine cabinet:** place a vanilla bathroom medicine cabinet beside the beds: nothing changes, and
       `sc facility pieces` doesn't list it.
-- [ ] **7. An old infirmary:** load a save whose infirmary was built around a medicine cabinet with the merged build
+- [ ] **8. An old infirmary:** load a save whose infirmary was built around a medicine cabinet with the merged build
       (f590e955), level 2 bought: the Infirmary row shows "No infirmary" and its Level fact "None (2 bought)"; the next
       morning has no free care, the sick and injured don't lie down, and a member drying out waits ("no working
       infirmary"). The log has no line about the old cabinet piece. Place a medical cabinet within 6 blocks of the beds:
       within seconds the row is back at level 2, with nothing to buy again.
-- [ ] **8. A found medical cabinet:** in a clinic, pharmacy or hospital you've claimed, a medical cabinet (open or closed,
+- [ ] **9. A medical cabinet already there:** in a save from the merged build whose base already has a medical cabinet near
+      its beds (it didn't count then), load in near the base: once its chunk is scanned again it counts, with nothing placed.
+      On a dedicated server with nobody near that base, the morning rollover still runs at level 0 until a player loads it.
+- [ ] **10. A found medical cabinet:** in a clinic, pharmacy or hospital you've claimed, a medical cabinet (open or closed,
       looted or not) with a hospital bed or gurney within 6 blocks makes the infirmary. Loot a closed one empty and close
       it: it turns open and still counts.
-- [ ] **9. The guide:** **GUIDE** in the community window, topic Facilities: the Infirmary line starts "Infirmary: a medical cabinet
-      with a hospital bed or gurney within 6 blocks."
+- [ ] **11. The guide:** **GUIDE** in the community window, topic Facilities: the Infirmary line starts "Infirmary: a medical
+      cabinet with a hospital bed or gurney within 6 blocks."
 
 **Dedicated server, one client**
-- [ ] **10.** On the client the Infirmary row, its About, the checklist and the helper's description say "medical cabinet";
-      a medical cabinet the client places, empties and closes, or breaks changes the level as in steps 4 and 5. The
+- [ ] **12.** On the client the Infirmary row, its About, the checklist and the helper's description say "medical cabinet";
+      a medical cabinet the client places, empties and closes, or breaks changes the level as in steps 5 and 6. The
       server's log has no new warning.
 
 ## The merged build (2026-12-02): rounds HM1, LG1, FA2a, FA2b, FA3a and FA3b ship together
@@ -420,7 +432,7 @@ of level 1 or more: a couch and a Powered TV, wired and switched on)
 
 **Since round IC1 the anchor is a medical cabinet (the pill case blocks), not a bathroom medicine cabinet** (section
 above): read "medical cabinet" for "medicine cabinet" and "cabinet" in this round's steps, and the helper offers a
-hospital bed, a gurney, a medical cabinet and an IV stand.
+hospital bed, a gurney, a closed medical cabinet, an IV stand and an open medical cabinet.
 
 Why: the facilities plan's Infirmary round (FA2a: section 2c and 2d, revisions 3 and 8, decisions 3, 9, 28, 29 and 46, and
 the hidden traits plan's Dry out). **The Infirmary:** a medicine cabinet makes it (one in a claimed building too); hospital
