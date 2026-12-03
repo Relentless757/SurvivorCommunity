@@ -67,13 +67,6 @@ namespace SurvivorCommunity
             return Math.Max(0, table[Math.Min(level, table.Length) - 1]);
         }
 
-        /// <summary>A trainer's or an instructor's multiplier: 1 + perStar per star (at most 7 stars; 1 with none).</summary>
-        public static float BonusMult(int stars, float perStar)
-        {
-            if (stars <= 0 || perStar <= 0f) return 1f;
-            return 1f + perStar * Math.Min(Member.MaxStars, stars);
-        }
-
         /// <summary>The XP one resident gets: baseXp x the trainer's multiplier x her trait's (Brawler, Gun Nut); 0 with none.</summary>
         public static float XpFor(int baseXp, float bonusMult, float traitMult)
         {

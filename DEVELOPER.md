@@ -5897,11 +5897,13 @@ target (272). One new save key, `facday=`.
   31), 5-9 the stand spot's distance, bit 10 the back side (`PackAux`, `LaneOf`, `StandOf`, `BackOf`). `LaneSide` steps out
   along `Facing(rot)` (rot 0 +Z, 1 +X, 2 -Z, 3 -X; rotations 4-27 get Aux 0, no lane): the cell at the target's height and the
   one above must not `IsCollideBullets`; the first step at `RangeStandMin` or more with `StandAt` (two room cells over a floor
-  that is neither room nor water, at dy 0, -1, +1: `ScCommunity.StandableWalk`'s rule) is the stand spot. A two-sided target
+  that is neither room nor water, at dy 0, then -1: `ScCommunity.StandableWalk`'s rule; +1 was dropped by the FA3a review - its
+  floor would be a lane cell, which passes bullets) is the stand spot. A two-sided target
   (`RangeTwoSidedBlocks`) takes the side that counts, then the longer, a tie to the front. **Water:** since the water rework 3.4
   keeps water in the chunk's water layer (`Chunk.IsWater`); `BlockValue.isWater` only knows the old water blocks, so
   `WorldCell` reads both. A water cell is no stand spot and no floor, and does not stop a bullet. -1 (a cell's chunk not
   loaded or not ready) keeps the previous Aux (KS1's rule in `MakePiece`), unless a known side already counts at full length.
+  `LaneSide` itself returns the run it has instead of -1 once that run already counts (`laneMin` or more with a stand spot).
 - **`FacKind.Counts` and `FacDef.OffSite`** (framework additions): `Counts(piece)` lets a kind say a piece does not count now
   (a target without a lane); it goes to `Off` / `OffIn` like an unlit powered piece, and `sc facility` says "no clear lane" for
   the range's. With no counted anchor, `OffSite` picks a level-0 site at the uncounted anchor piece with the most such
@@ -5911,10 +5913,13 @@ target (272). One new save key, `facday=`.
   best Fitness / Firearms Instructor at home, `FitnessGymPerStar` / `FirearmsRangePerStar` a star) x
   `ScTraitEffects.GymXpMult` / `RangeXpMult` (Brawler / Gun Nut), then `ScSkills.AddXp` with its own multipliers. At home =
   `MemberStatus.Resident` and not missing. The trainer or instructor earns `LifeSkillUseXp` (`OnGymTrained` /
-  `OnRangeTrained`) once a day when anyone trained. `ScTraitEffects.Has(Gym|Range)` is true now (no "(coming later)").
+  `OnRangeTrained`) once a day when anyone trained. `ScFeatures.Has(Gym)` is true; `Has(Range)` is `ScRange.XpLive()`
+  (`RangeXpNeedsBout` false, or target practice built), so Gun Nut and Firearms Instructor say "(coming later)" while the
+  range's XP cannot be earned (the FA3a review).
 - **The bout gate** (decision 38, ready for FA3b): `ScRange.Earns(RangeXpNeedsBout, FiredBout(m, day))`. `NoteBout(m, day)`
-  records a day per member id, **this session only** (not saved); `FiredBout` takes the day the rollover closes and the
-  current one. `PracticeBuilt` (false) makes the tab say "After target practice (coming later)". FA3b: set `PracticeBuilt`,
+  records a day per member id, **this session only** (not saved); `FiredBout(m, day)` is true only for a bout on `day - 1`,
+  the day the rollover closes, and the rollover drops it once paid (`PaidBout`; older ones go too), so a bout pays once and a
+  clock set back never replays it (the FA3a review). With no bout the rollover logs "no Shooting XP" once per load. `PracticeBuilt` (false) makes the tab say "After target practice (coming later)". FA3b: set `PracticeBuilt`,
   call `NoteBout` when a member finishes a bout, decide whether bouts are saved, place the shooter with the Aux's stand
   distance and back bit, and give Target practice the Range row's free action slot (it has one of three).
 - **Sparring day** (`ScGym.HoldSparring`; the tab's `scUiFacSparDo` through `facility.do`, server): `WhyNotSparring` (a home,
@@ -5930,7 +5935,12 @@ target (272). One new save key, `facday=`.
   it with a warning. `SpecialtyWeights`: `Fitness:2,FirearmsInstructor:2`.
 - **Helpers:** `scGymEquipmentHelper` (workbench) and `scRangeTargetHelper` (backpack; `Place TowardsPlacerInverted`,
   `AllowedRotations Basic90`), `SelectAlternates` over the vanilla models (vanilla's helper pattern: `OnBlockPlaceBefore`
-  keeps the helper's rotation). Decision 13: vanilla's pickup rule for the placed blocks is left as it is.
+  keeps the helper's rotation). Decision 13: vanilla's pickup rule for the placed blocks is left as it is. **SC changes a
+  vanilla block here:** R turns a held helper by the placed alternate's `AllowedRotations` (`Block.RotateHoldingBlock` reads
+  `ToBlockValue(_allowAlternates: true)`, then `BlockPlacementHelper.LimitRotation`), so the helper's own Basic90 never
+  applied and one press took the target from 0 to 24 (45 degrees: no lane). `Config/blocks.xml` gives vanilla's
+  `shootingRangeTarget` `AllowedRotations` Basic90 in an `xpath()`-guarded append (only while it declares none);
+  `targetPoster1` / `targetPoster2` extend it without exclusions and get it too (the FA3a review).
 - **Console:** `sc facility` (`ScGym.ConsoleLine`, `ScRange.ConsoleLine`), `sc facility pieces` (each target's lane,
   `ScRange.Describe`), `setlevel gym|range`, `bout <id|name>`, `sparring [reset]`.
 - **Checks** (an offline harness, `fa3h`, 174 checks): the settings in code against `blocks.xml`, every vanilla block

@@ -113,7 +113,7 @@ the best Fitness trainer at home (+0.1 a star) and Brawler (x1.5); the trainer e
 Gym row's second button, once a day, needs a gym): 2 food for +10 Fighting XP for the 4 residents at home with the lowest
 Fighting. **The Range:** shooting range targets and target posters (`RangeBlocks`) count only with a **lane**: 3 or more
 blocks in front that a bullet passes, at the target's height and one above (read up to 20 blocks out), and in it a spot to
-stand (two free cells over solid, dry ground, level or one up or down) 3 or more blocks back. Posters count only from the
+stand (two free cells over solid, dry ground, level or one down) 3 or more blocks back. Posters count only from the
 front, the shooting range target from either side (`RangeTwoSidedBlocks`). Targets with a lane within 8 blocks of one make
 the **Range** row; 1/2/3 targets make levels 1/2/3, levels 2 and 3 bought with a **Range Targets** each (crafted in the
 backpack; it faces the player). The Range's XP (6/12/18 Shooting XP, times the Firearms Instructor and Gun Nut) goes only to
@@ -130,7 +130,7 @@ forgets that today's Sparring day was held); this build finds the pieces and the
 bouts are not saved (this session only; FA3b decides). Checked offline (`fa3h`, 174 checks: the settings in code against the
 shipped XML, every vanilla block classified (the gym kind is exactly the weight bar, bench press and treadmill, the target
 kind exactly the shooting range target and the two posters, never the helpers), the helpers, recipes and kits, the lane rule
-on synthetic grids (walls, the upper cell, two-sided targets, water, unknown cells, stand spots up and down), the aux layout,
+on synthetic grids (walls, the upper cell, two-sided targets, water, unknown cells, stand spots level and one down), the aux layout,
 the site picker with targets that have no lane, the level and checklist rules, the XP math with the trainer and the traits,
 the bout gate, Sparring day's choice, food and once a day, `facday=`, the keys on every real save and the KS1 build reading
 them; `fa1h` and `ks1h` with protocol 16 (267 and 176 checks); every earlier harness; every XML patch replayed on vanilla 3.4).
@@ -147,8 +147,9 @@ half blocks in the lane, water), the rollover lines, Sparring day's message, the
       Shooting XP fact reads "After target practice (coming later)". The notes say what to place.
 - [ ] **The helpers:** craft **Gym Equipment** at a workbench (8 forged iron, 4 metal pipes, 4 springs) and **Range Targets**
       in the backpack (8 wood, 4 paper). Each offers its 3 models with Shape (weight bar, bench press, treadmill; shooting
-      range target and two target posters), with their names and descriptions. A placed target faces you and turns only in
-      quarter turns. **Note whether each poster's printed side faces you.**
+      range target and two target posters), with their names and descriptions. A placed target faces you and R turns it only
+      in quarter turns, for each of the three models (SC gives vanilla's shooting range target `AllowedRotations` Basic90; the
+      posters inherit it). **Note whether each poster's printed side faces you.**
 - [ ] **Gym level 1:** one piece in the base: the row reads "Level 1, +2 Fighting XP a day"; standing beside it shows the
       checklist panel ("Gym equipment for level 2: 1 / 2" and the buy row). A piece 6 or more blocks from the others is
       listed as too far away.
@@ -162,21 +163,23 @@ half blocks in the lane, water), the rollover lines, Sparring day's message, the
       "(coming later)", and her share is x1.5.
 - [ ] **Sparring day:** press it: 2 food go and "Sparring day: A, B, C, D trained hard (+10 Fighting XP each, -2 food)."
       names the 4 residents at home with the lowest Fighting; the row says "Held today." and a second press refuses ("The
-      community already had its sparring day today."). After `sc day` it can be held again. With 1 food: "A sparring day
+      community already had its sparring day today."). After `sc facility sparring reset` (or the next midnight) it can be
+      held again (`sc day` does not move the world's day, so it does not). With 1 food: "A sparring day
       takes 2 food; the stockpile has 1."; with no gym: "A sparring day needs a gym ...". `sc facility sparring` agrees.
 - [ ] **A target with a lane:** a shooting range target in an open yard with 5 or more clear blocks in front: the Range row
-      reads "Level 1, 1 lanes" and `sc facility pieces` shows "counts: lane N block(s) in front, a spot to stand 3 away".
+      reads "Level 1, lanes: 1" and `sc facility pieces` shows "counts: lane N block(s) in front, a spot to stand 3 away".
 - [ ] **Blocking a lane:** a block 2 blocks in front of a poster at its height, or at head height over that cell: within a
       few seconds (`sc scan` counts at once) the row shows "Not ready yet" with "Targets without a clear lane: 1", and the checklist
       panel shows that and what a lane needs. Remove it: it counts again. A shooting range target with its front blocked and
       its back clear still counts ("behind (two-sided)"); a poster facing a wall does not.
 - [ ] **The spot to stand:** a lane over a drop of 2 or more blocks, or over a pond, with no dry floor 3 or more blocks out
-      does not count; one whose ground steps one block up or down does.
+      does not count; one whose ground steps one block down does (one block up has no room to stand: it is the lane).
 - [ ] **Real ranges:** in a claimed building with a shooting range, or a yard of your own: note which targets count and any
       that should or should not (fences, bars, glass, plants and half blocks in the lane).
 - [ ] **The Range's XP waits for a bout:** with a level-1 range, `sc day`: no range line in the summary, and the log says
-      "no Shooting XP today: none of the N resident(s) at home fired a practice bout". `sc facility bout <name>`, then
-      `sc day`: "- 1 practiced at the range (+6 Shooting XP each)" and her Shooting XP rose. `RangeXpNeedsBout` false in
+      "no Shooting XP: none of the N resident(s) at home fired a practice bout the day before" (once per load).
+      `sc facility bout <name>`, then `sc day`: "- 1 practiced at the range (+6 Shooting XP each)" and her Shooting XP rose; a
+      second `sc day` pays her nothing (each bout pays once). `RangeXpNeedsBout` false in
       `Config/blocks.xml`, restart: every resident at home gains it each day, and the fact reads "+6 each".
 - [ ] **The instructor and Gun Nut:** `sc spec <name> set FirearmsInstructor 5`: the Instructor fact reads "<name> (Firearms
       Instructor 5), x1.5"; with a bout, `sc day` gives +9. Gun Nut (`sc traits <name> add GunNut`) x1.5.

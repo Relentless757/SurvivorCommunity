@@ -14,8 +14,11 @@ namespace SurvivorCommunity
     ///    (RangeTwoSidedBlocks) also the other way, the better lane kept - no block that stops a bullet (Block.IsCollideBullets) at
     ///    the target's height or one above, for at least RangeLaneMin blocks (measured up to RangeLaneMax), with a spot to stand on
     ///    (ScCommunity.StandableWalk's rule: two cells of room over a floor that is not water) in the lane RangeStandMin or more
-    ///    blocks away, on the target's floor or one up or down. Only the four square rotations (0-3) count. A lane that reaches a
-    ///    chunk not loaded is unknown: the piece keeps the lane the last scan gave it (FacKind.AuxOf's -1).
+    ///    blocks away, on the target's floor or one down (FA3a review: one up was never reachable - its floor would be a lane cell,
+    ///    which passes bullets). Only the four square rotations (0-3) count; vanilla's shootingRangeTarget gets AllowedRotations
+    ///    Basic90 (Config/blocks.xml; the posters extend it), so the helper turns it in quarter turns. A lane that reaches a chunk
+    ///    not loaded is unknown: the piece keeps the lane the last scan gave it (FacKind.AuxOf's -1), unless what is known already
+    ///    counts.
     ///  - The lane is saved with the piece in facpieces='s aux field: bits 0-4 the lane's length, 5-9 the nearest standing spot's
     ///    distance (0: none), bit 10 the back side of a two-sided target (FA3b walks there). A target without a clear lane does not
     ///    count (FacKind.Counts: Off, like an unpowered TV); with no counted target such a target still holds a level-0 site
@@ -23,8 +26,8 @@ namespace SurvivorCommunity
     ///  - Site: RangeRadius (8) around a target with a lane; levels 1, 2, 3 at RangeLevelTargets (1, 2, 3) targets with lanes.
     ///  - The rollover: RangeShootingXp (6/12/18) Shooting XP for each resident at home x(1 + RangeBonus: the best Firearms
     ///    Instructor at home) x Gun Nut (rangexp=1.5) - with RangeXpNeedsBout (decision 38) only for a resident who fired a
-    ///    practice bout that day (NoteBout, which round FA3b's live practice calls). Until FA3b no bout is ever noted, so the range
-    ///    gives no XP yet; the tab says so.
+    ///    practice bout the day before (NoteBout, which round FA3b's live practice calls); each bout pays once. Until FA3b no bout is
+    ///    ever noted, so the range gives no XP yet; the tab says so (XpLive).
     /// </summary>
     public static class ScRange
     {
@@ -114,9 +117,10 @@ namespace SurvivorCommunity
         /// One side's lane from a target at p along dir (pure): cell(v) gives a cell's flags (CellBullet, CellRoom, CellWater) or -1 when
         /// it cannot tell (its chunk not loaded). Step k = 1..max: the cells at the target's height and one above must not stop a
         /// bullet; the lane is the run of such steps. stand: the nearest step at standMin or more, within the run, with a spot to stand
-        /// on (StandAt); 0 with none. Returns the run, or -1 when a cell it needed was not known.
+        /// on (StandAt); 0 with none. Returns the run, or -1 when a cell it needed was not known - unless the run so far already
+        /// counts (laneMin or more with a spot to stand: the FA3a review), which it returns as it is.
         /// </summary>
-        public static int LaneSide(Vector3i p, Vector3i dir, int max, int standMin, Func<Vector3i, int> cell, out int stand)
+        public static int LaneSide(Vector3i p, Vector3i dir, int max, int laneMin, int standMin, Func<Vector3i, int> cell, out int stand)
         {
             stand = 0;
             int run = 0;
@@ -124,27 +128,34 @@ namespace SurvivorCommunity
             {
                 var at = new Vector3i(p.x + dir.x * k, p.y, p.z + dir.z * k);
                 int lo = cell(at), hi = cell(new Vector3i(at.x, at.y + 1, at.z));
-                if (lo < 0 || hi < 0) return -1;
+                if (lo < 0 || hi < 0) return Qualifies(run, stand, laneMin) ? run : -1;
                 if ((lo & CellBullet) != 0 || (hi & CellBullet) != 0) break;
                 run = k;
                 if (stand == 0 && k >= standMin)
                 {
                     int s = StandAt(at, cell);
-                    if (s < 0) return -1;
+                    if (s < 0) return Qualifies(run, stand, laneMin) ? run : -1;
                     if (s > 0) stand = k;
                 }
             }
             return run;
         }
 
+        /// <summary>Does a run with this stand spot already count (laneMin or more, a spot to stand within it)?</summary>
+        private static bool Qualifies(int run, int stand, int laneMin)
+        {
+            return run >= Math.Max(1, laneMin) && stand > 0 && stand <= run;
+        }
+
         /// <summary>
-        /// A spot to stand on in the column of at (pure): on the target's floor, one cell lower or one higher (in that order), two cells
-        /// of room (air or grass) over a floor that is neither room nor water - ScCommunity.StandableWalk's rule. 1 yes, 0 no, -1 not known.
+        /// A spot to stand on in the column of at (pure): on the target's floor or one cell lower (in that order), two cells of room
+        /// (air or grass) over a floor that is neither room nor water - ScCommunity.StandableWalk's rule. 1 yes, 0 no, -1 not known.
+        /// One cell higher is never tried (the FA3a review): its floor would be the lane's own cell, which passes bullets.
         /// </summary>
         public static int StandAt(Vector3i at, Func<Vector3i, int> cell)
         {
             bool unknown = false;
-            foreach (int dy in new[] { 0, -1, 1 })
+            foreach (int dy in new[] { 0, -1 })
             {
                 int h = at.y + dy;
                 int floor = cell(new Vector3i(at.x, h - 1, at.z)), c0 = cell(new Vector3i(at.x, h, at.z)), c1 = cell(new Vector3i(at.x, h + 1, at.z));
@@ -165,10 +176,10 @@ namespace SurvivorCommunity
             max = Math.Max(1, Math.Min(LaneCap, max));
             Vector3i f = Facing(rot);
             int sf, sb;
-            int lf = LaneSide(p, f, max, standMin, cell, out sf);
+            int lf = LaneSide(p, f, max, laneMin, standMin, cell, out sf);
             int front = lf >= 0 ? PackAux(lf, sf, false) : -1;
             if (!twoSided) return front;
-            int lb = LaneSide(p, new Vector3i(-f.x, 0, -f.z), max, standMin, cell, out sb);
+            int lb = LaneSide(p, new Vector3i(-f.x, 0, -f.z), max, laneMin, standMin, cell, out sb);
             int back = lb >= 0 ? PackAux(lb, sb, true) : -1;
             if (front >= 0 && back >= 0) return Score(back, laneMin, standMin) > Score(front, laneMin, standMin) ? back : front;
             int known = front >= 0 ? front : back;
@@ -245,11 +256,38 @@ namespace SurvivorCommunity
             if (m != null) boutDay[m.Id] = day;
         }
 
-        /// <summary>Did she fire a bout on the day that just ended or on this one (the rollover of day `day` closes day - 1)?</summary>
+        /// <summary>
+        /// Did she fire a bout on the day the rollover of day `day` closes (day - 1)? Only that day (the FA3a review): a bout pays once,
+        /// at the next rollover (PaidBout drops it), and a clock set back never replays one.
+        /// </summary>
         public static bool FiredBout(Member m, int day)
         {
             int d;
-            return m != null && boutDay.TryGetValue(m.Id, out d) && d >= day - 1 && d <= day;
+            return m != null && boutDay.TryGetValue(m.Id, out d) && d == day - 1;
+        }
+
+        /// <summary>The rollover paid her bout: it is gone, so it never pays again.</summary>
+        public static void PaidBout(Member m)
+        {
+            if (m != null) boutDay.Remove(m.Id);
+        }
+
+        /// <summary>The rollover of day `day`: bouts from before day - 1 can never pay; they are dropped.</summary>
+        private static void DropStale(int day)
+        {
+            if (boutDay.Count == 0) return;
+            var stale = new List<int>();
+            foreach (KeyValuePair<int, int> kv in boutDay) if (kv.Value < day - 1) stale.Add(kv.Key);
+            foreach (int id in stale) boutDay.Remove(id);
+        }
+
+        /// <summary>
+        /// Is the Range's daily XP live: without the bout rule (RangeXpNeedsBout false), or with target practice built (FA3b)? Gun Nut
+        /// and Firearms Instructor are inert while it is not (ScFeatures.Has(Range), the FA3a review), and the tab says the XP waits.
+        /// </summary>
+        public static bool XpLive()
+        {
+            return !ScConfig.RangeXpNeedsBout || PracticeBuilt;
         }
 
         /// <summary>Pure: does she earn the Range's XP - always without the bout rule, else only after a bout.</summary>
@@ -273,6 +311,7 @@ namespace SurvivorCommunity
         {
             try
             {
+                DropStale(day);
                 int lv = Level();
                 int baseXp = ScGym.XpAt(lv, ScConfig.RangeShootingXp);
                 if (lv <= 0 || baseXp <= 0) return;
@@ -282,13 +321,17 @@ namespace SurvivorCommunity
                 foreach (Member m in ScRegistry.Members.Values)
                 {
                     if (!ScGym.AtHome(m)) continue;
-                    if (!Earns(ScConfig.RangeXpNeedsBout, FiredBout(m, day))) { noBout++; continue; }
+                    bool fired = FiredBout(m, day);
+                    if (fired) PaidBout(m);                // each bout pays once (the FA3a review)
+                    if (!Earns(ScConfig.RangeXpNeedsBout, fired)) { noBout++; continue; }
                     ScSkills.AddXp(m, Skill.Shooting, ScGym.XpFor(baseXp, mult, ScTraitEffects.RangeXpMult(m)));
                     n++;
                 }
                 if (n == 0)
                 {
-                    if (noBout > 0) ScLog.Out("range: level " + lv + " - no Shooting XP today: none of the " + noBout + " resident(s) at home fired a practice bout (day " + day + ")");
+                    // once per load (the FA3a review: every rollover of every range said it)
+                    if (noBout > 0) ScLog.OnceOut("range-no-bout", "range: level " + lv + " - no Shooting XP: none of the " + noBout
+                                                  + " resident(s) at home fired a practice bout the day before (day " + day + "; said once per load)");
                     return;
                 }
                 daysTrained++;

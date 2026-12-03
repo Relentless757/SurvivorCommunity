@@ -117,7 +117,7 @@ namespace SurvivorCommunity
             float mult = ScRange.InstructorMult(out instructor);
             int xp = ScGym.XpAt(level, ScConfig.RangeShootingXp);
             int lanes = At(s.In, 0), noLane = At(s.Off, 0), far = At(s.Out, 0);
-            bool waits = ScConfig.RangeXpNeedsBout && !ScRange.PracticeBuilt;       // decision 38: the XP needs a fired bout, and FA3b builds bouts
+            bool waits = !ScRange.XpLive();       // decision 38: the XP needs a fired bout, and FA3b builds bouts
             var e = new FacilityEntry
             {
                 Key = Range,

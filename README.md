@@ -632,10 +632,11 @@ The **Gym** row also hosts **Sparring day**:
 Shooting range targets and target posters in the base make a **range**, the **Range** row of the Facilities tab:
 
 - **Range Targets:** craft them in your backpack (8 wood, 4 paper) and pick a shooting range target or one of two target
-  posters as you place it. A target placed this way faces you, square to the blocks around it.
+  posters as you place it. A target placed this way faces you, square to the blocks around it, and turns only in quarter
+  turns (SC gives the game's shooting range target that rule; the posters share it).
 - **Each target needs a lane:** at least **3 blocks** in front of it that a bullet passes, at the target's height and the
   block above (up to 20 are checked), and in that lane a **spot to stand** at least **3 blocks** back: two free blocks over
-  solid, dry ground, level with the target's floor or a block up or down. Anything that stops a bullet ends the lane, another
+  solid, dry ground, level with the target's floor or a block down. Anything that stops a bullet ends the lane, another
   target too. A **poster** counts only from its front; the **shooting range target** can be shot from either side, and the
   better of its two lanes counts. A target turned at an angle has no lane.
 - **The range's reach:** the targets with a lane within **8 blocks** of one another (sideways) and **2 blocks** up or down

@@ -1535,7 +1535,7 @@ scUiFacSparNeedsGym,UI,Menu,,,,It needs a gym.
 scUiFacSparAnywhere,UI,Menu,,,,It needs no gym.
 scUiFacSparDo,UI,Menu,,,,Sparring day
 scUiFacRange,UI,Menu,,,,Range
-scUiFacRangeRow,UI,Menu,,,,"Level {0}, {1} lanes"
+scUiFacRangeRow,UI,Menu,,,,"Level {0}, lanes: {1}"
 scUiFacRangeSmall,UI,Menu,,,,Not ready yet
 scUiFacRangeNone,UI,Menu,,,,No range
 scUiFacRangeSub,UI,Menu,,,,Where the community trains to shoot

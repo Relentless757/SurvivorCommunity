@@ -8,12 +8,14 @@
   each. It needs a gym.
 - **The range:** shooting range targets and target posters in the base make a range, each with a clear lane: 3 or more
   blocks in front of it that a bullet passes, and a spot to stand 3 or more blocks back. One, two or three targets with a
-  lane make levels 1, 2 and 3. Craft Range Targets in your backpack; they face you when placed. The range's Shooting XP goes
+  lane make levels 1, 2 and 3. Craft Range Targets in your backpack; they face you when placed and turn only in quarter
+  turns (the game's shooting range target and target posters now always do). The range's Shooting XP goes
   to residents who fired a practice bout that day, and target practice comes in a later update, so for now the range gives
   no XP (`RangeXpNeedsBout` false gives it to everyone at home each day) (section 4, The range).
-- **Fitness and Firearms Instructor** now roll for new survivors like Construction or Recon, and they work: a trainer or an
-  instructor at home makes the gym's or the range's training a tenth more per star. **Brawler** and **Gun Nut** no longer say
-  "coming later".
+- **Fitness and Firearms Instructor** now roll for new survivors like Construction or Recon. A Fitness trainer at home
+  makes the gym's training a tenth more per star, and **Brawler** no longer says "coming later". **Firearms Instructor** and
+  **Gun Nut** work on the range's XP, so they still say "coming later" until target practice arrives (or with
+  `RangeXpNeedsBout` false).
 - The checklist panel shows at the gym and the range too.
 - **Multiplayer:** SC's network protocol is now 16; every player needs this same build.
 - **Investigations end:** a resident sent to an idle zombie inside the base who gets no closer to it and sees nobody hit

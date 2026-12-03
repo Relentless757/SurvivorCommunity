@@ -32,7 +32,7 @@ namespace SurvivorCommunity
             {
                 case Lounge: return true;          // round FA1: the Lounge (ScLounge), Entertainment's multiplier is live
                 case Gym: return true;             // round FA3a: the Gym (ScGym): Brawler and Fitness are live
-                case Range: return true;           // round FA3a: the Range (ScRange): Gun Nut and Firearms Instructor (its XP after a fired bout, FA3b)
+                case Range: return ScRange.XpLive();   // round FA3a: the Range (ScRange): Gun Nut and Firearms Instructor - live once its XP is (a fired bout: FA3b; the FA3a review)
                 default: return false;
             }
         }

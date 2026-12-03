@@ -3689,6 +3689,19 @@
 	<!-- Round FA3a (2026-12-02): the Gym's equipment and the Range's targets. Vanilla has no recipe for either: these helpers
 	     (vanilla's toilet helper's pattern: SelectAlternates places the listed vanilla blocks, with their own models) are
 	     crafted (recipes.xml). The target helper places targets facing the player, square to the grid, so a lane lines up. -->
+	<!-- The FA3a review: R turns the held block by the PLACED alternate's AllowedRotations (Block.RotateHoldingBlock reads
+	     ToBlockValue(_allowAlternates: true); BlockPlacementHelper.LimitRotation), never the helper's own, so vanilla's
+	     shootingRangeTarget (a ModelEntity: No45 plus the 45-degree turns) went from 0 to 24 on one press and lost its lane.
+	     SC gives the vanilla block Basic90 - only while it declares no AllowedRotations of its own (another mod's choice wins);
+	     targetPoster1 and targetPoster2 extend it with no exclusions, so they get it too. Narrowing is safe for saves: a stored
+	     rotation is only read back, never re-validated. -->
+	<conditional>
+		<if cond="xpath('/blocks/block[@name=&quot;shootingRangeTarget&quot;]/property[@name=&quot;AllowedRotations&quot;]') == null">
+			<append xpath="/blocks/block[@name='shootingRangeTarget']">
+				<property name="AllowedRotations" value="Basic90" />
+			</append>
+		</if>
+	</conditional>
 	<append xpath="/blocks">
 		<block name="scGymEquipmentHelper">
 			<property name="Extends" value="decoWeightBar" />
