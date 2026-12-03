@@ -269,7 +269,7 @@ Each survivor has one **specialty**, starting at 1 star and growing to 7. Their 
 | **Bartering** | Trader | Radio and ally barters cost one bundle less, two less from 5 stars (never better than one for one) | | |
 | **Recon** | Scout | Radio scouting marks 5 sites instead of 3 | | |
 | **Fitness** | Trainer | Your best trainer at home makes the **gym's** training a tenth more per star (x1.7 at 7 stars), Sparring day's too | | |
-| **Firearms Instructor** | Instructor | Your best instructor at home makes the **range's** training a tenth more per star. The range trains only after target practice, *coming later* | | |
+| **Firearms Instructor** | Instructor | Your best instructor at home makes the **range's** training a tenth more per star (x1.7 at 7 stars) | | |
 | **Entertainment** | Entertainer | A round of drinks lifts morale 1 more per 2 stars (rounded up: +1 at 1 star, +4 at 7), and the **lounge's** morale is a tenth higher per star (+6 becomes +10 with a 7-star entertainer) | | |
 
 - **Thirteen life skills.** New survivors roll one of them: the first six are the most common, Construction, Logistics,
@@ -315,7 +315,7 @@ Survivors you already have keep their traits; only new survivors roll from the f
 | Fast Healer | An injury heals without a medical bundle half of the time |
 | Iron Stomach | *Coming later:* never gets sick from the latrine |
 | Bookworm | Learns half again as much from magazines |
-| Gun Nut | Trains Shooting faster at the range (x1.5); the range trains only after target practice, *coming later* |
+| Gun Nut | Trains Shooting faster at the range (x1.5) |
 | Brawler | Trains Fighting faster at the gym (x1.5), on Sparring day too |
 | Squeamish | Never takes the medic role: never Medicine, never revives anyone, never the party medic |
 | Clumsy | Wears out the tools she chops, mines and digs with half again as fast (not on a Base repair duty, and not knives) |
@@ -645,12 +645,32 @@ Shooting range targets and target posters in the base make a **range**, the **Ra
   gives you a Range Targets.
 - **Training:** a resident at home who **fired a practice bout** that day gains **6, 12 or 18 Shooting XP** at the next day's
   start (Shooting needs three times the XP of the other skills per star). Your best **Firearms Instructor** at home makes it
-  a tenth more per star; a **Gun Nut** gains half as much again. *Target practice, where residents fire their bouts, is
-  coming later:* until then the range gives no Shooting XP, unless `RangeXpNeedsBout` is false (then every resident at home
-  trains there every day, like at the gym).
+  a tenth more per star; a **Gun Nut** gains half as much again. Residents fire their bouts at **target practice** (below).
+  With `RangeXpNeedsBout` false every resident at home trains there every day, like at the gym.
 - **The checklist:** standing at the range shows the checklist panel: the targets with a lane the next level needs, buying
   it, the targets without a clear lane with what a lane needs, and the ones too far away.
 - The lanes are read with the rest of the base; a part of the base that is not loaded keeps its last count.
+
+### Target practice
+
+Residents train at the range by firing **practice bouts** at its targets:
+
+- **A bout:** by day, a resident at home with a firearm (not a bow, a crossbow or a launcher) and at least **8 rounds** for it
+  walks to a spot in a target's lane, turns to the target, takes out her gun and fires **8 real rounds** at it, about one a
+  second. The better a shot she is, the farther back she stands: up to **3 blocks plus 2 for each Shooting star**, never past
+  the lane and never outside the base. Her Shooting stars decide how well she groups her shots. One shooter to a target.
+- **Who goes:** every day the residents with the **lowest Shooting** go on their own, **2 bouts a day for each target** with a
+  lane, a minute or so apart. **Target practice** on the Range row (once a day) sends someone to every free target now, on top
+  of those. A resident who already fired a bout today, has 7 Shooting stars, or is on watch, on a work shift, following you,
+  asleep, in a talk or told to stay sits it out.
+- **It stops** at once when an enemy comes near or a fight starts, at nightfall, or when a block gets in her line. Someone
+  standing in her line makes her hold her fire until they move.
+- **Safe:** practice shots never damage blocks (the targets included) and never hurt you, other players or friendly
+  survivors. They are real gunfire, as loud as any, and the rounds come out of her ammo (she is topped up at home as usual).
+- **The XP:** a resident who fired at least one round in a bout gets the range's Shooting XP at the next day's start, once.
+  The bout is saved, so one fired before you quit still counts.
+- The Range row's notes say how it works, how many bouts were fired today and whether Target practice was called.
+  `RangePractice` false switches it off (with `RangeXpNeedsBout` the range then gives no XP).
 
 ### Staying home, roaming and defending
 
@@ -2347,8 +2367,8 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
   day; **Upgrade** and **Sparring day**. Its notes say what the level you bought still needs, and what the next level costs,
   needs and gives (section 4, The gym).
 - **Range:** its level and lanes, its targets with a lane (and the ones without one or too far away), the Shooting XP a day
-  and your best instructor at home; **Upgrade**. Its notes say what a lane needs, and what the next level costs, needs and
-  gives (section 4, The range).
+  and your best instructor at home; **Upgrade** and **Target practice**. Its notes say what a lane needs, what the next level
+  costs, needs and gives, how target practice works and the bouts fired today (section 4, The range and Target practice).
 - **Radio station:** whether it has power, relays at outposts, and when the next air drop can be called.
 - **Watch posts:** each post and its guard, who is resting, and **Assign guard** for the first empty post.
 - **Guard Tower:** towers built and whether there is room for one more.
@@ -2544,9 +2564,14 @@ These are the ones you are most likely to change. The file has many more.
 | `RangeTwoSidedBlocks` | shootingRangeTarget | Targets that can be shot from either side (the better lane counts); the rest count only from the front |
 | `RangeRadius` / `RangeLevelTargets` / `RangeShootingXp` | 8 / 1,2,3 / 6,12,18 | The range's reach (blocks from a target with a lane), the targets with a lane for levels 1 to 3, and the Shooting XP a day at each |
 | `RangeLaneMin` / `RangeLaneMax` / `RangeStandMin` | 3 / 20 / 3 | A lane counts with at least this many clear blocks in front of the target, checked up to this many (at most 31), and a spot to stand at least this many blocks back |
-| `RangeXpNeedsBout` | true | The range's XP only for residents who fired a practice bout that day (target practice is coming later; false: every resident at home, every day) |
+| `RangeXpNeedsBout` | true | The range's XP only for residents who fired a practice bout that day (at target practice; false: every resident at home, every day) |
 | `RangeKit2` / `RangeKit3` | scRangeTargetHelper:1 / scRangeTargetHelper:1 | What buying level 2 / 3 gives the player who bought it |
 | `FirearmsRangePerStar` | 0.1 | The range's XP rises this much per star of the best Firearms Instructor at home |
+| `RangePractice` | true | Residents fire practice bouts at the range's targets (false: none; with `RangeXpNeedsBout` the range then gives no XP) |
+| `RangeBoutRounds` / `RangeBoutMinRounds` / `RangeShotSeconds` | 8 / 8 / 1.2 | The rounds a bout fires, the rounds a resident needs for her gun to start one, and the fewest seconds between two shots |
+| `RangeDistBase` / `RangeDistPerStar` | 3 / 2 | Her spot is at most this many blocks out, plus this many for each Shooting star (never nearer than `RangeStandMin`, never past the lane) |
+| `RangeWalkSeconds` / `RangeBoutSeconds` / `RangeDrawSeconds` | 45 / 60 / 8 | A bout ends if she has not reached her spot in this many seconds, after this many at it, or with no firearm in her hand this many seconds after she got there |
+| `RangeAutoBouts` / `RangeAutoGapSeconds` | 2 / 60 | Bouts a day for each target with a lane that start on their own (the lowest Shooting first; 0: only Target practice), and the fewest seconds between two starting |
 
 ### Traits and life skills
 

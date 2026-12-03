@@ -81,9 +81,13 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   state, the practice bouts noted and the lanes read; `sc facility pieces` lists the `gymgear` and `target` pieces, each
   target with its lane ("counts: lane 7 block(s) in front, a spot to stand 3 away"); `sc facility setlevel gym|range <1-3>`
   sets the bought level (free, no kit).
-- `sc facility bout <id|name>` notes a practice bout for that member today (round FA3b's live target practice will), so the
-  next `sc day` pays the Range's Shooting XP; `sc facility sparring` lists who would spar and why not, `sc facility sparring
-  reset` clears today's Sparring day.
+- `sc facility bout <id|name>` notes a practice bout for that member today (saved; round FA3b's target practice notes them
+  itself), so the next `sc day` pays the Range's Shooting XP; `sc facility sparring` lists who would spar and why not, `sc
+  facility sparring reset` clears today's Sparring day.
+- Round FA3b: `sc facility practice` shows target practice's state, the live bouts and who would practice next (and why
+  not); `sc facility practice <id|name>` starts a bout for her now at a free target (her free test and the day's automatic
+  bouts skipped); `sc facility practice stop [<id|name>]` ends bouts; `sc facility practice reset` clears today's Target
+  practice. `sc facility` has a `practice:` line under the range's.
 - `sc spec <name> set Fitness 5` / `sc spec <name> set FirearmsInstructor 5` makes a trainer or an instructor; `sc traits
   <name> add Brawler` / `add GunNut`.
 
@@ -103,6 +107,107 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round FA3b (2026-12-02): live target practice at the Range
+
+Why: the facilities plan's training round, part b (section 2g's Practice row, revision 2; decisions 36-38; the range research's
+section C, option a). Residents now walk to the range and fire **practice bouts**, which is what the Range's Shooting XP waits
+for (`RangeXpNeedsBout`). **A bout:** by day, a free resident at home (not on watch, a shift, following you, asleep, in a talk,
+in a fight, on a Stay order, and below 7 Shooting stars) with a firearm (her pair's gun; not a bow, crossbow or launcher) and 8
+or more rounds for it (`RangeBoutMinRounds`) walks to a spot in a target's lane: at most 3 blocks out plus 2 for each Shooting
+star (`RangeDistBase`, `RangeDistPerStar`; never nearer than `RangeStandMin`, never past the lane, inside the home zone and her
+leash), a random one of those. She checks her line to the target (a block in it ends the bout; a person in it holds her fire),
+turns, gets her gun into her hand (0-XNPCCore's own draw), and fires up to 8 real rounds (`RangeBoutRounds`), one each 1.2 s at
+most (`RangeShotSeconds`), through SCore's own position-target path (look at the target's middle, turn, `Attack`), with her
+Shooting stars' aim error at the target's distance. One shooter to a target. A bout ends after 8 rounds, 60 s at the spot
+(`RangeBoutSeconds`), 45 s of walking (`RangeWalkSeconds`), 8 s at the spot with no firearm in hand (`RangeDrawSeconds`), and **at
+once** when an enemy comes within 15 m (or a foe within 30), night falls, a block gets in her line, the target stops counting,
+or another action holds her for 6 s. **Who:** each day 2 automatic bouts for each target with a lane (`RangeAutoBouts`), 60 s
+apart (`RangeAutoGapSeconds`; the first 30 s after a load), the lowest Shooting first among those who have not fired today; a
+slot is used when its bout starts. The Range row's new **Target practice** button (once a day, `facday=practice:D`) sends the
+lowest-Shooting residents to every free target now, on top of the slots. **Guards:** while her own practice trigger pull runs,
+her shot does no block or terrain damage (a prefix on `ItemActionAttack.Hit` sets vanilla's `BlockDamagePercent` and
+`TerrainDamagePercent` to 0 for that one call; the impact effect and sound stay) and a hit on a player, a member or a friendly
+survivor is skipped; every other hit in the game, hers in a fight included, is untouched. **XP:** a bout that fired a round
+notes `facday=bout.<member id>:D`; the next rollover pays the Range's XP once and drops it. **Bouts are saved now** (FA3a kept
+them for the session); a bout in progress is not (a load starts none). Gun Nut and Firearms Instructor no longer say "(coming
+later)" (they do again only with `RangePractice` false while `RangeXpNeedsBout` is true). Built on branch `fa3` on top of the
+FA3a review fixes (0f744c99), DLL cf07db93; **not deployed**. **Protocol 16**, unchanged: FA3a and FA3b ship together, Target
+practice goes through `facility.do` and the bout records through the same `facday=`. **One new Harmony target**,
+`ItemActionAttack::Hit` (273 of 273 resolve, client and server). No new save key (`facday=` gains `bout.<id>:D` entries; an
+older build drops `facday=` whole). **Multiplayer, from the code:** the bout runs on the server; each shot is vanilla's
+`ItemActionRanged.ExecuteAction`, whose `GameManager.ItemActionEffectsServer` plays it there and sends
+`NetPackageItemActionEffects` to every client (flash, sound, tracer), and the impact is `SpawnParticleEffectServer` with
+`_worldSpawn` (sent to clients) - so a remote client should see and hear the shots. Checked offline (`fa3bh`, 240 checks: FA3a's
+plus the FA3b settings against the shipped XML and their clamps, the spot's distance by stars over every roll, who practices
+(the lowest Shooting, not Fighting), the day's slots, a bout's limits, the bout record in `facday=` (written, parsed back, paid
+once, stale ones dropped) and on a real save (saved, read back, paid at the next rollover, gone after), `XpLive` with
+`RangePractice`, the tab's Target practice offline (host only; nobody with no bodies loaded, today not marked), and the guard's
+binding to `Hit`'s parameters and its scope with fake items (no pull, another attacker, a launcher, no item: untouched; her
+shot on a block or the terrain: 0 for the call, the old values and the damage cache back after it)); the `utilityai.xml`
+replay with every installed mod (3.77: above small talk 3.75 and the campfire 3.7, below RoutineWalk 3.8, the leash 5.5, travel
+4.5 and the flee 6; NoActiveChat added with 0-XNPCCore); `fa1h`, `ks1h`, `fa3h` (its two old stand-one-up and BonusMult checks
+fail as expected after the review fixes) and every earlier harness; every XML patch replayed on vanilla 3.4.
+**What only the game can show:** whether one `Attack(false)` / `Attack(true)` pull with no entity target fires exactly one
+shot for every kind of gun (pistols, rifles, full-auto, shotguns) and reloads when the magazine runs dry mid-bout; whether
+0-XNPCCore keeps the drawn gun in her hand with no enemy about, or holsters or swaps it; where the shots land on each target
+model (the aim point is 0.65 m up, 1.1 m on a two-high poster) and how the stars' scatter looks; her turn and aim pose; whether
+the gunfire draws zombies; the walk to real spots (doors, fences, steps); that no block anywhere takes damage; and what a remote
+client sees and hears.
+
+**Single player** (a save with a home and 3 or 4 residents with guns; a level-1 range: a shooting range target in an open
+yard with 10 or more clear blocks in front; F1 console; `sc give ammo 10`)
+- [ ] The log at the start has `config: practice FA3b bouts of 8 rounds (8 needed), 45 s to walk, 60 s at the spot, ...`;
+      `patch verification: all 273 targets patched`.
+- [ ] **The tab:** the Range row has **Upgrade** and **Target practice**; its Shooting XP fact reads "+6 each after a bout"; its
+      notes end with how target practice works, "Bouts fired today: 0." and "Target practice can still be called today."
+      `sc facility practice` lists who would practice next (the lowest Shooting first) and why each other resident can't.
+- [ ] **An automatic bout:** by day, about half a minute after loading, the lowest-Shooting resident walks to a spot in the
+      lane, stops, turns to the target, raises her gun (draws it if she held a melee weapon) and fires about 8 shots a second
+      or so apart; the log has `practice: <name> walks to the target at ... her spot N block(s) out (Shooting S, up to M)`,
+      then `practice: <name> fired 8 round(s) at N block(s) (done) - the range's Shooting XP at the next rollover`. Then she
+      goes back to her routine, and about a minute later the next one goes. **Note:** where she stands, whether the shots hit
+      the target (impact puffs on it), how many shots each pull fires with her gun, and whether her gun stays in her hand.
+- [ ] **Distance by stars:** `sc xp <name> shooting <n>` to give a resident more stars; her spot is farther back
+      (`sc facility practice` shows "spot ... N out"): 3 to 5 blocks at 1 star, up to 17 at 7 (if the lane is that long).
+- [ ] **No damage:** the target and the blocks behind it take no damage from practice shots, however many bouts; in a real
+      fight her shots damage blocks as before.
+- [ ] **Someone in the line:** stand between her and the target: she holds her fire and starts again when you step aside;
+      you are never hurt, nor is a resident who walks through.
+- [ ] **A block in her line:** place a block between her and the target during a bout: it ends ("the line to the target is
+      blocked"), and a block in the lane takes the target off the range as in FA3a.
+- [ ] **An enemy near:** spawn a zombie about 10 m from her during a bout: the bout ends at once ("an enemy came near") and she
+      fights as usual. **Note** whether zombies farther off come to the gunfire.
+- [ ] **Night:** a bout in progress at nightfall ends; none starts at night; Target practice says "Target practice is by day
+      only."
+- [ ] **Target practice:** press it: "Target practice: A, B head to the range." (one resident for each free target); the notes
+      say "Target practice was called today."; a second press: "The community already had target practice today." With every
+      target taken: "Every target already has a shooter."; with nobody able: "Nobody at home can practice now. ..."
+- [ ] **The XP:** after some bouts, one `sc day`: "- N practiced at the range (+6 Shooting XP each)" and their Shooting XP
+      rose; a second `sc day` pays nothing. (Fire the bouts before the `sc day`: a bout fired after it belongs to the world's
+      day, which `sc day` has already closed, so it never pays.) With `sc spec <name> set FirearmsInstructor 5` the Instructor
+      fact reads x1.5; a Gun Nut gains x1.5. Both cards have no "(coming later)".
+- [ ] **Saved:** fire a bout, save and quit, load: `sc facility` says 1 bout noted, unpaid; the next `sc day` pays it.
+- [ ] **Rounds:** her rounds drop by the shots she fired; she is topped up at home as usual.
+- [ ] **A Stay order:** a resident told to stay is not picked, and one told to stay during her bout stops.
+- [ ] **Settings:** `RangePractice` false, restart: no bouts, the Range's XP fact reads "None: target practice is off", Gun
+      Nut and Firearms Instructor say "(coming later)", and Target practice says it is turned off. `RangeAutoBouts` 0: only the
+      button starts bouts.
+- [ ] `sc facility practice <name>` starts a bout for her now; `sc facility practice stop` ends it; `sc facility practice
+      reset` clears today's Target practice. The log has no `practice-` error (`practice-tick`, `practice-hit`,
+      `practice-tab`, `practice-end-now`, `practice-enemy-near`).
+
+**Dedicated server** (players A and B in one community; every machine on this build)
+- [ ] A and B join with no version warning; bouts start by day on the server.
+- [ ] **A remote client sees and hears the shots:** B, a client standing near the range, sees the shooter walk to her spot
+      and turn, sees the muzzle flashes and the impacts on the target, and hears every shot. Note anything missing.
+- [ ] B presses Target practice: the residents go, B gets the message; A's notes say "Target practice was called today." and
+      A pressing it is refused.
+- [ ] No block takes damage from practice shots (B looks too), and neither A nor B is hurt walking through the line.
+- [ ] `sc day` on the server: both see the range line in the day's summary.
+- [ ] Restart the server: unpaid bouts are still noted (`sc facility`).
+- [ ] **Two communities** (`CommunityMode` PerPlayer, A and C each with their own): C's residents practice only at C's range,
+      and A's bouts count only for A.
+
 ## Round FA3a (2026-12-02): the Gym and the Range
 
 Why: the facilities plan's training round, part a (FA3a: sections 2f, 2g and 2h, revisions 2-8, decisions 4, 12, 13, 18,
@@ -118,7 +223,7 @@ front, the shooting range target from either side (`RangeTwoSidedBlocks`). Targe
 the **Range** row; 1/2/3 targets make levels 1/2/3, levels 2 and 3 bought with a **Range Targets** each (crafted in the
 backpack; it faces the player). The Range's XP (6/12/18 Shooting XP, times the Firearms Instructor and Gun Nut) goes only to
 residents who fired a practice bout that day (`RangeXpNeedsBout`); the live bout is round FA3b, so **in this build the range
-gives no Shooting XP** unless `sc facility bout` notes one or the setting is false. Fitness and Firearms Instructor now roll
+gives no Shooting XP** unless `sc facility bout` notes one or the setting is false (round FA3b, above, adds the live bouts). Fitness and Firearms Instructor now roll
 (weight 2); Brawler and Gun Nut no longer say "(coming later)". The checklist panel shows at the gym and the range too.
 Built on branch `fa3` (from `port-3.4` 19d0996d), DLL cc1f6f8d; **not deployed**. **Protocol 16** (was 15): every
 machine needs this build. No new Harmony target (272 of 272 resolve, client and server). Save keys: **one new**, `facday=`
@@ -127,7 +232,7 @@ today."). The pieces are two new kinds in `facpieces=` (`gymgear:x,y,z:rot` and 
 lane: bits 0-4 its length, 5-9 the stand spot's distance, bit 10 the back side), the bought levels are `faclevels=gym:N` and
 `range:N`, and `faclv=` has gym and range entries. A KS1 build keeps the levels and drops the two kinds and `facday=` (it only
 forgets that today's Sparring day was held); this build finds the pieces and their lanes again at its next scan. Practice
-bouts are not saved (this session only; FA3b decides). Checked offline (`fa3h`, 174 checks: the settings in code against the
+bouts were not saved in this build (round FA3b saves them in `facday=`). Checked offline (`fa3h`, 174 checks: the settings in code against the
 shipped XML, every vanilla block classified (the gym kind is exactly the weight bar, bench press and treadmill, the target
 kind exactly the shooting range target and the two posters, never the helpers), the helpers, recipes and kits, the lane rule
 on synthetic grids (walls, the upper cell, two-sided targets, water, unknown cells, stand spots level and one down), the aux layout,
@@ -143,8 +248,9 @@ half blocks in the lane, water), the rollover lines, Sparring day's message, the
       are 6 more than with KS1 (the weight bar, bench press, treadmill, shooting range target and the two posters).
       `patch verification` has no `MISSING PATCH`.
 - [ ] **The tab:** FACILITIES has a **Gym** row (a flexed-arm icon) and a **Range** row (a crosshair icon) after the Lounge:
-      "No gym" / "No range", four facts each and the buttons (Gym: Upgrade, Sparring day; Range: Upgrade). The Range's
-      Shooting XP fact reads "After target practice (coming later)". The notes say what to place.
+      "No gym" / "No range", four facts each and the buttons (Gym: Upgrade, Sparring day; Range: Upgrade, and with FA3b
+      Target practice). The Range's Shooting XP fact reads "None" until the range has a level (with FA3b "+6 each after a
+      bout" at level 1). The notes say what to place.
 - [ ] **The helpers:** craft **Gym Equipment** at a workbench (8 forged iron, 4 metal pipes, 4 springs) and **Range Targets**
       in the backpack (8 wood, 4 paper). Each offers its 3 models with Shape (weight bar, bench press, treadmill; shooting
       range target and two target posters), with their names and descriptions. A placed target faces you and R turns it only
@@ -176,7 +282,7 @@ half blocks in the lane, water), the rollover lines, Sparring day's message, the
       does not count; one whose ground steps one block down does (one block up has no room to stand: it is the lane).
 - [ ] **Real ranges:** in a claimed building with a shooting range, or a yard of your own: note which targets count and any
       that should or should not (fences, bars, glass, plants and half blocks in the lane).
-- [ ] **The Range's XP waits for a bout:** with a level-1 range, `sc day`: no range line in the summary, and the log says
+- [ ] **The Range's XP waits for a bout:** (with FA3b, set `RangePractice` false first, so no live bout fires) with a level-1 range, `sc day`: no range line in the summary, and the log says
       "no Shooting XP: none of the N resident(s) at home fired a practice bout the day before" (once per load).
       `sc facility bout <name>`, then `sc day`: "- 1 practiced at the range (+6 Shooting XP each)" and her Shooting XP rose; a
       second `sc day` pays her nothing (each bout pays once). `RangeXpNeedsBout` false in
@@ -186,7 +292,7 @@ half blocks in the lane, water), the rollover lines, Sparring day's message, the
 - [ ] **New recruits** can roll Fitness and Firearms Instructor (`sc spec sim 300` lists both); their cards say what the
       skill does, with no "(coming later)".
 - [ ] **Save and load:** the gym's and the range's levels, the pieces with their lanes and "Held today." are as before; a
-      bout noted with `sc facility bout` is gone (this session only).
+      bout noted with `sc facility bout` and not yet paid is still there (round FA3b saves them).
 - [ ] A target in a part of the base that is not loaded keeps its lane (walk away until it unloads; `sc facility pieces`).
 - [ ] `sc facility setlevel gym 3` / `range 3` sets the bought level (free, no kit). The log has no `gym-`, `range-` or
       `facday` error.
