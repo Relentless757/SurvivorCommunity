@@ -1711,6 +1711,8 @@ namespace SurvivorCommunity
             ResetKitchen();                        // round KS1 (ScConfigKitchen.cs): working stoves, the plug, the Kitchen
             ResetRecreation();                     // round LG1 (ScConfigRecreation.cs): game night, the pool tournament, card night
             ResetInfirmary();                      // round FA2a (ScConfigInfirmary.cs): the Infirmary, latrine sickness, Dry out
+            ResetTraining();                       // round FA3a (ScConfigTraining.cs): the Gym and the Range
+            ResetPractice();                       // round FA3b (ScConfigPractice.cs): live target practice
             ResetNames();                          // round 30 (ScConfigNames.cs): streamer names
             ResetSkins();                          // round 31 (ScConfigSkins.cs): skin-matched voices and hair colors
 #if SC_V34
@@ -2952,6 +2954,8 @@ namespace SurvivorCommunity
                 ParseKitchen(p);                   // round KS1 (ScConfigKitchen.cs): working stoves, the plug, the Kitchen
                 ParseRecreation(p);                // round LG1 (ScConfigRecreation.cs): game night, the pool tournament, card night
                 ParseInfirmary(p);                 // round FA2a (ScConfigInfirmary.cs): the Infirmary, latrine sickness, Dry out
+                ParseTraining(p);                  // round FA3a (ScConfigTraining.cs): the Gym and the Range
+                ParsePractice(p);                  // round FA3b (ScConfigPractice.cs): live target practice
                 ParseNames(p);                     // round 30 (ScConfigNames.cs): streamer names
                 ParseSkins(p);                     // round 31 (ScConfigSkins.cs): skin-matched voices and hair colors
 #if SC_V34
@@ -3269,6 +3273,8 @@ namespace SurvivorCommunity
                 ScLog.Out("config: kitchen KS1 " + KitchenLine());   // round KS1 (ScConfigKitchen.cs): working stoves, the plug, the Kitchen
                 ScLog.Out("config: recreation LG1 " + RecreationLine());   // round LG1 (ScConfigRecreation.cs): game night, the pool tournament, card night
                 ScLog.Out("config: infirmary FA2a " + InfirmaryLine());   // round FA2a (ScConfigInfirmary.cs): the Infirmary, latrine sickness, Dry out
+                ScLog.Out("config: training FA3a " + TrainingLine());   // round FA3a (ScConfigTraining.cs): the Gym and the Range
+                ScLog.Out("config: practice FA3b " + PracticeLine());   // round FA3b (ScConfigPractice.cs): live target practice
                 ScLog.Out("config: life skills " + LifeSkillsLine());   // round m1t (ScConfigTraits.cs); ms/m1all
                 ScLog.Out("config: medical restock " + MedsLine());   // round md1 (ScMedic.Restock)
                 ScLog.Out("config: healing " + HealLine());   // round k2 (ScMedic)

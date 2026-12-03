@@ -323,7 +323,7 @@ namespace SurvivorCommunity
         {
             if (!ScRegistry.Ready || !ScRegistry.Community.HasHome) return Localization.Get("scNeedHome");
             if (Level() < 1) return Localization.Get("scInfNone");
-            if (ScFacDays.UsedToday(Id)) return Localization.Get("scInfTreatUsed");
+            if (ScFacDay.UsedToday(Id)) return Localization.Get("scInfTreatUsed");
             if (Patients().Count == 0) return Localization.Get("scInfTreatNobody");
             if (ScRegistry.Community.Get(Resource.Meds) <= 0) return Localization.Get("scInfTreatNoMeds");
             return null;
@@ -353,7 +353,7 @@ namespace SurvivorCommunity
                 if (meds != before) c.Add(Resource.Meds, meds - before);
                 // round FA2b: the bookkeeping above is all of it; the treated patients lying down stay in bed until a medic has been to them
                 ScPatients.OnTreatEveryone(medic, sickList, sick, hurtList, hurt);
-                ScFacDays.MarkToday(Id);
+                if (ScRegistry.Loaded) ScFacDay.Mark(ScRegistry.Community, Id, ScCommunity.Today);   // facday=infirmary:D (server)
                 if (sick + hurt > 0 && medic != null && medicStars > 0) ScSkills.AddSpecialtyXp(medic, 2f);
                 ScMorale.Recompute();
                 ScRegistry.SaveAtomic();
@@ -710,7 +710,7 @@ namespace SurvivorCommunity
             }
             return "infirmary: level " + lv + " treats " + FreeCareToday() + " free at the rollover; a bundle heals " + (1 + (int)Math.Floor(stars * ScConfig.MedicPerStar) + MedicBonus(medic))
                    + " (medic " + (medic != null ? medic.Name + " " + stars : "none") + ", +" + MedicBonus(medic) + " from the infirmary); " + sick + " sick, " + hurt + " injured; Treat everyone "
-                   + (ScFacDays.UsedToday(Id) ? "used today" : "not used today") + "; drying out: " + (dry.Count > 0 ? string.Join(", ", dry.ToArray()) : "nobody")
+                   + (ScFacDay.UsedToday(Id) ? "used today" : "not used today") + "; drying out: " + (dry.Count > 0 ? string.Join(", ", dry.ToArray()) : "nobody")
                    + "; next rollover needs " + ScStockpile.MedsForRollover() + " meds";
         }
 

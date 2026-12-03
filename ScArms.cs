@@ -1117,10 +1117,11 @@ namespace SurvivorCommunity
                     case Posture.Melee: return MeleeHand(c, e, st, pv, bout, now);
                     case Posture.Kite: return KiteHand(c, e, st, pv, bout, now);
                     case Posture.Investigate: return pv.Kiting ? KiteHand(c, e, st, pv, bout, now) : MeleeHand(c, e, st, pv, bout, now);
-                    case Posture.Hold: return HoldHand(c, e, st, bout, now);
 #if SC_V34
-                    case Posture.None: return RunMeleeBack(c, e, st, now) ? false : IdleHand(c, e, bout);
+                    case Posture.Hold: return PracticeBack(c, e, st, bout, now) ? false : HoldHand(c, e, st, bout, now);   // round FA3b's fix round: the swap back
+                    case Posture.None: return RunMeleeBack(c, e, st, now) || PracticeDraw(c, e, st, now) || PracticeBack(c, e, st, bout, now) ? false : IdleHand(c, e, bout);   // round FA3b: the practice draw and its swap back
 #else
+                    case Posture.Hold: return HoldHand(c, e, st, bout, now);
                     case Posture.None: return IdleHand(c, e, bout);
 #endif
                     default: return true;                                            // SHELTER: the hand as it is
@@ -1941,6 +1942,58 @@ namespace SurvivorCommunity
             ScPosture.NoteSwap(e, l.Melee, false, false);
             Patches_Xnpc.Count("x5-poiclear-run-melee-back");
             ScLog.Verbose(ScCommunity.DisplayName(e) + " (" + e.entityId + "): her building clear's melee weapon back after a fight (" + l.Melee + ")");
+            return true;
+        }
+#endif
+
+#if SC_V34
+        /// <summary>
+        /// Round FA3b: no fight, a target practice bout (ScRangePractice) and not her firearm in her hand - her pair's gun through
+        /// 0-XNPCCore's own equip (DrawGun), the hand clock allowing, as HOLD's draw does. A bow, a crossbow or a launcher is no
+        /// practice gun. True when it swapped. Counted.
+        /// </summary>
+        private static bool PracticeDraw(AvatarSdcsNpcController c, EntityAlive e, Watch st, float now)
+        {
+            if (!ScRangePractice.Practicing(e.entityId) || CurrentTarget(e) != null) return false;
+            ItemValue held = e.inventory.holdingItemItemValue;
+            if (held != null && !held.IsEmpty() && ScRangePractice.Firearm(held.ItemClass)) return false;
+            Loadout l = ScLoadout.Current(e);
+            if (l == null || !l.HasRanged || now < st.GunBackoffUntil) return false;
+            ItemClass gun = ItemClass.GetItemClass(l.Ranged, true);
+            if (!ScRangePractice.Firearm(gun) || ScAmmo.Rounds(e, gun) <= 0) return false;
+            if (!ScPosture.HandClockAllows(e, now)) { ScPosture.NoteHeld(e); return false; }
+            bool heldMelee = !string.IsNullOrEmpty(l.Melee) && string.Equals(HeldItemName(e), l.Melee, StringComparison.OrdinalIgnoreCase);
+            if (!DrawGun(c, e, l, st, now)) return false;
+            ScRangePractice.NoteDraw(e.entityId, heldMelee, e.inventory.holdingItemItemValue.type);     // the fix round's minor 5: what she held before
+            ScPosture.NoteSwap(e, l.Ranged, true, false);
+            Patches_Xnpc.Count("x5-practice-draw");
+            return true;
+        }
+
+        /// <summary>
+        /// Round FA3b's fix round (minor 5): a bout that drew her gun over her pair's melee weapon has ended, whatever ended it
+        /// (its rounds fired, an enemy near, night, the target gone, a talk, an order): once she is free - no fight posture (None,
+        /// or HOLD for a Stay), no target, no 0-XNPCCore close-melee bout, no new bout - her pair's melee weapon comes back through
+        /// 0-XNPCCore's own equip (TakeMelee), the hand clock allowing. Given up (she keeps what she holds) when her hand no longer
+        /// holds the gun the practice drew (a fight or you changed it), she goes on watch (the watch keeps the gun), she has no
+        /// melee weapon now, or after ScRangePractice.BackSeconds. True when it swapped. Counted.
+        /// </summary>
+        private static bool PracticeBack(AvatarSdcsNpcController c, EntityAlive e, Watch st, bool bout, float now)
+        {
+            int gunType;
+            if (!ScRangePractice.BackPending(e.entityId, now, out gunType)) return false;
+            if (bout || CurrentTarget(e) != null || ScRangePractice.Practicing(e.entityId)) return false;     // a fight's or a bout's hand: later
+            ItemValue held = e.inventory.holdingItemItemValue;
+            if (held == null || held.IsEmpty() || held.type != gunType) { ScRangePractice.DropBack(e.entityId, "her hand changed since"); return false; }
+            if (ScWatch.Guarding(e.entityId)) { ScRangePractice.DropBack(e.entityId, "on watch: the watch keeps the gun"); return false; }
+            Loadout l = ScLoadout.Current(e);
+            if (l == null || string.IsNullOrEmpty(l.Melee)) { ScRangePractice.DropBack(e.entityId, "no melee weapon in her pair now"); return false; }
+            if (now < st.MeleeBackoffUntil) return false;
+            if (!ScPosture.HandClockAllows(e, now)) { ScPosture.NoteHeld(e); return false; }
+            if (!TakeMelee(c, e, l, st, now)) return false;
+            ScRangePractice.DropBack(e.entityId, null);
+            ScPosture.NoteSwap(e, l.Melee, false, false);
+            Patches_Xnpc.Count("x5-practice-back");
             return true;
         }
 #endif

@@ -1596,6 +1596,84 @@ scXRayViewerDesc,Block,Block,,,,"An X-ray light box. Wire it to power (5): it li
 scUiFacAboutDrinks,UI,Menu,,,,"Round of drinks: {0} luxuries and {1} food for +{2} morale for {3} minutes. Once a day, for the days after a loss."
 scUiFacAboutFeast,UI,Menu,,,,"Feast: with a cook at home and a working stove or a campfire in the base, {0} food for +{1} morale and +{2} max stamina for everyone for {3} minutes (a better cook gives more). Once a day."
 scUiFacAboutRation,UI,Menu,,,,"Rationing: tonight the community eats {0}% of its food (rounded up), for -{1} morale and -{2} max stamina for {3} minutes. Once a day."
+scGymEquipmentHelper,Block,Block,,,,Gym Equipment
+scGymEquipmentHelperDesc,Block,Block,,,,"A weight bar, a bench press or a treadmill. Inside your community's base, gym equipment makes a Gym (the Facilities tab): every resident at home trains Fighting each day. Put it on your hotbar, hold Reload and pick Shape to choose a piece."
+scRangeTargetHelper,Block,Block,,,,Range Targets
+scRangeTargetHelperDesc,Block,Block,,,,"A shooting range target or a target poster. Inside your community's base, a target with a clear lane in front of it makes a shooting Range (the Facilities tab). It faces you when placed. Put it on your hotbar, hold Reload and pick Shape to choose one."
+scFacKindGym1,UI,Menu,,,,1 piece of gym equipment
+scFacKindGymN,UI,Menu,,,,{0} pieces of gym equipment
+scFacKindTarget1,UI,Menu,,,,1 target
+scFacKindTargetN,UI,Menu,,,,{0} targets
+scFacHudGym,UI,HUD,,,,Gym equipment for level {0}: {1} / {2}
+scFacHudTargets,UI,HUD,,,,Targets with a clear lane for level {0}: {1} / {2}
+scFacHudNoLane,UI,HUD,,,,Targets without a clear lane: {0}
+scFacHudLaneRule,UI,HUD,,,,"A lane: {0} or more blocks clear in front, two blocks high, and a spot to stand {1} or more blocks back"
+scDailyGym,UI,Tooltip,,,,- {0} trained at the gym (+{1} Fighting XP each)
+scDailyRange,UI,Tooltip,,,,- {0} practiced at the range (+{1} Shooting XP each)
+scSparDoneToday,UI,Menu,,,,The community already had its sparring day today.
+scSparNeedsGym,UI,Menu,,,,A sparring day needs a gym: gym equipment together in the base.
+scSparOff,UI,Menu,,,,Sparring days are turned off in the settings.
+scSparNoFood,UI,Menu,,,,A sparring day takes {0} food; the stockpile has {1}.
+scSparNobody,UI,Menu,,,,Nobody at home has anything left to learn from sparring.
+scSparHeld,UI,Menu,,,,"Sparring day: {0} trained hard (+{1} Fighting XP each, -{2} food)."
+scUiFacGym,UI,Menu,,,,Gym
+scUiFacGymRow,UI,Menu,,,,"Level {0}, +{1} Fighting XP a day"
+scUiFacGymSmall,UI,Menu,,,,Not ready yet
+scUiFacGymNone,UI,Menu,,,,No gym
+scUiFacGymSub,UI,Menu,,,,Where the community trains to fight
+scUiFacGymPieces,UI,Menu,,,,Equipment
+scUiFacGymXp,UI,Menu,,,,Fighting XP a day
+scUiFacXpEach,UI,Menu,,,,+{0} each
+scUiFacTrainer,UI,Menu,,,,Trainer
+scUiFacTrainerVal,UI,Menu,,,,"{0} (Fitness {1}), x{2}"
+scUiFacNobodyHome,UI,Menu,,,,Nobody at home
+scUiFacGymAbout,UI,Menu,,,,"Weight bars, bench presses and treadmills make a gym. The equipment within {0} blocks of a piece, and {1} blocks up or down, counts as one gym; only the best gym counts. Levels 1, 2 and 3 need {2}, {3} and {4} pieces. Level 1 is free; levels 2 and 3 are bought here with materials, before the gym is ready too, and each comes with the equipment it adds."
+scUiFacGymFarAbout,UI,Menu,,,,Too far from the gym to count: {0}.
+scUiFacGymNextFirst,UI,Menu,,,,"To start a gym, place gym equipment in the base: a weight bar, a bench press or a treadmill."
+scUiFacGymNeeds,UI,Menu,,,,Level {0} needs {1} pieces of gym equipment in the gym ({2} now).
+scUiFacGymNextBuy,UI,Menu,,,,Level {0} costs {1} materials (stockpile: {2}) and works with {3} pieces of equipment in the gym; you can buy it before the gym is ready.
+scUiFacGymXpAbout,UI,Menu,,,,"Every resident at home gains {0}, {1} and {2} Fighting XP a day at levels 1, 2 and 3. A fitness trainer at home raises it: x(1 + {3} a star). Brawlers learn faster."
+scUiFacSparAbout,UI,Menu,,,,"Sparring day: {0} food for the {1} residents at home with the lowest Fighting, +{2} Fighting XP each (more with a trainer). Once a day."
+scUiFacSparToday,UI,Menu,,,,Held today.
+scUiFacSparNeedsGym,UI,Menu,,,,It needs a gym.
+scUiFacSparAnywhere,UI,Menu,,,,It needs no gym.
+scUiFacSparDo,UI,Menu,,,,Sparring day
+scUiFacRange,UI,Menu,,,,Range
+scUiFacRangeRow,UI,Menu,,,,"Level {0}, lanes: {1}"
+scUiFacRangeSmall,UI,Menu,,,,Not ready yet
+scUiFacRangeNone,UI,Menu,,,,No range
+scUiFacRangeSub,UI,Menu,,,,Where the community trains to shoot
+scUiFacRangeSubNoLane,UI,Menu,,,,Targets without a clear lane: {0}
+scUiFacRangeTargets,UI,Menu,,,,Targets with a lane
+scUiFacRangeTargetsMore,UI,Menu,,,,{0} ({1})
+scUiFacRangeNoLanePart,UI,Menu,,,,{0} with no lane
+scUiFacRangeFarPart,UI,Menu,,,,{0} too far away
+scUiFacRangeXp,UI,Menu,,,,Shooting XP a day
+scUiFacRangeXpLater,UI,Menu,,,,None: target practice is off
+scUiFacRangeXpBout,UI,Menu,,,,+{0} each after a bout
+scUiFacInstructor,UI,Menu,,,,Instructor
+scUiFacInstructorVal,UI,Menu,,,,"{0} (Firearms Instructor {1}), x{2}"
+scUiFacRangeAbout,UI,Menu,,,,"Shooting range targets and target posters make a range, each with its own lane: at least {0} blocks clear in front of it, two blocks high (up to {1} are checked), and a spot to stand on solid ground at least {2} blocks back. A shooting range target can be shot from either side. Targets within {3} blocks of a target, and {4} blocks up or down, count as one range; only the best range counts. Levels 1, 2 and 3 need {5}, {6} and {7} targets with a lane. Level 1 is free; levels 2 and 3 are bought here with materials, before the range is ready too, and each comes with the targets it adds."
+scUiFacRangeNoLaneAbout,UI,Menu,,,,"Not counted now, with no clear lane: {0}. Clear the blocks in front of them, or turn them."
+scUiFacRangeFarAbout,UI,Menu,,,,Too far from the range to count: {0}.
+scUiFacRangeNextFirst,UI,Menu,,,,"To start a range, place a target in the base with a clear lane in front of it."
+scUiFacRangeNeeds,UI,Menu,,,,Level {0} needs {1} targets with a lane in the range ({2} now).
+scUiFacRangeNextBuy,UI,Menu,,,,Level {0} costs {1} materials (stockpile: {2}) and works with {3} targets with a lane in the range; you can buy it before the range is ready.
+scUiFacRangeXpAbout,UI,Menu,,,,"Every resident at home who fired a practice bout that day gains {0}, {1} and {2} Shooting XP at levels 1, 2 and 3. A firearms instructor at home raises it: x(1 + {3} a star). Gun Nuts learn faster."
+scUiFacRangeXpAboutAll,UI,Menu,,,,"Every resident at home gains {0}, {1} and {2} Shooting XP a day at levels 1, 2 and 3. A firearms instructor at home raises it: x(1 + {3} a star). Gun Nuts learn faster."
+scUiFacRangePracticeLater,UI,Menu,,,,"Target practice is turned off in the settings, so nobody fires a bout and the range gives no Shooting XP."
+scUiFacPracticeDo,UI,Menu,,,,Target practice
+scUiFacPracticeAbout,UI,Menu,,,,"Target practice: by day, with no enemy near, a resident with a firearm and at least {0} rounds walks to a spot in a target's lane and fires {1} real rounds at it, one shooter to a target. The better the shot, the farther back they stand: up to {2} blocks plus {3} for each Shooting star, within the lane. Each day the residents with the lowest Shooting go on their own, {4} bouts for each target; Target practice starts a bout at every free target now, once a day. Practice shots do not damage blocks or wear the gun, and hit only zombies, hostile animals and raiders."
+scUiFacPracticeToday,UI,Menu,,,,Bouts fired today: {0}.
+scUiFacPracticeCalled,UI,Menu,,,,Target practice was called today.
+scUiFacPracticeNotCalled,UI,Menu,,,,Target practice can still be called today.
+scPracticeOff,UI,Menu,,,,Target practice is turned off in the settings.
+scPracticeDoneToday,UI,Menu,,,,The community already had target practice today.
+scPracticeNeedsRange,UI,Menu,,,,Target practice needs a range: targets with a clear lane in the base.
+scPracticeNight,UI,Menu,,,,Target practice is by day only.
+scPracticeNoTarget,UI,Menu,,,,Every target already has a shooter.
+scPracticeNobody,UI,Menu,,,,"Nobody at home can practice now. It takes a firearm (not a bow, a crossbow or a launcher) with {0} rounds, a free moment and a spot to stand in a free target's lane; anyone who fired a bout today, or has all seven Shooting stars, sits it out."
+scPracticeStarted,UI,Menu,,,,"Target practice: {0} head to the range."
 scUiFacRadio,UI,Menu,,,,Radio station
 scUiFacRadioNone,UI,Menu,,,,None
 scUiFacRadioOn,UI,Menu,,,,Powered

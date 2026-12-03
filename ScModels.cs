@@ -773,8 +773,9 @@ namespace SurvivorCommunity
         /// <summary>Server, not saved: each facility as last worked out (ScFacilityKinds.Derive), by facility id.</summary>
         internal Dictionary<string, FacState> FacStates;
         /// <summary>
-        /// Round FA2a (ScFacDays): the world day each once-a-day facility action was last used, by id (facday=infirmary:12,...; the
-        /// Infirmary's Treat everyone). Clients get it too. Unknown ids are kept.
+        /// Rounds FA2a and FA3a (ScFacDay): the world day each facility's once-a-day action was last used, by its id (facday=id:D,...;
+        /// "infirmary" for the Infirmary's Treat everyone, "gym" for Sparring day, "practice" for the Range's Target practice and
+        /// "bout.&lt;member id&gt;" for a member's bout). Compared == Today. Clients get it too. Any id is kept.
         /// </summary>
         public readonly Dictionary<string, int> FacDays = new Dictionary<string, int>(StringComparer.Ordinal);
 

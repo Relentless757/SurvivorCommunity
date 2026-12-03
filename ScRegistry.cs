@@ -1851,7 +1851,7 @@ namespace SurvivorCommunity
                 case "facpieces": case "faclevels": case "latrinepits": case "latrineclean": case "faclit": ScFacilityKinds.ParseKey(c, key, val); break;
                 // round LG1: recreation's boosts and the day each activity last ran (keys an older build ignores)
                 case "recboost": case "recday": ScRecreation.ParseKey(c, key, val); break;
-                case "facday": ScFacDays.Parse(c, val); break;      // round FA2a: the once-a-day facility actions (a key an older build ignores)
+                case "facday": ScFacDay.Parse(c, val); break;                     // rounds FA2a and FA3a: each facility's once-a-day action (infirmary:D,gym:D,...; any id kept)
                 case "grudge": ScRelations.ParseGrudge(c, val); break;           // round MP6 (part relations): a player its people hold a grudge against
                 // round IN1: each player's Influence with the community (infl=pid:balance[:g]) and its shared pool while on (inflpool=N);
                 // an older build has no case for them (this switch has no default), so it ignores them and drops them at its next save
@@ -2506,7 +2506,7 @@ namespace SurvivorCommunity
             ScFacilityTab.WriteKeys(c, sb);       // round m1f: scansites=, lightsout=, lastattack=, towers=
             ScFacilityKinds.WriteKeys(c, sb, forClients);   // round FA1: facpieces= (never to a client), faclevels=, latrinepits=, latrineclean=
             ScRecreation.WriteKeys(c, sb);                  // round LG1: recboost=, recday= (to clients too)
-            ScFacDays.Write(c, sb);                         // round FA2a: facday= (clients too: Treat everyone's button)
+            ScFacDay.Write(c, sb);                          // rounds FA2a and FA3a: facday= (clients too: Treat everyone's button, the tab's "held today")
             ScRelations.WriteGrudges(sb, c, forClients);    // round MP6 (part relations): grudge= (never to a client)
             ScInfluence.Write(sb, c, forClients);           // round IN1: inflpool= and infl= (never to a client)
             if (legacy) WriteEnclaveIds(sb, WorldState);                   // round MP6 (core): enclaveid=, enclaveseed= (the world's)

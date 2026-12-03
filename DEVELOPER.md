@@ -6056,11 +6056,13 @@ Round FA2a (2026-12-02; `FACILITIES_PLAN.md` sections 2c and 2d with revisions 3
   not downed; two lists - one who is both is in each: two treatments) and `TreatLists` (the sick list, then the injured list,
   through `Step` with no free care or clinic; the message's counts come from the lists, never from `IsSick`, so one both sick
   and injured is cured, healed and counted once in each - the review's fix 1); bundles at
-  1 + the medic's stars x `MedicPerStar` + `MedicBonus`; `ScFacDays.MarkToday("infirmary")`; medic XP 2 when anyone was
+  1 + the medic's stars x `MedicPerStar` + `MedicBonus`; `ScFacDay.Mark(ScRegistry.Community, "infirmary", ScCommunity.Today)`
+  (only while `ScRegistry.Loaded`); medic XP 2 when anyone was
   treated; `SaveAtomic`. `WhyNotTreat` dims the button (no home, no infirmary, used today, nobody, no medical).
-- **`ScFacDays`** (`facday=id:D,...`, the community, clients too): a once-a-day facility action's last world day, compared ==
-  `Today` as `feastday=` is (a day set back allows one more use that day). Generic: later rounds' gym and range actions add
-  ids. Unknown ids are kept; an older build ignores the key and drops it at its next save.
+- **Treat everyone's day** (`facday=infirmary:D`, the community, clients too) is kept by round FA3a's `ScFacDay` (below), in
+  the one `Community.FacDays` map with the gym's, the range's and the bouts' ids: its last world day, compared == `Today` as
+  `feastday=` is (a day set back allows one more use that day). Unknown ids are kept; an older build ignores the key and
+  drops it at its next save.
 - **Latrine sickness** (`ScSickness`): `Roll` (server, after the care): `ScLatrine.Now()`'s need minus usable (dirty latrines
   are not usable; need is 0 below `LatrineFromMembers`); each `Rolls` member (on, a resident at home not missing, not sick at
   the rollover's start nor now: `sc sick roll` keeps her days) with `ChanceFor(LatrineSickChance, missing, ScTraitEffects.SicknessMult(m))` (Iron Stomach 0) falls sick
@@ -6179,6 +6181,182 @@ new Harmony target (272).
   `KeepWhy`, `RetryFor`, `CurtainNear`, `MoodTerm`, `RoundDue` and `NextRoundAt`; the wiring in the IL; every SC UAI class in
   `utilityai.xml`. The UAI XML replayed on vanilla 3.4 with 0-SCore and 0-XNPCCore (the weights in order); every earlier
   harness.
+
+## The Gym and the Range (round FA3a)
+
+Round FA3a (2026-12-02; `FACILITIES_PLAN.md` sections 2f, 2g and 2h with revisions 2-8, decisions 4, 12, 13, 18, 22-27,
+33-35 and 38). FA1's framework's fourth and fifth facilities. **Protocol 16** (`ScNet.Protocol`, was 15). No new Harmony
+target (272). One new save key, `facday=`.
+
+- **Kinds** (`ScGym.Register`, `ScRange.Register`, from `ScFacilityKinds`' static constructor): `gymgear` (anchor, not
+  powered; `GymBlocks` minus `GymBlocksExclude`: vanilla's weight bar, bench press and treadmill, never the helper) and
+  `target` (anchor; `RangeBlocks` minus `RangeBlocksExclude`: the shooting range target and the two posters). Facilities
+  `gym` and `range`: bounded (`GymRadius` / `RangeRadius` squares, `FacilitySpan`), `Allowed` = the highest
+  `GymLevelPieces` / `RangeLevelTargets` step reached, `MaxLevel` = min(steps, `FacilityLevelCost` + 1), kits `GymKit2/3` and
+  `RangeKit2/3`, icons `ui_game_symbol_muscle` and `ui_game_symbol_marksmanship`.
+- **Lanes** (`ScRange`, decisions 33-35): the target kind's `AuxOf` (`TargetAux`: the scan, the server's main thread, block
+  reads only) packs the lane into the piece's Aux, so `facpieces=` keeps its format: bits 0-4 the lane's length (`LaneCap`
+  31), 5-9 the stand spot's distance, bit 10 the back side (`PackAux`, `LaneOf`, `StandOf`, `BackOf`). `LaneSide` steps out
+  along `Facing(rot)` (rot 0 +Z, 1 +X, 2 -Z, 3 -X; rotations 4-27 get Aux 0, no lane): the cell at the target's height and the
+  one above must not `IsCollideBullets`; the first step at `RangeStandMin` or more with `StandAt` (two room cells over a floor
+  that is neither room nor water, at dy 0, then -1: `ScCommunity.StandableWalk`'s rule; +1 was dropped by the FA3a review - its
+  floor would be a lane cell, which passes bullets) is the stand spot. A two-sided target
+  (`RangeTwoSidedBlocks`) takes the side that counts, then the longer, a tie to the front. **Water:** since the water rework 3.4
+  keeps water in the chunk's water layer (`Chunk.IsWater`); `BlockValue.isWater` only knows the old water blocks, so
+  `WorldCell` reads both. A water cell is no stand spot and no floor, and does not stop a bullet. -1 (a cell's chunk not
+  loaded or not ready) keeps the previous Aux (KS1's rule in `MakePiece`), unless a known side already counts at full length.
+  `LaneSide` itself returns the run it has instead of -1 once that run already counts (`laneMin` or more with a stand spot).
+- **`FacKind.Counts` and `FacDef.OffSite`** (framework additions): `Counts(piece)` lets a kind say a piece does not count now
+  (a target without a lane); it goes to `Off` / `OffIn` like an unlit powered piece, and `sc facility` says "no clear lane" for
+  the range's. With no counted anchor, `OffSite` picks a level-0 site at the uncounted anchor piece with the most such
+  neighbors, so the checklist panel and the tab can say "no clear lane" beside targets that have none.
+- **Daily XP** (`ScGym.Daily`, `ScRange.Daily`, from `ScStockpile.DailyConsume` after Wits; their lines join the day's
+  summary after the "used" sentence): `XpFor(base, mult, trait)` = base x (1 + `ScLifeSkills.GymBonus` / `RangeBonus`: the
+  best Fitness / Firearms Instructor at home, `FitnessGymPerStar` / `FirearmsRangePerStar` a star) x
+  `ScTraitEffects.GymXpMult` / `RangeXpMult` (Brawler / Gun Nut), then `ScSkills.AddXp` with its own multipliers. At home =
+  `MemberStatus.Resident` and not missing. The trainer or instructor earns `LifeSkillUseXp` (`OnGymTrained` /
+  `OnRangeTrained`) once a day when anyone trained. `ScFeatures.Has(Gym)` is true; `Has(Range)` is `ScRange.XpLive()`
+  (`RangeXpNeedsBout` false, or round FA3b's target practice built and `RangePractice` on), so Gun Nut and Firearms
+  Instructor say "(coming later)" while the range's XP cannot be earned (the FA3a review).
+- **The bout gate** (decision 38, ready for FA3b): `ScRange.Earns(RangeXpNeedsBout, FiredBout(m, day))`. `NoteBout(m, day)`
+  records the day (round FA3b: in `facday=` as `bout.<member id>:D`, saved; FA3a kept it for the session); `FiredBout(m, day)` is true only for a bout on `day - 1`,
+  the day the rollover closes, and the rollover drops it once paid (`PaidBout`; older ones go too), so a bout pays once and a
+  clock set back never replays it (the FA3a review). With no bout the rollover logs "no Shooting XP" once per load. `PracticeBuilt` is true since round FA3b (below); with `RangePractice` off the tab says "None: target practice is
+  off".
+- **Sparring day** (`ScGym.HoldSparring`; the tab's `scUiFacSparDo` through `facility.do`, server): `WhyNotSparring` (a home,
+  not held today, `SparringNeedsGym`, the settings, the food, anyone to spar), `Lowest(pool, SparringMembers)` (below
+  `Member.MaxStars` Fighting; the lowest level, then the least XP, then the lowest id), `SparringXp` x trainer x Brawler,
+  `SparringFood` off the stockpile, `ScFacDay.Mark`, save.
+- **`ScFacDay`** (`facday=` on the community: `id:day,...`, unknown ids kept): a once-a-day record for facility actions,
+  `UsedToday` / `UsedOn` / `Mark`. Written to clients too (the tab's "Held today."). An older build drops it and only loses
+  today's mark. Round FA2a's Treat everyone keeps its day here too (`infirmary`): one map, one parser, one writer.
+- **The tab** (`ScFacilityTabTraining.cs`, partial `ScFacilityTab`): the Gym and Range rows after the Lounge, four facts each;
+  actions Gym: Upgrade and Sparring day, Range: Upgrade (and round FA3b's Target practice).
+- **Config** (`ScConfigTraining.cs`): the keys above; a `RangeLaneMin` or `RangeStandMin` above `RangeLaneMax` is lowered to
+  it with a warning. `SpecialtyWeights`: `Fitness:2,FirearmsInstructor:2`.
+- **Helpers:** `scGymEquipmentHelper` (workbench) and `scRangeTargetHelper` (backpack; `Place TowardsPlacerInverted`,
+  `AllowedRotations Basic90`), `SelectAlternates` over the vanilla models (vanilla's helper pattern: `OnBlockPlaceBefore`
+  keeps the helper's rotation). Decision 13: vanilla's pickup rule for the placed blocks is left as it is. **SC changes a
+  vanilla block here:** R turns a held helper by the placed alternate's `AllowedRotations` (`Block.RotateHoldingBlock` reads
+  `ToBlockValue(_allowAlternates: true)`, then `BlockPlacementHelper.LimitRotation`), so the helper's own Basic90 never
+  applied and one press took the target from 0 to 24 (45 degrees: no lane). `Config/blocks.xml` gives vanilla's
+  `shootingRangeTarget` `AllowedRotations` Basic90 in an `xpath()`-guarded append (only while it declares none);
+  `targetPoster1` / `targetPoster2` extend it without exclusions and get it too (the FA3a review).
+- **Console:** `sc facility` (`ScGym.ConsoleLine`, `ScRange.ConsoleLine`), `sc facility pieces` (each target's lane,
+  `ScRange.Describe`), `setlevel gym|range`, `bout <id|name>`, `sparring [reset]`.
+- **Checks** (an offline harness, `fa3h`, 174 checks): the settings in code against `blocks.xml`, every vanilla block
+  classified, the helpers, recipes and kits, the lane rule on synthetic grids (walls, the upper cell, two-sided, water,
+  unknown cells, stand spots), the aux layout, `OffSite`, the level and checklist rules, the XP math, the bout gate, Sparring
+  day, `facday=`, and the keys on every real save read by this build and the KS1 build.
+
+## Target practice (round FA3b)
+
+Round FA3b (2026-12-02; `FACILITIES_PLAN.md` section 2g's Practice row, revision 2; decisions 36-38;
+`BOUNDS_POWER_RANGE_RESEARCH.md` section C, option a). The range's live bouts. **Protocol 16**, unchanged (FA3a and FA3b ship
+together; no package changed). One new Harmony target, `ItemActionAttack::Hit` (273). No new save key: `facday=` carries the
+bout records.
+
+- **The bout** (`ScRangePractice`, server, main thread; live bouts in memory by entity id, so a world load starts with none):
+  `Begin` (the member's community in scope; `GuardInPlace`, a free target, `Spot`, her leash through
+  `UAIConsiderationScFarFromPost.PastLeash`), `End` (whatever ended it: with no fight on her `StopBurst`, `CountShots` and
+  `KeepWear`; `NoteBack` for a bout that drew her gun over her melee weapon; a bout that fired notes
+  `ScRange.NoteBout(c, m, Today)` and saves, one that did not is marked `NoteUnfired`),
+  `EndNow` (a reason the task found: ended at once inside `ScRegistry.Use(b.Cid)`), `Tick` (1 Hz from
+  `ScTicker.TickCommunity` after `ScSocial.Tick`, in each community's scope: `EndWhy` for its bouts, then at most one
+  automatic bout).
+- **The spot** (pure `MaxDistance`, `PickDistance`): lane steps from max(`RangeStandMin`, `RangeDistBase`) to min(lane,
+  `RangeDistBase` + `RangeDistPerStar` x stars (1-7)); a random standable one (`ScRange.StandAt` on `WorldCell`, only inside
+  `ScZone`), else the lane's nearest standable step from `RangeStandMin`. The direction is the piece's rot with the Aux's back
+  bit; the feet are `ScRange.StandDy` (0 or -1). The aim point is the target cell's center, 0.65 m up (1.1 m on a two-high
+  multiblock).
+- **Who** (`WhyNotShooter`): `ScGym.AtHome`, a body, Shooting below `Member.MaxStars`, `ScSocial.MemberWhy(m, npc, practiceOk)`
+  (watch, shift, zone, base attack and `BodyWhy`: asleep, the night lease, following, a talk, healing, retreating, a posture, a
+  fight, an enemy in sight; her own bout makes her busy for everything else, not for itself), not on a Stay order
+  (`CurrentOrder` 2), not in small talk or at the fire, no job tool in hand, and `ScAmmo.PairGun` a `Firearm` (finite ammo
+  on `Actions[0]`, not an `ItemActionLauncher`) with `RangeBoutMinRounds` rounds (1 for a live bout). `Candidates` skips
+  anyone with a bout noted today (`ScRange.FiredOn`), sorts with `Lowest` (Shooting level, XP, id), then `UnfiredLast`: the
+  members with fewer bouts that ended unfired today first (`NoteUnfired` / `UnfiredOn`, in memory per community, member and
+  day), so one member whose bout cannot fire never burns every slot or Target practice. Burst guns are not refused.
+- **Slots:** `AutoCap` = targets x `RangeAutoBouts`. `CountAuto` runs when an automatic bout **starts**, so one that never
+  fires cannot loop all day; in memory per community and day (a reload mid-day can start a few more). `RangeAutoGapSeconds`
+  between starts (at most 30 s after a load; a quarter of it after nobody could start). The tab's Target practice
+  (`TargetPractice` through `facility.do`, `scUiFacPracticeDo`) tries the candidates at every free target and marks
+  `facday=practice:D` only when one started; it uses no slot.
+- **The task** (`UAI.UAITaskRangePracticeSC`; SCResident's `ScRangePractice` at 3.77 with `ScIsResident`, `ScPracticing`,
+  `ScIsDaytime`, `EnemyNotNear` 15, and `NoActiveChat` where 0-XNPCCore is present): the walk (`ScStraightWalk`, else
+  `FindPath`, again every 2 s; `CanBreakBlocks` false), `Arrive` (the eye line `Line`: `Voxel.Raycast` with `fireShot`'s mask
+  -538751005 and hit mask 8, her model layer 2 during it; a block short of the target ends the bout, an `E_` hit holds fire),
+  then each update at the spot: `FightOn` (a live attack or revenge target, `InFight`: the bout ends now), stop,
+  `SetLookPosition` and `RotateTo` the aim point, `ScAim.StampHeld`, `FireUpdate` (`CountShots`, `KeepWear`, and a burst that
+  reached `RangeBoutRounds` stopped), `ShotHold` (her firearm in hand, else the bout ends after `RangeDrawSeconds`; a fight;
+  `BurstRunning` - started, not finished - waits, and one still running `BurstWaitSeconds` 3 after her pull is stopped; the
+  bout's rounds fired ends it; `IsHoldingItemInUse(0)`: a reload or the action's delay; her body's yaw within 12 degrees; the
+  pitch of `GetLookRay` against the aim point within 12 degrees (`PitchOff`; SCore's look ray goes from the head to the look
+  position); `EnemyNear`; the line), then `Fire`: `ClearStaleBurst` (a finished burst left set would make the press a dud),
+  `Attack(false); Attack(true)`, SCore's own pair - vanilla's `UseHoldingItem` -> `ItemActionRanged.ExecuteAction` fires the
+  first round inside the press; a burst gun (`BurstRoundCount` > 1, e.g. `gunMGT2TacticalAR`, 3) fires the rest from
+  `ItemActionRanged.OnHoldingUpdate` on later frames (`Hand.OnUpdate`). Rounds are counted from the magazine's `Meta` drops
+  (`CountShots`), so each round of a burst counts once. Shoved more than 2 m off her spot she walks back (`LeaveFire`: a
+  running burst stops first). `Expired`: `RangeBoutRounds` fired, `RangeWalkSeconds`, `RangeBoutSeconds` at the spot, or
+  the task not run for 6 s.
+- **The wear** (`KeepWear`): vanilla adds `DegradationPerUse` to `UseTimes` for each round (`ItemActionRanged.cs` after the
+  shot) and SC has no repair for its people's guns, so practice puts it back: the first time practice sees a gun in her hand
+  it remembers that very `ItemValue` object and its `UseTimes`; each update (and at `Fire` and `End`) a higher value goes back
+  to the mark, a lower one (a repair) becomes the mark. Another `ItemValue` in her hand (a swap, a gun you hand her) is marked
+  afresh and the old one is never touched again, so a gun that changes hands mid-bout keeps whatever happens to it elsewhere.
+  Not in a fight (`End` and `LeaveFire` skip it then). The ammo stays spent (decision 36).
+- **The draw** (`ScArms.PracticeDraw`, `Posture.None` only): her pair's gun through 0-XNPCCore's own equip (`DrawGun`), the
+  hand clock allowing; counted `x5-practice-draw`. It tells `NoteDraw` whether she held her pair's melee weapon before (the
+  first draw of a bout decides) and the drawn gun's type. **The swap back** (`ScArms.PracticeBack`, in `Posture.None` and
+  `Posture.Hold`): `End` leaves `NoteBack` (on every end path: rounds fired, an enemy, a fight, night, the target gone, a talk,
+  an order, the console); once she is free - no target, no 0-XNPCCore close-melee bout, no new bout (`Begin` takes a waiting
+  one over) - her pair's melee weapon comes back through `TakeMelee`, the hand clock allowing; counted `x5-practice-back`.
+  Dropped when her hand no longer holds the drawn gun's type, she is on watch (`ScWatch.Guarding`), her pair has no melee
+  weapon, or after `BackSeconds` (300). An empty hand before the draw is not put back (she keeps the gun). **The aim**
+  (`ScShooting.Aim`): with no entity in the aim, `ScRangePractice.AimDistance` (eye to aim point in the guard's scope, else -1)
+  feeds the Shooting skill's scatter. `ScRelax.Alert` says "at target practice" at the spot, so her gun is up.
+- **The guard** (`Patch_PracticeHit`, a prefix and a finalizer on the static `ItemActionAttack.Hit`): its scope is the bout,
+  not a call window (FA3b's fix round: the first build set a `shooting` id only around `Attack(false)`, so a burst gun's 2nd
+  and 3rd rounds, fired by `OnHoldingUpdate` on later frames, hit at full block damage). `InScope(_attackerEntityId,
+  InFightId)`: the attacker has a bout at its spot (`PhaseFire`) and no live attack or revenge target; and
+  `damagingItemValue` is a `Firearm`. On a block or terrain tag, vanilla's `BlockDamagePercent` / `TerrainDamagePercent` are
+  saved and set to 0 for that call (Hit's own no-damage branch: no `DamageBlock`, the impact particle and sound kept),
+  restored in the finalizer, and `AttackHitInfo.hardnessScale` is set to -1 so the cached damage per hit is worked out again
+  on her next real shot. On an `E_` tag Hit is skipped unless the entity is an `Enemy` (`EntityEnemy`: zombies, zombie dogs,
+  hostile animals, snakes, vultures, vanilla bandits; or `ScXnpc.IsRaider`) - a player, member, trader, pet or other animal,
+  vehicle, drone, turret or an entity not found takes nothing. The scope ends when a fight starts (at once: her rounds are
+  then her own), when the bout leaves its spot or ends - and both stop a burst still running (`StopBurst`, vanilla's own
+  `ResetBurstShot`), so no practice round leaves outside it. `Prepare` sets `guardReady`; `GuardInPlace` also reads
+  `Harmony.GetPatchInfo(Hit)` once for SC's `Prefix` and `Finalizer` and, without both, logs once and starts no bout this
+  session. `AimDistance` uses the same scope. **SC changes vanilla behavior here only for her rounds in that scope.**
+- **Left as they are (the fix round's nits, noted):** a guarded hit still fires vanilla's `onSelfPrimaryActionRayHit` (and the
+  ray miss / miss-entity events) on her from `fireShot`, outside `Hit` - buffs and item effects that trigger on a ranged hit
+  (none of SC's) see practice rounds as hits. A target block removed mid-bout ends the bout only at the next 1 Hz tick
+  (`EndWhy`: the target no longer counts, through the facility scan), so a round or two can go into the empty spot (guarded:
+  no damage).
+- **Multiplayer:** all on the server. Each shot runs vanilla's `ItemActionRanged.ExecuteAction` ->
+  `GameManager.ItemActionEffectsServer`, which sends `NetPackageItemActionEffects` to every client (the flash, the sound, the
+  tracer), and the impact goes through `SpawnParticleEffectServer(..., _worldSpawn: true)`. Target practice is a `facility.do`
+  action id; `facday=` with the bout entries is written to clients (the tab's count).
+- **XP:** `ScRange.NoteBout(c, m, day)` -> `facday=bout.<id>:D`; `ScRange.Daily` drops the stale ones (`DropStale`), pays
+  `FiredBout` (d == day - 1) once and removes it (`PaidBout`). `XpLive` = `!RangeXpNeedsBout || (PracticeBuilt &&
+  RangePractice)`.
+- **Console:** `sc facility practice [<id|name> | stop [<id|name>] | reset]` (`ScRangePractice.ConsoleCmd`), the `practice:`
+  line in `sc facility` (pulls, guarded block hits, non-enemy hits skipped, holds for the line and for her aim, bursts
+  stopped and stale bursts cleared, the wear undone, swaps back made, dropped and waiting, and a warning when the guard is not
+  on `Hit`); "would practice next" marks those with an unfired bout today; `bout` now saves.
+- **Config** (`ScConfigPractice.cs`): `RangePractice`, `RangeBoutRounds`, `RangeBoutMinRounds`, `RangeShotSeconds`,
+  `RangeDistBase`, `RangeDistPerStar`, `RangeWalkSeconds`, `RangeBoutSeconds`, `RangeDrawSeconds`, `RangeAutoBouts`,
+  `RangeAutoGapSeconds`.
+- **Checks** (`fa3bh`, 256 checks: FA3a's, plus the FA3b settings against `blocks.xml` and their clamps, `MaxDistance` and
+  `PickDistance` by stars, `Lowest` by Shooting, `UnfiredLast` and the unfired marks, `AutoCap`, `Expired`, the bout record in
+  `facday=` (text, parse, `FiredBout`, `FiredOn`, `DropStale`, `PaidBout`), a bout saved, read back and paid once on a real
+  save, `XpLive` with `RangePractice`, `WhyNotTargetPractice` and `TargetPractice` offline, the guard's parameter binding and
+  its bout scope with fake items - a burst's round on a later frame guarded, another entity's shot in the same frame not, out
+  of scope walking, after the bout and in a fight - `Enemy` on vanilla's entity classes, `KeepWear`, the burst helpers on
+  vanilla's `ResetBurstShot`, `PitchOff`, the swap back's bookkeeping and `GuardInPlace`'s reading of the patch info), the
+  targets harness (273), and the `utilityai.xml` replay with every installed mod (the action between `ScChat` 3.75 and
+  `RoutineWalk` 3.8).
 
 ## How it hangs together (for modders)
 

@@ -48,6 +48,32 @@
 - **A medic's rounds:** every 3 game hours (`InfirmaryRoundHours`) a medic at home walks to each patient's bed and checks on
   her. After Treat everyone a medic sees each treated patient in bed, using a medical item of her own on her when she has one.
 - **Curtains:** a patient lying with a clean curtain within 2 blocks of her bed gets +5 mood (`InfirmaryCurtainMood`).
+- **The gym:** weight bars, bench presses and treadmills in the base make a gym, a new row of the Facilities tab. One, two
+  or three pieces within 5 blocks of one make levels 1, 2 and 3; levels 2 and 3 cost 6 and 12 materials and come with the
+  piece they add. Every resident at home gains 2, 4 or 6 Fighting XP a day, more with a Fitness trainer at home or for a
+  Brawler. Craft Gym Equipment at a workbench and pick the model as you place it (section 4, The gym).
+- **Sparring day:** once a day, for 2 food, the four residents at home with the lowest Fighting spar for +10 Fighting XP
+  each. It needs a gym.
+- **The range:** shooting range targets and target posters in the base make a range, each with a clear lane: 3 or more
+  blocks in front of it that a bullet passes, and a spot to stand 3 or more blocks back. One, two or three targets with a
+  lane make levels 1, 2 and 3. Craft Range Targets in your backpack; they face you when placed and turn only in quarter
+  turns (the game's shooting range target and target posters now always do). The range's Shooting XP goes
+  to residents who fired a practice bout that day (`RangeXpNeedsBout` false gives it to everyone at home each day) (section 4,
+  The range).
+- **Target practice:** by day, residents with a firearm and 8 rounds walk to a spot in a target's lane and fire 8 real rounds
+  at it, one shooter to a target; the better the shot, the farther back they stand (up to 3 blocks plus 2 for each Shooting
+  star). The residents with the lowest Shooting go on their own, 2 bouts a day for each target, and the Range row's **Target
+  practice** button (once a day) sends someone to every free target now. A resident who fired a bout gets the range's
+  Shooting XP at the next day's start, once. Practice shots never damage blocks and hit nothing but zombies, hostile
+  animals and raiders, a burst gun's whole burst included; they spend real rounds but don't wear the gun, and a resident
+  who took her gun out over her melee weapon puts it back once she is free. An enemy near, a fight or nightfall ends a bout
+  at once; a resident whose bout ended before she fired goes after the others for the rest of the day (section 4, Target
+  practice).
+- **Fitness and Firearms Instructor** now roll for new survivors like Construction or Recon, and they work: a trainer or an
+  instructor at home makes the gym's or the range's training a tenth more per star. **Brawler** and **Gun Nut** no longer say
+  "coming later" (Firearms Instructor and Gun Nut say it again only if `RangePractice` is switched off while
+  `RangeXpNeedsBout` is on, when the range gives no XP).
+- The checklist panel shows at the gym and the range too.
 - **Investigations end:** a resident sent to an idle zombie inside the base who gets no closer to it and sees nobody hit
   it for a minute gives up and goes back to her routine, and isn't sent to that zombie again for two minutes; the next
   free resident goes instead. Once two residents have given up on the same zombie, it is left to the base defense for as

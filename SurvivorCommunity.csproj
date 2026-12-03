@@ -562,11 +562,10 @@
     <Compile Include="ScRecreation.cs" />
     <Compile Include="ScFacilityTabRecreation.cs" />
   </ItemGroup>
-  <!-- round FA2a (2026-12-02): the Infirmary (cabinet, beds, equipment, Treat everyone, Dry out), latrine sickness and the
-       once-a-day facility actions' days - 3.4 only -->
+  <!-- round FA2a (2026-12-02): the Infirmary (cabinet, beds, equipment, Treat everyone, Dry out) and latrine sickness - 3.4
+       only (Treat everyone's day is kept by round FA3a's ScFacDay.cs) -->
   <ItemGroup Condition="'$(ScGame)'=='34'">
     <Compile Include="ScConfigInfirmary.cs" />
-    <Compile Include="ScFacDays.cs" />
     <Compile Include="ScInfirmary.cs" />
     <Compile Include="ScSickness.cs" />
     <Compile Include="ScFacilityTabInfirmary.cs" />
@@ -577,6 +576,19 @@
     <Compile Include="ScPatientPose.cs" />
     <Compile Include="ScPatients.cs" />
     <Compile Include="UaiPatients.cs" />
+  </ItemGroup>
+  <!-- round FA3a (2026-12-02): the Gym and the Range (target lanes in the scan), daily training XP, the Sparring day, the
+       community's once-a-day facility actions (facday=) and their Facilities tab rows -->
+  <ItemGroup Condition="'$(ScGame)'=='34'">
+    <Compile Include="ScConfigTraining.cs" />
+    <Compile Include="ScFacDay.cs" />
+    <Compile Include="ScGym.cs" />
+    <Compile Include="ScRange.cs" />
+    <Compile Include="ScFacilityTabTraining.cs" />
+    <!-- round FA3b (2026-12-02): live target practice - the bouts, the no-damage guard, the UAI action and its settings -->
+    <Compile Include="ScConfigPractice.cs" />
+    <Compile Include="ScRangePractice.cs" />
+    <Compile Include="UaiPractice.cs" />
   </ItemGroup>
   <!-- round MP2 (part W): the server's side of the community window, the Facilities tab, the Watch post and well radials -->
   <ItemGroup Condition="'$(ScGame)'=='34'">

@@ -1,0 +1,1174 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+using System.Text;
+using HarmonyLib;
+using UnityEngine;
+
+namespace SurvivorCommunity
+{
+    /// <summary>
+    /// Round FA3b (2026-12-02; FACILITIES_PLAN.md section 2g's Practice row, revision 2; decisions 36-38; BOUNDS_POWER_RANGE_RESEARCH.md
+    /// section C, option a): live target practice at the Range.
+    ///  - A BOUT: by day, a free resident at home with a firearm (her pair gun: finite ammo, not a bow, crossbow or launcher) and
+    ///    RangeBoutMinRounds rounds walks to a spot in a target's lane - a standable lane cell RangeDistBase + RangeDistPerStar x her
+    ///    Shooting stars out at most (from RangeStandMin, up to the lane's end; a random one of those, the lane's own nearest spot when
+    ///    none is in her reach) - checks the line with a Voxel.Raycast from her eye to the target (a block in it ends the bout; a
+    ///    person in it holds her fire), and fires up to RangeBoutRounds rounds at it, one each RangeShotSeconds at most, through
+    ///    SCore's own position-target path (SetLookPosition, RotateTo, EntityAlive.Attack(false) / Attack(true): the vanilla
+    ///    UseHoldingItem -> ItemActionRanged.ExecuteAction every NPC gun fires through). Her Shooting stars' aim error scatters the
+    ///    shots (ScShooting.Aim, with the distance to the target: AimDistance). Real rounds from her bag (ScAmmo tops her up at
+    ///    home); real gunfire, which the dead hear. The UAI action is SCResident's ScRangePractice (Config/utilityai.xml, 3.77:
+    ///    under every fight, flee, travel and the leash, under RoutineWalk 3.8, over small talk, the campfire and the roam); the
+    ///    task is UAI.UAITaskRangePracticeSC (UaiPractice.cs).
+    ///  - GUARDS: practice shots do no block damage (Patch_PracticeHit, on ItemActionAttack.Hit). The guard's scope is the BOUT,
+    ///    not one call (the fix round's MAJOR 1: a burst gun fires its 2nd..Nth round from ItemActionRanged.OnHoldingUpdate on
+    ///    later frames): every hit from her firearm while her bout is at its spot (PhaseFire) and she is in no fight (no live
+    ///    attack or revenge target: InFight) - a hit on a block or the terrain runs with vanilla's own BlockDamagePercent /
+    ///    TerrainDamagePercent at 0 (no damage, the impact effect and sound kept), and a hit on any entity that is not an enemy
+    ///    (Enemy: a zombie, a hostile animal or a raider) is skipped - a player, a member, a trader, a pet, a vehicle, a drone
+    ///    or a turret takes nothing. A fight starting ends the guard at once (and the bout); a bout that ends, or leaves its
+    ///    spot, stops a burst still running (StopBurst), so no practice round flies unguarded. Every other hit in the game,
+    ///    hers in a fight included, is untouched. If Harmony shows the guard is not on Hit, no bout starts (GuardInPlace).
+    ///    No bout starts while an enemy is near (SCore's IsEnemyNearby at 15 m, a live foe within 30 m), and one ends at once
+    ///    when one comes: the action's EnemyNotNear 15, the task's own test before every shot, and the 1 Hz tick. One shooter
+    ///    per target. By day only.
+    ///  - ROUNDS: counted as fired - the drops of the gun's magazine - so a burst gun's rounds count once each; the next pull
+    ///    waits for a running burst to finish, and a stale finished burst is cleared first (no dud pull). Real rounds are spent
+    ///    (decision 36); the gun's wear is not (KeepWear puts back the UseTimes practice added, on the very gun she held).
+    ///  - HAND: a bout that drew her gun over her pair's melee weapon (ScArms.PracticeDraw) leaves a swap back (NoteBack) for
+    ///    ScArms to make once she is free of fights, whatever ended the bout.
+    ///  - WHO: automatic daily slots - RangeAutoBouts a day for each target with a lane in the range, RangeAutoGapSeconds apart, the
+    ///    lowest Shooting first among the residents who can practice and have not fired a bout today; a slot is used when its bout
+    ///    starts, fired or not (a bout that cannot fire never loops all day) - plus the Range row's Target practice (once a day,
+    ///    facday=practice:D), which starts a bout now at each free target for the lowest-Shooting ones, on top of the slots. A
+    ///    member whose bout ended unfired today goes after everyone else (UnfiredLast), for the slots and Target practice alike,
+    ///    so one member cannot burn them all. The day's count of automatic bouts and the unfired marks live in memory (a reload
+    ///    mid-day can start a few more).
+    ///  - XP (decision 38): a bout that fired at least one round notes the day (ScRange.NoteBout: facday=bout.&lt;member id&gt;:D,
+    ///    saved, sent to clients with the rest of facday=), and the next rollover pays the Range's Shooting XP once (ScRange.Daily).
+    /// Host only (the AI and the shot run there); the shots reach every client through vanilla's ItemActionEffectsServer
+    /// (NetPackageItemActionEffects), the impacts through SpawnParticleEffectServer. Main thread. Bouts are per session: a world
+    /// load starts with none.
+    /// </summary>
+    public static class ScRangePractice
+    {
+        /// <summary>A member's bout day in Community.FacDays (facday=bout.&lt;id&gt;:D).</summary>
+        public const string BoutPrefix = "bout.";
+        public const int PhaseWalk = 0, PhaseFire = 1;
+        /// <summary>She is at her spot within this many meters (flat).</summary>
+        public const float ArriveMeters = 0.9f;
+        /// <summary>A bout whose task has not run for this long (another action took her) ends.</summary>
+        public const float TaskLostSeconds = 6f;
+        /// <summary>She fires only while turned to the target within this many degrees.</summary>
+        public const float FaceDegrees = 12f;
+        /// <summary>SCore's IsEnemyNearby distance (EnemyNotNear 15 on the action, ScSocial's own test).</summary>
+        public const float EnemyNearMeters = 15f;
+        /// <summary>A live foe within this range (ScCommunity.LiveFoe, ScSocial's FightRange) ends a bout too.</summary>
+        public const float FoeMeters = 30f;
+        /// <summary>SCore's CurrentOrder cvar for Stay (ScOrders): a resident told to stay does not walk off to practice.</summary>
+        private const int OrderStay = 2;
+        /// <summary>A swap back to her melee weapon waits this long for her to be free of fights, then is dropped (she keeps the gun).</summary>
+        public const float BackSeconds = 300f;
+        /// <summary>A burst still marked running this long after her pull is stopped (a body whose OnHoldingUpdate never fires it).</summary>
+        public const float BurstWaitSeconds = 3f;
+
+        /// <summary>One bout: her body and record, the target, her spot and the aim point, what she fired, the clocks.</summary>
+        public sealed class Bout
+        {
+            public int Entity, MemberId, Cid;
+            public string Name = "";
+            public Vector3i Target, Feet;
+            public int Dist, Lane, Stars;
+            public bool Back, FromTab;
+            /// <summary>Where she stands (the spot cell's floor center) and what she aims at (the target's middle).</summary>
+            public Vector3 Stand, Aim;
+            public int Phase = PhaseWalk;
+            public int Shots, LastMeta = -1, GunType = -1;
+            public float Started, ArrivedAt = -1f, LastTask = -1f, NextShot, LastPull = -1f;
+            /// <summary>KeepWear: the gun (this very ItemValue) and its UseTimes when practice first saw it in her hand.</summary>
+            public ItemValue WearGun;
+            public float WearMark;
+            /// <summary>ScArms.PracticeDraw drew her gun for this bout (DrawnType), over her pair's melee weapon (BackToMelee).</summary>
+            public bool Drew, BackToMelee;
+            public int DrawnType = -1;
+            /// <summary>Set by the task (a blocked line, no gun drawn, an enemy): the tick ends the bout with it.</summary>
+            public string EndWhy;
+            public string Origin = "";
+        }
+
+        private static readonly Dictionary<int, Bout> bouts = new Dictionary<int, Bout>();
+        private static readonly Dictionary<int, float> nextAuto = new Dictionary<int, float>();
+        private static readonly Dictionary<int, int> autoDay = new Dictionary<int, int>(), autoUsed = new Dictionary<int, int>();
+        private static readonly System.Random rnd = new System.Random();
+        /// <summary>Unfired bouts today: (community, member) -> (day, count). UnfiredLast puts them after everyone else.</summary>
+        private static readonly Dictionary<long, int> unfiredDay = new Dictionary<long, int>(), unfiredCount = new Dictionary<long, int>();
+        /// <summary>A swap back to her melee weapon after a bout (entity -> the drawn gun's type, until when). ScArms makes it.</summary>
+        private sealed class Back { public int GunType; public float Until; }
+        private static readonly Dictionary<int, Back> backs = new Dictionary<int, Back>();
+        private static float savedBlock = 1f, savedTerrain = 1f;
+        /// <summary>The no-damage guard found its target (Patch_PracticeHit.Prepare): without it no bout starts.</summary>
+        private static bool guardReady;
+        /// <summary>GuardInPlace looked at Harmony's patch info on Hit once (guardApplied: SC's prefix and finalizer are on it).</summary>
+        private static bool guardChecked, guardApplied;
+        private static int started, firedBouts, unfiredBouts, rounds, guardedBlockHits, skippedEntityHits, heldForLine, blockedLines, heldForAim,
+                           pulls, staleBursts, stoppedBursts, swapsBack, backsDropped;
+        private static float wearUndone;
+        private static readonly Dictionary<string, int> endWhys = new Dictionary<string, int>();
+
+        public static void Reset()
+        {
+            bouts.Clear();
+            nextAuto.Clear();
+            autoDay.Clear();
+            autoUsed.Clear();
+            unfiredDay.Clear();
+            unfiredCount.Clear();
+            backs.Clear();
+            endWhys.Clear();
+            started = firedBouts = unfiredBouts = rounds = guardedBlockHits = skippedEntityHits = heldForLine = blockedLines = heldForAim = 0;
+            pulls = staleBursts = stoppedBursts = swapsBack = backsDropped = 0;
+            wearUndone = 0f;
+        }
+
+        // ------------------------------------------------------------------ reads (any caller) ----
+
+        /// <summary>She has a live bout (walking to her spot or at it). The action's consideration, ScSocial and ScArms read it.</summary>
+        public static bool Practicing(int entityId) { return bouts.Count > 0 && bouts.ContainsKey(entityId); }
+
+        /// <summary>She stands at her spot firing (ScRelax keeps her gun up).</summary>
+        public static bool AtSpot(int entityId)
+        {
+            Bout b;
+            return bouts.Count > 0 && bouts.TryGetValue(entityId, out b) && b.Phase == PhaseFire;
+        }
+
+        public static Bout BoutOf(int entityId)
+        {
+            Bout b;
+            return bouts.Count > 0 && bouts.TryGetValue(entityId, out b) ? b : null;
+        }
+
+        public static int LiveCount { get { return bouts.Count; } }
+
+        /// <summary>ScShooting.Aim: the distance to the target for a shot in the guard's scope (InScope), else -1 (its in-range angle).</summary>
+        public static float AimDistance(EntityAlive e)
+        {
+            Bout b;
+            if (e == null || !InScope(e.entityId, id => InFight(e)) || !bouts.TryGetValue(e.entityId, out b)) return -1f;
+            return Vector3.Distance(Eye(e), b.Aim);
+        }
+
+        /// <summary>
+        /// The guard's scope (pure but for inFight): this attacker has a bout at its spot (PhaseFire) and is in no fight. Every
+        /// shot she fires then is a practice round, the burst's later frames included; another entity's never is.
+        /// </summary>
+        public static bool InScope(int attackerId, Func<int, bool> inFight)
+        {
+            Bout b;
+            if (bouts.Count == 0 || !bouts.TryGetValue(attackerId, out b) || b.Phase != PhaseFire) return false;
+            return inFight == null || !inFight(attackerId);
+        }
+
+        /// <summary>A fight on her: a live attack target or a live revenge target. Her shots are then her own, never guarded.</summary>
+        public static bool InFight(EntityAlive e)
+        {
+            if (e == null) return false;
+            EntityAlive t = e.GetAttackTarget();
+            if (t != null && !t.IsDead()) return true;
+            t = e.GetRevengeTarget();
+            return t != null && !t.IsDead();
+        }
+
+        /// <summary>InFight by id, in the world now (an entity not found is in no fight: the guard holds).</summary>
+        private static bool InFightId(int id)
+        {
+            World w = GameManager.Instance != null ? GameManager.Instance.World : null;
+            return w != null && InFight(w.GetEntity(id) as EntityAlive);
+        }
+
+        /// <summary>
+        /// What a practice round may hit (pure): a zombie or a hostile animal (vanilla's EntityEnemy: zombies, zombie dogs, wolves,
+        /// snakes, vultures, vanilla bandits) or one of SC's raiders. Anything else - a player, a member, a stranger, a trader, a pet
+        /// or other animal, a vehicle, a drone, a turret, an item - is not.
+        /// </summary>
+        public static bool Enemy(Entity hit)
+        {
+            return hit is EntityEnemy || ScXnpc.IsRaider(hit);
+        }
+
+        /// <summary>Pure: how far apart two directions are in pitch (their angles above the flat), in degrees.</summary>
+        public static float PitchOff(Vector3 look, Vector3 want)
+        {
+            float a = Mathf.Atan2(look.y, Mathf.Sqrt(look.x * look.x + look.z * look.z)) * Mathf.Rad2Deg;
+            float b = Mathf.Atan2(want.y, Mathf.Sqrt(want.x * want.x + want.z * want.z)) * Mathf.Rad2Deg;
+            return Mathf.Abs(a - b);
+        }
+
+        /// <summary>
+        /// Pure: the order after the unfired marks - the members with fewer bouts that ended unfired today first, Lowest's order
+        /// kept within each (a stable sort). unfired: a member id's unfired bouts today.
+        /// </summary>
+        public static List<Member> UnfiredLast(List<Member> ordered, Func<int, int> unfired)
+        {
+            var o = new List<Member>();
+            if (ordered == null) return o;
+            var keyed = new List<KeyValuePair<int, Member>>();
+            foreach (Member m in ordered) keyed.Add(new KeyValuePair<int, Member>(unfired != null ? unfired(m.Id) : 0, m));
+            int max = 0;
+            foreach (KeyValuePair<int, Member> kv in keyed) max = Math.Max(max, kv.Key);
+            for (int n = 0; n <= max; n++)
+                foreach (KeyValuePair<int, Member> kv in keyed) if (kv.Key == n) o.Add(kv.Value);
+            return o;
+        }
+
+        private static long Key(int cid, int memberId) { return ((long)cid << 32) | (uint)memberId; }
+
+        /// <summary>This member's bouts that ended unfired on that day (this community).</summary>
+        public static int UnfiredOn(int cid, int memberId, int day)
+        {
+            int d, n;
+            long k = Key(cid, memberId);
+            return unfiredDay.TryGetValue(k, out d) && d == day && unfiredCount.TryGetValue(k, out n) ? n : 0;
+        }
+
+        /// <summary>Notes a bout that ended unfired (End).</summary>
+        public static void NoteUnfired(int cid, int memberId, int day)
+        {
+            long k = Key(cid, memberId);
+            int d;
+            if (!unfiredDay.TryGetValue(k, out d) || d != day) { unfiredDay[k] = day; unfiredCount[k] = 0; }
+            unfiredCount[k] = unfiredCount[k] + 1;
+        }
+
+        /// <summary>A firearm she may practice with: finite ammo on Actions[0] (ScAmmo.RangedAction), and no bow, crossbow or launcher.</summary>
+        public static bool Firearm(ItemClass ic)
+        {
+            ItemActionRanged r = ScAmmo.RangedAction(ic);
+            return r != null && !(r is ItemActionLauncher);
+        }
+
+        // ------------------------------------------------------------------ pure rules ----
+
+        /// <summary>The farthest spot for her stars: RangeDistBase + RangeDistPerStar x stars (1-7), never past the lane.</summary>
+        public static int MaxDistance(int lane, int stars, int distBase, int perStar)
+        {
+            int s = Math.Max(1, Math.Min(Member.MaxStars, stars));
+            return Math.Max(0, Math.Min(lane, distBase + perStar * s));
+        }
+
+        /// <summary>
+        /// Her spot's distance (pure): standAt(k) says whether lane step k has a spot to stand on (1 yes, 0 no, -1 not known). A random
+        /// standable step from max(standMin, distBase) to MaxDistance (roll in [0, 1)); with none, the nearest standable step at
+        /// standMin or more in the lane; 0 with none at all.
+        /// </summary>
+        public static int PickDistance(int lane, int standMin, int stars, int distBase, int perStar, Func<int, int> standAt, double roll)
+        {
+            if (lane <= 0 || standAt == null) return 0;
+            int lo = Math.Max(Math.Max(1, standMin), distBase), hi = MaxDistance(lane, stars, distBase, perStar);
+            var ok = new List<int>();
+            for (int k = lo; k <= hi; k++) if (standAt(k) > 0) ok.Add(k);
+            if (ok.Count > 0) return ok[Math.Max(0, Math.Min(ok.Count - 1, (int)(roll * ok.Count)))];
+            for (int k = Math.Max(1, standMin); k <= lane; k++) if (standAt(k) > 0) return k;
+            return 0;
+        }
+
+        /// <summary>
+        /// Pure: who practices - the members in pool who can still learn Shooting, the lowest Shooting level first, then the least
+        /// Shooting XP, then the lowest id; at most n.
+        /// </summary>
+        public static List<Member> Lowest(IEnumerable<Member> pool, int n)
+        {
+            var o = new List<Member>();
+            if (pool == null || n <= 0) return o;
+            foreach (Member m in pool)
+                if (m != null && m.Skill(Skill.Shooting).Level < Member.MaxStars) o.Add(m);
+            o.Sort((a, b) =>
+            {
+                SkillState sa = a.Skill(Skill.Shooting), sb = b.Skill(Skill.Shooting);
+                int s = sa.Level.CompareTo(sb.Level);
+                if (s != 0) return s;
+                s = sa.Xp.CompareTo(sb.Xp);
+                return s != 0 ? s : a.Id.CompareTo(b.Id);
+            });
+            if (o.Count > n) o.RemoveRange(n, o.Count - n);
+            return o;
+        }
+
+        /// <summary>The automatic bouts a day: RangeAutoBouts for each target with a lane in the range.</summary>
+        public static int AutoCap(int targets, int perTarget) { return Math.Max(0, targets) * Math.Max(0, perTarget); }
+
+        /// <summary>
+        /// Pure: is a bout over by its own count and clocks - its rounds fired, the walk too long, its time at the spot up, its task
+        /// not run for TaskLostSeconds (another action took her)? The reason, or null.
+        /// </summary>
+        public static string Expired(Bout b, float now, int boutRounds, int walkSeconds, int boutSeconds)
+        {
+            if (b == null) return "gone";
+            if (b.EndWhy != null) return b.EndWhy;
+            if (b.Shots >= Math.Max(1, boutRounds)) return "done";
+            if (b.Phase == PhaseWalk && now - b.Started > walkSeconds) return "could not reach the spot in " + walkSeconds + " s";
+            if (b.Phase == PhaseFire && b.ArrivedAt >= 0f && now - b.ArrivedAt > boutSeconds) return "time";
+            if (now - Math.Max(b.Started, b.LastTask) > TaskLostSeconds) return "another action took her";
+            return null;
+        }
+
+        /// <summary>The residents with a bout noted for this day (facday=bout.&lt;id&gt;:day). A read (a client: its copy).</summary>
+        public static int FiredOn(Community c, int day)
+        {
+            int n = 0;
+            if (c == null) return 0;
+            foreach (KeyValuePair<string, int> kv in c.FacDays)
+                if (kv.Value == day && kv.Key.StartsWith(BoutPrefix, StringComparison.Ordinal)) n++;
+            return n;
+        }
+
+        // ------------------------------------------------------------------ the range's targets and spots ----
+
+        /// <summary>The targets that count in the range's site now (a lane, within its radius and span of the site's anchor).</summary>
+        public static List<FacPiece> Targets(Community c)
+        {
+            var o = new List<FacPiece>();
+            if (c == null) return o;
+            FacState s = ScFacilityKinds.State(ScRange.Id);
+            if (s == null || !s.HasSite || s.Allowed <= 0) return o;
+            int r = Math.Max(0, ScConfig.RangeRadius), v = Math.Max(0, ScConfig.FacilitySpan);
+            foreach (FacPiece f in ScFacilityKinds.AllPieces(c))
+            {
+                if (f.Kind != ScRange.TargetKind || !ScRange.Counts(f.Rot, f.Aux, ScConfig.RangeLaneMin, ScConfig.RangeStandMin)) continue;
+                if (Math.Abs(f.X - s.Anchor.x) > r || Math.Abs(f.Z - s.Anchor.z) > r || Math.Abs(f.Y - s.Anchor.y) > v) continue;
+                o.Add(f);
+            }
+            o.Sort((a, b) => a.X != b.X ? a.X.CompareTo(b.X) : a.Z != b.Z ? a.Z.CompareTo(b.Z) : a.Y.CompareTo(b.Y));
+            return o;
+        }
+
+        private static bool TargetBusy(Vector3i t)
+        {
+            foreach (Bout b in bouts.Values) if (b.Target == t) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Server: her spot in a target's lane for her stars - the distance (PickDistance), the standing cell's feet height
+        /// (ScRange.StandDy) and the aim point. False when no spot can be read now (a chunk not loaded, the lane changed since the scan).
+        /// </summary>
+        public static bool Spot(World w, FacPiece t, int stars, out Vector3i feet, out int dist, out Vector3 aim)
+        {
+            feet = Vector3i.zero;
+            dist = 0;
+            aim = Vector3.zero;
+            if (w == null) return false;
+            Vector3i f = ScRange.Facing(t.Rot);
+            if (f == Vector3i.zero) return false;
+            if (ScRange.BackOf(t.Aux)) f = new Vector3i(-f.x, 0, -f.z);
+            int lane = ScRange.LaneOf(t.Aux);
+            Vector3i p = t.Pos;
+            Func<Vector3i, int> cell = v => ScRange.WorldCell(w, v);
+            // a spot inside the home zone only: outside it she is no longer "at home" for the free test, and the bout would end there
+            Func<int, int> standAt = k =>
+            {
+                var at = new Vector3i(p.x + f.x * k, p.y, p.z + f.z * k);
+                return ScZone.Contains(at) ? ScRange.StandAt(at, cell) : 0;
+            };
+            dist = PickDistance(lane, ScConfig.RangeStandMin, stars, ScConfig.RangeDistBase, ScConfig.RangeDistPerStar, standAt, rnd.NextDouble());
+            if (dist <= 0) return false;
+            var at = new Vector3i(p.x + f.x * dist, p.y, p.z + f.z * dist);
+            bool unknown;
+            int dy = ScRange.StandDy(at, cell, out unknown);
+            if (dy == int.MinValue) return false;
+            feet = new Vector3i(at.x, at.y + dy, at.z);
+            aim = AimPoint(w, p);
+            return true;
+        }
+
+        /// <summary>The target's middle: its cell's center, 0.65 m up for a one-block target, 1.1 m for a two-block poster.</summary>
+        public static Vector3 AimPoint(World w, Vector3i p)
+        {
+            Block bl = w != null ? w.GetBlock(p).Block : null;
+            bool tall = bl != null && bl.isMultiBlock && bl.multiBlockPos != null && bl.multiBlockPos.dim.y >= 2;
+            return new Vector3(p.x + 0.5f, p.y + (tall ? 1.1f : 0.65f), p.z + 0.5f);
+        }
+
+        private static Vector3 Eye(EntityAlive e) { return e.position + new Vector3(0f, e.GetEyeHeight(), 0f); }
+
+        // ------------------------------------------------------------------ who can practice ----
+
+        /// <summary>
+        /// Server: why this member cannot practice now (null: she can) - at home, free (ScSocial's tests: not on watch or a shift,
+        /// in the zone, no fight, no enemy in sight, not asleep, not talking, ...), not in small talk or at the fire, no job tool in
+        /// hand, Shooting below its top, a firearm with RangeBoutMinRounds rounds, and not past her leash at the target.
+        /// practiceOk: her own bout does not count against her (a live bout's own check).
+        /// </summary>
+        public static string WhyNotShooter(Member m, EntityAlive npc, bool practiceOk)
+        {
+            if (m == null) return "not a member";
+            if (!ScGym.AtHome(m)) return "not at home";
+            if (npc == null || npc.IsDead()) return "no body here";
+            if (m.Skill(Skill.Shooting).Level >= Member.MaxStars) return "nothing left to learn";
+            string why = ScSocial.MemberWhy(m, npc, practiceOk);
+            if (why != null) return why;
+            if (Mathf.RoundToInt(npc.Buffs.GetCustomVar("CurrentOrder")) == OrderStay) return "told to stay";   // as ScRetreat's and ScHealBackOff's
+            if (InFight(npc)) return "a fight on her (an attack or revenge target)";        // the guard's own test: a bout could not fire
+            if (ScSocial.Holds(npc) || ScSocial.Gathering(npc)) return "in small talk or at the fire";
+            if (UAI.UAITaskHarvestSdcs.HoldsJobTool(npc.entityId)) return "on a job";
+            ItemClass gun = ScAmmo.PairGun(npc);
+            if (!Firearm(gun)) return "no firearm (a bow, a crossbow or a launcher does not practice)";
+            int have = ScAmmo.Rounds(npc, gun);
+            if (have < Math.Max(1, practiceOk ? 1 : ScConfig.RangeBoutMinRounds)) return "too few rounds (" + have + ")";
+            return null;
+        }
+
+        /// <summary>Server: the members who can practice now and have not fired a bout today, the lowest Shooting first.</summary>
+        public static List<Member> Candidates(int day, List<string> why)
+        {
+            var pool = new List<Member>();
+            if (!ScRegistry.Loaded) return pool;
+            Community c = ScRegistry.Community;
+            foreach (Member m in ScRegistry.Members.Values)
+            {
+                if (Practicing(m.Id)) continue;
+                if (ScRange.FiredOn(c, m, day)) { if (why != null) why.Add(m.Name + ": fired a bout today"); continue; }
+                string no = WhyNotShooter(m, ScCommunity.FindNpc(m.Id), false);
+                if (no != null) { if (why != null) why.Add(m.Name + ": " + no); continue; }
+                pool.Add(m);
+            }
+            int cid = ScRegistry.CurrentId;
+            return UnfiredLast(Lowest(pool, pool.Count), id => UnfiredOn(cid, id, day));     // the fix round's minor 3: an unfired bout today goes last
+        }
+
+        // ------------------------------------------------------------------ bouts ----
+
+        /// <summary>
+        /// Server, the member's community in scope: a bout for her at that target now. Fails (why) when the target is taken, no spot
+        /// can be read, or the spot is past her leash.
+        /// </summary>
+        public static bool Begin(World w, Member m, EntityAlive npc, FacPiece t, string origin, bool fromTab, out string why)
+        {
+            why = null;
+            if (!GuardInPlace()) { why = "the no-damage guard is not on ItemActionAttack.Hit (see the log)"; return false; }
+            if (npc == null) { why = "no body loaded"; return false; }
+            if (TargetBusy(t.Pos)) { why = "the target is taken"; return false; }
+            int stars = m.Stars(Skill.Shooting);
+            Vector3i feet;
+            int dist;
+            Vector3 aim;
+            if (!Spot(w, t, stars, out feet, out dist, out aim)) { why = "no spot to stand in its lane can be read now"; return false; }
+            var stand = new Vector3(feet.x + 0.5f, feet.y, feet.z + 0.5f);
+            if (UAI.UAIConsiderationScFarFromPost.PastLeash(npc, stand)) { why = "the spot is past her leash"; return false; }
+            float now = Time.time;
+            var b = new Bout
+            {
+                Entity = npc.entityId, MemberId = m.Id, Cid = ScRegistry.CurrentId, Name = m.Name, Target = t.Pos, Feet = feet, Dist = dist,
+                Lane = ScRange.LaneOf(t.Aux), Stars = stars, Back = ScRange.BackOf(t.Aux), FromTab = fromTab, Stand = stand, Aim = aim,
+                Started = now, LastTask = now, NextShot = 0f, Origin = origin ?? "",
+            };
+            Back back;
+            if (backs.TryGetValue(b.Entity, out back))           // a swap back not made yet: this bout takes it over
+            {
+                backs.Remove(b.Entity);
+                b.Drew = true;
+                b.BackToMelee = true;
+                b.DrawnType = back.GunType;
+            }
+            bouts[b.Entity] = b;
+            started++;
+            if (!fromTab) CountAuto(b.Cid, ScCommunity.Today);     // the slot is used now, whatever the bout fires
+            ScLog.Out("practice: " + m.Name + " walks to the target at " + t.Pos + " (" + origin + "): lane " + b.Lane + (b.Back ? " behind" : "")
+                      + ", her spot " + dist + " block(s) out (Shooting " + stars + ", up to " + MaxDistance(b.Lane, stars, ScConfig.RangeDistBase, ScConfig.RangeDistPerStar) + ")");
+            return true;
+        }
+
+        /// <summary>
+        /// Server, the bout's community in scope: the bout is over, whatever ended it. With no fight on her, a burst still running
+        /// stops (StopBurst: no round leaves after the guard's scope), her last rounds are counted and the gun's practice wear
+        /// undone (KeepWear); in a fight her gun is the fight's and is left alone. A bout that drew her gun over her melee weapon
+        /// leaves the swap back (NoteBack). A bout that fired notes the day for the Range's XP; one that did not is marked
+        /// unfired for the day (UnfiredLast).
+        /// </summary>
+        public static void End(Bout b, string why)
+        {
+            if (b == null || !bouts.Remove(b.Entity)) return;
+            int n;
+            endWhys.TryGetValue(why ?? "?", out n);
+            endWhys[why ?? "?"] = n + 1;
+            try
+            {
+                World w = GameManager.Instance != null ? GameManager.Instance.World : null;
+                EntityAlive npc = w != null ? w.GetEntity(b.Entity) as EntityAlive : null;
+                bool alive = npc != null && !npc.IsDead();
+                if (alive && !InFight(npc))
+                {
+                    StopBurst(npc);
+                    CountShots(npc, b);
+                    KeepWear(npc, b);
+                }
+                if (alive && b.Drew && b.BackToMelee) NoteBack(b.Entity, b.DrawnType, Time.time);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("practice-end-hand", e);
+            }
+            if (b.Shots <= 0)
+            {
+                unfiredBouts++;
+                NoteUnfired(b.Cid, b.MemberId, ScCommunity.Today);
+                ScLog.Out("practice: " + b.Name + "'s bout ended before a shot (" + why + ") - she goes after the others today");
+                return;
+            }
+            firedBouts++;
+            rounds += b.Shots;
+            Member m = ScRegistry.GetMember(b.Entity);
+            int day = ScCommunity.Today;
+            if (m != null && m.Id == b.MemberId)
+            {
+                ScRange.NoteBout(ScRegistry.Community, m, day);
+                ScRegistry.SaveAtomic();
+            }
+            ScLog.Out("practice: " + b.Name + " fired " + b.Shots + " round(s) at " + b.Dist + " block(s) (" + why + ")"
+                      + (m != null ? " - the range's Shooting XP at the next rollover (day " + day + ")" : " - no member record now, nothing noted"));
+        }
+
+        /// <summary>The task found a reason (b.EndWhy: a blocked line, no gun drawn, an enemy near): the bout ends now, in its community's scope.</summary>
+        public static void EndNow(Bout b)
+        {
+            if (b == null || !bouts.ContainsKey(b.Entity)) return;
+            try
+            {
+                using (ScRegistry.Use(b.Cid)) End(b, b.EndWhy ?? "ended");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("practice-end-now", e);
+                bouts.Remove(b.Entity);
+            }
+        }
+
+        private static void CountAuto(int cid, int day)
+        {
+            int d;
+            if (!autoDay.TryGetValue(cid, out d) || d != day) { autoDay[cid] = day; autoUsed[cid] = 0; }
+            autoUsed[cid] = autoUsed[cid] + 1;
+        }
+
+        private static int AutoUsed(int cid, int day)
+        {
+            int d, n;
+            return autoDay.TryGetValue(cid, out d) && d == day && autoUsed.TryGetValue(cid, out n) ? n : 0;
+        }
+
+        /// <summary>A live bout's reason to end now (null: it goes on). Server, the bout's community in scope.</summary>
+        private static string EndWhy(World w, Bout b, float now)
+        {
+            string over = Expired(b, now, ScConfig.RangeBoutRounds, ScConfig.RangeWalkSeconds, ScConfig.RangeBoutSeconds);
+            if (over != null) return over;
+            if (!ScConfig.RangePractice) return "target practice is switched off";
+            if (!w.IsDaytime()) return "night fell";
+            EntityAlive npc = w.GetEntity(b.Entity) as EntityAlive;
+            if (npc == null || npc.IsDead()) return "her body is gone";
+            Member m = ScRegistry.GetMember(b.Entity);
+            if (m == null || m.Id != b.MemberId) return "not a member any more";
+            if (InFight(npc)) return "a fight started";
+            if (EnemyNear(npc)) return "an enemy came near";
+            string why = WhyNotShooter(m, npc, true);
+            if (why != null) return why;
+            bool target = false;
+            foreach (FacPiece t in Targets(ScRegistry.Community)) if (t.Pos == b.Target) { target = true; break; }
+            if (!target) return "the target no longer counts (gone, turned or its lane blocked)";
+            return null;
+        }
+
+        /// <summary>An enemy near her: SCore's IsEnemyNearby at EnemyNearMeters (what EnemyNotNear asks), or a live foe within FoeMeters.</summary>
+        public static bool EnemyNear(EntityAlive npc)
+        {
+            if (npc == null) return false;
+            if (ScCommunity.LiveFoe(npc, FoeMeters) != null) return true;
+            try { return UAI.SCoreUtils.IsEnemyNearby(npc, EnemyNearMeters); }
+            catch (Exception e) { ScLog.Once("practice-enemy-near", e); return false; }
+        }
+
+        /// <summary>
+        /// Server, 1 Hz, each community in its own scope (ScTicker, after ScSocial): the live bouts' ends, then at most one new
+        /// automatic bout - by day, with the range working and a target free, RangeAutoGapSeconds after the last, while the day's
+        /// automatic bouts are below AutoCap - for the lowest-Shooting resident who can practice and has not fired today.
+        /// </summary>
+        public static void Tick(World w)
+        {
+            if (w == null || !ScCommunity.IsHost || !ScRegistry.Loaded) return;
+            try
+            {
+                int cid = ScRegistry.CurrentId;
+                float now = Time.time;
+                if (bouts.Count > 0)
+                {
+                    var mine = new List<Bout>();
+                    foreach (Bout b in bouts.Values) if (b.Cid == cid) mine.Add(b);
+                    foreach (Bout b in mine)
+                    {
+                        string why = EndWhy(w, b, now);
+                        if (why != null) End(b, why);
+                    }
+                }
+                if (!ScConfig.RangePractice || ScConfig.RangeAutoBouts <= 0 || !w.IsDaytime() || !ScRegistry.Community.HasHome) return;
+                float next;
+                if (!nextAuto.TryGetValue(cid, out next)) { nextAuto[cid] = now + Mathf.Min(30f, ScConfig.RangeAutoGapSeconds); return; }   // not right at load
+                if (now < next || ScRange.Level() <= 0) return;
+                List<FacPiece> targets = Targets(ScRegistry.Community);
+                int day = ScCommunity.Today;
+                if (targets.Count == 0 || AutoUsed(cid, day) >= AutoCap(targets.Count, ScConfig.RangeAutoBouts)) return;
+                var free = new List<FacPiece>();
+                foreach (FacPiece t in targets) if (!TargetBusy(t.Pos)) free.Add(t);
+                if (free.Count == 0) return;
+                List<Member> who = Candidates(day, null);
+                nextAuto[cid] = now + Mathf.Max(5f, ScConfig.RangeAutoGapSeconds * 0.25f);     // nobody now: look again soon
+                foreach (Member m in who)
+                {
+                    EntityAlive npc = ScCommunity.FindNpc(m.Id);
+                    foreach (FacPiece t in free)
+                    {
+                        string why;
+                        if (Begin(w, m, npc, t, "automatic", false, out why)) { nextAuto[cid] = now + ScConfig.RangeAutoGapSeconds; return; }
+                        ScLog.Verbose("practice: no automatic bout for " + m.Name + " at " + t.Pos + ": " + why);
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("practice-tick", e);
+            }
+        }
+
+        // ------------------------------------------------------------------ the tab's Target practice ----
+
+        /// <summary>Why Target practice cannot be called now, as a finished line; null = it can. A read (a client asks its copy).</summary>
+        public static string WhyNotTargetPractice()
+        {
+            if (!ScRegistry.Ready || !ScRegistry.Community.HasHome) return Localization.Get("scNeedHome");
+            if (!ScConfig.RangePractice) return Localization.Get("scPracticeOff");
+            Community c = ScRegistry.Community;
+            if (ScFacDay.UsedOn(c, ScRange.PracticeDay, ScCommunity.Today)) return Localization.Get("scPracticeDoneToday");
+            if (ScRange.Level() <= 0) return Localization.Get("scPracticeNeedsRange");
+            World w = ScCommunity.World;
+            if (w != null && !w.IsDaytime()) return Localization.Get("scPracticeNight");
+            return null;
+        }
+
+        /// <summary>
+        /// The tab's Target practice (the server, for the player who pressed; facility.do): a bout now at each free target for the
+        /// lowest-Shooting residents who can practice and have not fired today; today's mark only when one started.
+        /// </summary>
+        public static bool TargetPractice(EntityPlayer player, out string message)
+        {
+            message = null;
+            if (!ScCommunity.IsHost || !ScRegistry.Loaded) { message = Localization.Get("scHostOnly"); return false; }
+            message = WhyNotTargetPractice();
+            if (message != null) return false;
+            try
+            {
+                World w = ScCommunity.World;
+                Community c = ScRegistry.Community;
+                int day = ScCommunity.Today;
+                var free = new List<FacPiece>();
+                foreach (FacPiece t in Targets(c)) if (!TargetBusy(t.Pos)) free.Add(t);
+                if (free.Count == 0) { message = Localization.Get("scPracticeNoTarget"); return false; }
+                List<Member> who = Candidates(day, null);
+                var names = new List<string>();
+                string origin = "target practice" + (player != null ? " by " + player.EntityName : "");
+                foreach (FacPiece t in free)                       // each free target: the lowest Shooting who can take it
+                {
+                    for (int i = 0; i < who.Count; i++)
+                    {
+                        string why;
+                        if (!Begin(w, who[i], ScCommunity.FindNpc(who[i].Id), t, origin, true, out why)) continue;
+                        names.Add(who[i].Name);
+                        who.RemoveAt(i);
+                        break;
+                    }
+                    if (who.Count == 0) break;
+                }
+                if (names.Count == 0) { message = string.Format(Localization.Get("scPracticeNobody"), ScConfig.RangeBoutMinRounds); return false; }
+                ScFacDay.Mark(c, ScRange.PracticeDay, day);
+                ScRegistry.SaveAtomic();
+                message = string.Format(Localization.Get("scPracticeStarted"), string.Join(", ", names.ToArray()));
+                return true;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("practice-tab", e);
+                message = Localization.Get("scInternal");
+                return false;
+            }
+        }
+
+        // ------------------------------------------------------------------ the task's side (UAITaskRangePracticeSC) ----
+
+        /// <summary>The task ran for her this update.</summary>
+        public static void NoteTask(Bout b) { if (b != null) b.LastTask = Time.time; }
+
+        /// <summary>
+        /// The task: she reached her spot. The line from her eye to the target is checked (Line); a block in it ends the bout. She
+        /// turns and waits for her gun from here.
+        /// </summary>
+        public static void Arrive(EntityAlive self, Bout b)
+        {
+            if (b == null || b.Phase == PhaseFire) return;
+            b.Phase = PhaseFire;
+            b.ArrivedAt = Time.time;
+            b.NextShot = Time.time + 0.6f;                  // a moment to turn first
+            bool person;
+            if (!Line(self, b, out person)) { blockedLines++; b.EndWhy = "the line to the target is blocked"; }
+        }
+
+        /// <summary>
+        /// The eye-line test (vanilla's bullet ray: Voxel.Raycast with fireShot's layer mask and hit mask 8, her own colliders out of
+        /// it as fireShot does): clear when nothing is hit short of the target, or the hit is the target's own cells or within a meter
+        /// of the aim point. person: a player or an NPC stands in the line (she holds her fire; the line is not blocked).
+        /// </summary>
+        public static bool Line(EntityAlive self, Bout b, out bool person)
+        {
+            person = false;
+            World w = self != null ? self.world : null;
+            if (w == null || b == null) return false;
+            Vector3 eye = Eye(self), to = b.Aim - eye;
+            float dist = to.magnitude;
+            if (dist < 0.5f) return true;
+            int layer = self.GetModelLayer();
+            self.SetModelLayer(2);
+            try
+            {
+                if (!Voxel.Raycast(w, new Ray(eye, to / dist), dist, -538751005, 8, 0f)) return true;
+                WorldRayHitInfo hit = Voxel.voxelRayHitInfo;
+                if (hit == null || hit.tag == null) return true;
+                if (hit.tag.StartsWith("E_")) { person = true; return true; }
+                if (!GameUtils.IsBlockOrTerrain(hit.tag)) return true;
+                Vector3i bp = hit.hit.blockPos;
+                if (bp.x == b.Target.x && bp.z == b.Target.z && bp.y >= b.Target.y && bp.y <= b.Target.y + 1) return true;
+                if ((hit.hit.pos - b.Aim).sqrMagnitude <= 1f) return true;
+                return false;
+            }
+            finally
+            {
+                self.SetModelLayer(layer);
+            }
+        }
+
+        /// <summary>
+        /// The task, at her spot, before a shot: why she holds her fire now (null: fire) - not her firearm in hand (ScArms draws it;
+        /// past RangeDrawSeconds the bout ends), a fight on her (ends the bout), a burst still running, the bout's rounds fired
+        /// (ends it), the gun busy (a reload, its delay), not yet turned to the target (her body's yaw) or her look ray not on it
+        /// (its pitch), someone in the line (a blocked line ends the bout), an enemy near (ends the bout).
+        /// </summary>
+        public static string ShotHold(EntityAlive self, Bout b)
+        {
+            ItemValue held = self.inventory != null ? self.inventory.holdingItemItemValue : null;
+            ItemClass hc = held != null && !held.IsEmpty() ? held.ItemClass : null;
+            if (!Firearm(hc))
+            {
+                if (Time.time - b.ArrivedAt > ScConfig.RangeDrawSeconds) b.EndWhy = "no firearm in her hand after " + ScConfig.RangeDrawSeconds + " s";
+                return "drawing";
+            }
+            if (b.GunType != held.type) { b.GunType = held.type; b.LastMeta = held.Meta; }
+            if (FightOn(self, b)) return "a fight";
+            if (BurstRunning(self))
+            {
+                if (b.LastPull < 0f || Time.time - b.LastPull <= BurstWaitSeconds) return "the burst is running";
+                StopBurst(self);                               // never finished: stopped, so it cannot hold her fire for the rest of the bout
+            }
+            if (b.Shots >= Math.Max(1, ScConfig.RangeBoutRounds)) { b.EndWhy = "done"; return "done"; }
+            if (self.IsHoldingItemInUse(0)) return "the gun is busy";
+            float yaw = Mathf.Atan2(b.Aim.x - self.position.x, b.Aim.z - self.position.z) * Mathf.Rad2Deg;
+            if (Mathf.Abs(Mathf.DeltaAngle(self.rotation.y, yaw)) > FaceDegrees) return "turning";
+            Ray look = self.GetLookRay();                      // the ray fireShot fires along (SCore's: from the head to the look position)
+            if (PitchOff(look.direction, b.Aim - look.origin) > FaceDegrees) { heldForAim++; return "aiming"; }
+            if (EnemyNear(self)) { b.EndWhy = "an enemy came near"; return "an enemy"; }
+            bool person;
+            if (!Line(self, b, out person)) { blockedLines++; b.EndWhy = "the line to the target is blocked"; return "blocked"; }
+            if (person) { heldForLine++; return "someone in the line"; }
+            return null;
+        }
+
+        /// <summary>
+        /// The task: one trigger pull - EntityAlive.Attack(false) then Attack(true), SCore's own pair. The guard covers it by the
+        /// bout (InScope), so a burst gun's later rounds (ItemActionRanged.OnHoldingUpdate, on later frames) are covered too. A
+        /// stale finished burst is cleared first, so the pull is never a dud. The rounds it used are counted from the magazine and
+        /// the gun's wear put back.
+        /// </summary>
+        public static void Fire(EntityAlive self, Bout b)
+        {
+            b.NextShot = Time.time + Mathf.Max(0.3f, ScConfig.RangeShotSeconds);
+            ClearStaleBurst(self);
+            b.LastPull = Time.time;
+            self.Attack(false);
+            self.Attack(true);
+            pulls++;
+            CountShots(self, b);
+            KeepWear(self, b);
+        }
+
+        /// <summary>The rounds fired since the last look: the drops of the gun's magazine (Meta); a reload raises it and only resets the mark.</summary>
+        public static void CountShots(EntityAlive self, Bout b)
+        {
+            ItemValue held = self.inventory != null ? self.inventory.holdingItemItemValue : null;
+            if (held == null || held.IsEmpty() || held.type != b.GunType) return;
+            int meta = held.Meta;
+            if (b.LastMeta >= 0 && meta < b.LastMeta) b.Shots += b.LastMeta - meta;
+            b.LastMeta = meta;
+        }
+
+        /// <summary>
+        /// The task, each update at her spot (before anything else): a fight on her ends the bout now (its rounds are hers from
+        /// here, unguarded). True when it did (b.EndWhy set).
+        /// </summary>
+        public static bool FightOn(EntityAlive self, Bout b)
+        {
+            if (!InFight(self)) return false;
+            b.EndWhy = "a fight started";
+            return true;
+        }
+
+        /// <summary>
+        /// The task, each update at her spot, after FightOn: the rounds fired since the last look, the gun's wear put back, and a
+        /// burst that reached the bout's rounds stopped.
+        /// </summary>
+        public static void FireUpdate(EntityAlive self, Bout b)
+        {
+            CountShots(self, b);
+            KeepWear(self, b);
+            if (b.Shots >= Math.Max(1, ScConfig.RangeBoutRounds)) StopBurst(self);
+        }
+
+        /// <summary>The task: shoved off her spot she walks back - the bout leaves the guard's scope, so a running burst stops first.</summary>
+        public static void LeaveFire(EntityAlive self, Bout b)
+        {
+            if (!InFight(self))
+            {
+                StopBurst(self);
+                CountShots(self, b);
+                KeepWear(self, b);
+            }
+            b.Phase = PhaseWalk;
+        }
+
+        private static ItemActionRanged.ItemActionDataRanged RangedData(EntityAlive e, out ItemActionRanged action)
+        {
+            action = null;
+            Inventory inv = e != null ? e.inventory : null;
+            if (inv == null || inv.holdingItem == null || inv.holdingItem.Actions == null || inv.holdingItem.Actions.Length == 0) return null;
+            action = inv.holdingItem.Actions[0] as ItemActionRanged;
+            ItemInventoryData d = inv.holdingItemData;
+            if (action == null || d == null || d.actionData == null || d.actionData.Count == 0) return null;
+            return d.actionData[0] as ItemActionRanged.ItemActionDataRanged;
+        }
+
+        /// <summary>Her gun's burst is still firing (vanilla's burst machine: started, not finished): the next pull waits.</summary>
+        public static bool BurstRunning(EntityAlive e)
+        {
+            ItemActionRanged a;
+            return BurstRunning(RangedData(e, out a));
+        }
+
+        /// <summary>Pure: a burst started and not finished (ItemActionRanged.OnHoldingUpdate fires its next round on a later frame).</summary>
+        public static bool BurstRunning(ItemActionRanged.ItemActionDataRanged d)
+        {
+            return d != null && d.burstShotStarted && !d.burstShotFinished;
+        }
+
+        /// <summary>
+        /// A burst still firing is stopped - vanilla's own ResetBurstShot, what its release does when a burst is over - so no round
+        /// leaves after the bout's scope. OnHoldingUpdate then turns the firing state off itself.
+        /// </summary>
+        public static void StopBurst(EntityAlive e)
+        {
+            ItemActionRanged a;
+            ItemActionRanged.ItemActionDataRanged d = RangedData(e, out a);
+            if (StopBurst(a, d)) stoppedBursts++;
+        }
+
+        /// <summary>StopBurst on the gun's action and its data (no world, no clock). True when a running burst was stopped.</summary>
+        public static bool StopBurst(ItemActionRanged a, ItemActionRanged.ItemActionDataRanged d)
+        {
+            if (a == null || !BurstRunning(d)) return false;
+            a.ResetBurstShot(d);
+            return true;
+        }
+
+        /// <summary>A burst left marked finished (a release that never reset it) would make the next press a dud: cleared first.</summary>
+        private static void ClearStaleBurst(EntityAlive e)
+        {
+            ItemActionRanged a;
+            ItemActionRanged.ItemActionDataRanged d = RangedData(e, out a);
+            if (ClearStaleBurst(a, d)) staleBursts++;
+        }
+
+        /// <summary>ClearStaleBurst on the gun's action and its data (no world, no clock). True when it cleared one.</summary>
+        public static bool ClearStaleBurst(ItemActionRanged a, ItemActionRanged.ItemActionDataRanged d)
+        {
+            if (a == null || d == null || !d.burstShotFinished) return false;
+            a.ResetBurstShot(d);
+            return true;
+        }
+
+        /// <summary>
+        /// Practice does not wear the gun (the fix round's minor 4; SC has no repair for its people's guns): the UseTimes vanilla
+        /// added for each round (ItemActionRanged's DegradationPerUse) goes back to what it was when practice first saw this very
+        /// gun - the same ItemValue object - in her hand. Another gun in her hand (a swap, a gun handed over) is marked afresh and
+        /// the old one is never touched again; a lower value (a repair) becomes the new mark. Ammo stays spent (decision 36).
+        /// </summary>
+        public static void KeepWear(EntityAlive self, Bout b)
+        {
+            KeepWear(self != null && self.inventory != null ? self.inventory.holdingItemItemValue : null, b);
+        }
+
+        /// <summary>KeepWear on the item in her hand (pure: no world, no clock).</summary>
+        public static void KeepWear(ItemValue held, Bout b)
+        {
+            if (b == null) return;
+            if (held == null || held.IsEmpty() || !Firearm(held.ItemClass)) { b.WearGun = null; return; }
+            if (!ReferenceEquals(held, b.WearGun)) { b.WearGun = held; b.WearMark = held.UseTimes; return; }
+            float now = held.UseTimes;
+            if (now > b.WearMark)
+            {
+                wearUndone += now - b.WearMark;
+                held.UseTimes = b.WearMark;
+            }
+            else if (now < b.WearMark) b.WearMark = now;
+        }
+
+        // ------------------------------------------------------------------ her hand after a bout (ScArms) ----
+
+        /// <summary>
+        /// ScArms.PracticeDraw drew her gun (of gunType) for her bout; heldMelee: she held her pair's melee weapon before. The
+        /// first draw of a bout says what she held before it.
+        /// </summary>
+        public static void NoteDraw(int entityId, bool heldMelee, int gunType)
+        {
+            Bout b = BoutOf(entityId);
+            if (b == null) return;
+            if (!b.Drew) { b.Drew = true; b.BackToMelee = heldMelee; }
+            b.DrawnType = gunType;
+        }
+
+        /// <summary>End: her melee weapon goes back in her hand once she is free (ScArms), for BackSeconds at most.</summary>
+        public static void NoteBack(int entityId, int gunType, float now)
+        {
+            backs[entityId] = new Back { GunType = gunType, Until = now + BackSeconds };
+        }
+
+        /// <summary>ScArms: a swap back is waiting for her (not past BackSeconds; an old one is dropped here). gunType: the drawn gun.</summary>
+        public static bool BackPending(int entityId, float now, out int gunType)
+        {
+            gunType = -1;
+            Back k;
+            if (backs.Count == 0 || !backs.TryGetValue(entityId, out k)) return false;
+            if (now > k.Until) { DropBack(entityId, "not free for " + BackSeconds.ToString("0") + " s: she keeps the gun"); return false; }
+            gunType = k.GunType;
+            return true;
+        }
+
+        /// <summary>ScArms: the swap back is made (why null) or given up (why: her hand changed, she went on watch, ...).</summary>
+        public static void DropBack(int entityId, string why)
+        {
+            if (!backs.Remove(entityId)) return;
+            if (why == null) swapsBack++;
+            else
+            {
+                backsDropped++;
+                ScLog.Verbose("practice: no swap back for " + entityId + ": " + why);
+            }
+        }
+
+        /// <summary>
+        /// The guard is really on Hit (the fix round's nit): Prepare found Hit, and Harmony's patch info on it shows SC's Prefix and
+        /// Finalizer. Looked at once; without it no bout starts this session (logged once) - no practice round may fly unguarded.
+        /// </summary>
+        public static bool GuardInPlace()
+        {
+            if (!guardReady) return false;
+            if (guardChecked) return guardApplied;
+            guardChecked = true;
+            try
+            {
+                HarmonyLib.Patches info = HarmonyLib.Harmony.GetPatchInfo(HitTarget());
+                guardApplied = info != null && Ours(info.Prefixes, "Prefix") && Ours(info.Finalizers, "Finalizer");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("practice-guard-check", e);
+                guardApplied = false;
+            }
+            if (!guardApplied) ScLog.Err("practice: the no-damage guard is not on ItemActionAttack.Hit (Harmony shows no SC prefix and finalizer there) - live target practice is off this session, its shots would damage blocks");
+            return guardApplied;
+        }
+
+        private static bool Ours(IEnumerable<HarmonyLib.Patch> ps, string name)
+        {
+            if (ps == null) return false;
+            foreach (HarmonyLib.Patch p in ps)
+                if (p != null && p.PatchMethod != null && p.PatchMethod.DeclaringType == typeof(Patch_PracticeHit) && p.PatchMethod.Name == name) return true;
+            return false;
+        }
+
+        // ------------------------------------------------------------------ the no-damage guard ----
+
+        /// <summary>The guard's target: ItemActionAttack.Hit (static; every hitscan shot, melee swing, projectile and trap lands through it).</summary>
+        public static MethodBase HitTarget()
+        {
+            return AccessTools.DeclaredMethod(typeof(ItemActionAttack), "Hit");
+        }
+
+        /// <summary>
+        /// Practice shots do no block damage, and hit nothing but enemies. In the guard's scope (InScope: her bout at its spot,
+        /// no fight on her - every frame of a burst included), from her firearm: a block or terrain hit runs with vanilla's
+        /// BlockDamagePercent and TerrainDamagePercent at 0 for that one call (no damage; the impact effect and sound stay; the
+        /// cached per-block damage is invalidated after it, so her next real shot recomputes it); a hit on any entity that is not
+        /// an Enemy (a zombie, a hostile animal, a raider) is skipped. Everything else passes untouched.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_PracticeHit
+        {
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                if (HitTarget() != null) { guardReady = true; return true; }
+                ScLog.Err("ItemActionAttack.Hit not found (game update?) - no practice bout starts: its shots would damage the targets");
+                guardReady = false;
+                return false;
+            }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return HitTarget(); }
+
+            [HarmonyPrefix]
+            public static bool Prefix(WorldRayHitInfo hitInfo, int _attackerEntityId, ItemValue damagingItemValue, ref bool __state)
+            {
+                __state = false;
+                if (bouts.Count == 0) return true;
+                try
+                {
+                    if (!InScope(_attackerEntityId, InFightId)) return true;
+                    if (hitInfo == null || hitInfo.tag == null || damagingItemValue == null || !Firearm(damagingItemValue.ItemClass)) return true;
+                    if (GameUtils.IsBlockOrTerrain(hitInfo.tag))
+                    {
+                        savedBlock = ItemActionAttack.BlockDamagePercent;
+                        savedTerrain = ItemActionAttack.TerrainDamagePercent;
+                        ItemActionAttack.BlockDamagePercent = 0f;
+                        ItemActionAttack.TerrainDamagePercent = 0f;
+                        __state = true;
+                        guardedBlockHits++;
+                        return true;
+                    }
+                    if (hitInfo.tag.StartsWith("E_"))
+                    {
+                        // the fix round's minor 2: only an enemy takes a practice round - a vehicle, drone, turret, trader, pet or
+                        // anyone else (scattered, or through a penetrating round) takes nothing; an entity not found takes nothing
+                        Entity hit = null;
+                        try { hit = ItemActionAttack.FindHitEntity(hitInfo); }
+                        catch (Exception e) { ScLog.Once("practice-hit-entity", e); }       // not found: it takes nothing
+                        if (!Enemy(hit))
+                        {
+                            skippedEntityHits++;
+                            return false;
+                        }
+                    }
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("practice-hit", e);
+                }
+                return true;
+            }
+
+            [HarmonyFinalizer]
+            public static void Finalizer(bool __state, ItemActionAttack.AttackHitInfo _attackDetails)
+            {
+                if (!__state) return;
+                ItemActionAttack.BlockDamagePercent = savedBlock;
+                ItemActionAttack.TerrainDamagePercent = savedTerrain;
+                if (_attackDetails != null) _attackDetails.hardnessScale = -1f;      // its cached damage per hit (0 now) is worked out again next hit
+            }
+        }
+
+        // ------------------------------------------------------------------ console ----
+
+        /// <summary>sc facility's practice line (under the Range's).</summary>
+        public static string ConsoleLine()
+        {
+            Community c = ScRegistry.Ready ? ScRegistry.Community : null;
+            int day = ScCommunity.Today, cid = ScRegistry.Ready ? ScRegistry.CurrentId : 0;
+            int targets = c != null ? Targets(c).Count : 0;
+            var ends = new StringBuilder();
+            foreach (KeyValuePair<string, int> kv in endWhys) ends.Append(ends.Length > 0 ? ", " : "").Append(kv.Key).Append(' ').Append(kv.Value);
+            return "practice: " + (ScConfig.RangePractice ? "on" : "off") + "; " + bouts.Count + " live bout(s); today " + FiredOn(c, day) + " fired, automatic "
+                   + AutoUsed(cid, day) + " of " + AutoCap(targets, ScConfig.RangeAutoBouts) + " (" + targets + " target(s)), Target practice "
+                   + (c != null && ScFacDay.UsedOn(c, ScRange.PracticeDay, day) ? "called" : "not called") + "; this session " + started + " started, " + firedBouts + " fired ("
+                   + rounds + " rounds), " + unfiredBouts + " unfired, " + pulls + " pulls, block hits guarded " + guardedBlockHits + ", non-enemy hits skipped " + skippedEntityHits
+                   + ", held for someone in the line " + heldForLine + ", held for her aim " + heldForAim + ", lines blocked " + blockedLines
+                   + ", bursts stopped " + stoppedBursts + ", stale bursts cleared " + staleBursts + ", wear undone " + wearUndone.ToString("0.##", CultureInfo.InvariantCulture)
+                   + " uses, swaps back " + swapsBack + " (dropped " + backsDropped + ", waiting " + backs.Count + ")" + (guardChecked && !guardApplied ? "; THE GUARD IS NOT ON HIT: no bouts" : "")
+                   + (ends.Length > 0 ? "; ends: " + ends : "");
+        }
+
+        /// <summary>
+        /// sc facility practice [&lt;member&gt; | stop [&lt;member&gt;] | reset]: the state, the live bouts and who would practice next; a bout now
+        /// for one member at a free target (her free test and the slots skipped, not the target or her spot); end bouts; clear today's
+        /// Target practice.
+        /// </summary>
+        public static void ConsoleCmd(List<string> p, Func<string, Member> find, Action<string> output)
+        {
+            if (!ScCommunity.IsHost || !ScRegistry.Loaded) { output("[SC] target practice runs on the host, with a community loaded"); return; }
+            World w = ScCommunity.World;
+            Community c = ScRegistry.Community;
+            string a = p.Count > 2 ? p[2].ToLowerInvariant() : "";
+            if (a == "reset")
+            {
+                c.FacDays.Remove(ScRange.PracticeDay);
+                ScRegistry.SaveAtomic();
+                output("[SC] today's Target practice cleared");
+                return;
+            }
+            if (a == "stop")
+            {
+                Member sm = p.Count > 3 ? find(p[3]) : null;
+                var stop = new List<Bout>();
+                foreach (Bout b in bouts.Values) if (sm == null || b.MemberId == sm.Id) stop.Add(b);
+                foreach (Bout b in stop) { b.EndWhy = "stopped from the console"; EndNow(b); }      // each in its own community's scope
+                output("[SC] " + stop.Count + " bout(s) stopped");
+                return;
+            }
+            if (a.Length > 0)
+            {
+                Member m = find(p[2]);
+                if (m == null) { output("[SC] usage: sc facility practice [<id|name> | stop [<id|name>] | reset]"); return; }
+                EntityAlive npc = ScCommunity.FindNpc(m.Id);
+                if (npc == null) { output("[SC] " + m.Name + ": no body loaded"); return; }
+                if (Practicing(npc.entityId)) { output("[SC] " + m.Name + " is practicing already"); return; }
+                string no = WhyNotShooter(m, npc, false);
+                FacPiece free = default(FacPiece);
+                bool any = false;
+                foreach (FacPiece t in Targets(c)) if (!TargetBusy(t.Pos)) { free = t; any = true; break; }
+                if (!any) { output("[SC] no free target with a lane in a working range"); return; }
+                string why;
+                bool ok = Begin(w, m, npc, free, "console", true, out why);
+                output("[SC] " + m.Name + ": " + (ok ? "a bout at " + free.Pos : "no bout - " + why) + (no != null ? " (note: " + no + ")" : ""));
+                return;
+            }
+            output("[SC] " + ScRange.ConsoleLine());
+            output("[SC] " + ConsoleLine());
+            foreach (Bout b in bouts.Values)
+                output("[SC]   " + b.Name + " (" + b.Origin + "): target " + b.Target + ", spot " + b.Feet + " " + b.Dist + " out, " + (b.Phase == PhaseWalk ? "walking" : "at the spot")
+                       + ", " + b.Shots + "/" + ScConfig.RangeBoutRounds + " rounds, " + (Time.time - b.Started).ToString("0", CultureInfo.InvariantCulture) + " s");
+            var why2 = new List<string>();
+            List<Member> next = Candidates(ScCommunity.Today, why2);
+            var names = new List<string>();
+            int ucid = ScRegistry.CurrentId, uday = ScCommunity.Today;
+            foreach (Member m in next)
+            {
+                int un = UnfiredOn(ucid, m.Id, uday);
+                names.Add(m.Name + " (Shooting " + m.Skill(Skill.Shooting).Level + (un > 0 ? ", " + un + " unfired today: last" : "") + ")");
+            }
+            output("[SC] would practice next: " + (names.Count > 0 ? string.Join(", ", names.ToArray()) : "nobody") + "; Target practice: " + (WhyNotTargetPractice() ?? "ready"));
+            foreach (string s in why2) output("[SC]   " + s);
+        }
+    }
+}
