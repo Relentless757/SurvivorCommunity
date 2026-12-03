@@ -137,7 +137,8 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 ## The merged build (2026-12-02): rounds HM1, LG1, FA2a, FA2b, FA3a and FA3b ship together
 
 The six rounds below were built and reviewed on their own branches and ship as one build: branch `int2`, DLL f590e955
-(`f590e9558f2f6adce94e47aed0541af5`); **not deployed**. **Protocol 16** (was 15): every machine needs this build. **274**
+(`f590e9558f2f6adce94e47aed0541af5`); **deployed 2026-12-02** (`port-3.4`, the game install and the dedicated
+server; the server's first load printed `patch verification: all 274 targets patched` and no new warning). **Protocol 16** (was 15): every machine needs this build. **274**
 Harmony targets resolve, client and server (HM1's `Quest::HandleUnlockPOI` and FA3b's `ItemActionAttack::Hit` on top of
 kf1's 272), so the log at the start says `patch verification: all 274 targets patched`. Each round's own build, protocol
 and target figures in its section describe that branch's build, not the shipped one. The once-a-day actions share one
@@ -166,7 +167,7 @@ default places are kept on screen too. **Final round** (the re-check): a waiting
 after the console closes from SC's every-frame update, not from the HUD panels (the ESC menu closes their group, so over the
 ESC menu the mode used to open on resuming, with no line); a drag cut short is kept whether or not the mode is open again; `sc
 ui reset` on a dedicated server prints only the no-HUD line. Built on branch `hm1` (from `port-3.4` 19d0996d), DLL abf73ead
-(earlier builds eb22bbd3, 7f7c80ef); **not deployed**. Protocol 15 unchanged, no save key (the places are the player's own
+(earlier builds eb22bbd3, 7f7c80ef); **not deployed on its own** (shipped in the merged build f590e955, deployed 2026-12-02). Protocol 15 unchanged, no save key (the places are the player's own
 file), 273 of 273 Harmony targets resolve (the one more is HandleUnlockPOI, no new patch). **Checked offline:** the XML
 replayed on vanilla 3.4 for no UI mod, Ashfall UI, MothUI, SteelUI, Steelshot UI, CATUI and the pairs, with CATUI's and Ashfall
 UI's live configs replayed after SC's (the frames untouched; Ashfall UI dresses the mode's window as any dialog), every binding
@@ -261,7 +262,7 @@ Lounge's level. New: the console block (SC's own model, `Resources/SCGameConsole
 polymer scrap, 1 forged iron; its own icon), a workbench recipe for the game's pool table (40 wood, 10
 cloth, 4 forged iron, 10 nails) and the Cards and Board Games item (backpack: 8 paper, 2 wood, 2 cloth; its own icon).
 Built on branch `lg1` (from `port-3.4` 19d0996d; code commits bd59c248 and, after the reviews, 92a75766 and 651bfcd9; the
-game box's icon 4e0372ef), build `sc34_lg1c`, DLL 01f8960a; **not deployed**. **Protocol 16** (was 15):
+game box's icon 4e0372ef), build `sc34_lg1c`, DLL 01f8960a; **not deployed on its own** (shipped in the merged build f590e955, deployed 2026-12-02). **Protocol 16** (was 15):
 every machine needs this build. No new Harmony target (272 of 272 resolve, client and server). **Save keys** in
 `[community]`: `recboost=game:10:52500,...` (each boost running, its morale and the world time it ends) and
 `recday=game:52,...` (the day each activity last ran); the console and pool tables are new kinds in `facpieces=` (`console:...`,
@@ -369,13 +370,13 @@ fall sick at the rollover (5% for each latrine missing, times her `SicknessMult`
 watch or work shifts, not counted fit for the defense rating; the next rollover's free care or a medical bundle cures her.
 **Dry out:** a known drinker spends 5 days in the Infirmary with a medic at home (someone else) and loses the drinking trait.
 Built on branch `fa2` (from `port-3.4` 19d0996d), DLL f123a5a7, then after a review's fix round DLL a40bb8c0
-(`a40bb8c098db89abc7d6ec02e4f3709c`); **not deployed**. The fix round: Treat everyone counts a member both sick and injured
+(`a40bb8c098db89abc7d6ec02e4f3709c`); **not deployed on its own** (shipped in the merged build f590e955, deployed 2026-12-02). The fix round: Treat everyone counts a member both sick and injured
 right (cured and healed); a talk can't start a sick member's work shift, and one who falls sick on a shift comes off it; a sick
 member can't be posted to an outpost; Dry out with `DryOutDays` 0 never freezes anyone, and a course's waiting days are in the
 morning's summary; "too far" names no sink, and a bed only near a medicine cabinet. A re-check round after it: Treat everyone's
 expected text with no medic, a talk keeps its link when she falls sick, the near beds kept per community, a summary line when
 the setting stops a course, and IV stands named only near a cabinet, like beds: DLL cbd187c4
-(`cbd187c4ddd29ff91d0f408b6204bf01`, 171 harness checks); **not deployed**.
+(`cbd187c4ddd29ff91d0f408b6204bf01`, 171 harness checks); **not deployed on its own** (shipped in the merged build f590e955, deployed 2026-12-02).
 **Protocol 16** (was 15): every machine needs this build. No new Harmony target (272 of 272 resolve, client and server).
 Save keys: a member's **`sick=N`** (days left) and **`dryout=N`** (days done; absent: not drying out), the community's
 **`facday=infirmary:D`** (the world day Treat everyone was last used; later rounds' once-a-day facility actions use the same
@@ -505,7 +506,7 @@ then sends a round of its own: each treated patient lying down stays in bed unti
 uses a medical item of her own on her (0-XNPCCore's `SdcsMedic.Begin`, the cheapest that fits), or checks her when she has
 none. **Comfort:** a patient lying with a clean curtain within 2 blocks of her bed gets +5 mood (`InfirmaryCurtainMood`).
 Built on branch `fa2` after FA2a's re-check, DLL fd86403c, then after the Fable review's fix round DLL feb097f3, then
-after its re-check DLL bf14d654 (`bf14d6549dcce875694ee022d661529a`); **not deployed**. Protocol 16 unchanged (no new package or
+after its re-check DLL bf14d654 (`bf14d6549dcce875694ee022d661529a`); **not deployed on its own** (shipped in the merged build f590e955, deployed 2026-12-02). Protocol 16 unchanged (no new package or
 field: the posture is 0-XNPCCore's and reaches every machine and a late joiner by itself), no new Harmony target (272 of 272
 resolve), nothing saved: after a load nobody is held, and a body loaded again still shown lying with nothing behind it is
 stood up. **The fix round:** 0-XNPCCore's lying posture holds every heal of her own (its clips set the busy flag that SC's
@@ -647,7 +648,7 @@ backpack; it faces the player). The Range's XP (6/12/18 Shooting XP, times the F
 residents who fired a practice bout that day (`RangeXpNeedsBout`); the live bout is round FA3b, so **in this build the range
 gives no Shooting XP** unless `sc facility bout` notes one or the setting is false (round FA3b, above, adds the live bouts). Fitness and Firearms Instructor now roll
 (weight 2); Brawler and Gun Nut no longer say "(coming later)". The checklist panel shows at the gym and the range too.
-Built on branch `fa3` (from `port-3.4` 19d0996d), DLL cc1f6f8d; **not deployed**. **Protocol 16** (was 15): every
+Built on branch `fa3` (from `port-3.4` 19d0996d), DLL cc1f6f8d; **not deployed on its own** (shipped in the merged build f590e955, deployed 2026-12-02). **Protocol 16** (was 15): every
 machine needs this build. No new Harmony target (272 of 272 resolve, client and server). Save keys: **one new**, `facday=`
 on the community (each facility's once-a-day action and its day, `gym:D`; written to clients too, for the tab's "Held
 today."). The pieces are two new kinds in `facpieces=` (`gymgear:x,y,z:rot` and `target:x,y,z:rot:aux`, the aux holding the
@@ -770,7 +771,7 @@ bouts last, the pitch, `GuardInPlace`), then its re-check round (practice's own 
 starts mid-burst, the task's Stop leaving the spot at once, hostile survivors as enemies, a leftover burst's wait from her
 arrival, old swaps back dropped), then its final delta (the walk back's 45 s from leaving her spot, a fight, an enemy or a
 talk logged before the bout's clocks, the bout's 60 s from her first arrival, the fight count once a round), DLL 883d4de5;
-**not deployed** (no earlier FA3b build was: cf07db93, 6a61db25, 6b0af911). **Protocol 16**, unchanged: FA3a and FA3b ship together, Target
+**not deployed on its own** (shipped in the merged build f590e955, deployed 2026-12-02) (no earlier FA3b build was: cf07db93, 6a61db25, 6b0af911). **Protocol 16**, unchanged: FA3a and FA3b ship together, Target
 practice goes through `facility.do` and the bout records through the same `facday=`. **One new Harmony target**,
 `ItemActionAttack::Hit` (273 of 273 resolve, client and server). No new save key (`facday=` gains `bout.<id>:D` entries; an
 older build drops `facday=` whole). **Multiplayer, from the code:** the bout runs on the server; each shot is vanilla's
