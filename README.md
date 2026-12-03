@@ -681,11 +681,15 @@ bathroom medicine cabinet doesn't count.
 
 ### The gym
 
-Weight bars, bench presses and treadmills in the base make a **gym**, the **Gym** row of the Facilities tab. Weight bars and
-bench presses train **Fighting**; treadmills train **Cardio**:
+Weight bars, bench presses, treadmills and punching bags in the base make a **gym**, the **Gym** row of the Facilities tab.
+Weight bars and bench presses train **Fighting**; treadmills train **Cardio**; punching bags train **both**, half and half:
 
-- **Gym Equipment:** craft it at a workbench (8 forged iron, 4 metal pipes, 4 springs) and pick a weight bar, a bench press
-  or a treadmill as you place it. The ones you find in a building count too, once the building is inside the base.
+- **Gym Equipment:** craft it at a workbench (8 forged iron, 4 metal pipes, 4 springs) and pick a weight bar, a bench press,
+  a treadmill or a punching bag as you place it. The ones you find in a building count too, once the building is inside the
+  base.
+- **The punching bag** is the mod's own: a red bag on a steel stand, one block wide and two blocks tall. It faces you when
+  placed and turns a quarter turn at a time. A resident training at it never damages it; your hits (and zombies') do, as on
+  any block. Pick it up to move it.
 - **The gym's reach:** the equipment within **5 blocks** of a piece (sideways, a square) and **2 blocks** up or down counts
   together. Only the best gym counts; the tab names the pieces too far away. **Edit area** sets it by hand (A facility's
   area, below).
@@ -694,7 +698,7 @@ bench presses train **Fighting**; treadmills train **Cardio**:
 - **Training:** at each day's start every resident at home (not out on a run, not following you) gains **2, 4 or 6 XP** at
   levels 1, 2 and 3, split between Fighting and Cardio by the gym's equipment, in whole numbers: a weight bar, a bench press
   and a treadmill give **4 Fighting and 2 Cardio** at level 3, a bench press and a treadmill 2 and 2 at level 2, a gym of
-  treadmills only Cardio. Your best **trainer** at home (a member whose specialty is Fitness) makes both a tenth more per
+  treadmills only Cardio; a punching bag counts half to each. Your best **trainer** at home (a member whose specialty is Fitness) makes both a tenth more per
   star (x1.7 at 7 stars) and earns specialty XP from it; a **Brawler** gains half as much Fighting again. The usual XP
   bonuses (high morale, traits) count too. The day's summary says how many trained and what each gained.
 - **The checklist:** standing at the gym shows the checklist panel, as in the lounge: the equipment the next level needs,
@@ -769,12 +773,14 @@ resident at home; pick one who is training (on either row) to stop her.
 - **Who can go:** a resident at home who is not on watch, on a work shift, following you, reviving someone, down, hurt or
   sick, and who does not refuse orders over her mood.
 - **At the gym:** after the resident, the row's buttons become what she can train there: **Fighting** (a weight bar or a
-  bench press), **Cardio** (a treadmill) or **Both** (a punching bag, half and half; none ships yet), her weaker skill
+  bench press), **Cardio** (a treadmill) or **Both** (a punching bag, half and half), her weaker skill
   first. Only a skill she can still learn on a free piece is offered, and each piece takes one trainee. She walks to the
   piece and trains beside it for **15 real minutes**, warming up or stretching now and then. The session pays **8, 12 or 15
   XP** at gym levels 1, 2 and 3 for the time she spent at her piece: all of it for the whole session, what she had earned
   (in whole XP) for an early end. If she can't get to her piece, she tries another side of it. A Fitness trainer at home
-  raises it; a Brawler learns Fighting faster.
+  raises it; a Brawler learns Fighting faster. At a **punching bag** she stands in front of the bag or beside it (behind the
+  post only when no other side is free) and hits it every second and a half, with her melee weapon or bare hands, while
+  nobody else is within a few steps of it; with a gun in her hands she doesn't swing, but the session pays the same.
 - **At the range:** she needs a firearm with ammo (or a bow or a crossbow, below; not a launcher) and a free target with a
   lane. With a firearm, **2 Ammo bundles** leave the stockpile at once and become rounds of her gun's ammo at its value (444 rounds of 9mm Ammo, 400
   of .44 Magnum Ammo); the points left over go to the stockpile's open bundle. She fires them in **strings of 30**, by day
@@ -2598,7 +2604,7 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **Cards and Board Games** | A box of cards and games; one in any container in the base makes card night possible | Backpack: 8 paper, 2 wood, 2 cloth |
 | **Infirmary Furniture** (a hospital bed, a gurney, a medical cabinet, closed or open, or an IV stand; pick one as you place it) | The game's hospital furniture; a medical cabinet with beds near it makes the infirmary | Workbench: 40 cloth, 10 springs, 8 metal pipes, 10 polymer scrap, 1 first aid kit |
 | **X-ray Viewer** | The game's X-ray light box, wired to power (5); lit (powered and switched on) it gives the infirmary its level 3 | Workbench: 4 forged iron, 6 electrical parts, 1 headlight, 1 glass block, 4 polymer scrap |
-| **Gym Equipment** (a weight bar, a bench press or a treadmill; pick one as you place it) | The game's gym equipment; it counts toward the gym | Workbench: 8 forged iron, 4 metal pipes, 4 springs |
+| **Gym Equipment** (a weight bar, a bench press, a treadmill or a punching bag; pick one as you place it) | The game's gym equipment and the mod's punching bag; it counts toward the gym | Workbench: 8 forged iron, 4 metal pipes, 4 springs |
 | **Range Targets** (a shooting range target or one of two target posters; pick one as you place it) | The game's targets, placed facing you; one with a clear lane counts toward the range | Backpack: 8 wood, 4 paper |
 | **Guard Tower** | Kit that puts up a watch tower with a Watch Post | Backpack: 782 wood, 4 nails |
 | **Land Claim Block** (the game's own, new look) | Your land claim, now a desk with a lamp and the claim ledger beside a tall steel locker (3 x 2 x 1); it starts and holds your community (section 2) | As in the game |
@@ -2782,7 +2788,7 @@ These are the ones you are most likely to change. The file has many more.
 | `InfirmaryRoundHours` | 3 | Game hours between a medic's rounds of the patients (0: no rounds; Treat everyone still sends its medic) |
 | `InfirmaryCurtainMood` | 5 | Mood a patient gets while she lies with a clean curtain within 2 blocks of her bed (0: none) |
 | `GymBlocks` / `GymCardioBlocks` | decoWeightBar,decoBenchPress / decoTreadmill | The gym's equipment that trains Fighting, and the equipment that trains Cardio: block name beginnings; add another mod's gym equipment here |
-| `GymBagBlocks` / `GymBlocksExclude` | scPunchingBag / none | Punching bags (train both, half and half; none ship yet), and the block name beginnings left out of every kind |
+| `GymBagBlocks` / `GymBlocksExclude` | scPunchingBag / none | Punching bags (train both, half and half; the mod's own), and the block name beginnings left out of every kind |
 | `GymRadius` / `GymLevelPieces` / `GymFightingXp` | 5 / 1,2,3 / 2,4,6 | The gym's reach (blocks from a piece), the pieces of any kind for levels 1 to 3, and the XP each resident at home gains a day at each, split between Fighting and Cardio by the equipment |
 | `GymKit2` / `GymKit3` | scGymEquipmentHelper:1 / scGymEquipmentHelper:1 | What buying level 2 / 3 gives the player who bought it (item:count, a comma between; `none`: nothing) |
 | `FitnessGymPerStar` | 0.1 | The gym's XP (and Sparring day's) rises this much per star of the best trainer at home |

@@ -137,6 +137,43 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round PB1 (2026-12-03): the punching bag
+
+Why: the Gym's third kind of equipment (`GymBagBlocks`, train both half and half) had its code since rounds GY2 and AS1 but
+no block. `scPunchingBag` is the user's model (a red bag on a boom-arm stand, 0.97 x 1.88 x 0.74 m, one block wide and two
+tall), placed with Gym Equipment (its fourth shape, after the treadmill), with the user's concept icon. A resident training
+at it faces the bag (`TrainAim`) and stands in front of it or beside it, not behind the post unless no other side is free.
+Built on branch `pb1` (from `port-3.4` 8a38a884); **not deployed**. No protocol, save or Harmony change: protocol 17, 274
+targets. Checked offline (`pb1h`; the earlier harnesses with the bag's expectations updated). **What only the game can
+show:** the model's size, facing and look, the collider, the hit sounds, the trainee's spot and swings, and the texts.
+
+**Single player** (a save with a home and 4 residents, at least one with a melee weapon or none; F1 console; `sc give mats 30`)
+- [ ] **Place it:** craft Gym Equipment at a workbench, put it on the hotbar, hold Reload and pick Shape: the fourth shape
+      is "Punching Bag" with its red icon (the first three are still the weight bar, the bench press and the treadmill).
+      Place it on flat ground: it stands two blocks tall, the bag hanging to the right of the post as you face it, nothing
+      sticking out of its cell. R turns it a quarter turn at a time (no 45-degree turn). It will not go where the block above
+      is taken. Place one on a slope and one on a wooden floor: it stands on both.
+- [ ] **Its look:** walk around it: the straps on the bag's top, the tape's loose end and the base plates show from both
+      sides (no holes from behind); the bag is red, the stand gray steel, not too shiny.
+- [ ] **It counts:** in the base, the Gym row counts it (a bag alone: "Level 1, +1 Fighting, +1 Cardio XP a day"); `sc
+      facility pieces` lists it as `gymbag` once; `sc facility` shows "(0 strength, 0 cardio, 1 bag)". The checklist panel
+      beside it ends with "Punching bags train Fighting and Cardio" in full, and the tab's About names punching bags.
+- [ ] **Assign:** Gym row, Assign, a resident: "Both" is offered. She walks to the bag's front or the side away from the
+      post (never behind the post while those are free), faces the bag and hits it every second and a half. Hold a repair
+      tool and look at the bag after a minute: it has taken no damage. With someone standing next to her she stops swinging,
+      and starts again when they step away.
+- [ ] **A gun in her hands:** assign a resident holding a gun: she stands at the bag and does not swing; the session still
+      pays at the end.
+- [ ] **Your hits:** punch it and hit it with a club, at the bag and at the post, low and high (the upper block too): each
+      hit damages it, the bag's hits sound like cloth. Bullets and arrows stop on it; you can't walk through it.
+- [ ] **Pick it up:** hold E on it, Pick up: a Punching Bag goes into your inventory and both blocks are gone. If a resident
+      was training at it, her session ends "gone" and pays what she did. Place it again: it counts again.
+- [ ] **The rollover:** a weight bar, a treadmill and a bag at level 3: `sc day` gives "+3 Fighting, +3 Cardio XP each".
+
+**Multiplayer** (a dedicated server and a client)
+- [ ] The client places a bag from Gym Equipment and sees it as the host does; the client's Gym row counts it; a resident
+      assigned to it from the client swings at the bag and the client sees the swings.
+
 ## Round ox1 (2026-12-03): a fainter area outline, a gym note that fits, two guide lines
 
 Why: the user's test of the merged build: the area editor's box was too opaque (6 tinted sides drawn through walls), and the

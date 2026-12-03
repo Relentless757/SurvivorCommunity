@@ -1597,7 +1597,9 @@ scUiFacAboutDrinks,UI,Menu,,,,"Round of drinks: {0} luxuries and {1} food for +{
 scUiFacAboutFeast,UI,Menu,,,,"Feast: with a cook at home and a working stove or a campfire in the base, {0} food for +{1} morale and +{2} max stamina for everyone for {3} minutes (a better cook gives more). Once a day."
 scUiFacAboutRation,UI,Menu,,,,"Rationing: tonight the community eats {0}% of its food (rounded up), for -{1} morale and -{2} max stamina for {3} minutes. Once a day."
 scGymEquipmentHelper,Block,Block,,,,Gym Equipment
-scGymEquipmentHelperDesc,Block,Block,,,,"A weight bar, a bench press or a treadmill. Inside your community's base, gym equipment makes a Gym (the Facilities tab): every resident at home trains each day - weights train Fighting, a treadmill trains Cardio. Put it on your hotbar, hold Reload and pick Shape to choose a piece."
+scGymEquipmentHelperDesc,Block,Block,,,,"A weight bar, a bench press, a treadmill or a punching bag. Inside your community's base, gym equipment makes a Gym (the Facilities tab): every resident at home trains each day - weights train Fighting, a treadmill trains Cardio, a punching bag trains both. Put it on your hotbar, hold Reload and pick Shape to choose a piece."
+scPunchingBag,Block,Block,,,,Punching Bag
+scPunchingBagDesc,Block,Block,,,,"A heavy bag on a steel stand, two blocks tall. Inside your community's base it is gym equipment that trains Fighting and Cardio, half each (the Facilities tab). A resident training at it never damages it; your own hits do. Make it from Gym Equipment: hold Reload and pick Shape."
 scRangeTargetHelper,Block,Block,,,,Range Targets
 scRangeTargetHelperDesc,Block,Block,,,,"A shooting range target or a target poster. Inside your community's base, a target with a clear lane in front of it makes a shooting Range (the Facilities tab). It faces you when placed. Put it on your hotbar, hold Reload and pick Shape to choose one."
 scFacKindGym1,UI,Menu,,,,1 weight station
@@ -1637,11 +1639,11 @@ scGymXpCardio,UI,Menu,,,,+{0} Cardio
 scUiFacTrainer,UI,Menu,,,,Trainer
 scUiFacTrainerVal,UI,Menu,,,,"{0} (Fitness {1}), x{2}"
 scUiFacNobodyHome,UI,Menu,,,,Nobody at home
-scUiFacGymAbout,UI,Menu,,,,"Weight bars, bench presses and treadmills make a gym. The equipment within {0} blocks of a piece, and {1} blocks up or down, counts as one gym; only the best gym counts. Levels 1, 2 and 3 need {2}, {3} and {4} pieces. Level 1 is free; levels 2 and 3 are bought here with materials, before the gym is ready too, and each comes with the equipment it adds."
+scUiFacGymAbout,UI,Menu,,,,"Weight bars, bench presses, treadmills and punching bags make a gym. The equipment within {0} blocks of a piece, and {1} blocks up or down, counts as one gym; only the best gym counts. Levels 1, 2 and 3 need {2}, {3} and {4} pieces. Level 1 is free; levels 2 and 3 are bought here with materials, before the gym is ready too, and each comes with the equipment it adds."
 scUiFacGymFarAbout,UI,Menu,,,,Too far from the gym to count: {0}.
 scUiFacGymTrains,UI,Menu,,,,"Weight bars and bench presses train Fighting; treadmills train Cardio. Each day's XP is split between the two by the gym's mix of equipment."
 scUiFacGymTrainsBag,UI,Menu,,,,"Weight bars and bench presses train Fighting, treadmills train Cardio, and punching bags train both. Each day's XP is split by the gym's mix of equipment."
-scUiFacGymNextFirst,UI,Menu,,,,"To start a gym, place gym equipment in the base: a weight bar, a bench press or a treadmill."
+scUiFacGymNextFirst,UI,Menu,,,,"To start a gym, place gym equipment in the base: a weight bar, a bench press, a treadmill or a punching bag."
 scUiFacGymNeeds,UI,Menu,,,,Level {0} needs {1} pieces of gym equipment in the gym ({2} now).
 scUiFacGymNextBuy,UI,Menu,,,,Level {0} costs {1} materials (stockpile: {2}) and works with {3} pieces of equipment in the gym; you can buy it before the gym is ready.
 scUiFacGymXpAbout,UI,Menu,,,,"Every resident at home gains {0}, {1} and {2} XP a day at levels 1, 2 and 3, split between Fighting and Cardio. A fitness trainer at home raises both: x(1 + {3} a star). Brawlers learn Fighting faster."
@@ -1753,7 +1755,7 @@ scUiFacTrainDo,UI,Menu,,,,Assign
 scUiFacPickTrainGym,UI,Menu,,,,Pick who trains at the gym (pick someone training to stop them).
 scUiFacPickTrainRange,UI,Menu,,,,Pick who shoots at the range (pick someone training to stop them).
 scUiFacTrainWhat,UI,Menu,,,,What should {0} train?
-scUiFacGymAssignAbout,UI,Menu,,,,"Assign: a resident trains on a free piece for {0} real minutes - Fighting on the weights, Cardio on a treadmill - for {1}/{2}/{3} XP by gym level (an early end pays what was done). Pick them again to stop."
+scUiFacGymAssignAbout,UI,Menu,,,,"Assign: a resident trains on a free piece for {0} real minutes - Fighting on the weights, Cardio on a treadmill, both at a punching bag - for {1}/{2}/{3} XP by gym level (an early end pays what was done). Pick them again to stop."
 scUiFacRangeAssignAbout,UI,Menu,,,,"Assign: a resident with a firearm takes {0} Ammo bundles and fires them in strings of {1}, walking up to the target after each. All rounds fired pay {2}/{3}/{4} Shooting XP by range level; rounds never handed out go back to the stockpile. Pick them again to stop."
 scUiFacRangeBowAbout,UI,Menu,,,,"With a bow or crossbow, a resident takes {0} Ammo bundle(s) and trains for {1} real minutes in strings of {2} arrows, collecting them at the target after each. Lost arrows are replaced free. The whole session pays the same Shooting XP; an early stop pays for the minutes trained and gives back the unused share."
 scUiFacRadio,UI,Menu,,,,Radio station

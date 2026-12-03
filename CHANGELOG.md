@@ -1,5 +1,11 @@
 # Unreleased
 
+- **Punching bag:** the gym's third kind of equipment is here - a red bag on a steel stand, the mod's own model, one block
+  wide and two blocks tall. Pick it with **Gym Equipment** (hold Reload, Shape) after the weight bar, the bench press and
+  the treadmill; it faces you when placed. It trains **Fighting and Cardio, half and half**, both in the gym's daily XP and
+  on **Assign** (Both). A resident assigned to it stands in front of the bag or beside it, never behind the post while
+  another side is free, and hits it with her melee weapon or bare hands without damaging it; your own hits damage it like
+  any block. Pick it up to move it.
 - **Edit a facility's area:** the Lounge, Kitchen, Infirmary, Gym and Range rows of the Facilities tab have a small **Edit
   area** button. Standing in your home zone, press it to set which blocks count as that facility: a window with - and + for
   each side (shift-click: 5) shows the area's size and what it would count, and an outline in the world, seen through walls

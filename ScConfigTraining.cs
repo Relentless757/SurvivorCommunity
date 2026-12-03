@@ -21,7 +21,7 @@ namespace SurvivorCommunity
         /// <summary>Round GY2: the Gym's cardio equipment (trains Cardio): block name prefixes, minus GymBlocksExclude.</summary>
         public static readonly List<string> GymCardioBlocks = new List<string>();
         public const string DefaultGymCardioBlocks = "decoTreadmill";
-        /// <summary>Round GY2: the Gym's punching bags (train both, half and half): block name prefixes, minus GymBlocksExclude. Dormant until the bag ships.</summary>
+        /// <summary>Round GY2: the Gym's punching bags (train both, half and half): block name prefixes, minus GymBlocksExclude. SC's scPunchingBag since round PB1.</summary>
         public static readonly List<string> GymBagBlocks = new List<string>();
         public const string DefaultGymBagBlocks = "scPunchingBag";
         /// <summary>Left out of every kind of gym equipment (GymBlocks, GymCardioBlocks, GymBagBlocks).</summary>

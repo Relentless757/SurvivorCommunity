@@ -20,7 +20,7 @@ namespace SurvivorCommunity
     /// the unknown kind and keeps the level).
     /// Round GY2 (2026-12-02; FACILITIES_PLAN.md revision 9, decisions 83, 84): a skill per piece. Three kinds - gymgear (GymBlocks,
     /// strength: Fighting), gymcardio (GymCardioBlocks, the treadmill: Cardio) and gymbag (GymBagBlocks, a punching bag: both, half
-    /// and half; dormant until the bag ships). The level counts pieces of any kind; the day's XP is split by the site's mix (Split)
+    /// and half; SC's scPunchingBag since round PB1). The level counts pieces of any kind; the day's XP is split by the site's mix (Split)
     /// in whole numbers before AddXp. The trainer's multiplier works on both skills, Brawler only on Fighting; Sparring stays
     /// Fighting. A star gained re-stamps her cvars at once. An older build reading facpieces= skips the two new kind words (those
     /// pieces wait for its next scan); faclv= skips unknown kinds by name, so an older client shows the strength pieces only.

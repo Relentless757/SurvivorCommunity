@@ -460,11 +460,12 @@
 			<!-- round FA3a (2026-12-02), THE GYM AND THE RANGE: two more rows of the Facilities tab, built like the Lounge (a site
 			     of FacilitySpan up or down, the best one counts, levels 2 and 3 bought for FacilityLevelCost with a kit each).
 			     GYM: the equipment is GymBlocks (strength, trains Fighting), GymCardioBlocks (trains Cardio) and GymBagBlocks
-			     (punching bags, train both half and half; none ships yet) - name prefixes, minus GymBlocksExclude. Any piece
-			     anchors the gym, pieces within GymRadius count, levels 1, 2, 3 need GymLevelPieces pieces of any kind. Craft
-			     "Gym Equipment" at a workbench (a weight bar, a bench press or a treadmill). At each day's rollover every resident
-			     at home gains GymFightingXp XP at levels 1, 2, 3, split between Fighting and Cardio by the gym's mix of equipment
-			     in whole numbers (a weight bar, a bench press and a treadmill at level 3: 4 Fighting, 2 Cardio), times 1 +
+			     (punching bags, train both half and half; SC's scPunchingBag since round PB1) - name prefixes, minus GymBlocksExclude.
+			     Any piece anchors the gym, pieces within GymRadius count, levels 1, 2, 3 need GymLevelPieces pieces of any kind.
+			     Craft "Gym Equipment" at a workbench (a weight bar, a bench press, a treadmill or a punching bag). At each day's
+			     rollover every resident at home gains GymFightingXp XP at levels 1, 2, 3, split between Fighting and Cardio by the
+			     gym's mix of equipment in whole numbers (a weight bar, a bench press and a treadmill at level 3: 4 Fighting,
+			     2 Cardio; a punching bag counts half to each), times 1 +
 			     FitnessGymPerStar per star of the best Fitness trainer at home (at most 7, both skills), times the Brawler
 			     trait's multiplier (Fighting only). The trainer earns LifeSkillUseXp for each day she trained them.
 			     SPARRING DAY (the Gym row's button, once a day): SparringFood food for +SparringXp Fighting XP (with the trainer's
@@ -3967,7 +3968,9 @@
 			<property name="ItemTypeIcon" value="all_blocks" />
 			<property name="DescriptionKey" value="scGymEquipmentHelperDesc" />
 			<property name="SelectAlternates" value="true" />
-			<property name="PlaceAltBlockValue" value="decoWeightBar,decoBenchPress,decoTreadmill" />
+			<!-- Round PB1: SC's punching bag joins at the end - a held stack stores the chosen variant's index as its Meta, so the
+			     first three stay where they were (see scInfirmaryBedHelper). -->
+			<property name="PlaceAltBlockValue" value="decoWeightBar,decoBenchPress,decoTreadmill,scPunchingBag" />
 			<property name="SortOrder1" value="U200" />
 			<property name="SortOrder2" value="0903" />
 			<property name="FilterTags" value="MC_playerBlocks,SC_playerHelpers" />
@@ -3985,6 +3988,55 @@
 			<property name="SortOrder1" value="U200" />
 			<property name="SortOrder2" value="0904" />
 			<property name="FilterTags" value="MC_playerBlocks,SC_playerHelpers" />
+		</block>
+	</append>
+	<!-- Round PB1 (2026-12-03): the punching bag - SC's own model (Resources/SCPunchingBag.unity3d, prefab SC_PunchingBag, built
+	     by Tools/build_punchingbag_bundle.py): a red vinyl bag on a boom-arm stand, 0.97 x 1.88 x 0.74 m, standing in one cell
+	     two blocks high (MultiBlockDim 1,2,1; the model's origin is the bottom cell's floor middle, ModelOffset 0,0,0). One box
+	     collider round the whole stand. Its front (the side you see the bag hang to the right of the post) faces the player who
+	     places it, square to the grid (Basic90: turned 45 degrees it would stick out of its cell). The Gym's third kind
+	     (GymBagBlocks: trains Fighting and Cardio half and half), placed with scGymEquipmentHelper (no recipe of its own).
+	     Class ScPunchingBag: the member training at it takes no damage off it (her own session's swings); everyone else's hits
+	     damage it as any block's. TrainAim (meters from the bottom cell's floor middle, in the model's frame before its turn;
+	     ScTraining.GymStand) is the bag's middle: where a trainee looks and swings, and she never stands on the post's side
+	     unless every other side is taken. Material Mmetal_cloth (vanilla's for clothes racks: metal's damage, cloth's hit
+	     sounds and dust) with the treadmill's MaxDamage. No CustomIcon: the block's name is its icon,
+	     UIAtlases/ItemIconAtlas/scPunchingBag.png (160 x 160). -->
+	<append xpath="/blocks">
+		<block name="scPunchingBag">
+			<property name="Extends" value="decoEntityMetalMaster" param1="RepairItems,CustomIcon" />
+			<property name="Class" value="ScPunchingBag, SurvivorCommunity" />
+			<property name="CreativeMode" value="Player" />
+			<property name="DescriptionKey" value="scPunchingBagDesc" />
+			<property name="Material" value="Mmetal_cloth" />
+			<property name="MaxDamage" value="300" />
+			<property name="Model" value="#@modfolder:Resources/SCPunchingBag.unity3d?SC_PunchingBag" />
+			<property name="ModelOffset" value="0,0,0" />
+			<property name="MultiBlockDim" value="1,2,1" />
+			<property name="DisplayType" value="blockMulti" />
+			<property name="TrainAim" value="-0.29,1.1,0" />
+			<property name="WaterFlow" value="permitted" />
+			<property name="Path" value="solid" />
+			<property name="Place" value="TowardsPlacerInverted" />
+			<property name="AllowedRotations" value="Basic90" />
+			<property name="Collide" value="movement,melee,bullet,arrow,rocket" />
+			<property name="StabilitySupport" value="false" />
+			<property name="CanPickup" value="true" />
+			<property name="EconomicValue" value="60" />
+			<property class="RepairItems">
+				<property name="resourceScrapIron" value="5" />
+				<property name="resourceScrapPolymers" value="2" />
+			</property>
+			<drop event="Harvest" name="terrStone" count="0" tool_category="Disassemble" />
+			<drop event="Harvest" name="resourceScrapIron" count="4,8" tag="allHarvest,perkJunkMiner" />
+			<drop event="Harvest" name="resourceScrapPolymers" count="1,3" tag="salvageHarvest" />
+			<drop event="Destroy" name="resourceScrapIron" count="1,3" />
+			<property name="SoundPickup" value="iron_misc_hvy_grab" />
+			<property name="SoundPlace" value="iron_misc_hvy_place" />
+			<property name="SortOrder1" value="B432" />
+			<property name="SortOrder2" value="0004" />
+			<property name="Group" value="Decor/Miscellaneous" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
 		</block>
 	</append>
 	<!-- BEGIN GENERATED: XnpcWeapons IZY Classic (Tools/gen_arsenal.py) -->

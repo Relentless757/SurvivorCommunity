@@ -6607,7 +6607,7 @@ Round GY2 (2026-12-02; `FACILITIES_PLAN.md` revision 9, decisions 83 and 84). No
 protocol change of its own (the branch's protocol bump comes with round AS1).
 
 - **Kinds** (`ScGym.Register`): `gymcardio` (`GymCardioBlocks`, default `decoTreadmill`) and `gymbag` (`GymBagBlocks`,
-  default `scPunchingBag`: dormant - no bag block, helper alternate, recipe or model ships yet) beside `gymgear`
+  default `scPunchingBag`: dormant until round PB1 shipped the block, below) beside `gymgear`
   (`GymBlocks`, now `decoWeightBar,decoBenchPress` in the config and the code default). All three are anchors, not
   powered, with no `Counts` rule; `GymBlocksExclude` serves all three. They are registered **before** `gymgear`:
   `KindOf` is first-match, so a config whose `GymBlocks` still lists the treadmill (FA3a's default) still reads it as cardio.
@@ -6643,7 +6643,7 @@ protocol change of its own (the branch's protocol bump comes with round AS1).
 
 Round AS1 (2026-12-02; `FACILITIES_PLAN.md` revision 9, decisions 85-91, with the range loop changed the same day to strings,
 a walk to the target and an emote by score; `ASSIGN_GYM_RANGE_RESEARCH.md`). `ScTraining.cs` (the sessions), `UaiTraining.cs`
-(the gym's UAI action), `ScConfigAssign.cs` (the settings), `BlockScPunchingBag.cs` (the bag, for when it ships), and changes
+(the gym's UAI action), `ScConfigAssign.cs` (the settings), `BlockScPunchingBag.cs` (the bag's block class; the block came with round PB1), and changes
 to `ScRangePractice.cs` (the assigned bout: its strings, score and visit). **Protocol 17** (`ScNet.Protocol`, was 16):
 the member key `train=` reaches clients, and `facility.do` carries a third string. No new Harmony target (274). One new
 save key, `train=` (member).
@@ -6708,7 +6708,7 @@ save key, `train=` (member).
   the clip plays (`ClipHolds`), so the clips never stop the accrual. A session's end stops our clip if it still plays
   (`EndOwnClip` -> `SdcsEndClipOnOrder`, bound with the start; not found: the clip plays out). At a bag a swing each
   `SwingSeconds` (1.5) with melee or bare hands and nobody within 2.5 m; `BlockScPunchingBag.DamageBlock` returns 0 for her
-  own bag session's hits (`TrainsAtBag`). The bag block does not ship yet, so no `blocks.xml` names the class.
+  own bag session's hits (`TrainsAtBag`). Round PB1's `scPunchingBag` names the class.
 - **The range credit:** `RangePick` takes `RangeAssignBundles` whole Ammo bundles at once; `Each` = `ScAmmo.MilliPerRound`
   of the ammo in her gun; `Rounds` = `RoundsFor(points, Each)`, and the points left over (`Leftover`) go to `AmmoOpenPoints`
   at once (2 bundles = 4000 points: 444 rounds of 9mm at 9, 400 of .44 at 10, 363 of 7.62 at 11). The range level is fixed
@@ -6875,6 +6875,46 @@ collection), `ScTraining.cs` (the timed session), `ScConfigAssign.cs` (five sett
   build reading it; the IL order of the hand-out, `Collect`'s string test, the draw's snapshots and `FinishBow`'s three tries;
   `scTrainBowNoAmmo`. It fails on AS1's build, and its review checks fail on the first AR1 build.
 
+## The punching bag (round PB1)
+
+Round PB1 (2026-12-03): the `scPunchingBag` block, the `gymbag` kind's first piece (GY2 and AS1 wrote its code paths ahead of
+it). No new Harmony target (274), no new save key, no protocol change (17).
+
+- **The block** (`Config/blocks.xml`): `Extends decoEntityMetalMaster` minus its `RepairItems` and `CustomIcon`, as the console
+  does (`CopyDroppedFrom` merges drops by name, so the master's `Fall` scrap pile and empty `Destroy` stay and its 10 scrap
+  iron `Harvest` gives way to the bag's 4-8; `IsTerrainDecoration` comes along, as vanilla's gym pieces have it).
+  `Class ScPunchingBag`; `Material Mmetal_cloth` (vanilla's clothes racks: metal's damage category, cloth's
+  `surface_category`, which picks the hit sound and particle) with `MaxDamage 300` (the treadmill's); `MultiBlockDim 1,2,1`
+  with `ModelOffset 0,0,0`, so the model's origin is the bottom (parent) cell's floor middle (`GetRotatedOffset` with an odd
+  footprint); the upper cell is a plain multi-block child with no model or collider of its own. `Place
+  TowardsPlacerInverted` turns the model's +Z (the bag to the right of the post as you face it) toward the placer;
+  `AllowedRotations Basic90`, since a 45-degree turn would take the 0.97 x 0.74 m stand out of its cell. `CanPickup`, sounds
+  `iron_misc_hvy_grab` / `_place` (vanilla's metal furniture helper's), `Collide movement,melee,bullet,arrow,rocket`,
+  `StabilitySupport false`, `DisplayType blockMulti`, sorted after the treadmill (`B432` / `0004`). No `CustomIcon`: the icon is
+  `UIAtlases/ItemIconAtlas/scPunchingBag.png` (the user's concept, 160 x 160). No recipe: it is the fourth alternate of
+  `scGymEquipmentHelper`, appended at the end so a held stack's `Meta` (the variant's index) keeps meaning the same piece.
+- **Where she stands** (`ScTraining.GymStand`): a block property `TrainAim` ("x,y,z", meters from the parent cell's floor
+  middle in the model's frame; the bag's is `-0.29,1.1,0`, the bag's middle on x and z at chest height) is read off the
+  parent (`AimOf`: `Properties.Values.TryGetValue`, `ParseAim`), turned by `shape.GetRotation(bv)`, and makes the point she
+  faces (`AimPoint`, in place of the footprint's middle 0.6 m up). Her stand cell must also pass `AimSide`: the side's
+  direction dotted with the turned aim above -0.05, so the post's side is out and the bag's side and the two flanks are in.
+  Only when no such cell is free does the pick fall back to every side. The `NoReach` test is unchanged, and pieces with no
+  `TrainAim` (the vanilla ones) pick and face exactly as before. `Footprint` still returns the parent's layer only (the
+  child sits above it), so a bag has four stand candidates.
+- **The rest was in place:** `KindOf("scPunchingBag")` is `gymbag` (prefix match; "Helper" names are rejected, so the helper is
+  never a piece); the home scan skips `ischild` and counts the parent once; `GymPieces` filters by the facility area like
+  any piece; a session at a bag sets `Trains = TrainBoth`, swings with melee or bare hands (`GymSwing`; a gun in her hands
+  means no swing, the session still accrues), and its hits reach `BlockScPunchingBag.DamageBlock` at the parent (the
+  collider's `RootTransformRefParent`, or a child's position mapped through `multiBlockPos.GetParentPos`), where
+  `TrainsAtBag` drops them for her alone. Picking the bag up ends her session as "gone", paid.
+- **Checks:** `pb1h` (92 checks): the block after a cumulative replay of every SC `blocks.xml` patch on vanilla's (Class,
+  MultiBlockDim, ModelOffset, the model path, CanPickup, TrainAim, the material, repair items, drops and sounds), the helper's
+  alternates and their order, the bundle read back with UnityPy (the prefab, `T_Block`, the colliders, the triangle count
+  against the source's open shells, the textures decode, `TrainAim` against the bag in the mesh), the icon (160 x 160 RGBA),
+  the localization keys, and the built DLL's `KindOf`, `BlockScPunchingBag`, `ParseAim`, `AimSide` and `AimPoint` over the
+  four turns, `PickStand` with the filter and the fallback, and `GymStand`'s IL. GY2's, AS1's and FA3a/FA3b's harnesses
+  expected no bag (and a helper of three); their copies expect this one.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars
@@ -6987,3 +7027,34 @@ block's icon is `UIAtlases/ItemIconAtlas/scGameConsole.png`, a picture made for 
 the driver's `icon_candidate_160.png` is only a rendered candidate. Known
 limits: the Standard shader has none of the game's `_MacroAO` world-light dimming, so the console may look a little bright
 in the dark, and it draws front faces only (the source is double-sided).
+
+## The punching bag's model (`Resources/SCPunchingBag.unity3d`, round PB1)
+
+The `scPunchingBag` block's model: a red vinyl bag on a boom-arm stand, made for this mod. The source is a binary glTF
+normalized to 1 m tall; it stays **outside the repo** (`--glb` or `SC_PUNCHINGBAG_GLB`), and the built bundle **is
+committed**. What is here: `Tools/build_punchingbag_bundle.py` (the driver; it imports the console driver's glTF reader, tag
+list, mesh checks and icon cut-out) and `art/punchingbag/BuildScPunchingBag.cs` (the Unity editor script).
+
+    python -I Tools/build_punchingbag_bundle.py --glb <SCPunchingBag.glb> --project <Unity project>             # build, check, copy into Resources/
+    python -I Tools/build_punchingbag_bundle.py --glb <SCPunchingBag.glb> --project <Unity project> --no-copy   # build and check only
+
+It runs as the console's does (check no Unity has the project open first), with these differences:
+
+- **Scale 1.88:** 0.969 x 1.88 x 0.737 m, inside the 1 x 1 x 2 cells with 1.5 cm to spare on x. The half turn and the
+  importer's flip put the source's +x on Unity's -X: the bag hangs on -X (its middle at (-0.288, -0.011), 0.31 to 1.47 m
+  up), the post on +X. The editor script and the driver both check that only the bag has vertices between 0.45 and 1.25 m
+  and that they are all on -X, and the driver checks `TrainAim` in this tree's `blocks.xml` against the bag's middle (3 cm).
+- **Double-sided:** the source's material is double-sided and Standard culls back faces, so the driver finds the open shells
+  (connected parts, welded by position, with an edge only one triangle has: 36 of 51 parts, 1155 of 2501 triangles - the
+  straps, the tape's end, the plates, the tube ends, the bolt heads, some chain links) and adds a copy of each with its
+  winding reversed and its normals turned round. The bag's body and the other closed parts stay single-sided: 3656
+  triangles in all. The winding check counts the copies too (98% agree).
+- **Maps at 1024**, as the console's: the source's 2048 maps are resized by the driver (Lanczos; the normal map resampled as
+  vectors and renormalized).
+- **One BoxCollider** round the whole model (centered at 0.94 m, 0.969 x 1.88 x 0.737), on the `Collision` child: it fills
+  most of both cells, so melee, bullets and movement stop at the stand, and a trainee's swings at the bag land on it.
+- **Pictures:** `preview_front34.png`, `preview_front.png`, `preview_side.png`, `preview_back34.png`, `preview_top.png`,
+  `preview_straps_back.png` (the open straps from behind) and `icon_candidate_160.png` next to the .glb (`--pictures`
+  elsewhere). The block ships with the user's concept icon; the candidate is not used.
+
+Known limits are the console's: no `_MacroAO` dimming, so it may look a little bright in the dark.

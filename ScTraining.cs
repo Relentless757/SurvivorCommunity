@@ -843,6 +843,58 @@ namespace SurvivorCommunity
             return any;
         }
 
+        /// <summary>Round PB1: the block property naming the point a trainee faces at a piece (ParseAim's "x,y,z").</summary>
+        public const string PropTrainAim = "TrainAim";
+
+        /// <summary>
+        /// Round PB1, pure: a piece's TrainAim - "x,y,z", meters from its parent cell's floor middle in the model's own frame (before
+        /// the block's turn); the punching bag's is its bag's middle, off to one side of its post. False when empty or not three numbers.
+        /// </summary>
+        public static bool ParseAim(string text, out Vector3 aim)
+        {
+            aim = Vector3.zero;
+            if (string.IsNullOrEmpty(text)) return false;
+            string[] p = text.Split(',');
+            if (p.Length != 3) return false;
+            float x, y, z;
+            if (!float.TryParse(p[0].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out x)
+                || !float.TryParse(p[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out y)
+                || !float.TryParse(p[2].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out z)) return false;
+            aim = new Vector3(x, y, z);
+            return true;
+        }
+
+        /// <summary>
+        /// Round PB1, pure: may she stand at this cell beside a piece whose (turned) aim is this offset from its cell's floor middle -
+        /// not on the side facing away from the aim (the bag's post), where her swings would land on the stand. Beside it or in
+        /// front of it is fine.
+        /// </summary>
+        public static bool AimSide(Vector3i at, Vector3i piece, Vector3 offset)
+        {
+            return (at.x - piece.x) * offset.x + (at.z - piece.z) * offset.z > -0.05f;
+        }
+
+        /// <summary>Round PB1, pure: the point she faces - the piece's parent cell's floor middle plus its aim, turned as the block is.</summary>
+        public static Vector3 AimPoint(Vector3i piece, Vector3 aim, Quaternion turn)
+        {
+            return new Vector3(piece.x + 0.5f, piece.y, piece.z + 0.5f) + turn * aim;
+        }
+
+        /// <summary>Round PB1: the piece at p's aim, turned as it stands (false: it has no TrainAim).</summary>
+        private static bool AimOf(World w, Vector3i p, out Vector3 aim, out Quaternion turn)
+        {
+            aim = Vector3.zero;
+            turn = Quaternion.identity;
+            if (w == null) return false;
+            BlockValue bv = w.GetBlock(p);
+            Block bl = bv.Block;
+            string text;
+            if (bl == null || bl.shape == null || bv.ischild || bl.Properties == null || !bl.Properties.Values.TryGetValue(PropTrainAim, out text)
+                || !ParseAim(text, out aim)) return false;
+            turn = bl.shape.GetRotation(bv);
+            return true;
+        }
+
         /// <summary>The task: her standing point and the point she faces at her piece (worked out once a session; false: none now).</summary>
         public static bool GymStand(EntityAlive self, Session s, out Vector3 stand, out Vector3 face)
         {
@@ -853,7 +905,15 @@ namespace SurvivorCommunity
             List<Vector3i> foot = Footprint(w, s.At);
             Vector3i feet;
             List<Vector3i> bad = s.BadStands;
-            if (!PickStand(foot, v => ScRange.WorldCell(w, v), v => ScZone.Contains(v) && StandAllowed(v, bad), self.position, out feet))
+            // round PB1: a piece with a TrainAim (the punching bag) is faced at that point, and her spot is on its side of the piece
+            // (the post's side only when every other is taken or out of reach)
+            Vector3 aim;
+            Quaternion turn;
+            bool aimed = AimOf(w, s.At, out aim, out turn);
+            Vector3 offset = turn * aim;
+            Vector3i at = s.At;
+            if (!PickStand(foot, v => ScRange.WorldCell(w, v), v => ScZone.Contains(v) && StandAllowed(v, bad) && (!aimed || AimSide(v, at, offset)), self.position, out feet)
+                && (!aimed || !PickStand(foot, v => ScRange.WorldCell(w, v), v => ScZone.Contains(v) && StandAllowed(v, bad), self.position, out feet)))
             {
                 // round AS1 review: every standable spot beside it was tried and not reached - the tick ends the session
                 if (bad != null && bad.Count > 0 && PickStand(foot, v => ScRange.WorldCell(w, v), v => ScZone.Contains(v), self.position, out feet)) s.NoReach = true;
@@ -862,6 +922,7 @@ namespace SurvivorCommunity
             var mid = Vector3.zero;
             foreach (Vector3i c in foot) mid += new Vector3(c.x + 0.5f, c.y + 0.6f, c.z + 0.5f);
             mid /= foot.Count;
+            if (aimed) mid = AimPoint(s.At, aim, turn);
             s.Stand = new Vector3(feet.x + 0.5f, feet.y, feet.z + 0.5f);
             s.Face = mid;
             s.StandKnown = true;

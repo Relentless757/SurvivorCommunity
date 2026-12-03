@@ -9,8 +9,8 @@ using UnityEngine.Scripting;
 /// trains at it - her gym session's swings (SurvivorCommunity.ScTraining.GymSwing) hit the bag like any melee swing
 /// (ItemActionAttack.Hit -> Block.DamageBlock), and this override drops that damage for her alone (ScTraining.TrainsAtBag: her
 /// session trains both skills at this very bag). Everyone else, and she outside her session, damages it as vanilla does.
-/// Written this round for the bag block still to ship (GymBagBlocks' scPunchingBag, dormant until then): that block names
-/// Class="ScPunchingBag, SurvivorCommunity" in Config/blocks.xml when it is added.
+/// Round PB1 (2026-12-03) shipped the bag: Config/blocks.xml's scPunchingBag (GymBagBlocks' default) names
+/// Class="ScPunchingBag, SurvivorCommunity". It is two blocks high, so a hit on its upper cell (a child) is checked at its parent.
 /// </summary>
 [Preserve]
 public class BlockScPunchingBag : Block
