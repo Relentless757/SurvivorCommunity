@@ -16,7 +16,8 @@
   no shine, the bag looks like woven fabric up close, the tape round its middle has a slight sheen and the straps are
   leather. **A bag placed with an earlier build** (two blocks tall) keeps its two blocks: it still works and counts, its
   top just pokes about a third of a block into the cell above. To make it three blocks tall, **pick it up and place it
-  again** (repair it first: a damaged block can't be picked up). **Never place a new bag straight on top of an old one** -
+  again** (repair it first: a damaged block can't be picked up) where it has three free blocks of height: under a ceiling
+  only two blocks high it now pokes into the ceiling and can't be placed there again. **Never place a new bag straight on top of an old one** -
   the game now refuses that spot, because picking the old one up later would take the new one's bottom block with it and
   leave its top behind. If two of your old bags already stand one on the other, **pick up the top one first**.
 - **Edit a facility's area:** the Lounge, Kitchen, Infirmary, Gym and Range rows of the Facilities tab have a small **Edit

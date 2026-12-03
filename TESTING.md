@@ -185,6 +185,10 @@ picking it up clears its own two blocks and the block above only when that block
       and sways. The advice to check: **pick it up and place it again** to make it three blocks tall - repair it first if it is
       damaged (the game says "repair before pickup"). Do it: one Punching Bag back, its two blocks gone, and a block you had
       put in the cell above it is still there.
+- [ ] **Under a ceiling** (an old bag in a room only two blocks high, so the ceiling block is right above its top): it draws
+      into the ceiling. Put a block or a chest on top of that ceiling block, then pick the bag up: the ceiling block and what
+      stands on it stay put, nothing falls or breaks. Placing the bag again in that room is refused (it needs three free
+      blocks of height).
 - [ ] **The guard:** before picking it up, try to place a new bag straight on top of the old one (on its upper block): it is
       refused, and the log says once "punching bag: not placed at ..., straight on top of a bag placed before round PB2 (two
       blocks high)". One block to the side it places.

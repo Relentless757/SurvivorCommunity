@@ -6918,7 +6918,10 @@ cells (below). `BlockScPunchingBag.CanPlaceBlockAt` is new; no network or Harmon
   placed there just meets the model). Its removal (`OnBlockRemoved` -> `RemoveChilds`, also when its child is the cell
   destroyed: `RemoveParentBlock`) walks the NEW shape's offsets, (0,1,0) and (0,2,0), and sets each to air when that cell's
   type is the bag's - the type alone, no `ischild` or parent check - with `_wasChild` true, so the cleared block's own
-  `OnBlockRemoved` never runs. A normal block at (0,2,0) is left alone; a punching bag's PARENT there (one bag standing
+  `OnBlockRemoved` never runs. A normal block at (0,2,0) is left alone, but `ChunkCluster.SetBlock` still calls the
+  stability calculator's `BlockRemovedAt` for every offset of the new shape, (0,2,0) included: that block's stability is
+  zeroed and filled again from its neighbors (read, not run: it should heal, so nothing falls; TESTING round PB2 checks it
+  under a ceiling). A punching bag's PARENT there (one bag standing
   straight on another) is wiped without its children, which stay behind (inferred: invisible cells of the bag's type with
   no model or collider). `BlockScPunchingBag.CanPlaceBlockAt` (after vanilla's own checks) refuses a new bag whose cell below
   is an old bag's top (`OnOldBagTop`, pure: the bag's type, `ischild`, `parenty` -1, `parentx` and `parentz` 0; a three-high
@@ -7154,7 +7157,7 @@ It runs as the console's does (check no Unity has the project open first), with 
   in this tree's `blocks.xml`: the aim against the bag's middle (3 cm) at a height on the bag.
 - **The lift (round PB2; `lift`, `CUT` 0.922 m, `LIFT` 0.47 m):** the user asked for the bag "about 1 block taller" and chose a
   longer post with the same bag. The stand has no vertex between the lower brace's top (0.362 m) and the upper brace's bottom
-  (1.482 m): only the post's long faces (16 upright triangles of one part, the post and boom arm's shell, 0.093 to 1.876 m)
+  (1.482 m): only the post's long faces (16 upright faces of one part, 32 triangles in the built mesh, the post and boom arm's shell, 0.093 to 1.876 m)
   cross the cut there. Every stand vertex above it - the post's top, the boom arm, the upper braces and plates, the hook -
   and the whole swing go up 0.47 m, so only those faces stretch (1.78 m of post becomes 2.25 m, x1.26 along the post; its
   UVs stay, so its texture stretches as much: `preview_post.png`). The pivot goes up with the swing, to (-0.2893, 2.2242,

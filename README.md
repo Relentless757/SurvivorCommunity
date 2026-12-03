@@ -690,7 +690,8 @@ Weight bars and bench presses train **Fighting**; treadmills train **Cardio**; p
 - **The punching bag** is the mod's own: a red fabric bag, taped round the middle, on a matte steel stand, one block wide
   and three blocks tall (it needs three free cells; the bag hangs from about 0.8 to 1.9 m). It faces you when placed and
   turns a quarter turn at a time. A bag placed with an earlier build stays two blocks tall (its top pokes a little into the
-  cell above, which stays free): pick it up (repair it first) and place it again to make it three, and never place a new
+  cell above, which stays free, or into a ceiling right above it): pick it up (repair it first) and place it again where it
+  has three free blocks of height to make it three tall (a room only two blocks high refuses it), and never place a new
   bag straight on top of an old one (the game refuses that spot; see the changelog). A resident training at it never
   damages it; your hits (and zombies') do, as on any block. It **sways on its chains** when hit - your punches and swings,
   a resident's, and a little for bullets and arrows - a few degrees away from the hit, still again in about two seconds;
