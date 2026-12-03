@@ -3176,8 +3176,8 @@
 			<property name="AllowedRotations" value="Basic90" />
 			<property name="EconomicValue" value="120" />
 			<property name="MaxDamage" value="500" />
-			<property name="SoundPickup" value="metal_grab" />
-			<property name="SoundPlace" value="metal_place" />
+			<property name="SoundPickup" value="appliance_grab" />
+			<property name="SoundPlace" value="appliance_place" />
 			<property class="RepairItems">
 				<property name="resourceElectricParts" value="2" />
 			</property>
@@ -3835,8 +3835,8 @@
 			<property name="AllowedRotations" value="Basic90" />
 			<property name="EconomicValue" value="40" />
 			<property name="MaxDamage" value="300" />
-			<property name="SoundPickup" value="metal_grab" />
-			<property name="SoundPlace" value="metal_place" />
+			<property name="SoundPickup" value="appliance_grab" />
+			<property name="SoundPlace" value="appliance_place" />
 			<property class="RepairItems">
 				<property name="resourceElectricParts" value="1" />
 			</property>
@@ -3927,8 +3927,8 @@
 			<property name="Collide" value="movement,melee,bullet,arrow,rocket" />
 			<property name="StabilitySupport" value="false" />
 			<property name="EconomicValue" value="76" />
-			<property name="SoundPickup" value="metal_grab" />
-			<property name="SoundPlace" value="metal_place" />
+			<property name="SoundPickup" value="appliance_grab" />
+			<property name="SoundPlace" value="appliance_place" />
 			<property class="RepairItems">
 				<property name="resourceForgedIron" value="1" />
 				<property name="resourceElectricParts" value="3" />

@@ -169,6 +169,9 @@ show:** the model's size, facing and look, the collider, the hit sounds, the tra
 - [ ] **Pick it up:** hold E on it, Pick up: a Punching Bag goes into your inventory and both blocks are gone. If a resident
       was training at it, her session ends "gone" and pays what she did. Place it again: it counts again.
 - [ ] **The rollover:** a weight bar, a treadmill and a bag at level 3: `sc day` gives "+3 Fighting, +3 Cardio XP each".
+- [ ] **Sounds of three older blocks** (fixed this round: they named `metal_grab` and `metal_place`, which 3.4 does not have, so
+      they were silent): place and pick up a Radio Station, an Appliance Plug and an X-Ray Viewer: each makes the appliance
+      sound the game console makes.
 
 **Multiplayer** (a dedicated server and a client)
 - [ ] The client places a bag from Gym Equipment and sees it as the host does; the client's Gym row counts it; a resident
