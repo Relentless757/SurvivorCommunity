@@ -761,7 +761,8 @@ The lounge, the kitchen, the infirmary, the gym and the range each count the pie
   around a working stove, and so on, 2 blocks up or down), around the spot that makes the best room. Until you set an area,
   nothing changes.
 - **Edit area:** pick one of the five on the Facilities tab and press the small **Edit area** button above its buttons. You
-  must stand in your home zone. A small window opens, and the area shows in the world as an outline you can see through
+  must stand in your home zone. Setting an area is one of the owner's orders (section 21): for a player who may not give
+  them the button is dim and says why. A small window opens, and the area shows in the world as an outline you can see through
   walls; the side you moved last is amber. Only you see it.
   - **-** and **+** beside North, South, East, West, Up and Down move that side in or out by 1 block (shift-click: 5).
   - The window shows the size ("8 by 6 blocks, 4 tall") and what the area would count: its level, the pieces inside and
@@ -773,15 +774,18 @@ The lounge, the kitchen, the infirmary, the gym and the range each count the pie
   - **Look around** closes the window so you can walk around the outline; press Edit area on the same facility to go on.
     Changes you haven't saved are dropped if you leave the home zone, or after 10 minutes of looking around.
 - **The limits:** at most **32 blocks** across each way and **12 tall** (`FacilityAreaMaxSide` and
-  `FacilityAreaMaxHeight`, section 20), at least 1 block each way, and never outside the home zone.
+  `FacilityAreaMaxHeight`, section 20), at least 1 block each way, and never outside the home zone. A default area bigger
+  than that (with larger reaches in the settings) opens cut to the limits around its middle, and the window says
+  "Changed".
 - **Only pieces inside count.** The tab, its notes and the checklist say "outside its area" instead of "too far away", and
-  the notes give the area's size. The checklist shows while you stand in the area; where two areas overlap, the smaller
-  one's shows.
+  the notes give the area's size. The checklist shows while you stand in the area. Where two areas overlap and one of them
+  is set by hand, the smaller one's checklist shows; where two default areas overlap, it is the one whose seat, stove or
+  other main piece is nearest to you, as before.
 - **What it covers:** the kitchen's Appliance Plugs may sit outside its area, and the range's lanes and spots to stand may
   reach past it. Recreation uses the lounge's area. Latrines have no area: porta potties anywhere in the base count.
 - **Two people at once:** if someone else saves or resets the area while your window is open, your Done is refused
   ("Someone changed this area. Open it again.") so you don't overwrite their change.
-- Moving the community's home deletes the areas.
+- Moving the community's home deletes the areas (a window open at the time can't save).
 
 ### Staying home, roaming and defending
 

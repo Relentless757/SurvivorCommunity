@@ -6,9 +6,12 @@
   and only by you, shows where it is. Done saves it, Cancel drops it, Reset brings back the default square, and Look around
   lets you walk around the outline before you save. Only the pieces inside count, and the tab and the checklist say "outside
   its area" instead of "too far away". An area is at most 32 blocks across and 12 tall (`FacilityAreaMaxSide`,
-  `FacilityAreaMaxHeight`) and stays inside the home zone. Recreation uses the lounge's area; latrines have none. Until you
+  `FacilityAreaMaxHeight`) and stays inside the home zone. Recreation uses the lounge's area; latrines have none. An area
+  with no seat, working stove, medicine cabinet, gym equipment or target inside stays at level 0, and the tab and the
+  checklist name what it needs (a lounge area with no seat is no lounge for game night or the pool tournament). Until you
   set an area, nothing changes. If someone else changed the area while your window was open, your save is refused, so their
-  change is never overwritten. Moving the home deletes the areas (section 4, A facility's area).
+  change is never overwritten. In PerPlayer and PerParty, setting an area is one of the owner's orders: for other players
+  the button is dim. Moving the home deletes the areas (section 4, A facility's area).
 - **Console:** `sc facility area <lounge|kitchen|infirmary|gym|range> [show|reset]` shows an area (set by hand or the default)
   and what counts in it, or resets it.
 - **Move the HUD panels:** the Home Status panel and the facility checklist move like the talk card. Press **Move HUD
