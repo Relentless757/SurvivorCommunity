@@ -100,9 +100,13 @@ namespace SurvivorCommunity
         private static readonly HashSet<int> medics = new HashSet<int>();
         private static readonly HashSet<int> quiet = new HashSet<int>();
         private static readonly Dictionary<Vector3i, float> badBeds = new Dictionary<Vector3i, float>();
+        private static readonly HashSet<Vector3i> floorless = new HashSet<Vector3i>();     // the re-check: logged once until a patient gets it again
 
-        /// <summary>Round FA2b fix: the clock holds are stamped and read with (Time.time; the harness sets its own).</summary>
-        internal static Func<float> Clock = () => Time.time;
+        /// <summary>
+        /// Round FA2b fix: the clock every patient and round time here is kept in. The re-check: Time.unscaledTime, the 1 Hz ticker's
+        /// own, so a debug time scale never makes a hold look stale between two passes (the harness sets its own).
+        /// </summary>
+        internal static Func<float> Clock = () => Time.unscaledTime;
 
         public static void Reset()
         {
@@ -112,6 +116,7 @@ namespace SurvivorCommunity
             medics.Clear();
             quiet.Clear();
             badBeds.Clear();
+            floorless.Clear();
             laid = released = sweeps = roundsDone = visits = 0;
             lastOff = "";
             ScPatientPose.Reset();
@@ -122,7 +127,7 @@ namespace SurvivorCommunity
         {
             Patient p;
             bool mood = held.TryGetValue(entityId, out p) && p.Lying && p.Curtain;
-            held.Remove(entityId);
+            if (p != null) Unhold(p);
             retryAt.Remove(entityId);
             quiet.Remove(entityId);
             foreach (KeyValuePair<int, Round> kv in rounds.Rows())
@@ -245,11 +250,12 @@ namespace SurvivorCommunity
             if (f.Voice) return "in a talk with you";
             if (f.VcChat) return "chatting with you through Voice Control";
             if (f.Window) return "her inventory window is open";
-            if (f.Healing) { retry = KeepHeal; return "healing herself"; }
             if (f.Retreat) { threat = true; retry = KeepThreat; return "sheltering or kiting hurt"; }
             if (!f.AtHome) return "not at home";
             if (f.Intruder) { threat = true; retry = KeepThreat; return "answering an intruder"; }
             if (f.Fight) { threat = true; retry = KeepThreat; return "a fight"; }
+            // the re-check (review m1): after the threats, so one hurt in a fight gets up at once for the fight, not slowly for her heal
+            if (f.Healing) { retry = KeepHeal; return "healing herself"; }
             if (f.OnRounds) return "on her rounds";
             return null;
         }
@@ -581,9 +587,19 @@ namespace SurvivorCommunity
             catch (Exception e2)
             {
                 ScLog.Once("patients-fault", e2);
-                held.Remove(p.Id);
+                Unhold(p);
                 retryAt[p.Id] = now + GiveUpRetrySeconds;
             }
+        }
+
+        /// <summary>
+        /// Her record goes, and her bed's pause with it (the re-check, review nit 3): a bed is paused while held only by Preempt, and
+        /// a free bed is asked about again at the next pass.
+        /// </summary>
+        private static void Unhold(Patient p)
+        {
+            held.Remove(p.Id);
+            badBeds.Remove(p.Bed);
         }
 
         /// <summary>
@@ -592,7 +608,7 @@ namespace SurvivorCommunity
         /// </summary>
         private static void Release(Patient p, string why, bool threat, float retry, float now, bool loop = false)
         {
-            held.Remove(p.Id);
+            Unhold(p);
             retryAt[p.Id] = now + retry;
             released++;
             EntityAlive npc = ScCommunity.FindNpc(p.Id);
@@ -614,7 +630,7 @@ namespace SurvivorCommunity
         /// <summary>Her body went (unloaded): the record goes; a body loaded again lying is swept.</summary>
         private static void Drop(Patient p, string why, float now)
         {
-            held.Remove(p.Id);
+            Unhold(p);
             retryAt[p.Id] = now + RetrySeconds;
             ScLog.Verbose("patients: " + p.Name + " is no longer held - " + why);
             if (p.Lying && p.Curtain && ScConfig.InfirmaryCurtainMood > 0) ScMorale.Recompute();
@@ -715,6 +731,7 @@ namespace SurvivorCommunity
                 };
                 p.Best = ScRunners.XZ(npc.position, spot);
                 held[m.Id] = p;
+                floorless.Remove(bed);          // the re-check: it has floor again - a later loss of it is news
                 ScCommunity.ResetStill(m);
                 ScStuck.ResetGain(m);
                 string line = "patients: " + m.Name + " (" + (p.Injured && p.Sick ? "injured and sick" : p.Injured ? "injured" : "sick") + ", health "
@@ -724,13 +741,14 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Round FA2b fix (review m5): no free floor beside this bed - nobody is sent to it for BedBlockSeconds (logged when it starts).</summary>
+        /// <summary>
+        /// Round FA2b fix (review m5): no free floor beside this bed - nobody is sent to it for BedBlockSeconds. Logged once until a
+        /// patient is given it again (the re-check: not every pause).
+        /// </summary>
         private static void Block(Vector3i bed, float now)
         {
-            float until;
-            bool news = !badBeds.TryGetValue(bed, out until) || now >= until;
             badBeds[bed] = now + BedBlockSeconds;
-            if (news) ScLog.Out("patients: no free floor beside the Infirmary bed at " + bed + " (a cell to stand in, two blocks high, beside it) - nobody is sent to it for "
+            if (floorless.Add(bed)) ScLog.Out("patients: no free floor beside the Infirmary bed at " + bed + " (a cell to stand in, two blocks high, beside it) - nobody is sent to it for "
                                 + (int)BedBlockSeconds + " s");
         }
 
