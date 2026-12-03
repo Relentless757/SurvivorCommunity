@@ -115,19 +115,24 @@ the usual price. **Latrine sickness:** while a community of 4 or more is short o
 fall sick at the rollover (5% for each latrine missing, times her `SicknessMult`; Iron Stomach 0): 2 days, mood -10, no runs,
 watch or work shifts, not counted fit for the defense rating; the next rollover's free care or a medical bundle cures her.
 **Dry out:** a known drinker spends 5 days in the Infirmary with a medic at home (someone else) and loses the drinking trait.
-Built on branch `fa2` (from `port-3.4` 19d0996d), DLL f123a5a7 (`f123a5a79694cc774a55a187efaa39cd`); **not deployed**.
+Built on branch `fa2` (from `port-3.4` 19d0996d), DLL f123a5a7, then after a review's fix round DLL a40bb8c0
+(`a40bb8c098db89abc7d6ec02e4f3709c`); **not deployed**. The fix round: Treat everyone counts a member both sick and injured
+right (cured and healed); a talk can't start a sick member's work shift, and one who falls sick on a shift comes off it; a sick
+member can't be posted to an outpost; Dry out with `DryOutDays` 0 never freezes anyone, and a course's waiting days are in the
+morning's summary; "too far" names no sink, and a bed only near a medicine cabinet.
 **Protocol 16** (was 15): every machine needs this build. No new Harmony target (272 of 272 resolve, client and server).
 Save keys: a member's **`sick=N`** (days left) and **`dryout=N`** (days done; absent: not drying out), the community's
 **`facday=infirmary:D`** (the world day Treat everyone was last used; later rounds' once-a-day facility actions use the same
 key); all three reach clients. The pieces are new kinds in `facpieces=` (`cabinet`, `infbed`, `iv`, `sink`, `xray`,
 `curtain`), the bought level is `faclevels=infirmary:N`, and `faclv=` has an infirmary entry. The kf1 build reading a save
 from this one forgets the three keys (she is well, not drying out, and Treat everyone works again that day), drops the new
-pieces and keeps `infirmary:N`. Checked offline (a new harness, 116 checks: the settings in code against the shipped XML;
+pieces and keeps `infirmary:N`. Checked offline (a new harness, 162 checks after the fix round: the settings in code against the shipped XML;
 every vanilla and SC block name classified (exactly the cabinets, the hospital bed and gurney, the IV stand, the two
 commercial sinks, SC's viewer and 99 clean curtains; never a helper, a dirty curtain, the rod or a vanilla X-ray light); the
 kits; the level rule, `Pick` on synthetic sites and the checklist rows; the care order and the Meds the next rollover needs;
 the sickness chance and gates; the wiring in the IL; the keys on every real save, the snapshot, the kf1 build reading them
-and this build reading that back; `faclv=` for an older client. FA1's and KS1's harnesses with their protocol check moved to
+and this build reading that back; `faclv=` for an older client; Treat everyone's counts with one both sick and injured; Dry
+out with `DryOutDays` 0; "too far" without a site, with sinks and with beds near and far from a cabinet. FA1's and KS1's harnesses with their protocol check moved to
 16; every earlier harness; every XML patch replayed on vanilla 3.4). **What only the game can show:** the X-ray viewer's light
 switching with power and its wire's switch; real POI cabinets and the hospital beds (two blocks long) counted where they
 stand; the checklist panel in the infirmary; the rollover's care and sickness over several days; Dry out over 5 days;
@@ -152,7 +157,9 @@ meds 10`; a generator with fuel; no latrines yet)
 - [ ] **Buy level 2:** Upgrade: "-6 materials", two Infirmary Furniture and a Commercial Counter Sink. Place a second bed (a
       gurney), an IV stand and the sink within reach: the rows tick, Level 2, "treats 2 free a day".
 - [ ] **Too far:** a bed 8 blocks from the cabinet: the subtitle and the notes say it is too far, and the checklist has a
-      "too far" note. A second medicine cabinet or curtains outside the reach are never named.
+      "too far" note. A second medicine cabinet, curtains or a sink outside the reach are never named. A hospital bed more
+      than 12 blocks from every medicine cabinet (a dormitory across the base) is never named either, and the Infirmary beds
+      fact doesn't count it as too far. With no medicine cabinet at all nothing is "too far".
 - [ ] **Curtains:** clean drapes around the beds change nothing on the row; `sc facility pieces` lists them as `curtain`; dirty
       drapes and the bare rod are not listed.
 - [ ] **The X-ray viewer:** craft an **X-ray Viewer** at a workbench (4 forged iron, 6 electrical parts, a headlight, a glass
@@ -171,11 +178,20 @@ meds 10`; a generator with fuel; no latrines yet)
 - [ ] **Treat everyone:** injure two members at home and press it: "Treated 0 sick and 2 injured (-N medical)." Pressed again:
       dim, "Everyone was treated today - again tomorrow." (`sc facility infirmary treat reset` allows it again). With no
       medical: "The stockpile has no medical supplies."; with nobody hurt: "Nobody at home is sick or injured."
+- [ ] **Treat everyone, sick and injured at once:** one member both sick (`sc sick <name>`) and injured (`sc injure <name>`), nobody
+      else hurt: "Treated 1 sick and 1 injured (-N medical)." and her card has neither Sick nor Injured. Then one sick, one
+      both and one injured, with too few medical bundles for all four treatments: the sick two are treated first, the message's
+      counts add up to what was done ("Treated 2 sick and 0 injured ...; 2 still need care - the medical supplies ran out."
+      with one bundle and no medic), and whoever is left still shows Injured.
 - [ ] **Sickness:** `sc sick` with no latrines and 5 members: 1 latrine needed, 1 missing, 5%. `sc sick roll` until someone
       falls sick (or `sc sick <name>`): her card and roster say "Sick (2 days)", her row is red like an injured one's, and her
       mood drops 10. She can't be sent on a run ("They are sick and cannot go."), put on watch ("<name> is sick and can't keep
       watch.") or called to work ("They are sick and can't work."); `sc defence` has "1 sick resident(s): none". A guard who
       falls sick leaves her post within seconds; a member on a work shift comes off it.
+- [ ] **Sick, more refusals:** posting her to an outpost: "Too sick to hold an outpost." Talk to her (the talk still opens)
+      and give her a craft order: the order is dropped (what it held comes back), "They are sick and can't work.", and no work
+      shift starts (the talk goes on; nothing in the log about a shift). `sc sick roll` again while she is sick: her days stay
+      as they were (`sc sick` shows the same count).
 - [ ] **The cure:** `sc day` with free care or medical left: "- treated for sickness: <name>". With neither: "- 1 sick with no
       medical supplies", and after a second `sc day` she is well. The stockpile's medical warning counts the sick too.
 - [ ] **Iron Stomach:** its card line no longer says "(coming later)"; a member with it (`sc traits <name> add IronStomach`)
@@ -187,10 +203,17 @@ meds 10`; a generator with fuel; no latrines yet)
       while drying out. `sc day` five times (or `sc facility infirmary dryout <name> 4` and `sc day`): "- <name> has dried out:
       Alcoholic no more", the trait gone from her card and buffs. Start another and pick her again: "<name> stops drying out."
       With the medic away: "Drying out needs a medic at home (someone else)."; a medic who drinks can't dry herself out.
+- [ ] **Dry out waits:** during a course, send the only other medic on a supply run and `sc day`: the summary has "- <name>'s
+      drying out waits: no other medic at home" once, and her day doesn't count (her card's day stays). With her away: "...
+      waits: away from home"; with no working infirmary: "... waits: no working infirmary".
 - [ ] **Save and load:** the sick, the days of a Dry out and Treat everyone's day are as before.
 - [ ] `LatrineSickness` false in `Config/blocks.xml`, restart: nobody is sick (a sick member shows well), the infirmary's notes
-      have no sickness line, and Iron Stomach's card line says "(coming later)" again. `DryOutDays` 0: Dry out is dim, "Dry
-      out is switched off".
+      have no sickness line, and Iron Stomach's card line says "(coming later)" again. `DryOutDays` 0 with nobody drying out:
+      Dry out is dim, "Dry out is switched off".
+- [ ] **`DryOutDays` 0 mid-course:** set it to 0 while a member is on day 3 of 5, restart: her card no longer says "Drying out"
+      (never "day 3 of 0"), Dry out still lets you pick her to stop ("<name> stops drying out."), and if you don't, the next `sc
+      day` ends her course (the log: "dry out: <name> stops after 2 day(s) - DryOutDays is 0") with no withdrawal line for her.
+      Back to 5 later: Dry out starts from day 1 again.
 - [ ] The log has no `infirmary-`, `sickness-` or `dryout-` error.
 
 **Dedicated server** (players A and B in one community; every machine on this build)

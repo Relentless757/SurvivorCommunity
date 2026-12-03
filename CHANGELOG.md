@@ -5,7 +5,7 @@
   level 1 needs one bed, level 2 two beds, an IV stand and a sink, level 3 three beds and a powered X-ray viewer. Levels 2 and
   3 cost 6 and 12 materials and come with what they add. Curtains around the beds are welcome but never needed. Hospital
   beds still count as beds to sleep in. The tab and the checklist panel name what a level still needs and what is too far
-  away (section 4, The infirmary).
+  away - a bed only within 12 blocks of a medicine cabinet, never a sink (section 4, The infirmary).
 - **Free care:** every morning the infirmary treats 1, 2 or 3 members at home for free, by its level, the sick before the
   injured; with a medic at home every medical bundle heals one more. **Treat everyone** on its row treats every sick or
   injured member at home at once, at the usual price in medical bundles, once a day.
@@ -13,13 +13,13 @@
   a medicine cabinet, an IV stand or a pill case. The X-ray Viewer lights up while it has power (5) and its wire is switched
   on, and only then counts.
 - **Latrine sickness:** while a community of 4 or more is short of clean latrines, each member at home may fall sick in the
-  morning, 5% for each latrine missing. A sick member loses 10 mood, goes on no supply runs, watch or work shifts and doesn't
+  morning, 5% for each latrine missing. A sick member loses 10 mood, goes on no supply runs, watch, work shifts or outpost posts and doesn't
   count toward the defense rating, for 2 days or until the infirmary or a medical bundle treats her the next morning. Her
   card says "Sick (2 days)". `LatrineSickness` turns it off.
 - **Iron Stomach** never gets sick from the latrines; its card no longer says "coming later".
 - **Dry out:** a member you know drinks can dry out in the infirmary: pick her with Dry out on its row. After 5 days at home
   with a medic there (someone else) she never drinks again; the days wait while she is away or there is no medic or
-  infirmary. Pick her again to stop.
+  infirmary, and the morning's summary says why. Pick her again to stop.
 
 - **Investigations end:** a resident sent to an idle zombie inside the base who gets no closer to it and sees nobody hit
   it for a minute gives up and goes back to her routine, and isn't sent to that zombie again for two minutes; the next

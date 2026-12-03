@@ -358,7 +358,7 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
   [<id|name> [days] | roll]` *(round FA2a)* - the infirmary's care, the sick, injured and drying out, and what the level worked
   toward needs; `treat` runs Treat everyone (`reset`: again today); `dryout` starts or stops her Dry out, with days sets the
   days done (-1 stops, `DryOutDays` finishes it). `sc sick` shows the latrines missing and the chance; with a member it makes
-  her sick (or well), with days sets them (0: well); `roll` rolls the morning's sickness now. `setlevel infirmary` gives no kit
+  her sick (or well), with days sets them (0: well); `roll` rolls the morning's sickness now (one already sick keeps her days). `setlevel infirmary` gives no kit
 
 ## Home, defense and the watch
 

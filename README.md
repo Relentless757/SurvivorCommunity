@@ -436,7 +436,8 @@ If the stockpile runs out:
   tonight's water (your wells and dew collectors count).
 - **Injured** members (hurt on a supply run, at an outpost, or in a base fight you missed) are 15% slower and do 20% less
   damage until a medical bundle is spent on them or the infirmary treats them (section 4, The infirmary).
-- **Sick** members (latrine sickness, section 4, Latrines) lose 10 mood and stay home: no supply runs, watch or work shifts.
+- **Sick** members (latrine sickness, section 4, Latrines) lose 10 mood and stay home: no supply runs, watch, work shifts or
+  outpost posts.
 
 The day's summary shows as a message and is kept in the community window's **Recent days** list.
 
@@ -529,8 +530,9 @@ A community of **4 or more** needs **1 latrine for every 6 members** (rounded up
   Moving the community's home starts over: no pit, no cleaning day. The day's summary tells you when they need it.
 - **Sickness:** while the community is short of latrines (dirty ones count as missing), each member at home may fall sick
   in the morning: **5% for each latrine missing** (Iron Stomach never does). A sick member loses **10 mood**, goes on no
-  supply runs, watch or work shifts and doesn't count toward the defense rating, for **2 days**; the next morning the
-  infirmary's free care or a medical bundle cures her (section 4, The infirmary). Her card says "Sick (2 days)".
+  supply runs, watch, work shifts or outpost posts and doesn't count toward the defense rating, for **2 days**; the next
+  morning the infirmary's free care or a medical bundle cures her (section 4, The infirmary). Her card says
+  "Sick (2 days)".
   `LatrineSickness` (section 20) turns it off.
 
 ### The kitchen
@@ -614,8 +616,9 @@ A **medicine cabinet** in the base makes the community's **infirmary**, the **In
 
 - **Its reach:** hospital beds, gurneys, IV stands, sinks and X-ray viewers within **6 blocks** of the cabinet (sideways, a
   square) and **2 blocks** up or down count. A cabinet in a building you've claimed counts too, the looted ones included.
-  Only the best infirmary counts; the tab and the checklist panel name what a level still needs, and the beds and equipment
-  too far away.
+  Only the best infirmary counts; the tab and the checklist panel name what a level still needs, and the beds, IV stands
+  and X-ray viewers too far away. A bed is named only within 12 blocks of a medicine cabinet, so a dormitory's hospital beds
+  across the base aren't; sinks never are.
 - **Levels:** level 1 is the cabinet and **1 bed** (a hospital bed or a gurney); level 2 needs **2 beds, an IV stand and a
   sink** (the commercial counter sink); level 3 **3 beds and a powered X-ray viewer**, with level 2's IV stand and sink. Level
   1 is free; levels 2 and 3 cost **6 and 12 materials**, bought with **Upgrade** on the row, before the infirmary is ready
@@ -632,7 +635,7 @@ A **medicine cabinet** in the base makes the community's **infirmary**, the **In
   the usual rate (a member who is both takes two). A downed member waits.
 - **Dry out:** a member you know drinks can dry out. Press **Dry out** and pick her: she spends **5 days** in the infirmary
   while a medic (someone else) is at home, drinks nothing meanwhile, and never drinks again after. The days wait while she
-  is away or there is no infirmary or medic at home. Pick her again to stop. No more members dry out at once than the
+  is away or there is no infirmary or medic at home, and the morning's summary says why. Pick her again to stop. No more members dry out at once than the
   infirmary has beds.
 
 ### Staying home, roaming and defending
@@ -2526,7 +2529,7 @@ These are the ones you are most likely to change. The file has many more.
 | `InfirmaryKit2` / `InfirmaryKit3` | scInfirmaryBedHelper:2,counterMountedSinkCommercial:1 / scInfirmaryBedHelper:1,scXRayViewer:1 | What buying level 2 / 3 gives the player who bought it (item:count, a comma between; `none`: nothing) |
 | `LatrineSickness` | true | Latrine sickness on or off (off: nobody is sick, and Iron Stomach's card says "coming later") |
 | `LatrineSickChance` / `LatrineSickDays` / `LatrineSickMood` | 0.05 / 2 / 10 | A member's chance each morning for each latrine missing (times her traits': Iron Stomach 0), the days she stays sick untreated, and the mood she loses meanwhile |
-| `DryOutDays` | 5 | Days a member who drinks spends drying out in the infirmary (0: no Dry out) |
+| `DryOutDays` | 5 | Days a member who drinks spends drying out in the infirmary (0: no Dry out; one drying out stops the next morning, with no withdrawal) |
 
 ### Traits and life skills
 

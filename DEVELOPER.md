@@ -5899,11 +5899,16 @@ Round FA2a (2026-12-02; `FACILITIES_PLAN.md` sections 2c and 2d with revisions 3
   a lit viewer from `InfirmaryXRayFromLevel`; a piece needed from level 2 stays needed at 3). Curtains never change it.
   `MaxLevel` = min(steps, `FacilityLevelCost` + 1); kits `InfirmaryKit2` / `InfirmaryKit3`. `MissingFor` returns tokens
   (`cabinet`, `beds:N`, `iv`, `sink`, `xray`, `xrayon` for an unlit one in the site), worded by `MissingText`; the row's
-  subtitle, its About and the checklist use them. `FarText` leaves cabinets and curtains out of "too far" (another cabinet is
-  another site, and curtains are comfort). Lights out holds a lit viewer like a TV (the kind is not `NoHold`).
+  subtitle, its About and the checklist use them. `FarText` (`FarTextFor`) is empty without a site and leaves cabinets, sinks
+  and curtains out of "too far" (another cabinet is another site, a sink may be a kitchen's or a bathroom's, curtains are
+  comfort); beds count only up to `NearBedsOut`: the beds outside the site within 2 x `InfirmaryRadius` sideways and 2 x
+  `FacilitySpan` up or down of any cabinet (`NearBedsFor`; the server's from the scan's pieces, kept per `FacState`; sent as the
+  infirmary's `faclv=` extra through `FacDef.Extras`, which a client reads). The tab's beds fact uses it too. Lights out holds
+  a lit viewer like a TV (the kind is not `NoHold`).
 - **The X-ray viewer** (`scXRayViewer`): `BlockScPoweredProp` with the new `PoweredLight` property (RequiredPower 5) on the
   vanilla `lightDisplayXRayFull` model. With `PoweredLight` and no `Look`, `SwitchLight` does what vanilla's
-  `BlockPoweredLight.updateLightState` does: the model's `MainLight` (or `Point light`) `LightLOD.SwitchOnOff(on)` and
+  `BlockPoweredLight.updateLightState` does: the model's `MainLight` (or `Point light`) `LightLOD.SwitchOnOff(on, true)` (the
+  prefab's `bToggleable` ignored) and
   `SetBlockEntityData`, on = the PW1 on bit (meta bit 2) and the tile entity's `IsToggled`; with no such child every `LightLOD`
   under the model. No switch on the block: a switch in its wire turns it off. The scan's lit bit is FA1's for a powered kind
   (the tile entity's `IsPowered` and `IsToggled`), as for the lounge's TVs.
@@ -5914,8 +5919,10 @@ Round FA2a (2026-12-02; `FACILITIES_PLAN.md` sections 2c and 2d with revisions 3
   after); in the injured loop, after the Fast Healer and Former Medic paths and before the clinic, free care for one at home;
   then `ScSickness.Roll` and `DryOutDaily`. Their lines go in the day's summary. `MedsForRollover` = `RolloverMeds` (the sick
   still sick after the count-down and the injured, less the free care and the clinic, through the pure `MedsNeeded`).
-- **Treat everyone** (`ScInfirmary.Treat`, the row's `Run` through `facility.do`): host only; `Patients()` (at home, not
-  downed; the sick, then the injured - one who is both is two treatments) with `Step` and no free care or clinic; bundles at
+- **Treat everyone** (`ScInfirmary.Treat`, the row's `Run` through `facility.do`): host only; `Patients(sick, hurt)` (at home,
+  not downed; two lists - one who is both is in each: two treatments) and `TreatLists` (the sick list, then the injured list,
+  through `Step` with no free care or clinic; the message's counts come from the lists, never from `IsSick`, so one both sick
+  and injured is cured, healed and counted once in each - the review's fix 1); bundles at
   1 + the medic's stars x `MedicPerStar` + `MedicBonus`; `ScFacDays.MarkToday("infirmary")`; medic XP 2 when anyone was
   treated; `SaveAtomic`. `WhyNotTreat` dims the button (no home, no infirmary, used today, nobody, no medical).
 - **`ScFacDays`** (`facday=id:D,...`, the community, clients too): a once-a-day facility action's last world day, compared ==
@@ -5923,10 +5930,12 @@ Round FA2a (2026-12-02; `FACILITIES_PLAN.md` sections 2c and 2d with revisions 3
   ids. Unknown ids are kept; an older build ignores the key and drops it at its next save.
 - **Latrine sickness** (`ScSickness`): `Roll` (server, after the care): `ScLatrine.Now()`'s need minus usable (dirty latrines
   are not usable; need is 0 below `LatrineFromMembers`); each `Rolls` member (on, a resident at home not missing, not sick at
-  the rollover's start) with `ChanceFor(LatrineSickChance, missing, ScTraitEffects.SicknessMult(m))` (Iron Stomach 0) falls sick
+  the rollover's start nor now: `sc sick roll` keeps her days) with `ChanceFor(LatrineSickChance, missing, ScTraitEffects.SicknessMult(m))` (Iron Stomach 0) falls sick
   for `LatrineSickDays`; one on a work shift comes off it (`ScWork.End`). `IsSick` = `Sick > 0 && LatrineSickness` (any
   machine). Gates: `ScRuns.CanSend` (`scRunSick`), `ScWatch.CanAssign` (`scWatchSick`) and its tick (a sick guard is relieved),
-  `ScWork.CanStart` (`scWorkSick`), `ScDefence.Rating` (not fit: "N sick resident(s): none") and
+  `ScWork.CanStart` (`scWorkSick`), `ScWork.Tick` (a talk hold has no sick gate, so its first job is dropped - `DropJob`, the
+  job mode cleared - with `scWorkSick` instead of `Promote`; a shift whose member falls sick ends), `ScGarrison.CanPost`
+  (`scOpPostSick`, after the injured), `ScDefence.Rating` (not fit: "N sick resident(s): none") and
   `ScTraitEffects.DefenseBonusAll` (her trait bonus skipped). `ScMorale.Recompute` adds `MoodTerm` (-`LatrineSickMood`).
   `ScFeatures.Has(Latrine)` = `LatrineSickness`, so Iron Stomach's "(coming later)" goes. The card, roster and row color show
   it (`XUiC_ScCommunity`).
@@ -5934,28 +5943,37 @@ Round FA2a (2026-12-02; `FACILITIES_PLAN.md` sections 2c and 2d with revisions 3
   `DrinkEvery > 0` that is not concealed; `WhyNotDryOut`: `DryOutDays` > 0, a known drinker, a working infirmary, at home,
   `MedicBesides(her)` (a resident medic at home other than her who `CanBeMedic`), and fewer drying out than the site's beds.
   `StartOrStop` (server): `DryOut` 0, or -1 with `DrankDay` = today (no withdrawal for the days she dried out). `DryOutDaily`
-  (rollover): +1 day at home with an infirmary and another medic, else the day waits; at `DryOutDays`, `Done`: her known drinker
+  (rollover): +1 day at home with an infirmary and another medic, else the day waits and the summary says why (`WaitKey`:
+  away, no infirmary, no other medic; one line for each a rollover); at `DryOutDays`, `Done`: her known drinker
   traits, their `Revealed` entries and withdrawal `MoodMods` go, buffs and cvars are re-applied, `DrankDay` -1; the medic earns
-  2 XP. `ScHidden.Daily` skips the drink while she is drying out.
+  2 XP. `ScHidden.Daily` skips the drink while she is drying out. With `DryOutDays` 0 or less `DryingOut` is false (she drinks,
+  no freeze), `WhyNotDryOutAny` still allows a stop while anyone is on a course (`DryingOutCount` before the off check), and
+  `SettleOff` (before her drink in `ScHidden.Daily`, and in `DryOutDaily`) ends her course as a stop does (`DryOut` -1,
+  `DrankDay` the day: no withdrawal). The card's day is `DayShown`, clamped to 1..`DryOutDays`.
 - **The row** (`ScFacilityTabInfirmary.cs`): status, four facts (level, beds, free care with the medic's extra, patients), the
   About (the rule, each level's recipe, curtains, care, Treat everyone, sickness while on, Dry out while on, too far, unpowered,
   the next step) and exactly 3 actions: Upgrade (FA1's `UpgradeWithKit`), Treat everyone, Dry out. No fourth action fits the
   tab's 3 buttons; one would need the planned action list.
 - **Saves:** member `sick=N` (1-365; written while > 0) and `dryout=N` (0-365; written while >= 0), community `facday=`; all in
-  the client snapshot. `facpieces=` gains the six kinds, `faclevels=infirmary:N`, `faclv=` an infirmary entry. An older build
+  the client snapshot. `facpieces=` gains the six kinds, `faclevels=infirmary:N`, `faclv=` an infirmary entry (its extra: the
+  near beds). An older build
   ignores the three keys (the member switch has no default) and skips the kinds.
 - **Seam for round FA2b** (patients in the beds): `ScInfirmary.SiteBeds()` (server: the `infbed` pieces in the site, each the
   bed's parent cell and rotation), `InfBedKind`, `BedsInSite()`, and the `curtain` kind's slot 5 for comfort.
 - **Console:** `sc facility` has `ScInfirmary.ConsoleLine` and `ScSickness.ConsoleLine`; `sc facility infirmary [treat [reset] |
   dryout <id|name> [days]]`; `sc facility setlevel infirmary <1-3>`; `sc sick [<id|name> [days] | roll]`.
-- **Checks** (an offline harness, 116 checks): the 21 settings in code against `blocks.xml` and their defaults; `KindOf` over
+- **Checks** (an offline harness, 162 checks after the review's fix round): the 21 settings in code against `blocks.xml` and
+  their defaults; `KindOf` over
   every vanilla and SC block name (each kind exactly what its prefixes promise; helpers, dirty curtains, the rod and the vanilla
   X-ray lights out; every piece a model block); the helper's variants; the kits (real, obtainable, a helper per bed and IV
   stand the level adds, the sink, the viewer); `BedBlocks`; `AllowedFor`, `MissingFor`, `Pick` on synthetic sites (two
   cabinets, too far, too high, an unlit viewer, curtains), the checklist rows, `FarText` and `NeedsText`; `FreeCareFor`,
   `MedicBonusFor`, `Step`'s order and `MedsNeeded`; the sickness math and gates; the wiring in the IL (the rollover's order,
   the gates, the row's 3 actions); the keys on every real save (read, written, round trip, snapshot, out-of-range and junk
-  values), the kf1 build reading them and this build reading that back; `faclv=` for an older client; the protocol. FA1's and
+  values), the kf1 build reading them and this build reading that back; `faclv=` for an older client; the protocol. The fix
+  round's: `TreatLists` (sick only, injured only, both, a mix, the bundles running out) with the message's counts; `FarTextFor`,
+  `NearBedsFor` and the near beds through `faclv=`; `SettleOff`, `DayShown` and `WaitKey` with `DryOutDays` 0; the new gates
+  and the nits in the IL; the new Localization rows. FA1's and
   KS1's harnesses with the protocol check moved to 16, every earlier harness, and every XML patch replayed on vanilla 3.4.
 
 ## How it hangs together (for modders)
