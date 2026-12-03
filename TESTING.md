@@ -89,7 +89,7 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   out, whether Treat everyone was used today, and what the level worked toward still needs; `... treat` runs Treat everyone,
   `... treat reset` allows it again today; `... dryout <name>` starts or stops her Dry out as the tab does, `... dryout <name>
   <days>` sets her days done (-1 stops it, 5 finishes it now). `sc facility setlevel infirmary <1-3>` sets the bought level
-  (free, no kit); `sc facility pieces` lists the `cabinet`, `infbed`, `iv`, `sink`, `xray` and `curtain` pieces.
+  (free, no kit); `sc facility pieces` lists the `pillcase`, `infbed`, `iv`, `sink`, `xray` and `curtain` pieces.
 - `sc sick` shows the latrines needed, usable and missing and a resident's chance; `sc sick <name>` makes her sick for 2 days
   (or well again), `sc sick <name> <days>` sets her days (0: well); `sc sick roll` rolls the morning's sickness now.
 
@@ -133,6 +133,62 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   happen now (no chance roll, any day). `sc bond <name> set 8` and `settime` test the Bond and 10-day reveals.
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
+
+## Round IC1 (2026-12-02): the Infirmary's anchor is the pill case
+
+Why: the user's request (facilities plan revision 9, decision 82): the Infirmary starts from vanilla's **pill case**, not the
+medicine cabinet. **What:** `InfirmaryCabinetBlocks` is `cntPillCase` (a prefix), so both the closed case
+(`cntPillCaseClosed`, 12 slots of storage) and the open, empty one (`cntPillCaseEmpty`) anchor; the game names them "Medical
+Cabinet" and "Medical Cabinet Empty". Both must count: closing a closed case while it is empty turns it into the empty one
+(its loot list empties on close), a player's own too, and POIs place the empty one two times in three. Infirmary Furniture
+offers a hospital bed, a gurney, the closed pill case and an IV stand (no longer the open medicine cabinet or the empty pill
+case); a player-placed pill case starts empty and never fills with loot. Neither pill case can be picked up. The kind id in
+`facpieces=` is `pillcase` (was `cabinet`): an older save's cabinet pieces are skipped at load, so **an infirmary built
+around a medicine cabinet drops to level 0 until a pill case is placed**; the bought level (`faclevels=infirmary:N`) is kept.
+Every player-facing "medicine cabinet" that meant the anchor says "pill case" (the tab, the checklist words, the helper's
+description, the guide's Infirmary line); the tab's start line adds that the game calls it a Medical Cabinet and that a
+medicine cabinet no longer counts. Built on branch `ic1` (from `port-3.4` c3a818bc); **not deployed**. Protocol 16
+unchanged, no save key, 274 Harmony targets (no new one). **Checked offline:** a new harness (85 checks: the setting;
+`KindOf` over every vanilla and SC block name - exactly the two pill cases anchor, the loot helper and every medicine cabinet
+are nothing; the vanilla facts the change rests on; the helper's alternates; the tokens and the level with either case;
+`facpieces=` with old cabinet pieces on a test line and on every real save - dropped with no log line, the bought level kept,
+level 0 until a pill case, level 2 with one; the Localization rows), FA2a's harness and XML replay with their anchor
+expectations moved to the pill case, and every earlier check. **What only the game can show:** the steps below - the helper's
+variant, an empty case on placing, the downgrade on closing an empty case, real POI cases, an older save.
+
+**Single player** (a save with a home and residents; F1 console; `sc give mats 30`; a workbench)
+- [ ] **1. The log:** the start has `config: infirmary ... 1 pill case prefix(es) (the anchor)`, and the scan line ends
+      "round FA2a: pill cases (round IC1), infirmary beds, IV stands, sinks, X-ray viewers, curtains", with 2 fewer facility
+      piece block types than the merged build (4 medicine cabinets out, 2 pill cases in). No new warning.
+- [ ] **2. The helper:** craft **Infirmary Furniture** and hold it: its variants are a hospital bed, a gurney, the pill case
+      (the game shows "Medical Cabinet") and an IV stand - no medicine cabinet, no empty pill case. Its description names the
+      pill case and the game's Medical Cabinet.
+- [ ] **3. A new pill case opens empty:** place the pill case from the helper and open it: empty, never loot. Do it again
+      with a second helper somewhere else: empty too. Put a few items in and close it: it stays the closed model; open it:
+      the items are there.
+- [ ] **4. Empty it and close it:** with a hospital bed within 6 blocks (Level 1 on the Infirmary row), take everything out
+      and close the case: it turns into the open, empty model ("Medical Cabinet Empty"). The row stays "Level 1, treats 1 free
+      a day", the checklist panel stays, and `sc facility pieces` still lists one `pillcase`. A fresh case opened and closed
+      with nothing in it turns open the same way.
+- [ ] **5. No pill case:** break the pill case (a closed one first becomes the empty one, then breaks for wood): the row says
+      "No infirmary", its subtitle "Level 1 needs: a pill case, 1 more bed", and the About's last line starts "To start an
+      infirmary, place a pill case ... The game calls it a Medical Cabinet; a medicine cabinet no longer counts." Neither case
+      offers a pickup.
+- [ ] **6. A medicine cabinet:** place a vanilla medicine cabinet beside the beds: nothing changes, and `sc facility pieces`
+      doesn't list it.
+- [ ] **7. An old infirmary:** load a save whose infirmary was built around a medicine cabinet with the merged build
+      (f590e955), level 2 bought: the Infirmary row shows "No infirmary" and its Level fact "None (2 bought)"; the next
+      morning has no free care, the sick and injured don't lie down, and a member drying out waits ("no working
+      infirmary"). The log has no line about the old cabinet piece. Place a pill case within 6 blocks of the beds: within
+      seconds the row is back at level 2, with nothing to buy again.
+- [ ] **8. A found pill case:** in a clinic, pharmacy or hospital you've claimed, a pill case (open or closed, looted or not)
+      with a hospital bed or gurney within 6 blocks makes the infirmary. Loot a closed one empty and close it: it turns open
+      and still counts.
+
+**Dedicated server, one client**
+- [ ] **9.** On the client the Infirmary row, its About, the checklist and the helper's description say "pill case"; a pill
+      case the client places, empties and closes, or breaks changes the level as in steps 4 and 5. The server's log has no
+      new warning.
 
 ## The merged build (2026-12-02): rounds HM1, LG1, FA2a, FA2b, FA3a and FA3b ship together
 
@@ -356,6 +412,9 @@ of level 1 or more: a couch and a Powered TV, wired and switched on)
       not in its mod folder (the game falls back to its missing-prefab placeholder, block_missingPrefab).
 
 ## Round FA2a (2026-12-02): the Infirmary, latrine sickness and Dry out
+
+**Since round IC1 the anchor is a pill case, not a medicine cabinet** (section above): read "pill case" for "medicine
+cabinet" and "cabinet" in this round's steps, and the helper offers a hospital bed, a gurney, a pill case and an IV stand.
 
 Why: the facilities plan's Infirmary round (FA2a: section 2c and 2d, revisions 3 and 8, decisions 3, 9, 28, 29 and 46, and
 the hidden traits plan's Dry out). **The Infirmary:** a medicine cabinet makes it (one in a claimed building too); hospital
