@@ -567,18 +567,18 @@ namespace SurvivorCommunity
             return 0;
         }
 
-        /// <summary>The gym's pieces that count now (in its site: within GymRadius and FacilitySpan of the anchor), in a fixed order.</summary>
+        /// <summary>The gym's pieces that count now (in its area: round BX1's box, set by hand or the default square of GymRadius and
+        /// FacilitySpan around the anchor), in a fixed order.</summary>
         public static List<FacPiece> GymPieces(Community c)
         {
             var o = new List<FacPiece>();
             if (c == null) return o;
             FacState s = ScFacilityKinds.State(ScGym.Id);
             if (s == null || !s.HasSite || s.Allowed <= 0) return o;
-            int r = Math.Max(0, ScConfig.GymRadius), v = Math.Max(0, ScConfig.FacilitySpan);
             foreach (FacPiece f in ScFacilityKinds.AllPieces(c))
             {
                 if (TrainsOf(f.Kind) == 0) continue;
-                if (Math.Abs(f.X - s.Anchor.x) > r || Math.Abs(f.Z - s.Anchor.z) > r || Math.Abs(f.Y - s.Anchor.y) > v) continue;
+                if (!s.Box.Contains(f.Pos)) continue;                                  // merged build: the area, not the anchor's square
                 o.Add(f);
             }
             o.Sort((a, b) => a.X != b.X ? a.X.CompareTo(b.X) : a.Z != b.Z ? a.Z.CompareTo(b.Z) : a.Y.CompareTo(b.Y));
