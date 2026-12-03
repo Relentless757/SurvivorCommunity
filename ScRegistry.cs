@@ -1849,6 +1849,7 @@ namespace SurvivorCommunity
                 case "scansites": case "lightsout": case "lastattack": case "towers": ScFacilityTab.ParseKey(c, key, val); break;
                 // round FA1: the new facilities' pieces (server only), bought levels, pits and the latrines' clean clock (keys an older build ignores)
                 case "facpieces": case "faclevels": case "latrinepits": case "latrineclean": case "faclit": ScFacilityKinds.ParseKey(c, key, val); break;
+                case "facbox": ScFacilityKinds.ParseKey(c, key, val); break;       // round BX1: the facility areas the players set (an older build ignores it)
                 // round LG1: recreation's boosts and the day each activity last ran (keys an older build ignores)
                 case "recboost": case "recday": ScRecreation.ParseKey(c, key, val); break;
                 case "facday": ScFacDay.Parse(c, val); break;                     // rounds FA2a and FA3a: each facility's once-a-day action (infirmary:D,gym:D,...; any id kept)
@@ -2504,7 +2505,7 @@ namespace SurvivorCommunity
             if (c.RationLeft > 0f) sb.AppendLine("ration=" + c.RationLeft.ToString("0.#", CultureInfo.InvariantCulture));
             if (c.RationDay >= 0) sb.AppendLine("rationday=" + c.RationDay);
             ScFacilityTab.WriteKeys(c, sb);       // round m1f: scansites=, lightsout=, lastattack=, towers=
-            ScFacilityKinds.WriteKeys(c, sb, forClients);   // round FA1: facpieces= (never to a client), faclevels=, latrinepits=, latrineclean=
+            ScFacilityKinds.WriteKeys(c, sb, forClients);   // round FA1: facpieces= (never to a client), faclevels=, latrinepits=, latrineclean=; round BX1: facbox=
             ScRecreation.WriteKeys(c, sb);                  // round LG1: recboost=, recday= (to clients too)
             ScFacDay.Write(c, sb);                          // rounds FA2a and FA3a: facday= (clients too: Treat everyone's button, the tab's "held today")
             ScRelations.WriteGrudges(sb, c, forClients);    // round MP6 (part relations): grudge= (never to a client)

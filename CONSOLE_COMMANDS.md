@@ -77,6 +77,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc watch` | Watch posts, guards, hours left. |
 | `sc lightsout [on\|off]` | Lights out: its state and the home generators; order it now (any hour) or end it. [CHEAT for on] |
 | `sc facility tab` | The community window's Facilities tab as text. [READ] |
+| `sc facility area <id> [show\|reset]` | A facility's area (set by hand or the default) and what counts in it; reset it. [CHEAT for reset] |
 | `sc run <member> <res>` / `sc runners` | Send a supply run; list who is out. |
 | `sc run <member> mine` / `clay` | Send a mining run (Mine, Dig clay). [CHEAT] |
 | `sc radio` | Radio stations, power, handheld radio state, runner talk. [READ] |
@@ -191,6 +192,10 @@ Example: `sc facility bout Ana`
 ### `sc facility practice [<member> | stop [<member>] | reset]` and the practice line (round FA3b)
 `sc facility` (list) [READ] has a `practice:` line under the range's: on or off, the live bouts, today's bouts fired, the automatic bouts used of the day's (2 a target), whether Target practice was called today, and this session's counts (bouts started, fired and unfired, rounds, trigger pulls, block hits guarded, hits on anything but an enemy skipped, shots held for someone in the line and for her aim, lines blocked, bursts stopped and stale bursts cleared, rounds of her own burst guarded after a fight started, the gun wear put back, swaps back to her melee weapon made, dropped and waiting, a warning when the no-damage guard is not on `ItemActionAttack.Hit`, and why bouts ended). `practice` [READ] [HOST]: those lines, each live bout (who, why it started, the target, her spot and how far out, walking or at the spot, rounds fired), who would practice next (the lowest Shooting first; one whose bout ended unfired today goes last and is marked so) and why each other resident can't, and whether Target practice can be called. `practice <member>` [CHEAT] [HOST]: a bout for her now at the first free target, her free test and the day's automatic bouts skipped (the target, her spot and her leash still count). `practice stop [<member>]` [CHEAT] [HOST]: ends every live bout, or hers (one that fired still pays). `practice reset` [CHEAT] [HOST]: clears today's Target practice, so the button works again.
 Example: `sc facility practice Ana`
+
+### `sc facility area <lounge|kitchen|infirmary|gym|range> [show|reset]` (round BX1)
+`show` (the default) [READ]: the facility's area - set by hand (its corners, its size) or the default square (the radius and how far up or down of the best anchor) - its edit counter and the caps (`FacilityAreaMaxSide` across, `FacilityAreaMaxHeight` tall); then the area that applies now, the level it allows (or "no anchor inside, so level 0" for an area set by hand with no seat, working stove, medicine cabinet, gym equipment or target in it), the pieces inside, and the ones outside ("outside its area" for an area set by hand, "too far" for the square). `reset` [CHEAT]: deletes the area set by hand, as the editor's Reset does (the default square comes back; the edit counter goes up, so an editor open on it is refused), saves, and shows it. The latrine and recreation have no area (recreation uses the lounge's). `sc facility` (list) says "area set by hand" on a facility's line when it has one, and "outside its area" for its pieces outside it.
+Example: `sc facility area lounge`, `sc facility area kitchen reset`
 
 ### `sc facility tab` [READ]
 The community window's Facilities tab as text: every entry in order with its status, its facts and its buttons (a dim one could not act now; "picks a resident" opens the member pick).
@@ -842,7 +847,8 @@ clicks while the console is open). If another window is open when the console cl
 menu...), the mode does not open and a line says so: close that window and type it again. In the mode the Home Status panel and the facility
 checklist show framed in gold: drag one to move it, right-click it to put it back, Done or Esc to finish; drag the mode's own
 window by its title bar to move it out of the way. `sc ui` also says where the panels and that window sit, and `sc ui reset`
-puts all three back as well (`homestatus=`, `facilityhud=` and `hudmove=` in the same file). With MothUI's layout (MothUI
+puts all three back as well (`homestatus=`, `facilityhud=` and `hudmove=` in the same file), and (round BX1) the facility
+area editor's window too (`facarea=`). With MothUI's layout (MothUI
 loaded, Ashfall UI not) its Edit HUD places the panels, and `sc ui move` says so. On a dedicated server's own console
 `sc ui move` and `sc ui` say there is no HUD there.
 

@@ -610,7 +610,7 @@ namespace SurvivorCommunity
                     o.Add(new FacCheck(string.Format(Localization.Get("scFacHudBuy"), target, ScFacilityKinds.CostOf(target), materials), FacCheck.Todo));
             }
             string far = FarText(s);
-            if (far.Length > 0) o.Add(new FacCheck(string.Format(Localization.Get("scFacHudFar"), far), FacCheck.Note));
+            if (far.Length > 0) o.Add(new FacCheck(string.Format(Localization.Get(s.Custom ? "scFacHudOutside" : "scFacHudFar"), far), FacCheck.Note));
             return o;
         }
 
@@ -657,6 +657,27 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round BX1: NearBedsFor for the site's area - outside box, and (custom: an area set by hand) within radius sideways and
+        /// span up or down of the box itself (decision 92's "near" for an area: the research's A2), else (the default square) the
+        /// old rule: within twice radius and twice span of any cabinet. Pure.
+        /// </summary>
+        public static int NearBedsFor(IList<FacPiece> pieces, FacBox box, bool custom, byte bed, byte cabinet, int radius, int span)
+        {
+            if (pieces == null) return 0;
+            if (!custom)
+            {
+                // the default square is Around(anchor, radius, span): its center is the anchor
+                var anchor = new Vector3i((box.X1 + box.X2) / 2, (box.Y1 + box.Y2) / 2, (box.Z1 + box.Z2) / 2);
+                return NearBedsFor(pieces, anchor, bed, cabinet, radius, span);
+            }
+            FacBox near = box.Expand(radius, span);
+            int n = 0;
+            foreach (FacPiece f in pieces)
+                if (f.Kind == bed && !box.Contains(f.X, f.Y, f.Z) && near.Contains(f.X, f.Y, f.Z)) n++;
+            return n;
+        }
+
+        /// <summary>
         /// FA2a re-check: the beds and the IV stands near a cabinet outside the site, { beds, iv } (NearBedsFor each). Server: from
         /// the scan's pieces, cached on the state (FacState.Near; Derive keeps a state until the pieces change, and each community
         /// has its own); a client: the server's figures (faclv='s extras: Extras). Never null.
@@ -671,8 +692,8 @@ namespace SurvivorCommunity
                 FacDef d = ScFacilityKinds.Def(Id);
                 if (d == null) return new int[2];
                 List<FacPiece> all = ScFacilityKinds.AllPieces(ScRegistry.Community);
-                s.Near = new[] { NearBedsFor(all, s.Anchor, bedKind, cabinetKind, d.Radius(), d.Span()),
-                                 NearBedsFor(all, s.Anchor, ivKind, cabinetKind, d.Radius(), d.Span()) };
+                s.Near = new[] { NearBedsFor(all, s.Box, s.Custom, bedKind, cabinetKind, d.Radius(), d.Span()),      // round BX1: the area
+                                 NearBedsFor(all, s.Box, s.Custom, ivKind, cabinetKind, d.Radius(), d.Span()) };
                 return s.Near;
             }
             catch (Exception e)
@@ -693,7 +714,9 @@ namespace SurvivorCommunity
         {
             int target = s.HasSite ? ScLounge.Target(bought, s.Allowed, top) : 1;
             if (target <= 0) return "";
-            List<string> miss = MissingFor(target, s.HasSite ? Math.Max(1, At(s.In, SlotCabinet)) : 0, At(s.In, SlotBed), At(s.In, SlotIv), At(s.In, SlotSink),
+            // round BX1: an area set by hand may hold no cabinet (level 0, "needs" names it); the square always has its anchor
+            int cabinets = !s.HasSite ? 0 : s.Custom ? At(s.In, SlotCabinet) : Math.Max(1, At(s.In, SlotCabinet));
+            List<string> miss = MissingFor(target, cabinets, At(s.In, SlotBed), At(s.In, SlotIv), At(s.In, SlotSink),
                                            At(s.In, SlotXRay), At(s.OffIn, SlotXRay), ScConfig.InfirmaryLevelBeds, ScConfig.InfirmaryIvFromLevel,
                                            ScConfig.InfirmarySinkFromLevel, ScConfig.InfirmaryXRayFromLevel);
             return MissingText(target, miss);
@@ -731,9 +754,9 @@ namespace SurvivorCommunity
                 if (!ScRegistry.Loaded || ScMirror.Active) return o;
                 FacDef d = ScFacilityKinds.Def(Id);
                 FacState s = ScFacilityKinds.State(Id);
-                if (d == null || !s.HasSite) return o;
+                if (d == null || !s.Anchored) return o;               // round BX1 (review fix 1): an area set by hand with no cabinet has no beds
                 foreach (FacPiece f in ScFacilityKinds.AllPieces(ScRegistry.Community))
-                    if (f.Kind == bedKind && XUiC_ScFacilityHud.InSite(f.Pos, s.Anchor, d.Radius(), d.Span())) o.Add(f);
+                    if (f.Kind == bedKind && s.Box.Contains(f.X, f.Y, f.Z)) o.Add(f);          // round BX1: the Infirmary's area
             }
             catch (Exception e)
             {

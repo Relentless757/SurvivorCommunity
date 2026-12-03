@@ -45,6 +45,10 @@ namespace SurvivorCommunity
         public static int FacilityMoraleCap = 20;
         /// <summary>Standing in a facility's room shows its checklist panel at the HUD's right side (XUiC_ScFacilityHud; false: never).</summary>
         public static bool FacilityHud = true;
+        /// <summary>Round BX1: an area set by hand (the editor) is at most this many blocks across, each horizontal way.</summary>
+        public static int FacilityAreaMaxSide = 32;
+        /// <summary>Round BX1: an area set by hand is at most this many blocks tall (12: three stories).</summary>
+        public static int FacilityAreaMaxHeight = 12;
 
         /// <summary>The Lounge's seats: block name prefixes (placement helpers never count), minus LoungeBlocksExclude.</summary>
         public static readonly List<string> LoungeBlocks = new List<string>();
@@ -108,6 +112,8 @@ namespace SurvivorCommunity
             FacilitySpan = 2;
             FacilityMoraleCap = 20;
             FacilityHud = true;
+            FacilityAreaMaxSide = 32;     // round BX1
+            FacilityAreaMaxHeight = 12;
             LoungeBlocks.Clear();
             LoungeBlocks.AddRange(SplitList(DefaultLoungeBlocks));
             LoungeBlocksExclude.Clear();
@@ -151,6 +157,8 @@ namespace SurvivorCommunity
             ParseInt(p, "FacilitySpan", ref FacilitySpan, 0, 16);
             ParseInt(p, "FacilityMoraleCap", ref FacilityMoraleCap, 0, 100);
             ParseBoolKey(p, "FacilityHud", ref FacilityHud);
+            ParseInt(p, "FacilityAreaMaxSide", ref FacilityAreaMaxSide, 1, 64);       // round BX1
+            ParseInt(p, "FacilityAreaMaxHeight", ref FacilityAreaMaxHeight, 1, 32);
             ParseList(p, "LoungeBlocks", LoungeBlocks);
             ParseList(p, "LoungeBlocksExclude", LoungeBlocksExclude);
             ParseList(p, "LoungeTvBlocks", LoungeTvBlocks);
@@ -236,7 +244,7 @@ namespace SurvivorCommunity
         {
             Func<int[], string> j = a => string.Join("/", Array.ConvertAll(a, x => x.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             return "levels 2-" + (FacilityLevelCost.Length + 1) + " for " + j(FacilityLevelCost) + " materials; sites " + FacilitySpan + " up or down; positive morale of facilities, lounge and latrines "
-                   + (FacilityMoraleCap > 0 ? "at most +" + FacilityMoraleCap : "not capped") + "; checklist HUD " + (FacilityHud ? "on" : "off")
+                   + (FacilityMoraleCap > 0 ? "at most +" + FacilityMoraleCap : "not capped") + "; checklist HUD " + (FacilityHud ? "on" : "off") + "; areas set by hand at most " + FacilityAreaMaxSide + " across, " + FacilityAreaMaxHeight + " tall"
                    + "; lounge: " + LoungeBlocks.Count + " seat prefix(es) (" + LoungeBlocksExclude.Count + " excluded), " + LoungeTvBlocks.Count + " powered TV prefix(es), radius "
                    + LoungeRadius + ", levels at " + j(LoungeLevelPieces) + " pieces, morale +" + j(LoungeMorale) + " x(1 + " + F2(EntertainmentLoungePerStar) + " per entertainer star), kits: level 2 " + (LoungeKit2.Length > 0 ? LoungeKit2 : "none") + ", level 3 " + (LoungeKit3.Length > 0 ? LoungeKit3 : "none")
                    + "; latrine: " + LatrineBlocks.Count + " prefix(es) (" + LatrineBlocksExclude.Count + " excluded), 1 per " + LatrineMembersPer + " members from " + LatrineFromMembers

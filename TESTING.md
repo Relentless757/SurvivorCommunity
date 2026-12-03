@@ -134,6 +134,128 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round BX1 (2026-12-03): set a facility's area by hand
+
+Why: the user's decisions 92-96 (the facilities plan; the bounds research): choose which blocks count as a facility instead of
+the fixed square around its best piece. **What:** the Kitchen, Lounge, Infirmary, Gym and Range get a small **Edit area**
+button above their buttons on the Facilities tab. Standing in the home zone it opens a small window: a - and + for each side
+(North, South, East, West, Up, Down; shift-click: 5 blocks), the size ("8 by 6 blocks, 4 tall"), the saved state, the server's
+preview of what the area would count (the level, the pieces inside and outside) and a warning when no seat, working stove,
+medicine cabinet, gym equipment or target is inside. **Done** saves, **Reset** deletes the saved area at once (the default
+square comes back), **Cancel** or Esc drops the changes, **Look around** closes the window and keeps the outline so you can
+walk around it (Edit area on the same facility brings it back). The outline: thin edges seen through walls, faint sides, the
+side moved last in amber, shown only to the player editing. Only the pieces inside an area count, and the tab, its notes and
+the checklist say "outside its area" instead of "too far away". An area is at most 32 blocks across and 12 tall
+(`FacilityAreaMaxSide`, `FacilityAreaMaxHeight`), at least 1 block, and inside the home zone. Recreation uses the Lounge's
+area; latrines have none. A save or reset from an editor opened before someone else's change is refused ("Someone changed
+this area. Open it again."). Moving the home deletes the areas. With no area saved, everything works exactly as before. New
+console command `sc facility area <lounge|kitchen|infirmary|gym|range> [show|reset]`. Built on branch `bx1` (from `port-3.4`
+c3a818bc), DLL 52ef2db3 (`52ef2db364dd00e81366c1e5f8b6e246`) with the review fixes; **not deployed**. **Protocol 17** (was 16; shared with round
+AS1: BX1 ships in the same build as AS1): every machine needs this build. 274 of 274 Harmony targets resolve (no new patch).
+New save key `facbox=` (sent to clients too); `faclv=` gains the effective area as its field 7. **The review fixes**
+(2026-12-03): an area set by hand with no anchor inside is no room for Recreation (game night, pool) or the Infirmary's beds;
+a client's save can no longer be lost to a late preview, and opening the editor again right after Done or Reset starts from
+the new area; a default square bigger than the limits is cut around its middle (and the window says "Changed"); the tab's
+next-step line names the missing anchor; an edit keeps the other facilities' "rise, not fall" hold; a home move refuses
+every editor open over it; the saved message is formatted in each player's own language; Edit area is dim for a player
+without the owner's orders. **Checked offline** (an offline harness, 212 checks; the build before the review fixes fails 19
+of them): the box math and limits; with no area saved, the same cells, picks, counts and near beds as the earlier build over
+700 random layouts; an area set by hand for each facility; the save keys on every real save; overlaps; the op (preview saves
+nothing, every refusal, a stale editor, reset, the clamp, the reply on a client); the console; the XUi and the localization;
+and every earlier harness. **What only the game can show:** the outline (through walls, the amber side, nobody else seeing it, nothing on
+a dedicated server), the window's feel (the drag, its place, shift-click), Look around and the 10-minute lapse, a client's
+preview after the 0.3 s pause, the stoves' speed after a kitchen area is saved, the infirmary patients' reaction to
+a fight near an area set by hand, the checklist's "Needs 1 seat inside its area" row, and the Edit area button in both looks.
+
+**Single player** (a save with a home, a lounge, a kitchen and at least one other bounded facility; F1 console)
+- [ ] **1. An old save without areas:** load a save made by the deployed build before any edit. Every facility's level, the
+      Facilities tab's text and the checklist are as before; `sc facility area lounge` says "default square (radius 6, 2 up or
+      down of the best anchor)" and edits 0. The log has no SC error.
+- [ ] **2. The button:** open the community window's Facilities tab. The Lounge, Kitchen, Infirmary, Gym and Range show a
+      small **Edit area** button above their buttons (its tooltip: "Choose which blocks count as this facility. You must
+      stand in your home zone."). The Latrines, Recreation, wells and other rows don't. Outside the home zone, pressing it
+      says "Stand in your home zone to edit an area."
+- [ ] **3. The window:** in the home zone, press Edit area on the Lounge. The community window closes; a small window shows at
+      the left with the cursor: the title "EDIT AREA: LOUNGE", the size, "This is the default area. Nothing is saved yet.", six
+      side rows with - and +, the preview line ("Would count: level 2. Inside: ..."), and Reset, Look around, Cancel and
+      Done. The outline shows in the world around the lounge, its edges visible through walls.
+- [ ] **4. The sides:** press North +: the outline's north side moves out a block and turns amber, the North label turns
+      amber, the size grows by 1, the state says "Changed. Not saved yet.", and the preview updates at once. Shift-click West
+      -: the west side moves in by 5. Press - on one side until it stops at 1 block; press + until it stops at 32 across (or at
+      the zone's edge); Up + stops at 12 tall.
+- [ ] **5. No anchor:** shrink the area until no seat is inside: a warning says "Needs 1 seat inside, or it stays at level 0."
+      and the preview says level 0. Press Done: the area saves; the Lounge's row shows level 0 and its notes say "Its area is
+      set by hand: ... Only pieces inside it count. ..." and its next step reads "Needs 1 seat inside its area." (no "needs
+      N pieces (N now)"); standing in the area, the checklist's first row reads "Needs 1 seat inside its area".
+- [ ] **6. Only pieces inside count:** Edit area again (it opens on the saved area: "This is the saved area."), grow it to
+      hold all but one seat, Done. The tab says "1 seat outside its area" (not "too far away"), the checklist's note says
+      "Outside its area: 1 seat", and the level follows only the pieces inside. `sc facility area lounge` prints the area,
+      "edits 2" and the pieces inside and outside.
+- [ ] **7. Look around:** Edit area, move a side, press **Look around**: the window closes, the outline stays with your change
+      and you can walk and look. Press Edit area on the Lounge again: the window opens on the same draft ("Changed. Not saved
+      yet."). Press Cancel: the outline goes, and the saved area is unchanged.
+- [ ] **8. The lapse and leaving:** Edit area, Look around, and walk out of the home zone: the outline goes and a line says
+      "Area edit canceled: you left the home zone." Again, then stand still for 10 minutes: "Area edit canceled: it was left
+      open too long." With the window open (not looking around), 10 minutes cancel nothing.
+- [ ] **9. Esc and Cancel:** Edit area, change a side, press Esc: the window closes, the outline goes, nothing is saved.
+- [ ] **9b. Its place:** drag the editor by its title bar, close it and open it again: it opens where you left it. Right-click
+      the title bar: it goes back to the left. Move it again and type `sc ui reset`: a line says "the facility area editor:
+      back to its default place", and it opens at the left again.
+- [ ] **10. Reset:** Edit area on the Lounge and press **Reset**: a line says "Lounge: back to its default area."; the window
+      closes; the tab's notes lose the area line, the default square's rule is back (the pieces too far away say "too far
+      away" again). `sc facility area lounge` says "default square" and the edits went up by one.
+- [ ] **11. Two overlapping facilities:** set the Kitchen's area to cover part of the Lounge's (set a Lounge area too). Stand
+      in the overlap: the checklist shows the facility with the smaller area; step into the part only one covers: that one's
+      shows. Each facility counts only its own kind of pieces. Reset both: in the overlap of the two default squares the
+      checklist follows the nearest stove or seat, as before.
+- [ ] **12. The kitchen:** set a Kitchen area that holds an electric stove but not its Appliance Plug: the stove still counts
+      and cooks faster (its window says the speed). Shrink the area so a working stove is outside it: within a few seconds
+      that stove's window says the game's speed, and the tab names it "outside its area".
+- [ ] **13. The other facilities:** set an area for the Infirmary (patients lie only in beds inside it; a bed just outside is
+      named "outside its area"), the Gym, and the Range (a target outside the area no longer counts, its residents still
+      practice at those inside, and a lane may run past the area). Recreation's game night and pool tournament follow the
+      Lounge's area. Set a Lounge area that holds the TV and the pool table but no seat: game night and the pool
+      tournament say they need a lounge, and Recreation's notes count no consoles or tables. An Infirmary area with beds
+      but no medicine cabinet: nobody lies in those beds, and the tab's next step names the cabinet.
+- [ ] **14. A stale save:** Edit area on the Gym, change a side, Look around. In the console type `sc facility area gym
+      reset`. Edit area on the Gym again (the same draft) and press Done: it is refused, "Someone changed this area. Open it
+      again.", the draft and the outline go, and nothing is saved. Edit area again: it opens on the default area.
+- [ ] **15. Saved:** set an area, save and quit to the menu, load again: the area is the same (tab notes, the checklist,
+      `sc facility area`). The save's `[community]` has a `facbox=` line.
+- [ ] **16. Moving the home:** set an area, then move the community's home: `sc facility area <id>` says "default square";
+      the areas are gone. Again with a draft open: Edit area on the Gym (never set), Look around, move the home, Edit area on
+      the Gym (the same draft) and Done: refused, "Someone changed this area. Open it again."
+- [ ] **16b. A big default square:** set `FacilitySpan` to 7 in the settings and load the save. Edit area on the Lounge: the
+      window opens on an area 12 tall around the seat (not 15), and the state line says "Changed. Not saved yet.", not "This
+      is the default area". Cancel, and set `FacilitySpan` back.
+
+**Ashfall UI** (installed and enabled)
+- [ ] **17.** The Edit area button shows in Ashfall UI's button art at the same place, above the facility's buttons, and
+      doesn't overlap them; the editor window opens and works (it is in vanilla's look).
+
+**Dedicated server, one client (two for step 21)**
+- [ ] **18. The client's editor:** as the community's owner on a client, Edit area on the Lounge: the window and outline show
+      on the client; after a click the preview line says "Checking..." and then the server's answer about 0.3 s after the last
+      click (fast clicks ask once). Done: "Lounge: area saved."; the server's log has `facility area: lounge set to ...`; the
+      tab and the checklist on the client follow.
+- [ ] **18b. Done right after a click:** on the client, press + on a side and Done at once (within the 0.3 s pause): the
+      window says "Saving..." and then closes with "Lounge: area saved." (it never stays open, and a second Done is never
+      refused as stale).
+- [ ] **18c. Again at once:** on the client, Done, then open Edit area on the same facility again right away: it opens on
+      the area just saved ("This is the saved area."); change a side and Done: saved, not "Someone changed this area".
+      The same right after **Reset**: it opens on the default area, and Done saves.
+- [ ] **19. Nobody else sees it:** a second player near the base sees no outline while the first one edits.
+- [ ] **20. The owner rule:** in PerPlayer or PerParty mode, a player who isn't the owner or an admin (and gives no owner's
+      orders): the Edit area button is dim like the other owner's actions, and pressing it says "Only the community's owner
+      or an admin can do that on this server." on the tab and opens nothing. In Shared mode with `SharedOwnerOnly` true the
+      button is lit, but Done and the preview say so and nothing changes.
+- [ ] **21. Two editors:** two owners or admins open Edit area on the same facility; the first presses Done, then the second:
+      the second is refused with "Someone changed this area. Open it again.", and the first one's area stays.
+- [ ] **22. A late joiner:** with an area set, a client joining later sees the same area (Edit area opens on it, "This is the
+      saved area.") and the same tab text.
+- [ ] **23. The server:** `sc facility area lounge` on the server's own console prints the area; no SC error in the server's
+      log, and no outline object on the server.
+
 ## Round IC1 (2026-12-02): the Infirmary's anchor is the medical cabinet
 
 Why: the user's request (facilities plan revision 9, decision 82): the Infirmary starts from vanilla's **medical cabinet**

@@ -44,16 +44,17 @@ namespace SurvivorCommunity
                 Icon = "ui_game_symbol_medical",
                 Status = level > 0 ? Fmt("scUiFacInfRow", level, free) : L(s.HasSite ? "scUiFacInfSmall" : "scUiFacInfNone"),
                 StatusColor = level > 0 ? Good : s.HasSite ? Warn : Off,
-                Sub = needs.Length > 0 ? needs : tooFar.Length > 0 ? Fmt("scUiFacTooFar", tooFar) : L("scUiFacInfSub"),
+                Sub = needs.Length > 0 ? needs : tooFar.Length > 0 ? Fmt(s.Custom ? "scUiFacOutside" : "scUiFacTooFar", tooFar) : L("scUiFacInfSub"),
             };
             e.Fact("scUiFacLevel", LevelText(level, bought, top), level > 0 ? (level < bought ? Warn : Body) : bought > 1 ? Warn : Off);
-            e.Fact("scUiFacInfBeds", bedsFar > 0 ? Fmt("scUiFacPiecesFar", bedsIn, bedsFar) : N(bedsIn), bedsFar > 0 ? Warn : bedsIn > 0 ? Body : Off);
+            e.Fact("scUiFacInfBeds", bedsFar > 0 ? Fmt(s.Custom ? "scUiFacPiecesOutside" : "scUiFacPiecesFar", bedsIn, bedsFar) : N(bedsIn), bedsFar > 0 ? Warn : bedsIn > 0 ? Body : Off);
             e.Fact("scUiFacInfFree", level <= 0 ? "-" : bonus > 0 ? Fmt("scUiFacInfFreeMedic", free, bonus) : Fmt("scUiFacInfFreeVal", free), level > 0 ? Body : Off);
             e.Fact("scUiFacInfPatients", dry > 0 ? Fmt("scUiFacInfPatientsDry", sick, hurt, dry) : Fmt("scUiFacInfPatientsVal", sick, hurt),
                    sick + hurt > 0 ? Warn : Body);
 
             var about = new StringBuilder();
             about.Append(Fmt("scUiFacInfAbout", ScConfig.InfirmaryRadius, ScConfig.FacilitySpan));
+            if (s.Custom) about.Append('\n').Append(ScFacilityArea.AboutText(s));      // round BX1: the area set by hand
             for (int lv = 1; lv <= top; lv++) about.Append('\n').Append(Fmt("scUiFacInfLevelAbout", lv, ScInfirmary.LevelRecipe(lv)));
             about.Append('\n').Append(L("scUiFacInfCurtainAbout"));
             int[] care = ScConfig.InfirmaryFreeCare;
@@ -64,7 +65,7 @@ namespace SurvivorCommunity
                 about.Append('\n').Append(Fmt("scUiFacInfSickAbout", Math.Max(1, ScConfig.LatrineFromMembers), Math.Round(ScConfig.LatrineSickChance * 100f, 1).ToString("0.#", CultureInfo.InvariantCulture),
                                               ScConfig.LatrineSickDays, ScConfig.LatrineSickMood));
             if (ScConfig.DryOutDays > 0) about.Append('\n').Append(Fmt("scUiFacInfDryAbout", ScConfig.DryOutDays));
-            if (tooFar.Length > 0) about.Append('\n').Append(Fmt("scUiFacInfFarAbout", tooFar));
+            if (tooFar.Length > 0) about.Append('\n').Append(Fmt(s.Custom ? "scUiFacOutsideAbout" : "scUiFacInfFarAbout", tooFar));
             if (unpowered.Length > 0) about.Append('\n').Append(Fmt("scUiFacInfOffAbout", unpowered));
             about.Append('\n').Append(InfirmaryNext(s, bought, top, c));
             e.About = about.ToString();
@@ -123,9 +124,12 @@ namespace SurvivorCommunity
         {
             var sb = new StringBuilder();
             if (!s.HasSite) sb.Append(L("scUiFacInfNextPillCase"));
+            else if (s.Custom && !s.AnchorIn) sb.Append(ScFacilityArea.NeedsAnchorText(ScFacilityKinds.Def(Infirmary))).Append('.');   // review fix 5: an area set by hand with no cabinet
             else if (s.Allowed < Math.Max(1, bought))
             {
-                List<string> miss = ScInfirmary.MissingFor(Math.Max(1, bought), Math.Max(1, At(s.In, ScInfirmary.SlotCabinet)), At(s.In, ScInfirmary.SlotBed),
+                // round BX1: an area set by hand counts its own cabinets; the square always has its anchor
+                int cabinets = s.Custom ? At(s.In, ScInfirmary.SlotCabinet) : Math.Max(1, At(s.In, ScInfirmary.SlotCabinet));
+                List<string> miss = ScInfirmary.MissingFor(Math.Max(1, bought), cabinets, At(s.In, ScInfirmary.SlotBed),
                                                            At(s.In, ScInfirmary.SlotIv), At(s.In, ScInfirmary.SlotSink), At(s.In, ScInfirmary.SlotXRay),
                                                            At(s.OffIn, ScInfirmary.SlotXRay), ScConfig.InfirmaryLevelBeds, ScConfig.InfirmaryIvFromLevel,
                                                            ScConfig.InfirmarySinkFromLevel, ScConfig.InfirmaryXRayFromLevel);

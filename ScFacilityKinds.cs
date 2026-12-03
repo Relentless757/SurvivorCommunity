@@ -130,6 +130,22 @@ namespace SurvivorCommunity
         /// null until worked out. Never saved or sent itself (the facility's Extras send what clients need).
         /// </summary>
         public int[] Near;
+        /// <summary>
+        /// Round BX1: the site's area - the box a piece's parent cell must lie in to count (Contains): the area the players set
+        /// (Custom), else the square around the anchor (FacBox.Around(Anchor, Radius, Span)). Meaningful only with HasSite. A client
+        /// reads it from faclv='s field 7, so it never needs the server's radius settings.
+        /// </summary>
+        public FacBox Box;
+        /// <summary>Round BX1: the area was set by hand (the editor): pieces outside it are "outside its area", not "too far away".</summary>
+        public bool Custom;
+        /// <summary>Round BX1: a piece of an anchor kind lies in the site (counted or not). False: an area set by hand with none (level 0).</summary>
+        public bool AnchorIn;
+        /// <summary>
+        /// Round BX1 (review fix 1): a site with its anchor - the default square always (it is built around one), an area set by hand
+        /// only with an anchor piece inside. An area set by hand is a site even with none (level 0, so the checklist and the tab can
+        /// name the anchor it needs); what needs a room (Recreation's game night, pool and counts, the Infirmary's beds) asks this.
+        /// </summary>
+        public bool Anchored { get { return HasSite && (!Custom || AnchorIn); } }
 
         public int OutTotal { get { int n = 0; foreach (int v in Out) n += v; return n; } }
         public int OffTotal { get { int n = 0; foreach (int v in Off) n += v; return n; } }
@@ -484,6 +500,7 @@ namespace SurvivorCommunity
         {
             foreach (List<FacPiece> l in c.FacPieces.Values) ScKitchen.Unstamp(ScKitchen.LeftStoves(l, null));   // round KS1 (review fix minor 1)
             c.FacPieces.Clear();
+            ScFacilityArea.ForgetAll(c, c.HasScanHome);  // round BX1: the old home's areas go with its pieces (review fix 8: a move moves every counter on)
             c.FacStates = null;
             c.FacDirty = true;
             c.LatrinePits = 0;
@@ -665,20 +682,7 @@ namespace SurvivorCommunity
             var counted = new List<FacPiece>();
             var slot = new List<int>();
             var unlit = new List<KeyValuePair<FacPiece, int>>();      // part 3: where the pieces not counted lie (OffIn)
-            if (all != null)
-            {
-                for (int i = 0; i < all.Count; i++)
-                {
-                    FacPiece f = all[i];
-                    int k = Array.IndexOf(def.KindIdx, f.Kind);
-                    if (k < 0) continue;
-                    FacKind fk = Kind(f.Kind);
-                    if (fk != null && fk.Powered && (f.Aux & AuxLit) == 0) { st.Off[k]++; unlit.Add(new KeyValuePair<FacPiece, int>(f, k)); continue; }
-                    if (fk != null && fk.Counts != null && !fk.Counts(f)) { st.Off[k]++; unlit.Add(new KeyValuePair<FacPiece, int>(f, k)); continue; }   // round FA3a
-                    counted.Add(f);
-                    slot.Add(k);
-                }
-            }
+            Sort(def, all, st, counted, slot, unlit);
             if (!def.Bounded)
             {
                 Array.Copy(st.Off, st.OffIn, nk);
@@ -732,10 +736,13 @@ namespace SurvivorCommunity
             if (bestA < 0)
             {
                 for (int j = 0; j < counted.Count; j++) st.Out[slot[j]]++;
+                if (st.HasSite) { st.Box = FacBox.Around(st.Anchor, r, v); st.AnchorIn = true; }   // round BX1: the square the off-site anchor holds
                 return st;
             }
             st.HasSite = true;
+            st.AnchorIn = true;
             st.Anchor = counted[bestA].Pos;
+            st.Box = FacBox.Around(st.Anchor, r, v);                        // round BX1: the default area, exactly the square tested above
             st.In = bestIn;
             st.InSite = bestN;
             st.Allowed = bestLv;
@@ -780,6 +787,92 @@ namespace SurvivorCommunity
                 if (Math.Abs(u.Key.X - an.X) <= r && Math.Abs(u.Key.Z - an.Z) <= r && Math.Abs(u.Key.Y - an.Y) <= v) st.OffIn[u.Value]++;
         }
 
+        /// <summary>
+        /// Pick's first pass: def's pieces of all sorted into the counted ones (with their kind's slot) and the ones that do not count
+        /// now (a powered piece not lit, a range target with no clear lane: Off, kept with their slot for OffIn).
+        /// </summary>
+        private static void Sort(FacDef def, IList<FacPiece> all, FacState st, List<FacPiece> counted, List<int> slot, List<KeyValuePair<FacPiece, int>> unlit)
+        {
+            if (all == null) return;
+            for (int i = 0; i < all.Count; i++)
+            {
+                FacPiece f = all[i];
+                int k = Array.IndexOf(def.KindIdx, f.Kind);
+                if (k < 0) continue;
+                FacKind fk = Kind(f.Kind);
+                if (fk != null && fk.Powered && (f.Aux & AuxLit) == 0) { st.Off[k]++; unlit.Add(new KeyValuePair<FacPiece, int>(f, k)); continue; }
+                if (fk != null && fk.Counts != null && !fk.Counts(f)) { st.Off[k]++; unlit.Add(new KeyValuePair<FacPiece, int>(f, k)); continue; }   // round FA3a
+                counted.Add(f);
+                slot.Add(k);
+            }
+        }
+
+        /// <summary>
+        /// Round BX1 (decision 92): a bounded facility's site in an area the players set. No anchor loop: the area is the site
+        /// (HasSite, Custom). Every counted piece of def whose parent cell lies in box is In, the others Out ("outside its area");
+        /// the pieces not counted now that lie in it are OffIn. The level comes from In - but only with a counted anchor inside
+        /// (a site needs its anchor, as in the square rule): else 0, and AnchorIn says whether an anchor piece is there at all (a
+        /// range target with no clear lane is). Anchor: the first anchor piece inside in (x, z, y) order, counted first; with none,
+        /// the box's bottom center. Pure.
+        /// </summary>
+        public static FacState Pick(FacDef def, IList<FacPiece> all, FacBox box)
+        {
+            int nk = def.KindIdx.Length;
+            var st = new FacState { Id = def.Id, In = new int[nk], Out = new int[nk], Off = new int[nk], OffIn = new int[nk] };
+            var counted = new List<FacPiece>();
+            var slot = new List<int>();
+            var unlit = new List<KeyValuePair<FacPiece, int>>();
+            Sort(def, all, st, counted, slot, unlit);
+            st.HasSite = true;
+            st.Custom = true;
+            st.Box = box;
+            bool countedAnchor = false, anyAnchor = false;
+            Vector3i anchor = new Vector3i((box.X1 + box.X2) / 2, box.Y1, (box.Z1 + box.Z2) / 2);
+            FacPiece? first = null;
+            bool firstCounted = false;
+            for (int j = 0; j < counted.Count; j++)
+            {
+                FacPiece f = counted[j];
+                if (!box.Contains(f.X, f.Y, f.Z)) { st.Out[slot[j]]++; continue; }
+                st.In[slot[j]]++;
+                st.InSite++;
+                FacKind fk = Kind(f.Kind);
+                if (fk == null || !fk.Anchor) continue;
+                countedAnchor = anyAnchor = true;
+                if (!firstCounted || Lower(f, first.Value)) { first = f; firstCounted = true; }
+            }
+            foreach (KeyValuePair<FacPiece, int> u in unlit)
+            {
+                if (!box.Contains(u.Key.X, u.Key.Y, u.Key.Z)) continue;
+                st.OffIn[u.Value]++;
+                FacKind fk = Kind(u.Key.Kind);
+                if (fk == null || !fk.Anchor) continue;
+                anyAnchor = true;
+                if (!firstCounted && (first == null || Lower(u.Key, first.Value))) first = u.Key;
+            }
+            if (first != null) anchor = first.Value.Pos;
+            st.Anchor = anchor;
+            st.AnchorIn = anyAnchor;
+            st.Allowed = countedAnchor ? Math.Max(0, def.Allowed(st.In)) : 0;
+            return st;
+        }
+
+        /// <summary>a before b in (x, z, y) order.</summary>
+        private static bool Lower(FacPiece a, FacPiece b)
+        {
+            return a.X < b.X || (a.X == b.X && (a.Z < b.Z || (a.Z == b.Z && a.Y < b.Y)));
+        }
+
+        /// <summary>
+        /// Round BX1: a facility's site in c - Pick in the area the players saved (ScFacilityArea.TryCustom), else today's square
+        /// around the best anchor. Pure but for c's saved areas.
+        /// </summary>
+        public static FacState PickFor(Community c, FacDef def, IList<FacPiece> all)
+        {
+            FacBox box;
+            return ScFacilityArea.TryCustom(c, def, out box) ? Pick(def, all, box) : Pick(def, all);
+        }
+
         /// <summary>Is a better than b (the level it allows, then its pieces)? Derive's "rise, not fall".</summary>
         public static bool Better(FacState a, FacState b)
         {
@@ -801,6 +894,8 @@ namespace SurvivorCommunity
         /// (Community.FacMissing, from the last scan), a facility may rise but not fall: the state worked out before stays when it
         /// was better. Then the facility's own Extras (the Latrine's need and clean state, which follow the day) are added fresh.
         /// While Lights out is in force the TVs lit at its order read lit (PiecesForDerive, Fable review fix 4).
+        /// Round BX1: each bounded facility in its saved area (PickFor); an area edit drops FacStates, so no state worked out in the
+        /// old area is held over the edit.
         /// </summary>
         public static Dictionary<string, FacState> Derive(Community c)
         {
@@ -810,7 +905,7 @@ namespace SurvivorCommunity
                 var next = new Dictionary<string, FacState>(StringComparer.Ordinal);
                 foreach (FacDef d in defs)
                 {
-                    FacState s = Pick(d, all);
+                    FacState s = PickFor(c, d, all);                 // round BX1: the area the players set, else the square
                     FacState was;
                     if (c.FacMissing > 0 && c.FacStates != null && c.FacStates.TryGetValue(d.Id, out was) && Better(was, s)) s = was;
                     next[d.Id] = s;
@@ -1101,6 +1196,10 @@ namespace SurvivorCommunity
                 case "faclevels":
                     ParseLevels(val, c.FacLevels);
                     break;
+                case ScFacilityArea.SaveKey:                         // round BX1: facbox= (the areas the players set; clients too)
+                    ScFacilityArea.Parse(val, c.FacBoxes);
+                    c.FacDirty = true;
+                    break;
                 case "latrinepits": c.LatrinePits = Math.Max(0, Int(val)); break;
                 case "latrineclean":
                 {
@@ -1235,8 +1334,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// ScRegistry's writer: facpieces= and faclit= (never to a client: positions stay on the server), faclevels=, latrinepits=,
-        /// latrineclean= (while there is a clock - any day, below 0 too).
+        /// ScRegistry's writer: facpieces= and faclit= (never to a client: positions stay on the server), faclevels=, facbox= (round
+        /// BX1, clients too), latrinepits=, latrineclean= (while there is a clock - any day, below 0 too).
         /// </summary>
         public static void WriteKeys(Community c, StringBuilder sb, bool forClients)
         {
@@ -1249,6 +1348,11 @@ namespace SurvivorCommunity
             {
                 string fl = WriteLevels(c.FacLevels);
                 if (fl.Length > 0) sb.AppendLine("faclevels=" + fl);
+            }
+            if (c.FacBoxes.Count > 0)
+            {
+                string fb = ScFacilityArea.Write(c.FacBoxes);             // round BX1: to clients too (the editor starts from it)
+                if (fb.Length > 0) sb.AppendLine(ScFacilityArea.SaveKey + "=" + fb);
             }
             if (c.LatrinePits > 0) sb.AppendLine("latrinepits=" + I(c.LatrinePits));
             if (c.LatrineCleanDay != ScLatrine.NoClock)
@@ -1269,8 +1373,10 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Server, ScMirror.BuildDerivedIn (the community in scope): every facility as id|allowed|insite|site|kind/in/out/off/offin,...|extra,...|ax,ay,az
-        /// joined by ';' - the only position is a site's anchor (for the checklist HUD; empty with no site). A client never works a
-        /// facility out; it reads this (MirrorState).
+        /// joined by ';' - the only position is a site's anchor (for the checklist HUD; empty with no site). Round BX1: a bounded
+        /// facility with a site adds |x1,y1,z1,x2,y2,z2,c - its effective area, c 1 when set by hand (an anchor inside: its kind's
+        /// in + offin, AnchorInFrom).
+        /// A client never works a facility out; it reads this (MirrorState).
         /// </summary>
         public static string EncodeDerived()
         {
@@ -1304,6 +1410,8 @@ namespace SurvivorCommunity
             // the checklist HUD's site (round FA1, user decision 2026-12-01): the anchor only - the bounds are the settings' R and V
             sb.Append('|');
             if (def.Bounded && s.HasSite) sb.Append(I(s.Anchor.x)).Append(',').Append(I(s.Anchor.y)).Append(',').Append(I(s.Anchor.z));
+            // round BX1: field 7, the effective area (x1,y1,z1,x2,y2,z2,custom), so a client tests the same box the server does
+            if (def.Bounded && s.HasSite) sb.Append('|').Append(s.Box.Text()).Append(',').Append(s.Custom ? '1' : '0');
             return sb.ToString();
         }
 
@@ -1349,6 +1457,11 @@ namespace SurvivorCommunity
                 }
                 Vector3i anchor;
                 if (f.Length > 6 && TryVec(f[6], out anchor)) s.Anchor = anchor;
+                // round BX1: field 7, the effective area; an older server (none): the square around the anchor, with this machine's R and V
+                FacBox box;
+                if (f.Length > 7 && TryBox(f[7], out box, out s.Custom)) s.Box = box;
+                else if (def.Bounded && s.HasSite) s.Box = FacBox.Around(s.Anchor, def.Radius(), def.Span());
+                s.AnchorIn = def.Bounded && s.HasSite && AnchorInFrom(def, s);
                 o[def.Id] = s;
             }
             return o;
@@ -1400,11 +1513,12 @@ namespace SurvivorCommunity
                       .Append(s.Allowed).Append(")");
                 else sb.Append(s.Allowed).Append(" counted");
                 if (d.Bounded)
-                    sb.Append(s.HasSite ? "; site at " + s.Anchor.x + " " + s.Anchor.y + " " + s.Anchor.z + " (R " + d.Radius() + ", " + d.Span() + " up or down): " + s.InSite + " piece(s)"
-                                        : "; no site (no anchor piece)");
+                    sb.Append(!s.HasSite ? "; no site (no anchor piece)"
+                              : s.Custom ? "; area set by hand " + ScFacilityArea.Describe(s.Box) + (s.AnchorIn ? "" : " with no anchor inside") + ": " + s.InSite + " piece(s)"   // round BX1
+                              : "; site at " + s.Anchor.x + " " + s.Anchor.y + " " + s.Anchor.z + " (R " + d.Radius() + ", " + d.Span() + " up or down): " + s.InSite + " piece(s)");
                 string inText = CountsText(d.Id, s.In), outText = CountsText(d.Id, s.Out), offText = CountsText(d.Id, s.Off);
                 if (inText.Length > 0) sb.Append(" - ").Append(inText);
-                if (outText.Length > 0) sb.Append("; too far: ").Append(outText);
+                if (outText.Length > 0) sb.Append(s.Custom ? "; outside its area: " : "; too far: ").Append(outText);
                 if (offText.Length > 0) sb.Append(d.Id == ScRange.Id ? "; no clear lane: " : "; not lit: ").Append(offText);     // round FA3a: the range's Off
                 o.Add(sb.ToString());
                 if (d.Id == Latrine) o.Add("    " + ScLatrine.ConsoleLine());
@@ -1441,6 +1555,28 @@ namespace SurvivorCommunity
         private static bool TryInt(string s, out int v)
         {
             return int.TryParse((s ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out v);
+        }
+
+        /// <summary>Round BX1: faclv='s field 7, x1,y1,z1,x2,y2,z2[,custom] (more fields are ignored).</summary>
+        public static bool TryBox(string s, out FacBox box, out bool custom)
+        {
+            box = default(FacBox);
+            custom = false;
+            string[] p = (s ?? "").Split(',');
+            if (p.Length < 6 || !FacBox.TryParse(string.Join(",", p, 0, 6), out box)) return false;
+            custom = p.Length > 6 && p[6].Trim() == "1";
+            return true;
+        }
+
+        /// <summary>Round BX1: is a piece of an anchor kind in the site - counted (In) or not counted now (OffIn)? Any machine.</summary>
+        public static bool AnchorInFrom(FacDef def, FacState s)
+        {
+            for (int i = 0; i < def.KindIdx.Length; i++)
+            {
+                FacKind k = Kind(def.KindIdx[i]);
+                if (k != null && k.Anchor && At(s.In, i) + At(s.OffIn, i) > 0) return true;
+            }
+            return false;
         }
 
         private static bool TryVec(string s, out Vector3i v)

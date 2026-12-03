@@ -182,6 +182,9 @@ WORK_MENU_W, WORK_MENU_Y, WORK_MENU_H = 150, 578, 24
 FAC_ROWS, FAC_ROW_H, FAC_ROW_GAP = 8, 60, 6
 FAC_FACTS, FAC_ACTIONS = 4, 3
 FAC_ABOUT_Y, FAC_ABOUT_H = 326, 240
+# round BX1: Edit area - the boxed facilities' area editor, a small button on the ORDERS heading's right (the Infirmary's and the
+# Kitchen's three action slots are all taken), shown by {facareavisible}; like the Members tab's btnWorkMenu
+FAC_AREA_W, FAC_AREA_Y, FAC_AREA_H = 150, 578, 24
 # round MP7 (part U): Disband's label colour is bound ({opdisbandcolor}: grayed when the owner's orders are not the player's)
 OP_ACTIONS = (("btnOpTrack", "optracklabel", BODY, False), ("btnOpAssign", "opassignlabel", BODY, False),
               ("btnOpUpgrade", "opupgradelabel", "{opupgradecolor}", False), ("btnOpDisband", "opdisbandlabel", "{opdisbandcolor}", True))
@@ -751,6 +754,13 @@ def facility_detail():
           label(24, -FAC_ABOUT_Y, tw, FAC_ABOUT_H, 16, BODY, text="{facabout}"),
           '<rect depth="1" pos="0,0" width="%d" height="%d" visible="{facactionsvisible}">' % (DET_W, PAN_H),
           "\t" + label(24, -580, 240, 24, 22, TITLE, key="scUiOrders", extra='upper_case="true"'),
+          "</rect>",
+          # round BX1: Edit area (XUiC_ScCommunity.OnFacilityArea opens XUiC_ScFacilityArea)
+          '<rect depth="1" pos="0,0" width="%d" height="%d" visible="{facareavisible}">' % (DET_W, PAN_H),
+          "\t" + button("btnFacArea", 24 + tw - FAC_AREA_W, -FAC_AREA_Y, FAC_AREA_W, FAC_AREA_H, extra='tooltip_key="scUiFacEditAreaTip"'),
+          # review fix 11: dim without Owner access (facareacolor), as the Owner-access actions' facdo<k>color
+          "\t" + centred(24 + tw - FAC_AREA_W, -FAC_AREA_Y, FAC_AREA_W, FAC_AREA_H, 13, "{facareacolor}", key="scUiFacEditArea",
+                         extra='justify="center" upper_case="true"'),
           "</rect>"]
     bw = (tw - 8 * (FAC_ACTIONS - 1)) // FAC_ACTIONS
     for k in range(1, FAC_ACTIONS + 1):
@@ -1155,6 +1165,10 @@ def main():
     assert ROWS_TOP + FAC_ROWS * (FAC_ROW_H + FAC_ROW_GAP) + 40 <= PAN_H, "facility rows and their pager run past the panel"
     assert 96 + (FAC_FACTS - 1) * 42 + 40 <= 290, "the facility facts run into the details heading"
     assert FAC_ABOUT_Y + FAC_ABOUT_H <= 580 - 4, "the facility details run into the actions heading"
+    # round BX1: Edit area sits on the ORDERS heading's right, above the order buttons and clear of the heading's label (240 wide)
+    assert FAC_AREA_Y + FAC_AREA_H <= ORDER_Y - 2, "Edit area runs into the facility order buttons"
+    assert FAC_ABOUT_Y + FAC_ABOUT_H <= FAC_AREA_Y - 2, "the facility details run into Edit area"
+    assert 24 + 240 + 8 <= 24 + (DET_W - 48) - FAC_AREA_W, "Edit area overlaps the ORDERS heading"
     assert (DET_W - 48 - 8 * (FAC_ACTIONS - 1)) // FAC_ACTIONS >= 140, "a facility action button is too narrow for its label"
     assert STAFF_TOP + 3 * (STAFF_H + STAFF_GAP) <= NET_TOP - 36, "the garrison runs into the network heading"
     assert NET_TOP + len(NETS) * (NET_H + NET_GAP) <= 578, "the network rows run into the orders (heading at 580)"

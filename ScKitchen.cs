@@ -122,7 +122,7 @@ namespace SurvivorCommunity
                 FacDef d = ScFacilityKinds.Def(Id);
                 if (d == null || !ScRegistry.Ready) return 0;
                 FacState s = ScFacilityKinds.State(Id);
-                if (!s.HasSite || !XUiC_ScFacilityHud.InSite(pos, s.Anchor, d.Radius(), d.Span())) return 0;
+                if (!s.HasSite || !s.Box.Contains(pos)) return 0;          // round BX1: the Kitchen's area (set by hand, else the square)
                 return ScFacilityKinds.EffectiveLevel(ScFacilityKinds.Bought(Id), s.Allowed, ScFacilityKinds.Top(Id));
             }
             catch (Exception e)
@@ -265,7 +265,7 @@ namespace SurvivorCommunity
                         if (w.GetChunkFromWorldPos(p) == null) continue;
                         BlockValue bv = w.GetBlock(p);
                         if (bv.ischild || !(bv.Block is BlockScStove)) continue;
-                        int want = WantedLevel(s.HasSite, d != null && XUiC_ScFacilityHud.InSite(p, s.Anchor, d.Radius(), d.Span()), lv);
+                        int want = WantedLevel(s.HasSite, d != null && s.Box.Contains(p), lv);     // round BX1: the stove's parent cell in the area
                         if (bv.meta2 == want) continue;
                         bv.meta2 = (byte)want;
                         w.SetBlockRPC(p, bv);
@@ -438,7 +438,7 @@ namespace SurvivorCommunity
             if (stovesOff > 0) o.Add(new FacCheck(string.Format(Localization.Get("scFacHudStovesOff"), stovesOff), FacCheck.Todo));
             if (fridgesOff > 0) o.Add(new FacCheck(string.Format(Localization.Get("scFacHudFridgesOff"), fridgesOff), FacCheck.Todo));
             string far = ScFacilityKinds.CountsText(Id, s.Out);
-            if (far.Length > 0) o.Add(new FacCheck(string.Format(Localization.Get("scFacHudFar"), far), FacCheck.Note));
+            if (far.Length > 0) o.Add(new FacCheck(string.Format(Localization.Get(s.Custom ? "scFacHudOutside" : "scFacHudFar"), far), FacCheck.Note));
             return o;
         }
 

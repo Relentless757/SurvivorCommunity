@@ -738,6 +738,11 @@ namespace SurvivorCommunity
         public readonly Dictionary<long, List<FacPiece>> FacPieces = new Dictionary<long, List<FacPiece>>();
         /// <summary>Bought facility levels above the free level 1, by facility id (faclevels=lounge:2,...). Unknown ids are kept.</summary>
         public readonly Dictionary<string, int> FacLevels = new Dictionary<string, int>(StringComparer.Ordinal);
+        /// <summary>
+        /// Round BX1: the areas the players set for the bounded facilities, by facility id (facbox=, clients too; ScFacilityArea).
+        /// No entry, or one not Custom: today's square around the best anchor. Unknown ids are kept.
+        /// </summary>
+        public readonly Dictionary<string, FacArea> FacBoxes = new Dictionary<string, FacArea>(StringComparer.Ordinal);
         /// <summary>Pit latrines dug (the Latrine's Dig a pit latrine; latrinepits=N).</summary>
         public int LatrinePits;
         /// <summary>

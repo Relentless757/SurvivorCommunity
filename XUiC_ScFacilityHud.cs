@@ -96,29 +96,39 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The facility whose site holds pos (of those with a checklist); null with none. Round KS1: where two sites overlap (an open
-        /// kitchen beside the lounge) the one whose anchor is nearest sideways wins, the first in ScFacilityKinds.Defs on a tie.
+        /// The facility whose site holds pos (of those with a checklist); null with none. Round BX1 (decision 92): the site is its
+        /// area (FacState.Box: set by hand, else the square around the anchor). Where two overlap (an open kitchen beside the
+        /// lounge): with an area set by hand among them the smallest area wins (the research's rule); with only squares, as in round
+        /// KS1, the one whose anchor is nearest sideways - so nothing changes until a player sets an area. A tie: the first in
+        /// ScFacilityKinds.Defs.
         /// </summary>
         public static FacDef SiteAt(Vector3i pos, out FacState state)
         {
             state = null;
-            FacDef best = null;
-            int bestDist = int.MaxValue;
+            var hits = new List<KeyValuePair<FacDef, FacState>>(2);
+            bool custom = false;
             foreach (FacDef d in ScFacilityKinds.Defs)
             {
                 if (!d.Bounded || d.Checklist == null) continue;
                 FacState s = ScFacilityKinds.State(d.Id);
-                if (!s.HasSite || !InSite(pos, s.Anchor, d.Radius(), d.Span())) continue;
-                int dist = Math.Max(Math.Abs(pos.x - s.Anchor.x), Math.Abs(pos.z - s.Anchor.z));
-                if (dist >= bestDist) continue;
-                best = d;
-                bestDist = dist;
-                state = s;
+                if (!s.HasSite || !s.Box.Contains(pos)) continue;
+                hits.Add(new KeyValuePair<FacDef, FacState>(d, s));
+                custom |= s.Custom;
+            }
+            FacDef best = null;
+            long bestKey = long.MaxValue;
+            foreach (KeyValuePair<FacDef, FacState> h in hits)
+            {
+                long key = custom ? h.Value.Box.Volume : Math.Max(Math.Abs(pos.x - h.Value.Anchor.x), Math.Abs(pos.z - h.Value.Anchor.z));
+                if (key >= bestKey) continue;
+                best = h.Key;
+                bestKey = key;
+                state = h.Value;
             }
             return best;
         }
 
-        /// <summary>The picker's bounds: max(|dx|, |dz|) &lt;= radius and |dy| &lt;= span.</summary>
+        /// <summary>The square rule: max(|dx|, |dz|) &lt;= radius and |dy| &lt;= span (FacBox.Around holds the same cells; round BX1 tests FacState.Box).</summary>
         public static bool InSite(Vector3i pos, Vector3i anchor, int radius, int span)
         {
             return Math.Abs(pos.x - anchor.x) <= Math.Max(0, radius) && Math.Abs(pos.z - anchor.z) <= Math.Max(0, radius) && Math.Abs(pos.y - anchor.y) <= Math.Max(0, span);
@@ -154,6 +164,8 @@ namespace SurvivorCommunity
             List<FacCheck> rows;
             try { rows = d.Checklist(s) ?? new List<FacCheck>(); }
             catch (FormatException) { rows = new List<FacCheck>(); }
+            FacCheck? needs = ScFacilityArea.NeedsAnchorRow(d, s);      // round BX1: an area set by hand with no anchor inside
+            if (needs.HasValue) rows.Insert(0, needs.Value);
             for (int i = 0; i < Rows; i++)
             {
                 bool on = i < rows.Count;

@@ -1,5 +1,19 @@
 # Unreleased
 
+- **Edit a facility's area:** the Lounge, Kitchen, Infirmary, Gym and Range rows of the Facilities tab have a small **Edit
+  area** button. Standing in your home zone, press it to set which blocks count as that facility: a window with - and + for
+  each side (shift-click: 5) shows the area's size and what it would count, and an outline in the world, seen through walls
+  and only by you, shows where it is. Done saves it, Cancel drops it, Reset brings back the default square, and Look around
+  lets you walk around the outline before you save. Only the pieces inside count, and the tab and the checklist say "outside
+  its area" instead of "too far away". An area is at most 32 blocks across and 12 tall (`FacilityAreaMaxSide`,
+  `FacilityAreaMaxHeight`) and stays inside the home zone. Recreation uses the lounge's area; latrines have none. An area
+  with no seat, working stove, medical cabinet, gym equipment or target inside stays at level 0, and the tab and the
+  checklist name what it needs (a lounge area with no seat is no lounge for game night or the pool tournament). Until you
+  set an area, nothing changes. If someone else changed the area while your window was open, your save is refused, so their
+  change is never overwritten. In PerPlayer and PerParty, setting an area is one of the owner's orders: for other players
+  the button is dim. Moving the home deletes the areas (section 4, A facility's area).
+- **Console:** `sc facility area <lounge|kitchen|infirmary|gym|range> [show|reset]` shows an area (set by hand or the default)
+  and what counts in it, or resets it.
 - **Move the HUD panels:** the Home Status panel and the facility checklist move like the talk card. Press **Move HUD
   panels** at the bottom of the community window, or type `sc ui move` in the console (`scl ui move` on a client): both
   panels show, with sample values when they have nothing to show, even one turned off in the settings. Drag a panel to move
@@ -133,7 +147,7 @@
   when the last went (section 4).
 - **Facilities, the lounge and the latrines give at most +20 morale together;** what they cost you is never capped.
 - **Entertainment** now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
-- **Multiplayer: every player needs this same build.** SC's network protocol is now 16. A player on another SC build is
+- **Multiplayer: every player needs this same build.** SC's network protocol is now 17. A player on another SC build is
   told the versions differ when they join, and SC's windows stay empty for them until they update.
 - **A new member greets you in the community's mood:** a survivor who has just joined no longer greets you with a
   gloomy line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the

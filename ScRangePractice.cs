@@ -427,18 +427,20 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the range's targets and spots ----
 
-        /// <summary>The targets that count in the range's site now (a lane, within its radius and span of the site's anchor).</summary>
+        /// <summary>
+        /// The targets that count in the range's site now (a lane, in the site's area: round BX1, set by hand, else within its radius
+        /// and span of the anchor). The area picks the targets only: their lanes and the shooters' spots may reach past it.
+        /// </summary>
         public static List<FacPiece> Targets(Community c)
         {
             var o = new List<FacPiece>();
             if (c == null) return o;
             FacState s = ScFacilityKinds.State(ScRange.Id);
             if (s == null || !s.HasSite || s.Allowed <= 0) return o;
-            int r = Math.Max(0, ScConfig.RangeRadius), v = Math.Max(0, ScConfig.FacilitySpan);
             foreach (FacPiece f in ScFacilityKinds.AllPieces(c))
             {
                 if (f.Kind != ScRange.TargetKind || !ScRange.Counts(f.Rot, f.Aux, ScConfig.RangeLaneMin, ScConfig.RangeStandMin)) continue;
-                if (Math.Abs(f.X - s.Anchor.x) > r || Math.Abs(f.Z - s.Anchor.z) > r || Math.Abs(f.Y - s.Anchor.y) > v) continue;
+                if (!s.Box.Contains(f.X, f.Y, f.Z)) continue;                  // round BX1: the target's cell in the area
                 o.Add(f);
             }
             o.Sort((a, b) => a.X != b.X ? a.X.CompareTo(b.X) : a.Z != b.Z ? a.Z.CompareTo(b.Z) : a.Y.CompareTo(b.Y));

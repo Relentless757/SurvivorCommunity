@@ -32,10 +32,10 @@ namespace SurvivorCommunity
                 Icon = "ui_game_symbol_beer",
                 Status = level > 0 ? Fmt("scUiFacLoungeRow", level, Signed(morale)) : L(s.HasSite ? "scUiFacLoungeSmall" : "scUiFacLoungeNone"),
                 StatusColor = level > 0 ? Good : s.HasSite ? Warn : Off,
-                Sub = tooFar.Length > 0 ? Fmt("scUiFacTooFar", tooFar) : L("scUiFacLoungeSub"),
+                Sub = tooFar.Length > 0 ? Fmt(s.Custom ? "scUiFacOutside" : "scUiFacTooFar", tooFar) : L("scUiFacLoungeSub"),
             };
             e.Fact("scUiFacLevel", LevelText(level, bought, top), level > 0 ? (level < bought ? Warn : Body) : bought > 1 ? Warn : Off);
-            e.Fact("scUiFacLoungePieces", s.OutTotal > 0 ? Fmt("scUiFacPiecesFar", s.InSite, s.OutTotal) : N(s.InSite),
+            e.Fact("scUiFacLoungePieces", s.OutTotal > 0 ? Fmt(s.Custom ? "scUiFacPiecesOutside" : "scUiFacPiecesFar", s.InSite, s.OutTotal) : N(s.InSite),
                    s.OutTotal > 0 ? Warn : s.InSite > 0 ? Body : Off);
             e.Fact("scUiFacMorale", Signed(morale), morale > 0 ? Good : Body);
             e.Fact("scUiFacDrinks", DrinksStatus(), DrinksStatusColor());
@@ -43,7 +43,8 @@ namespace SurvivorCommunity
             var about = new StringBuilder();
             int[] steps = ScConfig.LoungeLevelPieces;
             about.Append(Fmt("scUiFacLoungeAbout", ScConfig.LoungeRadius, ScConfig.FacilitySpan, At(steps, 0), At(steps, 1), At(steps, 2)));
-            if (tooFar.Length > 0) about.Append('\n').Append(Fmt("scUiFacLoungeFarAbout", tooFar));
+            if (s.Custom) about.Append('\n').Append(ScFacilityArea.AboutText(s));      // round BX1: the area set by hand
+            if (tooFar.Length > 0) about.Append('\n').Append(Fmt(s.Custom ? "scUiFacOutsideAbout" : "scUiFacLoungeFarAbout", tooFar));
             if (unlit.Length > 0) about.Append('\n').Append(Fmt("scUiFacLoungeUnlitAbout", unlit));
             about.Append('\n').Append(LoungeNext(s, level, bought, top, c));
             Member host;
@@ -97,6 +98,7 @@ namespace SurvivorCommunity
             int[] steps = ScConfig.LoungeLevelPieces;
             var sb = new StringBuilder();
             if (!s.HasSite) sb.Append(Fmt("scUiFacLoungeNextSeat", At(steps, 0)));
+            else if (s.Custom && !s.AnchorIn) sb.Append(ScFacilityArea.NeedsAnchorText(ScFacilityKinds.Def(Lounge))).Append('.');   // review fix 5: an area set by hand with no seat
             else if (s.Allowed < Math.Max(1, bought))
                 sb.Append(bought <= 1 ? Fmt("scUiFacLoungeNextFirst", At(steps, 0), s.InSite) : Fmt("scUiFacLoungeBelowBought", bought, At(steps, bought - 1), s.InSite));
             if (sb.Length > 0) sb.Append(' ');
