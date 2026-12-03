@@ -179,6 +179,11 @@ Example: `sc facility setlevel kitchen 2`
 `sc sick` [READ]: latrine sickness on or off, who is sick and for how many days, the latrines needed, usable and missing, and a resident's chance at the rollover. `sc sick <id|name>` [CHEAT] makes her sick for `LatrineSickDays` days, or well if she is sick; `sc sick <id|name> <days>` sets her days (0: well; a member on a work shift comes off it). `sc sick roll` [CHEAT] rolls the rollover's sickness now, with the latrines as they are; one already sick isn't rolled again (she keeps her days).
 Example: `sc facility infirmary dryout Mara`, `sc sick roll`
 
+### `sc facility infirmary patients` and `sc facility infirmary rounds [now]` (round FA2b)
+`sc facility infirmary patients` [READ]: whether patients lie down now, or why nobody does (`InfirmaryPatients` off, 0-XNPCCore's sleep posture missing, no home, no working infirmary, night, a base attack), the Infirmary beds in the site and this session's counts (lay down, let go, left-over postures stood up); the posture's line (bound or what is missing, the check clip, lie-downs, rises, clears, refusals, checks); then every sick or injured member: LYING or walking with her bed (a curtain and its mood, waiting for Treat everyone's medic, the posture running or not), or why she isn't a patient now (the first refusal: on watch, in a talk, not at home, ...; asked again in N s; waiting for a free bed). Nothing is changed.
+`sc facility infirmary rounds` [READ]: `InfirmaryRoundHours`, the round now (the medic, Treat everyone's or her own, the beds left, checking now) or when the next is due, the last "no medic" reason, and this session's rounds and bedside visits. `rounds now` [CHEAT] ends a round running and makes the next due at once: it starts at the next pass if someone lies in a bed and a medic is free.
+Example: `sc facility infirmary patients`, `sc facility infirmary rounds now`
+
 ### `sc facility tab` [READ]
 The community window's Facilities tab as text: every entry in order with its status, its facts and its buttons (a dim one could not act now; "picks a resident" opens the member pick).
 

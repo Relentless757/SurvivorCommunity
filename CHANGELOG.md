@@ -20,6 +20,13 @@
 - **Dry out:** a member you know drinks can dry out in the infirmary: pick her with Dry out on its row. After 5 days at home
   with a medic there (someone else) she never drinks again; the days wait while she is away or there is no medic or
   infirmary, and the morning's summary says why. Pick her again to stop.
+- **Patients:** by day the sick and injured at home lie in the infirmary's beds until they are well, the most hurt first,
+  one to a bed. A fight near them, a base attack, a talk, an order or a job gets them up, and at dusk they go to bed as usual.
+  They lie in 0-XNPCCore's sleep posture; without it nobody lies down and the rest of the infirmary works. `InfirmaryPatients`
+  turns it off.
+- **A medic's rounds:** every 3 game hours (`InfirmaryRoundHours`) a medic at home walks to each patient's bed and checks on
+  her. After Treat everyone a medic sees each treated patient in bed, using a medical item of her own on her when she has one.
+- **Curtains:** a patient lying with a clean curtain within 2 blocks of her bed gets +5 mood (`InfirmaryCurtainMood`).
 
 - **Investigations end:** a resident sent to an idle zombie inside the base who gets no closer to it and sees nobody hit
   it for a minute gives up and goes back to her routine, and isn't sent to that zombie again for two minutes; the next

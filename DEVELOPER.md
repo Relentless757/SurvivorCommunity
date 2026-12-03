@@ -5982,6 +5982,73 @@ Round FA2a (2026-12-02; `FACILITIES_PLAN.md` sections 2c and 2d with revisions 3
   and `sc sick`. FA1's and
   KS1's harnesses with the protocol check moved to 16, every earlier harness, and every XML patch replayed on vanilla 3.4.
 
+## Patients and the medic's rounds (round FA2b)
+
+Round FA2b (2026-12-02; `FACILITIES_PLAN.md` section 2c Patients, Medic rounds and Comfort, section 9, decisions 30 to 32;
+`BOUNDS_POWER_RANGE_RESEARCH.md` B2 and B3). Server only, 1 Hz, nothing saved. Protocol 16 unchanged (no package or field), no
+new Harmony target (272).
+
+- **`ScPatients`** (`ScPatients.cs`): `Tick` runs from `ScTicker` in each community's pass right after `ScSleep.Tick` (the night
+  lease) and before `ScSocial.Tick`. `OffWhy` (pure): `InfirmaryPatients`, the posture bound, a home, `ScInfirmary.Level()` of 1
+  or more, no base attack (a threat: up at once), then by day only (`World.IsDaytime`). Then `ScanFoes` (the awake
+  `EntityAlive`s around the site's anchor), each held patient released (off) or kept (`Keep`), `Sweep`, `Rounds`, `Assign`.
+- **Who** (`FreeWhy`, pure, over `Facts` from `FactsOf`): a member, resident and not missing, a live local body, not down or
+  reviving, not on watch, a work shift or a talk (`ScWork.OnShift`, `InTalk`), not following (`Leader`), not busy with a player
+  (`Owner`), on the Guard order (`CurrentOrder`), not in the night lease (`SdcsResident`), no voice talk (`ScVoice.Holds`), no
+  Voice Control chat (`ScSocial.VcChatting`, now internal), no inventory window, not healing herself (`SdcsIsHealing`,
+  `SdcsHealSeq`), not in a hurt retreat (threat), at home (`UAIConsiderationScNotHomeMember.AtHome`), no intruder of hers
+  (threat), no fight (`Fight`: an awake enemy within `FightMeters` 20 by `EntityTargetingUtilities.IsEnemy`,
+  `ScCommunity.LiveFoe` 30, SCore's `IsEnemyNearby` 15; threat), not on her rounds.
+- **Which bed** (`Assign`): `ScInfirmary.SiteBeds()` (FA2a's seam). Candidates are injured (`Member.Injured`) or sick
+  (`ScSickness.IsSick`) only, so Dry out alone never lays anyone down; Dry out's beds are a count (`BedsInSite`), not a bed she
+  lies in, so patients may use every bed. `PlanBeds` (pure): `Compare` (the lowest health ratio, then the injured, then the
+  id), each the nearest free bed, one per bed; with every bed held `Preempt` releases the least hurt (never one waiting for
+  Treat everyone's medic) when the best candidate is `PreemptMargin` (0.15) more hurt. The floor beside the bed is 0-XNPCCore's
+  own rule (`ScPatientPose.Spot`: `SdcsSleep.BedCells` and `SleepRules.PickBedSpot` over standable cells). `CurtainNear`: a
+  `curtain` piece within `CurtainCells` (2) of a bed cell, sideways and up or down.
+- **Keep** (`KeepWhy`, pure): FreeWhy's refusal (with its threat); the bed's block gone or changed (threat); Treat everyone's
+  medic late (`TreatWaitSeconds` 240); well again (not while she waits for that medic); the posture stopped under her after
+  `LieCheckSeconds` 2 (a talk, an order, a wake: asked again in 120 s); a walk with no meter gained in `WalkGiveUpSeconds` 30
+  (sk1's rule: `ScStuck.RememberSpot`, asked again in 300 s). Within `LieXZ` 1 m and `LieDy` 1.2 of the spot it calls
+  `ScPatientPose.Lie`; a refusal releases her. `Release`: `Rise` (threat or order), `ResetStill`, `ResetGain`, `AwaySeconds` 0, a
+  retry time.
+- **The posture** (`ScPatientPose.cs`, the one adapter: `Lie`, `Rise`, `Lying`, `Running`, `Clear`, `Check`, `Spot`): 0-XNPCCore
+  3.4.08's sleep posture, internal, bound by reflection in `BindFrom` (all or nothing, exact parameter types, one warning
+  naming what is missing): `AvatarSdcsNpcController.SdcsSleepBegin(raised, bed 1, surface, lyingYaw, headYaw, loop, resume
+  false, step, floorSpot)`, `SdcsSleepWake(WakeCause.Threat or Order)`, `SdcsSleepClear(false)`, `SdcsSleeping`, the statics
+  `RoutineBedYawOffset`, `RoutineRaisedBedMetres` and `RoutineBedStepOffMetres`; `SdcsSleep.BedSurface` (private) and
+  `BedCells`; the public `SleepRules` members are checked there and called directly. The check is the public
+  `StartForcedBandage(true)`, bound apart (without it a visit is a look). The posture's clips are emote clips, not busy ones:
+  they end when she walks, so `ScPatient` (3.78) holds her still while she lies. 0-XNPCCore's noise wake covers only its own
+  sleepers, so SC's `Fight` gets a patient up. It syncs itself (force-sent cvars, `NetPackageSdcsAnimClip`, `SleepLateJoin`);
+  the cvars are saved with the entity, so `Sweep` clears (`SdcsSleepClear`) a member shown lying with no run and no lease
+  after a load or a chunk reload.
+- **Rounds** (`Rounds`, `Continue`, `EndRound`): `RoundDue` (pure: hours above 0, none running, someone lying, `NextAt` reached;
+  the first at once) and `NextRoundAt` (`InfirmaryRoundHours` x 1000 world ticks); no free medic moves `NextAt` on by
+  `NoMedicTicks` (166, 10 game minutes). The medic (`MedicWhy`: the Medicine specialty, `CanBeMedic`, `FreeWhy` with her own
+  heal ignored once she is going, not a patient, health of at least `ReviveMedicMinHealth`): the most stars, then the nearest;
+  the beds nearest first. At a bed (`RoundReachXZ` 2.2) `Visit`, then `CheckSeconds` 5 and her busy cvars; no gain in
+  `ReviveNoGainSeconds`: `ScStuck.RememberSpot` and the next bed; `RoundMaxSeconds` 300. `OnTreatEveryone` (from
+  `ScInfirmary.Treat`, after its unchanged bookkeeping): the treated lying patients wait (`TreatWait`), Treat everyone's medic
+  first; `Visit` uses `SdcsMedic.Begin(medic, patient, LowHealth, MedicRules.CheapestItem(...))` (public, a real item use;
+  `NoInlining` wrappers), else the check.
+- **UAI** (`UaiPatients.cs`; `Config/utilityai.xml`'s round FA2b block, only with `SdcsNpcCore`): `ScPatient` 3.78 (`PatientSC`)
+  and `ScRounds` 3.77 (`RoundsSC`, `SdcsMayAct` first) in `SCResident`, above `ScChat` 3.75 and every walk at home, under
+  RoutineWalk 3.8 and every fight, flee, retreat, defense, follow, travel and the leash. Both subclass `UAITaskReviveSC`: round
+  U2's walk gained virtuals (`Target`, `Speed`, `ArriveXZ`, `Faces`, `FightsBack`, `HandsOff`; ReviveSC's values unchanged).
+  `ScNotInInfirmary` gates `ScReturn` (a bed may be past the 25 m leash), and the ticker's watchdog skips patients and a rounds
+  medic (`SkipsWatchdog`).
+- **Hooks:** `ScSleep.Common` refuses a held patient; `ScSocial.BodyWhy` a patient and a rounds medic; `ScInvestigate.NotFree` a
+  patient; `ScMorale.Recompute` adds `MoodTerm` (`InfirmaryCurtainMood` while she lies with a curtain); `ScLooks.Forget` calls
+  `Forget`; `ModApi`'s GameStarting calls `Reset`; `ScInfirmary.Treat` calls `OnTreatEveryone`.
+- **Settings:** `InfirmaryPatients` (true), `InfirmaryRoundHours` (3, 0 to 24, 0: no rounds), `InfirmaryCurtainMood` (5, 0 to 50).
+- **Console:** `sc facility infirmary patients` (`ConsolePatients`) and `sc facility infirmary rounds [now]` (`ConsoleRounds`).
+- **Checks:** an offline harness (160 checks): the settings and the parser's ranges (by IL); `BindFrom` against the real 3.4.08
+  types and emitted fakes (each member missing or reshaped fails closed by name); `FreeWhy`, `OffWhy`, `Compare`, `PlanBeds`,
+  `KeepWhy`, `RetryFor`, `CurtainNear`, `MoodTerm`, `RoundDue` and `NextRoundAt`; the wiring in the IL; every SC UAI class in
+  `utilityai.xml`. The UAI XML replayed on vanilla 3.4 with 0-SCore and 0-XNPCCore (the weights in order); every earlier
+  harness.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

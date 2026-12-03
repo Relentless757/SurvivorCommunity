@@ -85,6 +85,14 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - `sc sick` shows the latrines needed, usable and missing and a resident's chance; `sc sick <name>` makes her sick for 2 days
   (or well again), `sc sick <name> <days>` sets her days (0: well); `sc sick roll` rolls the morning's sickness now.
 
+**Patients and rounds (round FA2b)**
+
+- `sc facility infirmary patients` prints whether patients lie down now (or why not: the setting, no posture, no home, no
+  infirmary, night, a base attack), the posture's binding and this session's counts, and each sick or injured member: LYING
+  or walking (her bed, a curtain, waiting for Treat everyone's medic, the posture running) or why she isn't a patient now.
+  `sc facility infirmary rounds` shows the round now (the medic, the beds left) or when the next is due; `... rounds now`
+  makes one due at once (it starts at the next pass if someone lies in a bed and a medic is free).
+
 **Voices (round vo12)**
 
 - `sc voice where [id|name]` (`scl voice where` on a client) makes that NPC, or the nearest survivor within 20 m or raider within
@@ -100,6 +108,108 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   happen now (no chance roll, any day). `sc bond <name> set 8` and `settime` test the Bond and 10-day reveals.
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
+
+## Round FA2b (2026-12-02): patients in the Infirmary's beds and a medic's rounds
+
+Why: the facilities plan's patients round (FA2b: section 2c Patients, Medic rounds and Comfort, section 9, decisions 30 to 32;
+research B2 and B3). **Patients:** by day a sick or injured member at home with nothing else to do (no watch, work shift,
+talk, run, following, order other than Guard, fight, defense or hurt retreat) gets an Infirmary bed in the site, one to a
+bed, the most hurt first (the lowest health, then the injured before the only sick); one at least 15 points of health worse
+off takes the least hurt one's bed. She walks to the floor beside it and lies in it through 0-XNPCCore's own sleep posture
+(the one its residents sleep in at night) until she is well, is called away (a talk, an order, a job), a fight starts near
+her (an awake enemy within 20 m, a live foe within 30 m, SCore's enemy check at 15 m) or a base attack opens (she gets up at
+once), or her bed is broken or picked up. At dusk everyone gets up and the night lease takes over as for anyone; the next day,
+once the lease lets her go, she is a patient again. Drying out alone is no reason to lie down. **Rounds:** every 3 game hours
+(the first as soon as someone lies down) a free medic at home (the Medicine specialty) walks to each patient's bedside,
+nearest first, faces her and plays 0-XNPCCore's bandage motion (nothing used). **Treat everyone** keeps its bookkeeping and
+then sends a round of its own: each treated patient lying down stays in bed until the medic has been to her, and the medic
+uses a medical item of her own on her (0-XNPCCore's `SdcsMedic.Begin`, the cheapest that fits), or checks her when she has
+none. **Comfort:** a patient lying with a clean curtain within 2 blocks of her bed gets +5 mood (`InfirmaryCurtainMood`).
+Built on branch `fa2` after FA2a's re-check, DLL fd86403c (`fd86403cf48da75c4361a44351442004`); **not deployed**. Protocol 16 unchanged (no new package or
+field: the posture is 0-XNPCCore's and reaches every machine and a late joiner by itself), no new Harmony target (272 of 272
+resolve), nothing saved: after a load nobody is held, and a body loaded again still shown lying with nothing behind it is
+stood up. Checked offline (a new harness, 160 checks: the settings in code against the shipped XML and the parser's ranges;
+the posture binder against the real 0-XNPCCore 3.4.08 types and against fake types, failing closed by name for each missing
+or reshaped member; every refusal and its threat flag; by day only; the bed choice; every release; the curtain and its mood;
+the round's timing; the wiring in the IL; every SC class in `utilityai.xml`; the ReviveSC walk unchanged), the UAI XML
+replayed on vanilla 3.4 with 0-SCore and 0-XNPCCore (the weights in order), FA2a's, FA1's and KS1's harnesses, every earlier
+harness and every XML patch replayed on vanilla 3.4. **What only the game can show:** the posture on the hospital bed and the
+gurney; the walks; the rounds; multiplayer.
+
+**Must pass before release** (the posture is 0-XNPCCore's internal sleep posture, bound by reflection; these three settle
+whether it holds a patient)
+- [ ] **Woken by noise:** 0-XNPCCore's noise wake covers only the residents its own night routine laid down, so a patient
+      never wakes to noise and SC gets her up itself. A patient lying by day (`sc injure <name>`; `sc facility infirmary
+      patients` says LYING), a zombie spawned 25 m away and coming: she gets up within a second or two of it coming within 20 m
+      (the log: "patients: <name> gets up - a fight"), before it reaches the bed, and fights or flees like anyone. Shots you
+      fire outside, with no enemy near: she stays down. A zombie spawned at the bedside (within 4 m before SC's next pass):
+      0-XNPCCore's own wake gets her up; note which came first and that she isn't stood up twice.
+- [ ] **SdcsMedic.Begin on a lying patient:** two injured patients lying, a medic at home carrying a bandage or first aid kit,
+      Treat everyone: the medic walks to the nearest bed, faces her and plays 0-XNPCCore's first aid on the LYING patient (its
+      "medic.firstaid" line; the item gone from the medic's inventory); the patient stays lying through it and isn't stood up,
+      turned or pushed off the bed; then the medic goes to the second. The log: "patients: <medic> at <name>'s bed - used <item>
+      on her (SdcsMedic.Begin)". With nothing in the medic's inventory: "a check instead". Note whether the first aid reaches
+      down to the bed or plays in the air.
+- [ ] **The posture on the bed:** a hospital bed and a gurney, each facing all four ways, and a gurney against a wall: she
+      walks to its long side, lies on the mattress at its height (not sunk into it, not floating), her head at the pillow end,
+      face up, and doesn't slide off; she gets up on the side she came from. Compare her with a resident asleep in a hospital
+      bed at night (the same posture). Note any bed whose height or facing is wrong.
+
+**Single player** (FA2a's save: a level 2 infirmary with 2 beds, a medic and 4 other residents at home, by day)
+- [ ] The log's `config: infirmary FA2a ...` line ends "; patients on, rounds every 3 game hour(s), curtain mood +5", and there
+      is no "patients: 0-XNPCCore's sleep posture is not there" warning; `sc facility infirmary patients` says "posture:
+      0-XNPCCore's sleep posture bound, check clip bound".
+- [ ] **One patient:** `sc injure <a>`: within a few seconds she walks (not runs) to a bed, stands beside it and lies down; the
+      log: "patients: <a> (injured, health N%) walks to the Infirmary bed at ..." then "... lies down ...". She stays lying
+      while the others walk about, chat or gather, and nobody walks over to chat with her.
+- [ ] **Healed:** `sc day` with free care (or a medical bundle): she is well and gets up within a second ("well again") and
+      goes back to her routine.
+- [ ] **The most hurt first:** three injured, 2 beds: the two with the lowest health lie down, the third waits ("waiting for a
+      free bed"). Hurt the third much worse: she takes the least hurt one's bed, who gets up ("gives her bed to <name>, who is
+      more hurt").
+- [ ] **Sick:** `sc sick <b>`: she lies down too; at equal health an injured member goes first.
+- [ ] **Drying out alone:** a member drying out who is neither sick nor injured never lies down.
+- [ ] **Called away:** a lying patient: put her on watch, start a work shift, send her on a run, tell her to follow or give
+      her an order (Stay): she gets up at once and does it. Talk to her: the talk opens as usual (she gets up first); she lies
+      down again within a minute or two after it ends.
+- [ ] **Downed and hurt retreat:** a downed member is never given a bed; the medic who goes to revive her is not on a round. A
+      member sheltering or kiting hurt is not given a bed, and a patient who starts one gets up.
+- [ ] **Dusk and dawn:** at dusk every patient gets up ("night (the night lease has her)") and the night lease puts those off
+      duty to bed as usual, a hospital bed included; nobody is left lying in or standing at an Infirmary bed all night. At
+      dawn, once the lease lets her go, a member still hurt lies down in an Infirmary bed again.
+- [ ] **The bed goes:** pick up or break the bed under a lying patient: she gets up at once and isn't stuck in the floor; with
+      no bed free she waits.
+- [ ] **She dies or leaves:** kill a lying patient and dismiss another: neither stays in `sc facility infirmary patients`;
+      the bed is free for the next.
+- [ ] **A far bed:** an Infirmary bed more than 25 m from her post: she walks to it and stays; the leash doesn't pull her back
+      and the watchdog doesn't move her to her post. A bed she can't reach (walled in): she gives up after about 30 seconds
+      ("could not get to her bed"), the cell goes on the stuck list (`sc stuck list`) and she isn't sent again for 5 minutes.
+- [ ] **On a model:** a patient whose walk takes her onto a table or a dew collector hops off as residents do (sk1).
+- [ ] **Rounds:** with someone lying, `sc facility infirmary rounds now`: the medic walks (not runs) to each bed, nearest first,
+      stands beside it facing the patient and plays a short bandage motion, nothing used; then the next bed; then "round ends -
+      N bed(s) visited; the next in 3 game hour(s)". `sc facility infirmary rounds` shows the next one's time. With the medic on
+      watch or away: "a round is due but nobody can do it" once, asked again 10 game minutes later.
+- [ ] **A medic called away mid-round:** a talk, watch or a run ends her round ("is called away"); the patients stay lying.
+- [ ] **Curtains:** a clean curtain within 2 blocks of a patient's bed: her mood is 5 higher while she lies there (her card,
+      `sc morale`); nothing with a dirty curtain or none, and it goes when she gets up.
+- [ ] **A base attack:** `sc attack now` with patients lying: everyone gets up at once and defends; nobody lies down until it
+      is over.
+- [ ] **Save and load:** save with a patient lying, quit and load: she isn't left lying with nothing behind it (within a few
+      seconds she stands; the log "was shown lying with no posture behind it ... she stands" if she was) and, still hurt by day,
+      lies down again. Go far enough to unload the base and come back: the same.
+- [ ] `InfirmaryPatients` false: nobody lies down. `InfirmaryRoundHours` 0: no rounds, but Treat everyone still sends its
+      medic. `InfirmaryCurtainMood` 0: no curtain mood.
+- [ ] The log has no `patients-` error.
+
+**Dedicated server** (players A and B in one community; every machine on this build)
+- [ ] A patient lies down: A and B both see her lying in the bed the same way (head end, height, facing) and getting up again.
+- [ ] B joins (or rejoins) while a patient lies: B sees her lying, not standing beside the bed.
+- [ ] A round and Treat everyone's round: both see the medic walk to the beds and the motion; the item leaves the medic's
+      inventory once.
+- [ ] B talks to a lying patient: she gets up for B, and A sees it too.
+- [ ] With no player near the base nothing breaks (no posture or round needs a local player); back at the base by day, the
+      patients lie down again.
+- [ ] **Two communities** (`CommunityMode` PerPlayer): C's sick lie in C's infirmary only, and A's medic never visits C's beds.
 
 ## Round FA2a (2026-12-02): the Infirmary, latrine sickness and Dry out
 

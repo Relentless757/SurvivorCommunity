@@ -623,7 +623,8 @@ A **medicine cabinet** in the base makes the community's **infirmary**, the **In
   sink** (the commercial counter sink); level 3 **3 beds and a powered X-ray viewer**, with level 2's IV stand and sink. Level
   1 is free; levels 2 and 3 cost **6 and 12 materials**, bought with **Upgrade** on the row, before the infirmary is ready
   too. Level 2 gives you two Infirmary Furniture and a sink; level 3 one Infirmary Furniture and an X-ray Viewer.
-- **Curtains** (the clean drapes) around the beds are welcome, but no level needs them.
+- **Curtains** (the clean drapes) around the beds are welcome: no level needs them, but a patient lying beside one is happier
+  (below).
 - **Infirmary Furniture** (a workbench) places a hospital bed, a gurney, a medicine cabinet, an IV stand or a pill case: pick
   one as you place it. Hospital beds still count as beds to sleep in; a gurney doesn't.
 - **The X-ray Viewer** (a workbench) is a light box: wire it to a generator, battery bank or solar bank (5 power). It lights up
@@ -637,6 +638,16 @@ A **medicine cabinet** in the base makes the community's **infirmary**, the **In
   while a medic (someone else) is at home, drinks nothing meanwhile, and never drinks again after. The days wait while she
   is away or there is no infirmary or medic at home, and the morning's summary says why. Pick her again to stop. No more members dry out at once than the
   infirmary has beds.
+- **Patients:** by day, a sick or injured member at home with nothing else to do lies down in an infirmary bed until she is
+  well, the most hurt first, one to a bed (one much more hurt takes a less hurt one's bed). She gets up for a fight near her,
+  a base attack, a talk, an order or a job (watch, a work shift, a run), or when her bed is broken or picked up; at dusk
+  everyone gets up and goes to bed as usual, and the next day she lies down again. Drying out alone doesn't put her in a bed.
+  She lies the way residents sleep at night, so this needs 0-XNPCCore 3.4 (without its sleep posture nobody lies down and the
+  rest of the infirmary works). `InfirmaryPatients` turns it off.
+- **Rounds:** every **3 game hours** a medic at home walks to each patient's bed, faces her and checks on her. After **Treat
+  everyone** a medic sees each treated patient while she stays in bed, using a medical item of her own on her when she has
+  one.
+- **Comfort:** a patient whose bed has a **clean curtain** within 2 blocks is happier (+5 mood) while she lies there.
 
 ### Staying home, roaming and defending
 
@@ -2530,6 +2541,9 @@ These are the ones you are most likely to change. The file has many more.
 | `LatrineSickness` | true | Latrine sickness on or off (off: nobody is sick, and Iron Stomach's card says "coming later") |
 | `LatrineSickChance` / `LatrineSickDays` / `LatrineSickMood` | 0.05 / 2 / 10 | A member's chance each morning for each latrine missing (times her traits': Iron Stomach 0), the days she stays sick untreated, and the mood she loses meanwhile |
 | `DryOutDays` | 5 | Days a member who drinks spends drying out in the infirmary (0: no Dry out; one drying out stops the next morning, with no withdrawal, and the morning's summary says so) |
+| `InfirmaryPatients` | true | By day the sick and injured at home lie in the infirmary's beds until they are well (needs 0-XNPCCore 3.4's sleep posture) |
+| `InfirmaryRoundHours` | 3 | Game hours between a medic's rounds of the patients (0: no rounds; Treat everyone still sends its medic) |
+| `InfirmaryCurtainMood` | 5 | Mood a patient gets while she lies with a clean curtain within 2 blocks of her bed (0: none) |
 
 ### Traits and life skills
 
