@@ -665,6 +665,17 @@ namespace SurvivorCommunity
             return added;
         }
 
+        /// <summary>
+        /// Round AR1 review: takes up to count rounds of this ammo back out of the BAG (where AddRounds puts them); how many it took.
+        /// A bow session's end takes back its arrows out and not back (ScTraining.FinishBow); the one on her string stays.
+        /// </summary>
+        internal static int TakeRounds(EntityAlive e, ItemValue ammo, int count)
+        {
+            if (e == null || e.bag == null || ammo == null || ammo.IsEmpty() || ammo.ItemClass == null || count <= 0) return 0;
+            int k = Math.Min(count, InBag(e, ammo.type));
+            return k > 0 ? Math.Max(0, Math.Min(k, e.bag.DecItem(ammo, k))) : 0;
+        }
+
         // ------------------------------------------------------------------ magazines and a gun's own rounds (M11) ----
 
         /// <summary>

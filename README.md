@@ -778,16 +778,22 @@ resident at home; pick one who is training (on either row) to stop her.
   toward her total, and once all of hers are handed out, the ordinary top-up covers the rest). One shooter to a target.
 - **With a bow or a crossbow** she trains by time instead of by rounds, with plain arrows or bolts (stone, iron or steel;
   a bow with an exploding or flaming one on its string is refused, and one loaded in a fight ends her session after it). **1 Ammo bundle** leaves the stockpile for a session of
-  **15 real minutes**, which count while she is at a string (walking to her spot, shooting, visiting the target), not while
-  a fight pauses her. She is handed **10 arrows** from the session, never from the stockpile, and fires them as a string
-  from a spot in the target's lane: a bow is drawn for about a second before each arrow, a crossbow fires on the pull and
-  is reloaded. Then she walks up to the target, gathers her arrows lying within **3 m** of it, reacts to how many hit it as
-  with a firearm, and walks to a new spot for the next string. Arrows that broke or that she couldn't find are replaced
-  free before the next string; any she leaves lying despawn (they never drop as items). Her arrows never damage the
-  targets or the base, even one still in the air when her string ends. A whole session pays **45, 70 or 90 Shooting XP** at
-  range levels 1, 2 and 3 (an instructor at home and Gun Nut raise it); an early end pays for the minutes she trained and
-  gives back the unused share of the bundle (whole bundles closed, the rest to the open bundle), and so does her death or
-  leaving, unpaid. In a fight she is topped up with arrows from her session, as the ordinary top-up would.
+  **15 real minutes** of strings: a string's time (walking to her spot, shooting, visiting the target, not a fight's pause)
+  counts when it ends, by the arrows it fired - all of it for a full string, half for half of one, none for a string that
+  fired nothing. She is handed **10 arrows** from the session, never from the stockpile, once a target is free for her, and
+  fires them as a string from a spot in the target's lane: a bow is drawn for about a second before each arrow, a crossbow
+  fires on the pull and is reloaded. Then she walks up to the target, gathers her arrows of that string lying within
+  **3 m** of it, reacts to how many hit it as with a firearm, and walks to a new spot for the next string. Arrows that broke
+  or that she couldn't find are replaced free before the next string; any she leaves lying despawn (they never drop as
+  items). While one lies stuck, you can pick it up like any stuck arrow (the host or a single player; on a client her
+  arrows never stick): it is replaced for her too, but its worth comes off the session's refund. Her arrows never damage
+  the targets or the base, even one still in the air when her string ends. A whole session pays **45, 70 or 90 Shooting XP**
+  at range levels 1, 2 and 3 (an instructor at home and Gun Nut raise it); an early end pays for the minutes she trained
+  and gives back the unused share of the bundle (whole bundles closed, the rest to the open bundle), and so does her death
+  or leaving, unpaid. The session's arrows still out come back out of her bag first; the worth of any she no longer has
+  (fired in a fight, the one on her bow's string, picked up by you) comes off that refund, so stopping a session never
+  leaves you more ammo than you had. In a fight she is topped up with arrows from her session, as the ordinary top-up
+  would, never more than its bundle buys.
 - **While she trains** she takes no orders: no runs, outposts, watch, work, following you or Voice Control jobs, each
   refused with "They're training - stop them with Assign on the Gym or Range row first." She trains by day and by night
   (she goes to bed once it is over), and small talk, the campfire, target practice, the infirmary's beds and

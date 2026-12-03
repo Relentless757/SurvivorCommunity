@@ -100,7 +100,10 @@ namespace SurvivorCommunity
         public const float BowSecondsPerArrow = 8f;
         /// <summary>Round AR1: the guard covers a registered arrow in flight this long after its release (vanilla's arrows live 14 s).</summary>
         public const float ArrowCoverSeconds = 20f;
-        /// <summary>Round AR1: an arrow of hers still lying this long after its release despawns (vanilla's own stuck arrows go at 180 s).</summary>
+        /// <summary>
+        /// Round AR1: an arrow of hers still lying this long after its release despawns (vanilla's own stuck arrows go at 180 s) - at
+        /// least; a longer string keeps its arrows until its visit can be over (KeepSeconds).
+        /// </summary>
         public const float ArrowKeepSeconds = 150f;
         /// <summary>Round AR1: a hit is her arrow's landing when the arrow is within one physics step of it plus this slack (meters).</summary>
         public const float LandingSlack = 1.5f;
@@ -220,7 +223,12 @@ namespace SurvivorCommunity
         }
         /// <summary>Round AR1: the practice arrows in the world now (server, every community).</summary>
         private static readonly List<Arrow> arrows = new List<Arrow>();
-        private static int draws, drawsLetDown, arrowsRegistered, arrowsGuarded, arrowsCollected, arrowsDespawned, arrowHits;
+        private static int draws, drawsLetDown, arrowsRegistered, arrowsGuarded, arrowsCollected, arrowsDespawned, arrowHits, arrowsTaken;
+        /// <summary>
+        /// Round AR1 review: her arrows a player picked up (vanilla's TryCollect), by community and member, until her session's tick or
+        /// its end books them (TakeTaken: they count as handed out and not back).
+        /// </summary>
+        private static readonly Dictionary<long, int> taken = new Dictionary<long, int>();
         /// <summary>The no-damage guard found its target (Patch_PracticeHit.Prepare): without it no bout starts.</summary>
         private static bool guardReady;
         /// <summary>GuardInPlace looked at Harmony's patch info on Hit once (guardApplied: SC's prefix and finalizer are on it).</summary>
@@ -246,7 +254,8 @@ namespace SurvivorCommunity
             pulls = staleBursts = stoppedBursts = swapsBack = backsDropped = fightRounds = 0;
             visits = visitsSkipped = hitsOnTarget = 0;
             arrows.Clear();                                        // round AR1: a new world starts with none of them
-            draws = drawsLetDown = arrowsRegistered = arrowsGuarded = arrowsCollected = arrowsDespawned = arrowHits = 0;
+            taken.Clear();
+            draws = drawsLetDown = arrowsRegistered = arrowsGuarded = arrowsCollected = arrowsDespawned = arrowHits = arrowsTaken = 0;
             wearUndone = 0f;
         }
 
@@ -1268,8 +1277,18 @@ namespace SurvivorCommunity
                 draws++;
                 return;
             }
+            before = Union(before, d);                          // round AR1 review: and the ones on it now (a press may load one)
             self.Attack(true);
             AfterArrow(self, b, d, before);
+        }
+
+        /// <summary>Round AR1 review: the projectiles of a snapshot and the ones on the launcher now (a pull registers any of them that left).</summary>
+        private static List<Transform> Union(List<Transform> before, ItemActionLauncher.ItemActionDataLauncher d)
+        {
+            if (d == null || d.projectileTs == null) return before;
+            var o = before != null ? new List<Transform>(before) : new List<Transform>();
+            foreach (Transform t in d.projectileTs) if (t != null && !o.Contains(t)) o.Add(t);
+            return o;
         }
 
         /// <summary>Round AR1: how long a bow is held drawn (RangeBowDrawSeconds, 0 to 3).</summary>
@@ -1286,7 +1305,14 @@ namespace SurvivorCommunity
             if (b == null || b.DrawAt < 0f) return false;
             ItemActionRanged a;
             var d = RangedData(self, out a) as ItemActionCatapult.ItemActionDataCatapult;
-            if (d == null || !d.m_bActivated) { b.DrawAt = -1f; b.DrawBefore = null; return false; }
+            if (d == null || !d.m_bActivated)
+            {
+                // round AR1 review: the draw ended on its own - an arrow that left meanwhile is hers all the same
+                if (d != null && b.DrawBefore != null) { Register(self, b, d, b.DrawBefore); CountShots(self, b); }
+                b.DrawAt = -1f;
+                b.DrawBefore = null;
+                return false;
+            }
             float now = Time.time, held = now - b.DrawAt;
             if (held < DrawSeconds()) return true;
             string hold = AimHold(self, b);
@@ -1299,7 +1325,7 @@ namespace SurvivorCommunity
                 if (b.EndWhy != null || held > DrawSeconds() + DrawWaitSeconds) CancelDraw(self, b);
                 return true;
             }
-            List<Transform> before = b.DrawBefore;
+            List<Transform> before = Union(b.DrawBefore, d);      // round AR1 review: and the ones on the string now
             b.DrawAt = -1f;
             b.DrawBefore = null;
             self.Attack(true);
@@ -1625,26 +1651,30 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round AR1: her arrows of this community - the ones stuck within RangeBowCollectMeters of her target's
-        /// middle back into her bag, the others despawned; one still flying is left (the tick or the session's end takes it). How many
-        /// went into her bag.
+        /// Round AR1: her arrows of this community - this string's ones stuck within RangeBowCollectMeters of her target's middle
+        /// back into her bag (never more than the string fired and has not collected yet), the others despawned (an earlier string's
+        /// left lying: booked lost at its end and replaced already); one still flying is left (the tick or the session's end takes
+        /// it). How many went into her bag. Round AR1 review: one a player picked up is noted (NoteTaken).
         /// </summary>
         private static int Collect(EntityAlive self, Bout b)
         {
             var byType = new Dictionary<int, int>();
             var keep = new List<Arrow>();
             float now = Time.time;
+            int room = Math.Max(0, b.Shots - b.Collected), bagged = 0;
             foreach (Arrow a in arrows)
             {
                 if (a.Owner != self.entityId || a.Cid != b.Cid) { keep.Add(a); continue; }
                 ProjectileMoveScript p = a.Pms;
-                if (p == null) continue;                                    // gone already (broken on impact, vanilla's own time)
+                if (p == null) { if (PickedUp(p)) NoteTaken(a); continue; }      // gone already (broken on impact, vanilla's own time, picked up)
                 if (ArrowCovers(p.state == ProjectileMoveScript.State.Active, a.Fired, now)) { keep.Add(a); continue; }
-                if (p.state == ProjectileMoveScript.State.Sticky && p.itemValueProjectile != null && Collects(WorldPos(p), b.Aim, ScConfig.RangeBowCollectMeters))
+                if (a.Bout == b && bagged < room && p.state == ProjectileMoveScript.State.Sticky && p.itemValueProjectile != null
+                    && Collects(WorldPos(p), b.Aim, ScConfig.RangeBowCollectMeters))
                 {
                     int n;
                     byType.TryGetValue(p.itemValueProjectile.type, out n);
                     byType[p.itemValueProjectile.type] = n + 1;
+                    bagged++;
                 }
                 Despawn(a);
             }
@@ -1664,26 +1694,76 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round AR1: an arrow of hers leaves the world with no item dropped - its ProjectileID set to -1 first (vanilla's OnDestroy
-        /// drops a stuck arrow only with an id), then out of ProjectileManager (which destroys it) or destroyed outright.
+        /// drops a stuck arrow only with an id), then out of ProjectileManager (which destroys it) or destroyed outright. True for a
+        /// live one (flying or stuck; round AR1 review: only those count as despawned - a broken one is only cleared away).
         /// </summary>
-        private static void Despawn(Arrow a)
+        private static bool Despawn(Arrow a)
         {
             ProjectileMoveScript p = a != null ? a.Pms : null;
-            if (p == null) return;
+            if (p == null) return false;
             try
             {
+                bool live = Live(p.state);
                 int id = p.ProjectileID;
                 p.ProjectileID = -1;
                 if (id == -1 || !ProjectileManager.RemoveProjectile(id)) UnityEngine.Object.Destroy(p.gameObject);
-                arrowsDespawned++;
+                if (live) arrowsDespawned++;
+                return live;
             }
             catch (Exception e)
             {
                 ScLog.Once("practice-arrow-despawn", e);
+                return false;
             }
         }
 
-        /// <summary>Round AR1, ScTraining.FinishBow: her arrows (this community's member) still in the world despawn. How many.</summary>
+        /// <summary>Round AR1 review, pure: an arrow in this state is still in the world as one - flying or stuck (not broken, not gone).</summary>
+        public static bool Live(ProjectileMoveScript.State st)
+        {
+            return st != ProjectileMoveScript.State.Dead && st != ProjectileMoveScript.State.Destroyed && st != ProjectileMoveScript.State.StickyDestroyed;
+        }
+
+        /// <summary>
+        /// Round AR1 review: an arrow of hers a player picked up - destroyed (Unity's null) while stuck with no ProjectileID: vanilla's
+        /// TryCollect (the host's or a single player's; a client's copy of her arrow never sticks) puts it in the player's bag, sets
+        /// the id to -1 and destroys it. Her own despawns set the id too but drop the arrow from the list at once; vanilla's own
+        /// time (StickyDestroyed) and an unloaded chunk (the id kept) are not pickups.
+        /// </summary>
+        public static bool PickedUp(ProjectileMoveScript p)
+        {
+            return !ReferenceEquals(p, null) && p == null && p.state == ProjectileMoveScript.State.Sticky && p.ProjectileID == -1;
+        }
+
+        /// <summary>Round AR1 review: an arrow of hers was picked up - booked for her session (TakeTaken).</summary>
+        private static void NoteTaken(Arrow a)
+        {
+            if (a == null) return;
+            long key = TakenKey(a.Cid, a.MemberId);
+            int n;
+            taken.TryGetValue(key, out n);
+            taken[key] = n + 1;
+            arrowsTaken++;
+        }
+
+        private static long TakenKey(int cid, int memberId) { return ((long)cid << 32) | (uint)memberId; }
+
+        /// <summary>
+        /// Round AR1 review, ScTraining (her bow session's tick and end): her arrows players picked up since the last call, for this
+        /// community's member - they count against her session as arrows handed out and not back.
+        /// </summary>
+        public static int TakeTaken(int cid, int memberId)
+        {
+            long key = TakenKey(cid, memberId);
+            int n;
+            if (!taken.TryGetValue(key, out n)) return 0;
+            taken.Remove(key);
+            return Math.Max(0, n);
+        }
+
+        /// <summary>
+        /// Round AR1, ScTraining.FinishBow: her arrows (this community's member) still in the world despawn. How many (live ones only;
+        /// round AR1 review: one a player picked up is noted).
+        /// </summary>
         public static int DespawnArrows(int cid, int memberId)
         {
             int n = 0;
@@ -1691,7 +1771,8 @@ namespace SurvivorCommunity
             {
                 Arrow a = arrows[i];
                 if (a.Cid != cid || a.MemberId != memberId) continue;
-                if (a.Pms != null) { Despawn(a); n++; }
+                if (PickedUp(a.Pms)) NoteTaken(a);
+                else if (a.Pms != null && Despawn(a)) n++;            // gone already: only off the list
                 arrows.RemoveAt(i);
             }
             return n;
@@ -1713,8 +1794,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round AR1, the tick: arrows gone (broken on impact, collected by a player, vanilla's own time) leave the list, and ones of
-        /// hers left lying past ArrowKeepSeconds despawn.
+        /// Round AR1, the tick: arrows gone (broken on impact, picked up by a player, vanilla's own time) leave the list, and ones of
+        /// hers left lying past KeepSeconds despawn. Round AR1 review: one a player picked up is noted (NoteTaken).
         /// </summary>
         public static void SweepArrows(float now)
         {
@@ -1723,12 +1804,22 @@ namespace SurvivorCommunity
             {
                 Arrow a = arrows[i];
                 ProjectileMoveScript p = a.Pms;
-                bool gone = p == null || p.state == ProjectileMoveScript.State.Dead || p.state == ProjectileMoveScript.State.Destroyed
-                            || p.state == ProjectileMoveScript.State.StickyDestroyed;
-                if (!gone && now - a.Fired <= ArrowKeepSeconds) continue;
-                if (!gone) Despawn(a);
+                bool gone = p == null || !Live(p.state);
+                if (!gone && now - a.Fired <= KeepSeconds(a)) continue;
+                if (PickedUp(p)) NoteTaken(a);
+                else if (!gone) Despawn(a);
                 arrows.RemoveAt(i);
             }
+        }
+
+        /// <summary>
+        /// Round AR1 review, pure: how long an arrow of hers may lie - ArrowKeepSeconds, or for a longer string (BoutSeconds scales with
+        /// its arrows) its time at the spot, the walk and the visit's extra time, so her visit always finds it.
+        /// </summary>
+        public static float KeepSeconds(Arrow a)
+        {
+            float bout = a != null && a.Bout != null ? BoutSeconds(a.Bout) + Math.Max(0, ScConfig.RangeWalkSeconds) + VisitExtraSeconds : 0f;
+            return Math.Max(ArrowKeepSeconds, bout);
         }
 
         /// <summary>The block hit and its multi-block parent (itself for a plain block).</summary>
@@ -2104,7 +2195,7 @@ namespace SurvivorCommunity
                    + ", bursts stopped " + stoppedBursts + ", stale bursts cleared " + staleBursts + ", own-burst rounds guarded in a fight " + fightRounds + ", wear undone " + wearUndone.ToString("0.##", CultureInfo.InvariantCulture)
                    + " uses, swaps back " + swapsBack + " (dropped " + backsDropped + ", waiting " + backs.Count + "), assigned strings' visits " + visits + " (no spot " + visitsSkipped
                    + "), rounds on target " + hitsOnTarget + "; bow strings: draws " + draws + " (let down " + drawsLetDown + "), arrows registered " + arrowsRegistered
-                   + ", landings guarded " + arrowsGuarded + " (" + arrowHits + " on target), collected " + arrowsCollected + ", despawned " + arrowsDespawned + ", out now " + arrows.Count
+                   + ", landings guarded " + arrowsGuarded + " (" + arrowHits + " on target), collected " + arrowsCollected + ", despawned " + arrowsDespawned + ", picked up by a player " + arrowsTaken + ", out now " + arrows.Count
                    + (guardChecked && !guardApplied ? "; THE GUARD IS NOT ON HIT: no bouts" : "")
                    + (ends.Length > 0 ? "; ends: " + ends : "");
         }

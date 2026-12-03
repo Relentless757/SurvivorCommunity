@@ -6607,19 +6607,35 @@ collection), `ScTraining.cs` (the timed session), `ScConfigAssign.cs` (five sett
   now "holds a launcher"). Automatic bouts stay firearms only (`PracticeWeapon(null, ...)` is `Firearm`).
 - **The session** is timed, not counted: `BowPick` takes `RangeBowBundles` whole bundles at once into `Paid` points (booked in
   `AmmoOpened` like a firearm's), `Length` = `SessionTicks(RangeBowSessionMinutes)`, `Rounds` 0, `Weapon` "bow". `TickBow`
-  accrues `Done` (`Accrue`, the gym's clock) only while a string of hers is live and she isn't `Paused`, saves each minute
-  trained, and ends `done` at `Length`. The ends are AS1's (the range gone, 7 stars, the stall, a weapon that is no longer a
-  bow, the ammo changed, the common ends). `HasCredit` is always true for a bow session, so `ScAmmo.Resupply` skips her.
+  accrues the string's ticks into `Pending` (memory only; `Accrue`, the gym's clock) only while a string of hers is live and
+  she isn't `Paused`, and `OnStringEnd` books them through `BookBowString` by the arrows the string fired
+  (`BowStringTime(Pending, shots, StringRounds)`: none for no arrow, all of it for a full string, the share otherwise), so a
+  string that fires nothing trains nothing and the stall rule (no string fired for too long) still ends a session of them.
+  It ends `done` at `Length`. The ends are AS1's (the range gone, 7 stars, the stall, a weapon that is no longer a bow, the
+  ammo changed, the common ends), plus `ammo` when the session can hand out no more (`BowCredit` 0) and she has none.
+  `HasCredit` is `BowCredit > 0` for a bow session, so `ScAmmo.Resupply` skips her while the session can still hand out
+  arrows. `BowPick` refuses a bow whose ammo can't be resolved with its own `scTrainBowNoAmmo`.
 - **The arrows** come from the session: before each string `BowGive(StringRounds, have, Owed)` = what she is owed, or the top-up
   to a string (10) if more, through `GiveRounds` (`ScAmmo.AddRounds`, `Handed`, `Owed` paid down, `ScAmmo.Record`, saved).
   `OnStringEnd` owes her `Lost(shots, Collected)`. While danger pauses her, `BowDangerHandOut` gives `XnpcResupplyArrows` (or
   what is owed, if more) once she holds fewer than `XnpcResupplyBelow`, at most once a `XnpcResupplyCooldown` (`DangerNext`,
   memory only), the same way. `ArrowsOf` counts her stores plus the arrow on her string.
+- **The ledger** (the AR1 review's major finding: a hand-out before the string could start, a stall or a danger top-up at
+  `Done` 0, then a Stop, refunded the whole bundle while she kept the arrows). `Spent` (saved) counts the arrows lost at
+  the target (`BookBowString`), `Taken` (saved) the ones a player picked up (below); `BowOut(Handed, Spent, Taken)` is the
+  arrows out of the session and not back. `BowCredit(Paid, Each, ...)` = `PiecesFor(Paid, Each)` - `BowOut`, and
+  `GiveRounds` trims every bow hand-out (the string's and the danger top-up) to it. `TickBow` hands out a string's arrows
+  only once `WhyNotVisitor` has nothing against her and `FreeTarget` has a lane; `WhyNotShooter` (which asks for arrows) and
+  `BeginAssigned` follow. At the end the arrows out come back out of her bag and the rest cost the refund (below), so the
+  refund plus what she and a player keep never exceeds `Paid`: no Assign/Stop loop, stall or danger path gains the
+  community anything. `ar1h` simulates those paths and fuzzes 3000 random sessions against it.
 - **The shot** (`Fire` -> `FireBow`): `Attack(false)` draws a bow (`m_bActivated`); with `DrawSeconds()` (`RangeBowDrawSeconds`,
   0-3) above 0 the release waits for `DrawUpdate` (the task's update, before the shot clock): held long enough, it lets go
   (`Attack(true)`) once `AimHold` is clear, no enemy is near and the line is clear; an enemy or a blocked line ends the bout,
   and a draw still waiting `DrawWaitSeconds` (4) is let down (`CancelDraw` = vanilla's `CancelAction`). A crossbow fires on the
-  press, so it gets `Attack(true)` at once. An empty bow or crossbow is reloaded by 0-XNPCCore's ready preload (any held
+  press, so it gets `Attack(true)` at once (review: the snapshot is unioned with the projectiles on it just before, `Union`,
+  as `DrawUpdate`'s release is; a draw that ended on its own still registers what left, `Register` and `CountShots`). An
+  empty bow or crossbow is reloaded by 0-XNPCCore's ready preload (any held
   launcher with `Meta` 0, about a second, whatever `AutoReload` says). `BoutSeconds` gives a bow string `BowSecondsPerArrow`
   (8) an arrow. `End`, `LeaveFire` and `StartVisit` let a draw down.
 - **The aim:** the task looks at `LookPoint`: the target's middle raised by the arrow's drop (`BowLook`: `DropMeters` with
@@ -6636,34 +6652,59 @@ collection), `ScTraining.cs` (the timed session), `ScConfigAssign.cs` (five sett
   block or terrain damage, no entity but an enemy hit. Its first block hit counts once for its own string (`NoteArrowHit` ->
   `CountArrowHit`, the kind's `CountsHit`), so the last arrow still counts while she walks up. `ArrowLanding` and
   `NoteArrowHit` read `Time` and are `NoInlining`, so the prefix itself reads no engine clock.
-- **The collection** (`BowPractice.AtTarget` = `CollectStep`, before the emote): her arrows of this community stuck
-  (`State.Sticky`) within `RangeBowCollectMeters` (3) of the target's middle go back into her bag by type (`AddRounds`), and
-  a gather clip (`gather1-3`, `PlayClipFor` `GatherSeconds` 3) plays; the others of hers despawn. One still flying stays.
+- **The collection** (`BowPractice.AtTarget` = `CollectStep`, before the emote): this string's arrows (`Arrow.Bout == b`; at
+  most `Shots - Collected`) stuck (`State.Sticky`) within `RangeBowCollectMeters` (3) of the target's middle go back into her
+  bag by type (`AddRounds`), and a gather clip (`gather1-3`, `PlayClipFor` `GatherSeconds` 3) plays; the others of hers
+  despawn, an earlier string's left lying too (booked lost at its end and replaced already). One still flying stays.
   `Despawn` sets `ProjectileID` to -1 first (vanilla's `OnDestroy` drops a stuck arrow as an item only with an id), then
-  `ProjectileManager.RemoveProjectile`, or `Destroy` when it is not managed. The practice tick (`SweepArrows`) drops gone
-  arrows from the list and despawns any left lying past `ArrowKeepSeconds` (150, before vanilla's own 180 s); `FinishBow`
-  despawns hers (`DespawnArrows`), and `ModApi`'s world shutdown all (`DespawnAllArrows`), so none drops on the way out.
+  `ProjectileManager.RemoveProjectile`, or `Destroy` when it is not managed; it counts `arrowsDespawned` and returns true
+  only for a live arrow (`Live`: not `Dead`, `Destroyed` or `StickyDestroyed`). The practice tick (`SweepArrows`) drops gone
+  arrows from the list and despawns any left lying past `KeepSeconds` (`ArrowKeepSeconds` 150, before vanilla's own 180 s,
+  or for a longer string its `BoutSeconds` + `RangeWalkSeconds` + `VisitExtraSeconds`, so its visit always finds them);
+  `FinishBow` despawns hers (`DespawnArrows`), and `ModApi`'s world shutdown all (`DespawnAllArrows`), so none drops on the
+  way out.
+- **Pickups** (the review's finding 5): vanilla's `ProjectileMoveScript.TryCollect` (from
+  `PlayerMoveController.TryHandleProjectile`) lets the host or a single player pick up any stuck arrow, hers included: it
+  goes into the player's inventory, its `ProjectileID` is set to -1 and it is destroyed. `PickedUp(p)` = destroyed (Unity's
+  null), still `Sticky`, id -1: SC's own despawns set the id too but drop the arrow from the list at once, vanilla's 180 s
+  goes through `StickyDestroyed`, and `ProjectileManager.Update`'s unloaded-chunk removal keeps the id. `SweepArrows`,
+  `Collect` and `DespawnArrows` note a pickup (`NoteTaken`, by community and member, memory only), and `TickBow` and
+  `FinishBow` take the count (`TakeTaken`) into `Taken`: the arrow is replaced like a lost one, and its worth comes off the
+  refund at an early end. Stopping the pickup would need a patch on vanilla's interaction for one stuck arrow; it isn't done.
   Server only: on a client the NPC's arrow is a remote one, which vanilla never sticks or hits with, so there is nothing to
   clean up there.
 - **Pay and refund** (`FinishBow`, from `Finish`): `BowXp(level's RangeAssignXp, Done, Length)` rounded down (a part of 1 XP
   is not paid), times the instructor and Gun Nut as AS1's, `shown` out to `TellKey` (`scTrainDoneS`/`scTrainEndedS`/...`None`).
   `BowRefund(Paid, Done, Length)` = the unused share, rounded down, through AS1's `SplitRefund` (whole bundles closed to the
-  stockpile and off today's `AmmoOpened`, the rest to `AmmoOpenPoints`); death and leaving refund it too, unpaid.
+  stockpile and off today's `AmmoOpened`, the rest to `AmmoOpenPoints`); death and leaving refund it too, unpaid. Review: the
+  refund first takes the pickups (`TakeTaken`), then the `BowOut` arrows back out of her bag (`ScAmmo.TakeRounds`: `InBag`,
+  `Bag.DecItem`; not the one on her string, nothing from a body that isn't loaded) and charges the rest:
+  `BowBack(BowRefund, Each, notBack)` = the refund less `PointsUp(Each, notBack)`, never below 0. The XP, the arrows'
+  despawn and the refund are each in their own try, so an exception in one never skips the others.
 - **The client:** `WhyNotRange` asks `CheapestBundles()` (the fewer of `RangeAssignBundles` and `RangeBowBundles`) before
   AS1's client skip, so with 1 bundle a client's Assign opens; the server checks the weapon, its arrows and the bundles
   (`BowPick`). The card and the row's notes use `scStTrainBow*` and `scUiFacTrainEntryBow*` (minutes left).
-- **`train=`:** a bow session writes AS1's 14 range fields (0 rounds) and `:bow:length:done:paid:owed`. A firearm session is
-  written exactly as AS1 wrote it. The parser takes the tail when it is whole (a bad number, a 0 length, a negative price or
-  an unknown kind: the day and count only); AS1's build reads a bow value as the day and count only.
-- **Console:** `sc facility train` shows a bow session's minutes, arrows out, refund and XP so far; `sc facility practice`
-  counts draws, draws let down, arrows registered, guarded, hit, collected and despawned.
-- **Checks** (`ar1h`, 144 checks): the settings against `blocks.xml`; all 30 vanilla ranged items classified from
+- **`train=`:** a bow session writes AS1's 14 range fields (0 rounds) and `:bow:length:done:paid:owed:spent:taken` (the last
+  two from the review; the first AR1 build reads such a value and drops them, and this build reads that build's value as 0
+  spent, 0 taken). A firearm session is written exactly as AS1 wrote it. The parser takes the tail when it is whole (a bad
+  number, a 0 length, a negative price or an unknown kind: the day and count only); AS1's build reads a bow value as the
+  day and count only.
+- **Console:** `sc facility train` shows a bow session's minutes (and the string's pending ticks), the arrows handed out,
+  lost, picked up, out and still to hand out, the refund and XP so far, and counts arrows taken back and not back and the
+  points charged for them; `sc facility practice` counts draws, draws let down, arrows registered, guarded, hit, collected,
+  despawned and picked up by a player.
+- **Checks** (`ar1h`, 182 checks after the review): the settings against `blocks.xml`; all 30 vanilla ranged items classified from
   `items.xml` (with `Extends`), each arrow and bolt; the clock at three day lengths, `BowXp` minute by minute, `BowRefund`
   over a whole session, `SplitRefund`; `train=` both ways, AS1-era values, tolerance, AS1's build reading it; the string
   sizes, 40 strings of hand-outs with random losses, the danger top-up; the draw, the drop; the guard's filter, cover,
   landing and hit count, and its IL order; the collection radius and `Despawn`'s order; Stop, done and death on a real save
   with the refunds; a client's Assign at 1 bundle; the night; the wiring, the protocol and the patch set; the localization.
-  It fails on AS1's build.
+  The review's checks: `BowOut`, `BowCredit`, `BowBack`, `BowStringTime`; a ledger simulation of Assign then Stop at once, a
+  stall with no lane, danger top-ups at `Done` 0, a normal half session and a 3000-session fuzz, each never a gain; the Stop
+  refunds on a real save with arrows out, a danger top-up and pickups; `BookBowString`; `PickedUp`, `SweepArrows` and
+  `DespawnArrows` noting pickups with stand-in projectiles; `KeepSeconds`; `train=` with spent and taken, and the first AR1
+  build reading it; the IL order of the hand-out, `Collect`'s string test, the draw's snapshots and `FinishBow`'s three tries;
+  `scTrainBowNoAmmo`. It fails on AS1's build, and its review checks fail on the first AR1 build.
 
 ## How it hangs together (for modders)
 
