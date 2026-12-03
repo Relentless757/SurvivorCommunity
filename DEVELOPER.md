@@ -6292,12 +6292,15 @@ bout records.
 
 - **The bout** (`ScRangePractice`, server, main thread; live bouts in memory by entity id, so a world load starts with none):
   `Begin` (the member's community in scope; `GuardInPlace`, a free target, `Spot`, her leash through
-  `UAIConsiderationScFarFromPost.PastLeash`), `End` (whatever ended it: with no fight on her `StopBurst`, `CountShots` and
-  `KeepWear`; `NoteBack` for a bout that drew her gun over her melee weapon; a bout that fired notes
+  `UAIConsiderationScFarFromPost.PastLeash`), `End` (whatever ended it: `StopOwnBurst` first, a fight on or not; at the spot
+  (`PhaseFire`) `StopBurst` with no fight on her, `CountShots` and `KeepWear`; `NoteBack` for a bout that drew her gun over her
+  melee weapon; a bout that fired notes
   `ScRange.NoteBout(c, m, Today)` and saves, one that did not is marked `NoteUnfired`),
   `EndNow` (a reason the task found: ended at once inside `ScRegistry.Use(b.Cid)`), `Tick` (1 Hz from
   `ScTicker.TickCommunity` after `ScSocial.Tick`, in each community's scope: `EndWhy` for its bouts, then at most one
-  automatic bout).
+  automatic bout). `EndWhy` tests the task's reason and the rounds, then the world's reasons (practice off, night, her body,
+  her membership, `InFight`, `EnemyNear`, `WhyNotShooter` - a talk among them - and the target), and `Expired`'s clocks
+  last (the final delta's nit 1), so an interruption is logged and counted as what it was.
 - **The spot** (pure `MaxDistance`, `PickDistance`): lane steps from max(`RangeStandMin`, `RangeDistBase`) to min(lane,
   `RangeDistBase` + `RangeDistPerStar` x stars (1-7)); a random standable one (`ScRange.StandAt` on `WorldCell`, only inside
   `ScZone`), else the lane's nearest standable step from `RangeStandMin`. The direction is the piece's rot with the Aux's back
@@ -6320,25 +6323,34 @@ bout records.
   `ScIsDaytime`, `EnemyNotNear` 15, and `NoActiveChat` where 0-XNPCCore is present): the walk (`ScStraightWalk`, else
   `FindPath`, again every 2 s; `CanBreakBlocks` false), `Arrive` (the eye line `Line`: `Voxel.Raycast` with `fireShot`'s mask
   -538751005 and hit mask 8, her model layer 2 during it; a block short of the target ends the bout, an `E_` hit holds fire),
-  then each update at the spot: `FightOn` (a live attack or revenge target, `InFight`: the bout ends now), stop,
+  then each update at the spot: `FightOn` (a live attack or revenge target, `InFight`: the bout ends now and practice's own
+  burst stops), stop,
   `SetLookPosition` and `RotateTo` the aim point, `ScAim.StampHeld`, `FireUpdate` (`CountShots`, `KeepWear`, and a burst that
   reached `RangeBoutRounds` stopped), `ShotHold` (her firearm in hand, else the bout ends after `RangeDrawSeconds`; a fight;
-  `BurstRunning` - started, not finished - waits, and one still running `BurstWaitSeconds` 3 after her pull is stopped; the
+  `BurstRunning` - started, not finished - waits, and one still running `BurstWaitSeconds` 3 after her pull is stopped (timed
+  from her arrival for a burst left from before her first pull: the re-check's nit C); the
   bout's rounds fired ends it; `IsHoldingItemInUse(0)`: a reload or the action's delay; her body's yaw within 12 degrees; the
   pitch of `GetLookRay` against the aim point within 12 degrees (`PitchOff`; SCore's look ray goes from the head to the look
   position); `EnemyNear`; the line), then `Fire`: `ClearStaleBurst` (a finished burst left set would make the press a dud),
-  `Attack(false); Attack(true)`, SCore's own pair - vanilla's `UseHoldingItem` -> `ItemActionRanged.ExecuteAction` fires the
+  `Attack(false); Attack(true)`, then `MarkBurst` - SCore's own pair; vanilla's `UseHoldingItem` -> `ItemActionRanged.ExecuteAction` fires the
   first round inside the press; a burst gun (`BurstRoundCount` > 1, e.g. `gunMGT2TacticalAR`, 3) fires the rest from
   `ItemActionRanged.OnHoldingUpdate` on later frames (`Hand.OnUpdate`). Rounds are counted from the magazine's `Meta` drops
-  (`CountShots`), so each round of a burst counts once. Shoved more than 2 m off her spot she walks back (`LeaveFire`: a
-  running burst stops first). `Expired`: `RangeBoutRounds` fired, `RangeWalkSeconds`, `RangeBoutSeconds` at the spot, or
-  the task not run for 6 s.
+  (`CountShots`), so each round of a burst counts once. Shoved more than 2 m off her spot she walks back (`LeaveFire`:
+  practice's own burst stops whatever is on her, any burst with no fight on her, her rounds are counted and the wear put
+  back, the bout leaves `PhaseFire`, and `WalkFrom` is now: the walk back has its own `RangeWalkSeconds`, the final delta's nit
+  1). The task's `Stop` with the bout at its spot - another action chosen over it - calls `LeaveFire` too (the re-check's minor
+  B), so the guard's scope never outlives the task. `Expired`: `RangeBoutRounds` fired, `RangeWalkSeconds` of walking (from
+  the start or from `WalkFrom`, the later), `RangeBoutSeconds` from her first arrival (`FirstArrivedAt`: coming back to her
+  spot does not restart it, nit 2; `ArrivedAt`, the latest arrival, still times `RangeDrawSeconds` and a leftover burst's wait,
+  since a gun drawn again needs its own draw time), or the task not run for 6 s.
 - **The wear** (`KeepWear`): vanilla adds `DegradationPerUse` to `UseTimes` for each round (`ItemActionRanged.cs` after the
   shot) and SC has no repair for its people's guns, so practice puts it back: the first time practice sees a gun in her hand
   it remembers that very `ItemValue` object and its `UseTimes`; each update (and at `Fire` and `End`) a higher value goes back
   to the mark, a lower one (a repair) becomes the mark. Another `ItemValue` in her hand (a swap, a gun you hand her) is marked
   afresh and the old one is never touched again, so a gun that changes hands mid-bout keeps whatever happens to it elsewhere.
-  Not in a fight (`End` and `LeaveFire` skip it then). The ammo stays spent (decision 36).
+  `LeaveFire` does it whatever is on her, and `End` at the spot: every round up to then was practice's, because the UAI
+  stops this task before another action runs. `End` for a bout already off its spot does not (her gun is another action's
+  since). The ammo stays spent (decision 36).
 - **The draw** (`ScArms.PracticeDraw`, `Posture.None` only): her pair's gun through 0-XNPCCore's own equip (`DrawGun`), the
   hand clock allowing; counted `x5-practice-draw`. It tells `NoteDraw` whether she held her pair's melee weapon before (the
   first draw of a bout decides) and the drawn gun's type. **The swap back** (`ScArms.PracticeBack`, in `Posture.None` and
@@ -6347,27 +6359,51 @@ bout records.
   one over) - her pair's melee weapon comes back through `TakeMelee`, the hand clock allowing; counted `x5-practice-back`.
   Dropped when her hand no longer holds the drawn gun's type, she is on watch (`ScWatch.Guarding`), her pair has no melee
   weapon, or after `BackSeconds` (300). An empty hand before the draw is not put back (she keeps the gun). **The aim**
-  (`ScShooting.Aim`): with no entity in the aim, `ScRangePractice.AimDistance` (eye to aim point in the guard's scope, else -1)
+  (`ScShooting.Aim`): with no entity in the aim, `ScRangePractice.AimDistance` (eye to aim point for a round the guard
+  covers, `Guard`, else -1)
   feeds the Shooting skill's scatter. `ScRelax.Alert` says "at target practice" at the spot, so her gun is up.
 - **The guard** (`Patch_PracticeHit`, a prefix and a finalizer on the static `ItemActionAttack.Hit`): its scope is the bout,
   not a call window (FA3b's fix round: the first build set a `shooting` id only around `Attack(false)`, so a burst gun's 2nd
-  and 3rd rounds, fired by `OnHoldingUpdate` on later frames, hit at full block damage). `InScope(_attackerEntityId,
-  InFightId)`: the attacker has a bout at its spot (`PhaseFire`) and no live attack or revenge target; and
-  `damagingItemValue` is a `Firearm`. On a block or terrain tag, vanilla's `BlockDamagePercent` / `TerrainDamagePercent` are
+  and 3rd rounds, fired by `OnHoldingUpdate` on later frames, hit at full block damage). `damagingItemValue` is a `Firearm`
+  and `Guard(bout, InFight(attacker))` covers the round: a round of practice's own burst (`OwnBurst`; below), a fight on or
+  not; the rest of a round the guard stopped (`StoppedRound`); else the bout's scope - at its spot (`PhaseFire`) with no live
+  attack or revenge target. On a block or terrain tag, vanilla's `BlockDamagePercent` / `TerrainDamagePercent` are
   saved and set to 0 for that call (Hit's own no-damage branch: no `DamageBlock`, the impact particle and sound kept),
   restored in the finalizer, and `AttackHitInfo.hardnessScale` is set to -1 so the cached damage per hit is worked out again
   on her next real shot. On an `E_` tag Hit is skipped unless the entity is an `Enemy` (`EntityEnemy`: zombies, zombie dogs,
-  hostile animals, snakes, vultures, vanilla bandits; or `ScXnpc.IsRaider`) - a player, member, trader, pet or other animal,
-  vehicle, drone, turret or an entity not found takes nothing. The scope ends when a fight starts (at once: her rounds are
-  then her own), when the bout leaves its spot or ends - and both stop a burst still running (`StopBurst`, vanilla's own
-  `ResetBurstShot`), so no practice round leaves outside it. `Prepare` sets `guardReady`; `GuardInPlace` also reads
-  `Harmony.GetPatchInfo(Hit)` once for SC's `Prefix` and `Finalizer` and, without both, logs once and starts no bout this
-  session. `AimDistance` uses the same scope. **SC changes vanilla behavior here only for her rounds in that scope.**
+  hostile animals, snakes, vultures, vanilla bandits; or `ScXnpc.IsRaider`; or, the re-check's suggestion, an `EntityNPC`
+  other than a drone that SCore's `EntityTargetingUtilities.IsEnemy(attacker, hit)` names her enemy: a hostile survivor, by
+  SC's `GetFactionRelationship` postfix. `IsEnemy` is SCore's stateless faction test, the one `ScBackOff`, `ScArms` and
+  SCore's UAI filters already call on the server; called from its own no-inlining `SideEnemy`, an error there is no enemy,
+  logged once as `practice-enemy`) - a player, member, trader, pet or other animal, vehicle, drone, turret or an entity not
+  found takes nothing. The scope ends when a fight starts (her rounds are then her own, but for practice's own burst), when
+  the bout leaves its spot or ends - and both stop a burst still running (`StopBurst`, vanilla's own `ResetBurstShot`), so
+  no practice round leaves outside it. `Prepare` sets `guardReady`; `GuardInPlace` also reads `Harmony.GetPatchInfo(Hit)`
+  once for SC's `Prefix` and `Finalizer` and, without both, logs once and starts no bout this session. `AimDistance` uses the
+  same decision. **SC changes vanilla behavior here only for her practice rounds.**
+- **Practice's own burst** (the re-check's minor A: a fight starting mid-burst left the burst's later rounds unguarded).
+  `Fire` forgets the old mark, pulls, then `MarkBurst`: a burst the pull started (still running) is practice's - the gun
+  data and action, its key (`KeyOf`: the magazine's `Meta` plus `curBurstCount`; vanilla's `TryExecuteAction` does
+  `curBurstCount++` and `ConsumeAmmo` before `fireShot`, so every round of one burst has the same key and a burst started
+  later has a lower one) and `BurstUntil` (the first round's `m_LastShotTime` plus `BurstSpan`: 0.5 s plus `Delay` + 0.1 s
+  for each later round). `OwnBurst`: that data's burst running with that key, not past `BurstUntil`. In `Hit`, a round of it
+  is guarded even off her spot or with a fight on; with a fight on it is `GuardOwnStop` - `StopMidRound` remembers the round
+  (`m_LastShotTime`, `Meta`) and calls `ResetBurstShot` inside vanilla's `TryExecuteAction` (safe: its burst end test after
+  `fireShot` then finds it not started), so that round's other rays stay guarded (`StoppedRound`) and the fight's first pull
+  starts a clean burst, never hers. `FightOn` (with the fight), `LeaveFire` and `End` (whatever is on her) stop it
+  (`StopOwnBurst`, counted in "bursts stopped"). The mark goes when its burst is over: `FireUpdate` each update, any round of
+  hers that is not of it (`Hit`), `Fire`, `StopOwnBurst` - so it never covers a combat burst; a burst that is not hers is
+  never stopped as hers. A gun with infinite ammo is marked, but its magazine does not drop, so its key changes with its 2nd
+  round: from there it is not hers and only the bout's scope covers it (none of SC's: her rounds come from her bag).
+  "own-burst rounds guarded in a fight" counts once per round, the round `Hit` stopped her burst on (`GuardOwnStop`; that
+  round's other rays are `GuardStopped`), not each ray.
 - **Left as they are (the fix round's nits, noted):** a guarded hit still fires vanilla's `onSelfPrimaryActionRayHit` (and the
   ray miss / miss-entity events) on her from `fireShot`, outside `Hit` - buffs and item effects that trigger on a ranged hit
   (none of SC's) see practice rounds as hits. A target block removed mid-bout ends the bout only at the next 1 Hz tick
   (`EndWhy`: the target no longer counts, through the facility scan), so a round or two can go into the empty spot (guarded:
-  no damage).
+  no damage). The re-check's nit E: `FireUpdate` stops a burst only once the count reaches `RangeBoutRounds`, so a burst gun
+  can end a bout at 9 rounds - one over. The re-check's nit D is fixed: the 1 Hz tick drops swaps back past `BackSeconds`
+  that nobody asked for again (`PruneBacks`: she died or unloaded).
 - **Multiplayer:** all on the server. Each shot runs vanilla's `ItemActionRanged.ExecuteAction` ->
   `GameManager.ItemActionEffectsServer`, which sends `NetPackageItemActionEffects` to every client (the flash, the sound, the
   tracer), and the impact goes through `SpawnParticleEffectServer(..., _worldSpawn: true)`. Target practice is a `facility.do`
@@ -6377,18 +6413,26 @@ bout records.
   RangePractice)`.
 - **Console:** `sc facility practice [<id|name> | stop [<id|name>] | reset]` (`ScRangePractice.ConsoleCmd`), the `practice:`
   line in `sc facility` (pulls, guarded block hits, non-enemy hits skipped, holds for the line and for her aim, bursts
-  stopped and stale bursts cleared, the wear undone, swaps back made, dropped and waiting, and a warning when the guard is not
+  stopped and stale bursts cleared, own-burst rounds guarded in a fight, the wear undone, swaps back made, dropped and waiting, and a warning when the guard is not
   on `Hit`); "would practice next" marks those with an unfired bout today; `bout` now saves.
 - **Config** (`ScConfigPractice.cs`): `RangePractice`, `RangeBoutRounds`, `RangeBoutMinRounds`, `RangeShotSeconds`,
   `RangeDistBase`, `RangeDistPerStar`, `RangeWalkSeconds`, `RangeBoutSeconds`, `RangeDrawSeconds`, `RangeAutoBouts`,
   `RangeAutoGapSeconds`.
-- **Checks** (`fa3bh`, 256 checks: FA3a's, plus the FA3b settings against `blocks.xml` and their clamps, `MaxDistance` and
+- **Checks** (`fa3bh`, 274 checks: FA3a's, plus the FA3b settings against `blocks.xml` and their clamps, `MaxDistance` and
   `PickDistance` by stars, `Lowest` by Shooting, `UnfiredLast` and the unfired marks, `AutoCap`, `Expired`, the bout record in
   `facday=` (text, parse, `FiredBout`, `FiredOn`, `DropStale`, `PaidBout`), a bout saved, read back and paid once on a real
   save, `XpLive` with `RangePractice`, `WhyNotTargetPractice` and `TargetPractice` offline, the guard's parameter binding and
   its bout scope with fake items - a burst's round on a later frame guarded, another entity's shot in the same frame not, out
   of scope walking, after the bout and in a fight - `Enemy` on vanilla's entity classes, `KeepWear`, the burst helpers on
-  vanilla's `ResetBurstShot`, `PitchOff`, the swap back's bookkeeping and `GuardInPlace`'s reading of the patch info), the
+  vanilla's `ResetBurstShot`, `PitchOff`, the swap back's bookkeeping and `GuardInPlace`'s reading of the patch info; the
+  re-check round's `Guard` answers, `KeyOf` over a burst and the next, `BurstSpan`, `MarkBurst`, `OwnBurst` against a
+  burst started later and one past its time, the prefix on her own burst off her spot and on a round that is not hers (the
+  mark goes), `StopMidRound` and the round's other rays, `StopOwnBurst` never stopping a burst not hers, `FightOn` and
+  `LeaveFire` with no fight run and with a fight read from their IL (Unity's null test reads a body not set up as null, so no
+  fight can be faked offline), `End` and the task's `Stop` from their IL, `Enemy` with `SideEnemy` bound to SCore's
+  `IsEnemy(EntityAlive, Entity)`, and `PruneBacks`; the final delta's `Expired` with `WalkFrom` and `FirstArrivedAt` - the
+  walk back's limit from leaving her spot, the bout's time from her first arrival while walking and at the spot - `LeaveFire`
+  stamping `WalkFrom`, and `EndWhy`'s order from its IL: `InFight`, `EnemyNear` and `WhyNotShooter` before `Expired`), the
   targets harness (273), and the `utilityai.xml` replay with every installed mod (the action between `ScChat` 3.75 and
   `RoutineWalk` 3.8).
 

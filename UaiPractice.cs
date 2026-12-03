@@ -24,7 +24,9 @@ namespace UAI
     /// SCore's pair) each RangeShotSeconds while she holds her firearm, no fight is on her, the gun is not busy (a reload, its
     /// delay, a burst still firing), she is turned to the target and her look ray is on it, the line is clear and no enemy is near
     /// (ScRangePractice.ShotHold). Shoved off her spot she walks back to it.
-    /// Stops when the bout is gone; what ends a bout is ScRangePractice's (its tick, or the reason this task leaves on it). The
+    /// Stops when the bout is gone; what ends a bout is ScRangePractice's (its tick, or the reason this task leaves on it). Stopped
+    /// with the bout at its spot (another action takes her), she leaves the fire phase right there (ScRangePractice.LeaveFire: the
+    /// re-check's minor B - practice's burst stops, her rounds are counted, the gun's wear put back, the guard's scope gone). The
     /// look is released and the move stopped as ScGather's does; Guard and the roam take her back to her post after.
     /// </summary>
     public class UAITaskRangePracticeSC : UAITaskBase
@@ -44,7 +46,7 @@ namespace UAI
             ScRangePractice.NoteTask(b);
             retryAt.Remove(self.entityId);
             if (b.Phase == ScRangePractice.PhaseFire && Near(self, b.Stand, DriftMeters)) { ScCommunity.DropPath(self); return; }
-            if (b.Phase == ScRangePractice.PhaseFire) ScRangePractice.LeaveFire(self, b);   // the fix round: off her spot, a running burst stops
+            if (b.Phase == ScRangePractice.PhaseFire) ScRangePractice.LeaveFire(self, b, Time.time);   // the fix round: off her spot, a running burst stops
             b.Phase = ScRangePractice.PhaseWalk;
             if (Near(self, b.Stand, ScRangePractice.ArriveMeters))
             {
@@ -81,7 +83,7 @@ namespace UAI
             // leaves the guard's scope, and a running burst stops (LeaveFire); each update counts the rounds, puts back the gun's
             // wear and stops a burst that reached the bout's rounds (FireUpdate)
             if (ScRangePractice.FightOn(self, b)) { ScRangePractice.EndNow(b); Stop(_context); return; }
-            if (!Near(self, b.Stand, DriftMeters)) { ScRangePractice.LeaveFire(self, b); Go(self, b); return; }
+            if (!Near(self, b.Stand, DriftMeters)) { ScRangePractice.LeaveFire(self, b, Time.time); Go(self, b); return; }
             if (self.moveHelper != null && self.moveHelper.IsActive) self.moveHelper.Stop();
             self.SetLookPosition(b.Aim);
             self.RotateTo(b.Aim.x, b.Aim.y, b.Aim.z, 30f, 30f);
@@ -112,6 +114,15 @@ namespace UAI
         public override void Stop(Context _context)
         {
             EntityAlive self = _context.Self;
+            try
+            {
+                ScRangePractice.Bout b = ScRangePractice.BoutOf(self.entityId);
+                if (b != null && b.Phase == ScRangePractice.PhaseFire) ScRangePractice.LeaveFire(self, b, Time.time);
+            }
+            catch (System.Exception e)
+            {
+                ScLog.Once("practice-stop", e);
+            }
             retryAt.Remove(self.entityId);
             ScStraightWalk.End(self);
             self.getNavigator().clearPath();

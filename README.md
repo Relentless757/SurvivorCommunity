@@ -738,10 +738,10 @@ Residents train at the range by firing **practice bouts** at its targets:
   rest of the day.
 - **It stops** at once when an enemy comes near or a fight starts, at nightfall, or when a block gets in her line. Someone
   standing in her line makes her hold her fire until they move.
-- **Safe:** practice shots never damage blocks (the targets included), and they hit nothing but zombies, hostile animals and
-  raiders: not you, other players, friendly survivors, traders, animals, vehicles, drones or turrets. Every round she fires
-  while she stands at her spot is covered, a burst gun's whole burst included; once a fight starts her shots are her own
-  again. They are real gunfire, as loud as any, and the rounds come out of her ammo (she is topped up at home as usual), but
+- **Safe:** practice shots never damage blocks (the targets included), and they hit nothing but enemies (zombies, hostile
+  animals, raiders and hostile survivors): not you, other players, friendly survivors, traders, animals, vehicles, drones or
+  turrets. Every round she fires while she stands at her spot is covered, a burst gun's whole burst included, even when a
+  fight starts in the middle of it (the burst stops there); after that her shots are her own again. They are real gunfire, as loud as any, and the rounds come out of her ammo (she is topped up at home as usual), but
   practice does not wear her gun.
 - **The XP:** a resident who fired at least one round in a bout gets the range's Shooting XP at the next day's start, once.
   The bout is saved, so one fired before you quit still counts.
@@ -2687,7 +2687,7 @@ These are the ones you are most likely to change. The file has many more.
 | `RangePractice` | true | Residents fire practice bouts at the range's targets (false: none; with `RangeXpNeedsBout` the range then gives no XP) |
 | `RangeBoutRounds` / `RangeBoutMinRounds` / `RangeShotSeconds` | 8 / 8 / 1.2 | The rounds a bout fires, the rounds a resident needs for her gun to start one, and the fewest seconds between two shots |
 | `RangeDistBase` / `RangeDistPerStar` | 3 / 2 | Her spot is at most this many blocks out, plus this many for each Shooting star (never nearer than `RangeStandMin`, never past the lane) |
-| `RangeWalkSeconds` / `RangeBoutSeconds` / `RangeDrawSeconds` | 45 / 60 / 8 | A bout ends if she has not reached her spot in this many seconds, after this many at it, or with no firearm in her hand this many seconds after she got there |
+| `RangeWalkSeconds` / `RangeBoutSeconds` / `RangeDrawSeconds` | 45 / 60 / 8 | A bout ends if she has not reached her spot in this many seconds (counted again each time she leaves it), this many seconds after she first got there, or with no firearm in her hand this many seconds after she got there |
 | `RangeAutoBouts` / `RangeAutoGapSeconds` | 2 / 60 | Bouts a day for each target with a lane that start on their own (the lowest Shooting first; 0: only Target practice), and the fewest seconds between two starting |
 
 ### Traits and life skills
