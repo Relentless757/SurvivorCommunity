@@ -1403,6 +1403,7 @@ namespace SurvivorCommunity
                 if (d.Id == ScKitchen.Id) o.Add("    " + ScKitchen.ConsoleLine());
                 if (d.Id == ScGym.Id) o.Add("    " + ScGym.ConsoleLine());          // round FA3a
                 if (d.Id == ScRange.Id) o.Add("    " + ScRange.ConsoleLine());      // round FA3a
+                if (d.Id == ScRange.Id) o.Add("    " + ScRangePractice.ConsoleLine());   // round FA3b: target practice's state and counts
             }
             if (pieces)
             {
