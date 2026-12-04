@@ -6239,23 +6239,23 @@ the boosts, the keys, the ticker, the console), `ScConfigRecreation.cs` (17 keys
   (`CardNightLoungeLevel`), the hour (`[CardNightFromHour, CardNightToHour)`, `ToHour` not after `FromHour` is set to 24
   with a warning), the boxes.
 - **The boosts:** `Start` fixes the amount when it runs, `Amount(BaseMorale, ScLifeSkills.LoungeMoraleMult)` rounded half up
-  (`ScLounge.MoraleAt`'s rule), stores `RecBoost(amount, until)` (until = world time + hours x 1000) and today's stamp, picks
-  the pool's winner with `UnityEngine.Random` among the residents at home who are not down (`UpAtHome`, taken before
-  anything is given: none, and `Start` refuses with no boost and no day stamp) and gives her
-  `ScHidden.AddMoodMod(m, "pool", "", PoolWinnerMood, Today + 1)` (label `scMoodMod_pool`; mood terms apply with
-  `HiddenTraits` off too), then saves, recomputes and replies to the presser only (the drinks pattern).
-  `ScMorale.Parts.Recreation = Cap(sum of running boosts, RecreationMoraleCap)`, added to the total after FA1's cap and
-  outside it; `parts=` gains a 26th value at the end
-  (`ScMirror.PartCount` 26; an older client reads its 25). The ticker ends a boost whose time is up (the community is told
-  `scRecOver_<id>`, the registry is saved at once so a load doesn't tell it again, morale is recomputed) and drops one
-  ending more than 25 h ahead (a clock set back). The window's morale panel shows the part (`BuildMoraleParts`, a
-  trophy) like the Lounge and the Latrines; the breakdown names the activities running in brackets and leaves the
-  brackets out when it names none (a client's copy of the boosts can lag the server's part). A boost still running at
-  the day rollover counts in that rollover's morale reading: that is intended (an evening's game night counts toward
-  that night's morale).
+  (`ScLounge.MoraleAt`'s rule), stores `RecBoost(amount, until)` (until = world time + hours x 1000; round FT2: the real
+  seconds left, see Facility actions and boosts in real time) and today's stamp, picks the pool's winner with
+  `UnityEngine.Random` among the residents at home who are not down (`UpAtHome`, taken before anything is given: none, and
+  `Start` refuses with no boost and no day stamp) and gives her `ScHidden.AddMoodMod(m, "pool", "", PoolWinnerMood, Today +
+  1)` (round FT2: `AddMoodModReal` for `PoolMinutes`; label `scMoodMod_pool`; mood terms apply with `HiddenTraits` off too),
+  then saves, recomputes and replies to the presser only (the drinks pattern). `ScMorale.Parts.Recreation = Cap(sum of
+  running boosts, RecreationMoraleCap)`, added to the total after FA1's cap and outside it; `parts=` gains a 26th value at
+  the end (`ScMirror.PartCount` 26; an older client reads its 25). The ticker ends a boost whose time is up (the community is
+  told `scRecOver_<id>`, the registry is saved at once so a load doesn't tell it again, morale is recomputed) and drops one
+  ending more than 25 h ahead (a clock set back; round FT2: gone, the real clock never goes back). The window's morale panel
+  shows the part (`BuildMoraleParts`, a trophy) like the Lounge and the Latrines; the breakdown names the activities running
+  in brackets and leaves the brackets out when it names none (a client's copy of the boosts can lag the server's part). A
+  boost still running at the day rollover counts in that rollover's morale reading: that is intended (an evening's game night
+  counts toward that night's morale).
 - **Save keys** (`[community]`, `ScRegistry` parse and write; written for clients too): `recboost=id:amount:until,...` (only
-  boosts not over yet) and `recday=id:day,...`; unknown ids and malformed entries are skipped. A KS1 build drops both and
-  the two new kinds' pieces and keeps the rest.
+  boosts not over yet; round FT2: `id:amount:Ns`, the real seconds left) and `recday=id:day,...`; unknown ids and malformed
+  entries are skipped. A KS1 build drops both and the two new kinds' pieces and keeps the rest.
 - **Console:** `sc recreation [<game|pool|cards> <on|off>]` (`on`: free of every rule, the winner too, marks today; `off`:
   ends it and clears today's stamp); `sc facility` has `ScRecreation.ConsoleLine` under the recreation facility.
 - **The console block** (`scGameConsole`): `Extends decoEntityMetalMaster` like vanilla's desktop PC, `Model
@@ -6924,7 +6924,8 @@ save key, `train=` (member).
   `Day`/`Count`, which outlive the session. `ScTraining.Busy(m)` (a session runs) and `BusyBody(npc)` are the only tests the
   gates use. Saved and snapshotted as `train=`:
   `gym:day:count:piece:trains:x,y,z:start:length:done:work`, `range:day:count:x,y,z:rounds:handed:fired:ammo:each:level:hits:shots:strings:start`
-  or `none:day:count` (`trains` 1 Fighting, 2 Cardio, 3 both; `start`/`length`/`done` world ticks; `work` = XP x ticks;
+  or `none:day:count` (`trains` 1 Fighting, 2 Cardio, 3 both; `start`/`length`/`done` world ticks; `work` = XP x ticks
+  - round FT2: `elapsed`/`length`/`done` real ms written with an `ms` after them, `work` = XP x ms;
   `each` the round's price in thousandths of a point). The parser reads forward: a kind or a field it cannot read keeps only
   the day and the count (no session), and fields past the ones it knows are ignored. An older build drops the key and the
   member is free; a range credit already taken from the stockpile then stays spent.
@@ -6954,7 +6955,8 @@ save key, `train=` (member).
   only what `CanLearn` and a free piece allow) and `PickWith` (called with the choice id); the window shows the choices in
   the action buttons' places (the `facdo1-3` labels) and sends the id as `facility.do`'s third string ("" when there was no
   step: the first choice is taken).
-- **The gym session:** `Length` = `GymSessionMinutes` in world ticks at the day length (`SessionTicks`). The 1 Hz tick
+- **The gym session:** `Length` = `GymSessionMinutes` in world ticks at the day length (`SessionTicks`; round FT2: real ms of
+  play, `SessionMs`, on the community's real clock - see Facility actions and boosts in real time). The 1 Hz tick
   (`ScTicker` -> `ScTraining.Tick`, each member in her own try, so one bad session cannot stop the others) accrues
   (`Accrue`, at most `StepSeconds` a tick) only while the task's `AtPiece` mark is fresh (`AtPieceSeconds`) and nothing
   pauses her (`Paused`: a base attack, a fight on her, an enemy near); `Work` += the level's `GymSessionXp` x ticks. Paid on
@@ -6965,7 +6967,8 @@ save key, `train=` (member).
   `GymPieces` lists the gym's pieces inside `FacState.Box` (merged build, f401310e: round BX1's area, set by hand or the
   default square around the anchor), as `ScRangePractice.Targets` does for the targets: a piece outside an area set by hand
   is never offered, and an area shrunk past her piece ends her session as "gone" (paid).
-  `ShiftPaused` moves the clocks on by a paused community's gap in multiplayer.
+  `ShiftPaused` moved the clocks on by a paused community's gap in multiplayer (round FT2: gone - an offline community's real
+  clock stands still, so there is no gap to shift).
 - **The gym's task** (`UAITaskGymSessionSC`, SCResident's `ScGymSession`, weight 3.772: over `ScRangePractice` 3.77, under
   `ScRounds` 3.776, `ScPatient` 3.78, RoutineWalk 3.8 and every fight, flee, travel and leash action; `EnemyNotNear` 15,
   `NoActiveChat` where 0-XNPCCore is present): `GymStand` picks a standable cell beside her piece (the nearest side;
@@ -7045,16 +7048,16 @@ collection), `ScTraining.cs` (the timed session), `ScConfigAssign.cs` (five sett
   bolts are plain, flaming and exploding ones are not; the rocket launcher and the nailgun are neither. `ScTraining.KindFor`
   picks firearm, bow or none (`Kinds`: firearm first). `RangePick` hands a bow to `BowPick`; none is refused (`scTrainBow`,
   now "holds a launcher"). Automatic bouts stay firearms only (`PracticeWeapon(null, ...)` is `Firearm`).
-- **The session** is timed, not counted: `BowPick` takes `RangeBowBundles` whole bundles at once into `Paid` points (booked in
-  `AmmoOpened` like a firearm's), `Length` = `SessionTicks(RangeBowSessionMinutes)`, `Rounds` 0, `Weapon` "bow". `TickBow`
-  accrues the string's ticks into `Pending` (memory only; `Accrue`, the gym's clock) only while a string of hers is live and
-  she isn't `Paused`, and `OnStringEnd` books them through `BookBowString` by the arrows the string fired
-  (`BowStringTime(Pending, shots, StringRounds)`: none for no arrow, all of it for a full string, the share otherwise), so a
-  string that fires nothing trains nothing and the stall rule (no string fired for too long) still ends a session of them.
-  It ends `done` at `Length`. The ends are AS1's (the range gone, 7 stars, the stall, a weapon that is no longer a bow, the
-  ammo changed, the common ends), plus `ammo` when the session can hand out no more (`BowCredit` 0) and she has none.
-  `HasCredit` is `BowCredit > 0` for a bow session, so `ScAmmo.Resupply` skips her while the session can still hand out
-  arrows. `BowPick` refuses a bow whose ammo can't be resolved with its own `scTrainBowNoAmmo`.
+- **The session** is timed, not counted: `BowPick` takes `RangeBowBundles` whole bundles at once into `Paid` points (booked
+  in `AmmoOpened` like a firearm's), `Length` = `SessionTicks(RangeBowSessionMinutes)` (round FT2: `SessionMs`, real ms),
+  `Rounds` 0, `Weapon` "bow". `TickBow` accrues the string's ticks into `Pending` (memory only; `Accrue`, the gym's clock)
+  only while a string of hers is live and she isn't `Paused`, and `OnStringEnd` books them through `BookBowString` by the
+  arrows the string fired (`BowStringTime(Pending, shots, StringRounds)`: none for no arrow, all of it for a full string, the
+  share otherwise), so a string that fires nothing trains nothing and the stall rule (no string fired for too long) still
+  ends a session of them. It ends `done` at `Length`. The ends are AS1's (the range gone, 7 stars, the stall, a weapon that
+  is no longer a bow, the ammo changed, the common ends), plus `ammo` when the session can hand out no more (`BowCredit` 0)
+  and she has none. `HasCredit` is `BowCredit > 0` for a bow session, so `ScAmmo.Resupply` skips her while the session can
+  still hand out arrows. `BowPick` refuses a bow whose ammo can't be resolved with its own `scTrainBowNoAmmo`.
 - **The arrows** come from the session: before each string `BowGive(StringRounds, have, Owed)` = what she is owed, or the top-up
   to a string (10) if more, through `GiveRounds` (`ScAmmo.AddRounds`, `Handed`, `Owed` paid down, `ScAmmo.Record`, saved).
   `OnStringEnd` owes her `Lost(shots, Collected)`. While danger pauses her, `BowDangerHandOut` gives `XnpcResupplyArrows` (or
@@ -7335,21 +7338,22 @@ save key.
   Control's job order) and every AI free test (small talk, the campfire, bouts, the infirmary, the night's lease,
   investigations) treat the cleaner as a trainee. The gates take her own words from `BusyKeyOf(m)` (`scLatBusy`, "They're
   cleaning the latrines - stop them with Assign on the Latrines row first."; a trainee's `scTrainBusy` otherwise),
-  `BusySayKeyOf(m)` (`scLatBusySay` / `scTrainBusySay`, Voice Control's job order) and `BusyWhat(m)` (the log's and the
-  talk hold's reason). `train=`: `latrine:day:count:piece:x,y,z:start:length:done:water[:back]` (`piece` `potty` or `home`;
-  the ticks as the gym's; `water` what was spent; `back` a punching bag's give-back still due, as on `none:`). An older build
-  reads `latrine` as a kind it does not know and keeps the day and count only: the member is free and the Water stays spent.
-  The day and count (the training cap's) are kept as they were: cleaning never counts toward `TrainSessionsPerDay`.
-- **The Assign** (`ScFacilityTabRows.AddLatrine`; the action id stays `scUiFacLatCleanDo`, "Clean the latrines"): a pick of
-  a member (no second step), `PickHint` `scUiFacPickLatClean`, `PickState` 0 for the one cleaning. `WhyNotAssign` (asked on
-  the client too: it reads only the registry's copy and `Now()`'s mirrored figures, never `facpieces=`) is null while
-  someone cleans (so the pick can stop her), else `WhyNotClean` - not dirty yet, never dirty, no latrine, short of Water:
-  the button stays dim with the reason. `AssignCleaner` -> `ScLatrine.JobPick` (server; `scHostOnly` elsewhere): the one
-  cleaning -> `ScTraining.Stop` (nothing back: `scLatStopped`); a trainee -> `scTrainBusy`; one cleaner at a time
-  (`scLatOneCleaner`); then `WhyNotClean` again and `WhyNotCleaner` (`WhyNotMember(m, npc, false, out key)`: the AS1
-  refusals without the daily cap, its hurt or sick line swapped for the cleaner's own `scLatHurt` - round FX10: by the
-  refusal's key, `ScTraining.HurtKey`, no longer by comparing localized lines), then the spot. The session is made in
-  full first (`Length` = `SessionTicks(LatrineCleanMinutes)`, the reply's text) and set on her; only then does the Water
+  `BusySayKeyOf(m)` (`scLatBusySay` / `scTrainBusySay`, Voice Control's job order) and `BusyWhat(m)` (the log's and the talk
+  hold's reason). `train=`: `latrine:day:count:piece:x,y,z:start:length:done:water[:back]` (`piece` `potty` or `home`; the
+  ticks as the gym's - round FT2: `elapsed` for `start`, real ms with an `ms` after them; `water` what was spent; `back` a
+  punching bag's give-back still due, as on `none:`). An older build reads `latrine` as a kind it does not know and keeps the
+  day and count only: the member is free and the Water stays spent. The day and count (the training cap's) are kept as they
+  were: cleaning never counts toward `TrainSessionsPerDay`.
+- **The Assign** (`ScFacilityTabRows.AddLatrine`; the action id stays `scUiFacLatCleanDo`, "Clean the latrines"): a pick of a
+  member (no second step), `PickHint` `scUiFacPickLatClean`, `PickState` 0 for the one cleaning. `WhyNotAssign` (asked on the
+  client too: it reads only the registry's copy and `Now()`'s mirrored figures, never `facpieces=`) is null while someone
+  cleans (so the pick can stop her), else `WhyNotClean` - not dirty yet, never dirty, no latrine, short of Water: the button
+  stays dim with the reason. `AssignCleaner` -> `ScLatrine.JobPick` (server; `scHostOnly` elsewhere): the one cleaning ->
+  `ScTraining.Stop` (nothing back: `scLatStopped`); a trainee -> `scTrainBusy`; one cleaner at a time (`scLatOneCleaner`);
+  then `WhyNotClean` again and `WhyNotCleaner` (`WhyNotMember(m, npc, false, out key)`: the AS1 refusals without the daily
+  cap, its hurt or sick line swapped for the cleaner's own `scLatHurt` - round FX10: by the refusal's key,
+  `ScTraining.HurtKey`, no longer by comparing localized lines), then the spot. The session is made in full first (`Length` =
+  `SessionTicks(LatrineCleanMinutes)`, round FT2: `SessionMs`; the reply's text) and set on her; only then does the Water
   (`LatrineCleanWater` x latrines) leave the stockpile, a talk hold is let go (`ScWork.EndFor`) and the registry is saved. A
   throw anywhere in that puts her old session back and the Water too (`scInternal`). The reply, `scLatStarted`
   (`scLatStartedOne` for 1 minute), goes to the player who pressed, as the pick's message (the server formats it); the
@@ -7373,21 +7377,23 @@ save key.
   the job (`ScTraining.Finish`'s `ScRoute.Forget(m.Id)`), the task's stop and the despawn (`ScLooks.Forget`, round FX10:
   `ScRoute.ForgetBody`).
 - **The tick** (`TickJob`, from `ScTraining.Tick` after the common ends - away from home, hurt, sick, down): no latrine left
-  ends it (`gone`); the time accrues (`Accrue`, no pay) only while the task's `AtPiece` mark is fresh and `Paused` is false (a
-  base attack, a fight on her, an enemy near); done at `Length`; not done within `GymDeadlineFactor` (2) x `Length` of world
-  time ends it (`time`). Saved each minute cleaned, so the clients' status follows.
-  **Her body unloaded** (review fix): with no body (`ScCommunity.FindNpc` null: every player far away, or the server running
-  on without them) the time accrues as if she kept cleaning, paused only by a base attack (`Paused(null)`), so the job can
-  finish while you're away (only an attack's pause can bring the deadline near). A dead body still in the world is not an
-  unloaded one (no time; `OnGone` ends the job: `left`). Over a reload or a rejoin nothing counts twice and at most a second
-  or two goes uncounted: `Done` is saved with the world's time (each minute and at the world's shutdown, `FlushAndReset`),
-  `LastTick` is not saved, and `Accrue`'s first tick after a load only syncs it (the world's time from the last tick before
-  the shutdown to the first after the load is what goes uncounted). A crash loses what was cleaned since the last minute's
-  save. On a dedicated server a player's leaving or rejoining changes nothing: the server keeps the clock. `sc facility`
-  counts the ticks with her body unloaded.
-  `FinishJob` (from `ScTraining.Finish`): done resets the clock to today (`LatrineCleanDay`; `KeepClock`, morale recomputed)
-  and tells `scLatJobDone`; any other end gives nothing back and tells `scLatJobEnded` with the reason (`WhyLoc`:
-  `scLatWhy_gone`, `scLatWhy_reach`, else the training's `scTrainWhy_*`).
+  ends it (`gone`); the time accrues (`Accrue`, no pay) only while the task's `AtPiece` mark is fresh and `Paused` is false
+  (a base attack, a fight on her, an enemy near); done at `Length`; not done within `GymDeadlineFactor` (2) x `Length` of
+  world time ends it (`time`; round FT2: of real time of play, `Elapsed`, `PastDeadline`). Saved each minute cleaned, so the
+  clients' status follows. **Her body unloaded** (review fix): with no body (`ScCommunity.FindNpc` null: every player far
+  away, or the server running on without them) the time accrues as if she kept cleaning, paused only by a base attack
+  (`Paused(null)`), so the job can finish while you're away (only an attack's pause can bring the deadline near). A dead body
+  still in the world is not an unloaded one (no time; `OnGone` ends the job: `left`). Over a reload or a rejoin nothing
+  counts twice and at most a second or two goes uncounted: `Done` is saved with the world's time (each minute and at the
+  world's shutdown, `FlushAndReset`), `LastTick` is not saved, and `Accrue`'s first tick after a load only syncs it (the
+  world's time from the last tick before the shutdown to the first after the load is what goes uncounted). A crash loses what
+  was cleaned since the last minute's save. On a dedicated server a player's leaving or rejoining changes nothing: the server
+  keeps the clock. `sc facility` counts the ticks with her body unloaded. Round FT2: `Done` and `Elapsed` are real ms, saved
+  each minute of either (`SaveDue`) and at shutdown; `LastTick` is gone - the community's real clock counts nothing on its
+  first step after a load and at most 5 s on the first after its players come back. `FinishJob` (from `ScTraining.Finish`):
+  done resets the clock to today (`LatrineCleanDay`; `KeepClock`, morale recomputed) and tells `scLatJobDone`; any other end
+  gives nothing back and tells `scLatJobEnded` with the reason (`WhyLoc`: `scLatWhy_gone`, `scLatWhy_reach`, else the
+  training's `scTrainWhy_*`).
 - **The task** (`UAITaskLatrineCleanSC`, SCResident's `ScLatrineClean`, weight 3.771: just under the gym's 3.772;
   `ScIsResident`, `ScLatrineCleaning`, `EnemyNotNear` 15, `NoActiveChat` where 0-XNPCCore is present): the gym task's walk
   without its settle step; at the spot it stops her `moveHelper`, faces the potty or the claim and marks `AtPiece`, then
@@ -8153,6 +8159,94 @@ The four labels are in ModApi's expected list (279 targets with them).
   `DoneRooms`; `Start` reuses a run left in `s_runs` with the same POI).
 - **Never patch the call sites by local index.** The swaps are by `MethodInfo`; a 0-XNPCCore update that moves a call is
   fine, one that adds or removes one turns Route A off with one error in the log instead of a silent misfire.
+
+## Facility actions and boosts in real time (round FT2)
+
+Round FT2 (2026-12-04; the user's rule: "Any facility action that affects morale/stats will always last in real time").
+`ScRecreation.cs` (`ScRealClock`, the boosts' countdown, the old-save conversion, the console), `ScConfigRecreation.cs`,
+`ScHidden.cs` (real-time mood terms), `ScTraining.cs` and `ScLatrine.cs` (the sessions), `ScMirror.cs` (`recleft=`),
+`ScModels.cs`, `ScTicker.cs`, `ModApi.cs`. **Protocol 21** (`ScNet.Protocol`, was 20). No new Harmony target (285).
+
+- **The rule, and why:** what a player starts at a facility and what it gives - an activity's morale boost, the pool winner's
+  mood, a gym session, a bow session, a latrine job - lasts in **real time of play**. What the facilities do on a schedule
+  stays on **game days**: the once-a-game-day gates (`recday=`, `TrainSessionsPerDay`, the latrine's day stamp), the latrines'
+  dirt (`LatrineDirtyDays`) and sickness rolls, Dry out's days, the watch's fatigue, sparring day, the daily XP. A boost or a
+  session is something the player starts and waits on, so its length should not depend on the day-length setting (LG1's
+  1-hour game night was 2.5 real minutes at a 60-minute day and 3.75 at a 90-minute one) or jump with the world's clock (an
+  admin's time change; a multiplayer community's offline gap, which `ShiftPaused` patched over). A schedule is the
+  calendar's: it follows days and nights. The round of drinks and the lounge's activities (`ScDrinks`, `ScActivities`)
+  already ran this way ("for an hour of play"); FT2 brings recreation and the sessions to the same clock.
+- **The clock** (`ScRealClock`, in `ScRecreation.cs`): `Step(Time.unscaledTime, GamePaused())` - nothing the first step (a
+  load, a new community), nothing while paused (`GamePaused`: no `GameManager` or `IsPaused`, the single-player pause menu;
+  the clock's last time still moves on), nothing when the time went back, at most `MaxStep` (5 s) a step: `ScActivities.Tick`'s
+  rule. One clock per community (`ScHomeState<T>`: `ScRecreation`'s `TickState.Clock`, `ScTraining`'s `clocks`). The ticker
+  paces itself with `Time.unscaledTime`, so it keeps ticking in the pause menu (the clock counts nothing there); a
+  community with none of its players online is not ticked, so its clocks stand still and the first step after it comes
+  back counts at most 5 s. `ScTicker.PauseShift` no longer calls `ScTraining.ShiftPaused` (removed): there is no gap to
+  shift. `ScRecreation.Reset` (from `InitMod`'s world-start reset, after `ScActivities.Reset`) and `ScTraining.Reset` start the
+  clocks again.
+- **The boosts:** `RecBoost` is `Amount`, `Left` (real seconds), `OldUntil` (an LG1 save's world time, see below) and `On`.
+  `Start` sets `Left` = `Minutes(id)` x 60 (`GameNightMinutes`, `PoolMinutes`, `CardNightMinutes`: 1 to 1440, 60 each) and
+  logs "for 60 real minute(s)". `Tick` (server, per community) counts every boost down by the step (`CountDown`); one at 0 ends
+  (`scRecOver_<id>`, the log's "recreation: <id> is over (its 60 real minute(s) ran out)", saved at once, morale
+  recomputed). While a boost or a real-time mood term runs the registry is saved every `SaveEverySeconds` (60), and the
+  quit's save writes them too, as `drinks=`: a crash costs at most a minute. The world-time test and the 25-hour drop
+  (`MaxAhead`) are gone.
+- **The pool winner's mood** is a real-time mood term: `MoodMod.Left` (real seconds; `Real` = `Left > 0`, `Until` 0).
+  `ScHidden.AddMoodModReal(m, "pool", "", PoolWinnerMood, PoolMinutes x 60)` replaces a term of the same why and trait (a
+  day-bound one too); `AddMoodMod` now matches only day-bound terms. `ScRecreation.Tick` counts every member's real terms
+  down on the same clock (`CountDownMoods` -> `ScHidden.CountDownReal`), so the mood ends with the boost (same length,
+  started together). `PruneMoodMods` drops only day-bound terms past their day.
+- **The sessions** (gym, bow, latrine; the range's stall check): `Session.Elapsed`, `Length` and `Done` (and `Work` = XP x
+  ms) are real ms of play. `Length` = `SessionMs(minutes)`. `ScTraining.Tick` takes the community's step first (`StepMs`) and
+  `Accrue(s, StepMs, working, xp)` adds it to `Elapsed` always and to `Done` and `Work` while she works (at most to `Length`).
+  A gym session's or a latrine job's `Elapsed` is its deadline's clock: `PastDeadline` = `Elapsed` > `GymDeadlineFactor` x
+  `Length` (it was world time since `Start`). A range session's `Elapsed` is the time since her last string (the pick and
+  `OnStringEnd` with a shot fired reset it): `Stalled(s, SessionMs(...))` with `GymSessionMinutes` for a firearm one (it has
+  no length of its own) and `RangeBowSessionMinutes` for a bow one (**fix**: `TickBow` read `GymSessionMinutes`; the same at
+  the defaults, 15 and 15). Danger (`Paused`: a base attack, a fight, an enemy near) holds only `Done`: the deadline's and
+  the stall's clocks run on through it, as they did in world time (FT1's notes had `Paused` moving the deadline; it never
+  did - only `ShiftPaused`, an offline multiplayer community's gap, moved `Start`). `SaveDue` saves each minute of `Done`
+  while it grows, else each minute of `Elapsed` (a reload keeps the deadline's clock), and the quit's save writes the
+  session too. The range's practice bouts (`ScRangePractice`, `Time.time`) are unchanged: `Time.time` stops in single
+  player's pause, and a bout lives only while she is loaded.
+- **Save keys and clients:** `recboost=id:amount:Ns,...` (an `s` after the real seconds left; `[community]`, written for clients
+  too); `moodmods=` writes a real term as `why:trait:amount:Ns` (a day-bound one as before); `train=`'s time fields are real ms
+  with an `ms` after them (`gym:...:elapsed:length:done:work`, the range's field 13 and a bow session's 15-16,
+  `latrine:...:elapsed:length:done:water`). A client gets the snapshot with each save and, every 2 s, the derived
+  `recleft=id:Ns,...` (`ScMirror.BuildDerivedIn`, the `drinks=` pattern), which `Overlay` puts on its copy
+  (`ScRecreation.OverlayLeft`): the tab's minutes left follow the server's within 2 s, with no countdown of the client's own.
+  A session's minutes left and a mood term's time follow the snapshot (each minute).
+- **Older saves:** an LG1 `recboost=id:amount:until` (no `s`) is kept as `OldUntil` (the registry loads at
+  `PersistentPlayerList.ReadXML`, before the world exists) and converted by the first tick, once the world's time is known:
+  (until - now) x day minutes x 60 / 24000 real seconds, at most the activity's `Minutes` x 60, dropped when already past; one
+  log line for all. An LG1 pool winner's day-bound term stays until its day ends. A `train=` in world ticks (bare numbers) is
+  converted as it is read (`ParseInto`, one log line a member): `TicksToMs` (ticks x day minutes x 2.5 ms), `Work` by the same
+  factor (the XP stays), and since a world tick cannot be placed on the real clock, `Elapsed` = `Done` for a gym session or a
+  latrine job and 0 for a range one. **An FT2 save on an older build:** its `train=` time fields fail that build's parse
+  (day and count only: the member is free, the Water or the bundles stay spent), and `recboost=` and `moodmods=` entries in
+  seconds are skipped as malformed.
+- **The day length:** `ScTraining.DayMinutes()` reads `GameStats.GetInt(EnumGameStats.DayNightLength)`, the running world's
+  (in 3.4 `StartAsServer` sets it from the sandbox options, `UpdateInGameValuesWithSandboxOptions`, before the registry
+  loads; `GamePrefs.DayNightLength`, which it read before, can differ), 60 when it cannot be read. Only the two old-save
+  conversions use it now (`ScRecreation.ConvertOld`, `ScTraining.ParseInto`).
+- **Config:** `GameNightMinutes`, `PoolMinutes`, `CardNightMinutes` (1 to 1440, 60). `GameNightHours`, `PoolHours` and
+  `CardNightHours` are retired: a config that still sets one gets a warning naming the new key and its value
+  (`RetiredRecreationLine`), and the old value is ignored. Not converted on purpose: a game hour is 2.5 real minutes at the
+  default day, so an old "1 hour" would quietly become a 2.5-minute boost, and reading the number as minutes would be a
+  guess.
+- **Protocol 21:** `recboost=`, `moodmods=` and `train=` values changed and `recleft=` is new; a protocol 20 client would read a
+  running boost as none and a session's progress as world ticks.
+- **Console:** `sc recreation` (and `sc facility`'s recreation line) shows each running boost's "m:ss of 60 real minute(s)
+  left", an older save's boost still to convert, the clock (paused or running) and the members' real-time mood terms; `sc
+  facility train` shows a session's ms, its deadline's seconds (gym, latrine) or the seconds since her last string (range)
+  and a bow string's pending ms.
+- **Checks** (offline harness `ft2h`): the clock (first step, pause, backwards, the 5 s clamp, offline), a countdown with a
+  pause and a save and load, the keys and their round trips (`recboost=`, `recleft=`, `moodmods=`, `train=`), the old-save
+  conversions, the sessions' accrual, deadline and stall (the bow fix), a 15-minute gym session and a 5-minute latrine job
+  in simulated real seconds with a pause, a 7.5-minute pause menu inside a latrine job and a 61-minute one inside a bow
+  session (neither the session's time nor its deadline or stall clock moves), the defaults in code against `blocks.xml`, the
+  retired keys' warning, the wiring in the built DLL's IL, every target resolving and the protocol.
 
 ## How it hangs together (for modders)
 
