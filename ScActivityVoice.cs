@@ -15,8 +15,9 @@ namespace SurvivorCommunity
     ///  - range (an assigned session, firearm or bow): start (at her spot for the session's first string), good / ok / bad (as
     ///    she reacts at the target after a string, by the emote's band), reload (a firearm reloaded during a string), arrows
     ///    (gathering them at the target), end;
-    ///  - latrine: start (as she takes the job on: ScLatrine.VoiceStart), during (now and then while she cleans), end - round
-    ///    INT10 wired round LT1's latrine job to them (ScLatrine's voice hooks and its job tick, VoiceTick).
+    ///  - latrine: start (the first tick she works at her latrine - round FX10: her arrival, as the gym's, not the Assign:
+    ///    ScLatrine.VoiceStart from VoiceTick), during (now and then while she cleans), end - round INT10 wired round LT1's
+    ///    latrine job to them (ScLatrine's voice hooks and its job tick, VoiceTick).
     /// The end line comes when the session ends done, stopped by a player, or with nothing left to learn (EndSays) - never when
     /// she is hurt, sick, down, away, or the facility, her gun or her ammo went.
     /// Pacing, per member: her "now and then" lines (during, the reactions) only ActivityVoiceGapSeconds after her last activity

@@ -31,7 +31,8 @@ namespace SurvivorCommunity
     ///    its length). An early end - stopped, or any other - gives nothing back. VoiceStart, VoiceDuring and VoiceEnd are the
     ///    voice hooks: round INT10 fills them with round VO13's latrine lines (ScActivityVoice), and TickJob ticks those lines
     ///    each second while her body is loaded. Review fix: while her body is unloaded the time runs on as if she kept
-    ///    cleaning (TickJob), so the job can finish while the players are away.
+    ///    cleaning (TickJob), so the job can finish while the players are away. Round FX10 (review): her start line at her
+    ///    arrival (the first tick she works at her spot), as the gym's, not at the Assign.
     /// FA2's sickness reads the same figures. A client reads the server's (faclv='s extras: Extras).
     /// </summary>
     public static class ScLatrine
@@ -432,7 +433,7 @@ namespace SurvivorCommunity
                     Water = cost,
                 };
                 ScTraining.ClearMemory(s);
-                s.ClipTurn = 0;                             // her first clip is the start's, not one "during"
+                s.ClipTurn = 0;                             // her first clip is her arrival's (the start line's), not one "during"
                 string started = minutes == 1 ? "scLatStartedOne" : "scLatStarted";
                 string text = string.Format(Localization.Get(started), m.Name, minutes, cost);
                 m.Train = s;
@@ -462,14 +463,7 @@ namespace SurvivorCommunity
                 message = Localization.Get("scInternal");
                 return false;
             }
-            try
-            {
-                VoiceStart(m, npc, false);
-            }
-            catch (Exception e)
-            {
-                ScLog.Once("latrine-voice-start", e);
-            }
+            // round FX10 (review): no start line here - she is wherever she was at the Assign; it comes at her arrival (VoiceTick)
             return true;
         }
 
@@ -536,8 +530,10 @@ namespace SurvivorCommunity
             bool working = unloaded ? !ScTraining.Paused(null) : npc != null && Time.time <= s.AtUntil && !ScTraining.Paused(npc);
             if (unloaded) unloadedTicks++;
             // round INT10: her latrine lines each second while her body is loaded (VoiceTick) - a line that waits is tried again,
-            // and her during lines come whether or not a clip plays
-            if (npc != null) VoiceTick(m, npc, working);
+            // and her during lines come whether or not a clip plays. Round FX10 (review): resumed - the job was worked before
+            // (Done, saved), so the first tick she works at her spot with nothing done yet is her arrival: her start line, as
+            // the gym's
+            if (npc != null) VoiceTick(m, npc, working, s.Done > 0);
             int dayLen = ScTraining.DayMinutes();
             ulong before = s.Done;
             ScTraining.Accrue(s, wt, working, 0, ScTraining.StepCap(dayLen));
@@ -648,7 +644,9 @@ namespace SurvivorCommunity
             string why;
             if (ScOwnClips.Play(self, name, out secs, out why))
             {
-                bool first = s.ClipTurn == 0, resumed = s.Resumed;
+                // round FX10 (review): resumed only for a job worked before the reload (Done) - one not yet reached says its
+                // start line at her arrival, as a new one does
+                bool first = s.ClipTurn == 0, resumed = s.Resumed && s.Done > 0;
                 clipsPlayed++;
                 s.ClipTurn = next + 1;
                 s.ClipName = name;
@@ -697,9 +695,13 @@ namespace SurvivorCommunity
         // the bundle or while a danger pauses her) would leave a start line that could not be said at once untried until it is
         // dropped (it waits 20 s) and no during line without clips, so TickJob also ticks them each second (VoiceTick: working
         // while she is at her spot and nothing pauses her). The pacing is ScActivityVoice's own, by game time: a few lines a job.
+        // Round FX10 (review): VoiceStart comes from VoiceTick at her arrival (the gym's rule), no longer from JobPick - the
+        // Assign happens wherever she is. A job that ends before she arrives says neither a start nor an end line
+        // (SessionEnded: an end line only for a session that started).
 
-        /// <summary>Round LT1: she accepted the job (JobPick; her body loaded; resumed false - the job is new). Round INT10: her
-        /// start line, as she takes it on.</summary>
+        /// <summary>Round LT1: she accepted the job. Round INT10: her start line. Round FX10 (review): at her arrival - the first
+        /// tick she works at her spot on a job with nothing done yet (VoiceTick, from TickJob; resumed false), as the gym's start
+        /// line; never at the Assign (JobPick), which happens wherever she is.</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static void VoiceStart(Member m, EntityAlive npc, bool resumed)
         {
@@ -729,15 +731,17 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round INT10: TickJob's tick of her latrine lines (her body loaded): a line that waits (the start line she could not say
-        /// at once) is tried again, a during line rolls when due while she works (at her spot, not paused). resumed is always
-        /// true here: her start line comes only from VoiceStart (the Assign), never from the tick - a state made again after a
-        /// reload or a long unload does not say it.
+        /// at once) is tried again, a during line rolls when due while she works (at her spot, not paused). Round FX10 (review):
+        /// resumed - the job was worked before (TickJob: Done above 0, saved); working on a job not worked yet is her arrival,
+        /// so VoiceStart says her start line then. A state made again after a reload or a long unload of a job worked before does
+        /// not say it (resumed), nor one the same day (ScActivityVoice's startedOf).
         /// </summary>
-        internal static void VoiceTick(Member m, EntityAlive npc, bool working)
+        internal static void VoiceTick(Member m, EntityAlive npc, bool working, bool resumed)
         {
             try
             {
-                ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Latrine, working, true);
+                if (working && !resumed) VoiceStart(m, npc, false);
+                else ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Latrine, working, resumed);
             }
             catch (Exception e)
             {

@@ -7389,16 +7389,19 @@ save key.
 - **Her hands:** vanilla 3.4 has no mop, broom or bucket item or prop, so she cleans with empty hands: each clip asks
   0-XNPCCore to stow what she holds for it (`PendingClipEmptyHand`), and 0-XNPCCore gives it back when the clip ends.
 - **The voice hooks** (filled with round VO13's latrine lines at the merge, round INT10): `ScLatrine.VoiceStart(m, npc,
-  resumed)` once in `JobPick` (after the job really started; `resumed` false), `VoiceDuring(m, npc, clip, resumed)` once
-  per clip after the first (after the clip's state is set), `VoiceEnd(m, npc, why)` once in `FinishJob`. Public, static,
-  `NoInlining`, server side; each call sits in a try of its own (`ScLog.Once`), so a throw in a line never stops the
-  job. `VoiceStart` and `VoiceDuring` -> `ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Latrine, working: true,
-  resumed)`, so her start line comes as she takes the job on (wherever she is), `VoiceEnd` -> `SessionEnded(m.Id,
-  ScActivityVoice.Latrine, why)`. **The pacing** (INT10): a tick only at the clips (one every 4 to 13 s, none without
+  resumed)` at her arrival (round FX10, below), `VoiceDuring(m, npc, clip, resumed)` once per clip after the first
+  (after the clip's state is set), `VoiceEnd(m, npc, why)` once in `FinishJob`. Public, static, `NoInlining`, server
+  side; each call sits in a try of its own (`ScLog.Once`), so a throw in a line never stops the job. `VoiceStart` and
+  `VoiceDuring` -> `ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Latrine, working: true, resumed)`, `VoiceEnd` ->
+  `SessionEnded(m.Id, ScActivityVoice.Latrine, why)`. **Her start line at her arrival** (round FX10, review): INT10 said
+  it from `JobPick`, at the Assign, wherever she stood; now it comes as the gym's does - the first tick she works at her
+  spot (`TickJob` -> `VoiceTick(m, npc, working, resumed: s.Done > 0)`, which calls `VoiceStart` when `working` and not
+  `resumed`). `Done` is saved, so a job worked before a reload says no start line again; `startedOf` keeps one from
+  coming twice the same day. A job that ends before she arrives says neither line (`SessionEnded` plays an end line only
+  for a session that started). **The pacing** (INT10): a tick only at the clips (one every 4 to 13 s, none without
   the bundle or while a danger pauses her) would leave a start line she could not say at once untried until it is
   dropped (a line waits 20 s, `PendingFor`) and give no during line without clips, so `TickJob` also ticks each second
-  while her body is loaded (`VoiceTick`: working at her spot and not paused; `resumed` always true, so the tick never
-  says a start line - a state made again after a reload or a long unload stays quiet). ScActivityVoice paces by game
+  while her body is loaded (`VoiceTick`: working at her spot and not paused). ScActivityVoice paces by game
   time, so the extra ticks add no lines: about one now-and-then line per `ActivityVoiceGapSeconds` at
   `ActivityVoiceChance`. **Every end reaches `SessionEnded`:** all of them go through `ScTraining.Finish` -> `FinishJob`
   (done, time, gone and reach from `TickJob`; hurt, sick, down and away from the tick's common ends; stopped from
@@ -7408,8 +7411,9 @@ save key.
   body"). `why` is `FinishJob`'s: `done` when she finished, `stopped` or `stopped by <player>` when a player stopped her
   (the pick, the console), else the end's word first (`gone`, `reach`, `time`, `hurt`, `sick`, `down`, `away from home`,
   `left: ...`), which VO13 plays no end line for. `resumed`: the job came from the save (`Session.Resumed`, set by
-  `Parse`, memory only), so the first clip after a reload mid-job is a `VoiceDuring(resumed: true)` and no start line
-  plays again.
+  `Parse`, memory only) and was worked before it (round FX10: `Done` above 0), so the first clip after a reload mid-job
+  is a `VoiceDuring(resumed: true)` and no start line plays again; a job saved before she arrived says its start line
+  at her arrival, as a new one.
 - **SC's own clips** (`ScOwnClips`): 0-XNPCCore's listed clips can't carry them (its clip list is read from its own folder,
   the bundle has to sit in its own Resources, and its clip message names a listed clip). So SC loads them from
   `Resources/SCDailyLife.unity3d` (`DataLoader.LoadAsset`, cached; a missing clip is warned once) and plays them through

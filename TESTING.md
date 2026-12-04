@@ -146,6 +146,25 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round FX10 (2026-12-03): review fixes
+
+Why: the findings of three code reviews of the merged rev 10 build (INT10's wiring, PF1's and LT1's and GE1's re-checks)
+and one of the lead's own. **The latrine start line** (A) comes at her arrival, as the gym's does: the first second she
+works at her spot (`ScLatrine.TickJob` -> `VoiceTick` -> `VoiceStart`), no longer at the Assign, which happens wherever
+she stands. A job worked before a reload says none again (its `Done` is saved); a job that ends before she arrives says
+neither a start nor an end line.
+
+**Single player** (INT10's latrine setup below: a home, 4 or more residents, a porta potty, 10 Water, `sc facility
+latrine dirty`; for a quicker test `ActivityVoiceGapSeconds` 20, `ActivityVoiceChance` 1 and `LatrineCleanMinutes` 3)
+- [ ] **Start line at her arrival:** stand within 15 m of a resident who is 20 m or more from the porta potty and assign
+      her with Clean the latrines: no line at the Assign; walk along with her, and her start line comes once she stands
+      at the potty and starts cleaning (the log: `activity voice (round vo13): <name> (<id>) cleaning the latrines,
+      start: activity.latrine.start.N`, after the `latrine: <name> cleans the ...` line by her walk's length).
+- [ ] **Stopped on the way:** assign her again (`sc facility latrine dirty`, Water) and stop her with the Assign before
+      she gets there: neither a start nor an end line.
+- [ ] **Reload mid-job:** assign her, let her clean for half a minute, save and quit, load: she goes back to it with no
+      start line again; during lines and the end line as before.
+
 ## Round INT10 (2026-12-03): rev 10 merged (CW1, HS1, PF1, VO13, LT1, GE1)
 
 Why: the six rev 10 rounds in one build (their own sections below keep their steps; GE1 merged last), and the two pieces
@@ -182,9 +201,10 @@ latrine, and both on a dedicated server.
 `sc facility latrine dirty` makes the latrines dirty; until the activity clips are recorded, `VoiceBarkDebug` true in
 `Config/blocks.xml` shows the lines as captions; for a quicker test `ActivityVoiceGapSeconds` 20, `ActivityVoiceChance` 1
 and `LatrineCleanMinutes` 3, restart)
-- [ ] **Start line:** stand within 15 m of a resident and assign her with Clean the latrines: a start line as she takes
-      the job (the log: `activity voice (round vo13): <name> (<id>) cleaning the latrines, start:
-      activity.latrine.start.N`). No second start line while the job lasts.
+- [ ] **Start line:** stand within 15 m of a resident and assign her with Clean the latrines: a start line once she
+      starts cleaning at the potty (round FX10: at her arrival, no longer at the Assign; the log: `activity voice (round
+      vo13): <name> (<id>) cleaning the latrines, start: activity.latrine.start.N`). No second start line while the job
+      lasts.
 - [ ] **During lines:** stay within 15 m while she mops and wipes: now and then a during line (`..., during:
       activity.latrine.during.N`; quick settings: every 20 to 30 s). None while a zombie is near or a base attack runs (her
       job pauses), none while she walks to the potty, none over another speaker.
