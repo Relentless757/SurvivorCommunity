@@ -343,6 +343,8 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
 ## Work, runs and mining
 
 - `sc run <id|name> <res|mine|clay>` · `sc run <id|name> <recall|home|skip|offline>` · `sc runners`
+- `sc run <id|name> clear [a|b|stop]` · `sc run <id|name> why` *(round RC1)* — start or stop a loaded runner's site clear
+  now (A: a full clear, B: loot only), and every rule that decides whether she clears
 - `sc run <id|name> hurt [share]` *(round r2, a test shortcut)* — a runner's health down to that share of her max
   (default 0.3); with nothing to heal with she gives the job up and heads home about 2 s later. `sc runners` shows her
   health, whether she has a way to heal, and a walk held or routed round a threat she would run from
