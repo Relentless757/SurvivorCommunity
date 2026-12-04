@@ -101,11 +101,17 @@ namespace SurvivorCommunity
     ///  - ENDS: done; stopped (the tab: picking her again; the console); hurt, sick, down or away from home (paid, refunded); the
     ///    piece or the range gone, her gun or ammo changed, nothing left to learn; death or leaving (refunded). A fight, an enemy
     ///    near or a base attack pause a session. Sessions run day and night: a trainee is never leased for the night.
+    ///  - LATRINES (round LT1): cleaning the latrines is a job of the same kind (KindLatrine; ScLatrine has its rules): one member
+    ///    at a time, picked on the Latrines row; the Water is spent at the start, she cleans at a porta potty (or by the claim
+    ///    with only pits) for LatrineCleanMinutes real minutes, and done, the latrines' clock starts again. Busy and the ends as a
+    ///    trainee's; her own busy line (BusyKeyOf); no pay, no daily count, and nothing given back on an early end.
     /// Server: everything but the reads; clients show train= from their copy. Main thread.
     /// </summary>
     public static class ScTraining
     {
         public const int KindNone = 0, KindGym = 1, KindRange = 2;
+        /// <summary>Round LT1: cleaning the latrines (ScLatrine's job) - busy as a trainee, not training.</summary>
+        public const int KindLatrine = 3;
         public const int TrainFighting = 1, TrainCardio = 2, TrainBoth = 3;
         /// <summary>The refusal every order path gives a trainee.</summary>
         public const string BusyKey = "scTrainBusy";
@@ -195,6 +201,9 @@ namespace SurvivorCommunity
             /// value's field 3 (an older build ignores both).
             /// </summary>
             public string Back = "";
+            /// <summary>Round LT1: a latrine job's Water, taken at its start (never given back; for the log and the
+            /// console).</summary>
+            public int Water;
 
             /// <summary>Round AR1: a bow or crossbow session.</summary>
             public bool IsBow { get { return Kind == KindRange && Weapon == BowId; } }
@@ -226,6 +235,10 @@ namespace SurvivorCommunity
             public ulong Pending;
             public ItemValue WearItem;
             public float WearMark;
+            /// <summary>Round LT1: a latrine job's spots she could not reach (by cell); our own clip's name while it plays (null:
+            /// none).</summary>
+            public List<Vector3i> TriedSpots;
+            public string ClipName;
 
             /// <summary>Encode for train= (its value).</summary>
             public string Encode()
@@ -247,6 +260,13 @@ namespace SurvivorCommunity
                         if (Weapon == BowId)
                             sb.Append(':').Append(BowId).Append(':').Append(U(Length)).Append(':').Append(U(Done)).Append(':').Append(L(Paid)).Append(':').Append(I(Owed))
                               .Append(':').Append(I(Spent)).Append(':').Append(I(Taken));      // round AR1 review: after owed, so the first AR1 build reads it
+                        break;
+                    case KindLatrine:
+                        // round LT1: kind 3 - an older build reads "latrine" as a kind it does not know and keeps the day and
+                        // count only
+                        sb.Append("latrine:").Append(I(Day)).Append(':').Append(I(Count)).Append(':').Append(Piece).Append(':').Append(V(At)).Append(':').Append(U(Start))
+                          .Append(':').Append(U(Length)).Append(':').Append(U(Done)).Append(':').Append(I(Water));
+                        if (Back.Length > 0) sb.Append(':').Append(Back);          // a bag's give-back still due: field 9
                         break;
                     default:
                         sb.Append("none:").Append(I(Day)).Append(':').Append(I(Count));
@@ -294,6 +314,24 @@ namespace SurvivorCommunity
                     return s;
                 }
                 if (f[0] == "none" && f.Length > 3) { s.Back = f[3].Trim(); return s; }     // round PB1 part 2: a give-back still due
+                if (f[0] == "latrine" && f.Length >= 9)
+                {
+                    // round LT1: latrine:day:count:piece:x,y,z:start:length:done:water[:back]
+                    Vector3i at;
+                    ulong start, length, done;
+                    int water;
+                    if (f[3].Length == 0 || !TryV(f[4], out at) || !TryU(f[5], out start) || !TryU(f[6], out length) || length == 0 || !TryU(f[7], out done)
+                        || !TryI(f[8], out water)) return s;
+                    s.Kind = KindLatrine;
+                    s.Piece = f[3];
+                    s.At = at;
+                    s.Start = start;
+                    s.Length = length;
+                    s.Done = Math.Min(done, length);
+                    s.Water = Math.Max(0, water);
+                    if (f.Length > 9) s.Back = f[9].Trim();
+                    return s;
+                }
                 if (f[0] == "range" && f.Length >= 14)
                 {
                     // round AR1: field 14 is the weapon kind - none (AS1's 14 fields) or "firearm" a firearm session, "bow" a bow
@@ -415,6 +453,25 @@ namespace SurvivorCommunity
 
         /// <summary>Her live range session (null: none).</summary>
         public static Session RangeOf(Member m) { return m != null && m.Train != null && m.Train.Kind == KindRange ? m.Train : null; }
+
+        /// <summary>Round LT1: her latrine job (null: none).</summary>
+        public static Session LatrineOf(Member m) { return m != null && m.Train != null && m.Train.Kind == KindLatrine ? m.Train : null; }
+
+        public static Session LatrineOf(int entityId) { return ScRegistry.Ready ? LatrineOf(ScRegistry.GetMember(entityId)) : null; }
+
+        /// <summary>Round LT1: the refusal key an order path gives her - a cleaner's own (ScLatrine.BusyKey), else
+        /// scTrainBusy.</summary>
+        public static string BusyKeyOf(Member m) { return LatrineOf(m) != null ? ScLatrine.BusyKey : BusyKey; }
+
+        /// <summary>Round LT1: what she says when an order finds her busy (Voice Control's job order).</summary>
+        public static string BusySayKeyOf(Member m) { return LatrineOf(m) != null ? ScLatrine.BusySayKey : "scTrainBusySay"; }
+
+        /// <summary>Round LT1: her busy reason for the log ("" not busy).</summary>
+        public static string BusyWhat(Member m)
+        {
+            if (!Busy(m)) return "";
+            return LatrineOf(m) != null ? "cleaning the latrines" : "training (a gym session or a range assignment)";
+        }
 
         public static Session GymOf(int entityId) { return ScRegistry.Ready ? GymOf(ScRegistry.GetMember(entityId)) : null; }
 
@@ -1239,7 +1296,10 @@ namespace SurvivorCommunity
         /// Why this member cannot start a session now (a finished line; null: she can) - the refusals both kinds share: at home, not
         /// missing, loaded, not on watch or a shift, not down, hurt or sick, under the daily cap, no other order on her.
         /// </summary>
-        public static string WhyNotMember(Member m, EntityAlive npc)
+        public static string WhyNotMember(Member m, EntityAlive npc) { return WhyNotMember(m, npc, true); }
+
+        /// <summary>Round LT1: WhyNotMember with the daily cap (capped) or without it (the latrine job is not training).</summary>
+        public static string WhyNotMember(Member m, EntityAlive npc, bool capped)
         {
             if (m == null) return Localization.Get("scInternal");
             if (m.Status != MemberStatus.Resident || ScMissing.IsMissing(m)) return string.Format(Localization.Get("scTrainNotHome"), m.Name);
@@ -1248,7 +1308,7 @@ namespace SurvivorCommunity
             if (npc == null || npc.IsDead()) return Localization.Get("scNotLoaded");
             if (ScDowned.RefuseVerb(m) || ScDowned.IsDown(npc)) return Localization.Get("scDownedBusy");
             if (m.Injured || ScSickness.IsSick(m)) return string.Format(Localization.Get("scTrainHurt"), m.Name);
-            if (CapReached(m.Train, ScCommunity.Today, ScConfig.TrainSessionsPerDay)) return string.Format(Localization.Get("scTrainCap"), m.Name, ScConfig.TrainSessionsPerDay);
+            if (capped && CapReached(m.Train, ScCommunity.Today, ScConfig.TrainSessionsPerDay)) return string.Format(Localization.Get("scTrainCap"), m.Name, ScConfig.TrainSessionsPerDay);
             if (npc.Buffs != null && (npc.Buffs.GetCustomVar("Leader") > 0f || ScDowned.IsReviving(npc.entityId))) return string.Format(Localization.Get("scTrainBusyNow"), m.Name);
             if (ScConfig.RefusesForMood(m)) return Localization.Get("scRefuseMood");
             return null;
@@ -1259,6 +1319,8 @@ namespace SurvivorCommunity
         {
             message = null;
             if (!ScCommunity.IsHost || !ScRegistry.Loaded) { message = Localization.Get("scHostOnly"); return false; }
+            // round LT1: the Latrines row stops her
+            if (LatrineOf(m) != null) { message = Localization.Get(ScLatrine.BusyKey); return false; }
             if (Busy(m)) return Stop(m, player, out message);
             try
             {
@@ -1314,6 +1376,8 @@ namespace SurvivorCommunity
         {
             message = null;
             if (!ScCommunity.IsHost || !ScRegistry.Loaded) { message = Localization.Get("scHostOnly"); return false; }
+            // round LT1: the Latrines row stops her
+            if (LatrineOf(m) != null) { message = Localization.Get(ScLatrine.BusyKey); return false; }
             if (Busy(m)) return Stop(m, player, out message);
             try
             {
@@ -1459,7 +1523,10 @@ namespace SurvivorCommunity
         {
             message = null;
             if (!Busy(m)) { message = Localization.Get("scActionChanged"); return false; }
+            bool latrine = LatrineOf(m) != null;
             string paid = Finish(m, "stopped" + (player != null ? " by " + player.EntityName : ""), true, false);
+            // round LT1: nothing back
+            if (latrine) { message = string.Format(Localization.Get("scLatStopped"), m.Name); return true; }
             sessionsStopped++;
             message = string.Format(Localization.Get("scTrainStopped"), m.Name, paid.Length > 0 ? paid : Localization.Get("scTrainNothingYet"));
             return true;
@@ -1481,7 +1548,9 @@ namespace SurvivorCommunity
                 EntityAlive npc = ScCommunity.FindNpc(m.Id);
                 if (s.Kind == KindRange && npc != null) ScRangePractice.EndFor(npc.entityId, "the range session ended (" + why + ")");
                 if (s.Kind == KindGym && npc != null && s.ClipUntil >= 0f) EndOwnClip(npc, s);     // round AS1 review: our clip, if still on
-                if (s.Kind == KindGym)
+                // round LT1: the latrine job's own end and tell
+                if (s.Kind == KindLatrine) ScLatrine.FinishJob(m, s, npc, why, tell);
+                else if (s.Kind == KindGym)
                 {
                     float xp = GymXp(s);
                     int whole = PaidWhole(xp), f, c;          // round AS1 review: rounded down - a stop and a new start never pay a part twice
@@ -1538,14 +1607,17 @@ namespace SurvivorCommunity
             }
             int n;
             string key = WhyKey(why);
-            endWhys.TryGetValue(key, out n);
-            endWhys[key] = n + 1;
             int kind = s.Kind;
+            if (kind != KindLatrine)                                 // round LT1: the latrine job keeps its own counts (ScLatrine)
+            {
+                endWhys.TryGetValue(key, out n);
+                endWhys[key] = n + 1;
+                if (why == "done") sessionsDone++;
+                else if (!why.StartsWith("stopped", StringComparison.Ordinal)) sessionsEnded++;
+            }
             s.Kind = KindNone;
             ClearMemory(s);
-            if (why == "done") sessionsDone++;
-            else if (!why.StartsWith("stopped", StringComparison.Ordinal)) sessionsEnded++;
-            if (tell && m != null)
+            if (tell && m != null && kind != KindLatrine)
             {
                 try
                 {
@@ -1692,7 +1764,7 @@ namespace SurvivorCommunity
             }
         }
 
-        private static void ClearMemory(Session s)
+        internal static void ClearMemory(Session s)
         {
             s.LastTick = 0;
             s.AtUntil = -1f;
@@ -1712,6 +1784,8 @@ namespace SurvivorCommunity
             s.SettleMissed = false;
             s.DangerNext = -1f;
             s.Pending = 0;
+            s.TriedSpots = null;
+            s.ClipName = null;
         }
 
         // ------------------------------------------------------------------ the tick (the server, 1 Hz, each community in scope) ----
@@ -1753,6 +1827,7 @@ namespace SurvivorCommunity
                         if (end != null) { Finish(m, end, true, true); continue; }
                         if (s.Kind == KindGym) TickGym(w, m, s, npc);
                         else if (s.Kind == KindRange) TickRange(w, m, s, npc, now);
+                        else if (s.Kind == KindLatrine) ScLatrine.TickJob(w, m, s, npc);       // round LT1
                     }
                     catch (Exception e)
                     {
@@ -2191,6 +2266,11 @@ namespace SurvivorCommunity
         {
             Session s = m != null ? m.Train : null;
             if (s == null || s.Kind == KindNone) return null;
+            if (s.Kind == KindLatrine)                               // round LT1: "Cleaning the latrines (3 min left)"
+            {
+                int left = MinutesLeft(s, DayMinutes());
+                return string.Format(Localization.Get(brief ? "scStLatCleanBrief" : "scStLatClean"), left);
+            }
             if (s.Kind == KindGym)
             {
                 int left = MinutesLeft(s, DayMinutes());
@@ -2270,7 +2350,9 @@ namespace SurvivorCommunity
                     output("[SC]   " + m.Name + ": " + s.Back + " to give back after the bag's melee swap");
                 if (s == null || s.Kind == KindNone) continue;
                 EntityAlive npc = ScCommunity.FindNpc(m.Id);
-                if (s.Kind == KindGym)
+                if (s.Kind == KindLatrine)                            // round LT1
+                    output("[SC]   " + m.Name + ": " + ScLatrine.JobLine(m, s, npc));
+                else if (s.Kind == KindGym)
                     output("[SC]   " + m.Name + ": gym, " + TrainsText(s.Trains) + " on the " + s.Piece + " at " + s.At + ", " + s.Done + "/" + s.Length + " ticks (" + MinutesLeft(s, dayLen) + " min left), "
                            + GymXp(s).ToString("0.##", CultureInfo.InvariantCulture) + " XP so far, " + (Time.time <= s.AtUntil ? "at the piece" : "not at the piece")
                            + (npc != null && Paused(npc) ? ", PAUSED (danger)" : "") + "; train=" + s.Encode());
