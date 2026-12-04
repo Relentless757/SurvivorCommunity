@@ -176,6 +176,67 @@ away (now one per community, as mining's); and the CHANGELOG still said protocol
 - [ ] Two communities online (a dedicated server, two players with their own communities): a runner of each comes home
   while her home's crates are not loaded; both hauls are put away once the crates load (`sc runners`).
 
+## Round FT2 (2026-12-04): facility boosts last in real time
+
+Why: the user's rule, "any facility action that affects morale or stats will always last in real time". Game night, the
+pool tournament and card night lasted game hours (1, 2 and 2: 2.5 to 5 real minutes at a 60-minute day) and the pool
+winner's mood the rest of the game day; the gym, bow and latrine sessions were real minutes in name but counted the world's
+clock. Now every boost lasts 60 real minutes of play (`GameNightMinutes`, `PoolMinutes`, `CardNightMinutes`), the pool
+winner's mood lasts as long as the tournament's boost, and the sessions count real minutes of play. The time runs only while
+the game runs: the pause menu stops it, and a community with none of its players online keeps its time left. The
+once-a-game-day gates and the schedules (the latrines' 3 days, Dry out's 5 days, the watch's fatigue) stay in game days.
+`GameNightHours`, `PoolHours` and `CardNightHours` are retired (a config that sets one gets a warning naming the new key;
+the value is ignored). Older saves: a running boost keeps its time left at the save's day length (at most 60 minutes), and
+a session's world ticks become real time. A bow session's stall check now uses `RangeBowSessionMinutes`, not the gym's.
+Built on branch `ft2` (from port-3.4 64212c6e). DLL 17b8a782 (`17b8a782db36b804d10c203f311221f6`); **not deployed**.
+Protocol **21** (was 20: `recboost=`, `moodmods=` and `train=` values changed, `recleft=` is new): every player needs this
+build. No new Harmony target: **285** expected. Checked offline (`ft2h`, 99 checks: the clock, the countdown with a pause,
+an offline gap and a reload, the keys and their round trips, the old-save conversions, the sessions' accrual, deadline and
+stall, a long pause inside a session (neither its time nor its deadline moves), the defaults against `blocks.xml`, the
+retired keys' warning, the wiring in the built DLL, the targets, the protocol). The new wording (the tab's minutes left, the
+start lines, the About texts, the guide's two phrases, README's recreation section and config rows, the CHANGELOG entry) is
+a draft **AWAITING APPROVAL (round FT2)**. Nothing here was seen in game.
+
+**Single player** (a home with a lounge, a lit TV with a video game console beside it, a pool table and two residents)
+- [ ] **Game night counts down:** start Game night on the Recreation row. The reply says "+N morale for 60 real minutes"; the
+      row shows `+N, 60 min left`, then 59, 58... a minute of play at a time. `sc recreation` shows `59:xx of 60 real
+      minute(s) left` and `clock running`; the log has `recreation: game started ... for 60 real minute(s)`.
+- [ ] **The pause stops it:** open the pause menu for a few minutes, then close it. The minutes left are where they were
+      (`sc recreation` said `clock paused` while it was open, if you can run it there; otherwise compare the seconds before
+      and after).
+- [ ] **It ends after 60 minutes of play:** the community is told game night is over, the morale part drops, and the log has
+      `recreation: game is over (its 60 real minute(s) ran out)`.
+- [ ] **Quit and reload mid-boost:** with about 40 minutes left, save and quit to the menu, wait a few minutes, load again.
+      The row shows about the same minutes left (at most a minute more gone), not less by the time you were away.
+- [ ] **The pool winner's mood ends with the boost:** start the pool tournament. The reply names the winner "(+5 mood for as
+      long)"; her mood breakdown shows the pool term; `sc recreation` lists `<name>'s pool mood +5, 59:xx left`. When the
+      tournament's 60 minutes run out, her pool term goes at the same time.
+- [ ] **Card night:** from 18:00 to midnight, start Card night; it also lasts 60 real minutes, even past midnight.
+- [ ] **A 15-minute gym session takes 15 real minutes:** Assign a resident at the gym and time it: she is done after about
+      15 minutes of play at her piece (the row and her card count down a minute at a time). A pause in between adds its
+      length to the wall clock but not to the session. `sc facility train` shows her ms done and the deadline's seconds.
+- [ ] **A latrine job takes 5:** once the latrines are dirty, Clean the latrines with a resident; she is done after about 5
+      real minutes of cleaning.
+- [ ] **The pause stops a session's deadline too:** start a latrine job, then open the pause menu for more than 10 minutes
+      (twice the job's length) before she is done. Close it: she keeps cleaning and finishes (`sc facility train` shows the
+      deadline's seconds where they were), instead of the job ending on its deadline.
+- [ ] **A bow session:** Assign a resident with a bow at the range; it lasts 15 real minutes of strings, and the row counts
+      down as she shoots.
+- [ ] **The retired settings:** set `GameNightHours` to 3 in `Config/blocks.xml` (a copy you can revert) and load: the log
+      has `config GameNightHours=3 is no longer read (round FT2: ...) - ignored; set GameNightMinutes instead (now 60 real
+      minutes)`, and game night still lasts 60 minutes. Put the file back.
+- [ ] **An old save with a running game night:** load a save made by the deployed rev 11 build (protocol 20) with game night
+      running (start it there, then save and quit, before deploying this build). The log has one `recreation: an older
+      save's boost(s) ...` line with the time left at the day length (at most 60 minutes), and the row shows that many
+      minutes. A resident training or cleaning in that save keeps going, with a `training: <name>'s ... from an older save
+      was in world ticks - now real time ...` line.
+
+**Multiplayer** (a host or a dedicated server and one client, both on this build)
+- [ ] **A client sees the same time left:** start game night on the server (or from the client). The client's Recreation row
+      shows the same minutes left as the host's, and they stay within a minute of each other while it counts down.
+- [ ] **Offline keeps it:** on a server with two communities, start game night in one, then have all of its players leave
+      for a few minutes and come back: the time left is where it was (at most a few seconds less).
+
 ## Round RC1 (2026-12-04): a runner clears her site
 
 Why: a supply runner at her site only walked around its ground floor (often into walls of a closed building) while her
