@@ -1,5 +1,15 @@
 # Unreleased
 
+- **Cleaning the latrines is a resident's job:** **Clean the latrines** on the Latrines row now asks you to pick a resident
+  instead of cleaning them at once. The water (1 per latrine) leaves the stockpile when she starts, and she cleans for **5
+  real minutes** at the nearest porta potty, facing it (beside the land claim block when the base has only the pit), mopping
+  and wiping by turns with empty hands; when she is done they are all clean for another 3 days. The button works once they
+  are dirty and there is the water. While she cleans she is as busy as a trainee: no runs, outposts, watch, work or other
+  jobs, and a fight or an enemy near pauses her. Go far enough away that she unloads and she keeps cleaning, so the job can
+  be done by the time you're back. One resident cleans at a time; pick her again to stop her. **Stopping her, or anything
+  else that ends the job early** (hurt, sick, no latrine she can get to, not done within twice its length), **gives no water
+  back** and leaves them dirty. The row's notes and her card say how long she has left, and every player near her sees her
+  clean. The new setting `LatrineCleanMinutes` (default 5) sets how long it takes (section 4, Latrines).
 - **Pausing the game pauses the voices:** in single player (or hosting with nobody connected), opening the pause menu no
   longer leaves survivors talking. A line that was playing pauses with the game's own sounds and goes on where it stopped
   when you resume, and no new line (a greeting, chatter, small talk, a raider's taunt, the radio) starts while the game
@@ -236,12 +246,12 @@
 - **Latrines:** a community of 4 or more needs one latrine for every 6 members. Enough of them lift morale a little; each
   one short costs 2. Porta potties anywhere in the base count (craft them at a workbench in any color, or claim a building
   that has some), and you can dig one pit latrine for 2 materials. Toilets don't count yet: there's no running water.
-  Latrines nobody has cleaned for 3 days are dirty and count as missing; Clean the latrines costs 1 water each and works once
-  they are dirty. With no latrine in the base their days stand still: one put back is as clean, or as dirty, as they were
+  Latrines nobody has cleaned for 3 days are dirty and count as missing; a resident cleans them for 1 water each once they
+  are dirty (above). With no latrine in the base their days stand still: one put back is as clean, or as dirty, as they were
   when the last went (section 4).
 - **Facilities, the lounge and the latrines give at most +20 morale together;** what they cost you is never capped.
 - **Entertainment** now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
-- **Multiplayer: every player needs this same build.** SC's network protocol is now 18. A player on another SC build is
+- **Multiplayer: every player needs this same build.** SC's network protocol is now 19. A player on another SC build is
   told the versions differ when they join, and SC's windows stay empty for them until they update.
 - **A new member greets you in the community's mood:** a survivor who has just joined no longer greets you with a
   gloomy line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the

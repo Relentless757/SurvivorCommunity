@@ -150,6 +150,8 @@ namespace SurvivorCommunity
 #if SC_V34
                 ScRoute.ResetForNewWorld();            // round PF1: the short-route hooks, waits and counters
 #endif
+                ScLatrine.Reset();                     // round LT1: the latrine job's counters
+                ScOwnClips.Reset();                    // round LT1: SC's own clips' cache and counters
                 ScLightsOut.Reset();                   // round m1f (BD1): Lights out
                 ScWatchFatigue.Reset();                // round m1f (BD1): watch fatigue's last terms
                 ScSalvage.Reset();                     // round m1f (BD1): salvage's noted horde size

@@ -161,6 +161,9 @@ namespace SurvivorCommunity
                 Sub = none ? L("scUiFacLatSub") : f.Dirty ? L("scUiFacLatSubDirty")
                       : f.DaysLeft >= 0 ? (f.DaysLeft == 1 ? L("scUiFacLatSubCleanOne") : Fmt("scUiFacLatSubClean", f.DaysLeft)) : L("scUiFacLatSub"),
             };
+            // round LT1: who cleans them now (the Sub and the About say so)
+            string cleaning = ScLatrine.NowLine();
+            if (cleaning.Length > 0) e.Sub = cleaning;
             e.Fact("scUiFacLatCount", f.Pits > 0 ? Fmt("scUiFacLatCountPits", f.Total, f.Pits) : N(f.Total), none ? Off : Body);
             e.Fact("scUiFacLatNeeded", needed ? Fmt("scUiFacLatNeedVal", f.Need, f.Members) : Fmt("scUiFacLatNeedNone", Math.Max(1, ScConfig.LatrineFromMembers)),
                    needed ? (shortOf ? Bad : Body) : Off);
@@ -171,17 +174,27 @@ namespace SurvivorCommunity
 
             var about = new StringBuilder();
             about.Append(Fmt("scUiFacLatAbout", Math.Max(1, ScConfig.LatrineMembersPer), Math.Max(1, ScConfig.LatrineFromMembers), ScConfig.LatrineMorale, ScConfig.LatrineShortMorale));
-            if (ScConfig.LatrineDirtyDays > 0) about.Append('\n').Append(Fmt("scUiFacLatCleanAbout", ScConfig.LatrineDirtyDays, ScConfig.LatrineCleanWater));
+            if (ScConfig.LatrineDirtyDays > 0)
+                about.Append('\n').Append(Fmt("scUiFacLatCleanAbout",
+                    ScConfig.LatrineDirtyDays == 1 ? L("scUiFacLatDays1") : Fmt("scUiFacLatDaysN", ScConfig.LatrineDirtyDays),
+                    ScConfig.LatrineCleanWater,
+                    ScConfig.LatrineCleanMinutes == 1 ? L("scUiFacLatMin1")
+                        : Fmt("scUiFacLatMinN", ScConfig.LatrineCleanMinutes)));
+            if (cleaning.Length > 0) about.Append('\n').Append(cleaning);
             about.Append('\n').Append(Fmt("scUiFacLatGetAbout", ScConfig.LatrinePitMaterials, ScConfig.LatrinePitsMax));
             e.About = about.ToString();
 
+            // round LT1: the cleaning is a member's job - Assign as on the Gym's row (one at a time; picking her again stops her,
+            // nothing back)
             e.Actions.Add(new FacilityAction
             {
                 Label = L("scUiFacLatCleanDo"),
                 Id = "scUiFacLatCleanDo",
-                Ready = ScLatrine.WhyNotClean() == null,
-                WhyNot = ScLatrine.WhyNotClean,
-                Run = CleanLatrines,
+                Ready = ScLatrine.WhyNotAssign() == null,
+                WhyNot = ScLatrine.WhyNotAssign,
+                PickHint = L("scUiFacPickLatClean"),
+                Pick = AssignCleaner,
+                PickState = ScLatrine.PickState,
             });
             int pits = ScRegistry.Ready ? ScRegistry.Community.LatrinePits : 0;
             e.Actions.Add(new FacilityAction
@@ -196,11 +209,12 @@ namespace SurvivorCommunity
             into.Add(e);
         }
 
-        // round FA1: the community's news to the one who pressed (a remote one: as a tooltip), as the campfire's actions do
-        private static bool CleanLatrines(EntityPlayer player, out string message)
+        // round LT1, the Gym's Assign pattern (TrainPick): the outcome reaches a remote player as a tooltip
+        private static bool AssignCleaner(Member m, EntityPlayer player, out string message)
         {
-            bool ok = ScLatrine.Clean(player, out message);
-            if (ok && player != null) ScCommunity.Tell(player, message, "");
+            if (HostOnly(out message)) return false;
+            bool ok = ScLatrine.JobPick(m, player, out message);
+            if (string.IsNullOrEmpty(message)) message = L("scInternal");
             return ok;
         }
 

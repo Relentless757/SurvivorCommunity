@@ -90,6 +90,8 @@ namespace SurvivorCommunity
         public static int LatrineDirtyDays = 3;
         /// <summary>Clean the latrines: this much Water per latrine.</summary>
         public static int LatrineCleanWater = 1;
+        /// <summary>Round LT1: a member assigned to clean them works this many real minutes (1-60).</summary>
+        public static int LatrineCleanMinutes = 5;
         /// <summary>Dig a pit latrine: Materials for one, and how many the base can have.</summary>
         public static int LatrinePitMaterials = 2;
         public static int LatrinePitsMax = 1;
@@ -136,6 +138,7 @@ namespace SurvivorCommunity
             LatrineShortMorale = 2;
             LatrineDirtyDays = 3;
             LatrineCleanWater = 1;
+            LatrineCleanMinutes = 5;
             LatrinePitMaterials = 2;
             LatrinePitsMax = 1;
         }
@@ -176,6 +179,7 @@ namespace SurvivorCommunity
             ParseInt(p, "LatrineShortMorale", ref LatrineShortMorale, 0, 50);
             ParseInt(p, "LatrineDirtyDays", ref LatrineDirtyDays, 0, 100);
             ParseInt(p, "LatrineCleanWater", ref LatrineCleanWater, 0, 100);
+            ParseInt(p, "LatrineCleanMinutes", ref LatrineCleanMinutes, 1, 60);       // round LT1
             ParseInt(p, "LatrinePitMaterials", ref LatrinePitMaterials, 0, 1000);
             ParseInt(p, "LatrinePitsMax", ref LatrinePitsMax, 0, 10);
         }
@@ -249,7 +253,7 @@ namespace SurvivorCommunity
                    + LoungeRadius + ", levels at " + j(LoungeLevelPieces) + " pieces, morale +" + j(LoungeMorale) + " x(1 + " + F2(EntertainmentLoungePerStar) + " per entertainer star), kits: level 2 " + (LoungeKit2.Length > 0 ? LoungeKit2 : "none") + ", level 3 " + (LoungeKit3.Length > 0 ? LoungeKit3 : "none")
                    + "; latrine: " + LatrineBlocks.Count + " prefix(es) (" + LatrineBlocksExclude.Count + " excluded), 1 per " + LatrineMembersPer + " members from " + LatrineFromMembers
                    + ", +" + LatrineMorale + " / -" + LatrineShortMorale + " per one short, dirty after " + (LatrineDirtyDays > 0 ? LatrineDirtyDays + " day(s)" : "never")
-                   + ", cleaning " + LatrineCleanWater + " water each, pit " + LatrinePitMaterials + " materials (at most " + LatrinePitsMax + ")";
+                   + ", cleaning " + LatrineCleanWater + " water each by a member in " + LatrineCleanMinutes + " real minute(s), pit " + LatrinePitMaterials + " materials (at most " + LatrinePitsMax + ")";
         }
 
         /// <summary>The config log line.</summary>

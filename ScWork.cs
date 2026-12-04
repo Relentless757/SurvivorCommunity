@@ -260,7 +260,7 @@ namespace SurvivorCommunity
             if (OnWorkShift(m.Id)) { error = "scWorkAlready"; return false; }
             if (m.Status != MemberStatus.Resident) { error = "scWorkNotResident"; return false; }
             if (ScWatch.OnWatch(m)) { error = "scWatchBusy"; return false; }
-            if (ScTraining.Busy(m)) { error = ScTraining.BusyKey; return false; }   // round AS1: stop her training first (the Facilities tab)
+            if (ScTraining.Busy(m)) { error = ScTraining.BusyKeyOf(m); return false; }   // round AS1: stop her training first (the Facilities tab)
             if (npc == null || npc.IsDead() || npc.Buffs == null) { error = "scNotLoaded"; return false; }
             if (ScDowned.RefuseVerb(m)) { error = "scDownedBusy"; return false; }   // round U2: no shift starts on a downed member
 #if SC_V34
@@ -352,7 +352,7 @@ namespace SurvivorCommunity
             if (!ScConfig.TalkHold || !ScConfig.WorkShiftsEnabled) { why = "TalkHold or WorkShiftsEnabled is off"; return false; }
             if (!ScCommunity.IsHost) { why = "not the host"; return false; }
             if (ScWatch.OnWatch(m)) { why = "on watch"; return false; }
-            if (ScTraining.Busy(m)) { why = "training (a gym session or a range assignment)"; return false; }   // round AS1
+            if (ScTraining.Busy(m)) { why = ScTraining.BusyWhat(m); return false; }   // round AS1; LT1: or cleaning the latrines
             if (npc.IsDead() || npc.Buffs == null) { why = "no live body"; return false; }
             if (ScDowned.IsDown(npc)) { why = "down"; return false; }                // round U2: no talk hold on a downed member
             if (!ScXnpc.HasXnpcLevels(npc)) { why = "not a 0-XNPCCore body"; return false; }   // review L3
@@ -1502,7 +1502,7 @@ namespace SurvivorCommunity
                 ok = true;
                 return;
             }
-            if (ScTraining.Busy(m)) { message = Localization.Get(ScTraining.BusyKey); return; }     // round AS1 (CanStart refuses too)
+            if (ScTraining.Busy(m)) { message = Localization.Get(ScTraining.BusyKeyOf(m)); return; }     // round AS1 (CanStart refuses too)
             string err;
             EntityAlive npc = ScCommunity.FindNpc(m.Id);
             if (!Start(m, npc, player, true, out err)) { message = Localization.Get(err ?? "scInternal"); return; }

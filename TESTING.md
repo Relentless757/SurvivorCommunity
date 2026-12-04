@@ -146,6 +146,124 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round LT1 (2026-12-03): cleaning the latrines is a member's job
+
+Why: the user's spec - Clean the latrines becomes a real action that one assigned member does. **Clean the latrines** on the
+Latrines row now picks a resident. The Water (`LatrineCleanWater` x latrines) leaves the stockpile when she starts, and she
+cleans for `LatrineCleanMinutes` (new, 5) real minutes at the nearest porta potty, facing it, or beside the land claim block
+when the base has only the pit. She plays three clips from the Cocomotion Daily Life pack by turns - Mopping 01 (9.2 s),
+Mopping 02 (4.4 s) and Wipe Surface (12.8 s), each its own length, never the same one twice in a row - with empty hands:
+vanilla 3.4 has no mop, broom or bucket, so what she holds is put away for each clip. When she is done the latrines are
+clean and their days start again. She follows a trainee's rules: busy (no watch, runs, outposts, work shifts or jobs, with
+her own line), a fight, an enemy near or a base attack pauses her, the gym's deadline (twice the length) applies, and
+stopping her or any other early end gives nothing back. The Assign is dim while nothing is dirty. Her card says "Cleaning
+the latrines (3 min left)". The voice hooks (start, during, end) are empty: VO13 adds the lines. The clips are SC's own
+bundle, played through 0-XNPCCore's clip playback; a new package shows them to the clients near her.
+**Review fixes** (same round): while her body is unloaded (you far away) the minutes run on as if she kept cleaning, so the
+job can finish while you're away, and a reload neither counts twice nor loses more than a second or two; the Water is
+taken only once the job has really started (a failure puts it back); a missing bundle gives one warning and no red
+errors; a client takes only the three clip names, and the package's name field is bounded; her clip ends before she
+walks back after a shove; a spot with no cell to stand on for 20 s counts as unreachable (she goes to the next); her own
+hurt line; singular lines for 1 minute and 1 day; the voice hooks get `resumed` and the end's reason.
+Built on branch `lt1` (from `port-3.4` d52ba6a8), DLL d98ed2dd (`d98ed2ddc3dbee5fff936ac6a0b5095f`); **not deployed**.
+Protocol **19** (was 18: a new package, `NetPackageScOwnClip`, and the latrine kind in a member's `train=`): every machine
+needs this build. No Harmony change: 274 targets expected (no patch added; not yet seen in a log). **The bundle
+`Resources/SCDailyLife.unity3d` (2758774 bytes, md5 `90d34d2e8aa32887a5a9f868e9e76dd2`) is untracked** - a purchased
+asset, never committed - so the deploy has to copy it along, and a public release must leave it out; without it the job
+still works but she only stands at the potty (one warning in the log, no red errors).
+Checked offline (`lt1h`, 165 checks: the settings, the rotation, the spot, `train=`, the refusals and a client's reads, the
+IL wiring of the gates, the voice hooks, the task and the resets, the package's layout and relay, the binding against the
+real `NPCSdcsCharacters.dll`, `utilityai.xml`, the new lines and the license guard; and the review fixes: the hooks'
+signatures and their own try blocks, the Water's order and roll-back, a reload's accrual, the bundle check before any
+load, the whitelist, the package's round trip and a hostile length, the singular lines, the no-stand rule, `.gitignore`;
+the earlier suites with protocol 19's, `JobPick`'s and the busy helpers' expectations updated). **What only the game can
+show:** the clips on a survivor's body (baked to the survivors' rig), the cuts from one clip to the next, her spot and
+facing, the hand put away and given back, the pause and the resume, the time running on while she is unloaded, the
+clients' view, and a dedicated server playing the clips. Running without 0-XNPCCore can't be tested: SC needs it and
+does nothing without it.
+
+**Single player** (a save with a home, 4 or more residents, 2 porta potties and the pit latrine, and 10 Water; F1 console;
+`sc facility latrine dirty` makes the latrines dirty)
+- [ ] **Not dirty yet:** with the latrines clean, Clean the latrines on the Latrines row is dim; press it: "The latrines
+      aren't dirty yet: 2 more days." (or the day count left). `sc facility latrine dirty` and `sc give water -99`: pressing
+      it says "Cleaning the latrines takes 3 water (3 latrines); the stockpile has 0." `sc give water 10`: the button lights up.
+- [ ] **Assign:** press it: the hint says "Pick who cleans the latrines (pick the one cleaning to stop them)." Pick a
+      resident: "<name> is cleaning the latrines for 5 real minutes (-3 water, spent now)." and the Water drops by 3 at
+      once. She walks to the nearer porta potty, stops beside it and faces it.
+- [ ] **The clips:** at the potty she mops and wipes by turns - two different mopping clips and one wiping a surface - each
+      to its end, never the same one twice in a row, her feet staying put. Her hands are empty while a clip plays (her
+      weapon out of sight). Note how the cut from one clip to the next looks (the wipe's start is the biggest change, about
+      80 degrees at the hands) and whether her weapon shows for a moment between two clips.
+- [ ] **Status:** her card says "Cleaning the latrines (5 min left)" and counts down; the Latrines row's line and notes say
+      "Cleaning now: <name> (4 min left)."; `sc facility train` lists her ("cleaning the latrines at the porta potty at
+      ..., clip AS_DailyLife_...").
+- [ ] **Busy:** while she cleans, try Call to work, a run, the watch (the tab and `sc watch assign`), an outpost post and
+      Follow (grayed): each refuses with "They're cleaning the latrines - stop them with Assign on the Latrines row first."
+      The Gym's Assign on her says the same. A Voice Control job order: "I'm cleaning the latrines right now. Stop me
+      first." Clean the latrines on a second resident: "<name> is already cleaning the latrines." A resident in a gym
+      session picked for it: "They're training - stop them with Assign on the Gym or Range row first."
+- [ ] **Done:** after 5 real minutes: "<name> cleaned the latrines. They stay clean for 3 days." The row says clean for 3
+      more days ("Clean, 3 days left"), the latrines' morale comes back, and she goes about her day with her weapon in hand again.
+- [ ] **Stop:** make them dirty, assign her, then pick her again: "<name> stopped cleaning the latrines. The water is spent
+      and nothing comes back; they're still dirty." The Water stays down, the row stays dirty, and her clip stops at once.
+- [ ] **A fight pauses her:** spawn a zombie near her while she cleans: her clip stops, she defends herself, and the minutes
+      left stand still; once it is dead she goes back to the potty and carries on.
+- [ ] **Hurt ends it:** let a zombie hurt her while she cleans: "<name> stopped cleaning the latrines (hurt). The water is
+      spent and they're still dirty."
+- [ ] **Her potty goes:** while she cleans at one porta potty, pick it up: the log says "latrine: <name>'s porta potty at
+      ... no longer counts - the porta potty at ... instead", and she walks to the other one and cleans there.
+- [ ] **Only the pit:** pick up both porta potties (the pit stays), `sc facility latrine dirty`, assign her: she stands
+      beside the land claim block, faces it and cleans there.
+- [ ] **Save and reload** while she cleans: she is still cleaning, with the minutes left she had, and walks back to her
+      spot.
+- [ ] **She unloads, the job goes on:** assign her, note the minutes left, then walk or drive far enough away that she
+      unloads (`sc facility`: the Latrine line's "tick(s) with her body unloaded" count rises). Stay away for more than 5
+      real minutes: "<name> cleaned the latrines. They stay clean for 3 days." arrives while you're away, on time (not
+      sooner). Come back: the row says clean, and she is about her day.
+- [ ] **Unloaded across a reload:** assign her, go away until she unloads, wait 2 minutes, save and quit, load again and
+      stay away: the done line comes about 3 minutes after the load - not sooner (nothing counted twice) and not more than a
+      few seconds later.
+- [ ] **Death mid-job:** let zombies kill her while she cleans: no latrine line; the Water stays spent, the latrines stay
+      dirty, and Clean the latrines can pick someone else at once. `sc facility` lists the end as "left".
+- [ ] **Leaving mid-job:** assign her, then press the Community tab's **Leave** twice for her: the same - nothing back,
+      still dirty, the Assign free for another.
+- [ ] **An unreachable potty:** wall the nearer porta potty in (blocks on every side, so no cell beside it is free) and
+      assign her: within about 20 s the log says "latrine: <name> found nowhere to stand at her latrine ... - another",
+      then "... could not get to the porta potty at ... - the porta potty at ... instead", and she cleans at the other
+      one. A potty on a roof with no way up: she gives up the walk the same way. With both walled in she cleans by the land
+      claim block.
+- [ ] **A shove:** walk into her while a clip plays until she is pushed off her spot: the clip stops at once, she walks
+      back, and the next clip starts there.
+- [ ] **Hurt can't start:** pick a resident who is hurt or sick: "<name> is hurt or sick - no cleaning now."
+- [ ] **No bundle:** quit, move `Resources/SCDailyLife.unity3d` out of the mod's folder, start again and assign her: the log
+      has one warning ("own clips: Resources/SCDailyLife.unity3d is not in the mod folder ..."), no red errors, and the
+      console doesn't open; she stands at the potty facing it, the minutes run, and the job finishes. `sc facility` says
+      NO BUNDLE. Put the file back after.
+- [ ] **The setting:** `LatrineCleanMinutes` 1 in `Config/blocks.xml`, restart: the job says "for 1 real minute" and ends
+      after one, and the row's notes say "and 1 real minute at a latrine". `LatrineDirtyDays` 1: the done line says "They
+      stay clean for 1 day." and the notes "after 1 day they are dirty".
+
+**Multiplayer** (a dedicated server and a client on this build, the bundle in both; `sc facility latrine dirty` on the
+server's console)
+- [ ] **A client assigns:** on the client, Clean the latrines is dim with the same reasons while they are clean or the Water
+      is short; once they are dirty, pick a resident from the client: the client sees the message and the Water drops.
+- [ ] **The client sees her clean:** standing near her, the client sees her mop and wipe as in single player, her hands
+      empty, each new clip as it starts; when a zombie comes near her, her clip stops on the client too.
+- [ ] **Status on the client:** her card and the Latrines row's notes count the minutes down on the client.
+- [ ] **From far away:** on the client, go more than 100 m from her, then walk back: she stands at the potty until her
+      next clip starts, then cleans.
+- [ ] **Stop from the client:** pick her again on the client: the stopped message; no Water comes back.
+- [ ] **The server plays it:** `sc facility` on the server's console ends with the cleaning counts: clips played, none
+      refused; its log has the `latrine:` lines and no clip errors.
+- [ ] **A hosted game** (a player hosting, one client): the host and the client both see her clean.
+- [ ] **A client without the bundle:** move `Resources/SCDailyLife.unity3d` out of the client's mod folder only (the server
+      keeps it) and join: the client's log has one warning about it ("own clips: Resources/SCDailyLife.unity3d is not in
+      the mod folder ...") and no red errors, and its console doesn't open; the client sees her stand at the potty while
+      she cleans (the server still plays the clips: `sc facility` counts them, as the server's). Put it back after.
+- [ ] **The client leaves and rejoins:** assign her from the client, disconnect, wait more than 5 minutes, rejoin: the job
+      is done (the server kept the clock) and the row says clean.
+- [ ] A client on the previous build (protocol 18) is told the versions differ.
+
 ## Round VO13 (2026-12-03): no lines while paused, raiders heard from where they stand, activity lines
 
 Why: three reports from the user (2026-12-03):

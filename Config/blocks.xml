@@ -294,7 +294,9 @@
 			     LatrineShortMorale. Latrines not cleaned for LatrineDirtyDays days (0: never) are dirty and count as missing; one
 			     cleaning day for all of them (a new one is due with the others, and taking them all away does not clean them). Clean
 			     the latrines works once they are dirty and costs LatrineCleanWater water each. Craft porta potties at a workbench
-			     ("Porta Potties"). -->
+			     ("Porta Potties"). Round LT1: Clean the latrines assigns one member, who cleans at a porta potty (or by the land
+			     claim when there are only pits) for LatrineCleanMinutes real minutes (1-60); the water is spent when she starts,
+			     and the days start again when she is done. Stopping her first gives nothing back. -->
 			<property name="FacilityLevelCost" value="6,12" />
 			<property name="FacilitySpan" value="2" />
 			<property name="FacilityMoraleCap" value="20" />
@@ -321,6 +323,7 @@
 			<property name="LatrineShortMorale" value="2" />
 			<property name="LatrineDirtyDays" value="3" />
 			<property name="LatrineCleanWater" value="1" />
+			<property name="LatrineCleanMinutes" value="5" />
 			<property name="LatrinePitMaterials" value="2" />
 			<property name="LatrinePitsMax" value="1" />
 
