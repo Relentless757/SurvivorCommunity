@@ -533,6 +533,8 @@ namespace SurvivorCommunity
             Add(t, "EntityMoveHelper::CheckForDoorAndOpen", AccessTools.Method(typeof(EntityMoveHelper), "CheckForDoorAndOpen", new Type[0]));
             // round lk1 (ScFallingTrees.cs): a falling tree spares friendly survivors unless FallingTreesHurtSurvivors (both games)
             Add(t, "EntityFallingTree::treeCanDamageEntity", ScFallingTrees.Target());
+            // round fl1 (ScGunLight.cs): an SC body's light mods fire again after Hand.Equip, so its gun light follows its switch
+            Add(t, "Hand::Equip", ScGunLight.Target());
             Add(t, "SleeperEventData::Update", AccessTools.Method(typeof(SleeperEventData), "Update", new Type[0]));
             // Patches_QuestTitle.cs - per-POI favour quest title + marker
             Type[] binding = { typeof(string).MakeByRefType(), typeof(string) };

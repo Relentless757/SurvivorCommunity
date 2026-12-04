@@ -7685,6 +7685,64 @@ first. What changed, by group:
   N4: `DayFloor` reads `DayGameStage()` once and puts it in `where` ("Town Day at gamestage N"), which the Verbose line
   prints.
 
+## A survivor's gun light follows its switch (round FL1)
+
+Round FL1 (2026-12-03). Why: the user's report, with a screenshot: by day a big white glow dome, 20 to 30 m across, around
+an SC survivor whose gun carries a flashlight. New file `ScGunLight.cs`; one new Harmony target, `Hand::Equip` (275); no
+network change (protocol 19). Read for it: vanilla 3.4, 0-XNPCCore's `NPCSdcsCharacters.dll` and IZY Classic's XML (never
+IGP or Izayo code or bundles).
+
+- **The dome** is the gun light's `glow` and `dust` children, which 0-XNPCCore 3.4.07 sets active for every NPC gun light
+  it clamps (`AvatarSdcsNpcController.SdcsApplyGunLightClamp`; its `<Light><GunLightGlow>`, true by default). They sit
+  under the Light's own object, so they show only while the light is lit. That setting is 0-XNPCCore's; SC leaves it.
+- **The event-order trap** (vanilla 3.4, `Hand.Equip`): the model is seated (`SeatModel`), then `FireActivationEvents`
+  gives each mod with an `onSelfItemActivate` trigger `onSelfItemActivate` or `onSelfItemDeactivate` by its `Activated`,
+  and only then comes `onSelfHoldingItemCreated`. A mod whose activation effects switch an object that
+  `onSelfHoldingItemCreated` creates or activates misses them: the object keeps its prefab default whatever `Activated`
+  says. IZY Classic's Visible Mods appends `FlashlightFOR3rdPV` to `modGunFlashlight` (requirement `!IsFPV`: true for
+  every entity but the local player): `onSelfHoldingItemCreated` activates `#HeldItemRoot/flashlight2`, and the
+  activation events switch `flashlight_lightSource2` with `parent_transform="flashlight2"`, which
+  `MinEventActionSetTransformActive` resolves with `GameUtils.FindDeepChildActive` (a walk over active children only).
+  Vanilla's side flashlight for guns without built-in attachments (`AttachPrefabToHeldItem` on `onSelfHoldingItemCreated`)
+  has the same order. 0-XNPCCore switches an NPC's gun light by `Activated` and a rebuild (`SdcsGunLight.Apply`:
+  `SetActivated`, `ReconcileHeldItem`, `ForceHoldingWeaponUpdate`; `NeedsRebuild` compares the mods with `Activated`), so
+  every switch, and every SC rebuild (`ScLoadout.ShowHand`), runs `Equip` again and resets the third-person light.
+- **The fix** (`ScGunLight.Patch_GunLightFollowsSwitch`, a postfix on `Hand.Equip(ItemInventoryData)`, `__0`): for SC's
+  bodies (`ScXnpc.IsBody`: members, strangers, enclave people, raiders), on every machine - the host and each client build
+  the held model (a remote body's `Hand` runs `Equip` too). `Refire` mirrors the event part of `FireActivationEvents` for
+  the mods: nothing for an item tagged `Hand.IgnoreWhenHeld` (vanilla fires none), none without a model, none when the
+  context's `Self` is not the body; each mod whose class `HasTrigger(onSelfItemActivate)` (0-XNPCCore's `HasActivate`
+  test too) becomes the context's `ItemValue`, the model its `Transform`, and gets its event by `Activated`. `IsEquipping`
+  is raised for the loop (a counter: raised once, lowered once in the `finally`), so `PlaySound silent_on_equip` stays
+  silent; the context's `ItemValue` and `Transform` are put back in the `finally`. Never `FireActivationEvents` itself:
+  it also calls the toolbelt's `CallOnToolbeltChangedInternal`. The gun's own activation is not fired again, nor are
+  cosmetic mods (vanilla fires none). Firing what `Activated` already says once more is harmless: the gun mods'
+  activation effects in vanilla and the installed packs are `SetTransformActive`, `SetTransformChildrenActive` and
+  `PlaySound silent_on_equip`. `Prepare` warns and turns the patch off when `Hand.Equip` is gone.
+- **Evidence in the log:** before the first firing and after each one, the states of the `Light` components under the held
+  model (`GetComponentsInChildren<Light>(true)`; lit = `enabled` and `activeInHierarchy`, as `sdcslight`'s "lit"). When a
+  firing changed one: one `ScLog.OnceOut` line per body and item per world (key `fl1-light:<id>:<item>`), `light: <name>'s
+  <item> third-person light was <on|off> with its flashlight <off|on>; set to match (mod <mod>, entity <id>)`, and the
+  counters `fl1-light-refire` (each pass that fired) and `fl1-light-set` in `sc xnpc`. Nothing is logged when nothing
+  changed. Not verified: whether IZY's `flashlight_lightSource2` is active in its prefab (its bundles were never read), so
+  whether this was the cause; the first log of a day with a lit member says.
+- **The handed copies** (`ScHanded.Imprint`, reached each second from `KeepCopies` -> `ScLoadout.ApplyWeaponMods` ->
+  `FillMods`): the mods were compared with vanilla's `ItemValue.Equals`, which counts `Activated`, so a handed gun's copy
+  whose light 0-XNPCCore had switched got the handed item's mods back, and a rebuild, every second. Now
+  `SameModsButSwitch` compares as vanilla does with `Activated` left out (a mod whose switch differs is compared as a clone
+  with the other's switch; anything else still differs), and on a real difference `CarrySwitches` gives the handed mods
+  the copy's live switches (the same slot, else the first untaken live mod of that type). The handed item keeps its own.
+  `SameBuild` (armor, `ScLooks.SameWorn`) is unchanged.
+- **Not SC's, left as is:** SC's talk holds and work shifts set the `Owner` cvar (`ScWork`), so 0-XNPCCore counts the
+  member as a hire and lights her gun in the dark: its own "light in dark rooms" rule (`IndoorDarkBelow` 0.3 of the sky
+  light at her head), so also under a roof by day.
+- **Checks:** `fl1h` (85 checks): `FirstChanged`, `Line`; `SameModsButSwitch`, `CarrySwitches` and `Imprint` on real
+  `ItemValue`s (and that vanilla's array `Equals` counts the switch); vanilla's `Equip` order; the patch class (`Prepare`
+  fail-loud, `TargetMethod`, `Postfix(__0)` scoped by `IsBody`, the catch); `Refire`'s IL (a `FireEvent` per mod by
+  `Activated`, `HasTrigger`, `IgnoreWhenHeld`, the context kept and put back in the `finally`, `IsEquipping` raised and
+  lowered, no `FireActivationEvents` or toolbelt callback, the lights, the line and the counters); ModApi's `Hand::Equip`;
+  the docs and the text rules.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

@@ -1,5 +1,12 @@
 # Unreleased
 
+- **A survivor's gun flashlight follows its switch:** the light on a survivor's or raider's gun no longer stays lit by day.
+  With IZY Classic's attachments, the light on an NPC's gun ignored its on/off switch and kept whatever the gun's model
+  started with, so a survivor could stand in broad daylight inside a big glow. Now it is lit only while it is switched on
+  (0-XNPCCore lights it in the dark for an NPC it counts as hired) and goes out when it is switched off. A gun you handed
+  a member keeps that on/off too: before, SC switched it back every second. The glow around a lit NPC gun light is
+  0-XNPCCore's own: set `<GunLightGlow>` to false in the `<Light>` section of its `Config/Settings.xml` for the beam
+  without the glow.
 - **Weapon quality by tier:** the quality of an NPC's weapons now follows their tier, as their armor already did: quality
   1-2 on early (T1) survivors and raiders, 2-4 in the middle tier, 3-5 late (`WeaponQualityByTier`). The attachments on
   those weapons follow the same ranges. Each person keeps theirs: a survivor you meet again, or a raider after you reload,

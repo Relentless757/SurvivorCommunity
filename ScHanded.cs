@@ -188,6 +188,11 @@ namespace SurvivorCommunity
         /// stats - never its Meta (a gun's rounds) or its metadata (Locked &amp; Loaded's magazine state, which belongs to the
         /// copy). True when what a model is built from changed (quality, seed, mods, stats: ItemInventoryData.NeedsRebuild
         /// ignores only wear and Meta), so a held copy needs its model rebuilt.
+        /// Round FL1: a mod's on/off switch (ItemValue.Activated: a gun light, a laser) is the copy's own - 0-XNPCCore turns a
+        /// survivor's gun light on and off by it - so the mods are compared without it (SameModsButSwitch), and when they do
+        /// differ the copy's live switches are carried onto the handed mods (CarrySwitches). Before, the relink tick
+        /// (KeepCopies, once a second) put the handed item's switch back and rebuilt the held model every time 0-XNPCCore
+        /// turned the light on or off.
         /// </summary>
         public static bool Imprint(ItemValue copy, ItemValue exact)
         {
@@ -195,7 +200,13 @@ namespace SurvivorCommunity
             bool rebuild = false;
             if (copy.Quality != exact.Quality) { copy.Quality = exact.Quality; rebuild = true; }
             if (copy.Seed != exact.Seed) { copy.Seed = exact.Seed; rebuild = true; }
-            if (!ItemValue.Equals(copy.modifications, exact.modifications)) { copy.modifications = exact.modifications.CloneItemValueArray(); rebuild = true; }
+            if (!SameModsButSwitch(copy.modifications, exact.modifications))
+            {
+                ItemValue[] live = copy.modifications;
+                copy.modifications = exact.modifications.CloneItemValueArray();
+                CarrySwitches(live, copy.modifications);          // round FL1: her light stays as 0-XNPCCore set it
+                rebuild = true;
+            }
             if (!ItemValue.Equals(copy.cosmeticMods, exact.cosmeticMods)) { copy.cosmeticMods = exact.cosmeticMods.CloneItemValueArray(); rebuild = true; }
             // round mt1 (part G, F1): 3.4's per-item stat rolls (ItemValue.Stats: Base_Random_Roll and its boosts, which scale
             // damage, attack speed, stamina and durability) - a copy built from the item's name has none, so a handed gun
@@ -204,6 +215,57 @@ namespace SurvivorCommunity
             if (!ItemValue.Equals(copy.Stats, exact.Stats)) { copy.Stats = CloneStats(exact.Stats); rebuild = true; }
             if (copy.UseTimes != exact.UseTimes) copy.UseTimes = exact.UseTimes;
             return rebuild;
+        }
+
+        /// <summary>
+        /// Round FL1: vanilla's ItemValue.Equals over two mod arrays (the same length, each slot empty in both or equal), with
+        /// each mod's Activated left out - and only that: a mod that differs in anything else (its type, quality, wear, seed,
+        /// metadata, its own mods) still differs. A mod whose switch differs is compared as a clone with the other's switch.
+        /// </summary>
+        public static bool SameModsButSwitch(ItemValue[] a, ItemValue[] b)
+        {
+            if (a == null && b == null) return true;
+            if (a == null || b == null || a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++)
+            {
+                ItemValue x = a[i], y = b[i];
+                if (x == null && y == null) continue;
+                if (x == null || y == null || x.type != y.type) return false;
+                if (x.Activated == y.Activated)
+                {
+                    if (!x.Equals(y)) return false;
+                    continue;
+                }
+                ItemValue t = x.Clone();
+                t.Activated = y.Activated;
+                if (!t.Equals(y)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Round FL1: each mod of fresh takes the switch (Activated) of the live mod of the same type - the one in the same
+        /// slot, else the first of that type not yet taken. A fresh mod with no live one of its type keeps its own. Returns
+        /// how many switches it changed.
+        /// </summary>
+        public static int CarrySwitches(ItemValue[] live, ItemValue[] fresh)
+        {
+            if (live == null || fresh == null) return 0;
+            var taken = new bool[live.Length];
+            int changed = 0;
+            for (int i = 0; i < fresh.Length; i++)
+            {
+                ItemValue f = fresh[i];
+                if (f == null || f.IsEmpty()) continue;
+                int k = -1;
+                if (i < live.Length && !taken[i] && live[i] != null && live[i].type == f.type) k = i;
+                for (int j = 0; k < 0 && j < live.Length; j++)
+                    if (!taken[j] && live[j] != null && live[j].type == f.type) k = j;
+                if (k < 0) continue;
+                taken[k] = true;
+                if (f.Activated != live[k].Activated) { f.Activated = live[k].Activated; changed++; }
+            }
+            return changed;
         }
 
         /// <summary>Round mt1 (part G, F1): a copy of an item's rolled stats (null stays null).</summary>
@@ -220,6 +282,8 @@ namespace SurvivorCommunity
         /// checked against it (ScLoadout.ApplyWeaponMods, a no-op when they match), so a copy made by a path that passes neither
         /// ScLoadout nor X16 - SCore's own by-name swaps, ScLoadout.Arm's clone on a body re-created before her record was
         /// re-keyed - carries the handed item within a second. Not during a medical use (the hand holds the item).
+        /// Round FL1: a copy whose mods differ from the handed item's only by a switch (Activated) is left as it is
+        /// (Imprint), so 0-XNPCCore's gun light on and off is no longer undone each second.
         /// </summary>
         public static void KeepCopies(Member m, EntityAlive npc)
         {

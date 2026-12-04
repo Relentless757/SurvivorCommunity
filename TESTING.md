@@ -146,6 +146,50 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round FL1 (2026-12-03): gun lights follow their switch
+
+Why: the user's report and screenshot: by day a big white glow dome (20 to 30 m) around an SC survivor whose gun carries a
+flashlight. The dome is the gun light's glow and dust, which 0-XNPCCore 3.4.07 shows around every lit NPC gun light
+(`<Light><GunLightGlow>`, its own setting, left alone). Why the light was lit by day (most likely; not seen in game):
+vanilla 3.4's `Hand.Equip` fires the activation events before `onSelfHoldingItemCreated`, and IZY Classic's
+`FlashlightFOR3rdPV` group on `modGunFlashlight` (for every entity but the local player) switches its third-person light
+under `flashlight2`, an object only `onSelfHoldingItemCreated` activates: the events found nothing, and the light kept its
+prefab default whatever the mod's `Activated` said, at every rebuild of the held gun (0-XNPCCore's switch, SC's own). The
+fix: a postfix on `Hand.Equip` fires each light mod's activate or deactivate event again by its `Activated`, for SC's
+bodies on every machine; when that changed a light under the held model, one log line per body and gun per world:
+`light: <name>'s <gun> third-person light was on with its flashlight off; set to match (mod modGunFlashlight, entity
+<id>)`. Also: a gun you handed a member had 0-XNPCCore's on/off undone every second (`ScHanded.Imprint` counted the
+switch as a different mod); its copies now keep it. Not SC's: a member in a talk hold or a work shift counts as a hire to
+0-XNPCCore, which lights her gun in the dark, under a roof by day too (its own dark-room rule).
+Built on branch `fl1` (from `int10` 0cf50a2b): commits 868f68b2 (the postfix), e9815a99 (the handed copies) and the docs.
+DLL 0487ea01 (`0487ea017ad305deda63cbed9cb9c913`); **not deployed**. Protocol **19** (unchanged: no packet changed). One
+new Harmony target, `Hand::Equip`: 275 targets expected (274 before), and 275 resolve against the 3.4 assemblies (not yet
+seen in a log: `patch verification: all 275 targets patched` with Voice Control loaded). Checked offline (`fl1h`, 85
+checks: the log line's text; the handed copies' mod comparison without the switch and the carry-over, on real items;
+vanilla's event order; the patch's IL: fail-loud `Prepare`, `IsBody` scope, one event per light mod by `Activated`, the
+context put back in a `finally`, no `FireActivationEvents`; ModApi's list; the docs). Not verified: whether IZY's
+third-person light object is lit in its prefab (its bundles were never read) - the `light:` line answers it. The new
+player-facing wording (the CHANGELOG entry and README's Gun lights item) was approved by the user as written (2026-12-04).
+
+**Single player** (a member whose gun has a flashlight: `sc loadout <name>` lists `modGunFlashlight`; IZY Classic loaded)
+- [ ] **No dome by day:** by day, in the open, stand near her: no glow dome around her and no lit beam on her gun. If the
+      fix acted, the log has `light: <name>'s <gun> third-person light was on with its flashlight off; set to match (mod
+      modGunFlashlight, entity <id>)` once (per member and gun per world), and `sc xnpc` counts `fl1-light-refire` and
+      `fl1-light-set`. No `light:` line and no dome: the light was right already (note it).
+- [ ] **If a dome remains** (0-XNPCCore's diagnosis): set `<VerboseLogging>true</VerboseLogging>` in 0-XNPCCore's
+      `Config/Settings.xml`, restart, stand near her and type `sdcslight status <entityId>` (pass her id: the `light:`
+      line's entity, or `sc loadout <name>`): note each mod's `activated=` and the lights under her held model with
+      `enabled=` and `activeInHierarchy=`. Then `sdcslight off <entityId>` as an A/B: does the dome go? Send the log.
+- [ ] **At night, a follower:** a member following you (a hire to 0-XNPCCore) at night: her gun light comes on in the
+      dark and goes out by day (`sdcslight status <id>`: `activated=true` and the light lit, then `false` and unlit).
+- [ ] **A handed gun:** hand a member a gun with a flashlight through her inventory panel, let her follow you at night:
+      the light comes on and stays on (it no longer goes off and on again each second), and goes out by day.
+- [ ] **Silent:** no flashlight click when she draws her gun or it is rebuilt (the toggle sound stays silent on equip).
+
+**Multiplayer** (a dedicated server, or a hosted game with a client)
+- [ ] **A client sees the same:** near a member by day, a client sees no lit light on her gun; at night with her following
+      the client, the client sees it lit. The client's own log may have its own `light:` line.
+
 ## Round FX10 (2026-12-03): review fixes
 
 Why: the findings of three code reviews of the merged rev 10 build (INT10's wiring, PF1's and LT1's and GE1's re-checks)
