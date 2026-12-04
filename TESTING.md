@@ -271,12 +271,12 @@ latrine dirty`; for a quicker test `ActivityVoiceGapSeconds` 20, `ActivityVoiceC
   each such string's arrows count as lost (replaced before her next string and spent from the session's arrows), and the
   ones left lying despawn after a while or at the session's end.
 - **Player wording (approved by the user 2026-12-04, changed in README and CHANGELOG):** README and CHANGELOG said the
-  route rule works "while a player is within about 35 m of her and her spot". Re-checked: the game's path grid is 38 m each way from its center, and the
-  center follows a player only once she is more than 10 m from it, so it holds for sure only within about 26 m (less in
-  multiplayer, where players within 19 m of each other share one grid), so it now says "within about 25 m". The PF1 steps
-  below say 25 m too. Also approved and changed: the activity lines' "as she takes the job on" for the latrine (CHANGELOG,
-  README twice) -> "as she starts cleaning", and new CHANGELOG lines for the trainee's 20 s give-up and the attachments
-  that stay the same.
+  route rule works "while a player is within about 35 m of her and her spot". Re-checked: the game's path grid is 38 m
+  each way from its center, and the center follows a player only once she is more than 10 m from it, so it holds for sure
+  only within about 26 m (less in multiplayer, where players within 19 m of each other share one grid), so it now says
+  "within about 25 m". The PF1 steps below say 25 m too. Also approved and changed: the activity lines' "as she takes
+  the job on" for the latrine (CHANGELOG, README twice) -> "as she starts cleaning", and new CHANGELOG lines for the
+  trainee's 20 s give-up and the attachments that stay the same.
 
 ## Round INT10 (2026-12-03): rev 10 merged (CW1, HS1, PF1, VO13, LT1, GE1)
 
