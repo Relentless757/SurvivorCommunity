@@ -985,6 +985,12 @@
 			<!-- SurvivorExcludeHairsMale: hairstyles never given to men (the game offers all of them to both sexes); a man
 			     already wearing one gets another. -->
 			<property name="SurvivorExcludeHairsMale" value="ponytail,pixie_cut,midpart_karen_messy" />
+			<!-- Long hair on men (round LK1): SurvivorLongHairsMale lists the long and tied styles - Vanity Vault's ponytails,
+			     pigtails, twin tails and long cuts (it offers all of them to men too) and vanilla's two long cuts that no vanilla
+			     man wears. A new man with hair gets one of them with MaleLongHairChance (0.05 = 1 in 20; 0 = never, 1 = always),
+			     else one of the other styles. A survivor already met keeps his hair. "sc look sim" shows the share. -->
+			<property name="MaleLongHairChance" value="0.05" />
+			<property name="SurvivorLongHairsMale" value="Sonja_PonyTail_*,Sonja_SidePonyTail_*,Sonja_Pigtails_*,Sonja_Animated_*,Sonja_Long_*,Sonja_Side_*,ponytail,midpart_long,sidepart_long" />
 			<property name="SurvivorDyedHairColors" value="11 Yellow,12 Orange,13 Redder,14 Redder1,15 Pink,16 Pink 1,17 Blue,18 Blue 1,19 Blue 2,20 Purple,21 Purple1,22 Purple 2,23 Green,24 Green 1" />
 			<property name="SurvivorDyedHairChanceFemale" value="0.06" />
 			<property name="SurvivorDyedHairChanceMale" value="0.005" />

@@ -1104,6 +1104,23 @@ namespace SurvivorCommunity
         /// built from a null array and ScConfig's type initializer threw).</remarks>
         public static readonly string[] DefaultExcludeHairsMale = { "ponytail", "pixie_cut", "midpart_karen_messy" };
         public static readonly List<string> SurvivorExcludeHairsMale = new List<string>(DefaultExcludeHairsMale);
+        /// <summary>
+        /// Round LK1 (the user, 2026-12-03: "Seeing more male survivors with pony tails"): the long and tied styles a new man
+        /// gets only rarely (ScLooks.PickMaleHair) - Vanity Vault's ponytails, pigtails, twin tails and long cuts, which it
+        /// offers to men as well, and vanilla's two long cuts no vanilla man wears. A trailing '*' matches a prefix. A stored
+        /// look keeps its hair. Declared before the list (static fields initialize in text order).
+        /// </summary>
+        public static readonly string[] DefaultLongHairsMale =
+        {
+            "Sonja_PonyTail_*", "Sonja_SidePonyTail_*", "Sonja_Pigtails_*", "Sonja_Animated_*", "Sonja_Long_*", "Sonja_Side_*",
+            "ponytail", "midpart_long", "sidepart_long"
+        };
+        public static readonly List<string> SurvivorLongHairsMale = new List<string>(DefaultLongHairsMale);
+        /// <summary>
+        /// Round LK1: the share of new men with hair who get one of SurvivorLongHairsMale (0 = never, 1 = always; the rest share
+        /// the other styles). Before the round it was simply their share of the list, about a third with Vanity Vault.
+        /// </summary>
+        public static float MaleLongHairChance = 0.05f;
         /// <summary>The dyed hair colours, rolled only with SurvivorDyedHairChance (female / male); the rest are natural.</summary>
         public static readonly List<string> SurvivorDyedHairColors = new List<string>();
         public static float SurvivorDyedHairChanceFemale = 0.06f;
@@ -1618,6 +1635,8 @@ namespace SurvivorCommunity
             SurvivorExcludeEyes.Clear();
             SurvivorExcludeHairs.Clear(); SurvivorExcludeHairs.AddRange(DefaultExcludeHairs);   // round tw2
             SurvivorExcludeHairsMale.Clear(); SurvivorExcludeHairsMale.AddRange(DefaultExcludeHairsMale);   // P2
+            SurvivorLongHairsMale.Clear(); SurvivorLongHairsMale.AddRange(DefaultLongHairsMale);   // round LK1
+            MaleLongHairChance = 0.05f;
             SurvivorDyedHairColors.Clear();
             SurvivorDyedHairChanceFemale = 0.06f;
             SurvivorDyedHairChanceMale = 0.005f;
@@ -2830,6 +2849,7 @@ namespace SurvivorCommunity
                 ParseFloat(p, "RaiderOutfitShare", ref RaiderOutfitShare, 0f, 1f);
                 ParseFloat(p, "SurvivorBaldChance", ref SurvivorBaldChance, 0f, 1f);
                 ParseFloat(p, "SurvivorFacialHairChance", ref SurvivorFacialHairChance, 0f, 1f);
+                ParseFloat(p, "MaleLongHairChance", ref MaleLongHairChance, 0f, 1f);     // round LK1
                 ParseFloat(p, "SurvivorDyedHairChanceFemale", ref SurvivorDyedHairChanceFemale, 0f, 1f);
                 ParseFloat(p, "SurvivorDyedHairChanceMale", ref SurvivorDyedHairChanceMale, 0f, 1f);
                 ParseFloat(p, "SurvivorBodyPaintChance", ref SurvivorBodyPaintChance, 0f, 1f);
@@ -3078,6 +3098,7 @@ namespace SurvivorCommunity
                 if (p.Values.TryGetValue("SurvivorExcludeEyes", out s)) { SurvivorExcludeEyes.Clear(); if (!string.IsNullOrEmpty(s)) SurvivorExcludeEyes.AddRange(SplitList(s)); }
                 if (p.Values.TryGetValue("SurvivorExcludeHairs", out s)) { SurvivorExcludeHairs.Clear(); if (!string.IsNullOrEmpty(s)) SurvivorExcludeHairs.AddRange(SplitList(s)); }
                 if (p.Values.TryGetValue("SurvivorExcludeHairsMale", out s)) { SurvivorExcludeHairsMale.Clear(); if (!string.IsNullOrEmpty(s)) SurvivorExcludeHairsMale.AddRange(SplitList(s)); }   // P2
+                if (p.Values.TryGetValue("SurvivorLongHairsMale", out s)) { SurvivorLongHairsMale.Clear(); if (!string.IsNullOrEmpty(s)) SurvivorLongHairsMale.AddRange(SplitList(s)); }   // round LK1
                 if (p.Values.TryGetValue("SurvivorDyedHairColors", out s)) { SurvivorDyedHairColors.Clear(); if (!string.IsNullOrEmpty(s)) SurvivorDyedHairColors.AddRange(SplitList(s)); }
                 // paints: an empty list = none of that kind
                 ParseList(p, "SurvivorBodyPaints", SurvivorBodyPaints);
@@ -3259,7 +3280,8 @@ namespace SurvivorCommunity
                           + " sleeperCap=" + (SleeperCapFix ? "retry after " + SleeperCapRetryTicks + " ticks" : "off") + ", pause "
                                            + (SleeperCapPause && SleeperCapPauseMaxTicks > 0 ? "at most " + SleeperCapPauseMaxTicks + " ticks (infested rooms)" : "off")
                           + " looks=excluded " + SurvivorExcludeSkins.Count + " skins/" + SurvivorExcludeEyes.Count + " eyes/" + SurvivorExcludeHairs.Count
-                          + " hairs, dyed hair F" + SurvivorDyedHairChanceFemale + "/M" + SurvivorDyedHairChanceMale + " of " + SurvivorDyedHairColors.Count
+                          + " hairs, men's long hair " + MaleLongHairChance + " (" + SurvivorLongHairsMale.Count + " name(s))"   // round LK1
+                          + ", dyed hair F" + SurvivorDyedHairChanceFemale + "/M" + SurvivorDyedHairChanceMale + " of " + SurvivorDyedHairColors.Count
                           + " paints=body " + SurvivorBodyPaintChance + "/" + RaiderBodyPaintChance + " of " + SurvivorBodyPaints.Count + "/" + RaiderBodyPaints.Count
                           + ", face " + SurvivorFacePaintChance + "/" + RaiderFacePaintChance + " of " + SurvivorFacePaints.Count + "/" + RaiderFacePaints.Count
                           + ", tattoo " + SurvivorTattooChance + "/" + RaiderTattooChance + " of " + SurvivorTattoos.Count + "/" + RaiderTattoos.Count + " " + TattooMode);
