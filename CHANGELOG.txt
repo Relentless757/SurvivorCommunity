@@ -1,3 +1,349 @@
+Unreleased
+==========
+
+- Vehicle boarding diagnostic: when a member following you vanishes instead of riding along in your vehicle, the log now
+  says why ("vehicle: " lines), and "sc vehicle" shows each follower's ride state. Nothing changes in play.
+- Members gesture: your people now move with what they say. Come home after at least 5 minutes away and the member who
+  greets you gestures by her mood: a wave (now and then a cheer when she is thriving), a nod or a short acknowledgment
+  when she is uneasy, and a slow nod, a look away or a thoughtful head shake at her lowest. Up to two more residents
+  near you who can see you wave too, one after the other, without a word (a worried one nods; one whose mood is Breaking
+  does nothing). With a torch in hand they only nod, and a member on watch nods from her post. Other greetings come with
+  a nod about half the time; an enclave's people wave when they are friendly or allied and nod when they are neutral. In
+  a talk she gestures with her opening line by her mood, nods when she agrees to an order, shakes her head when she
+  refuses one, and talks with her hands through a progress report (at most one gesture every 4 seconds). At home,
+  residents standing still near you now and then stretch, look around, shift their weight, or yawn at night, by their
+  mood and at most two at a time, and a resident's chatter line comes with a talk gesture. When a base attack ends with
+  the base held, up to three residents near you cheer or bump fists (a worried one gives a hard nod). Never while they
+  are busy, and never in place of an animation they are already playing. Everyone sees them in multiplayer.
+  "MemberGestures" (section 20) turns them all off; the "Gesture..." settings beside it set each part.
+- No salute when a talk starts: a member no longer salutes you each time you start talking with her (0-XNPCCore took the
+  talk for a hire). A member you tell to follow you in a talk nods instead of saluting. Hired companions and members who
+  start following you outside a talk still salute.
+- A survivor's gun flashlight follows its switch: the light on a survivor's or raider's gun no longer stays lit by day.
+  With IZY Classic's attachments, the light on an NPC's gun ignored its on/off switch and kept whatever the gun's model
+  started with, so a survivor could stand in broad daylight inside a big glow. Now it is lit only while it is switched
+  on (0-XNPCCore lights it in the dark for an NPC it counts as hired) and goes out when it is switched off. A gun you
+  handed a member keeps that on/off too: before, SC switched it back every second. The glow around a lit NPC gun light
+  is 0-XNPCCore's own: set "<GunLightGlow>" to false in the "<Light>" section of its "Config/Settings.xml" for the beam
+  without the glow.
+- Weapon quality by tier: the quality of an NPC's weapons now follows their tier, as their armor already did: quality
+  1-2 on early (T1) survivors and raiders, 2-4 in the middle tier, 3-5 late ("WeaponQualityByTier"). The attachments on
+  those weapons follow the same ranges. Each person keeps theirs: a survivor you meet again, or a raider after you
+  reload, carries the same quality. Their attachments stay the same too, from the first time you meet them, and a person
+  who joins you keeps the ones you saw. Before, an NPC's weapons came at a random quality from 1 to 6, new each time.
+- No NPC spawns with a quality 6 item: the weapons, attachments, armor and mod outfits SC gives an NPC come at quality 5
+  at most, whatever the settings say. Someone who joins your community from now on brings their weapons at quality 5 at
+  most. Your members keep the qualities their weapons already have, a 6 included; only their work-kit tools are never 6
+  (one that was is now 5). A weapon you hand an NPC keeps its own quality.
+- Daytime spawns follow your gamestage: survivors and raiders who turn up by day in a town come in at the middle tier
+  from gamestage 50 and at the late tier from 100; in the wilderness from 60 and 120 ("DaySpawnsByGamestage",
+  "TownDayT2Gamestage", "TownDayT3Gamestage", "WildDayT2Gamestage", "WildDayT3Gamestage"); in multiplayer, the gamestage
+  of the player nearest the spawn. Before, daytime spawns were always early-tier. Night and city spawns are unchanged.
+- More guns among raiders early on: about 1 early raider in 10 carries a gun (was 1 in 20 to 25) and about 1 in 7 in the
+  middle tier (was 1 in 18 to 20). Late raiders are unchanged.
+- Every weapon has its own odds: within a tier each weapon now counts on its own instead of a whole group of weapons
+  sharing one chance, so a tier's weapons are no longer rarer just because there are many of them. For example, an early
+  survivor's primitive bow is less dominant (about 44% of their bows, was 61%), and a late survivor's stun baton and
+  steel axe no longer take a quarter of the melee weapons each.
+- Mod outfits by tier: with LittleRedSonja's armor packs, light outfits are likelier early and rarer late, as vanilla's
+  light armor sets are: a late survivor in a mod outfit wears a light one about 1 time in 6 (was about 1 in 3;
+  "OutfitTierWeights"). Early raiders in a mod outfit now wear one of three (Coyote, Casual Guy or Daryl) instead of
+  always Coyote.
+- Cleaning the latrines is a resident's job: Clean the latrines on the Latrines row now asks you to pick a resident
+  instead of cleaning them at once. The water (1 per latrine) leaves the stockpile when she starts, and she cleans for 5
+  real minutes at the nearest porta potty, facing it (beside the land claim block when the base has only the pit),
+  mopping and wiping by turns with empty hands; when she is done they are all clean for another 3 days. The button works
+  once they are dirty and there is the water. While she cleans she is as busy as a trainee: no runs, outposts, watch,
+  work or other jobs, and a fight or an enemy near pauses her. Go far enough away that she unloads and she keeps
+  cleaning, so the job can be done by the time you're back. One resident cleans at a time; pick her again to stop her.
+  Stopping her, or anything else that ends the job early (hurt, sick, no latrine she can get to, not done within twice
+  its length), gives no water back and leaves them dirty. The row's notes and her card say how long she has left, and
+  every player near her sees her clean. The new setting "LatrineCleanMinutes" (default 5) sets how long it takes
+  (section 4, Latrines).
+- Pausing the game pauses the voices: in single player (or hosting with nobody connected), opening the pause menu no
+  longer leaves survivors talking. A line that was playing pauses with the game's own sounds and goes on where it
+  stopped when you resume, and no new line (a greeting, chatter, small talk, a raider's taunt, the radio) starts while
+  the game is paused. An answer to something you asked through Voice Control that arrives while paused is kept and
+  spoken when you resume; Voice Control's other lines (on anyone) are skipped while paused. A line SC handed to Voice
+  Control's player stops instead of pausing. The radio's next line, a horde warning in person and a small-talk answer
+  wait for the resume, and greeting and chatter gaps don't run down while paused.
+- Raiders are heard from where they stand: a raider's taunt now carries like a survivor's voice - full volume only up
+  close, quieter with distance and from the raider's direction, silent beyond 40 m - so you can tell which way a raider
+  is and roughly how far. Before, taunts stayed loud out to 10 m and half as loud at 20 m, so a raider 20 m off sounded
+  right beside you. The same on every player's game in multiplayer. "TauntMinDistance" and "TauntMaxDistance" now
+  default to 0 (the voice's own distances); set them to make taunts carry farther (section 20). Raiders now taunt only
+  with a player within 30 m (three quarters of the taunt's range, where it starts to fade out), so they don't use up
+  their taunts where you would barely hear them.
+- Activity lines: members assigned to the gym or the range talk while they train - as they start, now and then (at the
+  range: after a string by how it went, now and then after a reload, while gathering arrows), and as the session ends; a
+  resident cleaning the latrines talks too, as she starts cleaning, now and then while she cleans, and when she is done
+  or you stop her. A few lines per session, never in a fight, while the game is paused, or over someone else's line. All
+  96 lines are recorded in all 16 voices (section 16, Activity lines). "ActivityVoice", "ActivityVoiceGapSeconds" and
+  "ActivityVoiceChance" (section 20).
+- Console: "sc voice activity [<gym|range|latrine> <phase> [id|name]]" shows the activity lines' state or says one now;
+  "sc voice" also shows the paused game's counts, Voice Control's answers kept for the resume included.
+- Fewer long-haired men: a new male survivor or raider never gets Vanity Vault's ponytail, side ponytail or pigtails
+  ("SurvivorNoRollHairsMale"), and only about 1 in 20 of the men with hair gets a long cut ("MaleLongHairChance", 0.05;
+  0 = never, 1 = always). Vanity Vault offers its long and tied styles to men as well, so about a third of the men with
+  hair wore one. Which styles count as long is "SurvivorLongHairsMale" (Config/blocks.xml). People you already met keep
+  their hair, a ponytail or pigtails included.
+- Fewer bald women: about 1 new woman in 50 is bald ("SurvivorBaldChanceFemale", 0.02); it was about 1 in 7, as for men
+  ("SurvivorBaldChance", still 0.15 for men). Women you already met keep their look.
+- Console: "sc look sim [n] [male|female]" rolls n new faces of each sex (or of the one given) without making anyone and
+  shows how many are bald, the men's share with a long style, that none has a ponytail or pigtails, and each hairstyle's
+  count.
+- Cowardly members shelter only when something is after them: a Cowardly member at home ran inside to shelter as soon as
+  a zombie within 15 m could see her, even one busy chasing you - off a raised deck, out of her gym session. Now she
+  shelters only when an enemy is after her: a zombie, an animal or a raider that has her as its target, or one she hit.
+  A zombie that only sees her, or is after you or someone else, no longer sends her running, and once nothing has been
+  after her for 20 seconds ("RetreatClearSeconds") she comes out, even with a zombie still in sight. A badly hurt member
+  with nothing to heal with still shelters from any enemy that sees her, as before (a hurt Cowardly one too). An enemy
+  within 15 m still pauses a gym or range session, as before. New setting "RetreatCowardsOnSight" (default false): true
+  brings back the old behavior. "sc retreat <name>" shows which rule she is on.
+- Punching bag: the gym's third kind of equipment is here - a red bag on a steel stand, the mod's own model, one block
+  wide and three blocks tall. Pick it with Gym Equipment (hold Reload, Shape) after the weight bar, the bench press and
+  the treadmill; it faces you when placed. It trains Fighting and Cardio, half and half, both in the gym's daily XP and
+  on Assign (Both). A resident assigned to it stands right in front of the bag, across it from the post, square to it
+  (beside it only when that spot is taken, a block lower than the bag, or she can't get there; behind the post only when
+  no other side is free), and hits it with her melee weapon or bare hands without damaging it; your own hits damage it
+  like any block. A resident who holds a gun swaps it for her melee weapon (or bare hands) at the bag and gets her gun
+  back when the session ends - finished, stopped or cut short, even across a save and reload. She keeps what she holds
+  instead when something else changed her hand in between (a fight, you, or the NPC framework's night torch) or the gun
+  would not go back after three tries; if you changed her weapon pair meanwhile, she gets the pair's gun, and nothing
+  when the pair has none. The bag sways on its chains when anyone hits it (a few degrees, away from the hit), and every
+  player near it sees the same. Pick it up to move it.
+- Punching bag, taller and new materials: the bag now stands three blocks tall - the post is longer and the bag hangs
+  about half a block higher (from about 0.8 to 1.9 m), so you punch it at chest height. The stand is matte steel with no
+  shine, the bag looks like woven fabric up close, the tape round its middle has a slight sheen and the straps are
+  leather. A bag placed with an earlier build (two blocks tall) keeps its two blocks: it still works and counts, its top
+  just pokes about a third of a block into the cell above. To make it three blocks tall, pick it up and place it again
+  (repair it first: a damaged block can't be picked up) where it has three free blocks of height: under a ceiling only
+  two blocks high it now pokes into the ceiling and can't be placed there again. Never place a new bag straight on top
+  of an old one - the game now refuses that spot, because picking the old one up later would take the new one's bottom
+  block with it and leave its top behind. If two of your old bags already stand one on the other, pick up the top one
+  first.
+- Edit a facility's area: the Lounge, Kitchen, Infirmary, Gym and Range rows of the Facilities tab have a small Edit
+  area button. Standing in your home zone, press it to set which blocks count as that facility: a window with - and +
+  for each side (shift-click: 5) shows the area's size and what it would count, and an outline in the world, seen
+  through walls and only by you, shows where it is. Done saves it, Cancel drops it, Reset brings back the default
+  square, and Look around lets you walk around the outline before you save. Only the pieces inside count, and the tab
+  and the checklist say "outside its area" instead of "too far away". An area is at most 32 blocks across and 12 tall
+  ("FacilityAreaMaxSide", "FacilityAreaMaxHeight") and stays inside the home zone. Recreation uses the lounge's area;
+  latrines have none. An area with no seat, working stove, medical cabinet, gym equipment or target inside stays at
+  level 0, and the tab and the checklist name what it needs (a lounge area with no seat is no lounge for game night or
+  the pool tournament). Until you set an area, nothing changes. If someone else changed the area while your window was
+  open, your save is refused, so their change is never overwritten. In PerPlayer and PerParty, setting an area is one of
+  the owner's orders: for other players the button is dim. Moving the home deletes the areas (section 4, A facility's
+  area).
+- Console: "sc facility area <lounge|kitchen|infirmary|gym|range> [show|reset]" shows an area (set by hand or the
+  default) and what counts in it, or resets it.
+- Move the HUD panels: the Home Status panel and the facility checklist move like the talk card. Press Move HUD panels
+  at the bottom of the community window, or type "sc ui move" in the console ("scl ui move" on a client): both panels
+  show, with sample values when they have nothing to show, even one turned off in the settings. Drag a panel to move it,
+  right-click it to put it back, then press Done (or Esc). The mode's own small window moves by its title bar too, so it
+  never hides a panel. Your places are kept across worlds and saves, and "sc ui reset" puts both panels (and the mode's
+  window) back too. Where a UI mod places a panel stays its default. With MothUI (and not Ashfall UI), MothUI's Edit HUD
+  moves them instead and the button is hidden.
+- HUD panels stay on screen: the Home Status panel and the facility checklist are now always kept fully on screen, in
+  their default places too, so a narrow screen or a large UI scale no longer pushes one past the edge (not with MothUI's
+  layout, where MothUI places them).
+- Log: the startup no longer warns "patched an unlisted method: Quest::HandleUnlockPOI".
+- Recreation: a new Recreation row on the Facilities tab, right below the Lounge, starts three activities, each once a
+  day and free: game night (+10 morale for an hour) with a Video Game Console within 2 blocks of a powered TV that is
+  switched on, both in the lounge; the pool tournament (+6 for 2 hours) with a pool table in the lounge and 2 residents
+  at home who aren't down, won by one of them (+5 mood for the rest of the day); and card night (+4 for 2 hours, from
+  18:00 to midnight) with Cards and Board Games in any container in the base and a lounge of level 1. An entertainer at
+  home makes each more. Together they give at most +15, on top of the facilities' +20 (section 4, Recreation).
+- New: the Video Game Console (workbench: 6 electrical parts, 6 polymer scrap, 1 forged iron), its own model and icon,
+  set on a table beside a TV; Cards and Board Games (backpack: 8 paper, 2 wood, 2 cloth), with its own icon too; and the
+  game's pool table can be crafted at a workbench (40 wood, 10 cloth, 4 forged iron, 10 nails). Consoles and pool tables
+  don't count toward the lounge's level.
+- The infirmary: a medical cabinet in the base with a hospital bed or gurney near it makes the community's infirmary, a
+  new row on the Facilities tab. Open or closed, both count (a closed one you empty and close turns into the open one),
+  and one in a building you've claimed counts too; a bathroom medicine cabinet doesn't. Beds, IV stands, sinks and X-ray
+  viewers within 6 blocks of the cabinet (2 up or down) count: level 1 needs one bed, level 2 two beds, an IV stand and
+  a sink, level 3 three beds and a powered X-ray viewer. Levels 2 and 3 cost 6 and 12 materials and come with what they
+  add. Curtains around the beds are welcome but never needed. Hospital beds still count as beds to sleep in. The tab and
+  the checklist panel name what a level still needs and what is too far away - a bed or an IV stand only within 12
+  blocks of a medical cabinet, never a sink (section 4, The infirmary).
+- Free care: every morning the infirmary treats 1, 2 or 3 members at home for free, by its level, the sick before the
+  injured; with a medic at home every medical bundle heals one more. Treat everyone on its row treats every sick or
+  injured member at home at once, at the usual price in medical bundles, once a day.
+- Infirmary Furniture and the X-ray Viewer: craft both at a workbench. Infirmary Furniture places a hospital bed, a
+  gurney, a medical cabinet (closed or open) or an IV stand; its closed medical cabinet holds 12 slots of storage and
+  starts empty, never with loot. The X-ray Viewer lights up while it has power (5) and its wire is switched on, and only
+  then counts.
+- Latrine sickness: while a community of 4 or more is short of clean latrines, each member at home may fall sick in the
+  morning, 5% for each latrine missing. A sick member loses 10 mood, goes on no supply runs, watch, work shifts or
+  outpost posts and doesn't count toward the defense rating, for 2 days or until the infirmary or a medical bundle
+  treats her the next morning. Her card says "Sick (2 days)". "LatrineSickness" turns it off.
+- Iron Stomach never gets sick from the latrines; its card no longer says "coming later".
+- Dry out: a member you know drinks can dry out in the infirmary: pick her with Dry out on its row. After 5 days at home
+  with a medic there (someone else) she never drinks again; the days wait while she is away or there is no medic or
+  infirmary, and the morning's summary says why. Pick her again to stop.
+- Patients: by day the sick and injured at home lie in the infirmary's beds until they are well, the most hurt first,
+  one to a bed. A fight near them, a base attack, a talk, an order or a job gets them up, and at dusk they go to bed as
+  usual. A badly hurt member who carries a bandage or a first aid kit uses it first and lies down after. They lie in
+  0-XNPCCore's sleep posture; without it nobody lies down and the rest of the infirmary works. "InfirmaryPatients" turns
+  it off.
+- A medic's rounds: every 3 game hours ("InfirmaryRoundHours") a medic at home walks to each patient's bed and checks on
+  her. After Treat everyone a medic sees each treated patient in bed, using a medical item of her own on her when she
+  has one and the patient is missing health (nothing is used on a patient at full health).
+- Curtains: a patient lying with a clean curtain within 2 blocks of her bed gets +5 mood ("InfirmaryCurtainMood").
+- The gym: weight bars, bench presses and treadmills in the base make a gym, a new row of the Facilities tab. One, two
+  or three pieces within 5 blocks of one make levels 1, 2 and 3; levels 2 and 3 cost 6 and 12 materials and come with
+  the piece they add. Every resident at home gains 2, 4 or 6 XP a day, split by the equipment: weight bars and bench
+  presses train Fighting, treadmills train Cardio (a weight bar, a bench press and a treadmill at level 3: 4 Fighting
+  and 2 Cardio). A Fitness trainer at home raises both; a Brawler learns Fighting faster. Craft Gym Equipment at a
+  workbench and pick the model as you place it (section 4, The gym).
+- Sparring day: once a day, for 2 food, the four residents at home with the lowest Fighting spar for +10 Fighting XP
+  each. It needs a gym.
+- The range: shooting range targets and target posters in the base make a range, each with a clear lane: 3 or more
+  blocks in front of it that a bullet passes, and a spot to stand 3 or more blocks back. One, two or three targets with
+  a lane make levels 1, 2 and 3. Craft Range Targets in your backpack; they face you when placed and turn only in
+  quarter turns (the game's shooting range target and target posters now always do). The range's Shooting XP goes to
+  residents who fired a practice bout that day ("RangeXpNeedsBout" false gives it to everyone at home each day) (section
+  4, The range).
+- Target practice: by day, residents with a firearm and 8 rounds walk to a spot in a target's lane and fire 8 real
+  rounds at it, one shooter to a target; the better the shot, the farther back they stand (up to 3 blocks plus 2 for
+  each Shooting star). The residents with the lowest Shooting go on their own, 2 bouts a day for each target, and the
+  Range row's Target practice button (once a day) sends someone to every free target now. A resident who fired a bout
+  gets the range's Shooting XP at the next day's start, once. Practice shots never damage blocks and hit nothing but
+  enemies (zombies, hostile animals, raiders and hostile survivors), a burst gun's whole burst included, even one a
+  fight interrupts (it stops there); they spend real rounds but don't wear the gun, and a resident who took her gun out
+  over her melee weapon puts it back once she is free. An enemy near, a fight or nightfall ends a bout at once; a
+  resident whose bout ended before she fired goes after the others for the rest of the day (section 4, Target practice).
+- Assign at the gym and the range: a new Assign button on the Gym and Range rows sends a resident to train now. At the
+  gym, pick Fighting or Cardio (her weaker skill first): she trains beside a free piece for 15 real minutes for 8, 12 or
+  15 XP by the gym's level. If she gets stuck on her way to it (20 seconds without getting anywhere, or not there a
+  minute after she got close), she tries another side; a long walk there doesn't count as stuck, and two trainees never
+  share a spot. At the range, 2 Ammo bundles become rounds of her gun's ammo; she fires them in strings of 30, walks up
+  to the target after each and reacts to how many hit it, and all the rounds pay 45, 70 or 90 Shooting XP by the range's
+  level. A trainee takes no orders until she is done or you stop her (pick her again). She trains by day and by night; a
+  fight or an enemy near pauses her, and getting hurt or sick ends it, paid for what was done. Rounds never handed to
+  her go back to the stockpile (section 4, Training on assignment).
+- Bows and crossbows at the range: Assign on the Range row now takes a resident with a bow or a crossbow and plain
+  arrows or bolts (still not a launcher). 1 Ammo bundle pays for a 15-minute session; she is handed 10 arrows from it,
+  fires them as a string, walks up to the target, gathers her arrows, reacts to her score and walks back for the next.
+  Lost or broken arrows are replaced free and any she leaves lying despawn (you can pick one up while it lies, but its
+  worth comes off her refund). The whole session pays the same 45, 70 or 90 Shooting XP as the firearm assignment; a
+  string counts by the arrows it fired, so one that fires nothing trains nothing. Stopping her early pays for the
+  minutes trained and gives back the unused share of the bundle, less the worth of the session's arrows she no longer
+  has (the ones in her bag are taken back first), so a quick stop never leaves you extra arrows. Automatic daily bouts
+  stay firearms only (section 4, Training on assignment).
+- A trainee no longer ends up under her spot: when a resident training at the gym or the range (assigned, or at
+  automatic target practice) has no way to walk to her spot (a raised deck she can only reach through the house, say),
+  the game's route used to take her as close as it could - often the ground right under the spot - and she stood there.
+  Now she never walks such a route. She stops, and as soon as nobody is looking at her or at her spot she is simply put
+  on it and trains (in multiplayer, no player may be looking). If someone keeps looking for a minute, she gives that
+  spot up: at the gym she tries another side of her piece; at the range that string ends and its target is left out of
+  her strings for the rest of the session (with every target left out, the session ends, as when she can't get to her
+  gym piece); an automatic bout just ends. A resident cleaning the latrines walks to her latrine the same way: a spot
+  given up there, she tries another side of it, then the next latrine. This works while a player is within about 25 m of
+  her and her spot; farther off she walks as before, and it takes over once someone comes near. The new settings
+  "TrainingPlaceUnseen" (on) and "TrainingPlaceWaitSeconds" (60) change this (sections 4 and 20). A trainee who finds
+  nowhere to stand beside her gym piece (walled in, or on a pillar) gives up after about 20 seconds and the session
+  ends; before, she stood there until the session ran out.
+- Console: "sc route <id|name> [x y z]" shows a resident's route to her training spot, or to any block: whether it gets
+  there, where it stops and which way it goes, her way back from the spot and the first step on it she can't take, and
+  the game's own route without the NPC framework's rules; "sc route" alone counts what happened this session.
+- Fitness and Firearms Instructor now roll for new survivors like Construction or Recon, and they work: a trainer or an
+  instructor at home makes the gym's or the range's training a tenth more per star. Brawler and Gun Nut no longer say
+  "coming later" (Firearms Instructor and Gun Nut say it again only if "RangePractice" is switched off while
+  "RangeXpNeedsBout" is on, when the range gives no XP).
+- The checklist panel shows at the gym and the range too.
+- Investigations end: a resident sent to an idle zombie inside the base who gets no closer to it and sees nobody hit it
+  for a minute gives up and goes back to her routine, and isn't sent to that zombie again for two minutes; the next free
+  resident goes instead. Once two residents have given up on the same zombie, it is left to the base defense for as long
+  (it's still fought once it goes after someone, or by a resident within 5 m of it). "InvestigateGiveUpSeconds" and
+  "InvestigateRetrySeconds" tune it.
+- Stuck on furniture in a fight: a resident on top of a dew collector, workbench or other large piece of furniture hops
+  down off it instead of standing there. One who can't get down and can't get at the zombie counts as stuck after 20
+  seconds and is moved back to her post ("StuckOnModelSeconds"). Her "finds no open ground" log line comes once, with a
+  summary when it's over, instead of every 5 seconds.
+- The posture line says how far off a zombie is instead of "in her reach" when it is more than 3 m away.
+- Working stoves: craft a Working Stove at a workbench and pick one of 8 models: three gas ranges, two electric stoves
+  and three wall ovens. Each cooks everything a campfire cooks, with the same tools. Gas stoves burn gas cans (nothing
+  else goes in their fuel slot), one can for 10 seconds of cooking (the game's own value is 2 seconds; setting
+  "StoveGasSecondsPerCan"), and go out by themselves once the food is done. Electric stoves and wall ovens need power:
+  set an Appliance Plug against one and wire it up like a light. Without power their cooking waits, and a member cooking
+  at one gives it up after 10 seconds. A stove shows flames or a glow only while it cooks, and like a campfire its heat
+  draws zombies (section 4, The kitchen).
+- Repair a stove you find: hold E on a gas range, an electric stove or a wall oven in a building and pick Repair into a
+  working stove (5 forged iron, 2 mechanical parts, 2 electrical parts and a metal pipe). It has to be empty and
+  searched, and only where you could build.
+- The kitchen: working stoves make the community's kitchen, on the Facilities tab where the Campfire was. One, two or
+  three working stoves within 5 blocks of one make levels 1, 2 and 3; from level 2 it also needs a fridge with a powered
+  plug. Levels 2 and 3 cost 6 and 12 materials and come with the stove (and at level 2 the fridge and plug) they add.
+  Food made at the kitchen's stoves takes 10%, 20% or 30% less time, for you and the members alike, and a cook at home
+  cooks 2% faster per Cooking level wherever she cooks. The checklist panel shows in the kitchen too. Lights out doesn't
+  keep an electric stove counting: it counts only while it has power.
+- The feast and rationing moved to the Kitchen, and a feast can be cooked at a working stove or a campfire. Each working
+  stove counts toward the Facilities morale like a campfire.
+- Members cook at the stoves: a resident crafting at a working stove uses it like a campfire and fetches gas cans for it
+  (about one for every 10 seconds of cooking), never wood. An electric stove with no power isn't offered.
+- Fridges hum only with power: the game's fridges are quiet until a powered Appliance Plug touches them.
+- The lounge: seats and powered TVs in one room of the base make a lounge, which lifts morale (+2, +4 or +6 by its
+  level, more with an entertainer at home). Couches, sectional sofas and armchairs, office chairs, bar stools, benches,
+  pews, camp and folding chairs count; a TV counts while it is powered and switched on. Two pieces make level 1 (free),
+  four level 2 and eight level 3, which you buy with 6 and 12 materials on the Facilities tab - before the room is ready
+  too. Buying a level gives you the seats it adds: two Ugly Chairs for level 2, four sectional sofa pieces for level 3,
+  each in the style you pick when you place it. Only the best room counts, and the tab names the pieces too far away
+  (section 4).
+- A checklist while you stand in the lounge: a small panel at the right of the screen names the lounge, its level and
+  what its next level still needs ("Seats and TVs for level 3: 5 / 8", "TVs switched on: 1 / 2"), ticking off each part.
+  It goes away when you leave the room. FacilityHud turns it off.
+- Lights out doesn't empty the lounge: a TV that was on when you ordered Lights out still counts while its generator is
+  off for the night, and at dawn until the base has seen it on again.
+- Powered TVs: craft them at a workbench (the game's 11 TV models, picked with Shape). Wire one up and switch it on: its
+  screen lights up and it counts toward the lounge (section 18).
+- The round of drinks needs a lounge now: Pour a round has moved from the Campfire to the Lounge on the Facilities tab,
+  and it needs at least two seats or powered TVs together in one room. A drinker's round still counts as her drink.
+- Latrines: a community of 4 or more needs one latrine for every 6 members. Enough of them lift morale a little; each
+  one short costs 2. Porta potties anywhere in the base count (craft them at a workbench in any color, or claim a
+  building that has some), and you can dig one pit latrine for 2 materials. Toilets don't count yet: there's no running
+  water. Latrines nobody has cleaned for 3 days are dirty and count as missing; a resident cleans them for 1 water each
+  once they are dirty (above). With no latrine in the base their days stand still: one put back is as clean, or as
+  dirty, as they were when the last went (section 4).
+- Facilities, the lounge and the latrines give at most +20 morale together; what they cost you is never capped.
+- Entertainment now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
+- Multiplayer: every player needs this same build. SC's network protocol is now 19. A player on another SC build is told
+  the versions differ when they join, and SC's windows stay empty for them until they update.
+- A new member greets you in the community's mood: a survivor who has just joined no longer greets you with a gloomy
+  line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the community's the
+  moment she joins, not a few seconds later.
+- Restocking ends hunger and thirst the same day: once the stockpile holds enough food for everyone for tonight (what
+  your garden adds counts, and so does rationing you enacted today), the community stops being hungry a few seconds
+  later, with a message: the morale and mood penalties go and your survivors are no longer slower and weaker. It used to
+  last until the next day. On a day that began hungry, the hunger comes back if the stockpile drops below that again
+  (taken out, a feast, a round of drinks) or tonight's meal grows (the cook or gardener away on a run, a new member
+  moving in, rationing called off), with a message too; a day that began fed never turns hungry. Water works the same
+  way, with your wells and dew collectors counting. Each new day still checks again (section 4).
+- Influence for special zombie kills: killing a Spider pays 2, a Cop 5, a Screamer 8, a Rancher 10, a Chuck, Mutated or
+  Dire Wolf 15, a Demolition zombie or Zombie Bear 20 and Grace 50, with every variant alike (and Elisk's Zombie Pack's
+  Hush, Mole, Reaper, Conductor and Charger); a kill by a member following you counts as yours, burning and bleeding
+  kills count, and a Cop or Demolition zombie that blows itself up pays the last player who hurt it in the 10 seconds
+  before. The new "InfluenceKills" setting holds the list, so other mods' zombies can be added (section 5).
+- Hidden traits: about one new recruit in three joins with a trait you don't know yet. It isn't on their card until
+  something gives it away, they confide in you, or they've been with you for 10 days (section 4).
+- Five more hidden traits, good and bad (seven in all). One can make a member refuse your orders while their mood is
+  low; the refusal gives it away, and the new "HiddenTraitRefusals" setting turns it off (sections 4 and 20).
+- The radio station looks and sounds powered: without power its dials are dark and it is silent; with power they light
+  up and it hums quietly (a stand-in sound until SC has its own radio static). What it does hasn't changed, and every
+  player sees the same (section 10).
+- Farm plots count only what you grow: wild crops near your base, and the ripe crops already standing in a building's
+  garden, no longer count. Every crop you grow from a seed does, at every stage; harvest a wild one and plant a seed in
+  its place, and it counts. After the update, the base's crops are counted anew the first time you are home (section 4).
+- Medicinal crops give medical: aloe, goldenrod and chrysanthemum no longer count as food. They give 1 medical a day per
+  5 plants, but only while a survivor with the Medicine specialty is at home, and a good medic makes it 1 per 4 or 1 per
+  3. Goldenrod and chrysanthemum count now too. Cotton and hops give nothing yet; coffee is food (section 4).
+- The Farm plots facility lists the food, medicinal and other crops apart, with what each gives a day, and the new
+  settings "CropsPerMeds", "MedicCropsPerMeds", "MedicinalCrops" and "OtherCrops" sort and tune them, other mods' crops
+  too (sections 17 and 20).
+- Ham radios: the ham radios in buildings can be picked up (not in a trader's compound, with the default trader-area
+  setting, or another player's land claim) and turned into a Radio Station in your backpack with 2 electrical parts and
+  2 duct tape. The workbench recipe stays, and a wrench still takes a ham radio apart for parts (sections 10 and 18).
+
 Survivor Community 0.1.0 pre-release 5
 ======================================
 

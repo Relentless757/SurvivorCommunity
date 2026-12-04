@@ -87,9 +87,13 @@ Most useful for testing
   [READ]
 - sc party: Your followers against "MaxFollowers" and 0-XNPCCore's party (paid companions too) against its cap of 8.
   [READ]
+- sc vehicle [id|name]: Followers and your vehicle: seated or hidden, and 0-XNPCCore's boarding gates now. [READ]
 - sc traits [sim [n] | id|name]: Traits: the table and the clashing pairs, a roll test, or one member's traits and what
   they do. [READ]
 - sc traits <id|name> set <trait> [trait ...]: Give a member these traits ("add"/"remove" one). [CHEAT]
+- sc traits hidden: Every member's hidden traits: learned or not, and how close each is to showing. [READ]
+- sc traits <id|name> reveal [trait]: Reveal a member's hidden trait now ("conceal <trait>" hides it again; "steal" /
+  "drink" / "outburst" make its daily behavior happen now). [CHEAT]
 - sc spec [sim [n] | id|name]: Life skills: the thirteen and how often they roll, a roll test, or one member's and what
   it does now. [READ]
 - sc spec <id|name> set <Specialty> [stars]: Give a member a life skill (and stars). [CHEAT]
@@ -101,6 +105,9 @@ Most useful for testing
   [READ]
 - sc chat <a> <b> [force] / sc chat gather: Start a conversation between two members now; start a gathering at the home
   campfire. [CHEAT]
+- sc gestures: Members' gestures: what played this session, and what was refused and why. [READ]
+- sc gesture why <id|name>: Why one member would not gesture now. [READ]
+- sc gesture <id|name> <clip>: A member plays one of 0-XNPCCore's clips now. [CHEAT]
 - sc craft [<name>]: Crafting/work-shift status for the community or one member. [READ]
 - sc craft station: The nearest workstation: its queue (whose crafts), output, unpaid crafts and your own craft
   counters. [READ]
@@ -115,6 +122,10 @@ Most useful for testing
 - sc lightsout [on|off]: Lights out: its state and the home generators; order it now (any hour) or end it. [CHEAT for
   on]
 - sc facility tab: The community window's Facilities tab as text. [READ]
+- sc facility area <id> [show|reset]: A facility's area (set by hand or the default) and what counts in it; reset it.
+  [CHEAT for reset]
+- sc facility train [stop [<member>]]: The Gym's and the Range's assignments: who trains where and how far along; stop
+  them. [CHEAT for stop]
 - sc run <member> <res> / sc runners: Send a supply run; list who is out.
 - sc run <member> mine / clay: Send a mining run (Mine, Dig clay). [CHEAT]
 - sc radio: Radio stations, power, handheld radio state, runner talk. [READ]
@@ -228,26 +239,124 @@ sc facility [list] and sc facility level <x> <y> <z> <level> (alias facilities)
 [CHEAT]: sets one's level (a well is replaced by that level's block, free; the level is clamped to the block's maximum).
 Use the parent block's coordinates exactly as "list" prints them. Example: "sc facility level 812 60 -144 3"
 
+sc facility pieces, sc facility setlevel lounge <level> and sc facility latrine dirty|clean|pits <n> (round FA1)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"sc facility" (list) [READ] ends with a line per new facility: the lounge's level bought and working, its room (the
+anchor seat, the radius) with the pieces in it, the ones too far away and the TVs not lit; and the latrines' porta
+potties, pits, need, cleaning day (kept, and frozen, while none are left), usable count and morale; while Lights out
+holds TVs lit (or, after dawn, until a scan sees them again), a line says how many. "pieces" [READ]: every seat, powered
+TV and porta potty the scan recorded, with its position and, for a TV, whether it is lit (powered and switched on).
+"setlevel" [CHEAT]: sets the lounge's bought level (1-3) free, with no seats given; the room still caps what works.
+"latrine dirty" [CHEAT] makes the latrines dirty now (on any day, day 1 too), "clean" clean from today, "pits <n>" sets
+the pit latrines dug. Example: "sc facility setlevel lounge 3"
+
+sc facility setlevel kitchen <level> and the kitchen line (round KS1)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"sc facility" (list) [READ] has a line for the kitchen: the level that works and how much faster it cooks at its working
+stoves, the working stoves in the zone, and the stove and plug hooks' counts (stoves waiting with no power, gas stoves
+gone out, players' faster crafts, fuel refused, open windows halted, and the members' hooks). "pieces" lists the "stove"
+and "fridge" pieces too, "(lit)" for a working one (gas, or plugged and powered). "setlevel kitchen" [CHEAT]: sets the
+kitchen's bought level (1-3) free, with no kit given; its stoves and fridge still cap what works. "sc feast" [READ]
+counts the working stoves beside the campfires (a feast needs one or the other), and "sc craft" [READ] ends with the
+kitchen hooks (a stove read as a campfire by a member, gas fetched for one, an unpowered one skipped, her items' and her
+backpack cooking's speed). Example: "sc facility setlevel kitchen 2"
+
+sc facility infirmary, sc facility setlevel infirmary <level> and sc sick (round FA2a)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"sc facility" (list) [READ] has lines for the infirmary and the sickness, and "sc facility infirmary" [READ] prints them
+alone: the level that works, how many it treats for free at the rollover, how many heals a medical bundle gives (the
+medic's stars and the infirmary's extra), the sick, injured and drying out (days done of "DryOutDays"), whether Treat
+everyone was used today, the medical the next rollover needs, and what the level worked toward still needs.
+"sc facility infirmary treat" [CHEAT] runs Treat everyone for you (the same rules: at home, once a day); "treat reset"
+[CHEAT] allows it again today. "sc facility infirmary dryout <id|name>" [CHEAT] starts or stops her Dry out as the tab's
+button does (the same refusals); "dryout <id|name> <days>" [CHEAT] sets her days done (-1: not drying out; "DryOutDays"
+or more: dried out now). "setlevel infirmary" [CHEAT]: sets the infirmary's bought level (1-3) free, with no kit given;
+its pieces still cap what works. "pieces" lists the "pillcase", "infbed", "iv", "sink", "xray" ("(lit)" while powered
+and switched on) and "curtain" pieces. "sc sick" [READ]: latrine sickness on or off, who is sick and for how many days,
+the latrines needed, usable and missing, and a resident's chance at the rollover. "sc sick <id|name>" [CHEAT] makes her
+sick for "LatrineSickDays" days, or well if she is sick; "sc sick <id|name> <days>" sets her days (0: well; a member on
+a work shift comes off it). "sc sick roll" [CHEAT] rolls the rollover's sickness now, with the latrines as they are; one
+already sick isn't rolled again (she keeps her days). Example: "sc facility infirmary dryout Mara", "sc sick roll"
+
+sc facility infirmary patients and sc facility infirmary rounds [now] (round FA2b)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"sc facility infirmary patients" [READ]: whether patients lie down now, or why nobody does ("InfirmaryPatients" off,
+0-XNPCCore's sleep posture missing, no home, no working infirmary, night, a base attack), the Infirmary beds in the site
+and this session's counts (lay down, let go, left-over postures stood up); the posture's line (bound or what is missing,
+the check clip, lie-downs, rises, clears, refusals, checks); the beds paused because there is no free floor beside them
+(2 minutes each); then every sick or injured member: LYING or walking with her bed (a curtain and its mood, waiting for
+Treat everyone's medic, the posture running or not, STALE when no pass has kept her for 5 s), or why she isn't a patient
+now (the first refusal: on watch, in a talk, not at home, healing herself, ...; asked again in N s; waiting for a free
+bed). Nothing is changed. "sc facility infirmary rounds" [READ]: "InfirmaryRoundHours", the round now (the medic, Treat
+everyone's or her own, the beds left, checking now) or when the next is due, the last "no medic" reason, and this
+session's rounds and bedside visits. "rounds now" [CHEAT] ends a round running and makes the next due at once: it starts
+at the next pass if someone lies in a bed and a medic is free. Example: "sc facility infirmary patients",
+"sc facility infirmary rounds now"
+
+sc facility setlevel gym|range <level>, sc facility bout <member>, sc facility sparring [reset] and the gym and range lines (round FA3a)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"sc facility" (list) [READ] has a line each for the gym and the range: the level that works and its XP a day (the
+range's only to a resident who fired a practice bout that day, with the bouts noted and not yet paid), the trainer's or
+instructor's multiplier, Sparring day's state (ready, held today or not now), the lanes read this session (and how many
+could not be read and kept their last), and this session's training and sparring days; the range's lane-less targets are
+listed as "no clear lane". "pieces" lists the gym's "gymgear" (weights), "gymcardio" (treadmills) and "gymbag" (punching
+bags, none ship yet) pieces and the range's "target" pieces too, each target with its lane ("counts: lane 7 block(s) in
+front, a spot to stand 3 away", "behind (two-sided)" for a shooting range target shot from the back, or "no clear
+lane"). "setlevel gym" / "setlevel range" [CHEAT]: sets the bought level (1-3) free, with no kit given; the equipment or
+the targets with a lane still cap what works. "bout <member>" [CHEAT]: notes a practice bout for that member today
+(target practice notes them itself), so the next rollover ("sc day") pays the range's Shooting XP; it is saved.
+"sparring" [READ]: who would spar now (the residents at home with the lowest Fighting) and why Sparring day can't be
+held, if it can't; "sparring reset" [CHEAT] clears today's Sparring day. Example: "sc facility bout Ana"
+
+sc facility practice [<member> | stop [<member>] | reset] and the practice line (round FA3b)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"sc facility" (list) [READ] has a "practice:" line under the range's: on or off, the live bouts, today's bouts fired,
+the automatic bouts used of the day's (2 a target), whether Target practice was called today, and this session's counts
+(bouts started, fired and unfired, rounds, trigger pulls, block hits guarded, hits on anything but an enemy skipped,
+shots held for someone in the line and for her aim, lines blocked, bursts stopped and stale bursts cleared, rounds of
+her own burst guarded after a fight started, the gun wear put back, swaps back to her melee weapon made, dropped and
+waiting, the visits to the target after an assigned string (and how many found no spot), the rounds counted on target,
+for bow strings (round AR1) the draws and draws let down, the arrows registered, the landings guarded (and how many on
+target), the arrows collected, despawned, picked up by a player and out in the world now, a warning when the no-damage
+guard is not on "ItemActionAttack.Hit", and why bouts ended). "practice" [READ] [HOST]: those lines, each live bout
+(who, why it started, the target, her spot and how far out, walking, at the spot or at the target after her string,
+rounds fired, and for a string of an assignment the rounds on target), who would practice next (the lowest Shooting
+first; one whose bout ended unfired today goes last and is marked so) and why each other resident can't, and whether
+Target practice can be called. "practice <member>" [CHEAT] [HOST]: a bout for her now at the first free target, her free
+test and the day's automatic bouts skipped (the target, her spot and her leash still count). "practice stop [<member>]"
+[CHEAT] [HOST]: ends every live bout, or hers (one that fired still pays; a string of a range assignment ends too, and
+her assignment sends her again: "sc facility train stop" ends it). "practice reset" [CHEAT] [HOST]: clears today's
+Target practice, so the button works again. Example: "sc facility practice Ana"
+
 sc facility area <lounge|kitchen|infirmary|gym|range> [show|reset] (round BX1)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 "show" (the default) [READ]: the facility's area - set by hand (its corners, its size) or the default square (the radius
-and how far up or down of the best anchor) - its edit counter and the caps (FacilityAreaMaxSide across,
-FacilityAreaMaxHeight tall); then the area that applies now, the level it allows (or "no anchor inside, so level 0" for
-an area set by hand with no seat, working stove, medical cabinet, gym equipment or target in it), the pieces inside,
+and how far up or down of the best anchor) - its edit counter and the caps ("FacilityAreaMaxSide" across,
+"FacilityAreaMaxHeight" tall); then the area that applies now, the level it allows (or "no anchor inside, so level 0"
+for an area set by hand with no seat, working stove, medical cabinet, gym equipment or target in it), the pieces inside,
 and the ones outside ("outside its area" for an area set by hand, "too far" for the square). "reset" [CHEAT]: deletes
 the area set by hand, as the editor's Reset does (the default square comes back; the edit counter goes up, so an editor
 open on it is refused), saves, and shows it. The latrine and recreation have no area (recreation uses the lounge's).
-Example: "sc facility area lounge", "sc facility area kitchen reset"
+"sc facility" (list) says "area set by hand" on a facility's line when it has one, and "outside its area" for its pieces
+outside it. Example: "sc facility area lounge", "sc facility area kitchen reset"
 
 sc facility train [stop [<member>]] (round AS1)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 "facility train" [READ] [HOST]: this session's counts (sessions started, done, stopped and ended early, strings fired,
-rounds refunded, the gym's clips played and not, why sessions ended), whether the Gym's and the Range's Assign can be
-used now and why not, the daily cap, and each member training: at the gym what she trains, the piece, the minutes left,
-the XP so far and PAUSED (danger); at the range the target, the rounds fired, bought and handed out, the strings and the
-last string's hits; each with her train= value. "facility train stop [<member>]" [CHEAT] [HOST]: stops every session,
-or hers, as the tab's Assign does (paid for what was done; rounds never handed out go back to the stockpile).
-Example: "sc facility train", "sc facility train stop Ana"
+rounds refunded, for bow sessions (round AR1) the arrows handed out, taken back at the end and not back, the points
+taken off refunds for them and the points refunded, the gym's clips played and not, swings at a bag, whether the clips
+are bound, and why sessions ended), whether the Gym's and the Range's Assign can be used now and why not, the daily cap,
+and each member training: at the gym what she trains, the piece and where, the ticks trained of the session's, the
+minutes left, the XP so far, at the piece or not and PAUSED (danger); at the range the target, the rounds fired, bought
+and handed out, the strings, the last string's hits, the ammo and its price, and whether a string is live; with a bow or
+a crossbow (round AR1) the target, the ticks trained of the session's, the minutes left and the ticks of the string on
+now (they count at its end, by its arrows fired), the arrows fired, handed out, lost at the target, picked up by a
+player, out (and how many more the session can hand out), owed to her, the strings, the last string's hits, the arrow,
+the points paid and the unused share now (less the worth of the arrows out she no longer has at the end), the XP so far,
+her arrows in the world, whether a string is live and PAUSED (danger); each with her "train=" value.
+"facility train stop [<member>]" [CHEAT] [HOST]: stops every session, or hers, as the tab's Assign does (paid for what
+was done; a range assignment's rounds never handed out go back to the open bundle; a bow session's unused share goes
+back less the worth of its arrows she no longer has). Example: "sc facility train", "sc facility train stop Ana"
 
 sc route [<id|name> [x y z]] [READ] [HOST] (round PF1)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -258,17 +367,16 @@ block above its floor), or with no coordinates her training spot now (her gym sp
 her target during a string's visit). Three routes are planned at once, as the game would plan them for her: her own
 route there (complete, partial or none, its length, where it ends against the spot - "reaches the spot" or how far short
 and where - and its waypoints: the cells where it turns or changes height, "^1.0" / "v2.0" marking a step up or down);
-her own route back from the spot to her (the same, plus the first step on it higher than the game's climb limit of
-1.51 m, and, walked her way, the first step she has no usable link for: no link that way, only a link back, a blocked
-face, a tag she may not use, a thin barrier the NPC framework refuses, or a remembered gap of her base); and the game's
-own route there without the NPC framework's path rules and SC's remembered gaps. Last, her base's remembered gaps (as
+her own route back from the spot to her (the same, plus the first step on it higher than the game's climb limit of 1.51
+m, and, walked her way, the first step she has no usable link for: no link that way, only a link back, a blocked face, a
+tag she may not use, a thin barrier the NPC framework refuses, or a remembered gap of her base); and the game's own
+route there without the NPC framework's path rules and SC's remembered gaps. Last, her base's remembered gaps (as
 "sc stuck") and whether she and the spot lie on one path graph: the game builds its path grid about 76 m across around
 each player, and a route off it ends at the grid's edge, so it is not judged (she walks it as before). Hers short with
 the game's own reaching the spot points at those rules; both short with the way back complete points at a missing link
 on her way (0-XNPCCore's own "sdcspath x y z [r]" dumps the links around a cell). When a training walk's route stops
 short, the log gets one "route:" line with the way back and the game's own route (see README section 4, Training on
-assignment).
-Example: "sc route", "sc route Ana", "sc route Ana 120 34 -56"
+assignment). Example: "sc route", "sc route Ana", "sc route Ana 120 34 -56"
 
 sc facility tab [READ]
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -287,6 +395,15 @@ sc drinks [on|off]
 ~~~~~~~~~~~~~~~~~~
 Prints the round-of-drinks state (cost, morale, whether you can pour now). "on" pours one free and marks today; "off"
 ends it and allows another today. [CHEAT for on/off] Example: "sc drinks on"
+
+sc recreation [<game|pool|cards> <on|off>] (round LG1)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Prints what recreation sees: the consoles in the lounge's room and how many are beside a lit TV, the pool tables, the
+containers in the base holding Cards and Board Games (or "not looked yet"), its morale against the cap, and each
+activity's state (on until when, ready, or why not). "on" starts that activity free of every rule (the pool's winner
+too) and marks today; "off" ends it and allows another today. "sc facility" has the same counts under the recreation
+facility, and "sc facility pieces" lists the "console" and "pool" pieces. [READ; CHEAT for on/off] Example:
+"sc recreation pool on"
 
 sc sleep [READ]
 ~~~~~~~~~~~~~~~
@@ -346,6 +463,25 @@ sc chat lines [id|name] [READ]
 How many of the small-talk lines each member's voice has recorded (76 lines), and whether a caption can show for them.
 Example: "sc chat lines Amy"
 
+sc gestures [READ]
+~~~~~~~~~~~~~~~~~~
+Members' gestures (README section 16, "Gestures"): the settings; what played this session by kind and mood band, the
+chatter gestures, the talk-gesture requests and the salutes kept off a talk; what was refused, by kind and reason; each
+resident's band, the clip she is playing, when her next idle moment is due and how long she has stood still; each
+player's homecoming, open or closed. "sc voice hello back on" opens a homecoming for you now. Nothing is changed.
+Example: "sc gestures"
+
+sc gesture why <id|name> [READ]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Why a member would not gesture now, for a silent wave, an idle moment, a talk opener, the all clear and a chatter line:
+free, or the reason, with the clips her mood would pick from; then her idle moment, the talk gap and her last gesture.
+Example: "sc gesture why Amy"
+
+sc gesture <id|name> <clip> [CHEAT]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The member plays one clip of 0-XNPCCore's "Config/SdcsAnimClips.xml" now ("nod1", "handwave1", "cheer1", ...), or the
+answer says why 0-XNPCCore refused it. Example: "sc gesture Amy handwave1"
+
 sc perks [id|name] [apply] [READ; apply: CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Weapon perks from the stars (README section 4): whether "MemberWeaponPerks" is on, 0-XNPCCore's perk list and rank cap,
@@ -363,9 +499,11 @@ The party cap (README section 7): your members following you (and enlisted encla
 sc traits [sim [n] | <id|name>] [READ]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Traits (README section 4). Alone: every trait with its keys, the share of new survivors who get it and what it does
-("(coming later)" when it waits for a facility not built yet), the pairs that never come together, the counters, and
-each member's traits. "sim [n]": rolls "n" trait sets (1000 if left out) as new survivors get them and counts any
-clashing pair (it should always say 0). With a member: her traits and what each does for her now. Example:
+("(coming later)" when it waits for a facility not built yet), the pairs that never come together, the hidden-trait
+settings, the counters, and each member's traits. A hidden trait is marked "[hidden]" in the table and "(hidden)" or
+"(revealed)" in the lists - this console shows them, so using it spoils the surprise. "sim [n]": rolls "n" trait sets
+(1000 if left out) as new survivors get them, with the hidden pass at the join, and counts any clashing pair (it should
+always say 0). With a member: her traits and what each does for her now, and her hidden traits' state. Example:
 "sc traits sim 5000"
 
 sc traits <id|name> set <trait> [trait ...] [force] [CHEAT]
@@ -374,6 +512,19 @@ Replaces a member's traits, for testing the new ones on someone you already have
 recruited with). "add <trait>" and "remove <trait>" change one. A clashing pair, or Squeamish on a Medicine member, is
 refused unless you add "force". Up to 5 traits; the card shows the first 3. Trait names as in "sc traits"
 ("SteadyHands", "NightOwl"...). Example: "sc traits Amy set SteadyHands Haggler"
+
+sc traits hidden [READ]
+~~~~~~~~~~~~~~~~~~~~~~~
+Hidden traits (README section 4): the settings, the counters, and every member who has one - whether it is learned yet,
+her join day and Bond against the days and Bond that reveal it, and what her hidden trait has done so far. Spoils the
+surprise. Example: "sc traits hidden"
+
+sc traits <id|name> reveal [trait] [CHEAT]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Reveals a member's hidden trait now (all of hers without a name), with the message and the line in the recent days, as
+if she had given it away. "conceal <trait>" hides a learned one again, for testing. "steal", "drink" and "outburst" make
+her hidden trait's daily behavior happen at once, whatever the chance, the day or her mood (an outburst needs another
+resident at home). A hidden trait given with "add" starts unlearned. Example: "sc traits Amy reveal"
 
 sc spec [sim [n] | <id|name>] [READ]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -500,7 +651,19 @@ This session's changes (at most "InfluenceHistory" per player): one player's, in
 the console's community. Each line has the day, the community, the change, the reason and the balance after. Round IN2:
 each earn is a line with its reason (a request, a favor, a rescue, the stipend's day; the Leadership bonus and anything
 past "InfluenceDailyCap" are noted in it). Round IN3: each spend too (a bundle taken, a refund, a radio call, a member's
-gear change with her score before and after and what she joined with).
+gear change with her score before and after and what she joined with). Round IN5: each special kill too ("killed a
+Screamer (zombieScreamerFeral)", or "their follower Mia killed ...").
+
+sc influence kills [class] [READ]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Round IN5: what killing special zombies pays (README section 5). Bare: "InfluenceKills" as the server reads it (how many
+entries, the range, any entry it skipped, whether a follower's kill pays the player, round IN5b's window for one that
+blows itself up), this session's counts (listed kills seen, credited - how many through the fatal hit with no killer
+named and how many blew themselves up - paid, and how many hurt specials are tracked), then one line per entry with its
+amount and the entity classes of this game it pays for (variants and children through their extends lines), or that this
+game has none (another mod's zombie, not installed). With a class: what a kill of it pays, the entry that decides, its
+extends chain, and how the kill reads in a player's history. Put "player" first for a player named "kills"
+("sc influence player kills"). Example: "sc influence kills zombieScreamerRadiated"
 
 ("sc morale", "sc drinks" and "sc day" are in section 1.)
 
@@ -1036,7 +1199,9 @@ Pairs of survivors and raiders within "r" m (default 40).
 
 sc loadout sim [n] [hostile] [T1|T2|T3] [any] [READ]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Rolls "n" loadouts (default 1000) without creating anyone.
+Rolls "n" loadouts (default 1000) without creating anyone. Round GE1: a survivor sim ends with this session's Town/Wild
+Day picks raised to a higher tier by the gamestage (picks, not spawns: the game can pick up to 3 times for one) and the
+quality 6 items capped at 5 (with 0-XNPCCore's bandits, "hostile" counts the raider classes' weapon lists instead).
 
 sc arms <id|name> [melee|ranged] [CHEAT when a word is given]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1140,6 +1305,16 @@ before and after, and logs "looks: <name> (<id>) re-toned by sc look tone: <old>
 for a face from 0-XNPCCore's character creator, a look with one of the four vanilla races, a face number outside 1-16,
 or without Vanity Vault. Never happens by itself. Example: "sc look Jack tone"
 
+sc look sim [n] [male|female] [READ]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Rolls "n" new faces (1000 by default, at most 20000) of each sex, or only of the one given, the way a new survivor's
+face is rolled, without making anyone, and prints one line per sex: how many came out bald against "SurvivorBaldChance"
+(men) or "SurvivorBaldChanceFemale" (women); for men, how many of those with hair have a long style
+("SurvivorLongHairsMale", README section 20) against "MaleLongHairChance", and how many a style a new man never gets
+("SurvivorNoRollHairsMale": 0 expected, with those styles in the game named); and every hairstyle's count, most common
+first ("" marks a long one for men). The rolls use a random generator of their own, so nothing in the world or the save
+changes. Example: "sc look sim 2000"
+
 sc paint <id|name> [body <id> | face <id> | tattoo <shape>[/ink] | none | roll]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Name alone: shows their paints and what the lists offer [READ]. Otherwise sets, clears ("none") or re-rolls ("roll") the
@@ -1154,7 +1329,8 @@ sets and outfits.
 
 sc gear sim [n] [hostile] [T1|T2|T3] [any] [male|female] [READ]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-Clothes roll statistics.
+Clothes roll statistics. Round GE1: the mod outfits by armor class (light/medium/heavy/untagged) and the quality 6 items
+capped this session.
 
 sc anim <id|name> [READ]
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1172,8 +1348,8 @@ Re-shoots portraits for the community window. "sc portrait frame [fov dist yaw e
 camera framing for this session. On a client in multiplayer use "scl portrait ..." (section 16): "sc portrait" would
 shoot them on the server.
 
-sc ui [READ] and sc ui reset
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+sc ui [READ], sc ui reset and sc ui move
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Where SC's two movable windows sit: the talk card (the survivor card shown while you talk) and the member inventory
 panel ("Equipment..." on a member). It shows their saved places, where the talk card is, whether the panel is switched
 on ("MemberInventoryPanel") and, while the panel is open, whose inventory it shows and how full her pack and bag are.
@@ -1182,11 +1358,21 @@ backpack (each jumps there if it is open). Right-clicking a window's title bar (
 for that window. The places are kept in "%APPDATA%\7DaysToDie\SurvivorCommunity\ui_layout.txt". On a client in
 multiplayer use "scl ui [reset]" (section 16): "sc ui" would look at the server's windows.
 
+The two HUD panels move too: "sc ui move" opens the Move HUD panels mode as soon as you close the console (NGUI takes no
+clicks while the console is open). If another window is open when the console closes (your backpack, a trader, the ESC
+menu...), the mode does not open and a line says so: close that window and type it again. In the mode the Home Status
+panel and the facility checklist show framed in gold: drag one to move it, right-click it to put it back, Done or Esc to
+finish; drag the mode's own window by its title bar to move it out of the way. "sc ui" also says where the panels and
+that window sit, and "sc ui reset" puts all three back as well ("homestatus=", "facilityhud=" and "hudmove=" in the same
+file), and (round BX1) the facility area editor's window too ("facarea="). With MothUI's layout (MothUI loaded, Ashfall
+UI not) its Edit HUD places the panels, and "sc ui move" says so. On a dedicated server's own console "sc ui move" and
+"sc ui" say there is no HUD there.
+
 sc voice [READ]
 ~~~~~~~~~~~~~~~
-Voice switches, player in use, voices found, and the voice gate. Also the paused game: paused now or not, the pauses
-this session and how long, SC's lines paused and resumed, its lines on Voice Control's player stopped, the lines not
-started while paused, and Voice Control's answers to you held for the resume (and how many were made then).
+Voice switches, player in use, voices found, and the voice gate. Round vo13: also the paused game - paused now or not,
+the pauses this session and how long, SC's lines paused and resumed, its lines on Voice Control's player stopped, the
+lines not started while paused, and Voice Control's answers to you held for the resume (and how many were made then).
 
 Other voice subcommands:
 
@@ -1195,13 +1381,12 @@ Other voice subcommands:
   of Voice Control's callbacks SC ran per sink - "onDropped" or "onComplete" - and how many of SC's lines Voice Control
   cut).
 - "sc voice where [id|name]": round vo12's test aid for where a voice comes from. That NPC, or the nearest survivor with
-  a voice within 20 m or raider within the taunt's range ("TauntMaxDistance"; by default the voice's own
-  "VoiceMaxDistance", 40 m) (whichever is nearer), says a line now (a raider a taunt, a
-  survivor a greeting); the answer says how far away they are and in which direction (compass and ahead, behind, left or
-  right of you), which path plays it (Voice Control's player with lip sync, or SC's own source at the mouth), how far it
-  carries and about how loud it is where you stand, then a line of the 3D voice's settings. As the line starts the log
-  prints the source's own settings (spatial blend, rolloff, distances, mixer group). On a client it is
-  "scl voice where".
+  a voice within 20 m or raider within the taunt's range ("TauntMaxDistance"; round vo13: by default the voice's own
+  "VoiceMaxDistance", 40 m) (whichever is nearer), says a line now (a raider a taunt, a survivor a greeting); the answer
+  says how far away they are and in which direction (compass and ahead, behind, left or right of you), which path plays
+  it (Voice Control's player with lip sync, or SC's own source at the mouth), how far it carries and about how loud it
+  is where you stand, then a line of the 3D voice's settings. As the line starts the log prints the source's own
+  settings (spatial blend, rolloff, distances, mixer group). On a client it is "scl voice where".
 - On a client in multiplayer, "play", "stop", "rescan" and "where" are "scl voice ..." (section 16): they are your own
   game's sound. "sayline", "greet", "chatter" and "taunt" typed by a client still play on the server's machine (nothing
   on a dedicated server) until SC's voices reach clients.
@@ -1240,16 +1425,17 @@ Other voice subcommands:
   quiet re-talk's line, the low-morale opener's chance or why it is held, the pool of lines with its chance, how many
   are recorded and in which voice, and an example. Nothing is played. A client's own talks are decided on its own
   machine.
-- "sc voice activity" [READ]: the activity lines (a member at the gym, at the range, and later cleaning the latrines):
-  the switch and its pacing ("ActivityVoice", "ActivityVoiceGapSeconds", "ActivityVoiceChance"), how many members are
-  in an activity and how many lines wait, the moments marked (a string's score, a reload, arrows gathered) and how many
-  were too old when seen, how many lines the chance skipped, were dropped because the member could not speak in time,
-  or were not said because none of her voices has a recording of them, and the lines said this session by phase.
-  "sc voice barks" shows the same line. Server only.
+- "sc voice activity" [READ]: round vo13's activity lines (a member at the gym, at the range, and later cleaning the
+  latrines): the switch and its pacing ("ActivityVoice", "ActivityVoiceGapSeconds", "ActivityVoiceChance"), how many
+  members are in an activity and how many lines wait, the moments marked (a string's score, a reload, arrows gathered)
+  and how many were too old when seen, how many lines the chance skipped, were dropped because the member could not
+  speak in time, or were not said because none of her voices has a recording of them, and the lines said this session by
+  phase. "sc voice barks" shows the same line. Server only.
 - "sc voice activity <gym|range|latrine> <phase> [id|name]": that survivor (or the nearest with a voice within 20 m)
-  says a line of that phase now (gym: start, during, end; range: start, good, ok, bad, reload, arrows, end; latrine:
-  start, during, end), heard by everyone in earshot - the gap, the chance and the one-speaker rule ignored; the game's
-  pause, sleep and a downed survivor still stop it, and a recording is needed ("VoiceBarkDebug" shows a silent one).
+  says a line of that phase now (gym: "start", "during", "end"; range: "start", "good", "ok", "bad", "reload", "arrows",
+  "end"; latrine: "start", "during", "end"), heard by everyone in earshot - the gap, the chance and the one-speaker rule
+  ignored; the game's pause, sleep and a downed survivor still stop it, and a recording is needed ("VoiceBarkDebug"
+  shows a silent one).
 - "sc voice barks" [READ]: bark switches and counters (with "GreetMoodLines" also "talk opener.member",
   "talk greet.stranger", "talk greet.recruit", "talk quiet" and "talk stock ...", and a line of this machine's talk
   openers), the voice routes (the order wheel's replies, one line at a time, spoken refusals and greetings: their
@@ -1287,6 +1473,9 @@ Example: "sc xnpc Dana"
 sc dump, sc status, sc members, sc scan
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 See section 1.
+
+sc vehicle [id|name] [READ] (round VB1)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 
 15. LandClaimUpgrade (lcbu, long name landclaimupgrade)
@@ -1338,8 +1527,8 @@ would act on the server's machine there. "scl" runs them in the game of whoever 
 or not: it changes nothing but your own game. On a client it reads your game's copy of the community. In single player
 and for the host it does exactly what the "sc" twin does. "scl" alone prints its usage.
 
-- scl ui [READ] and scl ui reset: As "sc ui": where your talk card and member inventory panel sit; "reset" puts both
-  back to their default places.
+- scl ui [READ], scl ui reset and scl ui move: As "sc ui": where your talk card, member inventory panel and two HUD
+  panels sit; "reset" puts them all back to their default places; "move" opens the Move HUD panels mode in your game.
 - scl portrait <id|name|all>: As "sc portrait": re-shoots portraits in your own community window.
 - scl portrait frame [fov dist yaw eyelift aimlift]: As "sc portrait frame": shows or sets your camera framing for this
   session.
