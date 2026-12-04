@@ -4044,8 +4044,9 @@ Round MP0 is the groundwork:
     for every trainee.
   - `RetreatCowardsOnSight` (`ScConfigRetreat`, after `RetreatCowards` in blocks.xml, default false) true: `AfterOnly` is
     always false - exactly the rule before CW1. `RetreatLine` names the rule; `sc retreat <name>` shows it on the Cowardly part
-    and the last scan's line; the entry line reads "Cowardly (not hanging back); threat X at d m, after her". No new Harmony
-    target, no package change: protocol 18.
+    and the last scan's line; the entry line reads "Cowardly (not hanging back); threat X at d m, after her", the threat-gone
+    end line under the rule "nothing after her for 20 s (Cowardly, round CW1)". No new Harmony target, no package change:
+    protocol 18.
 - **Round MP6 (review fixes):** the four reviews' fixes on the merged build. What a modder must know:
   - **The listen host's own markers** are drawn for the host's own player in the host's own community: the periodic and
     restore paths (`ScEnclaves`/`ScInfestations`' `RefreshMarkers`, `ScBands.UpdateMarkers`) take `ScCommunity.LocalPlayer`,

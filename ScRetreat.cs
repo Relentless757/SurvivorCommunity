@@ -255,7 +255,9 @@ namespace SurvivorCommunity
                 }
                 if (st.ClearSince > 0f && now - st.ClearSince >= ScConfig.RetreatClearSeconds)
                 {
-                    End(e, st, "threat-gone", "no threat for " + ScConfig.RetreatClearSeconds.ToString("0", CultureInfo.InvariantCulture) + " s");
+                    // round CW1: under the after-only rule the clock is "nothing after her", and the line says so
+                    End(e, st, "threat-gone", (st.ScanAfterOnly ? "nothing after " + HerObj(e) + " for " : "no threat for ")
+                        + ScConfig.RetreatClearSeconds.ToString("0", CultureInfo.InvariantCulture) + " s" + (st.ScanAfterOnly ? " (Cowardly, round CW1)" : ""));
                     return;
                 }
                 bool calm = !st.Targeted && st.NotTargetSince > 0f && now - st.NotTargetSince >= RestockExitSeconds;
