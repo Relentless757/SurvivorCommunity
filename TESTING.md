@@ -188,14 +188,15 @@ once-a-game-day gates and the schedules (the latrines' 3 days, Dry out's 5 days,
 `GameNightHours`, `PoolHours` and `CardNightHours` are retired (a config that sets one gets a warning naming the new key;
 the value is ignored). Older saves: a running boost keeps its time left at the save's day length (at most 60 minutes), and
 a session's world ticks become real time. A bow session's stall check now uses `RangeBowSessionMinutes`, not the gym's.
-Built on branch `ft2` (from port-3.4 64212c6e). DLL 17b8a782 (`17b8a782db36b804d10c203f311221f6`); **not deployed**.
+Built on branch `ft2` (from port-3.4 64212c6e). DLL 69b84221 (`69b84221cc04ac69a60916898f30071c`); **not deployed**.
 Protocol **21** (was 20: `recboost=`, `moodmods=` and `train=` values changed, `recleft=` is new): every player needs this
-build. No new Harmony target: **285** expected. Checked offline (`ft2h`, 99 checks: the clock, the countdown with a pause,
-an offline gap and a reload, the keys and their round trips, the old-save conversions, the sessions' accrual, deadline and
-stall, a long pause inside a session (neither its time nor its deadline moves), the defaults against `blocks.xml`, the
-retired keys' warning, the wiring in the built DLL, the targets, the protocol). The new wording (the tab's minutes left, the
-start lines, the About texts, the guide's two phrases, README's recreation section and config rows, the CHANGELOG entry) is
-a draft **AWAITING APPROVAL (round FT2)**. Nothing here was seen in game.
+build. No new Harmony target: **285** expected. Checked offline (`ft2h`, 107 checks: the clock, the countdown with a pause,
+an offline gap and a reload, the keys and their round trips (`recleft=` in whole minutes, so it changes once a minute), the
+old-save conversions, the sessions' accrual, deadline and stall, a long pause inside a session (neither its time nor its
+deadline moves), the defaults against `blocks.xml`, the retired keys' warning, the wiring in the built DLL (the range and
+bow save nothing for their stall clock alone, `sc recreation pool off` ends the winner's mood), the targets, the protocol).
+The new wording (the tab's minutes left, the start lines, the About texts, the guide's two phrases, README's recreation
+section and config rows, the CHANGELOG entry) is a draft **AWAITING APPROVAL (round FT2)**. Nothing here was seen in game.
 
 **Single player** (a home with a lounge, a lit TV with a video game console beside it, a pool table and two residents)
 - [ ] **Game night counts down:** start Game night on the Recreation row. The reply says "+N morale for 60 real minutes"; the
@@ -205,12 +206,15 @@ a draft **AWAITING APPROVAL (round FT2)**. Nothing here was seen in game.
       (`sc recreation` said `clock paused` while it was open, if you can run it there; otherwise compare the seconds before
       and after).
 - [ ] **It ends after 60 minutes of play:** the community is told game night is over, the morale part drops, and the log has
-      `recreation: game is over (its 60 real minute(s) ran out)`.
+      `recreation: game is over (its real time ran out)`.
 - [ ] **Quit and reload mid-boost:** with about 40 minutes left, save and quit to the menu, wait a few minutes, load again.
       The row shows about the same minutes left (at most a minute more gone), not less by the time you were away.
 - [ ] **The pool winner's mood ends with the boost:** start the pool tournament. The reply names the winner "(+5 mood for as
       long)"; her mood breakdown shows the pool term; `sc recreation` lists `<name>'s pool mood +5, 59:xx left`. When the
       tournament's 60 minutes run out, her pool term goes at the same time.
+- [ ] **Ending the tournament by console ends the winner's mood:** with the pool tournament running (or after `sc
+      recreation pool on`), type `sc recreation pool off`: the reply says the winner's mood term is gone too, and her mood
+      breakdown no longer shows the pool term.
 - [ ] **Card night:** from 18:00 to midnight, start Card night; it also lasts 60 real minutes, even past midnight.
 - [ ] **A 15-minute gym session takes 15 real minutes:** Assign a resident at the gym and time it: she is done after about
       15 minutes of play at her piece (the row and her card count down a minute at a time). A pause in between adds its
@@ -233,7 +237,8 @@ a draft **AWAITING APPROVAL (round FT2)**. Nothing here was seen in game.
 
 **Multiplayer** (a host or a dedicated server and one client, both on this build)
 - [ ] **A client sees the same time left:** start game night on the server (or from the client). The client's Recreation row
-      shows the same minutes left as the host's, and they stay within a minute of each other while it counts down.
+      shows the same minutes left as the host's, changing once a minute (within 2 s of the host's row). When it ends, the
+      client's row goes back to ready or held today at once, not a minute late.
 - [ ] **Offline keeps it:** on a server with two communities, start game night in one, then have all of its players leave
       for a few minutes and come back: the time left is where it was (at most a few seconds less).
 
