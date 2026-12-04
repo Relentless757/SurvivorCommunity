@@ -163,9 +163,9 @@ clip bundle ships in the release download (the user's decision of 2026-12-03, as
 still never committed; the docs say so.
 Built on branch `int10` (from `port-3.4` d52ba6a8): merges b4c4b1cd (CW1), 8a7974f6 (HS1, branch `lk1`), d6ea43a5 (PF1),
 d12540b1 (VO13), da132b41 (LT1), 9048bfdd (GE1); the voice wiring 69132a17, the route wiring ee5306b2, the bundle docs
-9994101e, the protocol docs 9cafa022. DLL cb63db39 (`cb63db3986e404ef3781113b1eeeeb08`); **not deployed**. Protocol
-**19** (LT1's `NetPackageScOwnClip`; no other round here changed the protocol, GE1 neither): every machine needs this
-build. No Harmony target added (GE1's gamestage postfix only takes one more parameter): 274 targets expected, and 274
+9994101e, the protocol docs 9cafa022. DLL cb63db39 (`cb63db3986e404ef3781113b1eeeeb08`); **not deployed**.
+Protocol **19** (LT1's `NetPackageScOwnClip`; no other round here changed the protocol, GE1 neither): every machine needs
+this build. No Harmony target added (GE1's gamestage postfix only takes one more parameter): 274 targets expected, and 274
 resolve against the 3.4 assemblies, client and server (not yet seen in a log). The bundle
 `Resources/SCDailyLife.unity3d` (md5 `90d34d2e8aa32887a5a9f868e9e76dd2`) is untracked: the deploy copies it along.
 Checked offline (`int10h`, 115 checks: the hooks' IL (Tick with "latrine", working and resumed; SessionEnded with the
