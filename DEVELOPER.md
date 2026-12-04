@@ -7191,7 +7191,8 @@ cells (below). `BlockScPunchingBag.CanPlaceBlockAt` is new; no network or Harmon
   of the spot, so a walk across a big base does not use it up, and is cleared on arrival, a give-up, `Stop` and
   `ClearMemory`. `GiveUpStand`'s log line says which clock ran out. (3) A front a block lower (a deck's edge) loses to a flank
   on the bag's floor (the steps above). (4) `StandTakenByOther`: a gym session's known spot (by column, a block up or down)
-  is out of every other trainee's pick - two bags facing across one cell both have it as their front. When every free spot
+  is out of every other trainee's pick - two bags facing across one cell both have it as their front (round FX10: a latrine
+  job's spot too, `HoldsStand`, so a cleaner and a trainee never share one; a range session holds none). When every free spot
   is taken that way, she waits: the `NoReach` test leaves those spots out too, so it still ends the session only when a
   free spot exists and she gave every one up. Known limit: a spot stays reserved while its trainee's session lasts, even
   when she is off elsewhere (a fight, unloaded); releasing it whenever her task pauses would let another trainee take it
@@ -7495,10 +7496,11 @@ network change of its own (protocol 18 on its branch; 19 in the rev 10 build, ro
   her route dropped and the diagnosis asked for (below). While she waits she stands still (`moveHelper.Stop`) looking at the
   spot and the task returns at once (the gym's give-up clocks and the range's walk or visit clock are held). Once a second
   (`CheckSeconds`): the task's own stand check, a cached delegate so an update allocates nothing - `ScTraining.StandProblem`
-  at the gym (in the zone, not left out, not another trainee's, not the piece's own cell, two cells of room over a floor:
-  `GymStand`'s tests) or `ScRangePractice.SpotProblem` at the range (in the zone, two cells of room, no other live bout's
-  spot or visit spot in that column). A reason gives the spot up; "" (a cell not readable now) means no placement at that
-  check. Then `ScStuck.UnseenByAll(her, spot)` (both outside every player's 180-degree view cone, as the stuck rules use it)
+  at the gym (in the zone, not left out, not another trainee's or cleaner's, not the piece's own cell, two cells of room
+  over a floor: `GymStand`'s tests) or `ScRangePractice.SpotProblem` at the range (in the zone, two cells of room, no
+  other live bout's spot or visit spot in that column). A reason gives the spot up; "" (a cell not readable now) means
+  no placement at that check. Then `ScStuck.UnseenByAll(her, spot)` (both outside every player's 180-degree view cone,
+  as the stuck rules use it)
   and no other living body within `OccupiedMeters` (0.7) of the spot. A wait whose last `Step` is more than
   `StaleWaitSeconds` (3) old (review fix 5: the task stopped running without its `Stop` - an unload, another action) is
   dropped and she walks on; the AI runs a task's update far more often than that, even far from players (`aiActiveScale`
@@ -7576,7 +7578,8 @@ network change of its own (protocol 18 on its branch; 19 in the rev 10 build, ro
   cross a door from the other side).
 - **`sc route [<id|name> [x y z]]`** (host only, `ConsoleCmdSc.RouteCmd`): with no member, the counters (`ScRoute.Report`;
   review: also the routes off the path grid, the walks toward a piece dropped and the stale waits).
-  With a member, from her to her training spot (the gym spot, or her string's range spot or target spot) or to the given
+  With a member, from her to her training spot (the gym spot, or her string's range spot or target spot; round FX10: or a
+  cleaner's spot at her latrine, `LatrineOf`, when it is known) or to the given
   block (`x+0.5, y, z+0.5`): her planner forward, her planner back from the spot, and the game's rules forward, each with
   its state, length and end, the waypoints (`Waypoints`: the cells where a route turns or changes height, `^1.0` / `v2.0`
   before a step's landing cell, at most 40), her base's gaps, and whether she and the spot lie on one path graph (review
@@ -7599,6 +7602,23 @@ network change of its own (protocol 18 on its branch; 19 in the rev 10 build, ro
   flag, `LeaveOut` on a give-up, `Forget` in `Stop`, the cached delegates; the end reasons' waits); the left-outs
   (`FreeTarget`, `StartVisit`, `ClearMemory`, both ticks' "reach" end); the config keys and `blocks.xml`, the console
   command and the world reset.
+
+## Review fixes on the merged rev 10 build (round FX10)
+
+Three reviews of the merged rev 10 build (INT10) and the lead's own finding; each claim was checked against the code
+first. What changed, by group:
+
+- **A, the latrine start line:** at her arrival, as the gym's - see the voice hooks in the LT1 section above
+  (`TickJob` -> `VoiceTick(m, npc, working, resumed: s.Done > 0)` -> `VoiceStart`; nothing at `JobPick`).
+- **B, INT10's wiring:** `sc route <name>` reads `ScTraining.GymOf(m.Id) ?? ScTraining.LatrineOf(m.Id)`, so a cleaner's
+  known spot is explained as a trainee's is. `StandTakenByOther` counts every session kind that holds a `GymStand` spot
+  (`HoldsStand`: gym and latrine; a range session never sets `Session.Stand` - its bouts' spots are checked by
+  `ScRangePractice.SpotProblem` against other bouts only), so a cleaner and a trainee never pick or get placed on one
+  cell; `StandProblem`'s reason reads "another resident's spot". Known limit, as before: a range bout's spot and a
+  gym or latrine spot are not checked against each other (the range's spots sit at its targets and stands).
+  Nits: the long `Finish` line, ScActivityVoice's summary (the latrine task ticks her lines itself through
+  `VoiceDuring`), the csproj comment, the dropped-walk log line's "latrine". Rev 10 added 18 new config names
+  (`TauntMinDistance` and `TauntMaxDistance` existed; VO13 changed their defaults); `int10h` checks all 20.
 
 ## How it hangs together (for modders)
 

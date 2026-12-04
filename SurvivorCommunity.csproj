@@ -600,7 +600,7 @@
     <Compile Include="ScConfigAssign.cs" />
     <Compile Include="ScTraining.cs" />
     <Compile Include="UaiTraining.cs" />
-    <Compile Include="ScActivityVoice.cs" />   <!-- round vo13: what a member says at the gym and the range (and, coming, the latrines) -->
+    <Compile Include="ScActivityVoice.cs" />   <!-- round vo13: at the gym, the range, the latrines -->
     <Compile Include="BlockScPunchingBag.cs" />
     <Compile Include="ScBagSway.cs" />   <!-- round PB1 part 2: the bag sways when hit -->
     <Compile Include="NetPackageScBagHit.cs" />   <!-- round PB1 part 2 (protocol 18): a bag hit, to and from the server -->

@@ -152,7 +152,13 @@ Why: the findings of three code reviews of the merged rev 10 build (INT10's wiri
 and one of the lead's own. **The latrine start line** (A) comes at her arrival, as the gym's does: the first second she
 works at her spot (`ScLatrine.TickJob` -> `VoiceTick` -> `VoiceStart`), no longer at the Assign, which happens wherever
 she stands. A job worked before a reload says none again (its `Done` is saved); a job that ends before she arrives says
-neither a start nor an end line.
+neither a start nor an end line. **INT10's review** (B): `sc route <name>` works for a cleaner (her spot at the latrine,
+as for a trainee's); a cleaner's spot and a trainee's are never the same cell (`ScTraining.StandTakenByOther` counts the
+gym's and the latrine job's spots - a range session holds none of GymStand's, its bouts check their own); the nits (a
+long line, "leveled", the activity clips are recorded, the csproj comment, the latrine's word in the dropped-walk log
+line, ScActivityVoice's summary). The config keys: rev 10 added **18** new names; `TauntMinDistance` and
+`TauntMaxDistance` already existed (VO13 changed their defaults), which is why `int10h` lists 20 - no committed doc
+states a count.
 
 **Single player** (INT10's latrine setup below: a home, 4 or more residents, a porta potty, 10 Water, `sc facility
 latrine dirty`; for a quicker test `ActivityVoiceGapSeconds` 20, `ActivityVoiceChance` 1 and `LatrineCleanMinutes` 3)
@@ -164,6 +170,18 @@ latrine dirty`; for a quicker test `ActivityVoiceGapSeconds` 20, `ActivityVoiceC
       she gets there: neither a start nor an end line.
 - [ ] **Reload mid-job:** assign her, let her clean for half a minute, save and quit, load: she goes back to it with no
       start line again; during lines and the end line as before.
+- [ ] **A cleaner and a trainee never share a cell:** place a porta potty and a gym piece (a bench) with one free cell
+      between them, nothing else around. Assign a trainee to the bench and wait until she stands on the cell between;
+      then assign a cleaner who comes from that side: she stands on another side of the potty, never on the trainee's
+      cell. The other way round too (the cleaner first, then the trainee). If one was waiting to be placed on that cell
+      (her route stopped short), the log says `... - given up (another resident's spot)` and she picks another.
+- [ ] **`sc route <cleaner>`:** while a cleaner walks to her latrine or cleans at it, `sc route <name>` shows her routes
+      to her cleaning spot (her own planner, back from the spot, the game's rules) - before, it said "has no training spot
+      now".
+- **Note (no step):** a cleaner you keep looking at, at a porta potty she can't walk to, waits up to
+  `TrainingPlaceWaitSeconds` (60) at each side before giving it up; several sides and then a second such potty can use up
+  her deadline (twice `LatrineCleanMinutes`), so the job can end "time" (or "reach") with the Water spent - LT1's
+  "nothing given back" rule. Look away and she is placed at once.
 
 ## Round INT10 (2026-12-03): rev 10 merged (CW1, HS1, PF1, VO13, LT1, GE1)
 
@@ -180,7 +198,7 @@ looking; seen for `TrainingPlaceWaitSeconds` (60) the spot is left out and she t
 the next latrine, and with none left the job ends (`reach`, LT1's own end). Those log lines start "latrine: ". Also: the
 clip bundle ships in the release download (the user's decision of 2026-12-03, as 0-XNPCCore ships its clip bundles),
 still never committed; the docs say so. **Voice clips:** the 96 activity lines are recorded in all 16 voices (1536 clips
-and their sidecars in Resources/Voices, ElevenLabs eleven_v4, levelled to -20 dBFS like the rest);
+and their sidecars in Resources/Voices, ElevenLabs eleven_v4, leveled to -20 dBFS like the rest);
 `python -I Tools/voice_lines.py check` gives 872 of 872 lines for every voice.
 Built on branch `int10` (from `port-3.4` d52ba6a8): merges b4c4b1cd (CW1), 8a7974f6 (HS1, branch `lk1`), d6ea43a5 (PF1),
 d12540b1 (VO13), da132b41 (LT1), 9048bfdd (GE1); the voice wiring 69132a17, the route wiring ee5306b2, the bundle docs
@@ -198,9 +216,9 @@ hooks" expectation updated). **What only the game can show:** the lines' timing 
 latrine, and both on a dedicated server.
 
 **Single player** (a save with a home, 4 or more residents, a porta potty, the pit latrine and 10 Water; F1 console;
-`sc facility latrine dirty` makes the latrines dirty; until the activity clips are recorded, `VoiceBarkDebug` true in
-`Config/blocks.xml` shows the lines as captions; for a quicker test `ActivityVoiceGapSeconds` 20, `ActivityVoiceChance` 1
-and `LatrineCleanMinutes` 3, restart)
+`sc facility latrine dirty` makes the latrines dirty; `VoiceBarkDebug` true in `Config/blocks.xml` also shows the lines as
+captions (round FX10: the activity clips are recorded now, so this is only an aid); for a quicker test
+`ActivityVoiceGapSeconds` 20, `ActivityVoiceChance` 1 and `LatrineCleanMinutes` 3, restart)
 - [ ] **Start line:** stand within 15 m of a resident and assign her with Clean the latrines: a start line once she
       starts cleaning at the potty (round FX10: at her arrival, no longer at the Assign; the log: `activity voice (round
       vo13): <name> (<id>) cleaning the latrines, start: activity.latrine.start.N`). No second start line while the job

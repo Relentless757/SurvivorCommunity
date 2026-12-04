@@ -4190,7 +4190,8 @@ namespace SurvivorCommunity
 #if SC_V34
         /// <summary>
         /// Round PF1: sc route - ScRoute's counters. sc route &lt;id|name&gt; [x y z] - her routes between her and a spot (block
-        /// coordinates; none: her training spot - the gym spot, or the range spot or target of her string): her own planner
+        /// coordinates; none: her training spot - the gym spot, or the range spot or target of her string; round FX10: or a
+        /// cleaner's spot at her latrine): her own planner
         /// forward (its state, length, end against the spot, the waypoints) and back from the spot (the first step over the climb
         /// limit, and walked her way the first step she has no link for), the game's own rules forward, and her base's remembered
         /// gaps. Host only (the path finder and the AI run there); the routes are planned at once.
@@ -4216,11 +4217,16 @@ namespace SurvivorCommunity
             }
             else
             {
-                ScTraining.Session s = ScTraining.GymOf(m.Id);
+                // round FX10 (review): a cleaner's spot at her latrine too (LatrineOf: GymStand's spot, as a trainee's)
+                ScTraining.Session s = ScTraining.GymOf(m.Id) ?? ScTraining.LatrineOf(m.Id);
                 ScRangePractice.Bout b = ScRangePractice.BoutOf(m.Id);
                 if (s != null && s.StandKnown) spot = s.Stand;
                 else if (b != null) spot = b.Phase == ScRangePractice.PhaseVisit ? b.VisitStand : b.Stand;
-                else { Output("[SC] " + m.Name + " has no training spot now - give one: sc route <id|name> x y z"); return; }
+                else
+                {
+                    Output("[SC] " + m.Name + " has no training or cleaning spot now - give one: sc route <id|name> x y z");
+                    return;
+                }
             }
             var lines = new List<string>();
             try

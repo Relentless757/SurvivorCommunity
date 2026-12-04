@@ -1105,7 +1105,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round PB3 review: another resident's gym spot (a session whose spot is known), by column and a block up or down - two
-        /// trainees never share a cell (two bags facing across one cell both have it as their front).
+        /// trainees never share a cell (two bags facing across one cell both have it as their front). Round FX10 (review): a
+        /// cleaner's spot too (HoldsStand), so a cleaner and a trainee never share one either (ScRoute.Step can place each).
         /// </summary>
         public static bool StandTakenByOther(Vector3i v, Session self)
         {
@@ -1113,11 +1114,17 @@ namespace SurvivorCommunity
             foreach (Member m in ScRegistry.Members.Values)
             {
                 Session o = m.Train;
-                if (o == null || o == self || o.Kind != KindGym || !o.StandKnown) continue;
+                if (o == null || o == self || !HoldsStand(o.Kind) || !o.StandKnown) continue;
                 if (Mathf.FloorToInt(o.Stand.x) == v.x && Mathf.FloorToInt(o.Stand.z) == v.z && Math.Abs(Mathf.FloorToInt(o.Stand.y) - v.y) <= 1) return true;
             }
             return false;
         }
+
+        /// <summary>
+        /// Round FX10 (review), pure: a session of this kind holds a spot of GymStand's (Session.Stand) - the gym's and the
+        /// latrine job's. A range session never does: its spots are its bout's (ScRangePractice.SpotProblem checks those).
+        /// </summary>
+        public static bool HoldsStand(int kind) { return kind == KindGym || kind == KindLatrine; }
 
         /// <summary>Round PB1, pure: the point she faces - the piece's parent cell's floor middle plus its aim, turned as the block is.</summary>
         public static Vector3 AimPoint(Vector3i piece, Vector3 aim, Quaternion turn)
@@ -1271,8 +1278,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round PF1, the task's stand check while she waits to be placed (ScRoute.Step): null - her spot still passes GymStand's
-        /// tests (in the zone, not left out, not another trainee's, not the piece's own cell, two cells of room over a floor);
-        /// "" - a cell of it is not readable now; else why it is not hers any more.
+        /// tests (in the zone, not left out, not another trainee's or (round FX10) cleaner's, not the piece's own cell, two cells
+        /// of room over a floor); "" - a cell of it is not readable now; else why it is not hers any more.
         /// </summary>
         public static string StandProblem(EntityAlive self, Session s)
         {
@@ -1282,7 +1289,7 @@ namespace SurvivorCommunity
             var feet = new Vector3i(Mathf.FloorToInt(s.Stand.x), Mathf.FloorToInt(s.Stand.y), Mathf.FloorToInt(s.Stand.z));
             if (!ScZone.Contains(feet)) return "outside the home zone";
             if (!StandAllowed(feet, s.BadStands)) return "left out";
-            if (StandTakenByOther(feet, s)) return "another trainee's spot";
+            if (StandTakenByOther(feet, s)) return "another resident's spot";      // round FX10: a trainee's or a cleaner's
             if (Footprint(w, s.At).Contains(feet)) return "the piece's own cell";
             bool unknown;
             int dy = ScRange.StandDy(feet, v => ScRange.WorldCell(w, v), out unknown);
@@ -1722,7 +1729,8 @@ namespace SurvivorCommunity
             }
             s.Kind = KindNone;
             ClearMemory(s);
-            ScRoute.Forget(m.Id);                    // round PF1 review fix 5: her wait, hook and once-only notes go (a latrine job's too)
+            // round PF1 review fix 5: her wait, hook and once-only notes go (a latrine job's too)
+            ScRoute.Forget(m.Id);
             if (tell && m != null && kind != KindLatrine)
             {
                 try

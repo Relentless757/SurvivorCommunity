@@ -344,7 +344,8 @@ namespace SurvivorCommunity
                                   + (OnLatrine(self) ? "latrine" : "piece") + " at " + CellText(Cell(spot))
                                   + " ends " + flat.ToString("0.0", Inv) + " m off at " + CellText(Cell(end)) + ", "
                                   + Mathf.Abs(dy).ToString("0.0", Inv) + (dy < 0f ? " m below" : " m above") + " its floor ("
-                                  + StateText(ab) + ") - not walked (no spot beside the piece now)");
+                                  + StateText(ab) + ") - not walked (no spot beside the "
+                                  + (OnLatrine(self) ? "latrine" : "piece") + " now)");     // round FX10 (review nit): a latrine's
                     return;
                 }
                 if (!RouteShort(end, spot, ab.CompleteState == PathCompleteState.Complete, out flat, out dy)) return;
