@@ -264,6 +264,7 @@
     <Compile Include="NetPackageScTell.cs" />   <!-- round MP4 (part: tells): SC's tells by key, localized on the receiving client -->
     <Compile Include="ScVoiceLines.cs" />
     <Compile Include="ScClipCache.cs" />
+    <Compile Include="ScVoicePause.cs" />      <!-- round VO13: no SC line starts while the game is paused; SC's own lines pause with it -->
     <Compile Include="ScBarks.cs" />
     <Compile Include="ScGreetings.cs" />
     <Compile Include="ScMoraleVoice.cs" />     <!-- round vo10: members speak when morale is low - chatter, the talk opener, the drop line, the threat -->

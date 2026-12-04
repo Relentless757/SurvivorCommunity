@@ -178,6 +178,21 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round vo13: this clip is kept (never dropped) for the next seconds - a source the paused game holds it on
+        /// (ScVoicePause: pinned while paused, then its time left once it goes on).
+        /// </summary>
+        internal static void Keep(AudioClip clip, float seconds)
+        {
+            if (clip == null) return;
+            foreach (Entry e in lru)
+            {
+                if ((object)e.Clip != (object)clip) continue;
+                e.BusyUntil = Time.unscaledTime + Math.Max(0f, seconds);
+                return;
+            }
+        }
+
+        /// <summary>
         /// Drops the least recently used clips while there are more than VoiceClipCache of them or (round m1p) they hold more
         /// than VoiceClipCacheMB, skipping any still playing or just handed out.
         /// </summary>

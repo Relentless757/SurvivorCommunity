@@ -163,8 +163,14 @@ namespace SurvivorCommunity
         /// <summary>ModEvents.GameUpdate: SC's greetings and chatter, the raiders' taunt tick and (round m1p) the clip cache's sweep (each paces itself).</summary>
         public static void Tick()
         {
-            ScGreetings.Tick();
-            ScTaunts.Tick();
+            // round vo13: the paused game first - SC's own lines pause with it and go on after it; while paused nobody greets,
+            // chatters or taunts (the sinks refuse a line too: ScVoice.PlayBark)
+            bool paused = ScVoicePause.Tick();
+            if (!paused)
+            {
+                ScGreetings.Tick();
+                ScTaunts.Tick();
+            }
             ScClipCache.Tick();     // round m1p: the clip cache's idle sweep and memory bound (works every 30 s)
 #if SC_V34
             if (ScNet.IsClient) ScRadioTalk.ClientTick();   // round MP4: a client's own radio queue (the server's ticker plays the host's)
@@ -689,6 +695,7 @@ namespace SurvivorCommunity
             // round U2: not a word while she is down (0-XNPCCore's own pained line is its own; SC adds none)
             if (ScDowned.IsDown(npc)) { Count("down " + family); return false; }
 #endif
+            if (ScVoicePause.Now) { Count("paused " + family); ScVoicePause.NoteRefused(family); return false; }   // round vo13
             Pick p = Resolve(npc, keys);
             if (p == null) return false;
             string who = ScCommunity.DisplayName(npc) + " (" + npc.entityId + ")";
@@ -727,6 +734,7 @@ namespace SurvivorCommunity
         /// </summary>
         internal static bool SayOwn(EntityAlive npc, string key, string why, Entity faceTo)
         {
+            if (ScVoicePause.Now) { Count("paused " + key); ScVoicePause.NoteRefused(key); return false; }   // round vo13
             Pick p = Resolve(npc, KeysOf(key));
             if (p == null) return false;
             string who = ScCommunity.DisplayName(npc) + " (" + npc.entityId + ")";
