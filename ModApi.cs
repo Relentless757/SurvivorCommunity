@@ -542,6 +542,7 @@ namespace SurvivorCommunity
             Add(t, "Entity::AttachToEntity", ScRideWatch.AttachTarget());
             Add(t, "EntityAliveSDX::SendOnMission", ScRideWatch.HideSdxTarget());
             Add(t, "EntityAliveSDXV4::SendOnMission", ScRideWatch.HideV4Target());
+            Add(t, "Entity::Detach", ScRideWatch.DetachTarget());
 #endif
             Add(t, "SleeperEventData::Update", AccessTools.Method(typeof(SleeperEventData), "Update", new Type[0]));
             // Patches_QuestTitle.cs - per-POI favour quest title + marker

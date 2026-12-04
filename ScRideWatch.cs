@@ -17,30 +17,46 @@ namespace SurvivorCommunity
     /// Nothing found in code makes it fail for an SC follower, so this round watches it, scoped to SC's bodies and quiet
     /// unless a ride is on:
     ///
-    /// 1. TryBoard (a prefix records SC's copy of its gates, the postfix the result): a refusal names the first gate that
-    ///    failed with its values, once per body and ride and again when the gate changes; a success says the seat.
-    /// 2. Entity.AttachToEntity (vanilla): the asked seat, whether the vehicle already held her, the slot it returned.
+    /// 1. TryBoard (a prefix records SC's copy of its gates, the postfix the result, a finalizer a throw): a refusal names
+    ///    the first gate that failed with its values, once per body and ride and again when the gate changes; a success
+    ///    says the seat.
+    /// 2. Entity.AttachToEntity (vanilla): the asked seat, whether the vehicle already held her, the slot it returned (and a
+    ///    throw, from a finalizer).
     /// 3. SendOnMission(true) on EntityAliveSDX and EntityAliveSDXV4 while her leader rides: who asked (the first frames of
-    ///    the runtime stack, method names only), what came of it, and the Cloth components still active on her.
-    /// 4. Each second (ScTicker.Relink, the host) her ride state when it changes: seated, hidden, on foot, with the gates now.
+    ///    the runtime stack, method names only), whether TryBoard ran inside it, what came of it, the Cloth still active.
+    /// 4. Entity.Detach (vanilla) while a ride is watched: who took her off her seat (the same caller frames).
+    /// 5. Each second (ScTicker.Relink, the host) her ride state when it changes: seated, seated but hidden, hidden, on
+    ///    foot, with the gates now and what 0-XNPCCore's ride tick does with her.
     ///
-    /// Every line starts "vehicle: " and a ride logs at most MaxLinesPerRide lines (the end line aside). Counters vb1-* in sc
-    /// xnpc; sc vehicle [id|name] shows each follower now. Four Harmony targets (ModApi's ExpectedTargets). Changes nothing.
+    /// Every line starts "vehicle: "; a ride logs at most MaxLinesPerRide lines (the end line aside), a body outside a ride
+    /// MaxLooseLines. Counters vb1-* in sc xnpc; sc vehicle [id|name] shows each follower now. Five Harmony targets
+    /// (ModApi's ExpectedTargets). Changes nothing.
     /// </summary>
     public static class ScRideWatch
     {
         private const string OrderCvar = "SdcsVehicleOrder";
         private const string LootCvar = "SdcsLootMode";
         private const string DownedCvar = "SdcsDowned";
+        /// <summary>SCore's dismiss buff: 0-XNPCCore's ride tick does not keep a dismissed follower hidden.</summary>
+        private const string DismissBuff = "buffOrderDismiss";
         /// <summary>0-XNPCCore's default board range (its VehicleBoardRange setting), used when its getter is not read.</summary>
         internal const float DefaultBoardRange = 30f;
         /// <summary>Lines one ride may log (the end line aside); then one line says the budget is spent.</summary>
         internal const int MaxLinesPerRide = 10;
-        /// <summary>A ride record not touched for this long is a new ride.</summary>
+        /// <summary>Lines one body may log outside a watched ride (an attach or a throw), until a new world.</summary>
+        internal const int MaxLooseLines = 10;
+        /// <summary>A member's ride not watched this long (she stopped following) starts over when she is watched again.</summary>
         private const float StaleSeconds = 10f;
         /// <summary>How often a hide ask may take a new stack trace to see whether its caller changed.</summary>
         private const float StackEverySeconds = 5f;
         private const int FramesShown = 5;
+
+        // Watch's states (Ride.WatchState; 0 = not seen yet)
+        private const int WsSeated = 1;
+        private const int WsSeatedHidden = 2;
+        private const int WsAttached = 3;
+        private const int WsHidden = 4;
+        private const int WsOnFoot = 5;
 
         // ------------------------------------------------------------------ 0-XNPCCore, bound by name ----
 
@@ -106,6 +122,12 @@ namespace SurvivorCommunity
         public static MethodBase HideV4Target()
         {
             return AccessTools.DeclaredMethod(typeof(EntityAliveSDXV4), "SendOnMission", new[] { typeof(bool) });
+        }
+
+        /// <summary>Vanilla Entity.Detach(): EntityAlive's override and SendDetach call it (SCore declares none).</summary>
+        public static MethodBase DetachTarget()
+        {
+            return AccessTools.DeclaredMethod(typeof(Entity), "Detach", Type.EmptyTypes);
         }
 
         /// <summary>0-XNPCCore's board range in meters, and whether it was read (else the default is assumed).</summary>
@@ -201,6 +223,49 @@ namespace SurvivorCommunity
             return scoreOrder == (int)EntityUtilities.Orders.Follow && (lootMode == 0 || lootMode == 1);
         }
 
+        /// <summary>
+        /// 0-XNPCCore's ride tick (SdcsVehicleRide.Tick) for a body on no seat, before it calls TryBoard: "told-out" (vehicle
+        /// order 2: it stops); "no-try" (not asked and not auto-boarding: Follow with loot mode 0 or 1); "drops-ask" (asked,
+        /// 1 or 3, while not on Follow: it sets her vehicle order back to 0); "waits" (her leader is in no vehicle);
+        /// "tries" (it calls TryBoard).
+        /// </summary>
+        internal static string TickGate(int vehicleOrder, int scoreOrder, int lootMode, bool hasVehicle)
+        {
+            if (vehicleOrder == 2) return "told-out";
+            bool asked = vehicleOrder == 1 || vehicleOrder == 3;
+            bool follow = scoreOrder == (int)EntityUtilities.Orders.Follow;
+            bool auto = follow && (lootMode == 0 || lootMode == 1);
+            if (!asked && !auto) return "no-try";
+            if (asked && !follow) return "drops-ask";
+            if (!hasVehicle) return "waits";
+            return "tries";
+        }
+
+        /// <summary>
+        /// VehicleRideRules.KeepHidden: the tick keeps a hidden follower hidden while her leader rides, she is on Follow or
+        /// Loot, not dismissed and not told out (2). Loot, or Follow with loot mode 2 and up, is kept hidden but never boards.
+        /// </summary>
+        internal static bool KeepsHidden(bool followOrLoot, bool leaderInVehicle, bool hasLeader, bool dismissed, int vehicleOrder)
+        {
+            return hasLeader && !dismissed && followOrLoot && leaderInVehicle && vehicleOrder != 2;
+        }
+
+        /// <summary>What the ride tick does with her, for the log.</summary>
+        internal static string TickText(string tickGate, bool keepsHidden)
+        {
+            string t;
+            switch (tickGate)
+            {
+                case "told-out": t = "she was told out (vehicle order 2), so it does not seat her"; break;
+                case "no-try": t = "it does not try (not asked, and not on Follow with loot mode 0 or 1)"; break;
+                case "drops-ask": t = "it drops the ask (asked, but not on Follow: vehicle order back to 0)"; break;
+                case "waits": t = "her leader is in no vehicle, so it waits"; break;
+                case "tries": t = "it calls TryBoard each second"; break;
+                default: t = tickGate; break;
+            }
+            return "ride tick: " + t + "; it keeps her hidden: " + YesNo(keepsHidden);
+        }
+
         /// <summary>What a gate key means, for the log.</summary>
         internal static string GateText(string gate)
         {
@@ -245,6 +310,44 @@ namespace SurvivorCommunity
                    + "; rides " + YesNo(rides) + "; gunner (back seat first) " + YesNo(gunnerFirst);
         }
 
+        /// <summary>
+        /// Whether a body is hidden: SCore's onMission, a zero scale, a disabled entity, a model not visible, or every
+        /// renderer under the model off.
+        /// </summary>
+        internal static bool IsHidden(bool onMission, bool scale0, bool enabled, bool visible, int renderers, int renderersOn)
+        {
+            return onMission || scale0 || !enabled || !visible || (renderers > 0 && renderersOn == 0);
+        }
+
+        internal static string HiddenFacts(bool onMission, bool scale0, bool enabled, bool visible, int renderers,
+                                           int renderersOn)
+        {
+            return "onMission " + YesNo(onMission) + ", scale 0 " + YesNo(scale0) + ", enabled " + YesNo(enabled)
+                   + ", model visible " + YesNo(visible) + ", renderers " + renderersOn + " of " + renderers + " on";
+        }
+
+        /// <summary>Watch's state from booleans: on her leader's vehicle (hidden or not), elsewhere, hidden, on foot.</summary>
+        internal static int WatchStateOf(bool onLeaderVehicle, bool attachedElsewhere, bool hidden)
+        {
+            if (onLeaderVehicle) return hidden ? WsSeatedHidden : WsSeated;
+            if (attachedElsewhere) return WsAttached;
+            return hidden ? WsHidden : WsOnFoot;
+        }
+
+        /// <summary>Whether Watch logs a change: always, but plain seated only after seated but hidden.</summary>
+        internal static bool WatchLogs(int was, int state)
+        {
+            return state != WsSeated || was == WsSeatedHidden;
+        }
+
+        /// <summary>Whether 0-XNPCCore's TryBoard ran inside a hide (its count moved), and how it ended.</summary>
+        internal static string TriedText(int before, int after, string lastGate)
+        {
+            if (after <= before) return "TryBoard ran inside this hide: no";
+            string how = lastGate == "seated" ? "seated" : "gate " + (string.IsNullOrEmpty(lastGate) ? "?" : lastGate);
+            return "TryBoard ran inside this hide: yes (" + how + ")";
+        }
+
         internal static string SeatedLine(string who, string vehicle, int seat, string from, string note)
         {
             return "vehicle: " + who + " seated on " + vehicle + " seat " + seat + " (" + from + ")" + note;
@@ -257,10 +360,21 @@ namespace SurvivorCommunity
                    + GateText(gate) + " (" + from + ") | " + values + " | after: " + after + note;
         }
 
-        internal static string HideLine(string who, string vehicle, string caller, string outcome, string cloth)
+        internal static string HideLine(string who, string vehicle, string caller, string tried, string outcome, string cloth)
         {
-            return "vehicle: " + who + " hide asked while her leader rides " + vehicle + " - by " + caller + "; " + outcome
-                   + "; " + cloth;
+            return "vehicle: " + who + " hide asked while her leader rides " + vehicle + " - by " + caller + "; " + tried + "; "
+                   + outcome + "; " + cloth;
+        }
+
+        internal static string DetachLine(string who, string from, int seat, bool leaderStillRides, string caller)
+        {
+            return "vehicle: " + who + " taken off " + from + " seat " + seat + " (her leader still rides it: "
+                   + YesNo(leaderStillRides) + ") - by " + caller;
+        }
+
+        internal static string ThrewLine(string who, string what, string type, string message)
+        {
+            return "vehicle: " + who + " - " + what + " threw " + type + ": " + message;
         }
 
         internal static string WatchLine(string who, string state, string vehicle, string leader, float distance, int tries,
@@ -271,10 +385,10 @@ namespace SurvivorCommunity
                                  : "0-XNPCCore tried to seat her " + Times(tries) + " this ride") + "; gates now: " + gateNow;
         }
 
-        internal static string EndLine(string who, string vehicle, int seated, int tries, int hides, int attaches)
+        internal static string EndLine(string who, string vehicle, int seated, int tries, int hides, int attaches, int detaches)
         {
             return "vehicle: " + who + "'s ride on " + vehicle + " is over (her leader is out of it): seated " + Times(seated)
-                   + ", tried " + Times(tries) + ", hide asks " + hides + ", attaches " + attaches;
+                   + ", tried " + Times(tries) + ", hide asks " + hides + ", attaches " + attaches + ", detaches " + detaches;
         }
 
         internal static string AttachLine(string who, string other, int asked, bool already, string before, int result)
@@ -284,9 +398,11 @@ namespace SurvivorCommunity
                    + "; attached before: " + before + ")";
         }
 
-        internal static string BudgetLine(string who, int max)
+        internal static string BudgetLine(string who, int max, bool ride)
         {
-            return "vehicle: " + who + " - this ride's " + max + " log lines are spent; sc vehicle shows her state";
+            return "vehicle: " + who + " - " + (ride ? "this ride's " + max + " log lines are spent"
+                                                     : "her " + max + " log lines outside a ride are spent (until a new world)")
+                   + "; sc vehicle shows her state";
         }
 
         internal static string ClothText(int all, int active, int activeUnderModel)
@@ -297,22 +413,64 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The caller frames of a stack, method names only: Harmony's and MonoMod's own frames and the patched method's
-        /// replacement are skipped; at most max, joined with " &lt; " (the nearest caller first). "?" when none is left.
+        /// One stack frame as the log shows it: a Harmony replacement ("Owner.DMD&lt;Type::Method&gt;?n", the method a
+        /// patch runs as) becomes "Type.Method (patched)"; no method is "?".
         /// </summary>
-        internal static string Frames(IList<string> names, int max)
+        internal static string Frame(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return "?";
+            int d = raw.IndexOf("DMD<", StringComparison.Ordinal);
+            if (d < 0) return raw;
+            int start = d + 4, depth = 1, j = start;
+            for (; j < raw.Length; j++)
+            {
+                if (raw[j] == '<') depth++;
+                else if (raw[j] == '>' && --depth == 0) break;
+            }
+            string inner = raw.Substring(start, j - start);
+            int sep = inner.IndexOf("::", StringComparison.Ordinal);
+            string name;
+            if (sep >= 0)
+            {
+                string type = inner.Substring(0, sep);
+                int dot = type.LastIndexOf('.');
+                name = (dot >= 0 ? type.Substring(dot + 1) : type) + "." + inner.Substring(sep + 2);
+            }
+            else name = raw.Substring(0, d) + inner;   // "Owner." (or nothing) + the method
+            return name + " (patched)";
+        }
+
+        /// <summary>Whether a frame is the patched method itself (its replacement, or an override that called it).</summary>
+        private static bool IsSelf(string frame, string self)
+        {
+            if (string.IsNullOrEmpty(self) || frame == "?") return false;
+            string n = frame.EndsWith(" (patched)", StringComparison.Ordinal) ? frame.Substring(0, frame.Length - 10) : frame;
+            int dot = n.LastIndexOf('.');
+            return (dot >= 0 ? n.Substring(dot + 1) : n) == self;
+        }
+
+        /// <summary>
+        /// The caller frames of a stack (the nearest first, joined with " &lt; "): the leading frames that are the patched
+        /// method self (Harmony's replacement of it, an override that called it; or one unknown frame in their place) are
+        /// left out, every frame after them is kept - a patched caller as "Type.Method (patched)", one with no method as
+        /// "?". At most max; "... (n more)" says frames were cut. "?" when none is left.
+        /// </summary>
+        internal static string Frames(IList<string> names, int max, string self)
         {
             if (names == null) return "?";
+            int i = 0;
+            bool skipped = false;
+            while (i < names.Count && IsSelf(Frame(names[i]), self)) { i++; skipped = true; }
+            if (!skipped && i < names.Count && Frame(names[i]) == "?") i++;
             var kept = new List<string>();
-            for (int i = 0; i < names.Count && kept.Count < max; i++)
+            int more = 0;
+            for (; i < names.Count; i++)
             {
-                string n = names[i];
-                if (string.IsNullOrEmpty(n)) continue;
-                if (n.StartsWith("DMD<", StringComparison.Ordinal) || n.Contains(".DMD<")) continue;
-                if (n.Contains("Harmony") || n.Contains("MonoMod") || n.Contains("_Patch")) continue;
-                kept.Add(n);
+                if (kept.Count < max) kept.Add(Frame(names[i]));
+                else more++;
             }
-            return kept.Count == 0 ? "?" : string.Join(" < ", kept.ToArray());
+            if (kept.Count == 0) return "?";
+            return string.Join(" < ", kept.ToArray()) + (more > 0 ? " < ... (" + more + " more)" : "");
         }
 
         private static string M(float m)
@@ -369,14 +527,48 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Whether a body is hidden (SCore's onMission, a zero scale or a disabled entity), and those facts.</summary>
+        /// <summary>A reused list for the renderer count (no garbage each second).</summary>
+        private static readonly List<Renderer> rendererBuf = new List<Renderer>();
+
+        /// <summary>A body's visibility facts, no strings: onMission, zero scale, enabled, model visible, renderers.</summary>
+        private static void Look(EntityAlive npc, out bool onMission, out bool scale0, out bool enabled, out bool visible,
+                                 out int renderers, out int renderersOn)
+        {
+            onMission = IsOnMission(npc);
+            scale0 = npc.transform != null && npc.transform.localScale.sqrMagnitude < 0.0001f;
+            enabled = npc.enabled;
+            visible = npc.emodel == null || npc.emodel.visible;
+            renderers = 0;
+            renderersOn = 0;
+            Transform model = npc.ModelTransform;
+            if (model == null) return;
+            rendererBuf.Clear();
+            model.GetComponentsInChildren(true, rendererBuf);
+            renderers = rendererBuf.Count;
+            for (int i = 0; i < rendererBuf.Count; i++)
+            {
+                Renderer r = rendererBuf[i];
+                if (r != null && r.enabled && r.gameObject.activeInHierarchy) renderersOn++;
+            }
+            rendererBuf.Clear();
+        }
+
+        private static bool HiddenNow(EntityAlive npc)
+        {
+            bool m, s, e, v;
+            int all, on;
+            Look(npc, out m, out s, out e, out v, out all, out on);
+            return IsHidden(m, s, e, v, all, on);
+        }
+
+        /// <summary>Whether a body is hidden (IsHidden), and the facts.</summary>
         private static bool Hidden(EntityAlive npc, out string facts)
         {
-            bool onMission = IsOnMission(npc);
-            bool scale0 = npc.transform != null && npc.transform.localScale.sqrMagnitude < 0.0001f;
-            bool off = !npc.enabled;
-            facts = "onMission " + YesNo(onMission) + ", scale 0 " + YesNo(scale0) + ", enabled " + YesNo(!off);
-            return onMission || scale0 || off;
+            bool m, s, e, v;
+            int all, on;
+            Look(npc, out m, out s, out e, out v, out all, out on);
+            facts = HiddenFacts(m, s, e, v, all, on);
+            return IsHidden(m, s, e, v, all, on);
         }
 
         private static bool IsOnMission(EntityAlive npc)
@@ -422,13 +614,15 @@ namespace SurvivorCommunity
             public string Gate = "";
             public int Seat = -1;
             public string Values = "";
+            public string Tick = "";
             public string From = "";
         }
 
-        /// <summary>"all pass (seat n)" or "gate: text", then the values.</summary>
+        /// <summary>"all pass (seat n)" or "gate: text", then the values, then what the ride tick does.</summary>
         private static string GateNow(Probe p)
         {
-            return (p.Gate.Length == 0 ? "all pass (seat " + p.Seat + ")" : p.Gate + ": " + GateText(p.Gate)) + " | " + p.Values;
+            return (p.Gate.Length == 0 ? "all pass (seat " + p.Seat + ")" : p.Gate + ": " + GateText(p.Gate)) + " | " + p.Values
+                   + " | " + p.Tick;
         }
 
         internal static Probe Evaluate(EntityAlive npc, EntityVehicle v)
@@ -440,6 +634,7 @@ namespace SurvivorCommunity
             int vOrder = buffs ? (int)npc.Buffs.GetCustomVar(OrderCvar) : 0;
             int sOrder = (int)EntityUtilities.GetCurrentOrder(npc.entityId);
             int loot = buffs ? (int)npc.Buffs.GetCustomVar(LootCvar) : 0;
+            bool dismissed = buffs && npc.Buffs.HasBuff(DismissBuff);
             float dist = v != null ? Vector3.Distance(npc.position, v.position) : -1f;
             bool known;
             float range = BoardRange(out known);
@@ -453,6 +648,9 @@ namespace SurvivorCommunity
             p.Seat = seat;
             p.Values = ValuesText(SeatsText(riders), dist, range, known, vOrder, OrderName(sOrder), loot, rides, gun);
             if (p.Gate == "attached") p.Values += "; attached to " + Name(npc.AttachedToEntity);
+            bool followOrLoot = sOrder == (int)EntityUtilities.Orders.Follow || sOrder == (int)EntityUtilities.Orders.Loot;
+            p.Tick = TickText(TickGate(vOrder, sOrder, loot, v != null), KeepsHidden(followOrLoot, v != null, v != null, dismissed,
+                                                                                     vOrder));
             return p;
         }
 
@@ -462,49 +660,71 @@ namespace SurvivorCommunity
         {
             public int VehicleId;
             public string Vehicle = "";
-            public int TryBoards, Refused, Seated, Hides, Attaches, Lines;
+            public int TryBoards, Refused, Seated, Hides, Attaches, Detaches, Lines;
             public string LastGate;
-            public string Watch = "";
+            public int WatchState;
+            public int WatchOther = -1;
+            public float WatchedAt = -1f;
             public string HideCaller;
             public float StackAt = -100f;
             public bool BudgetSaid;
-            public float LastSeen;
         }
 
         private static readonly Dictionary<int, Ride> rides = new Dictionary<int, Ride>();
         private static readonly Dictionary<int, string> lastLine = new Dictionary<int, string>();
         private static readonly Dictionary<int, string> lastAttach = new Dictionary<int, string>();
+        private static readonly Dictionary<int, int> looseLines = new Dictionary<int, int>();
         private static int hideId = -1;
         private static int hideFrame = -1;
 
+        /// <summary>
+        /// Her ride on this vehicle: kept while the vehicle is the same (a body no member watch ends gets no fresh record, stack
+        /// and lines every few seconds); a new record for another vehicle. A member's ride ends in Watch.
+        /// </summary>
         private static Ride RideFor(EntityAlive npc, EntityVehicle v)
         {
             Ride r;
-            float now = Time.time;
-            if (!rides.TryGetValue(npc.entityId, out r) || r.VehicleId != v.entityId || now - r.LastSeen > StaleSeconds)
+            if (!rides.TryGetValue(npc.entityId, out r) || r.VehicleId != v.entityId)
             {
                 r = new Ride { VehicleId = v.entityId, Vehicle = Name(v) };
                 rides[npc.entityId] = r;
             }
-            r.LastSeen = now;
             return r;
         }
 
-        /// <summary>One line within the ride's budget (always kept as her last line for sc vehicle).</summary>
+        /// <summary>A line into the log; vb1-line counts the lines written.</summary>
+        private static void Out(string line)
+        {
+            Patches_Xnpc.Count("vb1-line");
+            ScLog.Out(line);
+        }
+
+        /// <summary>
+        /// One line within the ride's budget, or with no ride within the body's own (MaxLooseLines); kept as her last line
+        /// for sc vehicle either way.
+        /// </summary>
         private static void Emit(EntityAlive npc, Ride r, string line)
         {
             lastLine[npc.entityId] = line;
-            Patches_Xnpc.Count("vb1-line");
-            if (r == null || r.Lines < MaxLinesPerRide)
+            if (r != null)
             {
-                if (r != null) r.Lines++;
-                ScLog.Out(line);
+                if (r.Lines < MaxLinesPerRide)
+                {
+                    r.Lines++;
+                    Out(line);
+                }
+                else if (!r.BudgetSaid)
+                {
+                    r.BudgetSaid = true;
+                    Out(BudgetLine(Who(npc), MaxLinesPerRide, true));
+                }
+                return;
             }
-            else if (!r.BudgetSaid)
-            {
-                r.BudgetSaid = true;
-                ScLog.Out(BudgetLine(Who(npc), MaxLinesPerRide));
-            }
+            int n;
+            looseLines.TryGetValue(npc.entityId, out n);
+            if (n > MaxLooseLines) return;
+            looseLines[npc.entityId] = n + 1;
+            Out(n < MaxLooseLines ? line : BudgetLine(Who(npc), MaxLooseLines, false));
         }
 
         private static void EndRide(EntityAlive npc, Ride r)
@@ -512,14 +732,15 @@ namespace SurvivorCommunity
             rides.Remove(npc.entityId);
             Patches_Xnpc.Count("vb1-ride-end");
             if (r.Lines == 0) return;
-            string line = EndLine(Who(npc), r.Vehicle, r.Seated, r.TryBoards, r.Hides, r.Attaches);
+            string line = EndLine(Who(npc), r.Vehicle, r.Seated, r.TryBoards, r.Hides, r.Attaches, r.Detaches);
             lastLine[npc.entityId] = line;
-            ScLog.Out(line);
+            Out(line);
         }
 
         /// <summary>
         /// Each second from ScTicker.Relink (the host) for a Following or PendingStation member with a body: her ride state
         /// when it changes. Only on Follow or Loot, a board asked by voice (vehicle order 1 or 3), or a ride already watched.
+        /// The state comes from booleans first; the facts, the Cloth and the gates are read only when it changed.
         /// </summary>
         public static void Watch(Member m, EntityAlive npc)
         {
@@ -528,6 +749,12 @@ namespace SurvivorCommunity
                 if (m == null || npc == null || npc.isEntityRemote || npc.Buffs == null || !InScope(npc)) return;
                 Ride r;
                 rides.TryGetValue(npc.entityId, out r);
+                float now = Time.time;
+                if (r != null && r.WatchedAt >= 0f && now - r.WatchedAt > StaleSeconds)
+                {
+                    rides.Remove(npc.entityId);   // not watched for a while (she was not following): her next ride starts fresh
+                    r = null;
+                }
                 EntityAlive leader;
                 EntityVehicle v = LeaderVehicle(npc, out leader);
                 if (v == null)
@@ -542,22 +769,47 @@ namespace SurvivorCommunity
                     if (!(ScOrders.TryCurrent(npc, out o) && ScOrders.WithLeader(o)) && asked != 1 && asked != 3) return;
                 }
                 r = RideFor(npc, v);
+                r.WatchedAt = now;
+                Entity att = npc.AttachedToEntity;
+                bool hidden = HiddenNow(npc);
+                int st = WatchStateOf(att == v, att != null, hidden);
+                int other = st == WsAttached ? att.entityId : -1;
+                if (st == r.WatchState && other == r.WatchOther) return;
+                int was = r.WatchState;
+                r.WatchState = st;
+                r.WatchOther = other;
+                if (!WatchLogs(was, st)) return;   // plain seated: the TryBoard line says it
                 string facts;
+                Hidden(npc, out facts);
                 string state;
-                if (npc.AttachedToEntity == v) state = "seated";
-                else if (npc.AttachedToEntity != null) state = "attached to " + Name(npc.AttachedToEntity);
-                else if (Hidden(npc, out facts)) state = "hidden (" + facts + "; " + Cloth(npc) + ")";
-                else state = "on foot";
-                string key = state.StartsWith("hidden", StringComparison.Ordinal) ? "hidden" : state;
-                if (key == r.Watch) return;
-                r.Watch = key;
-                if (key == "seated") return;
-                Patches_Xnpc.Count(key == "hidden" ? "vb1-watch-hidden" : key == "on foot" ? "vb1-watch-on-foot"
-                                   : "vb1-watch-other");
+                string counter;
+                switch (st)
+                {
+                    case WsSeatedHidden:
+                        state = "seated but hidden (" + facts + "; " + Cloth(npc) + ")";
+                        counter = "vb1-watch-seated-hidden";
+                        break;
+                    case WsSeated:
+                        state = "seated and visible again (" + facts + ")";
+                        counter = "vb1-watch-seated-visible";
+                        break;
+                    case WsAttached:
+                        state = "attached to " + Name(att);
+                        counter = "vb1-watch-other";
+                        break;
+                    case WsHidden:
+                        state = "hidden (" + facts + "; " + Cloth(npc) + ")";
+                        counter = "vb1-watch-hidden";
+                        break;
+                    default:
+                        state = "on foot";
+                        counter = "vb1-watch-on-foot";
+                        break;
+                }
+                Patches_Xnpc.Count(counter);
                 Probe p = Evaluate(npc, v);
-                string now = GateNow(p);
                 Emit(npc, r, WatchLine(Who(npc), state, r.Vehicle, Name(leader), Vector3.Distance(npc.position, v.position),
-                                       r.TryBoards, now));
+                                       r.TryBoards, GateNow(p)));
             }
             catch (Exception e)
             {
@@ -565,9 +817,27 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>A throw seen by a finalizer: one line for an SC body (it never throws: Harmony would rethrow it).</summary>
+        private static void Threw(Entity e, string what, Exception ex, string counter)
+        {
+            try
+            {
+                if (!InScope(e)) return;
+                EntityAlive npc = (EntityAlive)e;
+                Patches_Xnpc.Count(counter);
+                Ride r;
+                rides.TryGetValue(npc.entityId, out r);
+                Emit(npc, r, ThrewLine(Who(npc), what, ex.GetType().Name, ex.Message));
+            }
+            catch (Exception x)
+            {
+                ScLog.Once("vb1-threw", x);
+            }
+        }
+
         // ------------------------------------------------------------------ patches ----
 
-        /// <summary>1. TryBoard: SC's copy of the gates before, 0-XNPCCore's result after.</summary>
+        /// <summary>1. TryBoard: SC's copy of the gates before, 0-XNPCCore's result after, a throw in a finalizer.</summary>
         [HarmonyPatch]
         public static class Patch_TryBoard
         {
@@ -650,6 +920,14 @@ namespace SurvivorCommunity
                     ScLog.Once("vb1-tryboard-post", e);
                 }
             }
+
+            /// <summary>A throw inside TryBoard (or a patch on it) leaves a line; void: Harmony rethrows it unchanged.</summary>
+            [HarmonyFinalizer]
+            public static void Finalizer(Exception __exception, EntityAlive __0)
+            {
+                if (__exception == null) return;
+                Threw(__0, "0-XNPCCore's TryBoard", __exception, "vb1-tryboard-threw");
+            }
         }
 
         /// <summary>The attach probe's before-state.</summary>
@@ -660,7 +938,7 @@ namespace SurvivorCommunity
             public string Before = "";
         }
 
-        /// <summary>2. Vanilla Entity.AttachToEntity for SC's bodies: the asked seat, the returned one.</summary>
+        /// <summary>2. Vanilla Entity.AttachToEntity for SC's bodies: the asked seat, the returned one, a throw.</summary>
         [HarmonyPatch]
         public static class Patch_Attach
         {
@@ -684,7 +962,7 @@ namespace SurvivorCommunity
                 __state = null;
                 try
                 {
-                    if (__0 == null || !InScope(__instance)) return;
+                    if (!InScope(__instance) || __0 == null) return;
                     __state = new AttachProbe { Asked = __1, Already = __0.IsAttached(__instance),
                                                 Before = Name(__instance.AttachedToEntity) };
                 }
@@ -703,8 +981,12 @@ namespace SurvivorCommunity
                     EntityAlive npc = (EntityAlive)__instance;
                     Patches_Xnpc.Count("vb1-attach");
                     if (__result < 0) Patches_Xnpc.Count("vb1-attach-failed");
-                    Ride r;
-                    rides.TryGetValue(npc.entityId, out r);
+                    // her leader's vehicle: the ride (made here when the attach comes first), else whatever ride she has
+                    Ride r = null;
+                    EntityVehicle ev = __0 as EntityVehicle;
+                    EntityAlive leader;
+                    if (ev != null && LeaderVehicle(npc, out leader) == ev) r = RideFor(npc, ev);
+                    else rides.TryGetValue(npc.entityId, out r);
                     if (r != null && r.VehicleId == __0.entityId) r.Attaches++;
                     string key = __0.entityId + "/" + __state.Asked + "/" + __result;
                     string was;
@@ -717,14 +999,23 @@ namespace SurvivorCommunity
                     ScLog.Once("vb1-attach-post", e);
                 }
             }
+
+            /// <summary>A throw inside the attach leaves a line for an SC body; void, so Harmony rethrows it unchanged.</summary>
+            [HarmonyFinalizer]
+            public static void Finalizer(Exception __exception, Entity __instance)
+            {
+                if (__exception == null) return;
+                Threw(__instance, "the seat attach", __exception, "vb1-attach-threw");
+            }
         }
 
-        /// <summary>The hide probe's state: the ride, and the caller when a stack was taken.</summary>
+        /// <summary>The hide probe, made only when a hide line will be written: ride, caller, TryBoard's count before.</summary>
         public sealed class HideProbe
         {
             internal Ride RideRef;
             internal string Vehicle = "";
             internal string Caller;
+            internal int TriesBefore;
         }
 
         private static void HidePrefix(EntityAlive npc, bool send, out HideProbe st)
@@ -741,11 +1032,12 @@ namespace SurvivorCommunity
                 Patches_Xnpc.Count("vb1-hide-asked");
                 hideId = npc.entityId;
                 hideFrame = Time.frameCount;
-                st = new HideProbe { RideRef = r, Vehicle = r.Vehicle };
                 float now = Time.time;
                 if (r.HideCaller != null && now - r.StackAt < StackEverySeconds) return;
                 r.StackAt = now;
-                st.Caller = Frames(CallerNames(), FramesShown);
+                string caller = Frames(CallerNames(), FramesShown, "SendOnMission");
+                if (caller == r.HideCaller) return;   // the same caller: no line, so no probe
+                st = new HideProbe { RideRef = r, Vehicle = r.Vehicle, Caller = caller, TriesBefore = r.TryBoards };
             }
             catch (Exception e)
             {
@@ -757,16 +1049,21 @@ namespace SurvivorCommunity
         {
             try
             {
-                if (send && npc != null && hideId == npc.entityId) { hideId = -1; hideFrame = -1; }
+                if (send && npc != null && hideId == npc.entityId)
+                {
+                    hideId = -1;
+                    hideFrame = -1;
+                    if (HiddenNow(npc)) Patches_Xnpc.Count("vb1-hide-hidden");
+                }
                 if (st == null) return;
+                Ride r = st.RideRef;
+                r.HideCaller = st.Caller;
                 string facts;
                 bool hidden = Hidden(npc, out facts);
-                if (hidden) Patches_Xnpc.Count("vb1-hide-hidden");
-                if (st.Caller == null || st.Caller == st.RideRef.HideCaller) return;
-                st.RideRef.HideCaller = st.Caller;
                 string outcome = npc.AttachedToEntity != null ? "not hidden: attached to " + Name(npc.AttachedToEntity)
                                  : (hidden ? "hidden" : "not hidden") + " (" + facts + ")";
-                Emit(npc, st.RideRef, HideLine(Who(npc), st.Vehicle, st.Caller, outcome, Cloth(npc)));
+                Emit(npc, r, HideLine(Who(npc), st.Vehicle, st.Caller, TriedText(st.TriesBefore, r.TryBoards, r.LastGate),
+                                      outcome, Cloth(npc)));
             }
             catch (Exception e)
             {
@@ -774,7 +1071,10 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>The runtime stack's method names (Type.Method), this class's own frames left out. Runtime info only.</summary>
+        /// <summary>
+        /// The runtime stack's method names (Type.Method; a Harmony replacement keeps its "DMD&lt;...&gt;" name for Frames),
+        /// null for a frame with no method; this class's own frames left out. Runtime info only.
+        /// </summary>
         private static List<string> CallerNames()
         {
             var names = new List<string>();
@@ -783,7 +1083,11 @@ namespace SurvivorCommunity
             for (int i = 0; i < fs.Length; i++)
             {
                 MethodBase mb = fs[i] != null ? fs[i].GetMethod() : null;
-                if (mb == null) continue;
+                if (mb == null)
+                {
+                    names.Add(null);
+                    continue;
+                }
                 Type t = mb.DeclaringType;
                 if (t == typeof(ScRideWatch) || (t != null && t.DeclaringType == typeof(ScRideWatch))) continue;
                 names.Add(t != null ? t.Name + "." + mb.Name : mb.Name);
@@ -851,6 +1155,48 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>4. Vanilla Entity.Detach for an SC body with a watched ride: who took her off her seat (log only).</summary>
+        [HarmonyPatch]
+        public static class Patch_Detach
+        {
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                if (DetachTarget() != null) return true;
+                ScLog.Err("Entity.Detach() not found (a game update?) - the vehicle boarding diagnostic (round VB1) cannot see"
+                          + " who takes a follower off her seat");
+                return false;
+            }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return DetachTarget(); }
+
+            [HarmonyPrefix]
+            [HarmonyPriority(Priority.First)]
+            public static void Prefix(Entity __instance)
+            {
+                try
+                {
+                    if (!(__instance is EntityAliveSDXV4) && !(__instance is EntityAliveSDX)) return;
+                    Ride r;
+                    if (!rides.TryGetValue(__instance.entityId, out r) || !InScope(__instance)) return;
+                    Entity from = __instance.AttachedToEntity;
+                    if (from == null) return;
+                    EntityAlive npc = (EntityAlive)__instance;
+                    r.Detaches++;
+                    Patches_Xnpc.Count("vb1-detach");
+                    EntityAlive leader;
+                    bool still = LeaderVehicle(npc, out leader) == from;
+                    Emit(npc, r, DetachLine(Who(npc), Name(from), from.FindAttachSlot(npc), still,
+                                            Frames(CallerNames(), FramesShown, "Detach")));
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("vb1-detach", e);
+                }
+            }
+        }
+
         // ------------------------------------------------------------------ console ----
 
         /// <summary>sc vehicle [id|name]: each follower's ride state now (or the named member's).</summary>
@@ -911,12 +1257,13 @@ namespace SurvivorCommunity
                 else
                 {
                     Probe pr = Evaluate(npc, v);
-                    sb.Append("; in ").Append(pr.Vehicle).Append("; gates now: ").Append(GateNow(pr));
+                    sb.Append("; in ").Append(pr.Vehicle).Append("; gates now (TryBoard's): ").Append(GateNow(pr));
                 }
                 Ride r;
                 if (rides.TryGetValue(npc.entityId, out r))
                     sb.Append("; this ride: tried ").Append(r.TryBoards).Append(", refused ").Append(r.Refused).Append(", seated ")
-                      .Append(r.Seated).Append(", hide asks ").Append(r.Hides).Append(", attaches ").Append(r.Attaches);
+                      .Append(r.Seated).Append(", hide asks ").Append(r.Hides).Append(", attaches ").Append(r.Attaches)
+                      .Append(", detaches ").Append(r.Detaches);
                 string last;
                 if (lastLine.TryGetValue(npc.entityId, out last)) sb.Append("; last: ").Append(last);
                 return sb.ToString();
@@ -927,12 +1274,13 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>A new world: no rides, lines or markers carried over.</summary>
+        /// <summary>A new world: no rides, lines, budgets or markers carried over.</summary>
         public static void Reset()
         {
             rides.Clear();
             lastLine.Clear();
             lastAttach.Clear();
+            looseLines.Clear();
             hideId = -1;
             hideFrame = -1;
         }
