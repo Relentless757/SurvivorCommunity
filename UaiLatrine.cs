@@ -32,6 +32,12 @@ namespace UAI
     /// is left out (ScTraining.DropStand) and another beside the same latrine picked. With every spot beside it left out,
     /// GymStand sets NoReach and the tick sends her to the next latrine (TriedSpots), none left: the "reach" end. A walk toward
     /// the latrine with no spot to stand is watched too: a short route there is only dropped.
+    /// Round PL1: her spot is ScLatrine.Stand's (through GymStand): two rings of cells around the latrine, the door's side
+    /// first, a looser room rule and a step up; no spot left there is NoReach at once (the no-stand clock only waits out cells
+    /// not readable yet). At a porta potty a short route is never waited out (StandCheck: ScLatrine.StandProblem gives the
+    /// spot up at once), so the next spot, then the next latrine, is tried; only the land claim block (the pits' place, or the
+    /// fallback) keeps PF1's wait to be placed unseen. A spot without headway goes through ScLatrine.GiveUpStand, whose
+    /// HeadwayGiveUpsMax-th at one latrine sends her to the next.
     /// </summary>
     public class UAITaskLatrineCleanSC : UAITaskBase
     {
@@ -101,6 +107,8 @@ namespace UAI
                 if (Time.time - ns.Since >= ScTraining.StandRepickSeconds && !s.NoReach)
                 {
                     s.NoReach = true;
+                    // round PL1: the tick's line says why
+                    s.NoReachWhy = "no spot around it readable or free for " + ScTraining.StandRepickSeconds + " s";
                     noStand.Remove(self.entityId);
                     ScLog.Out("latrine: " + self.EntityName + " found nowhere to stand at her latrine at " + s.At + " for "
                               + ScTraining.StandRepickSeconds + " s - another");
@@ -143,7 +151,7 @@ namespace UAI
                     {
                         ScStraightWalk.End(self);
                         self.getNavigator().clearPath();
-                        ScTraining.GiveUpStand(s, self.EntityName, lost);
+                        ScLatrine.GiveUpStand(s, self.EntityName, lost);     // round PL1: the latrine's line and its cap
                         if (ScTraining.GymStand(self, s, out stand, out face)) GoStand(self, s, stand);
                         return;
                     }

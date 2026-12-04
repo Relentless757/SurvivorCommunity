@@ -245,6 +245,13 @@ namespace SurvivorCommunity
             /// none).</summary>
             public List<Vector3i> TriedSpots;
             public string ClipName;
+            /// <summary>
+            /// Round PL1, a latrine job: the spots at this latrine given up for no headway (ScLatrine.GiveUpStand: the
+            /// HeadwayGiveUpsMax-th sends her to the next latrine); why she could not get to it (the tick's line; null: not
+            /// said); her spot in words ("in front, a step up").
+            /// </summary>
+            public int HeadwayGiveUps;
+            public string NoReachWhy, StandWhere;
             /// <summary>Round LT1 review: a latrine job read from train= (a reload mid-job) whose first clip has not played yet -
             /// the voice hook is told it resumed.</summary>
             public bool Resumed;
@@ -1175,6 +1182,9 @@ namespace SurvivorCommunity
             stand = face = Vector3.zero;
             if (self == null || s == null) return false;
             if (s.StandKnown) { stand = s.Stand; face = s.Face; return true; }
+            // round PL1: a latrine job's spot is ScLatrine's - two rings of cells around it, the door's side first, a looser room
+            // rule (grass models, a flat tire), a step up onto a gore pile; none left is NoReach at once
+            if (s.Kind == KindLatrine) return ScLatrine.Stand(self, s, out stand, out face);
             World w = self.world;
             List<Vector3i> foot = Footprint(w, s.At);
             Vector3i feet;
@@ -1297,6 +1307,7 @@ namespace SurvivorCommunity
         /// </summary>
         public static string StandProblem(EntityAlive self, Session s)
         {
+            if (s != null && s.Kind == KindLatrine) return ScLatrine.StandProblem(self, s);     // round PL1: the latrine's rule
             if (self == null || s == null || !s.StandKnown) return "no spot";
             World w = self.world;
             if (w == null) return "";
@@ -1670,10 +1681,18 @@ namespace SurvivorCommunity
         {
             message = null;
             if (!Busy(m)) { message = Localization.Get("scActionChanged"); return false; }
-            bool latrine = LatrineOf(m) != null;
+            Session ls = LatrineOf(m);
+            bool latrine = ls != null;
+            // round PL1: stopped before she cleaned at all, the Water comes back (ScLatrine.FinishJob gives it, RefundDue says so)
+            int water = latrine ? ls.Water : 0;
+            bool back = latrine && ScLatrine.RefundDue(false, ls.Done, water);
             string paid = Finish(m, "stopped" + (player != null ? " by " + player.EntityName : ""), true, false);
-            // round LT1: nothing back
-            if (latrine) { message = string.Format(Localization.Get("scLatStopped"), m.Name); return true; }
+            // round LT1: nothing back (round PL1: unless she never started)
+            if (latrine)
+            {
+                message = back ? string.Format(Localization.Get("scLatStoppedBack"), m.Name, water) : string.Format(Localization.Get("scLatStopped"), m.Name);
+                return true;
+            }
             sessionsStopped++;
             message = string.Format(Localization.Get("scTrainStopped"), m.Name, paid.Length > 0 ? paid : Localization.Get("scTrainNothingYet"));
             return true;
@@ -1939,6 +1958,9 @@ namespace SurvivorCommunity
             s.VisitLeftOut = null;
             s.TriedSpots = null;                    // round LT1
             s.ClipName = null;
+            s.HeadwayGiveUps = 0;                   // round PL1
+            s.NoReachWhy = null;
+            s.StandWhere = null;
         }
 
         // ------------------------------------------------------------------ the tick (the server, 1 Hz, each community in scope) ----
