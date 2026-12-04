@@ -332,6 +332,9 @@ namespace SurvivorCommunity
         public static void Tick(World w, EntityPlayer player)     // round MP0: any player (the anchor); not used here (distances use every player)
         {
             if (w == null || !ScCommunity.IsHost || !ScRegistry.Loaded) return;
+            // round VO13 review: nothing moves while the game is paused (single player) - an answer due then would be refused by
+            // the voice and lost (ScSocialVoice.Say), so the exchange waits for the resume; game time stands still meanwhile
+            if (ScVoicePause.Now) return;
             try
             {
                 float now = Time.time;

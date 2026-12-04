@@ -37,6 +37,8 @@ namespace SurvivorCommunity
     /// a raider taunts at all is still RaiderTauntRange (a player that close).
     /// Round vo13: by default a taunt carries exactly as a survivor's line does (TauntMinDistance and TauntMaxDistance 0: the
     /// voice's own range, ScConfig.TauntMinMeters / TauntMaxMeters) - vo12's 10 m / 80 m made a raider 20 m off sound beside you.
+    /// Round VO13 review: a raider taunts only with a player within ScConfig.TauntGateMeters - RaiderTauntRange, at most three
+    /// quarters of the taunt's range (30 m by default), since a taunt fades to silence over its last quarter.
     /// </summary>
     public static class ScTaunts
     {
@@ -238,10 +240,14 @@ namespace SurvivorCommunity
             return false;
         }
 
-        /// <summary>Round MP4: such a player within RaiderTauntRange (3D) of pos - the old test was the host's own player's, dead or alive (alsoDead).</summary>
+        /// <summary>
+        /// Round MP4: such a player within RaiderTauntRange (3D) of pos - the old test was the host's own player's, dead or alive
+        /// (alsoDead). Round VO13 review: within TauntGateMeters - RaiderTauntRange, at most three quarters of the taunt's range.
+        /// </summary>
         private static bool PlayerNear(Vector3 pos, bool alsoDead)
         {
-            float r2 = ScConfig.RaiderTauntRange * ScConfig.RaiderTauntRange;
+            float gate = ScConfig.TauntGateMeters;
+            float r2 = gate * gate;
             List<EntityPlayer> all = ScPlayers.All;
             for (int i = 0; i < all.Count; i++)
             {

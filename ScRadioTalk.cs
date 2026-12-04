@@ -691,6 +691,15 @@ namespace SurvivorCommunity
                 },
                 () =>
                 {
+                    if (my == token && !begun && ScVoicePause.Now)
+                    {
+                        // round VO13 review: the game paused while its clip loaded (PlayBark refused it) - the line waits at the
+                        // head of the queue for the resume, as a radio line does
+                        queue.Insert(0, line);
+                        busyUntil = 0f;
+                        ScVoicePause.NoteRefused("a line in person (held for the resume)");
+                        return;
+                    }
                     // the clip did not load or the body went meanwhile: the queue goes on (a line that played set its own wait)
                     if (my == token && !begun) busyUntil = Time.unscaledTime + 0.3f;
                 });

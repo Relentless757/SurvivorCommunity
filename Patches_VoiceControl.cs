@@ -1366,6 +1366,37 @@ namespace SurvivorCommunity
             return args != null && index >= 0 && index < args.Length ? args[index] as Action : null;
         }
 
+        /// <summary>Round VO13 review: a bool parameter's position by name (isReply: Voice Control 3.4.03 on), or -1.</summary>
+        public static int BoolIndex(MethodBase m, string name)
+        {
+            if (m == null) return -1;
+            ParameterInfo[] ps = m.GetParameters();
+            for (int i = 0; i < ps.Length; i++)
+                if (ps[i].Name == name && ps[i].ParameterType == typeof(bool)) return i;
+            return -1;
+        }
+
+        /// <summary>
+        /// Round VO13 review: the call says whether it is a reply to the player - 1 yes, 0 no, -1 it cannot say (no isReply in
+        /// this Voice Control, or a sink without one).
+        /// </summary>
+        internal static int ReplyArg(object[] args, int index)
+        {
+            if (args == null || index < 0 || index >= args.Length || !(args[index] is bool)) return -1;
+            return (bool)args[index] ? 1 : 0;
+        }
+
+        /// <summary>
+        /// Round VO13 review: the same call again, later (ScVoicePause's resume) - the target through reflection, which runs it
+        /// with its patches (this prefix asks the gate again then). Built only while the game is paused; the arguments copied.
+        /// </summary>
+        internal static Action Replay(MethodBase original, object instance, object[] args)
+        {
+            if (original == null || args == null || !ScVoicePause.Now) return null;
+            object[] copy = (object[])args.Clone();
+            return () => original.Invoke(instance, copy);
+        }
+
         /// <summary>
         /// The relay's PlayVoiceLocally(int npcEntityId, byte[] wavData, float volume), private static: on
         /// NetPackageVCVoiceRelay since Voice Control 3.4.02 (the class was renamed; method and parameters the same), on
@@ -1469,11 +1500,19 @@ namespace SurvivorCommunity
         /// The gate's common body: true runs Voice Control's call; false swallows it, one of its callbacks invoked first. Round
         /// nc4: the line is silenced, not said in SC's voice - its onDropped (Voice Control 3.4.07) when the call passed one,
         /// else its onComplete as before; never both (ScVoice.RunSilenced).
+        /// Round VO13 review: while the game is paused, an answer to the player (reply: the call's isReply; -1, it cannot say:
+        /// the NPC the player spoke to) is held instead and the same call made again at the resume (replay; its callbacks wait
+        /// with it, as for a long line) - ScVoice.DeferWhilePaused. Every other line is swallowed while paused.
         /// </summary>
-        private static bool Pass(EntityAlive npc, string sink, string what, Action onComplete, Action onDropped = null)
+        private static bool Pass(EntityAlive npc, string sink, string what, Action onComplete, Action onDropped = null, int reply = -1,
+                                 object owner = null, Action replay = null)
         {
             bool swallow;
-            try { swallow = ScVoice.Swallow(npc, sink, what); }
+            try
+            {
+                if (replay != null && ScVoice.DeferWhilePaused(npc, sink, what, reply, owner, replay, onComplete, onDropped)) return false;
+                swallow = ScVoice.Swallow(npc, sink, what);
+            }
             catch (Exception e)
             {
                 ScLog.Once("vc-gate-" + sink, e);
@@ -1494,11 +1533,16 @@ namespace SurvivorCommunity
             [HarmonyTargetMethod]
             public static MethodBase TargetMethod() { return WavReadyTarget(); }
 
+            /// <summary>Round VO13 review: an answer that arrives while the game is paused waits for the resume (Pass).</summary>
             [HarmonyPrefix]
-            public static bool Prefix(EntityAlive ____npcEntity, Action onComplete)
+            public static bool Prefix(EntityAlive ____npcEntity, Action onComplete, object __instance, MethodBase __originalMethod, object[] __args)
             {
-                return Pass(____npcEntity, "OnWavBytesReady", "a TTS sentence", onComplete);
+                return Pass(____npcEntity, "OnWavBytesReady", "a TTS sentence", onComplete, null, ReplyArg(__args, replyAt), __instance,
+                            Replay(__originalMethod, __instance, __args));
             }
+
+            /// <summary>Round VO13 review: the target's isReply position (-1 before Voice Control 3.4.03), read once.</summary>
+            private static readonly int replyAt = BoolIndex(WavReadyTarget(), "isReply");
         }
 
         [HarmonyPatch]
@@ -1510,12 +1554,16 @@ namespace SurvivorCommunity
             [HarmonyTargetMethod]
             public static MethodBase TargetMethod() { return PlayClipFileTarget(); }
 
-            /// <summary>Round nc4: onDropped read from __args (DroppedIndex), never by name - Voice Control before 3.4.07 has none.</summary>
+            /// <summary>
+            /// Round nc4: onDropped read from __args (DroppedIndex), never by name - Voice Control before 3.4.07 has none. Round
+            /// VO13 review: no isReply here - a clip on the NPC the player spoke to counts as the answer while paused (Pass).
+            /// </summary>
             [HarmonyPrefix]
-            public static bool Prefix(EntityAlive ____npcEntity, Action onComplete, object[] __args)
+            public static bool Prefix(EntityAlive ____npcEntity, Action onComplete, object[] __args, object __instance, MethodBase __originalMethod)
             {
                 if (ScVoice.SelfCall) return true;      // SC's own line
-                return Pass(____npcEntity, "PlayClipFile", "a voice clip", onComplete, DroppedArg(__args, droppedAt));
+                return Pass(____npcEntity, "PlayClipFile", "a voice clip", onComplete, DroppedArg(__args, droppedAt), -1, __instance,
+                            Replay(__originalMethod, __instance, __args));
             }
 
             /// <summary>Round nc4: the target's onDropped position (-1 before Voice Control 3.4.07), read once.</summary>
@@ -1531,15 +1579,21 @@ namespace SurvivorCommunity
             [HarmonyTargetMethod]
             public static MethodBase TargetMethod() { return SpeakStreamingTarget(); }
 
-            /// <summary>Round nc4: onDropped read from __args (DroppedIndex), never by name - Voice Control before 3.4.07 has none.</summary>
+            /// <summary>
+            /// Round nc4: onDropped read from __args (DroppedIndex), never by name - Voice Control before 3.4.07 has none. Round
+            /// VO13 review: a reply (isReply) that arrives while the game is paused waits for the resume (Pass); an ack does not.
+            /// </summary>
             [HarmonyPrefix]
-            public static bool Prefix(EntityAlive ____npcEntity, Action onComplete, bool isAck, object[] __args)
+            public static bool Prefix(EntityAlive ____npcEntity, Action onComplete, bool isAck, object[] __args, object __instance, MethodBase __originalMethod)
             {
-                return Pass(____npcEntity, "SpeakStreaming", isAck ? "a spoken ack" : "a TTS line", onComplete, DroppedArg(__args, droppedAt));
+                return Pass(____npcEntity, "SpeakStreaming", isAck ? "a spoken ack" : "a TTS line", onComplete, DroppedArg(__args, droppedAt),
+                            isAck ? 0 : ReplyArg(__args, replyAt), __instance, Replay(__originalMethod, __instance, __args));
             }
 
             /// <summary>Round nc4: the target's onDropped position (-1 before Voice Control 3.4.07), read once.</summary>
             private static readonly int droppedAt = DroppedIndex(SpeakStreamingTarget());
+            /// <summary>Round VO13 review: the target's isReply position (-1 before Voice Control 3.4.03), read once.</summary>
+            private static readonly int replyAt = BoolIndex(SpeakStreamingTarget(), "isReply");
         }
 
         [HarmonyPatch]

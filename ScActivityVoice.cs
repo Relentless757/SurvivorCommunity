@@ -26,11 +26,18 @@ namespace SurvivorCommunity
     /// Gates: ActivityVoice; never while the game is paused (ScVoicePause), in danger (ScTraining.Paused: a fight on her, an
     /// enemy near, a base attack), right after another speaker (ScGreetings.QuietNow: chatter's one-speaker gap), nor when she
     /// cannot speak (ScGreetings.FreeToSpeak: asleep, down, in a talk or an exchange, already speaking, a foe near, no player of
-    /// her community within ScChatterRange, or no recording of the family in any of her voices - then nothing is said and
-    /// nothing logged; VoiceBarkDebug shows the silent caption as for any bark). Said through ScGreetings.SayActivity: heard by
+    /// her community within ScChatterRange, or no recording of the family in any of her voices - then nothing is said, see
+    /// below; VoiceBarkDebug shows the silent caption as for any bark). Said through ScGreetings.SayActivity: heard by
     /// everyone in earshot (relayed to the clients in multiplayer, positional there too), counted as the last line spoken.
     /// The task side only marks a moment (Mark: no scope, no speech); the training tick (server, 1 Hz, her community in scope)
     /// says it. Game time (Time.time), as the sessions'. Main thread.
+    /// Round VO13 review: a reload line (a firearm's, several a session) no longer crowds out the string's score line - it needs
+    /// the gap since her last activity line of any kind and rolls at half the chance (ChanceFor), and it does not restart the
+    /// clock her score, arrows and during lines wait on (LastPaced). A mark counts only for a session she has started, not
+    /// while her start line waits, and only while fresh (MarkFreshSeconds); a score mark is not replaced by a reload's. A line
+    /// with no recording in any of her voices is dropped at once and counted on its own (VoiceBarkDebug: never). A member not
+    /// ticked for IdleStateSeconds is forgotten, so a caller that stops without SessionEnded leaves nothing behind. Tick may be
+    /// called at any rate (the coming latrine job calls it at each clip, every few seconds): the pacing is by game time.
     /// </summary>
     public static class ScActivityVoice
     {
@@ -43,6 +50,12 @@ namespace SurvivorCommunity
         /// A reaction (a string's score, a reload, the arrows) waits at most this long to be said; the others, PendingSeconds.
         /// </summary>
         public const float ReactionPendingSeconds = 6f, PendingSeconds = 20f;
+        /// <summary>Round VO13 review: a task's mark older than this (game seconds) when the tick sees it is ignored.</summary>
+        public const float MarkFreshSeconds = 3f;
+        /// <summary>Round VO13 review: a reload line rolls at ActivityVoiceChance times this.</summary>
+        public const float ReloadChanceFactor = 0.5f;
+        /// <summary>Round VO13 review: a member's state not ticked for this long (game seconds) is forgotten.</summary>
+        public const float IdleStateSeconds = 120f;
 
         /// <summary>
         /// One member's activity voice: the activity, her start said, her last line, the next during line, the line waiting.
@@ -52,18 +65,27 @@ namespace SurvivorCommunity
             public string Activity;
             public bool Started, Ended;
             public float LastSaid = -999f, NextDuring = -1f;
+            public float LastPaced = -999f;        // round VO13 review: her last during, score or arrows line (Paced)
+            public float LastTick;                 // round VO13 review: her last Tick (IdleStateSeconds)
             public string Pending;                 // the family waiting to be said (null: none)
             public float PendingUntil;
+        }
+
+        /// <summary>Round VO13 review: a task's mark and when it was made (game time).</summary>
+        private struct MarkAt
+        {
+            public string Phase;
+            public float At;
         }
 
         /// <summary>By member id (her entity id: unique in the world, whichever community she is in).</summary>
         private static readonly Dictionary<int, State> states = new Dictionary<int, State>();
         /// <summary>The task's marks (Mark), by member id: the latest moment not yet seen by the tick.</summary>
-        private static readonly Dictionary<int, string> marks = new Dictionary<int, string>();
+        private static readonly Dictionary<int, MarkAt> marks = new Dictionary<int, MarkAt>();
         private static readonly List<int> scratch = new List<int>();
         private static readonly System.Random rnd = new System.Random();
         private static readonly Dictionary<string, int> said = new Dictionary<string, int>(StringComparer.Ordinal);
-        private static int dropped, rolledOff, marked;
+        private static int dropped, rolledOff, marked, noRecording, staleMarks;
 
         /// <summary>Per world (ScTraining.Reset): no session is voiced, the counters start over.</summary>
         public static void Reset()
@@ -71,7 +93,7 @@ namespace SurvivorCommunity
             states.Clear();
             marks.Clear();
             said.Clear();
-            dropped = rolledOff = marked = 0;
+            dropped = rolledOff = marked = noRecording = staleMarks = 0;
         }
 
         // ------------------------------------------------------------------ the rules (pure) ----
@@ -96,11 +118,38 @@ namespace SurvivorCommunity
         public static bool Always(string phase) { return phase == Start || phase == End; }
 
         /// <summary>
-        /// Pure: may a line of this phase come now, her last activity line at lastSaid (gap: ActivityVoiceGapSeconds)?
+        /// Pure, round VO13 review: a line of this phase restarts the clock her paced lines wait on (LastPaced) - a during line,
+        /// a string's score, her arrows; not a start or end line, nor a reload.
         /// </summary>
-        public static bool GapOk(string phase, float lastSaid, float now, float gap)
+        public static bool Paced(string phase) { return !Always(phase) && phase != Reload; }
+
+        /// <summary>
+        /// Pure: may a line of this phase come now, her last activity line at lastSaid, her last paced one at lastPaced (gap:
+        /// ActivityVoiceGapSeconds)? A start or end line: MinGapSeconds after her last line. Round VO13 review: a reload, the gap
+        /// after her last line of any kind; a paced line, MinGapSeconds after her last line and the gap after her last paced one
+        /// (a reload line in between does not hold back the string's score line).
+        /// </summary>
+        public static bool GapOk(string phase, float lastSaid, float lastPaced, float now, float gap)
         {
-            return now - lastSaid >= (Always(phase) ? MinGapSeconds : Math.Max(MinGapSeconds, gap));
+            if (now - lastSaid < MinGapSeconds) return false;
+            if (Always(phase)) return true;
+            float g = Math.Max(MinGapSeconds, gap);
+            return phase == Reload ? now - lastSaid >= g : now - lastPaced >= g;
+        }
+
+        /// <summary>Pure, round VO13 review: the chance a due line of this phase is said (a reload's is lower).</summary>
+        public static float ChanceFor(string phase, float chance)
+        {
+            return phase == Reload ? chance * ReloadChanceFactor : chance;
+        }
+
+        /// <summary>
+        /// Pure, round VO13 review: a new mark replaces one not yet seen (both fresh) - unless the old one is a string's score or
+        /// the arrows and the new one a reload.
+        /// </summary>
+        public static bool MarkReplaces(string oldPhase, string newPhase)
+        {
+            return oldPhase == null || newPhase != Reload || oldPhase == Reload;
         }
 
         /// <summary>Pure: how long a line of this phase waits to be said (a reaction belongs to its moment).</summary>
@@ -121,13 +170,25 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The task (any scope): a moment of hers on an assigned range string - a string's score (BandPhase), a reload, her arrows
-        /// gathered. Only noted; the training tick says it (Tick). A later mark replaces one not yet seen.
+        /// gathered. Only noted; the training tick says it (Tick). A later mark replaces one not yet seen (MarkReplaces). Round
+        /// VO13 review: only for a session she has started (a state the tick made: in game) and not while her start line waits.
         /// </summary>
         public static void Mark(int memberId, string phase)
         {
             if (!ScConfig.ActivityVoice || string.IsNullOrEmpty(phase)) return;
-            marks[memberId] = phase;
+            State st;
+            if (!states.TryGetValue(memberId, out st) || st.Ended || !st.Started || StartWaits(st)) return;
+            float now = Now();
+            MarkAt old;
+            if (marks.TryGetValue(memberId, out old) && now - old.At <= MarkFreshSeconds && !MarkReplaces(old.Phase, phase)) return;
+            marks[memberId] = new MarkAt { Phase = phase, At = now };
             marked++;
+        }
+
+        /// <summary>Round VO13 review: her start line is waiting to be said.</summary>
+        private static bool StartWaits(State st)
+        {
+            return st.Pending != null && st.Pending == Family(st.Activity, Start);
         }
 
         // ------------------------------------------------------------------ the tick's side ----
@@ -150,14 +211,21 @@ namespace SurvivorCommunity
                     st = new State { Activity = activity, Started = resumed };
                     states[memberId] = st;
                 }
-                string mark;
-                if (marks.TryGetValue(memberId, out mark)) marks.Remove(memberId);
+                st.LastTick = now;
+                string mark = null;
+                MarkAt mk;
+                if (marks.TryGetValue(memberId, out mk))
+                {
+                    marks.Remove(memberId);
+                    if (now - mk.At <= MarkFreshSeconds) mark = mk.Phase;      // round VO13 review: a stale one is not spoken of
+                    else staleMarks++;
+                }
                 if (working && !st.Started)
                 {
                     st.Started = true;
                     Queue(st, Start, now);
                 }
-                else if (mark != null) Roll(st, mark, now);
+                else if (mark != null && st.Started && !StartWaits(st)) Roll(st, mark, now);
                 else if (working && ScBarks.KeysOf(Family(activity, During)).Count > 0)
                 {
                     if (st.NextDuring < 0f) st.NextDuring = NextDuringAt(now, ScConfig.ActivityVoiceGapSeconds, rnd.NextDouble());
@@ -228,6 +296,15 @@ namespace SurvivorCommunity
                     states.Remove(id);
                 }
                 scratch.Clear();
+                // round VO13 review: a member no tick has seen for IdleStateSeconds (her caller stopped without SessionEnded)
+                foreach (KeyValuePair<int, State> kv in states) if (!kv.Value.Ended && now - kv.Value.LastTick > IdleStateSeconds) scratch.Add(kv.Key);
+                foreach (int id in scratch)
+                {
+                    states.Remove(id);
+                    marks.Remove(id);
+                    ScLog.Verbose("activity voice (round vo13): member " + id + " not in an activity for " + IdleStateSeconds + " s - forgotten");
+                }
+                scratch.Clear();
             }
             catch (Exception e)
             {
@@ -238,8 +315,8 @@ namespace SurvivorCommunity
         /// <summary>A "now and then" line (during, a reaction): due by the gap, then rolled (ActivityVoiceChance).</summary>
         private static void Roll(State st, string phase, float now)
         {
-            if (!GapOk(phase, st.LastSaid, now, ScConfig.ActivityVoiceGapSeconds)) return;
-            if (rnd.NextDouble() >= ScConfig.ActivityVoiceChance) { rolledOff++; return; }
+            if (!GapOk(phase, st.LastSaid, st.LastPaced, now, ScConfig.ActivityVoiceGapSeconds)) return;
+            if (rnd.NextDouble() >= ChanceFor(phase, ScConfig.ActivityVoiceChance)) { rolledOff++; return; }
             Queue(st, phase, now);
         }
 
@@ -262,15 +339,25 @@ namespace SurvivorCommunity
                 return;
             }
             string phase = st.Pending.Substring(st.Pending.LastIndexOf('.') + 1);
+            List<string> keys = ScBarks.KeysOf(st.Pending);
+            // round VO13 review: no recording of it in any of her voices - dropped now, counted on its own (VoiceBarkDebug shows
+            // the silent caption instead)
+            if (!ScConfig.VoiceBarkDebug && !ScBarks.HasAnyClip(npc, keys))
+            {
+                noRecording++;
+                ScLog.Verbose("activity voice (round vo13): " + ScCommunity.DisplayName(npc) + " has no recording of " + st.Pending + " - not said");
+                st.Pending = null;
+                return;
+            }
             // it waits: her own last line too recent (an end line right after a reaction), paused, danger, another speaker
-            if (!GapOk(phase, st.LastSaid, now, ScConfig.ActivityVoiceGapSeconds)) return;
+            if (!GapOk(phase, st.LastSaid, st.LastPaced, now, ScConfig.ActivityVoiceGapSeconds)) return;
             if (ScVoicePause.Now || ScTraining.Paused(npc) || !ScGreetings.QuietNow()) return;
             float sq;
-            List<string> keys = ScBarks.KeysOf(st.Pending);
             if (!ScGreetings.FreeToSpeak(npc, keys, out sq)) return;
             string where = st.Activity == Gym ? "at the gym" : st.Activity == Range ? "at the range" : st.Activity == Latrine ? "cleaning the latrines" : st.Activity;
             if (!ScGreetings.SayActivity(npc, st.Pending, where + " (" + phase + ")")) return;
             st.LastSaid = now;
+            if (Paced(phase)) st.LastPaced = now;
             int n;
             said.TryGetValue(st.Pending, out n);
             said[st.Pending] = n + 1;
@@ -309,8 +396,9 @@ namespace SurvivorCommunity
                        ? "on, gap " + ScConfig.ActivityVoiceGapSeconds.ToString("0", CultureInfo.InvariantCulture) + " s at "
                          + ScConfig.ActivityVoiceChance.ToString("0.##", CultureInfo.InvariantCulture)
                        : "off")
-                   + "; " + states.Count + " member(s) in an activity, " + waiting + " line(s) waiting; " + marked + " moment(s) marked, "
-                   + rolledOff + " skipped by the chance, " + dropped + " dropped (no chance to speak); said: " + (parts.Count > 0 ? string.Join(", ", parts.ToArray()) : "none");
+                   + "; " + states.Count + " member(s) in an activity, " + waiting + " line(s) waiting; " + marked + " moment(s) marked ("
+                   + staleMarks + " too old when seen), " + rolledOff + " skipped by the chance, " + dropped + " dropped (no chance to speak), "
+                   + noRecording + " not said (no recording); said: " + (parts.Count > 0 ? string.Join(", ", parts.ToArray()) : "none");
         }
     }
 }

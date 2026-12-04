@@ -97,6 +97,34 @@ namespace SurvivorCommunity
             chatters = 0;
         }
 
+        /// <summary>
+        /// Round VO13 review (ScVoicePause, at the resume): the real-time marks greetings and chatter keep move on by the time the
+        /// game was paused (seconds), so a pause neither uses up a gap nor counts as time away from home - the one-speaker gap
+        /// (lastSpoke), chatter's (lastChatter, nextChatter), each player's and each person's greeting gaps, and the homecoming
+        /// tracker (OutSince, BackAt). Greetings do not tick while paused (ScBarks.Tick).
+        /// </summary>
+        internal static void ShiftForPause(float seconds)
+        {
+            if (seconds <= 0f) return;
+            try
+            {
+                if (lastSpoke > -900f) lastSpoke += seconds;
+                if (lastChatter > -900f) lastChatter += seconds;
+                if (nextChatter > 0f) nextChatter += seconds;
+                if (greetedPlayer.Count > 0) foreach (int k in new List<int>(greetedPlayer.Keys)) greetedPlayer[k] += seconds;
+                if (greetedAt.Count > 0) foreach (string k in new List<string>(greetedAt.Keys)) greetedAt[k] += seconds;
+                foreach (HomeTrack t in homes.Values)
+                {
+                    if (t.OutSince >= 0f) t.OutSince += seconds;
+                    if (t.BackAt > -900000f) t.BackAt += seconds;
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("voice-greetings-pause-shift", e);
+            }
+        }
+
         public static void Tick()
         {
             if (!ScConfig.ScGreetings && !ScConfig.ScChatter) return;

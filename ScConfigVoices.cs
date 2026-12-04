@@ -144,6 +144,12 @@ namespace SurvivorCommunity
         public static float TauntMaxMeters { get { return TauntMaxDistance > 0f ? TauntMaxDistance : VoiceMaxDistance; } }
         /// <summary>Round vo13: a taunt carries as a survivor's voice does (both taunt distances 0, the default).</summary>
         public static bool TauntsAsVoice { get { return TauntMinDistance <= 0f && TauntMaxDistance <= 0f; } }
+        /// <summary>
+        /// Round VO13 review: a raider taunts only with a player this close - RaiderTauntRange, but never beyond three quarters of
+        /// the taunt's range (TauntMaxMeters), where SC's 3D voice starts fading to silence (30 m with the defaults): a taunt from
+        /// farther would be all but unheard and still spend the raider's cooldowns.
+        /// </summary>
+        public static float TauntGateMeters { get { return Math.Min(RaiderTauntRange, 0.75f * TauntMaxMeters); } }
         /// <summary>Round vo12: SC's voice lines play through the game's voice mixer group (vanilla AudioSource_VO's): underwater, stunned and deafened muffle them as they do the traders.</summary>
         public static bool VoiceGameMixer = true;
 
@@ -306,6 +312,8 @@ namespace SurvivorCommunity
         private static string VoicesLine()
         {
             Func<float, string> f = x => x.ToString("0.##", CultureInfo.InvariantCulture);
+            float tauntMin, tauntMax;
+            ScVoice.Range3D(true, out tauntMin, out tauntMax);    // round VO13 review: the values the 3D voice uses (clamped)
             return "voiceByRace=" + VoiceByRace + " voices=" + Voices.Count
                    + " greetings=" + (ScGreetings ? "meet " + f(ScGreetMeetRange) + "m, walk-up " + f(ScGreetWalkUpRange) + "m every " + f(ScGreetWalkUpSeconds)
                                                     + "s, gap " + f(ScGreetGapSeconds) + "s" : "off")
@@ -327,10 +335,11 @@ namespace SurvivorCommunity
                    + " barks=" + ScBarks
                    + " taunts=" + (RaiderTaunts ? "cooldown " + f(RaiderTauntCooldown) + "s/" + f(RaiderTauntGlobalCooldown) + "s, idle ~" + f(RaiderTauntIdleSeconds)
                                                   + "s, hit " + f(RaiderTauntHitChance) + ", retreat below " + f(RaiderTauntRetreatHealth) + ", within "
-                                                  + f(RaiderTauntRange) + "m" : "off")
+                                                  + f(TauntGateMeters) + "m" + (TauntGateMeters < RaiderTauntRange ? " (RaiderTauntRange " + f(RaiderTauntRange)
+                                                  + "m, at most 3/4 of the taunt's range)" : "") : "off")   // round VO13 review
                    // round vo12: the 3D voice
                    + " voice3d=full within " + f(VoiceMinDistance) + "m, silent beyond " + f(VoiceMaxDistance) + "m (taunts "
-                   + (TauntsAsVoice ? "as the voice" : f(TauntMinMeters) + "m/" + f(TauntMaxMeters) + "m") + "), gameMixer " + VoiceGameMixer
+                   + (TauntsAsVoice ? "as the voice" : f(tauntMin) + "m/" + f(tauntMax) + "m") + "), gameMixer " + VoiceGameMixer
                    + " subtitles=" + VoiceBarkSubtitles + " debug=" + VoiceBarkDebug + " clipCache=" + VoiceClipCache
                    + " clips/" + VoiceClipCacheMB + " MB, idle " + f(VoiceClipIdleMinutes) + " min"   // round m1p
                    + " " + VoiceRoutesLine();                                                          // round m1w

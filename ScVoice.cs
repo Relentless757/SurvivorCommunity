@@ -892,8 +892,9 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool Swallow(EntityAlive npc, string sink, string what)
         {
-            // round vo13: no line starts while the game is paused - Voice Control's own neither, an answer to the player included
-            // (its caller hears it dropped). Before the answer pass, which would let an answer through
+            // round vo13: no line starts while the game is paused - Voice Control's own neither, on any NPC (its caller hears it
+            // dropped). Before the answer pass, which would let an answer through. Round VO13 review: an answer to the player is
+            // held for the resume before this (DeferWhilePaused); what reaches here while paused is dropped
             bool paused = (object)npc != null && ScVoicePause.Now;
             string why = paused ? "the game is paused" : HeldWhy(npc);
             if (why == null) return false;
@@ -913,6 +914,25 @@ namespace SurvivorCommunity
             }
             ScLog.Verbose("voice gate: kept Voice Control quiet on " + ScCommunity.DisplayName(npc) + " (" + npc.entityId + "): " + what
                           + " at " + sink + " (" + why + "), " + total + " this session");
+            return true;
+        }
+
+        /// <summary>
+        /// Round VO13 review: the game is paused and this call of Voice Control's is an answer to the player - reply 1 (the call's
+        /// isReply), or reply -1 (it cannot say) on the NPC the player spoke to (the answer pass's NPC) - so it is held, not
+        /// swallowed: ScVoicePause makes the same call again at the resume (replay), and its callbacks wait with it. When the
+        /// call's owner (Voice Control's player) is gone by then, its callbacks run as for a silenced line. Every other line of
+        /// Voice Control's is swallowed while paused, on every NPC - the game is paused (Swallow). True: held.
+        /// </summary>
+        internal static bool DeferWhilePaused(EntityAlive npc, string sink, string what, int reply, object owner, Action replay, Action onComplete,
+                                              Action onDropped)
+        {
+            if (replay == null || (object)npc == null || !ScVoicePause.Now) return false;
+            if (!(reply > 0 || (reply < 0 && npc.entityId == answerNpc))) return false;
+            int id = npc.entityId;
+            if (!ScVoicePause.HoldCall("Voice Control's " + what, owner as UnityEngine.Object, replay, () => RunSilenced(npc, sink, onComplete, onDropped)))
+                return false;
+            ScLog.Verbose("voice gate: the game is paused - " + what + " answering the player on " + id + " at " + sink + " waits for the resume");
             return true;
         }
 
@@ -1107,8 +1127,10 @@ namespace SurvivorCommunity
 
         private static void Play(EntityAlive npc, string tag, string path, Action<AudioClip> started = null, Action failed = null)
         {
+            // round vo13: no line starts while the game is paused - asked first (round VO13 review), so a refused line does not
+            // stop the one already held by the pause
+            if (PausedNow("a talk line")) { PlayFailed(failed); return; }
             Stop();
-            if (PausedNow("a talk line")) { PlayFailed(failed); return; }   // round vo13: no line starts while the game is paused
             // V1: SC's new line on this NPC ends the answer pass - Voice Control's answer still queued is swallowed from here
             if (answerNpc == npc.entityId)
             {
@@ -1451,7 +1473,12 @@ namespace SurvivorCommunity
                 src.bypassListenerEffects = true;
                 src.bypassReverbZones = true;
             }
-            if (!ownSources.Contains(src)) ownSources.Add(src);     // round vo13: a pause finds it (OwnPlaying)
+            if (!ownSources.Contains(src))      // round vo13: a pause finds it (OwnPlaying)
+            {
+                // round VO13 review: the ones gone with their NPC (Unity null) pruned here too, not only on a pause
+                for (int i = ownSources.Count - 1; i >= 0; i--) if (ownSources[i] == null) ownSources.RemoveAt(i);
+                ownSources.Add(src);
+            }
             src.volume = OwnVolume;
             Apply3D(src, taunt, true);   // round vo12
             if (!ownSourceLogged)
