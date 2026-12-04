@@ -130,6 +130,9 @@ namespace SurvivorCommunity
         /// <summary>Round PL1: chats that paused a walk, a lying patient or a medic; walks given up for a route that stops short;
         /// passes skipped while the game was paused.</summary>
         private static int chatPauses, routeGiveUps, pausedPasses;
+        /// <summary>Round PL1 review: the last pass (Clock; 0: none yet) - a paused pass moves retryAt and badBeds on from
+        /// it.</summary>
+        private static float lastPassAt;
 
         public static void Reset()
         {
@@ -145,6 +148,7 @@ namespace SurvivorCommunity
             floorless.Clear();
             laid = released = sweeps = roundsDone = visits = 0;
             chatPauses = routeGiveUps = pausedPasses = 0;
+            lastPassAt = 0f;
             lastOff = "";
             ScPatientPose.Reset();
         }
@@ -569,10 +573,12 @@ namespace SurvivorCommunity
             {
                 int cid = ScRegistry.CurrentId;
                 float now = Clock();
+                float sinceLast = lastPassAt > 0f ? now - lastPassAt : 0f;
+                lastPassAt = now;
                 // round PL1: the world stands still in the pause menu - the holds are only stamped and their clocks moved on
                 if (GamePaused())
                 {
-                    PausedPass(cid, now);
+                    PausedPass(cid, now, sinceLast);
                     return;
                 }
                 bool offThreat;
@@ -605,10 +611,13 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round PL1: a pass while the game is paused - this community's holds and its round are stamped (so they stay live) and
         /// their clocks moved on by the time since their last pass (Shift); nobody is kept, let go, given a bed or visited.
+        /// Round PL1 review: the members' next asks (retryAt) and the blocked beds (badBeds) move on by sinceLast too.
         /// </summary>
-        private static void PausedPass(int cid, float now)
+        private static void PausedPass(int cid, float now, float sinceLast)
         {
             pausedPasses++;
+            ShiftUntil(retryAt, sinceLast);
+            ShiftUntil(badBeds, sinceLast);
             foreach (Patient p in held.Values)
             {
                 if (p.Cid != cid) continue;
@@ -620,6 +629,13 @@ namespace SurvivorCommunity
             if (r.Medic >= 0 && r.PassAt > 0f) ShiftRound(r, now - r.PassAt);
             r.PassAt = now;
             r.Stamp = now;
+        }
+
+        /// <summary>Round PL1 review, pure: every "until" time in d moves on by dt (none for dt 0 or below).</summary>
+        internal static void ShiftUntil<K>(Dictionary<K, float> d, float dt)
+        {
+            if (dt <= 0f || d == null || d.Count == 0) return;
+            foreach (K k in new List<K>(d.Keys)) d[k] += dt;
         }
 
         /// <summary>
@@ -734,13 +750,6 @@ namespace SurvivorCommunity
                 if (p.Lying) ScLog.Verbose(line);
                 else ScLog.Out(line);
             }
-            else if (chat == ChatOver)
-            {
-                string line = "patients: " + p.Name + "'s chat with you is over after " + (int)(now - chatWas) + " s - she "
-                              + (p.Lying ? "lies on in her Infirmary bed" : "goes on to her Infirmary bed at " + p.Bed);
-                if (p.Lying) ScLog.Verbose(line);
-                else ScLog.Out(line);
-            }
             bool needs = m != null && (m.Injured || ScSickness.IsSick(m));
             // round FA2b fix (review m6): her health share, injury and sickness now - Preempt and the logs read them
             if (m != null) { p.Injured = m.Injured; p.Sick = ScSickness.IsSick(m); }
@@ -751,12 +760,23 @@ namespace SurvivorCommunity
             bool bedThere = !bv.isair && bv.type == p.BedType;
             float d = ScRunners.XZ(npc.position, p.Spot);
             // round PL1: a chat that ended 0-XNPCCore's lying posture on her stood her up for the chat - no "got up": she walks
-            // back and lies down again after it
-            if (chatting && p.Lying && !ScPatientPose.Running(npc) && now - p.LaidAt >= LieCheckSeconds)
+            // back and lies down again after it. Round PL1 review: on the pass the chat ends too (its last second may be the one
+            // that stood her up)
+            if ((chatting || chat == ChatOver) && p.Lying && !ScPatientPose.Running(npc) && now - p.LaidAt >= LieCheckSeconds)
             {
                 p.Lying = false;
-                ScLog.Out("patients: " + p.Name + " stood up from her Infirmary bed to chat with you - she lies down again after it");
+                ScLog.Out("patients: " + p.Name + " stood up from her Infirmary bed to chat with you - she lies down again "
+                          + (chatting ? "after it" : "now"));
                 if (p.Curtain && ScConfig.InfirmaryCurtainMood > 0) ScMorale.Recompute();
+            }
+            if (chat == ChatOver)
+            {
+                // round PL1 review: waiting for Treat everyone's medic (her round keeps her place), the wait starts again
+                if (p.TreatWait) p.TreatSince = now;
+                string line = "patients: " + p.Name + "'s chat with you is over after " + (int)(now - chatWas) + " s - she "
+                              + (p.Lying ? "lies on in her Infirmary bed" : "goes on to her Infirmary bed at " + p.Bed);
+                if (p.Lying) ScLog.Verbose(line);
+                else ScLog.Out(line);
             }
             if (!p.Lying && GainWaits(chat, p.RouteWaitAt, now)) { p.Best = d; p.GainAt = now; }   // round PL1: no failed try
             else if (!p.Lying && d < p.Best - 1f) { p.Best = d; p.GainAt = now; }
@@ -765,7 +785,8 @@ namespace SurvivorCommunity
             float drift = p.Lying ? Vector3.Distance(npc.position, p.Spot) : 0f;
             int retry;
             bool threat;
-            string why = KeepWhy(free, freeThreat, freeRetry, needs, p.TreatWait, p.TreatWait && now - p.TreatSince > TreatWaitSeconds, bedThere, p.Lying,
+            // round PL1 review: no "the medic did not come" mid-chat (the wait starts again after it)
+            string why = KeepWhy(free, freeThreat, freeRetry, needs, p.TreatWait, p.TreatWait && !chatting && now - p.TreatSince > TreatWaitSeconds, bedThere, p.Lying,
                                  ScPatientPose.Running(npc), drift, now - p.LaidAt, now - p.GainAt, out retry, out threat);
             // round PL1: her route check gave her bed's floor up (a route that stops short, seen too long) - a give-up as the
             // no-gain one
@@ -1201,12 +1222,22 @@ namespace SurvivorCommunity
                 r.VisitGainAt = now;
                 return;
             }
+            // round PL1 review: a patient up from her bed (still held, her body here: a chat stood her up, she lies down again
+            // after it) keeps her place - at the queue's end; all of them up, the round waits (its length runs on). One dropped
+            // for good (let go, her body gone) has her TreatWait cleared, as EndRound does: never let go later with "the medic
+            // did not come"
+            int turns = r.Queue.Count;
             while (r.Queue.Count > 0)
             {
                 Patient p;
-                if (held.TryGetValue(r.Queue[0], out p) && p.Lying && ScCommunity.FindNpc(p.Id) != null) break;
+                int id = r.Queue[0];
+                bool here = held.TryGetValue(id, out p) && ScCommunity.FindNpc(id) != null;
+                if (here && p.Lying) break;
+                if (here && turns-- <= 0) { r.VisitGainAt = now; return; }
                 r.Queue.RemoveAt(0);
                 NewVisit(r, now);
+                if (here) { r.Queue.Add(id); continue; }
+                if (p != null && p.TreatWait) p.TreatWait = false;
             }
             if (r.Queue.Count == 0) { EndRound(w, r, null, now); return; }
             Patient pt = held[r.Queue[0]];
