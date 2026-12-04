@@ -165,8 +165,8 @@ nothing in play: `vehicle: ` log lines that name the first gate that refused her
 the seat attach, who asked to hide her (the first frames of the runtime stack) and the Cloth still active on her, her ride
 state when it changes, and `sc vehicle [id|name]`. DEVELOPER.md's "Vehicle boarding diagnostic (round VB1)" says what each
 line means.
-Built on branch `vb1` (from a87d6b70): commit 896875a8 (the diagnostic) and the docs.
-DLL ad8aee29 (`ad8aee2998ffb9e29b1515980c5aa4e3`); **not deployed**. Protocol **19** (unchanged: no packet changed). Four
+Built on branch `vb1` (from a87d6b70): commits 896875a8 (the diagnostic), 77941339 (its console description) and the docs.
+DLL c8e6aef0 (`c8e6aef0624c0f61c93f595dea93426b`); **not deployed**. Protocol **19** (unchanged: no packet changed). Four
 new Harmony targets (`SdcsVehicleRide::TryBoard`, `Entity::AttachToEntity`, `EntityAliveSDX::SendOnMission`,
 `EntityAliveSDXV4::SendOnMission`):
 **279** targets expected (275 before), and 279 resolve against the 3.4 assemblies (not yet seen in a log: `patch
