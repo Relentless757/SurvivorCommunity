@@ -12,7 +12,7 @@ namespace SurvivorCommunity
     /// </summary>
     public static partial class ScConfig
     {
-        /// <summary>A gym session's length in real minutes (turned into world time from the day length when it starts).</summary>
+        /// <summary>A gym session's length in real minutes (round FT2: counted in real time, ScTraining's clock).</summary>
         public static int GymSessionMinutes = 15;
         /// <summary>The XP a whole gym session pays at gym levels 1, 2, 3 (accrued while she trains at her piece; an early end pays what was done).</summary>
         public static int[] GymSessionXp = { 8, 12, 15 };
@@ -26,7 +26,9 @@ namespace SurvivorCommunity
         public static float RangeScoreGood = 0.7f, RangeScoreOk = 0.4f;
         /// <summary>Sessions (gym or range) one member may start a day (0: no cap).</summary>
         public static int TrainSessionsPerDay = 0;
-        /// <summary>Round AR1: a bow or crossbow session's length in real minutes (turned into world time from the day length when it starts).</summary>
+        /// <summary>
+        /// Round AR1: a bow or crossbow session's length in real minutes (round FT2: counted in real time, ScTraining's clock).
+        /// </summary>
         public static int RangeBowSessionMinutes = 15;
         /// <summary>Round AR1: whole Ammo bundles a bow or crossbow session takes from the stockpile at once (an early end gives back the unused share).</summary>
         public static int RangeBowBundles = 1;
