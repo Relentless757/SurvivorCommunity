@@ -37,6 +37,20 @@
 			<e n="none" p="94.00"/>
 		</entitygroup>
 
+		<!-- 2 entries sharing 6.00 in 100; Town Day's own (round GE1: the DLL raises its picks by the gamestage) -->
+		<entitygroup name="scSurvivorGroupGS01Town">
+			<e n="npcSdcsSurvivorMaleT1" p="3.00000"/>
+			<e n="npcSdcsSurvivorFemaleT1" p="3.00000"/>
+			<e n="none" p="94.00"/>
+		</entitygroup>
+
+		<!-- 2 entries sharing 6.00 in 100; Wild Day's own (round GE1: the DLL raises its picks by the gamestage) -->
+		<entitygroup name="scSurvivorGroupGS01Wild">
+			<e n="npcSdcsSurvivorMaleT1" p="3.00000"/>
+			<e n="npcSdcsSurvivorFemaleT1" p="3.00000"/>
+			<e n="none" p="94.00"/>
+		</entitygroup>
+
 		<!-- 2 entries sharing 4.00 in 100 -->
 		<entitygroup name="scRaiderGroupGS01">
 			<e n="scRaiderMaleT1" p="2.00000"/>
@@ -55,6 +69,20 @@
 		<entitygroup name="scRaiderGroupGS100">
 			<e n="scRaiderMaleT3" p="2.00000"/>
 			<e n="scRaiderFemaleT3" p="2.00000"/>
+			<e n="none" p="96.00"/>
+		</entitygroup>
+
+		<!-- 2 entries sharing 4.00 in 100; Town Day's own (round GE1: the DLL raises its picks by the gamestage) -->
+		<entitygroup name="scRaiderGroupGS01Town">
+			<e n="scRaiderMaleT1" p="2.00000"/>
+			<e n="scRaiderFemaleT1" p="2.00000"/>
+			<e n="none" p="96.00"/>
+		</entitygroup>
+
+		<!-- 2 entries sharing 4.00 in 100; Wild Day's own (round GE1: the DLL raises its picks by the gamestage) -->
+		<entitygroup name="scRaiderGroupGS01Wild">
+			<e n="scRaiderMaleT1" p="2.00000"/>
+			<e n="scRaiderFemaleT1" p="2.00000"/>
 			<e n="none" p="96.00"/>
 		</entitygroup>
 	</append>
