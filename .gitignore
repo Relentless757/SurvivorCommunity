@@ -16,7 +16,8 @@ art/landclaim/preview_*.png
 
 # Round LT1: the latrine cleaner's clips, baked from a purchased animation pack (the Cocomotion Daily Life pack); its license
 # does not allow them in a public repo. Built by Tools/build_dailylife_bundle.py from the pack's FBX files, which never enter
-# the repo either (see DEVELOPER.md); the deploy script copies the bundle as an untracked file.
+# the repo either (see DEVELOPER.md); the deploy script copies the bundle as an untracked file, and the release script adds
+# it to the release download (md5-checked), as Resources/SCLandClaim.unity3d.
 Resources/SCDailyLife*
 *.fbx
 *.FBX

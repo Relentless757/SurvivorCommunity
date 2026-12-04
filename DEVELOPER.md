@@ -7342,7 +7342,8 @@ save key.
   `SdcsAnimPlayback.StartProbe(clip, seconds, profile, clipId, show)` (null: it plays; else the reason), `Stop(string)`,
   `MarkShowStowed()`, `IsProbing`, `ClipId`, `HoldsHand`, `PendingClipEmptyHand`, and the controller's `SdcsStopClipShow()`
   and `SdcsHeldSyncStowWithClip`. The body's avatar picks the clip: the generic one on a generic rig (the survivors' SDCS
-  bodies), `<name>_Humanoid` on a humanoid one. **No bundle** (it is not in the repo: a fresh clone, a release without it):
+  bodies), `<name>_Humanoid` on a humanoid one. **No bundle** (it is not in the repo: a fresh clone, or a mod folder it was
+  never copied into or was moved out of):
   `BundlePresent` looks for the file under the mod's folder (`ModManager.GetMod`, `File.Exists`) once per world, on the host
   and on a client alike, and if it is absent logs one warning and treats every clip as missing - `DataLoader` is never
   asked, since a load from a missing bundle logs red errors and opens the console. She then stands at her spot and the job
@@ -7724,10 +7725,12 @@ Known limits are the console's: no `_MacroAO` dimming, so it may look a little b
 **License: nothing of these clips is in this repo, and nothing ever may be.** They come from the Cocomotion Daily Life
 pack, a purchased asset, and this repo is public. Never commit the pack's FBX files, the clips, or any bundle built from
 them: `.gitignore` keeps `Resources/SCDailyLife*` out, and `*.fbx`, `*.anim`, `*.anim.meta`, `*.fbx.meta`, `*.manifest`
-and everything in `art/dailylife/` but its build script. A deploy has to copy the bundle along as an untracked file, as
-with `Resources/SCLandClaim.unity3d`, and a public release must leave it out (the license). A fresh clone or a release
-has no bundle: the job then works without the clips (she stands at her spot), and the log warns once per world, with no
-red errors (`ScOwnClips.BundlePresent`). What IS here is what rebuilds it:
+and everything in `art/dailylife/` but its build script. **The built bundle ships in the release download** (decision
+2026-12-03, as 0-XNPCCore ships its own clip bundles): a deploy copies it along as an untracked file and the release script
+adds it to the zip, md5-checked, exactly as `Resources/SCLandClaim.unity3d`. Only the raw FBX files and clips never leave
+the Unity project. A fresh clone has no bundle (nor has a mod folder it was moved out of): the job then works without the
+clips (she stands at her spot), and the log warns once per world, with no red errors (`ScOwnClips.BundlePresent`). What IS
+here is what rebuilds it:
 `Tools/build_dailylife_bundle.py` (the driver) and `art/dailylife/BuildScDailyLife.cs` (the Unity editor script).
 
 The three clips are `AS_DailyLife_Grooming_Mopping_01` (9.2 s), `AS_DailyLife_Grooming_Mopping_02` (4.4 s) and

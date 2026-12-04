@@ -13,8 +13,10 @@ Each path can come from an environment variable instead (no machine-specific def
     --unity    SC_UNITY_EXE        default: Unity 2022.3.62f2 in Unity Hub's usual place under Program Files
 
 LICENSE: the Cocomotion Daily Life pack is a purchased asset and this repo is public. The FBX files, the clips and the built
-bundle are NEVER committed: .gitignore keeps Resources/SCDailyLife.unity3d out, and the deploy script copies it as an untracked
-file. Only this tool and art/dailylife/BuildScDailyLife.cs are in the repo.
+bundle are NEVER committed: .gitignore keeps Resources/SCDailyLife.unity3d out. The built bundle ships in the release download
+(as 0-XNPCCore ships its clip bundles): the deploy script copies it as an untracked file and the release script adds it to the
+zip, md5-checked, as Resources/SCLandClaim.unity3d. The raw FBX files and clips never leave the Unity project. Only this tool
+and art/dailylife/BuildScDailyLife.cs are in the repo.
 
 What it does, in order:
  1. Copies the three FBX files into the Unity project (Assets/SurvivorCommunity/DailyLife/Source), and

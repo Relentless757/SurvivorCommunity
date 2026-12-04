@@ -8,8 +8,9 @@ namespace SurvivorCommunity
 {
     /// <summary>
     /// Round LT1: SC's own clips on a survivor's body - the clips in SC's own bundle (Resources/SCDailyLife.unity3d: the latrine
-    /// cleaner's mopping and wiping; not in the repo, see DEVELOPER.md), played through 0-XNPCCore's clip playback
-    /// (AvatarSdcsNpcController's SdcsAnimPlayback.StartProbe, bound by name and shape once; no compile-time reference).
+    /// cleaner's mopping and wiping; not in the repo, but in the release download, see DEVELOPER.md), played through
+    /// 0-XNPCCore's clip playback (AvatarSdcsNpcController's SdcsAnimPlayback.StartProbe, bound by name and shape once; no
+    /// compile-time reference).
     /// 0-XNPCCore's listed clips cannot carry them: its clip list is read from its own folder, the bundle must sit in its own
     /// Resources folder, and its clip message names a listed clip. So:
     ///  - the authority (the server, or the single player) plays the clip itself: the Work profile (a fight, an order or a walk
@@ -139,8 +140,9 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Review fix: Resources/SCDailyLife.unity3d is in this mod's folder - looked for once per world (Reset), on the host and
-        /// on a client alike. Absent (it is not in the repo: a fresh clone, or a download without it), every clip is missing:
-        /// one warning, and DataLoader is never asked (a load from a missing bundle logs red errors and opens the console).
+        /// on a client alike. Absent (it is not in the repo: a fresh clone, or a mod folder it was moved out of), every clip is
+        /// missing: one warning, and DataLoader is never asked (a load from a missing bundle logs red errors and opens the
+        /// console).
         /// </summary>
         public static bool BundlePresent()
         {

@@ -169,8 +169,9 @@ Built on branch `lt1` (from `port-3.4` d52ba6a8), DLL d98ed2dd (`d98ed2ddc3dbee5
 Protocol **19** (was 18: a new package, `NetPackageScOwnClip`, and the latrine kind in a member's `train=`): every machine
 needs this build. No Harmony change: 274 targets expected (no patch added; not yet seen in a log). **The bundle
 `Resources/SCDailyLife.unity3d` (2758774 bytes, md5 `90d34d2e8aa32887a5a9f868e9e76dd2`) is untracked** - a purchased
-asset, never committed - so the deploy has to copy it along, and a public release must leave it out; without it the job
-still works but she only stands at the potty (one warning in the log, no red errors).
+asset, never committed - so the deploy has to copy it along (as the release download does since round INT10: added by the
+release script, md5-checked, as `SCLandClaim.unity3d`); without it the job still works but she only stands at the potty
+(one warning in the log, no red errors).
 Checked offline (`lt1h`, 165 checks: the settings, the rotation, the spot, `train=`, the refusals and a client's reads, the
 IL wiring of the gates, the voice hooks, the task and the resets, the package's layout and relay, the binding against the
 real `NPCSdcsCharacters.dll`, `utilityai.xml`, the new lines and the license guard; and the review fixes: the hooks'

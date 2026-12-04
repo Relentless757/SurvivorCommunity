@@ -12,7 +12,9 @@ using UnityEngine.Playables;
 // AS_DailyLife_Grooming_Mopping_01, AS_DailyLife_Grooming_Mopping_02 and AS_DailyLife_Chores_WipeSurface_Standing_01.
 //
 // LICENSE: the clips come from the Cocomotion Daily Life pack, a PURCHASED asset. The FBX files, the clips and the bundle
-// built from them are never committed (this repo is public; .gitignore keeps Resources/SCDailyLife.unity3d out).
+// built from them are never committed (this repo is public; .gitignore keeps Resources/SCDailyLife.unity3d out). The built
+// bundle ships in the release download (an untracked file the release script adds, md5-checked); the raw FBX files and
+// clips never leave the Unity project.
 // Tools/build_dailylife_bundle.py copies the FBX files from the pack into the Unity project, runs
 //   Unity.exe -batchmode -quit -projectPath <proj> -executeMethod BuildScDailyLife.Build
 // with SC_DAILYLIFE_STANDALONE set to the game's Data/Addressables/Standalone folder, and checks and copies the result.
