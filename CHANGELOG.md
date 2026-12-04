@@ -26,10 +26,10 @@
   their taunts where you would barely hear them.
 - **Activity lines:** members assigned to the gym or the range talk while they train - as they start, now and then
   (at the range: after a string by how it went, now and then after a reload, while gathering arrows), and as the session
-  ends. A few lines per session, never in a fight, while the game is paused, or over someone else's line. The 96 lines (the
-  latrine-cleaning ones ready for when that becomes a job) are written but **not recorded yet**: until a voice has them,
-  members say nothing (section 16, Activity lines). `ActivityVoice`, `ActivityVoiceGapSeconds` and
-  `ActivityVoiceChance` (section 20).
+  ends; a resident cleaning the latrines talks too, as she takes the job on, now and then while she cleans, and when she is
+  done or you stop her. A few lines per session, never in a fight, while the game is paused, or over someone else's line.
+  The 96 lines are written but **not recorded yet**: until a voice has them, members say nothing (section 16, Activity
+  lines). `ActivityVoice`, `ActivityVoiceGapSeconds` and `ActivityVoiceChance` (section 20).
 - **Console:** `sc voice activity [<gym|range|latrine> <phase> [id|name]]` shows the activity lines' state or says one now;
   `sc voice` also shows the paused game's counts, Voice Control's answers kept for the resume included.
 - **Fewer long-haired men:** a new male survivor or raider never gets Vanity Vault's ponytail, side ponytail or pigtails

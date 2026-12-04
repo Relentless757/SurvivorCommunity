@@ -39,7 +39,7 @@ beside it holding the words it says (for whoever records it):
    carries HELLO_TAGS saying who may say it and when; GREET_TAGS gives the V2 greet lines the same tags (no recording).
    vo13 (2026-12-03): the activity lines (family "activity", ACTIVITY), what a member says during an activity that lasts
    (ScActivityVoice): a gym session (start, during, end), an assigned range session (start, a string's good, OK or bad score,
-   reloading, gathering arrows, end), and the coming latrine cleaning (start, during, end) - keyed
+   reloading, gathering arrows, end), and cleaning the latrines (start, during, end; round INT10) - keyed
    activity.<activity>.<phase>.<n>, their words in this table and in Localization.csv's scActivity<Activity><Phase>_<n>Said
    rows (check says when the two differ).
 2. The V2 lines ("new"), grouped in families so a recording round can run one family at a time (NEW, in this order):
@@ -774,7 +774,7 @@ GREET_TAGS = {
 #   gym      start (she gets to her piece), during (now and then while she works), end (done, stopped, nothing left to learn);
 #   range    start (at her spot for the first string), good / ok / bad (after a string, by its score), reload (a firearm
 #            reloaded during a string), arrows (gathering her arrows at the target), end;
-#   latrine  start, during, end - the coming latrine cleaning (nothing says them yet).
+#   latrine  start (she takes the job on), during (now and then while she cleans), end (done, stopped) - round INT10.
 # (key, Localization row, words): the words are the caption and the sidecar; the row holds the same English (check says when
 # they differ). Each family activity.<activity>.<phase> is a shuffle bag: no line comes again before the others have.
 ACTIVITY_PHASES = (("gym", ("start", "during", "end")),

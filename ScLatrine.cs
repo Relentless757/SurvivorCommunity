@@ -29,7 +29,8 @@ namespace SurvivorCommunity
     ///    again and she goes back to her routine. Her job is a ScTraining session of kind KindLatrine (train=), so she is busy as
     ///    a trainee is, a fight pauses her, hurt, sick, down or away ends it, and the gym's deadline applies (GymDeadlineFactor x
     ///    its length). An early end - stopped, or any other - gives nothing back. VoiceStart, VoiceDuring and VoiceEnd are the
-    ///    voice hooks (round VO13 adds the lines). Review fix: while her body is unloaded the time runs on as if she kept
+    ///    voice hooks: round INT10 fills them with round VO13's latrine lines (ScActivityVoice), and TickJob ticks those lines
+    ///    each second while her body is loaded. Review fix: while her body is unloaded the time runs on as if she kept
     ///    cleaning (TickJob), so the job can finish while the players are away.
     /// FA2's sickness reads the same figures. A client reads the server's (faclv='s extras: Extras).
     /// </summary>
@@ -534,6 +535,9 @@ namespace SurvivorCommunity
             bool unloaded = npc == null && ScCommunity.FindNpc(m.Id) == null;
             bool working = unloaded ? !ScTraining.Paused(null) : npc != null && Time.time <= s.AtUntil && !ScTraining.Paused(npc);
             if (unloaded) unloadedTicks++;
+            // round INT10: her latrine lines each second while her body is loaded (VoiceTick) - a line that waits is tried again,
+            // and her during lines come whether or not a clip plays
+            if (npc != null) VoiceTick(m, npc, working);
             int dayLen = ScTraining.DayMinutes();
             ulong before = s.Done;
             ScTraining.Accrue(s, wt, working, 0, ScTraining.StepCap(dayLen));
@@ -557,6 +561,16 @@ namespace SurvivorCommunity
         /// </summary>
         internal static void FinishJob(Member m, ScTraining.Session s, EntityAlive npc, string why, bool tell)
         {
+            // round INT10: the voice hook first, in its own try, so every end reaches ScActivityVoice.SessionEnded (or her next
+            // latrine job the same day skips its start line) whatever throws below; npc may be null (unloaded or dead)
+            try
+            {
+                VoiceEnd(m, npc, why);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("latrine-voice-end", e);
+            }
             bool done = why == "done";
             if (npc != null && s.ClipName != null) ScOwnClips.Stop(npc, "the latrine job ended");
             string key = ScTraining.WhyKey(why);
@@ -576,14 +590,6 @@ namespace SurvivorCommunity
             else jobsEnded++;
             ScLog.Out("latrine: " + m.Name + "'s cleaning ended (" + why + ") after " + s.Done + " of " + s.Length + " ticks; " + s.Water + " water spent"
                       + (done ? " - the latrines are clean until day " + (c.LatrineCleanDay + ScConfig.LatrineDirtyDays) + ", morale now " + c.Morale : " - nothing given back, still dirty"));
-            try
-            {
-                VoiceEnd(m, npc, why);
-            }
-            catch (Exception e)
-            {
-                ScLog.Once("latrine-voice-end", e);
-            }
             if (!tell) return;
             try
             {
@@ -682,31 +688,61 @@ namespace SurvivorCommunity
             s.NextClip = Time.time + ClipRetrySeconds;
         }
 
-        // ------------------------------------------------------------------ round LT1: the voice hooks (VO13 adds the lines) ----
+        // ------------------------------------------------------------ round LT1: the voice hooks (round INT10: VO13's lines) ----
 
-        // Each is called once where it happens (server), inside its caller's own try (a throw here never stops the job).
-        // VO13 fills the bodies: VoiceStart and VoiceDuring -> ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Latrine, working:
-        // true, resumed); VoiceEnd -> ScActivityVoice.SessionEnded(m.Id, ScActivityVoice.Latrine, why).
+        // Each is called once where it happens (server), inside its caller's own try (a throw here never stops the job). Round
+        // INT10 fills them with round VO13's activity lines (ScActivityVoice, activity "latrine": start, during, end): VoiceStart
+        // and VoiceDuring -> ScActivityVoice.Tick(npc, m.Id, Latrine, working: true, resumed); VoiceEnd ->
+        // ScActivityVoice.SessionEnded(m.Id, Latrine, why). A tick only at the clips (one every 4 to 13 s, none at all without
+        // the bundle or while a danger pauses her) would leave a start line that could not be said at once untried until it is
+        // dropped (it waits 20 s) and no during line without clips, so TickJob also ticks them each second (VoiceTick: working
+        // while she is at her spot and nothing pauses her). The pacing is ScActivityVoice's own, by game time: a few lines a job.
 
-        /// <summary>Round LT1: she accepted the job (JobPick; her body loaded; resumed false - the job is new).</summary>
+        /// <summary>Round LT1: she accepted the job (JobPick; her body loaded; resumed false - the job is new). Round INT10: her
+        /// start line, as she takes it on.</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static void VoiceStart(Member m, EntityAlive npc, bool resumed)
         {
+            if (m == null) return;
+            ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Latrine, true, resumed);
         }
 
         /// <summary>Round LT1: she starts another clip while cleaning (CleanStep; not the job's first clip). resumed: the first
         /// clip after a reload mid-job (the job came from the save: Session.Resumed), so a start line is not played
-        /// again.</summary>
+        /// again. Round INT10: a during line when one is due.</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static void VoiceDuring(Member m, EntityAlive npc, string clip, bool resumed)
         {
+            if (m == null) return;
+            ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Latrine, true, resumed);
         }
 
         /// <summary>Round LT1: her job ended (FinishJob; npc may be null - unloaded or dead). why as FinishJob's: "done", one
-        /// starting "stopped", or another end's.</summary>
+        /// starting "stopped", or another end's. Round INT10: her end line when one is due (ScActivityVoice.EndSays: done or
+        /// stopped); any end clears her start mark, so her next job says its own start line.</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static void VoiceEnd(Member m, EntityAlive npc, string why)
         {
+            if (m == null) return;
+            ScActivityVoice.SessionEnded(m.Id, ScActivityVoice.Latrine, why);
+        }
+
+        /// <summary>
+        /// Round INT10: TickJob's tick of her latrine lines (her body loaded): a line that waits (the start line she could not say
+        /// at once) is tried again, a during line rolls when due while she works (at her spot, not paused). resumed is always
+        /// true here: her start line comes only from VoiceStart (the Assign), never from the tick - a state made again after a
+        /// reload or a long unload does not say it.
+        /// </summary>
+        internal static void VoiceTick(Member m, EntityAlive npc, bool working)
+        {
+            try
+            {
+                ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Latrine, working, true);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("latrine-voice-tick", e);
+            }
         }
 
         /// <summary>sc facility latrine's job line: who cleans, where, the time, the clips.</summary>

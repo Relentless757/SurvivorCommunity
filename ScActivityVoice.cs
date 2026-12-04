@@ -15,8 +15,8 @@ namespace SurvivorCommunity
     ///  - range (an assigned session, firearm or bow): start (at her spot for the session's first string), good / ok / bad (as
     ///    she reacts at the target after a string, by the emote's band), reload (a firearm reloaded during a string), arrows
     ///    (gathering them at the target), end;
-    ///  - latrine: start, during, end - the slot for the coming latrine cleaning (Tick and SessionEnded with Latrine; nothing
-    ///    calls them yet).
+    ///  - latrine: start (as she takes the job on: ScLatrine.VoiceStart), during (now and then while she cleans), end - round
+    ///    INT10 wired round LT1's latrine job to them (ScLatrine's voice hooks and its job tick, VoiceTick).
     /// The end line comes when the session ends done, stopped by a player, or with nothing left to learn (EndSays) - never when
     /// she is hurt, sick, down, away, or the facility, her gun or her ammo went.
     /// Pacing, per member: her "now and then" lines (during, the reactions) only ActivityVoiceGapSeconds after her last activity
@@ -37,7 +37,7 @@ namespace SurvivorCommunity
     /// while her start line waits, and only while fresh (MarkFreshSeconds); a score mark is not replaced by a reload's. A line
     /// with no recording in any of her voices is dropped at once and counted on its own (VoiceBarkDebug: never). A member not
     /// ticked for IdleStateSeconds is forgotten, so a caller that stops without SessionEnded leaves nothing behind. Tick may be
-    /// called at any rate (the coming latrine job calls it at each clip, every few seconds): the pacing is by game time.
+    /// called at any rate (the latrine job calls it at each clip and each second): the pacing is by game time.
     /// Round VO13 re-check: her start line is said once a session - a member forgotten that way and ticked again the same day
     /// in the same activity, without SessionEnded between, does not say it again (startedOf: kept over the forget).
     /// </summary>
@@ -270,7 +270,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// ScTraining.Finish (and the coming latrine job's end): her session ends so (why). With an end line due (EndSays) it
+        /// ScTraining.Finish (the latrine job's: ScLatrine.VoiceEnd): her session ends so (why). With an end line due (EndSays) it
         /// waits to be said (TickEnded); else her state goes.
         /// </summary>
         public static void SessionEnded(int memberId, string activity, string why)

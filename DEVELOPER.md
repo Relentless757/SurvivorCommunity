@@ -2267,7 +2267,7 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   while her start line waits; a score or arrows mark is not replaced by a reload's (`MarkReplaces`); the tick ignores a
   mark older than 3 s (`MarkFreshSeconds`). A pending line with no recording in her voices is dropped at once and counted
   apart (`noRecording`; VoiceBarkDebug: never). A state not ticked for 120 s is forgotten (`IdleStateSeconds`), so `Tick`
-  may be called at any rate (the latrine job's clips, every few seconds) and a caller that never calls `SessionEnded`
+  may be called at any rate (the latrine job's clips and its 1 Hz tick) and a caller that never calls `SessionEnded`
   leaves nothing. Re-check: `startedOf` notes, per member, the session whose start line came (its activity and world
   day); it outlives that forget, so a state made again the same day in the same activity is `Started` and says no second
   start line; `SessionEnded` (any end) and `Reset` drop it. `Mark` reads the clock (`Now`) only after finding a started
@@ -2277,9 +2277,10 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   busy, foe, no listener of her community within `ScChatterRange`, no recording in her voices - VoiceBarkDebug: any); then
   `ScGreetings.SayActivity` (`SayFrom` for everyone in earshot, relayed as `KindBark`; counts as the last line spoken) and
   one `activity voice (round vo13): ...` log line. Game time (`Time.time`, as the sessions'); `SessionEnded` reads it
-  through a NoInlining helper so `Finish` still runs in the offline checks. The latrine phases are the slot for the coming
-  cleaning job: call `Tick(npc, memberId, ScActivityVoice.Latrine, working, resumed)` from its tick and
-  `SessionEnded(memberId, ScActivityVoice.Latrine, why)` at its end (`why` "done" / "stopped..." for an end line).
+  through a NoInlining helper so `Finish` still runs in the offline checks. The latrine phases are round LT1's cleaning
+  job, wired at the merge (round INT10; see that round's section, The voice hooks): its start line at the Assign, its
+  during lines from the job's tick, its end line from `ScLatrine.FinishJob` - `ScTraining.Finish` calls `SessionEnded` only
+  for a gym or range session.
   `sc voice activity [<activity> <phase> [id|name]]` shows the state or says a phase's line now; `voice_lines.py check`
   lists the activity lines not recorded per voice. Protocol and Harmony targets unchanged.
 - **The shipped voices** are the four White ones, `male_White_Vane`, `male_White_David`, `female_White_Jessica` and
@@ -7304,16 +7305,28 @@ save key.
   length is stopped before its name is dropped, so `FinishJob` and `Stop` can always end what plays. `Stop` ends our clip.
 - **Her hands:** vanilla 3.4 has no mop, broom or bucket item or prop, so she cleans with empty hands: each clip asks
   0-XNPCCore to stow what she holds for it (`PendingClipEmptyHand`), and 0-XNPCCore gives it back when the clip ends.
-- **The voice hooks** (VO13 fills the bodies at the merge): `ScLatrine.VoiceStart(m, npc, resumed)` once in `JobPick` (after
-  the job really started; `resumed` false), `VoiceDuring(m, npc, clip, resumed)` once per clip after the first (after the
-  clip's state is set), `VoiceEnd(m, npc, why)` once in `FinishJob`. Empty, public, static, `NoInlining`, server side; each
-  call sits in a try of its own (`ScLog.Once`), so a throw in a line never stops the job. VO13: `VoiceStart` and
-  `VoiceDuring` -> `ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Latrine, working: true, resumed)`, `VoiceEnd` ->
-  `SessionEnded(m.Id, ScActivityVoice.Latrine, why)`. `why` is `FinishJob`'s: `done` when she finished, `stopped` or
-  `stopped by <player>` when a player stopped her (the pick, the console), else the end's word first (`gone`, `reach`,
-  `time`, `hurt`, `sick`, `down`, `away from home`, `left: ...`), which VO13 plays no end line for. `resumed`: the job came
-  from the save (`Session.Resumed`, set by `Parse`, memory only), so the first clip after a reload mid-job is a
-  `VoiceDuring(resumed: true)` and no start line plays again.
+- **The voice hooks** (filled with round VO13's latrine lines at the merge, round INT10): `ScLatrine.VoiceStart(m, npc,
+  resumed)` once in `JobPick` (after the job really started; `resumed` false), `VoiceDuring(m, npc, clip, resumed)` once
+  per clip after the first (after the clip's state is set), `VoiceEnd(m, npc, why)` once in `FinishJob`. Public, static,
+  `NoInlining`, server side; each call sits in a try of its own (`ScLog.Once`), so a throw in a line never stops the
+  job. `VoiceStart` and `VoiceDuring` -> `ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Latrine, working: true,
+  resumed)`, so her start line comes as she takes the job on (wherever she is), `VoiceEnd` -> `SessionEnded(m.Id,
+  ScActivityVoice.Latrine, why)`. **The pacing** (INT10): a tick only at the clips (one every 4 to 13 s, none without
+  the bundle or while a danger pauses her) would leave a start line she could not say at once untried until it is
+  dropped (a line waits 20 s, `PendingFor`) and give no during line without clips, so `TickJob` also ticks each second
+  while her body is loaded (`VoiceTick`: working at her spot and not paused; `resumed` always true, so the tick never
+  says a start line - a state made again after a reload or a long unload stays quiet). ScActivityVoice paces by game
+  time, so the extra ticks add no lines: about one now-and-then line per `ActivityVoiceGapSeconds` at
+  `ActivityVoiceChance`. **Every end reaches `SessionEnded`:** all of them go through `ScTraining.Finish` -> `FinishJob`
+  (done, time, gone and reach from `TickJob`; hurt, sick, down and away from the tick's common ends; stopped from
+  `Stop`; died and leaving from `OnGone`; an id reused and the missing-days purge from `OnRecordDropped`), and
+  `FinishJob` calls `VoiceEnd` first, before anything in it that could throw, so her next job the same day says its
+  start line (`startedOf`). With no body (`npc` null) it only queues by member id; `TickEnded` then drops the line ("no
+  body"). `why` is `FinishJob`'s: `done` when she finished, `stopped` or `stopped by <player>` when a player stopped her
+  (the pick, the console), else the end's word first (`gone`, `reach`, `time`, `hurt`, `sick`, `down`, `away from home`,
+  `left: ...`), which VO13 plays no end line for. `resumed`: the job came from the save (`Session.Resumed`, set by
+  `Parse`, memory only), so the first clip after a reload mid-job is a `VoiceDuring(resumed: true)` and no start line
+  plays again.
 - **SC's own clips** (`ScOwnClips`): 0-XNPCCore's listed clips can't carry them (its clip list is read from its own folder,
   the bundle has to sit in its own Resources, and its clip message names a listed clip). So SC loads them from
   `Resources/SCDailyLife.unity3d` (`DataLoader.LoadAsset`, cached; a missing clip is warned once) and plays them through

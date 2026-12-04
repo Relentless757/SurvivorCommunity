@@ -95,7 +95,7 @@ namespace SurvivorCommunity
         /// <summary>Round vo11: your member following you does not greet you at Breaking, as at home (hires and enlisted allies still do).</summary>
         public static bool ScGreetColdFollowers = true;
 
-        // round vo13: the activity lines (ScActivityVoice: the gym, the range, the coming latrine cleaning)
+        // round vo13: the activity lines (ScActivityVoice: the gym, the range, the latrine cleaning - round INT10)
         /// <summary>Round vo13: members speak during an activity that lasts - start, now and then, end (false: silent).</summary>
         public static bool ActivityVoice = true;
         /// <summary>Round vo13: a member's "now and then" lines at least this many game seconds apart (start, end: 8 s).</summary>
