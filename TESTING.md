@@ -161,8 +161,8 @@ two are fixed as above; the third stays (releasing it on every pause would let t
 deadline bounds it).
 
 Built on branch `pb3` (from `port-3.4` 337c4c40), DLL 5f7aa88d (`5f7aa88dd48cc8ce4672bde74828cc84`; the first build was
-2354f706, the review's fixes 8fdbde68); **not deployed**. Protocol **18** (unchanged); no Harmony change: 274 targets.
-Checked offline (`pb3h`, 66 checks):
+2354f706, the review's fixes 8fdbde68); **deployed 2026-12-03** (the game install and the dedicated server). Protocol
+**18** (unchanged); no Harmony change: 274 targets. Checked offline (`pb3h`, 66 checks):
 - `AimFront` at the four turns;
 - the DLL's own `PickAtPiece` on a flat floor from every side, with a lower front, a refused front and a piece with no aim;
 - the clocks (`Progressed`, `ApproachDue`, `ApproachNear`, `RepickDue`);
