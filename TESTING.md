@@ -162,10 +162,11 @@ checks the asker's open talk and her links, L2-L4, L6 and the nits) with its doc
 (`4580c35820d3ab7dae6813369bed897c`, the same from a second `--no-incremental` build); **not deployed**. **Protocol 20**
 (was 19): the op `member.gesture` on `NetPackageScAction` (layout unchanged), so clients and the server need this build.
 **276** Harmony targets (was 275: `SdcsEmoteReactions::Try`). Checked offline (`gs1h`, 129 checks: the pools, the torch
-filter, the wavers' pick and gating, the idle cap, the talk kinds, the server's talk checks, the machinery refusals,
-the bridge latch, every clip id against 0-XNPCCore's files, the wiring by IL, the patch, the op, the protocol, the
-config keys). The CHANGELOG entries and README's Gestures section and settings rows are draft wording AWAITING the
-user's APPROVAL.
+filter, the wavers' pick and gating, the idle cap, the talk kinds, the server's talk checks, the machinery refusals, the
+bridge latch, every clip id against 0-XNPCCore's files, the wiring by IL, the patch, the op, the protocol, the config
+keys). The CHANGELOG entries and README's Gestures section and settings rows are the wording the user approved
+(2026-12-04) with two review changes: a member told to follow in a talk nods instead of saluting, and README says
+joining the game is no homecoming even though the "you came back" lines count it.
 Aids: set `DebugLogging` true for the `gestures:` lines (one per gesture: who, clip, pool, band, mood, morale, distance,
 voiced or silent, torch); `sc gestures` (plays by pool and band, refusals by reason, each player's homecoming), `sc
 gesture why <name>` (why she would not now, her band), `sc gesture <name> <clip>`; `sc voice hello back on` opens a

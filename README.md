@@ -2556,8 +2556,6 @@ When you talk to a survivor, **their line shows in a panel above your responses*
 
 ### Gestures
 
-<!-- AWAITING APPROVAL (round GS1): this subsection and the twelve Gesture rows in section 20 are draft wording, not yet
-     approved by the user. -->
 Members move with what they say, using 0-XNPCCore's own animations. They never gesture while they are busy (working,
 training, asleep, in a fight, on a run, seated, crouched, in small talk or at the campfire) and never in place of an
 animation they are already playing; a gesture meant for you comes once she has turned to you.
@@ -2566,23 +2564,21 @@ animation they are already playing; a gesture meant for you comes once she has t
   those, joining the game does not count) and the member who greets you gestures by the mood her line came from: a wave
   when she is Steady, a wave or now and then a cheer when she is thriving (her mood and the community's morale both 75
   or more), a nod or a short acknowledgment when she is Uneasy, and a slow nod, a look away or a thoughtful head shake
-  at Breaking. Then, once her greeting is said (or about 10 seconds after you came home with no greeting), up to two
-  more residents within 20 m who can see you wave too, one after the other, without a word; an Uneasy one nods, and
-  one whose mood is Breaking does nothing. Each member gestures once per homecoming. With a torch in hand they only
-  nod; a member on watch nods from her post.
+  at Breaking. Then up to two more residents within 20 m who can see you wave too, one after the other, without a word;
+  an Uneasy one nods, and one whose mood is Breaking does nothing. Each member gestures once per homecoming. With a
+  torch in hand they only nod; a member on watch nods from her post.
 - **Other greetings:** about half the time a greeting comes with a nod (an Uneasy or Breaking member: her own low-key
   gesture), at most once every 2 minutes per person. An enclave's people wave when the enclave is Friendly or Allied and
   nod when it is Neutral; a drifter band that trusts you waves.
 - **In a talk:** her opening line comes with a gesture by her mood (a happy talk gesture or a wave when she is thriving,
-  a look away when she is at Breaking), she nods when she agrees to follow you, go home or head out on a run (unless
-  she has already set off), shakes her head when she refuses (not when the order cannot be given at all, for example
-  while another player's talk holds her), and talks with her hands through a progress report. At most one gesture
-  every 4 seconds, and none while Voice Control is saying something of its own on her. A talk reopened within 2 minutes
-  (the same opening line, unvoiced) gets no opening gesture.
+  a look away when she is at Breaking), she nods when she agrees to follow you, go home or head out on a run, shakes
+  her head when she refuses, and talks with her hands through a progress report. At most one gesture every 4 seconds,
+  and none while Voice Control is saying something of its own on her. A talk reopened within 2 minutes (the same opening
+  line, unvoiced) gets no opening gesture.
 - **At home:** a resident who has stood still for 20 seconds with you within 40 m now and then (every 1 to 2 minutes)
   stretches, looks around, shifts her weight or does a short idle by her mood (an Uneasy one looks around nervously, one
   at Breaking looks bored or yawns), and yawns at night too. At most two at a time in a community. A resident's chatter
-  line comes with a talk gesture when she is free (not a grumbling one).
+  line comes with a talk gesture (not a grumbling one).
 - **After a base attack:** when the base is held (not when the last attackers were let go after a timeout), up to three
   residents within 30 m of you cheer or bump fists 3 seconds later; an Uneasy one gives a hard nod, one at Breaking
   does nothing.
