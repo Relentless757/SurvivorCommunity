@@ -146,32 +146,35 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
-## Round INT10 (2026-12-03): rev 10 merged (CW1, HS1, PF1, VO13, LT1)
+## Round INT10 (2026-12-03): rev 10 merged (CW1, HS1, PF1, VO13, LT1, GE1)
 
-Why: the five rev 10 rounds in one build (their own sections below keep their steps), and the two pieces only the merge
-could join. **The latrine job's voice hooks** (LT1's, empty until now) say round VO13's latrine lines: a start line as she
-takes the job (the Assign), during lines while she cleans at her spot (the job ticks her lines each second while her body
-is loaded, at VO13's own pacing: at most one every `ActivityVoiceGapSeconds` at `ActivityVoiceChance`), and an end line
-when she is done or you stop her. Every other end (hurt, sick, down, away, no latrine left, none she can reach, the
-deadline, death, leaving, a dropped record) says nothing but clears her start mark, so her next job the same day says its
-own start line; an end while her body is unloaded is the same call (no body needed). **Round PF1's short-route watch**
-covers her walk to the latrine as it covers a trainee's: a route to her cleaning spot that stops short is never walked -
-she stops and is put on her spot, facing the latrine, once nobody is looking; seen for `TrainingPlaceWaitSeconds` (60) the
-spot is left out and she tries another side of the latrine, then the next latrine, and with none left the job ends
-(`reach`, LT1's own end). Those log lines start "latrine: ". Also: the clip bundle ships in the release download (the
-user's decision of 2026-12-03, as 0-XNPCCore ships its clip bundles), still never committed; the docs say so.
+Why: the six rev 10 rounds in one build (their own sections below keep their steps; GE1 merged last), and the two pieces
+only the merge could join. **The latrine job's voice hooks** (LT1's, empty until now) say round VO13's latrine lines: a
+start line as she takes the job (the Assign), during lines while she cleans at her spot (the job ticks her lines each
+second while her body is loaded, at VO13's own pacing: at most one every `ActivityVoiceGapSeconds` at
+`ActivityVoiceChance`), and an end line when she is done or you stop her. Every other end (hurt, sick, down, away, no
+latrine left, none she can reach, the deadline, death, leaving, a dropped record) says nothing but clears her start
+mark, so her next job the same day says its own start line; an end while her body is unloaded is the same call (no body
+needed). **Round PF1's short-route watch** covers her walk to the latrine as it covers a trainee's: a route to her
+cleaning spot that stops short is never walked - she stops and is put on her spot, facing the latrine, once nobody is
+looking; seen for `TrainingPlaceWaitSeconds` (60) the spot is left out and she tries another side of the latrine, then
+the next latrine, and with none left the job ends (`reach`, LT1's own end). Those log lines start "latrine: ". Also: the
+clip bundle ships in the release download (the user's decision of 2026-12-03, as 0-XNPCCore ships its clip bundles),
+still never committed; the docs say so.
 Built on branch `int10` (from `port-3.4` d52ba6a8): merges b4c4b1cd (CW1), 8a7974f6 (HS1, branch `lk1`), d6ea43a5 (PF1),
-d12540b1 (VO13), da132b41 (LT1); the voice wiring 69132a17, the route wiring ee5306b2, the bundle docs 9994101e, the
-protocol docs 9cafa022. DLL 11bcf0b3 (`11bcf0b30641601f9bae7b12c0d8a1e0`); **not deployed**. Protocol **19** (LT1's
-`NetPackageScOwnClip`; no other rev 10 round changed the protocol): every machine needs this build. No Harmony change in
-rev 10: 274 targets expected, and 274 resolve against the 3.4 assemblies, client and server (not yet seen in a log). The
-bundle `Resources/SCDailyLife.unity3d` (md5 `90d34d2e8aa32887a5a9f868e9e76dd2`) is untracked: the deploy copies it along.
-Checked offline (`int10h`, 106 checks: the hooks' IL (Tick with "latrine", working and resumed; SessionEnded with the end's
-reason), the tick's call each second with her body only, `VoiceEnd` first in `FinishJob` in a try of its own, every end
-source reaching `Finish` and `FinishJob`, `VoiceEnd` with no body for every kind of end, the latrine task's `ScRoute.Step`,
-`Watch` and `Forget` and its give-up path, the "latrine: " lines, protocol 19, the config keys, the bundle's license
-guard; and every round's own harness, `lt1h` with its "empty hooks" expectation updated). **What only the game can show:**
-the lines' timing over a real job, the placement at a real latrine, and both on a dedicated server.
+d12540b1 (VO13), da132b41 (LT1), 9048bfdd (GE1); the voice wiring 69132a17, the route wiring ee5306b2, the bundle docs
+9994101e, the protocol docs 9cafa022. DLL cb63db39 (`cb63db3986e404ef3781113b1eeeeb08`); **not deployed**. Protocol
+**19** (LT1's `NetPackageScOwnClip`; no other round here changed the protocol, GE1 neither): every machine needs this
+build. No Harmony target added (GE1's gamestage postfix only takes one more parameter): 274 targets expected, and 274
+resolve against the 3.4 assemblies, client and server (not yet seen in a log). The bundle
+`Resources/SCDailyLife.unity3d` (md5 `90d34d2e8aa32887a5a9f868e9e76dd2`) is untracked: the deploy copies it along.
+Checked offline (`int10h`, 115 checks: the hooks' IL (Tick with "latrine", working and resumed; SessionEnded with the
+end's reason), the tick's call each second with her body only, `VoiceEnd` first in `FinishJob` in a try of its own,
+every end source reaching `Finish` and `FinishJob`, `VoiceEnd` with no body for every kind of end, the latrine task's
+`ScRoute.Step`, `Watch` and `Forget` and its give-up path, the "latrine: " lines, protocol 19, every round's config keys
+(GE1's too), the bundle's license guard; and every round's own harness, GE1's `run_ge1.sh` too, `lt1h` with its "empty
+hooks" expectation updated). **What only the game can show:** the lines' timing over a real job, the placement at a real
+latrine, and both on a dedicated server.
 
 **Single player** (a save with a home, 4 or more residents, a porta potty, the pit latrine and 10 Water; F1 console;
 `sc facility latrine dirty` makes the latrines dirty; until the activity clips are recorded, `VoiceBarkDebug` true in
