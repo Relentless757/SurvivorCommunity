@@ -189,7 +189,14 @@ namespace SurvivorCommunity
         private static void TalkFollow(EntityPlayer sender, Member m, EntityAlive npc, ScActionReply reply)
         {
             if (npc == null) { reply.Fail(""); return; }
-            if (FollowsOther(m, sender)) { reply.Fail(Fmt("scFollowingOther", m.Name)); return; }    // round MP2
+            if (FollowsOther(m, sender))
+            {
+                reply.Fail(Fmt("scFollowingOther", m.Name));                                        // round MP2
+#if SC_V34
+                reply.SetHint(ScGestures.HintNotHers, 1);      // round GS1 (review L6): not her refusal - no head shake
+#endif
+                return;
+            }
             string error;
             if (ScCommunity.Follow(m, npc, sender, out error)) { reply.Done(Fmt("scWinNowFollowing", m.Name)); return; }
             reply.Fail(error ?? "scInternal");

@@ -1823,6 +1823,45 @@
 			     Walking up to one and looking at them still gets their own greeting. -->
 			<property name="ScGreetOnePerGroup" value="true" />
 			<property name="ScGreetGroupRange" value="30" />
+			<!-- Round GS1, members gesture (0-XNPCCore's gestures and idle moments, started by SC on the server so every player
+			     sees them). MemberGestures: false - SC starts none of these (0-XNPCCore still plays its own for followers).
+			     GestureHomecoming: when you come home after ScGreetAwaySeconds or more away (joining the game is not a
+			     homecoming), the member who greets you gestures by her mood - Thriving and Steady a wave (Thriving now and then a
+			     cheer instead: GestureCheerChance), Uneasy a nod or a short acknowledgment, Breaking a slow nod, a look away or a
+			     thoughtful head shake - and up to GestureSilentWavers more wave or nod without a word, one after another: free
+			     members within GestureWaverRange meters who can see you, each once per homecoming. Breaking members never wave
+			     silently. A member on watch nods from her post. With a torch in her hand she only nods. Needs ScGreetings.
+			     GestureGreetChance: the share of ordinary greetings (not a homecoming) with a gesture - your members a nod
+			     (Uneasy and Breaking their own), an enclave's people by their standing (allied or friendly a hand wave, neutral a
+			     nod), a drifter band that trusts you a wave.
+			     GestureTalk: in a talk with your member, her opening line by her mood, a nod when she agrees to an order, a head
+			     shake when she refuses one, a talk gesture on her progress report - at most one every GestureTalkGapSeconds.
+			     GestureIdle: a free resident standing still with a player within GestureIdleRange meters stretches, looks around,
+			     shifts her weight and the like by her mood, every GestureIdleMinSeconds to GestureIdleMaxSeconds (a yawn at
+			     night), at most GestureIdleMaxAtOnce at once in a community.
+			     GestureChatter: a resident's chatter line comes with a talk gesture.
+			     GestureAllClear: when a base attack is held, up to GestureAllClearCount free residents within
+			     GestureAllClearRange meters of a player cheer or bump fists (Uneasy: a hard nod; Breaking: nothing).
+			     Never while she is busy: asleep or in bed, on a job or a shift, following you, in a fight or with an enemy in
+			     sight, during a base attack, downed or a patient, at the gym, the range or the latrines, walking, or already
+			     playing a clip. "sc gestures" shows the counts; "sc gesture why <name>" says why she would not now. -->
+			<property name="MemberGestures" value="true" />
+			<property name="GestureHomecoming" value="true" />
+			<property name="GestureSilentWavers" value="2" />
+			<property name="GestureWaverRange" value="20" />
+			<property name="GestureCheerChance" value="0.15" />
+			<property name="GestureGreetChance" value="0.5" />
+			<property name="GestureTalk" value="true" />
+			<property name="GestureTalkGapSeconds" value="4" />
+			<property name="GestureIdle" value="true" />
+			<property name="GestureIdleMinSeconds" value="60" />
+			<property name="GestureIdleMaxSeconds" value="120" />
+			<property name="GestureIdleMaxAtOnce" value="2" />
+			<property name="GestureIdleRange" value="40" />
+			<property name="GestureChatter" value="true" />
+			<property name="GestureAllClear" value="true" />
+			<property name="GestureAllClearCount" value="3" />
+			<property name="GestureAllClearRange" value="30" />
 			<!-- V2, 0-XNPCCore's lines in SC's voices. ScBarks: where Voice Control is about to speak one of 0-XNPCCore's job
 			     lines ("I'm out of ammo."), an order reply ("Right behind you.", one generic reply for every weapon swap and
 			     every formation) or one of its own fixed lines, and SC has that line recorded in the survivor's voice, SC's

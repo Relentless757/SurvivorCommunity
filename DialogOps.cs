@@ -665,6 +665,24 @@ public class DialogActionScNeedHomeTip : BaseDialogAction
 }
 
 /// <summary>
+/// Round GS1: an order given in a talk - her answer's gesture (ScGestures.OnTalkReply: a nod when she agrees, a head shake
+/// when she refuses; 3.4 only), then the answer's own handling (then).
+/// </summary>
+internal static class TalkGesture
+{
+    internal static Action<ScActionReply> Then(EntityAlive npc, Action<ScActionReply> then)
+    {
+        return r =>
+        {
+#if SC_V34
+            ScGestures.OnTalkReply(npc, r);
+#endif
+            then(r);
+        };
+    }
+}
+
+/// <summary>
 /// Member order: follow the player (refused when the party is full, or below RefuseOrdersBelowMood when that is set). Round
 /// MP2: member.follow, the talk's mode (Follow only); the answer's tooltip either way, as before.
 /// </summary>
@@ -678,7 +696,8 @@ public class DialogActionScFollow : BaseDialogAction
             EntityAlive npc = ScFavours.CurrentNpc(player);
             Member m = npc != null ? ScRegistry.GetMember(npc.entityId) : null;      // a client: its copy (the server checks again)
             if (lp == null || npc == null || m == null) return;
-            ScActions.Request("member.follow", r => ScTalkContext.Tell(player, r, true), m.Id, ScActionsMembers.ModeTalk);
+            // round GS1: her agree or refuse gesture with the answer (TalkGesture)
+            ScActions.Request("member.follow", TalkGesture.Then(npc, r => ScTalkContext.Tell(player, r, true)), m.Id, ScActionsMembers.ModeTalk);
         }
         catch (Exception e) { ScLog.Once("act-follow", e); }
     }
@@ -695,7 +714,7 @@ public class DialogActionScGoHome : BaseDialogAction
             EntityAlive npc = ScFavours.CurrentNpc(player);
             Member m = npc != null ? ScRegistry.GetMember(npc.entityId) : null;
             if (lp == null || npc == null || m == null) return;
-            ScActions.Request("member.home", r => ScTalkContext.Tell(player, r, true), m.Id, ScActionsMembers.ModeTalk);
+            ScActions.Request("member.home", TalkGesture.Then(npc, r => ScTalkContext.Tell(player, r, true)), m.Id, ScActionsMembers.ModeTalk);
         }
         catch (Exception e) { ScLog.Once("act-gohome", e); }
     }
@@ -715,7 +734,8 @@ public class DialogActionScRecall : BaseDialogAction
             EntityAlive npc = ScFavours.CurrentNpc(player);
             Member m = npc != null ? ScRegistry.GetMember(npc.entityId) : null;
             if (lp == null || npc == null || m == null) return;
-            ScActions.Request("member.follow", r => ScTalkContext.Tell(player, r, true), m.Id, ScActionsMembers.ModeTalkRecall);
+            ScActions.Request("member.follow", TalkGesture.Then(npc, r => ScTalkContext.Tell(player, r, true)), m.Id,
+                              ScActionsMembers.ModeTalkRecall);
         }
         catch (Exception e) { ScLog.Once("act-recall", e); }
     }
@@ -740,13 +760,13 @@ public class DialogActionScRun : BaseDialogAction
             RunJob job;
             if (ScMining.TryJob(Value, out job))
             {
-                ScActions.Request("member.run", r => ScTalkContext.Tell(player, r, false), m.Id, -1, (int)job);
+                ScActions.Request("member.run", TalkGesture.Then(npc, r => ScTalkContext.Tell(player, r, false)), m.Id, -1, (int)job);
                 return;
             }
 #endif
             Resource kind;
             if (!ScNames.TryResource(Value, out kind)) { ScLog.Err("dialog action ScRun: unknown resource '" + Value + "'"); return; }
-            ScActions.Request("member.run", r => ScTalkContext.Tell(player, r, false), m.Id, (int)kind, -1);
+            ScActions.Request("member.run", TalkGesture.Then(npc, r => ScTalkContext.Tell(player, r, false)), m.Id, (int)kind, -1);
         }
         catch (Exception e) { ScLog.Once("act-run", e); }
     }

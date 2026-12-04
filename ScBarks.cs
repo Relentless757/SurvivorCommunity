@@ -177,6 +177,9 @@ namespace SurvivorCommunity
             {
                 ScGreetings.Tick();
                 ScTaunts.Tick();
+#if SC_V34
+                ScGestures.Tick();      // round GS1: members gesture (the server's homecoming wavers, idle moments, queued starts)
+#endif
             }
             ScClipCache.Tick();     // round m1p: the clip cache's idle sweep and memory bound (works every 30 s)
 #if SC_V34
@@ -1292,7 +1295,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>Turns a survivor to someone for a few seconds: Voice Control's FaceEntity where it has a chat component, else a look at them.</summary>
-        private static void Face(EntityAlive npc, Entity target)
+        // round GS1: internal (ScGestures turns her to the player first)
+        internal static void Face(EntityAlive npc, Entity target)
         {
             try
             {

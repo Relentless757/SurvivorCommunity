@@ -644,6 +644,8 @@ namespace SurvivorCommunity
             Add(t, "UAIBase_considerAction::AddEntityTargetsToConsider", Patch_WatchFarTargets.ScoreTarget());
             // round nc4 (Q7): 0-XNPCCore's hire arrow kept off residents in a shift or talk hold (runners get SC's own)
             Add(t, "SdcsHireMarker::Frame", ScHireArrows.FrameTarget());
+            // round GS1: 0-XNPCCore's hire salute kept off a member in a talk hold (its Owner link is no hire)
+            Add(t, "SdcsEmoteReactions::Try", ScGestures.SaluteTarget());
             // round nc4 (Q1): 0-XNPCCore's aim-down-sights frame keeps off SC's aim pose (its decision drives AimingGun)
             Add(t, "AvatarSdcsNpcController::SdcsAdsFrame", ScAim.Patch_AdsPoseIsSc.Target());
             // round nc4 (Q5): the straight line refuses SC's remembered gaps; SC's homes walk back to the post straight

@@ -95,6 +95,9 @@ namespace SurvivorCommunity
             homes.Clear();                                             // round vo11: the homecoming tracker
             greetings = 0;
             chatters = 0;
+#if SC_V34
+            ScGestures.Reset();                                        // round GS1: the gestures' homecomings, bodies, counters
+#endif
         }
 
         /// <summary>
@@ -117,6 +120,8 @@ namespace SurvivorCommunity
                 {
                     if (t.OutSince >= 0f) t.OutSince += seconds;
                     if (t.BackAt > -900000f) t.BackAt += seconds;
+                    // round GS1 (Returns, not the time, tells one homecoming from the next)
+                    if (t.ReturnAt > -900000f) t.ReturnAt += seconds;
                 }
             }
             catch (Exception e)
@@ -555,7 +560,7 @@ namespace SurvivorCommunity
         /// (neutral, friendly, allied), or null - on a client, which keeps no enclave people (every standing: the server
         /// greets by it), or for someone whose group is gone.
         /// </summary>
-        private static string StandingOf(EntityAlive npc, EntityPlayer player)
+        internal static string StandingOf(EntityAlive npc, EntityPlayer player)
         {
             if (!ScRegistry.Loaded || npc == null) return null;
             Enclave e = ScEnclavePeople.EnclaveOf(ScEnclavePeople.PersonOf(npc));
@@ -570,6 +575,12 @@ namespace SurvivorCommunity
         {
             public bool Inside;
             public float OutSince = -1f, BackAt;
+            /// <summary>Round GS1: when they last came home after ScGreetAwaySeconds away - never set by a fresh join (the
+            /// gestures' homecoming).</summary>
+            public float ReturnAt = -999999f;
+            /// <summary>Round GS1: the count of those homecomings - ScGestures tells one from the next by it (a pause shifts
+            /// ReturnAt).</summary>
+            public int Returns;
         }
 
         /// <summary>Round vo11: the homecoming trackers, by player entity id (server; per session).</summary>
@@ -583,7 +594,8 @@ namespace SurvivorCommunity
         /// </summary>
         private static void TrackHome(EntityPlayer p, float now)
         {
-            if (!ScConfig.GreetMoodLines || !ScConfig.ScGreetBackRule || p == null) return;
+            // round GS1: the gestures' too
+            if (p == null || !((ScConfig.GreetMoodLines && ScConfig.ScGreetBackRule) || GesturesTrackHome)) return;
             bool inside;
             using (ScRegistry.Use(p)) inside = ScZone.HasHome && ScZone.Contains(p.GetBlockPosition());
             HomeTrack t;
@@ -602,8 +614,13 @@ namespace SurvivorCommunity
             if (t.OutSince >= 0f && now - t.OutSince >= ScConfig.ScGreetAwaySeconds)
             {
                 t.BackAt = now;
+                t.ReturnAt = now;                                    // round GS1: a real homecoming (a fresh join is not one)
+                t.Returns++;
+                // round GS1 (review NIT): it runs for the back lines, the gestures' homecoming, or both - the line says which
+                bool lines = ScConfig.GreetMoodLines && ScConfig.ScGreetBackRule;
                 ScLog.Verbose("greetings: " + (p is EntityPlayerLocal ? "you" : p.PlayerDisplayName) + " came home after " + (now - t.OutSince).ToString("0")
-                              + " s away - the \"you came back\" lines for " + ScConfig.ScGreetBackSeconds.ToString("0") + " s");
+                              + " s away - " + (lines ? "the \"you came back\" lines" : "") + (lines && GesturesTrackHome ? " and " : "")
+                              + (GesturesTrackHome ? "the homecoming gestures" : "") + " for " + ScConfig.ScGreetBackSeconds.ToString("0") + " s");
             }
         }
 
@@ -617,6 +634,31 @@ namespace SurvivorCommunity
             HomeTrack t;
             if (p == null || !homes.TryGetValue(p.entityId, out t)) return true;     // not looked at yet: as just joined
             return Time.unscaledTime - t.BackAt < ScConfig.ScGreetBackSeconds;
+        }
+
+        /// <summary>
+        /// Round GS1 (ScGestures, server): this player came home - back after ScGreetAwaySeconds or more away, not a fresh join
+        /// - within ScGreetBackSeconds (real seconds). returnNo: which homecoming (it tells one from the next; a pause shifts the
+        /// time, not the number).
+        /// </summary>
+        internal static bool Homecoming(EntityPlayer p, out int returnNo)
+        {
+            returnNo = 0;
+            HomeTrack t;
+            if (p == null || !homes.TryGetValue(p.entityId, out t) || t.ReturnAt <= -900000f) return false;
+            returnNo = t.Returns;
+            return Time.unscaledTime - t.ReturnAt < ScConfig.ScGreetBackSeconds;
+        }
+
+        /// <summary>Round GS1: the gestures' homecoming needs the tracker (ScGestures.TracksHome; false on the 3.2
+        /// build).</summary>
+        private static bool GesturesTrackHome
+        {
+#if SC_V34
+            get { return ScGestures.TracksHome; }
+#else
+            get { return false; }
+#endif
         }
 
         /// <summary>Round vo11: the homecoming window's state for sc voice hello / greet - open with N s left, closed, or off.</summary>
@@ -634,6 +676,9 @@ namespace SurvivorCommunity
         internal static void ForgetPlayer(int entityId)
         {
             homes.Remove(entityId);
+#if SC_V34
+            ScGestures.ForgetPlayer(entityId);                         // round GS1
+#endif
         }
 
         /// <summary>Round vo11: sc voice hello back on|off (a test aid): the player just came home, or their window closes now.</summary>
@@ -644,6 +689,8 @@ namespace SurvivorCommunity
             HomeTrack t;
             if (!homes.TryGetValue(p.entityId, out t)) homes[p.entityId] = t = new HomeTrack();
             t.BackAt = open ? Time.unscaledTime : -999999f;
+            t.ReturnAt = t.BackAt;                                       // round GS1: a homecoming for the gestures too
+            if (open) t.Returns++;
             return BackWord(p);
         }
 
@@ -795,6 +842,10 @@ namespace SurvivorCommunity
             greetedPlayer[lp.entityId] = now;
             lastSpoke = now;
             greetings++;
+#if SC_V34
+            // round GS1: her gesture with the line - by its band at a homecoming, an enclave's people by their standing
+            ScGestures.OnGreeted(npc, lp, rel, band);
+#endif
             return true;
         }
 
@@ -806,8 +857,9 @@ namespace SurvivorCommunity
             return Vector3.Dot(lp.GetLookVector().normalized, to.normalized) >= LookDot;
         }
 
-        /// <summary>A clear line between the player's head and the survivor's: no block in the way.</summary>
-        private static bool Sees(World w, EntityPlayer lp, EntityAlive npc)
+        /// <summary>A clear line between the player's head and the survivor's: no block in the way. Round GS1: internal (the
+        /// silent wavers).</summary>
+        internal static bool Sees(World w, EntityPlayer lp, EntityAlive npc)
         {
             Vector3 from = lp.getHeadPosition(), to = npc.getHeadPosition();
             Vector3 d = to - from;
@@ -914,6 +966,10 @@ namespace SurvivorCommunity
             lastSpoke = Time.unscaledTime;
             lastChatter = lastSpoke;                                   // round MP4: every player's greetings keep their gap after it
             chatters++;
+#if SC_V34
+            // round GS1: 0-XNPCCore's talk gesture (not on a low-morale line)
+            if (!morale) ScGestures.OnChatter(npc);
+#endif
             if (morale) ScMoraleVoice.NoteLine(npc, ScMoraleVoice.TagChatter);   // round vo10: the community's gap, the counters
             return true;
         }

@@ -469,6 +469,14 @@
     <Compile Include="UaiSocial.cs" />
   </ItemGroup>
 
+  <!-- round GS1: members gesture - homecoming waves by morale and silent wavers, greetings, the talk window's gestures
+       (the op member.gesture), residents' idle moments, chatter and the all clear; 0-XNPCCore's hire salute kept off a talk
+       hold - 3.4 only -->
+  <ItemGroup Condition="'$(ScGame)'=='34'">
+    <Compile Include="ScConfigGestures.cs" />
+    <Compile Include="ScGestures.cs" />
+  </ItemGroup>
+
   <!-- M33 (round 33c): mining runs - Mine and Dig clay sent like a supply run, real items into the home crates - 3.4 only -->
   <ItemGroup Condition="'$(ScGame)'=='34'">
     <Compile Include="ScConfigMining.cs" />

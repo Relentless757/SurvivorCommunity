@@ -2554,6 +2554,40 @@ When you talk to a survivor, **their line shows in a panel above your responses*
   the taunt's range, where the voice starts to fade out (`RaiderTauntRange`, 40, can only lower it).
 - **Runners on the radio** speak through a radio filter (section 8).
 
+### Gestures
+
+Members move with what they say, using 0-XNPCCore's own animations. They never gesture while they are busy (working,
+training, asleep, in a fight, on a run, seated, crouched, in small talk or at the campfire) and never in place of an
+animation they are already playing; a gesture meant for you comes once she has turned to you.
+
+- **Coming home:** come home after at least 5 minutes away (the same time away as the "you came back" lines, but unlike
+  those, joining the game does not count) and the member who greets you gestures by the mood her line came from: a wave
+  when she is Steady, a wave or now and then a cheer when she is thriving (her mood and the community's morale both 75
+  or more), a nod or a short acknowledgment when she is Uneasy, and a slow nod, a look away or a thoughtful head shake
+  at Breaking. Then up to two more residents within 20 m who can see you wave too, one after the other, without a word;
+  an Uneasy one nods, and one whose mood is Breaking does nothing. Each member gestures once per homecoming. With a
+  torch in hand they only nod; a member on watch nods from her post.
+- **Other greetings:** about half the time a greeting comes with a nod (an Uneasy or Breaking member: her own low-key
+  gesture), at most once every 2 minutes per person. An enclave's people wave when the enclave is Friendly or Allied and
+  nod when it is Neutral; a drifter band that trusts you waves.
+- **In a talk:** her opening line comes with a gesture by her mood (a happy talk gesture or a wave when she is thriving,
+  a look away when she is at Breaking), she nods when she agrees to follow you, go home or head out on a run, shakes
+  her head when she refuses, and talks with her hands through a progress report. At most one gesture every 4 seconds,
+  and none while Voice Control is saying something of its own on her. A talk reopened within 2 minutes (the same opening
+  line, unvoiced) gets no opening gesture.
+- **At home:** a resident who has stood still for 20 seconds with you within 40 m now and then (every 1 to 2 minutes)
+  stretches, looks around, shifts her weight or does a short idle by her mood (an Uneasy one looks around nervously, one
+  at Breaking looks bored or yawns), and yawns at night too. At most two at a time in a community. A resident's chatter
+  line comes with a talk gesture (not a grumbling one).
+- **After a base attack:** when the base is held (not when the last attackers were let go after a timeout), up to three
+  residents within 30 m of you cheer or bump fists 3 seconds later; an Uneasy one gives a hard nod, one at Breaking
+  does nothing.
+- **No salute in a talk:** 0-XNPCCore took a talk for a hire and had a member salute you each time you started talking
+  with her. She no longer does. A member you tell to follow you in a talk nods instead of saluting; hired companions and
+  members who start following you outside a talk still salute.
+- In multiplayer every player sees the gestures. A client's own talk gestures need a server on this version of SC.
+  `MemberGestures` (section 20) turns them all off; the `Gesture...` settings beside it set each part.
+
 ### Voice Control during a talk
 
 - While you talk to one of SC's survivors, Voice Control stays quiet on them, so it does not talk over SC's line. You can
@@ -3085,6 +3119,18 @@ These are the ones you are most likely to change. The file has many more.
 | `ActivityVoice` | true | Members talk at the gym and the range (section 16, Activity lines); false: they train in silence |
 | `ActivityVoiceGapSeconds` / `ActivityVoiceChance` | 150 / 0.5 | A member's now-and-then activity lines (while she trains, after a string, a reload, her arrows) at least this many seconds apart (20 to 3600), each with this chance when due (a reload line half of it, and never in place of the score line); her start and end lines always try |
 | `ScGreetOnePerGroup` / `ScGreetGroupRange` | true / 30 | One stranger greets you for the group around them (within this many meters) |
+| `MemberGestures` | true | Members gesture (section 16, Gestures); false: SC starts none |
+| `GestureHomecoming` | true | Coming home: the greeting member's gesture and the silent wavers |
+| `GestureSilentWavers` / `GestureWaverRange` | 2 / 20 | Up to this many silent wavers (0 to 5), within this many meters |
+| `GestureCheerChance` | 0.15 | A thriving member greeting you at a homecoming cheers this share of the time |
+| `GestureGreetChance` | 0.5 | Other greetings come with a gesture this share of the time |
+| `GestureTalk` / `GestureTalkGapSeconds` | true / 4 | Gestures in a talk, at most one per this many seconds |
+| `GestureIdle` | true | Idle moments for residents standing still near a player |
+| `GestureIdleMinSeconds` / `GestureIdleMaxSeconds` | 60 / 120 | Each resident's next idle moment comes between these (seconds) |
+| `GestureIdleMaxAtOnce` / `GestureIdleRange` | 2 / 40 | At most this many at once per community; a player within this range (m) |
+| `GestureChatter` | true | A resident's chatter line comes with a talk gesture |
+| `GestureAllClear` | true | A base attack held: residents near a player cheer (or nod) |
+| `GestureAllClearCount` / `GestureAllClearRange` | 3 / 30 | Up to this many residents, within this many meters of a player |
 | `RaiderTaunts` | true | Raider taunts |
 | `VoiceMinDistance` / `VoiceMaxDistance` | 3 / 40 | Voice lines come from where the speaker is: full volume within the first (meters), then quieter with distance, silent from the second (in multiplayer, also how far a line is sent) |
 | `TauntMinDistance` / `TauntMaxDistance` | 0 / 0 | 0: a raider's taunt carries as any voice (`VoiceMinDistance` / `VoiceMaxDistance`), so you hear where a raider is; set them (1 to 40 / 20 to 300 meters) to make taunts carry farther |

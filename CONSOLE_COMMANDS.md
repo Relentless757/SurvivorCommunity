@@ -65,6 +65,9 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc down <id\|name>` / `sc revive <id\|name>` | Knock a member down now, or revive a downed one (0-XNPCCore's own). [CHEAT] |
 | `sc chat` | Small talk and the campfire: the clock, the cooldowns, what is going on, and who could talk now or why not. [READ] |
 | `sc chat <a> <b> [force]` / `sc chat gather` | Start a conversation between two members now; start a gathering at the home campfire. [CHEAT] |
+| `sc gestures` | Members' gestures: what played this session, and what was refused and why. [READ] |
+| `sc gesture why <id\|name>` | Why one member would not gesture now. [READ] |
+| `sc gesture <id\|name> <clip>` | A member plays one of 0-XNPCCore's clips now. [CHEAT] |
 | `sc craft [<name>]` | Crafting/work-shift status for the community or one member. [READ] |
 | `sc craft station` | The nearest workstation: its queue (whose crafts), output, unpaid crafts and your own craft counters. [READ] |
 | `sc enclave list` / `reveal all` | List enclaves (settlements of other survivors); reveal them on the map. |
@@ -260,6 +263,23 @@ Example: `sc chat gather`
 ### `sc chat lines [id|name]` [READ]
 How many of the small-talk lines each member's voice has recorded (76 lines), and whether a caption can show for them.
 Example: `sc chat lines Amy`
+
+### `sc gestures` [READ]
+Members' gestures (README section 16, "Gestures"): the settings; what played this session by kind and mood band, the
+chatter gestures, the talk-gesture requests and the salutes kept off a talk; what was refused, by kind and reason; each
+resident's band, the clip she is playing, when her next idle moment is due and how long she has stood still; each
+player's homecoming, open or closed. `sc voice hello back on` opens a homecoming for you now. Nothing is changed.
+Example: `sc gestures`
+
+### `sc gesture why <id|name>` [READ]
+Why a member would not gesture now, for a silent wave, an idle moment, a talk opener, the all clear and a chatter line:
+free, or the reason, with the clips her mood would pick from; then her idle moment, the talk gap and her last gesture.
+Example: `sc gesture why Amy`
+
+### `sc gesture <id|name> <clip>` [CHEAT]
+The member plays one clip of 0-XNPCCore's `Config/SdcsAnimClips.xml` now (`nod1`, `handwave1`, `cheer1`, ...), or the
+answer says why 0-XNPCCore refused it.
+Example: `sc gesture Amy handwave1`
 
 ### `sc perks [id|name] [apply]` [READ; `apply`: CHEAT]
 Weapon perks from the stars (README section 4): whether `MemberWeaponPerks` is on, 0-XNPCCore's perk list and rank cap,

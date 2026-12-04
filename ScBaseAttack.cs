@@ -1146,7 +1146,14 @@ namespace SurvivorCommunity
             ScInfluenceEarn.BaseHeld(atFight);
             if (player != null) TellInFightKey("scBaseHeld", "", killed, ammo);   // round MP0: everyone at the fight
             // vo4: the guard on watch calls the all clear (its own tooltip, and their voice) - not when a timeout let stragglers go
-            if (!(dispersed && left > 0)) ScWatch.CalloutClear(player);
+            if (!(dispersed && left > 0))
+            {
+                ScWatch.CalloutClear(player);
+#if SC_V34
+                // round GS1: a few residents near a player cheer (Uneasy: a hard nod)
+                ScGestures.OnAllClear(ScRegistry.CurrentId);
+#endif
+            }
             ScOutposts.NoteLedger(string.Format(Localization.Get("scBaseLedgerHeld"), killed, ammo));
             ScSalvage.Held(player, killed);        // round m1f (BD1): the corpse pile's materials; the Defense entry's last attack
             ScLog.Out("base attack HELD: " + killed + " killed" + (dispersed ? ", " + left + " straggler(s) let go after " + ScConfig.BaseAttackMaxHours + " h" : "")

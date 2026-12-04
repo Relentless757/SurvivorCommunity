@@ -463,7 +463,11 @@ namespace SurvivorCommunity
         /// <summary>The body's own tests, members and enclave people alike (null: free). Reads only.</summary>
         internal static string BodyWhy(EntityAlive npc) { return BodyWhy(npc, false); }
 
-        internal static string BodyWhy(EntityAlive npc, bool practiceOk)
+        internal static string BodyWhy(EntityAlive npc, bool practiceOk) { return BodyWhy(npc, practiceOk, false); }
+
+        /// <summary>Round GS1: talkOk - a talk's own holds do not make her busy (its Owner link, following, SC's talk, Voice
+        /// Control's chat: ScGestures' talk window).</summary>
+        internal static string BodyWhy(EntityAlive npc, bool practiceOk, bool talkOk)
         {
             if (npc == null || npc.IsDead()) return "gone";
             if (npc.isEntityRemote) return "not a local body";
@@ -475,10 +479,13 @@ namespace SurvivorCommunity
             if (ScPatients.OnRounds(npc)) return "on her rounds in the Infirmary";          // round FA2b
             if (ScSleep.IsAsleep(npc)) return "asleep";
             if (npc.Buffs.GetCustomVar("SdcsResident") >= 0.5f) return "in bed for the night (the night lease)";
-            if (npc.Buffs.GetCustomVar("Leader") > 0f) return "following";
-            if (npc.Buffs.GetCustomVar("Owner") > 0f) return "busy with you (a talk or a work shift)";
-            if (ScVoice.Holds(npc)) return "in a talk with you";
-            if (VcChatting(npc)) return "chatting with you through Voice Control";
+            if (!talkOk)
+            {
+                if (npc.Buffs.GetCustomVar("Leader") > 0f) return "following";
+                if (npc.Buffs.GetCustomVar("Owner") > 0f) return "busy with you (a talk or a work shift)";
+                if (ScVoice.Holds(npc)) return "in a talk with you";
+                if (VcChatting(npc)) return "chatting with you through Voice Control";
+            }
             if (npc.Buffs.HasBuff("SdcsIsHealing")) return "healing";
             if (ScRetreat.Owns(npc)) return "retreating or sheltering";
             ScPosture.View v;
