@@ -130,13 +130,16 @@
   and gives back the unused share of the bundle, less the worth of the session's arrows she no longer has (the ones in her
   bag are taken back first), so a quick stop never leaves you extra arrows. Automatic daily bouts stay firearms only
   (section 4, Training on assignment).
-- **A trainee no longer ends up under her spot:** when a resident assigned to the gym or the range has no way to walk to
-  her spot (a raised deck she can only reach through the house, say), the game's route used to take her as close as it
-  could - often the ground right under the spot - and she stood there. Now she never walks such a route. She stops, and as
-  soon as nobody is looking at her or at her spot she is simply put on it and trains (in multiplayer, no player may be
-  looking). If someone keeps looking for a minute, she gives that spot up: at the gym she tries another side of her piece,
-  at the range that string ends and her next string tries again. The new settings `TrainingPlaceUnseen` (on) and
-  `TrainingPlaceWaitSeconds` (60) change this; automatic target practice walks as before (sections 4 and 20).
+- **A trainee no longer ends up under her spot:** when a resident training at the gym or the range (assigned, or at
+  automatic target practice) has no way to walk to her spot (a raised deck she can only reach through the house, say), the
+  game's route used to take her as close as it could - often the ground right under the spot - and she stood there. Now
+  she never walks such a route. She stops, and as soon as nobody is looking at her or at her spot she is simply put on it
+  and trains (in multiplayer, no player may be looking). If someone keeps looking for a minute, she gives that spot up: at
+  the gym she tries another side of her piece; at the range that string ends and its target is left out of her strings for
+  the rest of the session (with every target left out, the session ends, as when she can't get to her gym piece); an
+  automatic bout just ends. This works while a player is within about 35 m of her and her spot; farther off she walks as
+  before, and it takes over once someone comes near. The new settings `TrainingPlaceUnseen` (on) and
+  `TrainingPlaceWaitSeconds` (60) change this (sections 4 and 20).
 - **Console:** `sc route <id|name> [x y z]` shows a resident's route to her training spot, or to any block: whether it gets
   there, where it stops and which way it goes, her way back from the spot and the first step on it she can't take, and the
   game's own route without the NPC framework's rules; `sc route` alone counts what happened this session.

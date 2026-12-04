@@ -826,9 +826,12 @@ resident at home; pick one who is training (on either row) to stop her.
   the house. The game's route then stops wherever it gets closest - often the ground right under the spot - so she never
   walks it. She stops where she is, and as soon as nobody is looking at her or at her spot (turn your back; in multiplayer,
   no player may be looking) she is put on it, facing her piece or target, and goes on as if she had walked there. If
-  someone keeps looking for a minute, she gives the spot up: at the gym she tries another side of her piece, at the range
-  that string ends and her next string tries again. `TrainingPlaceUnseen` and `TrainingPlaceWaitSeconds` change this
-  (section 20). Automatic target practice bouts walk as before.
+  someone keeps looking for a minute, she gives the spot up: at the gym she tries another side of her piece; at the range
+  that string ends and its target is left out of her strings for the rest of the session (once every target is left out,
+  the session ends, as when she can't get to her gym piece). Automatic target practice bouts work the same way, except that
+  a bout given up just ends. This works while a player is within about 35 m of her and her spot (the game plans routes only
+  around players); farther off she walks as before, and it takes over once someone comes near. `TrainingPlaceUnseen` and
+  `TrainingPlaceWaitSeconds` change this (section 20).
 - **While she trains** she takes no orders: no runs, outposts, watch, work, following you or Voice Control jobs, each
   refused with "They're training - stop them with Assign on the Gym or Range row first." She trains by day and by night
   (she goes to bed once it is over), and small talk, the campfire, target practice, the infirmary's beds and
