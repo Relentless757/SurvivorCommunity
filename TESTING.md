@@ -178,10 +178,26 @@ latrine dirty`; for a quicker test `ActivityVoiceGapSeconds` 20, `ActivityVoiceC
 - [ ] **`sc route <cleaner>`:** while a cleaner walks to her latrine or cleans at it, `sc route <name>` shows her routes
       to her cleaning spot (her own planner, back from the spot, the game's rules) - before, it said "has no training spot
       now".
+- [ ] **A trainee with no spot gives up after about 20 s:** a gym piece (a bench) with every cell beside it filled with
+      blocks (or the piece on a pillar with no floor around it). Assign a resident to it: she walks toward it; about 20 s
+      after she gets near, the log says `training: <name> found nowhere to stand at her piece at x, y, z for 20 s - the
+      session ends`, and the session ends ("<name> stopped training (couldn't get to the equipment): ..."). Before FX10
+      she stood there until the session's deadline.
+- [ ] **Taken, not walled in:** two trainees and a piece with a single free cell beside it: the second waits near it (no
+      give-up line) while the first trains, and takes the cell once the first is done.
 - **Note (no step):** a cleaner you keep looking at, at a porta potty she can't walk to, waits up to
   `TrainingPlaceWaitSeconds` (60) at each side before giving it up; several sides and then a second such potty can use up
   her deadline (twice `LatrineCleanMinutes`), so the job can end "time" (or "reach") with the Water spent - LT1's
   "nothing given back" rule. Look away and she is placed at once.
+- **Note (no step):** at the range, a target whose visit spot she gave up (watched for a minute) is not visited again for
+  the rest of that session, even once nobody looks: in a bow session her arrows on that target are never gathered then -
+  each such string's arrows count as lost (replaced before her next string and spent from the session's arrows), and the
+  ones left lying despawn after a while or at the session's end.
+- **AWAITING APPROVAL (player wording, not changed):** README and CHANGELOG say the route rule works "while a player is
+  within about 35 m of her and her spot". Re-checked: the game's path grid is 38 m each way from its center, and the
+  center follows a player only once she is more than 10 m from it, so it holds for sure only within about 26 m (less in
+  multiplayer, where players within 19 m of each other share one grid). Proposed: "within about 25 m". The PF1 steps
+  below now say 25 m.
 
 ## Round INT10 (2026-12-03): rev 10 merged (CW1, HS1, PF1, VO13, LT1, GE1)
 
@@ -639,7 +655,7 @@ The PB3 suites (`pb3h` 66 checks, the shared suites and the PB2 suite) give the 
 
 **Single player** (a save with a home, a resident, a gym piece and a range target; F1 console)
 - [ ] **A spot she can't walk to** (the case on the user's save): a gym piece on a raised deck she has no way up to, with a
-      free cell beside it on the deck. Stay within about 30 m of her and the deck, and assign her to it (Gym, Assign) while
+      free cell beside it on the deck. Stay within about 25 m of her and the deck, and assign her to it (Gym, Assign) while
       you watch her.
       - She stops short of the deck and stands still (she may first walk straight toward it across open ground). She does
         not go under the deck.
@@ -653,13 +669,15 @@ The PB3 suites (`pb3h` 66 checks, the shared suites and the PB2 suite) give the 
       short" line in the log.
 - [ ] **You far off:** the deck spot again, but assign her and then go more than 40 m from both her and the deck (along a
       road, say). `sc route` alone counts "off the path grid (not judged)", and `sc route <name>` says "her and the spot not
-      both on one graph ... - not judged, walked as is": she may walk under the deck, as before PF1. Come back within
-      about 30 m: within a few seconds she stops (or, if her give-up clock ran out first, she takes another spot), and once
+      both on the graph her route is planned on ... - not judged, walked as is" (round FX10's words): she may walk under
+      the deck, as before PF1. Come back within about 25 m: within a few seconds she stops (or, if her give-up clock ran
+      out first, she takes another spot), and once
       you look away she is placed as above.
 - [ ] **No free side of the piece:** the deck piece with every cell beside it filled (or taken), so she has no spot to
       stand. She does not walk under the deck while she looks for one. The log says once "training: <name>'s route toward
       her piece at x,y,z ends <d> m off at x,y,z, 2.0 m below its floor (partial) - not walked (no spot beside the piece
-      now)". Free a cell beside the piece: she waits and is placed as above. (If Assign refuses such a piece, skip this.)
+      now)". Free a cell beside the piece within 20 s: she waits and is placed as above (round FX10: with no cell freed,
+      after about 20 s her session ends, "reach" - see Round FX10). (If Assign refuses such a piece, skip this.)
 - [ ] **`sc route <name>`** while she trains or waits (it uses her training spot). It prints three routes with their
       waypoints: her own forward, her own back from the spot, and the game's own rules forward. It also prints her base's
       gaps. `sc route <name> x y z` does the same to any block, and `sc route` alone prints the counts. On the save where

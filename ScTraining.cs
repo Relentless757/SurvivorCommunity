@@ -1121,6 +1121,20 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round FX10 (review), the gym task with no spot from GymStand: no standable cell beside her piece at all (walled in,
+        /// outside the home zone, or not readable now), so her no-stand clock runs (UaiTraining, as the latrine task's). False
+        /// while a cell exists that only other residents' spots or the ones she left out keep from her: those she waits for
+        /// (round PB3 review), and GymStand's own NoReach covers every one left out.
+        /// </summary>
+        public static bool NoRoomAtPiece(EntityAlive self, Session s)
+        {
+            if (self == null || s == null || self.world == null) return false;
+            World w = self.world;
+            Vector3i feet;
+            return !PickStand(Footprint(w, s.At), v => ScRange.WorldCell(w, v), v => ScZone.Contains(v), self.position, out feet);
+        }
+
+        /// <summary>
         /// Round FX10 (review), pure: a session of this kind holds a spot of GymStand's (Session.Stand) - the gym's and the
         /// latrine job's. A range session never does: its spots are its bout's (ScRangePractice.SpotProblem checks those).
         /// </summary>

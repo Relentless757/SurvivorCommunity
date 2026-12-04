@@ -227,7 +227,7 @@ namespace SurvivorCommunity
             ScSleep.Forget(entityId);                  // the night lease SC holds on that body (round n06)
             ScPatients.Forget(entityId);               // round FA2b: her bed as a patient, her round as a medic (nothing saved)
             ScReach.Forget(entityId);                  // its melee-unreachable mark history (round n08)
-            ScRoute.Forget(entityId);                  // round PF1 review fix 5: a training walk's wait, hook and once-only notes
+            ScRoute.ForgetBody(entityId);              // round PF1 review fix 5: a walk's wait, notes (FX10: the day's too)
 #endif
         }
 

@@ -7194,7 +7194,9 @@ cells (below). `BlockScPunchingBag.CanPlaceBlockAt` is new; no network or Harmon
   is out of every other trainee's pick - two bags facing across one cell both have it as their front (round FX10: a latrine
   job's spot too, `HoldsStand`, so a cleaner and a trainee never share one; a range session holds none). When every free spot
   is taken that way, she waits: the `NoReach` test leaves those spots out too, so it still ends the session only when a
-  free spot exists and she gave every one up. Known limit: a spot stays reserved while its trainee's session lasts, even
+  free spot exists and she gave every one up (round FX10: with no standable cell beside the piece at all - walled in - her
+  no-stand clock ends the session after `StandRepickSeconds`; see the FX10 section). Known limit: a spot stays reserved
+  while its trainee's session lasts, even
   when she is off elsewhere (a fight, unloaded); releasing it whenever her task pauses would let another trainee take it
   during a short pause and both end in one cell. The session deadline (`GymDeadlineFactor`) bounds it. Pieces with no
   `TrainAim` (the vanilla ones) pick and face exactly as before. `Footprint` still returns the parent's layer only (the
@@ -7361,7 +7363,8 @@ save key.
   beside the same latrine picked. Every side left out, `GymStand` sets `NoReach` and the tick tries the next (no new end:
   none left is `reach`). The walk toward a latrine with no cell to stand is watched as the gym's piece walk (a short route
   there is only dropped). Its log lines say "latrine: " (`ScRoute.OnLatrine`); the once-only notes and her wait go with
-  the job (`ScTraining.Finish`'s `ScRoute.Forget(m.Id)`), the task's stop and the despawn (`ScLooks.Forget`).
+  the job (`ScTraining.Finish`'s `ScRoute.Forget(m.Id)`), the task's stop and the despawn (`ScLooks.Forget`, round FX10:
+  `ScRoute.ForgetBody`).
 - **The tick** (`TickJob`, from `ScTraining.Tick` after the common ends - away from home, hurt, sick, down): no latrine left
   ends it (`gone`); the time accrues (`Accrue`, no pay) only while the task's `AtPiece` mark is fresh and `Paused` is false (a
   base attack, a fight on her, an enemy near); done at `Length`; not done within `GymDeadlineFactor` (2) x `Length` of world
@@ -7468,20 +7471,29 @@ network change of its own (protocol 18 on its branch; 19 in the rev 10 build, ro
   So `CompleteState` alone says little. The test is the route's real end, its last `vectorPath` point plus
   `Origin.position`, against the spot (`RouteShort`): more than `ShortHeightMeters` 1 up or down, or farther off flat than
   `ShortFlatMeters` 0.95 for a Partial route (a neighbor cell's middle counts: the tasks' 0.9 m arrival is never reached
-  from there) or `CompleteFlatMeters` 1.5 for a Complete one (review fix 2: `OnPathFinished` then replaces a complete
-  route's last point with the target itself at the last node's height, so a route ending one cell off still gets her there;
-  a block up or down, or more than a neighbor cell off, does not).
+  from there) or `CompleteFlatMeters` 1.2 (1.5 until round FX10) for a Complete one (review fix 2: `OnPathFinished` then
+  replaces a complete route's last point with the target itself at the last node's height, so a route ending one cell off
+  still gets her there; a block up or down, or more than a neighbor cell off, does not). Round FX10 (review): a diagonal
+  neighbor (1.41 m) no longer passes - a complete route ends there only when both cells between are blocked, and the
+  last step to the target would cut that corner; such a route is short (she waits and is placed).
 - **The path grid** (review fix 1): the game builds its path graphs only around players - one grid 76 cells across
   (`AstarManager.cGridXZSize`) centered on each player, plus short-lived ones (`AddLocation`, `AddLocationLine`: 4 s) such
   as SC's base attacks and sieges ask for - and a route to a spot off every graph ends at a graph's edge
   (`GetNearestForce` clamps to it), however reachable the spot is. So `OnResult` judges a route only when her start
   (`originalStartPoint` + `Origin.position`) and the spot both lie at least `GridMarginCells` (2) inside one graph
-  (`OnOneGraph`: each `GridGraph`'s own footprint through its `transform`, no node lookup - `LayerGridGraph.GetNearest`
+  (round FX10: the graph the route was planned on, `PlanGraph` - its `ABPath.startNode`'s `GraphIndex` - tested by
+  `OnGraph`; until FX10 `OnOneGraph` took any graph holding both, which passed a route planned on another player's
+  overlapping graph; the graph's own footprint through its `transform`, no node lookup - `LayerGridGraph.GetNearest`
   reads a null node in an empty column). Else the route is left alone and walked as before (counted: "off the path grid").
   Widening the grid around her was not chosen: a location lasts 4 s and is scanned asynchronously, so her first request
   still runs on the old grid, and it would add a graph per far-off trainee. In practice the rule holds while a player is
-  within about 36 m (along x and along z) of both her and the spot; a trainee farther off walks as before, and her next
-  request once a player is near is judged (the gym and range tasks ask again every 2 s while she has no route).
+  within about 26 m (along x and along z) of both her and the spot (round FX10 re-check: the grid is 38 m each way from
+  its center, `GridMarginCells` 2 off that, and the center follows a player only once she is more than `cMoveDist` 10 m
+  from it - `AstarManager.UpdateGraphPos` - so 38 - 2 - 10; PF1 said 36 m, the grid's half less the margin, true only
+  right after a recenter, and the player docs' "about 35 m" awaits the user's new wording). In multiplayer, players
+  within `cPlayerMergeDist` 19 m of each other share one grid centered between them, so it is less for each. A trainee
+  farther off walks as before, and her next request once a player is near is judged (the gym and range tasks ask again
+  every 2 s while she has no route).
 - **Watch** (`ScRoute.Watch`, from the task right after its own `FindPath`, and each update after `ScStraightWalk.Tick`,
   which hands a blocked or stalled straight walk to the route itself): her queued request (in `finishedPaths`: a
   `PathInfoSingleTarget` with no ending condition, not done, its target within 1 m of the spot) gets an `OnPathResult`
@@ -7525,6 +7537,9 @@ network change of its own (protocol 18 on its branch; 19 in the rev 10 build, ro
   `RouteLeftOut` (`ScTraining.LeaveOut`): `FreeTarget` skips it for her strings for the rest of the session (a string's spot
   is fixed by its target and her Shooting, so the target goes, not the spot). A visit given up adds it to `VisitLeftOut`:
   `StartVisit` then ends her strings there as "string done" without the walk (counted with the visits that had no spot).
+  Round FX10 (review note): so in a bow session that target's arrows are never gathered again that session, even once
+  nobody looks - each such string's arrows count as lost (`BookBowString`: owed and replaced before her next string, spent
+  from the session's credit), and the ones left lying despawn after `ArrowKeepSeconds` or at the session's end.
   When every target is left out, both range ticks end the session `reach: no target whose spot she can walk to (her route
   stops short)` (`WhyKey` "reach": "couldn't get to the equipment", AS1's localization). Both lists live on the `Session`,
   are not saved (a reload tries every target again) and go with `ClearMemory` at the session's end. Not for automatic bouts.
@@ -7544,10 +7559,16 @@ network change of its own (protocol 18 on its branch; 19 in the rev 10 build, ro
 - **Once per session** (review fix 6): a give-up line and the diagnosis come at most once per body, spot and session
   (`FirstTime`: per body a `Told` set of `ToldKey`s - the spot's cell and the kind - kept for one `SessionToken`: her live
   training session's day and count, each session start counting one up, else the day, for an automatic bout). A spot given
-  up again in the same session or day (a later automatic bout may pick it) logs nothing more.
+  up again in the same session or day (a later automatic bout may pick it) logs nothing more. Round FX10 (review): the
+  day's notes are kept apart (`toldDay`) from a session's (`told`), so a session of hers starting or ending the same day
+  no longer wipes them (an automatic bout's line came again after any session of hers ended); a new day's token replaces
+  them, and `ForgetBody` (the body forgotten) and a new world clear them. The diagnosis is checked with `AlreadyTold`
+  (nothing noted) and noted (`Note`, for the session as it was when asked) only when its `route:` line is written - a
+  second spot given up within the 20 s limit gets its line the next time instead of never.
 - **Cleanup** (review fix 5): `ScRoute.Forget(int)` drops a body's wait, short route, hook, diagnosis time and once-only
-  notes. `ScTraining.Finish` calls it at every session end (done, stopped, death and leaving through `OnGone`, a dropped
-  record), and `ScLooks.Forget` when a body is despawned or purged (its entity id is free for reuse). The tasks' `Stop`
+  notes of the session. `ScTraining.Finish` calls it at every session end (done, stopped, death and leaving through
+  `OnGone`, a dropped record), and `ScLooks.Forget` calls `ForgetBody` (round FX10: `Forget` and the day's notes) when a
+  body is despawned or purged (its entity id is free for reuse). The tasks' `Stop`
   still calls `Forget(self)` (the wait, the short route and the hook; the notes stay for the session).
 - **The diagnosis** (`Diagnose`, at most once per body every 20 s and once per spot a session): two more requests, both
   asynchronous (their callbacks run on the main thread), and one `route:` line once both are back.
@@ -7619,6 +7640,20 @@ first. What changed, by group:
   Nits: the long `Finish` line, ScActivityVoice's summary (the latrine task ticks her lines itself through
   `VoiceDuring`), the csproj comment, the dropped-walk log line's "latrine". Rev 10 added 18 new config names
   (`TauntMinDistance` and `TauntMaxDistance` existed; VO13 changed their defaults); `int10h` checks all 20.
+- **C, PF1's re-check** (details in the PF1 section): `OnResult` tests only the graph the route was planned on
+  (`PlanGraph`: `ABPath.startNode.GraphIndex`; `OnGraph(index, a, b)` replaces `OnOneGraph`; `sc route` reports that
+  graph's index, from the forward route's `Facts.Graph`). `CompleteFlatMeters` 1.2 (a diagonal end is short; chosen over
+  a walkable-neighbor test: no node lookups in the callback, and the placement handles that case anyway). The gym task's
+  no-stand clock (`UaiTraining`, a `NoStand` per body as `UaiLatrine`'s): `GymStand` false and
+  `ScTraining.NoRoomAtPiece` true (no standable cell in the zone beside the piece at all, other residents' spots and her
+  left-out ones ignored) for `StandRepickSeconds` (20) sets `NoReach` once and logs `training: <name> found nowhere to
+  stand at her piece at <x, y, z> for 20 s - the session ends`; the tick then ends the session `reach`. Cells kept from her
+  only by other residents' spots are waited for (PB3's rule; the deadline bounds it), and her left-out ones are
+  `GymStand`'s own `NoReach`. The clock is keyed by session and piece, cleared when a spot is found and when the task
+  stops with no session. The diagnosis is noted only when its line is written (`AlreadyTold`, `Note`); the day's
+  once-only notes (`toldDay`) outlive her sessions (`Forget(int)` keeps them, `ForgetBody` from `ScLooks.Forget` and
+  `ResetForNewWorld` clear them). The path-grid radius re-checked: about 26 m (the player docs' "about 35 m" awaits
+  approval of new wording). A visit given up and a bow session's arrows: see "Left out at the range".
 
 ## How it hangs together (for modders)
 

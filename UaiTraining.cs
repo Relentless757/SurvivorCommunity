@@ -49,6 +49,9 @@ namespace UAI
     /// Round PF1: a route to her spot that stops short (ScRoute: its real end a meter or more off) is never walked - she stands
     /// still and is put on her spot facing the piece once nobody is looking; seen for TrainingPlaceWaitSeconds (or with
     /// TrainingPlaceUnseen off) the spot is left out and another picked, as above.
+    /// Round FX10 (review): no standable cell beside her piece at all (ScTraining.NoRoomAtPiece) for
+    /// ScTraining.StandRepickSeconds - she can't reach it: NoReach, and the tick ends the session ("reach"), as the latrine
+    /// task's no-stand rule. Cells that only other residents' spots keep from her are waited for (round PB3 review).
     /// </summary>
     public class UAITaskGymSessionSC : UAITaskBase
     {
@@ -57,6 +60,17 @@ namespace UAI
         private const float DriftMeters = 2f;
         private const float ArriveMeters = 0.9f;
         private readonly Dictionary<int, float> retryAt = new Dictionary<int, float>();
+        /// <summary>Round FX10 (review): since when no standable cell beside her piece was found (by entityId; for this session
+        /// and piece, so it outlives the task's own stops and starts), UaiLatrine's NoStand rule.</summary>
+        private readonly Dictionary<int, NoStand> noStand = new Dictionary<int, NoStand>();
+
+        private sealed class NoStand
+        {
+            public ScTraining.Session S;
+            public Vector3i At;
+            public float Since;
+        }
+
         /// <summary>Round PF1: ScRoute.Step's check of her spot while she waits (state: her session).</summary>
         private static readonly System.Func<EntityAlive, object, string> StandCheck =
             (e, o) => ScTraining.StandProblem(e, (ScTraining.Session)o);
@@ -99,12 +113,30 @@ namespace UAI
             if (!ScTraining.GymStand(self, s, out stand, out face))
             {
                 // no standable cell beside the piece now (a chunk not ready, the piece walled in): toward the piece, the spot looked for again
-                // (round PF1 review fix 3: a route ending under the piece or far off is dropped, not walked)
+                // (round PF1 review fix 3: a route ending under the piece or far off is dropped, not walked). Round FX10
+                // (review): none at all for StandRepickSeconds and she can't reach it - NoReach, and the tick ends the
+                // session (the latrine task's rule); a cell kept only by other residents' spots she waits for
+                if (!ScTraining.NoRoomAtPiece(self, s)) noStand.Remove(self.entityId);
+                else
+                {
+                    NoStand ns;
+                    if (!noStand.TryGetValue(self.entityId, out ns) || ns.S != s || ns.At != s.At)
+                        noStand[self.entityId] = ns = new NoStand { S = s, At = s.At, Since = Time.time };
+                    if (Time.time - ns.Since >= ScTraining.StandRepickSeconds && !s.NoReach)
+                    {
+                        s.NoReach = true;
+                        noStand.Remove(self.entityId);
+                        ScLog.Out("training: " + self.EntityName + " found nowhere to stand at her piece at " + s.At + " for "
+                                  + ScTraining.StandRepickSeconds + " s - the session ends");
+                        return;
+                    }
+                }
                 float t;
                 if (!retryAt.TryGetValue(self.entityId, out t) || Time.time >= t)
                     Go(self, new Vector3(s.At.x + 0.5f, s.At.y, s.At.z + 0.5f), false, true);
                 return;
             }
+            noStand.Remove(self.entityId);
             if (!s.Arrived)
             {
                 if (Near(self, stand, ArriveMeters))
@@ -219,6 +251,7 @@ namespace UAI
                 // round AS1 review: our own clip's busy action took the task - she is still at her piece (its mark runs on)
                 if (s != null && !ScTraining.ClipHolds(s.ClipUntil, Time.time)) { s.Arrived = false; s.AtUntil = -1f; }
                 if (s != null) { s.StandFrom = -1f; s.ApproachFrom = -1f; s.SettleUntil = -1f; }
+                else noStand.Remove(self.entityId);          // round FX10: the session is over - its no-stand clock goes
             }
             catch (System.Exception e)
             {
