@@ -1597,7 +1597,9 @@ namespace SurvivorCommunity
                 return;
             }
             Output("[SC] voice [play <line> [id|name] | stop | rescan | where [id|name] | gate | sayline [line] [seconds] | context [id|name] | who [id|name] | greet [id|name] | chatter [id|name] | taunt <event> [id|name] | barks | line <words> | morale [uneasy|breaking|drop|threat] [id|name]"
-                   + " | hello [" + string.Join("|", ScGreetings.HelloPools) + "] [id|name] | hello back [on|off] | opener [id|name]]");   // round vo10: morale; round vo11: hello, opener; round vo12: where
+                   + " | hello [" + string.Join("|", ScGreetings.HelloPools) + "] [id|name] | hello back [on|off] | opener [id|name]"
+                   // round vo10: morale; vo11: hello, opener; vo12: where; vo13: activity
+                   + " | activity [<gym|range|latrine> <phase> [id|name]]]");
         }
 
         /// <summary>
@@ -1656,7 +1658,10 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>V2's sc voice subcommands (who, greet, chatter, taunt, barks, line; round vo10: morale; round vo11: hello, opener); false when a is none of them.</summary>
+        /// <summary>
+        /// V2's sc voice subcommands (who, greet, chatter, taunt, barks, line; round vo10: morale; round vo11: hello, opener;
+        /// round vo13: activity); false when a is none of them.
+        /// </summary>
         private static bool VoiceV2Cmd(string a, List<string> p)
         {
             EntityPlayer lp = Me;                                    // round MP2: the sender's surroundings
@@ -1703,6 +1708,7 @@ namespace SurvivorCommunity
                     Output("[SC] voice barks: said / matched this session: " + ScBarks.Counters());
                     Output("[SC] voice barks: " + ScMoraleVoice.Status(false));      // round vo10: the low-morale lines
                     Output("[SC] voice barks: " + ScOpeners.Status());           // round vo11: the talk openers on this machine
+                    Output("[SC] voice barks: " + ScActivityVoice.Status());     // round vo13: the activity lines
                     Output("[SC] voice barks: " + ScVoiceRoutes.Status());       // round m1w
                     Output("[SC] voice barks: " + ScClipCache.Describe());
                     Output("[SC] voice barks: " + ScVoice.NetStatus());          // round MP4: the server's sends (a client's own: scl voice)
@@ -1748,6 +1754,22 @@ namespace SurvivorCommunity
                     if (npc == null) { Output("[SC] voice opener: " + (p.Count > 2 ? "no NPC matches " + p[2] : "no survivor with a voice within 20 m")); return true; }
                     Output("[SC] voice opener: " + ScOpeners.Preview(npc, lp));
                     if (senderRemote) Output("[SC] voice opener: seen from the server - your own talks are decided by your game (its copy of the registry), the quiet window too");
+                    return true;
+                }
+                case "activity":
+                {
+                    // round vo13: the activity lines - their state, or a phase's line now (a test aid: no gap, chance, quiet)
+                    string act = p.Count > 2 ? p[2].ToLowerInvariant() : "";
+                    if (act == "") { Output("[SC] voice activity: " + ScActivityVoice.Status()); return true; }
+                    string ph = p.Count > 3 ? p[3].ToLowerInvariant() : "";
+                    if (ScBarks.KeysOf(ScActivityVoice.Family(act, ph)).Count == 0)
+                    {
+                        Output("[SC] voice activity [gym <start|during|end> | range <start|good|ok|bad|reload|arrows|end> | latrine <start|during|end>] [id|name]");
+                        return true;
+                    }
+                    EntityAlive npc = p.Count > 4 ? FindBodyNpc(p[4]) : lp != null ? ScVoice.Nearest(lp.position, 20f) : null;
+                    if (npc == null) { Output("[SC] voice activity: " + (p.Count > 4 ? "no NPC matches " + p[4] : "no survivor with a voice within 20 m")); return true; }
+                    Output("[SC] voice activity: " + ScActivityVoice.ForceNow(act, ph, npc));   // heard by everyone in earshot
                     return true;
                 }
                 case "line":

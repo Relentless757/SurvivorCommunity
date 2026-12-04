@@ -1706,6 +1706,20 @@
 			<property name="OpenerQuietSeconds" value="120" />
 			<property name="ScGreetVisitors" value="true" />
 			<property name="ScGreetColdFollowers" value="true" />
+			<!-- Round VO13, the activity lines. A member speaks during an activity that lasts: at the gym (as she starts at her
+			     piece, now and then while she trains, as the session ends), at the range on an assigned session (as she starts,
+			     after a string by its score, after a reload, gathering her arrows, as it ends), and later while cleaning the
+			     latrines. Each line in her own recorded voice, only where her voices have it (none recorded: she says nothing),
+			     heard by everyone in earshot and captioned as her other lines; never while the game is paused, in a fight, with
+			     an enemy near or during a base attack, and only with a player of her community within ScChatterRange.
+			     ActivityVoice: false - none of them.
+			     ActivityVoiceGapSeconds: her "now and then" lines (during, a string's score, a reload, the arrows) at least this
+			     many seconds apart (game time; 20 to 3600); her start and end lines need only 8 seconds since her last one.
+			     ActivityVoiceChance: the chance of a "now and then" line when one is due (0 to 1; the start and end always try).
+			     With the defaults a 15-minute gym session hears about four lines. "sc voice activity" shows the state. -->
+			<property name="ActivityVoice" value="true" />
+			<property name="ActivityVoiceGapSeconds" value="150" />
+			<property name="ActivityVoiceChance" value="0.5" />
 			<!-- Round U3, the community's social life (the user's decision D11). Two free residents standing within
 			     SmallTalkRange meters of each other now and then exchange a line and an answer: they turn to each other,
 			     gesture, and each line plays in the speaker's own recorded voice, or shows as a caption until that line is

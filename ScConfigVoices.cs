@@ -95,6 +95,14 @@ namespace SurvivorCommunity
         /// <summary>Round vo11: your member following you does not greet you at Breaking, as at home (hires and enlisted allies still do).</summary>
         public static bool ScGreetColdFollowers = true;
 
+        // round vo13: the activity lines (ScActivityVoice: the gym, the range, the coming latrine cleaning)
+        /// <summary>Round vo13: members speak during an activity that lasts - start, now and then, end (false: silent).</summary>
+        public static bool ActivityVoice = true;
+        /// <summary>Round vo13: a member's "now and then" lines at least this many game seconds apart (start, end: 8 s).</summary>
+        public static float ActivityVoiceGapSeconds = 150f;
+        /// <summary>Round vo13: the chance of a "now and then" line when one is due (start and end always try).</summary>
+        public static float ActivityVoiceChance = 0.5f;
+
         /// <summary>0-XNPCCore's say-lines, Voice Control's order acks and its fixed lines play SC's recording in the survivor's voice when SC has one.</summary>
         public static bool ScBarks = true;
 
@@ -187,6 +195,9 @@ namespace SurvivorCommunity
             OpenerQuietSeconds = 120f;
             ScGreetVisitors = true;
             ScGreetColdFollowers = true;
+            ActivityVoice = true;           // round vo13
+            ActivityVoiceGapSeconds = 150f;
+            ActivityVoiceChance = 0.5f;
             ScBarks = true;
             RaiderTaunts = true;
             RaiderTauntCooldown = 15f;
@@ -252,6 +263,9 @@ namespace SurvivorCommunity
             ParseFloat(p, "OpenerQuietSeconds", ref OpenerQuietSeconds, 0f, 3600f);
             ParseBoolKey(p, "ScGreetVisitors", ref ScGreetVisitors);
             ParseBoolKey(p, "ScGreetColdFollowers", ref ScGreetColdFollowers);
+            ParseBoolKey(p, "ActivityVoice", ref ActivityVoice);                            // round vo13
+            ParseFloat(p, "ActivityVoiceGapSeconds", ref ActivityVoiceGapSeconds, 20f, 3600f);
+            ParseFloat(p, "ActivityVoiceChance", ref ActivityVoiceChance, 0f, 1f);
             ParseBoolKey(p, "ScBarks", ref ScBarks);
             ParseBoolKey(p, "RaiderTaunts", ref RaiderTaunts);
             ParseFloat(p, "RaiderTauntCooldown", ref RaiderTauntCooldown, 2f, 300f);
@@ -308,6 +322,8 @@ namespace SurvivorCommunity
                                                     + " stranger " + (StrangerOpeners ? f(StrangerOpenerChance) : "off")
                                                     + " quiet " + f(OpenerQuietSeconds) + "s, visitors " + ScGreetVisitors
                                                     + ", coldFollowers " + ScGreetColdFollowers : "off")
+                   // round vo13: the activity lines
+                   + " activity=" + (ActivityVoice ? "gap " + f(ActivityVoiceGapSeconds) + "s at " + f(ActivityVoiceChance) : "off")
                    + " barks=" + ScBarks
                    + " taunts=" + (RaiderTaunts ? "cooldown " + f(RaiderTauntCooldown) + "s/" + f(RaiderTauntGlobalCooldown) + "s, idle ~" + f(RaiderTauntIdleSeconds)
                                                   + "s, hit " + f(RaiderTauntHitChance) + ", retreat below " + f(RaiderTauntRetreatHealth) + ", within "

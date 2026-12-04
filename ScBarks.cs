@@ -96,11 +96,18 @@ namespace SurvivorCommunity
             "greet.member", "greet.stranger", "greet.recruit", "greet.enclave", ScOpeners.MemberFamily
         };
 
-        /// <summary>Round vo11: a family drawn from a shuffle bag (vo10's morale families; with GreetMoodLines the greetings and openers).</summary>
+        /// <summary>
+        /// Round vo11: a family drawn from a shuffle bag (vo10's morale families; with GreetMoodLines the greetings and openers).
+        /// Round vo13: and every activity family (ScActivityVoice), so a session never hears a line again before the others.
+        /// </summary>
         private static bool IsBagged(string family)
         {
-            return family != null && (Bagged.Contains(family) || (ScConfig.GreetMoodLines && HelloBagged.Contains(family)));
+            return family != null && (Bagged.Contains(family) || (ScConfig.GreetMoodLines && HelloBagged.Contains(family))
+                                      || family.StartsWith(ActivityPrefix, StringComparison.Ordinal));
         }
+
+        /// <summary>Round vo13: the activity families' start (ScActivityVoice: activity.&lt;activity&gt;.&lt;phase&gt;).</summary>
+        internal const string ActivityPrefix = "activity.";
         private static readonly Dictionary<string, HashSet<string>> bags = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
         private static readonly List<string> bagScratch = new List<string>();
         /// <summary>Round m1w (P6): SC's last line on an NPC in Voice Control's place - its frame, its time, and its caption.</summary>
@@ -382,6 +389,29 @@ namespace SurvivorCommunity
                 }
                 t[key] = words;
                 tg[key] = SplitTags(hello[i + 2]);
+                string fam = FamilyOf(key);
+                List<string> list;
+                if (!f.TryGetValue(fam, out list)) f[fam] = list = new List<string>();
+                list.Add(key);
+            }
+            // round vo13: the activity lines (ScVoiceLines.Activity: key, Localization row, English), families
+            // activity.<gym|range|latrine>.<phase>. Their words as the morale lines': the row's, the English with no row; kept out
+            // of the words index (Voice Control never speaks them)
+            string[] activity = ScVoiceLines.Activity;
+            for (int i = 0; i + 2 < activity.Length; i += 3)
+            {
+                string key = activity[i], row = activity[i + 1], words = activity[i + 2];
+                if (string.IsNullOrEmpty(key) || t.ContainsKey(key)) continue;
+                try
+                {
+                    string loc = Localization.Get(row);
+                    if (!string.IsNullOrEmpty(loc) && loc != row && loc.IndexOf('{') < 0) words = loc;
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("voice-activity-loc", e);   // the English stands
+                }
+                t[key] = words;
                 string fam = FamilyOf(key);
                 List<string> list;
                 if (!f.TryGetValue(fam, out list)) f[fam] = list = new List<string>();
@@ -1302,7 +1332,7 @@ namespace SurvivorCommunity
             }
             if (!raider)
             {
-                foreach (string g in new[] { "xn", "ack", "vc" })
+                foreach (string g in new[] { "xn", "ack", "vc", "activity" })     // round vo13: the activity lines
                 {
                     int total = 0, have = 0;
                     foreach (KeyValuePair<string, List<string>> kv in families)

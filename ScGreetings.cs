@@ -916,6 +916,19 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round vo13: an activity line (ScActivityVoice: the gym, the range, the latrines) on this member, heard by everyone in
+        /// earshot. It counts as the last line spoken, as a morale line does, so no chatter or greeting follows right after it.
+        /// </summary>
+        internal static bool SayActivity(EntityAlive npc, string family, string why)
+        {
+            if (npc == null || string.IsNullOrEmpty(family)) return false;
+            if (!ScBarks.SayFrom(npc, family, ScBarks.KeysOf(family), why, true, false, null)) return false;
+            lastSpoke = Time.unscaledTime;
+            lastChatter = lastSpoke;
+            return true;
+        }
+
+        /// <summary>
         /// Round vo10: this member's body may say one of these keys now - alive, awake, not down, not held by a talk, not already
         /// speaking, not fighting, not in an exchange with a neighbor, with a recording of one of them (VoiceBarkDebug: any) -
         /// and within ScChatterRange of a living player of her community who hears SC's lines (not near the host while the host's

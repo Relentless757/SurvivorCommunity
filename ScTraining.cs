@@ -398,6 +398,7 @@ namespace SurvivorCommunity
             arrowsBack = arrowsNotBack = 0;
             pointsCharged = 0;
             endWhys.Clear();
+            ScActivityVoice.Reset();                 // round vo13: the activity lines
         }
 
         /// <summary>She has a session (gym or range) - busy to every order.</summary>
@@ -1541,6 +1542,8 @@ namespace SurvivorCommunity
             endWhys.TryGetValue(key, out n);
             endWhys[key] = n + 1;
             int kind = s.Kind;
+            // round vo13: her end line, if due
+            ScActivityVoice.SessionEnded(m.Id, kind == KindGym ? ScActivityVoice.Gym : ScActivityVoice.Range, why);
             s.Kind = KindNone;
             ClearMemory(s);
             if (why == "done") sessionsDone++;
@@ -1738,6 +1741,7 @@ namespace SurvivorCommunity
             if (w == null || !ScCommunity.IsHost || !ScRegistry.Loaded) return;
             try
             {
+                ScActivityVoice.TickEnded();         // round vo13: the end lines of sessions that ended, said or dropped
                 List<Member> busy = null;
                 foreach (Member m in ScRegistry.Members.Values) if (Busy(m)) (busy ?? (busy = new List<Member>())).Add(m);
                 if (busy == null) return;
@@ -1780,6 +1784,7 @@ namespace SurvivorCommunity
             bool working = npc != null && Time.time <= s.AtUntil && !Paused(npc);
             int dayLen = DayMinutes();
             ulong before = s.Done;
+            ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Gym, working, before > 0);    // round vo13: her start and during lines
             Accrue(s, wt, working, ScGym.XpAt(lv, ScConfig.GymSessionXp), StepCap(dayLen));
             if (s.Done >= s.Length) { Finish(m, "done", true, true); return; }
             if (wt > s.Start + (ulong)GymDeadlineFactor * s.Length) { Finish(m, "time: not finished in " + GymDeadlineFactor + " times its length", true, true); return; }
@@ -1791,6 +1796,7 @@ namespace SurvivorCommunity
         {
             if (s.IsBow) { TickBow(w, m, s, npc, now); return; }      // round AR1: a bow or crossbow session runs on its clock
             ScRangePractice.Bout live = npc != null ? ScRangePractice.BoutOf(npc.entityId) : null;
+            RangeVoice(m, s, npc, live);                             // round vo13
             if (live != null && live.Assigned) return;               // a string is on (its end comes back through OnStringEnd)
             if (live != null) ScRangePractice.EndFor(npc.entityId, "assigned to the range");
             if (s.Fired >= s.Rounds) { Finish(m, "done", true, true); return; }
@@ -1838,6 +1844,16 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round vo13: a range session's activity lines - her start line as she first stands at her spot on a string of hers (the
+        /// session's first: none fired yet), and the moments the task marked (a string's score, a reload, her arrows).
+        /// </summary>
+        private static void RangeVoice(Member m, Session s, EntityAlive npc, ScRangePractice.Bout live)
+        {
+            bool atSpot = live != null && live.Assigned && live.Phase == ScRangePractice.PhaseFire;
+            ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Range, atSpot, s.Strings > 0);
+        }
+
+        /// <summary>
         /// Her rounds from the credit (counted in Handed), recorded as the resupply records its own (round AS1 review: a body that
         /// unloads before the next tick keeps them); saved. The rounds added. Round AR1: a bow session's arrows pay off what she is
         /// owed first; round AR1 review: never more than its BowCredit.
@@ -1868,6 +1884,7 @@ namespace SurvivorCommunity
             s.Taken += ScRangePractice.TakeTaken(ScRegistry.CurrentId, m.Id);      // round AR1 review: her arrows a player picked up
             ScRangePractice.Bout live = npc != null ? ScRangePractice.BoutOf(npc.entityId) : null;
             if (live != null && !live.Assigned) { ScRangePractice.EndFor(npc.entityId, "assigned to the range"); live = null; }
+            RangeVoice(m, s, npc, live);                             // round vo13
             ulong wt = w.worldTime;
             if (wt < s.Start) s.Start = wt;
             int dayLen = DayMinutes();
