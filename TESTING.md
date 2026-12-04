@@ -137,49 +137,72 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
-## Round HS1 (2026-12-03): fewer long-haired men
+## Round HS1 (2026-12-03): fewer long-haired men, fewer bald women
 
 Why: the user - "Seeing more male survivors with pony tails", with a screenshot of a man in two long braided pigtails. SC
 picked a man's hair evenly from every style the game offers men, and Vanity Vault registers a male copy of each of its
 styles, ponytails, pigtails and long cuts included. With Vanity Vault the men's list was 31 styles, 10 of them long or tied,
-so about a third of the men with hair wore one. Now the styles on `SurvivorLongHairsMale` (Vanity Vault's `PonyTail`,
-`SidePonyTail`, `Pigtails`, `Animated`, `Long` and `Side` styles; vanilla `ponytail`, `midpart_long`, `sidepart_long`)
-share `MaleLongHairChance` (0.05) between them, the other styles the rest. Women are unchanged. A stored look keeps its
-hair: members, recruits, enclave and band people and kept bodies wear what they wore. A man whose stored hair is on an
-exclude list gets a replacement picked the same way (the same one on every load). Gear is not changed in this round.
+so about a third of the men with hair wore one. Then the user's answers: "Men should not roll Sonja_PonyTails or Pigtails
+(that's 5 in total)", and bald women should be rare. Now:
+- a new man never gets Vanity Vault's ponytail, side ponytail or three pigtails (`SurvivorNoRollHairsMale`), which leaves
+  26 styles;
+- the styles on `SurvivorLongHairsMale` (Vanity Vault's `Long`, `Side` and `Animated` styles; vanilla `midpart_long`,
+  `sidepart_long`, and `ponytail`, which men never get anyway) share `MaleLongHairChance` (0.05) between them, the other
+  styles the rest;
+- a new woman is bald with `SurvivorBaldChanceFemale` (0.02); `SurvivorBaldChance` (0.15) is now the men's.
 
-Built on branch `lk1` (from `port-3.4` d52ba6a8), DLL 62b52c12 (`62b52c124accc6fc19767de8ac88cf94`; 49ced805 before the
-rename from LK1); **not deployed**. Protocol **18** (unchanged); no Harmony change: 274 targets. Checked offline (`hs1h`,
-52 checks):
+A stored look keeps its hair (or its lack of it): members, recruits, enclave and band people and kept bodies wear what they
+wore, a man's ponytail or pigtails included. A man whose stored hair is on an exclude list gets a replacement picked the
+way a new man's is, never a no-roll style (the same one on every load). Gear is not changed in this round.
+
+Built on branch `lk1` (from `port-3.4` d52ba6a8), DLL bdb96c9d (`bdb96c9dbe4876109f45510cee74eff5`; 62b52c12 before the
+no-roll list and the women's bald chance, 49ced805 before the rename from LK1); **not deployed**. Protocol **18**
+(unchanged); no Harmony change: 274 targets. Checked offline (`hs1h`, 71 checks):
 - `PickMaleHair` alone: the long styles together get exactly the chance (0, 0.05, 0.5, 1), each style evenly within its part;
-- the defaults against `Config/blocks.xml`, and which of the real 3.4 and Vanity Vault styles count as long (exactly 11);
-- 20000 seeded rolls on the real catalogue: 5.1% of the men with hair long, 15% bald; against the PB3 DLL, 5000 women
-  identical and 5000 men identical but for the hair (the PB3 DLL gave 32.7% long);
-- stored looks: a man's long hair kept by `Validate`, also after a save and read back; an excluded hair replaced at
-  6.0% long, the same on every load; a woman's replacement the same as before;
-- the IL wiring, the config parse and log line, and `sc look sim`;
+- the defaults against `Config/blocks.xml`, and which of the real 3.4 and Vanity Vault styles count as long (exactly 6)
+  and as no-roll (exactly the 5); the men's pool for a new roll is 26 styles, 5 of them long;
+- 20000 seeded rolls on the real catalogue: 5.1% of the men with hair long, none in a no-roll style, all 26 styles seen,
+  15% of the men and 2.0% of the women bald; against the PB3 DLL, 5000 men identical but for the hair (the PB3 DLL gave
+  32.7% long or tied), the 4309 women not bald under PB3 identical, and 588 of the 691 bald ones now with hair;
+- stored looks: a man's no-roll or long hair kept by `Validate`, also after a save and read back; a bald woman kept bald;
+  an excluded hair replaced at 6.0% long, never by a no-roll style, the same on every load; a woman's replacement the
+  same as before;
+- `sc look sim`: both sexes by default, one line each, on a GameRandom of its own (not the world's), no log line from its
+  rolls; the IL wiring, the config parse, reset and log line;
 - the round's name: no "LK1" left for it in the code, config and docs; the 2026-11-27 lk1 round keeps its name.
 
 The shared suites give the same results as on PB3's DLL.
 
 **Single player** (with Vanity Vault)
-- [ ] **The config line:** the log at world load has `men's long hair 0.05 (9 name(s))` in the looks part.
-- [ ] **The share:** `sc look sim 2000` says about 300 bald and 4-6% of the men with hair in a long style; the styles
-      marked `*` turn up about 8 times each, the others about 80. The log has one line `looks: men's long styles 10 of 31
-      (...)`. `sc look sim 2000 female` shows the women as before (long styles common).
-- [ ] **New men:** spawn 20 men (`sc spawn male`, or meet wild survivors and raiders): at most one or two have a
-      ponytail, pigtails or long hair; about 3 are bald.
-- [ ] **A man you already know keeps his hair:** a member, recruit or enclave man who has long hair or pigtails (the one in
-      the screenshot, if he is one of them), and a hired companion with long hair: save, quit to the menu, load. Each wears
-      the same hair as before.
+- [ ] **The config line:** the log at world load has `bald M0.15/F0.02, men's long hair 0.05 (6 name(s)), men never roll
+      3 name(s)` in the looks part.
+- [ ] **The shares:** `sc look sim 2000` prints two lines. Men: about 300 bald (15%), 4-6% of those with hair in a long
+      style, `0 in a no-roll style (5 in the game: ...)` naming the five ponytail and pigtail styles; the styles marked
+      `*` turn up about 17 times each, the others about 77, and no `Sonja_PonyTail_`, `Sonja_SidePonyTail_` or
+      `Sonja_Pigtails_` style is listed. Women: about 40 bald (2%). The log has no `looks: men's long styles` line from the
+      sim; the first real new man of the session writes it once: `looks: men's long styles 5 of 26 (...)`.
+- [ ] **One sex:** `sc look sim 500 male` and `sc look sim 500 female` print one line each.
+- [ ] **New men:** spawn 20 men (`sc spawn male`, or meet wild survivors and raiders): none has a ponytail or pigtails, at
+      most one or two have long hair, about 3 are bald.
+- [ ] **New women:** spawn 20 women (`sc spawn female`): rarely one bald (about 1 in 50).
+- [ ] **A man you already know keeps his hair:** a member, recruit or enclave man who has long hair, a ponytail or
+      pigtails (the one in the screenshot, if he is one of them), and a hired companion with long hair: save, quit to the
+      menu, load. Each wears the same hair as before. A bald woman you already know stays bald.
+- [ ] **An excluded man's replacement:** take a male member with hair whose style you know (`sc spawn male` prints
+      `hair <style>` for the man it makes; recruit him). Quit, add that style to `SurvivorExcludeHairsMale` in
+      Config/blocks.xml (after a comma), load: the log says `look: hair <style> is no longer given to men - <other>
+      instead`, and `<other>` is not a `Sonja_PonyTail_`, `Sonja_SidePonyTail_` or `Sonja_Pigtails_` style. Save, quit
+      and load again: he still wears `<other>` and the line does not come again. Put the config back and load: he keeps
+      `<other>`.
 - [ ] **Never and always:** set `MaleLongHairChance` to 0 in Config/blocks.xml and restart: `sc look sim 2000` shows 0 long.
-      Set it to 1: every man with hair has a long style. Put 0.05 back.
+      Set it to 1: every man with hair has a long style, and still none a no-roll one. Put 0.05 back. Set
+      `SurvivorBaldChanceFemale` to 0: no woman in `sc look sim 2000 female` is bald. Put 0.02 back.
 - [ ] **Without Vanity Vault** (optional): the log line says `looks: men's long styles 2 of 17 (midpart_long,
-      sidepart_long)`.
+      sidepart_long)`, and the sim says `0 in a no-roll style (0 in the game: none)`.
 
 **Multiplayer** (a dedicated server and a client on this build)
-- [ ] New men met on the server: the client sees the same hair as the server's log shows for them (the look comes from the
-      server).
+- [ ] New men and women met on the server: the client sees the same hair as the server's log shows for them (the look
+      comes from the server).
 
 ## Round PB3 (2026-12-03): a trainee squares up to the punching bag
 
