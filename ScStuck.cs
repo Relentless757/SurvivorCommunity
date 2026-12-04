@@ -629,6 +629,42 @@ namespace SurvivorCommunity
             return BlockLabel(w.GetBlock(c)) + " under " + BlockLabel(w.GetBlock(new Vector3i(c.x, c.y + 1, c.z)));
         }
 
+        /// <summary>
+        /// Round PL1, for a walk's give-up line (ScPatients): where she stands ("x, y, z standing on &lt;block&gt;", the block
+        /// just under her feet).
+        /// </summary>
+        internal static string WhereText(EntityAlive npc)
+        {
+            if (npc == null) return "?";
+            Vector3 p = npc.position;
+            string at = p.x.ToString("0.0", Inv) + ", " + p.y.ToString("0.0", Inv) + ", " + p.z.ToString("0.0", Inv);
+            World w = npc.world;
+            return w == null ? at : at + " standing on " + BlockLabel(w.GetBlock(World.worldToBlockPos(p - new Vector3(0f, 0.05f, 0f))));
+        }
+
+        /// <summary>
+        /// Round PL1, for a walk's give-up line: the cell ahead of her on her path (round nv1's AheadCell - the first she pushes
+        /// at, or the first too low for a body) and what fills it and the cell above it, from where she stands; "none (no path
+        /// ahead)".
+        /// </summary>
+        internal static string AheadText(EntityAlive npc)
+        {
+            try
+            {
+                Vector3i ahead;
+                float floorY;
+                bool low;
+                if (npc == null || npc.world == null || !AheadCell(npc, out ahead, out floorY, out low)) return "none (no path ahead)";
+                return ahead + " (" + CellWhat(npc.world, ahead) + (low ? ", too low for a body" : "") + ", its floor at "
+                       + floorY.ToString("0.00", Inv) + ")";
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("stuck-ahead-text", e);
+                return "?";
+            }
+        }
+
         /// <summary>Where she stands, then the points of the path from its current one on (at most max in all).</summary>
         private static void CollectPoints(EntityAlive npc, GamePath.PathEntity p, List<Vector3> pts, int max)
         {

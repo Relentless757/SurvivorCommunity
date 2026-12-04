@@ -46,6 +46,11 @@ namespace SurvivorCommunity
     ///  - Round INT10: round LT1's latrine walk (UAITaskLatrineCleanSC, to her cleaning spot beside a porta potty or the claim)
     ///    gets the same Watch, Step and Forget as the gym's; its lines start "latrine: " (OnLatrine). A give-up there leaves the
     ///    spot out, and with none left beside that latrine GymStand's NoReach sends her to the next one (ScLatrine.TickJob).
+    ///  - Round PL1: a patient's walk to the floor beside her Infirmary bed (UAITaskPatientSC) gets the same Watch, Step and
+    ///    Forget; its lines start "patients: "; a give-up lets her go (ScPatients.RouteGaveUp), and her no-gain end asks for
+    ///    the same diagnosis (DiagnoseFor). A latrine job's spot at a porta potty is never placed: its stand check gives a
+    ///    short route up at once so the next spot is tried (ScLatrine.StandProblem); only a spot at the land claim block (the
+    ///    pit latrines' place, or the fallback) waits to be placed.
     /// Host only (the AI runs there). Per body, keyed by entity id. Main thread.
     /// </summary>
     public static class ScRoute
@@ -572,10 +577,22 @@ namespace SurvivorCommunity
         /// </summary>
         private static void Say(EntityAlive self, Wait w, string tail)
         {
-            ScLog.Out((OnLatrine(self) ? "latrine: " : "training: ") + self.EntityName + "'s route to " + w.What + " at "
+            // round PL1: a patient's walk to her Infirmary bed (ScPatients.Held) says "patients: "
+            ScLog.Out((OnLatrine(self) ? "latrine: " : ScPatients.Held(self) ? "patients: " : "training: ") + self.EntityName + "'s route to "
+                      + w.What + " at "
                       + CellText(Cell(w.Spot)) + " stops "
                       + Vector3.Distance(w.End, w.Spot).ToString("0.0", Inv) + " m short at " + CellText(Cell(w.End)) + " ("
                       + w.State + ") - " + tail);
+        }
+
+        /// <summary>
+        /// Round PL1: a walk given up with no short route seen (a patient's no-gain end, ScPatients) gets the same diagnosis as a
+        /// short one - her way back from the spot and the game's rules forward, one "route:" line once both are in (Diagnose; at
+        /// most once per DiagnoseEverySeconds a body).
+        /// </summary>
+        public static void DiagnoseFor(EntityAlive self, Vector3 spot, string what)
+        {
+            Diagnose(self, spot, what);
         }
 
         /// <summary>

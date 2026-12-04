@@ -37,7 +37,8 @@ namespace UAI
     /// and the pack's attacks take her - and she goes on after. Progress, the reach and the treatment are ScDowned.Tick's.
     /// Round FA2b: the walk is shared - its goal, pace, reach, facing and fight-back are virtual (Target, Speed, ArriveXZ, Faces,
     /// FightsBack, HandsOff), so ScPatient (UAITaskPatientSC) and ScRounds (UAITaskRoundsSC) reuse it; ReviveSC's own answers are
-    /// exactly the walk it had.
+    /// exactly the walk it had. Round PL1: three more (Requested, Holds, Stopped), empty here, through which ScPatient's walk
+    /// gets round PF1's route check.
     /// </summary>
     public class UAITaskReviveSC : UAITaskBase
     {
@@ -76,6 +77,19 @@ namespace UAI
         /// <summary>Someone else moves her now (round FA2b: 0-XNPCCore's posture): the task touches neither path nor move helper. ReviveSC: never.</summary>
         protected virtual bool HandsOff(EntityAlive self) { return false; }
 
+        /// <summary>Round PL1: each route request of the walk (after FindPath) - PatientSC hands it to round PF1's route check.
+        /// ReviveSC: nothing.</summary>
+        protected virtual void Requested(EntityAlive self, Vector3 at) { }
+
+        /// <summary>
+        /// Round PL1: each update of the walk before her own repath - true: the walk holds this update (PatientSC: she waits at a
+        /// route that stops short, or it was given up). ReviveSC: never.
+        /// </summary>
+        protected virtual bool Holds(EntityAlive self, Vector3 at, Vector3 look) { return false; }
+
+        /// <summary>Round PL1: the task stopped - PatientSC: her route check forgets her. ReviveSC: nothing.</summary>
+        protected virtual void Stopped(EntityAlive self) { }
+
         public override void Start(Context _context)
         {
             base.Start(_context);
@@ -109,6 +123,7 @@ namespace UAI
             }
             wk.Holding = false;
             self.FindPath(at, Speed(self), false, null);
+            Requested(self, at);                // round PL1
         }
 
         private bool Arrived(EntityAlive self, Vector3 at)
@@ -148,6 +163,7 @@ namespace UAI
                     }
                     return;
                 }
+                if (Holds(self, at, look)) return;      // round PL1: a route check's wait (PatientSC)
                 bool noPath = self.getNavigator() != null && self.getNavigator().noPathAndNotPlanningOne();
                 if (wk.Holding || now >= wk.NextPath || (noPath && now >= wk.LastPath + 0.5f)) Go(self, at, wk, now);
             }
@@ -166,6 +182,7 @@ namespace UAI
                 if (self != null)
                 {
                     walks.Remove(self.entityId);
+                    Stopped(self);                                         // round PL1
                     if (!HandsOff(self)) ScCommunity.DropPath(self);      // round FA2b: never under 0-XNPCCore's step or posture
                     if (self.moveHelper != null) self.moveHelper.CanBreakBlocks = true;
                 }

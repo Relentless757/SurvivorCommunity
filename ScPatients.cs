@@ -73,6 +73,14 @@ namespace SurvivorCommunity
             public float Ratio;
             public float Stamp, CurtainAt;                 // round FA2b fix: the last pass that kept her; the curtain's next re-check
             public List<(int x, int z)> Cells;             // round FA2b fix: the bed's cells, for that re-check
+            /// <summary>
+            /// Round PL1: since when a Voice Control chat pauses her (-1: none; ChatState); the last pass that saw her (a pass
+            /// while the game is paused moves her clocks on by the time since: Shift); when her walk's route check (ScRoute.Step)
+            /// last had her waiting at a route that stops short (-1: never; her no-gain clock waits meanwhile); and why it gave
+            /// her bed's floor up (null: it did not - the next pass lets her go).
+            /// </summary>
+            public float ChatSince = -1f, PassAt, RouteWaitAt = -1f;
+            public string RouteGaveUp;
         }
 
         /// <summary>One community's round: the medic, the beds still to visit (member ids, nearest first) and the visit now.</summary>
@@ -86,6 +94,9 @@ namespace SurvivorCommunity
             public string LastNoMedic = "";
             public int Done;
             public float Stamp;                            // round FA2b fix: the last pass that saw this round
+            /// <summary>Round PL1: since when a Voice Control chat pauses the medic (-1: none; ChatState); the last pass
+            /// (Shift).</summary>
+            public float ChatSince = -1f, PassAt;
         }
 
         private static readonly Dictionary<int, Patient> held = new Dictionary<int, Patient>();
@@ -108,16 +119,32 @@ namespace SurvivorCommunity
         /// </summary>
         internal static Func<float> Clock = () => Time.unscaledTime;
 
+        /// <summary>
+        /// Round PL1: the game is paused (GameManager.IsPaused: single player's pause menu). The ticker runs on in unscaled time
+        /// while the world stands still, so a pass then only stamps the holds and moves their clocks on (Shift) - before PL1 a
+        /// walk's no-gain clock ran out in the pause menu (the user's log: "no meter gained in 30 s" with the game paused for 35
+        /// of those seconds). The harness sets its own.
+        /// </summary>
+        internal static Func<bool> GamePaused = () => GameManager.Instance != null && GameManager.Instance.IsPaused();
+
+        /// <summary>Round PL1: chats that paused a walk, a lying patient or a medic; walks given up for a route that stops short;
+        /// passes skipped while the game was paused.</summary>
+        private static int chatPauses, routeGiveUps, pausedPasses;
+
         public static void Reset()
         {
             held.Clear();
             retryAt.Clear();
-            rounds.ForEach((cid, r) => { r.NextAt = 0; r.Medic = -1; r.Queue.Clear(); r.Treat = r.Checking = false; r.Done = 0; r.LastNoMedic = ""; });
+            rounds.ForEach((cid, r) =>
+            {
+                r.NextAt = 0; r.Medic = -1; r.Queue.Clear(); r.Treat = r.Checking = false; r.Done = 0; r.LastNoMedic = ""; r.ChatSince = -1f;
+            });
             medics.Clear();
             quiet.Clear();
             badBeds.Clear();
             floorless.Clear();
             laid = released = sweeps = roundsDone = visits = 0;
+            chatPauses = routeGiveUps = pausedPasses = 0;
             lastOff = "";
             ScPatientPose.Reset();
         }
@@ -174,6 +201,57 @@ namespace SurvivorCommunity
             spot = p.Spot;
             handsOff = ScPatientPose.Running(npc);
             return true;
+        }
+
+        /// <summary>Round PL1: her route check gave her walk up - the task holds her until the next pass lets her go.</summary>
+        public static bool RouteGivenUp(EntityAlive npc)
+        {
+            Patient p;
+            return npc != null && held.TryGetValue(npc.entityId, out p) && p.RouteGaveUp != null;
+        }
+
+        /// <summary>Round PL1: the point she faces when put on her bed's floor (ScRoute.Step) - the bed's own cell; her spot
+        /// without one.</summary>
+        public static Vector3 BedPoint(EntityAlive npc)
+        {
+            Patient p;
+            if (npc == null || !held.TryGetValue(npc.entityId, out p)) return npc != null ? npc.position : Vector3.zero;
+            return new Vector3(p.Bed.x + 0.5f, p.Bed.y + 0.5f, p.Bed.z + 0.5f);
+        }
+
+        /// <summary>
+        /// Round PL1, the walk's route check (UAITaskPatientSC, ScRoute.Step): she waits at a route that stops short of her bed's
+        /// floor - her no-gain clock waits too (Keep), as a trainee's clocks wait.
+        /// </summary>
+        public static void RouteWaiting(EntityAlive npc)
+        {
+            Patient p;
+            if (npc != null && held.TryGetValue(npc.entityId, out p)) p.RouteWaitAt = Clock();
+        }
+
+        /// <summary>
+        /// Round PL1: ScRoute.Step gave her bed's floor up (seen for TrainingPlaceWaitSeconds, or TrainingPlaceUnseen off, or the
+        /// spot is no longer hers) - the next pass lets her go (KeepGiveUp: asked again in GiveUpRetrySeconds). why: for the line.
+        /// </summary>
+        public static void RouteGaveUp(EntityAlive npc, string why)
+        {
+            Patient p;
+            if (npc != null && held.TryGetValue(npc.entityId, out p) && !p.Lying && p.RouteGaveUp == null) p.RouteGaveUp = why ?? "";
+        }
+
+        /// <summary>
+        /// Round PL1, ScRoute.Step's stand check while she waits to be put on her bed's floor: null - she is still a walking
+        /// patient and the floor is free to stand on (ScPatientPose.Standable, the rule her spot was picked by); else why not.
+        /// </summary>
+        public static string SpotProblem(EntityAlive npc)
+        {
+            Patient p;
+            if (npc == null || !held.TryGetValue(npc.entityId, out p) || !LiveHold(p)) return "no longer a patient";
+            if (p.Lying) return "lying down already";
+            World w = npc.world;
+            if (w == null) return "";
+            int x = Mathf.FloorToInt(p.Spot.x), y = Mathf.FloorToInt(p.Spot.y), z = Mathf.FloorToInt(p.Spot.z);
+            return ScPatientPose.Standable(w, x, y, z) ? null : "her bed's floor is blocked now";
         }
 
         /// <summary>A medic on her rounds (ScOnRounds): true while a round has her and a patient left to visit.</summary>
@@ -251,7 +329,7 @@ namespace SurvivorCommunity
             if (f.NotGuard) return "not on the Guard order (an order of yours)";
             if (f.Lease) return "in 0-XNPCCore's night routine (the night lease)";
             if (f.Voice) return "in a talk with you";
-            if (f.VcChat) return "chatting with you through Voice Control";
+            if (f.VcChat) return VcChatWhy;
             if (f.Window) return "her inventory window is open";
             if (f.Retreat) { threat = true; retry = KeepThreat; return "sheltering or kiting hurt"; }
             if (!f.AtHome) return "not at home";
@@ -308,6 +386,70 @@ namespace SurvivorCommunity
         {
             return kind == KeepGotUp ? GotUpRetrySeconds : kind == KeepGiveUp ? GiveUpRetrySeconds : kind == KeepGone ? PreemptRetrySeconds
                  : kind == KeepHeal ? HealRetrySeconds : kind == KeepThreat ? ThreatRetrySeconds : RetrySeconds;
+        }
+
+        /// <summary>FreeWhy's answer for a Voice Control chat (round PL1: only a new walk is refused for it, and a chat over
+        /// ChatPauseMaxSeconds).</summary>
+        internal const string VcChatWhy = "chatting with you through Voice Control";
+
+        /// <summary>
+        /// Round PL1: a Voice Control chat pauses a held body (a walking or lying patient, a medic on her rounds) - Voice Control
+        /// stops her and turns her to you, and she goes on after - instead of letting her go. Longer than this, she is let go as
+        /// before PL1 (a dialog or a window left open on her).
+        /// </summary>
+        public const float ChatPauseMaxSeconds = 300f;
+
+        /// <summary>Round PL1: ChatState's answers - no chat; chatting (she pauses); the chat ended this pass; chatting longer
+        /// than ChatPauseMaxSeconds (she is let go).</summary>
+        internal const int ChatOff = 0, ChatPaused = 1, ChatOver = 2, ChatTooLong = 3;
+
+        /// <summary>
+        /// Round PL1: one pass of a held body's chat. chatting: Voice Control chats with her now; since: when this chat began (-1:
+        /// none); next: the value to keep (-1 once it is over). Pure.
+        /// </summary>
+        internal static int ChatState(bool chatting, float since, float now, out float next)
+        {
+            if (!chatting)
+            {
+                next = -1f;
+                return since >= 0f ? ChatOver : ChatOff;
+            }
+            next = since >= 0f ? since : now;
+            return now - next > ChatPauseMaxSeconds ? ChatTooLong : ChatPaused;
+        }
+
+        /// <summary>
+        /// Round PL1: her no-gain clock waits this pass (GainAt = now, her best distance from where she stands): a chat pauses
+        /// her, it ended this pass, or her route check had her waiting within StaleSeconds. Pure.
+        /// </summary>
+        internal static bool GainWaits(int chat, float routeWaitAt, float now)
+        {
+            return chat == ChatPaused || chat == ChatOver || (routeWaitAt >= 0f && now - routeWaitAt <= StaleSeconds);
+        }
+
+        /// <summary>
+        /// Round PL1: a pass while the game is paused - every clock of hers moves on by dt (the time since her last pass), so the
+        /// pause counts for nothing: the no-gain clock, the lie check, Treat everyone's wait, a chat's start, a route wait. Pure.
+        /// </summary>
+        internal static void Shift(Patient p, float dt)
+        {
+            if (p == null || dt <= 0f) return;
+            p.GainAt += dt;
+            p.LaidAt += dt;
+            p.TreatSince += dt;
+            if (p.ChatSince >= 0f) p.ChatSince += dt;
+            if (p.RouteWaitAt >= 0f) p.RouteWaitAt += dt;
+        }
+
+        /// <summary>Round PL1: the same for a round - its length, the visit's no-gain clock, the check's end, a chat's start.
+        /// Pure.</summary>
+        internal static void ShiftRound(Round r, float dt)
+        {
+            if (r == null || dt <= 0f) return;
+            r.StartedAt += dt;
+            r.VisitGainAt += dt;
+            r.CheckUntil += dt;
+            if (r.ChatSince >= 0f) r.ChatSince += dt;
         }
 
         /// <summary>The order beds are given in: the lowest health first, then the injured before the only sick, then the member id. Pure.</summary>
@@ -427,6 +569,12 @@ namespace SurvivorCommunity
             {
                 int cid = ScRegistry.CurrentId;
                 float now = Clock();
+                // round PL1: the world stands still in the pause menu - the holds are only stamped and their clocks moved on
+                if (GamePaused())
+                {
+                    PausedPass(cid, now);
+                    return;
+                }
                 bool offThreat;
                 string off = OffWhy(ScConfig.InfirmaryPatients, ScPatientPose.Available, ScRegistry.Community.HasHome, ScInfirmary.Level(), w.IsDaytime(),
                                     ScBaseAttack.Open, out offThreat);
@@ -440,6 +588,7 @@ namespace SurvivorCommunity
                     // round FA2b fix (review m3): one patient's fault lets her go and never ends the others' pass; each kept one is stamped
                     try
                     {
+                        p.PassAt = now;
                         if (off != null) Release(p, off, offThreat, RetrySeconds, now);
                         else Keep(w, p, now);
                         p.Stamp = now;
@@ -451,6 +600,26 @@ namespace SurvivorCommunity
                 if (off == null) Assign(w, cid, now);
             }
             catch (Exception e) { ScLog.Once("patients-tick", e); }
+        }
+
+        /// <summary>
+        /// Round PL1: a pass while the game is paused - this community's holds and its round are stamped (so they stay live) and
+        /// their clocks moved on by the time since their last pass (Shift); nobody is kept, let go, given a bed or visited.
+        /// </summary>
+        private static void PausedPass(int cid, float now)
+        {
+            pausedPasses++;
+            foreach (Patient p in held.Values)
+            {
+                if (p.Cid != cid) continue;
+                if (p.PassAt > 0f) Shift(p, now - p.PassAt);
+                p.PassAt = now;
+                p.Stamp = now;
+            }
+            Round r = rounds.Current;
+            if (r.Medic >= 0 && r.PassAt > 0f) ShiftRound(r, now - r.PassAt);
+            r.PassAt = now;
+            r.Stamp = now;
         }
 
         /// <summary>
@@ -544,9 +713,34 @@ namespace SurvivorCommunity
             Member m = ScRegistry.GetMember(p.Id);
             EntityAlive npc = ScCommunity.FindNpc(p.Id);
             if (npc == null) { Drop(p, "her body is not loaded", now); return; }
+            // round PL1: a Voice Control chat pauses her - Voice Control stops her and turns her to you (its own hold;
+            // NoActiveChat scores ScPatient 0 meanwhile) - and she goes on to her bed at once after it: no longer a let-go (which
+            // handed her to the roam for RetrySeconds), not a failed try (her no-gain clock waits), and no lying down mid-chat.
+            // Every other refusal still lets her go; a chat over ChatPauseMaxSeconds too, as before
+            Facts facts = FactsOf(m, npc, true);
+            float chatWas = p.ChatSince;
+            int chat = ChatState(facts.VcChat, p.ChatSince, now, out p.ChatSince);
+            bool chatting = chat == ChatPaused;
+            if (chatting) facts.VcChat = false;
             bool freeThreat;
             int freeRetry;
-            string free = Free(m, npc, out freeThreat, out freeRetry);
+            string free = FreeWhy(facts, out freeThreat, out freeRetry);
+            if (chat == ChatTooLong && free == VcChatWhy) free += " for over " + (int)ChatPauseMaxSeconds + " s";
+            if (chatting && chatWas < 0f)
+            {
+                chatPauses++;
+                string line = "patients: " + p.Name + " stops " + (p.Lying ? "in her Infirmary bed" : "on her way to her Infirmary bed")
+                              + " to chat with you (Voice Control) - she goes on after it";
+                if (p.Lying) ScLog.Verbose(line);
+                else ScLog.Out(line);
+            }
+            else if (chat == ChatOver)
+            {
+                string line = "patients: " + p.Name + "'s chat with you is over after " + (int)(now - chatWas) + " s - she "
+                              + (p.Lying ? "lies on in her Infirmary bed" : "goes on to her Infirmary bed at " + p.Bed);
+                if (p.Lying) ScLog.Verbose(line);
+                else ScLog.Out(line);
+            }
             bool needs = m != null && (m.Injured || ScSickness.IsSick(m));
             // round FA2b fix (review m6): her health share, injury and sickness now - Preempt and the logs read them
             if (m != null) { p.Injured = m.Injured; p.Sick = ScSickness.IsSick(m); }
@@ -556,7 +750,16 @@ namespace SurvivorCommunity
             BlockValue bv = w.GetBlock(p.Bed);
             bool bedThere = !bv.isair && bv.type == p.BedType;
             float d = ScRunners.XZ(npc.position, p.Spot);
-            if (!p.Lying && d < p.Best - 1f) { p.Best = d; p.GainAt = now; }
+            // round PL1: a chat that ended 0-XNPCCore's lying posture on her stood her up for the chat - no "got up": she walks
+            // back and lies down again after it
+            if (chatting && p.Lying && !ScPatientPose.Running(npc) && now - p.LaidAt >= LieCheckSeconds)
+            {
+                p.Lying = false;
+                ScLog.Out("patients: " + p.Name + " stood up from her Infirmary bed to chat with you - she lies down again after it");
+                if (p.Curtain && ScConfig.InfirmaryCurtainMood > 0) ScMorale.Recompute();
+            }
+            if (!p.Lying && GainWaits(chat, p.RouteWaitAt, now)) { p.Best = d; p.GainAt = now; }   // round PL1: no failed try
+            else if (!p.Lying && d < p.Best - 1f) { p.Best = d; p.GainAt = now; }
             // round FA2b fix (review m4): lying, her body stays on her spot (0-XNPCCore moves only the hips onto the bed), so a carry, a
             // push or a teleport shows as distance from it
             float drift = p.Lying ? Vector3.Distance(npc.position, p.Spot) : 0f;
@@ -564,13 +767,26 @@ namespace SurvivorCommunity
             bool threat;
             string why = KeepWhy(free, freeThreat, freeRetry, needs, p.TreatWait, p.TreatWait && now - p.TreatSince > TreatWaitSeconds, bedThere, p.Lying,
                                  ScPatientPose.Running(npc), drift, now - p.LaidAt, now - p.GainAt, out retry, out threat);
+            // round PL1: her route check gave her bed's floor up (a route that stops short, seen too long) - a give-up as the
+            // no-gain one
+            if (why == null && !p.Lying && p.RouteGaveUp != null)
+            {
+                routeGiveUps++;
+                why = "could not get to her bed (her route stops short of it" + (p.RouteGaveUp.Length > 0 ? ": " + p.RouteGaveUp : "") + ")";
+                retry = KeepGiveUp;
+                threat = false;
+            }
             if (why != null)
             {
+                // round PL1: where the walk ended, for the stairs (the cell ahead she pushed at, her path), and a "route:" line -
+                // her way back from her bed's floor with the first step over the climb limit and the first link she may not use
+                if (retry == KeepGiveUp && !p.Lying) WalkEndLine(p, npc, d);
                 if (retry == KeepGiveUp) ScStuck.RememberSpot(npc, "patient walk");
                 Release(p, why, threat, RetryFor(retry), now, retry == KeepThreat && !p.Lying);
                 return;
             }
             if (p.Lying) return;
+            if (chatting) return;          // round PL1: no lying down mid-chat - after it
             if (d > LieXZ || Mathf.Abs(npc.position.y - p.Spot.y) > LieDy) return;
             string refused = ScPatientPose.Lie(npc, p.Bed, p.Spot);
             if (refused != null)
@@ -585,6 +801,28 @@ namespace SurvivorCommunity
             ScLog.Out("patients: " + p.Name + " lies down in the Infirmary bed at " + p.Bed + (p.Curtain ? " (a clean curtain beside it)" : "")
                       + " - " + (p.Injured && p.Sick ? "injured and sick" : p.Injured ? "injured" : "sick"));
             if (p.Curtain && ScConfig.InfirmaryCurtainMood > 0) ScMorale.Recompute();
+        }
+
+        private static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
+
+        /// <summary>
+        /// Round PL1: a walk given up, for the log - where she stands and on what, her bed's floor (how far, how much up or down),
+        /// her move and path (ScCommunity.NavLine), the cell ahead of her on that path she pushed at (ScStuck.AheadText); then
+        /// ScRoute's diagnosis of her way back from that floor (a "route:" line once both of its answers are in: the first step
+        /// over the climb limit, and walked her way the first step she has no link for - the stairs' first bad step).
+        /// </summary>
+        private static void WalkEndLine(Patient p, EntityAlive npc, float d)
+        {
+            try
+            {
+                float dy = p.Spot.y - npc.position.y;
+                ScLog.Out("patients: " + p.Name + "'s walk ends at " + ScStuck.WhereText(npc) + ", " + d.ToString("0.0", Inv)
+                          + " m from her bed's floor at " + ScRoute.CellText(ScRoute.Cell(p.Spot)) + " (" + (dy >= 0f ? "up " : "down ")
+                          + Mathf.Abs(dy).ToString("0.0", Inv) + " m); " + ScCommunity.NavLine(npc) + "; the cell ahead of her: "
+                          + ScStuck.AheadText(npc));
+                ScRoute.DiagnoseFor(npc, p.Spot, "her Infirmary bed's floor");
+            }
+            catch (Exception e) { ScLog.Once("patients-walk-end", e); }
         }
 
         /// <summary>Round FA2b fix (review nit): the curtain sampled again (one put up or taken down while she lies), the mood with it.</summary>
@@ -746,6 +984,7 @@ namespace SurvivorCommunity
                     Id = m.Id, Cid = cid, Name = m.Name, Bed = bed, BedType = w.GetBlock(bed).type, Spot = spot, Since = now, GainAt = now,
                     Injured = c != null && c.Injured, Sick = c != null && c.Sick, Ratio = c != null ? c.Ratio : 1f,
                     Curtain = CurtainNear(cells, bed.y, all, ScInfirmary.CurtainKind), Cells = cells, CurtainAt = now + CurtainCheckSeconds, Stamp = now,
+                    PassAt = now,
                 };
                 p.Best = ScRunners.XZ(npc.position, spot);
                 held[m.Id] = p;
@@ -810,7 +1049,10 @@ namespace SurvivorCommunity
             return l;
         }
 
-        /// <summary>Why this member may not do a round now (null: she may). going: on her round already - her own heal or medic sequence waits.</summary>
+        /// <summary>
+        /// Why this member may not do a round now (null: she may). going: on her round already - her own heal or medic sequence
+        /// waits, and (round PL1) a Voice Control chat only pauses her (Continue's ChatState), so it is no refusal here.
+        /// </summary>
         private static string MedicWhy(Member m, EntityAlive npc, bool going = false)
         {
             if (m == null || m.Specialty != Specialty.Medicine) return "not a medic";
@@ -818,7 +1060,11 @@ namespace SurvivorCommunity
             bool threat;
             int retry;
             Facts f = FactsOf(m, npc, false);
-            if (going) f.Healing = false;
+            if (going)
+            {
+                f.Healing = false;
+                f.VcChat = false;           // round PL1
+            }
             string why = FreeWhy(f, out threat, out retry);
             if (why != null) return why;
             if (held.ContainsKey(m.Id)) return "a patient herself";
@@ -879,6 +1125,7 @@ namespace SurvivorCommunity
         {
             Round r = rounds.Current;
             r.Stamp = now;          // round FA2b fix (review m3): a round's hold lapses with the tick, as a patient's does
+            r.PassAt = now;         // round PL1: a paused pass moves its clocks on from here
             if (r.Medic >= 0)
             {
                 if (off && !r.Treat) { EndRound(w, r, "nobody lies in the beds now", now); return; }
@@ -909,6 +1156,7 @@ namespace SurvivorCommunity
             r.Treat = treat;
             r.Checking = false;
             r.StartedAt = now;
+            r.ChatSince = -1f;          // round PL1
             r.Done = 0;
             Queue(r, body.position, list);
             NewVisit(r, now);
@@ -929,9 +1177,30 @@ namespace SurvivorCommunity
             Member mm = ScRegistry.GetMember(r.Medic);
             EntityAlive me = ScCommunity.FindNpc(r.Medic);
             if (mm == null || me == null) { EndRound(w, r, "the medic is gone", now); return; }
-            if (now - r.StartedAt > RoundMaxSeconds) { EndRound(w, r, "it took too long", now); return; }
+            // round PL1: a Voice Control chat pauses her round (Voice Control stops her and turns her to you) - the round's length
+            // and the visit's no-gain clock wait, and she goes on after it; one over ChatPauseMaxSeconds calls her away as before
+            float chatWas = r.ChatSince;
+            int chat = ChatState(!r.Checking && ScSocial.VcChatting(me), r.ChatSince, now, out r.ChatSince);
+            if (chat == ChatOver)
+            {
+                r.StartedAt += now - chatWas;
+                r.VisitGainAt = now;
+                ScLog.Out("patients: " + mm.Name + "'s chat with you is over after " + (int)(now - chatWas) + " s - she goes on with her rounds");
+            }
+            if (chat != ChatPaused && now - r.StartedAt > RoundMaxSeconds) { EndRound(w, r, "it took too long", now); return; }
+            if (chat == ChatTooLong) { EndRound(w, r, mm.Name + " is called away - " + VcChatWhy + " for over " + (int)ChatPauseMaxSeconds + " s", now); return; }
             string why = r.Checking ? null : MedicWhy(mm, me, true);
             if (why != null) { EndRound(w, r, mm.Name + " is called away - " + why, now); return; }
+            if (chat == ChatPaused)
+            {
+                if (chatWas < 0f)
+                {
+                    chatPauses++;
+                    ScLog.Out("patients: " + mm.Name + " stops on her rounds to chat with you (Voice Control) - she goes on after it");
+                }
+                r.VisitGainAt = now;
+                return;
+            }
             while (r.Queue.Count > 0)
             {
                 Patient p;
@@ -1031,6 +1300,7 @@ namespace SurvivorCommunity
             r.Queue.Clear();
             r.Checking = false;
             r.Treat = false;
+            r.ChatSince = -1f;          // round PL1
             r.NextAt = NextRoundAt(w.worldTime, ScConfig.InfirmaryRoundHours);
             roundsDone++;
             if (mm != null)
@@ -1091,7 +1361,9 @@ namespace SurvivorCommunity
             bool offThreat;
             string off = OffWhy(ScConfig.InfirmaryPatients, ScPatientPose.Available, ScRegistry.Community.HasHome, ScInfirmary.Level(), w.IsDaytime(), ScBaseAttack.Open, out offThreat);
             output("[SC] patients: " + (off == null ? "on" : "nobody lies down now - " + off) + "; " + ScInfirmary.SiteBeds().Count + " Infirmary bed(s) in the site; this session "
-                   + laid + " lay down, " + released + " let go, " + sweeps + " left-over posture(s) stood up");
+                   + laid + " lay down, " + released + " let go, " + sweeps + " left-over posture(s) stood up; round PL1: " + chatPauses
+                   + " chat(s) paused a patient or a medic, " + routeGiveUps + " walk(s) given up for a route that stops short, " + pausedPasses
+                   + " pass(es) skipped in the pause menu");
             output("[SC] " + ScPatientPose.ConsoleLine());
             float now = Clock();
             int paused = 0;
@@ -1107,7 +1379,8 @@ namespace SurvivorCommunity
                 EntityAlive npc = ScCommunity.FindNpc(m.Id);
                 string state;
                 if (isHeld)
-                    state = (p.Lying ? "LYING" : "walking") + " - bed " + p.Bed + (p.Curtain ? " (a curtain: +" + ScConfig.InfirmaryCurtainMood + " mood)" : "") + (p.TreatWait ? ", waits for Treat everyone's medic" : "")
+                    state = (p.Lying ? "LYING" : "walking") + " - bed " + p.Bed + ", her spot " + ScRoute.CellText(ScRoute.Cell(p.Spot))
+                            + (p.ChatSince >= 0f ? ", chatting with you (paused " + (int)(now - p.ChatSince) + " s)" : "") + (p.Curtain ? " (a curtain: +" + ScConfig.InfirmaryCurtainMood + " mood)" : "") + (p.TreatWait ? ", waits for Treat everyone's medic" : "")
                             + (p.Lying && npc != null ? ", posture " + (ScPatientPose.Running(npc) ? "running" : "NOT running") : "")
                             + (LiveHold(p) ? "" : ", STALE (no pass kept her for " + (int)(now - p.Stamp) + " s: her hold does not count)");
                 else
