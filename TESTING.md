@@ -176,15 +176,23 @@ chatter's gaps moved on by the pause; `Play` asks the pause before stopping a li
 taunt range; `sc voice activity` counts "no recording" apart; a member not ticked for 2 minutes forgotten (the latrine job
 calls `Tick` every few seconds).
 
-Built on branch `vo13` (from `port-3.4` d52ba6a8), DLL 0eb6d165 (`0eb6d1653d5a3860dbe17017e91e4852`; before the review
-513aa122); **not deployed**. Protocol **18** (unchanged: no package changed); no Harmony change: 274 targets. No save change.
-Checked offline (`vo13h`, 115 checks: the taunt ranges, their fallbacks and the 30 m gate, the pause's state and counters,
-every start path's pause gate (IL), the held answers made again in order, at most 32, dropped with the world, the gate's
-isReply reading and which sinks may hold, the greetings' marks moved on, the activity rules and pacing (the reload's own clock
-and odds, the marks), the generated line table and its Localization rows, the training and range wiring (IL)); `pb3h` 66/66;
-the shared suites give the same results as on PB3's DLL. **What only the game can show:** hearing any of it, the pause menu,
-Voice Control's player stopping, a held answer made again at the resume (Voice Control's side of it), a raider located by ear,
-the activity lines' timing in a real session, and multiplayer.
+The re-check (deployable, no HIGH or MEDIUM) - fixed: an answer that arrives in the frame after the unpause waits behind the
+held ones, so they still play in order; quitting to the main menu while answers are held drops them (none made, no callback
+run); the held answers are made even if another part of the resume fails; a held sentence's WAV is copied; a held answer can no
+longer also play at once; a member forgotten after 2 minutes without a tick mid-session does not say her start line a second
+time.
+
+Built on branch `vo13` (from `port-3.4` d52ba6a8), DLL fec5268b (`fec5268bb0297ac22a0add55c08afb5b`; before the re-check
+0eb6d165, before the review 513aa122); **not deployed**. Protocol **18** (unchanged: no package changed); no Harmony change:
+274 targets. No save change. Checked offline (`vo13h`, 142 checks: the taunt ranges, their fallbacks and the 30 m gate, the
+pause's state and counters, every start path's pause gate (IL), the held answers made again in order, at most 32, dropped with
+the world, the gate's isReply reading and which sinks may hold, the greetings' marks moved on, the activity rules and pacing
+(the reload's own clock and odds, the marks), the generated line table and its Localization rows, the training and range wiring
+(IL); the re-check's: an answer after the unpause behind the held ones, the world gone, the WAV copied, the leftover replay's
+own try, nothing after the hold able to throw, the start line once a session); `pb3h` 66/66; the shared suites give the same
+results as on PB3's DLL. **What only the game can show:** hearing any of it, the pause menu, Voice Control's player stopping, a
+held answer made again at the resume (Voice Control's side of it), a raider located by ear, the activity lines' timing in a
+real session, and multiplayer.
 
 **Single player** (a save with a home, 3 or more members with voices, Voice Control running, a gym piece and a range target;
 headphones; `VoiceBarkDebug` true in `Config/blocks.xml` for the activity lines)
@@ -209,6 +217,19 @@ headphones; `VoiceBarkDebug` true in `Config/blocks.xml` for the activity lines)
       whole answer plays, every sentence, in order, with her lips moving; the resume's log line says `Voice Control's
       answer(s) held: N made now`. Do the same with someone who is not of your community (a stranger or a trader Voice
       Control voices): the same. While paused, a greeting or an order's ack of Voice Control's is skipped, not kept.
+- [ ] **A long pause mid-answer (the re-check):** ask a member something that takes several sentences through Voice Control and
+      open the pause menu once her first sentence has started; stay paused 60 s or more. The sentence already playing may
+      finish (Voice Control's own player is out of SC's reach); no new sentence starts while paused. Resume: the rest of her
+      answer plays in order, none lost and none said twice, her lips moving; no error in the log. If Voice Control gave up on
+      it meanwhile (nothing after the resume, or the answer starts over), note what its log lines say.
+- [ ] **An SC line on her when you pause (the re-check's LOW 3b/3c):** `sc chat <her name> <another resident>` near two
+      residents, one with lip sync, and open the pause menu while her SC line plays: it stops (her lips too) and does not come
+      back after the resume. Then ask her something through Voice Control right after the resume: she answers normally (lips
+      moving, not stuck as speaking), and her next SC line plays too. Again with an SC line playing on her, ask her something
+      and pause before she answers: at the resume her answer plays and the SC line does not come back. No error in the log.
+- [ ] **Quit while an answer is held (the re-check):** ask a member something and open the pause menu before she answers, then
+      choose to exit to the main menu. No error or exception in the log and no voice in the main menu; the resume's log line
+      may say `N dropped (the world ended)`. Load the save again: she answers a new question normally.
 - [ ] **Small talk and a horde warning wait:** `sc chat <a> <b>` near two residents and pause right after the first line:
       after the resume the answer still comes (not "the answer never came"). `sc radio horde gather` within 30 m of the guard
       on watch and pause at once: after the resume the guard says it (the resume's line may list `a line in person (held for
