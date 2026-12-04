@@ -28,11 +28,12 @@ namespace SurvivorCommunity
     ///    clips (CleanClips, ScOwnClips) in a rotation, each its own length, never the same twice in a row. Done, the clock starts
     ///    again and she goes back to her routine. Her job is a ScTraining session of kind KindLatrine (train=), so she is busy as
     ///    a trainee is, a fight pauses her, hurt, sick, down or away ends it, and the gym's deadline applies (GymDeadlineFactor x
-    ///    its length). An early end - stopped, or any other - gives nothing back. VoiceStart, VoiceDuring and VoiceEnd are the
-    ///    voice hooks: round INT10 fills them with round VO13's latrine lines (ScActivityVoice), and TickJob ticks those lines
-    ///    each second while her body is loaded. Review fix: while her body is unloaded the time runs on as if she kept
-    ///    cleaning (TickJob), so the job can finish while the players are away. Round FX10 (review): her start line at her
-    ///    arrival (the first tick she works at her spot), as the gym's, not at the Assign.
+    ///    its length). An early end - stopped, or any other - gives nothing back once she cleaned at all (round PL1: before
+    ///    that, the Water comes back; RefundDue). VoiceStart, VoiceDuring and VoiceEnd are the voice hooks: round INT10 fills
+    ///    them with round VO13's latrine lines (ScActivityVoice), and TickJob ticks those lines each second while her body is
+    ///    loaded. Review fix: while her body is unloaded the time runs on as if she kept cleaning (TickJob), so the job can
+    ///    finish while the players are away. Round FX10 (review): her start line at her arrival (the first tick she works at
+    ///    her spot), as the gym's, not at the Assign.
     /// FA2's sickness reads the same figures. A client reads the server's (faclv='s extras: Extras).
     /// </summary>
     public static class ScLatrine
@@ -304,6 +305,7 @@ namespace SurvivorCommunity
         public static void Reset()
         {
             jobsStarted = jobsDone = jobsStopped = jobsEnded = respots = clipsPlayed = clipsFailed = clipsCut = unloadedTicks = 0;
+            spotsPicked = shortSkips = noSpotEnds = headwayEnds = refunds = refundedWater = 0;      // round PL1
             jobEnds.Clear();
         }
 
@@ -387,9 +389,404 @@ namespace SurvivorCommunity
             return o;
         }
 
+        // ------------------------------------------------------------------ round PL1: where she stands at a latrine ----
+
+        /// <summary>
+        /// Round PL1: a cell's flags for her stand (WorldCell): room for a body (StandRoom), water, and a full floor she may step
+        /// up onto (terrain or a whole cube: ScCommunity.SolidFloor). Round PL1 review: a trap (ScRange.Trap: spikes, barbed
+        /// wire, a mine) is its own flag, no room and no floor.
+        /// </summary>
+        public const int CellRoom = ScRange.CellRoom, CellWater = ScRange.CellWater, CellStep = 8, CellTrap = ScRange.CellTrap;
+        /// <summary>Round PL1: the rings of cells around a latrine she may stand in (1: beside it, 2: one cell further
+        /// out).</summary>
+        public const int StandRings = 2;
+        /// <summary>Round PL1: spots at one latrine given up for no headway (or the approach cap) before she tries the next
+        /// one.</summary>
+        public const int HeadwayGiveUpsMax = 3;
+        /// <summary>
+        /// Round PL1: SpotClass's answers, in the order she tries them: in front of the door, beside it, the door's corners,
+        /// behind it, the back corners. A latrine with no known front (the land claim block, a block turned on its side): a
+        /// side 0, a corner 2.
+        /// </summary>
+        public const int ClassFront = 0, ClassFlank = 1, ClassFrontCorner = 2, ClassBack = 3, ClassBackCorner = 4;
+        /// <summary>
+        /// Round PL1: StandProblem's answer for a spot at a porta potty whose route stops short - ScRoute.Step gives it up at once
+        /// (no wait to be placed there): the next spot around the potty, then the next latrine, is tried instead.
+        /// </summary>
+        public const string ShortAtPotty = "a porta potty's spot: the next one is tried at once";
+
+        private static int spotsPicked, shortSkips, noSpotEnds, headwayEnds, refunds, refundedWater;
+
+        /// <summary>
+        /// Round PL1, pure: a cell's class by its offset (dx, dz) from the latrine cell beside it, for a latrine whose door faces
+        /// front (a unit step on x or z; zero: no known front).
+        /// </summary>
+        public static int SpotClass(int dx, int dz, Vector3i front)
+        {
+            bool straight = dx == 0 || dz == 0;
+            if (front.x == 0 && front.z == 0) return straight ? ClassFront : ClassFrontCorner;
+            int dot = dx * front.x + dz * front.z;
+            if (dot == 0) return ClassFlank;
+            if (dot > 0) return straight ? ClassFront : ClassFrontCorner;
+            return straight ? ClassBack : ClassBackCorner;
+        }
+
+        /// <summary>Round PL1, pure: a class in words, for the log ("in front", "beside it", ...).</summary>
+        public static string ClassText(int cls, bool hasFront)
+        {
+            if (!hasFront) return cls == ClassFront ? "beside it" : "at a corner";
+            switch (cls)
+            {
+                case ClassFront: return "in front";
+                case ClassFlank: return "beside it";
+                case ClassFrontCorner: return "at a front corner";
+                case ClassBack: return "behind it";
+                default: return "at a back corner";
+            }
+        }
+
+        private struct Cand
+        {
+            public Vector3i C;
+            public int Ring, Cls;
+            public float Dist;
+        }
+
+        /// <summary>
+        /// Round PL1, pure: the columns she may stand in around a latrine, in the order she tries them - the ring beside its
+        /// footprint first, then the next ring out (up to rings); in a ring by SpotClass (the front first, a latrine with no
+        /// front: the sides before the corners); then the nearest to from; then x and z (a fixed order). Each at the
+        /// footprint's own height (StandDy finds the floor); never a cell of the footprint.
+        /// </summary>
+        public static List<Vector3i> Candidates(List<Vector3i> foot, Vector3i front, Vector3 from, int rings)
+        {
+            var o = new List<Vector3i>();
+            if (foot == null || foot.Count == 0 || rings < 1) return o;
+            int y = foot[0].y, minX = int.MaxValue, maxX = int.MinValue, minZ = int.MaxValue, maxZ = int.MinValue;
+            foreach (Vector3i f in foot)
+            {
+                minX = Math.Min(minX, f.x); maxX = Math.Max(maxX, f.x);
+                minZ = Math.Min(minZ, f.z); maxZ = Math.Max(maxZ, f.z);
+            }
+            var list = new List<Cand>();
+            for (int x = minX - rings; x <= maxX + rings; x++)
+                for (int z = minZ - rings; z <= maxZ + rings; z++)
+                {
+                    int bdx, bdz, ring = Nearest(foot, x, z, out bdx, out bdz);
+                    if (ring < 1 || ring > rings) continue;
+                    float ex = x + 0.5f - from.x, ez = z + 0.5f - from.z;
+                    list.Add(new Cand { C = new Vector3i(x, y, z), Ring = ring, Cls = SpotClass(bdx, bdz, front), Dist = ex * ex + ez * ez });
+                }
+            list.Sort((a, b) =>
+            {
+                if (a.Ring != b.Ring) return a.Ring.CompareTo(b.Ring);
+                if (a.Cls != b.Cls) return a.Cls.CompareTo(b.Cls);
+                if (a.Dist != b.Dist) return a.Dist.CompareTo(b.Dist);
+                return a.C.x != b.C.x ? a.C.x.CompareTo(b.C.x) : a.C.z.CompareTo(b.C.z);
+            });
+            foreach (Cand c in list) o.Add(c.C);
+            return o;
+        }
+
+        /// <summary>
+        /// Round PL1, pure: the ring of column (x, z) around a footprint (its distance in cells, diagonals counting one) and its
+        /// offset (dx, dz) from the footprint cell beside it - on a tie the straightest one, so a cell in front of a wide
+        /// latrine's middle is in front, not at a corner of its neighbor.
+        /// </summary>
+        public static int Nearest(List<Vector3i> foot, int x, int z, out int dx, out int dz)
+        {
+            int ring = int.MaxValue, side = int.MaxValue;
+            dx = dz = 0;
+            foreach (Vector3i f in foot)
+            {
+                int ox = x - f.x, oz = z - f.z, r = Math.Max(Math.Abs(ox), Math.Abs(oz)), m = Math.Abs(ox) + Math.Abs(oz);
+                if (r < ring || (r == ring && m < side)) { ring = r; side = m; dx = ox; dz = oz; }
+            }
+            return ring;
+        }
+
+        /// <summary>
+        /// Round PL1, pure: may a body stand with her feet in c0 - two cells of room (c0, c1) over a floor that is neither room
+        /// nor water; a step up (dy 1) only onto a full floor (CellStep: terrain or a whole cube, never a plate, a pole or a
+        /// model). Round PL1 review: a trap (CellTrap) is neither room nor a floor.
+        /// </summary>
+        public static bool Standable(int floor, int c0, int c1, int dy)
+        {
+            if ((c0 & CellRoom) == 0 || (c1 & CellRoom) == 0 || ((c0 | c1) & CellTrap) != 0) return false;
+            if ((floor & (CellRoom | CellWater | CellTrap)) != 0) return false;
+            return dy <= 0 || (floor & CellStep) != 0;
+        }
+
+        /// <summary>
+        /// Round PL1, pure: she sees the latrine from her feet cell - always from a side beside it (ring 1); from a cell further
+        /// out the cell between (one step toward the footprint cell beside it, on each axis that differs) has room or water at
+        /// her chest (her feet's height + 1), so a wall around the latrine never leaves her cleaning it from behind the wall.
+        /// Round PL1 review: a corner beside it (ring 1, diagonal) needs that room in one of the two cells between (the side
+        /// cells next to her and the latrine), so she never cleans through a wall's corner. Low clutter (a gore pile, a fence)
+        /// is seen over. unknown: a cell it needed was not known.
+        /// </summary>
+        public static bool SeesLatrine(Vector3i feet, int dx, int dz, Func<Vector3i, int> cell, out bool unknown)
+        {
+            unknown = false;
+            int ax = Math.Abs(dx), az = Math.Abs(dz);
+            if (Math.Max(ax, az) <= 1 && (ax == 0 || az == 0)) return true;
+            if (ax == 1 && az == 1)
+            {
+                int a = cell(new Vector3i(feet.x - dx, feet.y + 1, feet.z));
+                int b = cell(new Vector3i(feet.x, feet.y + 1, feet.z - dz));
+                if ((a >= 0 && (a & (CellRoom | CellWater)) != 0) || (b >= 0 && (b & (CellRoom | CellWater)) != 0)) return true;
+                unknown = a < 0 || b < 0;
+                return false;
+            }
+            int f = cell(new Vector3i(feet.x - Math.Sign(dx), feet.y + 1, feet.z - Math.Sign(dz)));
+            if (f < 0)
+            {
+                unknown = true;
+                return false;
+            }
+            return (f & (CellRoom | CellWater)) != 0;
+        }
+
+        /// <summary>
+        /// Round PL1, pure: where she stands in the column of at - on the latrine's own floor (dy 0), a step up (1: a gore pile, a
+        /// terrain bump or a block beside it), or a step down (-1), in that order - as the feet cell's offset, or int.MinValue for
+        /// none; unknown: a cell it needed was not known. ScRange.StandDy's rule with a looser room (StandRoom) and the step up.
+        /// </summary>
+        public static int StandDy(Vector3i at, Func<Vector3i, int> cell, out bool unknown)
+        {
+            unknown = false;
+            for (int k = 0; k < 3; k++)
+            {
+                int dy = k == 0 ? 0 : k == 1 ? 1 : -1, h = at.y + dy;
+                int floor = cell(new Vector3i(at.x, h - 1, at.z)), c0 = cell(new Vector3i(at.x, h, at.z)), c1 = cell(new Vector3i(at.x, h + 1, at.z));
+                if (floor < 0 || c0 < 0 || c1 < 0) { unknown = true; continue; }
+                if (Standable(floor, c0, c1, dy)) return dy;
+            }
+            return int.MinValue;
+        }
+
+        /// <summary>
+        /// Round PL1: room for a body - air, or a block a body walks through (no movement collision) that LooseRoom allows:
+        /// grass, or a plain decoration model (a mod's ground cover model, a flat tire), never water, a trap (ScRange.Trap) or a
+        /// multi-block's child cell. ScCommunity.Room (air or grass shapes only) left the porta potty in the user's base with
+        /// no side to stand on.
+        /// </summary>
+        internal static bool StandRoom(BlockValue b)
+        {
+            if (b.isair) return true;
+            if (b.isWater || b.ischild) return false;
+            Block bl = b.Block;
+            if (bl == null || bl.IsCollideMovement || ScRange.Trap(bl)) return false;
+            BlockShape sh = bl.shape;
+            bool grass = sh is BlockShapeGrass || sh is BlockShapeBillboardPlant;
+            return LooseRoom(bl.GetType().FullName, grass, sh is BlockShapeModelEntity, bl.HasTileEntity, bl.GetBlockName());
+        }
+
+        /// <summary>
+        /// Round PL1 review, pure: StandRoom's verdict on a block with no movement collision that is no trap, by what it is - cls
+        /// the block class's full name ("Block": no Class property), grass a grass or billboard plant shape, model a model shape.
+        /// Only grass (a plain, Tallgrass or Deadgrass class) and a plain decoration model (class Block: a mod's ground cover, a
+        /// flat tire, a rock, a shrub). Never a block with a tile entity (a loot pile, a light), any other class (a crop growing -
+        /// BlockPlantGrowing, a planted tree too -, a light, a spawner, a quest's rally marker, a loot pile), a crop's harvest or
+        /// dead stage ("planted...", "crops...") or a gore or corpse block ("gore..."). Vanilla 3.4: 257 blocks besides water
+        /// have no movement collision; 66 of them pass, 55 of those plain models (the PL1 harness's census).
+        /// </summary>
+        internal static bool LooseRoom(string cls, bool grass, bool model, bool tileEntity, string name)
+        {
+            if (tileEntity || cls == null) return false;
+            if (name != null && (NamePrefix(name, "gore") || NamePrefix(name, "planted") || NamePrefix(name, "crops")))
+                return false;
+            if (grass) return cls == "Block" || cls == "BlockTallgrass" || cls == "BlockDeadgrass";
+            return model && cls == "Block";
+        }
+
+        private static bool NamePrefix(string name, string prefix)
+        {
+            return name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Round PL1, server, main thread: a cell's flags for her stand from its chunk's own block (ScRange.WorldCell's way: -1
+        /// while the chunk is not loaded or not ready; water from the chunk's water layer).
+        /// </summary>
+        internal static int WorldCell(World w, Vector3i v)
+        {
+            if (v.y < 0) return CellStep;
+            if (v.y > 255) return CellRoom;
+            Chunk ch = w.GetChunkSync(World.toChunkXZ(v.x), World.toChunkXZ(v.z)) as Chunk;
+            if (ch == null || ch.NeedsDecoration || ch.InProgressUnloading) return -1;
+            int bx = World.toBlockXZ(v.x), bz = World.toBlockXZ(v.z);
+            BlockValue b = ch.GetBlockNoDamage(bx, v.y, bz);
+            int f = !b.isair && ScRange.Trap(b.Block) ? CellTrap
+                  : StandRoom(b) ? CellRoom : ScCommunity.SolidFloor(b) ? CellStep : 0;
+            if (b.isWater || ch.IsWater(bx, v.y, bz)) f = CellWater;
+            return f;
+        }
+
+        /// <summary>Round PL1: the way her latrine's door faces (a porta potty's front: +z, +x, -z, -x for rotations 0-3), else
+        /// zero.</summary>
+        private static Vector3i FrontOf(World w, ScTraining.Session s)
+        {
+            if (w == null || s.Piece != PiecePotty) return Vector3i.zero;
+            BlockValue bv = w.GetBlock(s.At);
+            return bv.isair || bv.ischild ? Vector3i.zero : ScRange.Facing(bv.rotation);
+        }
+
+        /// <summary>
+        /// Round PL1, ScTraining.GymStand's part for a latrine job: the first column of Candidates (front first, two rings) that
+        /// is in the home zone, standable (StandDy), in sight of the latrine (SeesLatrine), not left out (BadStands) and not
+        /// another resident's spot; she faces the latrine's middle. None now: false - she waits while another resident's spot or
+        /// a cell not readable yet might give one; else the latrine is one she can't reach (NoReach, with NoReachWhy for the
+        /// tick's line) and the tick tries the next latrine at once (the old 20 s no-stand clock only for cells that stay
+        /// unreadable).
+        /// </summary>
+        internal static bool Stand(EntityAlive self, ScTraining.Session s, out Vector3 stand, out Vector3 face)
+        {
+            stand = face = Vector3.zero;
+            World w = self.world;
+            if (w == null || s.NoReach) return false;
+            List<Vector3i> foot = ScTraining.Footprint(w, s.At);
+            Vector3i front = FrontOf(w, s);
+            List<Vector3i> cands = Candidates(foot, front, self.position, StandRings);
+            Func<Vector3i, int> cell = v => WorldCell(w, v);
+            int standable = 0, left = 0, taken = 0, walled = 0;
+            bool unknownAny = false;
+            foreach (Vector3i c in cands)
+            {
+                if (!ScZone.Contains(c)) continue;
+                bool unknown;
+                int dy = StandDy(c, cell, out unknown);
+                if (unknown) unknownAny = true;
+                if (dy == int.MinValue) continue;
+                var feet = new Vector3i(c.x, c.y + dy, c.z);
+                int dx, dz, ring = Nearest(foot, c.x, c.z, out dx, out dz);
+                bool blind;
+                if (!SeesLatrine(feet, dx, dz, cell, out blind))
+                {
+                    if (blind) unknownAny = true;
+                    else walled++;
+                    continue;
+                }
+                standable++;
+                if (!ScTraining.StandAllowed(feet, s.BadStands)) { left++; continue; }
+                if (ScTraining.StandTakenByOther(feet, s)) { taken++; continue; }
+                var mid = Vector3.zero;
+                foreach (Vector3i f in foot) mid += new Vector3(f.x + 0.5f, f.y + 0.6f, f.z + 0.5f);
+                mid /= foot.Count;
+                bool hasFront = front.x != 0 || front.z != 0;
+                s.Stand = new Vector3(feet.x + 0.5f, feet.y, feet.z + 0.5f);
+                s.Face = mid;
+                s.StandKnown = true;
+                s.StandAimed = false;
+                s.SettleMissed = false;
+                s.StandWhere = ClassText(SpotClass(dx, dz, front), hasFront) + (ring > 1 ? ", a cell further out" : "")
+                               + (dy > 0 ? ", a step up" : dy < 0 ? ", a step down" : "");
+                spotsPicked++;
+                ScLog.Out("latrine: " + self.EntityName + "'s spot at the " + SpotText(s.Piece, Now().Pits) + " at " + s.At + ": "
+                          + ScRoute.CellText(feet) + " (" + s.StandWhere + "), facing it"
+                          + (left > 0 ? " (" + left + " spot(s) there left out before it)" : ""));
+                stand = s.Stand;
+                face = s.Face;
+                return true;
+            }
+            if (taken > 0 || unknownAny) return false;    // another resident's spot may clear; an unreadable cell may load
+            s.NoReach = true;
+            s.NoReachWhy = standable == 0 ? "no spot to stand around it: none of its " + cands.Count + " cells has room over a floor"
+                                            + (walled > 0 ? " in sight of it (" + walled + " behind a wall)" : "")
+                                          : "every spot around it (" + left + ") was given up";
+            noSpotEnds++;
+            return false;
+        }
+
+        /// <summary>
+        /// Round PL1, ScTraining.StandProblem's part for a latrine job (ScRoute.Step's check while she waits at a short route):
+        /// null - her spot still passes Stand's tests; "" - a cell of it not readable now; else why she gives it up - at a
+        /// porta potty always (ShortAtPotty): a short route there is never waited out, the next spot or latrine is tried at
+        /// once. Only the land claim (the pits' place, or the fallback) keeps PF1's wait to be placed unseen.
+        /// </summary>
+        internal static string StandProblem(EntityAlive self, ScTraining.Session s)
+        {
+            if (self == null || s == null || !s.StandKnown) return "no spot";
+            World w = self.world;
+            if (w == null) return "";
+            var feet = new Vector3i(Mathf.FloorToInt(s.Stand.x), Mathf.FloorToInt(s.Stand.y), Mathf.FloorToInt(s.Stand.z));
+            if (!ScZone.Contains(feet)) return "outside the home zone";
+            if (!ScTraining.StandAllowed(feet, s.BadStands)) return "left out";
+            if (ScTraining.StandTakenByOther(feet, s)) return "another resident's spot";
+            List<Vector3i> foot = ScTraining.Footprint(w, s.At);
+            if (foot.Contains(feet)) return "the latrine's own cell";
+            bool unknown;
+            Func<Vector3i, int> cell = v => WorldCell(w, v);
+            int dy = StandDy(feet, cell, out unknown);
+            if (dy != 0) return unknown ? "" : "no room to stand there";
+            int dx, dz;
+            Nearest(foot, feet.x, feet.z, out dx, out dz);
+            if (!SeesLatrine(feet, dx, dz, cell, out unknown)) return unknown ? "" : "a wall between her spot and the latrine";
+            if (s.Piece != PiecePotty) return null;
+            shortSkips++;
+            return ShortAtPotty;
+        }
+
+        /// <summary>
+        /// Round PL1, the task (UAITaskLatrineCleanSC; the gym's ScTraining.GiveUpStand for a latrine job): her spot was not
+        /// reached - no headway for StandRepickSeconds, or (lost) not there StandApproachSeconds after she came near - so it is
+        /// left out (ScTraining.DropStand) and another picked; the HeadwayGiveUpsMax-th at one latrine sends her to the next
+        /// (NoReach), so a latrine she keeps getting stuck on can't eat the job's deadline.
+        /// </summary>
+        internal static void GiveUpStand(ScTraining.Session s, string name, bool lost)
+        {
+            if (s == null || !s.StandKnown) return;
+            string where = s.StandWhere;
+            Vector3i feet = ScTraining.DropStand(s);
+            s.HeadwayGiveUps++;
+            bool next = HeadwayCapped(s.HeadwayGiveUps);
+            if (next)
+            {
+                s.NoReach = true;
+                s.NoReachWhy = "no headway toward " + s.HeadwayGiveUps + " of its spots";
+                headwayEnds++;
+            }
+            ScLog.Out("latrine: " + name + " did not reach her spot " + ScRoute.CellText(feet) + (where != null ? " (" + where + ")" : "") + " at the "
+                      + SpotText(s.Piece, Now().Pits) + " at " + s.At + " - "
+                      + (lost ? "not there in " + ScTraining.StandApproachSeconds + " s" : "no headway for " + ScTraining.StandRepickSeconds + " s")
+                      + (next ? " - " + s.HeadwayGiveUps + " spots there given up: the next latrine" : " - another spot"));
+        }
+
+        /// <summary>Round PL1, pure: this many spots given up for no headway at one latrine sends her to the next.</summary>
+        public static bool HeadwayCapped(int giveUps) { return giveUps >= HeadwayGiveUpsMax; }
+
+        /// <summary>
+        /// Round PL1 review, pure: the task's headway count, one update. A stuck verdict of the watchdog since the last one
+        /// (stuckAt, Member.LastStuckAt, later than seenAt; both real time) may have moved her - a move back to her post is no
+        /// headway, so the count's place starts again where she is now and its clock (from, game time, now's clock) runs on.
+        /// Else moving ScTraining.StandProgressMeters from fromPos starts both again. from below 0: not counting.
+        /// </summary>
+        public static void HeadwayStep(float stuckAt, ref float seenAt, ref float from, ref Vector3 fromPos, Vector3 pos,
+                                       float now)
+        {
+            if (stuckAt > seenAt)
+            {
+                seenAt = stuckAt;
+                fromPos = pos;
+                return;
+            }
+            if (from >= 0f && ScTraining.Progressed(fromPos, pos)) { from = now; fromPos = pos; }
+        }
+
+        /// <summary>
+        /// Round PL1, pure (the coordinator's new default): an early end gives the job's Water back when she never cleaned at all
+        /// (nothing accrued - she never got to a latrine, or was stopped before); a job that did some cleaning keeps its cost
+        /// (round LT1's rule), and done never gives anything back.
+        /// </summary>
+        public static bool RefundDue(bool done, ulong doneMs, int water)
+        {
+            return !done && doneMs == 0 && water > 0;
+        }
+
         /// <summary>
         /// The Latrines row's Assign on a member (facility.do; server): she cleans - the Water leaves the stockpile now - or,
-        /// cleaning, she stops (nothing back). One cleaner at a time; a trainee is refused (stop her session first).
+        /// cleaning, she stops (the Water back only if she never cleaned at all: RefundDue, round PL1). One cleaner at a time; a
+        /// trainee is refused (stop her session first).
         /// </summary>
         public static bool JobPick(Member m, EntityPlayer player, out string message)
         {
@@ -441,7 +838,7 @@ namespace SurvivorCommunity
                 ScRegistry.SaveAtomic();
                 jobsStarted++;
                 message = text;
-                ScLog.Out("latrine: " + m.Name + " cleans the " + f.Total + " latrine(s) at the " + SpotText(kind) + " at " + at + " for " + minutes
+                ScLog.Out("latrine: " + m.Name + " cleans the " + f.Total + " latrine(s) at the " + SpotText(kind, f.Pits) + " at " + at + " for " + minutes
                           + " real minute(s) (" + s.Length + " ms of play); " + cost + " water spent, " + c.Get(Resource.Water) + " left"
                           + (player != null ? " - by " + player.EntityName : ""));
             }
@@ -478,7 +875,15 @@ namespace SurvivorCommunity
             return why;
         }
 
-        private static string SpotText(string kind) { return kind == PieceHome ? "land claim (pits only)" : "porta potty"; }
+        /// <summary>
+        /// Her spot's kind in the log. Round PL1: the land claim block is the pit latrines' place when the base has pits (a pit
+        /// has no block), else only the fallback when no porta potty is in reach.
+        /// </summary>
+        private static string SpotText(string kind, int pits)
+        {
+            if (kind != PieceHome) return "porta potty";
+            return pits > 0 ? "pit latrine(s) by the land claim block" : "land claim block (the fallback: no pit latrine, no porta potty in reach)";
+        }
 
         /// <summary>
         /// The 1 Hz tick (ScTraining.Tick, the server, after the shared ends): no latrine left ends it; her porta potty gone, or
@@ -499,13 +904,19 @@ namespace SurvivorCommunity
                 string kind;
                 Vector3i at;
                 Vector3 from = npc != null ? npc.position : new Vector3(s.At.x, s.At.y, s.At.z);
+                // round PL1: why she left it (Stand's or GiveUpStand's NoReachWhy), and what comes next - another porta potty,
+                // the pit latrines by the land claim block, or, with no pit, the claim block as the fallback (PickSpot's order:
+                // every porta potty first)
+                string left = spotGone ? "'s " + SpotText(s.Piece, f.Pits) + " at " + s.At + " no longer counts"
+                                       : " could not get to the " + SpotText(s.Piece, f.Pits) + " at " + s.At
+                                         + (s.NoReachWhy != null ? " (" + s.NoReachWhy + ")" : "");
                 if (!PickSpot(potties, c.HasHome, c.Home, tried, from, out kind, out at))
                 {
+                    ScLog.Out("latrine: " + m.Name + left + " - no other latrine left to try");
                     ScTraining.Finish(m, "reach: no latrine she can get to", false, true);
                     return;
                 }
-                ScLog.Out("latrine: " + m.Name + (spotGone ? "'s " + SpotText(s.Piece) + " at " + s.At + " no longer counts" : " could not get to the " + SpotText(s.Piece) + " at " + s.At)
-                          + " - the " + SpotText(kind) + " at " + at + " instead");
+                ScLog.Out("latrine: " + m.Name + left + " - the " + SpotText(kind, f.Pits) + " at " + at + " instead");
                 respots++;
                 s.Piece = kind;
                 s.At = at;
@@ -513,6 +924,9 @@ namespace SurvivorCommunity
                 s.Arrived = false;
                 s.BadStands = null;
                 s.NoReach = false;
+                s.NoReachWhy = null;                        // round PL1
+                s.HeadwayGiveUps = 0;
+                s.StandWhere = null;
                 s.StandFrom = -1f;
                 s.ApproachFrom = -1f;
                 ScRegistry.SaveAtomic();
@@ -545,7 +959,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// ScTraining.Finish's part for a latrine job (before it clears the session): our clip off her, and done - the clock
-        /// starts again today (every latrine clean); any other end gives nothing back. The community hears it (tell): done, or why
+        /// starts again today (every latrine clean); any other end gives the Water back only when she never cleaned at all
+        /// (round PL1: RefundDue), else nothing. The community hears it (tell): done, or why
         /// it ended. why: "done" (finished), "stopped" or "stopped by <player>" (picked again, the console), else the
         /// end's word first (gone, reach, time, hurt, sick, down, away, left) - VoiceEnd gets it as it is (VO13: an end line
         /// only for done, maxed or stopped).
@@ -579,13 +994,26 @@ namespace SurvivorCommunity
             }
             else if (why.StartsWith("stopped", StringComparison.Ordinal)) jobsStopped++;
             else jobsEnded++;
-            ScLog.Out("latrine: " + m.Name + "'s cleaning ended (" + why + ") after " + s.Done + " of " + s.Length + " ms (real); " + s.Water + " water spent"
-                      + (done ? " - the latrines are clean until day " + (c.LatrineCleanDay + ScConfig.LatrineDirtyDays) + ", morale now " + c.Morale : " - nothing given back, still dirty"));
+            // round PL1 (the coordinator's new default): an early end with no cleaning at all - she never got to a latrine, or
+            // was stopped before - gives the Water back (RefundDue); one that did some cleaning keeps its cost (round LT1)
+            int water = s.Water;
+            bool back = RefundDue(done, s.Done, water);
+            if (back)
+            {
+                c.Add(Resource.Water, water);
+                refunds++;
+                refundedWater += water;
+            }
+            ScLog.Out("latrine: " + m.Name + "'s cleaning ended (" + why + ") after " + s.Done + " of " + s.Length + " ms (real); " + water + " water spent"
+                      + (done ? " - the latrines are clean until day " + (c.LatrineCleanDay + ScConfig.LatrineDirtyDays) + ", morale now " + c.Morale
+                         : back ? " - given back (she never cleaned: nothing accrued), " + c.Get(Resource.Water) + " in the stockpile now; still dirty"
+                         : " - nothing given back, still dirty"));
             if (!tell) return;
             try
             {
                 int days = Math.Max(1, ScConfig.LatrineDirtyDays);
                 if (done) ScPlayers.TellCommunityKey(days == 1 ? "scLatJobDoneOne" : "scLatJobDone", "", m.Name, days);
+                else if (back) ScPlayers.TellCommunityKey("scLatJobEndedBack", "", m.Name, ScCommunity.LocArg(WhyLoc(key)), water);
                 else ScPlayers.TellCommunityKey("scLatJobEnded", "", m.Name, ScCommunity.LocArg(WhyLoc(key)));
             }
             catch (Exception e)
@@ -748,7 +1176,10 @@ namespace SurvivorCommunity
         /// <summary>sc facility latrine's job line: who cleans, where, the time, the clips.</summary>
         public static string JobLine(Member m, ScTraining.Session s, EntityAlive npc)
         {
-            return "cleaning the latrines at the " + SpotText(s.Piece) + " at " + s.At + ", " + s.Done + "/" + s.Length + " ms (" + ScTraining.MinutesLeft(s) + " min left; "
+            return "cleaning the latrines at the " + SpotText(s.Piece, Now().Pits) + " at " + s.At
+                   + (s.StandKnown ? ", her spot " + ScRoute.CellText(ScRoute.Cell(s.Stand)) + " (" + (s.StandWhere ?? "?") + ")" : ", no spot yet")
+                   + (s.HeadwayGiveUps > 0 ? ", " + s.HeadwayGiveUps + " spot(s) there given up for no headway" : "")
+                   + ", " + s.Done + "/" + s.Length + " ms (" + ScTraining.MinutesLeft(s) + " min left; "
                    + s.Elapsed / 1000UL + " of " + (ulong)ScTraining.GymDeadlineFactor * s.Length / 1000UL + " s to its deadline), "
                    + s.Water + " water spent, " + (Time.time <= s.AtUntil ? "at the spot" : "not at the spot") + (s.ClipName != null ? ", clip " + s.ClipName : "")
                    + (npc != null && ScTraining.Paused(npc) ? ", PAUSED (danger)" : "") + "; train=" + s.Encode();
@@ -761,7 +1192,10 @@ namespace SurvivorCommunity
             foreach (KeyValuePair<string, int> kv in jobEnds) ends.Append(ends.Length > 0 ? ", " : "").Append(kv.Key).Append(' ').Append(kv.Value);
             Member who = Cleaner();
             return "cleaning (round LT1): " + (who != null ? who.Name + " now" : "nobody now") + "; this session " + jobsStarted + " started, " + jobsDone + " done, " + jobsStopped
-                   + " stopped, " + jobsEnded + " ended early, " + respots + " new spot(s), " + unloadedTicks + " tick(s) with her body unloaded; clips " + clipsPlayed + " played / " + clipsFailed + " not, " + clipsCut + " cut short; "
+                   + " stopped, " + jobsEnded + " ended early, " + respots + " new spot(s), " + unloadedTicks + " tick(s) with her body unloaded; round PL1: "
+                   + spotsPicked + " spot(s) picked, " + shortSkips + " porta potty spot(s) left at once for a short route, " + noSpotEnds
+                   + " latrine(s) with no spot left, " + headwayEnds + " left for no headway, " + refunds + " refund(s) (" + refundedWater
+                   + " water); clips " + clipsPlayed + " played / " + clipsFailed + " not, " + clipsCut + " cut short; "
                    + ScOwnClips.Report() + (ends.Length > 0 ? "; ends: " + ends : "");
         }
 

@@ -358,25 +358,28 @@ her arrows in the world, whether a string is live and PAUSED (danger); each with
 was done; a range assignment's rounds never handed out go back to the open bundle; a bow session's unused share goes
 back less the worth of its arrows she no longer has). Example: "sc facility train", "sc facility train stop Ana"
 
+<!-- AWAITING APPROVAL (round PL1): the patient and cleaner additions to this command are draft wording -->
+
 sc route [<id|name> [x y z]] [READ] [HOST] (round PF1)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 "route" alone: this session's counts (her route requests watched, short routes dropped, waits, placed, given up, routes
 diagnosed, routes off the path grid and not judged, walks toward a piece dropped, stale waits dropped, waiting now).
 "route <id|name> [x y z]": the routes between a loaded member and a spot - the block "x y z" (where she would stand: the
 block above its floor), or with no coordinates her training spot now (her gym spot, or her range spot, or the spot at
-her target during a string's visit). Three routes are planned at once, as the game would plan them for her: her own
-route there (complete, partial or none, its length, where it ends against the spot - "reaches the spot" or how far short
-and where - and its waypoints: the cells where it turns or changes height, "^1.0" / "v2.0" marking a step up or down);
-her own route back from the spot to her (the same, plus the first step on it higher than the game's climb limit of 1.51
-m, and, walked her way, the first step she has no usable link for: no link that way, only a link back, a blocked face, a
-tag she may not use, a thin barrier the NPC framework refuses, or a remembered gap of her base); and the game's own
-route there without the NPC framework's path rules and SC's remembered gaps. Last, her base's remembered gaps (as
-"sc stuck") and whether she and the spot lie on one path graph: the game builds its path grid about 76 m across around
-each player, and a route off it ends at the grid's edge, so it is not judged (she walks it as before). Hers short with
-the game's own reaching the spot points at those rules; both short with the way back complete points at a missing link
-on her way (0-XNPCCore's own "sdcspath x y z [r]" dumps the links around a cell). When a training walk's route stops
-short, the log gets one "route:" line with the way back and the game's own route (see README section 4, Training on
-assignment). Example: "sc route", "sc route Ana", "sc route Ana 120 34 -56"
+her target during a string's visit, or a cleaner's spot at her latrine, or a walking patient's floor beside her
+infirmary bed). Three routes are planned at once, as the game would plan them for her: her own route there (complete,
+partial or none, its length, where it ends against the spot - "reaches the spot" or how far short and where - and its
+waypoints: the cells where it turns or changes height, "^1.0" / "v2.0" marking a step up or down); her own route back
+from the spot to her (the same, plus the first step on it higher than the game's climb limit of 1.51 m, and, walked her
+way, the first step she has no usable link for: no link that way, only a link back, a blocked face, a tag she may not
+use, a thin barrier the NPC framework refuses, or a remembered gap of her base); and the game's own route there without
+the NPC framework's path rules and SC's remembered gaps. Last, her base's remembered gaps (as "sc stuck") and whether
+she and the spot lie on one path graph: the game builds its path grid about 76 m across around each player, and a route
+off it ends at the grid's edge, so it is not judged (she walks it as before). Hers short with the game's own reaching
+the spot points at those rules; both short with the way back complete points at a missing link on her way (0-XNPCCore's
+own "sdcspath x y z [r]" dumps the links around a cell). When a training walk's route stops short, or a patient gives up
+her walk to her bed, the log gets one "route:" line with the way back and the game's own route (see README section 4,
+Training on assignment). Example: "sc route", "sc route Ana", "sc route Ana 120 34 -56"
 
 sc facility tab [READ]
 ~~~~~~~~~~~~~~~~~~~~~~

@@ -32,6 +32,12 @@ namespace UAI
     /// is left out (ScTraining.DropStand) and another beside the same latrine picked. With every spot beside it left out,
     /// GymStand sets NoReach and the tick sends her to the next latrine (TriedSpots), none left: the "reach" end. A walk toward
     /// the latrine with no spot to stand is watched too: a short route there is only dropped.
+    /// Round PL1: her spot is ScLatrine.Stand's (through GymStand): two rings of cells around the latrine, the door's side
+    /// first, a looser room rule and a step up; no spot left there is NoReach at once (the no-stand clock only waits out cells
+    /// not readable yet). At a porta potty a short route is never waited out (StandCheck: ScLatrine.StandProblem gives the
+    /// spot up at once), so the next spot, then the next latrine, is tried; only the land claim block (the pits' place, or the
+    /// fallback) keeps PF1's wait to be placed unseen. A spot without headway goes through ScLatrine.GiveUpStand, whose
+    /// HeadwayGiveUpsMax-th at one latrine sends her to the next.
     /// </summary>
     public class UAITaskLatrineCleanSC : UAITaskBase
     {
@@ -54,8 +60,13 @@ namespace UAI
         {
             public ScTraining.Session S;
             public Vector3i At;
-            public float Since;
+            /// <summary>Since when; round PL1 review: the next scan of the rings for a spot is due then (RescanSeconds).</summary>
+            public float Since, ScanAt;
         }
+
+        /// <summary>Round PL1 review: with no spot found (and not NoReach), the rings around the latrine are scanned again this
+        /// often, not every update.</summary>
+        private const float RescanSeconds = 1f;
 
         public override void Start(Context _context)
         {
@@ -90,17 +101,22 @@ namespace UAI
             ScTraining.Session s = ScTraining.LatrineOf(m);
             if (s == null) { Stop(_context); return; }
             Vector3 stand, face;
-            if (!ScTraining.GymStand(self, s, out stand, out face))
+            NoStand ns;
+            bool waiting = noStand.TryGetValue(self.entityId, out ns) && ns.S == s && ns.At == s.At;
+            // round PL1 review: no spot last time - the rings are scanned again once a second (RescanSeconds)
+            bool scan = s.StandKnown || !waiting || Time.time >= ns.ScanAt;
+            if (!scan || !ScTraining.GymStand(self, s, out stand, out face))
             {
                 // no standable cell beside it now (a chunk not ready, walled in): toward it, the spot looked for again; review
                 // fix: none for StandRepickSeconds and it is a spot she can't reach (the tick sends her to the next)
                 ScLatrine.CleanPause(self, s);
-                NoStand ns;
-                if (!noStand.TryGetValue(self.entityId, out ns) || ns.S != s || ns.At != s.At)
-                    noStand[self.entityId] = ns = new NoStand { S = s, At = s.At, Since = Time.time };
+                if (!waiting) noStand[self.entityId] = ns = new NoStand { S = s, At = s.At, Since = Time.time };
+                if (scan) ns.ScanAt = Time.time + RescanSeconds;
                 if (Time.time - ns.Since >= ScTraining.StandRepickSeconds && !s.NoReach)
                 {
                     s.NoReach = true;
+                    // round PL1: the tick's line says why
+                    s.NoReachWhy = "no spot around it readable or free for " + ScTraining.StandRepickSeconds + " s";
                     noStand.Remove(self.entityId);
                     ScLog.Out("latrine: " + self.EntityName + " found nowhere to stand at her latrine at " + s.At + " for "
                               + ScTraining.StandRepickSeconds + " s - another");
@@ -135,15 +151,18 @@ namespace UAI
                         if (ScTraining.GymStand(self, s, out stand, out face)) GoStand(self, s, stand);
                         return;
                     }
-                    // as the gym's: the count runs while she makes no headway; the cap's clock starts once she is near her spot
-                    if (s.StandFrom >= 0f && ScTraining.Progressed(s.StandFromPos, self.position)) { s.StandFrom = Time.time; s.StandFromPos = self.position; }
+                    // as the gym's: the count runs while she makes no headway; the cap's clock starts once she is near her spot.
+                    // Round PL1 review: a move back to her post by the watchdog is no headway (HeadwayStep: its place starts
+                    // again, its clock runs on)
+                    ScLatrine.HeadwayStep(m.LastStuckAt, ref s.StuckSeenAt, ref s.StandFrom, ref s.StandFromPos, self.position,
+                                          Time.time);
                     if (s.ApproachFrom < 0f && ScTraining.ApproachNear(self.position, stand)) s.ApproachFrom = Time.time;
                     bool lost = ScTraining.ApproachDue(s.ApproachFrom, Time.time, s.Arrived);
                     if (lost || ScTraining.RepickDue(s.StandFrom, Time.time, s.Arrived))
                     {
                         ScStraightWalk.End(self);
                         self.getNavigator().clearPath();
-                        ScTraining.GiveUpStand(s, self.EntityName, lost);
+                        ScLatrine.GiveUpStand(s, self.EntityName, lost);     // round PL1: the latrine's line and its cap
                         if (ScTraining.GymStand(self, s, out stand, out face)) GoStand(self, s, stand);
                         return;
                     }
@@ -174,7 +193,14 @@ namespace UAI
 
         private void GoStand(EntityAlive self, ScTraining.Session s, Vector3 stand)
         {
-            if (s.StandFrom < 0f) { s.StandFrom = Time.time; s.StandFromPos = self.position; }
+            if (s.StandFrom < 0f)
+            {
+                s.StandFrom = Time.time;
+                s.StandFromPos = self.position;
+                // round PL1 review: a stuck verdict before her count started is no move to discount (HeadwayStep)
+                Member m = ScRegistry.Ready ? ScRegistry.GetMember(self.entityId) : null;
+                if (m != null) s.StuckSeenAt = m.LastStuckAt;
+            }
             Go(self, stand, true);
         }
 

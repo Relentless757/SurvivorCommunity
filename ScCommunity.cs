@@ -551,14 +551,28 @@ namespace SurvivorCommunity
                 if (!homeGround && ScTraining.BusyBody(npc) && ScZone.DistanceOutside(pos) <= ScConfig.ResidentRoamZoneMargin) homeGround = true;
 #endif
                 if (away > farLimit && !(wide && ScBaseAttack.InDefenceArea(pos, ScBaseAttack.LeashExtra)) && !homeGround && !onShift) m.AwaySeconds++; else m.AwaySeconds = 0;
+                bool ownClocks = false;
+#if SC_V34
+                // round PL1 review: a cleaner on a latrine job out of a fight, her latrine task running, is judged by its own
+                // clocks (no headway for StandRepickSeconds: another spot; HeadwayGiveUpsMax spots: the next latrine) - the still
+                // and no-gain rules' move back to the post would only start her walk again. Their counts start again each second,
+                // as on a work shift with no rescue (ScStuck.OnShift), so nothing stale is left when the job ends
+                ownClocks = !fighting && ScTraining.LatrineOf(m) != null && npc.utilityAIContext != null
+                            && npc.utilityAIContext.ActionData.CurrentTask is UAI.UAITaskLatrineCleanSC;
+                if (ownClocks)
+                {
+                    ResetStill(m);
+                    ScStuck.ResetGain(m);
+                }
+#endif
                 int noGain = ScConfig.StuckNoGain ? ScStuck.GainSeconds(m) : 0;
                 // round sk1: the perch rule - on a model (or in a wreck's hull) in a fight, no gain on her target and no way down for
                 // StuckOnModelSeconds; it needs no route or move target (the still and no-gain rules do, and a body with no route from
                 // up there never counted: the user's log, 20 minutes on a dew collector)
                 string perch = ScPosture.PerchStuck(npc, ScConfig.StuckOnModelSeconds);
                 // round nv1: the two walking verdicts (walking: true) remember the cell she could not get into
-                if (m.StillSeconds >= stuckLimit) Stuck(m, npc, "no progress for " + m.StillSeconds + " s" + (fighting ? ", fighting" : ""), fighting, now, onShift, true);
-                else if (noGain >= gainLimit) Stuck(m, npc, "no 1 m gain toward the path's end in " + noGain + " s of trying" + (fighting ? ", fighting" : ""), fighting, now, onShift, true);
+                if (!ownClocks && m.StillSeconds >= stuckLimit) Stuck(m, npc, "no progress for " + m.StillSeconds + " s" + (fighting ? ", fighting" : ""), fighting, now, onShift, true);
+                else if (!ownClocks && noGain >= gainLimit) Stuck(m, npc, "no 1 m gain toward the path's end in " + noGain + " s of trying" + (fighting ? ", fighting" : ""), fighting, now, onShift, true);
                 // the sk1 review (4): always the move back - never a new post (her posture's fight may be one LiveFoe's 30 m misses)
                 else if (perch != null) Stuck(m, npc, perch + (fighting ? ", fighting" : ""), fighting, now, onShift, false, true);
                 else if (m.AwaySeconds >= 90) Stuck(m, npc, (int)away + " m from the post for " + m.AwaySeconds + " s" + (fighting ? ", fighting" : ""), fighting, now, onShift);

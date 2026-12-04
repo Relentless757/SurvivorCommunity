@@ -558,23 +558,29 @@ A community of **4 or more** needs **1 latrine for every 6 members** (rounded up
   new latrine is due with the others. While the base has none their days stand still, so one put back is as clean, or as
   dirty, as they were when the last went.
   Moving the community's home starts over: no pit, no cleaning day. The day's summary tells you when they need it.
+<!-- AWAITING APPROVAL (round PL1): new draft wording in the next three bullets (spot, next latrine, water back) -->
 - **A resident cleans them:** once they are dirty, **Clean the latrines** on the Latrines row asks you to pick a resident
   (the same residents the gym's Assign takes, section 4, Training on assignment; cleaning doesn't count toward
   `TrainSessionsPerDay`). Until they are dirty, or while the stockpile is short of the water, the button stays dim and says
   why. **1 water per latrine** leaves the stockpile when she starts, and she cleans for **5 real minutes** at the nearest
-  porta potty, facing it (beside the land claim block when the base has only the pit), mopping and wiping with empty hands:
-  there is no mop in the game, so whatever she holds is put away meanwhile. When she is done they are all clean and their
+  porta potty she can get to, facing it: in front of its door when she can, else beside it, behind it, or a step further
+  out where she can still see it (grass, a flat tire or a low pile next to it is no obstacle). With only the pit she
+  cleans beside the land claim block, which stands in for the pit. Either way she is mopping and wiping with empty
+  hands: there is no mop in the game, so whatever she holds is put away meanwhile. When she is done they are all clean and their
   days start again. One resident cleans at a time: pick her again to stop her. The row's notes say "Cleaning now: <name>
   (3 min left)." and her card says "Cleaning the latrines (3 min left)".
 - **While she cleans** she is as busy as a trainee: no runs, outposts, watch, work, following you or Voice Control jobs,
   each refused with "They're cleaning the latrines - stop them with Assign on the Latrines row first." A fight, an enemy
-  near or a base attack pauses her; she goes back to it after. If her porta potty goes, or she can't get to it, she cleans
-  at the next one (then by the land claim block). If you go far enough away that she unloads, she keeps cleaning: the
-  minutes run on (a base attack still pauses them), so the job can be done by the time you come back. She talks as she
-  starts cleaning, now and then while she cleans, and when she is done or you stop her (section 16, Activity lines).
-- **Stopping her gives nothing back,** and neither does anything else that ends the job early: she is hurt, sick, down or
-  away from home, no latrine is left or none she can get to, or she hasn't finished within twice its length (10 minutes).
-  The water is spent and the latrines stay dirty. The community is told how it went.
+  near or a base attack pauses her; she goes back to it after. If her porta potty goes, or she can't get to it (no spot
+  around it she can reach), she cleans at the next one, then by the land claim block (the pit's place, or the last
+  resort when no porta potty is in reach); with none she can get to, the job ends. If you go far enough away that she
+  unloads, she keeps cleaning: the minutes run on (a base attack still pauses them), so the job can be done by the time
+  you come back. She talks as she starts cleaning, now and then while she cleans, and when she is done or you stop her
+  (section 16, Activity lines).
+- **Stopping her gives nothing back once she has started cleaning,** and neither does anything else that ends the job
+  early: she is hurt, sick, down or away from home, no latrine is left or none she can get to, or she hasn't finished
+  within twice its length (10 minutes). The water is spent and the latrines stay dirty. Before she has cleaned at all
+  (stopped on her way, or no latrine she can get to) the water comes back. The community is told how it went.
 - **Sickness:** while the community is short of latrines (dirty ones count as missing), each member at home may fall sick
   in the morning: **5% for each latrine missing** (Iron Stomach never does). A sick member loses **10 mood**, goes on no
   supply runs, watch, work shifts or outpost posts and doesn't count toward the defense rating, for **2 days**; the next
@@ -691,14 +697,19 @@ bathroom medicine cabinet doesn't count.
   while a medic (someone else) is at home, drinks nothing meanwhile, and never drinks again after. The days wait while she
   is away or there is no infirmary or medic at home, and the morning's summary says why. Pick her again to stop. No more members dry out at once than the
   infirmary has beds.
+<!-- AWAITING APPROVAL (round PL1): new draft sentences in the next two bullets (the chat, a bed out of reach) -->
 - **Patients:** by day, a sick or injured member at home with nothing else to do lies down in an infirmary bed until she is
   well, the most hurt first, one to a bed (one much more hurt takes a less hurt one's bed). She gets up for a fight near her,
   a base attack, a talk, an order or a job (watch, a work shift, a run), or when her bed is broken or picked up; at dusk
-  everyone gets up and goes to bed as usual, and the next day she lies down again. Drying out alone doesn't put her in a bed.
+  everyone gets up and goes to bed as usual, and the next day she lies down again. A Voice Control chat only pauses her:
+  she stops and turns to you, and goes on to her bed, or lies on, once it is over. With no way to her bed (one upstairs
+  she can't get to) she waits and is put beside it while nobody is looking, then lies down; watched for a minute, she
+  gives up and tries again 5 minutes later. Drying out alone doesn't put her in a bed.
   A badly hurt member who carries a bandage or a first aid kit uses it first and lies down after.
   She lies the way residents sleep at night, so this needs 0-XNPCCore 3.4 (without its sleep posture nobody lies down and the
   rest of the infirmary works). `InfirmaryPatients` turns it off.
-- **Rounds:** every **3 game hours** a medic at home walks to each patient's bed, faces her and checks on her. After **Treat
+- **Rounds:** every **3 game hours** a medic at home walks to each patient's bed, faces her and checks on her (a Voice
+  Control chat only pauses her round). After **Treat
   everyone** a medic sees each treated patient while she stays in bed, using a medical item of her own on her when she has
   one and the patient is missing health (a patient only sick, at full health, gets the check and nothing is used).
 - **Comfort:** a patient whose bed has a **clean curtain** within 2 blocks is happier (+5 mood) while she lies there.

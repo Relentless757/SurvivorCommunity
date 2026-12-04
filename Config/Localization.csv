@@ -1489,7 +1489,7 @@ scUiFacLatClean,UI,Menu,,,,Clean
 scUiFacLatCleanOne,UI,Menu,,,,"Clean, 1 day left"
 scUiFacLatCleanDays,UI,Menu,,,,"Clean, {0} days left"
 scUiFacLatAbout,UI,Menu,,,,"Porta potties anywhere in the base count as latrines, and so does a pit you dig. Toilets don't count: there's no running water yet. The community needs 1 latrine for every {0} members once it has {1} members. Enough of them give +{2} morale; each one short costs {3}."
-scUiFacLatCleanAbout,UI,Menu,,,,"Nobody likes cleaning them: after {0} they are dirty and count as missing. Assign a resident to clean them: it takes {1} water each, spent when they start, and {2} at a latrine; then the days start again. Stopping them, or anything else that ends the job early, gives nothing back. A new latrine is due with the others, and taking them all away doesn't clean them."
+scUiFacLatCleanAbout,UI,Menu,,,,"Nobody likes cleaning them: after {0} they are dirty and count as missing. Assign a resident to clean them: it takes {1} water each, spent when they start, and {2} at a latrine; then the days start again. Stopping them, or anything else that ends the job early, gives nothing back once they've started cleaning (before that, the water comes back). A new latrine is due with the others, and taking them all away doesn't clean them."
 scUiFacLatDays1,UI,Menu,,,,1 day
 scUiFacLatDaysN,UI,Menu,,,,{0} days
 scUiFacLatMin1,UI,Menu,,,,1 real minute
@@ -1517,9 +1517,11 @@ scLatNoSpot,UI,Menu,,,,There's no latrine or land claim to clean at.
 scLatStarted,UI,Menu,,,,"{0} is cleaning the latrines for {1} real minutes (-{2} water, spent now)."
 scLatStartedOne,UI,Menu,,,,"{0} is cleaning the latrines for 1 real minute (-{2} water, spent now)."
 scLatStopped,UI,Menu,,,,{0} stopped cleaning the latrines. The water is spent and nothing comes back; they're still dirty.
+scLatStoppedBack,UI,Menu,,,,{0} stopped cleaning the latrines before starting: +{1} water back to the stockpile. They're still dirty.
 scLatJobDone,UI,Menu,,,,{0} cleaned the latrines. They stay clean for {1} days.
 scLatJobDoneOne,UI,Menu,,,,{0} cleaned the latrines. They stay clean for 1 day.
 scLatJobEnded,UI,Menu,,,,{0} stopped cleaning the latrines ({1}). The water is spent and they're still dirty.
+scLatJobEndedBack,UI,Menu,,,,{0} stopped cleaning the latrines ({1}) before starting: +{2} water back to the stockpile. They're still dirty.
 scLatWhy_gone,UI,Menu,,,,no latrines left
 scLatWhy_reach,UI,Menu,,,,couldn't get to a latrine
 scStLatClean,UI,Menu,,,,Cleaning the latrines ({0} min left)
