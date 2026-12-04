@@ -37,6 +37,11 @@ beside it holding the words it says (for whoever records it):
    enclave>.<n> (extending the V2 greet families) and opener.member.<n>, their words in this table and in Localization.csv's
    scGreet<Member|Stranger|Recruit|Enclave>_<n>Said / scOpenerMember_<n>Said rows (check says when the two differ). Each
    carries HELLO_TAGS saying who may say it and when; GREET_TAGS gives the V2 greet lines the same tags (no recording).
+   vo13 (2026-12-03): the activity lines (family "activity", ACTIVITY), what a member says during an activity that lasts
+   (ScActivityVoice): a gym session (start, during, end), an assigned range session (start, a string's good, OK or bad score,
+   reloading, gathering arrows, end), and the coming latrine cleaning (start, during, end) - keyed
+   activity.<activity>.<phase>.<n>, their words in this table and in Localization.csv's scActivity<Activity><Phase>_<n>Said
+   rows (check says when the two differ).
 2. The V2 lines ("new"), grouped in families so a recording round can run one family at a time (NEW, in this order):
    - greet    SC's own greetings, greet.<stranger|recruit|member|follower|enclave>.<n> (ScGreetings);
    - chatter  members at home talking to nobody in particular, chatter.<n> (ScGreetings);
@@ -53,8 +58,8 @@ The voices are Config/blocks.xml's Voices list (two per race and sex), plus any 
 
     python -I Tools/voice_lines.py list [--new] [--family F[,F]] [--voice FOLDER] [--tsv]
         every line's key and the words it says; --new only the V2 lines; --family only those families (dialog, radio,
-        horde, smalltalk, own, morale, hello, greet, chatter, taunt, xn, ack, vc); --voice only the lines that voice has no clip
-        for yet; --tsv key<TAB>words
+        horde, smalltalk, own, morale, hello, activity, greet, chatter, taunt, xn, ack, vc); --voice only the lines that voice
+        has no clip for yet; --tsv key<TAB>words
     python -I Tools/voice_lines.py check [--keys]
         the lines (a token with no spoken part, a key used twice), ScVoiceLines.cs, then per voice: the lines not
         recorded yet, family by family, and clips no line uses (--keys also lists the keys of a voice with no folder yet).
@@ -66,7 +71,7 @@ The voices are Config/blocks.xml's Voices list (two per race and sex), plus any 
     python -I Tools/voice_lines.py sidecars [--new] [--family F[,F]] [--voice FOLDER]
         write <key>.txt (the words it says) into every voice folder that exists (--voice: that one, made if missing)
     python -I Tools/voice_lines.py gencs
-        write ScVoiceLines.cs from NEW, OWN, MORALE, HELLO, GREET_TAGS and ALIASES
+        write ScVoiceLines.cs from NEW, OWN, MORALE, HELLO, GREET_TAGS, ALIASES and ACTIVITY
 """
 import csv
 import io
@@ -765,9 +770,153 @@ GREET_TAGS = {
     "greet.enclave.4": "neutral",
 }
 
+# Round vo13 (2026-12-03): the activity lines (ScActivityVoice), what a member says during an activity that lasts. Phases:
+#   gym      start (she gets to her piece), during (now and then while she works), end (done, stopped, nothing left to learn);
+#   range    start (at her spot for the first string), good / ok / bad (after a string, by its score), reload (a firearm
+#            reloaded during a string), arrows (gathering her arrows at the target), end;
+#   latrine  start, during, end - the coming latrine cleaning (nothing says them yet).
+# (key, Localization row, words): the words are the caption and the sidecar; the row holds the same English (check says when
+# they differ). Each family activity.<activity>.<phase> is a shuffle bag: no line comes again before the others have.
+ACTIVITY_PHASES = (("gym", ("start", "during", "end")),
+                   ("range", ("start", "good", "ok", "bad", "reload", "arrows", "end")),
+                   ("latrine", ("start", "during", "end")))
+
+
+def activity_rows(activity, phase, words):
+    """Round vo13: an activity phase's lines as (key, Localization row, words), numbered from 1."""
+    return [("activity.%s.%s.%d" % (activity, phase, i + 1),
+             "scActivity%s%s_%dSaid" % (activity.capitalize(), phase.capitalize(), i + 1), w) for i, w in enumerate(words)]
+
+
+ACTIVITY = (
+    activity_rows("gym", "start", [
+        "Alright, time to put in some work.",
+        "Let's get the blood pumping.",
+        "Stretch first, then the real stuff.",
+        "Okay, body. Don't quit on me today.",
+        "Time to earn my dinner.",
+        "Let's see what I've got today.",
+        "Back at it. Slow and steady.",
+        "No excuses. Let's go.",
+    ])
+    + activity_rows("gym", "during", [
+        "Come on, just a few more.",
+        "Keep breathing. Keep moving.",
+        "This is harder than running from them.",
+        "Every rep is one less way they catch me.",
+        "Feel that burn. Means it's working.",
+        "Stronger arms, steadier swing.",
+        "Don't stop now. Don't stop now.",
+        "Sweat now, bleed less later.",
+        "My legs are going to hate me tomorrow.",
+        "Halfway there. I think.",
+    ])
+    + activity_rows("gym", "end", [
+        "Whew. That's enough for one day.",
+        "Good session. I can feel it.",
+        "Done. I need some water.",
+        "That's it. Every muscle I own is complaining.",
+        "Not bad. Not bad at all.",
+        "I'll be sore, but I'll be stronger.",
+        "Finished. Somebody save me a seat at dinner.",
+        "That's a wrap. Same time tomorrow?",
+    ])
+    + activity_rows("range", "start", [
+        "Alright, let's see if my aim's improved.",
+        "Eyes on the target. Breathe. Steady.",
+        "Time to put some holes in that target.",
+        "Every shot here is one I won't miss out there.",
+        "Let's make every shot count.",
+        "Range is clear? Good. Let's begin.",
+        "Steady hands today. Come on.",
+        "Practice now, so it's easy later.",
+    ])
+    + activity_rows("range", "good", [
+        "Now that's a tight group.",
+        "Ha! Right where I wanted them.",
+        "Look at that. I'm getting good at this.",
+        "Dead center. Well, close enough.",
+        "If that were a zombie, it'd be down.",
+        "That's what practice gets you.",
+        "Nice. Let's do that again.",
+        "Somebody write that one down.",
+    ])
+    + activity_rows("range", "ok", [
+        "Not bad. Could be tighter.",
+        "Most of them hit. I'll take it.",
+        "Decent. Still drifting a little left.",
+        "Getting there. Let's go again.",
+        "Good enough to scare them, anyway.",
+        "Okay. Not my best, not my worst.",
+    ])
+    + activity_rows("range", "bad", [
+        "Ugh. Where did those even go?",
+        "Well, the dirt behind it is in trouble.",
+        "I'm rushing it. Slow down.",
+        "That was embarrassing. Again.",
+        "Did the target move? Felt like it moved.",
+        "Okay, nobody saw that.",
+        "Breathe. Reset. Try again.",
+        "Shooting like that gets you killed out there.",
+    ])
+    + activity_rows("range", "reload", [
+        "Reloaded. Back to it.",
+        "Fresh rounds in.",
+        "Okay, loaded up again.",
+        "Full again. Let's keep going.",
+        "That's better. Where was I?",
+        "Reloaded. Steady now.",
+    ])
+    + activity_rows("range", "arrows", [
+        "Picking up my arrows.",
+        "Can't afford to waste a single one.",
+        "Where did that last one go?",
+        "Got most of them back.",
+        "Careful. These tips are sharp.",
+        "Arrows aren't free. Gather them up.",
+    ])
+    + activity_rows("range", "end", [
+        "That's all I've got. Good practice.",
+        "Done for today. My eyes need a break.",
+        "Range time's over. I feel sharper.",
+        "That's it. Time to clean up.",
+        "Finished. Next time I'm hitting every one.",
+        "Good session. They'd better watch out.",
+        "All done. Let's put this to use out there.",
+        "Okay, I'm done. Who's next?",
+    ])
+    + activity_rows("latrine", "start", [
+        "Somebody has to do it. Today it's me.",
+        "Alright. Holding my breath.",
+        "Gloves on. Let's get this over with.",
+        "Of all the jobs in the apocalypse...",
+        "Bucket, brush, and a strong stomach.",
+        "Okay. Clean latrines keep us healthy.",
+    ])
+    + activity_rows("latrine", "during", [
+        "Oh, that's foul.",
+        "Who did this? Who?",
+        "Breathe through the mouth. Through the mouth.",
+        "I survived the dead for this?",
+        "Scrub, rinse, try not to gag.",
+        "Somebody owes me big for this.",
+        "We need a sign about this. Seriously.",
+        "Sickness starts in places like this. Keep going.",
+    ])
+    + activity_rows("latrine", "end", [
+        "Done. I need to wash my hands. Twice.",
+        "There. Clean enough to eat off. Don't.",
+        "Finished. Nobody make a mess for a while.",
+        "That's done. I'm burning these gloves.",
+        "All clean. You're welcome, everyone.",
+        "Done. At least nobody gets sick from it now.",
+    ])
+)
+
 NEW = [("greet", GREET), ("chatter", CHATTER), ("taunt", TAUNT), ("xn", XN), ("ack", ACK), ("vc", VC)]
-FAMILIES = ["dialog", "radio", "horde", "smalltalk", "own", "morale", "hello"] + [f for f, _ in NEW]   # round vo10: morale; vo11: hello
-NOT_V2 = ("dialog", "radio", "horde", "smalltalk", "own", "morale", "hello")   # the families --new and cost's "new (V2)" leave out
+# round vo10: morale; vo11: hello; vo13: activity
+FAMILIES = ["dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity"] + [f for f, _ in NEW]
+NOT_V2 = ("dialog", "radio", "horde", "smalltalk", "own", "morale", "hello", "activity")   # left out of --new and cost's "new (V2)"
 
 
 # ------------------------------------------------------------------------------------------------------- the lines ----
@@ -942,6 +1091,35 @@ def hello_lines(problems):
     return out
 
 
+def activity_lines(problems):
+    """Round vo13: key -> the words said, for every activity line (ACTIVITY). A key outside activity.<activity>.<phase>.<n> (the
+    activities and phases of ACTIVITY_PHASES), a key used twice, a token, or a Localization row missing or with other words than
+    the table's goes to problems."""
+    words = english()
+    phases = dict(ACTIVITY_PHASES)
+    out = {}
+    for k, row, said in ACTIVITY:
+        m = re.match(r"^activity\.([a-z]+)\.([a-z]+)\.\d+$", k)
+        if not m or m.group(1) not in phases or m.group(2) not in phases[m.group(1)]:
+            problems.append("%s is not activity.<activity>.<phase>.<n> of ACTIVITY_PHASES" % k)
+        elif k in out:
+            problems.append("%s is two lines" % k)
+        elif "{" in said:
+            problems.append("%s has a token: %s" % (k, said))
+        else:
+            out[k] = said
+        loc = words.get(row)
+        if loc is None:
+            problems.append("no Localization row %s for the activity line %s" % (row, k))
+        elif loc != said:
+            problems.append("%s's words differ from its Localization row %s: \"%s\" / \"%s\"" % (k, row, said, loc))
+    for act, ps in ACTIVITY_PHASES:
+        for ph in ps:
+            if not any(k.startswith("activity.%s.%s." % (act, ph)) for k, _, _ in ACTIVITY):
+                problems.append("the activity phase %s.%s has no line" % (act, ph))
+    return out
+
+
 def new_lines(problems):
     """key -> (family, words) for every V2 line, in family order. A key used twice, or with a token, goes to problems."""
     out = {}
@@ -960,7 +1138,8 @@ def new_lines(problems):
 
 def every_line(problems):
     """key -> (family, words): the dialog lines, the radio lines (R2), the horde warnings (vo4), the small talk (U3), SC's
-    own lines (m1w), the low-morale lines (vo10), the greetings and openers (vo11), then the V2 lines."""
+    own lines (m1w), the low-morale lines (vo10), the greetings and openers (vo11), the activity lines (vo13), then the V2
+    lines."""
     out = {k: ("dialog", v) for k, v in lines(problems).items()}
     for k, v in radio_lines(problems).items():
         if k in out:
@@ -992,6 +1171,11 @@ def every_line(problems):
             problems.append("%s is both a hello line and another line" % k)
         else:
             out[k] = ("hello", v)
+    for k, v in activity_lines(problems).items():   # round vo13
+        if k in out:
+            problems.append("%s is both an activity line and another line" % k)
+        else:
+            out[k] = ("activity", v)
     for k, v in new_lines(problems).items():
         if k in out:
             problems.append("%s is both a dialog line and a V2 line" % k)
@@ -1063,7 +1247,8 @@ def cs_table():
     """ScVoiceLines.cs as gencs writes it."""
     o = []
     o.append("// <auto-generated>")
-    o.append("// Written by Tools/voice_lines.py gencs from its V2 families, OWN, MORALE, HELLO, GREET_TAGS and ALIASES. Edit the lines there and run it again;")
+    o.append("// Written by Tools/voice_lines.py gencs from its V2 families, OWN, MORALE, HELLO, GREET_TAGS, ALIASES and ACTIVITY.")
+    o.append("// Edit the lines there and run it again;")
     o.append("// \"python -I Tools/voice_lines.py check\" says when this file is stale.")
     o.append("// </auto-generated>")
     o.append("namespace SurvivorCommunity")
@@ -1129,6 +1314,18 @@ def cs_table():
     o.append("        {")
     for k in sorted(ALIASES):
         o.append("            %s, %s," % (cs_string(k), cs_string(ALIASES[k])))
+    o.append("        };")
+    o.append("")
+    # round vo13: the activity lines
+    o.append("        /// <summary>")
+    o.append("        /// Round vo13: the activity lines (ScActivityVoice), as key, Localization row, English, ... - the families")
+    o.append("        /// activity.&lt;gym|range|latrine&gt;.&lt;phase&gt;. ScBarks captions them from the row (each machine in its own")
+    o.append("        /// language), the English when the row is missing.")
+    o.append("        /// </summary>")
+    o.append("        public static readonly string[] Activity =")
+    o.append("        {")
+    for k, row, said in ACTIVITY:
+        o.append("            %s, %s, %s," % (cs_string(k), cs_string(row), cs_string(said)))
     o.append("        };")
     o.append("")
     o.append("        public static readonly string[] Lines =")
@@ -1350,8 +1547,9 @@ def main():
     elif cmd == "gencs":
         with io.open(CS_TABLE, "w", encoding="utf-8", newline="\n") as f:
             f.write(cs_table())
-        print("ScVoiceLines.cs: %d V2 lines in %d families, %d own lines, %d morale lines, %d hello lines, %d greet tags, %d aliases"
-              % (sum(len(r) for _, r in NEW), len(NEW), len(OWN), len(MORALE), len(HELLO), len(GREET_TAGS), len(ALIASES)))
+        print("ScVoiceLines.cs: %d V2 lines in %d families, %d own lines, %d morale lines, %d hello lines, %d greet tags, %d aliases, "
+              "%d activity lines" % (sum(len(r) for _, r in NEW), len(NEW), len(OWN), len(MORALE), len(HELLO), len(GREET_TAGS),
+                                     len(ALIASES), len(ACTIVITY)))
         for p in problems:
             print("PROBLEM " + p)
     else:

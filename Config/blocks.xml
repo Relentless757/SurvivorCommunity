@@ -1733,6 +1733,22 @@
 			<property name="OpenerQuietSeconds" value="120" />
 			<property name="ScGreetVisitors" value="true" />
 			<property name="ScGreetColdFollowers" value="true" />
+			<!-- Round VO13, the activity lines. A member speaks during an activity that lasts: at the gym (as she starts at her
+			     piece, now and then while she trains, as the session ends), at the range on an assigned session (as she starts,
+			     after a string by its score, after a reload, gathering her arrows, as it ends), and later while cleaning the
+			     latrines. Each line in her own recorded voice, only where her voices have it (none recorded: she says nothing),
+			     heard by everyone in earshot and captioned as her other lines; never while the game is paused, in a fight, with
+			     an enemy near or during a base attack, and only with a player of her community within ScChatterRange.
+			     ActivityVoice: false - none of them.
+			     ActivityVoiceGapSeconds: her "now and then" lines (during, a string's score, a reload, the arrows) at least this
+			     many seconds apart (game time; 20 to 3600); her start and end lines need only 8 seconds since her last one. A
+			     reload line (round VO13 review) needs this long since any line of hers and never holds back the next score line.
+			     ActivityVoiceChance: the chance of a "now and then" line when one is due (0 to 1; the start and end always try;
+			     a reload line half of it).
+			     With the defaults a 15-minute gym session hears about four lines. "sc voice activity" shows the state. -->
+			<property name="ActivityVoice" value="true" />
+			<property name="ActivityVoiceGapSeconds" value="150" />
+			<property name="ActivityVoiceChance" value="0.5" />
 			<!-- Round U3, the community's social life (the user's decision D11). Two free residents standing within
 			     SmallTalkRange meters of each other now and then exchange a line and an answer: they turn to each other,
 			     gesture, and each line plays in the speaker's own recorded voice, or shows as a caption until that line is
@@ -1787,9 +1803,10 @@
 			<!-- V2, raider taunts. RaiderTaunts: raiders call out when they spot you, go to look at a noise, lose you, are hit
 			     (RaiderTauntHitChance), kill you, die, and once when badly hurt (under RaiderTauntRetreatHealth of their
 			     health), and now and then mutter when nobody is about (every RaiderTauntIdleSeconds or so, one of them) -
-			     only lines with a recording, only within RaiderTauntRange metres of you. One raider at most every
-			     RaiderTauntCooldown seconds, any two taunts RaiderTauntGlobalCooldown seconds apart (a death passes both, a
-			     kill or the retreat their own), so a band doesn't all shout at once. "sc voice taunt <event>" makes the
+			     only lines with a recording, only within RaiderTauntRange meters of you (round VO13 review: and never beyond
+			     three quarters of the taunt's range, where the voice fades out - 30 m with the defaults). One raider at most
+			     every RaiderTauntCooldown seconds, any two taunts RaiderTauntGlobalCooldown seconds apart (a death passes both,
+			     a kill or the retreat their own), so a band doesn't all shout at once. "sc voice taunt <event>" makes the
 			     nearest raider taunt now. -->
 			<property name="RaiderTaunts" value="true" />
 			<property name="RaiderTauntCooldown" value="15" />
@@ -1802,17 +1819,18 @@
 			     machine, whether SC plays it itself or through Voice Control's player (lip sync); the radio stays a radio.
 			     VoiceMinDistance: full volume within this many meters of the speaker (0.5 to 15), then quieter with distance.
 			     VoiceMaxDistance: silent from this many meters (40 to 200); in multiplayer the server sends a line to the
-			     players this close, and a caption shows only this close. A raider's taunt is shouted: TauntMinDistance, full
-			     volume within this many meters (1 to 40), and TauntMaxDistance, silent from this many (20 to 300), so you can
-			     tell where a raider is from farther off (about 25% of full volume at 40 m, 17% at 60 m); whether a raider
-			     taunts at all is still RaiderTauntRange. VoiceGameMixer:
+			     players this close, and a caption shows only this close. Round vo13: a raider's taunt carries exactly as a
+			     survivor's voice does - TauntMinDistance and TauntMaxDistance 0 use VoiceMinDistance and VoiceMaxDistance. To
+			     have taunts carry farther, set TauntMinDistance (full volume within this many meters, 1 to 40) and
+			     TauntMaxDistance (silent from this many, 20 to 300); round vo12 shipped 10 and 80, which kept a raider 20 m
+			     off at half volume. Whether a raider taunts at all is still RaiderTauntRange. VoiceGameMixer:
 			     SC's voices go through the game's voice mixer (the traders' voices), so being underwater, stunned or
 			     deafened muffles them too; false if that ever silences them. "sc voice where" makes the nearest survivor or
 			     raider say a line now and says where it comes from. -->
 			<property name="VoiceMinDistance" value="3" />
 			<property name="VoiceMaxDistance" value="40" />
-			<property name="TauntMinDistance" value="10" />
-			<property name="TauntMaxDistance" value="80" />
+			<property name="TauntMinDistance" value="0" />
+			<property name="TauntMaxDistance" value="0" />
 			<property name="VoiceGameMixer" value="true" />
 			<!-- V2. VoiceBarkSubtitles: the words of SC's greetings, chatter and taunts show in Voice Control's subtitle bar
 			     (where Voice Control shows that NPC's text). VoiceBarkDebug: a test aid - a greeting, chatter line or taunt

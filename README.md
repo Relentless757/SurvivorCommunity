@@ -836,7 +836,7 @@ resident at home; pick one who is training (on either row) to stop her.
   refused with "They're training - stop them with Assign on the Gym or Range row first." She trains by day and by night
   (she goes to bed once it is over), and small talk, the campfire, target practice, the infirmary's beds and
   investigations leave her be. A fight, an enemy near or a base attack pauses her session; she defends herself and goes
-  back to it after.
+  back to it after. She talks now and then while she trains, once her voice has those lines (section 16, Activity lines).
 - **It ends** when it is done, when you stop her, when she is hurt, sick, down or away from home, when her piece or the
   range stops counting, when her gun or its ammo changes, when she can't get to her piece at all, or when she has nothing
   left to learn there; she is paid for what she did. A gym session not over within twice its length ends too. If she dies or
@@ -2433,11 +2433,22 @@ When you talk to a survivor, **their line shows in a panel above your responses*
   a magazine, the
   refusals about the work kit, field jobs, trading and a full party, a mining runner's radio lines, an enclave's request
   announcements and siege calls on the radio, 0-XNPCCore 3.4.06's newer lines (thanks for a gift, going down, crafting,
-  ammo and books) and the role and emote replies.
+  ammo and books) and the role and emote replies. The **activity lines** (below) are the exception: they are written but
+  not recorded yet, and until a voice has them, members in that voice say nothing at the gym or the range.
 - Voices play through Voice Control's player with **lip sync** when Voice Control is set up on that NPC.
 - **Voices come from where the speaker is:** full volume up close, quieter with distance and from their direction, and
-  silent beyond 40 m; a raider's taunt carries to 80 m, so you can tell where a raider is (`VoiceMinDistance`,
-  `VoiceMaxDistance`, `TauntMinDistance`, `TauntMaxDistance`, section 20). The radio is the exception: it sounds the same wherever you turn.
+  silent beyond 40 m. A raider's taunt carries the same way as a survivor's voice, so you hear which way a raider is and
+  roughly how far (`VoiceMinDistance`, `VoiceMaxDistance`; `TauntMinDistance` and `TauntMaxDistance` can still make taunts
+  carry farther, section 20). In multiplayer every player hears it from where the speaker stands. The radio is the
+  exception: it sounds the same wherever you turn.
+- **Pausing the game pauses the voices:** in single player (or hosting with nobody connected), the pause menu stops SC's
+  voices like the game's own sounds. A line that was playing goes on where it stopped when you resume, and no new line (a
+  greeting, chatter, small talk, a taunt, the radio, an activity line) starts while the game is paused. An answer to
+  something you asked a survivor through Voice Control that arrives while paused is kept and spoken, in order, when you
+  resume; Voice Control's other lines, on anyone, are skipped while paused. A line SC handed to Voice Control's player
+  stops instead of pausing. The radio's next line, a horde warning said in person and a small-talk answer wait for the
+  resume, and the gaps between greetings and chatter don't run down while paused. A multiplayer game with a player
+  connected never pauses.
 
 ### Greetings, chatter and taunts
 
@@ -2449,6 +2460,17 @@ When you talk to a survivor, **their line shows in a panel above your responses*
 - **Small talk:** residents and enclave people talk with each other where you can overhear them (section 4), in their
   own voices.
 - **Chatter:** every minute and a half or so, a resident at home near you says something to nobody in particular.
+- **Activity lines:** a member assigned to the gym or the range talks while she trains, in her own voice, heard by
+  everyone near (section 4, Training on assignment). At the gym: as she starts at her piece ("Alright, time to put in
+  some work."), now and then while she trains, and as the session ends. At the range: as she starts, after a string by
+  how it went ("Now that's a tight group." or "Okay, nobody saw that."), now and then after a reload, while she gathers
+  her arrows, and as the session ends. The end line comes when it is done, when you stop her, or when she has nothing left
+  to learn, not when she is hurt or the range is gone. Not every moment gets a line: at most one now-and-then line every
+  two and a half minutes per member, at even odds (a 15-minute gym session with you nearby: about four lines); a reload
+  line is rarer (half the odds) and never takes the place of the line after the string. Never in a fight,
+  with an enemy near, during a base attack, while the game is paused, or over someone else's line, and only within 15 m
+  of a player of her community. Lines for cleaning the latrines are ready for when that becomes a job. These lines are
+  not recorded yet (above). `ActivityVoice` (section 20) turns them off.
 - **When morale is low, members say so.** A member whose mood is Uneasy or Breaking (the community window's words) now
   and then grumbles in place of her chatter line ("Every day feels longer than the one before."), with no more lines than
   before. Talk to one and she may open with it instead of "Hello friend, how can I help you?": about one talk in three at
@@ -2495,7 +2517,8 @@ When you talk to a survivor, **their line shows in a panel above your responses*
   me." when your party has no room are spoken too, not only shown, when she is within 30 m of you and
   awake, not down and not already speaking. A spoken "follow me" with no room in the party gets the same answer.
 - **Raider taunts:** raiders call out when they spot you, hunt you, lose you, are hit, kill you, die, or fall back. One
-  raider at most every 15 seconds, so a band does not all shout at once.
+  raider at most every 15 seconds, so a band does not all shout at once. Only with a player within 30 m: three quarters of
+  the taunt's range, where the voice starts to fade out (`RaiderTauntRange`, 40, can only lower it).
 - **Runners on the radio** speak through a radio filter (section 8).
 
 ### Voice Control during a talk
@@ -3022,10 +3045,12 @@ These are the ones you are most likely to change. The file has many more.
 | `OpenerQuietSeconds` | 120 | A new talk with the same survivor within this many seconds of their last opener shows that line again without saying it; 0: off |
 | `ScGreetVisitors` | true | On a server with several communities, another community's members greet an outsider with a visitor's line; false: they say nothing |
 | `ScGreetColdFollowers` | true | Your member following you does not greet you at Breaking, as at home; hires and enlisted allies still do |
+| `ActivityVoice` | true | Members talk at the gym and the range (section 16, Activity lines); false: they train in silence |
+| `ActivityVoiceGapSeconds` / `ActivityVoiceChance` | 150 / 0.5 | A member's now-and-then activity lines (while she trains, after a string, a reload, her arrows) at least this many seconds apart (20 to 3600), each with this chance when due (a reload line half of it, and never in place of the score line); her start and end lines always try |
 | `ScGreetOnePerGroup` / `ScGreetGroupRange` | true / 30 | One stranger greets you for the group around them (within this many meters) |
 | `RaiderTaunts` | true | Raider taunts |
 | `VoiceMinDistance` / `VoiceMaxDistance` | 3 / 40 | Voice lines come from where the speaker is: full volume within the first (meters), then quieter with distance, silent from the second (in multiplayer, also how far a line is sent) |
-| `TauntMinDistance` / `TauntMaxDistance` | 10 / 80 | A raider's taunt is shouted: full volume within the first (meters), silent from the second, so you can tell where a raider is from farther off |
+| `TauntMinDistance` / `TauntMaxDistance` | 0 / 0 | 0: a raider's taunt carries as any voice (`VoiceMinDistance` / `VoiceMaxDistance`), so you hear where a raider is; set them (1 to 40 / 20 to 300 meters) to make taunts carry farther |
 | `VoiceGameMixer` | true | Voice lines go through the game's voice mixer, so being underwater, stunned or deafened muffles them as it does the traders' voices |
 | `ScGreetingsOwnAll` | true | SC greets all of its people itself where it has their greeting recorded, and keeps stand-ins, members out of sight on a posting or a run, and anyone hostile to you silent; false: Voice Control greets the ones SC has no greeting for (a runner, a stand-in, someone hostile to you) |
 | `VoiceWheelAcks` | true | The order wheel's slot names become the order's spoken reply (not for an order Voice Control did not carry out); false: survivors say the slot's name, as before |
@@ -3128,6 +3153,8 @@ start or join a community.
   party change); `sc community owner <id> <player>` hands a community over; `sc community disband <id> confirm` disbands
   one.
 - **Followers:** each player leads their own, up to `MaxFollowers` (2) each.
+- **Voices:** every player hears SC's lines from where the speaker stands, raiders' taunts and the members' activity lines
+  included (section 16). A multiplayer game with a player connected never pauses, so neither do the voices.
 - **Influence** is each player's own with each community (or one shared balance with `InfluenceShared`), and your game
   only ever gets your own (section 5).
 - Every player of the community gives orders, changes members' gear and uses the packing station, the radio and linked
@@ -3143,6 +3170,10 @@ There is always one community, whatever the mode. **Players** shows only you and
 ## 22. Known limitations
 
 - **Game 3.4 only.** This build does not run on 3.2 or 3.3.
+- **Pausing and Voice Control:** a line SC handed to Voice Control's player (with lip sync) stops when you pause the game
+  instead of going on after it, since only Voice Control can pause its own player. Speech of Voice Control's own that had
+  already started when you paused (its replies, its text-to-speech) is out of SC's reach and may go on. Of Voice Control's
+  lines that would start while paused, only answers to you are kept for the resume; the rest are skipped.
 - **Do not remove the mod from a save that used it.** Loading that save without SC can damage the chunks its blocks are in.
 - **Going back to an older build** drops the newer life skills (Construction to Entertainment): those members are left with
   none.

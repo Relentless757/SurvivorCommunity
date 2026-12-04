@@ -571,6 +571,7 @@ namespace SurvivorCommunity
             // dedicated server: a horde warning or a forced line queued there waits unplayed). Round MP4: the remote players got
             // their copy from the server (OnRemote) and play it on their own machine
             if (player == null && ScCommunity.LocalPlayer == null) return;
+            if (ScVoicePause.Now) return;                              // round vo13: the queue waits while the game is paused
             float now = Time.unscaledTime;
             if (queue.Count == 0 || now < busyUntil || now < holdUntil) return;   // m1v fix 3: a parting line in person holds it too
             Line line = Next();                                        // round m1v: the highest priority first
@@ -607,6 +608,14 @@ namespace SurvivorCommunity
                 try
                 {
                     if (my != token) return;
+                    if (ScVoicePause.Now)
+                    {
+                        // round vo13: loaded while the game is paused - the line waits at the head of the queue for the resume
+                        queue.Insert(0, line);
+                        busyUntil = 0f;
+                        ScVoicePause.NoteRefused("a radio line (held for the resume)");
+                        return;
+                    }
                     EntityPlayerLocal p = ScCommunity.LocalPlayer;
                     if (line.Caption) Caption(p, line);                // vo4: a horde warning's caption is the moment's own text
                     if (clip == null || GameManager.Instance == null)
@@ -682,6 +691,15 @@ namespace SurvivorCommunity
                 },
                 () =>
                 {
+                    if (my == token && !begun && ScVoicePause.Now)
+                    {
+                        // round VO13 review: the game paused while its clip loaded (PlayBark refused it) - the line waits at the
+                        // head of the queue for the resume, as a radio line does
+                        queue.Insert(0, line);
+                        busyUntil = 0f;
+                        ScVoicePause.NoteRefused("a line in person (held for the resume)");
+                        return;
+                    }
                     // the clip did not load or the body went meanwhile: the queue goes on (a line that played set its own wait)
                     if (my == token && !begun) busyUntil = Time.unscaledTime + 0.3f;
                 });
@@ -758,16 +776,38 @@ namespace SurvivorCommunity
                 yield return new WaitForSecondsRealtime(0.14f);
                 if (my != token || s == null) yield break;
             }
+            // round vo13: the game paused since the line was picked - the voice starts once it resumes
+            while (my == token && ScVoicePause.Now) yield return null;
+            if (my != token || s == null) yield break;
             s.clip = voice;
             s.Play();
             ScClipCache.MarkPlaying(voice);
-            // until the source is done with it (a paused game holds it), but never longer than its length and half a minute
+            // until the source is done with it, but never longer than its length and half a minute. Round vo13: the paused game
+            // holds it (ScVoicePause pauses the source: not playing, but held) and the guard waits the pause out
             float guard = Time.unscaledTime + voice.length + 30f;
             yield return null;
-            while (my == token && s != null && s.isPlaying && (object)s.clip == (object)voice && Time.unscaledTime < guard) yield return null;
+            while (my == token && s != null && (s.isPlaying || ScVoicePause.Holds(s)) && (object)s.clip == (object)voice && Time.unscaledTime < guard)
+            {
+                if (ScVoicePause.Now) guard += Time.unscaledDeltaTime;
+                yield return null;
+            }
             if (my != token || s == null) yield break;
             if (effect) s.PlayOneShot(SquelchOut(), 0.45f);
             busyUntil = Time.unscaledTime + (effect ? 0.6f : 0.3f);
+        }
+
+        /// <summary>Round vo13: the radio's source while it plays (ScVoicePause pauses it with the game), else null.</summary>
+        internal static AudioSource PlayingSource()
+        {
+            return source != null && source.isPlaying ? source : null;
+        }
+
+        /// <summary>Round vo13: the game resumed after seconds paused (from pausedAt): the waits still ahead move on.</summary>
+        internal static void ShiftForPause(float pausedAt, float seconds)
+        {
+            if (seconds <= 0f) return;
+            if (busyUntil > pausedAt) busyUntil += seconds;
+            if (holdUntil > pausedAt) holdUntil += seconds;
         }
 
         /// <summary>

@@ -1389,6 +1389,8 @@ namespace SurvivorCommunity
             if (held == null || held.IsEmpty() || held.type != b.GunType) return;
             int meta = held.Meta;
             if (b.LastMeta >= 0 && meta < b.LastMeta) b.Shots += b.LastMeta - meta;
+            // round vo13: a firearm reloaded during an assigned string (a bow's every arrow is a reload: not that)
+            else if (b.LastMeta >= 0 && meta > b.LastMeta && b.Assigned && !IsBowBout(b)) ScActivityVoice.Mark(b.MemberId, ScActivityVoice.Reload);
             b.LastMeta = meta;
         }
 
@@ -1549,6 +1551,9 @@ namespace SurvivorCommunity
                 string clip;
                 float secs;
                 bool played = ScTraining.PlayEmote(self, b.Hits, b.Shots, rnd.NextDouble(), out clip, out secs);
+                // round vo13: her line on it, by the same band as the emote
+                if (b.Assigned)
+                    ScActivityVoice.Mark(b.MemberId, ScActivityVoice.BandPhase(ScTraining.Band(ScTraining.Score(b.Hits, b.Shots), ScConfig.RangeScoreGood, ScConfig.RangeScoreOk)));
                 b.EmoteAt = now;
                 b.EmoteUntil = now + (played ? Mathf.Min(Mathf.Max(0f, secs), ScTraining.EmoteHoldSeconds) + 0.5f : 0f);
                 return;
@@ -1678,6 +1683,8 @@ namespace SurvivorCommunity
             if (b.CollectUntil >= 0f) return now < b.CollectUntil;
             int got = Collect(self, b);
             b.Collected += got;
+            // round vo13: her line as she gathers them
+            if (got > 0 && b.Assigned) ScActivityVoice.Mark(b.MemberId, ScActivityVoice.Arrows);
             float secs = 0f;
             string why;
             bool played = got > 0 && ScTraining.PlayClipFor(self, GatherClips[rnd.Next(GatherClips.Length)], GatherSeconds, out secs, out why);

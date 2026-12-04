@@ -3045,6 +3045,103 @@ scGreetEnclave_5Said,UI,Tooltip,,,,There's our friend. Come on in.
 scGreetEnclave_6Said,UI,Tooltip,,,,"Hey, friend. Stay as long as you like."
 scGreetEnclave_7Said,UI,Tooltip,,,,Our people still talk about what you did.
 scGreetEnclave_8Said,UI,Tooltip,,,,We're keeping an eye on you.
+# round vo13 - the activity voice lines: a member at the gym, the range, the latrines (the captions; the recordings say the same)
+scActivityGymStart_1Said,UI,Tooltip,,,,"Alright, time to put in some work."
+scActivityGymStart_2Said,UI,Tooltip,,,,Let's get the blood pumping.
+scActivityGymStart_3Said,UI,Tooltip,,,,"Stretch first, then the real stuff."
+scActivityGymStart_4Said,UI,Tooltip,,,,"Okay, body. Don't quit on me today."
+scActivityGymStart_5Said,UI,Tooltip,,,,Time to earn my dinner.
+scActivityGymStart_6Said,UI,Tooltip,,,,Let's see what I've got today.
+scActivityGymStart_7Said,UI,Tooltip,,,,Back at it. Slow and steady.
+scActivityGymStart_8Said,UI,Tooltip,,,,No excuses. Let's go.
+scActivityGymDuring_1Said,UI,Tooltip,,,,"Come on, just a few more."
+scActivityGymDuring_2Said,UI,Tooltip,,,,Keep breathing. Keep moving.
+scActivityGymDuring_3Said,UI,Tooltip,,,,This is harder than running from them.
+scActivityGymDuring_4Said,UI,Tooltip,,,,Every rep is one less way they catch me.
+scActivityGymDuring_5Said,UI,Tooltip,,,,Feel that burn. Means it's working.
+scActivityGymDuring_6Said,UI,Tooltip,,,,"Stronger arms, steadier swing."
+scActivityGymDuring_7Said,UI,Tooltip,,,,Don't stop now. Don't stop now.
+scActivityGymDuring_8Said,UI,Tooltip,,,,"Sweat now, bleed less later."
+scActivityGymDuring_9Said,UI,Tooltip,,,,My legs are going to hate me tomorrow.
+scActivityGymDuring_10Said,UI,Tooltip,,,,Halfway there. I think.
+scActivityGymEnd_1Said,UI,Tooltip,,,,Whew. That's enough for one day.
+scActivityGymEnd_2Said,UI,Tooltip,,,,Good session. I can feel it.
+scActivityGymEnd_3Said,UI,Tooltip,,,,Done. I need some water.
+scActivityGymEnd_4Said,UI,Tooltip,,,,That's it. Every muscle I own is complaining.
+scActivityGymEnd_5Said,UI,Tooltip,,,,Not bad. Not bad at all.
+scActivityGymEnd_6Said,UI,Tooltip,,,,"I'll be sore, but I'll be stronger."
+scActivityGymEnd_7Said,UI,Tooltip,,,,Finished. Somebody save me a seat at dinner.
+scActivityGymEnd_8Said,UI,Tooltip,,,,That's a wrap. Same time tomorrow?
+scActivityRangeStart_1Said,UI,Tooltip,,,,"Alright, let's see if my aim's improved."
+scActivityRangeStart_2Said,UI,Tooltip,,,,Eyes on the target. Breathe. Steady.
+scActivityRangeStart_3Said,UI,Tooltip,,,,Time to put some holes in that target.
+scActivityRangeStart_4Said,UI,Tooltip,,,,Every shot here is one I won't miss out there.
+scActivityRangeStart_5Said,UI,Tooltip,,,,Let's make every shot count.
+scActivityRangeStart_6Said,UI,Tooltip,,,,Range is clear? Good. Let's begin.
+scActivityRangeStart_7Said,UI,Tooltip,,,,Steady hands today. Come on.
+scActivityRangeStart_8Said,UI,Tooltip,,,,"Practice now, so it's easy later."
+scActivityRangeGood_1Said,UI,Tooltip,,,,Now that's a tight group.
+scActivityRangeGood_2Said,UI,Tooltip,,,,Ha! Right where I wanted them.
+scActivityRangeGood_3Said,UI,Tooltip,,,,Look at that. I'm getting good at this.
+scActivityRangeGood_4Said,UI,Tooltip,,,,"Dead center. Well, close enough."
+scActivityRangeGood_5Said,UI,Tooltip,,,,"If that were a zombie, it'd be down."
+scActivityRangeGood_6Said,UI,Tooltip,,,,That's what practice gets you.
+scActivityRangeGood_7Said,UI,Tooltip,,,,Nice. Let's do that again.
+scActivityRangeGood_8Said,UI,Tooltip,,,,Somebody write that one down.
+scActivityRangeOk_1Said,UI,Tooltip,,,,Not bad. Could be tighter.
+scActivityRangeOk_2Said,UI,Tooltip,,,,Most of them hit. I'll take it.
+scActivityRangeOk_3Said,UI,Tooltip,,,,Decent. Still drifting a little left.
+scActivityRangeOk_4Said,UI,Tooltip,,,,Getting there. Let's go again.
+scActivityRangeOk_5Said,UI,Tooltip,,,,"Good enough to scare them, anyway."
+scActivityRangeOk_6Said,UI,Tooltip,,,,"Okay. Not my best, not my worst."
+scActivityRangeBad_1Said,UI,Tooltip,,,,Ugh. Where did those even go?
+scActivityRangeBad_2Said,UI,Tooltip,,,,"Well, the dirt behind it is in trouble."
+scActivityRangeBad_3Said,UI,Tooltip,,,,I'm rushing it. Slow down.
+scActivityRangeBad_4Said,UI,Tooltip,,,,That was embarrassing. Again.
+scActivityRangeBad_5Said,UI,Tooltip,,,,Did the target move? Felt like it moved.
+scActivityRangeBad_6Said,UI,Tooltip,,,,"Okay, nobody saw that."
+scActivityRangeBad_7Said,UI,Tooltip,,,,Breathe. Reset. Try again.
+scActivityRangeBad_8Said,UI,Tooltip,,,,Shooting like that gets you killed out there.
+scActivityRangeReload_1Said,UI,Tooltip,,,,Reloaded. Back to it.
+scActivityRangeReload_2Said,UI,Tooltip,,,,Fresh rounds in.
+scActivityRangeReload_3Said,UI,Tooltip,,,,"Okay, loaded up again."
+scActivityRangeReload_4Said,UI,Tooltip,,,,Full again. Let's keep going.
+scActivityRangeReload_5Said,UI,Tooltip,,,,That's better. Where was I?
+scActivityRangeReload_6Said,UI,Tooltip,,,,Reloaded. Steady now.
+scActivityRangeArrows_1Said,UI,Tooltip,,,,Picking up my arrows.
+scActivityRangeArrows_2Said,UI,Tooltip,,,,Can't afford to waste a single one.
+scActivityRangeArrows_3Said,UI,Tooltip,,,,Where did that last one go?
+scActivityRangeArrows_4Said,UI,Tooltip,,,,Got most of them back.
+scActivityRangeArrows_5Said,UI,Tooltip,,,,Careful. These tips are sharp.
+scActivityRangeArrows_6Said,UI,Tooltip,,,,Arrows aren't free. Gather them up.
+scActivityRangeEnd_1Said,UI,Tooltip,,,,That's all I've got. Good practice.
+scActivityRangeEnd_2Said,UI,Tooltip,,,,Done for today. My eyes need a break.
+scActivityRangeEnd_3Said,UI,Tooltip,,,,Range time's over. I feel sharper.
+scActivityRangeEnd_4Said,UI,Tooltip,,,,That's it. Time to clean up.
+scActivityRangeEnd_5Said,UI,Tooltip,,,,Finished. Next time I'm hitting every one.
+scActivityRangeEnd_6Said,UI,Tooltip,,,,Good session. They'd better watch out.
+scActivityRangeEnd_7Said,UI,Tooltip,,,,All done. Let's put this to use out there.
+scActivityRangeEnd_8Said,UI,Tooltip,,,,"Okay, I'm done. Who's next?"
+scActivityLatrineStart_1Said,UI,Tooltip,,,,Somebody has to do it. Today it's me.
+scActivityLatrineStart_2Said,UI,Tooltip,,,,Alright. Holding my breath.
+scActivityLatrineStart_3Said,UI,Tooltip,,,,Gloves on. Let's get this over with.
+scActivityLatrineStart_4Said,UI,Tooltip,,,,Of all the jobs in the apocalypse...
+scActivityLatrineStart_5Said,UI,Tooltip,,,,"Bucket, brush, and a strong stomach."
+scActivityLatrineStart_6Said,UI,Tooltip,,,,Okay. Clean latrines keep us healthy.
+scActivityLatrineDuring_1Said,UI,Tooltip,,,,"Oh, that's foul."
+scActivityLatrineDuring_2Said,UI,Tooltip,,,,Who did this? Who?
+scActivityLatrineDuring_3Said,UI,Tooltip,,,,Breathe through the mouth. Through the mouth.
+scActivityLatrineDuring_4Said,UI,Tooltip,,,,I survived the dead for this?
+scActivityLatrineDuring_5Said,UI,Tooltip,,,,"Scrub, rinse, try not to gag."
+scActivityLatrineDuring_6Said,UI,Tooltip,,,,Somebody owes me big for this.
+scActivityLatrineDuring_7Said,UI,Tooltip,,,,We need a sign about this. Seriously.
+scActivityLatrineDuring_8Said,UI,Tooltip,,,,Sickness starts in places like this. Keep going.
+scActivityLatrineEnd_1Said,UI,Tooltip,,,,Done. I need to wash my hands. Twice.
+scActivityLatrineEnd_2Said,UI,Tooltip,,,,There. Clean enough to eat off. Don't.
+scActivityLatrineEnd_3Said,UI,Tooltip,,,,Finished. Nobody make a mess for a while.
+scActivityLatrineEnd_4Said,UI,Tooltip,,,,That's done. I'm burning these gloves.
+scActivityLatrineEnd_5Said,UI,Tooltip,,,,"All clean. You're welcome, everyone."
+scActivityLatrineEnd_6Said,UI,Tooltip,,,,Done. At least nobody gets sick from it now.
 # round LG1 - recreation: the video game console and game night and the pool tournament and cards and board games and card night (the Recreation row)
 scGameConsole,Block,Block,,,,Video Game Console
 scGameConsoleDesc,Block,Block,,,,"A games console and its gamepad, cleaned up and working again. Set it on a table next to a TV in your community's lounge: while the TV has power and is switched on, the Recreation row of the Facilities tab can start a game night once a day."

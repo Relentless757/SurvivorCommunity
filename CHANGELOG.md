@@ -1,5 +1,27 @@
 # Unreleased
 
+- **Pausing the game pauses the voices:** in single player (or hosting with nobody connected), opening the pause menu no
+  longer leaves survivors talking. A line that was playing pauses with the game's own sounds and goes on where it stopped
+  when you resume, and no new line (a greeting, chatter, small talk, a raider's taunt, the radio) starts while the game
+  is paused. An answer to something you asked through Voice Control that arrives while paused is kept and spoken when
+  you resume; Voice Control's other lines (on anyone) are skipped while paused. A line SC handed to Voice Control's player
+  stops instead of pausing. The radio's next line, a horde warning in person and a small-talk answer wait for the resume,
+  and greeting and chatter gaps don't run down while paused.
+- **Raiders are heard from where they stand:** a raider's taunt now carries like a survivor's voice - full volume only up
+  close, quieter with distance and from the raider's direction, silent beyond 40 m - so you can tell which way a raider
+  is and roughly how far. Before, taunts stayed loud out to 10 m and half as loud at 20 m, so a raider 20 m off sounded
+  right beside you. The same on every player's game in multiplayer. `TauntMinDistance` and `TauntMaxDistance` now
+  default to 0 (the voice's own distances); set them to make taunts carry farther (section 20). Raiders now taunt only
+  with a player within 30 m (three quarters of the taunt's range, where it starts to fade out), so they don't use up
+  their taunts where you would barely hear them.
+- **Activity lines:** members assigned to the gym or the range talk while they train - as they start, now and then
+  (at the range: after a string by how it went, now and then after a reload, while gathering arrows), and as the session
+  ends. A few lines per session, never in a fight, while the game is paused, or over someone else's line. The 96 lines (the
+  latrine-cleaning ones ready for when that becomes a job) are written but **not recorded yet**: until a voice has them,
+  members say nothing (section 16, Activity lines). `ActivityVoice`, `ActivityVoiceGapSeconds` and
+  `ActivityVoiceChance` (section 20).
+- **Console:** `sc voice activity [<gym|range|latrine> <phase> [id|name]]` shows the activity lines' state or says one now;
+  `sc voice` also shows the paused game's counts, Voice Control's answers kept for the resume included.
 - **Fewer long-haired men:** a new male survivor or raider never gets Vanity Vault's ponytail, side ponytail or pigtails
   (`SurvivorNoRollHairsMale`), and only about 1 in 20 of the men with hair gets a long cut (`MaleLongHairChance`, 0.05;
   0 = never, 1 = always). Vanity Vault offers its long and tied styles to men as well, so about a third of the men with

@@ -41,6 +41,8 @@ namespace SurvivorCommunity
     /// Round vo12: earshot is VoiceMaxDistance (40 m) and, for a taunt, TauntMaxDistance (80 m) - where SC's 3D voice goes
     /// silent - and the client plays the line from the speaker's body, 3D as on the host (nothing when that body is not loaded
     /// there). The layout and the meaning of every field are unchanged, so the protocol stays 12.
+    /// Round vo13: a taunt's earshot is TauntMaxMeters - the voice's VoiceMaxDistance by default (a raider carries as a survivor
+    /// does); the layout is unchanged.
     /// </summary>
     public class NetPackageScVoice : NetPackage
     {

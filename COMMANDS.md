@@ -423,7 +423,8 @@ names [n] [hostile] | reseed confirm`
 
 `sc voice play <line> [id|name] | stop | rescan | gate | sayline [line] [seconds] | context [id|name] |
 who [id|name] | greet [id|name] | chatter [id|name] | taunt <event> [id|name] | barks | line <words> |
-morale [uneasy|breaking|drop|threat] [id|name] | hello [<pool> [id|name] | back [on|off]] | opener [id|name]`
+morale [uneasy|breaking|drop|threat] [id|name] | hello [<pool> [id|name] | back [on|off]] | opener [id|name] |
+activity [<gym|range|latrine> <phase> [id|name]]`
 
 ## POIs and sleepers
 

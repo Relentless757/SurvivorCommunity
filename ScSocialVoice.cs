@@ -188,6 +188,8 @@ namespace SurvivorCommunity
         {
             string words = Words(key);
             if (npc == null || words == null) { how = "no words for " + key + " in Localization.csv"; Count("no words"); return -1f; }
+            // round vo13: no line starts while the game is paused
+            if (ScVoicePause.Now) { how = "the game is paused"; Count("paused"); return -1f; }
             string voice;
             string path = ClipFor(npc, key, out voice);
             bool caption = CanCaption(npc);

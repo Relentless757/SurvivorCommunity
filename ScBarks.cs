@@ -96,11 +96,18 @@ namespace SurvivorCommunity
             "greet.member", "greet.stranger", "greet.recruit", "greet.enclave", ScOpeners.MemberFamily
         };
 
-        /// <summary>Round vo11: a family drawn from a shuffle bag (vo10's morale families; with GreetMoodLines the greetings and openers).</summary>
+        /// <summary>
+        /// Round vo11: a family drawn from a shuffle bag (vo10's morale families; with GreetMoodLines the greetings and openers).
+        /// Round vo13: and every activity family (ScActivityVoice), so a session never hears a line again before the others.
+        /// </summary>
         private static bool IsBagged(string family)
         {
-            return family != null && (Bagged.Contains(family) || (ScConfig.GreetMoodLines && HelloBagged.Contains(family)));
+            return family != null && (Bagged.Contains(family) || (ScConfig.GreetMoodLines && HelloBagged.Contains(family))
+                                      || family.StartsWith(ActivityPrefix, StringComparison.Ordinal));
         }
+
+        /// <summary>Round vo13: the activity families' start (ScActivityVoice: activity.&lt;activity&gt;.&lt;phase&gt;).</summary>
+        internal const string ActivityPrefix = "activity.";
         private static readonly Dictionary<string, HashSet<string>> bags = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
         private static readonly List<string> bagScratch = new List<string>();
         /// <summary>Round m1w (P6): SC's last line on an NPC in Voice Control's place - its frame, its time, and its caption.</summary>
@@ -163,8 +170,14 @@ namespace SurvivorCommunity
         /// <summary>ModEvents.GameUpdate: SC's greetings and chatter, the raiders' taunt tick and (round m1p) the clip cache's sweep (each paces itself).</summary>
         public static void Tick()
         {
-            ScGreetings.Tick();
-            ScTaunts.Tick();
+            // round vo13: the paused game first - SC's own lines pause with it and go on after it; while paused nobody greets,
+            // chatters or taunts (the sinks refuse a line too: ScVoice.PlayBark)
+            bool paused = ScVoicePause.Tick();
+            if (!paused)
+            {
+                ScGreetings.Tick();
+                ScTaunts.Tick();
+            }
             ScClipCache.Tick();     // round m1p: the clip cache's idle sweep and memory bound (works every 30 s)
 #if SC_V34
             if (ScNet.IsClient) ScRadioTalk.ClientTick();   // round MP4: a client's own radio queue (the server's ticker plays the host's)
@@ -238,7 +251,8 @@ namespace SurvivorCommunity
                 Flags = (byte)((lipSync ? NetPackageScVoice.FlagLipSync : 0) | (allowDead ? NetPackageScVoice.FlagAllowDead : 0))
             };
             if (to != null) ScVoice.SendTo(to, line);
-            // round vo12: as far as the line carries on a client - a taunt to TauntMaxDistance, the rest to VoiceMaxDistance
+            // round vo12: as far as the line carries on a client - a taunt to TauntMaxMeters (round vo13: the voice's own by
+            // default), the rest to VoiceMaxDistance
             else ScVoice.SendNear(npc.position, line, line.Kind == NetPackageScVoice.KindTaunt ? ScVoice.TauntEarshotRange : ScVoice.EarshotRange);
         }
 
@@ -375,6 +389,29 @@ namespace SurvivorCommunity
                 }
                 t[key] = words;
                 tg[key] = SplitTags(hello[i + 2]);
+                string fam = FamilyOf(key);
+                List<string> list;
+                if (!f.TryGetValue(fam, out list)) f[fam] = list = new List<string>();
+                list.Add(key);
+            }
+            // round vo13: the activity lines (ScVoiceLines.Activity: key, Localization row, English), families
+            // activity.<gym|range|latrine>.<phase>. Their words as the morale lines': the row's, the English with no row; kept out
+            // of the words index (Voice Control never speaks them)
+            string[] activity = ScVoiceLines.Activity;
+            for (int i = 0; i + 2 < activity.Length; i += 3)
+            {
+                string key = activity[i], row = activity[i + 1], words = activity[i + 2];
+                if (string.IsNullOrEmpty(key) || t.ContainsKey(key)) continue;
+                try
+                {
+                    string loc = Localization.Get(row);
+                    if (!string.IsNullOrEmpty(loc) && loc != row && loc.IndexOf('{') < 0) words = loc;
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("voice-activity-loc", e);   // the English stands
+                }
+                t[key] = words;
                 string fam = FamilyOf(key);
                 List<string> list;
                 if (!f.TryGetValue(fam, out list)) f[fam] = list = new List<string>();
@@ -688,6 +725,7 @@ namespace SurvivorCommunity
             // round U2: not a word while she is down (0-XNPCCore's own pained line is its own; SC adds none)
             if (ScDowned.IsDown(npc)) { Count("down " + family); return false; }
 #endif
+            if (ScVoicePause.Now) { Count("paused " + family); ScVoicePause.NoteRefused(family); return false; }   // round vo13
             Pick p = Resolve(npc, keys);
             if (p == null) return false;
             string who = ScCommunity.DisplayName(npc) + " (" + npc.entityId + ")";
@@ -710,7 +748,7 @@ namespace SurvivorCommunity
                 ScLog.Out("voice bark: " + who + " " + why + ": " + p.Key + " in " + p.Voice + (p.Fallback ? " (borrowed: their own voice has none)" : ""));
             if (faceTo != null) Face(npc, faceTo);
             string name = ScCommunity.DisplayName(npc);
-            bool taunt = KindOf(family) == NetPackageScVoice.KindTaunt;  // round vo12: a raider's taunt carries to TauntMaxDistance
+            bool taunt = KindOf(family) == NetPackageScVoice.KindTaunt;  // round vo12: a taunt carries to TauntMaxMeters (vo13)
             // round vo12 (review): the caption only where the line can be heard here (ScVoice.InEarshot: the 3D voice's range)
             if (here) ScVoice.PlayBark(npc, p.Path, lipSync, allowDead, clip => { if (ScVoice.InEarshot(npc, taunt)) Caption(npc, name, words, clip.length + 1f); }, null, taunt);
             else ScVoice.NoteBusy(npc, ScVoice.WordsSeconds(words));    // round MP4: said on another machine only - she is speaking all the same
@@ -726,6 +764,7 @@ namespace SurvivorCommunity
         /// </summary>
         internal static bool SayOwn(EntityAlive npc, string key, string why, Entity faceTo)
         {
+            if (ScVoicePause.Now) { Count("paused " + key); ScVoicePause.NoteRefused(key); return false; }   // round vo13
             Pick p = Resolve(npc, KeysOf(key));
             if (p == null) return false;
             string who = ScCommunity.DisplayName(npc) + " (" + npc.entityId + ")";
@@ -1293,7 +1332,7 @@ namespace SurvivorCommunity
             }
             if (!raider)
             {
-                foreach (string g in new[] { "xn", "ack", "vc" })
+                foreach (string g in new[] { "xn", "ack", "vc", "activity" })     // round vo13: the activity lines
                 {
                     int total = 0, have = 0;
                     foreach (KeyValuePair<string, List<string>> kv in families)

@@ -892,12 +892,17 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool Swallow(EntityAlive npc, string sink, string what)
         {
-            string why = HeldWhy(npc);
+            // round vo13: no line starts while the game is paused - Voice Control's own neither, on any NPC (its caller hears it
+            // dropped). Before the answer pass, which would let an answer through. Round VO13 review: an answer to the player is
+            // held for the resume before this (DeferWhilePaused); what reaches here while paused is dropped
+            bool paused = (object)npc != null && ScVoicePause.Now;
+            string why = paused ? "the game is paused" : HeldWhy(npc);
             if (why == null) return false;
+            if (paused) ScVoicePause.NoteRefused("Voice Control's " + what);
             int total;
             lock (gateLock)
             {
-                if (npc.entityId == answerNpc)
+                if (!paused && npc.entityId == answerNpc)
                 {
                     letThrough++;
                     return false;
@@ -909,6 +914,34 @@ namespace SurvivorCommunity
             }
             ScLog.Verbose("voice gate: kept Voice Control quiet on " + ScCommunity.DisplayName(npc) + " (" + npc.entityId + "): " + what
                           + " at " + sink + " (" + why + "), " + total + " this session");
+            return true;
+        }
+
+        /// <summary>
+        /// Round VO13 review: the game is paused and this call of Voice Control's is an answer to the player - reply 1 (the call's
+        /// isReply), or reply -1 (it cannot say) on the NPC the player spoke to (the answer pass's NPC) - so it is held, not
+        /// swallowed: ScVoicePause makes the same call again at the resume (replay), and its callbacks wait with it. When the
+        /// call's owner (Voice Control's player) is gone by then, its callbacks run as for a silenced line. Every other line of
+        /// Voice Control's is swallowed while paused, on every NPC - the game is paused (Swallow). True: held.
+        /// Round VO13 re-check: an answer also waits while others are held with the game resumed (ScVoicePause.HoldingCalls: the
+        /// frame between the unpause and the resume's tick), behind them, so it never plays before them. Nothing after HoldCall
+        /// may throw into Pass's catch - that would play the call now and again at the resume: the log line cannot.
+        /// </summary>
+        internal static bool DeferWhilePaused(EntityAlive npc, string sink, string what, int reply, object owner, Action replay, Action onComplete,
+                                              Action onDropped)
+        {
+            if (replay == null || (object)npc == null) return false;
+            bool paused = ScVoicePause.Now;
+            if (!paused && !ScVoicePause.HoldingCalls) return false;
+            if (!(reply > 0 || (reply < 0 && npc.entityId == answerNpc))) return false;
+            int id = npc.entityId;
+            string line = "voice gate: " + what + " answering the player on " + id + " at " + sink
+                          + (paused ? " waits for the resume (the game is paused)" : " waits behind the answers held over the pause");
+            if (!ScVoicePause.HoldCall("Voice Control's " + what, owner as UnityEngine.Object, replay, () => RunSilenced(npc, sink, onComplete, onDropped)))
+                return false;
+            // round VO13 re-check: held - a log error must not make Pass play it now as well
+            try { ScLog.Verbose(line); }
+            catch (Exception) { }
             return true;
         }
 
@@ -1039,6 +1072,9 @@ namespace SurvivorCommunity
             ReleaseAllVcSources();           // round vo12: Voice Control's own settings back on every source still held
             ownSourceLogged = vcSourceLogged = false;
             pendingDone.Clear();
+            ownSources.Clear();              // round vo13
+            talkMsAtPause = 0;
+            ScVoicePause.Reset();
             netSent = netHeard = netNoBody = netHeld = netNoClip = 0;   // round MP4
             ScBarks.Reset();
             ScGreetings.Reset();
@@ -1100,6 +1136,9 @@ namespace SurvivorCommunity
 
         private static void Play(EntityAlive npc, string tag, string path, Action<AudioClip> started = null, Action failed = null)
         {
+            // round vo13: no line starts while the game is paused - asked first (round VO13 review), so a refused line does not
+            // stop the one already held by the pause
+            if (PausedNow("a talk line")) { PlayFailed(failed); return; }
             Stop();
             // V1: SC's new line on this NPC ends the answer pass - Voice Control's answer still queued is swallowed from here
             if (answerNpc == npc.entityId)
@@ -1119,6 +1158,7 @@ namespace SurvivorCommunity
                 {
                     if (my != token || clip == null) { PlayFailed(failed); return; }   // superseded meanwhile, or did not load (logged by the cache)
                     if (npc == null || npc.IsDead()) { PlayFailed(failed); return; }    // Unity null: gone while the clip loaded
+                    if (PausedNow("a talk line")) { PlayFailed(failed); return; }       // round vo13: loaded while paused
                     FinishPending(id);                          // M1: a bark's taken-over callback, before this line cuts it
                     Component player = forVc ? VcPlayer(npc) : null;
                     // round nc4: the talk line's token goes with it - a cut Voice Control reports (3.4.07) ends the gate's hold
@@ -1193,7 +1233,11 @@ namespace SurvivorCommunity
                         if (src != null) ReleaseVcSource(src);   // round vo12: Voice Control's own settings back at once
                     }
                 }
-                if (playingOwn != null && (object)playingOwn.clip == (object)playingClip) playingOwn.Stop();
+                if (playingOwn != null && (object)playingOwn.clip == (object)playingClip)
+                {
+                    playingOwn.Stop();
+                    ScVoicePause.Forget(playingOwn);     // round vo13: stopped while paused - not resumed after
+                }
             }
             catch (Exception e)
             {
@@ -1438,6 +1482,12 @@ namespace SurvivorCommunity
                 src.bypassListenerEffects = true;
                 src.bypassReverbZones = true;
             }
+            if (!ownSources.Contains(src))      // round vo13: a pause finds it (OwnPlaying)
+            {
+                // round VO13 review: the ones gone with their NPC (Unity null) pruned here too, not only on a pause
+                for (int i = ownSources.Count - 1; i >= 0; i--) if (ownSources[i] == null) ownSources.RemoveAt(i);
+                ownSources.Add(src);
+            }
             src.volume = OwnVolume;
             Apply3D(src, taunt, true);   // round vo12
             if (!ownSourceLogged)
@@ -1474,7 +1524,8 @@ namespace SurvivorCommunity
         // enclave's line in person, 0-XNPCCore's and Voice Control's lines in SC's voices, a raider's taunt - goes through Play or
         // PlayBark, so through one of two sources, and both get SC's 3D voice (Apply3D):
         //  - full volume within VoiceMinDistance (3 m), then 1/distance (Unity's own logarithmic law) faded to silence over the
-        //    last quarter of the range: silent from VoiceMaxDistance (40 m), a raider's taunt from TauntMaxDistance (80 m). A custom
+        //    last quarter of the range: silent from VoiceMaxDistance (40 m), a raider's taunt from TauntMaxMeters (vo12: 80 m;
+        //    round vo13: the voice's own 40 m by default, so a raider carries as a survivor does). A custom
         //    curve, because Unity's Logarithmic mode never goes silent - past maxDistance it holds the level it had there, so the
         //    old 40 m was no edge at all, only where a far voice stopped getting quieter;
         //  - a point at the mouth (spread 0), priority 48 (kept over ambience and footsteps in a fight), no doppler on SC's own;
@@ -1500,14 +1551,16 @@ namespace SurvivorCommunity
         private static readonly RolloffCurve voiceRolloff = new RolloffCurve(), tauntRolloff = new RolloffCurve();
 
         /// <summary>
-        /// Round vo12: the meters a line carries - full volume within min, silent from max. A raider's taunt (shouted, and the
-        /// way to find a raider) uses TauntMinDistance and TauntMaxDistance (review fix 1: with the voice's 3 m a taunt was 7% at
-        /// 40 m and 2% at 70 m; with 10 m it is 25% at 40 m, 17% at 60 m, 7% at 70 m).
+        /// Round vo12: the meters a line carries - full volume within min, silent from max. A raider's taunt uses TauntMinMeters
+        /// and TauntMaxMeters. Round vo13: those are the voice's own by default (TauntMinDistance and TauntMaxDistance 0) - the
+        /// user (2026-12-03): "Raiders still sound like they're right next to me with no way to know which direction they're
+        /// talking (raiders' voice should carry the same as a normal survivor)". vo12's 10 m / 80 m kept a taunt at full volume
+        /// out to 10 m and at half at 20 m (a survivor: 15% at 20 m), so a raider 20 m off sounded beside you.
         /// </summary>
         internal static void Range3D(bool taunt, out float min, out float max)
         {
-            max = taunt ? ScConfig.TauntMaxDistance : ScConfig.VoiceMaxDistance;
-            min = Mathf.Clamp(taunt ? ScConfig.TauntMinDistance : ScConfig.VoiceMinDistance, 0.5f, max * 0.5f);
+            max = taunt ? ScConfig.TauntMaxMeters : ScConfig.VoiceMaxDistance;
+            min = Mathf.Clamp(taunt ? ScConfig.TauntMinMeters : ScConfig.VoiceMinDistance, 0.5f, max * 0.5f);
         }
 
         /// <summary>
@@ -2014,7 +2067,7 @@ namespace SurvivorCommunity
             }, null, raider);
             return who + ", " + (raider ? "a raider" : "a survivor") + ", " + Bearing(listener, npc) + ": says " + key + " in " + v.Name + " through "
                    + (onVc ? "Voice Control's player (lip sync; its source is SC's 3D voice while the line plays)" : "SC's own source at the mouth")
-                   + "; full volume within " + min.ToString("0.#", ci) + " m, silent from " + max.ToString("0.#", ci) + " m (" + (raider ? "TauntMaxDistance" : "VoiceMaxDistance") + ")"
+                   + "; full volume within " + min.ToString("0.#", ci) + " m, silent from " + max.ToString("0.#", ci) + " m (" + (raider ? (ScConfig.TauntsAsVoice ? "a taunt carries as the voice: VoiceMaxDistance" : "TauntMaxDistance") : "VoiceMaxDistance") + ")"
                    + (dist >= 0f ? ", about " + Mathf.RoundToInt(100f * VoiceGain(dist, min, max)) + "% of full volume where you stand" : "")
                    + ". The source's settings follow in the log as the line starts.";
         }
@@ -2056,6 +2109,127 @@ namespace SurvivorCommunity
             string side = Mathf.Abs(rel) <= 30f ? "ahead of you" : Mathf.Abs(rel) >= 150f ? "behind you" : rel > 0f ? "to your right" : "to your left";
             string height = Mathf.Abs(d.y) < 2f ? "" : ", " + Mathf.Abs(d.y).ToString("0", ci) + " m " + (d.y > 0f ? "above" : "below");
             return d.magnitude.ToString("0.0", ci) + " m " + dir + ", " + side + height;
+        }
+
+        // ------------------------------------------------------------------ round vo13: the paused game ----
+        //
+        // The user (2026-12-03): "Even when the game is paused I hear dialogue sometimes." Single player's pause menu (vanilla
+        // GameManager.updatePauseState) sets Time.timeScale to 0 and pauses the AudioSources Audio.Manager played
+        // (PauseGameplayAudio; UnPauseGameplayAudio resumes them after). SC's own sources are not on that list, and SC's voice
+        // ticks run on Time.unscaledTime (ModEvents.GameUpdate fires every frame while paused), so a line already playing went on
+        // and new ones started. ScVoicePause watches the game's pause each frame, and here:
+        //  - no SC line starts while paused: Play and PlayBark refuse it (their callers hear a dropped line), and a clip that
+        //    finishes loading during the pause is not started (PausedNow);
+        //  - SC's own sources (each speaker's ScVoice child; ScRadioTalk's radio) pause with the game and go on after it, as
+        //    vanilla's do (OwnPlaying lists them for ScVoicePause);
+        //  - an SC line on Voice Control's player is stopped through Voice Control's public Stop() when SC's clip is what its
+        //    source plays (StopVcLinesForPause) - SC never pauses Voice Control's AudioSource, whose playback state is Voice
+        //    Control's own business; Voice Control's own lines are refused at the voice gate while paused (Swallow);
+        //  - the timers SC keeps on Time.unscaledTime (a bark's busy mark, the talk line's end, the voice gate's hold, a
+        //    taken-over callback's end) move on by the time the game was paused (ShiftForPause).
+
+        /// <summary>Round vo13: every own source SC made (each speaker's ScVoice child): a pause finds the ones playing.</summary>
+        private static readonly List<AudioSource> ownSources = new List<AudioSource>();
+        /// <summary>Round vo13: the talk line's gate hold left as the game paused (ms; 0 none), given back on resume.</summary>
+        private static int talkMsAtPause;
+        /// <summary>Round vo13: the game is paused now - a line is not started (counted).</summary>
+        private static bool PausedNow(string what)
+        {
+            if (!ScVoicePause.Now) return false;
+            ScVoicePause.NoteRefused(what);
+            return true;
+        }
+
+        /// <summary>Round vo13: SC's own sources playing now (each speaker's ScVoice child), into the list.</summary>
+        internal static void OwnPlaying(List<AudioSource> into)
+        {
+            for (int i = ownSources.Count - 1; i >= 0; i--)
+            {
+                AudioSource s = ownSources[i];
+                if (s == null) { ownSources.RemoveAt(i); continue; }      // Unity null: gone with its NPC
+                if (s.isPlaying) into.Add(s);
+            }
+        }
+
+        /// <summary>
+        /// Round vo13: the game paused - each SC line on Voice Control's player (the talk line, a bark) stops through Voice
+        /// Control's public Stop() while SC's clip is what its source plays; Voice Control's own speech is never stopped. Its
+        /// settings come back at once (ReleaseVcSource). How many stopped.
+        /// </summary>
+        internal static int StopVcLinesForPause()
+        {
+            talkMsAtPause = playingEntity >= 0 ? Math.Max(0, ClipMsLeft()) : 0;
+            if (!vcBound || tPlayer == null || mStop == null) return 0;
+            int n = 0;
+            try
+            {
+                if (playingPlayer != null && playingClip != null && StopIfOurs(playingPlayer, playingClip, playingUntil))
+                {
+                    n++;
+                    playingEntity = -1;           // the talk line is gone: the voice gate's hold ends with it
+                    talkMsAtPause = 0;
+                }
+                World w = ScCommunity.World;
+                if (barkOnVc.Count > 0 && w != null)
+                {
+                    var ids = new List<int>(barkOnVc.Keys);
+                    foreach (int id in ids)
+                    {
+                        AudioClip mine;
+                        if (!barkOnVc.TryGetValue(id, out mine) || mine == null) continue;
+                        EntityAlive npc = w.GetEntity(id) as EntityAlive;
+                        Component player = npc != null ? VcPlayer(npc) : null;
+                        float until;
+                        barkUntil.TryGetValue(id, out until);
+                        if (player == null || !StopIfOurs(player, mine, until)) continue;
+                        n++;
+                        barkOnVc.Remove(id);
+                        barkUntil.Remove(id);
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("voice-pause-vc", e);
+            }
+            return n;
+        }
+
+        /// <summary>Round vo13: Voice Control's player plays this SC clip now (its end, unreadable): stopped (true).</summary>
+        private static bool StopIfOurs(Component player, AudioClip clip, float until)
+        {
+            AudioSource src = fSource != null ? fSource.GetValue(player) as AudioSource : null;
+            bool ours = src != null ? src.isPlaying && (object)src.clip == (object)clip : Time.unscaledTime < until;
+            if (!ours) return false;
+            mStop.Invoke(player, null);
+            if (src != null) ReleaseVcSource(src);
+            return true;
+        }
+
+        /// <summary>
+        /// Round vo13: the game resumed after seconds paused (from pausedAt, Time.unscaledTime): SC's real-time marks that were
+        /// still ahead then move on by that time - a bark's busy mark, the talk line's end and its voice gate hold (what was left
+        /// of it), a taken-over callback's end.
+        /// </summary>
+        internal static void ShiftForPause(float pausedAt, float seconds)
+        {
+            if (seconds <= 0f) return;
+            try
+            {
+                if (barkUntil.Count > 0)
+                {
+                    var ids = new List<int>(barkUntil.Keys);
+                    foreach (int id in ids) if (barkUntil[id] > pausedAt) barkUntil[id] += seconds;
+                }
+                if (playingUntil > pausedAt) playingUntil += seconds;
+                if (talkMsAtPause > 0 && playingEntity >= 0) playingUntilMs = unchecked(Environment.TickCount + talkMsAtPause);
+                talkMsAtPause = 0;
+                foreach (OnceCallback c in pendingDone.Values) if (c.EndsAt > pausedAt && c.EndsAt < float.MaxValue) c.EndsAt += seconds;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("voice-pause-shift", e);
+            }
         }
 
         // ------------------------------------------------------------------ V2: barks ----
@@ -2132,6 +2306,13 @@ namespace SurvivorCommunity
                 if (a != null) a();
                 return;
             }
+            if (PausedNow("a bark"))
+            {
+                // round vo13: no line starts while the game is paused - nothing was said
+                Action a = onDropped ?? onComplete;
+                if (a != null) a();
+                return;
+            }
             int id = npc.entityId;
             // M1 (V2 review): a taken-over Voice Control callback runs exactly once - Voice Control's own call at the clip's
             // end, SC's timer at its length + 0.25 s when that call never comes (the clip cut: Voice Control's coroutine is
@@ -2149,6 +2330,11 @@ namespace SurvivorCommunity
                     if (clip == null || npc == null || (!allowDead && npc.IsDead()) || npc.transform == null)
                     {
                         barkUntil.Remove(id);
+                        return;
+                    }
+                    if (PausedNow("a bark"))
+                    {
+                        barkUntil.Remove(id);                // round vo13: loaded while the game is paused - not started (a drop)
                         return;
                     }
                     FinishPending(id);                       // an earlier bark's callback, before this clip cuts it
@@ -2219,8 +2405,11 @@ namespace SurvivorCommunity
         /// Round vo12: VoiceMaxDistance (was a fixed 40 m, Voice Control's default), where SC's 3D voice really goes silent now.
         /// </summary>
         public static float EarshotRange { get { return ScConfig.VoiceMaxDistance; } }
-        /// <summary>Round vo12: a raider's taunt reaches this far - TauntMaxDistance - on this machine and over the network.</summary>
-        public static float TauntEarshotRange { get { return ScConfig.TauntMaxDistance; } }
+        /// <summary>
+        /// Round vo12: a raider's taunt reaches this far on this machine and over the network. Round vo13: TauntMaxMeters - the
+        /// voice's VoiceMaxDistance by default, so a client hears a raider exactly as far as a survivor.
+        /// </summary>
+        public static float TauntEarshotRange { get { return ScConfig.TauntMaxMeters; } }
         /// <summary>Round MP4: Voice Control's own voice relay reaches the players this close to the NPC (NetPackageVCVoiceRelay.RelayFanoutDistance).</summary>
         public const float VcRelayRange = 32f;
 
@@ -2463,7 +2652,8 @@ namespace SurvivorCommunity
             bool vc = BindVc();
             return "DialogLine=" + ScConfig.DialogLine + " VoiceLines=" + ScConfig.VoiceLines + " VoiceByRace=" + ScConfig.VoiceByRace + "; player: "
                    + (vc ? "Voice Control's where it has one (lip sync), else SC's own" : "SC's own (no lip sync)") + "; voices: " + Describe()
-                   + "; clips: " + ScClipCache.Describe() + "; " + Status3D();   // round vo12
+                   + "; clips: " + ScClipCache.Describe() + "; " + Status3D()   // round vo12
+                   + "; " + ScVoicePause.Status();                                   // round vo13
         }
 
         /// <summary>sc voice rescan: read Resources/Voices again and forget loaded clips, so new or replaced files play without a restart.</summary>
