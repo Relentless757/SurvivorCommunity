@@ -29,7 +29,8 @@ namespace SurvivorCommunity
     ///    again and she goes back to her routine. Her job is a ScTraining session of kind KindLatrine (train=), so she is busy as
     ///    a trainee is, a fight pauses her, hurt, sick, down or away ends it, and the gym's deadline applies (GymDeadlineFactor x
     ///    its length). An early end - stopped, or any other - gives nothing back. VoiceStart, VoiceDuring and VoiceEnd are the
-    ///    voice hooks (round VO13 adds the lines).
+    ///    voice hooks (round VO13 adds the lines). Review fix: while her body is unloaded the time runs on as if she kept
+    ///    cleaning (TickJob), so the job can finish while the players are away.
     /// FA2's sickness reads the same figures. A client reads the server's (faclv='s extras: Extras).
     /// </summary>
     public static class ScLatrine
@@ -293,12 +294,14 @@ namespace SurvivorCommunity
         public const float ClipRetrySeconds = 2f;
 
         private static int jobsStarted, jobsDone, jobsStopped, jobsEnded, respots, clipsPlayed, clipsFailed, clipsCut;
+        /// <summary>Review fix: the job's ticks with her body unloaded (the time running on without her).</summary>
+        private static int unloadedTicks;
         private static readonly Dictionary<string, int> jobEnds = new Dictionary<string, int>();
         private static readonly System.Random roll = new System.Random();
 
         public static void Reset()
         {
-            jobsStarted = jobsDone = jobsStopped = jobsEnded = respots = clipsPlayed = clipsFailed = clipsCut = 0;
+            jobsStarted = jobsDone = jobsStopped = jobsEnded = respots = clipsPlayed = clipsFailed = clipsCut = unloadedTicks = 0;
             jobEnds.Clear();
         }
 
@@ -397,48 +400,88 @@ namespace SurvivorCommunity
             if (other != null) { message = string.Format(Localization.Get("scLatOneCleaner"), other.Name); return false; }
             message = WhyNotClean();
             if (message != null) return false;
+            Community c = ScRegistry.Community;
+            ScTraining.Session prev = m.Train;
+            EntityAlive npc = null;
+            int spent = 0;
             try
             {
-                EntityAlive npc = ScCommunity.FindNpc(m.Id);
-                message = ScTraining.WhyNotMember(m, npc, false);
+                npc = ScCommunity.FindNpc(m.Id);
+                message = WhyNotCleaner(m, npc);
                 if (message != null) return false;
-                Community c = ScRegistry.Community;
                 string kind;
                 Vector3i at;
                 if (!PickSpot(PottyCells(c), c.HasHome, c.Home, null, npc.position, out kind, out at)) { message = Localization.Get("scLatNoSpot"); return false; }
                 Facts f = Now();
-                int cost = CleanCost(f), dayLen = ScTraining.DayMinutes();
+                int cost = CleanCost(f), dayLen = ScTraining.DayMinutes(), minutes = ScConfig.LatrineCleanMinutes;
                 World w = ScCommunity.World;
-                c.Add(Resource.Water, -cost);
-                ScTraining.Session s = m.Train ?? new ScTraining.Session();
-                s.Kind = ScTraining.KindLatrine;           // her day and count (the training cap's) stay as they were
-                s.Piece = kind;
-                s.At = at;
-                s.Trains = 0;
-                s.Start = w != null ? w.worldTime : 0UL;
-                s.Length = ScTraining.SessionTicks(ScConfig.LatrineCleanMinutes, dayLen);
-                s.Done = 0;
-                s.Work = 0;
-                s.Water = cost;
+                // review fix: the whole job is made first and the Water taken last - a throw before it really starts takes
+                // nothing, and one after is rolled back (below). Her day and count (the training cap's) and a bag's give-back
+                // still due stay as they were.
+                var s = new ScTraining.Session
+                {
+                    Kind = ScTraining.KindLatrine,
+                    Day = prev != null ? prev.Day : -1,
+                    Count = prev != null ? prev.Count : 0,
+                    Back = prev != null ? prev.Back ?? "" : "",
+                    Piece = kind,
+                    At = at,
+                    Start = w != null ? w.worldTime : 0UL,
+                    Length = ScTraining.SessionTicks(minutes, dayLen),
+                    Water = cost,
+                };
                 ScTraining.ClearMemory(s);
                 s.ClipTurn = 0;                             // her first clip is the start's, not one "during"
+                string started = minutes == 1 ? "scLatStartedOne" : "scLatStarted";
+                string text = string.Format(Localization.Get(started), m.Name, minutes, cost);
                 m.Train = s;
-                jobsStarted++;
+                c.Add(Resource.Water, -cost);
+                spent = cost;
                 ScWork.EndFor(m, "assigned to clean the latrines");    // a talk hold she had is let go
                 ScRegistry.SaveAtomic();
-                message = string.Format(Localization.Get("scLatStarted"), m.Name, ScConfig.LatrineCleanMinutes, cost);
-                ScLog.Out("latrine: " + m.Name + " cleans the " + f.Total + " latrine(s) at the " + SpotText(kind) + " at " + at + " for " + ScConfig.LatrineCleanMinutes
-                          + " real minutes (" + s.Length + " ticks at a " + dayLen + "-minute day); " + cost + " water spent, " + c.Get(Resource.Water) + " left"
+                jobsStarted++;
+                message = text;
+                ScLog.Out("latrine: " + m.Name + " cleans the " + f.Total + " latrine(s) at the " + SpotText(kind) + " at " + at + " for " + minutes
+                          + " real minute(s) (" + s.Length + " ticks at a " + dayLen + "-minute day); " + cost + " water spent, " + c.Get(Resource.Water) + " left"
                           + (player != null ? " - by " + player.EntityName : ""));
-                VoiceStart(m, npc);
-                return true;
             }
             catch (Exception e)
             {
                 ScLog.Once("latrine-job-start", e);
+                // review fix: rolled back - no job, and the Water (if it was taken) back in the stockpile
+                try
+                {
+                    m.Train = prev;
+                    if (spent > 0) c.Add(Resource.Water, spent);
+                }
+                catch (Exception e2)
+                {
+                    ScLog.Once("latrine-job-rollback", e2);
+                }
                 message = Localization.Get("scInternal");
                 return false;
             }
+            try
+            {
+                VoiceStart(m, npc, false);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("latrine-voice-start", e);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// The Assign's refusals for this member: ScTraining.WhyNotMember's (not the daily cap: cleaning is no training), with
+        /// the cleaner's own line when she is hurt or sick (scLatHurt, not the trainee's scTrainHurt).
+        /// </summary>
+        public static string WhyNotCleaner(Member m, EntityAlive npc)
+        {
+            string why = ScTraining.WhyNotMember(m, npc, false);
+            if (why != null && m != null && why == string.Format(Localization.Get("scTrainHurt"), m.Name))
+                why = string.Format(Localization.Get("scLatHurt"), m.Name);
+            return why;
         }
 
         private static string SpotText(string kind) { return kind == PieceHome ? "land claim (pits only)" : "porta potty"; }
@@ -483,7 +526,14 @@ namespace SurvivorCommunity
                 ScRegistry.SaveAtomic();
                 return;
             }
-            bool working = npc != null && Time.time <= s.AtUntil && !ScTraining.Paused(npc);
+            // review fix: while her body is unloaded (every player far away, or gone from a server) the time runs on as if she
+            // kept cleaning, so the job can finish meanwhile - only a base attack pauses it then. A dead body still in the world
+            // is no unloaded one (OnGone ends the job). Nothing counts twice over a reload or a rejoin: Done is saved (each minute
+            // and at shutdown) with the world's time, and Accrue's step starts again from the first tick after a load (LastTick
+            // is not saved: at most the second or two around the reload goes uncounted).
+            bool unloaded = npc == null && ScCommunity.FindNpc(m.Id) == null;
+            bool working = unloaded ? !ScTraining.Paused(null) : npc != null && Time.time <= s.AtUntil && !ScTraining.Paused(npc);
+            if (unloaded) unloadedTicks++;
             int dayLen = ScTraining.DayMinutes();
             ulong before = s.Done;
             ScTraining.Accrue(s, wt, working, 0, ScTraining.StepCap(dayLen));
@@ -501,7 +551,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// ScTraining.Finish's part for a latrine job (before it clears the session): our clip off her, and done - the clock
         /// starts again today (every latrine clean); any other end gives nothing back. The community hears it (tell): done, or why
-        /// it ended.
+        /// it ended. why: "done" (finished), "stopped" or "stopped by <player>" (picked again, the console), else the
+        /// end's word first (gone, reach, time, hurt, sick, down, away, left) - VoiceEnd gets it as it is (VO13: an end line
+        /// only for done, maxed or stopped).
         /// </summary>
         internal static void FinishJob(Member m, ScTraining.Session s, EntityAlive npc, string why, bool tell)
         {
@@ -524,11 +576,19 @@ namespace SurvivorCommunity
             else jobsEnded++;
             ScLog.Out("latrine: " + m.Name + "'s cleaning ended (" + why + ") after " + s.Done + " of " + s.Length + " ticks; " + s.Water + " water spent"
                       + (done ? " - the latrines are clean until day " + (c.LatrineCleanDay + ScConfig.LatrineDirtyDays) + ", morale now " + c.Morale : " - nothing given back, still dirty"));
-            VoiceEnd(m, npc, done);
+            try
+            {
+                VoiceEnd(m, npc, why);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("latrine-voice-end", e);
+            }
             if (!tell) return;
             try
             {
-                if (done) ScPlayers.TellCommunityKey("scLatJobDone", "", m.Name, Math.Max(1, ScConfig.LatrineDirtyDays));
+                int days = Math.Max(1, ScConfig.LatrineDirtyDays);
+                if (done) ScPlayers.TellCommunityKey(days == 1 ? "scLatJobDoneOne" : "scLatJobDone", "", m.Name, days);
                 else ScPlayers.TellCommunityKey("scLatJobEnded", "", m.Name, ScCommunity.LocArg(WhyLoc(key)));
             }
             catch (Exception e)
@@ -558,7 +618,14 @@ namespace SurvivorCommunity
             if (s.ClipName != null)
             {
                 if (probing && now < s.ClipUntil + 1f) return;          // ours plays (1 s of slack for its last frames)
-                if (!probing && now < s.ClipUntil - 0.25f)
+                if (probing)
+                {
+                    // review nit: a clip still on past its time - stopped here (ours only: ScOwnClips.Stop leaves one of
+                    // 0-XNPCCore's own), so the name is dropped only once nothing of ours plays
+                    ScOwnClips.Stop(self, "over its time");
+                    probing = ScOwnClips.Probing(self);
+                }
+                else if (now < s.ClipUntil - 0.25f)
                 {
                     clipsCut++;
                     ScOwnClips.Stop(self, "cut short");                 // the clients' copies end with it
@@ -575,12 +642,25 @@ namespace SurvivorCommunity
             string why;
             if (ScOwnClips.Play(self, name, out secs, out why))
             {
-                if (s.ClipTurn > 0) VoiceDuring(m, self, name);
+                bool first = s.ClipTurn == 0, resumed = s.Resumed;
                 clipsPlayed++;
                 s.ClipTurn = next + 1;
                 s.ClipName = name;
                 s.ClipUntil = now + secs;
                 s.NextClip = now;
+                s.Resumed = false;
+                // the hook after the state (review fix): not the start's own clip, except the first after a reload mid-job
+                if (!first || resumed)
+                {
+                    try
+                    {
+                        VoiceDuring(m, self, name, resumed);
+                    }
+                    catch (Exception e)
+                    {
+                        ScLog.Once("latrine-voice-during", e);
+                    }
+                }
             }
             else
             {
@@ -590,13 +670,13 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>The task, paused (a danger: ScTraining.Paused): our clip on her ends, on the clients too; the rotation goes on
-        /// after it.</summary>
+        /// <summary>The task, paused (a danger: ScTraining.Paused), or (review fix) moving her (a shove off her spot, no spot to
+        /// stand on): our clip on her ends, on the clients too; the rotation goes on after it.</summary>
         public static void CleanPause(EntityAlive self, ScTraining.Session s)
         {
             if (self == null || s == null || s.ClipName == null) return;
             clipsCut++;
-            ScOwnClips.Stop(self, "paused (danger)");
+            ScOwnClips.Stop(self, "paused");
             s.ClipName = null;
             s.ClipUntil = -1f;
             s.NextClip = Time.time + ClipRetrySeconds;
@@ -604,23 +684,28 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ round LT1: the voice hooks (VO13 adds the lines) ----
 
-        /// <summary>Round LT1: she accepted the job (server; her body may be null - not loaded). VO13: one call here.</summary>
+        // Each is called once where it happens (server), inside its caller's own try (a throw here never stops the job).
+        // VO13 fills the bodies: VoiceStart and VoiceDuring -> ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Latrine, working:
+        // true, resumed); VoiceEnd -> ScActivityVoice.SessionEnded(m.Id, ScActivityVoice.Latrine, why).
+
+        /// <summary>Round LT1: she accepted the job (JobPick; her body loaded; resumed false - the job is new).</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
-        public static void VoiceStart(Member m, EntityAlive npc)
+        public static void VoiceStart(Member m, EntityAlive npc, bool resumed)
         {
         }
 
-        /// <summary>Round LT1: she starts another clip while cleaning (server; not the first at her spot). VO13: one call
-        /// here.</summary>
+        /// <summary>Round LT1: she starts another clip while cleaning (CleanStep; not the job's first clip). resumed: the first
+        /// clip after a reload mid-job (the job came from the save: Session.Resumed), so a start line is not played
+        /// again.</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
-        public static void VoiceDuring(Member m, EntityAlive npc, string clip)
+        public static void VoiceDuring(Member m, EntityAlive npc, string clip, bool resumed)
         {
         }
 
-        /// <summary>Round LT1: her job ended - done (the latrines are clean) or not (server; npc may be null). VO13: one call
-        /// here.</summary>
+        /// <summary>Round LT1: her job ended (FinishJob; npc may be null - unloaded or dead). why as FinishJob's: "done", one
+        /// starting "stopped", or another end's.</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
-        public static void VoiceEnd(Member m, EntityAlive npc, bool done)
+        public static void VoiceEnd(Member m, EntityAlive npc, string why)
         {
         }
 
@@ -640,7 +725,7 @@ namespace SurvivorCommunity
             foreach (KeyValuePair<string, int> kv in jobEnds) ends.Append(ends.Length > 0 ? ", " : "").Append(kv.Key).Append(' ').Append(kv.Value);
             Member who = Cleaner();
             return "cleaning (round LT1): " + (who != null ? who.Name + " now" : "nobody now") + "; this session " + jobsStarted + " started, " + jobsDone + " done, " + jobsStopped
-                   + " stopped, " + jobsEnded + " ended early, " + respots + " new spot(s); clips " + clipsPlayed + " played / " + clipsFailed + " not, " + clipsCut + " cut short; "
+                   + " stopped, " + jobsEnded + " ended early, " + respots + " new spot(s), " + unloadedTicks + " tick(s) with her body unloaded; clips " + clipsPlayed + " played / " + clipsFailed + " not, " + clipsCut + " cut short; "
                    + ScOwnClips.Report() + (ends.Length > 0 ? "; ends: " + ends : "");
         }
 

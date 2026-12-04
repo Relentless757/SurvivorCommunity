@@ -239,6 +239,9 @@ namespace SurvivorCommunity
             /// none).</summary>
             public List<Vector3i> TriedSpots;
             public string ClipName;
+            /// <summary>Round LT1 review: a latrine job read from train= (a reload mid-job) whose first clip has not played yet -
+            /// the voice hook is told it resumed.</summary>
+            public bool Resumed;
 
             /// <summary>Encode for train= (its value).</summary>
             public string Encode()
@@ -330,6 +333,7 @@ namespace SurvivorCommunity
                     s.Done = Math.Min(done, length);
                     s.Water = Math.Max(0, water);
                     if (f.Length > 9) s.Back = f[9].Trim();
+                    s.Resumed = true;                       // review: read from the save, so mid-job (the voice hooks)
                     return s;
                 }
                 if (f[0] == "range" && f.Length >= 14)

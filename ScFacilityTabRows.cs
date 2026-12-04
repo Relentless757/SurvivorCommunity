@@ -175,7 +175,11 @@ namespace SurvivorCommunity
             var about = new StringBuilder();
             about.Append(Fmt("scUiFacLatAbout", Math.Max(1, ScConfig.LatrineMembersPer), Math.Max(1, ScConfig.LatrineFromMembers), ScConfig.LatrineMorale, ScConfig.LatrineShortMorale));
             if (ScConfig.LatrineDirtyDays > 0)
-                about.Append('\n').Append(Fmt("scUiFacLatCleanAbout", ScConfig.LatrineDirtyDays, ScConfig.LatrineCleanWater, ScConfig.LatrineCleanMinutes));
+                about.Append('\n').Append(Fmt("scUiFacLatCleanAbout",
+                    ScConfig.LatrineDirtyDays == 1 ? L("scUiFacLatDays1") : Fmt("scUiFacLatDaysN", ScConfig.LatrineDirtyDays),
+                    ScConfig.LatrineCleanWater,
+                    ScConfig.LatrineCleanMinutes == 1 ? L("scUiFacLatMin1")
+                        : Fmt("scUiFacLatMinN", ScConfig.LatrineCleanMinutes)));
             if (cleaning.Length > 0) about.Append('\n').Append(cleaning);
             about.Append('\n').Append(Fmt("scUiFacLatGetAbout", ScConfig.LatrinePitMaterials, ScConfig.LatrinePitsMax));
             e.About = about.ToString();

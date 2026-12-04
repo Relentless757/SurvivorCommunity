@@ -23,8 +23,9 @@ namespace UAI
     /// another picked, none left: NoReach, and the tick sends her to the next latrine), then she stays there facing it, marked at
     /// it each update (ScTraining.AtPiece: the tick counts her time while the mark lasts), and the clips rotate
     /// (ScLatrine.CleanStep; a danger ends the clip on her: ScLatrine.CleanPause). The clips are of 0-XNPCCore's Work profile: a
-    /// walk ends them, so the move is stopped while she is there. Shoved more than DriftMeters off her spot she walks back. The
-    /// look is released, the move and our clip stopped on Stop.
+    /// walk ends them, so the move is stopped while she is there. Shoved more than DriftMeters off her spot she walks back (our
+    /// clip ended first). No standable cell beside her spot for ScTraining.StandRepickSeconds: NoReach, and the tick tries the
+    /// next (review fix). The look is released, the move and our clip stopped on Stop.
     /// </summary>
     public class UAITaskLatrineCleanSC : UAITaskBase
     {
@@ -33,6 +34,17 @@ namespace UAI
         private const float DriftMeters = 2f;
         private const float ArriveMeters = 0.9f;
         private readonly Dictionary<int, float> retryAt = new Dictionary<int, float>();
+        /// <summary>Review fix: since when no standable cell beside her spot was found (by entityId; for this job and spot, so
+        /// it outlives the task's own stops and starts); after ScTraining.StandRepickSeconds the spot counts as one she can't
+        /// reach (NoReach: the tick tries the next).</summary>
+        private readonly Dictionary<int, NoStand> noStand = new Dictionary<int, NoStand>();
+
+        private sealed class NoStand
+        {
+            public ScTraining.Session S;
+            public Vector3i At;
+            public float Since;
+        }
 
         public override void Start(Context _context)
         {
@@ -69,11 +81,25 @@ namespace UAI
             Vector3 stand, face;
             if (!ScTraining.GymStand(self, s, out stand, out face))
             {
-                // no standable cell beside it now (a chunk not ready, walled in): toward it, the spot looked for again
+                // no standable cell beside it now (a chunk not ready, walled in): toward it, the spot looked for again; review
+                // fix: none for StandRepickSeconds and it is a spot she can't reach (the tick sends her to the next)
+                ScLatrine.CleanPause(self, s);
+                NoStand ns;
+                if (!noStand.TryGetValue(self.entityId, out ns) || ns.S != s || ns.At != s.At)
+                    noStand[self.entityId] = ns = new NoStand { S = s, At = s.At, Since = Time.time };
+                if (Time.time - ns.Since >= ScTraining.StandRepickSeconds && !s.NoReach)
+                {
+                    s.NoReach = true;
+                    noStand.Remove(self.entityId);
+                    ScLog.Out("latrine: " + self.EntityName + " found nowhere to stand at her latrine at " + s.At + " for "
+                              + ScTraining.StandRepickSeconds + " s - another");
+                    return;
+                }
                 float t;
                 if (!retryAt.TryGetValue(self.entityId, out t) || Time.time >= t) Go(self, new Vector3(s.At.x + 0.5f, s.At.y, s.At.z + 0.5f));
                 return;
             }
+            noStand.Remove(self.entityId);
             if (!s.Arrived)
             {
                 if (Near(self, stand, ArriveMeters))
@@ -104,6 +130,8 @@ namespace UAI
             }
             else if (!Near(self, stand, DriftMeters))
             {
+                // shoved off her spot: our clip ends (on the clients too) before she walks back (review fix)
+                ScLatrine.CleanPause(self, s);
                 s.Arrived = false;
                 GoStand(self, s, stand);
                 return;
@@ -149,6 +177,7 @@ namespace UAI
                     s.StandFrom = -1f;
                     s.ApproachFrom = -1f;
                 }
+                else noStand.Remove(self.entityId);          // the job is over: its no-stand clock goes
             }
             catch (System.Exception e)
             {

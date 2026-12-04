@@ -1487,7 +1487,11 @@ scUiFacLatClean,UI,Menu,,,,Clean
 scUiFacLatCleanOne,UI,Menu,,,,"Clean, 1 day left"
 scUiFacLatCleanDays,UI,Menu,,,,"Clean, {0} days left"
 scUiFacLatAbout,UI,Menu,,,,"Porta potties anywhere in the base count as latrines, and so does a pit you dig. Toilets don't count: there's no running water yet. The community needs 1 latrine for every {0} members once it has {1} members. Enough of them give +{2} morale; each one short costs {3}."
-scUiFacLatCleanAbout,UI,Menu,,,,"Nobody likes cleaning them: after {0} days they are dirty and count as missing. Assign a resident to clean them: it takes {1} water each, spent when they start, and {2} real minutes at a latrine; then the days start again. Stopping them, or anything else that ends the job early, gives nothing back. A new latrine is due with the others, and taking them all away doesn't clean them."
+scUiFacLatCleanAbout,UI,Menu,,,,"Nobody likes cleaning them: after {0} they are dirty and count as missing. Assign a resident to clean them: it takes {1} water each, spent when they start, and {2} at a latrine; then the days start again. Stopping them, or anything else that ends the job early, gives nothing back. A new latrine is due with the others, and taking them all away doesn't clean them."
+scUiFacLatDays1,UI,Menu,,,,1 day
+scUiFacLatDaysN,UI,Menu,,,,{0} days
+scUiFacLatMin1,UI,Menu,,,,1 real minute
+scUiFacLatMinN,UI,Menu,,,,{0} real minutes
 scUiFacLatGetAbout,UI,Menu,,,,"Craft porta potties at a workbench (Porta Potties), or claim a building that has them. A pit latrine costs {0} materials; the base can have {1}."
 scUiFacLatCleanDo,UI,Menu,,,,Clean the latrines
 scUiFacLatDigDo,UI,Menu,,,,Dig a pit latrine
@@ -1506,10 +1510,13 @@ scUiFacLatNow,UI,Menu,,,,Cleaning now: {0} ({1} min left).
 scLatBusy,UI,Tooltip,,,,They're cleaning the latrines - stop them with Assign on the Latrines row first.
 scLatBusySay,UI,Menu,,,,I'm cleaning the latrines right now. Stop me first.
 scLatOneCleaner,UI,Menu,,,,{0} is already cleaning the latrines.
+scLatHurt,UI,Menu,,,,{0} is hurt or sick - no cleaning now.
 scLatNoSpot,UI,Menu,,,,There's no latrine or land claim to clean at.
 scLatStarted,UI,Menu,,,,"{0} is cleaning the latrines for {1} real minutes (-{2} water, spent now)."
+scLatStartedOne,UI,Menu,,,,"{0} is cleaning the latrines for 1 real minute (-{2} water, spent now)."
 scLatStopped,UI,Menu,,,,{0} stopped cleaning the latrines. The water is spent and nothing comes back; they're still dirty.
 scLatJobDone,UI,Menu,,,,{0} cleaned the latrines. They stay clean for {1} days.
+scLatJobDoneOne,UI,Menu,,,,{0} cleaned the latrines. They stay clean for 1 day.
 scLatJobEnded,UI,Menu,,,,{0} stopped cleaning the latrines ({1}). The water is spent and they're still dirty.
 scLatWhy_gone,UI,Menu,,,,no latrines left
 scLatWhy_reach,UI,Menu,,,,couldn't get to a latrine
