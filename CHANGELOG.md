@@ -1,5 +1,11 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round TI1): the entry below is draft wording, not yet approved by the user. -->
+- **Traps spare your members:** no trap hurts your members anymore, nor your outposts' stand-ins. Spikes, barbed and
+  razor wire, blade traps, electric fences (no shock either), dart traps and turrets leave them alone: a turret does not
+  aim at a member, and a member who steps on a land mine does not set it off, nor is she hurt when another mine goes off
+  next to her. Zombies, raiders, strangers, recruits, enclave people and hired companions are hurt as always, and the
+  traps wear down on them as always. `MemberTrapImmunity` (section 20, true by default) turns it off for vanilla traps.
 - **Runners clear their site:** a supply runner near you no longer just walks around the ground floor of her building. She
   goes in and clears it room by room with 0-XNPCCore's Clear building, fighting the sleepers and looting the containers,
   and leaves as soon as it is cleared (up to 1 game hour past her search hours while she is still getting somewhere). What
