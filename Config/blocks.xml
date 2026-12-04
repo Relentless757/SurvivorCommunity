@@ -377,36 +377,39 @@
 			<property name="FridgeHumBlocks" value="cntRetroFridge,cntFridgeStainlessSteel" />
 
 			<!-- round LG1 (2026-12-02), RECREATION. Three activities a player starts from the Facilities tab's Recreation row (the
-			     row after the Lounge's), each once a game day and free. Each lifts morale for a few game hours, times the Lounge's
-			     entertainer multiplier (EntertainmentLoungePerStar; fixed when it starts), and they add up in their own morale part,
-			     Recreation: at most RecreationMoraleCap (0: no cap), outside FacilityMoraleCap. A boost survives save and load and
-			     ends by world time. Game night and card night need RecreationMinResidents residents at home (0: none).
+			     row after the Lounge's), each once a game day and free. Each lifts morale for a number of real minutes of play
+			     (round FT2: paused time and time with none of the community's players online do not count; 1 to 1440), times the
+			     Lounge's entertainer multiplier (EntertainmentLoungePerStar; fixed when it starts), and they add up in their own
+			     morale part, Recreation: at most RecreationMoraleCap (0: no cap), outside FacilityMoraleCap. A boost survives save
+			     and load (the time it has left is saved). Game night and card night need RecreationMinResidents residents at home
+			     (0: none). The game-hour keys before round FT2 (GameNightHours, PoolHours, CardNightHours) are no longer read: a
+			     config that still sets one gets a warning in the log naming the key that replaced it.
 			     GAME NIGHT: a video game console (GameConsoleBlocks, name prefixes; SC's scGameConsole, crafted at a workbench)
 			     within GameNightTvDistance blocks (sideways, and up or down) of a TV the last scan saw lit (a Lounge TV with power,
 			     switched on), both in the Lounge's site (LoungeRadius sideways and FacilitySpan up or down of its seat):
-			     +GameNightMorale for GameNightHours. Lights out's hold does not count as lit here.
+			     +GameNightMorale for GameNightMinutes. Lights out's hold does not count as lit here.
 			     THE POOL TOURNAMENT: a pool table (PoolTableBlocks, prefixes; vanilla's, crafted at a workbench) in the Lounge's site
-			     and PoolMinResidents residents at home who are not down (asleep ones count): +PoolMorale for PoolHours. A random one
-			     of them wins it: her mood lifts PoolWinnerMood for the rest of the game day (0: no winner's lift).
+			     and PoolMinResidents residents at home who are not down (asleep ones count): +PoolMorale for PoolMinutes. A random
+			     one of them wins it: her mood lifts PoolWinnerMood for as long, PoolMinutes (0: no winner's lift).
 			     CARD NIGHT: Cards and Board Games (CardNightItems, exact item names; SC's scGameBox, crafted in the backpack) in any
 			     container in the base (the boxes linked storage would link; looked through every 10 s while the base is loaded), a
 			     Lounge of level CardNightLoungeLevel or more (0: none), from CardNightFromHour up to (not at) CardNightToHour (24:
-			     midnight): +CardNightMorale for CardNightHours.
+			     midnight): +CardNightMorale for CardNightMinutes.
 			     Consoles and pool tables never count toward the Lounge's level. -->
 			<property name="RecreationMoraleCap" value="15" />
 			<property name="RecreationMinResidents" value="1" />
 			<property name="GameConsoleBlocks" value="scGameConsole" />
 			<property name="GameNightMorale" value="10" />
-			<property name="GameNightHours" value="1" />
+			<property name="GameNightMinutes" value="60" />
 			<property name="GameNightTvDistance" value="2" />
 			<property name="PoolTableBlocks" value="decoPoolTable" />
 			<property name="PoolMorale" value="6" />
-			<property name="PoolHours" value="2" />
+			<property name="PoolMinutes" value="60" />
 			<property name="PoolMinResidents" value="2" />
 			<property name="PoolWinnerMood" value="5" />
 			<property name="CardNightItems" value="scGameBox" />
 			<property name="CardNightMorale" value="4" />
-			<property name="CardNightHours" value="2" />
+			<property name="CardNightMinutes" value="60" />
 			<property name="CardNightFromHour" value="18" />
 			<property name="CardNightToHour" value="24" />
 			<property name="CardNightLoungeLevel" value="1" />
