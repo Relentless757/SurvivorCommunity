@@ -172,8 +172,10 @@ drops the four rounds' draft markers - the user approved their wording as writte
 regenerates the .txt twins of README, CONSOLE_COMMANDS and CHANGELOG), DLL `575a77309dbe20cd74ed2ff4054c1b55` (two clean
 builds, the same md5; the marker commit leaves it unchanged), protocol **21** (FT2's real-time boosts and sessions; LX1,
 TI1 and PL1 add no packet), **292** Harmony targets (285 and TI1's seven; the LX1, FT2 and PL1 sections' "285" and the
-LX1, TI1 and PL1 sections' "protocol 20" are their own branches), **not deployed yet**. Every machine must run this
-build: the host or the dedicated server and every client (protocol 21). Checked offline: all 292 targets resolve
+LX1, TI1 and PL1 sections' "protocol 20" are their own branches), **deployed 2026-12-04** to the 3.4 install, which
+the dedicated server also loads (a server start: all 292 targets patched, no warning from a rev 12 change). Reviewed
+(Opus 5.5, DEPLOYABLE); its DEVELOPER nits fixed in 91f6b5ea, its two LOWs left for a later round. Every machine must
+run this build: the host or the dedicated server and every client (protocol 21). Checked offline: all 292 targets resolve
 against the 3.4 assemblies (the client's and the server's list, no duplicate); `pl1h` 131/131 and `ft2h` 107/107 as
 written; `ti1h` 224 and `lx1h` 104 (the merge's copies: their sections found by heading, LX1's protocol 21) pass but for
 checks pinned to their own branches or to the draft markers this build drops (and an LX1 CHANGELOG wording check that
