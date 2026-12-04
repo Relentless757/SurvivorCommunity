@@ -69,6 +69,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc gestures` | Members' gestures: what played this session, and what was refused and why. [READ] |
 | `sc gesture why <id\|name>` | Why one member would not gesture now. [READ] |
 | `sc gesture <id\|name> <clip>` | A member plays one of 0-XNPCCore's clips now. [CHEAT] |
+| `sc traps [id\|name]` | Traps and members: the setting and the trap hits refused this session; whether a body counts. [READ] |
 | `sc craft [<name>]` | Crafting/work-shift status for the community or one member. [READ] |
 | `sc craft station` | The nearest workstation: its queue (whose crafts), output, unpaid crafts and your own craft counters. [READ] |
 | `sc enclave list` / `reveal all` | List enclaves (settlements of other survivors); reveal them on the map. |
@@ -281,6 +282,16 @@ Example: `sc gesture why Amy`
 The member plays one clip of 0-XNPCCore's `Config/SdcsAnimClips.xml` now (`nod1`, `handwave1`, `cheer1`, ...), or the
 answer says why 0-XNPCCore refused it.
 Example: `sc gesture Amy handwave1`
+
+### `sc traps [id|name]` [READ]
+Members and traps (README section 3, Trust; `MemberTrapImmunity`): the setting; the trap hits refused on members this
+session, by trap (spikes, barbed wire, blade trap, electric fence, dart trap, turret, land mine; at most one per member
+and trap a second); how often a turret passed a member by and a member stepped on a mine without setting it off; whether
+the dart and mine blast paths are wired (a game update can leave them vanilla, with an error in the log); then each
+member a trap spared, with the last trap and when. With a body (an id or a name), whether it counts as a member and why.
+It counts what this machine decided: on a client, `scl traps` shows the electric fences that client decided. Nothing is
+changed.
+Example: `sc traps Amy`
 
 ### `sc perks [id|name] [apply]` [READ; `apply`: CHEAT]
 Weapon perks from the stars (README section 4): whether `MemberWeaponPerks` is on, 0-XNPCCore's perk list and rank cap,
@@ -1000,6 +1011,7 @@ Examples: `lcbu near 3`, `lcbu set 2`, `lcbu verify`, `lcbu net`, `lcbuc`
 | `scl voice stop`, `scl voice rescan` | Stops the line playing; re-reads your voice folder without a restart. |
 | `scl voice where [id\|name]` | As `sc voice where`: that NPC (or the nearest survivor or raider) says a line now in your game, and where it comes from. |
 | `scl value <item>` [READ] | As `sc value`: what one piece of an item is worth at the packing station, from your own game. |
+| `scl traps [id\|name]` [READ] | As `sc traps`: the trap hits on members your game decided (a client decides the fences). |
 
 On a client, `sc ui`, `sc portrait` and `sc voice play|stop|rescan|where` answer "type scl ... instead" and change nothing. On a dedicated server's own console `scl` only says that it belongs in a player's game.
 

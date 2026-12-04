@@ -8154,6 +8154,89 @@ The four labels are in ModApi's expected list (279 targets with them).
 - **Never patch the call sites by local index.** The swaps are by `MethodInfo`; a 0-XNPCCore update that moves a call is
   fine, one that adds or removes one turns Route A off with one error in the log instead of a silent misfire.
 
+## Members immune to traps (round TI1)
+
+Round TI1 (2026-12-04). Why: the user's request: a setting, on by default, that makes members immune to trap damage
+(spikes, blade traps); a player reported members dying on traps. New files `ScTrapImmunity.cs` (the hooks, the counts,
+`sc traps`) and `ScConfigTraps.cs` (the key), 3.4 only. Seven new Harmony targets (292); two more patches on targets
+already listed (`ItemActionAttack::Hit`, `AutoTurretFireController::shouldIgnoreTarget`). No network change (protocol
+20). Read for it: vanilla 3.4 (decompiled), 0-XNPCCore's `NPCSdcsCharacters.dll`; SCore's signatures and patch
+attributes only.
+
+- **The key.** `MemberTrapImmunity` (Config/blocks.xml, after `FallingTreesHurtSurvivors`), default true; false is
+  vanilla. The world-load config line says `config: traps TI1 MemberTrapImmunity=...`. Decided on the server; a client
+  that decides a fence or a dart reads the same value from the server's config.
+- **A member** (`ScTrapImmunity.IsMember`, the pure core `MemberCore`): a body of SC's framework class
+  (`EntityAliveSDX`/`EntityAliveSDXV4`), alive, not a player, and either in the registry (`ScRegistry.GetMember`, when it
+  is loaded), or carrying `sc_member` above 0, or `sc_standin` (an outpost or rescue stand-in). Wherever she is: home,
+  following, at work, on a run, at an outpost, downed. The cvars make it work on a client too, where the registry is
+  not loaded. Not an enclave's people (no community's members; their safety is their standing's business), not a
+  0-XNPCCore hire (SC does not manage it), not a recruit, raider, stranger or player.
+- **The trap paths and the hooks.** Every hook is inside the trap's own code; none sits on `DamageEntity` or
+  `ProcessDamageResponse`, so no other damage (a zombie, a player, a fall, fire, a grenade, a fuel barrel) ever reaches
+  a test here.
+
+  - *Spikes, barbed and razor wire* (`BlockDamage` and kin): `BlockDamage.OnEntityCollidedWithBlock`, where the body
+    moves (the server for an NPC). `DamageSourceEntity` External, the block's `DamageType`, entity -1, `BlockPosition`;
+    no buff; wear on a hit. Hook: `Patch_SpikesAndWire` (prefix) answers false (not hurt) and keeps the slowdown.
+  - *Blade trap* (`BlockBladeTrap`): `SpinningBladeTrapBladeController.Update` (server) asks `GetEntityFromCollider`,
+    then `ItemActionAttack.Hit` with flags 3: Slashing, the owner, the trap's block as the item; its buff actions;
+    `DamageSelf` wear. Hook: `Patch_BladeTrapRay` (postfix) answers nobody; `Patch_TrapAttack` is the fallback.
+  - *Auto, shotgun and M60 turrets* (`BlockRanged`): `AutoTurretFireController` (server, or the client operating one)
+    asks `shouldIgnoreTarget`, then `Hit` with flags 3: Piercing, the owner, the ammo; its buffs. Hooks:
+    `Patch_TurretLooksAway` (postfix, last, after SCore's) and `Patch_TrapAttack` (prefix on `Hit`).
+  - *Dart trap* (`BlockLauncher`): `BlockProjectileMoveScript.checkCollision` (every machine): `DamageSourceEntity`
+    External Piercing, the owner, `bTrapKillXP`; `ItemAction.ExecuteBuffActions`. Hook: `Patch_DartTrap` (transpiler)
+    swaps the two calls for `DartDamage` and `DartBuffs`.
+  - *Land mine* (`BlockMine`): `BlockMine.OnEntityWalking`, then `BlockMine.explode`, `GameManager.ExplosionServer`
+    and `Explosion.AttackEntites` (server): External, the explosion's damage type, entity -1, `BlockPosition` the mine;
+    `EntityBuffs.AddBuff`. Hooks: `Patch_MineStep`, `Patch_MineBlastMark` (prefixes) and `Patch_MineBlast` (prefix,
+    finalizer, transpiler: `BlastDamage`, `BlastBuff`).
+  - *Electric fence* (`BlockElectricWire`): `ElectricWireController.touched`, where the wire is drawn (single player, the
+    host, clients; never a dedicated server). No damage call: `buffShocked` (`AddBuff`, net-synced), the `ETrapHit` cvar,
+    `DamageSelf` wear. Hook: `Patch_FenceTouch` (prefix) skips the touch.
+
+- **The source test, per path.** Spikes and wire: being in `OnEntityCollidedWithBlock` of a `BlockDamage` that is no
+  `BlockCactus` (`KindOfBlockType`). Blade trap: the controller's own ray. Turret and blade hits: the trap mark on
+  `ItemActionAttack.Hit`, `_flags & 2` (`IsTrapAttack`; vanilla's `bTrapKillXP`/`bIgnorePartyShare`): only
+  `AutoTurretFireController` and `SpinningBladeTrapBladeController` pass it (3); a ranged weapon passes 0, melee 1 (with
+  4 and 8), thrown weapons, projectiles, vehicles, `EntityMoveHelper`, the junk turret, the junk sledge and drones 1. The
+  prefix returns at once when the bit is clear. Darts: the wrapper sits only at `BlockProjectileMoveScript`'s own two
+  calls and tests the source's `bTrapKillXP` (`IsTrapSource`); a player's arrows and bolts use `ProjectileMoveScript`'s
+  base and never get there. Mines: `explode` marks the mine's block (`World.worldToBlockPos` of the block's center, kept
+  10 s); `AttackEntites` takes the mark when its own `worldPos` falls on that block and only that explosion
+  (`mineBlasts`, cleared by a void finalizer) spares her. A grenade, rocket, barrel, demolisher or a modded explosive dart
+  has no mark. Fence: the controller's own touch.
+- **Not traps:** a cactus, a fire hazard pipe (`BlockHazard`, fire), a trap door (`BlockTrapDoor`, the fall), a
+  campfire, the junk turret and junk sledge (a player's weapons, `CommunityFriendlyFire`), the tripwire, the pressure
+  plate and the motion sensor (they only switch traps on). ModularBladeTraps' hubs (`BlockModularBladeTrap`) use the same
+  controller and are covered; the Salvo mortar turrets in the user's mod list fire with their own code and are not.
+- **What stays vanilla:** the traps' effect and wear on zombies and everyone else, the barbed wire's slowdown on a
+  member. A trap never wears on a member (vanilla wears only on a hit that did damage).
+- **Counts and the log.** `Note` counts at most one hit per member and trap a second, per trap kind, and `Patches_Xnpc`
+  `ti1-trap-spared`; one `trap:` line (`ScLog.Verbose`, `DebugLogging`) per member at most every 10 s, with the hits
+  since her last line.
+  `sc traps [id|name]` (and `scl traps` on a client, for its fences) shows the setting, the counts, whether the two
+  transpilers are wired, and whether a body counts. `TurretLookedAway` and `MinesNotSetOff` count the turret's and the
+  mine's skips (1 s per member).
+
+### Traps
+
+- **SCore is on two of the same targets.** Its prefix on `BlockDamage.OnEntityCollidedWithBlock` and its postfixes on
+  `shouldIgnoreTarget` and `ItemActionAttack.Hit` (bodies not read). SC's turret postfix runs last and only ever turns
+  "shoot" into "ignore". SC's `Hit` prefix skipping a hit still lets SCore's postfix run.
+- **0-XNPCCore softens the first touch of a `BlockDamage` for its NPCs** (`SdcsHazardFirstTouchPatch`, a prefix on
+  `EntityAlive.DamageEntity`). With the setting on, a member never reaches it; off, it works as before.
+- **The blade's ray still stops at a member.** `GetEntityFromCollider` answering null ends that blade's ray for the
+  frame: a zombie right behind her on the same ray is not cut until she moves.
+- **The mine's blast block.** `GameManager.explode` may raise `blockPos.y` by one inside `Explosion.AttackBlocks`; the
+  match uses `worldPos`, which never moves. A mine set off on a client (none in vanilla) would carry no mark.
+- **The fence is a client's call on a dedicated server.** Each client decides for the members it sees; its counts are on
+  that client (`scl traps`). A fence post meleed by someone (vanilla's own NRE path) is not covered.
+- **Two transpilers, all or nothing.** `SwapCalls` swaps by `MethodInfo`, checks the counts (1 and 1) and that no branch
+  lands on a call before it inserts `ldarg.0`; anything else leaves the method vanilla with one error in the log
+  (`DartWired`/`BlastWired` false, shown by `sc traps`).
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars
