@@ -157,16 +157,22 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 ## Merged build (rev 11, 2026-12-04): FL2 + GS1 + VB1 + RC1
 
 Branch `int11` (from port-3.4 a87d6b70: merges 386b45f8 FL2, d00c09fd GS1, 4e4072fe VB1 and e43a3411 RC1; 305a5671 and
-3fd7a767 regenerate the .txt twins of README, CONSOLE_COMMANDS and CHANGELOG), DLL `8831788927dc025a70120b0225e554ba`
-(two clean builds, the same md5), protocol **20** (GS1's `member.gesture`; RC1 adds no packet), **285** Harmony targets
-(275, GS1's `SdcsEmoteReactions::Try`, VB1's five and RC1's four; the GS1, VB1 and RC1 sections' "276", "280" and "279"
-are their own branches), **not deployed yet**. Checked offline: all 285 targets resolve against the 3.4 assemblies (the
-client's and the server's list, no duplicate); `gs1h` 129/129; `vb1h` 212/212 and `rc1h` 258/258 (the merge's copies:
-protocol 20, 285 targets, this section on top, RC1's under it); FL2's replays (with IZY Classic the group lands on both
-`modGunFlashlight` nodes, without it on none); the shared suites as on the rev 10 build but for stale expectations
-(protocol, target count, patch classes, top sections, md5s, branch names, and an IL check that GS1's `BodyWhy` overload
-moved). The round sections below name their own branch DLLs; their steps are the steps for this build, all untested in
-game.
+3fd7a767 regenerate the .txt twins of README, CONSOLE_COMMANDS and CHANGELOG; the merged review's fix follows them), DLL
+`ea7b44b6f6da2c5f7bc0561c293c4a4c` (two clean builds, the same md5), protocol **20** (GS1's `member.gesture`; RC1 adds
+no packet), **285** Harmony targets (275, GS1's `SdcsEmoteReactions::Try`, VB1's five and RC1's four; the GS1, VB1 and
+RC1 sections' "276", "280" and "279" are their own branches), **not deployed yet**. Checked offline: all 285 targets
+resolve against the 3.4 assemblies (the client's and the server's list, no duplicate); `gs1h` 129/129; `vb1h` 212/212
+and `rc1h` 258/258 (the merge's copies: protocol 20, 285 targets, this section on top, RC1's under it); FL2's replays
+(with IZY Classic the group lands on both `modGunFlashlight` nodes, without it on none); the shared suites as on the rev
+10 build but for stale expectations (protocol, target count, patch classes, top sections, md5s, branch names, and an IL
+check that GS1's `BodyWhy` overload moved). The round sections below name their own branch DLLs; their steps are the
+steps for this build, all untested in game.
+
+The merged build's review (Opus, DEPLOYABLE) found two things, both fixed here: RC1's waiting-loot step had one throttle
+for every community, so on a server with two or more communities online only the first one's waiting site loot was put
+away (now one per community, as mining's); and the CHANGELOG still said protocol 19.
+- [ ] Two communities online (a dedicated server, two players with their own communities): a runner of each comes home
+  while her home's crates are not loaded; both hauls are put away once the crates load (`sc runners`).
 
 ## Round RC1 (2026-12-04): a runner clears her site
 

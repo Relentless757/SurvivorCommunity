@@ -317,7 +317,7 @@ Unreleased
   dirty, as they were when the last went (section 4).
 - Facilities, the lounge and the latrines give at most +20 morale together; what they cost you is never capped.
 - Entertainment now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
-- Multiplayer: every player needs this same build. SC's network protocol is now 19. A player on another SC build is told
+- Multiplayer: every player needs this same build. SC's network protocol is now 20. A player on another SC build is told
   the versions differ when they join, and SC's windows stay empty for them until they update.
 - A new member greets you in the community's mood: a survivor who has just joined no longer greets you with a gloomy
   line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the community's the

@@ -27,14 +27,17 @@ namespace SurvivorCommunity
         private static readonly List<Member> scratch = new List<Member>();
         /// <summary>Review L4: her window's counts when a player opened it while she had a ledger (WatchWindow).</summary>
         private static readonly Dictionary<int, List<KeyValuePair<string, int>>> openAt = new Dictionary<int, List<KeyValuePair<string, int>>>();
-        private static float nextTick;
+        // INT11 review: the ticker step's throttle, one per community (as ScMining's, round MP6): one shared float let only
+        // the first online community's waiting loot be put away.
+        private static readonly ScHomeState<ScHomeTimer> homeTicks = new ScHomeState<ScHomeTimer>();
+        private static float nextTick { get { return homeTicks.Current.Next; } set { homeTicks.Current.Next = value; } }
 
         public static void Reset()
         {
             nextTry.Clear();
             scratch.Clear();
             openAt.Clear();
-            nextTick = 0f;
+            homeTicks.Reset();                    // every community's throttle
         }
 
         // ------------------------------------------------------------------ pure (the harness calls these) ----
