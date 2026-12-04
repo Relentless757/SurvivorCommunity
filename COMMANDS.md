@@ -52,6 +52,7 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
 ## Looks
 
 - `sc look <id|name> [tone]` · `sc paint <id|name> [body <id> | face <id> | tattoo <shape>[/ink] | none | roll]`
+- `sc look sim [n] [male|female]` - faces rolled without making anyone: bald shares, men's long and no-roll styles, style counts
 - `sc gear <id|name> <Set|Outfit|none>` · `sc gear sim [n] [hostile] [T1|T2|T3] [any] [male|female]`
 - `sc portrait <id|name|all>` · `sc portrait frame [fov dist yaw eyelift aimlift]`
 
