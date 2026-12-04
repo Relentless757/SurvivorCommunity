@@ -911,11 +911,12 @@ See section 1.
 Why a member following you is hidden instead of riding along in your vehicle (a diagnostic; it changes nothing). The first
 line: whether 0-XNPCCore's `TryBoard` was found, its board range and this session's `vb1-*` counters (also in `sc xnpc`).
 Then one line per member following someone (or the named member): her leader and the vehicle with who sits in which seat,
-what she is attached to, whether she is hidden (onMission, scale 0, enabled) and the Cloth still active on her,
-0-XNPCCore's boarding gates as they stand now (the first that refuses her, with the values: the seats, her distance against
-the board range, her vehicle order, SCore order and loot mode, whether she rides gunner-first), this ride's counts (tries,
-refusals, seats, hide asks, attaches) and her last `vehicle: ` log line. DEVELOPER.md (Vehicle boarding diagnostic)
-explains the log's `vehicle: ` lines.
+what she is attached to, whether she is hidden (onMission, scale 0, enabled, model visible, renderers on under her model)
+and the Cloth still active on her, 0-XNPCCore's boarding gates as they stand now (`TryBoard`'s first that refuses her, with
+the values: the seats, her distance against the board range, her vehicle order, SCore order and loot mode, whether she
+rides gunner-first; then its 1 s ride tick: whether it tries to seat her and whether it keeps her hidden), this ride's
+counts (tries, refusals, seats, hide asks, attaches, detaches) and her last `vehicle: ` log line. DEVELOPER.md (Vehicle
+boarding diagnostic) explains the log's `vehicle: ` lines.
 Example: `sc vehicle`, `sc vehicle Ana`
 
 ## 15. LandClaimUpgrade (`lcbu`, long name `landclaimupgrade`)
