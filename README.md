@@ -784,7 +784,7 @@ resident at home; pick one who is training (on either row) to stop her.
   piece and trains beside it for **15 real minutes**, warming up or stretching now and then. The session pays **8, 12 or 15
   XP** at gym levels 1, 2 and 3 for the time she spent at her piece: all of it for the whole session, what she had earned
   (in whole XP) for an early end. If she can't get to her piece (20 seconds without getting anywhere, or a minute
-  in all), she tries another side of it; a long walk there doesn't count as stuck. A Fitness trainer at home
+  after she got close), she tries another side of it; a long walk there doesn't count as stuck. A Fitness trainer at home
   raises it; a Brawler learns Fighting faster. At a **punching bag** she stands right in front of the bag, across it from the
   post, square to it (beside it only when that spot is taken, a block lower than the bag, or she can't get there; behind
   the post only when no other side is free) and hits it every second and a half while nobody else is within a few steps of it.

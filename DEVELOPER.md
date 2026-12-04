@@ -6916,14 +6916,20 @@ cells (below). `BlockScPunchingBag.CanPlaceBlockAt` is new; no network or Harmon
 - **The PB3 review's fixes** (Fable 5.2). (1) Arrival counts within the task's 0.9 m (`ArriveMeters`), which could leave her on
   the corner between the front and a flank: at a piece with a `TrainAim` (`Session.StandAimed`), `Arrive` starts a short step
   onto the cell's middle - `moveHelper.SetMoveTo` again every 0.25 s, to within `SettleMeters` (0.3), for at most
-  `SettleSeconds` (3) - before the stop and the facing. (2) The AS1 give-up ran 20 s from the first try, so a long walk used
-  it up and she trained at a flank: `StandFrom` now starts again whenever she moved `StandProgressMeters` (1.5, any way) from
-  `StandFromPos` (`Progressed`), so `RepickDue` means 20 s without headway; `ApproachFrom` (set at the first try, cleared on
-  arrival, a give-up, `Stop` and `ClearMemory`) caps one spot at `StandApproachSeconds` (60) however she moves (`ApproachDue`).
-  `GiveUpStand`'s log line says which. (3) A front a block lower (a deck's edge) loses to a flank on the bag's floor (the
-  steps above). (4) `StandTakenByOther`: a gym session's known spot (by column, a block up or down) is out of every other
-  trainee's pick - two bags facing across one cell both have it as their front. When every free spot is taken that way, she
-  waits (no `NoReach`: its test leaves those spots out too). The `NoReach` test is unchanged, and pieces with no
+  `SettleSeconds` (3) - before the stop and the facing. A step that ends short of the middle (something on the cell's edge)
+  sets `SettleMissed`, so later arrivals at that spot skip it (cleared when a spot is picked and in `ClearMemory`). (2) The
+  AS1 give-up ran 20 s from the first try, so a long walk used it up and she trained at a flank: `StandFrom` now starts again
+  whenever she moved `StandProgressMeters` (1.5, any way) from `StandFromPos` (`Progressed`), so `RepickDue` means 20 s
+  without headway. `ApproachFrom` caps one spot at `StandApproachSeconds` (60) however she moves (`ApproachDue`), for a
+  resident who paces without arriving; it starts once she is within `StandApproachMeters` (15, any height: `ApproachNear`)
+  of the spot, so a walk across a big base does not use it up, and is cleared on arrival, a give-up, `Stop` and
+  `ClearMemory`. `GiveUpStand`'s log line says which clock ran out. (3) A front a block lower (a deck's edge) loses to a flank
+  on the bag's floor (the steps above). (4) `StandTakenByOther`: a gym session's known spot (by column, a block up or down)
+  is out of every other trainee's pick - two bags facing across one cell both have it as their front. When every free spot
+  is taken that way, she waits: the `NoReach` test leaves those spots out too, so it still ends the session only when a
+  free spot exists and she gave every one up. Known limit: a spot stays reserved while its trainee's session lasts, even
+  when she is off elsewhere (a fight, unloaded); releasing it whenever her task pauses would let another trainee take it
+  during a short pause and both end in one cell. The session deadline (`GymDeadlineFactor`) bounds it. Pieces with no
   `TrainAim` (the vanilla ones) pick and face exactly as before. `Footprint` still returns the parent's layer only (the
   children sit above it), so a bag has four stand candidates.
 - **Bags placed before round PB2** (vanilla 3.4, read from the decompile): a multi-block's children are added only when it is

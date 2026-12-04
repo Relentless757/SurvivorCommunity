@@ -114,8 +114,8 @@
   practice).
 - **Assign at the gym and the range:** a new Assign button on the Gym and Range rows sends a resident to train now. At the
   gym, pick Fighting or Cardio (her weaker skill first): she trains beside a free piece for 15 real minutes for 8, 12 or 15
-  XP by the gym's level. If she gets stuck on her way to it (20 seconds without getting anywhere, or not there after a
-  minute), she tries another side; a long walk there doesn't count as stuck, and two trainees never share a spot. At the
+  XP by the gym's level. If she gets stuck on her way to it (20 seconds without getting anywhere, or not there a minute
+  after she got close), she tries another side; a long walk there doesn't count as stuck, and two trainees never share a spot. At the
   range, 2 Ammo bundles become rounds of her gun's ammo; she fires them in strings of 30, walks up to the target after each
   and reacts to how many hit it, and all the rounds pay 45, 70 or 90 Shooting XP by the range's level. A trainee takes no
   orders until she is done or you stop her (pick her again). She trains by day and by night; a fight or an enemy near

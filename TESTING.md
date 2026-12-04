@@ -147,18 +147,25 @@ won. Now `ScTraining.GymStand` tries the cell **in front of the bag** first (acr
 `TrainAim` (the punching bag) change; the weight bar, the bench press and the treadmill pick the nearest side as before.
 The Fable 5.2 review (deployable) found that the right cell alone was not enough. Fixed:
 - She counted as there anywhere within 0.9 m of the cell's middle, so she could stop on the corner between the front and a
-  side. At a bag she now takes a short last step onto the middle (to within 0.3 m, at most 3 s).
+  side. At a bag she now takes a short last step onto the middle (to within 0.3 m, at most 3 s). A step that ends short is
+  not tried again at that spot.
 - The 20 s give-up ran from the moment she set off, so a long walk to the gym used up the front. It now counts only while she
-  gets nowhere (moving 1.5 m starts it again), with a 60 s cap on one spot. This holds for every gym piece.
+  gets nowhere (moving 1.5 m starts it again). A 60 s cap on one spot, for a resident who paces without arriving, starts
+  only once she is within 15 m of it. This holds for every gym piece.
 - A front a block lower than the bag (over a deck's edge) now loses to a side on the bag's floor.
 - Two trainees never share a spot, e.g. two bags facing each other across one cell.
 
-Built on branch `pb3` (from `port-3.4` 337c4c40), DLL 8fdbde68 (`8fdbde68bfbb4e69d7c427a5cbd60825`; the first build, before
-the review's fixes, was 2354f706); **not deployed**. Protocol **18** (unchanged); no Harmony change: 274 targets. Checked
-offline (`pb3h`, 64 checks):
+The Fable 5.2 re-check (deployable) confirmed these and raised three MINORs: the 60 s cap counted from the start, the last
+step retried at a spot whose middle she can't reach, and a spot staying reserved while its trainee is off elsewhere. The first
+two are fixed as above; the third stays (releasing it on every pause would let two trainees end in one cell; the session's
+deadline bounds it).
+
+Built on branch `pb3` (from `port-3.4` 337c4c40), DLL 5f7aa88d (`5f7aa88dd48cc8ce4672bde74828cc84`; the first build was
+2354f706, the review's fixes 8fdbde68); **not deployed**. Protocol **18** (unchanged); no Harmony change: 274 targets.
+Checked offline (`pb3h`, 66 checks):
 - `AimFront` at the four turns;
 - the DLL's own `PickAtPiece` on a flat floor from every side, with a lower front, a refused front and a piece with no aim;
-- the clocks (`Progressed`, `ApproachDue`, `RepickDue`);
+- the clocks (`Progressed`, `ApproachDue`, `ApproachNear`, `RepickDue`);
 - the task's IL (the last step, `Arrive`, `GoStand`, `Stop`) and `GymStand`'s.
 
 The PB2 suites give the same results as on PB2's DLL.
@@ -175,8 +182,8 @@ The PB2 suites give the same results as on PB2's DLL.
       - Block that side and the other side too: she stands behind the post.
       - Clear the blocks: her next session is at the front again.
 - [ ] **A front she can't get to** (the front cell open but no way to walk there, e.g. fenced off from her side): within
-      about 20 s of getting nowhere (a minute at most), the log says "training: <name> did not reach her spot ... - no headway
-      for 20 s - another spot" (or "- not there in 60 s -"), and she takes a side.
+      about 20 s of getting nowhere (a minute at most once she is within 15 m), the log says "training: <name> did not reach
+      her spot ... - no headway for 20 s - another spot" (or "- not there in 60 s -"), and she takes a side.
 - [ ] **A bag at a deck's edge**, its front over a one-block drop, its sides on the deck: she stands beside the stand on the
       deck, not down below it.
 - [ ] **Two bags facing each other** with one free cell between them, a resident assigned to each: they never stand in the

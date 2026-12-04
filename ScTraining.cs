@@ -139,6 +139,8 @@ namespace SurvivorCommunity
         /// </summary>
         public const float StandRepickSeconds = 20f;
         public const float StandProgressMeters = 1.5f, StandApproachSeconds = 60f;
+        /// <summary>Round PB3 re-check: the StandApproachSeconds cap starts once she is this close to her spot (meters, any height) - a walk across a big base does not use it up.</summary>
+        public const float StandApproachMeters = 15f;
         /// <summary>
         /// Round PB3 review: at a piece with a TrainAim (the punching bag) she counts as there within the task's arrival distance,
         /// then steps onto her spot's middle - to within SettleMeters, for at most SettleSeconds - so she stands square to the bag.
@@ -211,12 +213,13 @@ namespace SurvivorCommunity
             public bool NoReach;
             /// <summary>
             /// Round PB3 review: where she was when StandFrom last started (moving StandProgressMeters from it starts it again); when she
-            /// set off for this spot (-1: not walking to one); her spot is at a piece with a TrainAim; her last step onto it runs until
-            /// SettleUntil (-1: none), its move set again from SettleMoveAt.
+            /// came within StandApproachMeters of this spot (-1: not yet, or not walking to one); her spot is at a piece with a
+            /// TrainAim; her last step onto it runs until SettleUntil (-1: none), its move set again from SettleMoveAt. Round PB3
+            /// re-check: SettleMissed - a last step at this spot ended short of its middle, so it is not tried again there.
             /// </summary>
             public Vector3 StandFromPos;
             public float ApproachFrom = -1f, SettleUntil = -1f, SettleMoveAt;
-            public bool StandAimed;
+            public bool StandAimed, SettleMissed;
             /// <summary>Round AR1: a bow session's next danger top-up is due then (-1: any time; not saved).</summary>
             public float DangerNext = -1f;
             /// <summary>Round AR1 review: a bow session's ticks of the string on now - booked at its end by the arrows it fired (BowStringTime; not saved).</summary>
@@ -774,10 +777,16 @@ namespace SurvivorCommunity
             return (now - from).sqrMagnitude >= StandProgressMeters * StandProgressMeters;
         }
 
-        /// <summary>Round PB3 review, pure: she set off for this spot StandApproachSeconds ago and is not there - another spot is due however she moves.</summary>
+        /// <summary>Round PB3 review, pure: she came near this spot StandApproachSeconds ago and is not there - another spot is due however she moves.</summary>
         public static bool ApproachDue(float approachFrom, float now, bool arrived)
         {
             return !arrived && approachFrom >= 0f && now - approachFrom > StandApproachSeconds;
+        }
+
+        /// <summary>Round PB3 re-check, pure: near enough to her spot (StandApproachMeters, any height) for the cap's clock to start.</summary>
+        public static bool ApproachNear(Vector3 pos, Vector3 stand)
+        {
+            return (pos - stand).sqrMagnitude <= StandApproachMeters * StandApproachMeters;
         }
 
         /// <summary>Round AS1 review, pure: a refund in whole bundles (back to the stockpile closed) and the points left (to the open bundle).</summary>
@@ -1104,6 +1113,7 @@ namespace SurvivorCommunity
             s.Face = mid;
             s.StandKnown = true;
             s.StandAimed = aimed;
+            s.SettleMissed = false;
             stand = s.Stand;
             face = s.Face;
             return true;
@@ -1699,6 +1709,7 @@ namespace SurvivorCommunity
             s.ApproachFrom = -1f;
             s.SettleUntil = -1f;
             s.StandAimed = false;
+            s.SettleMissed = false;
             s.DangerNext = -1f;
             s.Pending = 0;
         }
