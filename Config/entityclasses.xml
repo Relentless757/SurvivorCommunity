@@ -250,7 +250,8 @@
 	     Per tier: SC's raider names, the armor tier, the loot bag (T1 plain, T2 blue, T3 red), the kit melee
 	       meleeWpnClubT0WoodenClub, meleeWpnClubT1BaseballBat, meleeWpnBladeT3Machete,
 	     and the weapon list 0-XNPCCore rolls one entry of. Duplicates are the weights: SC's raider odds, ranged
-	     30%/40%/50% by tier, of those firearms 33.3%/37.5%/85%, else bows and crossbows, the rest melee. A saved raider keeps
+	     31%/39%/49% by tier, of those firearms 31%/36%/86%, else bows and crossbows, the rest melee (the lists' own
+	     shares in whole entries; they aim at ranged 30%/40%/50%, firearms 33.3%/37.5%/85%). A saved raider keeps
 	     its entry's index, so these lists only ever grow at their end (Tools/raider_weapon_lists.txt). With IZY Classic
 	     the same lists continue with its guns (and the entries that keep the shares). -->
 	<conditional>

@@ -1282,7 +1282,8 @@ BANDIT_HEAD = """
 \t     Per tier: SC's raider names, the armor tier, the loot bag (T1 plain, T2 blue, T3 red), the kit melee
 \t       %(kits)s,
 \t     and the weapon list 0-XNPCCore rolls one entry of. Duplicates are the weights: SC's raider odds, ranged
-\t     %(ranged)s by tier, of those firearms %(fire)s, else bows and crossbows, the rest melee. A saved raider keeps
+\t     %(ranged)s by tier, of those firearms %(fire)s, else bows and crossbows, the rest melee (the lists' own
+\t     shares in whole entries; they aim at ranged %(ranged_aim)s, firearms %(fire_aim)s). A saved raider keeps
 \t     its entry's index, so these lists only ever grow at their end (Tools/raider_weapon_lists.txt). With IZY Classic
 \t     the same lists continue with its guns (and the entries that keep the shares). -->
 \t<conditional>
@@ -1324,6 +1325,14 @@ BANDIT_LEAF_XML = """\t\t\t\t<entity_class name="%(name)s" extends="%(template)s
 \t\t\t\t</entity_class>
 """
 
+def bandit_list_shares(tier):
+    """Round GE1 (review): a T-tier vanilla raider list's own shares - ranged entries of all, firearms of the ranged ones -
+    as its whole entries give them (each family within one point of its aim, so the firearms' share of the ranged ones
+    is further off: 31/36/86% for the aims 1/3, 3/8, 85%)."""
+    l = bandit_lists[(raider(True, tier), "vanilla")]
+    rng = [k for k in l if fam_of[k] != "melee"]
+    return len(rng) / float(len(l)), sum(1 for k in rng if fam_of[k] == "firearm") / float(len(rng))
+
 def bandit_block():
     def q(x): return x.replace("'", "&quot;")
     xp_m = "/entity_classes/entity_class[@name='%s']/@name" % BANDIT_PARENT[True]
@@ -1332,8 +1341,10 @@ def bandit_block():
     out = [BANDIT_HEAD % {"tm": BANDIT_TEMPLATE[True], "pm": BANDIT_PARENT[True], "tf": BANDIT_TEMPLATE[False], "pf": BANDIT_PARENT[False],
                           "marker": BANDIT_MARKER, "xp": RAIDER_XP_CVAR, "old": old,
                           "kits": ", ".join(BANDIT_KIT[t] for t in (1, 2, 3)),
-                          "ranged": "/".join("%g%%" % (100 * x) for x in BANDIT_RANGED_SHARE),
-                          "fire": "/".join("%.3g%%" % (100 * x) for x in BANDIT_FIREARM_SHARE),
+                          "ranged": "/".join("%.0f%%" % (100 * bandit_list_shares(t)[0]) for t in (1, 2, 3)),
+                          "fire": "/".join("%.0f%%" % (100 * bandit_list_shares(t)[1]) for t in (1, 2, 3)),
+                          "ranged_aim": "/".join("%g%%" % (100 * x) for x in BANDIT_RANGED_SHARE),
+                          "fire_aim": "/".join("%.3g%%" % (100 * x) for x in BANDIT_FIREARM_SHARE),
                           "cond": "xpath('%s') != null and xpath('%s') != null" % (q(xp_m), q(xp_f))}]
     for male in (True, False):
         out.append(BANDIT_TEMPLATE_XML % {"name": BANDIT_TEMPLATE[male], "base": BANDIT_PARENT[male], "marker": BANDIT_MARKER,

@@ -1134,8 +1134,9 @@
 			<!-- Round GE1: day spawns scale with the gamestage. In the wild and in towns by day, survivors and raiders spawn
 			     at T1; with DaySpawnsByGamestage on, a Town Day spawn comes in at T2 from TownDayT2Gamestage (default 50)
 			     and at T3 from TownDayT3Gamestage (100), a Wild Day spawn at T2 from WildDayT2Gamestage (60) and at T3
-			     from WildDayT3Gamestage (120) - its weapons and clothes then follow that tier. The gamestage is the
-			     highest player's. Night spawns and city spawns are unchanged. -->
+			     from WildDayT3Gamestage (120) - its weapons and clothes then follow that tier. The gamestage is that of
+			     the player nearest the spawn (the highest player's when the spawn's spot is unknown). Night spawns and
+			     city spawns are unchanged. -->
 			<property name="DaySpawnsByGamestage" value="true" />
 			<property name="TownDayT2Gamestage" value="50" />
 			<property name="TownDayT3Gamestage" value="100" />
@@ -1963,8 +1964,9 @@
 			     Not a key: killing a raider pays 600 XP, more for a better ranged weapon (a bow 798 or 1002, a firearm
 			     900, 1200 or 1398 by tier), and a sleeper raider shows the clear-quest dot like a zombie.
 			     Game 3.4 with 0-XNPCCore's bandits (3.4.02 and later, round R1): the raiders are children of those bandits
-			     and 0-XNPCCore arms them - ONE weapon each, rolled from its class's weapon list (SC's odds: ranged 30/40/50%
-			     by tier, of those firearms 33/37.5/85% since round GE1 - 10% of T1 and 15% of T2 raiders carry a gun;
+			     and 0-XNPCCore arms them - ONE weapon each, rolled from its class's weapon list (SC's odds: ranged about
+			     31/39/49% by tier, of those firearms about 31/36/86% since round GE1 - about 10% of T1 and 14% of T2 raiders
+			     carry a gun;
 			     Tools/gen_arsenal.py writes the lists), 60 rounds for a gun, the kit
 			     melee (club, baseball bat, machete by tier) up close, 0-XNPCCore's loot bag at death (plain, blue, red by
 			     tier) instead of a backpack, and its damage-to-players setting (sdcsbandit). There, RaiderRangedShare,
