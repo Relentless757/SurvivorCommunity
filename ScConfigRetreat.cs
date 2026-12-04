@@ -16,6 +16,8 @@ namespace SurvivorCommunity
     /// comes within StandOffMin, the run kept up to StandOffMax), StandOffFollowerLeash its bound away from home, and
     /// RetreatMaxSeconds (new) ends a shelter that has lasted that long once nothing is after her, no armed enemy is about and
     /// the threat is gone or at least ShelterMinThreatDist off (the Fable review of k5, finding 1).
+    /// Round CW1 adds RetreatCowardsOnSight (false: a Cowardly member shelters only from an enemy after her), right after
+    /// RetreatCowards in blocks.xml.
     /// </summary>
     public static partial class ScConfig
     {
@@ -23,6 +25,13 @@ namespace SurvivorCommunity
         public static bool RetreatHome = true;
         /// <summary>Decision 6: a Cowardly member at home who is not hanging back (tm1) shelters instead of running from the base.</summary>
         public static bool RetreatCowards = true;
+        /// <summary>
+        /// Round CW1 (the user, 2026-12-03: "It shouldn't kick in unless they are targeted by a zombie"): false (the default) - a
+        /// Cowardly member shelters only from an enemy AFTER her (its attack or revenge target is her: a zombie, an animal or a
+        /// raider), and only that keeps her sheltered; true - also from one that merely sees her (the rule before CW1). A hurt
+        /// member (a hurt coward too) always counts both (ScRetreat.AfterOnly).
+        /// </summary>
+        public static bool RetreatCowardsOnSight = false;
         /// <summary>Decision 8: a hurt member's retreat ends once her health is back to this share of her max.</summary>
         public static float RetreatHealedAt = 0.45f;
         /// <summary>Decision 8: a retreat ends once no threat has been about for this many seconds.</summary>
@@ -128,6 +137,7 @@ namespace SurvivorCommunity
         {
             RetreatHome = true;
             RetreatCowards = true;
+            RetreatCowardsOnSight = false;         // round CW1
             RetreatHealedAt = 0.45f;
             RetreatClearSeconds = 20f;
             RetreatMaxSeconds = 120f;
@@ -159,6 +169,7 @@ namespace SurvivorCommunity
         {
             ParseBoolKey(p, "RetreatHome", ref RetreatHome);
             ParseBoolKey(p, "RetreatCowards", ref RetreatCowards);
+            ParseBoolKey(p, "RetreatCowardsOnSight", ref RetreatCowardsOnSight);      // round CW1
             ParseFloat(p, "RetreatHealedAt", ref RetreatHealedAt, 0.05f, 1f);
             // FleeBelowHealth is parsed before this (ScConfig.Parse): a retreat must end above where it starts
             if (FleeBelowHealth > 0f && RetreatHealedAt <= FleeBelowHealth)
@@ -216,7 +227,9 @@ namespace SurvivorCommunity
         {
             if (!RetreatHome) return "off (RetreatHome false: hurt members flee as before round rt1)";
             return "on: at home a member hurt below " + F2(FleeBelowHealth) + " with nothing to heal with"
-                   + (RetreatCowards ? ", or Cowardly and not hanging back," : " (cowards flee as before: RetreatCowards false)")
+                   + (RetreatCowards ? (RetreatCowardsOnSight ? ", or Cowardly and not hanging back (an enemy that sees her counts: RetreatCowardsOnSight true),"
+                                       : ", or Cowardly and not hanging back with an enemy after her (round CW1; RetreatCowardsOnSight false),")
+                      : " (cowards flee as before: RetreatCowards false)")
                    + " shelters inside (a roof, " + ShelterWalls + " of 8 walls, " + F2(ShelterMinThreatDist) + " m from the threat) or, hurt with a gun, KITEs with the wide band ("
                    + F2(StandOffMin) + " m, a run kept up to " + F2(StandOffMax) + " m); ends at " + F2(RetreatHealedAt) + " health or " + F2(RetreatClearSeconds)
                    + " s without a threat; a shelter also ends once she can heal again (the stockpile's restock) and nothing has been after her for 5 s"
