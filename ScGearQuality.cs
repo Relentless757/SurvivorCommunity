@@ -5,7 +5,8 @@ namespace SurvivorCommunity
     /// quality 6 item."): the one helper every SC spawn path takes an item's quality from.
     ///  - Cap: nothing SC gives an NPC it spawns comes in above MaxSpawnQuality (5) - weapons, their attachments, armor and
     ///    outfit pieces, work-kit tools. A 6 that turns up anyway (a config range up to 6, an older body's copy at a join) is
-    ///    made a 5, counted (Patches_Xnpc's ge1-q6-capped, and Capped), logged once per kind and, with DebugLogging, each time.
+    ///    made a 5, counted (Patches_Xnpc's ge1-q6-capped, shown by sc xnpc; and Capped), logged once per kind and, with
+    ///    DebugLogging, each time.
     ///  - Weapon and Attachment: a quality from WeaponQualityByTier for the NPC's tier, from a seed of who carries it and the
     ///    item, so a body SC re-creates for the same person gets the same; then Cap.
     /// Items a player handed an NPC never come here: their callers leave those alone. Pure arithmetic (no GameRandom), so the
@@ -33,7 +34,7 @@ namespace SurvivorCommunity
             capped++;
             Patches_Xnpc.Count("ge1-q6-capped");
             ScLog.OnceOut("ge1-cap-" + what, "gear by tier (GE1): a Q" + q + " " + what + " came in at Q" + MaxSpawnQuality
-                          + " - no NPC spawns with quality 6 (each one with DebugLogging; the count: ge1-q6-capped in sc hooks)");
+                          + " - no NPC spawns with quality 6 (each one with DebugLogging; the count: ge1-q6-capped in sc xnpc)");
             ScLog.Verbose("gear by tier: " + (who ?? "an NPC") + "'s " + what + " Q" + q + " capped at Q" + MaxSpawnQuality);
             return MaxSpawnQuality;
         }
