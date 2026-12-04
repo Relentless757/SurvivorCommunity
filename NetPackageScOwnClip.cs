@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 
 namespace SurvivorCommunity
 {
@@ -8,11 +9,15 @@ namespace SurvivorCommunity
     /// cleaner's mopping and wiping) started on it, or, with an empty name, ended early. Sent only to clients that said hello with
     /// SC's protocol and whose player is within ScOwnClips.RelayMeters. Each client plays its own copy of the clip from its own
     /// Resources/SCDailyLife.unity3d (ScOwnClips.FromServer).
-    /// Layout: entityId (int32); the clip's name (string; empty: stop); its seconds (single); stowed (bool): her held item was
-    /// stowed for it on the server.
+    /// Layout: entityId (int32); the clip's name (a byte: its length, at most 255, then that many ASCII bytes; empty: stop -
+    /// review fix: a read never takes more than 255 bytes for it, and the client takes only ScLatrine.CleanClips' names); its
+    /// seconds (single); stowed (bool): her held item was stowed for it on the server.
     /// </summary>
     public class NetPackageScOwnClip : NetPackage
     {
+        /// <summary>The clip name's most bytes on the wire (its length is one byte).</summary>
+        public const int MaxNameBytes = 255;
+
         private int entityId;
         private string name = "";
         private float seconds;
@@ -33,7 +38,8 @@ namespace SurvivorCommunity
         {
             BinaryReader r = _reader;
             entityId = r.ReadInt32();
-            name = r.ReadString();
+            int len = r.ReadByte();
+            name = len > 0 ? Encoding.ASCII.GetString(r.ReadBytes(len)) : "";
             seconds = r.ReadSingle();
             stowed = r.ReadBoolean();
         }
@@ -43,7 +49,10 @@ namespace SurvivorCommunity
             base.write(_writer);
             BinaryWriter w = _writer;
             w.Write(entityId);
-            w.Write(name ?? "");
+            byte[] bytes = Encoding.ASCII.GetBytes(name ?? "");
+            int len = Math.Min(bytes.Length, MaxNameBytes);
+            w.Write((byte)len);
+            w.Write(bytes, 0, len);
             w.Write(seconds);
             w.Write(stowed);
         }

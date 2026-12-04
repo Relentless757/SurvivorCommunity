@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using UnityEngine;
 
@@ -24,6 +25,8 @@ namespace SurvivorCommunity
     public static class ScOwnClips
     {
         public const string Bundle = "#@modfolder(SurvivorCommunity):Resources/SCDailyLife.unity3d";
+        /// <summary>The bundle's file under the mod folder's Resources (looked for before any load: BundlePresent).</summary>
+        public const string BundleFile = "SCDailyLife.unity3d";
         public const string HumanoidSuffix = "_Humanoid";
         /// <summary>Clients whose player is within this many meters of her see her clip (as ScBagSway.RelayMeters).</summary>
         public const float RelayMeters = 96f;
@@ -39,11 +42,14 @@ namespace SurvivorCommunity
         private static object workProfile;
         private static readonly Dictionary<string, AnimationClip> clips = new Dictionary<string, AnimationClip>();
         private static readonly HashSet<string> missing = new HashSet<string>();
-        private static int played, refused, noBody, noClip, relayed, stopsSent, shown, showRefused, showStopped;
+        private static int played, refused, noBody, noClip, relayed, stopsSent, shown, showRefused, showStopped, showUnknown;
+        /// <summary>Review fix: the bundle's file - 0 not looked for yet (this world), 1 there, 2 absent.</summary>
+        private static int bundleState;
 
         public static void Reset()
         {
-            played = refused = noBody = noClip = relayed = stopsSent = shown = showRefused = showStopped = 0;
+            played = refused = noBody = noClip = relayed = stopsSent = shown = showRefused = showStopped = showUnknown = 0;
+            bundleState = 0;
             missing.Clear();
             clips.Clear();
         }
@@ -132,6 +138,31 @@ namespace SurvivorCommunity
         private static bool IsProbing(object pb) { return pb != null && (bool)probing.GetValue(pb, null); }
 
         /// <summary>
+        /// Review fix: Resources/SCDailyLife.unity3d is in this mod's folder - looked for once per world (Reset), on the host and
+        /// on a client alike. Absent (it is not in the repo: a fresh clone, or a download without it), every clip is missing:
+        /// one warning, and DataLoader is never asked (a load from a missing bundle logs red errors and opens the console).
+        /// </summary>
+        public static bool BundlePresent()
+        {
+            if (bundleState != 0) return bundleState == 1;
+            bundleState = 2;
+            try
+            {
+                Mod mod = ModManager.GetMod("SurvivorCommunity");
+                string file = mod != null ? Path.Combine(Path.Combine(mod.Path, "Resources"), BundleFile) : null;
+                if (file != null && File.Exists(file)) bundleState = 1;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("own-clip-bundle", e);
+            }
+            if (bundleState != 1)
+                ScLog.Warn("own clips: Resources/" + BundleFile + " is not in the mod folder - the latrine cleaner stands at her "
+                           + "latrine with no clips (the bundle is not in the repo: DEVELOPER.md says how to build it)");
+            return bundleState == 1;
+        }
+
+        /// <summary>
         /// The clip for this body (cached; null with why): the generic clip on a generic rig (the survivors'), the _Humanoid twin
         /// on a humanoid one. A clip the bundle does not have is looked for once.
         /// </summary>
@@ -143,6 +174,7 @@ namespace SurvivorCommunity
             string key = human ? name + HumanoidSuffix : name;
             AnimationClip clip;
             if (clips.TryGetValue(key, out clip) && clip != null) return clip;
+            if (!BundlePresent()) { why = "no Resources/" + BundleFile; return null; }
             if (missing.Contains(key)) { why = "no clip '" + key + "' in Resources/SCDailyLife.unity3d"; return null; }
             try
             {
@@ -273,6 +305,8 @@ namespace SurvivorCommunity
                     return;
                 }
                 if (float.IsNaN(seconds) || seconds <= 0f) return;
+                // review fix: only the clips SC plays (ScLatrine.CleanClips) - any other name is dropped
+                if (!Known(name)) { showUnknown++; return; }
                 AnimationClip clip = ClipFor(ac, name, out string why);
                 if (clip == null) { showRefused++; return; }
                 // a stop still pending on the copy does not cut this clip
@@ -290,12 +324,20 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>Review fix: a name SC sends (ScLatrine.CleanClips); the client takes no other.</summary>
+        public static bool Known(string name)
+        {
+            return !string.IsNullOrEmpty(name) && Array.IndexOf(ScLatrine.CleanClips, name) >= 0;
+        }
+
         /// <summary>The console: this session's counts.</summary>
         public static string Report()
         {
             return "own clips: " + (bound ? (bindOk ? "bound" : "NOT bound") : "not bound yet") + "; " + played + " played, " + refused + " refused, " + noBody
                    + " no SDCS body, " + noClip + " no clip, " + relayed + " sent to clients, " + stopsSent + " stops; shown here " + shown + ", "
-                   + showRefused + " not shown, " + showStopped + " stopped" + (missing.Count > 0 ? "; missing: " + string.Join(", ", missing) : "");
+                   + showRefused + " not shown, " + showStopped + " stopped, " + showUnknown + " unknown name(s)"
+                   + (bundleState == 2 ? "; NO BUNDLE (Resources/" + BundleFile + ")" : "")
+                   + (missing.Count > 0 ? "; missing: " + string.Join(", ", missing) : "");
         }
     }
 }
