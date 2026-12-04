@@ -552,7 +552,7 @@ namespace SurvivorCommunity
             Add(t, "SpinningBladeTrapBladeController::GetEntityFromCollider", ScTrapImmunity.BladeTarget());
             Add(t, "BlockProjectileMoveScript::checkCollision", ScTrapImmunity.DartTarget());
             Add(t, "BlockMine::OnEntityWalking", ScTrapImmunity.MineStepTarget());
-            Add(t, "BlockMine::explode", ScTrapImmunity.MineExplodeTarget());
+            Add(t, "GameManager::ExplosionServer", ScTrapImmunity.MineStartTarget());   // TI1 review M1: marked on the server
             Add(t, "Explosion::AttackEntites", ScTrapImmunity.BlastTarget());
             Add(t, "ElectricWireController::touched", ScTrapImmunity.FenceTarget());
 #endif

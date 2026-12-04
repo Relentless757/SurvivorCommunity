@@ -25,21 +25,28 @@ namespace SurvivorCommunity
     ///  - the blade trap (SpinningBladeTrapBladeController.Update, the server only): each blade's ray asks GetEntityFromCollider
     ///    who it touches; Patch_BladeTrapRay answers nobody for her, so the blade neither hits her (Slashing, its buffs) nor
     ///    wears itself on her (DamageSelf comes only after a hit). Its ray still stops at her: a zombie right behind her on
-    ///    that ray is not cut by it. A modded hub that uses the same controller (ModularBladeTraps) asks the same method;
+    ///    that ray is not cut by it. A modded hub that uses the same controller (ModularBladeTraps) is expected to ask the
+    ///    same method (not seen in game);
     ///  - turrets (AutoTurretFireController: autoTurret, shotgunTurret, m60Turret; the server, or a client operating one):
     ///    Patch_TurretLooksAway makes the target filter pass her by (by default a turret shoots every EntityNPC, our members
     ///    too), and a stray bullet is refused by Patch_TrapAttack: ItemActionAttack.Hit with the trap flag (_flags bit 2,
     ///    vanilla's bTrapKillXP/bIgnorePartyShare - only the turret and the blade trap pass it; every weapon, zombie, thrown
     ///    weapon, arrow, vehicle, junk turret and drone passes 0 or 1, with 4 and 8 for melee) on her is skipped whole, its
-    ///    buffs too. The blade trap's hits land there as well, should its ray ever name her;
+    ///    buffs too - also from a turret a player is manning (still flags 3). The blade trap's hits land there as well,
+    ///    should its ray ever name her; a flags-3 hit that is neither (a modded trap) counts as "other trap";
     ///  - the dart trap (BlockLauncher; its BlockProjectileMoveScript.checkCollision runs on every machine): the dart's
     ///    DamageEntity (bTrapKillXP true, the trap's mark) and its ammo's buff actions skip her (Patch_DartTrap swaps both
     ///    calls for DartDamage and DartBuffs). A client's copy decides the same from the synced cvars and the server's config;
     ///  - the land mine (BlockMine): she does not set one off (Patch_MineStep, like vanilla's LandMineImmunity perk), and a
-    ///    mine someone else sets off does not hurt her: BlockMine.explode marks its block (Patch_MineBlastMark); the blast's
-    ///    Explosion.AttackEntites (the server, 0.1 s later) finds the mark at its own block (worldPos) and, for that blast
-    ///    alone, skips her DamageEntity and its buffs (Patch_MineBlast; BlastDamage and BlastBuff). Any other explosion (a
-    ///    grenade, a barrel, a demolisher, a modded explosive dart) has no mark and stays vanilla;
+    ///    mine someone else sets off does not hurt her. BlockMine.explode runs where the mine was hit (a client's shot sets
+    ///    it off on that client) and calls GameManager.ExplosionServer, which a client forwards to the server
+    ///    (NetPackageExplosionInitiate -> ExplosionServer there). Patch_MineBlastMark marks the blast's block in the
+    ///    server's ExplosionServer when it is a mine's (MineStartCore: no entity (-1), the block removed, the blast at the
+    ///    block's center, a BlockMine's ExplosionData, the block there a mine or already air); the blast's
+    ///    Explosion.AttackEntites (the server, 0.1 s later) takes the mark at its own block (worldPos) only when it too has
+    ///    no entity and a mine's data (TakesMark), and for that blast alone skips her DamageEntity and its buffs
+    ///    (Patch_MineBlast; BlastDamage and BlastBuff). Any other explosion (a grenade, even one lying on a mine, a barrel,
+    ///    a demolisher, a modded explosive dart) has no mark and stays vanilla;
     ///  - the electric fence (ElectricWireController.touched; built where the wire is drawn - single player, a listen host and
     ///    clients, never a dedicated server): Patch_FenceTouch skips the touch for her - no shock buff (buffShocked: Electrical
     ///    damage over time and a stun), no ETrapHit cvar, no wear on the post. A client decides it for the members it sees from
@@ -59,12 +66,13 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ the trap test (pure) ----
 
         /// <summary>The traps TI1 knows. None: not a trap (a cactus, fire, a fall, a weapon, a zombie, a plain block).</summary>
-        public enum TrapKind { None, Spikes, Wire, BladeTrap, Fence, DartTrap, Turret, Mine }
+        /// Other: a trap-marked hit (ItemActionAttack.Hit flags 3) that is no turret's bullet and no known trap block's.
+        public enum TrapKind { None, Spikes, Wire, BladeTrap, Fence, DartTrap, Turret, Mine, Other }
 
-        public const int KindCount = 8;
+        public const int KindCount = 9;
 
         internal static readonly string[] KindNames =
-            { "none", "spikes", "barbed wire", "blade trap", "electric fence", "dart trap", "turret", "land mine" };
+            { "none", "spikes", "barbed wire", "blade trap", "electric fence", "dart trap", "turret", "land mine", "other trap" };
 
         public static string KindName(TrapKind k)
         {
@@ -120,12 +128,16 @@ namespace SurvivorCommunity
             return src != null && src.bTrapKillXP;
         }
 
-        /// <summary>The Hit path's trap kind: the trap block the damaging item stands for, else a turret (its ammo).</summary>
-        public static TrapKind KindOfHitCore(int flags, Type damagingBlockType, bool barbed)
+        /// <summary>
+        /// The Hit path's trap kind: the trap block the damaging item stands for; else a turret when the hit is a bullet
+        /// (AutoTurretFireController passes _attackingDeviceMadeOf "bullet" and its ammo); else Other (a modded trap).
+        /// </summary>
+        public static TrapKind KindOfHitCore(int flags, Type damagingBlockType, bool barbed, string madeOf)
         {
             if (!IsTrapAttack(flags)) return TrapKind.None;
             TrapKind k = KindOfBlockType(damagingBlockType, barbed);
-            return k != TrapKind.None ? k : TrapKind.Turret;
+            if (k != TrapKind.None) return k;
+            return madeOf == "bullet" ? TrapKind.Turret : TrapKind.Other;
         }
 
         /// <summary>Whether a trap's hit on this body is refused: the setting on, a member, a trap.</summary>
@@ -214,6 +226,57 @@ namespace SurvivorCommunity
                 if (marks[i].DueMs <= nowMs) marks.RemoveAt(i);
         }
 
+        /// <summary>
+        /// Pure: whether an explosion's data is a mine's. ParticleIndex, EntityRadius and BlockDamage exactly, BlockRadius
+        /// within its network rounding (sent as a short of BlockRadius * 20); never EntityDamage, which BlockMine sets from
+        /// the TrapIncomingDamage of whoever stepped on it.
+        /// </summary>
+        public static bool SameMineData(ExplosionData d, ExplosionData mine)
+        {
+            return d.ParticleIndex == mine.ParticleIndex && d.EntityRadius == mine.EntityRadius
+                   && d.BlockDamage == mine.BlockDamage && Math.Abs(d.BlockRadius - mine.BlockRadius) < 0.051f;
+        }
+
+        /// <summary>
+        /// Pure: an ExplosionServer call is a mine's blast starting: no entity (BlockMine.explode passes -1), the block at
+        /// the blast removed, the blast at that block's center, a mine's data, and the block there a mine (the server's own
+        /// path) or already air (a client removed it before it sent the blast).
+        /// </summary>
+        public static bool MineStartCore(int entityId, bool removeBlock, bool atBlockCenter, bool mineData,
+                                         bool blockMineOrAir)
+        {
+            return entityId == -1 && removeBlock && atBlockCenter && mineData && blockMineOrAir;
+        }
+
+        /// <summary>
+        /// Pure: an Explosion may take a mine's mark only when no entity caused it and its data is a mine's - a grenade
+        /// lying on the mine (its thrower's id) never takes it.
+        /// </summary>
+        public static bool TakesMark(int entityThatCausedExplosion, bool mineData)
+        {
+            return entityThatCausedExplosion == -1 && mineData;
+        }
+
+        private static Block[] mineDataOf;
+        private static readonly List<ExplosionData> mineData = new List<ExplosionData>();
+
+        /// <summary>Whether this data is any BlockMine's in Block.list (read once per block list).</summary>
+        internal static bool IsMineData(ExplosionData d)
+        {
+            Block[] list = Block.list;
+            if (list == null) return false;
+            if (!ReferenceEquals(list, mineDataOf))
+            {
+                mineData.Clear();
+                for (int i = 0; i < list.Length; i++)
+                    if (list[i] is BlockMine bm) mineData.Add(bm.Explosion);
+                mineDataOf = list;
+            }
+            for (int i = 0; i < mineData.Count; i++)
+                if (SameMineData(d, mineData[i])) return true;
+            return false;
+        }
+
         // ------------------------------------------------------------------ counts and the log ----
 
         private static readonly Stopwatch clock = Stopwatch.StartNew();
@@ -278,6 +341,8 @@ namespace SurvivorCommunity
             bodies.Clear();
             mineMarks.Clear();
             mineBlasts.Clear();
+            mineDataOf = null;
+            mineData.Clear();
         }
 
         private static Body BodyOf(EntityAlive a)
@@ -401,11 +466,15 @@ namespace SurvivorCommunity
                 new[] { typeof(WorldBase), typeof(int), typeof(int), typeof(int), typeof(BlockValue), typeof(Entity) });
         }
 
-        /// <summary>BlockMine.explode (vanilla, public): every mine blast starts here (stepped on, shot, a chain blast).</summary>
-        public static MethodBase MineExplodeTarget()
+        /// <summary>
+        /// GameManager.ExplosionServer (vanilla, public): every explosion starts here; on a client it only forwards the blast
+        /// to the server (NetPackageExplosionInitiate), whose ProcessPackage calls it again there.
+        /// </summary>
+        public static MethodBase MineStartTarget()
         {
-            return AccessTools.DeclaredMethod(typeof(BlockMine), "explode",
-                                              new[] { typeof(WorldBase), typeof(BlockValueRef), typeof(int) });
+            return AccessTools.DeclaredMethod(typeof(GameManager), "ExplosionServer",
+                new[] { typeof(Vector3), typeof(Vector3i), typeof(Quaternion), typeof(ExplosionData), typeof(int), typeof(float),
+                        typeof(bool), typeof(ItemValue) });
         }
 
         /// <summary>Explosion.AttackEntites (vanilla, public; the server): an explosion's damage to entities.</summary>
@@ -581,7 +650,8 @@ namespace SurvivorCommunity
             public static MethodBase TargetMethod() { return HitTarget(); }
 
             [HarmonyPrefix]
-            public static bool Prefix(WorldRayHitInfo hitInfo, int _flags, float _entityDamage, ItemValue damagingItemValue)
+            public static bool Prefix(WorldRayHitInfo hitInfo, int _flags, float _entityDamage, ItemValue damagingItemValue,
+                                      string _attackingDeviceMadeOf)
             {
                 if (!IsTrapAttack(_flags)) return true;          // every weapon, zombie, arrow and vehicle: out at once
                 try
@@ -592,11 +662,13 @@ namespace SurvivorCommunity
                     Block blk = null;
                     ItemClass ic = damagingItemValue != null ? damagingItemValue.ItemClass : null;
                     if (ic != null && ic.IsBlock()) blk = damagingItemValue.ToBlockValue(false).Block;
-                    TrapKind kind = blk != null ? KindOfHitCore(_flags, blk.GetType(), KindOfBlock(blk) == TrapKind.Wire)
-                                                : KindOfHitCore(_flags, null, false);
-                    string name = blk != null ? BlockName(blk)
-                                : kind == TrapKind.Turret ? "a turret (" + ItemName(damagingItemValue) + ")"
-                                : ItemName(damagingItemValue);
+                    TrapKind kind = blk != null
+                        ? KindOfHitCore(_flags, blk.GetType(), KindOfBlock(blk) == TrapKind.Wire, _attackingDeviceMadeOf)
+                        : KindOfHitCore(_flags, null, false, _attackingDeviceMadeOf);
+                    string what = blk != null ? BlockName(blk) : ItemName(damagingItemValue);
+                    string name = kind == TrapKind.Other ? "a trap (" + what + ")"
+                                : blk != null ? what
+                                : "a turret (" + ItemName(damagingItemValue) + ")";
                     Note(a, kind, name, Key(kind, name), ((int)_entityDamage) + " damage");
                     return false;
                 }
@@ -761,29 +833,43 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Every mine blast: its block is marked, so Patch_MineBlast knows the explosion is a mine's.</summary>
+        /// <summary>
+        /// Every mine blast, marked on the server where it starts (ExplosionServer; a client's blast arrives there as
+        /// NetPackageExplosionInitiate), so Patch_MineBlast knows the explosion is a mine's.
+        /// </summary>
         [HarmonyPatch]
         public static class Patch_MineBlastMark
         {
             [HarmonyPrepare]
             public static bool Prepare()
             {
-                return Ready(MineExplodeTarget(), "BlockMine.explode", "a mine's blast hurts members");
+                return Ready(MineStartTarget(), "GameManager.ExplosionServer", "a mine's blast hurts members");
             }
 
             [HarmonyTargetMethod]
-            public static MethodBase TargetMethod() { return MineExplodeTarget(); }
+            public static MethodBase TargetMethod() { return MineStartTarget(); }
 
             /// <summary>
-            /// Vanilla: worldPos = the block's center, the blast at World.worldToBlockPos(worldPos); the same here.
+            /// BlockMine.explode: worldPos = the block's center, blockPos = World.worldToBlockPos(worldPos), entity -1, the
+            /// block removed. Runs before vanilla removes the block (the server's own path still sees the mine there).
             /// </summary>
             [HarmonyPrefix]
-            public static void Prefix(WorldBase __0, BlockValueRef __1)
+            public static void Prefix(Vector3 _worldPos, Vector3i _blockPos, ExplosionData _explosionData, int _entityId,
+                                      bool _bRemoveBlockAtExplPosition)
             {
+                if (_entityId != -1 || !_bRemoveBlockAtExplPosition) return;     // a grenade, a rocket, a barrel: out at once
                 try
                 {
-                    if (!ScConfig.MemberTrapImmunity || __0 == null) return;
-                    AddMineMark(mineMarks, World.worldToBlockPos(__1.ToVector3Center(__0)), NowMs());
+                    if (!ScConfig.MemberTrapImmunity) return;
+                    ConnectionManager cm = SingletonMonoBehaviour<ConnectionManager>.Instance;
+                    if (cm == null || !cm.IsServer) return;           // a client only forwards the blast: marked on the server
+                    World w = GameManager.Instance != null ? GameManager.Instance.World : null;
+                    if (w == null) return;
+                    BlockValue bv = w.GetBlock(_blockPos);
+                    bool mineOrAir = bv.isair || bv.Block is BlockMine;
+                    if (!MineStartCore(_entityId, _bRemoveBlockAtExplPosition, _blockPos == World.worldToBlockPos(_worldPos),
+                                       IsMineData(_explosionData), mineOrAir)) return;
+                    AddMineMark(mineMarks, _blockPos, NowMs());
                 }
                 catch (Exception ex)
                 {
@@ -808,13 +894,13 @@ namespace SurvivorCommunity
             public static MethodBase TargetMethod() { return BlastTarget(); }
 
             [HarmonyPrefix]
-            public static void Prefix(Explosion __instance)
+            public static void Prefix(Explosion __instance, int _entityThatCausedExplosion)
             {
                 if (mineMarks.Count == 0) return;                 // no mine went off: every other explosion, out at once
                 try
                 {
-                    if (__instance != null && TakeMineMark(mineMarks, World.worldToBlockPos(__instance.worldPos), NowMs()))
-                        mineBlasts.Add(__instance);
+                    if (__instance == null || !TakesMark(_entityThatCausedExplosion, IsMineData(__instance.explosionData))) return;
+                    if (TakeMineMark(mineMarks, World.worldToBlockPos(__instance.worldPos), NowMs())) mineBlasts.Add(__instance);
                 }
                 catch (Exception ex)
                 {
@@ -977,7 +1063,7 @@ namespace SurvivorCommunity
             EntityAlive e = null;
             int id;
             if (int.TryParse(key, out id)) e = w != null ? w.GetEntity(id) as EntityAlive : null;
-            else if (ScRegistry.Loaded)
+            else if (ScRegistry.Ready)              // a client's mirrored copy too (scl traps <name>)
                 foreach (Member m in ScRegistry.Members.Values)
                     if (m.Name != null && m.Name.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0)
                     {
