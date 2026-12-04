@@ -234,7 +234,7 @@ namespace SurvivorCommunity
                    + F2(StandOffMin) + " m, a run kept up to " + F2(StandOffMax) + " m); ends at " + F2(RetreatHealedAt) + " health or " + F2(RetreatClearSeconds)
                    + " s without a threat; a shelter also ends once she can heal again (the stockpile's restock) and nothing has been after her for 5 s"
                    + (RetreatMaxSeconds > 0f ? ", or after " + F2(RetreatMaxSeconds) + " s once nothing has been after her for 5 s, no armed enemy is about and the threat is gone or "
-                      + F2(ShelterMinThreatDist) + "+ m off" : "")
+                      + F2(ShelterMinThreatDist) + "+ m off" + (RetreatCowards && !RetreatCowardsOnSight ? " (not a Cowardly one who is not hurt: the CW1 review)" : "") : "")
                    + "; fights back within " + F2(RetreatFightBackRange) + " m; "
                    + (StandOffFollowerLeash > 0f ? "followers away kite within " + F2(StandOffFollowerLeash) + " m of you" : "followers away flee as before (StandOffFollowerLeash 0)")
                    + "; shelter scan every " + ShelterRescanSeconds.ToString("0", CultureInfo.InvariantCulture) + " s";

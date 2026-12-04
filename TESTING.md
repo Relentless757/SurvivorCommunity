@@ -149,30 +149,31 @@ targeted), or one she hit - and only that keeps her sheltered: once nothing has 
 someone else no longer sends her. A hurt member with nothing to heal with, a hurt coward too, shelters as before (from one
 that sees her as well). New setting `RetreatCowardsOnSight` (default false): true brings back the old rule.
 
-Built on branch `cw1` (from `port-3.4` d52ba6a8), DLL c0724233 (`c07242335a4525e5c9f28f89fcc3ad5f`); **not deployed**.
-Protocol **18** (unchanged, nothing synced changes: the retreat runs on the server only); no Harmony change: 274 targets.
-Checked offline (`cw1h`, 63 checks): `ScRetreat.AfterOnly`'s truth table; the setting (its default, a real parse, the reset,
-the config line both ways); `Update`'s IL (the rule asked once, a rescan when it changes) and `Scan`'s (an enemy not after
-her skipped before any sight ray, the clear clock from `NotTargetSince`); the log texts; blocks.xml and the docs. The shared
-suites give the same results as on PB3's DLL.
+Built on branch `cw1` (from `port-3.4` d52ba6a8) with the Fable review's seven fixes, DLL 72601e4a
+(`72601e4a164d7901b3470dcf686f90ad`); **not deployed**. Protocol **18** (unchanged, nothing synced changes: the retreat runs
+on the server only); no Harmony change: 274 targets. Checked offline (`cw1h`, 103 checks): `ScRetreat.AfterOnly`'s truth
+table; the setting (its default, a real parse, the reset, the config line both ways); `Update`'s IL (the rule asked once, a
+rescan when it changes, no long exit under the rule) and `Scan`'s (an enemy not after her skipped before any sight ray, the
+clear clock from `NotTargetSince`, restarted after a gap in the scans: `FreshNotTarget`); `CowardRuleText`; the log texts;
+blocks.xml and the docs. The shared suites give the same results as on PB3's DLL.
 
 Setup: a resident made Cowardly (`sc traits <name> add Cowardly`, add `force` if she is a Veteran or a Brawler) at full
 health, with no gun that has rounds (`sc loadout <name> <melee token> meleeonly`) so she never hangs back (tm1). `sc retreat
-<name>` says "Cowardly: yes, not hanging back (shelters only from an enemy after her, round CW1)". Zombies: F6 or
-`spawnentity` (`zombieBoe` walks). `dm` shows her Active Action.
+<name>` says "Cowardly: yes, not hanging back (shelters only from an enemy after her unless hurt, round CW1)". Zombies: F6
+or `spawnentity` (`zombieBoe` walks). `dm` shows her Active Action.
 
 **Single player**
 - [ ] **At load:** the log's `config: retreat on: ...` line says "or Cowardly and not hanging back with an enemy after her
       (round CW1; RetreatCowardsOnSight false)".
 - [ ] **A zombie that sees her but chases you:** she is at her work, idle, or in a gym session (a raised deck is the user's
       case). Spawn a walker about 10 m from her, out in the open where it sees her, and let it come for you (hit it once; stand
-      on her far side if you like). No "retreats - SHELTER inside" line; she does not run off the deck or out of the base. `sc
-      retreat <name>`: "last scan (only an enemy after her counts: Cowardly, not hurt, round CW1): threat none seen".
+      on her far side if you like). No "retreats" line; she does not run off the deck or out of the base. `sc retreat <name>`:
+      "last scan (only an enemy after her counts: Cowardly, not hurt, round CW1): ...; a threat present no".
       A gym session pauses while the zombie is within 15 m, as before, and goes on once it is dead or gone: the session is
       not ended (no "training: ... ended" line).
-- [ ] **One that turns on her:** step away so the walker goes for her instead (or hand her a gun and let her shoot it). Within a
-      second: "<name> (id N) retreats - SHELTER inside: Cowardly (not hanging back); threat zombieBoe (M) at d m, after her",
-      and she runs inside as before, shutting the doors she passed.
+- [ ] **One that turns on her:** step away so the walker goes for her instead. Within a second: "<name> (id N) retreats -
+      SHELTER inside: Cowardly (not hanging back); threat zombieBoe (M) at d m, after her", and she runs inside as before,
+      shutting the doors she passed.
 - [ ] **It turns away again:** while she shelters, hit the walker so it comes for you, and keep it on you. About 20 s later:
       "<name> (id N) ends her retreat (shelter, N s): nothing after her for 20 s (Cowardly, round CW1)", though it may still
       see her; she goes back to her routine. If it goes for her again, she shelters again.
@@ -182,8 +183,9 @@ health, with no gun that has rounds (`sc loadout <name> <melee token> meleeonly`
       retreat <name>`: "last scan (an enemy after her or seeing her counts)".
 - [ ] **Healed back, still Cowardly:** in that shelter, with the walker only watching her (after you, or after nobody) for more
       than 20 s, `sc team <name> hurt 0.6`: within a second "<name> (id N) ends her retreat (shelter, N s): nothing after her
-      for 20 s (Cowardly, round CW1)" (the clock counts from when something was last after her). Again with the walker after her when you raise her: she
-      stays in as a coward ("last scan (only an enemy after her counts ...)") and ends 20 s after it stops being after her.
+      for 20 s (Cowardly, round CW1)" (the clock counts from when something was last after her, or from her first scan if
+      nothing was). Again with the walker after her when you raise her: she stays in as a coward ("last scan (only an enemy
+      after her counts ...)") and ends 20 s after it stops being after her.
 - [ ] **`RetreatCowardsOnSight` true** (`Config/blocks.xml`, restart): the load line says "an enemy that sees her counts:
       RetreatCowardsOnSight true"; the walker that only sees her within 15 m sends her again, "Cowardly (not hanging back;
       RetreatCowardsOnSight: one that sees her counts); threat ... sees her" - the behavior before this round.

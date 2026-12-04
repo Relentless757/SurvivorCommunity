@@ -91,8 +91,8 @@
 			     shelters the same way instead of running from the base.
 			     RetreatCowardsOnSight (round CW1): false - a Cowardly member who is not hurt shelters only when an enemy within 15 m
 			     is after her (its target is her: a zombie, an animal or a raider), not one that only sees her or chases someone
-			     else, and her shelter ends RetreatClearSeconds after nothing is after her; true - one that sees her counts too
-			     (as before). A hurt member, a hurt coward too, always counts both.
+			     else, and her shelter ends RetreatClearSeconds after nothing is after her (never by RetreatMaxSeconds); true -
+			     one that sees her counts too (as before). A hurt member, a hurt coward too, always counts both.
 			     StandOffFollowerLeash: away from home a follower with a gun within this many meters of you kites instead of
 			     fleeing, her back-offs to points within it of you too (0: she flees as before); with no point there twice in
 			     a row she flees as before for 15 s. Without a gun she flees as before, and runners keep their flight and turn

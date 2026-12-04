@@ -4027,12 +4027,21 @@ Round MP0 is the groundwork:
     (`ClearSince`, the threat-gone exit at `RetreatClearSeconds`) starts at `NotTargetSince`, which both rules keep. Every exit
     reads the scan, so no exit needed changing or adding: the threat-gone exit ends a Cowardly shelter 20 s after the last
     enemy after her, whatever still watches her (before CW1 a watching zombie kept `present` true and only the 120 s long exit
-    could end it); `LongExitClear`'s threat is gone once nothing is after her; the restock exit is for the hurt only.
+    could end it); the restock exit is for the hurt only. The long exit is off under the rule (the CW1 review, finding 1): its
+    `ThreatId` is -1 whenever nothing is after her, so `LongExitClear` would be only `!Armed`, and after 120 s she would walk
+    out 5 s after a zombie 2 m off dropped her; the threat-gone exit's 20 s ends it instead. `sc retreat` and `RetreatLine`
+    say so.
   - The rule is kept in `State.ScanAfterOnly`. `Update` rescans at once when it changes (a coward hurt, a hurt coward healed,
     the setting), so entry and the exits never act on the other rule's half-second-old results, and `Scan` zeroes `ClearSince`
     on a change: a fresh clock under the new rule, which under after-only then starts from `NotTargetSince` - a hurt coward
     healed with nothing after her for 20 s leaves at once rather than switching to a coward's shelter. A new state takes the
     rule without a scan (the stagger kept; no threat until its first scan).
+  - `NotTargetSince` is only as good as the scans behind it (the CW1 review, finding 7): a state unscanned for a while (she
+    hung back with her gun, so `Update` returned before its scan) kept an old clock, and a switch from the hurt rule then
+    ended her shelter at once for a stretch nobody watched. `Scan` now starts from `FreshNotTarget(NotTargetSince,
+    ScannedAt, now)` (pure): the clock is kept only when the last scan ran at most `ScanGapSeconds` ago (`StaleSeconds`' 4 s,
+    over a medical use's skipped X5 ticks, 1.4 to 2.5 s, plus a scan's wait), else it restarts at this scan. `ClearSince`
+    needs no such check outside a retreat: entry needs a present threat, which zeroes it.
   - Not changed, on purpose: the hurt reason (after her or seeing her, the zone clause); the armed enemies (`Want`'s `Armed`
     only chooses shelter over KITE for a hurt member with a gun - it never starts a retreat, and a coward needs `ThreatId`,
     which under the rule is an enemy after her); FightBack (`AfterHerWithin`, attack target only); `ScShelter`'s own sight
@@ -4044,9 +4053,10 @@ Round MP0 is the groundwork:
     for every trainee.
   - `RetreatCowardsOnSight` (`ScConfigRetreat`, after `RetreatCowards` in blocks.xml, default false) true: `AfterOnly` is
     always false - exactly the rule before CW1. `RetreatLine` names the rule; `sc retreat <name>` shows it on the Cowardly part
-    and the last scan's line; the entry line reads "Cowardly (not hanging back); threat X at d m, after her", the threat-gone
-    end line under the rule "nothing after her for 20 s (Cowardly, round CW1)". No new Harmony target, no package change:
-    protocol 18.
+    and the last scan's line (`CowardRuleText`, pure: the rule only while she does not hang back, "unless hurt"); the entry
+    line reads "Cowardly (not hanging back); threat X at d m, after her", the threat-gone end line under the rule "nothing
+    after her for 20 s (Cowardly, round CW1)", a switch from KITE to shelter "a Cowardly member shelters until nothing has
+    been after her for 20 s". No new Harmony target, no package change: protocol 18.
 - **Round MP6 (review fixes):** the four reviews' fixes on the merged build. What a modder must know:
   - **The listen host's own markers** are drawn for the host's own player in the host's own community: the periodic and
     restore paths (`ScEnclaves`/`ScInfestations`' `RefreshMarkers`, `ScBands.UpdateMarkers`) take `ScCommunity.LocalPlayer`,

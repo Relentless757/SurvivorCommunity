@@ -100,6 +100,12 @@ namespace SurvivorCommunity
         private const float CorneredAwayFleeSeconds = 15f;
         /// <summary>Round k5: a shelter's restock and long exits need nothing after her for this long.</summary>
         private const float RestockExitSeconds = 5f;
+        /// <summary>
+        /// The CW1 review (finding 7): a scan this long after the last one (FreshNotTarget) starts the nothing-after-her clock
+        /// anew - unscanned, nobody looked. StaleSeconds' 4 s: over a medical use's skipped X5 ticks (1.4 to 2.5 s) plus a
+        /// scan's wait (ScanSeconds) and a tick, so a heal keeps the clock; a state unscanned longer counts as none anyway.
+        /// </summary>
+        internal const float ScanGapSeconds = StaleSeconds;
 
         internal sealed class State
         {
@@ -117,6 +123,8 @@ namespace SurvivorCommunity
             public bool ThreatAfter;
             /// <summary>Round CW1: the rule the last scan used - true: only an enemy after her counted (AfterOnly).</summary>
             public bool ScanAfterOnly;
+            /// <summary>The CW1 review (finding 7): when the last scan ran (0: none yet) - FreshNotTarget's gap.</summary>
+            public float ScannedAt;
             /// <summary>The Fable review (finding 5): when the mode last changed (its dwell).</summary>
             public float ModeSince;
             /// <summary>The Fable review (finding 8): away from home KITE is off until then after CorneredAwayMax "no point" verdicts in a row.</summary>
@@ -278,8 +286,10 @@ namespace SurvivorCommunity
                     // round k5: no member shelters forever - after RetreatMaxSeconds with nothing after her she goes back to her
                     // routine; the Fable review of k5 (finding 1): not out into what kept her in - no armed enemy about and the
                     // scan's threat gone or at least ShelterMinThreatDist off (her regen is held by any enemy within 12 m, and the
-                    // restock reaches her in the shelter anyway, so leaving sooner gains her nothing)
-                    if (ScConfig.RetreatMaxSeconds > 0f && now - st.Since >= ScConfig.RetreatMaxSeconds && LongExitClear(e, st))
+                    // restock reaches her in the shelter anyway, so leaving sooner gains her nothing); the CW1 review (finding
+                    // 1): not under the after-only rule - its ThreatId is -1 whenever nothing is after her, so LongExitClear would
+                    // be only !Armed and she would walk out 5 s after a zombie 2 m off dropped her; the threat-gone exit ends it
+                    if (ScConfig.RetreatMaxSeconds > 0f && !st.ScanAfterOnly && now - st.Since >= ScConfig.RetreatMaxSeconds && LongExitClear(e, st))
                     {
                         st.AfterOnlyUntil = now + ScConfig.RetreatClearSeconds;
                         End(e, st, "long", "sheltered " + (now - st.Since).ToString("0", CultureInfo.InvariantCulture) + " s (RetreatMaxSeconds "
@@ -306,7 +316,7 @@ namespace SurvivorCommunity
                     Patches_Xnpc.Count(want == Mode.Shelter ? "retreat-to-shelter" : "retreat-to-kite");
                     ScLog.Out(Name(e) + " switches " + Her(e) + " retreat from " + ModeName(st.Mode) + " to " + ModeName(want) + ": "
                               + (want == Mode.Shelter ? (!st.Gun ? Her(e) + " gun is dry" : st.Armed ? "armed enemies" : "no longer hurt (a Cowardly member shelters"
-                                 + (st.ScanAfterOnly ? ": something has been after " + HerObj(e) + " in the last " + ScConfig.RetreatClearSeconds.ToString("0", CultureInfo.InvariantCulture)
+                                 + (st.ScanAfterOnly ? " until nothing has been after " + HerObj(e) + " for " + ScConfig.RetreatClearSeconds.ToString("0", CultureInfo.InvariantCulture)
                                     + " s, round CW1" : "") + ")") : "a gun with rounds again, no armed enemies"));
                     st.Mode = want;
                     st.ModeSince = now;
@@ -359,6 +369,17 @@ namespace SurvivorCommunity
         internal static bool AfterOnly(bool hurt, bool coward, bool onSight)
         {
             return coward && !hurt && !onSight;
+        }
+
+        /// <summary>
+        /// The CW1 review (finding 7), pure: the nothing-after-her clock (NotTargetSince) a scan starts from - kept if the last
+        /// scan ran at most ScanGapSeconds ago, else 0 (none yet, or a state unscanned for a while, e.g. while she hung back with
+        /// her gun: an old clock would say nothing was after her all that time, and a switch from the hurt rule would end her
+        /// shelter at once). The scan then sets it to now if nothing is after her.
+        /// </summary>
+        internal static float FreshNotTarget(float notTargetSince, float scannedAt, float now)
+        {
+            return scannedAt > 0f && now - scannedAt <= ScanGapSeconds ? notTargetSince : 0f;
         }
 
         /// <summary>The long exit's room to leave in words (LongExitClear): the exit's log line and sc retreat. A read.</summary>
@@ -432,6 +453,8 @@ namespace SurvivorCommunity
             st.Gun = GunReady(e);
             if (w == null) return;
             if (st.ScanAfterOnly != afterOnly) st.ClearSince = 0f;                  // round CW1: a new rule, the clear clock anew
+            st.NotTargetSince = FreshNotTarget(st.NotTargetSince, st.ScannedAt, now);  // the CW1 review (finding 7)
+            st.ScannedAt = now;
             float clear = ScRunners.FleeClear, flee = ScRunners.FleeRadius;
             near.Clear();
             w.GetEntitiesInBounds(typeof(EntityAlive), new Bounds(e.position, new Vector3(2f * ArmedLeave, 2f * ArmedLeave, 2f * ArmedLeave)), near);
@@ -880,6 +903,18 @@ namespace SurvivorCommunity
             return max > 0 ? Mathf.Clamp01((float)e.Health / max) : 1f;
         }
 
+        /// <summary>
+        /// The CW1 review (finding 6), pure: sc retreat's clause after "Cowardly: yes, ..." - RetreatCowards false always; the
+        /// sheltering rule only while she does not hang back (then the Cowardly reason holds; hurt, the sight rule holds anyway).
+        /// </summary>
+        internal static string CowardRuleText(bool hangsBack, bool cowards, bool onSight, string herObj)
+        {
+            if (!cowards) return " (RetreatCowards false)";
+            if (hangsBack) return "";
+            return onSight ? " (shelters from an enemy that sees " + herObj + " too: RetreatCowardsOnSight)"
+                : " (shelters only from an enemy after " + herObj + " unless hurt, round CW1)";
+        }
+
         private static string WhyText(EntityAlive e, State st, float share)
         {
             var sb = new StringBuilder();
@@ -1035,8 +1070,7 @@ namespace SurvivorCommunity
             lines.Add("[SC]   health " + e.Health + "/" + max + " (" + Pct(Share(e)) + "); heal items " + ScMedic.HealItemCount(e) + ", can treat " + (Male(e) ? "himself " : "herself ") + (ScMedic.CanTreatSelf(e) ? "yes" : "NO")
                       + "; hurt with nothing to heal with (at or below FleeBelowHealth " + Pct(ScConfig.FleeBelowHealth) + "): " + (ScMedic.HurtNoMeds(e, ScConfig.FleeBelowHealth) ? "YES" : "no")
                       + "; Cowardly: " + (Timid(e) ? "yes, " + (ScTeam.HangsBack(e) ? "HANGS BACK with " + Her(e) + " gun (tm1)" : "not hanging back")
-                         + (!ScConfig.RetreatCowards ? " (RetreatCowards false)" : ScConfig.RetreatCowardsOnSight ? " (shelters from an enemy that sees " + HerObj(e) + " too: RetreatCowardsOnSight)"
-                            : " (shelters only from an enemy after " + HerObj(e) + ", round CW1)") : "no")
+                         + CowardRuleText(ScTeam.HangsBack(e), ScConfig.RetreatCowards, ScConfig.RetreatCowardsOnSight, HerObj(e)) : "no")
                       + "; " + Her(e) + " pair's gun with rounds: " + (GunReady(e) ? "yes" : "no"));
             State st;
             bool active = Active(e, out st);
@@ -1061,9 +1095,11 @@ namespace SurvivorCommunity
                 lines.Add("[SC]   exits (round k5): " + (st.Targeted ? "an enemy is after " + HerObj(e) : "nothing after " + HerObj(e) + " for "
                           + (st.NotTargetSince > 0f ? (now - st.NotTargetSince).ToString("0", CultureInfo.InvariantCulture) : "0") + " s")
                           + "; heal items " + ScMedic.HealItemCount(e) + "; restock: " + ScMedic.RestockText(e)
-                          + (ScConfig.RetreatMaxSeconds > 0f ? "; a shelter ends after " + ScConfig.RetreatMaxSeconds.ToString("0", CultureInfo.InvariantCulture) + " s once nothing is after " + HerObj(e)
+                          + (ScConfig.RetreatMaxSeconds <= 0f ? "" : st.ScanAfterOnly ? "; no long exit while only an enemy after " + HerObj(e)
+                             + " counts (the CW1 review: the threat-gone exit ends it)"
+                             : "; a shelter ends after " + ScConfig.RetreatMaxSeconds.ToString("0", CultureInfo.InvariantCulture) + " s once nothing is after " + HerObj(e)
                              + ", no armed enemy is about and the threat is gone or " + ScConfig.ShelterMinThreatDist.ToString("0.#", CultureInfo.InvariantCulture) + "+ m off (now: "
-                             + LongExitText(e, st) + ")" : "")
+                             + LongExitText(e, st) + ")")
                           + (now < st.AfterOnlyUntil ? "; for " + (st.AfterOnlyUntil - now).ToString("0", CultureInfo.InvariantCulture) + " s more only an enemy after " + HerObj(e) + " shelters " + HerObj(e) + " again" : ""));
             }
             EntityAlive t;
