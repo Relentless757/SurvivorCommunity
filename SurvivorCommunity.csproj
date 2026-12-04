@@ -165,6 +165,8 @@
     <Compile Include="ScAim.cs" />
     <Compile Include="ScLoadout.cs" />
     <Compile Include="ScBandits.cs" />
+    <Compile Include="ScGearQuality.cs" />            <!-- round GE1: gear by tier - weapon and attachment quality, the Q6 cap -->
+    <Compile Include="ScConfigGear.cs" />             <!-- round GE1: WeaponQualityByTier, OutfitTierWeights, day spawns by gamestage -->
     <Compile Include="ScAmmo.cs" />
     <Compile Include="ScMags.cs" />
     <Compile Include="ScArms.cs" />

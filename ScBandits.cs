@@ -334,6 +334,7 @@ namespace SurvivorCommunity
                     string w = l[i - 1];
                     ItemValue iv = ItemClass.GetItem(w, false);
                     if (e.bag != null && iv != null && !iv.IsEmpty() && e.bag.GetItemCount(iv, -1, -1, true) <= 0) e.bag.AddItem(new ItemStack(iv, 1));
+                    ScLoadout.TierBag(e);                   // round GE1: that copy at the raider's tier quality, never 6
                     int n = GrantSpawnAmmo(e, w, true);
                     Patches_Xnpc.Count("r1-known-weapon-seeded");
                     ScLog.Verbose("raider " + e.entityId + ": its known weapon " + w + " seeded in the bag with " + n + " round(s)");
@@ -536,6 +537,7 @@ namespace SurvivorCommunity
             e.Buffs.SetCustomVar(RolledHashCvar, ScLoadout.HashOf(item));
             ItemValue iv = ItemClass.GetItem(item, false);
             if (e.bag != null && iv != null && !iv.IsEmpty() && e.bag.GetItemCount(iv, -1, -1, true) <= 0) e.bag.AddItem(new ItemStack(iv, 1));
+            ScLoadout.TierBag(e);                           // round GE1: the bag copy at the raider's tier quality before the hand clones it
             if (freshAmmo) GrantSpawnAmmo(e, item, true);
             ItemValue hand = Carried(e, item);
             if (hand == null || !ScNpc.UpdateWeapon(e, hand, true)) { why = "set, but " + item + " could not be put in the hand"; }
@@ -765,6 +767,8 @@ namespace SurvivorCommunity
             /// After the gear-only call, host: the hash of the weapon it holds by (the index guard), an unmapped gun's ammo
             /// when this call rolled and 0-XNPCCore could not grant it (round nc4: 3.4.07 grants the gun's first magazine itself;
             /// before it, none, and warned), the window emptied into the bag and dropped, the kill XP bonus of the weapon (Q2).
+            /// Round GE1: then the bag's and the hand's copies of its weapon get the raider's tier quality (ScLoadout.TierBag,
+            /// ModsAfterEquip).
             /// </summary>
             private static void After(EntityAlive e, int before)
             {
@@ -782,6 +786,10 @@ namespace SurvivorCommunity
                 }
                 DropWindow(e);
                 ScLoadout.SetRaiderXp(e);
+                // round GE1: the weapon the applier put in the bag and the hand came at vanilla's random 1-6 - the raider's tier
+                // quality instead (T1 1-2, T2 2-4, T3 3-5, never 6), the hand's model rebuilt if it changed
+                ScLoadout.TierBag(e);
+                ScLoadout.ModsAfterEquip(e);
             }
         }
     }

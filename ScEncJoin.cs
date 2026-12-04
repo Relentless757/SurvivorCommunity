@@ -438,6 +438,8 @@ namespace SurvivorCommunity
             m.JoinDay = ScCommunity.Today;
 #if SC_V34
             ScHidden.OnJoin(m, false);       // round H1: the hidden pass at the join (a whole enclave's people, a band's)
+            // round GE1: a pair weapon with no quality recorded yet (they came without a body) gets their tier's, at most 5
+            ScLoadout.RecordQualities(m, null);
 #endif
             m.Status = MemberStatus.Arriving;
             m.ArriveAt = at;
