@@ -2143,6 +2143,58 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   or meaning changed: the protocol stays 12. The radio (`ScRadioTalk`) stays 2D. `RaiderTauntRange` (40 m) still decides
   whether a raider taunts at all. `sc voice where [id|name]` (`scl` on a client) plays a line on that NPC and prints the path,
   the direction, the range and the source's settings; `sc voice` shows the ranges, the mixer group and the hold counts.
+  Round vo13: `TauntMinDistance` / `TauntMaxDistance` default to 0, which means the voice's own `VoiceMinDistance` /
+  `VoiceMaxDistance` (`ScConfig.TauntMinMeters`, `TauntMaxMeters`, `TauntsAsVoice`): the user found raiders still sounded
+  beside them with no direction, because 10 m / 80 m kept a taunt at full volume out to 10 m and at half at 20 m (a
+  survivor: 15% at 20 m). `Range3D`, `TauntEarshotRange` (the server's relay radius) and `sc voice where` read the
+  fallbacks; a value set in the config (min 1-40, max 20-300; between 0 and those floors warns and uses 0) still wins.
+  The taunt path was already 3D and positional on a client (vo12: `PlayBark(taunt)` on SC's own source at the mouth,
+  parented to the NPC; a client's `OnNetLine` with `KindTaunt` the same); only the distances changed. The radio stays 2D
+  on purpose: it is a handheld radio's speaker, heard the same wherever you turn.
+- **The paused game (round vo13, `ScVoicePause`).** The user heard dialogue while the game was paused. Single player's
+  pause (`GameManager.updatePauseState`, only when not multiplayer) sets `Time.timeScale` 0 and pauses the AudioSources
+  `Audio.Manager` played (`PauseGameplayAudio`); SC's sources were never on that list, and SC's voice ticks run on
+  `Time.unscaledTime` (`ModEvents.GameUpdate` fires every frame while paused), so a playing line went on and new ones
+  started. `ScVoicePause.Tick` (first in `ScBarks.Tick`, every frame) reads `GameManager.IsPaused()` (`Now`, a plain field
+  read, safe from Voice Control's call sites) and:
+  - on the pause: pauses SC's own playing sources (each speaker's `ScVoice` child, `OwnPlaying`; the radio's,
+    `ScRadioTalk.PlayingSource`) and pins their clips in `ScClipCache` (`Keep`); stops SC's clips on Voice Control's player
+    (`ScVoice.StopVcLinesForPause` -> `StopIfOurs`: Voice Control's public `Stop()` only, never its AudioSource; that
+    source's playback cannot be paused without Voice Control's internals, so those lines are lost, not resumed);
+  - while paused: every start refuses - `ScVoice.Play` (a talk line, at the call and when its clip has loaded),
+    `PlayBark` (likewise), `ScBarks.SayFrom` / `SayOwn`, `ScSocialVoice.Say`, `ScRadioTalk` (the queue waits, a line whose
+    clip loaded during the pause goes back to the front, a playing line's loop waits on `Holds`), and the voice gate
+    (`ScVoice.Swallow`: Voice Control's own lines, its talk answers included, are refused; lost, not deferred); greetings
+    and taunts do not tick; a source that starts anyway is paused too;
+  - on the resume: unpauses what it paused (`UnPause`, the clip kept for its time left + 1 s), and moves SC's real-time
+    marks on by the time paused (`ScVoice.ShiftForPause`: the busy marks, the talk line's end and gate hold, the end
+    callbacks' times; `ScRadioTalk.ShiftForPause`: the queue's waits).
+  One log line when a pause paused or stopped something, one at the resume when lines were not started meanwhile; `sc
+  voice` shows the counts (`ScVoicePause.Status`). Multiplayer never pauses (vanilla forces it off), so nothing changes
+  there. Not covered: Voice Control's own speech already playing when the pause began (its AudioSource is its own).
+- **Activity lines (round vo13, `ScActivityVoice`, `ActivityVoice`, `ActivityVoiceGapSeconds`, `ActivityVoiceChance`).** The
+  user asked for lines during activities that last. Families `activity.<gym|range|latrine>.<phase>` (96 lines, text only:
+  `Tools/voice_lines.py` ACTIVITY -> `ScVoiceLines.Activity` key/row/English, `scActivity<Activity><Phase>_<n>Said`
+  captions), read by `ScBarks.Build` as the morale lines (words from the row, kept out of the words index), every family a
+  shuffle bag (`IsBagged`: `ScBarks.ActivityPrefix`). Phases: gym start / during / end; range start / good / ok / bad /
+  reload / arrows / end; latrine start / during / end. Wiring: `ScTraining.TickGym` calls `ScActivityVoice.Tick(working,
+  resumed: Done > 0)`; `TickRange` and `TickBow` call `RangeVoice` (working: a live assigned bout in `PhaseFire`; resumed:
+  `Strings > 0`), before a live string's early return; the range task only marks a moment (`Mark`, no scope, no speech):
+  `CountShots` a firearm's reload (the magazine count rising, never a bow's), `VisitStep` the emote's band (`BandPhase`,
+  the same `Band(Score)`), `CollectStep` arrows gathered; `ScTraining.Finish` calls `SessionEnded(why)`, which keeps an end
+  line waiting for done, stopped and maxed (`EndSays`) and `TickEnded` (first in `ScTraining.Tick`, in the member's scope)
+  says or drops it. Pacing per member: start and end only 8 s after her last activity line; during and the reactions
+  `GapOk` (the gap) then `ActivityVoiceChance`; a during line is due every 1-1.5 gaps (`NextDuringAt`). A line waits
+  (`PendingFor`: 6 s for a reaction, 20 s otherwise) for `TrySay`'s gates: `ScVoicePause.Now`, `ScTraining.Paused` (fight,
+  enemy near, base attack), `ScGreetings.QuietNow` (the one-speaker gap), `FreeToSpeak` (asleep, down, exchange, held,
+  busy, foe, no listener of her community within `ScChatterRange`, no recording in her voices - VoiceBarkDebug: any); then
+  `ScGreetings.SayActivity` (`SayFrom` for everyone in earshot, relayed as `KindBark`; counts as the last line spoken) and
+  one `activity voice (round vo13): ...` log line. Game time (`Time.time`, as the sessions'); `SessionEnded` reads it
+  through a NoInlining helper so `Finish` still runs in the offline checks. The latrine phases are the slot for the coming
+  cleaning job: call `Tick(npc, memberId, ScActivityVoice.Latrine, working, resumed)` from its tick and
+  `SessionEnded(memberId, ScActivityVoice.Latrine, why)` at its end (`why` "done" / "stopped..." for an end line).
+  `sc voice activity [<activity> <phase> [id|name]]` shows the state or says a phase's line now; `voice_lines.py check`
+  lists the activity lines not recorded per voice. Protocol and Harmony targets unchanged.
 - **The shipped voices** are the four White ones, `male_White_Vane`, `male_White_David`, `female_White_Jessica` and
   `female_White_Beth`: each says 147 lines, every survivor line in SC's talks up to E6, the enclaves' included, and
   0-XNPCCore's greeting. They are Vane, David, Jessica and Beth from the ElevenLabs Voice Library, generated with
@@ -2356,7 +2408,10 @@ line and voices `DialogLine`, `VoiceLines`, `MuteVcInTalk`, `VoiceEnclaveContext
 `ScGreetMeetRange`, `ScGreetWalkUpRange`, `ScGreetWalkUpSeconds`, `ScGreetGapSeconds`, `ScChatter`, `ScChatterSeconds`,
 `ScChatterChance`, `ScChatterRange`, `ScBarks`, `RaiderTaunts`, `RaiderTauntCooldown`, `RaiderTauntGlobalCooldown`,
 `RaiderTauntIdleSeconds`, `RaiderTauntHitChance`, `RaiderTauntRange`, `RaiderTauntRetreatHealth`, round vo12's
-`VoiceMinDistance`, `VoiceMaxDistance`, `TauntMinDistance`, `TauntMaxDistance` and `VoiceGameMixer`, `VoiceBarkSubtitles`, `VoiceBarkDebug`, `VoiceClipCache`, round m1p's `VoiceClipCacheMB` and `VoiceClipIdleMinutes` (`AmmoPerRangedDay` is no longer charged; the
+`VoiceMinDistance`, `VoiceMaxDistance`, `TauntMinDistance`, `TauntMaxDistance` (round vo13: 0 = the voice's own) and
+`VoiceGameMixer`, round vo13's `ActivityVoice`, `ActivityVoiceGapSeconds`, `ActivityVoiceChance`, `VoiceBarkSubtitles`,
+`VoiceBarkDebug`, `VoiceClipCache`, round m1p's `VoiceClipCacheMB` and `VoiceClipIdleMinutes` (`AmmoPerRangedDay` is no
+longer charged; the
 outposts only use it to guess which resource runs out first). Outposts: every `Outpost*` and `Radio*` property in the block
 (commented there), the `OutpostRows` / `OutpostPrefabs` tables, and `OutpostAttacks` for the risk features. Enclaves (E1):
 `Enclaves`, `EnclavesPerKm2`, `EnclaveMin`, `EnclaveMax`, `EnclaveSpacingMin`, `EnclaveSpacingFactor`, `EnclaveSpacingFloor`,
@@ -2945,7 +3000,8 @@ Round MP0 is the groundwork:
   - **The server decides** that a line is said, which one (the clip's key) and in which voice (the voice folder's name), and
     sends it. No path travels: each client finds the file in its own copy (`ScVoice.PathIn`). Recipients:
     - barks, chatter, taunts, small talk and spoken refusals go to every matched remote player within 40 m of the speaker
-      (`ScVoice.EarshotRange`, `SendNear`; round vo12: `VoiceMaxDistance`, a taunt `TauntMaxDistance`, 80 m);
+      (`ScVoice.EarshotRange`, `SendNear`; round vo12: `VoiceMaxDistance`, a taunt `TauntMaxDistance`; round vo13: by
+      default the same 40 m); the activity lines (round vo13) go the same way;
     - a greeting, a talk's parting line and a forced console line go to one player (`SendTo`);
     - a radio line goes to every community player (`SendCommunity`); each client judges whether it hears it.
   - **The host's own player is never sent one:** single player and the host play exactly as before. A dedicated server plays

@@ -1,5 +1,24 @@
 # Unreleased
 
+- **Pausing the game pauses the voices:** in single player, opening the pause menu no longer leaves survivors talking. A
+  line that was playing pauses with the game's own sounds and goes on where it stopped when you resume, and no new line
+  (a greeting, chatter, small talk, a raider's taunt, the radio) starts while the game is paused. A line SC handed to
+  Voice Control's player stops instead of pausing, and Voice Control's own lines are skipped while the game is paused,
+  not saved for later.
+- **Raiders are heard from where they stand:** a raider's taunt now carries like a survivor's voice - full volume only up
+  close, quieter with distance and from the raider's direction, silent beyond 40 m - so you can tell which way a raider
+  is and roughly how far. Before, taunts stayed loud out to 10 m and half as loud at 20 m, so a raider 20 m off sounded
+  right beside you. The same on every player's game in multiplayer. `TauntMinDistance` and `TauntMaxDistance` now
+  default to 0 (the voice's own distances); set them to make taunts carry farther (section 20).
+- **Activity lines:** members assigned to the gym or the range talk while they train - as they start, now and then
+  (at the range: after a string by how it went, after a reload, while gathering arrows), and as the session ends. A few
+  lines per session, never in a fight, while the game is paused, or over someone else's line. The 96 lines (the
+  latrine-cleaning ones ready for when that becomes a job) are written but **not recorded yet**: until a voice has them,
+  members say nothing (section 16, Activity lines). `ActivityVoice`, `ActivityVoiceGapSeconds` and
+  `ActivityVoiceChance` (section 20).
+- **Console:** `sc voice activity [<gym|range|latrine> <phase> [id|name]]` shows the activity lines' state or says one now;
+  `sc voice` also shows the paused game's counts.
+
 - **Punching bag:** the gym's third kind of equipment is here - a red bag on a steel stand, the mod's own model, one block
   wide and three blocks tall. Pick it with **Gym Equipment** (hold Reload, Shape) after the weight bar, the bench press and
   the treadmill; it faces you when placed. It trains **Fighting and Cardio, half and half**, both in the gym's daily XP and
