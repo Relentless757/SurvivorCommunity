@@ -921,20 +921,34 @@
 			     weighs 1). GearTierWeights: per tier, the light/medium/heavy weights (lighter likelier early, heavier
 			     later). GearSetLastTier: sets that stop at a tier - the Primitive starter armor is T1 NPCs' only (no T0
 			     gear on T2 NPCs, 2026-10-09). GearQualityByTier: the armor quality range per tier
-			     (SurvivorGearQualityMin/Max are only for sc gear). -->
+			     (SurvivorGearQualityMin/Max are only for sc gear). No NPC ever spawns with a quality 6 item: a range up to
+			     6 gives a 5 instead (round GE1; not a setting). -->
 			<property name="GearSetTiers" value="Primitive:0,Athletic:0,Enforcer:0,Lumberjack:0,Preacher:0,Rogue:0,Assassin:1,Biker:1,Commando:1,Farmer:1,Ranger:1,Scavenger:1,Miner:2,Nerd:2,Nomad:2,Raider:2" />
 			<property name="GearTierWeights" value="1/0.5/0.25,0.6/1/0.6,0.35/0.7/1" />
 			<property name="GearSetLastTier" value="Primitive:0" />
 			<property name="GearQualityByTier" value="1-2,2-4,3-5" />
+			<!-- Round GE1 (gear by tier). WeaponQualityByTier: the quality range per tier (T1, T2, T3) of every weapon
+			     SurvivorCommunity hands an NPC it spawns - survivors, prospects, strangers, enclave and band people, radio
+			     contacts, raiders and bandits - and of the attachments on it, like GearQualityByTier for armor. Default
+			     1-2,2-4,3-5. Each person keeps theirs: the roll is seeded from who carries it, so a body made again for
+			     the same person (a prospect after a load) gets the same. Never above 5. A member keeps the qualities
+			     recorded when they joined; a new member's are at most 5. A weapon you give an NPC keeps its own quality.
+			     OutfitTierWeights: per tier, the weight of a light/medium/heavy mod outfit (Outfits below; its class is
+			     its body armor's lightArmor/mediumArmor/heavyArmor tag, or class= in its entry), as GearTierWeights is
+			     for the vanilla sets. Default 1/0.5/0.25,0.6/1/0.6,0.3/0.7/1: at T3 about one outfit in six is light. -->
+			<property name="WeaponQualityByTier" value="1-2,2-4,3-5" />
+			<property name="OutfitTierWeights" value="1/0.5/0.25,0.6/1/0.6,0.3/0.7/1" />
 			<!-- Mod outfits (LittleRedSonja's armor packs; any other pack can be added the same way): with
 			     SurvivorOutfitShare (RaiderOutfitShare for raiders) an NPC wears one of these instead of vanilla armor,
 			     when one fits. Only outfits whose chest item exists are used, so a pack that is not installed is no
 			     error. value = the four pieces, sex (any / male / female: a mesh built for one sex only), side
 			     (survivor / raider / both), tier (the lowest effective tier it turns up at), weight (among those that
-			     fit), mix (pieces swap with SurvivorGearMixChance only within the same group; none = never, and never
-			     with vanilla pieces, which clip). Helmet, gloves and boots each with SurvivorGearPieceChance; quality
-			     from GearQualityByTier. Set bonuses are player-only. sc gear <id> <outfit> puts one on (TG_HitGirl or
-			     HitGirl); sc gear sim checks the odds. -->
+			     fit, times OutfitTierWeights for its class), mix (pieces swap with SurvivorGearMixChance only within the
+			     same group; none = never, and never with vanilla pieces, which clip), and optionally class (light /
+			     medium / heavy, when its body armor's tag does not say). Helmet, gloves and boots each with
+			     SurvivorGearPieceChance; quality from GearQualityByTier. Set bonuses are player-only. sc gear <id>
+			     <outfit> puts one on (TG_HitGirl or HitGirl); sc gear sim checks the odds. Round GE1: GNS_CasualGuy and
+			     TWD_Daryl dress T1 raiders too (side=both), so TG_Coyote is not the only T1 raider outfit. -->
 			<property name="SurvivorOutfitShare" value="0.35" />
 			<property name="RaiderOutfitShare" value="0.35" />
 			<property class="Outfits">
@@ -946,7 +960,7 @@
 				<property name="ST_Jen" value="head=armorUnisexJenHelmet,chest=armorUnisexJenOutfit,hands=armorUnisexJenGloves,feet=armorUnisexJenBoots,sex=any,side=survivor,tier=0,weight=0.7,mix=SomeTraders" />
 				<property name="ST_Rekt" value="head=armorUnisexRektHelmet,chest=armorUnisexRektOutfit,hands=armorUnisexRektGloves,feet=armorUnisexRektBoots,sex=any,side=survivor,tier=1,weight=0.5,mix=SomeTraders" />
 				<property name="ST_Bob" value="head=armorUnisexBobHelmet,chest=armorUnisexBobOutfit,hands=armorUnisexBobGloves,feet=armorUnisexBobBoots,sex=any,side=both,tier=2,weight=0.5,mix=SomeTraders" />
-				<property name="GNS_CasualGuy" value="head=armorTemLightHelmet,chest=armorTemLightOutfit,hands=armorTemLightGloves,feet=armorTemLightBoots,sex=any,side=survivor,tier=0,weight=1,mix=GNSArmor" />
+				<property name="GNS_CasualGuy" value="head=armorTemLightHelmet,chest=armorTemLightOutfit,hands=armorTemLightGloves,feet=armorTemLightBoots,sex=any,side=both,tier=0,weight=1,mix=GNSArmor" />
 				<property name="GNS_Undecided" value="head=armorTemMediumHelmet,chest=armorTemMediumOutfit,hands=armorTemMediumGloves,feet=armorTemMediumBoots,sex=any,side=both,tier=1,weight=1,mix=GNSArmor" />
 				<property name="GNS_Tank" value="head=armorTemHeavyHelmet,chest=armorTemHeavyOutfit,hands=armorTemHeavyGloves,feet=armorTemHeavyBoots,sex=any,side=both,tier=2,weight=1,mix=GNSArmor" />
 				<property name="TG_Coyote" value="head=armorFemaleCoyoteHelmet,chest=armorFemaleCoyoteOutfit,hands=armorFemaleCoyoteGloves,feet=armorFemaleCoyoteBoots,sex=any,side=raider,tier=0,weight=1,mix=TactiGirls" />
@@ -954,7 +968,7 @@
 				<property name="TG_BoomGirlGreen" value="head=armorFemaleJennerHelmet_V1,chest=armorFemaleJennerOutfit_V1,hands=armorFemaleJennerGloves_V1,feet=armorFemaleJennerBoots_V1,sex=female,side=both,tier=1,weight=0.5,mix=TactiGirls_F" />
 				<property name="TG_BoomGirlOrange" value="head=armorFemaleJennerHelmet_V2,chest=armorFemaleJennerOutfit_V2,hands=armorFemaleJennerGloves_V2,feet=armorFemaleJennerBoots_V2,sex=female,side=both,tier=1,weight=0.5,mix=TactiGirls_F" />
 				<property name="TG_HitGirl" value="head=armorFemaleAngieHelmet,chest=armorFemaleAngieOutfit,hands=armorFemaleAngieGloves,feet=armorFemaleAngieBoots,sex=female,side=both,tier=1,weight=1,mix=TactiGirls_F" />
-				<property name="TWD_Daryl" value="head=armorUnisexDarylTWDHelmet,chest=armorUnisexDarylTWDOutfit,hands=armorUnisexDarylTWDGloves,feet=armorUnisexDarylTWDBoots,sex=any,side=survivor,tier=0,weight=1,mix=TWD" />
+				<property name="TWD_Daryl" value="head=armorUnisexDarylTWDHelmet,chest=armorUnisexDarylTWDOutfit,hands=armorUnisexDarylTWDGloves,feet=armorUnisexDarylTWDBoots,sex=any,side=both,tier=0,weight=1,mix=TWD" />
 				<property name="TWD_Michonne" value="head=armorUnisexMichonneTWDHelmet_Headband,chest=armorUnisexMichonneTWDOutfit,hands=armorUnisexMichonneTWDGloves,feet=armorUnisexMichonneTWDBoots,sex=any,side=survivor,tier=0,weight=1,mix=TWD" />
 				<property name="TWD_Rick" value="head=armorUnisexRickTWDHelmet,chest=armorUnisexRickTWDOutfit,hands=armorUnisexRickTWDGloves,feet=armorUnisexRickTWDBoots,sex=any,side=survivor,tier=1,weight=1,mix=TWD" />
 				<property name="TWD_Negan" value="head=armorUnisexNeganTWDHelmet,chest=armorUnisexNeganTWDOutfit,hands=armorUnisexNeganTWDGloves,feet=armorUnisexNeganTWDBoots,sex=any,side=raider,tier=1,weight=1,mix=TWD" />
@@ -1117,6 +1131,16 @@
 			<property name="SleepZoneHeight" value="15" />
 			<property name="SleepAfterDuskHours" value="1" />
 			<property name="XnpcClassByGamestage" value="true" />
+			<!-- Round GE1: day spawns scale with the gamestage. In the wild and in towns by day, survivors and raiders spawn
+			     at T1; with DaySpawnsByGamestage on, a Town Day spawn comes in at T2 from TownDayT2Gamestage (default 50)
+			     and at T3 from TownDayT3Gamestage (100), a Wild Day spawn at T2 from WildDayT2Gamestage (60) and at T3
+			     from WildDayT3Gamestage (120) - its weapons and clothes then follow that tier. The gamestage is the
+			     highest player's. Night spawns and city spawns are unchanged. -->
+			<property name="DaySpawnsByGamestage" value="true" />
+			<property name="TownDayT2Gamestage" value="50" />
+			<property name="TownDayT3Gamestage" value="100" />
+			<property name="WildDayT2Gamestage" value="60" />
+			<property name="WildDayT3Gamestage" value="120" />
 			<property name="SurvivorRangedMainChance" value="0.4" />
 			<property name="XnpcSpawnAmmo" value="30" />
 			<property name="XnpcSpawnArrows" value="20" />
