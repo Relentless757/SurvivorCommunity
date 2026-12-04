@@ -1145,6 +1145,7 @@ namespace SurvivorCommunity
                 s.SetSpawnerSource(EnumSpawnerSource.Dynamic);
                 s.Buffs.SetCustomVar(ScRadio.StandInCvar, m.Id);
                 s.Buffs.SetCustomVar(StandInOutpostCvar, o.Id);
+                ScLoadout.TierAsPerson(s);                     // round GE1 (review L6): the member's weapon qualities
                 ScSkills.StampCvars(m, s);
                 ScTraits.ApplyBuffs(m, s);
                 s.Buffs.AddBuff("buffOrderGuard");

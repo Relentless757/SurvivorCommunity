@@ -2472,7 +2472,7 @@ namespace SurvivorCommunity
                     {
                         Loadout lo = ScLoadout.Current(body);
                         if (lo != null) m.Loadout = lo;
-                        ScLoadout.RecordQualities(m, body);  // round wq1 (review, WQ1-m1): her weapons' qualities, before the body goes
+                        ScLoadout.RecordQualities(m, body, ScLoadout.BandWho(p));  // round wq1 (review, WQ1-m1): her weapons' qualities, before the body goes
                         ScInfluenceGear.RecordOnJoin(m, body);   // round IN3: what she joined with, per weapon and armor slot (her gear entitlement)
                         m.Ammo = ScAmmo.Carried(body, out m.Mags);
                         m.Ranged = ScSkills.HoldsRanged(body);
@@ -2480,7 +2480,7 @@ namespace SurvivorCommunity
                         ScEncJoin.AddHusk(body, p.Name);
                         walking++;
                     }
-                    ScEncJoin.OnTheWay(w, m, Key(p), at, -b.Id, from, name);
+                    ScEncJoin.OnTheWay(w, m, Key(p), at, -b.Id, from, name, ScLoadout.BandWho(p));   // round GE1 (review L2): her body's seed
                     ScRegistry.BandPeople.Remove(p);
                     names.Add(p.Name + (p.IsLeader ? " (leader)" : ""));
                     joined++;

@@ -757,6 +757,7 @@ namespace SurvivorCommunity
                     standIn.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
                     standIn.Buffs.SetCustomVar(StandInCvar, m.Id);
                     standIn.Buffs.SetCustomVar("Persist", 1f);
+                    ScLoadout.TierAsPerson(standIn);                     // round GE1 (review L6): the member's weapon qualities
                     ScSkills.StampCvars(m, standIn);                     // fights with the survivor's own skills
                     ScTraits.ApplyBuffs(m, standIn);
                     standIn.Buffs.AddBuff("buffOrderGuard");             // holds this spot

@@ -3045,8 +3045,9 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The replaced weapon as the NPC carried it: its copy in the toolbelt (SCore filled it from the item list, quality
-        /// 1-6), else a fresh one the way SCore makes those copies.
+        /// The replaced weapon as the NPC carried it: its copy in the toolbelt (SCore filled it from the item list; SC sets its
+        /// quality), else a fresh one at the quality her copies get (round GE1, review L3: ScLoadout.CopyQuality - before, at
+        /// vanilla's random 1-6, so a weapon SC rolled could come back at 6; at most 5 when that has no answer).
         /// </summary>
         private static ItemValue CarriedCopy(EntityAlive npc, string item)
         {
@@ -3060,7 +3061,9 @@ namespace SurvivorCommunity
             if (belt != null)
                 foreach (ItemStack s in belt)
                     if (s != null && !s.IsEmpty() && s.itemValue != null && s.itemValue.type == ic.Id) { ItemValue v = s.itemValue.Clone(); v.Meta = 0; return v; }
-            return ic.HasQuality ? new ItemValue(ic.Id, 1, 6, false, null, 1f) : new ItemValue(ic.Id);
+            if (!ic.HasQuality) return new ItemValue(ic.Id);
+            int q = ScLoadout.CopyQuality(npc, ic);
+            return q > 0 ? new ItemValue(ic.Id, q, q, false, null, 1f) : new ItemValue(ic.Id, 1, ScGearQuality.MaxSpawnQuality, false, null, 1f);
         }
 
         /// <summary>

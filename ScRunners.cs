@@ -1931,6 +1931,9 @@ namespace SurvivorCommunity
 #if SC_V34
             // round 29a (J29): her SCore inventory window (HarvestManager's container, keyed by the entity id) comes with her
             ScJobs.CarryWindow(w, m, oldId, e, fresh);
+            // round GE1 (review M1): PostInit gave her copies the new entity id's quality (no member under it yet) - hers now,
+            // after the window came over (a copy there is the player's and stays as it is)
+            ScLoadout.TierAsPerson(e);
 #else
             try { if (w.GetEntity(oldId) == null) HarvestManager.Remove(oldId); } catch (Exception ex) { ScLog.Once("runner-harvest", ex); }
 #endif

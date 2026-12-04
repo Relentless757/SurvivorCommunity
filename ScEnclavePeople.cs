@@ -2261,6 +2261,16 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round GE1 (review M2): the spot the biome spawn under way chose (NoteSpawnPosition), for ScLoadout.DayGameStage;
+        /// false outside one. Main thread.
+        /// </summary>
+        internal static bool TryNotedSpot(out Vector3 at)
+        {
+            at = noted;
+            return WildSpotNoted;
+        }
+
+        /// <summary>
         /// The user's decision of 2026-10-16: a biome spawn's NPC (an npc-tagged class that is no animal: SC's and XNPC's wild
         /// survivors and raiders; zombies and animals pass) at a spot within EnclaveWildSpawnMargin of a living enclave's
         /// footprint is refused - class 0, which SpawnUpdate takes for "none" (DecMaxCount, no body). Counted once per update.
