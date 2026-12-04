@@ -8154,6 +8154,55 @@ The four labels are in ModApi's expected list (279 targets with them).
 - **Never patch the call sites by local index.** The swaps are by `MethodInfo`; a 0-XNPCCore update that moves a call is
   fine, one that adds or removes one turns Route A off with one error in the log instead of a silent misfire.
 
+## The light-tool test matches 0-XNPCCore's (round LX1)
+
+One function, `ScXnpc.IsLightTool` (`ScXnpc.cs`); no packet, no Harmony target (protocol 20, 285 targets).
+
+- **The rule.** 0-XNPCCore 3.4.08's own test (`AvatarSdcsNpcController.SdcsItemIsLightTool`, which hands four flags to the
+  pure `NPCSdcsCharacters.Pure.LightToolRules.IsLightTool`), written out in game API, so SC keeps no reference to
+  NPCSdcsCharacters there: an item is a light tool when `AlwaysActive` is true, or when ALL of these hold - an
+  `onSelfItemActivate` trigger in its OWN effect groups (`ItemClass.HasTrigger`; `Extends` copies no effect group), a
+  non-empty `ActivateObject`, and an `Actions[0]` that is not an `ItemActionRanged` (bows, crossbows, launchers and the paint
+  tool derive from it). On the user's processed config (5506 items) that is four: `meleeToolTorch`, `sphereTorch` and
+  `candle` (AlwaysActive) and `meleeToolFlashlight02` (the trigger, its `lightSource`, a melee Action0).
+- **Why it drifted.** Round n05 copied 0-XNPCCore 3.4.05's test, `AlwaysActive || HasTrigger(onSelfItemActivate)` (3.4.06's
+  `LightToolRules.IsLightTool` still took those two flags), with a comment saying it was the same test 0-XNPCCore makes.
+  0-XNPCCore 3.4.07 added the ActivateObject and not-ranged conditions; the 3.4.07 audit (round nc4) took the comment's word
+  for it. At every 0-XNPCCore update, re-read `LightToolRules.IsLightTool` and `SdcsItemIsLightTool` against this function.
+- **The trap: the activate key is bound on nearly every weapon.** `onSelfItemActivate` fires on an item's activate key, and
+  mods bind other things to it. IZY Classic's weapon packs give each of its guns (and its redefinitions of 13 vanilla guns,
+  `WeaponpackVanillaReplacer`) a melee kick (`AddBuff IZYRangeWPmeleeKick`, 88 items); Combat Sandbox (`zzzCombatSandboxFLTR`)
+  adds the same kick to vanilla melee weapons, tools, bows, the rest of the guns, the flashlight and the torch (its
+  `KickOn_*_FLTR` effect groups, 53 items); two helmets switch a head lamp, Metro NVG its two modes, an IZY knife its throw
+  mode. The old rule made all 146 of them lights; 144 are not now (the torch and the flashlight stay). An `ActivateObject`
+  alone proves nothing either: 52 of those guns declare one (their flashlight attachment's light), and only their ranged
+  Action0 keeps them weapons. Never test "is this a light" by the trigger alone.
+- **What the stale rule did, per caller** (the same six call it before and after; checked in the IL):
+  - `ScRelax.Allowed` ("holding a light"): a member holding any of those items never relaxed - arms up, weapon shown, with
+    no enemy anywhere near. The user's report: `sc xnpc rose` printed `relax: alert, cvar 0, holding a light, range 60 m`
+    while she held `gunBowT0PrimitiveBow`, and the four members' `[SDCS-HOLD]` lines that session show a weapon's own hold
+    type in 3210 of the 3237 with a weapon in hand. A torch still keeps her alert, as before (0-XNPCCore lights the way).
+  - `ScLoadout.WieldableFamily` (through `Extra` and `FromHash`) and `WieldRefusal`: a weapon outside the roll list
+    (XnpcWeapons) was no wieldable weapon - handed over through her inventory window it was not kept in her pair, the member
+    panel refused it as a tool (`scInvRefuseTool`), and a body's cvar naming one did not resolve. Roll-list weapons were
+    not hit (`Find` asks the catalogue first). On the user's config that is 17 weapons: 7 are taken now, 10 stay refused as
+    not ready (CreativeMode Dev) - the reason the panel gives is now the right one.
+  - `ScArms.NoteOrdered`: SC did not tell 0-XNPCCore (`AnyWeaponNoteEquipped`) that a weapon it put in her hand was ordered,
+    so at night 0-XNPCCore's torch could swap the order back out about a second later.
+  - `Patches_Xnpc` X5 (`SyncLastHeld`, before 0-XNPCCore's world-entry re-arm): the `SdcsLastHeld` and `SdcsLastRanged`
+    stamps were skipped for her weapon, so a stale cvar could swap X13's gun out again; the user's session has no
+    `x5-lastheld-synced` or `x5-lastranged-synced` count at all.
+  - `ScMemberGear.Weapon`, only for a body without an SC pair: the weapon in its hand showed as "None".
+- **Unchanged.** A torch or a flashlight is never a weapon for any of the six. FL1's gun-light refire (`ScGunLight`) never
+  used this test: it asks each mod's own `HasTrigger(onSelfItemActivate)`.
+- **Checks:** `lx1h` (69 checks): 0-XNPCCore's rule in its installed DLL (the pure rule's 16 inputs, `SdcsItemIsLightTool`'s
+  IL); SC's new IL (the same four reads, nothing of NPCSdcsCharacters) and the old one's (no ActivateObject, no Actions);
+  every item node of the user's processed items.xml loaded the way the game loads it (`DynamicProperties` with `Extends` and
+  its exclusions, the item's own effect groups, `ReflectionHelpers.GetTypeWithPrefix` for Action0), SC's function on the
+  resulting `ItemClass` against `LightToolRules.IsLightTool` and against `SdcsItemIsLightTool` on all 5520 nodes, the old
+  one against "AlwaysActive or the trigger"; the changed items by kind; `WieldableFamily` old and new on them; the callers;
+  the whole DLL against rev 11's, method by method (only `IsLightTool` differs); the docs.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

@@ -1,5 +1,12 @@
 # Unreleased
 
+- **Weapons come down when it is calm:** with IZY Classic or Combat Sandbox installed, your members kept their weapons up
+  all the time, even with no zombie anywhere near: those mods give nearly every gun, bow, melee weapon and tool a kick,
+  and SC took each of them for a torch. Now only torches and flashlights count as lights, as in the NPC framework. Members
+  lower their arms and put their weapon out of sight again once nothing is around; a weapon you give a member stays in
+  her hand at night instead of being swapped for the torch; and a weapon survivors never spawn with (a katana, a candy
+  club) is kept when you hand it over instead of being refused as a tool.
+  <!-- AWAITING APPROVAL (round LX1): this entry's wording -->
 - **Runners clear their site:** a supply runner near you no longer just walks around the ground floor of her building. She
   goes in and clears it room by room with 0-XNPCCore's Clear building, fighting the sleepers and looting the containers,
   and leaves as soon as it is cleared (up to 1 game hour past her search hours while she is still getting somewhere). What

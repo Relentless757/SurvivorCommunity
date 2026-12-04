@@ -154,6 +154,43 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   tick's own: whether it tries and whether it keeps her hidden), this ride's counts and her last `vehicle: ` line. The
   `vb1-*` counters are in `sc xnpc`.
 
+## Round LX1 (2026-12-04): weapons come down when it is calm
+
+Why: the user's report: members keep their weapons up with no zombies around. `sc xnpc rose` said `relax: alert, cvar 0,
+holding a light, range 60 m` while she held a primitive bow. SC's light-tool test (`ScXnpc.IsLightTool`, "a torch or a
+flashlight, never a weapon") had drifted from 0-XNPCCore's: it was "AlwaysActive or an onSelfItemActivate trigger"
+(0-XNPCCore 3.4.05's test), while 0-XNPCCore 3.4.07 and 3.4.08 also want an ActivateObject and an Action0 that is not
+ranged. IZY Classic's guns and Combat Sandbox's `KickOn_*_FLTR` groups put a melee kick on the activate key of nearly every
+weapon and tool (146 items), so SC took them all for lights: a member holding one never relaxed, SC did not tell 0-XNPCCore
+that a weapon it put in her hand was ordered (the night torch could swap it back out), the world-entry last-held stamp
+skipped it, and one from outside the roll list was refused as a tool when handed over. The rule is now 0-XNPCCore's
+exactly: only the torch, the sphere torch, the candle and the flashlight are lights (144 items changed, all to "not a
+light"). DEVELOPER.md's "The light-tool test matches 0-XNPCCore's (round LX1)" has each caller and the trap.
+Built on branch `lx1` (from port-3.4 64212c6e): commit 4d0cefa8 (the rule) and the docs. DLL 8580bbce
+(`8580bbce7447abca1a9ec4b62f3526a1`, the same md5 on a second clean build); **not deployed**. Protocol **20** (unchanged:
+no packet), **285** Harmony targets (unchanged). Checked offline (`lx1h`, 69 checks: SC's function against 0-XNPCCore's
+own rule, from its installed DLL, on every item of the user's processed items.xml; the IL; the six callers; the whole DLL
+against rev 11's, where only this function differs). The CHANGELOG line awaits the user's approval. Nothing here was
+seen in game.
+
+**Single player** (members armed with a bow, a crossbow or a gun, with IZY Classic and Combat Sandbox as now)
+- [ ] **Weapons come down:** by day at home, with no zombie within 60 m, a member holding her bow or gun lowers her arms
+      and her weapon vanishes from her hand after about 4 seconds; `sc xnpc <name>` says `relax: RELAXED (arms down ...)`,
+      never `holding a light`. A zombie coming into sight raises it again at once.
+- [ ] **Melee too:** the same for a member holding a melee weapon (the bone knife, the iron spear).
+- [ ] **The torch still shows:** at night, when 0-XNPCCore puts the torch in a member's hand, it stays in her hand and lit
+      with no enemy near (`sc xnpc <name>`: `relax: alert, ... holding a light`).
+- [ ] **Handing a gun:** give a member a gun through her inventory window: it is kept in her pair (no `not a weapon a
+      survivor can carry in a pair` line in the log). At night she keeps it in her hand; the torch does not swap it out
+      about a second later.
+- [ ] **One from outside the roll list:** hand a member IZY's katana, pole axe or spike mace (or a candy club): it is kept
+      too. An IZY gun Combat Sandbox marks not ready (the AA-12, the MP34) is still refused, now with the "not ready"
+      message rather than the tool one.
+- [ ] **Her gear picks:** the member panel's Ranged and Melee slots show her bow or gun and her melee weapon; putting a gun
+      on Ranged there is accepted.
+- [ ] **Load:** save and load with a member holding her gun: she still holds it after the load; `sc xnpc` may now count
+      `x5-lastheld-synced` or `x5-lastranged-synced` (it never did before).
+
 ## Merged build (rev 11, 2026-12-04): FL2 + GS1 + VB1 + RC1
 
 Branch `int11` (from port-3.4 a87d6b70: merges 386b45f8 FL2, d00c09fd GS1, 4e4072fe VB1 and e43a3411 RC1; 305a5671 and
