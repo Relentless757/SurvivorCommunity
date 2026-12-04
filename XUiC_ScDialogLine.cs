@@ -24,6 +24,8 @@ namespace SurvivorCommunity
     /// (ScMoraleVoice.TalkOpener): the line and the voice key are swapped here, the statement and its menu are left alone.
     /// Round vo11: ScOpeners.TalkOpener decides the opener (the morale line first, then a member's, a stranger's, a prospect's
     /// or a visitor's own); a quick re-talk shows the last one again unvoiced (OnLine's silent).
+    /// Round GS1: each new statement also goes to ScGestures (OnTalkStatement): the first one is her opener (no gesture when it
+    /// is shown again unvoiced), a progress report gets a talk gesture.
     /// </summary>
     [Preserve]
     public class XUiC_ScDialogLine : XUiController
@@ -33,6 +35,9 @@ namespace SurvivorCommunity
         private string raw = "";
         private string line = "";
         private bool visible;
+        /// <summary>Round GS1: the talk's first statement (her opener) went by - ScGestures' opener gesture is for it
+        /// alone.</summary>
+        private bool openerSeen;
 
         /// <summary>Round ui2: the statement last filled and its filled text, for MothUI's statement row (ScMothUI).</summary>
         private static BaseStatement filledFor;
@@ -68,6 +73,7 @@ namespace SurvivorCommunity
             raw = "";
             line = "";
             visible = false;
+            openerSeen = false;
             filledFor = null;
             filledText = "";
         }
@@ -117,7 +123,15 @@ namespace SurvivorCommunity
                 visible = line.Length > 0;
                 RefreshBindings();
                 if (ScMothUI.Active) WakeMothStatement();
-                if (newStatement && st != null && npc != null) ScVoice.OnLine(npc, dialog, st, voiceKey, openSilent);   // round vo11: openSilent
+                if (newStatement && st != null && npc != null)
+                {
+                    ScVoice.OnLine(npc, dialog, st, voiceKey, openSilent);   // round vo11: openSilent
+#if SC_V34
+                    // round GS1: her gesture with the line - the opener by her mood, her progress report a talk gesture
+                    ScGestures.OnTalkStatement(npc, st, !openerSeen, openSilent);
+#endif
+                    openerSeen = true;
+                }
             }
             catch (Exception e)
             {

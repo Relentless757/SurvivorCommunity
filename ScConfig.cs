@@ -1769,6 +1769,7 @@ namespace SurvivorCommunity
             ResetMining();                         // round 33c (ScConfigMining.cs): mining runs
             ResetDowned();                         // round U2 (ScConfigDowned.cs): home and watch downs, resident medics revive
             ResetSocial();                         // round U3 (ScConfigSocial.cs): small talk, walking over, the campfire
+            ResetGestures();                       // round GS1 (ScConfigGestures.cs): members gesture
             ResetNpc306();                         // rounds U4-U6 (ScConfigNpc306.cs): Bond, gifts, weapon perks, the party cap
             ResetTraits();                         // round m1t (ScConfigTraits.cs): life-skill roll weights and effects
 #endif
@@ -3016,6 +3017,7 @@ namespace SurvivorCommunity
                 ParseMining(p);                    // round 33c (ScConfigMining.cs): mining runs
                 ParseDowned(p);                    // round U2 (ScConfigDowned.cs): home and watch downs, resident medics revive
                 ParseSocial(p);                    // round U3 (ScConfigSocial.cs): small talk, walking over, the campfire
+                ParseGestures(p);                  // round GS1 (ScConfigGestures.cs): members gesture
                 ParseNpc306(p);                    // rounds U4-U6 (ScConfigNpc306.cs): Bond, gifts, weapon perks, the party cap
                 ParseTraits(p);                    // round m1t (ScConfigTraits.cs): life-skill roll weights and effects
 #endif
@@ -3346,6 +3348,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: handheld radio " + RadioLine());   // R2 (ScConfigRadio.cs)
                 ScLog.Out("config: mining runs " + MiningLine());     // round 33c (ScConfigMining.cs)
                 ScLog.Out("config: downed " + DownedLine());           // round U2 (ScConfigDowned.cs)
+                ScLog.Out("config: gestures GS1 " + GesturesLine());   // round GS1 (ScConfigGestures.cs): members gesture
                 ScLog.Out("config: 0-XNPCCore 3.4.06 " + Npc306Line());   // rounds U4-U6 (ScConfigNpc306.cs)
 #endif
             }

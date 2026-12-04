@@ -2266,6 +2266,18 @@ namespace SurvivorCommunity
             return VcBusy(player) && !ScClipOn(player, npc.entityId);
         }
 
+        /// <summary>
+        /// Round GS1 (ScGestures' talk window, the talker's machine): Voice Control says something of its own on her - VcBusy,
+        /// except
+        /// while SC's own talk line plays on her (its player's busy flag is SC's line then, the one the gesture goes with).
+        /// </summary>
+        internal static bool VcSpeaksOwn(EntityAlive npc)
+        {
+            if ((object)npc == null) return false;
+            if (npc.entityId == playingEntity && ClipMsLeft() > 0) return false;
+            return VcBusy(npc);
+        }
+
         /// <summary>Round m1w (P6): what Voice Control's player plays is SC's own bark (and no sentence of its own is queued).</summary>
         private static bool ScClipOn(Component player, int entityId)
         {
