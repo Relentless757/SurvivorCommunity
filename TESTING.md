@@ -210,7 +210,9 @@ traps` before and after each step, `DebugLogging` true for the `trap: ` lines)
       behind her: the zombie is hit and dies, she is not hurt. Operate the turret yourself and aim it at her: no damage.
 - [ ] **Land mine:** walk her onto a land mine: it does not go off (`sc traps`: stepped on a mine without setting it
       off). Set another mine off about 2 m from her: shoot it from a distance (she is not hurt; `sc traps` counts land
-      mine), or throw a grenade at it (the mine's blast spares her, the grenade's own blast still hurts her).
+      mine), or throw a grenade at it (the mine's blast spares her, the grenade's own blast still hurts her; a blast
+      sets a mine off only one time in three, so repeat until it goes off: `sc traps` counts land mine once when it
+      does).
 - [ ] **A zombie still dies:** zombies on the same spikes, wire, blades, fence, darts, turrets and mines are hurt and
       killed as always, and the traps wear on them.
 - [ ] **Not a member:** a stranger, a recruit or an enclave's person on the spikes is hurt; `sc traps <name>` says
