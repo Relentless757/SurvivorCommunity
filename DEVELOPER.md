@@ -4014,6 +4014,38 @@ Round MP0 is the groundwork:
     triggers need her target within 3 m and the far-target path a melee weapon in her pair; `TidyCornered` ends a flag at once
     with a gun in hand and no enemy after her within 3 m; the low-cap warning is built once per world.
   - New settings `MeleeHurtPerStar`, `MeleeHurtFloor`; `TeamLowHealthBack` default 0.65. No new Harmony target, no protocol change.
+- **Round CW1 (2026-12-03), a Cowardly member shelters only from an enemy after her** (`ScRetreat`; server-side, members at
+  home only; the user: "It shouldn't kick in unless they are targeted by a zombie"):
+  - The rule is the scan's: `ScRetreat.AfterOnly(hurt, coward, RetreatCowardsOnSight)` (pure) is true for the Cowardly reason
+    alone. `hurt` is `hurtEntry` or, in a retreat, `st.Hurt` below `RetreatHealedAt` (the exits' `stillHurt`), so a hurt coward
+    keeps rt1's "after her or sees her" until she is healed. "After her" is round k5's test exactly: she is the enemy's
+    `GetAttackTarget()` or `GetRevengeTarget()` (vanilla's revenge timer is 500 ticks, 25 s, from her last hit on it), for any
+    `IsEnemy` hostile - zombies, animals, raiders and bandits (one shooting at her has her as its attack target). One aiming at
+    you or another member does not count. The user said "a zombie"; the sensible reading is any hostile that targets her.
+  - `Scan(e, st, now, afterOnly)`: an enemy not after her is skipped right after `Targeted` and `Armed` have seen it - no
+    threat candidate, no `present`, no `CanEntityBeSeen` ray. So under the rule `Present` is `Targeted`, and the clear clock
+    (`ClearSince`, the threat-gone exit at `RetreatClearSeconds`) starts at `NotTargetSince`, which both rules keep. Every exit
+    reads the scan, so no exit needed changing or adding: the threat-gone exit ends a Cowardly shelter 20 s after the last
+    enemy after her, whatever still watches her (before CW1 a watching zombie kept `present` true and only the 120 s long exit
+    could end it); `LongExitClear`'s threat is gone once nothing is after her; the restock exit is for the hurt only.
+  - The rule is kept in `State.ScanAfterOnly`. `Update` rescans at once when it changes (a coward hurt, a hurt coward healed,
+    the setting), so entry and the exits never act on the other rule's half-second-old results, and `Scan` zeroes `ClearSince`
+    on a change: a fresh clock under the new rule, which under after-only then starts from `NotTargetSince` - a hurt coward
+    healed with nothing after her for 20 s leaves at once rather than switching to a coward's shelter. A new state takes the
+    rule without a scan (the stagger kept; no threat until its first scan).
+  - Not changed, on purpose: the hurt reason (after her or seeing her, the zone clause); the armed enemies (`Want`'s `Armed`
+    only chooses shelter over KITE for a hurt member with a gun - it never starts a retreat, and a coward needs `ThreatId`,
+    which under the rule is an enemy after her); FightBack (`AfterHerWithin`, attack target only); `ScShelter`'s own sight
+    tests (where she hides, not whether); `AfterOnlyUntil`; `FleeAllowed` (at home `ScFlee` stays 0 for a coward whatever
+    the retreat does, so a coward with only a watching zombie neither flees nor shelters).
+  - Training: `ScGymSession`'s `EnemyNotNear` (15) and `ScTraining.Paused` (`ScRangePractice.EnemyNear`) still pause a session
+    for any enemy within 15 m, as round AS1 designed. The shelter walk was what took a Cowardly trainee off her piece for a
+    watching zombie; it no longer starts, and nothing in `ScTraining` changes. What runs while a session is paused is AS1's,
+    for every trainee.
+  - `RetreatCowardsOnSight` (`ScConfigRetreat`, after `RetreatCowards` in blocks.xml, default false) true: `AfterOnly` is
+    always false - exactly the rule before CW1. `RetreatLine` names the rule; `sc retreat <name>` shows it on the Cowardly part
+    and the last scan's line; the entry line reads "Cowardly (not hanging back); threat X at d m, after her". No new Harmony
+    target, no package change: protocol 18.
 - **Round MP6 (review fixes):** the four reviews' fixes on the merged build. What a modder must know:
   - **The listen host's own markers** are drawn for the host's own player in the host's own community: the periodic and
     restore paths (`ScEnclaves`/`ScInfestations`' `RefreshMarkers`, `ScBands.UpdateMarkers`) take `ScCommunity.LocalPlayer`,

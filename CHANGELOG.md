@@ -1,5 +1,13 @@
 # Unreleased
 
+- **Cowardly members shelter only when something is after them:** a Cowardly member at home ran inside to shelter as soon
+  as a zombie within 15 m could see her, even one busy chasing you - off a raised deck, out of her gym session. Now she
+  shelters only when an enemy is **after her**: a zombie, an animal or a raider that has her as its target, or one she hit.
+  A zombie that only sees her, or is after you or someone else, no longer sends her running, and once nothing has been
+  after her for 20 seconds (`RetreatClearSeconds`) she comes out, even with a zombie still in sight. A badly hurt member
+  with nothing to heal with still shelters from any enemy that sees her, as before (a hurt Cowardly one too). An enemy
+  within 15 m still pauses a gym or range session, as before. New setting `RetreatCowardsOnSight` (default false): true
+  brings back the old behavior. `sc retreat <name>` shows which rule she is on.
 - **Punching bag:** the gym's third kind of equipment is here - a red bag on a steel stand, the mod's own model, one block
   wide and three blocks tall. Pick it with **Gym Equipment** (hold Reload, Shape) after the weight bar, the bench press and
   the treadmill; it faces you when placed. It trains **Fighting and Cardio, half and half**, both in the gym's daily XP and
