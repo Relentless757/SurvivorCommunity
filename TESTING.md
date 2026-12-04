@@ -160,7 +160,9 @@ cleaning spot that stops short is never walked - she stops and is put on her spo
 looking; seen for `TrainingPlaceWaitSeconds` (60) the spot is left out and she tries another side of the latrine, then
 the next latrine, and with none left the job ends (`reach`, LT1's own end). Those log lines start "latrine: ". Also: the
 clip bundle ships in the release download (the user's decision of 2026-12-03, as 0-XNPCCore ships its clip bundles),
-still never committed; the docs say so.
+still never committed; the docs say so. **Voice clips:** the 96 activity lines are recorded in all 16 voices (1536 clips
+and their sidecars in Resources/Voices, ElevenLabs eleven_v4, levelled to -20 dBFS like the rest);
+`python -I Tools/voice_lines.py check` gives 872 of 872 lines for every voice.
 Built on branch `int10` (from `port-3.4` d52ba6a8): merges b4c4b1cd (CW1), 8a7974f6 (HS1, branch `lk1`), d6ea43a5 (PF1),
 d12540b1 (VO13), da132b41 (LT1), 9048bfdd (GE1); the voice wiring 69132a17, the route wiring ee5306b2, the bundle docs
 9994101e, the protocol docs 9cafa022. DLL cb63db39 (`cb63db3986e404ef3781113b1eeeeb08`); **not deployed**.

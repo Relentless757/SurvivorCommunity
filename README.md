@@ -2462,8 +2462,7 @@ When you talk to a survivor, **their line shows in a panel above your responses*
   a magazine, the
   refusals about the work kit, field jobs, trading and a full party, a mining runner's radio lines, an enclave's request
   announcements and siege calls on the radio, 0-XNPCCore 3.4.06's newer lines (thanks for a gift, going down, crafting,
-  ammo and books) and the role and emote replies. The **activity lines** (below) are the exception: they are written but
-  not recorded yet, and until a voice has them, members in that voice say nothing at the gym, the range or the latrines.
+  ammo and books) and the role and emote replies, and the **activity lines** (below) for the gym, the range and the latrines.
 - Voices play through Voice Control's player with **lip sync** when Voice Control is set up on that NPC.
 - **Voices come from where the speaker is:** full volume up close, quieter with distance and from their direction, and
   silent beyond 40 m. A raider's taunt carries the same way as a survivor's voice, so you hear which way a raider is and
@@ -2500,7 +2499,7 @@ When you talk to a survivor, **their line shows in a panel above your responses*
   with an enemy near, during a base attack, while the game is paused, or over someone else's line, and only within 15 m
   of a player of her community. A resident cleaning the latrines talks too (section 4, Latrines): as she takes the job on
   ("Gloves on. Let's get this over with."), now and then while she cleans, and when she is done or you stop her. These
-  lines are not recorded yet (above). `ActivityVoice` (section 20) turns them off.
+  lines are recorded in all 16 voices. `ActivityVoice` (section 20) turns them off.
 - **When morale is low, members say so.** A member whose mood is Uneasy or Breaking (the community window's words) now
   and then grumbles in place of her chatter line ("Every day feels longer than the one before."), with no more lines than
   before. Talk to one and she may open with it instead of "Hello friend, how can I help you?": about one talk in three at
