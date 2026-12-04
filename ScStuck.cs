@@ -1233,6 +1233,19 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>
+        /// Round PF1, for ScRoute's diagnosis: a route point (a node: its floor + 0.05) in a remembered gap of this body's base.
+        /// </summary>
+        internal static bool GapAt(EntityAlive npc, Vector3 point)
+        {
+            int key;
+            List<GapSpot> list;
+            if (npc == null || gaps.Count == 0 || !BaseOf(npc, out key) || !gaps.TryGetValue(key, out list)) return false;
+            Vector3i c = BodyCell(point);
+            for (int i = 0; i < list.Count; i++) if (list[i].Active && list[i].Cells.Contains(c)) return true;
+            return false;
+        }
+
         /// <summary>Round nv1, for the console's post line: this body's base's remembered gaps.</summary>
         internal static string GapLine(EntityAlive npc)
         {

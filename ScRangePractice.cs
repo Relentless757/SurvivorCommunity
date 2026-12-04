@@ -1453,6 +1453,8 @@ namespace SurvivorCommunity
             b.Phase = PhaseVisit;
             b.VisitFrom = Time.time;
             b.VisitArrived = b.EmoteAt = b.EmoteUntil = -1f;
+            // round PF1 review fix 6: her route to this target's visit spot stopped short this session - the string just ends
+            if (ScTraining.VisitLeftOutFor(b)) { b.EndWhy = "string done"; visitsSkipped++; return; }
             World w = self != null ? self.world : null;
             FacPiece t = default(FacPiece);
             bool found = false;
@@ -1491,6 +1493,36 @@ namespace SurvivorCommunity
                 return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// Round PF1, the task's spot check while she waits to be placed (ScRoute.Step) on a bout's spot (an assigned string's
+        /// or an automatic bout's) or a string's visit spot: null - still standable (two cells of room over a floor) inside the
+        /// home zone and nobody else's (another live bout's spot or visit spot in that column); "" - a cell of it is not readable
+        /// now; else why it is not hers any more.
+        /// </summary>
+        public static string SpotProblem(EntityAlive self, Bout b, Vector3 spot)
+        {
+            if (self == null || b == null) return "no bout";
+            World w = self.world;
+            if (w == null) return "";
+            var feet = new Vector3i(Mathf.FloorToInt(spot.x), Mathf.FloorToInt(spot.y), Mathf.FloorToInt(spot.z));
+            if (!ScZone.Contains(feet)) return "outside the home zone";
+            foreach (Bout o in bouts.Values)
+            {
+                if (o == b || o.EndWhy != null) continue;
+                if (SameColumn(o.Stand, feet) || (o.Phase == PhaseVisit && SameColumn(o.VisitStand, feet)))
+                    return "another resident's spot";
+            }
+            bool unknown;
+            int dy = ScRange.StandDy(feet, v => ScRange.WorldCell(w, v), out unknown);
+            if (dy == 0) return null;
+            return unknown ? "" : "no room to stand there";
+        }
+
+        private static bool SameColumn(Vector3 p, Vector3i c)
+        {
+            return Mathf.FloorToInt(p.x) == c.x && Mathf.FloorToInt(p.z) == c.z && Math.Abs(Mathf.FloorToInt(p.y) - c.y) <= 1;
         }
 
         /// <summary>Round AS1, the task: she reached the spot in front of her target.</summary>

@@ -577,6 +577,14 @@
 			<property name="RangeAssignStringArrows" value="10" />
 			<property name="RangeBowDrawSeconds" value="1" />
 			<property name="RangeBowCollectMeters" value="3" />
+			<!-- round PF1 (2026-12-03), A TRAINING WALK NEVER FOLLOWS A ROUTE THAT STOPS SHORT: when the game's route to a
+			     trainee's spot (the gym, or her spot and her target on an assigned range string) cannot reach it, it ends at the
+			     nearest place she can get to - under a raised deck, the ground below her spot. She never walks such a route: she
+			     stands still and, with TrainingPlaceUnseen true, is put on her spot once nobody is looking at her or the spot.
+			     Watched for TrainingPlaceWaitSeconds (0-600), the spot is given up: the gym picks another spot beside the piece,
+			     the range ends that string. TrainingPlaceUnseen false: the spot is given up at once. -->
+			<property name="TrainingPlaceUnseen" value="true" />
+			<property name="TrainingPlaceWaitSeconds" value="60" />
 
 			<!-- morale consequences -->
 			<property name="LowMoraleDays" value="2" />

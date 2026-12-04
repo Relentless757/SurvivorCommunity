@@ -7128,6 +7128,156 @@ cannot hold is not swapped.
   sent, relayed, taken, refused and over the rate, shown, no model, no Swing child, model inactive). `ScBagSway.Reset()`
   runs with the other per-world resets and empties the per-client allowances.
 
+## A training walk never follows a route that stops short (round PF1)
+
+Round PF1 (2026-12-03). Why: on the user's save a resident assigned to the gym ended up under a raised plate deck, right
+below her spot, and stayed there. Her route to the spot was an A* partial route: it ended at the explored node nearest to
+the spot, the ground under it, and she walked it. The user chose "place her when unseen": a route that stops short is
+never walked, and she is put on her spot once nobody is looking. New file `ScRoute.cs`; no Harmony target (274), no
+network change (protocol 18).
+
+- **The trap** (vanilla 3.4 and the A* Pathfinding Project, read from the decompile): `EntityAlive.FindPath` puts a
+  `PathInfoSingleTarget` (`calculatePartial` on) into `ASPPathFinderThread.finishedPaths[entityId]`; the navigator's
+  `GetPathTo` takes it and `ASPPathFinder.Calculate` starts it on `AstarPath` (on the main thread; it only queues it). A spot
+  she cannot reach gives a Partial route to the explored node nearest to it (with 0-XNPCCore's `AIPathCostScale 1,1` there
+  is no height bias): under a deck, the cell right below her spot. A spot in another area of the graph gives a route marked
+  Complete that ends at her own area's node nearest to it (`ABPath.Prepare` constrains the end node to the start's area).
+  So `CompleteState` alone says little. The test is the route's real end, its last `vectorPath` point plus
+  `Origin.position`, against the spot (`RouteShort`): more than `ShortHeightMeters` 1 up or down, or farther off flat than
+  `ShortFlatMeters` 0.95 for a Partial route (a neighbor cell's middle counts: the tasks' 0.9 m arrival is never reached
+  from there) or `CompleteFlatMeters` 1.5 for a Complete one (review fix 2: `OnPathFinished` then replaces a complete
+  route's last point with the target itself at the last node's height, so a route ending one cell off still gets her there;
+  a block up or down, or more than a neighbor cell off, does not).
+- **The path grid** (review fix 1): the game builds its path graphs only around players - one grid 76 cells across
+  (`AstarManager.cGridXZSize`) centered on each player, plus short-lived ones (`AddLocation`, `AddLocationLine`: 4 s) such
+  as SC's base attacks and sieges ask for - and a route to a spot off every graph ends at a graph's edge
+  (`GetNearestForce` clamps to it), however reachable the spot is. So `OnResult` judges a route only when her start
+  (`originalStartPoint` + `Origin.position`) and the spot both lie at least `GridMarginCells` (2) inside one graph
+  (`OnOneGraph`: each `GridGraph`'s own footprint through its `transform`, no node lookup - `LayerGridGraph.GetNearest`
+  reads a null node in an empty column). Else the route is left alone and walked as before (counted: "off the path grid").
+  Widening the grid around her was not chosen: a location lasts 4 s and is scanned asynchronously, so her first request
+  still runs on the old grid, and it would add a graph per far-off trainee. In practice the rule holds while a player is
+  within about 36 m (along x and along z) of both her and the spot; a trainee farther off walks as before, and her next
+  request once a player is near is judged (the gym and range tasks ask again every 2 s while she has no route).
+- **Watch** (`ScRoute.Watch`, from the task right after its own `FindPath`, and each update after `ScStraightWalk.Tick`,
+  which hands a blocked or stalled straight walk to the route itself): her queued request (in `finishedPaths`: a
+  `PathInfoSingleTarget` with no ending condition, not done, its target within 1 m of the spot) gets an `OnPathResult`
+  handler, once per request. `ASPPathFinder.OnPathFinished` (main thread) calls `OnPathResult` FIRST, then returns early
+  when the request is no longer the navigator's or when the route is empty. The handler (`OnResult`) acts only on the
+  request hooked last that is still her navigator's (`Forget` or a newer request leaves an old one alone), copies what it
+  needs at once (A* pools the path right after the callbacks), and empties a short route's `vectorPath`: no `PathEntity` is
+  built, `updateTasks` sets no path, and she never takes a step of it. The short route is kept for the task's next update,
+  stamped with `Time.time`: `TakeShort` takes it only within `ShortKeepSeconds` (2; review fix 4), so a task that did not
+  run when it came in (another action) walks on and asks again instead of acting on an old route.
+- **The wait** (`ScRoute.Step`, from the task each update before its own clocks): a short route to this spot starts a wait -
+  her route dropped and the diagnosis asked for (below). While she waits she stands still (`moveHelper.Stop`) looking at the
+  spot and the task returns at once (the gym's give-up clocks and the range's walk or visit clock are held). Once a second
+  (`CheckSeconds`): the task's own stand check, a cached delegate so an update allocates nothing - `ScTraining.StandProblem`
+  at the gym (in the zone, not left out, not another trainee's, not the piece's own cell, two cells of room over a floor:
+  `GymStand`'s tests) or `ScRangePractice.SpotProblem` at the range (in the zone, two cells of room, no other live bout's
+  spot or visit spot in that column). A reason gives the spot up; "" (a cell not readable now) means no placement at that
+  check. Then `ScStuck.UnseenByAll(her, spot)` (both outside every player's 180-degree view cone, as the stuck rules use it)
+  and no other living body within `OccupiedMeters` (0.7) of the spot. A wait whose last `Step` is more than
+  `StaleWaitSeconds` (3) old (review fix 5: the task stopped running without its `Stop` - an unload, another action) is
+  dropped and she walks on; the AI runs a task's update far more often than that, even far from players (`aiActiveScale`
+  0.1 at the least).
+- **Placed** (`PlaceVerdict`, pure: unseen and free): as `ScCommunity.Unstick` moves a body - `DropPath`,
+  `SetPosition(spot, true)`, her yaw toward what she faces there (the gym piece; at the range her aim point, `LookPoint`; at
+  her target the target), the look, and the stuck rules' counters started again (`LastPos`, `ResetStill`, `ResetGain`: a
+  teleport is not a stall). The task then arrives as if she had walked there (the gym's `Arrive`, the range's
+  `ScRangePractice.Arrive`, the visit's `VisitArrive`). The host moves her (the AI runs there); clients follow through the
+  entity's own position sync.
+- **Given up**: seen (or the spot taken, or not readable) for `TrainingPlaceWaitSeconds` (60); at once with
+  `TrainingPlaceUnseen` false; or when the stand check names a reason. At the gym the spot is left out for the session
+  (`ScTraining.DropStand`: `GiveUpStand`'s bookkeeping without its line) and another is picked (none left: `NoReach`, and
+  the tick ends the session, as in AS1). At the range the string ends: "could not reach the spot (her route stops short)"
+  on the walk, "string done (her route to the target stops short)" on the visit; an assigned string's target is left out
+  (below).
+- **Automatic range bouts** (review Q1: small, so done): their walk is watched by the same rules - placed when nobody looks,
+  else given up after the same wait. Given up, the bout ends before a shot ("could not reach the spot (her route stops
+  short)"; `NoteUnfired`: she goes after the others today) and nothing is left out; each new bout takes one of the
+  community's daily automatic bouts (`RangeAutoBouts`), so the tries are bounded.
+- **Left out at the range** (review fix 6): an assigned string's spot given up adds its target to the session's
+  `RouteLeftOut` (`ScTraining.LeaveOut`): `FreeTarget` skips it for her strings for the rest of the session (a string's spot
+  is fixed by its target and her Shooting, so the target goes, not the spot). A visit given up adds it to `VisitLeftOut`:
+  `StartVisit` then ends her strings there as "string done" without the walk (counted with the visits that had no spot).
+  When every target is left out, both range ticks end the session `reach: no target whose spot she can walk to (her route
+  stops short)` (`WhyKey` "reach": "couldn't get to the equipment", AS1's localization). Both lists live on the `Session`,
+  are not saved (a reload tries every target again) and go with `ClearMemory` at the session's end. Not for automatic bouts.
+- **The walk toward a piece** (review fix 3): with no standable spot beside her piece now (`GymStand` false: a chunk not
+  ready, the piece walled in) the gym task walks toward the piece's own cell and looks for a spot again. That walk is watched
+  too (`Watch(..., piece: true)`), with its own rule (`PieceRouteShort`: ending more than `PieceBelowMeters` 1 below the
+  piece's floor or more than `PieceFlatMeters` 3 off flat): such a route is only emptied - no wait, no placement (there is
+  no spot to put her on) - and the task asks again in 2 s. One line per spot and session: `training: <name>'s route toward
+  her piece at x,y,z ends d m off at x,y,z, h m below its floor (partial) - not walked (no spot beside the piece now)`.
+- **Log lines** (one per event): `training: <name>'s route to her spot at x,y,z stops <d> m short at x,y,z (partial) - ...`
+  (`her range spot` or `her target` at the range; the state in brackets is A*'s own, so a route into another graph area
+  says `complete`), ending in `placed there, nobody looking`, `waiting for you to look away` (once per wait), `waiting for
+  the spot to clear` (once per wait), or `given up (...)`: `in view for 60 s`, `the spot stayed taken for 60 s`, `the spot
+  not readable for 60 s`, `TrainingPlaceUnseen is off`, or the stand check's reason. The left-out line: `training:
+  <name>'s strings at (visits to) the target at x, y, z are left out for the rest of her range session (her route there
+  stops short)`.
+- **Once per session** (review fix 6): a give-up line and the diagnosis come at most once per body, spot and session
+  (`FirstTime`: per body a `Told` set of `ToldKey`s - the spot's cell and the kind - kept for one `SessionToken`: her live
+  training session's day and count, each session start counting one up, else the day, for an automatic bout). A spot given
+  up again in the same session or day (a later automatic bout may pick it) logs nothing more.
+- **Cleanup** (review fix 5): `ScRoute.Forget(int)` drops a body's wait, short route, hook, diagnosis time and once-only
+  notes. `ScTraining.Finish` calls it at every session end (done, stopped, death and leaving through `OnGone`, a dropped
+  record), and `ScLooks.Forget` when a body is despawned or purged (its entity id is free for reuse). The tasks' `Stop`
+  still calls `Forget(self)` (the wait, the short route and the hook; the notes stay for the session).
+- **The diagnosis** (`Diagnose`, at most once per body every 20 s and once per spot a session): two more requests, both
+  asynchronous (their callbacks run on the main thread), and one `route:` line once both are back.
+  - Her own planner from the spot back to her (`AskHer`: a new `PathInfoSingleTarget` and `ASPPathFinder`, so 0-XNPCCore's
+    provider swap - it sets its entity only inside `Calculate` - and SC's gap postfixes - they apply when the callback's
+    target is an `ASPPathFinder` - work as on her real request. It is not her navigator's request, so `OnPathFinished`
+    leaves her route alone. `Calculate` nudges `aiManager.partialPathHeightScale` down, so the value is put back.) Read
+    from it: its state, nodes, length, its end against her, the first step over `AstarVoxelGrid.cClimbMaxHeight` (1.51 m),
+    and, walking it her way from her end, the first step she has no usable link for (`LinkVerdict`).
+  - The game's own rules forward (`AskGame`: an `ABPath` set up as `ASPPathFinder.Calculate` sets hers - tags, costs,
+    vanilla's `TraversalProvider` - and started straight on `AstarPath`: no 0-XNPCCore swap, no SC gaps).
+  - The line: `route: <name>'s way back from her spot at x,y,z to her at x,y,z: <state>, N nodes, L m[, ends d m short of
+    her at x,y,z], first step over 1.51 m: a -> b (down 2.0 m) | none, walked her way the first step she has no link for:
+    a -> b (why) | none; the game's rules forward: <state>, N nodes, L m, reaches the spot | ends d m short at x,y,z`.
+- **`LinkVerdict`** (can she step from a into b, by the graph's own data): a grid neighbor
+  (`LevelGridNode.GetNeighbourAlongDirection`) or an extra link (`GridNodeBase.connections`; one with cost `uint.MaxValue`
+  is a dummy reverse link, so "one way: only a link back"); b walkable; b's tag on for her (`enabledTags`); for a grid
+  step, no blocked face on b (vanilla's `TraversalProvider`: `BlockerFlags & (17 << dir)`); for a tag-1 (break) extra link,
+  0-XNPCCore's own pure rule `NpcPathRules.ThinBarrierCrossing` (called from its own non-inlined method, so a 0-XNPCCore
+  without it fails there, caught); and no remembered gap of her base on b (`ScStuck.GapAt`, round nv1).
+- **Why the way back helps, and its limits**: A*'s areas come from an undirected flood fill, but a drop is one-way (a step
+  up links only to 1.51 m, `cClimbMaxHeight`), so a spot she cannot reach is often reachable FROM it. The way back's first
+  step over 1.51 m is where it leaves the deck (a drop she cannot climb back); walked her way, its first missing link names
+  what the forward search lacked. Comparing the two: her route short and the game's complete points at 0-XNPCCore's rules
+  or SC's gaps; both short while the way back is complete points at a one-way link (a drop, a door, a ladder). Limits:
+  0-XNPCCore's avoid links, wall volumes and known locked doors are internal to it and are not named (a step refused only
+  by them shows as none); a verdict is about the route found, not every route; and the way back is not her walk (it may
+  cross a door from the other side).
+- **`sc route [<id|name> [x y z]]`** (host only, `ConsoleCmdSc.RouteCmd`): with no member, the counters (`ScRoute.Report`;
+  review: also the routes off the path grid, the walks toward a piece dropped and the stale waits).
+  With a member, from her to her training spot (the gym spot, or her string's range spot or target spot) or to the given
+  block (`x+0.5, y, z+0.5`): her planner forward, her planner back from the spot, and the game's rules forward, each with
+  its state, length and end, the waypoints (`Waypoints`: the cells where a route turns or changes height, `^1.0` / `v2.0`
+  before a step's landing cell, at most 40), her base's gaps, and whether she and the spot lie on one path graph (review
+  fix 1: if not, a training walk's route there is not judged). The three requests go through the same `AskHer` /
+  `AskGame` and are waited for with `AstarPath.BlockUntilCalculated`, on the main thread: every console command runs there
+  in 3.4 (the F1 console; a client admin's command through `ConnectionManager`; telnet through `SdtdConsole.Update`'s
+  queue). Never call `Explain` from a path callback: `BlockUntilCalculated` returns every queued path.
+- **Not covered**: a walk while no player is near (off the path grid, above); other walks (sleep, chores, the latrine and
+  so on). The walk toward a piece is only kept from a short route, never placed. An automatic bout given up leaves nothing
+  out: a later bout may pick the same spot, and waits again.
+- **Config** (`Config/blocks.xml`, `ScConfigAssign`): `TrainingPlaceUnseen` (true) and `TrainingPlaceWaitSeconds` (60, 0 to
+  600; a value out of range keeps the old one, with a warning), shown at the end of the `config: assign AS1` line.
+- **Checks:** `pf1h` (101 checks): `RouteShort` (partial and complete), `PieceRouteShort`, `InsideGrid`, `Fresh`,
+  `StaleWait`, `SessionToken`, `ToldKey`, `AllLeftOut`, `PlaceVerdict`, `FirstDrop`, `Cell` and `Waypoints`; `ScRoute`'s IL
+  (the `OnPathResult` hook, `OnOneGraph` before either short test and its footprint test with no `GetNearest`, the emptied
+  routes, the time stamp and `TakeShort`'s age test, `Step`'s stale wait, `FirstTime` before the diagnosis and the three
+  give-up lines, `Forget(int)` from `ScTraining.Finish` and `ScLooks.Forget`, `Step`'s calls of `UnseenByAll` and the
+  placement, `AskHer` and `AskGame`, the height scale put back, no Harmony attribute); the gym and range tasks' IL (`Step`
+  before the clocks and, at the range, before any `Assigned` read, `Watch` after `FindPath` and after `Tick`, the piece walk's
+  flag, `LeaveOut` on a give-up, `Forget` in `Stop`, the cached delegates; the end reasons' waits); the left-outs
+  (`FreeTarget`, `StartVisit`, `ClearMemory`, both ticks' "reach" end); the config keys and `blocks.xml`, the console
+  command and the world reset.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

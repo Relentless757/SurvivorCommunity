@@ -373,6 +373,10 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
 - `sc facility train [stop [<member>]]` *(round AS1)* - the Gym's and the Range's assignments: the counts, whether Assign
   can be used now and why not, and each member training (her piece or target, time or rounds left, XP so far, PAUSED);
   `stop` ends every session, or hers, as Assign does (paid for what was done, unused rounds back)
+- `sc route [<id|name> [x y z]]` *(round PF1)* - a resident's routes to her training spot (or the block x y z): her own
+  route there and back from it (the first step over the 1.51 m climb limit, the first step she has no link for), the game's
+  own route without the NPC framework's rules, and her base's remembered gaps; alone: this session's counts of short routes
+  dropped, waits, placements and give-ups
 
 ## Home, defense and the watch
 
