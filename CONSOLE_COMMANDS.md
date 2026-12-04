@@ -54,6 +54,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc bond <id\|name> event <gift\|revive\|bloodmoon\|down\|kill>` | Give her the Bond a real event would. [CHEAT] |
 | `sc perks [id\|name]` | Weapon perks from Shooting and Fighting stars: each member's ranks and the perks on her body. [READ] |
 | `sc party` | Your followers against `MaxFollowers` and 0-XNPCCore's party (paid companions too) against its cap of 8. [READ] |
+| `sc vehicle [id\|name]` | Followers and your vehicle: seated or hidden, and 0-XNPCCore's boarding gates now. [READ] |
 | `sc traits [sim [n] \| id\|name]` | Traits: the table and the clashing pairs, a roll test, or one member's traits and what they do. [READ] |
 | `sc traits <id\|name> set <trait> [trait ...]` | Give a member these traits (`add`/`remove` one). [CHEAT] |
 | `sc traits hidden` | Every member's hidden traits: learned or not, and how close each is to showing. [READ] |
@@ -905,6 +906,17 @@ Example: `sc xnpc Dana`
 
 ### `sc dump`, `sc status`, `sc members`, `sc scan`
 See section 1.
+
+### `sc vehicle [id|name]` [READ] (round VB1)
+Why a member following you is hidden instead of riding along in your vehicle (a diagnostic; it changes nothing). The first
+line: whether 0-XNPCCore's `TryBoard` was found, its board range and this session's `vb1-*` counters (also in `sc xnpc`).
+Then one line per member following someone (or the named member): her leader and the vehicle with who sits in which seat,
+what she is attached to, whether she is hidden (onMission, scale 0, enabled) and the Cloth still active on her,
+0-XNPCCore's boarding gates as they stand now (the first that refuses her, with the values: the seats, her distance against
+the board range, her vehicle order, SCore order and loot mode, whether she rides gunner-first), this ride's counts (tries,
+refusals, seats, hide asks, attaches) and her last `vehicle: ` log line. DEVELOPER.md (Vehicle boarding diagnostic)
+explains the log's `vehicle: ` lines.
+Example: `sc vehicle`, `sc vehicle Ana`
 
 ## 15. LandClaimUpgrade (`lcbu`, long name `landclaimupgrade`)
 

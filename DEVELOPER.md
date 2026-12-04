@@ -7743,6 +7743,68 @@ IGP or Izayo code or bundles).
   lowered, no `FireActivationEvents` or toolbelt callback, the lights, the line and the counters); ModApi's `Hand::Equip`;
   the docs and the text rules.
 
+## Vehicle boarding diagnostic (round VB1)
+
+Round VB1 (2026-12-04). Why: the user's report: members following the player turn invisible when the player gets into a
+vehicle and come back when the player gets out, instead of riding along. New file `ScRideWatch.cs` (3.4 only); four new
+Harmony targets (279); no network change (protocol 19); it changes nothing in play. Read for it: vanilla 3.4 and
+0-XNPCCore's `NPCSdcsCharacters.dll` (decompiled); SCore's signatures only (no method bodies).
+
+- **How 0-XNPCCore seats a follower.** Its prefixes on SCore's `EntityAliveSDX/EntityAliveSDXV4.SendOnMission(bool)`
+  (`SdcsVehicleSeatHidePatch`, `SdcsVehicleSeatHideV4Patch`) take a hide (`send` true) of a rider: none while she is
+  downed or seated, none when she was told out of the vehicle (`SdcsVehicleOrder` 2); else `SdcsVehicleRide.TryBoard`,
+  and only when that fails does SCore's hide run (after `SdcsClothHold.Hold` turns off the Cloth under her model). Its
+  ride tick (once a second from `AvatarSdcsNpcController.Update`) calls `TryBoard` too, for a follower on Follow (or asked
+  by voice) whose leader is in a vehicle, hidden or not. A body that is no rider (no `AvatarSdcsNpcController`) takes the
+  legacy path: SCore hides her and 0-XNPCCore never seats her. A failed `TryBoard` logs nothing (only a board asked by
+  voice says a line), which is why the report had no cause.
+- **TryBoard's gates, in order** (SC's copy is `ScRideWatch.FirstGate`; the round's harness checks it against the
+  installed DLL's call order and 0-XNPCCore's own `VehicleRideRules`): `rides` (her avatar is 0-XNPCCore's); `remote` (it
+  seats her on the host only), `dead`, `buffs`, `attached` (already on something); `downed`, `down-pending`; `no-vehicle`
+  (her leader, SCore's `GetLeaderOrOwner`, is in no `EntityVehicle`); `order`: not told out (`SdcsVehicleOrder` 2) and
+  asked (1, 3) or on SCore's Follow order (1) with `SdcsLootMode` 0 or 1 - so the Loot order (7) never boards, though the
+  tick keeps such a follower hidden; `range`: farther from the vehicle than 0-XNPCCore's board range (`VehicleBoardRange`,
+  30 m by default; SC reads its getter); `seat`: no free passenger seat - seat 0 is the driver's, and a gunner (her held
+  item's first action is ranged) takes seat 2 or later first. Then `StartAttachToEntity(vehicle, seat)`; success is
+  `AttachedToEntity == vehicle`. `attach` in the log means every gate passed and the attach still did not seat her.
+- **The hooks**, all scoped to SC's bodies and members (`InScope`: a type test for SCore's two classes first, then
+  `ScXnpc.IsBody` or SC's member cvar):
+  1. `SdcsVehicleRide::TryBoard` (0-XNPCCore, bound by name; fail-loud `Prepare`): a `Priority.First` prefix evaluates
+     SC's copy of the gates for a body whose leader is in a vehicle; the postfix reads 0-XNPCCore's result.
+  2. `Entity::AttachToEntity` (vanilla; `EntityAlive`'s override calls it): the asked seat, whether the vehicle held her
+     already, the seat it returned.
+  3. `EntityAliveSDX::SendOnMission` and `EntityAliveSDXV4::SendOnMission` (SCore, declared there): a `Priority.First`
+     prefix (before 0-XNPCCore's) for `send` true while her leader rides: who asked (`new StackTrace(1, false)`, method
+     names only - runtime facts, no SCore code read), and after the call what came of it and her Cloth.
+  4. `ScTicker.Relink` (each second, the host) calls `ScRideWatch.Watch` for each Following or PendingStation member.
+- **The lines**, each starting `vehicle: ` (through `ScLog.Out`; at most 10 a ride per member, then one line saying so;
+  the end line aside):
+  - `<name> (<id>) seated on <vehicle> (<id>) seat <n> (called by the hide | called by 0-XNPCCore's ride tick)` - once a
+    ride; a note follows when SC's copy of the gates disagreed (0-XNPCCore's rules changed).
+  - `... not seated on <vehicle> - <gate>: <what it means> (<caller>) | <seats>; <distance> of <range>; vehicle order;
+    SCore order; loot mode; rides; gunner | after: attached to <x>, slot <n>` - once a ride, and again when the gate
+    changes; `<seats>` says who sits where (`2 seats: 0 <driver>, 1 free`).
+  - `... attach to <vehicle> asked seat <n> -> seat <m> | refused (<r>) (it held her already: yes|no; attached before:
+    <x>)` - when the vehicle, the asked seat or the result changes (on a client too).
+  - `... hide asked while her leader rides <vehicle> - by <A.B < C.D < ...>; hidden (onMission, scale 0, enabled) | not
+    hidden: attached to <x>; cloth: <n> on the body, <a> active (<u> under the model, which 0-XNPCCore's cloth hold
+    covers)` - once a ride, and again when the caller changes (a stack at most every 5 s).
+  - `... is hidden (...) | on foot | attached to <x> while <leader> rides <vehicle>, <d> m away; 0-XNPCCore has not tried
+    to seat her this ride | tried <n> times; gates now: ...` - her state when it changes (never for seated).
+  - `...'s ride on <vehicle> is over (her leader is out of it): seated, tried, hide asks, attaches` - when the leader gets
+    out, if the ride logged anything.
+- **Reading them.** A `not seated` line names the cause. A `hide asked` line followed by no `seated` or `not seated` line
+  means the hide did not reach 0-XNPCCore's prefix (its caller frames say who hid her). Hidden with "0-XNPCCore has not
+  tried" and no `hide asked` line means she was hidden another way (scale 0 or disabled without `SendOnMission`) and the
+  ride tick is not reaching `TryBoard` either. `rides no` is a legacy body. Cloth still active under the model after the
+  hide is the warning spam's source; active cloth outside the model is cloth 0-XNPCCore's hold does not reach.
+- **Counters** (`sc xnpc`, the `vehicle boarding (round VB1)` line): `vb1-tryboard`, `vb1-seated`, `vb1-refused`,
+  `vb1-gate-<gate>`, `vb1-attach`, `vb1-attach-failed`, `vb1-hide-asked`, `vb1-hide-hidden`, `vb1-watch-hidden`,
+  `vb1-watch-on-foot`, `vb1-watch-other`, `vb1-ride-end`, `vb1-line`. `sc vehicle [id|name]` shows each follower now,
+  with the gates as they stand.
+- **Not seen by it:** why SCore hides (its code is not read; the caller frames are what it gives), a hide that does not
+  go through `SendOnMission`, and on a client anything but the attach line (0-XNPCCore seats on the host).
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

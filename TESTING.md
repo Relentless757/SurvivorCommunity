@@ -146,6 +146,48 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+**Vehicle boarding (round VB1)**
+
+- `sc vehicle [id|name]` lists each member following someone (or the named member): her leader and the vehicle with who
+  sits where, whether she is seated or hidden (onMission, scale 0, enabled) and the Cloth active on her, 0-XNPCCore's
+  boarding gates as they stand now (the first that fails, with its values), this ride's counts and her last `vehicle: `
+  line. The `vb1-*` counters are in `sc xnpc`.
+
+## Round VB1 (2026-12-04): vehicle boarding diagnostic
+
+Why: the user's report: members following you turn invisible when you get into a vehicle and come back when you get out,
+instead of riding along (one follower within 30 m, a motorcycle; a member in cloth-physics armor also filled the log with
+`Cannot initialise Cloth: All scale components must be non-zero.` while hidden). 0-XNPCCore seats a follower in her
+leader's vehicle: its prefix on SCore's `SendOnMission(true)` calls `SdcsVehicleRide.TryBoard` and lets SCore hide her
+only when that fails, and its 1 s ride tick calls `TryBoard` too; a refusal logs nothing. Nothing found in code makes it
+fail for an SC follower (SC's own seat code runs only on its own hides), so this round adds a diagnostic and changes
+nothing in play: `vehicle: ` log lines that name the first gate that refused her, with its values (or the seat she got),
+the seat attach, who asked to hide her (the first frames of the runtime stack) and the Cloth still active on her, her ride
+state when it changes, and `sc vehicle [id|name]`. DEVELOPER.md's "Vehicle boarding diagnostic (round VB1)" says what each
+line means.
+Built on branch `vb1` (from a87d6b70): commit 896875a8 (the diagnostic) and the docs.
+DLL ad8aee29 (`ad8aee2998ffb9e29b1515980c5aa4e3`); **not deployed**. Protocol **19** (unchanged: no packet changed). Four
+new Harmony targets (`SdcsVehicleRide::TryBoard`, `Entity::AttachToEntity`, `EntityAliveSDX::SendOnMission`,
+`EntityAliveSDXV4::SendOnMission`):
+**279** targets expected (275 before), and 279 resolve against the 3.4 assemblies (not yet seen in a log: `patch
+verification: all 279 targets patched`). Checked offline (`vb1h`: 0-XNPCCore's own seat and order rules against SC's copy,
+its TryBoard's gate order in the installed DLL, the line texts, the scoping, ModApi's list, the docs). The CHANGELOG line
+awaits the user's approval.
+
+**Single player** (one member following you; `sc vehicle` lists her)
+- [ ] **A 2-seat vehicle** (the motorcycle): stand within 30 m of her, get in, drive a little, stop, get out. Note whether
+      she rode along or vanished. While you are in (and she is gone or seated), type `sc vehicle` once. Then send the log:
+      every `vehicle: ` line and what `sc vehicle` printed.
+- [ ] **A 4-seat vehicle** (the 4x4 truck): the same - get in, drive a little, get out, `sc vehicle` while you are in, send
+      the log.
+- [ ] **The counters:** `sc xnpc` has a `vehicle boarding (round VB1)` line (`vb1-tryboard`, `vb1-seated`, `vb1-refused`,
+      `vb1-gate-<gate>`, `vb1-hide-asked`, `vb1-attach`, ...); send it with the log.
+- [ ] **Optional, more from 0-XNPCCore:** set `<VerboseLogging>true</VerboseLogging>` in 0-XNPCCore's
+      `Config/Settings.xml` and restart first: its `[SDCS-VEHICLE] unseated` lines (and `[SDCS-VEHICLE] ... boarded`,
+      `[SDCS-CLOTH] ... held`) land in the same log.
+- [ ] **Quiet otherwise:** with no vehicle involved there is no `vehicle: ` line at all; a ride logs at most 10 lines per
+      member (then one line that says so), plus one line when it ends.
+
 ## Merged build (2026-12-04): INT10 + FX10 + FL1
 
 Branch `int10` (merges cfcf87be FX10 and c7ed4d76 FL1 on INT10's 0cf50a2b), DLL
