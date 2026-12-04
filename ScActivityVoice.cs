@@ -190,8 +190,15 @@ namespace SurvivorCommunity
             }
             st.Ended = true;
             st.Pending = null;
-            Queue(st, End, Time.time);
+            Queue(st, End, Now());
         }
+
+        /// <summary>
+        /// Game time, in a method of its own (NoInlining): ScTraining.Finish calls SessionEnded, and the offline checks run Finish
+        /// without Unity - Unity's clock is bound only when a voiced session really ends.
+        /// </summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static float Now() { return Time.time; }
 
         /// <summary>
         /// The training tick (her community in scope), before the sessions: the end lines waiting are said or dropped.
