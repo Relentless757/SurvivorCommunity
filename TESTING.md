@@ -118,6 +118,9 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round AS1: `sc facility train` lists every gym session and range assignment (what, where, the time or the rounds left, the
   last string, at the piece or PAUSED) with its `train=` value, and this session's counts (clips bound or not, strings,
   refunds, why sessions ended); `sc facility train stop [<id|name>]` stops one or all (paid, refunded).
+- Round PF1: `sc route` prints the counts of training routes that stopped short (watched, dropped, waits, placed, given up);
+  `sc route <id|name> [x y z]` prints her routes to her training spot (or to that block): her own forward and back from the
+  spot, and the game's own rules forward, each with its state, length, end and waypoints, and her base's gaps. Host only.
 - `sc spec <name> set Fitness 5` / `sc spec <name> set FirearmsInstructor 5` makes a trainer or an instructor; `sc traits
   <name> add Brawler` / `add GunNut`.
 
@@ -136,6 +139,62 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   happen now (no chance roll, any day). `sc bond <name> set 8` and `settime` test the Bond and 10-day reveals.
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
+
+## Round PF1 (2026-12-03): a training walk never follows a route that stops short
+
+Why: on the user's save a resident assigned to the gym ended up under a raised plate deck, on the ground right below her
+spot, and stayed there. When the game cannot find a way to a spot, its route ends at the nearest place it can get to, and
+she walked that route. Now a training walk (to her gym spot, and on an assigned range string to her spot and to her target)
+never follows a route that stops short. She stands still, and once nobody is looking at her or at the spot (every player
+has turned their back to both), she is put on it, facing what she trains at. Seen for a minute (`TrainingPlaceWaitSeconds`,
+60), the spot is given up: the gym picks another spot beside the piece, the range ends that string. Each short route also
+logs a `route:` line telling where the way breaks (her way back from the spot, and the game's own rules), and `sc route
+<name>` prints her routes on demand. The user chose "place her when unseen" over other options.
+
+Built on branch `pf1` (from `port-3.4` d52ba6a8), DLL a1f4e76a (`a1f4e76ac66d2cb2f1bc4c5a1319d6b7`); **not deployed**.
+Protocol **18** (unchanged); no Harmony change: 274 targets. Checked offline (`pf1h`, 64 checks):
+- the short-route test, the wait's verdict, the first drop and the waypoints;
+- in the DLL's IL: the hook on her own route request, the emptied route, the wait, the placement and the diagnosis;
+- both tasks (the gym's walk, the range's walk and visit), the config keys, `sc route` and the world reset.
+
+The PB3 suites (`pb3h` 66 checks, the shared suites and the PB2 suite) give the same results as on PB3's DLL.
+
+**Single player** (a save with a home, a resident, a gym piece and a range target; F1 console)
+- [ ] **A spot she can't walk to** (the case on the user's save): a gym piece on a raised deck she has no way up to, with a
+      free cell beside it on the deck. Assign her to it (Gym, Assign) while you watch her.
+      - She stops short of the deck and stands still (she may first walk straight toward it across open ground). She never
+        goes under the deck.
+      - The log says "training: <name>'s route to her spot at x,y,z stops <d> m short at x,y,z (partial) - waiting for you
+        to look away", and a "route: <name>'s way back from her spot ..." line follows.
+      - Turn your back to her and the deck: within about a second she is on her spot, facing the piece, and starts
+        training. The log says "... - placed there, nobody looking".
+- [ ] **Seen for a minute:** do it again and keep looking at her for 60 s. The log says "... - given up (in view for 60
+      s)", and she takes another spot beside the piece (with no spot left she can stand on, the session ends, as before).
+- [ ] **A normal spot:** a gym piece on open floor she can walk to. She walks there and trains as before. No "stops ...
+      short" line in the log.
+- [ ] **`sc route <name>`** while she trains or waits (it uses her training spot). It prints three routes with their
+      waypoints: her own forward, her own back from the spot, and the game's own rules forward. It also prints her base's
+      gaps. `sc route <name> x y z` does the same to any block, and `sc route` alone prints the counts. On the save where
+      this started, send the output for her deck spot and the log's "route:" lines. They should name where her way breaks
+      (the stairs or a door).
+- [ ] **The range lane:** a range target whose firing spot (or the spot in front of the target) she can't walk to, e.g. on
+      a raised platform with no way up. Assign her to the range (Range, Assign).
+      - She waits as at the gym, is placed on her firing spot once you look away, and fires her string.
+      - The walk to her target after the string works the same way: the log line says "her target".
+      - Keep looking for 60 s: the string ends. On the walk to her spot the log says "practice: <name>'s bout ended before
+        a shot (could not reach the spot (her route stops short)) ..."; on the walk to her target, "practice: <name> fired
+        ... (string done (her route to the target stops short)) ...".
+- [ ] **Placement off:** set `TrainingPlaceUnseen` to `false` (Config/blocks.xml) and assign her to the deck spot again.
+      The log says "... - given up (TrainingPlaceUnseen is off)" right away, and she takes another spot. She still never
+      walks under the deck.
+- [ ] **The config line:** the log's "config: assign AS1" line ends with "a route that stops short of a trainee's spot:
+      she is put on it once nobody looks (given up after 60 s in view)".
+
+**Multiplayer** (a dedicated server and a client on this build)
+- [ ] The deck spot again, watched from the client: she waits. Turn away on the client: she is placed (the server moves
+      her), and the client sees her on her spot, not under the deck or sliding back to it.
+- [ ] With two players, she waits until neither of them looks at her or her spot.
+- [ ] `sc route <name>` typed by a client admin: the output comes back to the client's console (it runs on the server).
 
 ## Round PB3 (2026-12-03): a trainee squares up to the punching bag
 
