@@ -823,6 +823,10 @@ Re-rolls the face of a loaded survivor (same sex and clothes). Saved. The hair c
 With Vanity Vault: keeps the survivor's face and gives them a skin tone that suits it (one of the face race's tones in `SurvivorTonesByFace`), for an older survivor whose tone does not fit their face (a Black face with very light skin, a White or Asian face with very dark skin). A tone that already suits the face is kept (`... already suits its face ... - unchanged`); otherwise the pick is always the same for that survivor. The natural hair color follows the new tone (the log's `looks: ... hair color ...` line), the body is rebuilt, and the look is saved to their record (member, prospect, enclave or band person; a stranger keeps it only for this session). Prints the look before and after, and logs `looks: <name> (<id>) re-toned by sc look tone: <old> -> <new> (face <n> <race>)`. Refused for a face from 0-XNPCCore's character creator, a look with one of the four vanilla races, a face number outside 1-16, or without Vanity Vault. Never happens by itself.
 Example: `sc look Jack tone`
 
+### `sc look sim [n] [male|female]` [READ]
+Rolls `n` new faces (1000 by default, at most 20000) of that sex (men unless `female` is given) the way a new survivor's face is rolled, without making anyone, and prints how many came out bald, how many of those with hair have a long or tied style (`SurvivorLongHairsMale`, README section 20) against `MaleLongHairChance`, and every hairstyle's count, most common first (`*` marks a long one). For women the chance does not apply: the line shows their long styles' natural share. Nothing in the world or the save changes.
+Example: `sc look sim 2000`
+
 ### `sc paint <id|name> [body <id> | face <id> | tattoo <shape>[/ink] | none | roll]`
 Name alone: shows their paints and what the lists offer [READ]. Otherwise sets, clears (`none`) or re-rolls (`roll`) the paints and rebuilds the body [CHEAT]. Paint names may contain spaces; the tattoo ink follows a `/`. Needs Sonja's Vanity Vault 3.3 (the paints come from it); without it, it says Vanity Vault is not loaded.
 Example: `sc paint Dana tattoo Maori 03/Royal Lapis`

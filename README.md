@@ -2378,6 +2378,10 @@ You change their gear by dropping items on the slots (in multiplayer, any player
   Asian or Native face is treated as at least medium and a Black face as dark, so a Black face with light skin gets dark
   hair. Without Vanity Vault: Asian and Native as medium, Black as dark, White any color. Gray and white hair stay as common
   as before on every skin, about 1 in 5. Dyed colors (pink, blue, green and so on) still turn up now and then on anyone.
+- **Long hair on men is rare.** About 1 man in 20 with hair (`MaleLongHairChance`, section 20) gets a ponytail, pigtails
+  or a long cut; the others get the shorter styles. Vanity Vault offers its long and tied styles to men as well, so before
+  this about a third of the men wore one. Which styles count as long is `SurvivorLongHairsMale`. Men you already know keep
+  their hair. `sc look sim` shows the share ([CONSOLE_COMMANDS.md](CONSOLE_COMMANDS.md)).
 - **People you already know are fixed too.** A survivor whose natural hair color does not fit their skin and face gets a
   fitting one the next time they load (always the same one for that person, and never gray or white in place of a
   young-looking color); the rest of their look stays: **their face and skin tone are never changed by themselves.** If an
@@ -3018,6 +3022,8 @@ These are the ones you are most likely to change. The file has many more.
 | `SurvivorDarkSkinsMale` / `SurvivorDarkSkinsFemale` | Bronze, Umber, Espresso, Black / Chestnut, Umber, Espresso, Black | Dark skin tones for men and for women |
 | `SurvivorMidSkinHairColors` / `SurvivorDarkSkinHairColors` | 03 LightBrown to 08 White / 04 Brown to 08 White | The natural hair colors medium and dark skins can have |
 | `SurvivorGrayHairColors` | 07 Gray, 08 White | Hair colors that read as age: they stay at their usual share (1 in 5) on every skin |
+| `MaleLongHairChance` | 0.05 | The share of new men with hair who get a long or tied style (ponytail, pigtails, a long cut); 0: never, 1: always |
+| `SurvivorLongHairsMale` | Vanity Vault's ponytails, pigtails and long cuts; vanilla's `ponytail`, `midpart_long`, `sidepart_long` | The styles `MaleLongHairChance` covers; a trailing `*` matches the start of a name. Men already met keep their hair |
 
 ### Raiders, outposts and the world
 
