@@ -985,7 +985,7 @@
 			<!-- SurvivorExcludeHairsMale: hairstyles never given to men (the game offers all of them to both sexes); a man
 			     already wearing one gets another. -->
 			<property name="SurvivorExcludeHairsMale" value="ponytail,pixie_cut,midpart_karen_messy" />
-			<!-- Long hair on men (round LK1): SurvivorLongHairsMale lists the long and tied styles - Vanity Vault's ponytails,
+			<!-- Long hair on men (round HS1): SurvivorLongHairsMale lists the long and tied styles - Vanity Vault's ponytails,
 			     pigtails, twin tails and long cuts (it offers all of them to men too) and vanilla's two long cuts that no vanilla
 			     man wears. A new man with hair gets one of them with MaleLongHairChance (0.05 = 1 in 20; 0 = never, 1 = always),
 			     else one of the other styles. A survivor already met keeps his hair. "sc look sim" shows the share. -->

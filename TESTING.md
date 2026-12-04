@@ -137,7 +137,7 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
-## Round LK1 (2026-12-03): fewer long-haired men
+## Round HS1 (2026-12-03): fewer long-haired men
 
 Why: the user - "Seeing more male survivors with pony tails", with a screenshot of a man in two long braided pigtails. SC
 picked a man's hair evenly from every style the game offers men, and Vanity Vault registers a male copy of each of its
@@ -148,15 +148,17 @@ share `MaleLongHairChance` (0.05) between them, the other styles the rest. Women
 hair: members, recruits, enclave and band people and kept bodies wear what they wore. A man whose stored hair is on an
 exclude list gets a replacement picked the same way (the same one on every load). Gear is not changed in this round.
 
-Built on branch `lk1` (from `port-3.4` d52ba6a8), DLL 49ced805 (`49ced80517e3827baa33c02956a726f0`); **not deployed**.
-Protocol **18** (unchanged); no Harmony change: 274 targets. Checked offline (`lk1h`, 47 checks):
+Built on branch `lk1` (from `port-3.4` d52ba6a8), DLL 62b52c12 (`62b52c124accc6fc19767de8ac88cf94`; 49ced805 before the
+rename from LK1); **not deployed**. Protocol **18** (unchanged); no Harmony change: 274 targets. Checked offline (`hs1h`,
+52 checks):
 - `PickMaleHair` alone: the long styles together get exactly the chance (0, 0.05, 0.5, 1), each style evenly within its part;
 - the defaults against `Config/blocks.xml`, and which of the real 3.4 and Vanity Vault styles count as long (exactly 11);
 - 20000 seeded rolls on the real catalogue: 5.1% of the men with hair long, 15% bald; against the PB3 DLL, 5000 women
   identical and 5000 men identical but for the hair (the PB3 DLL gave 32.7% long);
 - stored looks: a man's long hair kept by `Validate`, also after a save and read back; an excluded hair replaced at
-  5.7% long, the same on every load; a woman's replacement the same as before;
-- the IL wiring, the config parse and log line, and `sc look sim`.
+  6.0% long, the same on every load; a woman's replacement the same as before;
+- the IL wiring, the config parse and log line, and `sc look sim`;
+- the round's name: no "LK1" left for it in the code, config and docs; the 2026-11-27 lk1 round keeps its name.
 
 The shared suites give the same results as on PB3's DLL.
 

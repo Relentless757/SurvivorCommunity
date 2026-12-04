@@ -198,7 +198,7 @@ namespace SurvivorCommunity
             partsExist.Clear();
             warnedNoDefault = false;
             catalogueReady = false;
-            maleHairLogged = false;     // round LK1: the long styles' line again in the next world
+            maleHairLogged = false;     // round HS1: the long styles' line again in the next world
 #if SC_V34
             pendingFaces.Clear();
 #endif
@@ -500,7 +500,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round LK1, pure: one hairstyle of pool for a man, from one uniform number u in [0, 1). The styles on longList (the
+        /// Round HS1, pure: one hairstyle of pool for a man, from one uniform number u in [0, 1). The styles on longList (the
         /// long and tied ones, ScConfig.Listed: a trailing '*' a prefix) share the chance between them, the others the rest,
         /// each evenly within its part - u below chance picks in the long part, u above it in the other. A pool with only one
         /// kind picks evenly from it, whatever the chance (with no long style that is exactly the old even pick). Null or
@@ -529,11 +529,11 @@ namespace SurvivorCommunity
             return list[Math.Max(0, Math.Min(list.Count - 1, i))];
         }
 
-        /// <summary>Round LK1: true once the men's long styles (what MaleLongHairChance covers) are logged this session.</summary>
+        /// <summary>Round HS1: true once the men's long styles (what MaleLongHairChance covers) are logged this session.</summary>
         private static bool maleHairLogged;
 
         /// <summary>
-        /// Round LK1: a new man's hairstyle from his allowed styles (Roll) at u - PickMaleHair with today's SurvivorLongHairsMale
+        /// Round HS1: a new man's hairstyle from his allowed styles (Roll) at u - PickMaleHair with today's SurvivorLongHairsMale
         /// and MaleLongHairChance. The first one of a session logs which of the game's styles count as long.
         /// </summary>
         private static string MaleHair(float u, List<string> pool)
@@ -554,7 +554,7 @@ namespace SurvivorCommunity
         /// the look's own other parts so the same person gets the same new hair on every load (and keeps it once saved).
         /// Round tw2: the same for anyone's stored hair on SurvivorExcludeHairs (it used to keep only new survivors from
         /// rolling one, so Alex, met before, kept Vanity Vault's anime cut); a woman's new hair comes from the women's list.
-        /// Round LK1: a man's new hair takes the long styles at MaleLongHairChance, as a new man's does. A stored hair that is
+        /// Round HS1: a man's new hair takes the long styles at MaleLongHairChance, as a new man's does. A stored hair that is
         /// merely long (SurvivorLongHairsMale) is never changed: the list only steers new picks.
         /// </summary>
         private static void FixHair(Look look)
@@ -581,9 +581,9 @@ namespace SurvivorCommunity
             string seed = (look.Race ?? "") + "|" + look.Variant + "|" + (look.HairColor ?? "") + "|" + (look.Eyes ?? "") + "|" + (look.Beard ?? "");
             int h = seed.GetStableHashCode();
             string was = look.Hair;
-            // round LK1: a man's new style is picked as a new man's is (PickMaleHair: the long ones together at
+            // round HS1: a man's new style is picked as a new man's is (PickMaleHair: the long ones together at
             // MaleLongHairChance), at a number from the same stable seed, so he too gets the same one on every load
-            if (look.Male) look.Hair = PickMaleHair(((("lk1|" + seed).GetStableHashCode() & 0x7fffffff) % 1000000) / 1000000f, pool,
+            if (look.Male) look.Hair = PickMaleHair(((("hs1|" + seed).GetStableHashCode() & 0x7fffffff) % 1000000) / 1000000f, pool,
                                                     ScConfig.SurvivorLongHairsMale, ScConfig.MaleLongHairChance);
             else look.Hair = pool[(h & 0x7fffffff) % pool.Count];
             ScLog.Out("look: hair " + was + " is no longer given to " + (all ? "survivors" : "men") + " - " + look.Hair + " instead");
@@ -689,7 +689,7 @@ namespace SurvivorCommunity
                 catch (Exception e) { ScLog.Once("looks-sdcsdata", e); }
                 if (string.IsNullOrEmpty(look.Race)) look.Race = Pick(rnd, null, FallbackRaces);
                 if (!variantSet) look.Variant = PickVariant(rnd, variants);     // the game's lists unreadable: 1-4
-                // round LK1: a man's hair by PickMaleHair - the long styles (SurvivorLongHairsMale) together at
+                // round HS1: a man's hair by PickMaleHair - the long styles (SurvivorLongHairsMale) together at
                 // MaleLongHairChance. One draw, as Pick's, so every later pick of the roll (color, eyes, facial hair, clothes,
                 // paints) stays as it was
                 if (Chance(rnd) < ScConfig.SurvivorBaldChance) look.Hair = "";
@@ -1694,7 +1694,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round LK1, sc look sim [n] [male|female]: n new faces of that sex (men without one) rolled as a new survivor's are,
+        /// Round HS1, sc look sim [n] [male|female]: n new faces of that sex (men without one) rolled as a new survivor's are,
         /// without making anyone - how many are bald, how many of those with hair wear a long style (SurvivorLongHairsMale),
         /// and the styles, most common first.
         /// </summary>
