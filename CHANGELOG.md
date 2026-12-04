@@ -187,9 +187,10 @@
   and trains (in multiplayer, no player may be looking). If someone keeps looking for a minute, she gives that spot up: at
   the gym she tries another side of her piece; at the range that string ends and its target is left out of her strings for
   the rest of the session (with every target left out, the session ends, as when she can't get to her gym piece); an
-  automatic bout just ends. This works while a player is within about 35 m of her and her spot; farther off she walks as
-  before, and it takes over once someone comes near. The new settings `TrainingPlaceUnseen` (on) and
-  `TrainingPlaceWaitSeconds` (60) change this (sections 4 and 20).
+  automatic bout just ends. A resident cleaning the latrines walks to her latrine the same way: a spot given up there, she
+  tries another side of it, then the next latrine. This works while a player is within about 35 m of her and her spot;
+  farther off she walks as before, and it takes over once someone comes near. The new settings `TrainingPlaceUnseen` (on)
+  and `TrainingPlaceWaitSeconds` (60) change this (sections 4 and 20).
 - **Console:** `sc route <id|name> [x y z]` shows a resident's route to her training spot, or to any block: whether it gets
   there, where it stops and which way it goes, her way back from the spot and the first step on it she can't take, and the
   game's own route without the NPC framework's rules; `sc route` alone counts what happened this session.
