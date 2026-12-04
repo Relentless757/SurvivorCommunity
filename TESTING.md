@@ -146,6 +146,13 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Merged build (2026-12-04): INT10 + FX10 + FL1
+
+Branch `int10` (merges cfcf87be FX10 and c7ed4d76 FL1 on INT10's 0cf50a2b), DLL
+`df2c720e2fb14721ea386b796879014e`, protocol 19, **275** Harmony targets (FL1's `Hand::Equip`; the FX10 section's
+"274" is its own branch), **not deployed**. The round sections below name their own branch DLLs; their steps are the
+steps for this build. Reviewed (Fable 5.2, DEPLOYABLE); its LOW findings are left for a later round.
+
 ## Round FL1 (2026-12-03): gun lights follow their switch
 
 Why: the user's report and screenshot: by day a big white glow dome (20 to 30 m) around an SC survivor whose gun carries a
