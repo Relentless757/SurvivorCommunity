@@ -1,11 +1,15 @@
 # Unreleased
 
-- **Fewer long-haired men:** a new male survivor or raider with hair now gets a ponytail, pigtails or a long cut only about
-  1 time in 20 (`MaleLongHairChance`, 0.05; 0 = never, 1 = always). Vanity Vault offers its long and tied styles to men as
-  well, so about a third of the men with hair wore one. Which styles count as long is `SurvivorLongHairsMale`
-  (Config/blocks.xml). People you already met keep their hair.
-- **Console:** `sc look sim [n] [male|female]` rolls n new faces without making anyone and shows how many are bald, the
-  share with a long style and each hairstyle's count.
+- **Fewer long-haired men:** a new male survivor or raider never gets Vanity Vault's ponytail, side ponytail or pigtails
+  (`SurvivorNoRollHairsMale`), and only about 1 in 20 of the men with hair gets a long cut (`MaleLongHairChance`, 0.05;
+  0 = never, 1 = always). Vanity Vault offers its long and tied styles to men as well, so about a third of the men with
+  hair wore one. Which styles count as long is `SurvivorLongHairsMale` (Config/blocks.xml). People you already met keep
+  their hair, a ponytail or pigtails included.
+- **Fewer bald women:** about 1 new woman in 50 is bald (`SurvivorBaldChanceFemale`, 0.02); it was about 1 in 7, as for
+  men (`SurvivorBaldChance`, still 0.15 for men). Women you already met keep their look.
+- **Console:** `sc look sim [n] [male|female]` rolls n new faces of each sex (or of the one given) without making anyone
+  and shows how many are bald, the men's share with a long style, that none has a ponytail or pigtails, and each
+  hairstyle's count.
 - **Punching bag:** the gym's third kind of equipment is here - a red bag on a steel stand, the mod's own model, one block
   wide and three blocks tall. Pick it with **Gym Equipment** (hold Reload, Shape) after the weight bar, the bench press and
   the treadmill; it faces you when placed. It trains **Fighting and Cardio, half and half**, both in the gym's daily XP and

@@ -1756,28 +1756,45 @@ vanilla's.
   costs its textures once (a few to ~50 MB, shared by everyone wearing it), loaded the first time it shows; with
   every picked paint and tattoo turning up in one session that is about 350-400 MB. A survivor rebuilt while out
   of view gets their paints when they come into view.
-- **Round HS1 (2026-12-03), fewer long-haired men (`ScLooks.PickMaleHair`).** "Seeing more male survivors with pony
-  tails": `Roll` picked a man's hair evenly from `SDCSDataUtils.GetHairNames(true)` less the two exclude lists, and
-  Vanity Vault registers a male copy of each of its hairs (`SonjaHairs.xml`, `gender="Male"`), so the men's pool was
-  31 styles (17 vanilla, 14 Vanity Vault), 10 of them long or tied: about a third of the men with hair. Now the styles
-  on `SurvivorLongHairsMale` (`ScConfig.Listed`: a trailing `*` matches a prefix) share `MaleLongHairChance` (0.05)
-  between them and the others share the rest, each evenly within its part. `PickMaleHair(u, pool, longList, chance)`
-  is pure: from one uniform u, below the chance a long style at `u / chance`, above it another at `(u - chance) / (1 -
-  chance)`; a pool of one kind picks evenly from it (no long style at all = the old `(int)(u * n)` pick). `Roll` takes
-  u from one `Chance(rnd)`, the one draw `Pick` made there before, so the GameRandom stream stays aligned: a seeded
-  roll (`LookSeed`) of a woman is unchanged, and a man's differs only in the hair (the harness compared 5000 seeds of
-  each against the PB3 DLL). `FixHair` (a stored hair on an exclude list) picks a man's replacement the same way, from
-  a stable hash of the look (`"hs1|" + seed`), so it is the same on every load; a stored hair that is merely long is
-  never touched - the list steers new picks only. A body re-rolled from its seed (no record and no kept look) can get
-  another hair once. The default list: `Sonja_PonyTail_*`, `Sonja_SidePonyTail_*`, `Sonja_Pigtails_*`,
-  `Sonja_Animated_*`, `Sonja_Long_*`, `Sonja_Side_*` (it does not match `Sonja_SidePonyTail_*`, which has its own
-  entry), vanilla `ponytail` (already excluded for men) and `midpart_long` / `sidepart_long` (on no vanilla male
-  archetype). Not long: vanilla `midpart_shoulder`, `slicked_back_long`, `dreads`, and Vanity Vault's `Short_*` /
-  `Med_*`. The first man rolled in a session logs the long styles found (`looks: men's long styles <n> of <m> (...)`),
-  the config line logs `men's long hair <chance> (<n> name(s))`, and `sc look sim [n] [male|female]`
-  (`ScLooks.SimulateHair`) rolls n faces on the world's GameRandom without making anyone and prints the bald count,
-  the long share and every style's count. 0-XNPCCore's own classes (`SdcsLookArchetypes`) and creator faces are not
-  SC's rolls and keep their hair.
+- **Round HS1 (2026-12-03), fewer long-haired men and bald women (`ScLooks.PickMaleHair`).** "Seeing more male
+  survivors with pony tails": `Roll` picked a man's hair evenly from `SDCSDataUtils.GetHairNames(true)` less the two
+  exclude lists, and Vanity Vault registers a male copy of each of its hairs (`SonjaHairs.xml`, `gender="Male"`), so
+  the men's pool was 31 styles (17 vanilla, 14 Vanity Vault), 10 of them long or tied: about a third of the men with
+  hair. The user's follow-up: "Men should not roll Sonja_PonyTails or Pigtails (that's 5 in total)". Now:
+  - `SurvivorNoRollHairsMale` (default `Sonja_PonyTail_*`, `Sonja_SidePonyTail_*`, `Sonja_Pigtails_*`: the five `_M`
+    styles) leaves the men's pool for new picks only. `Roll` filters it after the two exclude lists, and `FixHair`'s
+    replacement pool drops it (`MaleNewPickPool`; should that empty the pool, the pool stays whole). It is deliberately
+    not `SurvivorExcludeHairsMale`: `FixHair` decides whether to replace a stored hair on the two exclude lists only
+    (`Listed` x2, as before), so a stored man wearing one of the five keeps it. The men's pool for a new roll is 26
+    styles.
+  - The styles on `SurvivorLongHairsMale` (`ScConfig.Listed`: a trailing `*` matches a prefix) share
+    `MaleLongHairChance` (0.05) between them and the others share the rest, each evenly within its part.
+    `PickMaleHair(u, pool, longList, chance)` is pure: from one uniform u, below the chance a long style at
+    `u / chance`, above it another at `(u - chance) / (1 - chance)`; a pool of one kind picks evenly from it (with no
+    long style at all, the same even pick as `(int)(u * n)`). The default list: `Sonja_Long_*`, `Sonja_Side_*` (it does
+    not match `Sonja_SidePonyTail_*`), `Sonja_Animated_*`, vanilla `ponytail` (excluded for men anyway) and
+    `midpart_long` / `sidepart_long` (on no vanilla male archetype): 5 of the 26. Not long: vanilla
+    `midpart_shoulder`, `slicked_back_long`, `dreads`, and Vanity Vault's `Short_*` / `Med_*`.
+  - `Roll` takes u from one `Chance(rnd)`, the one draw `Pick` made there before, so the GameRandom stream stays
+    aligned: a seeded roll (`LookSeed`) of a man differs from PB3's only in the hair (the harness compared 5000 seeds).
+  - Women: bald with `SurvivorBaldChanceFemale` (0.02); `SurvivorBaldChance` (0.15) is now the men's alone. The same
+    draw against a lower threshold: a woman whose draw fell in [0.02, 0.15) was bald and now takes a hair `Pick`, one
+    draw more, so every later pick of her roll (hair color, eyes, clothes, paints) shifts; a woman not bald before, or
+    still bald, rolls identically (the harness: the 4309 of 5000 seeds not bald under PB3 all identical). Only a body
+    re-rolled from its seed shows it; stored looks are untouched (`FixHair` never gives a bald look hair).
+  - `FixHair` (a stored hair on an exclude list) picks a man's replacement the same way, from a stable hash of the look
+    (`"hs1|" + seed`), so it is the same on every load; a stored hair that is merely long or on the no-roll list is never
+    touched - those lists steer new picks only. A replacement that was never saved is picked afresh on each load, so it
+    can change once with this build (the pool lost the five no-roll styles) or whenever the long or no-roll settings
+    change; once saved it stays. A body re-rolled from its seed (no record and no kept look) can get another hair once.
+  - The first real man rolled in a session logs the long styles found (`looks: men's long styles <n> of <m> (...)`).
+    The config line logs `bald M<x>/F<y>, men's long hair <chance> (<n> name(s)), men never roll <n> name(s)`, the
+    numbers culture-invariant. `sc look sim [n] [male|female]` (`ScLooks.SimulateHair`, both sexes by default) rolls n
+    faces per sex without making anyone, on a GameRandom of its own (`GameRandomManager.CreateGameRandom`, freed after)
+    so the world's shared one is not advanced, with a `[ThreadStatic] simulating` flag that keeps its rolls from writing
+    the session's long-styles line. One line per sex: the bald count against its setting; for men the long share and the
+    no-roll count (0 expected; the matching styles in the game named); every style's count.
+  - 0-XNPCCore's own classes (`SdcsLookArchetypes`) and creator faces are not SC's rolls and keep their hair.
 - **Body armor is never rolled away.** Helmet, gloves and boots each turn up with `SurvivorGearPieceChance`
   (0.8), which is what makes them look scavenged rather than uniformed, but at that chance one survivor in
   five had a bare torso and read as a missing mesh instead. The chest slot now ignores the chance and falls
@@ -2363,8 +2380,9 @@ plus the milestone-3 numbers `MeleePerStar`, `RangedPerStar`,
 `ScanRadius`, `FollowXpSeconds`, `DailyWitsXp`, the starting skills `SkillFloorByTier`, `StandoutSkillChance`,
 `StartSkillCap`, and for the player-body survivors `SurvivorGearSets`, `SurvivorGearPieceChance`, `SurvivorGearAlwaysChest`, `SurvivorGearMixChance`,
 `SurvivorGearQualityMin/Max` (sc gear), `GearSetTiers`, `GearSetLastTier`, `GearTierWeights`, `GearQualityByTier`, `SurvivorOutfitShare`, `RaiderOutfitShare`, the `Outfits` table,
-`SurvivorBaldChance`, `SurvivorFacialHairChance`, round HS1's `MaleLongHairChance` and `SurvivorLongHairsMale`, the looks
-never rolled `SurvivorExcludeSkins` / `SurvivorExcludeEyes` /
+`SurvivorBaldChance` (men; round HS1's `SurvivorBaldChanceFemale` women), `SurvivorFacialHairChance`, round HS1's
+`MaleLongHairChance`, `SurvivorLongHairsMale` and `SurvivorNoRollHairsMale`, the looks never rolled
+`SurvivorExcludeSkins` / `SurvivorExcludeEyes` /
 `SurvivorExcludeHairs` (Vanity Vault's tinted skins and eyes, and its anime cut `Sonja_Med_02_*`, by default; since round tw2 a
 stored look with an excluded hair is given another, a creator face excepted), and the rare dyed hair `SurvivorDyedHairColors`,
 `SurvivorDyedHairChanceFemale` / `Male`, Vanity Vault paints `Survivor`/`RaiderBodyPaintChance`, `...FacePaintChance`,

@@ -824,7 +824,7 @@ With Vanity Vault: keeps the survivor's face and gives them a skin tone that sui
 Example: `sc look Jack tone`
 
 ### `sc look sim [n] [male|female]` [READ]
-Rolls `n` new faces (1000 by default, at most 20000) of that sex (men unless `female` is given) the way a new survivor's face is rolled, without making anyone, and prints how many came out bald, how many of those with hair have a long or tied style (`SurvivorLongHairsMale`, README section 20) against `MaleLongHairChance`, and every hairstyle's count, most common first (`*` marks a long one). For women the chance does not apply: the line shows their long styles' natural share. Nothing in the world or the save changes.
+Rolls `n` new faces (1000 by default, at most 20000) of each sex, or only of the one given, the way a new survivor's face is rolled, without making anyone, and prints one line per sex: how many came out bald against `SurvivorBaldChance` (men) or `SurvivorBaldChanceFemale` (women); for men, how many of those with hair have a long style (`SurvivorLongHairsMale`, README section 20) against `MaleLongHairChance`, and how many a style a new man never gets (`SurvivorNoRollHairsMale`: 0 expected, with those styles in the game named); and every hairstyle's count, most common first (`*` marks a long one for men). The rolls use a random generator of their own, so nothing in the world or the save changes.
 Example: `sc look sim 2000`
 
 ### `sc paint <id|name> [body <id> | face <id> | tattoo <shape>[/ink] | none | roll]`
