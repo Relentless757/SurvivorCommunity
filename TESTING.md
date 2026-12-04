@@ -169,7 +169,7 @@ checks: the log line's text; the handed copies' mod comparison without the switc
 vanilla's event order; the patch's IL: fail-loud `Prepare`, `IsBody` scope, one event per light mod by `Activated`, the
 context put back in a `finally`, no `FireActivationEvents`; ModApi's list; the docs). Not verified: whether IZY's
 third-person light object is lit in its prefab (its bundles were never read) - the `light:` line answers it. The new
-player-facing wording (the CHANGELOG entry and README's Gun lights item) is **awaiting the user's approval**.
+player-facing wording (the CHANGELOG entry and README's Gun lights item) was approved by the user as written (2026-12-04).
 
 **Single player** (a member whose gun has a flashlight: `sc loadout <name>` lists `modGunFlashlight`; IZY Classic loaded)
 - [ ] **No dome by day:** by day, in the open, stand near her: no glow dome around her and no lit beam on her gun. If the
