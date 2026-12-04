@@ -1632,18 +1632,19 @@ namespace SurvivorCommunity
             if (a == "where")
             {
                 // round vo12: the 3D voice's test aid - that NPC (or the nearest survivor with a voice within 20 m, or raider within
-                // TauntMaxDistance, whichever is nearer) says a line now on this machine, and where it comes from is printed
+                // TauntMaxMeters - round vo13: the voice's range by default - whichever is nearer) says a line now on this
+                // machine, and where it comes from is printed
                 EntityPlayer player = Me;                            // the sender (scl: this machine's own player)
                 EntityAlive npc = p.Count > 2 ? FindBodyNpc(p[2]) : null;
                 if (npc == null && p.Count <= 2 && player != null)
                 {
-                    EntityAlive s = ScVoice.Nearest(player.position, 20f), r = ScTaunts.NearestRaider(player.position, ScConfig.TauntMaxDistance);
+                    EntityAlive s = ScVoice.Nearest(player.position, 20f), r = ScTaunts.NearestRaider(player.position, ScConfig.TauntMaxMeters);
                     npc = s == null ? r : r == null ? s : (s.position - player.position).sqrMagnitude <= (r.position - player.position).sqrMagnitude ? s : r;
                 }
                 if (npc == null)
                 {
                     Output("[SC] voice where: " + (p.Count > 2 ? "no NPC matches " + p[2] : "no survivor with a voice within 20 m and no raider within "
-                           + ScConfig.TauntMaxDistance.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " m"));
+                           + ScConfig.TauntMaxMeters.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " m"));
                     return true;
                 }
                 Output("[SC] voice where: " + ScVoice.Where(npc, player));

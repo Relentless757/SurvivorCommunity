@@ -238,7 +238,8 @@ namespace SurvivorCommunity
                 Flags = (byte)((lipSync ? NetPackageScVoice.FlagLipSync : 0) | (allowDead ? NetPackageScVoice.FlagAllowDead : 0))
             };
             if (to != null) ScVoice.SendTo(to, line);
-            // round vo12: as far as the line carries on a client - a taunt to TauntMaxDistance, the rest to VoiceMaxDistance
+            // round vo12: as far as the line carries on a client - a taunt to TauntMaxMeters (round vo13: the voice's own by
+            // default), the rest to VoiceMaxDistance
             else ScVoice.SendNear(npc.position, line, line.Kind == NetPackageScVoice.KindTaunt ? ScVoice.TauntEarshotRange : ScVoice.EarshotRange);
         }
 
@@ -710,7 +711,7 @@ namespace SurvivorCommunity
                 ScLog.Out("voice bark: " + who + " " + why + ": " + p.Key + " in " + p.Voice + (p.Fallback ? " (borrowed: their own voice has none)" : ""));
             if (faceTo != null) Face(npc, faceTo);
             string name = ScCommunity.DisplayName(npc);
-            bool taunt = KindOf(family) == NetPackageScVoice.KindTaunt;  // round vo12: a raider's taunt carries to TauntMaxDistance
+            bool taunt = KindOf(family) == NetPackageScVoice.KindTaunt;  // round vo12: a taunt carries to TauntMaxMeters (vo13)
             // round vo12 (review): the caption only where the line can be heard here (ScVoice.InEarshot: the 3D voice's range)
             if (here) ScVoice.PlayBark(npc, p.Path, lipSync, allowDead, clip => { if (ScVoice.InEarshot(npc, taunt)) Caption(npc, name, words, clip.length + 1f); }, null, taunt);
             else ScVoice.NoteBusy(npc, ScVoice.WordsSeconds(words));    // round MP4: said on another machine only - she is speaking all the same

@@ -1474,7 +1474,8 @@ namespace SurvivorCommunity
         // enclave's line in person, 0-XNPCCore's and Voice Control's lines in SC's voices, a raider's taunt - goes through Play or
         // PlayBark, so through one of two sources, and both get SC's 3D voice (Apply3D):
         //  - full volume within VoiceMinDistance (3 m), then 1/distance (Unity's own logarithmic law) faded to silence over the
-        //    last quarter of the range: silent from VoiceMaxDistance (40 m), a raider's taunt from TauntMaxDistance (80 m). A custom
+        //    last quarter of the range: silent from VoiceMaxDistance (40 m), a raider's taunt from TauntMaxMeters (vo12: 80 m;
+        //    round vo13: the voice's own 40 m by default, so a raider carries as a survivor does). A custom
         //    curve, because Unity's Logarithmic mode never goes silent - past maxDistance it holds the level it had there, so the
         //    old 40 m was no edge at all, only where a far voice stopped getting quieter;
         //  - a point at the mouth (spread 0), priority 48 (kept over ambience and footsteps in a fight), no doppler on SC's own;
@@ -1500,14 +1501,16 @@ namespace SurvivorCommunity
         private static readonly RolloffCurve voiceRolloff = new RolloffCurve(), tauntRolloff = new RolloffCurve();
 
         /// <summary>
-        /// Round vo12: the meters a line carries - full volume within min, silent from max. A raider's taunt (shouted, and the
-        /// way to find a raider) uses TauntMinDistance and TauntMaxDistance (review fix 1: with the voice's 3 m a taunt was 7% at
-        /// 40 m and 2% at 70 m; with 10 m it is 25% at 40 m, 17% at 60 m, 7% at 70 m).
+        /// Round vo12: the meters a line carries - full volume within min, silent from max. A raider's taunt uses TauntMinMeters
+        /// and TauntMaxMeters. Round vo13: those are the voice's own by default (TauntMinDistance and TauntMaxDistance 0) - the
+        /// user (2026-12-03): "Raiders still sound like they're right next to me with no way to know which direction they're
+        /// talking (raiders' voice should carry the same as a normal survivor)". vo12's 10 m / 80 m kept a taunt at full volume
+        /// out to 10 m and at half at 20 m (a survivor: 15% at 20 m), so a raider 20 m off sounded beside you.
         /// </summary>
         internal static void Range3D(bool taunt, out float min, out float max)
         {
-            max = taunt ? ScConfig.TauntMaxDistance : ScConfig.VoiceMaxDistance;
-            min = Mathf.Clamp(taunt ? ScConfig.TauntMinDistance : ScConfig.VoiceMinDistance, 0.5f, max * 0.5f);
+            max = taunt ? ScConfig.TauntMaxMeters : ScConfig.VoiceMaxDistance;
+            min = Mathf.Clamp(taunt ? ScConfig.TauntMinMeters : ScConfig.VoiceMinDistance, 0.5f, max * 0.5f);
         }
 
         /// <summary>
@@ -2014,7 +2017,7 @@ namespace SurvivorCommunity
             }, null, raider);
             return who + ", " + (raider ? "a raider" : "a survivor") + ", " + Bearing(listener, npc) + ": says " + key + " in " + v.Name + " through "
                    + (onVc ? "Voice Control's player (lip sync; its source is SC's 3D voice while the line plays)" : "SC's own source at the mouth")
-                   + "; full volume within " + min.ToString("0.#", ci) + " m, silent from " + max.ToString("0.#", ci) + " m (" + (raider ? "TauntMaxDistance" : "VoiceMaxDistance") + ")"
+                   + "; full volume within " + min.ToString("0.#", ci) + " m, silent from " + max.ToString("0.#", ci) + " m (" + (raider ? (ScConfig.TauntsAsVoice ? "a taunt carries as the voice: VoiceMaxDistance" : "TauntMaxDistance") : "VoiceMaxDistance") + ")"
                    + (dist >= 0f ? ", about " + Mathf.RoundToInt(100f * VoiceGain(dist, min, max)) + "% of full volume where you stand" : "")
                    + ". The source's settings follow in the log as the line starts.";
         }
@@ -2219,8 +2222,11 @@ namespace SurvivorCommunity
         /// Round vo12: VoiceMaxDistance (was a fixed 40 m, Voice Control's default), where SC's 3D voice really goes silent now.
         /// </summary>
         public static float EarshotRange { get { return ScConfig.VoiceMaxDistance; } }
-        /// <summary>Round vo12: a raider's taunt reaches this far - TauntMaxDistance - on this machine and over the network.</summary>
-        public static float TauntEarshotRange { get { return ScConfig.TauntMaxDistance; } }
+        /// <summary>
+        /// Round vo12: a raider's taunt reaches this far on this machine and over the network. Round vo13: TauntMaxMeters - the
+        /// voice's VoiceMaxDistance by default, so a client hears a raider exactly as far as a survivor.
+        /// </summary>
+        public static float TauntEarshotRange { get { return ScConfig.TauntMaxMeters; } }
         /// <summary>Round MP4: Voice Control's own voice relay reaches the players this close to the NPC (NetPackageVCVoiceRelay.RelayFanoutDistance).</summary>
         public const float VcRelayRange = 32f;
 

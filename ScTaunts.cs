@@ -35,6 +35,8 @@ namespace SurvivorCommunity
     /// Round vo12: a taunt is 3D at the raider's mouth on every machine and carries to TauntMaxDistance (80 m), farther than a
     /// survivor's line, so a raider can be located by ear; the server sends it to every player that far (ScBarks.Relay). Whether
     /// a raider taunts at all is still RaiderTauntRange (a player that close).
+    /// Round vo13: by default a taunt carries exactly as a survivor's line does (TauntMinDistance and TauntMaxDistance 0: the
+    /// voice's own range, ScConfig.TauntMinMeters / TauntMaxMeters) - vo12's 10 m / 80 m made a raider 20 m off sound beside you.
     /// </summary>
     public static class ScTaunts
     {

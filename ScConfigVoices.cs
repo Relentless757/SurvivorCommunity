@@ -118,10 +118,24 @@ namespace SurvivorCommunity
         public static float VoiceMinDistance = 3f;
         /// <summary>Round vo12: ... and are silent beyond this many meters (survivors, members, enclave and band people); also how far the server sends a line to other players.</summary>
         public static float VoiceMaxDistance = 40f;
-        /// <summary>Round vo12 (review fix 1): a raider's taunt (shouted) is at full volume within this many meters, so it stays clearly audible out to TauntMaxDistance.</summary>
-        public static float TauntMinDistance = 10f;
-        /// <summary>Round vo12: a raider's taunt carries this far (meters) before it is silent, so a raider can be heard and located from farther off; also its network earshot.</summary>
-        public static float TauntMaxDistance = 80f;
+        /// <summary>
+        /// Round vo12 (review fix 1): a raider's taunt is at full volume within this many meters. Round vo13: 0 (the default) is
+        /// the voice's own VoiceMinDistance - the user: "raiders' voice should carry the same as a normal survivor"
+        /// (TauntMinMeters).
+        /// </summary>
+        public static float TauntMinDistance = 0f;
+        /// <summary>
+        /// Round vo12: a raider's taunt is silent from this many meters; also its network earshot. Round vo13: 0 (the default) is
+        /// the voice's own VoiceMaxDistance, so a raider carries exactly as a survivor does (TauntMaxMeters).
+        /// </summary>
+        public static float TauntMaxDistance = 0f;
+
+        /// <summary>Round vo13: a taunt's full-volume meters - TauntMinDistance, or with 0 the voice's VoiceMinDistance.</summary>
+        public static float TauntMinMeters { get { return TauntMinDistance > 0f ? TauntMinDistance : VoiceMinDistance; } }
+        /// <summary>Round vo13: a taunt is silent from this - TauntMaxDistance, or with 0 the voice's VoiceMaxDistance.</summary>
+        public static float TauntMaxMeters { get { return TauntMaxDistance > 0f ? TauntMaxDistance : VoiceMaxDistance; } }
+        /// <summary>Round vo13: a taunt carries as a survivor's voice does (both taunt distances 0, the default).</summary>
+        public static bool TauntsAsVoice { get { return TauntMinDistance <= 0f && TauntMaxDistance <= 0f; } }
         /// <summary>Round vo12: SC's voice lines play through the game's voice mixer group (vanilla AudioSource_VO's): underwater, stunned and deafened muffle them as they do the traders.</summary>
         public static bool VoiceGameMixer = true;
 
@@ -183,8 +197,8 @@ namespace SurvivorCommunity
             RaiderTauntRetreatHealth = 0.3f;
             VoiceMinDistance = 3f;          // round vo12
             VoiceMaxDistance = 40f;
-            TauntMinDistance = 10f;
-            TauntMaxDistance = 80f;
+            TauntMinDistance = 0f;          // round vo13: 0 = the voice's own (a raider carries as a survivor does)
+            TauntMaxDistance = 0f;
             VoiceGameMixer = true;
             VoiceBarkSubtitles = true;
             VoiceBarkDebug = false;
@@ -251,8 +265,20 @@ namespace SurvivorCommunity
             // used (ScVoice.Range3D)
             ParseFloat(p, "VoiceMinDistance", ref VoiceMinDistance, 0.5f, 15f);
             ParseFloat(p, "VoiceMaxDistance", ref VoiceMaxDistance, 40f, 200f);
-            ParseFloat(p, "TauntMinDistance", ref TauntMinDistance, 1f, 40f);
-            ParseFloat(p, "TauntMaxDistance", ref TauntMaxDistance, 20f, 300f);
+            // round vo13: 0 (the default) is the voice's own distance - a raider carries as a survivor does; a farther taunt is
+            // still a setting (TauntMinDistance 1 to 40, TauntMaxDistance 20 to 300)
+            ParseFloat(p, "TauntMinDistance", ref TauntMinDistance, 0f, 40f);
+            ParseFloat(p, "TauntMaxDistance", ref TauntMaxDistance, 0f, 300f);
+            if (TauntMinDistance > 0f && TauntMinDistance < 1f)
+            {
+                ScLog.Warn("config TauntMinDistance=" + TauntMinDistance + " is below 1 - using 0 (the voice's own VoiceMinDistance)");
+                TauntMinDistance = 0f;
+            }
+            if (TauntMaxDistance > 0f && TauntMaxDistance < 20f)
+            {
+                ScLog.Warn("config TauntMaxDistance=" + TauntMaxDistance + " is below 20 - using 0 (the voice's own VoiceMaxDistance)");
+                TauntMaxDistance = 0f;
+            }
             ParseBoolKey(p, "VoiceGameMixer", ref VoiceGameMixer);
             ParseBoolKey(p, "VoiceBarkSubtitles", ref VoiceBarkSubtitles);
             ParseBoolKey(p, "VoiceBarkDebug", ref VoiceBarkDebug);
@@ -287,8 +313,8 @@ namespace SurvivorCommunity
                                                   + "s, hit " + f(RaiderTauntHitChance) + ", retreat below " + f(RaiderTauntRetreatHealth) + ", within "
                                                   + f(RaiderTauntRange) + "m" : "off")
                    // round vo12: the 3D voice
-                   + " voice3d=full within " + f(VoiceMinDistance) + "m, silent beyond " + f(VoiceMaxDistance) + "m (taunts " + f(TauntMinDistance)
-                   + "m/" + f(TauntMaxDistance) + "m), gameMixer " + VoiceGameMixer
+                   + " voice3d=full within " + f(VoiceMinDistance) + "m, silent beyond " + f(VoiceMaxDistance) + "m (taunts "
+                   + (TauntsAsVoice ? "as the voice" : f(TauntMinMeters) + "m/" + f(TauntMaxMeters) + "m") + "), gameMixer " + VoiceGameMixer
                    + " subtitles=" + VoiceBarkSubtitles + " debug=" + VoiceBarkDebug + " clipCache=" + VoiceClipCache
                    + " clips/" + VoiceClipCacheMB + " MB, idle " + f(VoiceClipIdleMinutes) + " min"   // round m1p
                    + " " + VoiceRoutesLine();                                                          // round m1w
