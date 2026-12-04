@@ -1162,8 +1162,8 @@ multiplayer use "scl ui [reset]" (section 16): "sc ui" would look at the server'
 sc voice [READ]
 ~~~~~~~~~~~~~~~
 Voice switches, player in use, voices found, and the voice gate. Also the paused game: paused now or not, the pauses
-this session and how long, SC's lines paused and resumed, its lines on Voice Control's player stopped, and the lines
-not started while paused.
+this session and how long, SC's lines paused and resumed, its lines on Voice Control's player stopped, the lines not
+started while paused, and Voice Control's answers to you held for the resume (and how many were made then).
 
 Other voice subcommands:
 
@@ -1219,9 +1219,10 @@ Other voice subcommands:
   machine.
 - "sc voice activity" [READ]: the activity lines (a member at the gym, at the range, and later cleaning the latrines):
   the switch and its pacing ("ActivityVoice", "ActivityVoiceGapSeconds", "ActivityVoiceChance"), how many members are
-  in an activity and how many lines wait, the moments marked (a string's score, a reload, arrows gathered), how many
-  lines the chance skipped or were dropped because the member could not speak in time, and the lines said this session
-  by phase. "sc voice barks" shows the same line. Server only.
+  in an activity and how many lines wait, the moments marked (a string's score, a reload, arrows gathered) and how many
+  were too old when seen, how many lines the chance skipped, were dropped because the member could not speak in time,
+  or were not said because none of her voices has a recording of them, and the lines said this session by phase.
+  "sc voice barks" shows the same line. Server only.
 - "sc voice activity <gym|range|latrine> <phase> [id|name]": that survivor (or the nearest with a voice within 20 m)
   says a line of that phase now (gym: start, during, end; range: start, good, ok, bad, reload, arrows, end; latrine:
   start, during, end), heard by everyone in earshot - the gap, the chance and the one-speaker rule ignored; the game's

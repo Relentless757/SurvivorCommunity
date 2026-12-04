@@ -146,32 +146,45 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 Why: three reports from the user (2026-12-03):
 - "Even when the game is paused I hear dialogue sometimes." SC's voice ticks run on real time and SC's own sources were never
-  on the list the pause menu pauses, so a line went on and new ones started. Now (`ScVoicePause`, single player only: a
-  multiplayer game never pauses) SC's own lines playing (a raider's taunt, a survivor without Voice Control's player, the
-  radio) pause with the game and go on where they were; SC's lines on Voice Control's player **stop** (only Voice Control can
-  pause its own player; SC calls its public `Stop()`); no SC line starts while paused (greetings, chatter, small talk,
-  taunts, talk lines, activity lines; the radio's next line waits for the resume); Voice Control's own lines are refused at
-  the voice gate while paused (lost, not saved for later). Out of reach: Voice Control's own speech already playing when the
-  pause began.
+  on the list the pause menu pauses, so a line went on and new ones started. Now (`ScVoicePause`, single player or a host
+  with nobody connected: a game with a client connected never pauses) SC's own lines playing (a raider's taunt, a survivor
+  without Voice Control's player, the radio) pause with the game and go on where they were; SC's lines on Voice Control's
+  player **stop** (only Voice Control can pause its own player; SC calls its public `Stop()`); no SC line starts while
+  paused (greetings, chatter, small talk, taunts, talk lines, activity lines; the radio's next line, a horde warning in
+  person and a small-talk answer wait for the resume). Voice Control's **answers to the player** that arrive while paused
+  are held and made, in order, at the resume (the review's MEDIUM); its other lines, on every NPC, are refused at the voice
+  gate (lost). Out of reach: Voice Control's own speech already playing when the pause began.
 - "Raiders still sound like they're right next to me with no way to know which direction they're talking (raiders' voice
   should carry the same as a normal survivor)." vo12's taunts were already 3D at the raider's mouth, but at full volume out to
   10 m and half volume at 20 m (a survivor: 15% at 20 m). `TauntMinDistance` / `TauntMaxDistance` now default to 0, the
   voice's own `VoiceMinDistance` / `VoiceMaxDistance` (3 m / 40 m), on the host, on a client and for the server's relay
-  radius. The radio stays 2D (a handheld radio's speaker).
+  radius. The radio stays 2D (a handheld radio's speaker). Review: a raider taunts only with a player within 30 m
+  (`RaiderTauntRange` 40, at most three quarters of the taunt's range, where it fades out).
 - "More dialogue lines for activities with a duration like gym training, shooting range training." 96 activity lines (gym:
   start, during, end; range: start, good / ok / bad after a string, reload, arrows, end; latrine: start, during, end, for the
-  coming cleaning job, not wired yet). **The text awaits the user's approval and nothing is recorded**: until a voice has
-  them a member says nothing, so test with `VoiceBarkDebug` true (silent captions and log lines). Pacing: a start and an end
-  line always try; during lines and reactions at most one every `ActivityVoiceGapSeconds` (150) at `ActivityVoiceChance`
-  (0.5); only within 15 m of a player of her community, never in a fight, with an enemy near, while paused or over another
-  speaker.
+  coming cleaning job, wired at the merge with LT1). The user approved the text as written (2026-12-03) and asked for all of
+  it to be recorded; until a voice has them a member says nothing, so test with `VoiceBarkDebug` true (silent captions and
+  log lines). Pacing: a start and an end line always try; during lines and the scores at most one every
+  `ActivityVoiceGapSeconds` (150) at `ActivityVoiceChance` (0.5); a reload line at half the odds, which never holds back
+  the score line; only within 15 m of a player of her community, never in a fight, with an enemy near, while paused or over
+  another speaker.
 
-Built on branch `vo13` (from `port-3.4` d52ba6a8), DLL 513aa122 (`513aa122e76f73a8ad5cad957ef717f5`); **not deployed**.
-Protocol **18** (unchanged: no package changed); no Harmony change: 274 targets. No save change. Checked offline (`vo13h`, 67
-checks: the taunt ranges and their fallbacks, the pause's state and counters, every start path's pause gate (IL), the activity
-rules and pacing, the generated line table and its Localization rows, the training and range wiring (IL)); `pb3h` 66/66; the
-shared suites give the same results as on PB3's DLL. **What only the game can show:** hearing any of it, the pause menu, Voice
-Control's player stopping, a raider located by ear, the activity lines' timing in a real session, and multiplayer.
+The Fable 5.2 review (deployable: 1 MEDIUM, 8 LOW, 4 NIT) - all fixed: Voice Control's answers held over a pause (MEDIUM);
+the taunt gate at 30 m; a small-talk answer and an in-person horde warning wait out a pause; the pinned clips let go at the
+resume; SC's own sources pruned as they are added; reload lines behind score lines; stale marks ignored; greetings' and
+chatter's gaps moved on by the pause; `Play` asks the pause before stopping a line; the voices line prints the clamped
+taunt range; `sc voice activity` counts "no recording" apart; a member not ticked for 2 minutes forgotten (the latrine job
+calls `Tick` every few seconds).
+
+Built on branch `vo13` (from `port-3.4` d52ba6a8), DLL 0eb6d165 (`0eb6d1653d5a3860dbe17017e91e4852`; before the review
+513aa122); **not deployed**. Protocol **18** (unchanged: no package changed); no Harmony change: 274 targets. No save change.
+Checked offline (`vo13h`, 115 checks: the taunt ranges, their fallbacks and the 30 m gate, the pause's state and counters,
+every start path's pause gate (IL), the held answers made again in order, at most 32, dropped with the world, the gate's
+isReply reading and which sinks may hold, the greetings' marks moved on, the activity rules and pacing (the reload's own clock
+and odds, the marks), the generated line table and its Localization rows, the training and range wiring (IL)); `pb3h` 66/66;
+the shared suites give the same results as on PB3's DLL. **What only the game can show:** hearing any of it, the pause menu,
+Voice Control's player stopping, a held answer made again at the resume (Voice Control's side of it), a raider located by ear,
+the activity lines' timing in a real session, and multiplayer.
 
 **Single player** (a save with a home, 3 or more members with voices, Voice Control running, a gym piece and a range target;
 headphones; `VoiceBarkDebug` true in `Config/blocks.xml` for the activity lines)
@@ -189,23 +202,34 @@ headphones; `VoiceBarkDebug` true in `Config/blocks.xml` for the activity lines)
       after the resume. Pause before it starts: it waits and plays after the resume (the resume's line lists `a radio line
       (held for the resume)` if it was refused meanwhile).
 - [ ] **Nothing starts while paused:** at home with members chatting nearby, and with one at the gym (below), stay in the
-      pause menu for 2 minutes: no voice, no caption. Ask a member something through Voice Control and pause before she
-      answers: no answer while paused (the resume's log line may list `Voice Control's ...` under `not started while
-      paused`; the answer is lost, as designed). After resuming, greetings, chatter and the radio work as before (after a
-      long pause a chatter line may come soon, but never several at once).
+      pause menu for 2 minutes: no voice, no caption. After resuming, greetings, chatter and the radio work as before, and
+      the next chatter line comes no sooner than it would have without the pause.
+- [ ] **Voice Control's answer waits (the review's MEDIUM):** ask a member something through Voice Control (push-to-talk)
+      and open the pause menu while she is still thinking (before she starts to answer). Nothing while paused. Resume: her
+      whole answer plays, every sentence, in order, with her lips moving; the resume's log line says `Voice Control's
+      answer(s) held: N made now`. Do the same with someone who is not of your community (a stranger or a trader Voice
+      Control voices): the same. While paused, a greeting or an order's ack of Voice Control's is skipped, not kept.
+- [ ] **Small talk and a horde warning wait:** `sc chat <a> <b>` near two residents and pause right after the first line:
+      after the resume the answer still comes (not "the answer never came"). `sc radio horde gather` within 30 m of the guard
+      on watch and pause at once: after the resume the guard says it (the resume's line may list `a line in person (held for
+      the resume)`).
 - [ ] `sc voice` after a few pauses: the pauses, their seconds, the lines paused and resumed, stopped on Voice Control's
-      player, and not started while paused.
+      player, not started while paused, and Voice Control's answers held for the resume (made then, gone).
 - [ ] Open the inventory, the map or a talk (not the pause menu): nothing changes - the game is not paused there, and the
       voices go on.
 - [ ] **Raiders heard from where they stand:** `sc spawn hostile`, then `sc voice where <its id>` from about 10 m, 20 m and
       35 m: "full volume within 3 m, silent from 40 m (a taunt carries as the voice: VoiceMaxDistance)", about 30%, 15% and
       under 5% where you stand; the log's source line says `min 3 m, max 40 m`. Each time the taunt comes from the raider's
       side (turn around: it follows). Beyond 40 m: no voice, no caption. A member at the same distance sounds just as loud.
-- [ ] Let raiders find you on their own from 15 to 35 m: their spot, search and lost taunts come from where they are, and a
-      raider 20 m off no longer sounds beside you. Turn toward a taunt and find the raider.
+- [ ] Let raiders find you on their own from 15 to 30 m: their spot, search and lost taunts come from where they are, and a
+      raider 20 m off no longer sounds beside you. Turn toward a taunt and find the raider. Raiders 30 to 40 m away don't
+      taunt (the log's `config: voices` line: `within 30m (RaiderTauntRange 40m, at most 3/4 of the taunt's range)`); come
+      within 30 m and they do.
 - [ ] `TauntMinDistance` 10 and `TauntMaxDistance` 80, restart: `sc voice where` on a raider says `silent from 80 m
-      (TauntMaxDistance)` and the taunt carries farther, as in vo12. `TauntMaxDistance` 5: the log warns `config
-      TauntMaxDistance=5 is below 20 - using 0 (the voice's own VoiceMaxDistance)`. Set both back to 0.
+      (TauntMaxDistance)` and the taunt carries farther, as in vo12; the voices line says `taunts 10m/80m`, and raiders
+      taunt within 40 m again (`RaiderTauntRange`). `TauntMinDistance` 30 alone: the voices line says `taunts
+      20m/40m` (what the voice really uses). `TauntMaxDistance` 5: the log warns `config TauntMaxDistance=5 is below 20 -
+      using 0 (the voice's own VoiceMaxDistance)`. Set both back to 0.
 - [ ] The radio still sounds the same whichever way you turn.
 - [ ] **Activity lines on demand:** near a member, `sc voice activity gym start <name>`, then `during`, `end`, and `range
       start`, `good`, `ok`, `bad`, `reload`, `arrows`, `end`: each shows her caption with a line of that phase ("... said
@@ -218,18 +242,21 @@ headphones; `VoiceBarkDebug` true in `Config/blocks.xml` for the activity lines)
       a gym session ..."), an end line. Stop her with Assign: an end line too.
 - [ ] **A range assignment** (Assign on the Range row, firearm): a start line as she starts firing; after a string, at the
       target, a good, OK or bad line that matches her emote (by the string's score); after a reload, now and then a reload
-      line; an end line when the rounds run out. With a bow (round AR1): an arrows line while she gathers them, never a
-      reload line.
+      line (rarer: half the odds); an end line when the rounds run out. With the quick settings (gap 20, chance 1) a reload
+      line during a string never keeps the score line after it from coming. With a bow (round AR1): an arrows line while she
+      gathers them, never a reload line.
 - [ ] **When she stays quiet:** walk more than 15 m away from her: no lines (`sc voice activity`: lines dropped "no chance
       to speak"); come back: they start again. A zombie near or a base attack (her session pauses): no lines. Two members
       training side by side: never both at once. Hurt, sick or down ends her session: no end line.
-- [ ] `sc voice activity`: `on, gap 150 s at 0.5`, the members in an activity, lines waiting, moments marked, skipped by the
-      chance, dropped, and said by phase. `sc voice barks` shows the same line.
+- [ ] `sc voice activity`: `on, gap 150 s at 0.5`, the members in an activity, lines waiting, moments marked (and too old),
+      skipped by the chance, dropped (no chance to speak), not said (no recording), and said by phase. With `VoiceBarkDebug`
+      false and nothing recorded, a session's lines count under "not said (no recording)", not "dropped". `sc voice barks`
+      shows the same line.
 - [ ] `ActivityVoice` false, restart: no activity lines in a session; `sc voice activity` says `off`. Set it back.
 
 **Multiplayer** (a dedicated server and a client on this build, `VoiceBarkDebug` true on both; two players for the raider steps)
-- [ ] **A raider by ear on a client:** player A stays within 40 m of some raiders (`sc spawn hostile`; a raider taunts only
-      with a player within `RaiderTauntRange`, 40 m), player B stands 20 to 35 m from them out of sight. When one taunts, B
+- [ ] **A raider by ear on a client:** player A stays within 30 m of some raiders (`sc spawn hostile`; a raider taunts only
+      with a player within 30 m), player B stands 20 to 35 m from them out of sight. When one taunts, B
       hears it from its direction at a survivor's volume (about 15% at 20 m) with its caption, and can walk toward it and find
       the raider. B beyond 40 m: nothing and no caption (with `Verbose` the server's log shows `voice: sent taunt ...` only to
       players within 40 m).
@@ -238,7 +265,8 @@ headphones; `VoiceBarkDebug` true in `Config/blocks.xml` for the activity lines)
 - [ ] **Activity lines on a client:** assign a member to the gym and one to the range from the client; standing within 15 m,
       the client sees (and, once recorded, hears from where she stands) her start, during, reaction and end lines; a second
       client 50 m away gets nothing.
-- [ ] The pause menu on a client or a listen server's host does not pause the game: the voices go on, as before.
+- [ ] The pause menu on a client, or on a hosting player's game while a client is connected, does not pause the game: the
+      voices go on, as before. A host with nobody connected pauses like single player (the single-player steps hold there).
 
 ## Round PB3 (2026-12-03): a trainee squares up to the punching bag
 
