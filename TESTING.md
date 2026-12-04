@@ -176,7 +176,8 @@ Built on branch `vb1` (from a87d6b70): commits 896875a8 (the diagnostic), 779413
 **280** targets expected (275 before), and 280 resolve against the 3.4 assemblies (not yet seen in a log: `patch
 verification: all 280 targets patched`). Checked offline (`vb1h`: 0-XNPCCore's own seat, order and ride-tick rules against
 SC's copy, its TryBoard's gate order in the installed DLL, the line texts, the caller frames, the line budgets, the
-scoping, ModApi's list, the docs). The CHANGELOG line awaits the user's approval.
+scoping, ModApi's list, the docs). The player-facing wording (the CHANGELOG line and the `sc vehicle` text in COMMANDS.md
+and CONSOLE_COMMANDS.md) was approved by the user as written (2026-12-04).
 
 **Single player** (one member following you; `sc vehicle` lists her)
 - [ ] **A 2-seat vehicle** (the motorcycle): stand within 30 m of her, get in, drive a little, stop, get out. Note whether

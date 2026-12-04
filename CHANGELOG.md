@@ -2,7 +2,6 @@
 
 - **Vehicle boarding diagnostic:** when a member following you vanishes instead of riding along in your vehicle, the
   log now says why (`vehicle: ` lines), and `sc vehicle` shows each follower's ride state. Nothing changes in play.
-  <!-- AWAITING APPROVAL (round VB1): this entry's wording -->
 - **A survivor's gun flashlight follows its switch:** the light on a survivor's or raider's gun no longer stays lit by day.
   With IZY Classic's attachments, the light on an NPC's gun ignored its on/off switch and kept whatever the gun's model
   started with, so a survivor could stand in broad daylight inside a big glow. Now it is lit only while it is switched on
