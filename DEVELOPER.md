@@ -1912,6 +1912,9 @@ vanilla's.
   panel or a handed swap changing a member's pair (`Remember`: only the half the change brings, `NewHalves` - the other
   half keeps whatever she has for it) - records her class's tier quality (`RecordMissing`). Items a player hands an NPC
   are never touched, and 0-XNPCCore's `SdcsDropQuality` (what a dead NPC drops) is left as it is.
+  Round FX10 (review N1-N3): the record is known at PostInit now (`ScSpawn`'s `qualityWho` and `own`,
+  `ScLoadout.PendingWho` and `PendingMember`, `MemberOf`), and a member keeps her join's seed over every re-key
+  (`Member.QualitySeed`, `qseed=`) - see the FX10 section; `TierAsPerson` stays as the second pass.
 - **Round GE1: daytime spawns by gamestage.** The Town Day and Wild Day entries of `spawning.xml` used `...GroupGS01` (T1
   classes) at any gamestage. Each now uses a group of its own with the same classes and odds (`scSurvivorGroupGS01Town`,
   `scSurvivorGroupGS01Wild`, `scRaiderGroupGS01Town`, `scRaiderGroupGS01Wild`; generated), so a pick can tell where it
@@ -7662,6 +7665,25 @@ first. What changed, by group:
 - **D, LT1's re-check:** `ScOwnClips.Stop` neither stops nor relays while 0-XNPCCore's own clip (a clip id) plays on her
   (`stopsKept`); `WhyNotCleaner` swaps the hurt line by `WhyNotMember`'s key (`HurtKey`; the 3-argument overload calls
   the new 4-argument one with `out key`, and each refusal's line comes from `Refusal(key, args)`).
+- **E, GE1's re-check:** N1, the preferred fix: who a body is made for is known at its PostInit. `ScSpawn.Create` and
+  `Body` take `qualityWho` (a person's `EnclaveWho` / `BandWho`, a stand-in's `MemberWho`; a first body's from the id
+  the next `Capture` gives, `NextEncPersonId` / `NextBandPersonId` + 1) and `own` (the member whose own body it is:
+  `ScEncJoin.Arrive`, `ScMissing.Restore`, a runner's fresh body; `ScRunners`' snapshot sets `PendingMember` itself);
+  `BeforePostInit` takes them (`TakeRecord`: `PendingWho`, `PendingMember`, one entity only; the setters clear both in
+  their `finally`), so `QualityWho` and `Canonical` give the copies PostInit fills the list of every later visit and
+  `TierAsPerson` finds nothing to change. Chosen over the fallback (forcing the canonical list in `TierAsPerson` for
+  fresh bodies) because the copies are right from the start - no second pass, no hand model rebuilt - and N3 needed the
+  member known at PostInit anyway. N2: `Member.QualitySeed`, saved as `[member] qseed=N` (written when set, never
+  `forClients`: protocol 19), set at the join to what her body showed (`ScCommunity.Admit`: `QualityWho` before she is a
+  member; `ScEnclaveDeals.Recruit` and `ScEncJoin.JoinFollowing`: `EnclaveWho` before `LeaveEnclave` drops the person;
+  `OnTheWay`: the person's seed it is given), or her id (`KeepSeed`) for a member from before FX10 the first time a body
+  is made for her under a new id; `QualityWho` and `MemberWho` return it before her id. N3: `MemberOf` (the registry by
+  entity id, else `PendingMember` for that one body while she is still a member under her old key) makes `StableQuality`
+  treat her own body under a new id as hers at PostInit, never as a stranger's - closed by N1's fix. Found on the way:
+  `QualityWho` asked for a prospect before the person, and a prospect's id is her body's entity id (`DialogOps`,
+  `ScEnclaveDeals`), so an enclave person on a favour was seeded by the entity id; the person's seeds come first now.
+  N4: `DayFloor` reads `DayGameStage()` once and puts it in `where` ("Town Day at gamestage N"), which the Verbose line
+  prints.
 
 ## How it hangs together (for modders)
 

@@ -58,8 +58,13 @@ namespace SurvivorCommunity
         /// Round 30 (streamer names): the body is marked for ScStreamerNames before the caller spawns it - a known survivor's
         /// keeps its name (Identify gives it the record's), a new one's may take a list name when it is spawned, kind (the log's
         /// word: "enclave", "drifter band", "radio contact" ...) saying what SC made it for.
+        /// Round FX10 (review N1-N3): qualityWho - the quality seed of the person or stand-in the body is made for
+        /// (ScLoadout.EnclaveWho, BandWho, MemberWho), so the copies its PostInit fills carry their attachments, not the new
+        /// entity id's; own - the member whose own body this is, under a new id until the re-key, so its PostInit tiers it as
+        /// hers (ScLoadout.PendingWho, PendingMember; her seed kept first, ScLoadout.KeepSeed).
         /// </summary>
-        public static EntityAlive Create(int classId, Vector3 at, Vector3 rotation, Look look, Loadout loadout = null, Member known = null, string kind = null)
+        public static EntityAlive Create(int classId, Vector3 at, Vector3 rotation, Look look, Loadout loadout = null,
+                                         Member known = null, string kind = null, int? qualityWho = null, Member own = null)
         {
             try
             {
@@ -74,6 +79,8 @@ namespace SurvivorCommunity
                 }
                 if (loadout != null) ScLoadout.Pending = loadout.Clone();
                 if (known != null) { ScAmmo.PendingKnown = true; ScAmmo.PendingRecord = ScAmmo.Copy(known.Ammo); ScAmmo.PendingMags = known.Mags; }
+                ScLoadout.PendingWho = qualityWho;
+                if (own != null) { ScLoadout.KeepSeed(own); ScLoadout.PendingMember = own; }
                 EntityAlive e = ScNpc.As(EntityFactory.CreateEntity(classId, at, rotation));
                 if (e != null)
                 {
@@ -87,6 +94,8 @@ namespace SurvivorCommunity
                 ScLooks.Pending = null;
                 ScLooks.PendingName = null;
                 ScLoadout.Pending = null;
+                ScLoadout.PendingWho = null;
+                ScLoadout.PendingMember = null;
                 ScAmmo.PendingKnown = false;
                 ScAmmo.PendingRecord = null;
                 ScAmmo.PendingMags = null;
@@ -107,12 +116,14 @@ namespace SurvivorCommunity
         /// <summary>
         /// The whole respawn: class, look, weapons, create, spawn into the world, name (and levels). Null when the class
         /// is gone or the factory made nothing; the caller then reports its own error.
+        /// Round FX10: qualityWho, own - Create's (a person's or a stand-in's seed; the member whose own body it is).
         /// </summary>
-        public static EntityAlive Body(World w, Member m, Vector3 at, Vector3 rotation, bool community)
+        public static EntityAlive Body(World w, Member m, Vector3 at, Vector3 rotation, bool community, int? qualityWho = null,
+                                       Member own = null)
         {
             int cid;
             if (w == null || !ClassOf(m, out cid)) return null;
-            EntityAlive e = Create(cid, at, rotation, m.Look, m.Loadout, m);
+            EntityAlive e = Create(cid, at, rotation, m.Look, m.Loadout, m, null, qualityWho, own);
             if (e == null) return null;
             w.SpawnEntityInWorld(e);
             Identify(e, m, community);

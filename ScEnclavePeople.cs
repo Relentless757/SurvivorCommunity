@@ -862,8 +862,11 @@ namespace SurvivorCommunity
             EntityAlive npc;
             try
             {
-                // a stranger: PostInit rolls the look, the weapon pair, the ammo and (a survivor) the profile, as for a wild spawn
-                npc = ScSpawn.Create(cid, p.HomeCentre + Nudge, new Vector3(0f, p.Yaw, 0f), null, kind: e.Hostile ? "raider enclave" : "enclave");
+                // a stranger: PostInit rolls the look, the weapon pair, the ammo and (a survivor) the profile, as for a wild
+                // spawn. Round FX10 (review N1): the seed of the person it becomes (Capture's id: the next one), so the
+                // attachments its PostInit fills are the person's from the start, as at every later visit
+                npc = ScSpawn.Create(cid, p.HomeCentre + Nudge, new Vector3(0f, p.Yaw, 0f), null,
+                                     kind: e.Hostile ? "raider enclave" : "enclave", qualityWho: NextWho(e));
                 if (npc == null) { ScLog.Once("encpeople-create-" + e.Id, "enclave " + e.Id + ": the factory made no body of class " + cid); return false; }
                 w.SpawnEntityInWorld(npc);
             }
@@ -901,10 +904,19 @@ namespace SurvivorCommunity
                 sh.Xp = ScSkills.NeededFor(Skill.Shooting, sh.Level);
             }
             p.Who = m;
-            p.Id = ++ScRegistry.Community.NextEncPersonId;
+            p.Id = ++ScRegistry.Community.NextEncPersonId;           // round FX10: NextWho's id
             p.AmmoStart = ScAmmo.Copy(m.Ammo);
             p.AmmoStartMags = m.Mags;
             ScRegistry.EncPeople.Add(p);
+        }
+
+        /// <summary>
+        /// Round FX10 (review N1): the quality seed (ScLoadout.EnclaveWho) of the person the next Capture makes - its id is the
+        /// next NextEncPersonId - for the stranger's body spawned for them (Generate, GenerateAway).
+        /// </summary>
+        private static int NextWho(Enclave e)
+        {
+            return ScLoadout.EnclaveWho(e.Id, ScRegistry.Community.NextEncPersonId + 1);
         }
 
         /// <summary>
@@ -929,7 +941,9 @@ namespace SurvivorCommunity
             EntityAlive npc;
             try
             {
-                npc = ScSpawn.Create(cid, at + Nudge, new Vector3(0f, yaw, 0f), null, kind: e.Hostile ? "raider enclave" : "enclave");
+                npc = ScSpawn.Create(cid, at + Nudge, new Vector3(0f, yaw, 0f), null,
+                                     kind: e.Hostile ? "raider enclave" : "enclave",
+                                     qualityWho: NextWho(e));             // round FX10 (review N1): as Generate's
                 if (npc == null) { ScLog.Once("encpeople-create-" + e.Id, "enclave " + e.Id + ": the factory made no body of class " + cid); return null; }
                 w.SpawnEntityInWorld(npc);
             }
@@ -963,7 +977,8 @@ namespace SurvivorCommunity
             if (fresh) ScRegistry.SaveAtomic();
             if (!force && PopsInView(w, p.HomeCentre)) return false;
             EntityAlive npc = null;
-            try { npc = ScSpawn.Body(w, p.Who, p.HomeCentre + Nudge, new Vector3(0f, p.Yaw, 0f), false); }
+            // round FX10 (review N1): the person's seed from the body's PostInit on (ScLoadout.PendingWho)
+            try { npc = ScSpawn.Body(w, p.Who, p.HomeCentre + Nudge, new Vector3(0f, p.Yaw, 0f), false, ScLoadout.EnclaveWho(p)); }
             catch (Exception ex) { ScLog.Once("encpeople-spawn-" + p.Id, ex); }
             if (npc == null)
             {
@@ -985,7 +1000,8 @@ namespace SurvivorCommunity
         internal static EntityAlive SpawnAt(World w, Enclave e, EncPerson p, Vector3 at, float yaw)
         {
             EntityAlive npc = null;
-            try { npc = ScSpawn.Body(w, p.Who, at + Nudge, new Vector3(0f, yaw, 0f), false); }
+            // round FX10 (review N1): the person's seed from the body's PostInit on, as Spawn's
+            try { npc = ScSpawn.Body(w, p.Who, at + Nudge, new Vector3(0f, yaw, 0f), false, ScLoadout.EnclaveWho(p)); }
             catch (Exception ex) { ScLog.Once("encpeople-spawnat-" + p.Id, ex); }
             if (npc == null) return null;
             Dress(e, p, npc, false);

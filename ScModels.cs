@@ -249,6 +249,14 @@ namespace SurvivorCommunity
         /// </summary>
         public Dictionary<string, int> WeaponQuality;
         /// <summary>
+        /// Round FX10 (review N1, N2): her weapons' quality seed (ScLoadout.QualityWho): what her body showed when she joined -
+        /// a stranger's entity id, an enclave or band person's EnclaveWho or BandWho (ScCommunity.Admit, the enclave and band
+        /// joins) - or, for a member from before FX10, her id the first time a body is made for her under a new one
+        /// (ScLoadout.KeepSeed). It never changes after, so her attachments survive every re-key. Null = not set (her body's
+        /// id, as before). Saved as qseed=N; never to a client (the host fills the copies).
+        /// </summary>
+        public int? QualitySeed;
+        /// <summary>
         /// Round IN3 (decision 14, the Influence plan's section 3c): her gear entitlement - per ScHanded slot (ranged, melee, head, chest,
         /// hands, feet) the score of what she joined with (ScInfluenceGear.RecordOnJoin: Admit, JoinArriving, the band join), lowered only
         /// when a player pays to leave her with less. Taking her below it costs Influence. Null = not recorded yet (a member from before

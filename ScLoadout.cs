@@ -132,6 +132,22 @@ namespace SurvivorCommunity
         /// <summary>Consumed by the next managed body that runs PostInit (set right before EntityFactory.CreateEntity).</summary>
         public static Loadout Pending;
 
+        /// <summary>
+        /// Round FX10 (review N1-N3): who the next managed body is made for, set with Pending right before
+        /// EntityFactory.CreateEntity (ScSpawn.Create; ScRunners' snapshot) and taken by its PostInit (BeforePostInit,
+        /// TakeRecord):
+        /// PendingWho - the quality seed of the person or stand-in it is made for (QualityWho's, before Dress or the stand-in
+        /// cvar tags the body); PendingMember - the member whose own body it is, made under a new entity id (until the re-key:
+        /// ScRunners.Rekey, ScEncJoin's, ScMissing.Restore's). The setter always clears both again.
+        /// </summary>
+        public static int? PendingWho;
+        public static Member PendingMember;
+        /// <summary>Round FX10: the body whose PostInit took PendingWho or PendingMember, and what it took - kept until the next
+        /// managed body's PostInit (an equip between PostInit and the Dress or the re-key reads them too).</summary>
+        private static EntityAlive initBody;
+        private static int? initWho;
+        private static Member initMember;
+
         private class Weapon
         {
             public string Token;           // the vanilla item name
@@ -477,6 +493,7 @@ namespace SurvivorCommunity
             if (!IsBodyClass(cls)) return;
             Loadout pending = Pending;
             Pending = null;                                       // one entity only, used or not
+            TakeRecord(e);                                        // round FX10 (N1-N3): whose body, before anything tiers it
             // a known survivor's ammo record travels with the pair (ScSpawn) and is acted on in the postfix (AfterPostInit);
             // a raider has no record, so whatever is pending is dropped here
             ScAmmo.TakePending(e, ScXnpc.IsSurvivorClass(cls) && ScNpc.IsV4(e));
@@ -490,6 +507,41 @@ namespace SurvivorCommunity
 #endif
             Loadout x = ResolveXnpc(e, cls, pending, ScXnpc.IsRaiderClass(cls));
             if (x != null) Rewrite(e, cls, XnpcOrder(x));
+        }
+
+        /// <summary>Round FX10 (review N1-N3): this body's PostInit takes PendingWho and PendingMember (one entity
+        /// only).</summary>
+        private static void TakeRecord(EntityAlive e)
+        {
+            initBody = PendingWho != null || PendingMember != null ? e : null;
+            initWho = PendingWho;
+            initMember = PendingMember;
+            PendingWho = null;
+            PendingMember = null;
+        }
+
+        /// <summary>
+        /// Round FX10 (review N3): the member this body is - by its entity id, else the member its PostInit was made for
+        /// (PendingMember: her own body under a new entity id, before the re-key, while she is still a member under her old
+        /// key), so StableQuality treats it as hers, never as a stranger's.
+        /// </summary>
+        private static Member MemberOf(EntityAlive e)
+        {
+            Member m = ScRegistry.GetMember(e.entityId);
+            if (m != null) return m;
+            if (initMember == null || !ReferenceEquals(e, initBody)) return null;
+            return ReferenceEquals(ScRegistry.GetMember(initMember.Id), initMember) ? initMember : null;
+        }
+
+        /// <summary>
+        /// Round FX10 (review N1, N2): a member's quality seed from now on, set once - the id her copies were seeded by so far
+        /// (her record's: her body's entity id) - before a body is made for her under a new id (ScSpawn.Create, ScRunners'
+        /// snapshot), so the re-key that follows keeps her attachments. A join sets it first (ScCommunity.Admit, the
+        /// enclave and band joins: what her body showed).
+        /// </summary>
+        internal static void KeepSeed(Member m)
+        {
+            if (m != null && m.QualitySeed == null) m.QualitySeed = m.Id;
         }
 
         /// <summary>
@@ -645,7 +697,8 @@ namespace SurvivorCommunity
             string name = ec.entityClassName;
             int ti = name.LastIndexOf('T'), parsed;
             if (ti < 0 || !int.TryParse(name.Substring(ti + 1), out parsed)) return false;
-            int tier = ScXnpc.TierOf(name), floor = DayFloorTier(DayGameStage(), place == 2);
+            int gs = DayGameStage();                  // round FX10 (review N4): once - the log line reads it from where
+            int tier = ScXnpc.TierOf(name), floor = DayFloorTier(gs, place == 2);
             if (tier >= floor) return false;
             bool male = ScLooks.ClassIsMale(name);
             string want = ScXnpc.IsRaiderClass(classId) ? ScXnpc.RaiderClassFor(male, floor) : ScXnpc.ClassFor(male, floor);
@@ -653,7 +706,7 @@ namespace SurvivorCommunity
             int id = EntityClass.FromString(want);
             if (id == classId || !ScCommunity.ClassExists(id)) return false;
             to = id;
-            where = place == 2 ? "Town Day" : "Wild Day";
+            where = (place == 2 ? "Town Day" : "Wild Day") + " at gamestage " + gs;
             return true;
         }
 
@@ -703,7 +756,8 @@ namespace SurvivorCommunity
                     if (DayFloor(grpList, __result, out to, out where))
                     {
                         dayRaises++;
-                        ScLog.Verbose("spawn: " + ClassNameOf(__result) + " comes in as " + ClassNameOf(to) + " (" + where + " at gamestage " + DayGameStage() + ")");
+                        // round FX10 (review N4): where names the gamestage (DayFloor read it once)
+                        ScLog.Verbose("spawn: " + ClassNameOf(__result) + " comes in as " + ClassNameOf(to) + " (" + where + ")");
                         __result = to;
                         return;
                     }
@@ -1614,7 +1668,8 @@ namespace SurvivorCommunity
             // round GE1 (review L4): no registry yet (a client's copy, the host before the load), nothing - as before GE1; a
             // member must never be taken for a stranger
             if (!ScRegistry.Loaded) return false;
-            if (ScRegistry.GetMember(e.entityId) == null) return TierQuality(e, pair, iv, ic);
+            Member member = MemberOf(e);              // round FX10 (review N3): her own body under a new id too, before the re-key
+            if (member == null) return TierQuality(e, pair, iv, ic);
             string name = ic.GetItemName();
             bool pairWeapon = IsPairWeapon(pair, ic);
             if (pairWeapon)
@@ -1624,7 +1679,7 @@ namespace SurvivorCommunity
             else if (!IsWorkKitItem(name) || (held && !IsKitOnly(e, name))) return false;
             // round wq1: the quality she really had for it (recorded when she joined, or handed since) before the seeded one.
             // Round wq1 (review, WQ1-m2): pair weapons only - a work-kit tool keeps the kit's seeded quality
-            int q = pairWeapon ? RecordedQuality(ScRegistry.GetMember(e.entityId), name) : 0;
+            int q = pairWeapon ? RecordedQuality(member, name) : 0;
             if (q <= 0) q = StableQualityOf(e, iv.type, pairWeapon);
             return SetQuality(e, iv, ic, q, pairWeapon);
 #else
@@ -1710,35 +1765,56 @@ namespace SurvivorCommunity
         /// again with a new entity id at each visit and load, so the entity id would give them a new quality each time;
         /// EnclaveWho, BandWho - known from their Dress on, which tiers the body again, TierAsPerson); else the body's entity id
         /// (a stranger or raider the world saves keeps it).
+        /// Round FX10 (review N1-N3): a member's is her join's seed when she has one (Member.QualitySeed: what her body showed
+        /// when she joined - an enclave or band person's EnclaveWho or BandWho - so a recruit keeps the attachments the player
+        /// saw, and keeps them over a re-key; KeepSeed), else her body's id (her record's: a member is keyed by it); her own
+        /// body under a new id is hers already at PostInit (MemberOf). A person's or a stand-in's body is theirs from its
+        /// PostInit too (PendingWho, before the Dress or the cvar), so the copies PostInit fills carry the same list as every
+        /// later visit. The prospect comes after the person now: a prospect's id is her body's entity id (DialogOps,
+        /// ScEnclaveDeals), so an enclave person on a favour kept the entity id's list until FX10, not the person's.
         /// </summary>
-        private static int QualityWho(EntityAlive e)
+        internal static int QualityWho(EntityAlive e)
         {
-            Member m = ScRegistry.GetMember(e.entityId);
-            if (m != null) return m.Id;
-            Prospect p = ScRegistry.GetProspect(e.entityId);
-            if (p != null) return p.Id;
+            Member m = MemberOf(e);
+            if (m != null) return m.QualitySeed ?? e.entityId;
 #if SC_V34
             Member si = StandInMember(e);
-            if (si != null) return si.Id;
+            if (si != null) return MemberWho(si);
             EncPerson ep = ScEnclavePeople.PersonOf(e);
             if (ep != null) return EnclaveWho(ep);
             BandPerson bp = ScBands.PersonOf(e);
             if (bp != null) return BandWho(bp);
 #endif
+            if (initWho != null && ReferenceEquals(e, initBody)) return initWho.Value;   // round FX10 (review N1)
+            Prospect p = ScRegistry.GetProspect(e.entityId);
+            if (p != null) return p.Id;
             return e.entityId;
+        }
+
+        /// <summary>Round FX10 (review N2): a member's quality seed - her join's (Member.QualitySeed), else her id.</summary>
+        internal static int MemberWho(Member m)
+        {
+            return m.QualitySeed ?? m.Id;
         }
 #if SC_V34
 
         /// <summary>Round GE1: an enclave person's quality seed (QualityWho): their enclave's and own id, with a salt.</summary>
-        internal static int EnclaveWho(EncPerson p)
+        internal static int EnclaveWho(EncPerson p) { return EnclaveWho(p.EnclaveId, p.Id); }
+
+        /// <summary>Round FX10: EnclaveWho by the ids (a first body's, made before its person's record:
+        /// ScEnclavePeople).</summary>
+        internal static int EnclaveWho(int enclaveId, int personId)
         {
-            unchecked { return (int)ScGearQuality.Seed(p.EnclaveId, p.Id, 0x454E4350u); }
+            unchecked { return (int)ScGearQuality.Seed(enclaveId, personId, 0x454E4350u); }
         }
 
         /// <summary>Round GE1: a band person's quality seed (QualityWho): their band's and their own id, with a salt.</summary>
-        internal static int BandWho(BandPerson p)
+        internal static int BandWho(BandPerson p) { return BandWho(p.BandId, p.Id); }
+
+        /// <summary>Round FX10: BandWho by the ids (a first body's, made before its person's record: ScBands).</summary>
+        internal static int BandWho(int bandId, int personId)
         {
-            unchecked { return (int)ScGearQuality.Seed(p.BandId, p.Id, 0x42414E44u); }
+            unchecked { return (int)ScGearQuality.Seed(bandId, personId, 0x42414E44u); }
         }
 #endif
 

@@ -376,6 +376,7 @@ namespace SurvivorCommunity
             m.AwaySeconds = 0;
             m.StuckShift = 0;
             if (p.IsLeader) DropStock(npc, true);
+            m.QualitySeed = ScLoadout.EnclaveWho(p);     // round FX10 (review N2): her body's seed, before she leaves the records
             ScEnclavePeople.LeaveEnclave(p, npc);
             string error;
             if (ScCommunity.Admit(m, npc, player, out error, false, false)) return true;   // round gr1: the group recomputes once, below
@@ -430,6 +431,8 @@ namespace SurvivorCommunity
         /// come in on (centre, a point toward where they set out) and the group's name; into the members, and a post chosen now
         /// (so an older build's "Call back" has one). Round GE1 (review L2): qualityWho, the quality seed her enclave or band body
         /// showed (ScLoadout.EnclaveWho, BandWho), so a pair weapon with no quality recorded gets the one the player saw.
+        /// Round FX10 (review N2): it is her quality seed from now on too (Member.QualitySeed), so her body at the arrival
+        /// carries the attachments that body showed.
         /// </summary>
         internal static void OnTheWay(World w, Member m, int key, ulong at, int from, Vector3 centre, string name, int? qualityWho = null)
         {
@@ -437,6 +440,7 @@ namespace SurvivorCommunity
             m.Born = 0;
             m.Mood = ScRegistry.Community.Morale;
             m.JoinDay = ScCommunity.Today;
+            if (qualityWho != null) m.QualitySeed = qualityWho;      // round FX10 (review N2): her body's seed stays hers
 #if SC_V34
             ScHidden.OnJoin(m, false);       // round H1: the hidden pass at the join (a whole enclave's people, a band's)
             // round GE1: a pair weapon with no quality recorded yet (they came without a body) gets their tier's, at most 5
@@ -647,7 +651,8 @@ namespace SurvivorCommunity
             HomePoint(out home);
             float yaw = Mathf.Atan2(home.x - spot.x, home.z - spot.z) * Mathf.Rad2Deg;
             EntityAlive npc = null;
-            try { npc = ScSpawn.Body(w, m, spot + Nudge, new Vector3(0f, yaw, 0f), true); }
+            // round FX10 (review N1, N3): her own body (own: m), hers from its PostInit - re-keyed below
+            try { npc = ScSpawn.Body(w, m, spot + Nudge, new Vector3(0f, yaw, 0f), true, null, m); }
             catch (Exception ex) { ScLog.Once("encjoin-body-" + m.Id, ex); }
             if (npc == null)
             {

@@ -751,7 +751,9 @@ namespace SurvivorCommunity
                 if (ScRunners.IsPhysical(m) && runner == null) return;
                 Vector3 centre = runner != null ? runner.position : SpotNear(w, m.RunSpawn, 5);
                 // the stand-in IS the survivor: their class, look and name (ScSpawn); none when the class is gone
-                EntityAlive standIn = runner == null ? ScSpawn.Body(w, m, centre, Vector3.zero, true) : null;
+                // round FX10 (review N1): the member's quality seed from PostInit on, before the cvar says whose stand-in it is
+                EntityAlive standIn = runner == null
+                    ? ScSpawn.Body(w, m, centre, Vector3.zero, true, ScLoadout.MemberWho(m)) : null;
                 if (standIn != null)
                 {
                     standIn.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);

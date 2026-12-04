@@ -1824,11 +1824,14 @@ namespace SurvivorCommunity
                 // a fresh body is built like every other respawn (ScSpawn: the record's class, look and weapons; the name
                 // follows below); a snapshot under a new id gets the look and the weapons handed over the same way, the id
                 // not being the member's yet (its own saved cvars would give the same pair; the record is the truth)
-                if (fresh) e = ScSpawn.Create(cid, spot + new Vector3(0f, 0.002f, 0f), rot, m.Look, m.Loadout, m);   // their recorded ammo too (ScAmmo)
+                // their recorded ammo too (ScAmmo). Round FX10 (review N1, N3): own - her body under a new id is hers from its
+                // PostInit, her seed kept
+                if (fresh) e = ScSpawn.Create(cid, spot + new Vector3(0f, 0.002f, 0f), rot, m.Look, m.Loadout, m, null, null, m);
                 else
                 {
                     if (newId && m.Look != null) { ScLooks.Pending = m.Look.Clone(); ScLooks.PendingName = m.Name; }   // round 31: the name for a hair color fix's log line
                     if (newId && m.Loadout != null) ScLoadout.Pending = m.Loadout.Clone();
+                    if (newId) { ScLoadout.KeepSeed(m); ScLoadout.PendingMember = m; }     // round FX10 (N1, N3): as ScSpawn's own
                     ecd.pos = spot + new Vector3(0f, 0.002f, 0f);                               // VehicleManager nudges y the same way
                     ecd.rot = rot;
                     ecd.id = rekey ? -1 : m.Id;                                                 // never the id inside the blob: after a re-key it is the old one
@@ -1853,6 +1856,7 @@ namespace SurvivorCommunity
                 ScLooks.Pending = null;
                 ScLooks.PendingName = null;
                 ScLoadout.Pending = null;
+                ScLoadout.PendingMember = null;
             }
             sw.Stop();
 

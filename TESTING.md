@@ -159,6 +159,14 @@ long line, "leveled", the activity clips are recorded, the csproj comment, the l
 line, ScActivityVoice's summary). The config keys: rev 10 added **18** new names; `TauntMinDistance` and
 `TauntMaxDistance` already existed (VO13 changed their defaults), which is why `int10h` lists 20 - no committed doc
 states a count.
+**PF1's re-check** (C): the short-route test asks only the path grid her route was planned on (in multiplayer, players
+far apart have grids of their own); a route that ends one diagonal cell off her spot counts as short; a trainee with no
+standable cell beside her piece gives up after about 20 s, as a cleaner does at a latrine; the route diagnosis is no
+longer lost to its 20 s rate limit, and an automatic bout's once-a-day line stays once a day. **LT1's re-check** (D): a
+0-XNPCCore gesture still playing on a cleaner is no longer cut on the clients only; the hurt line is picked by its key.
+**GE1's re-check** (E): who a body is made for is known when it is built, so an enclave or band person's gun, a
+stand-in's and a member's own body made again carry the same attachments at every visit, and a recruit keeps the ones
+her body showed (her seed is saved, host-only: `qseed=`); the Verbose day-spawn line reads the gamestage once.
 
 **Single player** (INT10's latrine setup below: a home, 4 or more residents, a porta potty, 10 Water, `sc facility
 latrine dirty`; for a quicker test `ActivityVoiceGapSeconds` 20, `ActivityVoiceChance` 1 and `LatrineCleanMinutes` 3)
@@ -185,6 +193,15 @@ latrine dirty`; for a quicker test `ActivityVoiceGapSeconds` 20, `ActivityVoiceC
       she stood there until the session's deadline.
 - [ ] **Taken, not walled in:** two trainees and a piece with a single free cell beside it: the second waits near it (no
       give-up line) while the first trains, and takes the cell once the first is done.
+- [ ] **An enclave person's gun keeps its attachments:** at an enclave met for the first time, `sc loadout near`, then
+      `sc loadout <id>` on a person whose gun has attachments ("in hand: quality N, attachments: ..."). Walk far enough
+      away that their bodies go and come back, or save and load: the same attachments (before FX10 a person's first body
+      could show other ones than every later visit). Recruit that person (*"Would you join us?"*): `sc loadout <name>`
+      right after, after a save and load, and after a run (or when she comes back as missing): the same attachments each
+      time. A drifter band's person the same way, and a group that walks to your home: her gun when she turns up is the
+      one you saw.
+- **Note (no step):** a member from an older save keeps the attachments she has now from the first time a body is made
+  for her under a new id (a run, a missing member found) - before FX10 they were rolled again each time.
 - **Note (no step):** a cleaner you keep looking at, at a porta potty she can't walk to, waits up to
   `TrainingPlaceWaitSeconds` (60) at each side before giving it up; several sides and then a second such potty can use up
   her deadline (twice `LatrineCleanMinutes`), so the job can end "time" (or "reach") with the Water spent - LT1's
@@ -197,7 +214,9 @@ latrine dirty`; for a quicker test `ActivityVoiceGapSeconds` 20, `ActivityVoiceC
   within about 35 m of her and her spot". Re-checked: the game's path grid is 38 m each way from its center, and the
   center follows a player only once she is more than 10 m from it, so it holds for sure only within about 26 m (less in
   multiplayer, where players within 19 m of each other share one grid). Proposed: "within about 25 m". The PF1 steps
-  below now say 25 m.
+  below now say 25 m. Also awaiting approval: the activity lines' "as she takes the job on" for the latrine (CHANGELOG,
+  README twice) -> "as she starts cleaning", and new CHANGELOG lines for the trainee's 20 s give-up and the attachments
+  that stay the same (the round's report has the wording).
 
 ## Round INT10 (2026-12-03): rev 10 merged (CW1, HS1, PF1, VO13, LT1, GE1)
 
