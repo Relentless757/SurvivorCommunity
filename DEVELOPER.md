@@ -7340,8 +7340,9 @@ save key.
   someone cleans (so the pick can stop her), else `WhyNotClean` - not dirty yet, never dirty, no latrine, short of Water:
   the button stays dim with the reason. `AssignCleaner` -> `ScLatrine.JobPick` (server; `scHostOnly` elsewhere): the one
   cleaning -> `ScTraining.Stop` (nothing back: `scLatStopped`); a trainee -> `scTrainBusy`; one cleaner at a time
-  (`scLatOneCleaner`); then `WhyNotClean` again and `WhyNotCleaner` (`WhyNotMember(m, npc, false)`: the AS1 refusals without
-  the daily cap, its hurt or sick line swapped for the cleaner's own `scLatHurt`), then the spot. The session is made in
+  (`scLatOneCleaner`); then `WhyNotClean` again and `WhyNotCleaner` (`WhyNotMember(m, npc, false, out key)`: the AS1
+  refusals without the daily cap, its hurt or sick line swapped for the cleaner's own `scLatHurt` - round FX10: by the
+  refusal's key, `ScTraining.HurtKey`, no longer by comparing localized lines), then the spot. The session is made in
   full first (`Length` = `SessionTicks(LatrineCleanMinutes)`, the reply's text) and set on her; only then does the Water
   (`LatrineCleanWater` x latrines) leave the stockpile, a talk hold is let go (`ScWork.EndFor`) and the registry is saved. A
   throw anywhere in that puts her old session back and the Water too (`scInternal`). The reply, `scLatStarted`
@@ -7438,7 +7439,11 @@ save key.
     relays: `NetPackageScOwnClip` (entity id; the clip's name as one byte of length, at most 255, and that many ASCII bytes,
     so a read never takes more; its seconds; whether her hand was stowed) to the clients that said hello with SC's protocol
     (`ScNet.ClientMatches`) and whose player is within `RelayMeters` (96 m). An empty name stops the client's copy. A client
-    out of range, or one joining later, sees her next clip.
+    out of range, or one joining later, sees her next clip. Round FX10 (review): `ScOwnClips.Stop` sends that stop only
+    when no clip of 0-XNPCCore's own (one with a clip id: a gesture) plays on her - the client's stop ends whatever plays
+    on the copy, so it would cut that gesture on the clients while it plays on in the server's view. With nothing on her
+    the stop still goes out (ours may have ended early there while the copies play on). `sc` clip counts: "N left to
+    0-XNPCCore's own clip".
   - **The client's copy** (`FromServer`, remote bodies only; a name that is not one of `ScLatrine.CleanClips` is dropped and
     counted, `Known`): `StartProbe(show: true)` for at most `MaxSeconds` (60), then, if her hand was stowed,
     `SdcsHeldSyncStowWithClip` and `MarkShowStowed` - the steps of 0-XNPCCore's own `SdcsShowClip`. A stop still pending on
@@ -7654,6 +7659,9 @@ first. What changed, by group:
   once-only notes (`toldDay`) outlive her sessions (`Forget(int)` keeps them, `ForgetBody` from `ScLooks.Forget` and
   `ResetForNewWorld` clear them). The path-grid radius re-checked: about 26 m (the player docs' "about 35 m" awaits
   approval of new wording). A visit given up and a bow session's arrows: see "Left out at the range".
+- **D, LT1's re-check:** `ScOwnClips.Stop` neither stops nor relays while 0-XNPCCore's own clip (a clip id) plays on her
+  (`stopsKept`); `WhyNotCleaner` swaps the hurt line by `WhyNotMember`'s key (`HurtKey`; the 3-argument overload calls
+  the new 4-argument one with `out key`, and each refusal's line comes from `Refusal(key, args)`).
 
 ## How it hangs together (for modders)
 

@@ -1420,17 +1420,40 @@ namespace SurvivorCommunity
         /// <summary>Round LT1: WhyNotMember with the daily cap (capped) or without it (the latrine job is not training).</summary>
         public static string WhyNotMember(Member m, EntityAlive npc, bool capped)
         {
-            if (m == null) return Localization.Get("scInternal");
-            if (m.Status != MemberStatus.Resident || ScMissing.IsMissing(m)) return string.Format(Localization.Get("scTrainNotHome"), m.Name);
-            if (ScWatch.OnWatch(m)) return Localization.Get("scWatchBusy");
-            if (ScWork.OnShift(m.Id)) return Localization.Get("scWorkAlready");
-            if (npc == null || npc.IsDead()) return Localization.Get("scNotLoaded");
-            if (ScDowned.RefuseVerb(m) || ScDowned.IsDown(npc)) return Localization.Get("scDownedBusy");
-            if (m.Injured || ScSickness.IsSick(m)) return string.Format(Localization.Get("scTrainHurt"), m.Name);
-            if (capped && CapReached(m.Train, ScCommunity.Today, ScConfig.TrainSessionsPerDay)) return string.Format(Localization.Get("scTrainCap"), m.Name, ScConfig.TrainSessionsPerDay);
-            if (npc.Buffs != null && (npc.Buffs.GetCustomVar("Leader") > 0f || ScDowned.IsReviving(npc.entityId))) return string.Format(Localization.Get("scTrainBusyNow"), m.Name);
-            if (ScConfig.RefusesForMood(m)) return Localization.Get("scRefuseMood");
+            string key;
+            return WhyNotMember(m, npc, capped, out key);
+        }
+
+        /// <summary>Round FX10 (review): the refusal's localization key for "hurt or sick" (WhyNotMember's key out).</summary>
+        public const string HurtKey = "scTrainHurt";
+
+        /// <summary>
+        /// Round FX10 (review): WhyNotMember, and key - the refusal's localization key (null: none), so a caller can put its own
+        /// line in place of one by its key (ScLatrine.WhyNotCleaner: HurtKey), never by comparing localized text.
+        /// </summary>
+        public static string WhyNotMember(Member m, EntityAlive npc, bool capped, out string key)
+        {
+            key = null;
+            if (m == null) return Refusal(key = "scInternal");
+            if (m.Status != MemberStatus.Resident || ScMissing.IsMissing(m)) return Refusal(key = "scTrainNotHome", m.Name);
+            if (ScWatch.OnWatch(m)) return Refusal(key = "scWatchBusy");
+            if (ScWork.OnShift(m.Id)) return Refusal(key = "scWorkAlready");
+            if (npc == null || npc.IsDead()) return Refusal(key = "scNotLoaded");
+            if (ScDowned.RefuseVerb(m) || ScDowned.IsDown(npc)) return Refusal(key = "scDownedBusy");
+            if (m.Injured || ScSickness.IsSick(m)) return Refusal(key = HurtKey, m.Name);
+            if (capped && CapReached(m.Train, ScCommunity.Today, ScConfig.TrainSessionsPerDay))
+                return Refusal(key = "scTrainCap", m.Name, ScConfig.TrainSessionsPerDay);
+            if (npc.Buffs != null && (npc.Buffs.GetCustomVar("Leader") > 0f || ScDowned.IsReviving(npc.entityId)))
+                return Refusal(key = "scTrainBusyNow", m.Name);
+            if (ScConfig.RefusesForMood(m)) return Refusal(key = "scRefuseMood");
             return null;
+        }
+
+        /// <summary>Round FX10: a refusal's line - the key's text, formatted with args when there are any.</summary>
+        private static string Refusal(string key, params object[] args)
+        {
+            string text = Localization.Get(key);
+            return args.Length > 0 ? string.Format(text, args) : text;
         }
 
         /// <summary>The Gym's Assign on a member (facility.do): she trains (choice: fighting, cardio, both), or, training, she stops.</summary>

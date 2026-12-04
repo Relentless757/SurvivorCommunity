@@ -469,13 +469,14 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The Assign's refusals for this member: ScTraining.WhyNotMember's (not the daily cap: cleaning is no training), with
-        /// the cleaner's own line when she is hurt or sick (scLatHurt, not the trainee's scTrainHurt).
+        /// the cleaner's own line when she is hurt or sick (scLatHurt, not the trainee's scTrainHurt). Round FX10 (review): told
+        /// by the refusal's key (ScTraining.HurtKey), not by comparing localized lines.
         /// </summary>
         public static string WhyNotCleaner(Member m, EntityAlive npc)
         {
-            string why = ScTraining.WhyNotMember(m, npc, false);
-            if (why != null && m != null && why == string.Format(Localization.Get("scTrainHurt"), m.Name))
-                why = string.Format(Localization.Get("scLatHurt"), m.Name);
+            string key;
+            string why = ScTraining.WhyNotMember(m, npc, false, out key);
+            if (key == ScTraining.HurtKey && m != null) why = string.Format(Localization.Get("scLatHurt"), m.Name);
             return why;
         }
 
@@ -623,7 +624,8 @@ namespace SurvivorCommunity
                 if (probing)
                 {
                     // review nit: a clip still on past its time - stopped here (ours only: ScOwnClips.Stop leaves one of
-                    // 0-XNPCCore's own), so the name is dropped only once nothing of ours plays
+                    // 0-XNPCCore's own, and round FX10 sends the clients no stop for it), so the name is dropped only once
+                    // nothing of ours plays
                     ScOwnClips.Stop(self, "over its time");
                     probing = ScOwnClips.Probing(self);
                 }

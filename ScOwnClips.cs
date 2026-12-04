@@ -44,12 +44,15 @@ namespace SurvivorCommunity
         private static readonly Dictionary<string, AnimationClip> clips = new Dictionary<string, AnimationClip>();
         private static readonly HashSet<string> missing = new HashSet<string>();
         private static int played, refused, noBody, noClip, relayed, stopsSent, shown, showRefused, showStopped, showUnknown;
+        /// <summary>Round FX10 (review): stops left alone - 0-XNPCCore's own clip played on her (Stop).</summary>
+        private static int stopsKept;
         /// <summary>Review fix: the bundle's file - 0 not looked for yet (this world), 1 there, 2 absent.</summary>
         private static int bundleState;
 
         public static void Reset()
         {
             played = refused = noBody = noClip = relayed = stopsSent = shown = showRefused = showStopped = showUnknown = 0;
+            stopsKept = 0;
             bundleState = 0;
             missing.Clear();
             clips.Clear();
@@ -233,7 +236,10 @@ namespace SurvivorCommunity
         }
 
         /// <summary>The authority: our clip on her (no clip id: not one of 0-XNPCCore's listed clips) ends now, on the clients
-        /// near her too.</summary>
+        /// near her too. Round FX10 (review): with one of 0-XNPCCore's own clips on her (a gesture: a clip id) nothing is
+        /// stopped and the clients get no stop either - their empty-name stop ends whatever plays on the copy, so it would cut
+        /// that gesture there only. Nothing on her: the stop still goes out (our clip may have ended early here while the
+        /// clients' copies play on).</summary>
         public static void Stop(EntityAlive npc, string why)
         {
             try
@@ -242,7 +248,9 @@ namespace SurvivorCommunity
                 AvatarController ac = Controller(npc);
                 if (ac == null) return;
                 object pb = Playback(ac, false);
-                if (IsProbing(pb) && clipId.GetValue(pb, null) == null) stopPlayback.Invoke(pb, new object[] { "sc: " + (why ?? "stop") });
+                bool probing = IsProbing(pb);
+                if (probing && clipId.GetValue(pb, null) != null) { stopsKept++; return; }
+                if (probing) stopPlayback.Invoke(pb, new object[] { "sc: " + (why ?? "stop") });
                 Relay(npc, "", 0f, false);
                 stopsSent++;
             }
@@ -336,7 +344,8 @@ namespace SurvivorCommunity
         public static string Report()
         {
             return "own clips: " + (bound ? (bindOk ? "bound" : "NOT bound") : "not bound yet") + "; " + played + " played, " + refused + " refused, " + noBody
-                   + " no SDCS body, " + noClip + " no clip, " + relayed + " sent to clients, " + stopsSent + " stops; shown here " + shown + ", "
+                   + " no SDCS body, " + noClip + " no clip, " + relayed + " sent to clients, " + stopsSent + " stops, "
+                   + stopsKept + " left to 0-XNPCCore's own clip; shown here " + shown + ", "
                    + showRefused + " not shown, " + showStopped + " stopped, " + showUnknown + " unknown name(s)"
                    + (bundleState == 2 ? "; NO BUNDLE (Resources/" + BundleFile + ")" : "")
                    + (missing.Count > 0 ? "; missing: " + string.Join(", ", missing) : "");
