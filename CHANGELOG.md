@@ -1,5 +1,21 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round GS1): the two entries below are draft wording, not yet approved by the user. -->
+- **Members gesture:** your people now move with what they say. Come home after at least 5 minutes away and the member
+  who greets you gestures by her mood: a wave (now and then a cheer when she is thriving), a nod or a short
+  acknowledgment when she is uneasy, and a slow nod, a look away or a thoughtful head shake at her lowest. Up to two more
+  residents near you who can see you wave too, one after the other, without a word (a worried one nods; one whose mood
+  is Breaking does nothing). With a torch in hand they only nod, and a member on watch nods from her post. Other
+  greetings come with a nod about half the time; an enclave's people wave when they are friendly or allied and nod when
+  they are neutral. In a talk she gestures with her opening line by her mood, nods when she agrees to an order, shakes
+  her head when she refuses one, and talks with her hands through a progress report (at most one gesture every 4
+  seconds). At home, residents standing still near you now and then stretch, look around, shift their weight, or yawn
+  at night, by their mood and at most two at a time, and a resident's chatter line comes with a talk gesture. When a
+  base attack ends with the base held, up to three residents near you cheer or bump fists (a worried one gives a hard
+  nod). Never while they are busy, and never in place of an animation they are already playing. Everyone sees them in
+  multiplayer. `MemberGestures` (section 20) turns them all off; the `Gesture...` settings beside it set each part.
+- **No salute when a talk starts:** a member no longer salutes you each time you start talking with her (0-XNPCCore
+  took the talk for a hire). Hired companions and members who start following you outside a talk still salute.
 - **A survivor's gun flashlight follows its switch:** the light on a survivor's or raider's gun no longer stays lit by day.
   With IZY Classic's attachments, the light on an NPC's gun ignored its on/off switch and kept whatever the gun's model
   started with, so a survivor could stand in broad daylight inside a big glow. Now it is lit only while it is switched on
