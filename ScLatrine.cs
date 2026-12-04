@@ -333,7 +333,7 @@ namespace SurvivorCommunity
         {
             Member m = Cleaner();
             if (m == null) return "";
-            return string.Format(Localization.Get("scUiFacLatNow"), m.Name, ScTraining.MinutesLeft(m.Train, ScTraining.DayMinutes()));
+            return string.Format(Localization.Get("scUiFacLatNow"), m.Name, ScTraining.MinutesLeft(m.Train));
         }
 
         /// <summary>
@@ -415,8 +415,7 @@ namespace SurvivorCommunity
                 Vector3i at;
                 if (!PickSpot(PottyCells(c), c.HasHome, c.Home, null, npc.position, out kind, out at)) { message = Localization.Get("scLatNoSpot"); return false; }
                 Facts f = Now();
-                int cost = CleanCost(f), dayLen = ScTraining.DayMinutes(), minutes = ScConfig.LatrineCleanMinutes;
-                World w = ScCommunity.World;
+                int cost = CleanCost(f), minutes = ScConfig.LatrineCleanMinutes;
                 // review fix: the whole job is made first and the Water taken last - a throw before it really starts takes
                 // nothing, and one after is rolled back (below). Her day and count (the training cap's) and a bag's give-back
                 // still due stay as they were.
@@ -428,8 +427,7 @@ namespace SurvivorCommunity
                     Back = prev != null ? prev.Back ?? "" : "",
                     Piece = kind,
                     At = at,
-                    Start = w != null ? w.worldTime : 0UL,
-                    Length = ScTraining.SessionTicks(minutes, dayLen),
+                    Length = ScTraining.SessionMs(minutes),         // round FT2: real time (Elapsed starts at 0)
                     Water = cost,
                 };
                 ScTraining.ClearMemory(s);
@@ -444,7 +442,7 @@ namespace SurvivorCommunity
                 jobsStarted++;
                 message = text;
                 ScLog.Out("latrine: " + m.Name + " cleans the " + f.Total + " latrine(s) at the " + SpotText(kind) + " at " + at + " for " + minutes
-                          + " real minute(s) (" + s.Length + " ticks at a " + dayLen + "-minute day); " + cost + " water spent, " + c.Get(Resource.Water) + " left"
+                          + " real minute(s) (" + s.Length + " ms of play); " + cost + " water spent, " + c.Get(Resource.Water) + " left"
                           + (player != null ? " - by " + player.EntityName : ""));
             }
             catch (Exception e)
@@ -489,8 +487,6 @@ namespace SurvivorCommunity
         /// </summary>
         internal static void TickJob(World w, Member m, ScTraining.Session s, EntityAlive npc)
         {
-            ulong wt = w.worldTime;
-            if (wt < s.Start) s.Start = wt;                          // the world's time set back: the deadline counts from now
             Community c = ScRegistry.Community;
             Facts f = Now();
             if (f.Total <= 0) { ScTraining.Finish(m, "gone: no latrines left", false, true); return; }
@@ -524,9 +520,9 @@ namespace SurvivorCommunity
             }
             // review fix: while her body is unloaded (every player far away, or gone from a server) the time runs on as if she
             // kept cleaning, so the job can finish meanwhile - only a base attack pauses it then. A dead body still in the world
-            // is no unloaded one (OnGone ends the job). Nothing counts twice over a reload or a rejoin: Done is saved (each minute
-            // and at shutdown) with the world's time, and Accrue's step starts again from the first tick after a load (LastTick
-            // is not saved: at most the second or two around the reload goes uncounted).
+            // is no unloaded one (OnGone ends the job). Nothing counts twice over a reload or a rejoin: Done and Elapsed are saved
+            // (each minute and at shutdown). Round FT2: real time - the community's clock (ScTraining.StepMs: nothing while the
+            // game is paused or none of its players is online, at most 5 s a step, nothing the first tick after a load).
             bool unloaded = npc == null && ScCommunity.FindNpc(m.Id) == null;
             bool working = unloaded ? !ScTraining.Paused(null) : npc != null && Time.time <= s.AtUntil && !ScTraining.Paused(npc);
             if (unloaded) unloadedTicks++;
@@ -535,18 +531,16 @@ namespace SurvivorCommunity
             // (Done, saved), so the first tick she works at her spot with nothing done yet is her arrival: her start line, as
             // the gym's
             if (npc != null) VoiceTick(m, npc, working, s.Done > 0);
-            int dayLen = ScTraining.DayMinutes();
-            ulong before = s.Done;
-            ScTraining.Accrue(s, wt, working, 0, ScTraining.StepCap(dayLen));
+            ulong before = s.Done, was = s.Elapsed;
+            ScTraining.Accrue(s, ScTraining.StepMs, working, 0);
             if (s.Done >= s.Length) { ScTraining.Finish(m, "done", true, true); return; }
-            if (wt > s.Start + (ulong)ScTraining.GymDeadlineFactor * s.Length)
+            if (ScTraining.PastDeadline(s))
             {
                 ScTraining.Finish(m, "time: not finished in " + ScTraining.GymDeadlineFactor + " times its length", false, true);
                 return;
             }
-            ulong minute = Math.Max(1UL, ScTraining.SessionTicks(1, dayLen));
-            // each minute cleaned: saved, and the clients' copy follows
-            if (before / minute != s.Done / minute) ScRegistry.SaveAtomic();
+            // each minute cleaned (or waited): saved, and the clients' copy follows
+            if (ScTraining.SaveDue(s, before, was)) ScRegistry.SaveAtomic();
         }
 
         /// <summary>
@@ -585,7 +579,7 @@ namespace SurvivorCommunity
             }
             else if (why.StartsWith("stopped", StringComparison.Ordinal)) jobsStopped++;
             else jobsEnded++;
-            ScLog.Out("latrine: " + m.Name + "'s cleaning ended (" + why + ") after " + s.Done + " of " + s.Length + " ticks; " + s.Water + " water spent"
+            ScLog.Out("latrine: " + m.Name + "'s cleaning ended (" + why + ") after " + s.Done + " of " + s.Length + " ms (real); " + s.Water + " water spent"
                       + (done ? " - the latrines are clean until day " + (c.LatrineCleanDay + ScConfig.LatrineDirtyDays) + ", morale now " + c.Morale : " - nothing given back, still dirty"));
             if (!tell) return;
             try
@@ -754,8 +748,8 @@ namespace SurvivorCommunity
         /// <summary>sc facility latrine's job line: who cleans, where, the time, the clips.</summary>
         public static string JobLine(Member m, ScTraining.Session s, EntityAlive npc)
         {
-            int dayLen = ScTraining.DayMinutes();
-            return "cleaning the latrines at the " + SpotText(s.Piece) + " at " + s.At + ", " + s.Done + "/" + s.Length + " ticks (" + ScTraining.MinutesLeft(s, dayLen) + " min left), "
+            return "cleaning the latrines at the " + SpotText(s.Piece) + " at " + s.At + ", " + s.Done + "/" + s.Length + " ms (" + ScTraining.MinutesLeft(s) + " min left; "
+                   + s.Elapsed / 1000UL + " of " + (ulong)ScTraining.GymDeadlineFactor * s.Length / 1000UL + " s to its deadline), "
                    + s.Water + " water spent, " + (Time.time <= s.AtUntil ? "at the spot" : "not at the spot") + (s.ClipName != null ? ", clip " + s.ClipName : "")
                    + (npc != null && ScTraining.Paused(npc) ? ", PAUSED (danger)" : "") + "; train=" + s.Encode();
         }

@@ -278,7 +278,7 @@ namespace SurvivorCommunity
                 ScLightsOut.Tick(w, player);           // round m1f (BD1): Lights out ends at dawn - the generators it switched off back on
                 ScWatchFatigue.Tick(w);                // round m1f (BD1): a guard's watch term changed (hours, dusk, dawn, rest) - moods now
                 ScActivities.Tick(player);             // the round of drinks: its real-time countdown (round wl)
-                ScRecreation.Tick(w, player);          // round LG1: recreation's boosts end by world time; the game boxes in the base's containers
+                ScRecreation.Tick(w, player);          // round LG1: recreation (round FT2: real time, as drinks); the game boxes
 #if SC_V34
                 ScBond.Tick(w, player);               // round U4: queued Bond events into the records, the blood moon survived together
                 ScHidden.Tick(w, player);             // round H1: Bond at HiddenRevealBond reveals a hidden trait at once (every 5 s)
@@ -357,9 +357,8 @@ namespace SurvivorCommunity
             ScBaseAttack.ShiftPaused(c, gap);
             ScWatch.ShiftPaused(gap);
             ScOutpostRisk.ShiftPaused(gap);
-#if SC_V34
-            ScTraining.ShiftPaused(gap);              // round AS1: the sessions' clocks
-#endif
+            // round FT2: no ScTraining.ShiftPaused any more - the sessions run on the community's real clock, which stands still
+            // while the community is not ticked (ScRealClock), so there is no gap to shift
             ScRegistry.SaveAtomic();
         }
 

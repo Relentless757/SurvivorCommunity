@@ -1,5 +1,18 @@
 # Unreleased
 
+- **Facility boosts and sessions last in real time:** game night, the pool tournament and card night now each last **60 real
+  minutes of play** (`GameNightMinutes`, `PoolMinutes`, `CardNightMinutes`, 1 to 1440), and the pool winner's mood lasts as
+  long as the tournament's boost instead of the rest of the day. Their time runs only while you play: the pause menu stops
+  it, and a community with none of its players online keeps the time it has left. The Recreation row shows the minutes left
+  (a player in multiplayer sees the same), and a save and a reload keep them. A gym session, a bow session at the range and
+  a latrine job count real minutes of play the same way, and so does the range's check for a stalled session: the pause
+  menu, a community with none of its players online or a change of the game's time no longer moves them. Each activity is
+  still once a game day, and the latrines' 3 days, the dry-out's 5 days and the watch's fatigue still count game days.
+  `GameNightHours`, `PoolHours` and `CardNightHours` are no longer read: the log names the new setting if your config still
+  has one. A game night or tournament running in an older save keeps what it had left (at your day length, at most 60
+  minutes). A bow session at the range now waits for its own length (`RangeBowSessionMinutes`), not the gym's, before it
+  counts as stalled.
+  <!-- AWAITING APPROVAL (round FT2): this entry's wording -->
 <!-- AWAITING APPROVAL (round TI1): the entry below is draft wording, not yet approved by the user. -->
 - **Traps spare your members:** no trap hurts your members anymore, nor your outposts' stand-ins. Spikes, barbed and
   razor wire, blade traps, electric fences (no shock either), dart traps and turrets leave them alone: a turret does not
@@ -169,11 +182,12 @@
   layout, where MothUI places them).
 - **Log:** the startup no longer warns "patched an unlisted method: Quest::HandleUnlockPOI".
 - **Recreation:** a new Recreation row on the Facilities tab, right below the Lounge, starts three activities, each once a
-  day and free: **game night** (+10 morale for an hour) with a Video Game Console within 2 blocks of a powered TV that is
-  switched on, both in the lounge; **the pool tournament** (+6 for 2 hours) with a pool table in the lounge and 2 residents at
-  home who aren't down, won by one of them (+5 mood for the rest of the day); and **card night** (+4 for 2 hours, from 18:00
-  to midnight) with Cards and Board Games in any container in the base and a lounge of level 1. An entertainer at home makes
-  each more. Together they give at most +15, on top of the facilities' +20 (section 4, Recreation).
+  day and free: **game night** (+10 morale for 60 real minutes) with a Video Game Console within 2 blocks of a powered TV
+  that is switched on, both in the lounge; **the pool tournament** (+6 for 60 real minutes) with a pool table in the
+  lounge and 2 residents at home who aren't down, won by one of them (+5 mood for as long); and **card night** (+4 for 60
+  real minutes, started from 18:00 to midnight) with Cards and Board Games in any container in the base and a lounge of
+  level 1. An entertainer at home makes each more. Together they give at most +15, on top of the facilities' +20 (section
+  4, Recreation).
 - **New:** the Video Game Console (workbench: 6 electrical parts, 6 polymer scrap, 1 forged iron), its own model and icon,
   set on a table beside a TV; Cards and Board Games (backpack: 8 paper, 2 wood, 2 cloth), with its own icon too; and the
   game's pool table can be crafted at a workbench (40 wood, 10 cloth, 4 forged iron, 10 nails). Consoles and pool tables
@@ -326,7 +340,7 @@
   when the last went (section 4).
 - **Facilities, the lounge and the latrines give at most +20 morale together;** what they cost you is never capped.
 - **Entertainment** now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
-- **Multiplayer: every player needs this same build.** SC's network protocol is now 20. A player on another SC build is
+- **Multiplayer: every player needs this same build.** SC's network protocol is now 21. A player on another SC build is
   told the versions differ when they join, and SC's windows stay empty for them until they update.
 - **A new member greets you in the community's mood:** a survivor who has just joined no longer greets you with a
   gloomy line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the

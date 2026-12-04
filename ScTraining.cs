@@ -67,7 +67,7 @@ namespace SurvivorCommunity
     /// Round AS1 (2026-12-02; ASSIGN_GYM_RANGE_RESEARCH.md, decisions 83-91 and the user's change of the range loop the same day):
     /// assigning residents to the Gym and the Range from the Facilities tab.
     ///  - THE SESSION is one member key, train= (Member.Train; saved, sent to clients, a tolerant parser that reads forward): a gym
-    ///    session (the piece, what she trains, its world-time clock, the time trained and the XP earned so far) or a range
+    ///    session (the piece, what she trains, its real-time clock, the time trained and the XP earned so far) or a range
     ///    assignment (the target, the rounds bought, handed out and fired, the ammo and its price, the range level, the last
     ///    string's score). Its day and count stay after it ends, for the daily cap (TrainSessionsPerDay, 0 = none).
     ///  - BUSY: while a session runs she is busy (Busy). Every order path refuses her with scTrainBusy - runs (and mining), outposts,
@@ -76,7 +76,7 @@ namespace SurvivorCommunity
     ///    bouts; ScPatients.FreeWhy: a patient's bed, a medic's rounds; the night lease; investigating an intruder). The list is
     ///    in DEVELOPER.md and the AS1 harness checks every gate.
     ///  - GYM: the member picked trains Fighting (a weight bar or bench press), Cardio (a treadmill) or both (a punching bag), on a
-    ///    free piece, for GymSessionMinutes real minutes (world time from the day length). The UAI action ScGymSession (UaiTraining.cs)
+    ///    free piece, for GymSessionMinutes real minutes. The UAI action ScGymSession (UaiTraining.cs)
     ///    walks her to a standable cell beside the piece and keeps her there facing it (warm-up and stretch clips, swings at a bag);
     ///    GymSessionXp at the gym's level accrues while she stands at it (a fight, an enemy near or a base attack pause it), paid
     ///    when the session ends - whole, or what was done on an early end - with the trainer's multiplier on both skills and
@@ -90,8 +90,8 @@ namespace SurvivorCommunity
     ///    as Shooting XP (the instructor and Gun Nut apply); each string also counts for the day's range XP. Any early end gives
     ///    the rounds never handed out back to the open bundle; the ordinary resupply skips her while credit is left.
     ///  - BOWS (round AR1, decisions 97-99): a member whose pair's ranged weapon is a bow or a crossbow (BowPractice) takes
-    ///    RangeBowBundles whole Ammo bundles (their points, Paid) for RangeBowSessionMinutes real minutes (world time from the day
-    ///    length, as the gym's: Length, Done). She starts with RangeAssignStringArrows arrows of her ammo (a plain one: it sticks and
+    ///    RangeBowBundles whole Ammo bundles (their points, Paid) for RangeBowSessionMinutes real minutes (as the gym's: Length,
+    ///    Done). She starts with RangeAssignStringArrows arrows of her ammo (a plain one: it sticks and
     ///    does not explode), fires them in strings of that many, walks to her target, collects the ones lying near it, emotes and
     ///    walks back. Before each string the session (never the stockpile: HasCredit keeps the resupply off her) hands her the
     ///    arrows lost since (Owed) or tops her up to a string's worth (BowGive), free. The clock runs while a string of hers is on
@@ -105,6 +105,11 @@ namespace SurvivorCommunity
     ///    at a time, picked on the Latrines row; the Water is spent at the start, she cleans at a porta potty (or by the claim
     ///    with only pits) for LatrineCleanMinutes real minutes, and done, the latrines' clock starts again. Busy and the ends as a
     ///    trainee's; her own busy line (BusyKeyOf); no pay, no daily count, and nothing given back on an early end.
+    ///  - THE CLOCK (round FT2, 2026-12-04, the user's rule: a facility action lasts in real time): a session's times (Length,
+    ///    Done, Elapsed) are real milliseconds of play on the community's real clock (ScRealClock, Tick's StepMs: nothing while
+    ///    the game is paused, nothing while none of the community's players is online - its tick does not run - and at most 5 s
+    ///    a step). They were world ticks from the day length before (AS1-LT1), so a sleep, a time set or a slower day changed
+    ///    them; an older save's train= is converted once when it is read (ParseInto, TicksToMs).
     /// Server: everything but the reads; clients show train= from their copy. Main thread.
     /// </summary>
     public static class ScTraining
@@ -126,13 +131,19 @@ namespace SurvivorCommunity
         public const float ClipEverySeconds = 60f;
         /// <summary>At a bag: a swing each SwingSeconds, with nobody else within SwingClearMeters of the bag.</summary>
         public const float SwingSeconds = 1.5f, SwingClearMeters = 2.5f;
-        /// <summary>One tick accrues at most this many real seconds (a world time jump: a sleep, a time set) .</summary>
-        public const float StepSeconds = 5f;
+        /// <summary>Round FT2: a minute in the sessions' unit (real milliseconds).</summary>
+        public const ulong MinuteMs = 60000UL;
         /// <summary>The task's mark that she stands at her piece lasts this long (the 1 Hz tick reads it).</summary>
         public const float AtPieceSeconds = 2.5f;
-        /// <summary>A gym session not finished in this many times its length ends (paid for what was done).</summary>
+        /// <summary>
+        /// A gym session not finished in this many times its length ends (paid for what was done). Round FT2: real time (Elapsed).
+        /// </summary>
         public const int GymDeadlineFactor = 2;
-        /// <summary>A range assignment that fires no string in this many gym-session lengths ends (paid, refunded).</summary>
+        /// <summary>
+        /// A range assignment that fires no string in this many session lengths ends (paid, refunded): a firearm one's are
+        /// GymSessionMinutes (it has no length of its own), a bow one's RangeBowSessionMinutes (round FT2: it read
+        /// GymSessionMinutes before). Round FT2: real time since her last string (Elapsed).
+        /// </summary>
         public const int RangeStallFactor = 2;
         /// <summary>The wait before the next string after one ended (a string done: NextStringSeconds; anything else: RetrySeconds).</summary>
         public const float NextStringSeconds = 1f, RetrySeconds = 10f;
@@ -171,18 +182,27 @@ namespace SurvivorCommunity
             public Vector3i At;
             /// <summary>Gym: TrainFighting, TrainCardio or TrainBoth.</summary>
             public int Trains;
-            /// <summary>Gym: the world tick it started, its length and the ticks trained; Work: XP x ticks trained (XP = Work / Length).</summary>
-            public ulong Start, Length, Done;
+            /// <summary>
+            /// Round FT2: real milliseconds of play (the community's clock; world ticks before). Gym and latrine: its length and
+            /// the time worked; Elapsed, the time since it started (its deadline's clock: GymDeadlineFactor x Length); Work: XP x
+            /// ms trained (XP = Work / Length). Range: Elapsed is the time since her last string (the stall's clock); a bow
+            /// session's Length and Done as the gym's.
+            /// </summary>
+            public ulong Elapsed, Length, Done;
             public long Work;
             /// <summary>Range: rounds bought, handed out and fired; the ammo; its price (thousandths of a point); the range level paid at.</summary>
             public int Rounds, Handed, Fired, Level;
             public string Ammo = "";
             public long Each;
-            /// <summary>Range: the last string's hits and rounds (LastShots 0: none yet), the strings fired; Start: the last string's world tick.</summary>
+            /// <summary>
+            /// Range: the last string's hits and rounds (LastShots 0: none yet), the strings fired (Elapsed: the time since the
+            /// last).
+            /// </summary>
             public int LastHits, LastShots, Strings;
             /// <summary>
-            /// Round AR1: the range session's weapon kind (FirearmId, BowId). A bow session: Length and Done are its clock (world ticks),
-            /// Paid the bundle's points, Owed the arrows lost since the last hand-out; Rounds 0, Handed and Fired count arrows.
+            /// Round AR1: the range session's weapon kind (FirearmId, BowId). A bow session: Length and Done are its clock (real
+            /// ms), Paid the bundle's points, Owed the arrows lost since the last hand-out; Rounds 0, Handed and Fired count
+            /// arrows.
             /// </summary>
             public string Weapon = FirearmId;
             public long Paid;
@@ -209,7 +229,8 @@ namespace SurvivorCommunity
             public bool IsBow { get { return Kind == KindRange && Weapon == BowId; } }
 
             // ---- memory only ----
-            public ulong LastTick;
+            /// <summary>Round FT2: read from an older save's train= in world ticks (ParseInto logs the conversion once).</summary>
+            public bool FromTicks;
             public float AtUntil = -1f, RetryAt, NextClip, NextSwing = -1f;
             public int ClipTurn;
             public bool StandKnown, Arrived;
@@ -237,7 +258,10 @@ namespace SurvivorCommunity
             public List<Vector3i> RouteLeftOut, VisitLeftOut;
             /// <summary>Round AR1: a bow session's next danger top-up is due then (-1: any time; not saved).</summary>
             public float DangerNext = -1f;
-            /// <summary>Round AR1 review: a bow session's ticks of the string on now - booked at its end by the arrows it fired (BowStringTime; not saved).</summary>
+            /// <summary>
+            /// Round AR1 review: a bow session's time of the string on now (round FT2: real ms) - booked at its end by the arrows
+            /// it fired (BowStringTime; not saved).
+            /// </summary>
             public ulong Pending;
             public ItemValue WearItem;
             public float WearMark;
@@ -256,25 +280,29 @@ namespace SurvivorCommunity
                 switch (Kind)
                 {
                     case KindGym:
+                        // round FT2: the three times in real ms ("...ms"); an FT1 build cannot read them and keeps
+                        // the day and count
                         sb.Append("gym:").Append(I(Day)).Append(':').Append(I(Count)).Append(':').Append(Piece).Append(':').Append(I(Trains)).Append(':').Append(V(At))
-                          .Append(':').Append(U(Start)).Append(':').Append(U(Length)).Append(':').Append(U(Done)).Append(':').Append(L(Work));
+                          .Append(':').Append(Ms(Elapsed)).Append(':').Append(Ms(Length)).Append(':').Append(Ms(Done)).Append(':').Append(L(Work));
                         if (Back.Length > 0) sb.Append(':').Append(Back);          // round PB1 part 2: field 10
                         break;
                     case KindRange:
                         sb.Append("range:").Append(I(Day)).Append(':').Append(I(Count)).Append(':').Append(V(At)).Append(':').Append(I(Rounds)).Append(':').Append(I(Handed))
                           .Append(':').Append(I(Fired)).Append(':').Append(Ammo).Append(':').Append(L(Each)).Append(':').Append(I(Level)).Append(':').Append(I(LastHits))
-                          .Append(':').Append(I(LastShots)).Append(':').Append(I(Strings)).Append(':').Append(U(Start));
+                          // round FT2: real ms
+                          .Append(':').Append(I(LastShots)).Append(':').Append(I(Strings)).Append(':').Append(Ms(Elapsed));
                         // round AR1: a bow session's kind and clock after AS1's 14 fields (Rounds 0 there, so an AS1 build keeps the day
                         // and count only); a firearm session is written exactly as AS1 wrote it
                         if (Weapon == BowId)
-                            sb.Append(':').Append(BowId).Append(':').Append(U(Length)).Append(':').Append(U(Done)).Append(':').Append(L(Paid)).Append(':').Append(I(Owed))
+                            sb.Append(':').Append(BowId).Append(':').Append(Ms(Length)).Append(':').Append(Ms(Done)).Append(':').Append(L(Paid)).Append(':').Append(I(Owed))
                               .Append(':').Append(I(Spent)).Append(':').Append(I(Taken));      // round AR1 review: after owed, so the first AR1 build reads it
                         break;
                     case KindLatrine:
                         // round LT1: kind 3 - an older build reads "latrine" as a kind it does not know and keeps the day and
                         // count only
-                        sb.Append("latrine:").Append(I(Day)).Append(':').Append(I(Count)).Append(':').Append(Piece).Append(':').Append(V(At)).Append(':').Append(U(Start))
-                          .Append(':').Append(U(Length)).Append(':').Append(U(Done)).Append(':').Append(I(Water));
+                        sb.Append("latrine:").Append(I(Day)).Append(':').Append(I(Count)).Append(':').Append(Piece).Append(':').Append(V(At)).Append(':').Append(Ms(Elapsed))
+                          // round FT2: real ms
+                          .Append(':').Append(Ms(Length)).Append(':').Append(Ms(Done)).Append(':').Append(I(Water));
                         if (Back.Length > 0) sb.Append(':').Append(Back);          // a bag's give-back still due: field 9
                         break;
                     default:
@@ -291,8 +319,12 @@ namespace SurvivorCommunity
         /// and count (no session); fields after the ones it knows are ignored (a later build's). Null for nothing usable. Round AR1: a
         /// range session's field 14 is its weapon kind (AS1's 14 fields: a firearm session; "bow": a bow session, its clock after it).
         /// Round AR1 review: a bow session's Spent and Taken follow its Owed (fields 19 and 20; none: 0).
+        /// Round FT2: the time fields are real ms with "ms" after them; an older save's (world ticks, no suffix) are turned into
+        /// real ms at dayMinutes real minutes a game day (TicksToMs; Work by the same factor, so the XP stays) and FromTicks is
+        /// set. Their start (a world tick) cannot be turned into time on the new clock: a gym or latrine session's deadline clock
+        /// (Elapsed) starts from the time worked (Done), a range session's stall clock from 0.
         /// </summary>
-        public static Session Parse(string val)
+        public static Session Parse(string val, int dayMinutes)
         {
             if (string.IsNullOrEmpty(val)) return null;
             string[] f = val.Split(':');
@@ -307,18 +339,21 @@ namespace SurvivorCommunity
                 {
                     int trains;
                     Vector3i at;
-                    ulong start, length, done;
+                    ulong elapsed, length, done;
                     long work;
+                    bool ticks = false;
                     if (f[3].Length == 0 || !TryI(f[4], out trains) || trains < TrainFighting || trains > TrainBoth || !TryV(f[5], out at)
-                        || !TryU(f[6], out start) || !TryU(f[7], out length) || length == 0 || !TryU(f[8], out done) || !TryL(f[9], out work)) return s;
+                        || !TryMs(f[6], dayMinutes, out elapsed, ref ticks) || !TryMs(f[7], dayMinutes, out length, ref ticks) || length == 0
+                        || !TryMs(f[8], dayMinutes, out done, ref ticks) || !TryL(f[9], out work)) return s;
                     s.Kind = KindGym;
                     s.Piece = f[3];
                     s.Trains = trains;
                     s.At = at;
-                    s.Start = start;
                     s.Length = length;
                     s.Done = Math.Min(done, length);
-                    s.Work = Math.Max(0L, work);
+                    s.Work = ticks ? WorkToMs(work, dayMinutes) : Math.Max(0L, work);
+                    s.Elapsed = ticks ? s.Done : elapsed;
+                    s.FromTicks = ticks;
                     if (f.Length > 10) s.Back = f[10].Trim();         // round PB1 part 2: what goes back after a bag session
                     return s;
                 }
@@ -326,17 +361,20 @@ namespace SurvivorCommunity
                 if (f[0] == "latrine" && f.Length >= 9)
                 {
                     // round LT1: latrine:day:count:piece:x,y,z:start:length:done:water[:back]
+                    // (round FT2: elapsed, not start; real ms)
                     Vector3i at;
-                    ulong start, length, done;
+                    ulong elapsed, length, done;
                     int water;
-                    if (f[3].Length == 0 || !TryV(f[4], out at) || !TryU(f[5], out start) || !TryU(f[6], out length) || length == 0 || !TryU(f[7], out done)
-                        || !TryI(f[8], out water)) return s;
+                    bool ticks = false;
+                    if (f[3].Length == 0 || !TryV(f[4], out at) || !TryMs(f[5], dayMinutes, out elapsed, ref ticks) || !TryMs(f[6], dayMinutes, out length, ref ticks)
+                        || length == 0 || !TryMs(f[7], dayMinutes, out done, ref ticks) || !TryI(f[8], out water)) return s;
                     s.Kind = KindLatrine;
                     s.Piece = f[3];
                     s.At = at;
-                    s.Start = start;
                     s.Length = length;
                     s.Done = Math.Min(done, length);
+                    s.Elapsed = ticks ? s.Done : elapsed;
+                    s.FromTicks = ticks;
                     s.Water = Math.Max(0, water);
                     if (f.Length > 9) s.Back = f[9].Trim();
                     s.Resumed = true;                       // review: read from the save, so mid-job (the voice hooks)
@@ -353,10 +391,12 @@ namespace SurvivorCommunity
                     Vector3i at;
                     long each, paid = 0;
                     ulong since, length = 0, done = 0;
+                    bool ticks = false;
                     if (!TryV(f[3], out at) || !TryI(f[4], out rounds) || (bow ? rounds < 0 : rounds <= 0) || !TryI(f[5], out handed) || !TryI(f[6], out fired) || f[7].Length == 0
                         || !TryL(f[8], out each) || (bow ? each < 0 : each <= 0) || !TryI(f[9], out level) || !TryI(f[10], out hits) || !TryI(f[11], out shots) || !TryI(f[12], out strings)
-                        || !TryU(f[13], out since)) return s;
-                    if (bow && (f.Length < 18 || !TryU(f[15], out length) || length == 0 || !TryU(f[16], out done) || !TryL(f[17], out paid) || paid < 0
+                        || !TryMs(f[13], dayMinutes, out since, ref ticks)) return s;
+                    if (bow && (f.Length < 18 || !TryMs(f[15], dayMinutes, out length, ref ticks) || length == 0 || !TryMs(f[16], dayMinutes, out done, ref ticks)
+                                || !TryL(f[17], out paid) || paid < 0
                                 || (f.Length > 18 && !TryI(f[18], out owed)) || (f.Length > 19 && !TryI(f[19], out spent)) || (f.Length > 20 && !TryI(f[20], out taken)))) return s;
                     s.Kind = KindRange;
                     s.Weapon = bow ? BowId : FirearmId;
@@ -379,7 +419,9 @@ namespace SurvivorCommunity
                     s.LastShots = Math.Max(0, shots);
                     s.LastHits = Math.Max(0, Math.Min(hits, s.LastShots));
                     s.Strings = Math.Max(0, strings);
-                    s.Start = since;
+                    // round FT2: an older save's last string was a world tick - its stall clock starts again
+                    s.Elapsed = ticks ? 0UL : since;
+                    s.FromTicks = ticks;
                     return s;
                 }
             }
@@ -391,11 +433,29 @@ namespace SurvivorCommunity
         }
 
         private static string I(int v) { return v.ToString(CultureInfo.InvariantCulture); }
-        private static string U(ulong v) { return v.ToString(CultureInfo.InvariantCulture); }
+        /// <summary>Round FT2: a time field of train= - real milliseconds with "ms" after them.</summary>
+        private static string Ms(ulong v) { return v.ToString(CultureInfo.InvariantCulture) + "ms"; }
         private static string L(long v) { return v.ToString(CultureInfo.InvariantCulture); }
         private static string V(Vector3i v) { return I(v.x) + "," + I(v.y) + "," + I(v.z); }
         private static bool TryI(string s, out int v) { return int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v); }
         private static bool TryU(string s, out ulong v) { return ulong.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v); }
+
+        /// <summary>
+        /// Round FT2, pure: a time field of train= - "123456ms" (real ms), or an older save's world ticks (a bare number) turned
+        /// into real ms at this day length (TicksToMs; ticks is set). False when it cannot be read.
+        /// </summary>
+        private static bool TryMs(string s, int dayMinutes, out ulong ms, ref bool ticks)
+        {
+            ms = 0UL;
+            if (s == null) return false;
+            s = s.Trim();
+            if (s.EndsWith("ms", StringComparison.Ordinal)) return TryU(s.Substring(0, s.Length - 2), out ms);
+            ulong t;
+            if (!TryU(s, out t)) return false;
+            ticks = true;
+            ms = TicksToMs(t, dayMinutes);
+            return true;
+        }
         private static bool TryL(string s, out long v) { return long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v); }
         private static bool TryV(string s, out Vector3i v)
         {
@@ -407,11 +467,26 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>ScRegistry.ParseMember: train= onto her record (a value it cannot use leaves her untrained).</summary>
+        /// <summary>
+        /// ScRegistry.ParseMember: train= onto her record (a value it cannot use leaves her untrained). Round FT2: an older save's
+        /// session in world ticks is turned into real time at the world's day length (DayMinutes), logged once.
+        /// </summary>
         public static void ParseInto(Member m, string val)
         {
             if (m == null) return;
-            m.Train = Parse(val);
+            int day = DayMinutes();
+            m.Train = Parse(val, day);
+            Session s = m.Train;
+            if (s == null || !s.FromTicks) return;
+            ScLog.Out("training: " + m.Name + "'s " + KindWord(s) + " from an older save was in world ticks - now real time at a " + day + "-minute day: "
+                      + s.Done / 1000UL + " of " + s.Length / 1000UL + " real second(s) done, " + s.Elapsed / 1000UL + " s on its "
+                      + (s.Kind == KindRange ? "stall clock" : "deadline clock") + " (train=" + val + ")");
+        }
+
+        /// <summary>Round FT2: a session's kind for the log.</summary>
+        private static string KindWord(Session s)
+        {
+            return s.Kind == KindGym ? "gym session" : s.Kind == KindLatrine ? "latrine job" : s.IsBow ? "bow session" : "range assignment";
         }
 
         /// <summary>ScRegistry.WriteMemberFields: her train= value, or null when there is nothing worth keeping (no session, no count).</summary>
@@ -447,6 +522,7 @@ namespace SurvivorCommunity
             pointsCharged = 0;
             endWhys.Clear();
             ScActivityVoice.Reset();                 // round vo13: the activity lines
+            clocks.Reset();                          // round FT2: every community's real clock starts again
         }
 
         /// <summary>She has a session (gym or range) - busy to every order.</summary>
@@ -598,36 +674,67 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ pure rules ----
 
-        /// <summary>Pure: world ticks of so many real minutes at this day length (DayNightLength, real minutes a game day), at least 1.</summary>
-        public static ulong SessionTicks(int minutes, int dayMinutes)
-        {
-            double t = Math.Max(1, minutes) * 24000.0 / Math.Max(1, dayMinutes);
-            return (ulong)Math.Max(1.0, Math.Round(t));
-        }
+        /// <summary>Round FT2, pure: a session of so many real minutes in real ms (at least a minute).</summary>
+        public static ulong SessionMs(int minutes) { return (ulong)Math.Max(1, minutes) * MinuteMs; }
 
-        /// <summary>Pure: the most world ticks one tick may accrue (StepSeconds of real time), at least 1.</summary>
-        public static ulong StepCap(int dayMinutes)
+        /// <summary>
+        /// Round FT2, pure: an older save's world ticks in real ms at this day length (dayMinutes real minutes a game day of 24000
+        /// ticks: dayMinutes x 2.5 ms a tick) - the rule the session lengths were made by (minutes x 24000 / dayMinutes ticks).
+        /// </summary>
+        public static ulong TicksToMs(ulong ticks, int dayMinutes)
         {
-            return (ulong)Math.Max(1.0, Math.Ceiling(StepSeconds / 60.0 * 24000.0 / Math.Max(1, dayMinutes)));
+            return (ulong)Math.Round(ticks * (double)Math.Max(1, dayMinutes) * 2.5);
         }
 
         /// <summary>
-        /// Pure: one tick of a gym session at world tick now - the ticks since the last tick (at most cap; none the first time or when
-        /// the clock went back) go to Done and xpAtLevel x them to Work, while she works (at her piece, not paused), never past Length.
-        /// The ticks applied.
+        /// Round FT2, pure: an older save's Work (XP x ticks) by the same factor, so Work / Length (the XP) stays.
         /// </summary>
-        public static ulong Accrue(Session s, ulong now, bool working, int xpAtLevel, ulong cap)
+        public static long WorkToMs(long work, int dayMinutes)
         {
-            if (s == null) return 0;
-            if (s.LastTick == 0 || now < s.LastTick) { s.LastTick = now; return 0; }
-            ulong dt = now - s.LastTick;
-            s.LastTick = now;
-            if (dt > cap) dt = cap;
-            if (!working || dt == 0 || s.Done >= s.Length) return 0;
-            if (s.Done + dt > s.Length) dt = s.Length - s.Done;
+            return (long)Math.Round(Math.Max(0L, work) * (double)Math.Max(1, dayMinutes) * 2.5);
+        }
+
+        /// <summary>Round FT2, pure: real seconds of a clock step (ScRealClock.Step: 0 to 5) in ms.</summary>
+        public static ulong StepToMs(float seconds) { return seconds > 0f ? (ulong)Math.Round(seconds * 1000.0) : 0UL; }
+
+        /// <summary>
+        /// Pure: one tick of a session's clocks. Round FT2: stepMs real ms of play (the community's clock, StepMs: 0 while the
+        /// game is paused, at most 5 s) - all of it to Elapsed (the deadline's or the stall's clock), and while she works (at her
+        /// piece and not paused; a latrine job's own rule) to Done, never past Length, with xpAtLevel x it to Work. The ms applied
+        /// to Done.
+        /// </summary>
+        public static ulong Accrue(Session s, ulong stepMs, bool working, int xpAtLevel)
+        {
+            if (s == null || stepMs == 0) return 0;
+            s.Elapsed += stepMs;
+            if (!working || s.Done >= s.Length) return 0;
+            ulong dt = Math.Min(stepMs, s.Length - s.Done);
             s.Done += dt;
             s.Work += Math.Max(0, xpAtLevel) * (long)dt;
             return dt;
+        }
+
+        /// <summary>
+        /// Round FT2, pure: a gym session or a latrine job past its deadline - Elapsed over GymDeadlineFactor x Length.
+        /// </summary>
+        public static bool PastDeadline(Session s) { return s != null && s.Length > 0 && s.Elapsed > (ulong)GymDeadlineFactor * s.Length; }
+
+        /// <summary>
+        /// Round FT2, pure: a range session with no string fired for RangeStallFactor x sessionMs (Elapsed: since her last
+        /// string).
+        /// </summary>
+        public static bool Stalled(Session s, ulong sessionMs) { return s != null && s.Elapsed > (ulong)RangeStallFactor * sessionMs; }
+
+        /// <summary>
+        /// Round FT2, pure: does a tick that moved her clocks from (doneBefore, elapsedBefore) save? Once a minute: of the time
+        /// worked while it grows (the clients' minutes left follow), else of Elapsed (a reload keeps the deadline's clock). The
+        /// gym and the latrine use it; a range or bow session saves when a string ends and at shutdown (FT2 review).
+        /// </summary>
+        public static bool SaveDue(Session s, ulong doneBefore, ulong elapsedBefore)
+        {
+            if (s == null) return false;
+            if (s.Done != doneBefore) return doneBefore / MinuteMs != s.Done / MinuteMs;
+            return elapsedBefore / MinuteMs != s.Elapsed / MinuteMs;
         }
 
         /// <summary>Pure: the XP a gym session earned so far (Work / Length).</summary>
@@ -903,20 +1010,23 @@ namespace SurvivorCommunity
             return o;
         }
 
-        /// <summary>Pure: the minutes left of a gym session (rounded up) at this day length.</summary>
-        public static int MinutesLeft(Session s, int dayMinutes)
+        /// <summary>Pure: the real minutes left of a session (rounded up). Round FT2: real ms, no day length.</summary>
+        public static int MinutesLeft(Session s)
         {
             if (s == null || s.Length == 0 || s.Done >= s.Length) return 0;
-            double perMinute = 24000.0 / Math.Max(1, dayMinutes);
-            return (int)Math.Ceiling((s.Length - s.Done) / perMinute);
+            return (int)((s.Length - s.Done + MinuteMs - 1) / MinuteMs);
         }
 
-        /// <summary>The game's day length in real minutes (DayNightLength; 60 when it cannot be read).</summary>
+        /// <summary>
+        /// The game's day length in real minutes (60 when it cannot be read). Round FT2: GameStats' DayNightLength - the world's,
+        /// which 3.4's sandbox options set (SandboxOptionManager) before the registry loads; GamePrefs' can differ. Only the
+        /// older-save conversions read it now (ParseInto, ScRecreation's old boosts).
+        /// </summary>
         public static int DayMinutes()
         {
             try
             {
-                int d = GamePrefs.GetInt(EnumGamePrefs.DayNightLength);
+                int d = GameStats.GetInt(EnumGameStats.DayNightLength);
                 return d > 0 ? d : 60;
             }
             catch (Exception)
@@ -1480,8 +1590,7 @@ namespace SurvivorCommunity
                 if (!CanLearn(m, trains)) { message = string.Format(Localization.Get("scTrainMaxed"), m.Name); return false; }
                 List<FacPiece> free = FreePieces(ScRegistry.Community, trains, m.Id, npc.position);
                 if (free.Count == 0) { message = string.Format(Localization.Get("scTrainNoPieceFor"), m.Name); return false; }
-                World w = ScCommunity.World;
-                int day = ScCommunity.Today, dayLen = DayMinutes();
+                int day = ScCommunity.Today;
                 Session s = m.Train ?? new Session();
                 if (s.Day != day) { s.Day = day; s.Count = 0; }
                 FacPiece piece = free[0];
@@ -1489,8 +1598,8 @@ namespace SurvivorCommunity
                 s.Piece = ScFacilityKinds.Kind(piece.Kind) != null ? ScFacilityKinds.Kind(piece.Kind).Id : "";
                 s.At = piece.Pos;
                 s.Trains = trains;
-                s.Start = w != null ? w.worldTime : 0UL;
-                s.Length = SessionTicks(ScConfig.GymSessionMinutes, dayLen);
+                s.Elapsed = 0;
+                s.Length = SessionMs(ScConfig.GymSessionMinutes);     // round FT2: real time
                 s.Done = 0;
                 s.Work = 0;
                 ClearMemory(s);
@@ -1501,7 +1610,7 @@ namespace SurvivorCommunity
                 ScRegistry.SaveAtomic();
                 message = string.Format(Localization.Get("scTrainGymStarted"), m.Name, TrainsText(trains), ScConfig.GymSessionMinutes);
                 ScLog.Out("training: " + m.Name + " trains " + TrainsText(trains) + " at the gym on the " + s.Piece + " at " + s.At + " for " + ScConfig.GymSessionMinutes
-                          + " real minutes (" + s.Length + " ticks at a " + dayLen + "-minute day; " + ScGym.XpAt(ScGym.Level(), ScConfig.GymSessionXp) + " XP at level " + ScGym.Level()
+                          + " real minutes (" + s.Length + " ms of play; " + ScGym.XpAt(ScGym.Level(), ScConfig.GymSessionXp) + " XP at level " + ScGym.Level()
                           + ")" + (player != null ? " - by " + player.EntityName : ""));
                 return true;
             }
@@ -1551,7 +1660,6 @@ namespace SurvivorCommunity
                 c.Add(Resource.Ammo, -bundles);
                 c.AmmoOpened += bundles;
                 c.AmmoOpenPoints += (int)Math.Min(int.MaxValue, left);
-                World w = ScCommunity.World;
                 int day = ScCommunity.Today;
                 Session s = m.Train ?? new Session();
                 if (s.Day != day) { s.Day = day; s.Count = 0; }
@@ -1568,7 +1676,7 @@ namespace SurvivorCommunity
                 s.Each = each;
                 s.Level = Math.Max(1, ScRange.Level());
                 s.LastHits = s.LastShots = s.Strings = 0;
-                s.Start = w != null ? w.worldTime : 0UL;
+                s.Elapsed = 0;                                         // round FT2: the stall's clock, real time
                 ClearMemory(s);
                 s.Count++;
                 m.Train = s;
@@ -1610,8 +1718,7 @@ namespace SurvivorCommunity
             long points = (long)bundles * Math.Max(1, ScConfig.PointsPerBundle[(int)Resource.Ammo]);
             c.Add(Resource.Ammo, -bundles);
             c.AmmoOpened += bundles;
-            World w = ScCommunity.World;
-            int day = ScCommunity.Today, dayLen = DayMinutes();
+            int day = ScCommunity.Today;
             Session s = m.Train ?? new Session();
             if (s.Day != day) { s.Day = day; s.Count = 0; }
             s.Kind = KindRange;
@@ -1624,8 +1731,8 @@ namespace SurvivorCommunity
             s.Each = ScAmmo.MilliPerRound(ammo.ItemClass);
             s.Level = Math.Max(1, ScRange.Level());
             s.LastHits = s.LastShots = s.Strings = 0;
-            s.Start = w != null ? w.worldTime : 0UL;
-            s.Length = SessionTicks(ScConfig.RangeBowSessionMinutes, dayLen);
+            s.Elapsed = 0;
+            s.Length = SessionMs(ScConfig.RangeBowSessionMinutes);     // round FT2: real time
             s.Done = 0;
             s.Work = 0;
             s.Paid = points;
@@ -1640,7 +1747,7 @@ namespace SurvivorCommunity
             ScRegistry.SaveAtomic();
             message = string.Format(Localization.Get("scTrainBowStarted"), m.Name, gun.GetLocalizedItemName(), ScConfig.RangeBowSessionMinutes, bundles);
             ScLog.Out("training: " + m.Name + " takes " + bundles + " Ammo bundle(s) (" + points + " point(s)) to the range with a " + gun.GetItemName() + " for " + ScConfig.RangeBowSessionMinutes
-                      + " real minutes (" + s.Length + " ticks at a " + dayLen + "-minute day): strings of " + Math.Max(1, ScConfig.RangeAssignStringArrows) + " " + s.Ammo + ", target " + s.Atn()
+                      + " real minutes (" + s.Length + " ms of play): strings of " + Math.Max(1, ScConfig.RangeAssignStringArrows) + " " + s.Ammo + ", target " + s.Atn()
                       + ", range level " + s.Level + (player != null ? " - by " + player.EntityName : ""));
             return true;
         }
@@ -1711,7 +1818,7 @@ namespace SurvivorCommunity
                         shownC = c > 0 ? ScGym.Shown(c, mult) : 0;
                         paid = ScGym.XpText(shownF, shownC);
                     }
-                    ScLog.Out("training: " + m.Name + "'s gym session ended (" + why + ") after " + s.Done + " of " + s.Length + " ticks: " + xp.ToString("0.##", CultureInfo.InvariantCulture)
+                    ScLog.Out("training: " + m.Name + "'s gym session ended (" + why + ") after " + s.Done + " of " + s.Length + " ms (real): " + xp.ToString("0.##", CultureInfo.InvariantCulture)
                               + " XP earned" + (pay && whole > 0 ? " - paid +" + f + " Fighting +" + c + " Cardio before multipliers" : pay ? " - nothing to pay" : " - not paid"));
                 }
                 else if (s.IsBow) paid = FinishBow(m, s, why, pay, out shownS);   // round AR1: XP and the refund by the time trained
@@ -1872,7 +1979,7 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("train-finish-bow-refund", e);
             }
-            ScLog.Out("training: " + m.Name + "'s bow session ended (" + why + ") after " + s.Done + " of " + s.Length + " ticks: " + s.Fired + " arrow(s) fired in " + s.Strings + " string(s), "
+            ScLog.Out("training: " + m.Name + "'s bow session ended (" + why + ") after " + s.Done + " of " + s.Length + " ms (real): " + s.Fired + " arrow(s) fired in " + s.Strings + " string(s), "
                       + s.Handed + " handed out, " + s.Spent + " lost, " + s.Taken + " picked up by a player, " + outNow + " out: " + took + " taken back, " + notBack + " not back, "
                       + gone + " left lying despawned"
                       + (refund > 0 ? ", " + back + " point(s) of " + s.Paid + " back (" + refund + " unused less " + (refund - back) + " for the arrows not back; " + wholeBack
@@ -1917,7 +2024,6 @@ namespace SurvivorCommunity
 
         internal static void ClearMemory(Session s)
         {
-            s.LastTick = 0;
             s.AtUntil = -1f;
             s.RetryAt = 0f;
             s.NextClip = 0f;
@@ -1960,11 +2066,24 @@ namespace SurvivorCommunity
             return null;
         }
 
+        /// <summary>
+        /// Round FT2: each community's real clock for its sessions (ScRealClock: Time.unscaledTime, nothing while the game is
+        /// paused, at most 5 s a step; a community with nobody online is not ticked, so its sessions wait) - one per community.
+        /// </summary>
+        private static readonly ScHomeState<ScRealClock> clocks = new ScHomeState<ScRealClock>();
+
+        /// <summary>
+        /// Round FT2: this tick's real ms of play for the community in scope (Tick sets it first; ScLatrine.TickJob reads it).
+        /// </summary>
+        internal static ulong StepMs { get; private set; }
+
         public static void Tick(World w)
         {
             if (w == null || !ScCommunity.IsHost || !ScRegistry.Loaded) return;
             try
             {
+                // round FT2: every tick, so a step is never stale
+                StepMs = StepToMs(clocks.Current.Step(Time.unscaledTime, ScRealClock.GamePaused()));
                 ScActivityVoice.TickEnded();         // round vo13: the end lines of sessions that ended, said or dropped
                 List<Member> busy = null;
                 foreach (Member m in ScRegistry.Members.Values) if (Busy(m)) (busy ?? (busy = new List<Member>())).Add(m);
@@ -1997,8 +2116,6 @@ namespace SurvivorCommunity
 
         private static void TickGym(World w, Member m, Session s, EntityAlive npc)
         {
-            ulong wt = w.worldTime;
-            if (wt < s.Start) s.Start = wt;                          // the world's time set back: the deadline counts from now
             int lv = ScGym.Level();
             if (lv <= 0) { Finish(m, "gone: the gym no longer works", true, true); return; }
             bool stands = false;
@@ -2007,14 +2124,13 @@ namespace SurvivorCommunity
             if (s.NoReach) { Finish(m, "reach: no spot beside her piece she can get to", true, true); return; }     // round AS1 review
             if (!CanLearn(m, s.Trains)) { Finish(m, "maxed", true, true); return; }
             bool working = npc != null && Time.time <= s.AtUntil && !Paused(npc);
-            int dayLen = DayMinutes();
-            ulong before = s.Done;
+            ulong before = s.Done, was = s.Elapsed;
             ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Gym, working, before > 0);    // round vo13: her start and during lines
-            Accrue(s, wt, working, ScGym.XpAt(lv, ScConfig.GymSessionXp), StepCap(dayLen));
+            Accrue(s, StepMs, working, ScGym.XpAt(lv, ScConfig.GymSessionXp));          // round FT2: real time
             if (s.Done >= s.Length) { Finish(m, "done", true, true); return; }
-            if (wt > s.Start + (ulong)GymDeadlineFactor * s.Length) { Finish(m, "time: not finished in " + GymDeadlineFactor + " times its length", true, true); return; }
-            ulong minute = Math.Max(1UL, SessionTicks(1, dayLen));
-            if (before / minute != s.Done / minute) ScRegistry.SaveAtomic();    // each minute trained: saved, and the clients' copy follows
+            if (PastDeadline(s)) { Finish(m, "time: not finished in " + GymDeadlineFactor + " times its length", true, true); return; }
+            // each minute trained (or waited): saved, and the clients' copy follows
+            if (SaveDue(s, before, was)) ScRegistry.SaveAtomic();
         }
 
         private static void TickRange(World w, Member m, Session s, EntityAlive npc, float now)
@@ -2022,14 +2138,15 @@ namespace SurvivorCommunity
             if (s.IsBow) { TickBow(w, m, s, npc, now); return; }      // round AR1: a bow or crossbow session runs on its clock
             ScRangePractice.Bout live = npc != null ? ScRangePractice.BoutOf(npc.entityId) : null;
             RangeVoice(m, s, npc, live);                             // round vo13
+            // round FT2: the stall's clock (Elapsed), real time - during a string too, as world time ran. FT2 review: not saved
+            // on its own (a string's end saves; a crash loses at most the stall clock since then, which is harmless)
+            Accrue(s, StepMs, false, 0);
             if (live != null && live.Assigned) return;               // a string is on (its end comes back through OnStringEnd)
             if (live != null) ScRangePractice.EndFor(npc.entityId, "assigned to the range");
             if (s.Fired >= s.Rounds) { Finish(m, "done", true, true); return; }
             if (!ScConfig.RangePractice || ScRange.Level() <= 0) { Finish(m, "gone: the range no longer works", true, true); return; }
             if (m.Skill(Skill.Shooting).Level >= Member.MaxStars) { Finish(m, "maxed", true, true); return; }
-            ulong wt = w.worldTime;
-            if (wt < s.Start) s.Start = wt;
-            if (wt > s.Start + (ulong)RangeStallFactor * SessionTicks(ScConfig.GymSessionMinutes, DayMinutes())) { Finish(m, "time: no string fired for too long", true, true); return; }
+            if (Stalled(s, SessionMs(ScConfig.GymSessionMinutes))) { Finish(m, "time: no string fired for too long", true, true); return; }
             if (npc == null || now < s.RetryAt) return;              // not loaded: she waits
             ItemClass gun = ScAmmo.PairGun(npc);
             PracticeKind k = KindFor(gun);
@@ -2116,12 +2233,11 @@ namespace SurvivorCommunity
             ScRangePractice.Bout live = npc != null ? ScRangePractice.BoutOf(npc.entityId) : null;
             if (live != null && !live.Assigned) { ScRangePractice.EndFor(npc.entityId, "assigned to the range"); live = null; }
             RangeVoice(m, s, npc, live);                             // round vo13
-            ulong wt = w.worldTime;
-            if (wt < s.Start) s.Start = wt;
-            int dayLen = DayMinutes();
             // round AR1 review: a string's time waits for its end - OnStringEnd books it by the arrows it fired (BowStringTime), so a
-            // string that fires nothing trains nothing and the stall rule still ends a session of them
-            ulong got = Accrue(s, wt, live != null && !Paused(npc), 0, StepCap(dayLen));
+            // string that fires nothing trains nothing and the stall rule still ends a session of them. Round FT2: real time; the
+            // stall's clock (Elapsed) runs as world time ran, a string's time too, and a string that fired starts it again. FT2
+            // review: saved when a string ends (Done changes there) and at shutdown, not for the stall's clock alone
+            ulong got = Accrue(s, StepMs, live != null && !Paused(npc), 0);
             s.Done -= got;
             s.Pending = Math.Min(s.Length - s.Done, s.Pending + got);
             if (live != null) return;                                // a string is on (its end comes back through OnStringEnd)
@@ -2129,7 +2245,8 @@ namespace SurvivorCommunity
             if (s.Done >= s.Length) { Finish(m, "done", true, true); return; }
             if (!ScConfig.RangePractice || ScRange.Level() <= 0) { Finish(m, "gone: the range no longer works", true, true); return; }
             if (m.Skill(Skill.Shooting).Level >= Member.MaxStars) { Finish(m, "maxed", true, true); return; }
-            if (wt > s.Start + (ulong)RangeStallFactor * SessionTicks(ScConfig.GymSessionMinutes, dayLen)) { Finish(m, "time: no string fired for too long", true, true); return; }
+            // round FT2: the bow's own session length (it read GymSessionMinutes before)
+            if (Stalled(s, SessionMs(ScConfig.RangeBowSessionMinutes))) { Finish(m, "time: no string fired for too long", true, true); return; }
             if (npc == null || now < s.RetryAt) return;              // not loaded: she waits
             ItemClass gun = ScAmmo.PairGun(npc);
             PracticeKind k = KindFor(gun);
@@ -2206,8 +2323,7 @@ namespace SurvivorCommunity
                 s.LastHits = Math.Min(Math.Max(0, b.Hits), shots);
                 s.Strings++;
                 stringsFired++;
-                World w = ScCommunity.World;
-                if (w != null) s.Start = w.worldTime;
+                s.Elapsed = 0;                                       // round FT2: the stall's clock starts again
             }
             s.RetryAt = Time.time + NextWait(why);      // round AS1 review: "string done (the visit ran long)" too
             ScLog.Out("training: " + m.Name + "'s string ended (" + why + "): " + s.LastHits + " of " + shots + " on target (score "
@@ -2228,18 +2344,6 @@ namespace SurvivorCommunity
             s.Spent += lost;
             s.Done = Math.Min(s.Length, s.Done + BowStringTime(s.Pending, shots, size));
             s.Pending = 0;
-        }
-
-        /// <summary>ScTicker.PauseShift: a community paused in multiplayer - its sessions' clocks move on by the time it missed.</summary>
-        public static void ShiftPaused(ulong gap)
-        {
-            if (!ScRegistry.Loaded) return;
-            foreach (Member m in ScRegistry.Members.Values)
-            {
-                if (!Busy(m)) continue;
-                m.Train.Start += gap;
-                m.Train.LastTick = 0;
-            }
         }
 
         // ------------------------------------------------------------------ the gym task's side (UAITaskGymSessionSC) ----
@@ -2447,17 +2551,17 @@ namespace SurvivorCommunity
             if (s == null || s.Kind == KindNone) return null;
             if (s.Kind == KindLatrine)                               // round LT1: "Cleaning the latrines (3 min left)"
             {
-                int left = MinutesLeft(s, DayMinutes());
+                int left = MinutesLeft(s);
                 return string.Format(Localization.Get(brief ? "scStLatCleanBrief" : "scStLatClean"), left);
             }
             if (s.Kind == KindGym)
             {
-                int left = MinutesLeft(s, DayMinutes());
+                int left = MinutesLeft(s);
                 return brief ? string.Format(Localization.Get("scStTrainGymBrief"), left) : string.Format(Localization.Get("scStTrainGym"), TrainsText(s.Trains), left);
             }
             if (s.IsBow)                                             // round AR1: a bow session's minutes left
             {
-                int mins = MinutesLeft(s, DayMinutes());
+                int mins = MinutesLeft(s);
                 if (brief) return string.Format(Localization.Get("scStTrainBowBrief"), mins);
                 return s.LastShots > 0 ? string.Format(Localization.Get("scStTrainBowLast"), mins, s.LastHits, s.LastShots)
                                        : string.Format(Localization.Get("scStTrainBow"), mins);
@@ -2473,14 +2577,14 @@ namespace SurvivorCommunity
         {
             if (!ScRegistry.Ready) return "";
             var parts = new List<string>();
-            int dayLen = DayMinutes();
             foreach (Member m in ScRegistry.Members.Values)
             {
                 Session s = m.Train;
                 if (s == null || s.Kind != kind) continue;
-                if (kind == KindGym) parts.Add(string.Format(Localization.Get("scUiFacTrainEntryGym"), m.Name, TrainsText(s.Trains), MinutesLeft(s, dayLen)));
-                else if (s.IsBow && s.LastShots > 0) parts.Add(string.Format(Localization.Get("scUiFacTrainEntryBowLast"), m.Name, MinutesLeft(s, dayLen), s.LastHits, s.LastShots));
-                else if (s.IsBow) parts.Add(string.Format(Localization.Get("scUiFacTrainEntryBow"), m.Name, MinutesLeft(s, dayLen)));   // round AR1
+                if (kind == KindGym) parts.Add(string.Format(Localization.Get("scUiFacTrainEntryGym"), m.Name, TrainsText(s.Trains), MinutesLeft(s)));
+                else if (s.IsBow && s.LastShots > 0) parts.Add(string.Format(Localization.Get("scUiFacTrainEntryBowLast"), m.Name, MinutesLeft(s), s.LastHits, s.LastShots));
+                // round AR1
+                else if (s.IsBow) parts.Add(string.Format(Localization.Get("scUiFacTrainEntryBow"), m.Name, MinutesLeft(s)));
                 else if (s.LastShots > 0) parts.Add(string.Format(Localization.Get("scUiFacTrainEntryRangeLast"), m.Name, s.Fired, s.Rounds, s.LastHits, s.LastShots));
                 else parts.Add(string.Format(Localization.Get("scUiFacTrainEntryRange"), m.Name, s.Fired, s.Rounds));
             }
@@ -2520,7 +2624,6 @@ namespace SurvivorCommunity
             if (a.Length > 0) { output("[SC] usage: sc facility train [stop [<id|name>]]"); return; }
             output("[SC] " + ConsoleLine());
             output("[SC] gym assign: " + (WhyNotGym() ?? "ready") + "; range assign: " + (WhyNotRange() ?? "ready") + "; daily cap " + (ScConfig.TrainSessionsPerDay > 0 ? ScConfig.TrainSessionsPerDay.ToString(CultureInfo.InvariantCulture) : "none"));
-            int dayLen = DayMinutes();
             output("[SC] " + ScBagSway.Report());              // round PB1 part 2: this machine's counts (the host's)
             foreach (Member m in ScRegistry.Members.Values)
             {
@@ -2532,11 +2635,13 @@ namespace SurvivorCommunity
                 if (s.Kind == KindLatrine)                            // round LT1
                     output("[SC]   " + m.Name + ": " + ScLatrine.JobLine(m, s, npc));
                 else if (s.Kind == KindGym)
-                    output("[SC]   " + m.Name + ": gym, " + TrainsText(s.Trains) + " on the " + s.Piece + " at " + s.At + ", " + s.Done + "/" + s.Length + " ticks (" + MinutesLeft(s, dayLen) + " min left), "
+                    output("[SC]   " + m.Name + ": gym, " + TrainsText(s.Trains) + " on the " + s.Piece + " at " + s.At + ", " + s.Done + "/" + s.Length + " ms (" + MinutesLeft(s) + " min left; "
+                           + s.Elapsed / 1000UL + " of " + (ulong)GymDeadlineFactor * s.Length / 1000UL + " s to its deadline), "
                            + GymXp(s).ToString("0.##", CultureInfo.InvariantCulture) + " XP so far, " + (Time.time <= s.AtUntil ? "at the piece" : "not at the piece")
                            + (npc != null && Paused(npc) ? ", PAUSED (danger)" : "") + "; train=" + s.Encode());
                 else if (s.IsBow)                                     // round AR1
-                    output("[SC]   " + m.Name + ": bow, target " + s.Atn() + ", " + s.Done + "/" + s.Length + " ticks (" + MinutesLeft(s, dayLen) + " min left; " + s.Pending + " on the string now), "
+                    output("[SC]   " + m.Name + ": bow, target " + s.Atn() + ", " + s.Done + "/" + s.Length + " ms (" + MinutesLeft(s) + " min left; " + s.Pending + " on the string now; "
+                           + s.Elapsed / 1000UL + " s since her last string), "
                            + s.Fired + " arrow(s) fired, " + s.Handed + " handed out, " + s.Spent + " lost, " + s.Taken + " picked up by a player, " + BowOut(s.Handed, s.Spent, s.Taken)
                            + " out (" + BowCredit(s.Paid, s.Each, s.Handed, s.Spent, s.Taken) + " more can be handed), " + s.Owed + " owed, " + s.Strings + " string(s), last " + s.LastHits
                            + "/" + s.LastShots + ", " + s.Ammo + ", " + s.Paid + " point(s) paid (" + BowRefund(s.Paid, s.Done, s.Length) + " unused now, less the worth of the arrows out she no longer has), "
@@ -2544,7 +2649,8 @@ namespace SurvivorCommunity
                            + ScRangePractice.ArrowCount(m.Id) + " arrow(s) of hers out; string live: " + (npc != null && ScRangePractice.BoutOf(npc.entityId) != null ? "yes" : "no")
                            + (npc != null && Paused(npc) ? ", PAUSED (danger)" : "") + "; train=" + s.Encode());
                 else
-                    output("[SC]   " + m.Name + ": range, target " + s.Atn() + ", " + s.Fired + "/" + s.Rounds + " fired, " + s.Handed + " handed out, " + s.Strings + " string(s), last "
+                    output("[SC]   " + m.Name + ": range, target " + s.Atn() + ", " + s.Fired + "/" + s.Rounds + " fired, " + s.Handed + " handed out, " + s.Strings + " string(s) ("
+                           + s.Elapsed / 1000UL + " s since the last), last "
                            + s.LastHits + "/" + s.LastShots + ", " + s.Ammo + " at " + ScCategories.PointsText(s.Each) + "; string live: "
                            + (npc != null && ScRangePractice.BoutOf(npc.entityId) != null ? "yes" : "no") + "; train=" + s.Encode());
             }

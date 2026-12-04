@@ -808,14 +808,17 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ mood and aim ----
 
-        /// <summary>Puts a timed term on her mood, replacing one with the same why and trait. Until: gone at the rollover into that day.</summary>
+        /// <summary>
+        /// Puts a timed term on her mood, replacing one with the same why and trait. Until: gone at the rollover into that day.
+        /// Round FT2: a real-time term (AddMoodModReal) is never replaced by a day-bound one.
+        /// </summary>
         public static void AddMoodMod(Member m, string why, string trait, int amount, int until)
         {
             if (m == null) return;
             for (int i = 0; i < m.MoodMods.Count; i++)
             {
                 MoodMod x = m.MoodMods[i];
-                if (string.Equals(x.Why, why, StringComparison.OrdinalIgnoreCase) && string.Equals(x.Trait, trait ?? "", StringComparison.OrdinalIgnoreCase))
+                if (!x.Real && string.Equals(x.Why, why, StringComparison.OrdinalIgnoreCase) && string.Equals(x.Trait, trait ?? "", StringComparison.OrdinalIgnoreCase))
                 {
                     x.Amount = amount;
                     x.Until = Math.Max(x.Until, until);
@@ -825,10 +828,63 @@ namespace SurvivorCommunity
             m.MoodMods.Add(new MoodMod { Why = why ?? "", Trait = trait ?? "", Amount = amount, Until = until });
         }
 
-        /// <summary>The rollover into this day: her terms that end today go.</summary>
+        /// <summary>
+        /// Round FT2 (2026-12-04, the user's rule: a facility action's effect lasts in real time): puts a real-time term on her
+        /// mood - it lasts seconds of play (counted down by CountDownReal on recreation's clock, never at the rollover), replacing
+        /// any term with the same why and trait (a day-bound one from an older save too). The pool winner's (ScRecreation).
+        /// </summary>
+        public static void AddMoodModReal(Member m, string why, string trait, int amount, float seconds)
+        {
+            if (m == null || !(seconds > 0f)) return;
+            for (int i = 0; i < m.MoodMods.Count; i++)
+            {
+                MoodMod x = m.MoodMods[i];
+                if (string.Equals(x.Why, why, StringComparison.OrdinalIgnoreCase) && string.Equals(x.Trait, trait ?? "", StringComparison.OrdinalIgnoreCase))
+                {
+                    x.Amount = amount;
+                    x.Left = Math.Max(x.Left, seconds);
+                    x.Until = 0;
+                    return;
+                }
+            }
+            m.MoodMods.Add(new MoodMod { Why = why ?? "", Trait = trait ?? "", Amount = amount, Left = seconds });
+        }
+
+        /// <summary>
+        /// Round FT2 review: takes her real-time terms with this why off her mood (sc recreation pool off: the winner's goes with
+        /// the tournament); day-bound ones stay. Returns how many went.
+        /// </summary>
+        public static int RemoveMoodModsReal(Member m, string why)
+        {
+            if (m == null || m.MoodMods.Count == 0) return 0;
+            return m.MoodMods.RemoveAll(x => x.Real && string.Equals(x.Why, why ?? "", StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>
+        /// Round FT2, pure: her real-time terms lose dt real seconds; the ones that run out go and are added to ended (when
+        /// given). Day-bound terms are left alone. Nothing happens for dt &lt;= 0 (the game paused, the clock's first step).
+        /// </summary>
+        public static void CountDownReal(Member m, float dt, List<MoodMod> ended)
+        {
+            if (m == null || m.MoodMods.Count == 0 || !(dt > 0f)) return;
+            for (int i = m.MoodMods.Count - 1; i >= 0; i--)
+            {
+                MoodMod x = m.MoodMods[i];
+                if (!x.Real) continue;
+                x.Left -= dt;
+                if (x.Left > 0f) continue;
+                x.Left = 0f;
+                m.MoodMods.RemoveAt(i);
+                if (ended != null) ended.Add(x);
+            }
+        }
+
+        /// <summary>
+        /// The rollover into this day: her terms that end today go (round FT2: never a real-time term; CountDownReal ends those).
+        /// </summary>
         public static void PruneMoodMods(Member m, int day)
         {
-            if (m != null && m.MoodMods.Count > 0) m.MoodMods.RemoveAll(x => x.Until <= day);
+            if (m != null && m.MoodMods.Count > 0) m.MoodMods.RemoveAll(x => !x.Real && x.Until <= day);
         }
 
         /// <summary>
@@ -905,7 +961,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// moodmods=why:trait:amount:until,... or null for none. forClients: a concealed trait's terms are left out (the client's
-        /// mood is the server's number anyway; the terms only name what is shown).
+        /// mood is the server's number anyway; the terms only name what is shown). Round FT2: a real-time term's last field is
+        /// its real seconds left with an "s" after them (why:trait:amount:Ns; an older build cannot read it and leaves it out).
         /// </summary>
         public static string EncodeMoodMods(Member m, bool forClients)
         {
@@ -914,7 +971,8 @@ namespace SurvivorCommunity
             foreach (MoodMod x in m.MoodMods)
             {
                 if (forClients && x.Trait.Length > 0 && ScTraits.Conceals(m, x.Trait)) continue;
-                parts.Add(Token(x.Why) + ":" + Token(x.Trait) + ":" + x.Amount.ToString(CultureInfo.InvariantCulture) + ":" + x.Until.ToString(CultureInfo.InvariantCulture));
+                parts.Add(Token(x.Why) + ":" + Token(x.Trait) + ":" + x.Amount.ToString(CultureInfo.InvariantCulture) + ":"
+                          + (x.Real ? x.Left.ToString("0.#", CultureInfo.InvariantCulture) + "s" : x.Until.ToString(CultureInfo.InvariantCulture)));
             }
             return parts.Count > 0 ? string.Join(",", parts.ToArray()) : null;
         }
@@ -928,9 +986,18 @@ namespace SurvivorCommunity
                 string[] f = part.Split(':');
                 int amount, until;
                 if (f.Length != 4 || f[0].Trim().Length == 0
-                    || !int.TryParse(f[2].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out amount)
-                    || !int.TryParse(f[3].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out until)) continue;
-                m.MoodMods.Add(new MoodMod { Why = f[0].Trim(), Trait = f[1].Trim(), Amount = Math.Max(-100, Math.Min(100, amount)), Until = until });
+                    || !int.TryParse(f[2].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out amount)) continue;
+                amount = Math.Max(-100, Math.Min(100, amount));
+                string t = f[3].Trim();
+                if (t.EndsWith("s", StringComparison.Ordinal))      // round FT2: a real-time term's seconds left
+                {
+                    float left;
+                    if (float.TryParse(t.Substring(0, t.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out left) && left > 0f)
+                        m.MoodMods.Add(new MoodMod { Why = f[0].Trim(), Trait = f[1].Trim(), Amount = amount, Left = Math.Min(left, 1e7f) });
+                    continue;
+                }
+                if (!int.TryParse(t, NumberStyles.Integer, CultureInfo.InvariantCulture, out until)) continue;
+                m.MoodMods.Add(new MoodMod { Why = f[0].Trim(), Trait = f[1].Trim(), Amount = amount, Until = until });
             }
         }
 
@@ -1034,7 +1101,12 @@ namespace SurvivorCommunity
             if (m.MoodMods.Count > 0)
             {
                 sb.Append("; mood terms");
-                foreach (MoodMod x in m.MoodMods) sb.Append(' ').Append(x.Why).Append('/').Append(x.Trait).Append(' ').Append(x.Amount).Append(" until day ").Append(x.Until);
+                foreach (MoodMod x in m.MoodMods)
+                {
+                    sb.Append(' ').Append(x.Why).Append('/').Append(x.Trait).Append(' ').Append(x.Amount);
+                    if (x.Real) sb.Append(" for ").Append(ScActivities.Clock(x.Left)).Append(" real time");     // round FT2
+                    else sb.Append(" until day ").Append(x.Until);
+                }
             }
             sb.Append("; mood term now ").Append(MoodTerm(m)).Append(", aim error x").Append(AimMult(m).ToString("0.##", CultureInfo.InvariantCulture));
             return sb.ToString();
