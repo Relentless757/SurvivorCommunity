@@ -2217,7 +2217,11 @@ catalog, and real armor pieces in their equipment slots.
   each further one half as likely, up to the slots the weapon's quality gives (`SurvivorWeaponModChance`,
   `RaiderWeaponModChance` and `WeaponModTags`, section 20). A survivor keeps the same attachments on that weapon from then
   on, and the gun you loot from them has them too. A weapon you hand over keeps its own.
-- **Gun lights:** with 0-XNPCCore, a survivor's gun that has a flashlight attachment lights up in the dark.
+- **Gun lights:** with 0-XNPCCore, a survivor's gun that has a flashlight attachment lights up in the dark. 0-XNPCCore
+  decides when (in the dark, for an NPC it counts as hired); the light on the gun follows that switch and is out the rest
+  of the time, by day too - also with IZY Classic's attachments, and on a gun you handed a member. The glow around a lit
+  gun light is 0-XNPCCore's own: `<GunLightGlow>` false in the `<Light>` section of its `Config/Settings.xml` leaves the
+  beam without it.
 - **Torch:** SC's survivors carry a torch. In the dark 0-XNPCCore lights it, and with a one-handed weapon they hold it in
   their left hand. A torch in their hand is never taken for their weapon.
 - Strangers and enclave people use the gun while it has ammo and switch to melee up close; **when several enemies are on
