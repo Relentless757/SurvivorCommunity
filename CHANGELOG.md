@@ -10,7 +10,8 @@
 - **Weapon quality by tier:** the quality of an NPC's weapons now follows their tier, as their armor already did: quality
   1-2 on early (T1) survivors and raiders, 2-4 in the middle tier, 3-5 late (`WeaponQualityByTier`). The attachments on
   those weapons follow the same ranges. Each person keeps theirs: a survivor you meet again, or a raider after you reload,
-  carries the same quality. Before, an NPC's weapons came at a random quality from 1 to 6, new each time.
+  carries the same quality. Their attachments stay the same too, from the first time you meet them, and a person who
+  joins you keeps the ones you saw. Before, an NPC's weapons came at a random quality from 1 to 6, new each time.
 - **No NPC spawns with a quality 6 item:** the weapons, attachments, armor and mod outfits SC gives an NPC come at quality
   5 at most, whatever the settings say. Someone who joins your community from now on brings their weapons at quality 5 at
   most. Your members keep the qualities their weapons already have, a 6 included; only their work-kit tools are never 6
@@ -55,7 +56,7 @@
   their taunts where you would barely hear them.
 - **Activity lines:** members assigned to the gym or the range talk while they train - as they start, now and then
   (at the range: after a string by how it went, now and then after a reload, while gathering arrows), and as the session
-  ends; a resident cleaning the latrines talks too, as she takes the job on, now and then while she cleans, and when she is
+  ends; a resident cleaning the latrines talks too, as she starts cleaning, now and then while she cleans, and when she is
   done or you stop her. A few lines per session, never in a fight, while the game is paused, or over someone else's line.
   All 96 lines are recorded in all 16 voices (section 16, Activity lines). `ActivityVoice`, `ActivityVoiceGapSeconds` and
   `ActivityVoiceChance` (section 20).
@@ -217,9 +218,11 @@
   the gym she tries another side of her piece; at the range that string ends and its target is left out of her strings for
   the rest of the session (with every target left out, the session ends, as when she can't get to her gym piece); an
   automatic bout just ends. A resident cleaning the latrines walks to her latrine the same way: a spot given up there, she
-  tries another side of it, then the next latrine. This works while a player is within about 35 m of her and her spot;
+  tries another side of it, then the next latrine. This works while a player is within about 25 m of her and her spot;
   farther off she walks as before, and it takes over once someone comes near. The new settings `TrainingPlaceUnseen` (on)
-  and `TrainingPlaceWaitSeconds` (60) change this (sections 4 and 20).
+  and `TrainingPlaceWaitSeconds` (60) change this (sections 4 and 20). A trainee who finds nowhere to stand beside her
+  gym piece (walled in, or on a pillar) gives up after about 20 seconds and the session ends; before, she stood there
+  until the session ran out.
 - **Console:** `sc route <id|name> [x y z]` shows a resident's route to her training spot, or to any block: whether it gets
   there, where it stops and which way it goes, her way back from the spot and the first step on it she can't take, and the
   game's own route without the NPC framework's rules; `sc route` alone counts what happened this session.

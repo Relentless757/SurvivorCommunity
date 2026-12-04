@@ -563,7 +563,7 @@ A community of **4 or more** needs **1 latrine for every 6 members** (rounded up
   near or a base attack pauses her; she goes back to it after. If her porta potty goes, or she can't get to it, she cleans
   at the next one (then by the land claim block). If you go far enough away that she unloads, she keeps cleaning: the
   minutes run on (a base attack still pauses them), so the job can be done by the time you come back. She talks as she
-  takes the job on, now and then while she cleans, and when she is done or you stop her (section 16, Activity lines).
+  starts cleaning, now and then while she cleans, and when she is done or you stop her (section 16, Activity lines).
 - **Stopping her gives nothing back,** and neither does anything else that ends the job early: she is hurt, sick, down or
   away from home, no latrine is left or none she can get to, or she hasn't finished within twice its length (10 minutes).
   The water is spent and the latrines stay dirty. The community is told how it went.
@@ -845,7 +845,7 @@ resident at home; pick one who is training (on either row) to stop her.
   someone keeps looking for a minute, she gives the spot up: at the gym she tries another side of her piece; at the range
   that string ends and its target is left out of her strings for the rest of the session (once every target is left out,
   the session ends, as when she can't get to her gym piece). Automatic target practice bouts work the same way, except that
-  a bout given up just ends. This works while a player is within about 35 m of her and her spot (the game plans routes only
+  a bout given up just ends. This works while a player is within about 25 m of her and her spot (the game plans routes only
   around players); farther off she walks as before, and it takes over once someone comes near. A resident cleaning the
   latrines walks to her latrine by the same rule: a spot given up there, she tries another side of it, then the next
   latrine. `TrainingPlaceUnseen` and `TrainingPlaceWaitSeconds` change this (section 20).
@@ -2501,7 +2501,7 @@ When you talk to a survivor, **their line shows in a panel above your responses*
   two and a half minutes per member, at even odds (a 15-minute gym session with you nearby: about four lines); a reload
   line is rarer (half the odds) and never takes the place of the line after the string. Never in a fight,
   with an enemy near, during a base attack, while the game is paused, or over someone else's line, and only within 15 m
-  of a player of her community. A resident cleaning the latrines talks too (section 4, Latrines): as she takes the job on
+  of a player of her community. A resident cleaning the latrines talks too (section 4, Latrines): as she starts cleaning
   ("Gloves on. Let's get this over with."), now and then while she cleans, and when she is done or you stop her. These
   lines are recorded in all 16 voices. `ActivityVoice` (section 20) turns them off.
 - **When morale is low, members say so.** A member whose mood is Uneasy or Breaking (the community window's words) now
