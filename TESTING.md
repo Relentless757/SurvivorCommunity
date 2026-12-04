@@ -137,6 +137,48 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round LK1 (2026-12-03): fewer long-haired men
+
+Why: the user - "Seeing more male survivors with pony tails", with a screenshot of a man in two long braided pigtails. SC
+picked a man's hair evenly from every style the game offers men, and Vanity Vault registers a male copy of each of its
+styles, ponytails, pigtails and long cuts included. With Vanity Vault the men's list was 31 styles, 10 of them long or tied,
+so about a third of the men with hair wore one. Now the styles on `SurvivorLongHairsMale` (Vanity Vault's `PonyTail`,
+`SidePonyTail`, `Pigtails`, `Animated`, `Long` and `Side` styles; vanilla `ponytail`, `midpart_long`, `sidepart_long`)
+share `MaleLongHairChance` (0.05) between them, the other styles the rest. Women are unchanged. A stored look keeps its
+hair: members, recruits, enclave and band people and kept bodies wear what they wore. A man whose stored hair is on an
+exclude list gets a replacement picked the same way (the same one on every load). Gear is not changed in this round.
+
+Built on branch `lk1` (from `port-3.4` d52ba6a8), DLL 49ced805 (`49ced80517e3827baa33c02956a726f0`); **not deployed**.
+Protocol **18** (unchanged); no Harmony change: 274 targets. Checked offline (`lk1h`, 47 checks):
+- `PickMaleHair` alone: the long styles together get exactly the chance (0, 0.05, 0.5, 1), each style evenly within its part;
+- the defaults against `Config/blocks.xml`, and which of the real 3.4 and Vanity Vault styles count as long (exactly 11);
+- 20000 seeded rolls on the real catalogue: 5.1% of the men with hair long, 15% bald; against the PB3 DLL, 5000 women
+  identical and 5000 men identical but for the hair (the PB3 DLL gave 32.7% long);
+- stored looks: a man's long hair kept by `Validate`, also after a save and read back; an excluded hair replaced at
+  5.7% long, the same on every load; a woman's replacement the same as before;
+- the IL wiring, the config parse and log line, and `sc look sim`.
+
+The shared suites give the same results as on PB3's DLL.
+
+**Single player** (with Vanity Vault)
+- [ ] **The config line:** the log at world load has `men's long hair 0.05 (9 name(s))` in the looks part.
+- [ ] **The share:** `sc look sim 2000` says about 300 bald and 4-6% of the men with hair in a long style; the styles
+      marked `*` turn up about 8 times each, the others about 80. The log has one line `looks: men's long styles 10 of 31
+      (...)`. `sc look sim 2000 female` shows the women as before (long styles common).
+- [ ] **New men:** spawn 20 men (`sc spawn male`, or meet wild survivors and raiders): at most one or two have a
+      ponytail, pigtails or long hair; about 3 are bald.
+- [ ] **A man you already know keeps his hair:** a member, recruit or enclave man who has long hair or pigtails (the one in
+      the screenshot, if he is one of them), and a hired companion with long hair: save, quit to the menu, load. Each wears
+      the same hair as before.
+- [ ] **Never and always:** set `MaleLongHairChance` to 0 in Config/blocks.xml and restart: `sc look sim 2000` shows 0 long.
+      Set it to 1: every man with hair has a long style. Put 0.05 back.
+- [ ] **Without Vanity Vault** (optional): the log line says `looks: men's long styles 2 of 17 (midpart_long,
+      sidepart_long)`.
+
+**Multiplayer** (a dedicated server and a client on this build)
+- [ ] New men met on the server: the client sees the same hair as the server's log shows for them (the look comes from the
+      server).
+
 ## Round PB3 (2026-12-03): a trainee squares up to the punching bag
 
 Why: the user, after PB2 in game, with two screenshots of a trainee standing beside the stand - "They should stand right in
