@@ -1020,6 +1020,14 @@
 			     always hit, and players never are (vanilla). Decided on the server (a dedicated server's or the host's
 			     config). -->
 			<property name="FallingTreesHurtSurvivors" value="false" />
+			<!-- AWAITING APPROVAL (round TI1): draft wording.
+			     Round TI1: whether traps spare your members. True (the default): no trap hurts a member of your community -
+			     spikes, barbed and razor wire, blade traps, electric fences (no shock either), dart traps, turrets (they do not
+			     aim at her) and land mines (she does not set one off). Outpost and rescue stand-ins count as members; enclave
+			     people, hired companions, recruits, raiders and strangers do not. Zombies and everyone else are hurt as
+			     always, and the traps wear down on them as always. False: as in the vanilla game, traps hurt members like
+			     anyone else. Decided on the server (a dedicated server's or the host's config). -->
+			<property name="MemberTrapImmunity" value="true" />
 			<!-- The share of new survivors and raiders with no hair: SurvivorBaldChance for men, SurvivorBaldChanceFemale for
 			     women (round HS1; it was 0.15 for both until then). 0 = never, 1 = always. A survivor already met keeps his or
 			     her hair. "sc look sim" shows both shares. -->
