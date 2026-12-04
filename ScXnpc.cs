@@ -248,9 +248,10 @@ namespace SurvivorCommunity
         /// pure LightToolRules.IsLightTool), written out in game API so SC needs no reference to it:
         /// AlwaysActive, OR all three of an onSelfItemActivate trigger in the item's own effect groups,
         /// an ActivateObject, and an Action0 that is not ranged. SC's copy had drifted to
-        /// "AlwaysActive or the trigger" (3.4.05's test); a mod that adds that trigger to every gun, bow,
-        /// melee weapon and tool (Combat Sandbox's kick groups do, on 147 items) made all of them lights,
-        /// so a member holding one never relaxed and handed ones were refused as tools.
+        /// "AlwaysActive or the trigger" (3.4.05's test); mods that bind that trigger to a kick on guns,
+        /// bows, melee weapons and tools (IZY Classic's packs, Combat Sandbox's KickOn groups: 146 items in
+        /// one modded load) made them all lights, so a member holding one never relaxed and handed ones
+        /// were refused as tools.
         /// </summary>
         public static bool IsLightTool(ItemClass ic)
         {
