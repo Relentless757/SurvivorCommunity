@@ -1836,8 +1836,11 @@ vanilla's.
 - **Round GE1 (2026-12-03), gear by tier and no quality 6** (the user: "The mod quality should also roll by tier.
   Additionally, no NPC should ever spawn with a quality 6 item."). `ScGearQuality` is the one helper. `Weapon` and
   `Attachment` roll from `WeaponQualityByTier` (T1 1-2, T2 2-4, T3 3-5) for the body's class tier (`ScLoadout.TierCap`),
-  seeded from who carries it (`ModWho`: the member's or prospect's record id, else the entity id) and the item (a hash, no
-  `GameRandom`), so a body made again for the same person gets the same quality. `Cap` makes anything above
+  seeded from who carries it (`QualityWho`: the member's or prospect's record id; an enclave or band person's own record,
+  as their bodies get a new entity id at each visit and load; else the entity id) and the item (a hash, no `GameRandom`), so
+  a body made again for the same person gets the same quality. An enclave or band body's PostInit runs before its `Dress`
+  ties it to the person, so `Dress` tiers it again (`ScLoadout.TierAsPerson`: the item list, toolbelt, hand and a bandit
+  raider's bag). `Cap` makes anything above
   `MaxSpawnQuality` (5, fixed, not a setting) a 5, counts it (`ge1-q6-capped` in `sc xnpc`; `sc loadout sim` and
   `sc gear sim` print the session's count) and logs it once per kind (each time with DebugLogging). Where it applies:
   - every copy of a quality item on a body SC arms that is not a member - prospects, strangers, enclave and band people,

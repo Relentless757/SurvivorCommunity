@@ -157,12 +157,13 @@ a new one at every rebuild, and so did the attachments on it. The user's decisio
   TWD_Daryl, now `side=both`).
 Mod outfit pieces already followed the armor quality ranges; they are only capped now.
 
-Built on branch `ge1` (from `port-3.4` d52ba6a8), DLL a9104c7d (`a9104c7d04177d29f0f082c6326ac3b4`); **not deployed**.
+Built on branch `ge1` (from `port-3.4` d52ba6a8), DLL 7622c73f (`7622c73fa52f86c8206c1192646af1b2`); **not deployed**.
 Protocol **18** (unchanged: no packet changed); no new Harmony target (the gamestage postfix takes one more parameter):
-274 targets. Checked offline (`ge1h`, 110 checks; `verify_arsenal.py`, 0 errors; a before/after odds script over the
+274 targets. Checked offline (`ge1h`, 115 checks; `verify_arsenal.py`, 0 errors; a before/after odds script over the
 generated lists, 0 errors):
 - the quality ranges per tier over 24000 weapons and 24000 attachments each, never above 5, the same quality for the same
-  person; a config range of 6-6 comes in at 5 and is counted;
+  person (an enclave or band person's body made again included, tiered again once it is theirs); a config range of 6-6
+  comes in at 5 and is counted;
 - the config keys (the code's defaults = the shipped file, parsing, bad values, the reset, the config line);
 - the day floor's thresholds and the group list identity; the outfit weights; per-item weights;
 - on 12 saves: every loadout line the same after a load and a save, a member's recorded qualities (a 6 included) kept;
@@ -179,6 +180,9 @@ The shared suites give the same results as on PB3's DLL.
       same qualities as before. Kill a T3 one and loot the gun: it is 3-5, and an attachment on it with a quality (a
       magazine extender, a melee mod) is 3-5 too. If the dropped gun's quality differs from `sc loadout`'s, note it (a
       dead NPC's drop may follow 0-XNPCCore's own rules, which this round leaves alone).
+- [ ] **Enclave people keep theirs:** at an enclave, `sc loadout <id>` on two or three of its people (ids from
+      `sc loadout near`). Walk far enough away that their bodies go, come back (or save and load) and check again: each
+      person's weapons have the same qualities (their entity ids are new).
 - [ ] **Raiders by tier:** `sc spawn hostile T1`, `T2` and `T3`: the weapon each holds is 1-2, 2-4 and 3-5
       (`sc loadout <id>`, or `sc xnpc <id>`). If neither shows a raider's weapon quality, note it (a console gap, not this
       round).
