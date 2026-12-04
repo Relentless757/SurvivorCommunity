@@ -154,13 +154,14 @@ the mod `activated=false`, yet `3rdPV_GROUP/GUNmain/870shortty/flashlight2/flash
 third-person light is named by only one of IZY Classic's `modGunFlashlight` groups, which also requires `buffCrouching`
 (never true for a standing NPC), and IZY's `FlashlightFOR3rdPV` group switches `flashlight_lightSource2`, a name this
 prefab does not have. So the light kept its prefab default, lit, whatever the switch said; FL1's re-fire had nothing to
-reach. The fix is XML only: a new `Config/item_modifiers.xml` (only with `IGP_Classic` loaded) appends a `!IsFPV` group
-to `modGunFlashlight` that switches both third-person names from the held item's root. Same for every entity seen in
-third person: SC's people, 0-XNPCCore's own NPCs, other players, your own third-person view; your first-person light is
-untouched. Branch `fl2` (from port-3.4 a87d6b70); no DLL change (DLL df2c720e, protocol 19, 275 targets); **not
-deployed**. Checked offline: an lxml replay of vanilla + IZY Classic + SC (the group lands on `modGunFlashlight` once;
-nothing without IZY Classic). The laser sight (`modGunLaserSight`) has a similar third-person group, not changed: not
-seen in game.
+reach. The fix is XML only: a new `Config/item_modifiers.xml` (only with `IGP_Classic` and `Combat_Sandbox_FLTR` loaded,
+as `items.xml`) appends a `!IsFPV` group to `modGunFlashlight` that switches both third-person names from the held
+item's root. Same for every entity seen in third person: SC's people, 0-XNPCCore's own NPCs, other players, your own
+third-person view; your first-person light is untouched. Branch `fl2` (from port-3.4 a87d6b70); no DLL change (DLL
+df2c720e, protocol 19, 275 targets); **not deployed**. Checked offline: an lxml replay of vanilla + IZY Classic + SC
+(IZY's file adds a second `modGunFlashlight` node, so the group lands on both, as IZY's own appends do; the live item is
+IZY's; nothing without IZY Classic). The laser sight (`modGunLaserSight`) has a similar third-person group, not changed:
+not seen in game. Reviewed (Fable 5.2, DEPLOYABLE); its notes are in.
 
 **Single player** (a member whose IZY gun has a flashlight; `sdcslight status <id>`, the id from `sc xnpc <name>`)
 - [ ] **No dome by day:** by day, near her: no glow dome and no lit beam. `sdcslight status <id>`: `activated=false` and
@@ -168,7 +169,8 @@ seen in game.
 - [ ] **At night, a follower:** at night with her following you: the light comes on (`activated=true`, `lit=true`) and
       goes out again by day or in the open at dawn.
 - [ ] **Your own gun:** an IZY gun with a flashlight in your hands: switch it on and off in third person: the light
-      follows; in first person it works as before.
+      follows; in first person it works as before. Known: a switch made in first person shows in third person only
+      after the next switch or draw (the group does not run in first person).
 
 **Multiplayer** (a dedicated server, or a hosted game with a client)
 - [ ] **A client sees the same:** near that member by day, a client sees no lit light; another player's IZY flashlight
