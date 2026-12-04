@@ -146,6 +146,61 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round INT10 (2026-12-03): rev 10 merged (CW1, HS1, PF1, VO13, LT1)
+
+Why: the five rev 10 rounds in one build (their own sections below keep their steps), and the two pieces only the merge
+could join. **The latrine job's voice hooks** (LT1's, empty until now) say round VO13's latrine lines: a start line as she
+takes the job (the Assign), during lines while she cleans at her spot (the job ticks her lines each second while her body
+is loaded, at VO13's own pacing: at most one every `ActivityVoiceGapSeconds` at `ActivityVoiceChance`), and an end line
+when she is done or you stop her. Every other end (hurt, sick, down, away, no latrine left, none she can reach, the
+deadline, death, leaving, a dropped record) says nothing but clears her start mark, so her next job the same day says its
+own start line; an end while her body is unloaded is the same call (no body needed). **Round PF1's short-route watch**
+covers her walk to the latrine as it covers a trainee's: a route to her cleaning spot that stops short is never walked -
+she stops and is put on her spot, facing the latrine, once nobody is looking; seen for `TrainingPlaceWaitSeconds` (60) the
+spot is left out and she tries another side of the latrine, then the next latrine, and with none left the job ends
+(`reach`, LT1's own end). Those log lines start "latrine: ". Also: the clip bundle ships in the release download (the
+user's decision of 2026-12-03, as 0-XNPCCore ships its clip bundles), still never committed; the docs say so.
+Built on branch `int10` (from `port-3.4` d52ba6a8): merges b4c4b1cd (CW1), 8a7974f6 (HS1, branch `lk1`), d6ea43a5 (PF1),
+d12540b1 (VO13), da132b41 (LT1); the voice wiring 69132a17, the route wiring ee5306b2, the bundle docs 9994101e, the
+protocol docs 9cafa022. DLL 11bcf0b3 (`11bcf0b30641601f9bae7b12c0d8a1e0`); **not deployed**. Protocol **19** (LT1's
+`NetPackageScOwnClip`; no other rev 10 round changed the protocol): every machine needs this build. No Harmony change in
+rev 10: 274 targets expected, and 274 resolve against the 3.4 assemblies, client and server (not yet seen in a log). The
+bundle `Resources/SCDailyLife.unity3d` (md5 `90d34d2e8aa32887a5a9f868e9e76dd2`) is untracked: the deploy copies it along.
+Checked offline (`int10h`, 106 checks: the hooks' IL (Tick with "latrine", working and resumed; SessionEnded with the end's
+reason), the tick's call each second with her body only, `VoiceEnd` first in `FinishJob` in a try of its own, every end
+source reaching `Finish` and `FinishJob`, `VoiceEnd` with no body for every kind of end, the latrine task's `ScRoute.Step`,
+`Watch` and `Forget` and its give-up path, the "latrine: " lines, protocol 19, the config keys, the bundle's license
+guard; and every round's own harness, `lt1h` with its "empty hooks" expectation updated). **What only the game can show:**
+the lines' timing over a real job, the placement at a real latrine, and both on a dedicated server.
+
+**Single player** (a save with a home, 4 or more residents, a porta potty, the pit latrine and 10 Water; F1 console;
+`sc facility latrine dirty` makes the latrines dirty; until the activity clips are recorded, `VoiceBarkDebug` true in
+`Config/blocks.xml` shows the lines as captions; for a quicker test `ActivityVoiceGapSeconds` 20, `ActivityVoiceChance` 1
+and `LatrineCleanMinutes` 3, restart)
+- [ ] **Start line:** stand within 15 m of a resident and assign her with Clean the latrines: a start line as she takes
+      the job (the log: `activity voice (round vo13): <name> (<id>) cleaning the latrines, start:
+      activity.latrine.start.N`). No second start line while the job lasts.
+- [ ] **During lines:** stay within 15 m while she mops and wipes: now and then a during line (`..., during:
+      activity.latrine.during.N`; quick settings: every 20 to 30 s). None while a zombie is near or a base attack runs (her
+      job pauses), none while she walks to the potty, none over another speaker.
+- [ ] **End line:** let the job finish ("<name> cleaned the latrines. ..."): an end line (`..., end:
+      activity.latrine.end.N`). Assign her again (`sc facility latrine dirty`, Water) and stop her with the Assign: an end
+      line too, and her next job the same day says its start line again.
+- [ ] **No end line:** end a job another way - `sc sick <name>` while she cleans ("<name> stopped cleaning the latrines
+      (sick). ..."): no end line. `sc sick <name> 0`, assign her again the same day: a start line.
+- [ ] **Unloaded:** assign her, go far enough away that she unloads, come back while she still cleans: no start line
+      again, during lines go on; the job ending while you are away throws nothing (no red errors in the log).
+- [ ] **A latrine whose route stops short:** a porta potty she can't walk to (on a raised deck reached only through the
+      house, or on a pillar), a second latrine she can reach. Assign her: she never walks to the ground under it; she
+      stops, and once nobody looks at her or the spot (turn your back) she is on her spot facing the potty and cleaning;
+      the log: `latrine: <name>'s route to her cleaning spot at x,y,z stops d m short at x,y,z (partial) - placed there,
+      nobody looking`.
+- [ ] **Watched:** do it again and keep looking at her for a minute: `... - given up (in view)`, she tries another side of
+      it, and with every side given up the next latrine (`latrine: <name> could not get to the porta potty at ... - the ...
+      instead`); with no latrine she can reach the job ends ("<name> stopped cleaning the latrines (couldn't get to a
+      latrine). ..."), nothing given back and no end line. Each of these log lines once per job.
+- [ ] `TrainingPlaceUnseen` false, restart: such a spot is given up at once (`given up (TrainingPlaceUnseen is off)`).
+
 ## Round LT1 (2026-12-03): cleaning the latrines is a member's job
 
 Why: the user's spec - Clean the latrines becomes a real action that one assigned member does. **Clean the latrines** on the
