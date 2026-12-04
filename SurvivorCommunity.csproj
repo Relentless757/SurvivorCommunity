@@ -477,6 +477,13 @@
     <Compile Include="ScGestures.cs" />
   </ItemGroup>
 
+  <!-- round TI1 (2026-12-04): members immune to traps (MemberTrapImmunity) - spikes, barbed wire, blade traps, electric
+       fences, dart traps, turrets and land mines leave community members alone - 3.4 only -->
+  <ItemGroup Condition="'$(ScGame)'=='34'">
+    <Compile Include="ScConfigTraps.cs" />
+    <Compile Include="ScTrapImmunity.cs" />
+  </ItemGroup>
+
   <!-- M33 (round 33c): mining runs - Mine and Dig clay sent like a supply run, real items into the home crates - 3.4 only -->
   <ItemGroup Condition="'$(ScGame)'=='34'">
     <Compile Include="ScConfigMining.cs" />
