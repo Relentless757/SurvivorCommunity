@@ -1,17 +1,17 @@
 # Unreleased
 
-- **Facility boosts and sessions last in real time:** game night, the pool tournament and card night now each last **60
-  real minutes of play** (`GameNightMinutes`, `PoolMinutes`, `CardNightMinutes`, 1 to 1440), and the pool winner's mood
-  lasts as long as the tournament's boost instead of the rest of the day. Their time runs only while you play: the pause
-  menu stops it, and a community with none of its players online keeps the time it has left. The Recreation row shows the
-  minutes left (a player in multiplayer sees the same), and a save and a reload keep them. A gym session, a bow session at
-  the range and a latrine job count real minutes of play the same way, and so does the range's check for a stalled
-  session: the pause menu, a server with nobody online or a change of the game's time no longer moves them. Each activity
-  is still once a game day, and the latrines' 3 days, the dry-out's 5 days and the watch's fatigue still count game days.
-  `GameNightHours`, `PoolHours` and `CardNightHours` are no longer read: the log names the new setting if your config
-  still has one. A game night or tournament running in an older save keeps what it had left (at your day length, at most
-  60 minutes). A bow session at the range now waits for its own length (`RangeBowSessionMinutes`), not the gym's, before
-  it counts as stalled.
+- **Facility boosts and sessions last in real time:** game night, the pool tournament and card night now each last **60 real
+  minutes of play** (`GameNightMinutes`, `PoolMinutes`, `CardNightMinutes`, 1 to 1440), and the pool winner's mood lasts as
+  long as the tournament's boost instead of the rest of the day. Their time runs only while you play: the pause menu stops
+  it, and a community with none of its players online keeps the time it has left. The Recreation row shows the minutes left
+  (a player in multiplayer sees the same), and a save and a reload keep them. A gym session, a bow session at the range and
+  a latrine job count real minutes of play the same way, and so does the range's check for a stalled session: the pause
+  menu, a community with none of its players online or a change of the game's time no longer moves them. Each activity is
+  still once a game day, and the latrines' 3 days, the dry-out's 5 days and the watch's fatigue still count game days.
+  `GameNightHours`, `PoolHours` and `CardNightHours` are no longer read: the log names the new setting if your config still
+  has one. A game night or tournament running in an older save keeps what it had left (at your day length, at most 60
+  minutes). A bow session at the range now waits for its own length (`RangeBowSessionMinutes`), not the gym's, before it
+  counts as stalled.
   <!-- AWAITING APPROVAL (round FT2): this entry's wording -->
 - **Runners clear their site:** a supply runner near you no longer just walks around the ground floor of her building. She
   goes in and clears it room by room with 0-XNPCCore's Clear building, fighting the sleepers and looting the containers,

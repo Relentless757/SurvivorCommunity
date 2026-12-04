@@ -6958,8 +6958,9 @@ save key, `train=` (member).
 - **The gym session:** `Length` = `GymSessionMinutes` in world ticks at the day length (`SessionTicks`; round FT2: real ms of
   play, `SessionMs`, on the community's real clock - see Facility actions and boosts in real time). The 1 Hz tick
   (`ScTicker` -> `ScTraining.Tick`, each member in her own try, so one bad session cannot stop the others) accrues
-  (`Accrue`, at most `StepSeconds` a tick) only while the task's `AtPiece` mark is fresh (`AtPieceSeconds`) and nothing
-  pauses her (`Paused`: a base attack, a fight on her, an enemy near); `Work` += the level's `GymSessionXp` x ticks. Paid on
+  (`Accrue`, at most `StepSeconds` a tick; round FT2: `StepMs` from the community's `ScRealClock`, at most 5 s a tick)
+  only while the task's `AtPiece` mark is fresh (`AtPieceSeconds`) and nothing pauses her (`Paused`: a base attack, a
+  fight on her, an enemy near); `Work` += the level's `GymSessionXp` x ticks. Paid on
   the end as `PaidWhole(Work / Length)`, rounded down (under 1 XP pays nothing, so a stop and a new start never pay a part
   twice), split by `SplitGym` (a bag: the odd point to Fighting) through `ScGym.Grant` (the trainer on both skills, Brawler
   on Fighting; a star stamps her cvars). Ends: done; `GymDeadlineFactor` (2) x `Length` of world time without finishing; the
@@ -8187,36 +8188,42 @@ Round FT2 (2026-12-04; the user's rule: "Any facility action that affects morale
   clocks again.
 - **The boosts:** `RecBoost` is `Amount`, `Left` (real seconds), `OldUntil` (an LG1 save's world time, see below) and `On`.
   `Start` sets `Left` = `Minutes(id)` x 60 (`GameNightMinutes`, `PoolMinutes`, `CardNightMinutes`: 1 to 1440, 60 each) and
-  logs "for 60 real minute(s)". `Tick` (server, per community) counts every boost down by the step (`CountDown`); one at 0 ends
-  (`scRecOver_<id>`, the log's "recreation: <id> is over (its 60 real minute(s) ran out)", saved at once, morale
-  recomputed). While a boost or a real-time mood term runs the registry is saved every `SaveEverySeconds` (60), and the
-  quit's save writes them too, as `drinks=`: a crash costs at most a minute. The world-time test and the 25-hour drop
-  (`MaxAhead`) are gone.
+  logs "for 60 real minute(s)". `Tick` (server, per community) counts every boost down by the step (`CountDown`); one at 0
+  ends (`scRecOver_<id>`, the log's "recreation: <id> is over (its real time ran out)", saved at once, morale recomputed).
+  While a boost or a real-time mood term runs the registry is saved every `SaveEverySeconds` (60), and the quit's save
+  writes them too, as `drinks=`: a crash costs at most a minute. The world-time test and the 25-hour drop (`MaxAhead`) are
+  gone.
 - **The pool winner's mood** is a real-time mood term: `MoodMod.Left` (real seconds; `Real` = `Left > 0`, `Until` 0).
   `ScHidden.AddMoodModReal(m, "pool", "", PoolWinnerMood, PoolMinutes x 60)` replaces a term of the same why and trait (a
   day-bound one too); `AddMoodMod` now matches only day-bound terms. `ScRecreation.Tick` counts every member's real terms
   down on the same clock (`CountDownMoods` -> `ScHidden.CountDownReal`), so the mood ends with the boost (same length,
   started together). `PruneMoodMods` drops only day-bound terms past their day.
 - **The sessions** (gym, bow, latrine; the range's stall check): `Session.Elapsed`, `Length` and `Done` (and `Work` = XP x
-  ms) are real ms of play. `Length` = `SessionMs(minutes)`. `ScTraining.Tick` takes the community's step first (`StepMs`) and
-  `Accrue(s, StepMs, working, xp)` adds it to `Elapsed` always and to `Done` and `Work` while she works (at most to `Length`).
-  A gym session's or a latrine job's `Elapsed` is its deadline's clock: `PastDeadline` = `Elapsed` > `GymDeadlineFactor` x
-  `Length` (it was world time since `Start`). A range session's `Elapsed` is the time since her last string (the pick and
-  `OnStringEnd` with a shot fired reset it): `Stalled(s, SessionMs(...))` with `GymSessionMinutes` for a firearm one (it has
-  no length of its own) and `RangeBowSessionMinutes` for a bow one (**fix**: `TickBow` read `GymSessionMinutes`; the same at
-  the defaults, 15 and 15). Danger (`Paused`: a base attack, a fight, an enemy near) holds only `Done`: the deadline's and
-  the stall's clocks run on through it, as they did in world time (FT1's notes had `Paused` moving the deadline; it never
-  did - only `ShiftPaused`, an offline multiplayer community's gap, moved `Start`). `SaveDue` saves each minute of `Done`
-  while it grows, else each minute of `Elapsed` (a reload keeps the deadline's clock), and the quit's save writes the
-  session too. The range's practice bouts (`ScRangePractice`, `Time.time`) are unchanged: `Time.time` stops in single
-  player's pause, and a bout lives only while she is loaded.
-- **Save keys and clients:** `recboost=id:amount:Ns,...` (an `s` after the real seconds left; `[community]`, written for clients
-  too); `moodmods=` writes a real term as `why:trait:amount:Ns` (a day-bound one as before); `train=`'s time fields are real ms
-  with an `ms` after them (`gym:...:elapsed:length:done:work`, the range's field 13 and a bow session's 15-16,
+  ms) are real ms of play. `Length` = `SessionMs(minutes)`. `ScTraining.Tick` takes the community's step first (`StepMs`)
+  and `Accrue(s, StepMs, working, xp)` adds it to `Elapsed` always and to `Done` and `Work` while she works (at most to
+  `Length`). A gym session's or a latrine job's `Elapsed` is its deadline's clock: `PastDeadline` = `Elapsed` >
+  `GymDeadlineFactor` x `Length` (it was world time since `Start`). A range session's `Elapsed` is the time since her last
+  string (the pick and `OnStringEnd` with a shot fired reset it): `Stalled(s, SessionMs(...))` with `GymSessionMinutes` for
+  a firearm one (it has no length of its own) and `RangeBowSessionMinutes` for a bow one (**fix**: `TickBow` read
+  `GymSessionMinutes`; the same at the defaults, 15 and 15). Danger (`Paused`: a base attack, a fight, an enemy near) holds
+  only `Done`: the deadline's and the stall's clocks run on through it, as they did in world time (FT1's notes had `Paused`
+  moving the deadline; it never did - only `ShiftPaused`, an offline multiplayer community's gap, moved `Start`). `SaveDue`
+  saves a gym session or a latrine job each minute of `Done` while it grows, else each minute of `Elapsed` (a reload keeps
+  the deadline's clock). A range or bow session saves when a string ends (`ScRangePractice.End`: `Fired`, a bow's `Done`)
+  and not for its stall clock alone (FT2 review: a crash loses at most the stall clock since the last save, which is
+  harmless). The quit's save writes every session too. The range's practice bouts (`ScRangePractice`, `Time.time`) are
+  unchanged: `Time.time` stops in single player's pause, and a bout lives only while she is loaded.
+- **Save keys and clients:** `recboost=id:amount:Ns,...` (an `s` after the real seconds left; `[community]`, written for
+  clients too); `moodmods=` writes a real term as `why:trait:amount:Ns` (a day-bound one as before); `train=`'s time fields
+  are real ms with an `ms` after them (`gym:...:elapsed:length:done:work`, the range's field 13 and a bow session's 15-16,
   `latrine:...:elapsed:length:done:water`). A client gets the snapshot with each save and, every 2 s, the derived
-  `recleft=id:Ns,...` (`ScMirror.BuildDerivedIn`, the `drinks=` pattern), which `Overlay` puts on its copy
-  (`ScRecreation.OverlayLeft`): the tab's minutes left follow the server's within 2 s, with no countdown of the client's own.
-  A session's minutes left and a mood term's time follow the snapshot (each minute).
+  `recleft=id:N,...` (`ScMirror.BuildDerivedIn`, the `drinks=` pattern): each running boost's whole minutes left, rounded up
+  and at least 1 while it runs (`EncodeLeft`, the number the tab shows), which `Overlay` puts on its copy as N x 60 seconds
+  (`ScRecreation.OverlayLeft`): the tab shows the server's number within 2 s of its change, with no countdown of the
+  client's own. Whole minutes, not seconds (FT2 review): the derived block is built every 2 s but sent only when it changed,
+  and seconds changed it every time, so the whole block went to every client every 2 s for the boost's hour; minutes change
+  it once a minute. A boost's end is a change at once (it leaves `recleft=`, and the end's save sends the snapshot). A
+  session's minutes left and a mood term's time follow the snapshot (each minute).
 - **Older saves:** an LG1 `recboost=id:amount:until` (no `s`) is kept as `OldUntil` (the registry loads at
   `PersistentPlayerList.ReadXML`, before the world exists) and converted by the first tick, once the world's time is known:
   (until - now) x day minutes x 60 / 24000 real seconds, at most the activity's `Minutes` x 60, dropped when already past; one
@@ -8240,13 +8247,20 @@ Round FT2 (2026-12-04; the user's rule: "Any facility action that affects morale
 - **Console:** `sc recreation` (and `sc facility`'s recreation line) shows each running boost's "m:ss of 60 real minute(s)
   left", an older save's boost still to convert, the clock (paused or running) and the members' real-time mood terms; `sc
   facility train` shows a session's ms, its deadline's seconds (gym, latrine) or the seconds since her last string (range)
-  and a bow string's pending ms.
+  and a bow string's pending ms. `sc recreation pool off` also takes the winner's real-time mood term off
+  (`ScHidden.RemoveMoodModsReal`; FT2 review).
+- **Small edges left as they are** (FT2 review, NITs 7-9): a move to another spot (a respot) can cost about a second of time
+  worked, the tick she is not at her spot; an older save's boost in a multiplayer community with none of its players online
+  converts only at its first tick back, at that tick's world time, so the world time that passed meanwhile comes off it (or
+  drops it); a world clock set back before the conversion would give an old boost more time than it had left, and the cap at
+  the activity's `Minutes` bounds that.
 - **Checks** (offline harness `ft2h`): the clock (first step, pause, backwards, the 5 s clamp, offline), a countdown with a
-  pause and a save and load, the keys and their round trips (`recboost=`, `recleft=`, `moodmods=`, `train=`), the old-save
-  conversions, the sessions' accrual, deadline and stall (the bow fix), a 15-minute gym session and a 5-minute latrine job
-  in simulated real seconds with a pause, a 7.5-minute pause menu inside a latrine job and a 61-minute one inside a bow
-  session (neither the session's time nor its deadline or stall clock moves), the defaults in code against `blocks.xml`, the
-  retired keys' warning, the wiring in the built DLL's IL, every target resolving and the protocol.
+  pause and a save and load, the keys and their round trips (`recboost=`, `recleft=` in whole minutes, `moodmods=`,
+  `train=`), the old-save conversions, the sessions' accrual, deadline and stall (the bow fix), a 15-minute gym session and
+  a 5-minute latrine job in simulated real seconds with a pause, a 7.5-minute pause menu inside a latrine job and a
+  61-minute one inside a bow session (neither the session's time nor its deadline or stall clock moves), the defaults in
+  code against `blocks.xml`, the retired keys' warning, the wiring in the built DLL's IL (the range and bow ticks save
+  nothing on their own, `pool off` takes the winner's term off), every target resolving and the protocol.
 
 ## How it hangs together (for modders)
 

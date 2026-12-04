@@ -520,6 +520,7 @@ On the community window's **Facilities** tab, the **Lounge** hosts **Pour a roun
 
 ### Recreation
 
+<!-- AWAITING APPROVAL (round FT2): this section's real-time wording (60 real minutes, the winner's mood, the time left) -->
 The **Recreation** row of the **Facilities** tab, right below the Lounge, starts three activities. Each runs once a game
 day, costs nothing and lifts morale for **60 real minutes** of play: like a round of drinks, the time only runs while you
 play (a paused game, or a multiplayer community with none of its players online, stands still). An entertainer at home
@@ -2918,9 +2919,9 @@ These are the ones you are most likely to change. The file has many more.
 | `StoveRepairNeedsSearch` | true | A stove with loot must have been searched before it can be repaired |
 | `FridgeHumNeedsPower` / `FridgeHumBlocks` | true / cntRetroFridge,cntFridgeStainlessSteel | These fridges (block name beginnings) hum only while a powered plug touches them (false: they hum as in the game) |
 | `RecreationMoraleCap` / `RecreationMinResidents` | 15 / 1 | Recreation's boosts give at most this much morale together (0: no cap), outside `FacilityMoraleCap`; game night and card night need this many residents at home (0: none) |
-| `GameConsoleBlocks` / `GameNightMorale` / `GameNightMinutes` / `GameNightTvDistance` | scGameConsole / 10 / 60 / 2 | The consoles (block name beginnings), game night's morale and its real minutes of play (1 to 1440), and how close (blocks, sideways and up or down) a console must be to a lit TV |
-| `PoolTableBlocks` / `PoolMorale` / `PoolMinutes` / `PoolMinResidents` / `PoolWinnerMood` | decoPoolTable / 6 / 60 / 2 / 5 | The pool tables (block name beginnings), the tournament's morale, real minutes of play (1 to 1440) and residents at home (not down), and the winner's mood for as long (0: none) |
-| `CardNightItems` / `CardNightMorale` / `CardNightMinutes` | scGameBox / 4 / 60 | What a container in the base must hold (exact item names), and card night's morale and real minutes of play (1 to 1440) |
+| `GameConsoleBlocks` / `GameNightMorale` / `GameNightMinutes` / `GameNightTvDistance` | scGameConsole / 10 / 60 / 2 | The consoles (block name beginnings), game night's morale and its real minutes of play (1 to 1440), and how close (blocks, sideways and up or down) a console must be to a lit TV <!-- AWAITING APPROVAL (round FT2) --> |
+| `PoolTableBlocks` / `PoolMorale` / `PoolMinutes` / `PoolMinResidents` / `PoolWinnerMood` | decoPoolTable / 6 / 60 / 2 / 5 | The pool tables (block name beginnings), the tournament's morale, real minutes of play (1 to 1440) and residents at home (not down), and the winner's mood for as long (0: none) <!-- AWAITING APPROVAL (round FT2) --> |
+| `CardNightItems` / `CardNightMorale` / `CardNightMinutes` | scGameBox / 4 / 60 | What a container in the base must hold (exact item names), and card night's morale and real minutes of play (1 to 1440) <!-- AWAITING APPROVAL (round FT2) --> |
 | `CardNightFromHour` / `CardNightToHour` / `CardNightLoungeLevel` | 18 / 24 / 1 | Card night starts from the first hour up to (not at) the second (24: midnight), with a lounge of this level or more (0: none) |
 | `InfirmaryCabinetBlocks` | cntPillCase | The infirmary's medical cabinets (block name beginnings: cntPillCase is the closed and the open one): its reach is measured from one |
 | `InfirmaryBlocks` | hospitalBed,gurneyBed | The infirmary's beds (block name beginnings); `BedBlocks` decides which are also beds to sleep in |

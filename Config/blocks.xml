@@ -376,6 +376,7 @@
 			<property name="FridgeHumNeedsPower" value="true" />
 			<property name="FridgeHumBlocks" value="cntRetroFridge,cntFridgeStainlessSteel" />
 
+			<!-- AWAITING APPROVAL (round FT2): the real-minute wording in the recreation comments below is a draft. -->
 			<!-- round LG1 (2026-12-02), RECREATION. Three activities a player starts from the Facilities tab's Recreation row (the
 			     row after the Lounge's), each once a game day and free. Each lifts morale for a number of real minutes of play
 			     (round FT2: paused time and time with none of the community's players online do not count; 1 to 1440), times the
