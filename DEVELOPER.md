@@ -6446,6 +6446,8 @@ new Harmony target (272).
   (sk1's rule: `ScStuck.RememberSpot`, asked again in 300 s). Within `LieXZ` 1 m and `LieDy` 1.2 of the spot it calls
   `ScPatientPose.Lie`; a refusal releases her. `Release`: `Rise` (threat or order), `ResetStill`, `ResetGain`, `AwaySeconds` 0, a
   retry time.
+  Round PL1: a Voice Control chat pauses her instead of letting her go, the pause menu moves her clocks on, and the walk
+  has PF1's route check; see its section.
 - **The posture** (`ScPatientPose.cs`, the one adapter: `Lie`, `Rise`, `Lying`, `Running`, `Clear`, `Check`, `Spot`): 0-XNPCCore
   3.4.08's sleep posture, internal, bound by reflection in `BindFrom` (all or nothing, exact parameter types, one warning
   naming what is missing): `AvatarSdcsNpcController.SdcsSleepBegin(raised, bed 1, surface, lyingYaw, headYaw, loop, resume
@@ -7371,7 +7373,9 @@ save key.
   none left is `reach`). The walk toward a latrine with no cell to stand is watched as the gym's piece walk (a short route
   there is only dropped). Its log lines say "latrine: " (`ScRoute.OnLatrine`); the once-only notes and her wait go with
   the job (`ScTraining.Finish`'s `ScRoute.Forget(m.Id)`), the task's stop and the despawn (`ScLooks.Forget`, round FX10:
-  `ScRoute.ForgetBody`).
+  `ScRoute.ForgetBody`). Round PL1 replaces the stand (`ScLatrine.Stand`: two rings of cells, the door's side first, a
+  looser room rule, a step up), gives a porta potty's short route up at once and sends her on after 3 spots without
+  headway at one latrine; see its section.
 - **The tick** (`TickJob`, from `ScTraining.Tick` after the common ends - away from home, hurt, sick, down): no latrine left
   ends it (`gone`); the time accrues (`Accrue`, no pay) only while the task's `AtPiece` mark is fresh and `Paused` is false (a
   base attack, a fight on her, an enemy near); done at `Length`; not done within `GymDeadlineFactor` (2) x `Length` of world
@@ -8153,6 +8157,125 @@ The four labels are in ModApi's expected list (279 targets with them).
   `DoneRooms`; `Start` reuses a run left in `s_runs` with the same POI).
 - **Never patch the call sites by local index.** The swaps are by `MethodInfo`; a 0-XNPCCore update that moves a call is
   fine, one that adds or removes one turns Route A off with one error in the log instead of a silent misfire.
+
+## A patient reaches her bed, a cleaner her latrine (round PL1)
+
+Round PL1 (2026-12-04; the user's two reports). Server only. No packet (protocol 20 unchanged), no Harmony target (285), no
+save key (the new session fields are memory only). Files: `ScPatients.cs` (the chat pause, the pause menu, the walk's route
+check hooks, the give-up line), `UaiPatients.cs` and `UaiDowned.cs` (the walk's route check), `ScRoute.cs` and `ScStuck.cs`
+(the lines), `ScLatrine.cs` (where she stands, the order, the refund), `ScTraining.cs` and `UaiLatrine.cs` (the hand-off to
+`ScLatrine`), `ConsoleCmdSc.cs` (`sc route` on a patient), and two new lines in `Config/Localization.csv` plus a changed
+sentence in the Latrine's About (drafts, awaiting the user's approval).
+
+**What the user's log showed** (each from the log and the code; the times and places stay in the round's report):
+- **A chat let a patient go.** `FreeWhy`'s Voice Control refusal ("chatting with you through Voice Control") was one more
+  reason for `Keep` to let her go: `Release` with `RetrySeconds` (30), so for half a minute after each chat nothing held her
+  and the roam (3.4) took her. The log has three such let-goes in two minutes, each followed by a new walk about 30 s
+  later. The gym, range and latrine walks have no such rule: their session stays through a chat (`NoActiveChat` only scores
+  the action 0 while it lasts), so nothing changes there.
+- **"No meter gained in 30 s" was mostly the pause menu.** `ScTicker` runs on unscaled time, so `ScPatients.Tick` ran on in
+  the single-player pause menu while the world stood still: the give-up came 33 s into a 35 s pause.
+- **The stairs are not settled.** The patient walk had no route check at all (PF1's `ScRoute` covered the gym, the range and
+  the latrine). The log shows the same patient climbing those stairs while she followed the player, and a minute later
+  stuck going down them on a Guard walk (not the patient walk): standing on a `woodShapes:catwalkV1Corner`, her move aimed
+  at a `woodShapes:stairsFilledVerticalUV` (rotation 1) one block down, with `stairsFilledCorner`,
+  `stairsFilledVerticalUV`, `catwalkV1Corner` and stair railings around it. No shape is named as the cause without `sc
+  route` output (below).
+- **The latrine's "nowhere to stand".** The porta potty (rotation 0: its door faces +z) had a gore pile (a terrain block) in
+  front and on its -x side, a mod's grass model (`mpl_ft_Grass`, a model block) on +x and a flat tire
+  (`decoCarTireSmallFlat`) behind. LT1's stand (`ScTraining.GymStand`: the four cells beside it, at its own height or one
+  down, with room by `ScCommunity.Room`: air or a grass shape) found none, so after 20 s the task set `NoReach` and the tick
+  picked the next latrine: no other porta potty, so the land claim block. **That was the pit latrine:** a pit has no block,
+  and LT1 stands her by the land claim block for the pits (the log's "land claim (pits only)"). The pit was tried; the
+  log's words hid it.
+- **The loop and the deadline.** At the claim she got stuck (the stuck watchdog moved her back to her post; two
+  `3mTubeCorner` blocks near that post are a base-geometry matter of their own) and walked again; her first clip began about
+  97 s after the Assign. A spot she got no headway to was dropped and another beside the same latrine picked, with no end
+  to it. The job ended "time" after 668 of 2000 ticks: the deadline counts world ticks, and a 7.5-minute pause menu sat
+  inside it with nothing accrued. The session clocks are another round's (the coordinator: unchanged here).
+
+**The patient's walk:**
+- **A chat pauses her, never lets her go** (`ChatState`, `GainWaits`, pure; `Keep`). A Voice Control chat on a held patient
+  is no longer FreeWhy's refusal: while it lasts she is paused (Voice Control stops her and turns her to the player;
+  `NoActiveChat` scores ScPatient 0 meanwhile), her no-gain clock waits (a chat is never a failed try), and she does not lie
+  down mid-chat. When it ends she goes on to her bed at once: ScPatient scores 1 again, so no roam. A lying patient the chat
+  stood up (the posture ended, after `LieCheckSeconds`) is no "got up": she walks back and lies down after it. A chat over
+  `ChatPauseMaxSeconds` (300: a dialog or window left open on her) lets her go as before ("... for over 300 s"). A medic on
+  her rounds the same (`Continue`: the round's length and the visit's no-gain clock wait; `MedicWhy(going)` ignores the
+  chat). Lines: "patients: Ana stops on her way to her Infirmary bed to chat with you (Voice Control) - she goes on after
+  it" and "patients: Ana's chat with you is over after 12 s - she goes on to her Infirmary bed at ..." (a lying patient's
+  are verbose only).
+- **The pause menu** (`GamePaused`, `PausedPass`, `Shift`, `ShiftRound`): a pass while `GameManager.IsPaused()` only stamps
+  the holds and the round (so they stay live) and moves every clock of theirs on by the time since their last pass
+  (`PassAt`): the no-gain clock, the lie check, Treat everyone's wait, a chat's start, a route wait, the round's length and
+  its visit and check clocks. Nobody is kept, let go, given a bed or visited in it.
+- **PF1's route check** (`UAITaskPatientSC`; `UAITaskReviveSC`'s new virtual `Requested`, `Holds` and `Stopped`, empty for
+  ReviveSC and ScRounds): each route request goes to `ScRoute.Watch`, and each update first asks `ScRoute.Step` (her bed's
+  floor checked by `ScPatients.SpotProblem`: `ScPatientPose.Standable`, the rule it was picked by). A route that stops short
+  (the partial-path trap: the floor under an upstairs bed) is never walked: she waits (`RouteWaiting`: the no-gain clock
+  waits) and is put on the floor beside her bed facing it once nobody sees it, and the next pass lays her down. Seen for
+  `TrainingPlaceWaitSeconds` (or with `TrainingPlaceUnseen` off) the walk is given up (`RouteGaveUp`) and the next pass lets
+  her go: "could not get to her bed (her route stops short of it)", asked again in 300 s. Her route lines say "patients: "
+  (`ScRoute.Say`).
+- **The give-up line** (`WalkEndLine`): any walk given up (a short route or no meter gained) logs where she stands and on
+  what (`ScStuck.WhereText`), how far her bed's floor is and how much up or down, her move and path
+  (`ScCommunity.NavLine`), the cell ahead she pushed at (`ScStuck.AheadText`: round nv1's `AheadCell`), then
+  `ScRoute.DiagnoseFor`: a "route:" line with her way back from that floor, the first step over the climb limit and the
+  first link she may not use. On stairs that is the first step she can't climb.
+- **Console:** `sc route <name>` with no spot takes a walking patient's bed's floor (after a training or cleaning spot);
+  `sc facility infirmary patients` shows her spot and a chat's pause, and its first line counts the chats that paused a
+  patient or a medic, the walks given up for a short route and the passes skipped in the pause menu.
+
+**The latrine cleaner's spot:**
+- **Where she stands** (`ScLatrine.Stand`, from `ScTraining.GymStand` for a latrine job). `Candidates` (pure): the columns
+  of the ring beside the latrine's footprint, then one ring further out (`StandRings` 2); in a ring by `SpotClass` - in
+  front of its door, beside it, the door's corners, behind it, the back corners (`ClassFront` to `ClassBackCorner`; the
+  door from the potty's rotation, `ScRange.Facing`: +z, +x, -z, -x for 0-3; the land claim block has no front, so the sides
+  come before the corners); then the nearest to her; then x and z. `Nearest`: a column's ring and its offset from the
+  footprint cell beside it, on a tie the straightest, so a cell in front of a wide latrine's middle is "in front". `StandDy`
+  (pure): her feet at the latrine's own height, a step up (a gore pile, a terrain bump; only onto a full floor, `CellStep`:
+  terrain or a whole cube, never a plate, a pole or a model) or a step down. `StandRoom`: air, or any block a body walks
+  through (no movement collision: grass of any shape, a ground-cover model, a flat tire; `ScPatientPose.Open`'s rule), never
+  water, a trap or a multi-block's child cell. A spot one cell further out must see the latrine (`SeesLatrine`, pure: the
+  cell between, one step toward it, has room or water at her chest), so a wall around a potty never has her clean it from
+  behind the wall; low clutter is seen over. Each spot also passes the home zone, `BadStands` and another resident's spot.
+  She faces the footprint's middle (the clips too). One line per pick: "latrine: Ana's spot at the porta potty at ...:
+  x, y, z (in front, a step up), facing it".
+- **Each spot route-checked** (`ScLatrine.StandProblem`, from `ScTraining.StandProblem`): PF1's watch as before, but at a
+  porta potty a route that stops short gives the spot up at once (`ShortAtPotty`, no wait to be placed), so the next spot,
+  then the next latrine, is tried. Only the land claim block's spot keeps PF1's wait to be placed unseen.
+- **No headway** (`ScLatrine.GiveUpStand`, from the task): a spot she gets no headway to is left out and another picked as
+  before, but the `HeadwayGiveUpsMax`-th (3) at one latrine sends her to the next (`NoReach`, "no headway toward 3 of its
+  spots"). A latrine she keeps getting stuck at can no longer eat the job's time.
+- **Every latrine before the fallback:** no spot at all around a latrine (none standable, or every one left out) sets
+  `NoReach` at once; LT1's 20 s no-stand clock remains only for cells not readable yet or another resident's spot.
+  `TickJob` then tries the next (`PickSpot`: every porta potty, nearest first, then the land claim block) and logs why she
+  left the last one (`NoReachWhy`) and what comes next; none left ends the job (`reach`) with "no other latrine left to
+  try". The land claim block's role is in every line (`SpotText`): "the pit latrine(s) by the land claim block" when the
+  base has pits, else "the land claim block (the fallback: no pit latrine, no porta potty in reach)".
+- **The refund (a new default, the coordinator's):** an early end with not one tick accrued (`RefundDue`, pure: not done,
+  `Done` 0, some Water spent) gives the job's Water back. `FinishJob` adds it to the stockpile, logs "given back (she never
+  cleaned: nothing accrued)" and tells `scLatJobEndedBack`; the Latrines row's stop says `scLatStoppedBack`
+  (`ScTraining.Stop` reads `RefundDue` before `Finish`). A job that cleaned for even a tick keeps LT1's rule: nothing back.
+  The About says so.
+- **Unchanged:** the Water taken at the start, `LatrineCleanMinutes`, the accrual with her body unloaded, the deadline
+  (`GymDeadlineFactor`), `ScTraining.SessionTicks` and the world-tick counting.
+- **Console:** `sc facility`'s Latrine line adds the spots picked, the porta potty spots left at once for a short route, the
+  latrines with no spot, those left for no headway, and the refunds with their Water; `sc facility train`'s line shows her
+  spot in words and the spots given up for no headway.
+
+**Traps:**
+- **A pit latrine has no block.** The land claim block stands in for the pits, so a line naming the claim may be the pits.
+- **`ScCommunity.Room` is air or a grass shape only.** A ground-cover model, a flat tire or a gore pile left the potty with no
+  side to stand on. The gym's and the range's stands still use it (a follow-up, not this round's).
+- **`ScTicker` runs in the pause menu.** A clock read from `Time.unscaledTime` runs on there unless the pass checks
+  `GameManager.IsPaused()`. The patients do now; the training and latrine sessions count world ticks (another round's).
+- **A short route at a latrine is no reason to wait.** PF1's wait to be placed suits one gym piece; a latrine has more spots
+  and other latrines, so at a porta potty the next one is tried instead.
+
+**What only the game can show:** whether the stairs in the user's base can be walked by the route at all. The new
+give-up line and its "route:" line name the first step; `sc route <name>` while she walks (her bed's floor by default), and
+`sc route <name> <x y z>` from the upstairs floor, give the planner's answer. Until then no stair shape is named.
 
 ## How it hangs together (for modders)
 

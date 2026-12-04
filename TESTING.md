@@ -101,6 +101,8 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   posture running, STALE when no pass kept her for 5 s) or why she isn't a patient now ("healing herself" included).
   `sc facility infirmary rounds` shows the round now (the medic, the beds left) or when the next is due; `... rounds now`
   makes one due at once (it starts at the next pass if someone lies in a bed and a medic is free).
+  Round PL1: each patient's line also shows her spot and a chat's pause, and the counts add the chats that paused a patient
+  or a medic, the walks given up for a route that stops short and the passes skipped in the pause menu.
 
 **Gym and Range (round FA3a)**
 
@@ -122,6 +124,7 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   off the path grid, walks toward a piece dropped, stale waits); `sc route <id|name> [x y z]` prints her routes to her
   training spot (or to that block): her own forward and back from the spot, and the game's own rules forward, each with its
   state, length, end and waypoints, her base's gaps, and whether she and the spot are on one path graph. Host only.
+  Round PL1: with no spot it also takes a walking patient's floor beside her Infirmary bed.
 - `sc spec <name> set Fitness 5` / `sc spec <name> set FirearmsInstructor 5` makes a trainer or an instructor; `sc traits
   <name> add Brawler` / `add GunNut`.
 
@@ -153,6 +156,81 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   active on her, 0-XNPCCore's boarding gates as they stand now (TryBoard's first that fails, with its values, and the ride
   tick's own: whether it tries and whether it keeps her hidden), this ride's counts and her last `vehicle: ` line. The
   `vb1-*` counters are in `sc xnpc`.
+
+## Round PL1 (2026-12-04): patients reach their bed, cleaners their latrine
+
+Why: two reports from the user. A patient on her way to an Infirmary bed upstairs stopped to chat when the player came near
+(Voice Control) and then roamed instead of going on, and had a hard time on the stairs; and the latrine cleaner "started
+cleaning in front of the land claim block" instead of at the porta potty or the pit latrine. **Causes** (DEVELOPER, "A
+patient reaches her bed, a cleaner her latrine"): a chat let the patient go for 30 s, and the roam took her; her walk's 30 s
+give-up clock ran on in the pause menu; her walk had no route check. The porta potty had no side that LT1's stand rule
+counted as room (a gore pile in front and on one side, a grass model on the other, a flat tire behind), so she went on to
+the land claim block - where she cleans for the pit latrine, since a pit has no block. **Now:** a chat pauses a walking
+patient (a lying one, a medic on her rounds) and she goes on at once after it; the pause menu stops her clocks; her walk
+gets round PF1's route check (a route that stops short is never walked: she is put beside her bed when nobody looks, or
+gives up cleanly), and a give-up logs where she stopped and the first step she can't climb. The cleaner tries up to two
+rings of spots around each latrine, the door's side first, each route-checked and in sight of it; every porta potty before
+the land claim block; 3 spots without headway at one latrine send her to the next; and a job that ends before she cleaned
+at all gives the Water back (**a new default**, the coordinator's).
+Built on branch `pl1` (from port-3.4 64212c6e), DLL 42c44b0a (`42c44b0aff67bbc9b0dbceab503e84ee`, two clean builds, the
+same md5); **not deployed**. Protocol **20** unchanged (no packet), **285** Harmony targets (none added). Checked offline:
+`pl1h` (104 checks: the chat's pause and its end, the no-gain clock, the pause menu's shift, the route check's wiring in
+the patient walk and the old walks untouched, the give-up line; the latrine's candidates and their order, the standable
+rule on the user's porta potty as it stood (the old rule: no side; the new: all four), the sight rule, `PickSpot`'s order, the
+headway cap, the refund rule and its wiring, the log texts; the new lines and the About) and the shared suites (rev 11's
+`run_int11`: as on the deployed build but for checks pinned to that build - this section on top, PL1's CHANGELOG entries
+above RC1's, CONSOLE_COMMANDS' one-line paragraphs, ConsoleCmdSc's count of new lines, `ScRoute.Forget`'s callers (the
+patient walk's), and the CHANGELOG's protocol line, stale since 5ca3d0ef; all 285 targets resolve). **Drafts AWAITING
+APPROVAL:** the two new lines `scLatStoppedBack` ("<name> stopped cleaning the latrines before starting: +2 water back to
+the stockpile. They're still dirty.") and `scLatJobEndedBack` ("<name> stopped cleaning the latrines (couldn't get to a
+latrine) before starting: +2 water back to the stockpile. They're still dirty."), the Latrines About's changed sentence
+("... gives nothing back once they've started cleaning (before that, the water comes back)."), the two CHANGELOG entries,
+README's Patients, Rounds and Latrines lines, and CONSOLE_COMMANDS' `sc route`. **What only the game can show:** whether
+the stairs can be walked at all (the give-up and "route:" lines name the first bad step), the chat's pause in Voice
+Control's hands, her spots around a real porta potty, and the placing.
+
+**Single player** (a save with a home, an Infirmary with a bed upstairs and one downstairs, a porta potty and a pit latrine,
+10 Water; F1 console; by day)
+- [ ] **Chat with a walking patient:** `sc injure <name>`; while she walks to her bed (`sc facility infirmary patients`
+      says walking), go up to her until Voice Control chats with her: she stops and turns to you, and the log says
+      "patients: <name> stops on her way to her Infirmary bed to chat with you (Voice Control) - she goes on after it".
+      Walk away: "patients: <name>'s chat with you is over after N s - she goes on to her Infirmary bed at ..." and she
+      walks on at once - no roaming, no "stops walking to her Infirmary bed" line, no new "walks to the Infirmary bed" line.
+      Chat with her a few times on the way: she still gets there and lies down.
+- [ ] **Chat with a lying patient:** while she lies, chat with her: she stays in bed, or (if the chat stands her up) the log
+      says "stood up from her Infirmary bed to chat with you - she lies down again after it" and she does once you leave.
+- [ ] **Chat with the medic on her rounds:** `sc facility infirmary rounds now` with a patient lying; chat with the medic
+      on the way: "stops on her rounds to chat with you", then "goes on with her rounds", and she still visits the bed.
+- [ ] **The pause menu:** while a patient walks to her bed, open the pause menu for a minute: back in the game she walks on,
+      with no "could not get to her bed (no meter gained in 30 s)".
+- [ ] **An upstairs bed:** a patient whose bed is upstairs: she climbs the stairs and lies down; or the log has "patients:
+      <name>'s route to her Infirmary bed's floor at ... stops N m short at ..." and she stands still - look away: she is
+      put beside her bed facing it and lies down; keep watching her for a minute instead: "could not get to her bed (her
+      route stops short of it)". If she gives up or gets stuck on the stairs, send the lines "patients: <name>'s walk ends
+      at ..." and "route: ...", and the output of `sc route <name>` (while she walks) and `sc route <name> x y z` (the
+      block above the upstairs floor beside her bed).
+- [ ] **The porta potty with clutter:** grass, a flat tire (`decoCarTireSmallFlat`) or a block one high around the porta
+      potty, one side left free or low; `sc facility latrine dirty`, assign a cleaner: the log has "latrine: <name>'s spot
+      at the porta potty at ...: x, y, z (in front, ...), facing it" (or beside it, behind it, a step up, a cell further
+      out); she walks there, faces the potty and cleans. `sc facility` counts the spots picked.
+- [ ] **A walled-in potty:** blocks two high on all eight cells around the nearer potty: she never stands outside the wall
+      cleaning it; the log says "could not get to the porta potty at ... (no spot to stand around it: ... in sight of it (N
+      behind a wall))" at once, and she cleans at the other latrine.
+- [ ] **The pit latrine:** pick up the porta potty (the pit stays), assign her: "cleans the 1 latrine(s) at the pit
+      latrine(s) by the land claim block at ..." - she stands beside the claim block, facing it, and cleans.
+- [ ] **No latrine reachable:** wall in the porta potty, no pit (or the claim walled in too): "the land claim block (the
+      fallback: no pit latrine, no porta potty in reach)" when only the potty is out of reach; with nothing reachable "no
+      other latrine left to try", then "<name> stopped cleaning the latrines (couldn't get to a latrine) before starting:
+      +N water back to the stockpile. They're still dirty." and the Water is back.
+- [ ] **Stop before she starts:** assign her and pick her again before she reaches the latrine: "<name> stopped cleaning the
+      latrines before starting: +N water back to the stockpile. They're still dirty." Assign her again and stop her after
+      a clip or two: the old line, nothing back.
+- [ ] **A potty she can't walk to:** a porta potty on a roof with no way up (the nearer one), a second one on the ground:
+      for its spots the log has "latrine: <name>'s route to her cleaning spot at ... stops N m short at ... - given up
+      (a porta potty's spot: the next one is tried at once)", then "could not get to the porta potty at ... (every spot
+      around it (N) was given up) - the porta potty at ... instead", within a minute or so; she cleans at the second one.
+      Should she get stuck on the way to a spot instead: "did not reach her spot ... - another spot", and after the third
+      "- 3 spots there given up: the next latrine".
 
 ## Merged build (rev 11, 2026-12-04): FL2 + GS1 + VB1 + RC1
 
@@ -829,6 +907,7 @@ does nothing without it.
       more days ("Clean, 3 days left"), the latrines' morale comes back, and she goes about her day with her weapon in hand again.
 - [ ] **Stop:** make them dirty, assign her, then pick her again: "<name> stopped cleaning the latrines. The water is spent
       and nothing comes back; they're still dirty." The Water stays down, the row stays dirty, and her clip stops at once.
+      (Round PL1: pick her again once she has cleaned a while; before that the Water comes back, see its section.)
 - [ ] **A fight pauses her:** spawn a zombie near her while she cleans: her clip stops, she defends herself, and the minutes
       left stand still; once it is dead she goes back to the potty and carries on.
 - [ ] **Hurt ends it:** let a zombie hurt her while she cleans: "<name> stopped cleaning the latrines (hurt). The water is
@@ -849,12 +928,13 @@ does nothing without it.
 - [ ] **Death mid-job:** let zombies kill her while she cleans: no latrine line; the Water stays spent, the latrines stay
       dirty, and Clean the latrines can pick someone else at once. `sc facility` lists the end as "left".
 - [ ] **Leaving mid-job:** assign her, then press the Community tab's **Leave** twice for her: the same - nothing back,
-      still dirty, the Assign free for another.
+      still dirty, the Assign free for another. (Round PL1: once she has cleaned a while; before that the Water comes back.)
 - [ ] **An unreachable potty:** wall the nearer porta potty in (blocks on every side, so no cell beside it is free) and
       assign her: within about 20 s the log says "latrine: <name> found nowhere to stand at her latrine ... - another",
       then "... could not get to the porta potty at ... - the porta potty at ... instead", and she cleans at the other
       one. A potty on a roof with no way up: she gives up the walk the same way. With both walled in she cleans by the land
-      claim block.
+      claim block. (Round PL1: walled in, the next latrine at once with "could not get to the porta potty at ... (no spot to
+      stand around it ...)"; see its section.)
 - [ ] **A shove:** walk into her while a clip plays until she is pushed off her spot: the clip stops at once, she walks
       back, and the next clip starts there.
 - [ ] **Hurt can't start:** pick a resident who is hurt or sick: "<name> is hurt or sick - no cleaning now."
@@ -875,7 +955,8 @@ server's console)
 - [ ] **Status on the client:** her card and the Latrines row's notes count the minutes down on the client.
 - [ ] **From far away:** on the client, go more than 100 m from her, then walk back: she stands at the potty until her
       next clip starts, then cleans.
-- [ ] **Stop from the client:** pick her again on the client: the stopped message; no Water comes back.
+- [ ] **Stop from the client:** pick her again on the client: the stopped message; no Water comes back (round PL1: once she
+      has cleaned a while; before that it does, with its own message).
 - [ ] **The server plays it:** `sc facility` on the server's console ends with the cleaning counts: clips played, none
       refused; its log has the `latrine:` lines and no clip errors.
 - [ ] **A hosted game** (a player hosting, one client): the host and the client both see her clean.

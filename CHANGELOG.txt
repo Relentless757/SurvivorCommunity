@@ -1,6 +1,19 @@
 Unreleased
 ==========
 
+<!-- AWAITING APPROVAL (round PL1): the two entries below are draft wording, not yet approved by the user -->
+- Patients keep going to their bed: a Voice Control chat with a patient on her way to her infirmary bed no longer sends
+  her off to wander. She stops and turns to you, and walks on to her bed as soon as the chat is over; a patient lying in
+  bed, or a medic on her rounds, goes on the same way. The pause menu no longer counts against her walk. When she has no
+  way to her bed (one upstairs she can't get to), she no longer walks to the floor under it: she waits and is put beside
+  her bed while nobody is looking, then lies down (as a trainee is put at the gym, "TrainingPlaceUnseen"). If she gives
+  up a walk, the log now says where she stopped and the first step she couldn't take.
+- The latrine cleaner cleans at a latrine: she now looks for a spot all around a porta potty - in front of its door
+  first, then beside it, behind it, or a step further out where she can still see it - and grass, a flat tire or a low
+  pile next to it no longer keep her away. She tries every porta potty before the land claim block, gives up a spot she
+  can't get to quickly, and the log says which latrine she cleans at and why she left one. With only a pit latrine she
+  still cleans beside the land claim block (a pit has no block of its own). New: when the job ends before she has
+  cleaned at all (you stop her on her way, or there is no latrine she can get to), the water comes back.
 - Runners clear their site: a supply runner near you no longer just walks around the ground floor of her building. She
   goes in and clears it room by room with 0-XNPCCore's Clear building, fighting the sleepers and looting the containers,
   and leaves as soon as it is cleared (up to 1 game hour past her search hours while she is still getting somewhere).
