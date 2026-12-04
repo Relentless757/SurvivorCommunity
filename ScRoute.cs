@@ -40,6 +40,9 @@ namespace SurvivorCommunity
     ///    climb to is often reachable FROM it), and the game's own rules forward (vanilla's provider, no 0-XNPCCore swap, no SC
     ///    gaps). On the way back: the first step over AstarVoxelGrid.cClimbMaxHeight, and walking it her way, the first step
     ///    with no link she may use. sc route does the same at once (BlockUntilCalculated) and prints the waypoints.
+    ///  - Round INT10: round LT1's latrine walk (UAITaskLatrineCleanSC, to her cleaning spot beside a porta potty or the claim)
+    ///    gets the same Watch, Step and Forget as the gym's; its lines start "latrine: " (OnLatrine). A give-up there leaves the
+    ///    spot out, and with none left beside that latrine GymStand's NoReach sends her to the next one (ScLatrine.TickJob).
     /// Host only (the AI runs there). Per body, keyed by entity id. Main thread.
     /// </summary>
     public static class ScRoute
@@ -337,7 +340,8 @@ namespace SurvivorCommunity
                     ab.vectorPath.Clear();    // never walked; the task asks again in 2 s (no wait, no placement)
                     pieceDropped++;
                     if (FirstTime(self, spot, ToldPiece))
-                        ScLog.Out("training: " + self.EntityName + "'s route toward her piece at " + CellText(Cell(spot))
+                        ScLog.Out((OnLatrine(self) ? "latrine: " : "training: ") + self.EntityName + "'s route toward her "
+                                  + (OnLatrine(self) ? "latrine" : "piece") + " at " + CellText(Cell(spot))
                                   + " ends " + flat.ToString("0.0", Inv) + " m off at " + CellText(Cell(end)) + ", "
                                   + Mathf.Abs(dy).ToString("0.0", Inv) + (dy < 0f ? " m below" : " m above") + " its floor ("
                                   + StateText(ab) + ") - not walked (no spot beside the piece now)");
@@ -507,9 +511,19 @@ namespace SurvivorCommunity
         /// </summary>
         private static void Say(EntityAlive self, Wait w, string tail)
         {
-            ScLog.Out("training: " + self.EntityName + "'s route to " + w.What + " at " + CellText(Cell(w.Spot)) + " stops "
+            ScLog.Out((OnLatrine(self) ? "latrine: " : "training: ") + self.EntityName + "'s route to " + w.What + " at "
+                      + CellText(Cell(w.Spot)) + " stops "
                       + Vector3.Distance(w.End, w.Spot).ToString("0.0", Inv) + " m short at " + CellText(Cell(w.End)) + " ("
                       + w.State + ") - " + tail);
+        }
+
+        /// <summary>
+        /// Round INT10: her walk is round LT1's latrine job (UAITaskLatrineCleanSC), not training - its log lines start
+        /// "latrine: " (a read of her train=).
+        /// </summary>
+        private static bool OnLatrine(EntityAlive self)
+        {
+            return self != null && ScTraining.LatrineOf(self.entityId) != null;
         }
 
         /// <summary>Another living body stands on the spot (within OccupiedMeters flat, a body's height).</summary>

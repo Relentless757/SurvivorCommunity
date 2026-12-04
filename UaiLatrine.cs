@@ -26,6 +26,12 @@ namespace UAI
     /// walk ends them, so the move is stopped while she is there. Shoved more than DriftMeters off her spot she walks back (our
     /// clip ended first). No standable cell beside her spot for ScTraining.StandRepickSeconds: NoReach, and the tick tries the
     /// next (review fix). The look is released, the move and our clip stopped on Stop.
+    /// Round INT10 (round PF1's watch on this walk): a route to her spot that stops short (ScRoute: its real end a meter or more
+    /// off, judged only when she and the spot lie on one path graph) is never walked - she stands still and is put on her spot
+    /// facing the latrine once nobody is looking; seen for TrainingPlaceWaitSeconds (or with TrainingPlaceUnseen off) the spot
+    /// is left out (ScTraining.DropStand) and another beside the same latrine picked. With every spot beside it left out,
+    /// GymStand sets NoReach and the tick sends her to the next latrine (TriedSpots), none left: the "reach" end. A walk toward
+    /// the latrine with no spot to stand is watched too: a short route there is only dropped.
     /// </summary>
     public class UAITaskLatrineCleanSC : UAITaskBase
     {
@@ -34,6 +40,11 @@ namespace UAI
         private const float DriftMeters = 2f;
         private const float ArriveMeters = 0.9f;
         private readonly Dictionary<int, float> retryAt = new Dictionary<int, float>();
+        /// <summary>Round INT10: ScRoute.Step's check of her spot while she waits (state: her job), the gym task's.</summary>
+        private static readonly System.Func<EntityAlive, object, string> StandCheck =
+            (e, o) => ScTraining.StandProblem(e, (ScTraining.Session)o);
+        /// <summary>Round INT10: her spot in ScRoute's log lines ("latrine: Ana's route to her cleaning spot at ...").</summary>
+        private const string SpotWhat = "her cleaning spot";
         /// <summary>Review fix: since when no standable cell beside her spot was found (by entityId; for this job and spot, so
         /// it outlives the task's own stops and starts); after ScTraining.StandRepickSeconds the spot counts as one she can't
         /// reach (NoReach: the tick tries the next).</summary>
@@ -95,8 +106,10 @@ namespace UAI
                               + ScTraining.StandRepickSeconds + " s - another");
                     return;
                 }
+                // round INT10 (PF1's review fix 3): a route there ending under the latrine or far off is dropped, not walked
                 float t;
-                if (!retryAt.TryGetValue(self.entityId, out t) || Time.time >= t) Go(self, new Vector3(s.At.x + 0.5f, s.At.y, s.At.z + 0.5f));
+                if (!retryAt.TryGetValue(self.entityId, out t) || Time.time >= t)
+                    Go(self, new Vector3(s.At.x + 0.5f, s.At.y, s.At.z + 0.5f), false, true);
                 return;
             }
             noStand.Remove(self.entityId);
@@ -109,6 +122,19 @@ namespace UAI
                 }
                 else
                 {
+                    // round INT10 (round PF1's watch): a route that stops short of her spot is never walked - she waits and is
+                    // put on it once nobody is looking (ScRoute.Step); seen for TrainingPlaceWaitSeconds, the spot is left out
+                    // and another picked; none left beside this latrine, GymStand sets NoReach (the tick: the next latrine)
+                    int step = ScRoute.Step(self, stand, face, SpotWhat, StandCheck, s);
+                    if (step == ScRoute.StepWait) return;
+                    if (step == ScRoute.StepPlaced) { Arrive(s); return; }
+                    if (step == ScRoute.StepGiveUp)
+                    {
+                        ScStraightWalk.End(self);
+                        ScTraining.DropStand(s);
+                        if (ScTraining.GymStand(self, s, out stand, out face)) GoStand(self, s, stand);
+                        return;
+                    }
                     // as the gym's: the count runs while she makes no headway; the cap's clock starts once she is near her spot
                     if (s.StandFrom >= 0f && ScTraining.Progressed(s.StandFromPos, self.position)) { s.StandFrom = Time.time; s.StandFromPos = self.position; }
                     if (s.ApproachFrom < 0f && ScTraining.ApproachNear(self.position, stand)) s.ApproachFrom = Time.time;
@@ -122,6 +148,8 @@ namespace UAI
                         return;
                     }
                     if (ScStraightWalk.Tick(self, Line, stand)) { self.SetLookPosition(stand); return; }
+                    // round INT10 (PF1): a straight walk handed to the route just now - that request too
+                    ScRoute.Watch(self, stand);
                     float t;
                     if (self.getNavigator().noPathAndNotPlanningOne() && (!retryAt.TryGetValue(self.entityId, out t) || Time.time >= t)) GoStand(self, s, stand);
                     self.SetLookPosition(stand);
@@ -147,14 +175,19 @@ namespace UAI
         private void GoStand(EntityAlive self, ScTraining.Session s, Vector3 stand)
         {
             if (s.StandFrom < 0f) { s.StandFrom = Time.time; s.StandFromPos = self.position; }
-            Go(self, stand);
+            Go(self, stand, true);
         }
 
-        private void Go(EntityAlive self, Vector3 spot)
+        /// <summary>A walk to spot: straight across open ground, else the route. Round INT10 (PF1): watch - the walk to her
+        /// spot, its route gets ScRoute's short-route test; piece - the walk toward the latrine with no spot to stand, a short
+        /// route there is only dropped (no wait, no placement).</summary>
+        private void Go(EntityAlive self, Vector3 spot, bool watch = false, bool piece = false)
         {
             retryAt[self.entityId] = Time.time + 2f;
             self.moveHelper.CanBreakBlocks = false;
-            if (!ScStraightWalk.TryGo(self, spot, self.GetMoveSpeed(), Line)) self.FindPath(spot, self.GetMoveSpeed(), false, null);
+            if (ScStraightWalk.TryGo(self, spot, self.GetMoveSpeed(), Line)) return;
+            self.FindPath(spot, self.GetMoveSpeed(), false, null);
+            if (watch || piece) ScRoute.Watch(self, spot, piece);
         }
 
         private static bool Near(EntityAlive self, Vector3 spot, float meters)
@@ -184,6 +217,7 @@ namespace UAI
                 ScLog.Once("latrine-task-stop", e);
             }
             retryAt.Remove(self.entityId);
+            ScRoute.Forget(self);                     // round INT10 (PF1): a wait at a short route ends with the task
             ScStraightWalk.End(self);
             self.getNavigator().clearPath();
             if (self.moveHelper != null) { self.moveHelper.Stop(); self.moveHelper.CanBreakBlocks = true; }

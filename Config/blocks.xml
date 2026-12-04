@@ -585,7 +585,9 @@
 			     nearest place she can get to - under a raised deck, the ground below her spot. She never walks such a route: she
 			     stands still and, with TrainingPlaceUnseen true, is put on her spot once nobody is looking at her or the spot.
 			     Watched for TrainingPlaceWaitSeconds (0-600), the spot is given up: the gym picks another spot beside the piece,
-			     the range ends that string. TrainingPlaceUnseen false: the spot is given up at once. -->
+			     the range ends that string. TrainingPlaceUnseen false: the spot is given up at once. Round INT10: the latrine
+			     cleaner's walk to her latrine follows the same rule; a spot given up there, she tries another side of it, then
+			     the next latrine. -->
 			<property name="TrainingPlaceUnseen" value="true" />
 			<property name="TrainingPlaceWaitSeconds" value="60" />
 

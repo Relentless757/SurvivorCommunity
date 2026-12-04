@@ -7276,8 +7276,15 @@ save key.
   clocks) and faces it. Her porta potty gone, or no cell beside it she can reach (`NoReach`), sends her to the next one not
   yet tried (`TriedSpots`), then the claim; none left ends the job (`reach`). No standable cell beside the spot at all (a
   chunk not ready, walled in) for `ScTraining.StandRepickSeconds` (20 s) counts as one she can't reach too: the task sets
-  `NoReach` (logged "found nowhere to stand") and the tick picks the next. **PF1's partial-route watch** (a route that ends
-  short of an unreachable spot) should cover this walk as it does the gym's: the merge wires it.
+  `NoReach` (logged "found nowhere to stand") and the tick picks the next. **PF1's partial-route watch** covers this walk
+  as it does the gym's (round INT10, `UAITaskLatrineCleanSC`): `Go` hands each route request to `ScRoute.Watch`, `Update`
+  asks `ScRoute.Step` first while she walks (her spot checked by `ScTraining.StandProblem`), so a route that stops short is
+  never walked - she waits and is put on her spot facing the latrine once nobody sees it; seen for
+  `TrainingPlaceWaitSeconds` (or with `TrainingPlaceUnseen` off) the spot is left out (`ScTraining.DropStand`) and another
+  beside the same latrine picked. Every side left out, `GymStand` sets `NoReach` and the tick tries the next (no new end:
+  none left is `reach`). The walk toward a latrine with no cell to stand is watched as the gym's piece walk (a short route
+  there is only dropped). Its log lines say "latrine: " (`ScRoute.OnLatrine`); the once-only notes and her wait go with
+  the job (`ScTraining.Finish`'s `ScRoute.Forget(m.Id)`), the task's stop and the despawn (`ScLooks.Forget`).
 - **The tick** (`TickJob`, from `ScTraining.Tick` after the common ends - away from home, hurt, sick, down): no latrine left
   ends it (`gone`); the time accrues (`Accrue`, no pay) only while the task's `AtPiece` mark is fresh and `Paused` is false (a
   base attack, a fight on her, an enemy near); done at `Length`; not done within `GymDeadlineFactor` (2) x `Length` of world
