@@ -1,5 +1,27 @@
 # Unreleased
 
+- **Weapon quality by tier:** the quality of an NPC's weapons now follows their tier, as their armor already did: quality
+  1-2 on early (T1) survivors and raiders, 2-4 in the middle tier, 3-5 late (`WeaponQualityByTier`). The attachments on
+  those weapons follow the same ranges. Each person keeps theirs: a survivor you meet again, or a raider after you reload,
+  carries the same quality. Before, an NPC's weapons came at a random quality from 1 to 6, new each time.
+- **No NPC spawns with a quality 6 item:** the weapons, attachments, armor and mod outfits SC gives an NPC come at quality
+  5 at most, whatever the settings say. Someone who joins your community from now on brings their weapons at quality 5 at
+  most. Your members keep the qualities their weapons already have, a 6 included; only their work-kit tools are never 6
+  (one that was is now 5). A weapon you hand an NPC keeps its own quality.
+- **Daytime spawns follow your gamestage:** survivors and raiders who turn up by day in a town come in at the middle tier
+  from gamestage 50 and at the late tier from 100; in the wilderness from 60 and 120 (`DaySpawnsByGamestage`,
+  `TownDayT2Gamestage`, `TownDayT3Gamestage`, `WildDayT2Gamestage`, `WildDayT3Gamestage`); in multiplayer, the gamestage
+  of the player nearest the spawn. Before, daytime spawns were always early-tier. Night and city spawns are unchanged.
+- **More guns among raiders early on:** about 1 early raider in 10 carries a gun (was 1 in 20 to 25) and about 1 in 7 in the
+  middle tier (was 1 in 18 to 20). Late raiders are unchanged.
+- **Every weapon has its own odds:** within a tier each weapon now counts on its own instead of a whole group of weapons
+  sharing one chance, so a tier's weapons are no longer rarer just because there are many of them. For example, an early
+  survivor's primitive bow is less dominant (about 44% of their bows, was 61%), and a late survivor's stun baton and steel
+  axe no longer take a quarter of the melee weapons each.
+- **Mod outfits by tier:** with LittleRedSonja's armor packs, light outfits are likelier early and rarer late, as vanilla's
+  light armor sets are: a late survivor in a mod outfit wears a light one about 1 time in 6 (was about 1 in 3;
+  `OutfitTierWeights`). Early raiders in a mod outfit now wear one of three (Coyote, Casual Guy or Daryl) instead of
+  always Coyote.
 - **Cleaning the latrines is a resident's job:** **Clean the latrines** on the Latrines row now asks you to pick a resident
   instead of cleaning them at once. The water (1 per latrine) leaves the stockpile when she starts, and she cleans for **5
   real minutes** at the nearest porta potty, facing it (beside the land claim block when the base has only the pit), mopping

@@ -752,7 +752,8 @@ namespace SurvivorCommunity
         /// set's piece with SurvivorGearMixChance (a scavenged look). The body armor is the exception - at a piece chance
         /// of 0.8 one survivor in five turned up bare-chested, which reads as a missing mesh rather than as scavenging, so
         /// that slot ignores the chance (SurvivorGearAlwaysChest). A raider's sets are RaiderGearSets (M10-D7;
-        /// SurvivorGearSets when that is empty), with the same chances. Quality from GearQualityByTier for the band.
+        /// SurvivorGearSets when that is empty), with the same chances. Quality from GearQualityByTier for the band, never above
+        /// 5 (round GE1, ScGearQuality.Cap: a range up to 6 in the config gives a 5 instead).
         /// </summary>
         public static void RollGear(Look look, GameRandom rnd, bool raider = false, int band = -1)
         {
@@ -775,7 +776,7 @@ namespace SurvivorCommunity
                 for (int i = 0; must && item.Length == 0 && i < sets.Count; i++) item = SetItem(sets[i], slot);
                 if (item.Length == 0) continue;
                 look.Gear[slot] = item;
-                look.Quality[slot] = rnd != null ? rnd.RandomRange(qMin, qMax + 1) : qMin;
+                look.Quality[slot] = ScGearQuality.Cap(rnd != null ? rnd.RandomRange(qMin, qMax + 1) : qMin, "armor piece");   // round GE1: never 6
             }
         }
 
@@ -819,19 +820,44 @@ namespace SurvivorCommunity
             return band < 0 || o.Tier <= band;
         }
 
-        private static OutfitDef PickOutfit(List<OutfitDef> list, GameRandom rnd)
+        private static readonly FastTags<TagGroup.Global> LightTag = FastTags<TagGroup.Global>.Parse("lightArmor"),
+            MediumTag = FastTags<TagGroup.Global>.Parse("mediumArmor"), HeavyTag = FastTags<TagGroup.Global>.Parse("heavyArmor");
+
+        /// <summary>
+        /// Round GE1: a mod outfit's armor class for OutfitTierWeights - its class= when the config gives one, else its body
+        /// armor item's heavyArmor / mediumArmor / lightArmor tag (2 / 1 / 0, read once); -1 when it has none (weight 1).
+        /// </summary>
+        internal static int OutfitClass(OutfitDef o)
+        {
+            if (o == null) return -1;
+            if (o.Class >= 0) return o.Class;
+            if (o.TagClass != -2) return o.TagClass;
+            ItemClass ic = ItemClass.GetItemClass(o.Items[ChestSlot], true);
+            if (ic == null) return -1;                     // not installed: read again once it is
+            o.TagClass = ic.HasAnyTags(HeavyTag) ? 2 : ic.HasAnyTags(MediumTag) ? 1 : ic.HasAnyTags(LightTag) ? 0 : -1;
+            return o.TagClass;
+        }
+
+        /// <summary>Round GE1: an outfit's weight for this band - its own times OutfitTierWeights[band][its class].</summary>
+        internal static float OutfitWeight(OutfitDef o, int band)
+        {
+            return o.Weight * ScConfig.OutfitTierWeight(band, OutfitClass(o));
+        }
+
+        private static OutfitDef PickOutfit(List<OutfitDef> list, GameRandom rnd, int band)
         {
             float total = 0f;
-            foreach (OutfitDef o in list) total += o.Weight;
+            foreach (OutfitDef o in list) total += OutfitWeight(o, band);
             if (total <= 0f) return null;
             float r = Chance(rnd) * total;
             OutfitDef last = null;
             foreach (OutfitDef o in list)
             {
-                if (o.Weight <= 0f) continue;
+                float w = OutfitWeight(o, band);
+                if (w <= 0f) continue;
                 last = o;
-                if (r < o.Weight) return o;
-                r -= o.Weight;
+                if (r < w) return o;
+                r -= w;
             }
             return last;
         }
@@ -840,6 +866,8 @@ namespace SurvivorCommunity
         /// A whole mod outfit, with the outfit share, when one fits: every piece of the main outfit with the same piece and
         /// body-armor chances as a vanilla set, a piece swapped (SurvivorGearMixChance) only for one of an outfit of the same
         /// mix group that fits too. False (nothing changed) when none fits or the share does not come up.
+        /// Round GE1: picked by OutfitWeight (light outfits rarer at T3, as light vanilla sets are); each piece's quality is
+        /// the band's armor range (GearQualityByTier), never above 5.
         /// </summary>
         private static bool RollOutfit(Look look, GameRandom rnd, bool raider, int band, int qMin, int qMax)
         {
@@ -848,7 +876,7 @@ namespace SurvivorCommunity
             var fit = new List<OutfitDef>();
             foreach (OutfitDef o in ScConfig.Outfits) if (Fits(o, look.Male, raider, band)) fit.Add(o);
             if (fit.Count == 0 || Chance(rnd) >= share) return false;
-            OutfitDef main = PickOutfit(fit, rnd);
+            OutfitDef main = PickOutfit(fit, rnd, band);
             if (main == null) return false;
             List<OutfitDef> mates = main.Mix.Length == 0 ? null
                 : fit.FindAll(o => o != main && string.Equals(o.Mix, main.Mix, StringComparison.OrdinalIgnoreCase));
@@ -859,12 +887,12 @@ namespace SurvivorCommunity
                 string item = main.Items[slot];
                 if (mates != null && mates.Count > 0 && Chance(rnd) < ScConfig.SurvivorGearMixChance)
                 {
-                    OutfitDef other = PickOutfit(mates, rnd);
+                    OutfitDef other = PickOutfit(mates, rnd, band);
                     if (other != null && Has(other.Items[slot])) item = other.Items[slot];
                 }
                 if (!Has(item)) continue;
                 look.Gear[slot] = item;
-                look.Quality[slot] = rnd != null ? rnd.RandomRange(qMin, qMax + 1) : qMin;
+                look.Quality[slot] = ScGearQuality.Cap(rnd != null ? rnd.RandomRange(qMin, qMax + 1) : qMin, "outfit piece");   // round GE1: never 6
             }
             return true;
         }
@@ -904,7 +932,8 @@ namespace SurvivorCommunity
         /// <summary>
         /// Puts a whole vanilla set or mod outfit on (an outfit by its id, FindOutfit), or "none" strips everything. False
         /// when there is no such set or installed outfit, or the outfit is built for the other sex. Quality from the band's
-        /// GearQualityByTier range (sc spawn), or SurvivorGearQualityMin..Max when it is unknown (-1, sc gear).
+        /// GearQualityByTier range (sc spawn), or SurvivorGearQualityMin..Max when it is unknown (-1, sc gear); never above 5
+        /// (round GE1).
         /// </summary>
         public static bool WearSet(Look look, string set, GameRandom rnd, int band = -1)
         {
@@ -924,7 +953,7 @@ namespace SurvivorCommunity
                 {
                     string item = Has(outfit.Items[slot]) ? outfit.Items[slot] : "";
                     look.Gear[slot] = item;
-                    look.Quality[slot] = item.Length > 0 && rnd != null ? rnd.RandomRange(qMin, qMax + 1) : qMin;
+                    look.Quality[slot] = ScGearQuality.Cap(item.Length > 0 && rnd != null ? rnd.RandomRange(qMin, qMax + 1) : qMin, "outfit piece");
                 }
                 return true;
             }
@@ -933,7 +962,7 @@ namespace SurvivorCommunity
             {
                 string item = SetItem(set, slot);
                 look.Gear[slot] = item;                 // a set without this piece leaves the slot bare, never the old piece
-                look.Quality[slot] = item.Length > 0 && rnd != null ? rnd.RandomRange(qMin, qMax + 1) : qMin;
+                look.Quality[slot] = ScGearQuality.Cap(item.Length > 0 && rnd != null ? rnd.RandomRange(qMin, qMax + 1) : qMin, "armor piece");
                 if (item.Length > 0) any = true;
             }
             return any;
@@ -1666,6 +1695,7 @@ namespace SurvivorCommunity
             int outfits = 0, bare = 0, pieces = 0, qSum = 0, qLo = 99, qHi = 0;
             var byOutfit = new Dictionary<string, int>();
             var classes = new int[4];      // light, medium, heavy, unlisted
+            var outfitClasses = new int[4];   // round GE1: the mod outfits' light, medium, heavy, untagged
             for (int i = 0; i < n; i++)
             {
                 look.Male = sex == 1 || (sex == 0 && i % 2 == 0);
@@ -1685,6 +1715,8 @@ namespace SurvivorCommunity
                 if (o != null)
                 {
                     outfits++;
+                    int oc = OutfitClass(o);
+                    outfitClasses[oc >= 0 && oc <= 2 ? oc : 3]++;
                     int c;
                     byOutfit.TryGetValue(o.Id, out c);
                     byOutfit[o.Id] = c + 1;
@@ -1707,10 +1739,14 @@ namespace SurvivorCommunity
                 for (int i = 0; i < top.Count; i++) sb.Append(i > 0 ? " " : "").Append(top[i].Key).Append('=').Append(top[i].Value);
                 sb.Append(']');
             }
+            if (outfits > 0)
+                sb.Append(", outfits light/medium/heavy/untagged ").Append(outfitClasses[0]).Append('/').Append(outfitClasses[1]).Append('/')
+                  .Append(outfitClasses[2]).Append('/').Append(outfitClasses[3]);
             sb.Append(", vanilla light/medium/heavy/other ").Append(classes[0]).Append('/').Append(classes[1]).Append('/').Append(classes[2]).Append('/').Append(classes[3]);
             if (bare > 0) sb.Append(", ").Append(bare).Append(" without body armor");
             if (pieces > 0) sb.Append(", quality ").Append(qLo).Append('-').Append(qHi).Append(" avg ").Append(((double)qSum / pieces).ToString("0.00", CultureInfo.InvariantCulture));
             sb.Append(" (installed outfits ").Append(InstalledOutfits().Count).Append('/').Append(ScConfig.Outfits.Count).Append(')');
+            sb.Append(", Q6 capped this session ").Append(ScGearQuality.Capped);   // round GE1
             return sb.ToString();
         }
 

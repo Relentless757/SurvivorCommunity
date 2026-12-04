@@ -201,6 +201,108 @@ and `LatrineCleanMinutes` 3, restart)
       latrine). ..."), nothing given back and no end line. Each of these log lines once per job.
 - [ ] `TrainingPlaceUnseen` false, restart: such a spot is given up at once (`given up (TrainingPlaceUnseen is off)`).
 
+## Round GE1 (2026-12-03): gear by tier
+
+Why: the user, after the LK1 audit of NPC gear: "The mod quality should also roll by tier. Additionally, no NPC should ever
+spawn with a quality 6 item." Armor already followed the tier, but every weapon SC gives an NPC it spawns (survivors,
+prospects, strangers, enclave and band people, radio contacts, raiders and bandits) came at the game's random quality 1-6,
+a new one at every rebuild, and so did the attachments on it. The user's decisions (2026-12-03):
+- weapons and their attachments follow the tier as armor does: T1 1-2, T2 2-4, T3 3-5 (`WeaponQualityByTier`), seeded per
+  person so a body made again keeps its quality. Members keep the qualities already recorded for them (a 6 included); a
+  new member's are recorded at 5 at most;
+- no NPC spawns with a quality 6 item: one helper (`ScGearQuality.Cap`) on every spawn path, counted (`ge1-q6-capped` in
+  `sc xnpc`) and logged once per kind. Items a player hands an NPC are left alone;
+- daytime spawns follow the gamestage: Town Day T2 from 50 and T3 from 100, Wild Day T2 from 60 and T3 from 120 (four
+  keys and `DaySpawnsByGamestage`); night and city spawns unchanged;
+- more raider guns early: a gun for about 10% of T1 raiders (was 4.0%, 4.6% with IZY Classic) and 14% of T2 (5.0%, 5.7%);
+  T3 unchanged;
+- each weapon weighs on its own instead of a group sharing one weight, and mod outfits weigh by tier and armor class
+  (`OutfitTierWeights`: light about 18% of T3 outfits, was 34-38%), with two more T1 raider outfits (GNS_CasualGuy,
+  TWD_Daryl, now `side=both`).
+Mod outfit pieces already followed the armor quality ranges; they are only capped now.
+
+The Fable 5.2 review (deployable, no HIGH) found these, all fixed:
+- a member's body made under a new entity id (a runner made again, a missing member called back, a group member arriving)
+  got its copies' quality by that id, and a stand-in by its own; each is now redone from her record once the body is hers;
+- on a listen host the host's own gamestage decided every daytime spawn: it is now the player nearest the spawn;
+- changing one weapon of a member's pair recorded a quality for both: only the new one now;
+- enclave and band people's attachments changed at each visit; a group joining without a body recorded qualities from
+  another seed than the one the player saw; the copy handed back when a weapon is replaced could come at 6; with no
+  registry a member counted as a stranger; an old save's leftovers (attachments, a body with no pair) could keep a 6.
+The raider lists' comment now gives their real shares: firearms about 31% / 36% / 86% of the ranged entries.
+
+Built on branch `ge1` (from `port-3.4` d52ba6a8), DLL 63b50203 (`63b50203a36a8daf360c602b7e574951`); **not deployed**.
+Protocol **18** (unchanged: no packet changed); no new Harmony target (the gamestage postfix takes one more parameter):
+274 targets. Checked offline (`ge1h`, 139 checks; `verify_arsenal.py`, 0 errors; a before/after odds script over the
+generated lists, 0 errors):
+- the quality ranges per tier over 24000 weapons and 24000 attachments each, never above 5, the same quality for the same
+  person (an enclave or band person's body made again included, tiered again once it is theirs); a config range of 6-6
+  comes in at 5 and is counted;
+- the config keys (the code's defaults = the shipped file, parsing, bad values, the reset, the config line);
+- the day floor's thresholds and the group list identity; the outfit weights; per-item weights;
+- on 12 saves: every loadout line the same after a load and a save, a member's recorded qualities (a 6 included) kept;
+- the wiring (IL): every spawn path through `ScGearQuality`; the postfix's parameter names are the game's;
+- the review's fixes: re-keyed members' and stand-ins' bodies tiered again after the record is theirs (IL order), the
+  nearest player's gamestage (a pure pick over positions), only the new half recorded, the person seeds, the take-back
+  copy, the registry check first, the leftovers' caps;
+- the generated config: the four day groups (GS01's classes and odds), the spawn entries, no `group=` left.
+
+The shared suites give the same results as on PB3's DLL.
+
+**Single player**
+- [ ] **The config line:** load a world. The log has `config: gear by tier GE1 weaponQuality=1-2,2-4,3-5 (Q6 capped at
+      5) outfitTierWeights=1/0.5/0.25,0.6/1/0.6,0.3/0.7/1 daySpawns=town T2@50 T3@100, wild T2@60 T3@120`.
+- [ ] **Strangers by tier:** `sc spawn T1`, `sc spawn T2` and `sc spawn T3`, a few of each. `sc loadout <id>` lists each
+      one's items with their quality: weapons 1-2, 2-4 and 3-5, never 6. Save, quit to the menu and load: each has the
+      same qualities as before. Kill a T3 one and loot the gun: it is 3-5, and an attachment on it with a quality (a
+      magazine extender, a melee mod) is 3-5 too. If the dropped gun's quality differs from `sc loadout`'s, note it (a
+      dead NPC's drop may follow 0-XNPCCore's own rules, which this round leaves alone).
+- [ ] **Enclave people keep theirs:** at an enclave, `sc loadout <id>` on two or three of its people (ids from
+      `sc loadout near`). Walk far enough away that their bodies go, come back (or save and load) and check again: each
+      person's weapons have the same qualities and the same attachments (their entity ids are new).
+- [ ] **Raiders by tier:** `sc spawn hostile T1`, `T2` and `T3`: the weapon each holds is 1-2, 2-4 and 3-5
+      (`sc loadout <id>`, or `sc xnpc <id>`). If neither shows a raider's weapon quality, note it (a console gap, not this
+      round).
+- [ ] **Raider guns:** `sc loadout sim hostile` lists the raider classes' weapon lists: T1 about 10% firearm (334 entries;
+      394 with IZY Classic), T2 about 14% (384; 594), T3 about 42% (314; 1216).
+- [ ] **Never a 6, even when configured:** set `WeaponQualityByTier` and `GearQualityByTier` to `6-6,6-6,6-6` in
+      `Config/blocks.xml`, restart, `sc spawn T3` twice and `sc spawn hostile T3` once. Their weapons, attachments and armor
+      are all 5. The log has "gear by tier (GE1): a Q6 weapon came in at Q5" (once per kind: weapon, weapon attachment,
+      armor piece or outfit piece) and `sc xnpc` counts `ge1-q6-capped`. Put the values back.
+- [ ] **A recruit:** recruit a stranger: `sc loadout <name>` shows her weapons at the quality she had (at most 5), the same
+      after a save and load.
+- [ ] **A member from before this build:** `sc loadout <name>` before and after updating: her weapons' qualities are the
+      same, a 6 included. Her work-kit tools are the same too, except that a 6 is now a 5.
+- [ ] **A handed weapon:** hand a member a quality 6 gun through her inventory panel: it stays 6 (`sc loadout <name>`),
+      after a save and load too.
+- [ ] **One weapon changed:** a member who joined before this build: note both weapons' qualities (`sc loadout <name>`),
+      then swap only her ranged weapon in the member panel. Her melee weapon keeps its quality (a 6 included).
+- [ ] **A member's new body:** send a member on a run until her body is made again under a new id (the log's "entity id
+      A -> B"), or call back a missing member: `sc loadout <name>` shows the same weapon qualities as before, at once.
+- [ ] **A stand-in:** a member with a radio stand-in (or an outpost guard's stand-in): the stand-in's weapons have the
+      member's qualities (`sc loadout <stand-in id>` against `sc loadout <name>`).
+- [ ] **Daytime spawns:** on a new world (gamestage under 50) the survivors and raiders that turn up by day in a town or the
+      wilderness are T1, as before. Then set `TownDayT2Gamestage` 1, `TownDayT3Gamestage` 2, `WildDayT2Gamestage` 1 and
+      `WildDayT3Gamestage` 2, turn on `DebugLogging`, restart and spend a day in a town and in the wilderness: the log
+      has "spawn: ... comes in as ...T3 (Town Day at gamestage N)" (and "Wild Day"), the NPCs there are T3
+      (`sc loadout near`) and `sc loadout sim` counts the raised picks. Nights and city centers are as before. With
+      `DaySpawnsByGamestage` false no such lines and T1 again. Put the values back.
+- [ ] **Mod outfits** (with LittleRedSonja's armor packs): `sc gear sim 2000 T3 any` - about 18% of the outfits light;
+      `sc gear sim 2000 hostile T1 any` - Coyote, GNS_CasualGuy and TWD_Daryl about a third each.
+
+**Multiplayer** (a dedicated server, or a hosted game with a client)
+- [ ] **Strangers and raiders on a client:** the client meets strangers and raiders of each tier (`sc spawn T2` typed by
+      the client): the qualities the client sees in a stranger's inventory are the server's (`sc loadout <id>` on the
+      server), never 6.
+- [ ] **A client's recruit:** the client recruits a stranger: the server's `sc loadout <name>` records her weapons at the
+      quality she had, at most 5.
+- [ ] **Daytime spawns:** with the low thresholds above, a client by day in a town sees T3 survivors and raiders, and the
+      server's log has the "Town Day at gamestage N" lines.
+- [ ] **The nearest player's gamestage:** on a hosted game, with the default thresholds, the host at a high gamestage
+      (100 or more; `gamestage` in the console) and a new client (low) far apart by day in towns: with `DebugLogging`, the
+      log's "Town Day at gamestage N" lines near the client show the client's gamestage, and the client's daytime spawns
+      are not raised; those near the host are.
+
 ## Round LT1 (2026-12-03): cleaning the latrines is a member's job
 
 Why: the user's spec - Clean the latrines becomes a real action that one assigned member does. **Clean the latrines** on the

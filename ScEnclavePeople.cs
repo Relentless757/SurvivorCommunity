@@ -1048,6 +1048,7 @@ namespace SurvivorCommunity
             p.EntityBorn = npc.WorldTimeBorn;
             p.SpawnFailures = 0;
             bodies[npc.entityId] = p;
+            ScLoadout.TierAsPerson(npc);              // round GE1: the person's weapon quality, now that QualityWho knows them
             AddVeto(npc);
             Member m = p.Who;
             ScCommunity.ResetStill(m);
@@ -2257,6 +2258,16 @@ namespace SurvivorCommunity
             if (!biomeSpawn) return;
             noted = at;
             WildSpotNoted = true;
+        }
+
+        /// <summary>
+        /// Round GE1 (review M2): the spot the biome spawn under way chose (NoteSpawnPosition), for ScLoadout.DayGameStage;
+        /// false outside one. Main thread.
+        /// </summary>
+        internal static bool TryNotedSpot(out Vector3 at)
+        {
+            at = noted;
+            return WildSpotNoted;
         }
 
         /// <summary>

@@ -588,6 +588,75 @@ namespace SurvivorCommunity
             return true;
         }
 
+        private static int dayRaises;
+
+        /// <summary>
+        /// Round GE1: Town Day or Wild Day group picks that came in at a higher tier this session (sc loadout sim). Picks, not
+        /// spawns: vanilla's biome spawner can pick up to three times for one spawn.
+        /// </summary>
+        public static int DayRaises { get { return dayRaises; } }
+
+        /// <summary>
+        /// Round GE1: SC's Town Day and Wild Day spawn groups (Tools/gen_arsenal.py: scSurvivorGroupGS01Town, ...GS01Wild and
+        /// the scRaiderGroup pair) - the GS01 band's classes, a group of their own per place so a pick can tell where it is.
+        /// </summary>
+        public const string TownDayGroup = "GS01Town", WildDayGroup = "GS01Wild";
+
+        /// <summary>
+        /// Round GE1 (the user, 2026-12-03: day spawns scale with the gamestage): the tier a Town Day (town) or Wild Day spawn
+        /// comes in at, at least, at this gamestage (DayGameStage's) - T3 (2) from TownDayT3Gamestage / WildDayT3Gamestage,
+        /// T2 (1) from the T2 key, else T1 (0). By default town 50 / 100, wild 60 / 120.
+        /// </summary>
+        public static int DayFloorTier(int gamestage, bool town)
+        {
+            int t2 = town ? ScConfig.TownDayT2Gamestage : ScConfig.WildDayT2Gamestage;
+            int t3 = town ? ScConfig.TownDayT3Gamestage : ScConfig.WildDayT3Gamestage;
+            return gamestage >= t3 ? 2 : gamestage >= t2 ? 1 : 0;
+        }
+
+        /// <summary>Round GE1: 2 when this group list is a Town Day group of ours, 1 a Wild Day one, else 0.</summary>
+        private static int DayPlace(List<SEntityClassAndProb> list)
+        {
+            if (list == null || EntityGroups.list == null) return 0;
+            List<SEntityClassAndProb> g;
+            foreach (string side in new[] { "scSurvivorGroup", "scRaiderGroup" })
+            {
+                if (EntityGroups.list.TryGetValue(side + TownDayGroup, out g) && ReferenceEquals(g, list)) return 2;
+                if (EntityGroups.list.TryGetValue(side + WildDayGroup, out g) && ReferenceEquals(g, list)) return 1;
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// Round GE1: a pick of one of our tiered classes from a Town Day or Wild Day group, below that place's floor tier for the
+        /// gamestage (DayFloorTier), becomes the same side and sex's class of the floor tier - before its loadout and look
+        /// are rolled, which both follow the class's tier. False: not such a pick, switched off (DaySpawnsByGamestage), at or
+        /// above the floor, or no class of that tier loaded.
+        /// </summary>
+        public static bool DayFloor(List<SEntityClassAndProb> list, int classId, out int to, out string where)
+        {
+            to = classId;
+            where = null;
+            if (!ScConfig.DaySpawnsByGamestage || !ScXnpc.IsManagedClass(classId)) return false;
+            int place = DayPlace(list);
+            if (place == 0) return false;
+            EntityClass ec;
+            if (!EntityClass.list.TryGetValue(classId, out ec) || ec == null || string.IsNullOrEmpty(ec.entityClassName)) return false;
+            string name = ec.entityClassName;
+            int ti = name.LastIndexOf('T'), parsed;
+            if (ti < 0 || !int.TryParse(name.Substring(ti + 1), out parsed)) return false;
+            int tier = ScXnpc.TierOf(name), floor = DayFloorTier(DayGameStage(), place == 2);
+            if (tier >= floor) return false;
+            bool male = ScLooks.ClassIsMale(name);
+            string want = ScXnpc.IsRaiderClass(classId) ? ScXnpc.RaiderClassFor(male, floor) : ScXnpc.ClassFor(male, floor);
+            if (want == null || ScXnpc.TierOf(want) != floor) return false;
+            int id = EntityClass.FromString(want);
+            if (id == classId || !ScCommunity.ClassExists(id)) return false;
+            to = id;
+            where = place == 2 ? "Town Day" : "Wild Day";
+            return true;
+        }
+
         /// <summary>
         /// Every entity-group pick (biome spawns, sleeper volumes, SC's own group rolls) ends in
         /// EntityGroups.GetRandomFromGroupList: a pick of one of our tiered classes above the gamestage tier is swapped for
@@ -595,6 +664,8 @@ namespace SurvivorCommunity
         /// First, though, an infested room's pick may come feral (ScInfestations.FeralShare, I1): the check is one static
         /// read, null for every pick outside an infested room's spawn step. Then a biome spawn's NPC at a spot on an
         /// enclave's grounds is refused (E2, ScEnclavePeople.FilterWild): one static read outside a biome spawn.
+        /// Round GE1: a Town Day or Wild Day pick below its place's floor tier for the gamestage is raised first (DayFloor);
+        /// a raised pick skips the gamestage cap - the floor's thresholds are the config's own word for those spawns.
         /// </summary>
         [HarmonyPatch]
         public static class Patch_ClassByGamestage
@@ -620,7 +691,7 @@ namespace SurvivorCommunity
             public static MethodBase TargetMethod() { return Target(); }
 
             [HarmonyPostfix]
-            public static void Postfix(ref int __result, GameRandom random)
+            public static void Postfix(ref int __result, List<SEntityClassAndProb> grpList, GameRandom random)
             {
                 try
                 {
@@ -628,6 +699,14 @@ namespace SurvivorCommunity
                     // E2: a biome spawn's NPC on an enclave's grounds comes as "none" (one static read outside a biome spawn)
                     if (ScEnclavePeople.WildSpotNoted) ScEnclavePeople.FilterWild(ref __result);
                     int to;
+                    string where;
+                    if (DayFloor(grpList, __result, out to, out where))
+                    {
+                        dayRaises++;
+                        ScLog.Verbose("spawn: " + ClassNameOf(__result) + " comes in as " + ClassNameOf(to) + " (" + where + " at gamestage " + DayGameStage() + ")");
+                        __result = to;
+                        return;
+                    }
                     if (!ClassByGamestage(__result, out to)) return;
                     classDowngrades++;
                     ScLog.Verbose("spawn: " + ClassNameOf(__result) + " comes in as " + ClassNameOf(to) + " (gamestage tier " + GamestageTier() + ")");
@@ -716,6 +795,52 @@ namespace SurvivorCommunity
                 h = (h ^ e.WorldTimeBorn) * 1099511628211UL;
                 return new Random((int)(h ^ (h >> 32)));
             }
+        }
+
+        /// <summary>
+        /// Round GE1 (review M2): the gamestage a Town Day or Wild Day spawn is raised by (DayFloor) - the player nearest the
+        /// spot the biome spawn chose (ScEnclavePeople.TryNotedSpot: vanilla's biome spawns come in around a player), else the
+        /// highest among all players. The same on a listen host, a dedicated server and in single player: the host's own
+        /// gamestage no longer decides for a friend across the map. (GameStageNow, the gamestage cap's, is unchanged.)
+        /// </summary>
+        internal static int DayGameStage()
+        {
+            try
+            {
+                World w = ScCommunity.World;
+                if (w == null || w.Players == null) return 0;
+                UnityEngine.Vector3 at;
+                bool spot = ScEnclavePeople.TryNotedSpot(out at);
+                var pos = new List<UnityEngine.Vector3>();
+                var gs = new List<int>();
+                foreach (EntityPlayer ep in w.Players.list)
+                {
+                    if (ep == null) continue;
+                    pos.Add(ep.position);
+                    gs.Add(ep.gameStage);
+                }
+                return PickGameStage(pos, gs, spot, at);
+            }
+            catch (Exception) { return 0; }
+        }
+
+        /// <summary>
+        /// Round GE1 (review M2): DayGameStage's pick over the players' positions and gamestages - with a spot, the nearest
+        /// player's gamestage (the first of equals); without one, the highest. 0 with no players.
+        /// </summary>
+        internal static int PickGameStage(List<UnityEngine.Vector3> pos, List<int> gs, bool haveSpot, UnityEngine.Vector3 spot)
+        {
+            int best = 0, near = -1;
+            float nearD = float.MaxValue;
+            for (int i = 0; i < gs.Count && i < pos.Count; i++)
+            {
+                if (gs[i] > best) best = gs[i];
+                if (!haveSpot) continue;
+                UnityEngine.Vector3 d = pos[i] - spot;
+                float dd = d.x * d.x + d.y * d.y + d.z * d.z;
+                if (dd < nearD) { nearD = dd; near = i; }
+            }
+            return near >= 0 ? gs[near] : best;
         }
 
         /// <summary>The highest gamestage among the players (the host's own when there is one).</summary>
@@ -1283,6 +1408,7 @@ namespace SurvivorCommunity
             bool raider = ScXnpc.IsRaiderClass(cls);
             Loadout l = Current(e) ?? ResolveXnpc(e, cls, null, raider);
             if (l == null) { why = "no weapons loaded for " + cls; return false; }
+            Loadout was = l.Clone();
             l = l.Clone();
             if (change.Ranged != null) l.Ranged = change.Ranged;
             if (change.Melee != null) l.Melee = change.Melee;
@@ -1301,7 +1427,7 @@ namespace SurvivorCommunity
             bool heldRanged = l.HasRanged && (raider && change.Lead != Loadout.LeadNone ? change.Lead == Loadout.LeadRanged : ScSkills.HoldsRangedOrStowed(e));
             int before = e.itemsOnEnterGame.Count;
             WriteCvars(e, l);
-            Remember(e, l);
+            Remember(e, l, was);
             if (raider) SetRaiderXp(e);                          // a new ranged weapon changes what it is worth
             sources[e.entityId] = "console";
             if (Rewrite(e, cls, order)) Refill(e, before);
@@ -1319,14 +1445,31 @@ namespace SurvivorCommunity
         /// built (FromRecord), and every body the community re-creates for them is armed from it (ScSpawn). Nothing for a
         /// raider or a stranger: neither has a record.
         /// </summary>
-        private static void Remember(EntityAlive e, Loadout l)
+        private static void Remember(EntityAlive e, Loadout l, Loadout was)
         {
             bool changed = false;
             Member m = ScRegistry.GetMember(e.entityId);
             if (m != null) { m.Loadout = l.Clone(); changed = true; }
+#if SC_V34
+            // round GE1: a new weapon of hers gets her tier quality on record (at most 5) rather than the old seeded 1-6 - only
+            // the half this change brings (NewHalves; review M3: the other half, a pre-wq1 member's seeded weapon included,
+            // keeps whatever she has for it)
+            if (m != null) RecordMissing(m, NewHalves(l, was), null);
+#endif
             Prospect p = ScRegistry.GetProspect(e.entityId);
             if (p != null) { p.Loadout = l.Clone(); changed = true; }
             if (changed && ScRegistry.Loaded) ScRegistry.SaveAtomic();
+        }
+
+        /// <summary>
+        /// Round GE1 (review M3): the halves of pair l that are new against was - each one that is the same (or was is null:
+        /// all new) left out as null, so RecordMissing records a quality for a weapon the change brought, and nothing else.
+        /// </summary>
+        internal static Loadout NewHalves(Loadout l, Loadout was)
+        {
+            if (l == null || was == null) return l;
+            return new Loadout(string.Equals(l.Ranged, was.Ranged, StringComparison.OrdinalIgnoreCase) ? null : l.Ranged,
+                               string.Equals(l.Melee, was.Melee, StringComparison.OrdinalIgnoreCase) ? null : l.Melee);
         }
 
         /// <summary>X18's one-shot cleanup marker: set once the stale-table sweep has run for this body (a saved cvar).</summary>
@@ -1367,7 +1510,11 @@ namespace SurvivorCommunity
             {
                 if (e == null || e.inventory == null || e.itemsOnEnterGame == null) return;
                 Loadout pair = Current(e);
-                if (pair == null) return;
+                if (pair == null)
+                {
+                    if (CapCopies(e, false) && reconcile) ShowHand(e);      // round GE1 (review L5): no pair, still never a 6
+                    return;
+                }
                 List<ItemStack> list = e.itemsOnEnterGame;
                 for (int i = 0; i < list.Count; i++)
                 {
@@ -1422,7 +1569,11 @@ namespace SurvivorCommunity
             {
                 if (e == null || e.inventory == null || !ScXnpc.IsBody(e)) return;
                 Loadout pair = Current(e);
-                if (pair == null) return;
+                if (pair == null)
+                {
+                    if (CapCopies(e, true)) ShowHand(e);                       // round GE1 (review L5): no pair, still never a 6
+                    return;
+                }
                 ItemValue held = e.inventory.holdingItemItemValue;
                 if (StableQuality(e, pair, held, true) | FillMods(e, pair, held)) ShowHand(e);
                 ScAmmoChoice.Apply(e, pair, held);
@@ -1446,11 +1597,13 @@ namespace SurvivorCommunity
         ///  - A pair weapon: one SC rolled for her - never one she was handed (ScHanded: FillMods makes every copy that exact
         ///    item) or one in her inventory window (WindowHolds: the player's, as handed). Its mod slots are then Quality - 1 and
         ///    hold the front of her canonical list (Canonical, round n08), as FillMods would give a bare copy of that quality.
-        /// Members only: raiders, bands, strangers and recruits roll as before. Runs BEFORE FillMods on every copy (FillMods
+        /// Members here; anyone else: the tier quality (round GE1, TierQuality). Runs BEFORE FillMods on every copy (FillMods
         /// leaves a copy with mods alone, so its slots must be right first). Done in place. True when it changed.
         /// Round wq1: the quality is her recorded one for the item when there is one (Member.WeaponQuality: what the weapon
         /// really had when she joined, or a weapon handed to her since) - before wq1 a recruit's Q6 weapon came back at her
         /// seeded quality at the first load as a member. A member with none recorded keeps the seeded quality (StableQualityOf).
+        /// Round GE1: everyone else SC arms (TierQuality) - prospects, strangers, enclave and band people, radio stand-ins,
+        /// raiders - gets the tier quality now; a member's work-kit tool is capped at 5 (ScGearQuality.Cap).
         /// </summary>
         private static bool StableQuality(EntityAlive e, Loadout pair, ItemValue iv, bool held)
         {
@@ -1458,7 +1611,10 @@ namespace SurvivorCommunity
             if (iv == null || iv.IsEmpty() || e == null) return false;
             ItemClass ic = iv.ItemClass;
             if (ic == null || !ic.HasQuality || ic is ItemClassModifier || ic.MaxCount > 1) return false;
-            if (!ScRegistry.Loaded || ScRegistry.GetMember(e.entityId) == null) return false;
+            // round GE1 (review L4): no registry yet (a client's copy, the host before the load), nothing - as before GE1; a
+            // member must never be taken for a stranger
+            if (!ScRegistry.Loaded) return false;
+            if (ScRegistry.GetMember(e.entityId) == null) return TierQuality(e, pair, iv, ic);
             string name = ic.GetItemName();
             bool pairWeapon = IsPairWeapon(pair, ic);
             if (pairWeapon)
@@ -1470,6 +1626,19 @@ namespace SurvivorCommunity
             // Round wq1 (review, WQ1-m2): pair weapons only - a work-kit tool keeps the kit's seeded quality
             int q = pairWeapon ? RecordedQuality(ScRegistry.GetMember(e.entityId), name) : 0;
             if (q <= 0) q = StableQualityOf(e, iv.type, pairWeapon);
+            return SetQuality(e, iv, ic, q, pairWeapon);
+#else
+            return false;
+#endif
+        }
+
+        /// <summary>
+        /// One copy to quality q, in place; its mod slots are then Quality - 1: a pair weapon's hold the front of the canonical
+        /// list (Canonical), as FillMods would give a bare copy of that quality; anything else keeps its own mods as far as they
+        /// fit. True when it changed.
+        /// </summary>
+        private static bool SetQuality(EntityAlive e, ItemValue iv, ItemClass ic, int q, bool pairWeapon)
+        {
             if (iv.Quality == q) return false;
             iv.Quality = (ushort)q;
             int n = iv.CalcModSlotCount();
@@ -1487,10 +1656,91 @@ namespace SurvivorCommunity
             }
             iv.modifications = to;
             return true;
+        }
+
+        /// <summary>
+        /// Round GE1 (the user, 2026-12-03: weapon quality follows the tier, as armor does; no NPC spawns with a quality 6 item):
+        /// a copy of a quality item on any body SC arms that is not a member - a prospect, a stranger, an enclave or band person,
+        /// a radio stand-in, a raider of any kind - gets the tier quality for it (TierQualityOf: WeaponQualityByTier by the
+        /// class's tier, T1 1-2, T2 2-4, T3 3-5, never above 5), seeded from who carries it (QualityWho) and the item, so a body
+        /// re-created for a prospect, an enclave or a band person, and a raider loaded from the save, keep theirs. Before GE1
+        /// these copies came at vanilla's random 1-6, a new one at every rebuild. A copy in the inventory window (WindowHolds: the
+        /// player gave it) is left alone, and so is a weapon handed to a member's stand-in (ScHanded.ForCopy: FillMods makes the
+        /// copy that exact item). Then its attachments above 5 come in at 5 (CapAttachments: a copy from before GE1 whose
+        /// quality already matched kept its old ones). Host only. True when it changed.
+        /// </summary>
+        private static bool TierQuality(EntityAlive e, Loadout pair, ItemValue iv, ItemClass ic)
+        {
+#if SC_V34
+            if (!ScCommunity.IsHost || !ScXnpc.IsBody(e) || WindowHolds(e, iv.type)) return false;
+            if (ScHanded.ForCopy(e, pair, iv.type) != null) return false;
+            bool changed = SetQuality(e, iv, ic, TierQualityOf(e, iv.type), IsPairWeapon(pair, ic));
+            return CapAttachments(iv, ScCommunity.ClassName(e) + " " + e.entityId) | changed;
 #else
             return false;
 #endif
         }
+
+        /// <summary>
+        /// Round GE1: this body's tier quality for an item type (ScGearQuality.Weapon, the class's tier). A member's stand-in
+        /// (review L6) carries the member's recorded quality for it where there is one, as the member's own body does.
+        /// </summary>
+        internal static int TierQualityOf(EntityAlive e, int type)
+        {
+#if SC_V34
+            Member si = StandInMember(e);
+            ItemClass ic = si != null ? ItemClass.GetForId(type) : null;
+            int rq = ic != null ? RecordedQuality(si, ic.GetItemName()) : 0;
+            if (rq > 0) return rq;
+#endif
+            string cls = ScCommunity.ClassName(e);
+            return ScGearQuality.Weapon(QualityWho(e), type, TierCap(cls), cls + " " + e.entityId);
+        }
+
+        /// <summary>Round GE1 (review L6): a radio or garrison stand-in's member (its sc_standin cvar), else null.</summary>
+        private static Member StandInMember(EntityAlive e)
+        {
+            if (e == null || e.Buffs == null || !ScRegistry.Loaded || !e.Buffs.HasCustomVar(ScRadio.StandInCvar)) return null;
+            return ScRegistry.GetMember((int)e.Buffs.GetCustomVar(ScRadio.StandInCvar));
+        }
+
+        /// <summary>
+        /// Round GE1: who a body's tier quality and attachments belong to - ModWho's member or prospect record; a member's
+        /// stand-in: that member (review L6); else an enclave or a band person's own record (enclave and band bodies are made
+        /// again with a new entity id at each visit and load, so the entity id would give them a new quality each time;
+        /// EnclaveWho, BandWho - known from their Dress on, which tiers the body again, TierAsPerson); else the body's entity id
+        /// (a stranger or raider the world saves keeps it).
+        /// </summary>
+        private static int QualityWho(EntityAlive e)
+        {
+            Member m = ScRegistry.GetMember(e.entityId);
+            if (m != null) return m.Id;
+            Prospect p = ScRegistry.GetProspect(e.entityId);
+            if (p != null) return p.Id;
+#if SC_V34
+            Member si = StandInMember(e);
+            if (si != null) return si.Id;
+            EncPerson ep = ScEnclavePeople.PersonOf(e);
+            if (ep != null) return EnclaveWho(ep);
+            BandPerson bp = ScBands.PersonOf(e);
+            if (bp != null) return BandWho(bp);
+#endif
+            return e.entityId;
+        }
+#if SC_V34
+
+        /// <summary>Round GE1: an enclave person's quality seed (QualityWho): their enclave's and own id, with a salt.</summary>
+        internal static int EnclaveWho(EncPerson p)
+        {
+            unchecked { return (int)ScGearQuality.Seed(p.EnclaveId, p.Id, 0x454E4350u); }
+        }
+
+        /// <summary>Round GE1: a band person's quality seed (QualityWho): their band's and their own id, with a salt.</summary>
+        internal static int BandWho(BandPerson p)
+        {
+            unchecked { return (int)ScGearQuality.Seed(p.BandId, p.Id, 0x42414E44u); }
+        }
+#endif
 
         /// <summary>
         /// Round U1: her quality for this item, 1 to 6: 1 + a RandomRange(0, 6) seeded from ModSeed (her record's id and the
@@ -1506,12 +1756,15 @@ namespace SurvivorCommunity
             q = 1;
             try
             {
-                unchecked { rnd = GameRandomManager.Instance.CreateGameRandom(ModSeed(e, type) * 7919 + (pairWeapon ? PairSalt : KitSalt)); }
+                unchecked { rnd = GameRandomManager.Instance.CreateGameRandom(ModSeed(ModWho(e), type) * 7919 + (pairWeapon ? PairSalt : KitSalt)); }
                 q = 1 + rnd.RandomRange(0, 6);
             }
             catch (Exception ex) { ScLog.Once("stable-quality", ex); }
             finally { if (rnd != null) GameRandomManager.Instance.FreeGameRandom(rnd); }
             q = Math.Max(1, Math.Min(6, q));
+            // round GE1: a work-kit tool never comes in at 6 (the kit is not stored: only the seeded 6s become 5s); a pair
+            // weapon's seeded quality is left as it was - only a member from before wq1 with nothing recorded still reads it
+            if (!pairWeapon) q = ScGearQuality.Cap(q, "work-kit tool", "member " + ModWho(e));
             stableQuality[key] = q;
             return q;
         }
@@ -1588,34 +1841,195 @@ namespace SurvivorCommunity
         /// in her hand into her record, so the copies SCore rebuilds after a load keep it (StableQuality) rather than taking the
         /// seeded one. A weapon she was handed as a member later records its own (ScHanded.RecordWeaponQuality). Needs no
         /// registry entry. Logged with DebugLogging. Host only.
+        /// Round GE1 (the user: no NPC spawns with a quality 6 item; new joins at 5 at most): a copy SC gave her that reads 6 (a
+        /// body from before GE1) is recorded as 5 and her copies follow; one in her inventory window (the player's) keeps its
+        /// own. A pair weapon with no copy to read - no body (ScEncJoin.OnTheWay, a group's people on the way) or none carried -
+        /// gets the tier quality of her class (RecordMissing), so no new member falls back to the old seeded 1-6.
+        /// Qualities members already have recorded never change.
         /// </summary>
-        public static void RecordQualities(Member m, EntityAlive e)
+        public static void RecordQualities(Member m, EntityAlive e, int? who = null)
         {
             try
             {
-                if (m == null || e == null || e.inventory == null || !ScRegistry.Loaded) return;
-                ItemValue held = e.inventory.holdingItemItemValue;
-                Loadout pair = Current(e) ?? m.Loadout;
+                if (m == null || !ScRegistry.Loaded) return;
+                Loadout pair = m.Loadout;
                 var said = new List<string>();
-                if (pair != null)
-                    foreach (string item in new[] { pair.HasRanged ? pair.Ranged : null, pair.Melee })
-                    {
-                        ItemValue copy = CopyOf(e, item, held);
-                        if (!QualityWeapon(copy)) continue;
-                        string own = copy.ItemClass.GetItemName();      // round wq1 (review, WQ1-n2): the item's own name, as StableQuality looks it up
-                        RecordQuality(m, own, copy.Quality);
-                        said.Add(own + " Q" + copy.Quality);
-                    }
-                // round wq1 (review, WQ1-m2): the weapon in her hand, but never a work-kit tool that is not one of her pair (the kit
-                // keeps its seeded quality)
-                if (QualityWeapon(held) && (IsPairWeapon(pair, held.ItemClass) || !IsWorkKitItem(held.ItemClass.GetItemName())))
+                bool capped = false;
+                if (e != null && e.inventory != null)
                 {
-                    string name = held.ItemClass.GetItemName();
-                    if (RecordQuality(m, name, held.Quality)) said.Add(name + " Q" + held.Quality + " (in hand)");
+                    ItemValue held = e.inventory.holdingItemItemValue;
+                    pair = Current(e) ?? m.Loadout;
+                    if (pair != null)
+                        foreach (string item in new[] { pair.HasRanged ? pair.Ranged : null, pair.Melee })
+                        {
+                            ItemValue copy = CopyOf(e, item, held);
+                            if (!QualityWeapon(copy)) continue;
+                            string own = copy.ItemClass.GetItemName();      // round wq1 (review, WQ1-n2): the item's own name, as StableQuality looks it up
+                            int q = JoinQuality(e, pair, copy, m);
+                            if (q != copy.Quality) capped = true;
+                            RecordQuality(m, own, q);
+                            said.Add(own + " Q" + q);
+                        }
+                    // round wq1 (review, WQ1-m2): the weapon in her hand, but never a work-kit tool that is not one of her pair
+                    // (the kit keeps its seeded quality)
+                    if (QualityWeapon(held) && (IsPairWeapon(pair, held.ItemClass) || !IsWorkKitItem(held.ItemClass.GetItemName())))
+                    {
+                        string name = held.ItemClass.GetItemName();
+                        int q = JoinQuality(e, pair, held, m);
+                        if (q != held.Quality) capped = true;
+                        if (RecordQuality(m, name, q)) said.Add(name + " Q" + q + " (in hand)");
+                    }
                 }
+                RecordMissing(m, pair, said, who);
                 if (said.Count > 0) ScLog.Verbose(m.Name + " (id " + m.Id + "): weapon qualities kept - " + string.Join(", ", said.ToArray()));
+                if (capped) ApplyWeaponMods(e, true);      // round GE1: her copies to the capped record at once
             }
             catch (Exception ex) { ScLog.Once("weapon-quality-record", ex); }
+        }
+
+        /// <summary>
+        /// Round GE1: the quality a joiner's copy is recorded at - its own when the player gave it (her inventory window, or a
+        /// handed weapon), else at most 5 (ScGearQuality.Cap).
+        /// </summary>
+        private static int JoinQuality(EntityAlive e, Loadout pair, ItemValue copy, Member m)
+        {
+            if (WindowHolds(e, copy.type) || ScHanded.ForCopy(e, pair, copy.type) != null) return copy.Quality;
+            return ScGearQuality.Cap(copy.Quality, "weapon at a join", m.Name);
+        }
+
+        /// <summary>
+        /// Round GE1: each of the pair's weapons with no recorded quality yet gets her class's tier quality
+        /// (ScGearQuality.Weapon, seeded from who: her record's id, or - review L2 - the seed her enclave or band body showed,
+        /// EnclaveWho or BandWho, so a join without a body brings what the player saw), at most 5. Recorded ones are never
+        /// touched; a half the pair leaves out (null) neither.
+        /// </summary>
+        internal static void RecordMissing(Member m, Loadout pair, List<string> said, int? who = null)
+        {
+            if (m == null || pair == null) return;
+            int band = TierCap(m.Class);
+            foreach (string item in new[] { pair.HasRanged ? pair.Ranged : null, pair.Melee })
+            {
+                ItemClass ic = string.IsNullOrEmpty(item) ? null : ItemClass.GetItemClass(item, true);
+                if (ic == null || !ic.HasQuality || ic is ItemClassModifier || ic.MaxCount > 1) continue;
+                string own = ic.GetItemName();
+                if (RecordedQuality(m, own) > 0) continue;
+                int q = ScGearQuality.Weapon(who ?? m.Id, ic.Id, band, m.Name);
+                if (RecordQuality(m, own, q) && said != null) said.Add(own + " Q" + q + " (tier " + (band + 1) + ")");
+            }
+        }
+
+        /// <summary>
+        /// Round GE1: a bandit raider's bag copies (0-XNPCCore's gear-only applier, SC's seeding and sc loadout put its weapon
+        /// there at vanilla's random 1-6, and SCore can draw the hand from them): each quality weapon gets the raider's tier
+        /// quality and its attachments (TierQuality, FillMods), as the hand does after every equip (ModsAfterEquip). Host only.
+        /// </summary>
+        public static void TierBag(EntityAlive e)
+        {
+            try
+            {
+                if (e == null || e.bag == null || !ScCommunity.IsHost) return;
+                Loadout pair = Current(e);
+                ItemStack[] bag = e.bag.ItemGrid.items;          // 3.4: the bag's grid, its stacks changed in place
+                for (int i = 0; bag != null && i < bag.Length; i++)
+                {
+                    ItemValue iv = bag[i] != null && !bag[i].IsEmpty() ? bag[i].itemValue : null;
+                    if (!QualityWeapon(iv)) continue;
+                    TierQuality(e, pair, iv, iv.ItemClass);
+                    FillMods(e, pair, iv);
+                }
+            }
+            catch (Exception ex) { ScLog.Once("ge1-bag-quality", ex); }
+        }
+
+        /// <summary>
+        /// Round GE1: a body just tied to the record it is made for - an enclave or band person (ScEnclavePeople.Dress,
+        /// ScBands.Dress), a member's body re-keyed to her (ScRunners.Rekey, ScEncJoin.Rekey; review M1), a member's radio or
+        /// garrison stand-in once its sc_standin cvar is set (review L6). PostInit gave its copies a quality before that record
+        /// was known, by the entity id (QualityWho, StableQuality): the record's now - the item list, the toolbelt, the hand
+        /// (its model rebuilt if it changed) and a bandit raider's bag. Host only.
+        /// </summary>
+        public static void TierAsPerson(EntityAlive e)
+        {
+            if (e == null || !ScCommunity.IsHost || !ScXnpc.IsBody(e)) return;
+            ApplyWeaponMods(e, true);
+            if (ScXnpc.IsRaider(e) && ScXnpc.IsBanditRaiderClass(e.entityClass)) TierBag(e);
+        }
+
+        /// <summary>
+        /// Round GE1 (review L5): each attachment on this copy above MaxSpawnQuality comes in at 5 (ScGearQuality.Cap) - a copy
+        /// from before GE1 whose own quality already matched kept the ones it had. True when one changed.
+        /// </summary>
+        private static bool CapAttachments(ItemValue iv, string who)
+        {
+            ItemValue[] mods = iv != null ? iv.modifications : null;
+            if (mods == null) return false;
+            bool changed = false;
+            for (int j = 0; j < mods.Length; j++)
+            {
+                ItemValue mod = mods[j];
+                if (mod == null || mod.IsEmpty() || mod.Quality <= ScGearQuality.MaxSpawnQuality) continue;
+                mod.Quality = (ushort)ScGearQuality.Cap(mod.Quality, "weapon attachment", who);
+                changed = true;
+            }
+            return changed;
+        }
+
+        /// <summary>
+        /// Round GE1 (review L5): a body SC arms with no pair to go by (Current is null) still never carries a 6: each quality
+        /// weapon copy above 5 - in its hand, and unless handOnly on its item list and toolbelt - comes in at 5, and so do the
+        /// attachments on them. A member's copies and the inventory window's (the player's) are left alone. Host only. True
+        /// when the hand changed.
+        /// </summary>
+        private static bool CapCopies(EntityAlive e, bool handOnly)
+        {
+#if SC_V34
+            if (e == null || e.inventory == null || !ScCommunity.IsHost || !ScXnpc.IsBody(e) || !ScRegistry.Loaded
+                || ScRegistry.GetMember(e.entityId) != null) return false;
+            string who = ScCommunity.ClassName(e) + " " + e.entityId;
+            ItemValue held = e.inventory.holdingItemItemValue;
+            bool hand = CapCopy(e, held, who);
+            if (handOnly) return hand;
+            if (e.itemsOnEnterGame != null)
+                foreach (ItemStack src in e.itemsOnEnterGame)
+                    if (src != null) CapCopy(e, src.itemValue, who);
+            for (int i = 0; i < e.inventory.SlotCount; i++)
+            {
+                ItemStack slot = e.inventory.GetItem(i);
+                if (slot != null && CapCopy(e, slot.itemValue, who) && ReferenceEquals(slot.itemValue, held)) hand = true;
+            }
+            return hand;
+#else
+            return false;
+#endif
+        }
+
+        /// <summary>Round GE1 (review L5): one copy for CapCopies - its quality, then its attachments. True if changed.</summary>
+        private static bool CapCopy(EntityAlive e, ItemValue iv, string who)
+        {
+            if (!QualityWeapon(iv) || WindowHolds(e, iv.type)) return false;
+            bool changed = iv.Quality > ScGearQuality.MaxSpawnQuality
+                           && SetQuality(e, iv, iv.ItemClass, ScGearQuality.Cap(iv.Quality, "weapon", who), false);
+            return CapAttachments(iv, who) | changed;
+        }
+
+        /// <summary>
+        /// Round GE1 (review L3): the quality a fresh copy of this item gets on this body, as its own copies come: a member's
+        /// recorded quality for a pair weapon (as recorded), else her seeded one (StableQualityOf; a work-kit tool at most 5);
+        /// anyone else SC arms, the tier quality (TierQualityOf). 0 when none applies (no registry, not the host, not a body SC
+        /// arms). ScArms.CarriedCopy's fallback when her toolbelt holds no copy (it was vanilla's random 1-6).
+        /// </summary>
+        internal static int CopyQuality(EntityAlive e, ItemClass ic)
+        {
+#if SC_V34
+            if (e == null || ic == null || !ic.HasQuality || !ScRegistry.Loaded || !ScCommunity.IsHost) return 0;
+            Member m = ScRegistry.GetMember(e.entityId);
+            if (m == null) return ScXnpc.IsBody(e) ? TierQualityOf(e, ic.Id) : 0;
+            bool pairWeapon = IsPairWeapon(Current(e), ic);
+            int q = pairWeapon ? RecordedQuality(m, ic.GetItemName()) : 0;
+            return q > 0 ? q : StableQualityOf(e, ic.Id, pairWeapon);
+#else
+            return 0;
+#endif
         }
 
         /// <summary>Round wq1: Member.WeaponQuality as the save writes it - "name:q,name:q" by name - or null when there is none.</summary>
@@ -1708,6 +2122,9 @@ namespace SurvivorCommunity
         /// The tags are item_modifiers.xml's modifier_tags (ScConfig.WeaponModTags); the game filters each by the
         /// weapon's own installable_tags and blocked_tags, so a gun from a weapon pack picks up whatever fits it.
         /// The seed is her RECORD's id, not WorldTimeBorn: a body SC re-creates gets a brand-new WorldTimeBorn.
+        /// Round GE1: each attachment with a quality gets its slot's tier quality (ScGearQuality.Attachment, the body's class
+        /// tier, never above 5) - the pick of mods itself is the same roll as before, now by QualityWho (review L1: the same as
+        /// ModWho, except that an enclave or band person's and a stand-in's are their own, the same at every visit).
         /// </summary>
         private static ItemValue[] Canonical(EntityAlive e, int type, ItemClass ic)
         {
@@ -1715,8 +2132,8 @@ namespace SurvivorCommunity
             float chance = raider ? ScConfig.RaiderWeaponModChance : ScConfig.SurvivorWeaponModChance;
             string[] tags = ScConfig.WeaponModTagList;
             if (chance <= 0f || tags.Length == 0) return null;
-            int who = ModWho(e);
-            int seed = ModSeed(e, type);
+            int who = QualityWho(e);              // round GE1 (review L1): an enclave or band person's own, as their quality
+            int seed = ModSeed(who, type);
             // Keyed on the person and the weapon separately, never on the seed: who * 31 + type collides (member 5 with
             // type T and member 6 with type T - 31), and a shared entry would put one weapon's mods on another - a
             // pistol's scope on a club - since FillMods installs the cached list without re-checking the tags.
@@ -1733,8 +2150,18 @@ namespace SurvivorCommunity
                     rnd = GameRandomManager.Instance.CreateGameRandom(seed);
                     scratch.createDefaultModItems(ic, rnd, tags, chance);
                     var got = new List<ItemValue>();
+                    string cls = ScCommunity.ClassName(e);
+                    int band = TierCap(cls);
                     foreach (ItemValue m in scratch.modifications)
-                        if (m != null && !m.IsEmpty()) got.Add(m.Clone());
+                    {
+                        if (m == null || m.IsEmpty()) continue;
+                        ItemValue c = m.Clone();
+                        // round GE1: an attachment with a quality (37 of 3.4's mods have one, most change with it) came at
+                        // vanilla's random 1-6, a new one each session; now its slot's tier quality, never above 5
+                        ItemClass mc = c.ItemClass;
+                        if (mc != null && mc.HasQuality) c.Quality = (ushort)ScGearQuality.Attachment(who, type, got.Count, c.type, band, cls + " " + e.entityId);
+                        got.Add(c);
+                    }
                     result = got.ToArray();
                 }
             }
@@ -1785,10 +2212,12 @@ namespace SurvivorCommunity
             return false;
         }
 
-        /// <summary>A seed that survives re-creation: her record's id where there is one, else this body's entity id.</summary>
-        private static int ModSeed(EntityAlive e, int type)
+        /// <summary>
+        /// A seed that survives re-creation, from who (her record's id where there is one: ModWho, or QualityWho for the
+        /// attachments) and the item type.
+        /// </summary>
+        private static int ModSeed(int who, int type)
         {
-            int who = ModWho(e);
             unchecked { return who * 31 + type; }
         }
 
@@ -2120,6 +2549,9 @@ namespace SurvivorCommunity
             sb.Append(" IZY's own ").Append(izy);
             if (noPair > 0) sb.Append(", ").Append(noPair).Append(" without a pair");
             if (ClassDowngrades > 0) sb.Append(". This session ").Append(ClassDowngrades).Append(" spawn(s) came in at the gamestage tier");
+            // round GE1: the day spawns raised to their floor tier, and the 6s made 5s
+            if (DayRaises > 0) sb.Append(". This session ").Append(DayRaises).Append(" Town/Wild Day pick(s) came in at a higher tier (picks, not spawns: vanilla can pick up to 3 times for one)");
+            sb.Append(". Q6 capped this session: ").Append(ScGearQuality.Capped);
             return sb.ToString();
         }
 

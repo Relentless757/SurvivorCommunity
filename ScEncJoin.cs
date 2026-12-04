@@ -412,7 +412,7 @@ namespace SurvivorCommunity
             {
                 Loadout lo = ScLoadout.Current(body);
                 if (lo != null) m.Loadout = lo;
-                ScLoadout.RecordQualities(m, body);      // round wq1 (review, WQ1-m1): her weapons' qualities, before the body goes
+                ScLoadout.RecordQualities(m, body, ScLoadout.EnclaveWho(p));      // round wq1 (review, WQ1-m1): her weapons' qualities, before the body goes
                 ScInfluenceGear.RecordOnJoin(m, body);   // round IN3: what she joined with, per weapon and armor slot (her gear entitlement)
                 m.Ammo = ScAmmo.Carried(body, out m.Mags);
                 m.Ranged = ScSkills.HoldsRanged(body);
@@ -420,7 +420,7 @@ namespace SurvivorCommunity
                 ScEnclavePeople.Husk(p, body);
                 AddHusk(body, p.Name);
             }
-            OnTheWay(w, m, Key(p), at, e.Id, centre, e.Name);
+            OnTheWay(w, m, Key(p), at, e.Id, centre, e.Name, ScLoadout.EnclaveWho(p));   // round GE1 (review L2): her body's quality seed
             ScEnclavePeople.LeaveEnclave(p, null);
         }
 
@@ -428,9 +428,10 @@ namespace SurvivorCommunity
         /// A member on the way (the join's own record; E13a: a drifter band's people too, ScBands - their group's id there is the
         /// band's negated, so no enclave's gate ever counts them): keyed by key, Arriving, due at 'at', from 'from', the side they
         /// come in on (centre, a point toward where they set out) and the group's name; into the members, and a post chosen now
-        /// (so an older build's "Call back" has one).
+        /// (so an older build's "Call back" has one). Round GE1 (review L2): qualityWho, the quality seed her enclave or band body
+        /// showed (ScLoadout.EnclaveWho, BandWho), so a pair weapon with no quality recorded gets the one the player saw.
         /// </summary>
-        internal static void OnTheWay(World w, Member m, int key, ulong at, int from, Vector3 centre, string name)
+        internal static void OnTheWay(World w, Member m, int key, ulong at, int from, Vector3 centre, string name, int? qualityWho = null)
         {
             m.Id = key;
             m.Born = 0;
@@ -438,6 +439,8 @@ namespace SurvivorCommunity
             m.JoinDay = ScCommunity.Today;
 #if SC_V34
             ScHidden.OnJoin(m, false);       // round H1: the hidden pass at the join (a whole enclave's people, a band's)
+            // round GE1: a pair weapon with no quality recorded yet (they came without a body) gets their tier's, at most 5
+            ScLoadout.RecordQualities(m, null, qualityWho);
 #endif
             m.Status = MemberStatus.Arriving;
             m.ArriveAt = at;
@@ -630,6 +633,7 @@ namespace SurvivorCommunity
             ScRegistry.Members[m.Id] = m;
             Community c = ScRegistry.Community;
             if (c.ThreatMemberId == key) c.ThreatMemberId = m.Id;
+            ScLoadout.TierAsPerson(npc);        // round GE1 (review M1): PostInit gave her copies the entity id's quality - hers now
         }
 
         /// <summary>

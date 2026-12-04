@@ -376,9 +376,9 @@ if cfg is None: errors.append("blocks.xml: no ConfigSurvivorCommunity block")
 xw = cfg.xpath("property[@class='XnpcWeapons']/property") if cfg is not None else []
 if not xw: errors.append("blocks.xml: no XnpcWeapons entries")
 # The user's tier rule (2026-10-08; every weapon since 2026-10-09), by the tier in the item's name: T1 NPCs (band 0)
-# T0/T1 with T1 rarer, T2 NPCs T1/T2 with T2 rarer, T3 NPCs T2/T3/T4 with T4 rarer, as group weights (bands=, group=)
-# that the weapons of one family and group split. Every row must parse, its tier must be its first band and its group
-# the tier in its name.
+# T0/T1 with T1 rarer, T2 NPCs T1/T2 with T2 rarer, T3 NPCs T2/T3/T4 with T4 rarer, as each weapon's own weights (bands=;
+# round GE1 - before it a group= split one weight over the weapons of one family and group, still read when present).
+# Every row must parse, its tier must be its first band and a group the tier in its name.
 RULE = {0: (0, 1), 1: (1, 2), 2: (2, 3, 4)}           # band -> the name tiers it may carry
 def name_tier(item):
     m = re.search(r"[A-Za-z]T(minus1|\d)", item)
@@ -387,11 +387,12 @@ def parse_row(label, item, value):
     v = (value or "").split(",")
     b = [x for x in v[3:] if x.strip().startswith("bands=")]
     g = [x.strip()[6:] for x in v[3:] if x.strip().startswith("group=")]
-    if len(v) < 5 or v[0] not in ("melee", "bow", "firearm") or not v[1].strip().isdigit() or len(b) != 1 or len(g) != 1:
-        errors.append("%s %s: value %r, want family,tier,alias,bands=a/b/c,group=Tn" % (label, item, value)); return None
+    if len(v) < 4 or v[0] not in ("melee", "bow", "firearm") or not v[1].strip().isdigit() or len(b) != 1 or len(g) > 1:
+        errors.append("%s %s: value %r, want family,tier,alias,bands=a/b/c[,group=Tn]" % (label, item, value)); return None
     nt = name_tier(item)
     if nt is None: errors.append("%s %s: no tier in its name" % (label, item)); return None
-    if g[0] != "T%d" % nt: errors.append("%s %s: group %s is not the tier in its name" % (label, item, g[0]))
+    if g and g[0] != "T%d" % nt: errors.append("%s %s: group %s is not the tier in its name" % (label, item, g[0]))
+    if g: errors.append("%s %s: group= is set - since round GE1 each weapon weighs its own bands (gen_arsenal.py writes none)" % (label, item))
     try: w = [float(x) for x in b[0].strip()[6:].split("/")]
     except ValueError: w = []
     if len(w) != 3 or any(x < 0 for x in w) or not any(x > 0 for x in w):
@@ -416,8 +417,10 @@ def rule_report(label, rows):
             lo, hi = RULE[band][0], RULE[band][-1]
             if band < 2 and lo in w and hi in w and not w[hi] < w[lo]: errors.append("%s band %d %s: T%d should be rarer than T%d (%s)" % (label, band, fam, hi, lo, w))
             if band == 2 and 4 in w and not w[4] < min(w.get(2, 9), w.get(3, 9)): errors.append("%s band 2 %s: T4 should be rarer than T2/T3 (%s)" % (label, fam, w))
-            tot = sum(w.values())
-            parts.append("%s %s" % (fam, " ".join("T%d %.0f%%/%d" % (k, 100 * w[k] / tot, sum(1 for r in rows if r[1] == fam and r[5] == k and r[4][band] > 0)) for k in sorted(w))))
+            # round GE1: each weapon weighs its own band weight, so a tier's share is its weight times its weapons
+            n = dict((k, sum(1 for r in rows if r[1] == fam and r[5] == k and r[4][band] > 0)) for k in w)
+            tot = sum(w[k] * n[k] for k in w)
+            parts.append("%s %s" % (fam, " ".join("T%d %.0f%%/%d" % (k, 100 * w[k] * n[k] / tot, n[k]) for k in sorted(w))))
         print("  %s band %d (T%d NPCs): %s" % (label, band, band + 1, "; ".join(parts)))
 
 cat = []
@@ -541,8 +544,10 @@ if bandit_mode:
         if want is None: errors.append("%s: no %s list in raider_weapon_lists.txt" % (n, variant))
         elif lst[:len(want)] != want: errors.append("%s: its SdcsWeapons does not start with its generated %s list (raider_weapon_lists.txt)" % (n, variant))
         elif lst != want: errors.append("%s: its SdcsWeapons is longer than its generated %s list - regenerate" % (n, variant))
-        if variant == "izy" and snap.get((n, "vanilla")) and lst[:len(snap[(n, "vanilla")])] != snap[(n, "vanilla")]:
-            errors.append("%s: the IZY list does not start with the vanilla list (an IZY Classic install or removal would move every saved raider's weapon)" % n)
+        # round GE1: the two lists grow on their own since GE1 and share R1's first BANDIT_LIST_SIZE entries
+        size = _gen_const("BANDIT_LIST_SIZE") or 200
+        if variant == "izy" and snap.get((n, "vanilla")) and lst[:size] != snap[(n, "vanilla")][:size]:
+            errors.append("%s: the IZY list does not start with the vanilla list's first %d entries (an IZY Classic install or removal would move every saved raider's weapon)" % (n, size))
         tier = int(n[-1])
         if kits.get(tier) not in lst: errors.append("%s: its kit melee %s is not in its list" % (n, kits.get(tier)))
         fams = Counter()
@@ -561,6 +566,15 @@ if bandit_mode:
         got = {f: fams[f] / float(max(1, len(lst))) for f in ("melee", "bow", "firearm")}
         off = max(abs(got[f] - target[f]) for f in target) if target else 0
         if off > 0.0105: errors.append("%s: family shares %s are more than a point off SC's odds %s" % (n, got, target))
+        # round GE1: each weapon's share within BANDIT_ITEM_TOLERANCE of its odds (its family's share times its own band
+        # weight over the family's at that band - ScLoadout's per-item weights)
+        tol = _gen_const("BANDIT_ITEM_TOLERANCE")
+        if target and tol:
+            rows_all = base_rows + (rows if (mb and variant == "izy") else [])
+            wsum = Counter()
+            for r in rows_all: wsum[r[1]] += r[4][b]
+            worst = max(abs(lst.count(r[0]) / float(max(1, len(lst))) - target[r[1]] * r[4][b] / wsum[r[1]]) for r in rows_all if r[4][b] > 0)
+            if worst > tol + 0.0005: errors.append("%s: a weapon's share is %.2f points off its odds (want within %.1f)" % (n, 100 * worst, 100 * tol))
         print("  %-18s %4d entries: %s (SC's odds %s)%s" % (n, len(lst), " ".join("%s %.1f%%" % (f, 100 * got[f]) for f in ("melee", "bow", "firearm")),
               "/".join("%.1f%%" % (100 * target[f]) for f in ("melee", "bow", "firearm")), ", IZY %d" % sum(1 for x in lst if x.startswith("IZY")) if variant == "izy" else ""))
 
@@ -591,8 +605,10 @@ for grp in eg.getroot().iter("entitygroup"):
 groups = {g.get("name"): g for g in eg.getroot().iter("entitygroup")}
 placed = set()
 for tag in ("Survivor", "Raider"):
-    for band in ("GS01", "GS50", "GS100"):
-        gn = "sc%sGroup%s" % (tag, band)
+    # round GE1: Wild Day and Town Day call groups of their own (the GS01 band's classes; the DLL raises their picks)
+    for gband in ("GS01", "GS50", "GS100", "GS01Wild", "GS01Town"):
+        band = gband[:4] if gband.startswith("GS01") else gband
+        gn = "sc%sGroup%s" % (tag, gband)
         grp = groups.get(gn)
         if grp is None: errors.append("missing group " + gn); continue
         es = grp.findall("e")

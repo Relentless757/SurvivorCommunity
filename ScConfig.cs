@@ -142,6 +142,8 @@ namespace SurvivorCommunity
     /// sex any / male / female (a mesh built for one sex only), side survivor / raider / both, tier 0..2 (from which
     /// effective band it turns up), weight among the outfits that fit, and mix: pieces swap only with another outfit of
     /// the same group (empty = never). Only outfits whose body armor item exists are used, so a missing pack is no error.
+    /// Round GE1: the weight is scaled by OutfitTierWeights for the NPC's band and the outfit's armor class (optional
+    /// class=light / medium / heavy; by default the body armor item's lightArmor / mediumArmor / heavyArmor tag).
     /// </summary>
     public sealed class OutfitDef
     {
@@ -154,6 +156,13 @@ namespace SurvivorCommunity
         public int Tier;
         public float Weight = 1f;
         public string Mix = "";
+        /// <summary>
+        /// Round GE1: the armor class for OutfitTierWeights - 0 light, 1 medium, 2 heavy, -1 from the body armor item's
+        /// lightArmor / mediumArmor / heavyArmor tag (ScLooks.OutfitClass; an untagged one weighs 1 at every tier).
+        /// </summary>
+        public int Class = -1;
+        /// <summary>Round GE1: the class read from the body armor's tags, once (-2: not read yet).</summary>
+        public int TagClass = -2;
     }
 
     /// <summary>
@@ -1751,6 +1760,7 @@ namespace SurvivorCommunity
             ResetTraining();                       // round FA3a (ScConfigTraining.cs): the Gym and the Range
             ResetPractice();                       // round FA3b (ScConfigPractice.cs): live target practice
             ResetAssign();                         // round AS1 (ScConfigAssign.cs): assigning members to the Gym and the Range
+            ResetGear();                           // round GE1 (ScConfigGear.cs): gear by tier, the Q6 cap, day spawns by gamestage
             ResetNames();                          // round 30 (ScConfigNames.cs): streamer names
             ResetSkins();                          // round 31 (ScConfigSkins.cs): skin-matched voices and hair colors
 #if SC_V34
@@ -2997,6 +3007,7 @@ namespace SurvivorCommunity
                 ParseTraining(p);                  // round FA3a (ScConfigTraining.cs): the Gym and the Range
                 ParsePractice(p);                  // round FA3b (ScConfigPractice.cs): live target practice
                 ParseAssign(p);                    // round AS1 (ScConfigAssign.cs): assigning members to the Gym and the Range
+                ParseGear(p);                      // round GE1 (ScConfigGear.cs): gear by tier, the Q6 cap, day spawns by gamestage
                 ParseNames(p);                     // round 30 (ScConfigNames.cs): streamer names
                 ParseSkins(p);                     // round 31 (ScConfigSkins.cs): skin-matched voices and hair colors
 #if SC_V34
@@ -3324,6 +3335,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: training FA3a " + TrainingLine());   // round FA3a (ScConfigTraining.cs): the Gym and the Range
                 ScLog.Out("config: practice FA3b " + PracticeLine());   // round FA3b (ScConfigPractice.cs): live target practice
                 ScLog.Out("config: assign AS1 " + AssignLine());   // round AS1 (ScConfigAssign.cs): assigning members to the Gym and the Range
+                ScLog.Out("config: gear by tier GE1 " + GearLine());   // round GE1 (ScConfigGear.cs): gear by tier, the Q6 cap, day spawns by gamestage
                 ScLog.Out("config: life skills " + LifeSkillsLine());   // round m1t (ScConfigTraits.cs); ms/m1all
                 ScLog.Out("config: medical restock " + MedsLine());   // round md1 (ScMedic.Restock)
                 ScLog.Out("config: healing " + HealLine());   // round k2 (ScMedic)
@@ -3907,6 +3919,13 @@ namespace SurvivorCommunity
                         o.Weight = w;
                         break;
                     case "mix": o.Mix = v.Equals("none", StringComparison.OrdinalIgnoreCase) ? "" : v; break;
+                    case "class":       // round GE1: light / medium / heavy (or 0-2) for OutfitTierWeights; default from the tags
+                        string cl = v.ToLowerInvariant();
+                        if (cl == "light" || cl == "0") o.Class = 0;
+                        else if (cl == "medium" || cl == "1") o.Class = 1;
+                        else if (cl == "heavy" || cl == "2") o.Class = 2;
+                        else ScLog.Warn("config Outfits: " + id + " class '" + v + "' is not light, medium or heavy - read from its body armor's tags");
+                        break;
                 }
             }
             if (o.Items[1].Length == 0) { ScLog.Warn("config Outfits: " + id + " has no chest item - left out"); return null; }
