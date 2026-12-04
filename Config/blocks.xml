@@ -854,8 +854,9 @@
 			     halves it. Her usual bundles come for the share of her site time she did not spend clearing (offline, or nothing
 			     to clear). Meds and her own ammo she loots go into her bag and stay hers. RunClearStallSeconds: real seconds with
 			     no room, kill or loot before SC ends the clear; RunClearRestarts: how often one visit starts it again after it
-			     ended early. RunSiteClear false: she looks around outside, as before. Default cap 3000: about one good supply
-			     run's worth on top of the bundles, well under what a cleared store holds. -->
+			     ended early. RunSiteClear false: she never goes in, and looks around outside the building as she does
+			     whenever she is not clearing. Default cap 3000: about one good supply run's worth on top of the bundles, well
+			     under what a cleared store holds. -->
 			<property name="RunSiteClear" value="true" />
 			<property name="RunLootCapPoints" value="3000" />
 			<property name="RunClearExtendHours" value="1" />

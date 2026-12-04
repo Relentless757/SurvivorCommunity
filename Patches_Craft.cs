@@ -811,8 +811,8 @@ namespace SurvivorCommunity
                 try
                 {
                     Member m = MemberOf(npc);
-                    // round RC1: a runner's loot of her site (Route B) is done ("nothing left", a full pack) - she leaves the site
-                    // (ScSiteClear), never 0-XNPCCore's Follow order, its line or its teleport to a leader
+                    // round RC1: a runner's loot of her site (Route B) ended - ScSiteClear reads why (review L3: only "nothing
+                    // left" is done and she leaves); never 0-XNPCCore's Follow order, its line or its teleport to a leader
                     if (m != null && m.Status == MemberStatus.OnRun && ScSiteClear.OnLootFinish(m, npc, lineId, reason))
                     {
                         Count("rc1-runner-loot-finished");

@@ -35,7 +35,9 @@ namespace SurvivorCommunity
     /// Route A (a normal runner, Patches_SiteClear.Active): SdcsPoiClearOrder.Write(npc, poi) and she is her own anchor
     /// (Anchors: the swapped HiredByCvar / LeaderEntity calls read it). 0-XNPCCore re-plans every 2 s round the anchor's
     /// position (GetPOIAtPosition), so she is walked inside the POI's box first (Entering), and a run that ends while she
-    /// stood outside the box is a lost plan, not a finished one: started again (RunClearRestarts). Route B (a Timid runner,
+    /// stood outside the box is a lost plan, not a finished one: started again (RunClearRestarts). A run counts as finished
+    /// only when its own counts say every room is done (EndKind: 0-XNPCCore ends a timed-out run as "done" too), and the
+    /// POI's rules are checked every tick, not only at the start (a player's quest can begin mid-clear). Route B (a Timid runner,
     /// and every runner while Route A is off): SdcsLootMode 2 with GuardPosition at the POI's center - 0-XNPCCore's
     /// loot-here mode; a pin inside a POI loots the whole POI box (LootJobRules.UsesRangeFilter); its "nothing left" end is
     /// taken by Patches_Craft's LootSdcsHere.Finish prefix (OnLootFinish) instead of 0-XNPCCore's Follow order.
@@ -83,6 +85,14 @@ namespace SurvivorCommunity
             public Vector3 Entry;
             public int PoiId;
             public char Want;          // the console's route pick ('A', 'B' or 0: the rule's)
+            /// <summary>
+            /// Review M1: 0-XNPCCore's run object (UAITaskPoiClearSdcs.Run) as last read. EndRun only takes it out of s_runs,
+            /// so once the run has ended its DoneRooms / RoomCount are the final counts (no 1 s lag at the end).
+            /// </summary>
+            public object Run;
+            /// <summary>Review L1: walks in that failed this visit (no reachable spot inside, or 60 s and not in).</summary>
+            public int EnterFails;
+            public string LoggedFinish;
         }
 
         private static readonly Dictionary<int, Site> sites = new Dictionary<int, Site>();
@@ -186,12 +196,77 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>0-XNPCCore's whole budget for one run in world ticks (run + sweep + final pass grace) - its time-up.</summary>
-        private static ulong BudgetTicks()
+        /// <summary>
+        /// 0-XNPCCore's soft give-up for one run in world ticks (PoiClearRunGiveUpSeconds): from there SdcsPoiClearOrder.Tick asks
+        /// for the final pass, and the run then ends through EndRun("done") with rooms left - its hard time-up (run + sweep +
+        /// final pass grace) comes later, only when the final pass does not end it.
+        /// </summary>
+        private static ulong GiveUpTicks(int inc)
         {
-            float secs = ReadFloat("PoiClearRunGiveUpSeconds", 600f) + ReadFloat("PoiClearSweepGiveUpSeconds", 180f) + ReadFloat("PoiClearFinalPassGraceSeconds", 30f);
-            int inc = GameStats.GetInt(EnumGameStats.TimeOfDayIncPerSec);
-            return (ulong)Math.Max(0f, secs * Math.Max(1, inc));
+            return (ulong)Math.Max(0f, ReadFloat("PoiClearRunGiveUpSeconds", 600f) * Math.Max(1, inc));
+        }
+
+        /// <summary>Review M1: how a Route A run 0-XNPCCore ended is read (EndKind).</summary>
+        public enum ClearEnd
+        {
+            /// <summary>Every room of its plan done: she leaves at once with the full share.</summary>
+            Done,
+            /// <summary>Its give-up time ran out (its final pass ends that run as "done" too): started again.</summary>
+            TimeUp,
+            /// <summary>She stood outside the POI's box just before: the 2 s re-plan found no POI. Started again.</summary>
+            Lost,
+            /// <summary>Ended with rooms of its plan not done (out of reach, beyond its leash) or none planned: again.</summary>
+            RoomsLeft
+        }
+
+        /// <summary>
+        /// Pure (review M1): Done only when the run's own counts say every room of its plan is done (rooms of count, count above
+        /// 0); else its time-up when elapsed (world ticks since the start) plus slack reached giveUp, else a lost plan (lost: she
+        /// stood outside the box just before), else rooms left. 0-XNPCCore ends a timed-out run as "done" as well, so the
+        /// "done" end alone says nothing.
+        /// </summary>
+        public static ClearEnd EndKind(int rooms, int count, ulong elapsed, ulong giveUp, ulong slack, bool lost)
+        {
+            if (count > 0 && rooms >= count) return ClearEnd.Done;
+            if (giveUp > 0UL && elapsed + slack >= giveUp) return ClearEnd.TimeUp;
+            return lost ? ClearEnd.Lost : ClearEnd.RoomsLeft;
+        }
+
+        /// <summary>
+        /// Pure (review L2): the console's route pick refused - Route A picked while Patches_SiteClear is off (0-XNPCCore would
+        /// end the run at once: she is not hired). Null: allowed.
+        /// </summary>
+        public static string RouteRefusal(char want, bool routeAOn)
+        {
+            return want == 'A' && !routeAOn ? "Route A is off this session (0-XNPCCore's clear was not patched)" : null;
+        }
+
+        /// <summary>Pure (review L1): the failed walks in that end the visit's tries (cap RunClearRestarts, at least 1).</summary>
+        public static bool EnterGivesUp(int fails, int cap)
+        {
+            return fails >= Math.Max(1, cap);
+        }
+
+        /// <summary>Review L3: what an SdcsLootHere.Finish of a runner's Route B loot means (LootFinishKind).</summary>
+        public enum LootEnd
+        {
+            /// <summary>0-XNPCCore's "nothing left" (loot.done): the POI is looted - she leaves at once, full share.</summary>
+            Done,
+            /// <summary>A full pack (loot.full): she stops looting, no early leave - she looks around outside.</summary>
+            Full,
+            /// <summary>Not her loot-here job (the butcher's reasons): 0-XNPCCore's Finish is skipped, she loots on.</summary>
+            Ignore,
+            /// <summary>Anything else (Voice Control's come-here, a reason 0-XNPCCore adds later): she stops, stays.</summary>
+            Stop
+        }
+
+        /// <summary>Pure (review L3): an SdcsLootHere.Finish's line id and reason, read (0-XNPCCore 3.4.08's strings).</summary>
+        public static LootEnd LootFinishKind(string lineId, string reason)
+        {
+            if (lineId == "loot.done" || (string.IsNullOrEmpty(lineId) && reason == "nothing left")) return LootEnd.Done;
+            if (lineId == "loot.full" || reason == "pack full") return LootEnd.Full;
+            if (lineId == "butcher.done" || lineId == "butcher.notool") return LootEnd.Ignore;
+            return LootEnd.Stop;
         }
 
         /// <summary>Is she inside this POI's box (0-XNPCCore's own test: GetPOIAtPosition of her position)?</summary>
@@ -266,6 +341,8 @@ namespace SurvivorCommunity
             Site s = Get(m.Id);
             bool timid = ScTraits.IsTimid(m) || (npc.Buffs != null && npc.Buffs.GetCustomVar("$Timid") >= 1f);
             route = s.Want != 0 ? s.Want : timid || !Patches_SiteClear.Active ? 'B' : 'A';
+            string off = RouteRefusal(s.Want, Patches_SiteClear.Active);    // review L2: a console 'a' with Route A off
+            if (off != null) return off;
             if (route == 'A' && !HasCountedRoom(pi)) route = 'B';                     // nothing to clear: loot what is there
             if (route == 'A' && (npc.AIPackages == null || !npc.AIPackages.Contains(LeaderPackage))) route = 'B';
             if (route == 'B' && (npc.AIPackages == null || !npc.AIPackages.Contains(LootPackage)))
@@ -295,10 +372,13 @@ namespace SurvivorCommunity
             Site s = Get(m.Id);
             try
             {
+                // review NIT: a mining run never goes in - kept for sc runners, never logged
+                if (ScMining.IsDig(m)) { s.Why = "a mining run (no building)"; return false; }
                 // a pause or a frozen world never counts more than an hour at once
                 if (s.LastNow > 0UL && now > s.LastNow && (s.State == SiteState.Clearing || s.State == SiteState.Looting))
                     m.RunClearTicks += Math.Min(now - s.LastNow, (ulong)TicksPerHour);
                 s.LastNow = now;
+                ScRunLoot.WatchWindow(m);                         // review L4: what a player puts into her window is never loot
                 PrefabInstance pi = ScRunners.Dest(m);
                 if (s.State == SiteState.Clearing || s.State == SiteState.Looting)
                 {
@@ -309,6 +389,9 @@ namespace SurvivorCommunity
                         End(m, npc, s, pinned ? "she radios for help" : m.RunHurt ? "she gave the job up hurt" : "RunSiteClear is off", pinned ? SiteState.None : SiteState.Off);
                         return false;
                     }
+                    // review H1: the POI's rules every tick, not only at the start - a player's quest locks the POI and resets
+                    // its sleepers and containers (QuestLockPOI -> ResetPOIS) under her
+                    if (RefusedNow(w, m, npc, s, pi)) return false;
                     if (pi != null && !Inside(w, pi, npc.position)) s.OutsideAt = t;
                     Progress(m, npc, s, t);
                     return s.State == SiteState.Clearing ? TickClearing(w, m, npc, pi, s, now, t) : TickLooting(m, npc, pi, s, t);
@@ -316,14 +399,9 @@ namespace SurvivorCommunity
                 if (s.State == SiteState.Done || s.State == SiteState.Off) return s.State == SiteState.Done;
                 if (s.State == SiteState.Entering)
                 {
+                    if (RefusedNow(w, m, npc, s, pi)) return false;
                     if (Inside(w, pi, npc.position)) { TryStart(w, m, npc, s, now, t, "inside the building"); return false; }
-                    if (t - s.EnterSince > EnterSeconds)
-                    {
-                        s.State = SiteState.None;
-                        s.NextTry = t + RecheckSeconds;
-                        Note(m, s, "she could not get inside the POI's box in " + EnterSeconds.ToString("0") + " s");
-                        Count("enter-timeout");
-                    }
+                    if (t - s.EnterSince > EnterSeconds) EnterFailed(m, s, t, "she could not get inside the POI's box in " + EnterSeconds.ToString("0") + " s");
                     return false;
                 }
                 if (t < s.NextTry) return false;
@@ -348,17 +426,61 @@ namespace SurvivorCommunity
             {
                 if (s.State != SiteState.Entering)
                 {
+                    Vector3 entry;
+                    int unreachable;
+                    if (!EntrySpot(w, pi, npc.position, out entry, out unreachable))
+                    {
+                        // review L1: every standable spot inside the box is cut off from her on the path graph
+                        EnterFailed(m, s, t, "no spot inside the POI's box she can walk to (" + unreachable + " unreachable)");
+                        return;
+                    }
                     s.State = SiteState.Entering;
                     s.EnterSince = t;
-                    s.Entry = EntrySpot(w, pi, npc.position);
+                    s.Entry = entry;
                     ScRunners.S(m.Id).HasWaypoint = false;
                     ScLog.Out(m.Name + " walks into " + m.RunDestName + " to " + (route == 'A' ? "clear" : "loot") + " it (route " + route + ") - first to "
-                              + World.worldToBlockPos(s.Entry) + ", inside the POI's box");
+                              + World.worldToBlockPos(s.Entry) + ", inside the POI's box" + (unreachable > 0 ? " (" + unreachable + " nearer spot(s) unreachable)" : ""));
                 }
                 return;
             }
             if (route == 'A') StartA(m, npc, pi, s, now, t, why);
             else StartB(m, npc, pi, s, now, t, why);
+        }
+
+        /// <summary>
+        /// Review L1: a walk in failed (or found no reachable spot) - tried again in RecheckSeconds, until EnterGivesUp: then over
+        /// for this visit (Off, one line) instead of a walk to the same door every 90 s.
+        /// </summary>
+        private static void EnterFailed(Member m, Site s, float t, string why)
+        {
+            s.EnterFails++;
+            Count("enter-failed");
+            ScRunners.S(m.Id).HasWaypoint = false;
+            if (EnterGivesUp(s.EnterFails, ScConfig.RunClearRestarts))
+            {
+                s.State = SiteState.Off;
+                s.Why = why + " (" + s.EnterFails + " tries)";
+                s.LoggedWhy = s.Why;
+                ScLog.Out(m.Name + " gives up going into " + m.RunDestName + " (" + s.Why + ") - she looks around outside");
+                Count("enter-gave-up");
+                return;
+            }
+            s.State = SiteState.None;
+            s.NextTry = t + RecheckSeconds;
+            Note(m, s, why + " (try " + s.EnterFails + " of " + Math.Max(1, ScConfig.RunClearRestarts) + ")");
+        }
+
+        /// <summary>
+        /// Review H1: the POI refused now (PoiRefusal: a player's quest started, a band camped, ...) while she walks in, clears
+        /// or loots - over for this visit (Off), said once. False: it is still allowed.
+        /// </summary>
+        private static bool RefusedNow(World w, Member m, EntityAlive npc, Site s, PrefabInstance pi)
+        {
+            string no = PoiRefusal(w, pi);
+            if (no == null) return false;
+            End(m, npc, s, no, SiteState.Off);
+            Count("refused-mid-clear");
+            return true;
         }
 
         private static void StartA(Member m, EntityAlive npc, PrefabInstance pi, Site s, ulong now, float t, string why)
@@ -401,6 +523,7 @@ namespace SurvivorCommunity
             s.LastProgress = t;
             s.StartWorld = now;
             s.PoiId = pi.id;
+            s.Run = null;
             s.Rooms = s.RoomCount = 0;
             s.LoggedRooms = s.LoggedKills = -1;
             s.LoggedMilli = -1;
@@ -424,18 +547,28 @@ namespace SurvivorCommunity
                 }
                 return false;
             }
-            // 0-XNPCCore ended the run: done, its time-up, or a plan that lost the POI (she stood outside the box)
+            // 0-XNPCCore ended the run (review M1): every room done, its time-up (its final pass ends that as "done" too), a
+            // plan that lost the POI (she stood outside the box), or rooms it could not do - read from the run's own final counts
             anchors.Remove(npc.entityId);
-            bool timeUp = now >= s.StartWorld && now - s.StartWorld + 2UL * (ulong)Math.Max(1, GameStats.GetInt(EnumGameStats.TimeOfDayIncPerSec)) >= BudgetTicks();
-            bool lost = t - s.OutsideAt <= OutsideGraceSeconds;
-            if (!timeUp && !lost)
+            int rooms = s.Rooms, count = s.RoomCount;
+            if (s.Run != null) ReadRun(s.Run, out rooms, out count);
+            s.Rooms = rooms;
+            s.RoomCount = count;
+            int inc = Math.Max(1, GameStats.GetInt(EnumGameStats.TimeOfDayIncPerSec));
+            ulong elapsed = now >= s.StartWorld ? now - s.StartWorld : 0UL;
+            ClearEnd end = EndKind(rooms, count, elapsed, GiveUpTicks(inc), 2UL * (ulong)inc, t - s.OutsideAt <= OutsideGraceSeconds);
+            Count("end-" + end.ToString().ToLowerInvariant());
+            if (end == ClearEnd.Done)
             {
                 s.State = SiteState.Done;
                 ScLog.Out(m.Name + " finished clearing " + m.RunDestName + " (" + Summary(s, t) + ") - she leaves now, early, with the full share");
                 Count("done-a");
                 return true;
             }
-            string why = timeUp ? "0-XNPCCore's own time limit ran out" : "she stepped out of the POI's box (0-XNPCCore's plan lost it)";
+            string left = count > 0 ? (count - rooms) + " of " + count + " room(s) not done" : "no room planned";
+            string why = end == ClearEnd.TimeUp ? "0-XNPCCore's own time limit ran out, " + left
+                       : end == ClearEnd.Lost ? "she stepped out of the POI's box (0-XNPCCore's plan lost it)"
+                       : "0-XNPCCore ended the run with " + left + " (out of reach or beyond its leash)";
             Restart(m, npc, s, t, why);
             return false;
         }
@@ -521,11 +654,13 @@ namespace SurvivorCommunity
         private static void Progress(Member m, EntityAlive npc, Site s, float t)
         {
             int rooms, count;
-            if (s.State == SiteState.Clearing && RunRooms(npc.entityId, out rooms, out count))
+            object run;
+            if (s.State == SiteState.Clearing && RunRooms(npc.entityId, out rooms, out count, out run))
             {
                 if (rooms > s.Rooms) s.LastProgress = t;
                 s.Rooms = rooms;
                 s.RoomCount = count;
+                s.Run = run;
             }
             long milli = ScRunLoot.WindowMilli(m.Id);
             if (milli > s.WindowMilli) s.LastProgress = t;
@@ -582,17 +717,31 @@ namespace SurvivorCommunity
             catch (Exception e) { ScLog.Once("site-clear-bind", e); }
         }
 
-        /// <summary>Rooms done and in the plan of her 0-XNPCCore run (false: no run yet, or not readable).</summary>
-        private static bool RunRooms(int id, out int rooms, out int count)
+        /// <summary>
+        /// Rooms done and in the plan of her 0-XNPCCore run, and the run object itself (false: no run yet, or not readable).
+        /// </summary>
+        private static bool RunRooms(int id, out int rooms, out int count, out object run)
         {
             rooms = count = 0;
+            run = null;
             BindReads();
             if (runsField == null || doneRoomsField == null || roomCountField == null) return false;
             try
             {
                 var runs = runsField.GetValue(null) as IDictionary;
-                object run = runs != null && runs.Contains(id) ? runs[id] : null;
-                if (run == null) return false;
+                run = runs != null && runs.Contains(id) ? runs[id] : null;
+                return run != null && ReadRun(run, out rooms, out count);
+            }
+            catch (Exception e) { ScLog.Once("site-clear-rooms", e); return false; }
+        }
+
+        /// <summary>A run object's Run.DoneRooms count and Run.RoomCount (its plan's rooms at its last room pick).</summary>
+        private static bool ReadRun(object run, out int rooms, out int count)
+        {
+            rooms = count = 0;
+            if (run == null || doneRoomsField == null || roomCountField == null) return false;
+            try
+            {
                 var done = doneRoomsField.GetValue(run) as ICollection;
                 rooms = done != null ? done.Count : 0;
                 count = (int)roomCountField.GetValue(run);
@@ -728,19 +877,40 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Patches_Craft's SdcsLootHere.Finish prefix: Route B's "nothing left" (or a full pack) - done, she leaves; 0-XNPCCore's
-        /// Follow order, its line and its teleport to a leader are skipped. False: not hers (0-XNPCCore's own Finish runs).
+        /// Patches_Craft's SdcsLootHere.Finish prefix while she loots on Route B (review L3, LootFinishKind): 0-XNPCCore's
+        /// "nothing left" - done, she leaves early with the full share; a full pack, a come-here or any other reason - she
+        /// stops, no early leave (Off: she looks around outside); the butcher's reasons - not hers, she loots on. In every case
+        /// 0-XNPCCore's Follow order, its line and its teleport to a leader are skipped (true). False: not hers (0-XNPCCore's
+        /// own Finish runs).
         /// </summary>
         public static bool OnLootFinish(Member m, EntityAlive npc, string lineId, string reason)
         {
             Site s;
             if (m == null || npc == null || !sites.TryGetValue(m.Id, out s) || s.State != SiteState.Looting) return false;
             float t = Time.unscaledTime;
-            Clean(npc);
-            s.State = SiteState.Done;
-            ScLog.Out(m.Name + " finished looting " + m.RunDestName + " (" + (reason ?? lineId ?? "done") + "; " + Summary(s, t) + ") - she leaves now, early, with the full share");
-            Count("done-b");
-            return true;
+            string what = (lineId ?? "") + " \"" + (reason ?? "") + "\"";
+            switch (LootFinishKind(lineId, reason))
+            {
+                case LootEnd.Done:
+                    Clean(npc);
+                    s.State = SiteState.Done;
+                    ScLog.Out(m.Name + " finished looting " + m.RunDestName + " (" + (reason ?? lineId ?? "done") + "; " + Summary(s, t) + ") - she leaves now, early, with the full share");
+                    Count("done-b");
+                    return true;
+                case LootEnd.Full:
+                    End(m, npc, s, "her pack is full (0-XNPCCore: " + what + ")", SiteState.Off);
+                    Count("loot-full");
+                    return true;
+                case LootEnd.Ignore:
+                    // the butcher's end, called again while its task is picked: logged once a visit
+                    Count("loot-finish-ignored");
+                    if (s.LoggedFinish != what) { s.LoggedFinish = what; ScLog.Out(m.Name + " loots on at " + m.RunDestName + " (0-XNPCCore's " + what + " is not her loot-here job; its Follow order skipped)"); }
+                    return true;
+                default:
+                    End(m, npc, s, "0-XNPCCore ended her loot-here mode: " + what, SiteState.Off);
+                    Count("loot-stopped");
+                    return true;
+            }
         }
 
         // ------------------------------------------------------------------ console ----
@@ -761,10 +931,14 @@ namespace SurvivorCommunity
                 End(m, npc, s, "the console", SiteState.Off);
                 return m.Name + " stops (sc run " + m.Name + " clear starts again)";
             }
-            s.Want = a == "a" ? 'A' : a == "b" ? 'B' : (char)0;
+            char want = a == "a" ? 'A' : a == "b" ? 'B' : (char)0;
+            string off = RouteRefusal(want, Patches_SiteClear.Active);      // review L2: never a run 0-XNPCCore ends at once
+            if (off != null) return m.Name + ": " + off + " (" + Patches_SiteClear.State + ") - sc run " + m.Name + " clear b loots only";
+            s.Want = want;
             if (s.State == SiteState.Clearing || s.State == SiteState.Looting) return m.Name + " is already " + (s.State == SiteState.Clearing ? "clearing" : "looting") + " (" + Summary(s, Time.unscaledTime) + ")";
             if (npc == null) return m.Name + " is offline - come near her site so her body is in the world";
             s.Restarts = Math.Min(s.Restarts, ScConfig.RunClearRestarts);
+            s.EnterFails = Math.Min(s.EnterFails, Math.Max(1, ScConfig.RunClearRestarts) - 1);   // one more walk in
             s.State = SiteState.None;
             s.LoggedWhy = null;
             TryStart(w, m, npc, s, w != null ? w.worldTime : 0UL, Time.unscaledTime, "the console");
@@ -832,26 +1006,51 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Where she walks to before the clear starts: the footprint cell nearest her, moved up to InsetBlocks toward the
-        /// footprint's middle (a walk "arrives" within RunArriveRadius 2.5 m, which on the edge cell itself can stop her just
-        /// outside the box), on standable ground; else the edge cell (ScRunners.EdgeNearest).
+        /// Where she walks to before the clear starts (EntryCandidates in order): the first spot on standable ground inside the
+        /// box that the path graph does not rule out from where she stands (Reachable 1, or -1: it cannot tell) - review L1: a
+        /// spot behind a closed wall is skipped for the next. True with the spot; false: every standable spot was unreachable
+        /// (unreachable: how many). No standable spot at all (chunks not there): the edge cell, as before (true).
         /// </summary>
-        public static Vector3 EntrySpot(World w, PrefabInstance pi, Vector3 from)
+        public static bool EntrySpot(World w, PrefabInstance pi, Vector3 from, out Vector3 spot, out int unreachable)
         {
+            unreachable = 0;
             Vector3 edge = ScRunners.EdgeNearest(w, pi, from);
-            Vector3i a = pi.boundingBoxPosition, sz = pi.boundingBoxSize;
-            Vector3 mid = new Vector3(a.x + sz.x * 0.5f, edge.y, a.z + sz.z * 0.5f);
-            for (int inset = InsetBlocks; inset >= 1; inset--)
+            spot = edge;
+            if (w == null) return true;
+            foreach (Vector3 p in EntryCandidates(pi.boundingBoxPosition, pi.boundingBoxSize, edge, from))
             {
-                Vector3 p = Vector3.MoveTowards(edge, mid, inset);
                 int y;
-                if (w != null && ScRunners.GroundSpot(w, Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.z), out y))
-                {
-                    Vector3 spot = new Vector3(Mathf.Floor(p.x) + 0.5f, y, Mathf.Floor(p.z) + 0.5f);
-                    if (Inside(w, pi, spot + Vector3.up * 0.1f)) return spot;
-                }
+                if (!ScRunners.GroundSpot(w, Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.z), out y)) continue;
+                Vector3 c = new Vector3(Mathf.Floor(p.x) + 0.5f, y, Mathf.Floor(p.z) + 0.5f);
+                if (!Inside(w, pi, c + Vector3.up * 0.1f)) continue;
+                if (Reachable(from, c) == 0) { unreachable++; continue; }
+                spot = c;
+                return true;
             }
-            return edge;
+            return unreachable == 0;
+        }
+
+        /// <summary>
+        /// Pure (review L1): the spots inside the footprint (min corner a, size sz) to try for the walk in, in order (y 0): the
+        /// edge cell nearest her moved InsetBlocks, then fewer, toward the footprint's middle (a walk "arrives" within
+        /// RunArriveRadius 2.5 m, which on the edge cell itself can stop her just outside the box); then 16 points round the
+        /// ring InsetBlocks inside the edge (when the footprint is wider than twice that), nearest her first.
+        /// </summary>
+        public static List<Vector3> EntryCandidates(Vector3i a, Vector3i sz, Vector3 edge, Vector3 from)
+        {
+            var r = new List<Vector3>();
+            Vector3 e = new Vector3(edge.x, 0f, edge.z);
+            Vector3 mid = new Vector3(a.x + sz.x * 0.5f, 0f, a.z + sz.z * 0.5f);
+            for (int inset = InsetBlocks; inset >= 1; inset--) r.Add(Vector3.MoveTowards(e, mid, inset));
+            if (sz.x > 2 * InsetBlocks && sz.z > 2 * InsetBlocks)
+            {
+                var ring = new List<Vector3>();
+                for (int k = 0; k < 16; k++) ring.Add(RingPoint(a, sz, k / 16f, -InsetBlocks));
+                Vector2 f = new Vector2(from.x, from.z);
+                ring.Sort((p, q) => (new Vector2(p.x, p.z) - f).sqrMagnitude.CompareTo((new Vector2(q.x, q.z) - f).sqrMagnitude));
+                r.AddRange(ring);
+            }
+            return r;
         }
 
         /// <summary>
