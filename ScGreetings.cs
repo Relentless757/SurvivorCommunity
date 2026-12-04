@@ -560,7 +560,7 @@ namespace SurvivorCommunity
         /// (neutral, friendly, allied), or null - on a client, which keeps no enclave people (every standing: the server
         /// greets by it), or for someone whose group is gone.
         /// </summary>
-        private static string StandingOf(EntityAlive npc, EntityPlayer player)
+        internal static string StandingOf(EntityAlive npc, EntityPlayer player)
         {
             if (!ScRegistry.Loaded || npc == null) return null;
             Enclave e = ScEnclavePeople.EnclaveOf(ScEnclavePeople.PersonOf(npc));
@@ -616,8 +616,11 @@ namespace SurvivorCommunity
                 t.BackAt = now;
                 t.ReturnAt = now;                                    // round GS1: a real homecoming (a fresh join is not one)
                 t.Returns++;
+                // round GS1 (review NIT): it runs for the back lines, the gestures' homecoming, or both - the line says which
+                bool lines = ScConfig.GreetMoodLines && ScConfig.ScGreetBackRule;
                 ScLog.Verbose("greetings: " + (p is EntityPlayerLocal ? "you" : p.PlayerDisplayName) + " came home after " + (now - t.OutSince).ToString("0")
-                              + " s away - the \"you came back\" lines for " + ScConfig.ScGreetBackSeconds.ToString("0") + " s");
+                              + " s away - " + (lines ? "the \"you came back\" lines" : "") + (lines && GesturesTrackHome ? " and " : "")
+                              + (GesturesTrackHome ? "the homecoming gestures" : "") + " for " + ScConfig.ScGreetBackSeconds.ToString("0") + " s");
             }
         }
 
@@ -841,7 +844,7 @@ namespace SurvivorCommunity
             greetings++;
 #if SC_V34
             // round GS1: her gesture with the line - by its band at a homecoming, an enclave's people by their standing
-            ScGestures.OnGreeted(npc, lp, rel, band, rel == "enclave" ? StandingOf(npc, lp) : null);
+            ScGestures.OnGreeted(npc, lp, rel, band);
 #endif
             return true;
         }

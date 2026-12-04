@@ -885,6 +885,7 @@ namespace SurvivorCommunity
                 // her: another player's hold or shift means no link for this one (and a tell)
                 bool linked = false;
 #if SC_V34
+                ScGestures.NoteTalkOpen(p, npcId);          // round GS1 (review M2): a talk gesture needs the asker's talk open
                 Member m = ScRegistry.GetMember(npc.entityId);
                 if (m != null) linked = ScWork.HoldForRemote(m, npc, p);
 #endif
@@ -912,6 +913,7 @@ namespace SurvivorCommunity
                 if (!HoldSender(sender, npcId, out p, out m)) return;
 #if SC_V34
                 ScWork.RemoteBeat(m, p, (flags & 1) != 0);
+                ScGestures.NoteTalkBeat(p, npcId);          // round GS1 (review M2)
 #endif
             }
             catch (Exception e)
@@ -930,6 +932,7 @@ namespace SurvivorCommunity
                 if (!HoldSender(sender, npcId, out p, out m)) return;
 #if SC_V34
                 ScWork.RemoteClosed(m, p);
+                ScGestures.NoteTalkClosed(p, npcId);        // round GS1 (review M2)
 #endif
             }
             catch (Exception e)

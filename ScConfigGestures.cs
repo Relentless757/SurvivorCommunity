@@ -33,7 +33,8 @@ namespace SurvivorCommunity
         public static float GestureTalkGapSeconds = 4f;
         /// <summary>Idle moments for free residents standing still near a player.</summary>
         public static bool GestureIdle = true;
-        /// <summary>Each resident's next idle moment comes a random time between these two (game seconds).</summary>
+        /// <summary>Each resident's next idle moment comes a random time between these two (real-time seconds while the game
+        /// runs - Time.time - not in-game time).</summary>
         public static float GestureIdleMinSeconds = 60f;
         public static float GestureIdleMaxSeconds = 120f;
         /// <summary>At most this many idle moments play at once in a community.</summary>

@@ -19,19 +19,22 @@ namespace SurvivorCommunity
     ///  - homecoming (ScGreetings' tracker: back in the home zone after ScGreetAwaySeconds away; a fresh join is not one): the
     ///    member whose greeting is said gestures by the band her line came from (GestureBand: ScMorale.GreetBand, Thriving
     ///    when Steady and her mood and the community's morale are at HighMoraleThreshold or more), then up to
-    ///    GestureSilentWavers more, silently, one after another (TickWavers): free residents within GestureWaverRange who
-    ///    can see the player (ScGreetings.Sees), each once per homecoming. Breaking members never wave silently. A member on
-    ///    watch nods from her post. A torch in her hand: nods only;
+    ///    GestureSilentWavers more, silently, one after another (TickWavers) once that greeting was said (or WaverWaitSeconds
+    ///    into the homecoming with none): free residents within GestureWaverRange who can see the player
+    ///    (ScGreetings.Sees), each once per homecoming. Breaking members never wave silently. A member on watch nods from
+    ///    her post. A torch in her hand: nods only;
     ///  - an ordinary greeting (not a homecoming): GestureGreetChance of the time, a nod (Uneasy and Breaking: their own
     ///    pools); an enclave's people by their standing (allied or friendly a hand wave, neutral a nod), a trusted band a wave;
     ///  - the talk window (SC's own dialogue, on the talker's machine): her opening line by mood, a nod when she agrees to an
     ///    order, a head shake when she refuses one, a talk gesture on her progress report - at most one every
     ///    GestureTalkGapSeconds, none while Voice Control says something of its own on her. A client asks the server with
-    ///    the op member.gesture (NetPackageScAction; protocol 20); the server checks the talker, her, the pool and the gap;
+    ///    the op member.gesture (NetPackageScAction; protocol 20); the server checks that the asker has a talk with her open
+    ///    (OpenTalkWhy), that nothing links her to another player (LinkWhy), her, the pool and the gap;
     ///  - idle moments (TickIdle): a free resident standing still IdleStillSeconds near a player plays one every
     ///    GestureIdleMinSeconds-GestureIdleMaxSeconds, at most GestureIdleMaxAtOnce at once per community, by mood (the
     ///    female-only idles for women, a yawn at night, the torch-safe ones with a torch);
-    ///  - chatter: 0-XNPCCore's talk gesture on the speaker (its line reaction "smalltalk.open", as small talk does);
+    ///  - chatter: 0-XNPCCore's talk gesture on the speaker (its line reaction "smalltalk.open", as small talk does), when
+    ///    she is free (FreeWhy, the chatter pool);
     ///  - a base attack held (the all clear): up to GestureAllClearCount free residents within GestureAllClearRange of a
     ///    player cheer (Uneasy: a hard nod; Breaking: nothing).
     /// Never while she is busy (FreeWhy: ScSocial.MemberWhy and BodyWhy, a clip on her, seated, crouched, small talk or the
@@ -46,12 +49,15 @@ namespace SurvivorCommunity
         /// <summary>ScMorale's three bands, plus Thriving (Steady at HighMoraleThreshold or more).</summary>
         public const int BandBreaking = 0, BandUneasy = 1, BandSteady = 2, BandThriving = 3;
 
+        /// <summary>PoolChatter (review M1): 0-XNPCCore's own talk gesture on a chatter line - no clips of SC's, only
+        /// FreeWhy's rules and the counters.</summary>
         public const int PoolHomecoming = 0, PoolWaver = 1, PoolGreet = 2, PoolWatch = 3, PoolFriendly = 4, PoolNeutral = 5,
                          PoolOpener = 6, PoolAgree = 7, PoolRefuse = 8, PoolReport = 9, PoolIdle = 10, PoolAllClear = 11,
-                         PoolCount = 12;
+                         PoolChatter = 12, PoolCount = 13;
 
         internal static readonly string[] PoolNames =
-            { "homecoming", "waver", "greet", "watch", "friendly", "neutral", "opener", "agree", "refuse", "report", "idle", "allclear" };
+            { "homecoming", "waver", "greet", "watch", "friendly", "neutral", "opener", "agree", "refuse", "report", "idle", "allclear",
+              "chatter" };
 
         /// <summary>The talk window's kinds - the op's second number (ScActionArgs.Int(1)).</summary>
         public const int TalkOpener = 1, TalkAgree = 2, TalkRefuse = 3, TalkReport = 4;
@@ -65,8 +71,20 @@ namespace SurvivorCommunity
         internal const float IdleStillMeters = 0.5f;
         /// <summary>The same member greets with a gesture at most this often (a homecoming's once excepted).</summary>
         internal const float GreetGapSeconds = 120f;
-        /// <summary>Silent wavers start this far apart (and after the voiced greeter's gesture).</summary>
+        /// <summary>Silent wavers start this far apart, the first this long after the homecoming's first voiced greeting
+        /// (OnGreeted) - or, with no greeting said, WaverWaitSeconds after the homecoming was first seen.</summary>
         internal const float WaverGapSeconds = 2f;
+        /// <summary>Review L4: the silent wavers wait this long for the voiced greeting, then may wave anyway.</summary>
+        internal const float WaverWaitSeconds = 10f;
+        /// <summary>Review L3: the silent wavers' scan runs this often.</summary>
+        internal const float WaverScanSeconds = 1.5f;
+        /// <summary>
+        /// Review M2: a remote talker's open talk (ScTalkContext's Open, Held and TalkClosed) - with heartbeats (a linked
+        /// talk), open until TalkBeatGraceSeconds after the last one; without (a talk with no hold: outside the home zone,
+        /// a follower), OpenTalkSeconds after its Open; after its TalkClosed, ClosedTalkGraceSeconds more (the answer to
+        /// an order given as the talk closed).
+        /// </summary>
+        internal const float OpenTalkSeconds = 300f, TalkBeatGraceSeconds = 10f, ClosedTalkGraceSeconds = 10f;
         /// <summary>Between the turn to the player and the clip's start.</summary>
         internal const float FaceSeconds = 0.6f;
         /// <summary>The all clear's reactions start this long after the attack is held, this far apart.</summary>
@@ -209,19 +227,31 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// The next silent waver: the nearest candidate within range that is ok (free, sees the player, not yet in this
-        /// homecoming, past her gap) and not Breaking; -1 when done waves have reached max, or none qualifies.
+        /// The next silent waver: the nearest of the first n candidates within range that is ok (free, sees the player, not
+        /// yet in this homecoming, past her gap) and not Breaking; -1 when done waves have reached max, or none qualifies.
         /// </summary>
-        internal static int PickWaver(float[] dist, int[] band, bool[] ok, float range, int done, int max)
+        internal static int PickWaver(float[] dist, int[] band, bool[] ok, int n, float range, int done, int max)
         {
             if (done >= max || dist == null) return -1;
             int best = -1;
-            for (int i = 0; i < dist.Length; i++)
+            n = Math.Min(n, Math.Min(dist.Length, Math.Min(band.Length, ok.Length)));
+            for (int i = 0; i < n; i++)
             {
                 if (!ok[i] || band[i] == BandBreaking || dist[i] > range) continue;
                 if (best < 0 || dist[i] < dist[best]) best = i;
             }
             return best;
+        }
+
+        /// <summary>
+        /// Review L4: the silent wavers may start now - their gap (nextAt) has passed, and the homecoming's voiced greeting
+        /// was said (greetedAt, -1: not yet) or the wait for it (wait) has run out since the homecoming was first seen
+        /// (openedAt).
+        /// </summary>
+        internal static bool WaversMayStart(float now, float openedAt, float greetedAt, float nextAt, float wait)
+        {
+            if (now < nextAt) return false;
+            return greetedAt >= 0f || now - openedAt >= wait;
         }
 
         /// <summary>The wait before her next idle moment (r: 0 up to 1).</summary>
@@ -252,14 +282,64 @@ namespace SurvivorCommunity
             return statementId != null && statementId.StartsWith("Progress", StringComparison.Ordinal) ? TalkReport : 0;
         }
 
-        /// <summary>An order's answer: done is agreeing, a refusal with words of hers is refusing, a refusal of the machinery (no
-        /// server, a version mismatch, nothing said) is neither.</summary>
-        internal static int ReplyKind(bool ok, string message)
+        /// <summary>
+        /// Review L6: the refusals of the machinery, not hers (no head shake): the server or her record, another player's
+        /// hold, a community or a home that is not there, a run or a posting that keeps her away or has changed, an order
+        /// that is off. Everything else an order is refused with (her mood, Stubborn, a full party, on watch, training, no
+        /// tool) is hers.
+        /// </summary>
+        internal static readonly string[] MachineryKeys =
+        {
+            "scInternal", "scHostOnly", "scNotLoaded", "scMemberGone", "scEncJoinOnTheWay", "scNoCommunity", "scWorkHeldOther",
+            "scNeedHome", "scOnRun", "scOpPostedAway", "scOpOnTheWay", "scRunNotOut", "scRunHeadingHome", "scRunNotHome",
+            "scRunTooMany", "scRunNoLuxury", "scMineOff"
+        };
+
+        /// <summary>A reply hint (ScActionReply.SetHint): the refusal is the machinery's, though its text is formatted (review
+        /// L6: TalkFollow's scFollowingOther).</summary>
+        public const string HintNotHers = "gsNotHers";
+
+        /// <summary>
+        /// An order's answer: done is agreeing, a refusal of hers is refusing; a refusal of the machinery (nothing said, the
+        /// action layer's scAction*, the net's scNet*, MachineryKeys, or the hint notHers) is neither.
+        /// </summary>
+        internal static int ReplyKind(bool ok, string message, bool notHers)
         {
             if (ok) return TalkAgree;
-            if (string.IsNullOrEmpty(message) || message.StartsWith("scAction", StringComparison.Ordinal)
-                || message.StartsWith("scNet", StringComparison.Ordinal)) return 0;
+            if (notHers || string.IsNullOrEmpty(message) || message.StartsWith("scAction", StringComparison.Ordinal)
+                || message.StartsWith("scNet", StringComparison.Ordinal) || Array.IndexOf(MachineryKeys, message) >= 0) return 0;
             return TalkRefuse;
+        }
+
+        /// <summary>
+        /// Review M2: why her talk gesture is not the sender's to ask for (null: it is) - her hold or work shift (shiftOwner),
+        /// her Leader or her Owner names another player (0: none).
+        /// </summary>
+        internal static string LinkWhy(int shiftOwner, int leader, int owner, int sender)
+        {
+            if (shiftOwner > 0 && shiftOwner != sender) return "her talk hold or work shift is another player's";
+            if (leader > 0 && leader != sender) return "she follows another player";
+            if (owner > 0 && owner != sender) return "she is linked to another player (Owner)";
+            return null;
+        }
+
+        /// <summary>
+        /// Review M2: a remote talker's talk is still open - closedAt (-1: no TalkClosed yet) within ClosedTalkGraceSeconds;
+        /// else seen (its Open or last heartbeat) within TalkBeatGraceSeconds when it beats, OpenTalkSeconds when not.
+        /// </summary>
+        internal static bool TalkStillOpen(float now, float seen, bool beats, float closedAt)
+        {
+            if (closedAt >= 0f) return now - closedAt <= ClosedTalkGraceSeconds;
+            return now - seen <= (beats ? TalkBeatGraceSeconds : OpenTalkSeconds);
+        }
+
+        /// <summary>
+        /// Review L2: a call into 0-XNPCCore threw - only a missing member or type (an older or changed 0-XNPCCore) turns
+        /// that call off for the session; anything else is logged once and the next call tries again.
+        /// </summary>
+        internal static bool BridgeMissing(Exception e)
+        {
+            return e is MissingMethodException || e is MissingFieldException || e is TypeLoadException;
         }
 
         internal static int PoolOfTalk(int kind)
@@ -289,8 +369,22 @@ namespace SurvivorCommunity
             // ScGreetings' count of this player's homecomings (a pause shifts the time, not this)
             public int ReturnNo;
             public readonly HashSet<int> Done = new HashSet<int>();
+            // review L3: a member's waver refusal is counted once per homecoming
+            public readonly HashSet<int> RefusedOnce = new HashSet<int>();
             public int Wavers;
             public float NextWaverAt;
+            // review L4: when this homecoming was first seen here, and its first voiced greeting (-1: none yet)
+            public float OpenedAt;
+            public float GreetedAt = -1f;
+        }
+
+        /// <summary>Review M2: a remote player's open talk (the server's record of ScTalkContext's packages).</summary>
+        private sealed class OpenTalk
+        {
+            public int Npc;
+            public float Seen;
+            public bool Beats;
+            public float ClosedAt = -1f;
         }
 
         private sealed class Pending
@@ -310,11 +404,19 @@ namespace SurvivorCommunity
         private static readonly Dictionary<string, int> refusals = new Dictionary<string, int>();
         private static readonly Dictionary<string, float> requestLogged = new Dictionary<string, float>();
         private static readonly Dictionary<int, int> idlePlaying = new Dictionary<int, int>();
+        private static readonly Dictionary<int, OpenTalk> openTalks = new Dictionary<int, OpenTalk>();
         private static readonly List<int> scratch = new List<int>();
+        // review L3: the silent wavers' scan reuses these (grown as needed, never shrunk)
+        private static readonly List<Member> waverMembers = new List<Member>();
+        private static readonly List<EntityAlive> waverNpcs = new List<EntityAlive>();
+        private static float[] waverDist = new float[8];
+        private static int[] waverBand = new int[8];
+        private static bool[] waverOk = new bool[8], waverWatch = new bool[8];
         private static readonly System.Random rnd = new System.Random();
         private static float nextTick, nextWaverTick, nextIdleTick;
         private static int chatterAsked, talkRequests, talkRefused, salutesHeld;
-        private static bool bridgeFailed;
+        // review L2: each 0-XNPCCore call is turned off on its own, and only when it is missing (BridgeMissing)
+        private static bool canPlayMissing, torchSafeMissing, lineReactionMissing;
 
         /// <summary>GameStarting (through ScGreetings.Reset): nothing carries into a new world.</summary>
         public static void Reset()
@@ -327,15 +429,78 @@ namespace SurvivorCommunity
             refusals.Clear();
             requestLogged.Clear();
             idlePlaying.Clear();
+            openTalks.Clear();
+            waverMembers.Clear();
+            waverNpcs.Clear();
             nextTick = nextWaverTick = nextIdleTick = 0f;
             chatterAsked = talkRequests = talkRefused = salutesHeld = 0;
-            bridgeFailed = false;
+            canPlayMissing = torchSafeMissing = lineReactionMissing = false;
         }
 
-        /// <summary>A player left (ScGreetings.ForgetPlayer): their homecoming goes with their tracker.</summary>
+        /// <summary>A player left (ScGreetings.ForgetPlayer): their homecoming and open talk go with their tracker.</summary>
         internal static void ForgetPlayer(int entityId)
         {
             homecomings.Remove(entityId);
+            openTalks.Remove(entityId);
+        }
+
+        // ------------------------------------------------------------------ open talks (server, review M2) ----
+
+        /// <summary>ScTalkContext.OnTalkOpen (server): a remote player's client opened a talk with npcId within talking reach
+        /// (a new Open replaces the player's last one: one talk at a time).</summary>
+        internal static void NoteTalkOpen(EntityPlayer p, int npcId)
+        {
+            if (p == null || p is EntityPlayerLocal) return;
+            OpenTalk t;
+            if (!openTalks.TryGetValue(p.entityId, out t) || t.Npc != npcId)
+            {
+                if (openTalks.Count > 256) openTalks.Clear();
+                openTalks[p.entityId] = t = new OpenTalk { Npc = npcId };
+            }
+            t.Seen = Time.time;
+            t.ClosedAt = -1f;
+        }
+
+        /// <summary>ScTalkContext.OnTalkHeld (server): the heartbeat of a remote player's linked talk - only for the talk the
+        /// record has (an older talk's last beats after a new Open are ignored).</summary>
+        internal static void NoteTalkBeat(EntityPlayer p, int npcId)
+        {
+            OpenTalk t;
+            if (p == null || !openTalks.TryGetValue(p.entityId, out t) || t.Npc != npcId) return;
+            t.Seen = Time.time;
+            t.Beats = true;
+            t.ClosedAt = -1f;
+        }
+
+        /// <summary>ScTalkContext.OnTalkClosed (server): a remote player's client says its talk with npcId is over.</summary>
+        internal static void NoteTalkClosed(EntityPlayer p, int npcId)
+        {
+            OpenTalk t;
+            if (p != null && openTalks.TryGetValue(p.entityId, out t) && t.Npc == npcId && t.ClosedAt < 0f) t.ClosedAt = Time.time;
+        }
+
+        /// <summary>
+        /// Review M2: why the sender has no talk with her open (null: open). The host's own: ScWork.TalkOpen on this machine's
+        /// windows (its order answers come in the same frame). A remote one: the server's record (TalkStillOpen).
+        /// </summary>
+        private static string OpenTalkWhy(EntityPlayer sender, EntityAlive npc, float now)
+        {
+            if (sender is EntityPlayerLocal)
+            {
+                bool dialog;
+                return ScWork.TalkOpen(npc, out dialog) ? null : "no talk with her is open";
+            }
+            OpenTalk t;
+            bool has = openTalks.TryGetValue(sender.entityId, out t);
+            return RemoteTalkWhy(has, has ? t.Npc : -1, npc.entityId, now, has ? t.Seen : 0f, has && t.Beats, has ? t.ClosedAt : -1f);
+        }
+
+        /// <summary>Review M2, the rule for a remote sender: their record (has: any; recordNpc: whom it is with) names her and
+        /// is still open (TalkStillOpen). Null: open.</summary>
+        internal static string RemoteTalkWhy(bool has, int recordNpc, int npcId, float now, float seen, bool beats, float closedAt)
+        {
+            if (!has || recordNpc != npcId) return "the talker has no talk with her open";
+            return TalkStillOpen(now, seen, beats, closedAt) ? null : "the talker's talk with her is over";
         }
 
         /// <summary>ScGreetings tracks homecomings for the gestures too (its back lines' rule off or not).</summary>
@@ -373,7 +538,7 @@ namespace SurvivorCommunity
                 if (allClearAt.Count > 0) TickAllClear(w, now);
                 if (ScConfig.GestureHomecoming && ScConfig.GestureSilentWavers > 0 && now >= nextWaverTick)
                 {
-                    nextWaverTick = now + 0.5f;
+                    nextWaverTick = now + WaverScanSeconds;
                     TickWavers(w, now);
                 }
                 if (ScConfig.GestureIdle && now >= nextIdleTick)
@@ -463,7 +628,7 @@ namespace SurvivorCommunity
 
         private static string[] Playable(EntityAlive npc, string[] clips)
         {
-            if (clips.Length == 0 || bridgeFailed) return clips;
+            if (clips.Length == 0 || canPlayMissing) return clips;
             var list = new List<string>(clips.Length);
             try
             {
@@ -471,8 +636,13 @@ namespace SurvivorCommunity
             }
             catch (Exception e)
             {
-                bridgeFailed = true;     // an older 0-XNPCCore: PlayClip's own refusal still guards each start
-                ScLog.Warn("gestures: 0-XNPCCore's SdcsAnimBridgeHandlers.AnyWeaponSdcsAnimCanPlay failed - clips are not pre-checked: " + e.Message);
+                // PlayClip's own refusal still guards each start: this one goes unchecked
+                if (BridgeMissing(e))
+                {
+                    canPlayMissing = true;     // an older or changed 0-XNPCCore
+                    ScLog.Warn("gestures: 0-XNPCCore's SdcsAnimBridgeHandlers.AnyWeaponSdcsAnimCanPlay is missing - clips are not pre-checked: " + e.Message);
+                }
+                else ScLog.Once("gestures-canplay", e);
                 return clips;
             }
             return list.ToArray();
@@ -486,11 +656,16 @@ namespace SurvivorCommunity
 
         private static bool TorchSafe(string id)
         {
-            if (bridgeFailed) return false;
+            if (torchSafeMissing) return false;
             try { return TorchSafeCore(id); }
             catch (Exception e)
             {
-                ScLog.Once("gestures-torchsafe", e);
+                if (BridgeMissing(e))
+                {
+                    torchSafeMissing = true;
+                    ScLog.Warn("gestures: 0-XNPCCore's SdcsAnimClipSource.Row is missing - no gesture with a torch in hand: " + e.Message);
+                }
+                else ScLog.Once("gestures-torchsafe", e);
                 return false;
             }
         }
@@ -559,9 +734,10 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// ScGreetings.Greet said a greeting from her to lp (server). rel: ScGreetings.Relation's word; lineBand: the band her
-        /// line came from (ScMorale.GreetBand, -1 for anyone else); standing: an enclave's standing toward lp's community.
+        /// line came from (ScMorale.GreetBand, -1 for anyone else). An enclave's people go by their standing toward lp's
+        /// community (ScGreetings.StandingOf, read here, inside the try).
         /// </summary>
-        internal static void OnGreeted(EntityAlive npc, EntityPlayer lp, string rel, int lineBand, string standing)
+        internal static void OnGreeted(EntityAlive npc, EntityPlayer lp, string rel, int lineBand)
         {
             if (!ScConfig.MemberGestures || npc == null || lp == null || !ScCommunity.IsHost) return;
             try
@@ -579,7 +755,8 @@ namespace SurvivorCommunity
                     bool watch = ScWatch.OnWatch(m);
                     if (ScConfig.GestureHomecoming && ScGreetings.Homecoming(lp, out returnNo))
                     {
-                        Homecoming h = HomecomingOf(lp, returnNo);
+                        Homecoming h = HomecomingOf(lp, returnNo, now);
+                        if (h.GreetedAt < 0f) h.GreetedAt = now;          // review L4: the silent wavers may follow it now
                         if (h.Done.Contains(m.Id)) return;                 // once per homecoming (she waved silently already)
                         h.Done.Add(m.Id);
                         h.NextWaverAt = Math.Max(h.NextWaverAt, now + WaverGapSeconds);
@@ -593,6 +770,7 @@ namespace SurvivorCommunity
                     Queue(npc, m, lp, p2, band, Clips(p2, band, false, false, false), true, false, 0.4f, "greeting " + Name(lp));
                     return;
                 }
+                string standing = rel == "enclave" ? ScGreetings.StandingOf(npc, lp) : null;
                 int pool2 = rel == "enclave" ? (standing == "allied" || standing == "friendly" ? PoolFriendly : standing == "neutral" ? PoolNeutral : -1)
                           : rel == ScGreetings.BandRel ? PoolFriendly : -1;
                 if (pool2 < 0) return;                                     // strangers, recruits, visitors, followers: none
@@ -606,22 +784,25 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>This player's homecoming record, a new one when ScGreetings' tracker saw a new return (returnNo).</summary>
-        private static Homecoming HomecomingOf(EntityPlayer p, int returnNo)
+        /// <summary>This player's homecoming record, a new one when ScGreetings' tracker saw a new return (returnNo), first seen
+        /// now.</summary>
+        private static Homecoming HomecomingOf(EntityPlayer p, int returnNo, float now)
         {
             Homecoming h;
             if (!homecomings.TryGetValue(p.entityId, out h) || h.ReturnNo != returnNo)
             {
-                homecomings[p.entityId] = h = new Homecoming { ReturnNo = returnNo };
+                homecomings[p.entityId] = h = new Homecoming { ReturnNo = returnNo, OpenedAt = now };
                 ScLog.Verbose("gestures: " + Name(p) + " came home - a greeting gesture and up to " + ScConfig.GestureSilentWavers + " silent waver(s)");
             }
             return h;
         }
 
         /// <summary>
-        /// The silent wavers: for each player whose homecoming is open, the next free resident of their community within
-        /// GestureWaverRange who can see them (nearest first, never Breaking), one every WaverGapSeconds, up to
-        /// GestureSilentWavers, each once per homecoming and once per GreetGapSeconds.
+        /// The silent wavers, every WaverScanSeconds: for each player whose homecoming is open, once its voiced greeting was
+        /// said (or WaverWaitSeconds after it was first seen with none: WaversMayStart), the next free resident of their
+        /// community within GestureWaverRange who can see them (nearest first, never Breaking), one every WaverGapSeconds, up
+        /// to GestureSilentWavers, each once per homecoming and once per GreetGapSeconds. A member's refusal is counted once
+        /// per homecoming.
         /// </summary>
         private static void TickWavers(World w, float now)
         {
@@ -632,10 +813,10 @@ namespace SurvivorCommunity
                 EntityPlayer p = all[i];
                 int returnNo;
                 if (p == null || p.IsDead() || !ScGreetings.Homecoming(p, out returnNo)) continue;
-                Homecoming h = HomecomingOf(p, returnNo);
-                if (h.Wavers >= ScConfig.GestureSilentWavers || now < h.NextWaverAt) continue;
-                var ms = new List<Member>();
-                var npcs = new List<EntityAlive>();
+                Homecoming h = HomecomingOf(p, returnNo, now);
+                if (h.Wavers >= ScConfig.GestureSilentWavers || !WaversMayStart(now, h.OpenedAt, h.GreetedAt, h.NextWaverAt, WaverWaitSeconds)) continue;
+                waverMembers.Clear();
+                waverNpcs.Clear();
                 using (ScRegistry.Use(p))
                 {
                     foreach (Member m in ScRegistry.Members.Values)
@@ -643,43 +824,55 @@ namespace SurvivorCommunity
                         if (m.Status != MemberStatus.Resident || h.Done.Contains(m.Id)) continue;
                         EntityAlive npc = ScCommunity.FindNpc(m.Id);
                         if (npc == null || (npc.position - p.position).sqrMagnitude > range * range) continue;
-                        ms.Add(m);
-                        npcs.Add(npc);
+                        waverMembers.Add(m);
+                        waverNpcs.Add(npc);
                     }
-                    int n = ms.Count;
+                    int n = waverMembers.Count;
                     if (n == 0) continue;
-                    var dist = new float[n];
-                    var band = new int[n];
-                    var ok = new bool[n];
-                    var watch = new bool[n];
+                    if (waverDist.Length < n)
+                    {
+                        int size = Math.Max(n, waverDist.Length * 2);
+                        waverDist = new float[size];
+                        waverBand = new int[size];
+                        waverOk = new bool[size];
+                        waverWatch = new bool[size];
+                    }
                     for (int k = 0; k < n; k++)
                     {
-                        dist[k] = Vector3.Distance(npcs[k].position, p.position);
-                        band[k] = BandOf(ms[k]);
-                        if (band[k] == BandBreaking) continue;            // never a silent wave: not counted as a refusal
-                        if (!GapPassed(BodyOf(npcs[k].entityId).LastGesture, now, GreetGapSeconds)) continue;
-                        string why = FreeWhy(ms[k], npcs[k], PoolWaver, false, out watch[k]);
-                        if (why != null) { Refused(PoolWaver, npcs[k], why); continue; }
-                        ok[k] = true;
+                        waverOk[k] = waverWatch[k] = false;
+                        waverDist[k] = Vector3.Distance(waverNpcs[k].position, p.position);
+                        waverBand[k] = BandOf(waverMembers[k]);
+                        if (waverBand[k] == BandBreaking) continue;            // never a silent wave: not counted as a refusal
+                        if (!GapPassed(BodyOf(waverNpcs[k].entityId).LastGesture, now, GreetGapSeconds)) continue;
+                        string why = FreeWhy(waverMembers[k], waverNpcs[k], PoolWaver, false, out waverWatch[k]);
+                        if (why != null)
+                        {
+                            if (h.RefusedOnce.Add(waverMembers[k].Id)) Refused(PoolWaver, waverNpcs[k], why);
+                            continue;
+                        }
+                        waverOk[k] = true;
                     }
                     // the line of sight last, nearest first
                     int pick;
-                    while ((pick = PickWaver(dist, band, ok, range, h.Wavers, ScConfig.GestureSilentWavers)) >= 0)
+                    while ((pick = PickWaver(waverDist, waverBand, waverOk, n, range, h.Wavers, ScConfig.GestureSilentWavers)) >= 0)
                     {
-                        if (ScGreetings.Sees(w, p, npcs[pick])) break;
-                        ok[pick] = false;
+                        if (ScGreetings.Sees(w, p, waverNpcs[pick])) break;
+                        waverOk[pick] = false;
                     }
                     if (pick < 0) continue;
-                    Member wm = ms[pick];
-                    EntityAlive wn = npcs[pick];
+                    Member wm = waverMembers[pick];
+                    EntityAlive wn = waverNpcs[pick];
                     h.Done.Add(wm.Id);
                     h.Wavers++;
                     h.NextWaverAt = now + WaverGapSeconds;
-                    int pool = watch[pick] ? PoolWatch : PoolWaver;
-                    Queue(wn, wm, p, pool, band[pick], Clips(pool, band[pick], false, false, false), false, true, FaceSeconds,
-                          "silent waver " + h.Wavers + " of " + ScConfig.GestureSilentWavers + " for " + Name(p));
+                    int pool = waverWatch[pick] ? PoolWatch : PoolWaver;
+                    Queue(wn, wm, p, pool, waverBand[pick], Clips(pool, waverBand[pick], false, false, false), false, true, FaceSeconds,
+                          "silent waver " + h.Wavers + " of " + ScConfig.GestureSilentWavers + " for " + Name(p)
+                          + (h.GreetedAt < 0f ? ", no greeting said" : ""));
                 }
             }
+            waverMembers.Clear();
+            waverNpcs.Clear();
         }
 
         // ------------------------------------------------------------------ the talk window ----
@@ -710,7 +903,7 @@ namespace SurvivorCommunity
             if (!ScConfig.MemberGestures || !ScConfig.GestureTalk || npc == null || r == null) return;
             try
             {
-                int kind = ReplyKind(r.Ok, r.Message);
+                int kind = ReplyKind(r.Ok, r.Message, r.HasHint(HintNotHers));
                 if (kind != 0) AskTalk(npc, kind);
             }
             catch (Exception e)
@@ -740,9 +933,11 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round GS1, server (any player, the host's own through ScActions.Request): a talk gesture on one of the sender's
-        /// community's members (ints: member id, kind). Checked: the kind, her record and body, the sender in talking reach
-        /// and no other player's talk holding her, the gap, she is free (the talk's own holds aside); the pool is her band's.
-        /// Done or refused with no words (the talker shows nothing either way).
+        /// community's members (ints: member id, kind). Checked: the kind, her record and body; a remote sender within talking
+        /// reach; the sender's talk with her open (OpenTalkWhy: the host's own windows, or the server's record of a remote
+        /// talker's Open, heartbeats and close); nothing linking her to another player (LinkWhy: her hold or work shift, her
+        /// Leader, her Owner); the gap; she is free (the talk's own holds aside). The pool is her band's. Done or refused with
+        /// no words (the talker shows nothing either way).
         /// </summary>
         [ScAction(Op, ScActionAccess.Community, Quiet = true)]
         private static void TalkGestureOp(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
@@ -779,9 +974,13 @@ namespace SurvivorCommunity
             if (sender == null) return "no sender";
             if (!(sender is EntityPlayerLocal) && (npc.position - sender.position).sqrMagnitude > ScTalkContext.TalkRange * ScTalkContext.TalkRange)
                 return "the talker is out of talking reach";
-            if (ScWork.TalkHeldByOther(m, sender)) return "another player's talk holds her";
-            Body b = BodyOf(npc.entityId);
             float now = Time.time;
+            string open = OpenTalkWhy(sender, npc, now);
+            if (open != null) return open;
+            string link = npc.Buffs == null ? "no buffs"
+                : LinkWhy(ScWork.ShiftOwnerOf(m.Id), (int)npc.Buffs.GetCustomVar("Leader"), (int)npc.Buffs.GetCustomVar("Owner"), sender.entityId);
+            if (link != null) return link;
+            Body b = BodyOf(npc.entityId);
             if (!GapPassed(b.TalkLast, now, ScConfig.GestureTalkGapSeconds)) return Refused(pool, npc, "within the talk gap");
             bool watch;
             string why = FreeWhy(m, npc, pool, true, out watch);
@@ -795,11 +994,27 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ chatter (ScGreetings.Chatter, server) ----
 
-        /// <summary>A resident said an ordinary chatter line: 0-XNPCCore's talk gesture on her (its line reaction, as small
-        /// talk).</summary>
+        /// <summary>
+        /// A resident said an ordinary chatter line: 0-XNPCCore's talk gesture on her (its line reaction, as small talk) when
+        /// she is free (review M1: FreeWhy's rules for the chatter pool, voiced - a watch, a work shift, a gym, range or
+        /// latrine session, walking, a clip on her refuse it and are counted; 0-XNPCCore's own Talk reaction checks less).
+        /// </summary>
         internal static void OnChatter(EntityAlive npc)
         {
-            if (!ScConfig.MemberGestures || !ScConfig.GestureChatter || npc == null || bridgeFailed) return;
+            if (!ScConfig.MemberGestures || !ScConfig.GestureChatter || npc == null || lineReactionMissing) return;
+            string why;
+            try
+            {
+                Member m = ScRegistry.Loaded ? ScRegistry.GetMember(npc.entityId) : null;
+                bool watch;
+                using (m != null ? ScRegistry.Use(m) : default(ScScope)) why = FreeWhy(m, npc, PoolChatter, true, out watch);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("gestures-chatter-free", e);
+                return;
+            }
+            if (why != null) { Refused(PoolChatter, npc, why); return; }
             try
             {
                 LineReactionCore(npc, "smalltalk.open");
@@ -808,8 +1023,12 @@ namespace SurvivorCommunity
             }
             catch (Exception e)
             {
-                bridgeFailed = true;
-                ScLog.Warn("gestures: 0-XNPCCore's line reaction (SdcsAnimBridgeHandlers.AnyWeaponSdcsAnimLineReaction) failed - no chatter gesture: " + e.Message);
+                if (BridgeMissing(e))
+                {
+                    lineReactionMissing = true;
+                    ScLog.Warn("gestures: 0-XNPCCore's line reaction (SdcsAnimBridgeHandlers.AnyWeaponSdcsAnimLineReaction) is missing - no chatter gesture: " + e.Message);
+                }
+                else ScLog.Once("gestures-chatter", e);
             }
         }
 
@@ -998,9 +1217,23 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ 0-XNPCCore's hire salute (Patch_NoTalkSalute) ----
 
-        /// <summary>SdcsEmoteReactions.Try(EntityAlive, SdcsEmoteReaction, out bool) - internal static class, private static
-        /// method (0-XNPCCore 3.4.05+).</summary>
+        /// <summary>
+        /// SdcsEmoteReactions.Try(EntityAlive, SdcsEmoteReaction, out bool) - internal static class, private static method
+        /// (0-XNPCCore 3.4.05+); null when it is not there. A missing type (SaluteTargetCore names three of 0-XNPCCore's) is
+        /// caught here, so it never escapes Prepare or ModApi.ExpectedTargets (as ModApi's AddBooks).
+        /// </summary>
         public static MethodBase SaluteTarget()
+        {
+            try { return SaluteTargetCore(); }
+            catch (Exception e)
+            {
+                ScLog.Once("gestures-salute-target", e);
+                return null;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static MethodBase SaluteTargetCore()
         {
             Type t = typeof(AvatarSdcsNpcController).Assembly.GetType("SdcsEmoteReactions", false);
             MethodInfo m = t != null
@@ -1097,7 +1330,10 @@ namespace SurvivorCommunity
         {
             output("[SC] members gesture (round GS1): " + ScConfig.GesturesLine());
             output("[SC] played (pool/band): " + Join(plays) + "; chatter gestures asked of 0-XNPCCore: " + chatterAsked
-                   + "; talk requests " + talkRequests + " (" + talkRefused + " refused); hire salutes kept off a talk hold: " + salutesHeld);
+                   + "; talk requests " + talkRequests + " (" + talkRefused + " refused); hire salutes kept off a talk hold: " + salutesHeld
+                   + (canPlayMissing || torchSafeMissing || lineReactionMissing
+                      ? "; 0-XNPCCore calls missing:" + (canPlayMissing ? " CanPlay" : "") + (torchSafeMissing ? " TorchSafe" : "")
+                        + (lineReactionMissing ? " LineReaction" : "") : ""));
             output("[SC] refused (pool: why): " + Join(refusals));
             float now = Time.time;
             var sb = new StringBuilder();
@@ -1133,11 +1369,12 @@ namespace SurvivorCommunity
             int band = BandOf(m);
             output("[SC] " + Who(npc) + ": band " + BandWord(band) + MoodText(npc) + (HoldsTorch(npc) ? ", a torch in hand" : "")
                    + (npc.IsMale ? ", male" : ", female") + ", " + (w0().IsDaytime() ? "day" : "night"));
-            foreach (int pool in new[] { PoolWaver, PoolIdle, PoolOpener, PoolAllClear })
+            foreach (int pool in new[] { PoolWaver, PoolIdle, PoolOpener, PoolAllClear, PoolChatter })
             {
-                string why = FreeWhy(m, npc, pool, false, out watch);
+                string why = FreeWhy(m, npc, pool, pool == PoolChatter, out watch);
                 output("[SC]   " + PoolNames[pool] + ": " + (why ?? "free") + (watch ? " (on watch: a nod from her post)" : "")
-                       + " - clips " + string.Join(",", Clips(pool, band, false, !w0().IsDaytime(), !npc.IsMale)));
+                       + (pool == PoolChatter ? " - 0-XNPCCore's own talk gesture"
+                          : " - clips " + string.Join(",", Clips(pool, band, false, !w0().IsDaytime(), !npc.IsMale))));
             }
             int playing;
             idlePlaying.TryGetValue(m.CommunityId, out playing);

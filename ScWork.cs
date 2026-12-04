@@ -540,6 +540,14 @@ namespace SurvivorCommunity
             return playerId > 0 && shifts.TryGetValue(memberId, out s) && s.OwnerId == playerId;
         }
 
+        /// <summary>Round GS1 (review M2): the player her hold or shift is linked to (0: none, or no shift; the server's
+        /// table).</summary>
+        internal static int ShiftOwnerOf(int memberId)
+        {
+            Shift s;
+            return shifts.TryGetValue(memberId, out s) ? s.OwnerId : 0;
+        }
+
         /// <summary>
         /// Round mt1 (review fix H-m1): her windows on this machine's screen close - the craft window and the order wheel while
         /// the local player's CurrentNPC is her, the looting window while it shows her inventory, SC's member panel on her. The
