@@ -220,6 +220,12 @@ namespace SurvivorCommunity
             public Vector3 StandFromPos;
             public float ApproachFrom = -1f, SettleUntil = -1f, SettleMoveAt;
             public bool StandAimed, SettleMissed;
+            /// <summary>
+            /// Round PF1 review fix 6, range: the targets whose spot (RouteLeftOut) or whose spot in front of it (VisitLeftOut)
+            /// her route stopped short of and she gave up (ScRoute) - left out for the rest of this session (a spot is fixed by
+            /// its target and her Shooting, so the target goes). Not saved: a reload tries them again.
+            /// </summary>
+            public List<Vector3i> RouteLeftOut, VisitLeftOut;
             /// <summary>Round AR1: a bow session's next danger top-up is due then (-1: any time; not saved).</summary>
             public float DangerNext = -1f;
             /// <summary>Round AR1 review: a bow session's ticks of the string on now - booked at its end by the arrows it fired (BowStringTime; not saved).</summary>
@@ -1151,6 +1157,57 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round PF1 review fix 6: an assigned string's spot (visit false) or its spot in front of the target (visit true) was
+        /// given up for a route that stops short - that target is left out of her strings (RouteLeftOut: FreeTarget skips it) or
+        /// of her visits (VisitLeftOut: StartVisit skips the visit) for the rest of her range session. Not an automatic bout's.
+        /// </summary>
+        public static void LeaveOut(ScRangePractice.Bout b, bool visit)
+        {
+            if (b == null || !b.Assigned || !ScRegistry.Ready) return;
+            Session s = RangeOf(ScRegistry.GetMember(b.MemberId));
+            if (s == null) return;
+            List<Vector3i> list = visit ? (s.VisitLeftOut ?? (s.VisitLeftOut = new List<Vector3i>()))
+                                        : (s.RouteLeftOut ?? (s.RouteLeftOut = new List<Vector3i>()));
+            if (!list.Contains(b.Target)) list.Add(b.Target);
+            ScLog.Out("training: " + b.Name + "'s " + (visit ? "visits to" : "strings at") + " the target at " + b.Target
+                      + " are left out for the rest of her range session (her route there stops short)");
+        }
+
+        /// <summary>Round PF1 review fix 6: this target is left out of her strings this session.</summary>
+        public static bool LeftOutFor(int memberId, Vector3i target)
+        {
+            Session s = ScRegistry.Ready ? RangeOf(ScRegistry.GetMember(memberId)) : null;
+            return s != null && s.RouteLeftOut != null && s.RouteLeftOut.Contains(target);
+        }
+
+        /// <summary>Round PF1 review fix 6: this assigned string's visit to its target is left out this session.</summary>
+        public static bool VisitLeftOutFor(ScRangePractice.Bout b)
+        {
+            if (b == null || !b.Assigned || !ScRegistry.Ready) return false;
+            Session s = RangeOf(ScRegistry.GetMember(b.MemberId));
+            return s != null && s.VisitLeftOut != null && s.VisitLeftOut.Contains(b.Target);
+        }
+
+        /// <summary>Pure, round PF1 review fix 6: there are targets and every one of them is left out.</summary>
+        public static bool AllLeftOut(List<Vector3i> targets, List<Vector3i> leftOut)
+        {
+            if (targets == null || targets.Count == 0 || leftOut == null || leftOut.Count == 0) return false;
+            foreach (Vector3i t in targets) if (!leftOut.Contains(t)) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// Round PF1 review fix 6: every target of the range is left out of her strings (the session ends: reach).
+        /// </summary>
+        private static bool EveryTargetLeftOut(Community c, Session s)
+        {
+            if (s == null || s.RouteLeftOut == null || s.RouteLeftOut.Count == 0) return false;
+            var all = new List<Vector3i>();
+            foreach (FacPiece t in ScRangePractice.Targets(c)) all.Add(t.Pos);
+            return AllLeftOut(all, s.RouteLeftOut);
+        }
+
+        /// <summary>
         /// Round PF1, the task's stand check while she waits to be placed (ScRoute.Step): null - her spot still passes GymStand's
         /// tests (in the zone, not left out, not another trainee's, not the piece's own cell, two cells of room over a floor);
         /// "" - a cell of it is not readable now; else why it is not hers any more.
@@ -1475,7 +1532,11 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>A free target with a lane for her: prefer (when not zero) first, then the list's order; held by another's session or a live bout = taken.</summary>
+        /// <summary>
+        /// A free target with a lane for her: prefer (when not zero) first, then the list's order; held by another's session or a
+        /// live bout = taken. Round PF1 review fix 6: for her strings (liveBoutsTaken), a target her route could not reach this
+        /// session (RouteLeftOut) is skipped.
+        /// </summary>
         public static FacPiece? FreeTarget(Community c, int memberId, Vector3i prefer, bool liveBoutsTaken)
         {
             List<FacPiece> targets = ScRangePractice.Targets(c);
@@ -1484,6 +1545,7 @@ namespace SurvivorCommunity
             {
                 if (TargetHeld(t.Pos, memberId)) continue;
                 if (liveBoutsTaken && ScRangePractice.TargetTaken(t.Pos, memberId)) continue;
+                if (liveBoutsTaken && LeftOutFor(memberId, t.Pos)) continue;
                 if (t.Pos == prefer) return t;
                 if (first == null) first = t;
             }
@@ -1579,6 +1641,7 @@ namespace SurvivorCommunity
             int kind = s.Kind;
             s.Kind = KindNone;
             ClearMemory(s);
+            ScRoute.Forget(m.Id);                    // round PF1 review fix 5: her wait, hook and once-only notes go
             if (why == "done") sessionsDone++;
             else if (!why.StartsWith("stopped", StringComparison.Ordinal)) sessionsEnded++;
             if (tell && m != null)
@@ -1748,6 +1811,8 @@ namespace SurvivorCommunity
             s.SettleMissed = false;
             s.DangerNext = -1f;
             s.Pending = 0;
+            s.RouteLeftOut = null;                  // round PF1 review fix 6
+            s.VisitLeftOut = null;
         }
 
         // ------------------------------------------------------------------ the tick (the server, 1 Hz, each community in scope) ----
@@ -1862,6 +1927,12 @@ namespace SurvivorCommunity
             string no = ScRangePractice.WhyNotShooter(m, npc, true);
             if (no != null) { s.RetryAt = now + RetrySeconds; ScLog.Verbose("training: no string for " + m.Name + " now: " + no); return; }
             FacPiece? t = FreeTarget(ScRegistry.Community, m.Id, s.At, true);
+            if (t == null && EveryTargetLeftOut(ScRegistry.Community, s))
+            {
+                // round PF1 review fix 6: every target's spot was given up this session
+                Finish(m, "reach: no target whose spot she can walk to (her route stops short)", true, true);
+                return;
+            }
             if (t == null) { s.RetryAt = now + RetrySeconds; return; }
             string why;
             if (!ScRangePractice.BeginAssigned(w, m, npc, t.Value, k, size, out why))
@@ -1946,6 +2017,12 @@ namespace SurvivorCommunity
             string no = ScRangePractice.WhyNotVisitor(m, npc);
             if (no != null) { s.RetryAt = now + RetrySeconds; ScLog.Verbose("training: no string for " + m.Name + " now: " + no); return; }
             FacPiece? t = FreeTarget(ScRegistry.Community, m.Id, s.At, true);
+            if (t == null && EveryTargetLeftOut(ScRegistry.Community, s))
+            {
+                // round PF1 review fix 6: every target's spot was given up this session
+                Finish(m, "reach: no target whose spot she can walk to (her route stops short)", true, true);
+                return;
+            }
             if (t == null) { s.RetryAt = now + RetrySeconds; return; }
             have += GiveRounds(m, s, npc, ammo, BowGive(k.StringRounds(), have, s.Owed), "for her next string");
             int size = BowStringSize(k.StringRounds(), have);

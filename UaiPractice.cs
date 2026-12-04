@@ -33,9 +33,10 @@ namespace UAI
     /// Round AR1: a bow string aims at LookPoint (the target raised for the arrow's drop); a bow's pull draws it (Attack(false)) and
     /// DrawUpdate lets it go after RangeBowDrawSeconds (Attack(true)) once she is still on the target, or lets it down. At the target
     /// her visit first collects her arrows (ScRangePractice.CollectStep, through the bow kind's AtTarget).
-    /// Round PF1: an assigned string's route to her spot or to her target that stops short (ScRoute) is never walked - she
-    /// stands still (the walk's or the visit's clock held) and is put on the spot once nobody is looking; seen for
-    /// TrainingPlaceWaitSeconds (or with TrainingPlaceUnseen off) the string ends. Automatic bouts walk as before.
+    /// Round PF1: a bout's route to her spot (an assigned string's or, since the review, an automatic bout's) or a string's
+    /// route to her target that stops short (ScRoute) is never walked - she stands still (the walk's or the visit's clock held)
+    /// and is put on the spot once nobody is looking; seen for TrainingPlaceWaitSeconds (or with TrainingPlaceUnseen off) the
+    /// bout ends, and an assigned string's target (or its visit) is left out for the rest of her session (ScTraining.LeaveOut).
     /// </summary>
     public class UAITaskRangePracticeSC : UAITaskBase
     {
@@ -96,29 +97,28 @@ namespace UAI
                     if (b.EndWhy != null) { ScRangePractice.EndNow(b); Stop(_context); }
                     return;
                 }
-                if (b.Assigned)
+                // round PF1: a route that stops short of her spot is never walked - she waits (the walk's clock held) and is
+                // put on it once nobody is looking (ScRoute.Step); given up, the bout ends (review: an automatic bout's too; an
+                // assigned string's target is left out for the session). Placed, she faces where she will aim (LookPoint: a
+                // bow's raised for the arrow's drop; only its yaw counts here).
+                int step = ScRoute.Step(self, b.Stand, ScRangePractice.LookPoint(b), "her range spot", WalkCheck, b);
+                if (step == ScRoute.StepWait) { b.WalkFrom = Time.time; return; }
+                if (step == ScRoute.StepPlaced)
                 {
-                    // round PF1: an assigned string's route that stops short of her spot is never walked - she waits (the walk's
-                    // clock held) and is put on it once nobody is looking (ScRoute.Step); given up, the string ends. Placed,
-                    // she faces where she will aim (LookPoint: a bow's raised for the arrow's drop; only its yaw counts here).
-                    int step = ScRoute.Step(self, b.Stand, ScRangePractice.LookPoint(b), "her range spot", WalkCheck, b);
-                    if (step == ScRoute.StepWait) { b.WalkFrom = Time.time; return; }
-                    if (step == ScRoute.StepPlaced)
-                    {
-                        ScRangePractice.Arrive(self, b);
-                        if (b.EndWhy != null) { ScRangePractice.EndNow(b); Stop(_context); }
-                        return;
-                    }
-                    if (step == ScRoute.StepGiveUp)
-                    {
-                        b.EndWhy = "could not reach the spot (her route stops short)";
-                        ScRangePractice.EndNow(b);
-                        Stop(_context);
-                        return;
-                    }
+                    ScRangePractice.Arrive(self, b);
+                    if (b.EndWhy != null) { ScRangePractice.EndNow(b); Stop(_context); }
+                    return;
+                }
+                if (step == ScRoute.StepGiveUp)
+                {
+                    ScTraining.LeaveOut(b, false);
+                    b.EndWhy = "could not reach the spot (her route stops short)";
+                    ScRangePractice.EndNow(b);
+                    Stop(_context);
+                    return;
                 }
                 if (ScStraightWalk.Tick(self, PracticeLine, b.Stand)) { self.SetLookPosition(b.Stand); return; }
-                if (b.Assigned) ScRoute.Watch(self, b.Stand);    // round PF1: a straight walk handed to the route just now
+                ScRoute.Watch(self, b.Stand);    // round PF1: a straight walk handed to the route just now
                 float t;
                 if (self.getNavigator().noPathAndNotPlanningOne() && (!retryAt.TryGetValue(self.entityId, out t) || Time.time >= t)) Go(self, b);
                 self.SetLookPosition(b.Stand);
@@ -169,6 +169,7 @@ namespace UAI
                 if (step == ScRoute.StepWait) { b.VisitFrom = Time.time; return; }
                 if (step == ScRoute.StepGiveUp)
                 {
+                    ScTraining.LeaveOut(b, true);        // review fix 6: no more visits to this target this session
                     b.EndWhy = "string done (her route to the target stops short)";
                     ScRangePractice.EndNow(b);
                     Stop(_context);
@@ -199,19 +200,19 @@ namespace UAI
             if (b.EndWhy != null) { ScRangePractice.EndNow(b); Stop(_context); }
         }
 
-        /// <summary>The walk to her spot. Round PF1: an assigned string's route gets ScRoute's short-route test.</summary>
-        private void Go(EntityAlive self, ScRangePractice.Bout b) { Go(self, b.Stand, b.Assigned); }
+        /// <summary>The walk to her spot.</summary>
+        private void Go(EntityAlive self, ScRangePractice.Bout b) { Go(self, b.Stand); }
 
         /// <summary>
-        /// A walk to spot: straight across open ground, else the route (watch: ScRoute's short-route test on it).
+        /// A walk to spot: straight across open ground, else the route. Round PF1: the route gets ScRoute's short-route test.
         /// </summary>
-        private void Go(EntityAlive self, Vector3 spot, bool watch = true)
+        private void Go(EntityAlive self, Vector3 spot)
         {
             retryAt[self.entityId] = Time.time + 2f;
             self.moveHelper.CanBreakBlocks = false;
             if (ScStraightWalk.TryGo(self, spot, self.GetMoveSpeed(), PracticeLine)) return;
             self.FindPath(spot, self.GetMoveSpeed(), false, null);
-            if (watch) ScRoute.Watch(self, spot);
+            ScRoute.Watch(self, spot);
         }
 
         private static bool Near(EntityAlive self, Vector3 spot, float meters)

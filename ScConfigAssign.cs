@@ -99,7 +99,8 @@ namespace SurvivorCommunity
                    + "; bow and crossbow sessions of " + RangeBowSessionMinutes + " real minutes for " + RangeBowBundles + " Ammo bundle(s) in strings of " + RangeAssignStringArrows
                    + " arrows (draw " + F2(RangeBowDrawSeconds) + " s, collected within " + F2(RangeBowCollectMeters) + " m)"
                    + "; a route that stops short of a trainee's spot: " + (TrainingPlaceUnseen
-                       ? "she is put on it once nobody looks (given up after " + TrainingPlaceWaitSeconds + " s in view)" : "the spot is given up");
+                       ? "she is put on it once nobody looks (given up after " + TrainingPlaceWaitSeconds + " s in view)"
+                       : "the spot is given up");
         }
     }
 }

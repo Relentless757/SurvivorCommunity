@@ -15,11 +15,19 @@ namespace SurvivorCommunity
     ///    PARTIAL route to the explored node nearest to it (no height bias for 0-XNPCCore's AIPathCostScale 1,1) - under a raised
     ///    plate deck that is the dirt right below her spot. A spot in another area of the graph gives a "Complete" route to the
     ///    nearest node of her own area (ABPath's constrainArea). Either way the route's real end (its last node) is far from the
-    ///    spot, so that is the test (RouteShort), never CompleteState alone.
+    ///    spot, so that is the test (RouteShort), never CompleteState alone. OnPathFinished puts a complete route's own target
+    ///    in place of its last point (at the last node's height), so a complete route counts as short only when it ends a block
+    ///    or more up or down, or farther off than a neighbor cell (CompleteFlatMeters).
     ///  - Watch hooks her own queued request (ASPPathFinderThread.finishedPaths, the same PathInfo her navigator gets) with
     ///    OnPathResult, which ASPPathFinder.OnPathFinished calls on the main thread BEFORE it builds the route. A short route's
     ///    vectorPath is emptied there: OnPathFinished then builds no PathEntity, so she never walks it. The callback copies what
     ///    it needs at once (A* pools the path right after).
+    ///  - Review fix 1: the game's path grid is 76 m around each player (AstarManager.cGridXZSize; separate graphs). A spot or
+    ///    a start off it (or on another player's graph) is clamped to a graph's edge node, so the route ends at the edge, far
+    ///    from the spot, and says nothing about the spot. Such a route is left alone (OnOneGraph: she walks it as before PF1),
+    ///    and the next request, once a player is near, is judged.
+    ///  - Review fix 3: the gym's walk toward a piece with no spot to stand (piece) is watched too: a route that ends a block or
+    ///    more below the piece's floor, or farther than PieceFlatMeters off, is dropped - no wait and no placement.
     ///  - Step, from the training tasks (the gym's walk to her spot, an assigned range string's walk to her spot and to her
     ///    target): she stands still and the spot is checked once a second - still hers (the task's own stand check), no body on
     ///    it, and nobody looking (ScStuck.UnseenByAll: her and the spot out of every player's view cone). Then she is placed on
@@ -38,11 +46,23 @@ namespace SurvivorCommunity
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-        /// <summary>A route ending farther than this flat from the spot is short: a neighbor cell's middle (1 m) counts, as the
-        /// tasks' ArriveMeters (0.9) is never reached from there.</summary>
+        /// <summary>A partial route ending farther than this flat from the spot is short: OnPathFinished keeps a partial route's
+        /// last node, so from a neighbor cell's middle (1 m) the tasks' ArriveMeters (0.9) is never reached.</summary>
         public const float ShortFlatMeters = 0.95f;
+        /// <summary>Review fix 2: a complete route ending farther than this flat is short. OnPathFinished walks a complete route's
+        /// last step to the target itself, so a neighbor cell (1 m, or 1.41 m across a corner) still gets her there.</summary>
+        public const float CompleteFlatMeters = 1.5f;
         /// <summary>A route ending more than this above or below the spot is short (a node is its floor + 0.05).</summary>
         public const float ShortHeightMeters = 1f;
+        /// <summary>Review fix 3: the walk toward a piece - a route ending more than this below the piece's floor (under a deck),
+        /// or farther than PieceFlatMeters flat from the piece's cell, is dropped.</summary>
+        public const float PieceBelowMeters = 1f, PieceFlatMeters = 3f;
+        /// <summary>Review fix 1: her start and the spot must lie at least this many cells inside one graph's edge.</summary>
+        public const float GridMarginCells = 2f;
+        /// <summary>Review fix 4: a short route not taken by the task within this many seconds is stale.</summary>
+        public const float ShortKeepSeconds = 2f;
+        /// <summary>Review fix 5: a wait whose last Step is older than this (the task no longer ran) is dropped.</summary>
+        public const float StaleWaitSeconds = 3f;
         /// <summary>While she waits, the spot and the players' view are checked this often.</summary>
         public const float CheckSeconds = 1f;
         /// <summary>A body standing within this flat of the spot (and within a body's height) takes it.</summary>
@@ -62,15 +82,56 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ pure ----
 
         /// <summary>
-        /// Pure: does a route ending at end stop short of spot (farther than ShortFlatMeters flat, or ShortHeightMeters up or
-        /// down)?
+        /// Pure: does a route ending at end stop short of spot - more than ShortHeightMeters up or down, or farther flat than
+        /// ShortFlatMeters (a partial route) or CompleteFlatMeters (a complete one: its last step goes to the target itself)?
         /// </summary>
-        public static bool RouteShort(Vector3 end, Vector3 spot, out float flat, out float dy)
+        public static bool RouteShort(Vector3 end, Vector3 spot, bool complete, out float flat, out float dy)
         {
             float dx = end.x - spot.x, dz = end.z - spot.z;
             flat = Mathf.Sqrt(dx * dx + dz * dz);
             dy = end.y - spot.y;
-            return flat > ShortFlatMeters || Mathf.Abs(dy) > ShortHeightMeters;
+            return flat > (complete ? CompleteFlatMeters : ShortFlatMeters) || Mathf.Abs(dy) > ShortHeightMeters;
+        }
+
+        /// <summary>
+        /// Pure, review fix 3: does a walk toward a piece (piece: its cell's floor middle) end under it - more than
+        /// PieceBelowMeters below its floor - or farther than PieceFlatMeters off flat? Beside it or on top of it is fine.
+        /// </summary>
+        public static bool PieceRouteShort(Vector3 end, Vector3 piece, out float flat, out float dy)
+        {
+            float dx = end.x - piece.x, dz = end.z - piece.z;
+            flat = Mathf.Sqrt(dx * dx + dz * dz);
+            dy = end.y - piece.y;
+            return dy < -PieceBelowMeters || flat > PieceFlatMeters;
+        }
+
+        /// <summary>
+        /// Pure, review fix 1: a point (graph space, in cells) at least margin cells inside a width x depth grid.
+        /// </summary>
+        public static bool InsideGrid(float x, float z, int width, int depth, float margin)
+        {
+            return x >= margin && z >= margin && x <= width - margin && z <= depth - margin;
+        }
+
+        /// <summary>Pure, review fix 4: a short route seen at "at" is still fresh at now.</summary>
+        public static bool Fresh(float at, float now)
+        {
+            return now - at <= ShortKeepSeconds;
+        }
+
+        /// <summary>Pure, review fix 5: a wait last stepped at lastStep is stale at now (the task no longer ran).</summary>
+        public static bool StaleWait(float lastStep, float now)
+        {
+            return now - lastStep > StaleWaitSeconds;
+        }
+
+        /// <summary>
+        /// Pure, review fix 6: what "this session" is for the once-only lines - a training session's day and its count that day
+        /// (each session start counts one up), else the day (an automatic range bout).
+        /// </summary>
+        public static long SessionToken(bool session, int day, int count, int today)
+        {
+            return session ? day * 1000L + count : -(today + 1L);
         }
 
         /// <summary>
@@ -142,28 +203,43 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ watching her own request ----
 
-        /// <summary>A short route seen by Watch: where it was for, where it ended, and its A* state.</summary>
+        /// <summary>
+        /// A short route seen by Watch: where it was for, where it ended, its A* state, and when (review fix 4).
+        /// </summary>
         private struct Short
         {
             public Vector3 Spot, End;
             public string State;
+            public float At;
         }
 
-        /// <summary>Her wait at a short route (Step).</summary>
+        /// <summary>Her wait at a short route (Step). LastStep: the last Step call (review fix 5: an old one is stale).</summary>
         private sealed class Wait
         {
             public Vector3 Spot, End;
             public string State, What;
-            public float Since, NextCheck;
+            public float Since, NextCheck, LastStep;
             public bool ToldSeen, ToldTaken;
         }
+
+        /// <summary>Review fix 6: per body, the session (SessionToken) and the spots whose give-up line, diagnosis or dropped
+        /// walk it already had (Key: the spot's cell and what).</summary>
+        private sealed class Told
+        {
+            public long Token;
+            public readonly HashSet<long> Keys = new HashSet<long>();
+        }
+
+        /// <summary>Told's kinds.</summary>
+        private const int ToldGiveUp = 0, ToldDiagnose = 1, ToldPiece = 2;
 
         private static readonly Dictionary<int, GamePath.PathInfo> hooked = new Dictionary<int, GamePath.PathInfo>();
         private static readonly Dictionary<int, Short> shorts = new Dictionary<int, Short>();
         private static readonly Dictionary<int, Wait> waits = new Dictionary<int, Wait>();
         private static readonly Dictionary<int, float> diagnosedAt = new Dictionary<int, float>();
+        private static readonly Dictionary<int, Told> told = new Dictionary<int, Told>();
         private static readonly List<EntityAlive> scratch = new List<EntityAlive>();
-        private static int watched, cut, placed, waited, gaveUp, diagnosed;
+        private static int watched, cut, placed, waited, gaveUp, diagnosed, offGrid, pieceDropped, stale;
 
         /// <summary>World load: nothing carries over.</summary>
         public static void ResetForNewWorld()
@@ -172,14 +248,46 @@ namespace SurvivorCommunity
             shorts.Clear();
             waits.Clear();
             diagnosedAt.Clear();
-            watched = cut = placed = waited = gaveUp = diagnosed = 0;
+            told.Clear();
+            watched = cut = placed = waited = gaveUp = diagnosed = offGrid = pieceDropped = stale = 0;
+        }
+
+        /// <summary>
+        /// Pure: the key of a spot's cell and a kind in Told (x, y and z each in 20 bits: a 7 Days world is far smaller).
+        /// </summary>
+        public static long ToldKey(Vector3i c, int kind)
+        {
+            return ((long)(c.x & 0xFFFFF) << 42) | ((long)(c.y & 0xFFFFF) << 22) | ((long)(c.z & 0xFFFFF) << 2) | (long)(kind & 3);
+        }
+
+        /// <summary>Review fix 6: true the first time this body has this (spot, kind) in this session (and notes it).</summary>
+        private static bool FirstTime(EntityAlive self, Vector3 spot, int kind)
+        {
+            long token = TokenOf(self);
+            Told t;
+            if (!told.TryGetValue(self.entityId, out t) || t.Token != token)
+            {
+                t = new Told { Token = token };
+                told[self.entityId] = t;
+            }
+            return t.Keys.Add(ToldKey(Cell(spot), kind));
+        }
+
+        /// <summary>Her session's token: a member's live training session, else today (an automatic bout, the console).</summary>
+        private static long TokenOf(EntityAlive self)
+        {
+            Member m = ScRegistry.Ready ? ScRegistry.GetMember(self.entityId) : null;
+            ScTraining.Session s = m != null ? m.Train : null;
+            bool live = s != null && s.Kind != ScTraining.KindNone;
+            return SessionToken(live, live ? s.Day : 0, live ? s.Count : 0, ScCommunity.Today);
         }
 
         /// <summary>
         /// Her route request to spot (queued or being planned, from the task's FindPath or a straight walk handed to the route)
-        /// gets the short-route test, once per request. Safe to call each update: anything else is left alone.
+        /// gets the short-route test, once per request. Safe to call each update: anything else is left alone. piece (review fix
+        /// 3): the gym's walk toward a piece with no spot to stand - a short route is only dropped (PieceRouteShort; no wait).
         /// </summary>
-        public static void Watch(EntityAlive self, Vector3 spot)
+        public static void Watch(EntityAlive self, Vector3 spot, bool piece = false)
         {
             try
             {
@@ -195,7 +303,7 @@ namespace SurvivorCommunity
                 if (hooked.TryGetValue(self.entityId, out was) && ReferenceEquals(was, pi)) return;
                 hooked[self.entityId] = pi;
                 int id = self.entityId;
-                st.OnPathResult += p => OnResult(id, st, spot, p);
+                st.OnPathResult += p => OnResult(id, st, spot, piece, p);
                 watched++;
             }
             catch (Exception e)
@@ -206,9 +314,10 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Her request's result, on the main thread before ASPPathFinder builds the route: a short one is emptied. Only the
-        /// request hooked last and still her navigator's (a stopped task's Forget, or a newer request, leaves it alone).
+        /// request hooked last and still her navigator's (a stopped task's Forget, or a newer request, leaves it alone), and only
+        /// when her start and the spot lie on one graph (review fix 1: else the route ends at a graph's edge and is left alone).
         /// </summary>
-        private static void OnResult(int id, GamePath.PathInfoSingleTarget st, Vector3 spot, Path p)
+        private static void OnResult(int id, GamePath.PathInfoSingleTarget st, Vector3 spot, bool piece, Path p)
         {
             try
             {
@@ -219,17 +328,52 @@ namespace SurvivorCommunity
                 if (self == null || self.getNavigator() == null || !ReferenceEquals(self.getNavigator().pathInfo, st)) return;
                 var ab = p as ABPath;
                 if (ab == null || ab.error || ab.vectorPath == null || ab.vectorPath.Count == 0) return;
+                if (!OnOneGraph(ab.originalStartPoint + Origin.position, spot)) { offGrid++; return; }
                 Vector3 end = ab.vectorPath[ab.vectorPath.Count - 1] + Origin.position;
                 float flat, dy;
-                if (!RouteShort(end, spot, out flat, out dy)) return;
+                if (piece)
+                {
+                    if (!PieceRouteShort(end, spot, out flat, out dy)) return;
+                    ab.vectorPath.Clear();    // never walked; the task asks again in 2 s (no wait, no placement)
+                    pieceDropped++;
+                    if (FirstTime(self, spot, ToldPiece))
+                        ScLog.Out("training: " + self.EntityName + "'s route toward her piece at " + CellText(Cell(spot))
+                                  + " ends " + flat.ToString("0.0", Inv) + " m off at " + CellText(Cell(end)) + ", "
+                                  + Mathf.Abs(dy).ToString("0.0", Inv) + (dy < 0f ? " m below" : " m above") + " its floor ("
+                                  + StateText(ab) + ") - not walked (no spot beside the piece now)");
+                    return;
+                }
+                if (!RouteShort(end, spot, ab.CompleteState == PathCompleteState.Complete, out flat, out dy)) return;
                 ab.vectorPath.Clear();        // never walked: OnPathFinished builds no PathEntity from an empty route
-                shorts[id] = new Short { Spot = spot, End = end, State = StateText(ab) };
+                shorts[id] = new Short { Spot = spot, End = end, State = StateText(ab), At = Time.time };
                 cut++;
             }
             catch (Exception e)
             {
                 ScLog.Once("route-result", e);
             }
+        }
+
+        /// <summary>
+        /// Review fix 1: a and b (world positions) both lie at least GridMarginCells inside one of the path graphs (the game
+        /// builds one 76 m across around each player, AstarManager.cGridXZSize, and for a horde's or a run's line). A graph's
+        /// own footprint, read off its transform: no node lookup (LayerGridGraph.GetNearest reads a null node in an empty column).
+        /// </summary>
+        public static bool OnOneGraph(Vector3 a, Vector3 b)
+        {
+            AstarPath astar = AstarPath.active;
+            NavGraph[] graphs = astar != null && astar.data != null ? astar.graphs : null;
+            if (graphs == null) return false;
+            Vector3 la = a - Origin.position, lb = b - Origin.position;
+            for (int i = 0; i < graphs.Length; i++)
+            {
+                var g = graphs[i] as GridGraph;
+                if (g == null || g.transform == null) continue;
+                Vector3 ga = g.transform.InverseTransform(la), gb = g.transform.InverseTransform(lb);
+                if (InsideGrid(ga.x, ga.z, g.width, g.depth, GridMarginCells)
+                    && InsideGrid(gb.x, gb.z, g.width, g.depth, GridMarginCells)) return true;
+            }
+            return false;
         }
 
         private static string StateText(Path p)
@@ -244,12 +388,13 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>A short route to this spot seen since the last call (taken once); another spot's is dropped.</summary>
+        /// <summary>A short route to this spot seen in the last ShortKeepSeconds (taken once); another spot's or an older one is
+        /// dropped (review fix 4: a task that did not run when it came in walks on and asks again).</summary>
         private static bool TakeShort(int id, Vector3 spot, out Short s)
         {
             if (!shorts.TryGetValue(id, out s)) return false;
             shorts.Remove(id);
-            return Same(s.Spot, spot);
+            return Same(s.Spot, spot) && Fresh(s.At, Time.time);
         }
 
         private static bool Same(Vector3 a, Vector3 b)
@@ -266,6 +411,19 @@ namespace SurvivorCommunity
             hooked.Remove(self.entityId);
         }
 
+        /// <summary>
+        /// Review fix 5: a body's state goes whole - her training session ended (ScTraining.Finish: done, stopped, death, leaving,
+        /// a dropped record) or the body was forgotten (ScLooks.Forget: despawned or purged, its entity id free for reuse).
+        /// </summary>
+        public static void Forget(int entityId)
+        {
+            waits.Remove(entityId);
+            shorts.Remove(entityId);
+            hooked.Remove(entityId);
+            diagnosedAt.Remove(entityId);
+            told.Remove(entityId);
+        }
+
         // ------------------------------------------------------------------ the wait and the placement ----
 
         /// <summary>
@@ -275,31 +433,35 @@ namespace SurvivorCommunity
         /// cached delegate, so an update allocates nothing) - null fine, "" not known now (no placement this check), else why
         /// the spot is no longer hers (given up). what: "her spot" and the like.
         /// </summary>
-        public static int Step(EntityAlive self, Vector3 spot, Vector3 face, string what, Func<EntityAlive, object, string> problem, object state)
+        public static int Step(EntityAlive self, Vector3 spot, Vector3 face, string what,
+                               Func<EntityAlive, object, string> problem, object state)
         {
             if (self == null) return StepNone;
             int id = self.entityId;
+            float now = Time.time;
             Wait w;
             if (waits.TryGetValue(id, out w) && !Same(w.Spot, spot)) { waits.Remove(id); w = null; }
+            // review fix 5: a wait the task left without its Stop (an unload, a pause) - she walks on, and a new request is judged
+            if (w != null && StaleWait(w.LastStep, now)) { waits.Remove(id); w = null; stale++; return StepNone; }
             if (w == null)
             {
                 Short s;
                 if (!TakeShort(id, spot, out s)) return StepNone;
                 ScCommunity.DropPath(self);
-                Diagnose(self, spot, what);
-                w = new Wait { Spot = spot, End = s.End, State = s.State, What = what, Since = Time.time, NextCheck = 0f };
+                if (FirstTime(self, spot, ToldDiagnose)) Diagnose(self, spot, what);     // review fix 6: once a spot a session
+                w = new Wait { Spot = spot, End = s.End, State = s.State, What = what, Since = now, NextCheck = 0f };
                 if (!ScConfig.TrainingPlaceUnseen)
                 {
                     gaveUp++;
-                    Say(self, w, "given up (TrainingPlaceUnseen is off)");
+                    if (FirstTime(self, spot, ToldGiveUp)) Say(self, w, "given up (TrainingPlaceUnseen is off)");
                     return StepGiveUp;
                 }
                 waits[id] = w;
                 waited++;
             }
+            w.LastStep = now;
             if (self.moveHelper != null && self.moveHelper.IsActive) self.moveHelper.Stop();
             self.SetLookPosition(spot);
-            float now = Time.time;
             if (now < w.NextCheck) return StepWait;
             w.NextCheck = now + CheckSeconds;
             string bad = null;
@@ -309,7 +471,7 @@ namespace SurvivorCommunity
             {
                 waits.Remove(id);
                 gaveUp++;
-                Say(self, w, "given up (" + bad + ")");
+                if (FirstTime(self, spot, ToldGiveUp)) Say(self, w, "given up (" + bad + ")");
                 return StepGiveUp;
             }
             bool known = bad == null;                 // "": a cell of it not readable now - no placement this check
@@ -329,8 +491,9 @@ namespace SurvivorCommunity
             {
                 waits.Remove(id);
                 gaveUp++;
-                Say(self, w, "given up (" + (!known ? "the spot not readable" : !free ? "the spot stayed taken" : "in view") + " for "
-                             + waitSeconds.ToString("0", Inv) + " s)");
+                if (FirstTime(self, spot, ToldGiveUp))
+                    Say(self, w, "given up (" + (!known ? "the spot not readable" : !free ? "the spot stayed taken" : "in view")
+                                 + " for " + waitSeconds.ToString("0", Inv) + " s)");
                 return StepGiveUp;
             }
             if (!known) return StepWait;
@@ -354,7 +517,8 @@ namespace SurvivorCommunity
         {
             World world = self.world;
             if (world == null) return false;
-            List<EntityAlive> near = world.GetLivingEntitiesInBounds(self, new Bounds(spot + new Vector3(0f, 0.9f, 0f), new Vector3(1.4f, 1.8f, 1.4f)));
+            var box = new Bounds(spot + new Vector3(0f, 0.9f, 0f), new Vector3(1.4f, 1.8f, 1.4f));
+            List<EntityAlive> near = world.GetLivingEntitiesInBounds(self, box);
             scratch.Clear();
             if (near != null) scratch.AddRange(near);
             foreach (EntityAlive e in scratch)
@@ -393,6 +557,8 @@ namespace SurvivorCommunity
         public sealed class Facts
         {
             public string State = "not asked";
+            /// <summary>Review fix 2: A* called it complete (OnPathFinished then walks its last step to the target).</summary>
+            public bool Complete;
             public readonly List<Vector3> Points = new List<Vector3>();
             public float Length;
             /// <summary>The first step over ClimbMax ("a -> b (down 2.0 m)"), null for none.</summary>
@@ -408,7 +574,7 @@ namespace SurvivorCommunity
         /// </summary>
         private static Facts Read(Path p, EntityAlive self, bool herWay)
         {
-            var f = new Facts { State = StateText(p) };
+            var f = new Facts { State = StateText(p), Complete = p != null && p.CompleteState == PathCompleteState.Complete };
             try
             {
                 if (p == null || p.path == null) return f;
@@ -419,7 +585,8 @@ namespace SurvivorCommunity
                 if (k >= 0)
                 {
                     float dy = f.Points[k + 1].y - f.Points[k].y;
-                    f.Drop = CellText(Cell(f.Points[k])) + " -> " + CellText(Cell(f.Points[k + 1])) + " (" + (dy < 0f ? "down " : "up ")
+                    f.Drop = CellText(Cell(f.Points[k])) + " -> " + CellText(Cell(f.Points[k + 1])) + " ("
+                             + (dy < 0f ? "down " : "up ")
                              + Mathf.Abs(dy).ToString("0.0", Inv) + " m)";
                 }
                 if (herWay)
@@ -468,7 +635,8 @@ namespace SurvivorCommunity
             if (!b.Walkable) return "not walkable";
             if (((enabledTags >> (int)b.Tag) & 1) == 0) return "tag " + b.Tag + " is off for her";
             var vb = b as AstarVoxelGrid.VoxelNode;
-            if (dir >= 0 && vb != null && (vb.BlockerFlags & (17 << dir)) != 0) return "a blocked face, flags " + vb.BlockerFlags.ToString(Inv);
+            if (dir >= 0 && vb != null && (vb.BlockerFlags & (17 << dir)) != 0)
+                return "a blocked face, flags " + vb.BlockerFlags.ToString(Inv);
             if (extra && linkTag == 1)
             {
                 try { if (ThinBarrier(a, b, linkTag)) return "0-XNPCCore refuses a break link across a thin barrier"; }
@@ -486,9 +654,12 @@ namespace SurvivorCommunity
             var va = a as AstarVoxelGrid.VoxelNode;
             var vb = b as AstarVoxelGrid.VoxelNode;
             if (va == null || vb == null) return false;
-            int dir = NPCSdcsCharacters.Pure.NpcPathRules.GridDirection(vb.position.x - va.position.x, vb.position.z - va.position.z);
-            return NPCSdcsCharacters.Pure.NpcPathRules.ThinBarrierCrossing(tag, va.BlockerFlags, vb.BlockerFlags, dir, vb.position.y - va.position.y,
-                NPCSdcsCharacters.Pure.NpcPathRules.StandsOnCellFloor(va.position.y), NPCSdcsCharacters.Pure.NpcPathRules.StandsOnCellFloor(vb.position.y));
+            int dir = NPCSdcsCharacters.Pure.NpcPathRules.GridDirection(vb.position.x - va.position.x,
+                                                                        vb.position.z - va.position.z);
+            bool floorA = NPCSdcsCharacters.Pure.NpcPathRules.StandsOnCellFloor(va.position.y);
+            bool floorB = NPCSdcsCharacters.Pure.NpcPathRules.StandsOnCellFloor(vb.position.y);
+            return NPCSdcsCharacters.Pure.NpcPathRules.ThinBarrierCrossing(tag, va.BlockerFlags, vb.BlockerFlags, dir,
+                                                                          vb.position.y - va.position.y, floorA, floorB);
         }
 
         /// <summary>
@@ -559,7 +730,8 @@ namespace SurvivorCommunity
                 Action both = () =>
                 {
                     if (back == null || game == null) return;
-                    ScLog.Out("route: " + name + "'s way back from " + what + " at " + CellText(Cell(spot)) + " to her at " + CellText(Cell(her))
+                    ScLog.Out("route: " + name + "'s way back from " + what + " at " + CellText(Cell(spot)) + " to her at "
+                              + CellText(Cell(her))
                               + ": " + BackLine(back, her) + "; the game's rules forward: " + ForwardLine(game, spot));
                 };
                 AskHer(self, spot, her, true, f => { back = f; both(); });
@@ -574,8 +746,9 @@ namespace SurvivorCommunity
         private static string BackLine(Facts f, Vector3 her)
         {
             float flat, dy;
-            string ends = f.Points.Count > 0 && RouteShort(f.End, her, out flat, out dy)
-                ? ", ends " + Vector3.Distance(f.End, her).ToString("0.0", Inv) + " m short of her at " + CellText(Cell(f.End)) : "";
+            string ends = f.Points.Count > 0 && RouteShort(f.End, her, f.Complete, out flat, out dy)
+                ? ", ends " + Vector3.Distance(f.End, her).ToString("0.0", Inv) + " m short of her at " + CellText(Cell(f.End))
+                : "";
             return f.State + ", " + f.Points.Count + " nodes, " + f.Length.ToString("0.0", Inv) + " m" + ends
                    + ", first step over " + ClimbMax.ToString("0.00", Inv) + " m: " + (f.Drop ?? "none")
                    + ", walked her way the first step she has no link for: " + (f.Link ?? "none");
@@ -584,8 +757,9 @@ namespace SurvivorCommunity
         private static string ForwardLine(Facts f, Vector3 spot)
         {
             float flat, dy;
-            string ends = f.Points.Count == 0 ? "" : RouteShort(f.End, spot, out flat, out dy)
-                ? ", ends " + Vector3.Distance(f.End, spot).ToString("0.0", Inv) + " m short at " + CellText(Cell(f.End)) : ", reaches the spot";
+            string ends = f.Points.Count == 0 ? "" : RouteShort(f.End, spot, f.Complete, out flat, out dy)
+                ? ", ends " + Vector3.Distance(f.End, spot).ToString("0.0", Inv) + " m short at " + CellText(Cell(f.End))
+                : ", reaches the spot";
             return f.State + ", " + f.Points.Count + " nodes, " + f.Length.ToString("0.0", Inv) + " m" + ends;
         }
 
@@ -595,7 +769,8 @@ namespace SurvivorCommunity
         public static string Report()
         {
             return "requests watched " + watched + ", short routes dropped " + cut + ", waits " + waited + ", placed " + placed
-                   + ", given up " + gaveUp + ", diagnosed " + diagnosed + "; waiting now " + waits.Count;
+                   + ", given up " + gaveUp + ", diagnosed " + diagnosed + ", off the path grid (not judged) " + offGrid
+                   + ", walks toward a piece dropped " + pieceDropped + ", stale waits " + stale + "; waiting now " + waits.Count;
         }
 
         /// <summary>
@@ -611,7 +786,8 @@ namespace SurvivorCommunity
             AstarPath.BlockUntilCalculated(AskHer(self, spot, her, true, f => back = f));
             AstarPath.BlockUntilCalculated(AskGame(self, her, spot, f => game = f));
             Vector3 d = spot - her;
-            lines.Add(self.EntityName + " (" + self.entityId + ") at " + CellText(Cell(her)) + " to " + CellText(Cell(spot)) + " (flat "
+            lines.Add(self.EntityName + " (" + self.entityId + ") at " + CellText(Cell(her)) + " to " + CellText(Cell(spot))
+                      + " (flat "
                       + new Vector2(d.x, d.z).magnitude.ToString("0.0", Inv) + " m, " + (d.y >= 0f ? "up " : "down ")
                       + Mathf.Abs(d.y).ToString("0.0", Inv) + " m)");
             if (fwd != null)
@@ -626,9 +802,14 @@ namespace SurvivorCommunity
                 lines.Add("    waypoints: " + Waypoints(back.Points, 40));
             }
             else lines.Add("  her planner, back from the spot: no answer");
-            lines.Add("  the game's rules, forward (no 0-XNPCCore rules, no SC gaps): " + (game != null ? ForwardLine(game, spot) : "no answer"));
+            lines.Add("  the game's rules, forward (no 0-XNPCCore rules, no SC gaps): "
+                      + (game != null ? ForwardLine(game, spot) : "no answer"));
             if (game != null && game.Points.Count > 0) lines.Add("    waypoints: " + Waypoints(game.Points, 40));
             lines.Add("  her base's gaps (round nv1): " + ScStuck.GapLine(self));
+            lines.Add("  the path grid: " + (OnOneGraph(her, spot)
+                      ? "her and the spot on one graph - a training walk's route is judged"
+                      : "her and the spot not both on one graph (the game builds it 76 m around each player)"
+                        + " - not judged, walked as is"));
         }
     }
 }

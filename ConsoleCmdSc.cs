@@ -581,7 +581,8 @@ namespace SurvivorCommunity
                     case "saferoom": ScSafeRoom.ConsoleCmd(_params, Output); break;   // round hr1: saferoom [id|name] - is she in a safe room to heal (the fill, the enemies)
 #if SC_V34
                     case "sleep": ScSleep.ConsoleCmd(Output); break;            // round n06: who is leased out for the night, and why not
-                    case "route": RouteCmd(_params); break;                      // round PF1: route [<id|name> [x y z]] - her routes to a spot
+                    // round PF1: route [<id|name> [x y z]] - her routes to a spot
+                    case "route": RouteCmd(_params); break;
                     case "downed": case "down": case "revive": ScDowned.ConsoleCmd(_params, Output); break;   // round U2: downed [id|name] | down <id|name> | revive <id|name>
                     case "mags": ScMagsTrim.ConsoleCmd(_params, Output); break;   // round m1p: mags [id|name [trim [confirm]]] - magazines against the tier, the opt-in trim
                     case "chat": ScSocial.ConsoleCmd(_params, Output); break;   // round U3: chat [<a> <b> [force] | meet <a> <b> | gather [end] | lines [id|name]] - small talk, the campfire

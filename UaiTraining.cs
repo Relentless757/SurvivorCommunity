@@ -58,7 +58,8 @@ namespace UAI
         private const float ArriveMeters = 0.9f;
         private readonly Dictionary<int, float> retryAt = new Dictionary<int, float>();
         /// <summary>Round PF1: ScRoute.Step's check of her spot while she waits (state: her session).</summary>
-        private static readonly System.Func<EntityAlive, object, string> StandCheck = (e, o) => ScTraining.StandProblem(e, (ScTraining.Session)o);
+        private static readonly System.Func<EntityAlive, object, string> StandCheck =
+            (e, o) => ScTraining.StandProblem(e, (ScTraining.Session)o);
 
         public override void Start(Context _context)
         {
@@ -98,8 +99,10 @@ namespace UAI
             if (!ScTraining.GymStand(self, s, out stand, out face))
             {
                 // no standable cell beside the piece now (a chunk not ready, the piece walled in): toward the piece, the spot looked for again
+                // (round PF1 review fix 3: a route ending under the piece or far off is dropped, not walked)
                 float t;
-                if (!retryAt.TryGetValue(self.entityId, out t) || Time.time >= t) Go(self, new Vector3(s.At.x + 0.5f, s.At.y, s.At.z + 0.5f));
+                if (!retryAt.TryGetValue(self.entityId, out t) || Time.time >= t)
+                    Go(self, new Vector3(s.At.x + 0.5f, s.At.y, s.At.z + 0.5f), false, true);
                 return;
             }
             if (!s.Arrived)
@@ -138,7 +141,8 @@ namespace UAI
                         return;
                     }
                     if (ScStraightWalk.Tick(self, GymLine, stand)) { self.SetLookPosition(stand); return; }
-                    ScRoute.Watch(self, stand);        // round PF1: a straight walk handed to the route just now - that request too
+                    // round PF1: a straight walk handed to the route just now - that request too
+                    ScRoute.Watch(self, stand);
                     float t;
                     if (self.getNavigator().noPathAndNotPlanningOne() && (!retryAt.TryGetValue(self.entityId, out t) || Time.time >= t)) GoStand(self, s, stand);
                     self.SetLookPosition(stand);
@@ -189,14 +193,15 @@ namespace UAI
         }
 
         /// <summary>A walk to spot: straight across open ground, else the route. Round PF1: watch - the walk to her standing spot;
-        /// its route gets ScRoute's short-route test (the walk toward the piece with no spot does not).</summary>
-        private void Go(EntityAlive self, Vector3 spot, bool watch = false)
+        /// its route gets ScRoute's short-route test. piece (review fix 3) - the walk toward a piece with no spot to stand: a
+        /// short route there is only dropped (no wait, no placement).</summary>
+        private void Go(EntityAlive self, Vector3 spot, bool watch = false, bool piece = false)
         {
             retryAt[self.entityId] = Time.time + 2f;
             self.moveHelper.CanBreakBlocks = false;
             if (ScStraightWalk.TryGo(self, spot, self.GetMoveSpeed(), GymLine)) return;
             self.FindPath(spot, self.GetMoveSpeed(), false, null);
-            if (watch) ScRoute.Watch(self, spot);
+            if (watch || piece) ScRoute.Watch(self, spot, piece);
         }
 
         private static bool Near(EntityAlive self, Vector3 spot, float meters)

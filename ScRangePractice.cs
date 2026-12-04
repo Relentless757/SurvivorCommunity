@@ -1453,6 +1453,8 @@ namespace SurvivorCommunity
             b.Phase = PhaseVisit;
             b.VisitFrom = Time.time;
             b.VisitArrived = b.EmoteAt = b.EmoteUntil = -1f;
+            // round PF1 review fix 6: her route to this target's visit spot stopped short this session - the string just ends
+            if (ScTraining.VisitLeftOutFor(b)) { b.EndWhy = "string done"; visitsSkipped++; return; }
             World w = self != null ? self.world : null;
             FacPiece t = default(FacPiece);
             bool found = false;
@@ -1494,9 +1496,10 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round PF1, the task's spot check while she waits to be placed (ScRoute.Step) on an assigned string's spot or its visit
-        /// spot: null - still standable (two cells of room over a floor) inside the home zone and nobody else's (another live
-        /// bout's spot or visit spot in that column); "" - a cell of it is not readable now; else why it is not hers any more.
+        /// Round PF1, the task's spot check while she waits to be placed (ScRoute.Step) on a bout's spot (an assigned string's
+        /// or an automatic bout's) or a string's visit spot: null - still standable (two cells of room over a floor) inside the
+        /// home zone and nobody else's (another live bout's spot or visit spot in that column); "" - a cell of it is not readable
+        /// now; else why it is not hers any more.
         /// </summary>
         public static string SpotProblem(EntityAlive self, Bout b, Vector3 spot)
         {
@@ -1508,7 +1511,8 @@ namespace SurvivorCommunity
             foreach (Bout o in bouts.Values)
             {
                 if (o == b || o.EndWhy != null) continue;
-                if (SameColumn(o.Stand, feet) || (o.Phase == PhaseVisit && SameColumn(o.VisitStand, feet))) return "another resident's spot";
+                if (SameColumn(o.Stand, feet) || (o.Phase == PhaseVisit && SameColumn(o.VisitStand, feet)))
+                    return "another resident's spot";
             }
             bool unknown;
             int dy = ScRange.StandDy(feet, v => ScRange.WorldCell(w, v), out unknown);
