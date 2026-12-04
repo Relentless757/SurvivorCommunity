@@ -172,12 +172,20 @@ gives up cleanly), and a give-up logs where she stopped and the first step she c
 rings of spots around each latrine, the door's side first, each route-checked and in sight of it; every porta potty before
 the land claim block; 3 spots without headway at one latrine send her to the next; and a job that ends before she cleaned
 at all gives the Water back (**a new default**, the coordinator's).
-Built on branch `pl1` (from port-3.4 64212c6e), DLL 42c44b0a (`42c44b0aff67bbc9b0dbceab503e84ee`, two clean builds, the
-same md5); **not deployed**. Protocol **20** unchanged (no packet), **285** Harmony targets (none added). Checked offline:
-`pl1h` (104 checks: the chat's pause and its end, the no-gain clock, the pause menu's shift, the route check's wiring in
-the patient walk and the old walks untouched, the give-up line; the latrine's candidates and their order, the standable
-rule on the user's porta potty as it stood (the old rule: no side; the new: all four), the sight rule, `PickSpot`'s order, the
-headway cap, the refund rule and its wiring, the log texts; the new lines and the About) and the shared suites (rev 11's
+**The review's fixes** (before the merge): the stuck watchdog no longer moves a cleaner back to her post while her
+latrine task runs (that move counted as headway, so a spot was never given up and the loop went on); spikes, barbed wire
+and mines are no floor and no room, at a latrine and at the gym's and range's stands too; the looser room rule passes only
+grass and plain decoration models (no loot piles, crops, lights, gore or corpses); a corner spot beside a latrine needs
+sight past the wall's corner; a treated patient a chat stands up keeps her place in Treat everyone's round; the rescan
+for a spot runs once a second; the pause menu also holds a member's next ask and a blocked bed.
+Built on branch `pl1` (from port-3.4 64212c6e), DLL 9cc1e1f5 (`9cc1e1f521672360d15c68b379c8e871`, two clean builds, the
+same md5; the reviewed build was 42c44b0a); **not deployed**. Protocol **20** unchanged (no packet), **285** Harmony
+targets (none added). Checked offline: `pl1h` (131 checks: the chat's pause and its end, the no-gain clock, the pause
+menu's shift, the route check's wiring in the patient walk and the old walks untouched, the give-up line; the latrine's
+candidates and their order, the standable rule on the user's porta potty as it stood (the old rule: no side; the new: all
+four), the sight rule, `PickSpot`'s order, the headway cap, the refund rule and its wiring, the log texts; the new lines
+and the About; the review's fixes: the stuck loop now ends at the third spot, traps, the looser room rule over every
+vanilla 3.4 block without movement collision, the corner's sight, the wiring) and the shared suites (rev 11's
 `run_int11`: as on the deployed build but for checks pinned to that build - this section on top, PL1's CHANGELOG entries
 above RC1's, CONSOLE_COMMANDS' one-line paragraphs, ConsoleCmdSc's count of new lines, `ScRoute.Forget`'s callers (the
 patient walk's), and the CHANGELOG's protocol line, stale since 5ca3d0ef; all 285 targets resolve). **Drafts AWAITING
@@ -198,7 +206,11 @@ Control's hands, her spots around a real porta potty, and the placing.
       walks on at once - no roaming, no "stops walking to her Infirmary bed" line, no new "walks to the Infirmary bed" line.
       Chat with her a few times on the way: she still gets there and lies down.
 - [ ] **Chat with a lying patient:** while she lies, chat with her: she stays in bed, or (if the chat stands her up) the log
-      says "stood up from her Infirmary bed to chat with you - she lies down again after it" and she does once you leave.
+      says "stood up from her Infirmary bed to chat with you - she lies down again after it" (or "... again now" as the chat
+      ends) and she does once you leave.
+- [ ] **A chat during Treat everyone:** two patients lying, Treat everyone; while the medic is on that round, chat with a
+      treated patient until she stands up, then leave: the medic sees the other one first, waits for her to lie down again
+      and then sees her ("has seen to <name> (Treat everyone)") - never "the medic did not come".
 - [ ] **Chat with the medic on her rounds:** `sc facility infirmary rounds now` with a patient lying; chat with the medic
       on the way: "stops on her rounds to chat with you", then "goes on with her rounds", and she still visits the bed.
 - [ ] **The pause menu:** while a patient walks to her bed, open the pause menu for a minute: back in the game she walks on,
@@ -230,7 +242,11 @@ Control's hands, her spots around a real porta potty, and the placing.
       (a porta potty's spot: the next one is tried at once)", then "could not get to the porta potty at ... (every spot
       around it (N) was given up) - the porta potty at ... instead", within a minute or so; she cleans at the second one.
       Should she get stuck on the way to a spot instead: "did not reach her spot ... - another spot", and after the third
-      "- 3 spots there given up: the next latrine".
+      "- 3 spots there given up: the next latrine". No "was stuck (no progress for 12 s) - moved back to the post" line for
+      her on the way (the review's fix: her own clocks judge that walk).
+- [ ] **Spikes by the potty:** wood spikes (or barbed wire) on the cells in front of a porta potty, the other sides free:
+      her spot is never on the spikes ("latrine: <name>'s spot ..." names another side). A trainee at a gym piece or the
+      range with spikes beside it likewise never stands on them.
 
 ## Merged build (rev 11, 2026-12-04): FL2 + GS1 + VB1 + RC1
 

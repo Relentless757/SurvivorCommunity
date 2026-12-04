@@ -8165,7 +8165,8 @@ save key (the new session fields are memory only). Files: `ScPatients.cs` (the c
 check hooks, the give-up line), `UaiPatients.cs` and `UaiDowned.cs` (the walk's route check), `ScRoute.cs` and `ScStuck.cs`
 (the lines), `ScLatrine.cs` (where she stands, the order, the refund), `ScTraining.cs` and `UaiLatrine.cs` (the hand-off to
 `ScLatrine`), `ConsoleCmdSc.cs` (`sc route` on a patient), and two new lines in `Config/Localization.csv` plus a changed
-sentence in the Latrine's About (drafts, awaiting the user's approval).
+sentence in the Latrine's About (drafts, awaiting the user's approval). The review's fixes add `ScCommunity.cs` (the stuck
+watchdog) and `ScRange.cs` (traps).
 
 **What the user's log showed** (each from the log and the code; the times and places stay in the round's report):
 - **A chat let a patient go.** `FreeWhy`'s Voice Control refusal ("chatting with you through Voice Control") was one more
@@ -8234,13 +8235,14 @@ sentence in the Latrine's About (drafts, awaiting the user's approval).
   come before the corners); then the nearest to her; then x and z. `Nearest`: a column's ring and its offset from the
   footprint cell beside it, on a tie the straightest, so a cell in front of a wide latrine's middle is "in front". `StandDy`
   (pure): her feet at the latrine's own height, a step up (a gore pile, a terrain bump; only onto a full floor, `CellStep`:
-  terrain or a whole cube, never a plate, a pole or a model) or a step down. `StandRoom`: air, or any block a body walks
-  through (no movement collision: grass of any shape, a ground-cover model, a flat tire; `ScPatientPose.Open`'s rule), never
-  water, a trap or a multi-block's child cell. A spot one cell further out must see the latrine (`SeesLatrine`, pure: the
-  cell between, one step toward it, has room or water at her chest), so a wall around a potty never has her clean it from
-  behind the wall; low clutter is seen over. Each spot also passes the home zone, `BadStands` and another resident's spot.
-  She faces the footprint's middle (the clips too). One line per pick: "latrine: Ana's spot at the porta potty at ...:
-  x, y, z (in front, a step up), facing it".
+  terrain or a whole cube, never a plate, a pole or a model) or a step down. `StandRoom`: air, or a block a body walks
+  through (no movement collision) that `LooseRoom` allows (the review, below): grass, or a plain decoration model (a
+  ground-cover model, a flat tire); never water, a trap or a multi-block's child cell. A spot one cell further out must see
+  the latrine (`SeesLatrine`, pure: the cell between, one step toward it, has room or water at her chest), and so must a
+  corner beside it (one of the two side cells between), so a wall around a potty never has her clean it from behind the
+  wall or through its corner; low clutter is seen over. Each spot also passes the home zone, `BadStands` and another
+  resident's spot. She faces the footprint's middle (the clips too). One line per pick: "latrine: Ana's spot at the porta
+  potty at ...: x, y, z (in front, a step up), facing it".
 - **Each spot route-checked** (`ScLatrine.StandProblem`, from `ScTraining.StandProblem`): PF1's watch as before, but at a
   porta potty a route that stops short gives the spot up at once (`ShortAtPotty`, no wait to be placed), so the next spot,
   then the next latrine, is tried. Only the land claim block's spot keeps PF1's wait to be placed unseen.
@@ -8263,6 +8265,36 @@ sentence in the Latrine's About (drafts, awaiting the user's approval).
 - **Console:** `sc facility`'s Latrine line adds the spots picked, the porta potty spots left at once for a short route, the
   latrines with no spot, those left for no headway, and the refunds with their Water; `sc facility train`'s line shows her
   spot in words and the spots given up for no headway.
+
+**The review's fixes** (the same round, before the merge):
+- **The stuck watchdog no longer undoes the headway rule.** Its still and no-gain rules moved a stuck cleaner back to her
+  post, and the latrine task counted that move as headway (`ScTraining.Progressed`: 1.5 m from where the count started),
+  so its 20 s give-up never fired and the loop of the user's log went on. Now `ScCommunity.Watchdog` leaves a cleaner on a
+  latrine job alone while her latrine task runs and no fight is on (`ownClocks`: the still and no-gain counts start again
+  each second, as on a work shift without the rescue; the perch and far rules stay); her own clocks judge her walk (20 s
+  without headway: another spot, the third: the next latrine). A move back that still happens (in a fight) is no headway:
+  `ScLatrine.HeadwayStep` (pure) sees `Member.LastStuckAt` change and starts the count's place again where she is, its
+  clock running on (`Session.StuckSeenAt`, memory only).
+- **A trap is no floor.** Spikes, barbed wire, a cactus or a mine (`ScRange.Trap`: `BlockDamage` and its kinds,
+  `BlockMine`) have no movement collision, so a cell of one read as a floor (flags 0). It now has its own flag
+  (`CellTrap`, 16) and is neither room nor a floor: `ScLatrine.Standable` and, the same hole, `ScRange.StandDy` - the
+  gym's and the range's stands (`ScRange.Flags` sets it; `ScCommunity.Room` never passed a trap).
+- **`StandRoom` is no longer "anything without movement collision".** `LooseRoom` (pure) passes only grass (a grass or
+  billboard shape of a plain, Tallgrass or Deadgrass class) and a plain decoration model (class `Block`, a model shape);
+  never a tile entity (loot piles, lights), any other class (growing crops and planted trees, lights, spawners, rally
+  markers, loot piles), a crop's harvest or dead stage (names starting `planted` or `crops`) or gore and corpse blocks
+  (`gore`). In vanilla 3.4, 257 blocks besides water have no movement collision; 66 pass (55 plain models: rocks, shrubs,
+  flat tires, mushrooms, cobwebs and such; the rest grass).
+- **A chat during Treat everyone.** A treated patient a chat stood up was dropped from the round's queue with her
+  `TreatWait` kept, so 240 s later she was let go with "the medic did not come". Now `Continue` puts a patient who is up
+  but still held (her body loaded) at the queue's end - all of them up, the round waits, its length running on - and one
+  dropped for good has `TreatWait` cleared, as `EndRound` does. Her wait for the medic does not time out mid-chat, and
+  starts again when the chat ends.
+- **The chat's end stands her up too:** the stand-up rule (the posture ended under a lying patient) runs on the pass the
+  chat ends as well ("... - she lies down again now").
+- **The rescan:** with no spot found (and no `NoReach`), the latrine task scans the rings again once a second
+  (`RescanSeconds`, reusing its no-stand record), not every update.
+- **The pause menu** moves the members' next asks (`retryAt`) and the blocked beds (`badBeds`) on too (`ShiftUntil`).
 
 **Traps:**
 - **A pit latrine has no block.** The land claim block stands in for the pits, so a line naming the claim may be the pits.
