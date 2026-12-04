@@ -969,7 +969,11 @@
 			     always hit, and players never are (vanilla). Decided on the server (a dedicated server's or the host's
 			     config). -->
 			<property name="FallingTreesHurtSurvivors" value="false" />
+			<!-- The share of new survivors and raiders with no hair: SurvivorBaldChance for men, SurvivorBaldChanceFemale for
+			     women (round HS1; it was 0.15 for both until then). 0 = never, 1 = always. A survivor already met keeps his or
+			     her hair. "sc look sim" shows both shares. -->
 			<property name="SurvivorBaldChance" value="0.15" />
+			<property name="SurvivorBaldChanceFemale" value="0.02" />
 			<property name="SurvivorFacialHairChance" value="0.4" />
 			<!-- Looks never rolled for survivors or raiders (new ones; a survivor already met keeps theirs, except a hair on
 			     SurvivorExcludeHairs, which is swapped for another since round tw2 - not on a face made in 0-XNPCCore's
@@ -985,12 +989,16 @@
 			<!-- SurvivorExcludeHairsMale: hairstyles never given to men (the game offers all of them to both sexes); a man
 			     already wearing one gets another. -->
 			<property name="SurvivorExcludeHairsMale" value="ponytail,pixie_cut,midpart_karen_messy" />
-			<!-- Long hair on men (round HS1): SurvivorLongHairsMale lists the long and tied styles - Vanity Vault's ponytails,
-			     pigtails, twin tails and long cuts (it offers all of them to men too) and vanilla's two long cuts that no vanilla
-			     man wears. A new man with hair gets one of them with MaleLongHairChance (0.05 = 1 in 20; 0 = never, 1 = always),
+			<!-- SurvivorNoRollHairsMale (round HS1): hairstyles a new man never rolls - Vanity Vault's ponytail, side ponytail
+			     and pigtails (it offers them to men too). Unlike SurvivorExcludeHairsMale it only steers new picks: a man
+			     already wearing one keeps it. Same list rules as above. -->
+			<property name="SurvivorNoRollHairsMale" value="Sonja_PonyTail_*,Sonja_SidePonyTail_*,Sonja_Pigtails_*" />
+			<!-- Long hair on men (round HS1): SurvivorLongHairsMale lists the long styles - Vanity Vault's long, side-swept and
+			     loose cuts (it offers them to men too) and vanilla's two long cuts that no vanilla man wears. A new man with
+			     hair gets one of them with MaleLongHairChance (0.05 = 1 in 20 of the men with hair; 0 = never, 1 = always),
 			     else one of the other styles. A survivor already met keeps his hair. "sc look sim" shows the share. -->
 			<property name="MaleLongHairChance" value="0.05" />
-			<property name="SurvivorLongHairsMale" value="Sonja_PonyTail_*,Sonja_SidePonyTail_*,Sonja_Pigtails_*,Sonja_Animated_*,Sonja_Long_*,Sonja_Side_*,ponytail,midpart_long,sidepart_long" />
+			<property name="SurvivorLongHairsMale" value="Sonja_Long_*,Sonja_Side_*,Sonja_Animated_*,ponytail,midpart_long,sidepart_long" />
 			<property name="SurvivorDyedHairColors" value="11 Yellow,12 Orange,13 Redder,14 Redder1,15 Pink,16 Pink 1,17 Blue,18 Blue 1,19 Blue 2,20 Purple,21 Purple1,22 Purple 2,23 Green,24 Green 1" />
 			<property name="SurvivorDyedHairChanceFemale" value="0.06" />
 			<property name="SurvivorDyedHairChanceMale" value="0.005" />

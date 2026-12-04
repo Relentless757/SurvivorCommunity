@@ -1948,16 +1948,17 @@ namespace SurvivorCommunity
             if (p.Count < 2) { Output("[SC] look <id|name> [tone] | look sim [n] [male|female]"); return; }
             if (p[1].Equals("sim", StringComparison.OrdinalIgnoreCase))
             {
-                // round HS1: n new faces rolled without making anyone (men unless female is given) - the long-hair share
+                // round HS1: n new faces of each sex rolled without making anyone (both unless male or female is given) - the
+                // bald shares, the men's long-hair share and their no-roll styles (none expected)
                 int n = 1000, v;
-                bool male = true;
+                bool men = true, women = true;
                 for (int i = 2; i < p.Count; i++)
                 {
-                    if (p[i].Equals("female", StringComparison.OrdinalIgnoreCase)) male = false;
-                    else if (p[i].Equals("male", StringComparison.OrdinalIgnoreCase)) male = true;
+                    if (p[i].Equals("female", StringComparison.OrdinalIgnoreCase)) { men = false; women = true; }
+                    else if (p[i].Equals("male", StringComparison.OrdinalIgnoreCase)) { men = true; women = false; }
                     else if (int.TryParse(p[i], out v)) n = v;
                 }
-                Output(ScLooks.SimulateHair(Math.Max(1, Math.Min(20000, n)), male));
+                foreach (string line in ScLooks.SimulateHair(Math.Max(1, Math.Min(20000, n)), men, women)) Output(line);
                 return;
             }
             EntityAlive npc = FindSurvivor(p[1]);
