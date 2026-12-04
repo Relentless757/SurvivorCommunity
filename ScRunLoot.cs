@@ -8,11 +8,14 @@ namespace SurvivorCommunity
     /// Round RC1 (2026-12-04, the user's decision 2): what a runner really looted at her site comes home as items. The ledger
     /// (Member.RunLedger) is her inventory window's item counts when her clear or loot starts (ScSiteClear); at LeaveSite the
     /// window's counts now minus the ledger (more only) is her loot. It is capped (RunLootCapPoints, packing value: what is over
-    /// stays at the site - in a bag at her feet when her body is there, else gone), halved by an injured roll (ScMining.Halve),
-    /// kept on Member.RunLoot, and at the gate moved from her window into the home crates (ScStorage.TopUpInZone, then
-    /// DepositInZone: round 29a's deposit) - or once the home's crates are loaded and her window is closed (Tick). What finds no
-    /// room stays in her window, hers. Meds and ammo 0-XNPCCore's clear puts into her bag (not the window) stay hers: never
-    /// haul. The window is SCore's, by entity id (Member.Id), and it outlives the body (ScJobs.CarryWindow on a re-create).
+    /// stays at the site - in a bag at her feet when her body is there, else gone), kept on Member.RunLoot (this visit's part
+    /// on Member.RunLootRun: an injured roll halves only that, by count per entry - ScMining.Halve), and at the gate moved from
+    /// her window into the home crates (ScStorage.TopUpInZone, then DepositInZone: round 29a's deposit) - or once the home's
+    /// crates are loaded and her window is closed (Tick). What finds no room stays in her window, hers. Review M2: nothing is
+    /// ever taken out of her window below her own pieces (Member.RunLootBase, by name: Removable). Review L4: what a player puts
+    /// into her window while she has a ledger joins her own pieces (WatchWindow, Shift). Meds and ammo 0-XNPCCore's clear puts
+    /// into her bag (not the window) stay hers: never haul. The window is SCore's, by entity id (Member.Id), and it outlives
+    /// the body (ScJobs.CarryWindow on a re-create).
     /// </summary>
     public static class ScRunLoot
     {
@@ -22,12 +25,15 @@ namespace SurvivorCommunity
 
         private static readonly Dictionary<int, float> nextTry = new Dictionary<int, float>();
         private static readonly List<Member> scratch = new List<Member>();
+        /// <summary>Review L4: her window's counts when a player opened it while she had a ledger (WatchWindow).</summary>
+        private static readonly Dictionary<int, List<KeyValuePair<string, int>>> openAt = new Dictionary<int, List<KeyValuePair<string, int>>>();
         private static float nextTick;
 
         public static void Reset()
         {
             nextTry.Clear();
             scratch.Clear();
+            openAt.Clear();
             nextTick = 0f;
         }
 
@@ -116,6 +122,111 @@ namespace SurvivorCommunity
             return kept;
         }
 
+        /// <summary>Pure: a minus b by item name, never below 0 (what reaches 0 is dropped), in a's order.</summary>
+        public static List<KeyValuePair<string, int>> Subtract(List<KeyValuePair<string, int>> a, List<KeyValuePair<string, int>> b)
+        {
+            var take = Counts(b);
+            var r = new List<KeyValuePair<string, int>>();
+            foreach (var kv in Merge(a, null))
+            {
+                int n;
+                take.TryGetValue(kv.Key, out n);
+                if (kv.Value - n > 0) r.Add(new KeyValuePair<string, int>(kv.Key, kv.Value - n));
+            }
+            return r;
+        }
+
+        /// <summary>
+        /// Pure (review M2): an injured roll on the loot of this visit - each entry loses half its count rounded down, and an
+        /// odd count one piece more when coin() says so (a 50% chance in the game: a single gun is lost or kept on a coin
+        /// toss). Returns what is lost; kept: the rest. Both in the loot's order.
+        /// </summary>
+        public static List<KeyValuePair<string, int>> HalveCounts(List<KeyValuePair<string, int>> loot, Func<bool> coin,
+                                                                 out List<KeyValuePair<string, int>> kept)
+        {
+            var lost = new List<KeyValuePair<string, int>>();
+            kept = new List<KeyValuePair<string, int>>();
+            foreach (var kv in Merge(loot, null))
+            {
+                int n = kv.Value / 2;
+                if (kv.Value % 2 == 1 && coin != null && coin()) n++;
+                if (n > 0) lost.Add(new KeyValuePair<string, int>(kv.Key, n));
+                if (kv.Value - n > 0) kept.Add(new KeyValuePair<string, int>(kv.Key, kv.Value - n));
+            }
+            return lost;
+        }
+
+        /// <summary>
+        /// Pure (review M2): of 'want' (by name), what may come out of her window without touching her own pieces - at most the
+        /// window's count beyond baseCounts (hers) for each name. In want's order.
+        /// </summary>
+        public static List<KeyValuePair<string, int>> Removable(List<KeyValuePair<string, int>> window, List<KeyValuePair<string, int>> baseCounts,
+                                                                List<KeyValuePair<string, int>> want)
+        {
+            var have = Counts(window);
+            var own = Counts(baseCounts);
+            var r = new List<KeyValuePair<string, int>>();
+            foreach (var kv in Merge(want, null))
+            {
+                int h, o;
+                have.TryGetValue(kv.Key, out h);
+                own.TryGetValue(kv.Key, out o);
+                int k = Math.Min(kv.Value, h - o);
+                if (k > 0) r.Add(new KeyValuePair<string, int>(kv.Key, k));
+            }
+            return r;
+        }
+
+        /// <summary>
+        /// Pure (review M2): her own pieces of the names in 'loot' at LeaveSite - the ledger's count less the loot still to put
+        /// away from an earlier visit (that sat in her window when the ledger was taken), never less than an earlier base for
+        /// that name (a player who took pending loot out before this visit made the ledger smaller, not her own pieces).
+        /// </summary>
+        public static List<KeyValuePair<string, int>> BaseOf(List<KeyValuePair<string, int>> ledger, List<KeyValuePair<string, int>> pendingBefore,
+                                                             List<KeyValuePair<string, int>> oldBase, List<KeyValuePair<string, int>> loot)
+        {
+            var led = Counts(ledger);
+            var pend = Counts(pendingBefore);
+            var old = Counts(oldBase);
+            var r = new List<KeyValuePair<string, int>>();
+            foreach (var kv in Merge(loot, null))
+            {
+                int l, p, o;
+                led.TryGetValue(kv.Key, out l);
+                pend.TryGetValue(kv.Key, out p);
+                old.TryGetValue(kv.Key, out o);
+                int own = Math.Max(Math.Max(0, l - p), o);
+                if (own > 0) r.Add(new KeyValuePair<string, int>(kv.Key, own));
+            }
+            return r;
+        }
+
+        /// <summary>
+        /// Pure (review L4): the ledger after a player had her window open - what was added between the open and the close (by
+        /// name) joins her own pieces, so a player's gift never comes home as loot (what she looted meanwhile stays hers too).
+        /// What was taken out moves nothing: the diff at LeaveSite then simply sees less loot, and her own pieces are never
+        /// counted as loot for what a player took.
+        /// </summary>
+        public static List<KeyValuePair<string, int>> Shift(List<KeyValuePair<string, int>> ledger, List<KeyValuePair<string, int>> open,
+                                                            List<KeyValuePair<string, int>> close)
+        {
+            return Merge(ledger, Diff(open, close));
+        }
+
+        private static Dictionary<string, int> Counts(List<KeyValuePair<string, int>> items)
+        {
+            var d = new Dictionary<string, int>();
+            if (items == null) return d;
+            foreach (var kv in items)
+            {
+                if (kv.Value <= 0 || string.IsNullOrEmpty(kv.Key)) continue;
+                int n;
+                d.TryGetValue(kv.Key, out n);
+                d[kv.Key] = n + kv.Value;
+            }
+            return d;
+        }
+
         /// <summary>
         /// Pure: the first 'most' kinds as they are, the rest as one count of pieces (the gate line's "and N more").
         /// </summary>
@@ -201,16 +312,46 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Takes 'items' (by name and count) out of her window, the last slots first. drop: into one bag at her feet (her body
-        /// there), else gone. Returns the pieces taken. Never while a player has her window open (the caller checks).
+        /// ScSiteClear.Tick (1 Hz at her site, her body there), review L4: while she has a ledger, her window's counts when a
+        /// player opens it; once it is closed, what was added meanwhile joins the ledger (Shift). A window opened and closed
+        /// within one tick is not seen.
         /// </summary>
-        private static int Take(Member m, List<KeyValuePair<string, int>> items, EntityAlive dropAt)
+        public static void WatchWindow(Member m)
+        {
+            if (m == null) return;
+            if (m.RunLedger == null) { openAt.Remove(m.Id); return; }
+            bool watching = openAt.ContainsKey(m.Id), open = ScMining.WindowOpen(m.Id);
+            if (open && !watching) openAt[m.Id] = WindowCounts(m.Id);
+            else if (!open && watching) EndWatch(m);
+        }
+
+        /// <summary>
+        /// The window was closed (or the visit ends with it open): the ledger shifted by what was added since it opened.
+        /// </summary>
+        private static void EndWatch(Member m)
+        {
+            List<KeyValuePair<string, int>> was;
+            if (m == null || !openAt.TryGetValue(m.Id, out was)) return;
+            openAt.Remove(m.Id);
+            if (m.RunLedger == null) return;
+            string before = m.RunLedger;
+            m.RunLedger = ScMining.Encode(Shift(ScMining.Decode(m.RunLedger), was, WindowCounts(m.Id)));
+            if (m.RunLedger != before)
+                ScLog.Out(m.Name + "'s loot ledger takes in what was added while a player had her inventory window open: [" + before + "] -> ["
+                          + m.RunLedger + "] (never loot)");
+        }
+
+        /// <summary>
+        /// Takes 'items' (by name and count) out of her window, the last slots first - review M2: never below baseCounts (her own
+        /// pieces, by name: Removable). drop: into one bag at her feet (her body there), else gone. Returns the pieces taken.
+        /// Never while a player has her window open (the caller checks).
+        /// </summary>
+        private static int Take(Member m, List<KeyValuePair<string, int>> items, List<KeyValuePair<string, int>> baseCounts, EntityAlive dropAt)
         {
             SCoreLootContainer window;
             ItemStack[] slots = Items(m.Id, out window);
             if (slots == null || items == null || items.Count == 0) return 0;
-            var owed = new Dictionary<string, int>();
-            foreach (var kv in items) { int n; owed.TryGetValue(kv.Key, out n); owed[kv.Key] = n + kv.Value; }
+            var owed = Counts(Removable(WindowCounts(m.Id), baseCounts, items));
             var taken = new List<ItemStack>();
             int pieces = 0;
             for (int i = slots.Length - 1; i >= 0; i--)
@@ -250,10 +391,14 @@ namespace SurvivorCommunity
         /// </summary>
         public static void AtLeaveSite(Member m, EntityAlive npc)
         {
-            if (m == null || m.RunLedger == null) return;
+            if (m == null) return;
+            m.RunLootRun = "";
+            if (m.RunLedger == null) { openAt.Remove(m.Id); return; }
             try
             {
-                List<KeyValuePair<string, int>> loot = Diff(ScMining.Decode(m.RunLedger), WindowCounts(m.Id));
+                EndWatch(m);                                   // review L4: her window still open now - what was added is hers
+                List<KeyValuePair<string, int>> ledger = ScMining.Decode(m.RunLedger);
+                List<KeyValuePair<string, int>> loot = Diff(ledger, WindowCounts(m.Id));
                 m.RunLedger = null;
                 if (loot.Count == 0) { ScLog.Out(m.Name + " brings no loot from " + m.RunDestName + " (nothing new in her inventory window)"); return; }
                 long value = Value(loot, PieceMilli);
@@ -271,14 +416,20 @@ namespace SurvivorCommunity
                     else
                     {
                         EntityAlive body = npc != null && !npc.IsDead() ? npc : null;
-                        int n = Take(m, over, body);
+                        int n = Take(m, over, ledger, body);
                         capped = "; over the cap (" + ScConfig.RunLootCapPoints + " points): " + n + " piece(s) [" + ScMining.Encode(over) + "] "
                                  + (body != null ? "dropped in a bag at her feet at the site" : "left at the site (she was offline: gone)");
                     }
                 }
-                m.RunLoot = ScMining.Encode(Merge(ScMining.Decode(m.RunLoot), kept));
+                // review M2: this visit's part apart (only it is halved), and her own pieces of these names (never taken)
+                List<KeyValuePair<string, int>> pending = ScMining.Decode(m.RunLoot);
+                List<KeyValuePair<string, int>> all = Merge(pending, kept);
+                m.RunLootBase = ScMining.Encode(BaseOf(ledger, pending, ScMining.Decode(m.RunLootBase), all));
+                m.RunLoot = ScMining.Encode(all);
+                m.RunLootRun = ScMining.Encode(kept);
                 ScLog.Out(m.Name + " leaves " + m.RunDestName + " with loot worth " + ScCategories.PointsText(Value(kept, PieceMilli)) + " points ["
-                          + ScMining.Encode(kept) + "] (looted " + ScCategories.PointsText(value) + " points" + capped + ")");
+                          + ScMining.Encode(kept) + "] (looted " + ScCategories.PointsText(value) + " points" + capped + ")"
+                          + (pending.Count > 0 ? "; with the loot still to put away from before: [" + m.RunLoot + "]" : ""));
             }
             catch (Exception e)
             {
@@ -288,35 +439,42 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// ScMining.Halve (an injured roll, a distress call nobody answered): half the loot's value stays behind (gone: she is
-        /// offline).
+        /// ScMining.Halve (an injured roll, a distress call nobody answered), review M2: only the loot of THIS visit
+        /// (Member.RunLootRun; loot still to put away from an earlier run is never halved), by count per entry (HalveCounts: half
+        /// of each, an odd one's last piece on a coin toss). The lost pieces come out of her window (never below her own pieces)
+        /// and are gone - she is out of sight.
         /// </summary>
         public static void Halve(Member m)
         {
-            if (m == null || string.IsNullOrEmpty(m.RunLoot)) return;
+            if (m == null) return;
+            List<KeyValuePair<string, int>> run = ScMining.Decode(m.RunLootRun);
+            if (run.Count == 0) return;
             try
             {
-                List<KeyValuePair<string, int>> loot = ScMining.Decode(m.RunLoot);
-                long value = Value(loot, PieceMilli);
-                List<KeyValuePair<string, int>> over;
-                List<KeyValuePair<string, int>> kept = Trim(loot, PieceMilli, value / 2, out over);
-                int n = ScMining.WindowOpen(m.Id) ? 0 : Take(m, over, null);
-                m.RunLoot = ScMining.Encode(kept);
-                ScLog.Out(m.Name + "'s loot halved (hurt): kept [" + m.RunLoot + "] worth " + ScCategories.PointsText(Value(kept, PieceMilli)) + " of "
-                          + ScCategories.PointsText(value) + " points; " + n + " piece(s) lost [" + ScMining.Encode(over) + "]");
+                World w = ScCommunity.World;
+                GameRandom r = w != null ? w.GetGameRandom() : null;
+                List<KeyValuePair<string, int>> kept;
+                List<KeyValuePair<string, int>> lost = HalveCounts(run, () => (r != null ? r.RandomFloat : UnityEngine.Random.value) < 0.5f, out kept);
+                int n = lost.Count == 0 || ScMining.WindowOpen(m.Id) ? 0 : Take(m, lost, ScMining.Decode(m.RunLootBase), null);
+                m.RunLootRun = ScMining.Encode(kept);
+                m.RunLoot = ScMining.Encode(Subtract(ScMining.Decode(m.RunLoot), lost));
+                if (m.RunLoot.Length == 0) m.RunLootBase = "";
+                ScLog.Out(m.Name + "'s loot of this visit halved (hurt): kept [" + m.RunLootRun + "], lost [" + ScMining.Encode(lost) + "] ("
+                          + n + " piece(s) taken out of her inventory window)");
             }
             catch (Exception e) { ScLog.Once("run-loot-halve", e); }
         }
 
         /// <summary>
-        /// The radio's good haul (LeaveSite): her bundles and her loot together worth at least RunYieldBase bundles of her kind.
+        /// The radio's good haul (LeaveSite): her bundles and the loot of this visit (RunLootRun, never an earlier run's still to
+        /// put away) together worth at least RunYieldBase bundles of her kind.
         /// </summary>
         public static bool GoodHaul(Member m)
         {
             if (m == null) return false;
             int k = (int)m.RunKind;
             long per = k >= 0 && k < ScConfig.PointsPerBundle.Length ? ScConfig.PointsPerBundle[k] : 1000;
-            long have = (long)m.RunCarry * per * MilliPerPoint + Value(ScMining.Decode(m.RunLoot), PieceMilli);
+            long have = (long)m.RunCarry * per * MilliPerPoint + Value(ScMining.Decode(m.RunLootRun), PieceMilli);
             return have >= Math.Max(1, ScConfig.RunYieldBase) * per * MilliPerPoint;
         }
 
@@ -325,21 +483,21 @@ namespace SurvivorCommunity
         private enum Landed { Nothing, All, Some, NoRoom, Wait, WaitWindow }
 
         /// <summary>
-        /// Moves RunLoot's items from her window into the home crates (onto their stacks first, then empty slots). What has no
-        /// room stays in her window (kept), hers; what is no longer in the window (a player took it) is forgotten. RunLoot is
-        /// emptied unless it waits (the home's crates not loaded, her window open).
+        /// Moves RunLoot's items from her window into the home crates (onto their stacks first, then empty slots) - review M2:
+        /// never below her own pieces (RunLootBase). What has no room stays in her window (kept), hers; what is no longer in the
+        /// window (a player took it) is forgotten. RunLoot and RunLootBase are emptied unless it waits (the home's crates not
+        /// loaded, her window open).
         /// </summary>
         private static Landed Deliver(Member m, out string put, out string kept)
         {
             put = kept = "";
             List<KeyValuePair<string, int>> loot = ScMining.Decode(m.RunLoot);
-            if (loot.Count == 0) { m.RunLoot = ""; return Landed.Nothing; }
+            if (loot.Count == 0) { m.RunLoot = m.RunLootBase = ""; return Landed.Nothing; }
             if (!ScMining.HomeLoaded()) return Landed.Wait;
             if (ScMining.WindowOpen(m.Id)) return Landed.WaitWindow;
             SCoreLootContainer window;
             ItemStack[] slots = Items(m.Id, out window);
-            var owed = new Dictionary<string, int>();
-            foreach (var kv in loot) owed[kv.Key] = kv.Value;
+            var owed = Counts(Removable(WindowCounts(m.Id), ScMining.Decode(m.RunLootBase), loot));
             var putN = new Dictionary<string, int>();
             bool full = false;
             if (slots != null)
@@ -386,7 +544,7 @@ namespace SurvivorCommunity
                 if (p > 0) putL.Add(new KeyValuePair<string, int>(kv.Key, p));
                 if (Math.Min(o, w) > 0) keptL.Add(new KeyValuePair<string, int>(kv.Key, Math.Min(o, w)));
             }
-            m.RunLoot = "";
+            m.RunLoot = m.RunLootBase = "";
             nextTry.Remove(m.Id);
             put = ScMining.Describe(putL);
             kept = ScMining.Describe(keptL);
@@ -410,16 +568,26 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// ScRunners.EnterBack, a supply runner with loot at the gate: the loot into the home crates now (or once they are loaded,
-        /// Tick) and ONE line for her bundles and her loot together. False: no loot - the caller says its usual line.
+        /// Tick) and ONE line for her bundles and her loot together. Review NIT: the line names only what is really in her window
+        /// beyond her own pieces (a player may have taken loot out on the way), and RunLoot is cut to that. False: no loot - the
+        /// caller says its usual line.
         /// </summary>
         public static bool AtGate(EntityPlayer player, Member m)
         {
             if (m == null || string.IsNullOrEmpty(m.RunLoot)) return false;
             List<KeyValuePair<string, int>> loot = ScMining.Decode(m.RunLoot);
-            if (loot.Count == 0) { m.RunLoot = ""; return false; }
+            if (loot.Count == 0) { m.RunLoot = m.RunLootBase = ""; return false; }
             try
             {
-                string list = ListText(loot);
+                List<KeyValuePair<string, int>> present = Removable(WindowCounts(m.Id), ScMining.Decode(m.RunLootBase), loot);
+                if (present.Count == 0)
+                {
+                    ScLog.Out(m.Name + " is back, but her loot [" + m.RunLoot + "] is no longer in her inventory window (taken out) - forgotten");
+                    m.RunLoot = m.RunLootBase = "";
+                    return false;
+                }
+                m.RunLoot = ScMining.Encode(present);
+                string list = ListText(present);
                 string head = m.RunCarry > 0
                     ? string.Format(Localization.Get(m.Injured ? "scRunHurt" : "scRunBack"), m.Name, m.RunCarry, Localization.Get(ScNames.LocKey(m.RunKind)))
                       + " " + string.Format(Localization.Get("scRunLootAlso"), m.Name, list)

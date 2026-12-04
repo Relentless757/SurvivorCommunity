@@ -1138,6 +1138,7 @@ namespace SurvivorCommunity
             m.RunTalk = 0;
             ScMining.ClearJob(m);                                                               // round 33c: a haul still to put away stays (RunHaul)
             m.RunLedger = null;                                 // round RC1: loot still to put away stays (RunLoot)
+            m.RunLootRun = "";                                  // review M2: this run's part of it (RunLootBase stays)
             m.RunClearTicks = 0UL;
             ScSiteClear.Forget(m.Id);
 #endif

@@ -623,7 +623,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The run's dice: half the haul (a hurt runner, a distress call nobody answered). A supply run's bundles are halved by
-        /// the caller; round RC1: its real loot (ScRunLoot.Halve) here, by value.
+        /// the caller; round RC1: the loot of its visit (ScRunLoot.Halve) here, by count per entry.
         /// </summary>
         public static void Halve(Member m)
         {
