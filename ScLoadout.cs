@@ -1588,10 +1588,10 @@ namespace SurvivorCommunity
         /// Round GE1 (the user, 2026-12-03: weapon quality follows the tier, as armor does; no NPC spawns with a quality 6 item):
         /// a copy of a quality item on any body SC arms that is not a member - a prospect, a stranger, an enclave or band person,
         /// a radio stand-in, a raider of any kind - gets the tier quality for it (TierQualityOf: WeaponQualityByTier by the
-        /// class's tier, T1 1-2, T2 2-4, T3 3-5, never above 5), seeded from who carries it and the item, so a body re-created
-        /// for a prospect, and a raider loaded from the save, keep theirs. Before GE1 these copies came at vanilla's random 1-6,
-        /// a new one at every rebuild. A copy in the inventory window (WindowHolds: the player gave it) is left alone. Host only.
-        /// True when it changed.
+        /// class's tier, T1 1-2, T2 2-4, T3 3-5, never above 5), seeded from who carries it (QualityWho) and the item, so a body
+        /// re-created for a prospect, an enclave or a band person, and a raider loaded from the save, keep theirs. Before GE1
+        /// these copies came at vanilla's random 1-6, a new one at every rebuild. A copy in the inventory window (WindowHolds: the
+        /// player gave it) is left alone. Host only. True when it changed.
         /// </summary>
         private static bool TierQuality(EntityAlive e, Loadout pair, ItemValue iv, ItemClass ic)
         {
@@ -1607,7 +1607,29 @@ namespace SurvivorCommunity
         internal static int TierQualityOf(EntityAlive e, int type)
         {
             string cls = ScCommunity.ClassName(e);
-            return ScGearQuality.Weapon(ModWho(e), type, TierCap(cls), cls + " " + e.entityId);
+            return ScGearQuality.Weapon(QualityWho(e), type, TierCap(cls), cls + " " + e.entityId);
+        }
+
+        /// <summary>
+        /// Round GE1: who a body's tier quality belongs to - ModWho's member or prospect record; else an enclave or a band
+        /// person's own record (enclave and band bodies are made again with a new entity id at each visit and load, so the
+        /// entity id would give them a new quality each time; their record's ids mixed with a salt of their own - known from
+        /// their Dress on, which tiers the body again, TierAsPerson); else the body's entity id (a stranger or raider the world
+        /// saves keeps it).
+        /// </summary>
+        private static int QualityWho(EntityAlive e)
+        {
+            Member m = ScRegistry.GetMember(e.entityId);
+            if (m != null) return m.Id;
+            Prospect p = ScRegistry.GetProspect(e.entityId);
+            if (p != null) return p.Id;
+#if SC_V34
+            EncPerson ep = ScEnclavePeople.PersonOf(e);
+            if (ep != null) unchecked { return (int)ScGearQuality.Seed(ep.EnclaveId, ep.Id, 0x454E4350u); }
+            BandPerson bp = ScBands.PersonOf(e);
+            if (bp != null) unchecked { return (int)ScGearQuality.Seed(bp.BandId, bp.Id, 0x42414E44u); }
+#endif
+            return e.entityId;
         }
 
         /// <summary>
@@ -1805,6 +1827,19 @@ namespace SurvivorCommunity
                 }
             }
             catch (Exception ex) { ScLog.Once("ge1-bag-quality", ex); }
+        }
+
+        /// <summary>
+        /// Round GE1: a body just tied to its enclave or band person (ScEnclavePeople.Dress, ScBands.Dress). PostInit gave its
+        /// copies their tier quality before that person was known, so QualityWho fell back to the entity id, new at every
+        /// visit and load: the person's quality now - the item list, the toolbelt, the hand (its model rebuilt if it changed)
+        /// and a bandit raider's bag. Host only.
+        /// </summary>
+        public static void TierAsPerson(EntityAlive e)
+        {
+            if (e == null || !ScCommunity.IsHost || !ScXnpc.IsBody(e)) return;
+            ApplyWeaponMods(e, true);
+            if (ScXnpc.IsRaider(e) && ScXnpc.IsBanditRaiderClass(e.entityClass)) TierBag(e);
         }
 
         /// <summary>Round wq1: Member.WeaponQuality as the save writes it - "name:q,name:q" by name - or null when there is none.</summary>

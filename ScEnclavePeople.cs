@@ -1048,6 +1048,7 @@ namespace SurvivorCommunity
             p.EntityBorn = npc.WorldTimeBorn;
             p.SpawnFailures = 0;
             bodies[npc.entityId] = p;
+            ScLoadout.TierAsPerson(npc);              // round GE1: the person's weapon quality, now that QualityWho knows them
             AddVeto(npc);
             Member m = p.Who;
             ScCommunity.ResetStill(m);
