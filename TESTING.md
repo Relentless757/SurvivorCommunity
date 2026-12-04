@@ -157,7 +157,7 @@ value points) and halved by a bad roll, plus her usual bundles for the share of 
 (3) she leaves when the clear is done, or stays up to 1 more game hour while still making progress; (4) she idles at
 reachable spots outside the building, longer pauses, and her arrival line matches what she does. Never a POI a player has
 an active quest for, an enclave's or a band's POI, an outpost or a trader area.
-Built on branch `rc1` (from port-3.4 a87d6b70). DLL 583f53d9 (`583f53d9e0de0f77f351554c989a7856`); **not deployed**.
+Built on branch `rc1` (from port-3.4 a87d6b70). DLL bd0f0c0d (`bd0f0c0deedb10dab1aea54f2fdfa925`); **not deployed**.
 Protocol **19** (unchanged: no packet). Four new Harmony targets (`SdcsPoiClearOrder::Tick`, `UAITaskPoiClearSdcs::Update`,
 `UAIConsiderationSdcsStealthTarget::GateResult`, `UAITaskStealthKillSdcs::UpdateBackoff`): **279** expected, and 279
 resolve against the 3.4 assemblies and 0-XNPCCore 3.4.08 (not yet seen in a log). Checked offline (`rc1h`, 188 checks:

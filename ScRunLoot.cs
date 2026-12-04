@@ -441,9 +441,17 @@ namespace SurvivorCommunity
         private static string ListText(List<KeyValuePair<string, int>> loot)
         {
             int more;
-            string text = ScMining.Describe(Head(loot, ListMost, out more));
-            if (more <= 0) return text;
-            return text + " " + Localization.Get("scMineAnd") + " " + string.Format(Localization.Get("scRunLootMore"), more);
+            List<KeyValuePair<string, int>> head = Head(loot, ListMost, out more);
+            if (more <= 0) return ScMining.Describe(head);
+            // "4 Can of Chili, 2 Painkillers, ... and 9 more item(s)": one "and", before the rest
+            var parts = new List<string>();
+            foreach (var kv in head)
+            {
+                ItemClass ic = ItemClass.GetItemClass(kv.Key, true);
+                parts.Add(kv.Value + " " + (ic != null ? ic.GetLocalizedItemName() : kv.Key));
+            }
+            return string.Join(", ", parts.ToArray()) + " " + Localization.Get("scMineAnd") + " "
+                   + string.Format(Localization.Get("scRunLootMore"), more);
         }
 
         private static string LogResult(Landed r, string put, string kept)
