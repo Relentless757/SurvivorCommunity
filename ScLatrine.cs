@@ -28,11 +28,12 @@ namespace SurvivorCommunity
     ///    clips (CleanClips, ScOwnClips) in a rotation, each its own length, never the same twice in a row. Done, the clock starts
     ///    again and she goes back to her routine. Her job is a ScTraining session of kind KindLatrine (train=), so she is busy as
     ///    a trainee is, a fight pauses her, hurt, sick, down or away ends it, and the gym's deadline applies (GymDeadlineFactor x
-    ///    its length). An early end - stopped, or any other - gives nothing back. VoiceStart, VoiceDuring and VoiceEnd are the
-    ///    voice hooks: round INT10 fills them with round VO13's latrine lines (ScActivityVoice), and TickJob ticks those lines
-    ///    each second while her body is loaded. Review fix: while her body is unloaded the time runs on as if she kept
-    ///    cleaning (TickJob), so the job can finish while the players are away. Round FX10 (review): her start line at her
-    ///    arrival (the first tick she works at her spot), as the gym's, not at the Assign.
+    ///    its length). An early end - stopped, or any other - gives nothing back once she cleaned at all (round PL1: before
+    ///    that, the Water comes back; RefundDue). VoiceStart, VoiceDuring and VoiceEnd are the voice hooks: round INT10 fills
+    ///    them with round VO13's latrine lines (ScActivityVoice), and TickJob ticks those lines each second while her body is
+    ///    loaded. Review fix: while her body is unloaded the time runs on as if she kept cleaning (TickJob), so the job can
+    ///    finish while the players are away. Round FX10 (review): her start line at her arrival (the first tick she works at
+    ///    her spot), as the gym's, not at the Assign.
     /// FA2's sickness reads the same figures. A client reads the server's (faclv='s extras: Extras).
     /// </summary>
     public static class ScLatrine
@@ -392,9 +393,10 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round PL1: a cell's flags for her stand (WorldCell): room for a body (StandRoom), water, and a full floor she may step
-        /// up onto (terrain or a whole cube: ScCommunity.SolidFloor).
+        /// up onto (terrain or a whole cube: ScCommunity.SolidFloor). Round PL1 review: a trap (ScRange.Trap: spikes, barbed
+        /// wire, a mine) is its own flag, no room and no floor.
         /// </summary>
-        public const int CellRoom = ScRange.CellRoom, CellWater = ScRange.CellWater, CellStep = 8;
+        public const int CellRoom = ScRange.CellRoom, CellWater = ScRange.CellWater, CellStep = 8, CellTrap = ScRange.CellTrap;
         /// <summary>Round PL1: the rings of cells around a latrine she may stand in (1: beside it, 2: one cell further
         /// out).</summary>
         public const int StandRings = 2;
@@ -506,25 +508,36 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round PL1, pure: may a body stand with her feet in c0 - two cells of room (c0, c1) over a floor that is neither room
         /// nor water; a step up (dy 1) only onto a full floor (CellStep: terrain or a whole cube, never a plate, a pole or a
-        /// model).
+        /// model). Round PL1 review: a trap (CellTrap) is neither room nor a floor.
         /// </summary>
         public static bool Standable(int floor, int c0, int c1, int dy)
         {
-            if ((c0 & CellRoom) == 0 || (c1 & CellRoom) == 0) return false;
-            if ((floor & (CellRoom | CellWater)) != 0) return false;
+            if ((c0 & CellRoom) == 0 || (c1 & CellRoom) == 0 || ((c0 | c1) & CellTrap) != 0) return false;
+            if ((floor & (CellRoom | CellWater | CellTrap)) != 0) return false;
             return dy <= 0 || (floor & CellStep) != 0;
         }
 
         /// <summary>
-        /// Round PL1, pure: she sees the latrine from her feet cell - always beside it (ring 1); from a cell further out the cell
-        /// between (one step toward the footprint cell beside it, on each axis that differs) has room or water at her chest
-        /// (her feet's height + 1), so a wall around the latrine never leaves her cleaning it from behind the wall. Low clutter
-        /// (a gore pile, a fence) is seen over. unknown: that cell was not known.
+        /// Round PL1, pure: she sees the latrine from her feet cell - always from a side beside it (ring 1); from a cell further
+        /// out the cell between (one step toward the footprint cell beside it, on each axis that differs) has room or water at
+        /// her chest (her feet's height + 1), so a wall around the latrine never leaves her cleaning it from behind the wall.
+        /// Round PL1 review: a corner beside it (ring 1, diagonal) needs that room in one of the two cells between (the side
+        /// cells next to her and the latrine), so she never cleans through a wall's corner. Low clutter (a gore pile, a fence)
+        /// is seen over. unknown: a cell it needed was not known.
         /// </summary>
         public static bool SeesLatrine(Vector3i feet, int dx, int dz, Func<Vector3i, int> cell, out bool unknown)
         {
             unknown = false;
-            if (Math.Max(Math.Abs(dx), Math.Abs(dz)) <= 1) return true;
+            int ax = Math.Abs(dx), az = Math.Abs(dz);
+            if (Math.Max(ax, az) <= 1 && (ax == 0 || az == 0)) return true;
+            if (ax == 1 && az == 1)
+            {
+                int a = cell(new Vector3i(feet.x - dx, feet.y + 1, feet.z));
+                int b = cell(new Vector3i(feet.x, feet.y + 1, feet.z - dz));
+                if ((a >= 0 && (a & (CellRoom | CellWater)) != 0) || (b >= 0 && (b & (CellRoom | CellWater)) != 0)) return true;
+                unknown = a < 0 || b < 0;
+                return false;
+            }
             int f = cell(new Vector3i(feet.x - Math.Sign(dx), feet.y + 1, feet.z - Math.Sign(dz)));
             if (f < 0)
             {
@@ -553,8 +566,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round PL1: room for a body - air, or a block a body walks through (no movement collision: grass of any shape, a mod's
-        /// ground cover model, a flat tire; ScPatientPose.Open's rule), never water, a trap (BlockDamage, BlockMine) or a
+        /// Round PL1: room for a body - air, or a block a body walks through (no movement collision) that LooseRoom allows:
+        /// grass, or a plain decoration model (a mod's ground cover model, a flat tire), never water, a trap (ScRange.Trap) or a
         /// multi-block's child cell. ScCommunity.Room (air or grass shapes only) left the porta potty in the user's base with
         /// no side to stand on.
         /// </summary>
@@ -563,7 +576,33 @@ namespace SurvivorCommunity
             if (b.isair) return true;
             if (b.isWater || b.ischild) return false;
             Block bl = b.Block;
-            return bl != null && !bl.IsCollideMovement && !(bl is BlockDamage) && !(bl is BlockMine);
+            if (bl == null || bl.IsCollideMovement || ScRange.Trap(bl)) return false;
+            BlockShape sh = bl.shape;
+            bool grass = sh is BlockShapeGrass || sh is BlockShapeBillboardPlant;
+            return LooseRoom(bl.GetType().FullName, grass, sh is BlockShapeModelEntity, bl.HasTileEntity, bl.GetBlockName());
+        }
+
+        /// <summary>
+        /// Round PL1 review, pure: StandRoom's verdict on a block with no movement collision that is no trap, by what it is - cls
+        /// the block class's full name ("Block": no Class property), grass a grass or billboard plant shape, model a model shape.
+        /// Only grass (a plain, Tallgrass or Deadgrass class) and a plain decoration model (class Block: a mod's ground cover, a
+        /// flat tire, a rock, a shrub). Never a block with a tile entity (a loot pile, a light), any other class (a crop growing -
+        /// BlockPlantGrowing, a planted tree too -, a light, a spawner, a quest's rally marker, a loot pile), a crop's harvest or
+        /// dead stage ("planted...", "crops...") or a gore or corpse block ("gore..."). Vanilla 3.4: 257 blocks besides water
+        /// have no movement collision; 66 of them pass, 55 of those plain models (the PL1 harness's census).
+        /// </summary>
+        internal static bool LooseRoom(string cls, bool grass, bool model, bool tileEntity, string name)
+        {
+            if (tileEntity || cls == null) return false;
+            if (name != null && (NamePrefix(name, "gore") || NamePrefix(name, "planted") || NamePrefix(name, "crops")))
+                return false;
+            if (grass) return cls == "Block" || cls == "BlockTallgrass" || cls == "BlockDeadgrass";
+            return model && cls == "Block";
+        }
+
+        private static bool NamePrefix(string name, string prefix)
+        {
+            return name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -578,7 +617,8 @@ namespace SurvivorCommunity
             if (ch == null || ch.NeedsDecoration || ch.InProgressUnloading) return -1;
             int bx = World.toBlockXZ(v.x), bz = World.toBlockXZ(v.z);
             BlockValue b = ch.GetBlockNoDamage(bx, v.y, bz);
-            int f = StandRoom(b) ? CellRoom : ScCommunity.SolidFloor(b) ? CellStep : 0;
+            int f = !b.isair && ScRange.Trap(b.Block) ? CellTrap
+                  : StandRoom(b) ? CellRoom : ScCommunity.SolidFloor(b) ? CellStep : 0;
             if (b.isWater || ch.IsWater(bx, v.y, bz)) f = CellWater;
             return f;
         }
@@ -716,6 +756,24 @@ namespace SurvivorCommunity
         public static bool HeadwayCapped(int giveUps) { return giveUps >= HeadwayGiveUpsMax; }
 
         /// <summary>
+        /// Round PL1 review, pure: the task's headway count, one update. A stuck verdict of the watchdog since the last one
+        /// (stuckAt, Member.LastStuckAt, later than seenAt; both real time) may have moved her - a move back to her post is no
+        /// headway, so the count's place starts again where she is now and its clock (from, game time, now's clock) runs on.
+        /// Else moving ScTraining.StandProgressMeters from fromPos starts both again. from below 0: not counting.
+        /// </summary>
+        public static void HeadwayStep(float stuckAt, ref float seenAt, ref float from, ref Vector3 fromPos, Vector3 pos,
+                                       float now)
+        {
+            if (stuckAt > seenAt)
+            {
+                seenAt = stuckAt;
+                fromPos = pos;
+                return;
+            }
+            if (from >= 0f && ScTraining.Progressed(fromPos, pos)) { from = now; fromPos = pos; }
+        }
+
+        /// <summary>
         /// Round PL1, pure (the coordinator's new default): an early end gives the job's Water back when she never cleaned at all
         /// (not one tick accrued - she never got to a latrine, or was stopped before); a job that did some cleaning keeps its cost
         /// (round LT1's rule), and done never gives anything back.
@@ -727,7 +785,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The Latrines row's Assign on a member (facility.do; server): she cleans - the Water leaves the stockpile now - or,
-        /// cleaning, she stops (nothing back). One cleaner at a time; a trainee is refused (stop her session first).
+        /// cleaning, she stops (the Water back only if she never cleaned at all: RefundDue, round PL1). One cleaner at a time; a
+        /// trainee is refused (stop her session first).
         /// </summary>
         public static bool JobPick(Member m, EntityPlayer player, out string message)
         {
@@ -906,7 +965,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// ScTraining.Finish's part for a latrine job (before it clears the session): our clip off her, and done - the clock
-        /// starts again today (every latrine clean); any other end gives nothing back. The community hears it (tell): done, or why
+        /// starts again today (every latrine clean); any other end gives the Water back only when she never cleaned at all
+        /// (round PL1: RefundDue), else nothing. The community hears it (tell): done, or why
         /// it ended. why: "done" (finished), "stopped" or "stopped by <player>" (picked again, the console), else the
         /// end's word first (gone, reach, time, hurt, sick, down, away, left) - VoiceEnd gets it as it is (VO13: an end line
         /// only for done, maxed or stopped).

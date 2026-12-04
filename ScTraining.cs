@@ -104,7 +104,8 @@ namespace SurvivorCommunity
     ///  - LATRINES (round LT1): cleaning the latrines is a job of the same kind (KindLatrine; ScLatrine has its rules): one member
     ///    at a time, picked on the Latrines row; the Water is spent at the start, she cleans at a porta potty (or by the claim
     ///    with only pits) for LatrineCleanMinutes real minutes, and done, the latrines' clock starts again. Busy and the ends as a
-    ///    trainee's; her own busy line (BusyKeyOf); no pay, no daily count, and nothing given back on an early end.
+    ///    trainee's; her own busy line (BusyKeyOf); no pay, no daily count; an early end gives the Water back only when she
+    ///    never cleaned at all (round PL1: ScLatrine.RefundDue).
     /// Server: everything but the reads; clients show train= from their copy. Main thread.
     /// </summary>
     public static class ScTraining
@@ -201,8 +202,8 @@ namespace SurvivorCommunity
             /// value's field 3 (an older build ignores both).
             /// </summary>
             public string Back = "";
-            /// <summary>Round LT1: a latrine job's Water, taken at its start (never given back; for the log and the
-            /// console).</summary>
+            /// <summary>Round LT1: a latrine job's Water, taken at its start (for the log and the console). Round PL1: given back
+            /// on an early end before she cleaned at all (ScLatrine.RefundDue).</summary>
             public int Water;
 
             /// <summary>Round AR1: a bow or crossbow session.</summary>
@@ -252,6 +253,9 @@ namespace SurvivorCommunity
             /// </summary>
             public int HeadwayGiveUps;
             public string NoReachWhy, StandWhere;
+            /// <summary>Round PL1 review: the watchdog's last stuck verdict on her the latrine task has seen (Member.LastStuckAt,
+            /// real time; ScLatrine.HeadwayStep) - a move back to the post is no headway.</summary>
+            public float StuckSeenAt;
             /// <summary>Round LT1 review: a latrine job read from train= (a reload mid-job) whose first clip has not played yet -
             /// the voice hook is told it resumed.</summary>
             public bool Resumed;

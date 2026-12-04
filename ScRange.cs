@@ -41,8 +41,9 @@ namespace SurvivorCommunity
         /// <summary>A lane's length and a standing spot's distance are saved in 5 bits each.</summary>
         public const int LaneCap = 31;
         private const int LaneMask = 31, StandShift = 5, BackBit = 1 << 10;
-        /// <summary>A cell's flags for the lane rule (WorldCell; -1: not known).</summary>
-        public const int CellBullet = 1, CellRoom = 2, CellWater = 4;
+        /// <summary>A cell's flags for the lane rule (WorldCell; -1: not known). Round PL1 review: CellTrap - spikes, barbed wire,
+        /// a cactus or a mine (Trap), never a floor to stand on (StandDy); 8 is ScLatrine's CellStep.</summary>
+        public const int CellBullet = 1, CellRoom = 2, CellWater = 4, CellTrap = 16;
 
         private static byte targetKind;
         private static int daysTrained, lanesRead, lanesUnknown;
@@ -148,7 +149,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// A spot to stand on in the column of at (pure): on the target's floor or one cell lower (in that order), two cells of room
-        /// (air or grass) over a floor that is neither room nor water - ScCommunity.StandableWalk's rule. 1 yes, 0 no, -1 not known.
+        /// (air or grass) over a floor that is neither room nor water - ScCommunity.StandableWalk's rule - nor a trap (round PL1
+        /// review: a spike trap or barbed wire has no movement collision, so it read as a floor). 1 yes, 0 no, -1 not known.
         /// One cell higher is never tried (the FA3a review): its floor would be the lane's own cell, which passes bullets.
         /// </summary>
         public static int StandAt(Vector3i at, Func<Vector3i, int> cell)
@@ -169,7 +171,7 @@ namespace SurvivorCommunity
                 int h = at.y + dy;
                 int floor = cell(new Vector3i(at.x, h - 1, at.z)), c0 = cell(new Vector3i(at.x, h, at.z)), c1 = cell(new Vector3i(at.x, h + 1, at.z));
                 if (floor < 0 || c0 < 0 || c1 < 0) { unknown = true; continue; }
-                if ((c0 & CellRoom) != 0 && (c1 & CellRoom) != 0 && (floor & CellRoom) == 0 && (floor & CellWater) == 0) return dy;
+                if ((c0 & CellRoom) != 0 && (c1 & CellRoom) != 0 && (floor & (CellRoom | CellWater | CellTrap)) == 0) return dy;
             }
             return int.MinValue;
         }
@@ -203,7 +205,8 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the world's side (the scan) ----
 
-        /// <summary>A block's flags for the lane rule: stops bullets, room (ScCommunity.Room: air or grass), water.</summary>
+        /// <summary>A block's flags for the lane rule: stops bullets, room (ScCommunity.Room: air or grass), water, a trap (round
+        /// PL1 review: Trap; ScCommunity.Room is never one).</summary>
         public static int Flags(BlockValue b)
         {
             int f = 0;
@@ -211,6 +214,7 @@ namespace SurvivorCommunity
             {
                 Block bl = b.Block;
                 if (bl != null && bl.IsCollideBullets) f |= CellBullet;
+                if (Trap(bl)) f |= CellTrap;
             }
             if (ScCommunity.Room(b)) f |= CellRoom;
             if (b.isWater) f |= CellWater;
@@ -234,6 +238,11 @@ namespace SurvivorCommunity
             if (ch.IsWater(bx, v.y, bz)) f = (f & ~CellRoom) | CellWater;
             return f;
         }
+
+        /// <summary>Round PL1 review: a block that hurts a body in it - spikes, barbed wire, a cactus (BlockDamage and its
+        /// kinds) or a mine (BlockMine). Never room (ScCommunity.Room) and never a floor to stand on (StandDy,
+        /// ScLatrine.Standable).</summary>
+        public static bool Trap(Block bl) { return bl is BlockDamage || bl is BlockMine; }
 
         /// <summary>Is this target one that can be shot from either side (RangeTwoSidedBlocks, prefixes)?</summary>
         public static bool TwoSided(string blockName)
