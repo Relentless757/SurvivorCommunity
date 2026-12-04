@@ -2182,7 +2182,8 @@ catalog, and real armor pieces in their equipment slots.
   weapon you hand an NPC keeps its own quality.
 - **Daytime spawns follow your gamestage:** by day a survivor or raider in a town comes in at the middle tier from
   gamestage 50 and at the late tier from 100; in the wilderness from 60 and 120 (`DaySpawnsByGamestage` and the
-  `...DayT2Gamestage` / `...DayT3Gamestage` settings, section 20). Night and city spawns are as before.
+  `...DayT2Gamestage` / `...DayT3Gamestage` settings, section 20). In multiplayer the gamestage of the player nearest the
+  spawn counts. Night and city spawns are as before.
 - **Attachments:** their weapons can come with attachments, as weapons found in loot do: the first with a 50% chance,
   each further one half as likely, up to the slots the weapon's quality gives (`SurvivorWeaponModChance`,
   `RaiderWeaponModChance` and `WeaponModTags`, section 20). A survivor keeps the same attachments on that weapon from then

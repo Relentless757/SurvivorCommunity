@@ -10,8 +10,8 @@
   (one that was is now 5). A weapon you hand an NPC keeps its own quality.
 - **Daytime spawns follow your gamestage:** survivors and raiders who turn up by day in a town come in at the middle tier
   from gamestage 50 and at the late tier from 100; in the wilderness from 60 and 120 (`DaySpawnsByGamestage`,
-  `TownDayT2Gamestage`, `TownDayT3Gamestage`, `WildDayT2Gamestage`, `WildDayT3Gamestage`). Before, daytime spawns were
-  always early-tier. Night and city spawns are unchanged.
+  `TownDayT2Gamestage`, `TownDayT3Gamestage`, `WildDayT2Gamestage`, `WildDayT3Gamestage`); in multiplayer, the gamestage
+  of the player nearest the spawn. Before, daytime spawns were always early-tier. Night and city spawns are unchanged.
 - **More guns among raiders early on:** about 1 early raider in 10 carries a gun (was 1 in 20 to 25) and about 1 in 7 in the
   middle tier (was 1 in 18 to 20). Late raiders are unchanged.
 - **Every weapon has its own odds:** within a tier each weapon now counts on its own instead of a whole group of weapons

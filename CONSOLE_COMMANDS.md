@@ -776,8 +776,8 @@ Pairs of survivors and raiders within `r` m (default 40).
 
 ### `sc loadout sim [n] [hostile] [T1|T2|T3] [any]` [READ]
 Rolls `n` loadouts (default 1000) without creating anyone. Round GE1: a survivor sim ends with this session's Town/Wild Day
-spawns raised to a higher tier by the gamestage and the quality 6 items capped at 5 (with 0-XNPCCore's bandits, `hostile`
-counts the raider classes' weapon lists instead).
+picks raised to a higher tier by the gamestage (picks, not spawns: the game can pick up to 3 times for one) and the quality
+6 items capped at 5 (with 0-XNPCCore's bandits, `hostile` counts the raider classes' weapon lists instead).
 
 ### `sc arms <id|name> [melee|ranged]` [CHEAT when a word is given]
 Shows the NPC's weapons; with the word, puts that one in its hand.

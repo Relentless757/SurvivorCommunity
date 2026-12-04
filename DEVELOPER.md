@@ -1568,8 +1568,8 @@ vanilla's.
   theirs and follow 0-XNPCCore's updates. This mod keeps their look (its faces, raider clothes and Vanity Vault paints
   and tattoos), names, Shooting stars, healing, title, map markers, chase speeds, armor protection, kill XP by
   weapon, and all of its spawning, dens, bands, raids and taunts. Each carries **one** weapon, rolled by 0-XNPCCore
-  from its class's list - this mod's odds by tier: a gun or bow 30/40/50% (of those a firearm 33/37.5/85% since round
-  GE1, 12/12/85% before: a gun for about 10/15/42% of all raiders), else a melee
+  from its class's list - this mod's odds by tier: a gun or bow about 31/39/49% (of those a firearm about 31/36/86%
+  since round GE1, 12/12/85% before: a gun for about 10/14/42% of all raiders), else a melee
   weapon - with 60 rounds for a gun, plus its tier's kit melee for close range (a club, a baseball bat, a machete). A
   dead raider drops 0-XNPCCore's zombie loot bag (plain, blue or red by tier), no backpack. A den's or band's raider
   made again carries the same weapon. No lead weapon, no `SCRaider` package and no `RaiderXnpcLevels` there (see the
@@ -1836,12 +1836,16 @@ vanilla's.
 - **Round GE1 (2026-12-03), gear by tier and no quality 6** (the user: "The mod quality should also roll by tier.
   Additionally, no NPC should ever spawn with a quality 6 item."). `ScGearQuality` is the one helper. `Weapon` and
   `Attachment` roll from `WeaponQualityByTier` (T1 1-2, T2 2-4, T3 3-5) for the body's class tier (`ScLoadout.TierCap`),
-  seeded from who carries it (`QualityWho`: the member's or prospect's record id; an enclave or band person's own record,
-  as their bodies get a new entity id at each visit and load; else the entity id) and the item (a hash, no `GameRandom`), so
-  a body made again for the same person gets the same quality. An enclave or band body's PostInit runs before its `Dress`
-  ties it to the person, so `Dress` tiers it again (`ScLoadout.TierAsPerson`: the item list, toolbelt, hand and a bandit
-  raider's bag). `Cap` makes anything above
-  `MaxSpawnQuality` (5, fixed, not a setting) a 5, counts it (`ge1-q6-capped` in `sc xnpc`; `sc loadout sim` and
+  seeded from who carries it (`QualityWho`: the member's or prospect's record id; a radio or garrison stand-in's member;
+  an enclave or band person's own record, `EnclaveWho` / `BandWho`, as their bodies get a new entity id at each visit and
+  load; else the entity id) and the item (a hash, no `GameRandom`), so a body made again for the same person gets the same
+  quality. The canonical attachments' pick and cache use `QualityWho` too (the same as `ModWho` but for those three). A
+  body's PostInit runs before the record it is made for is known, so `ScLoadout.TierAsPerson` (the item list, toolbelt,
+  hand and a bandit raider's bag) runs again once it is: an enclave or band person's `Dress`, a member's body re-keyed
+  to her (`ScRunners.Rekey` - a runner made again, `ScMissing.Restore` - and `ScEncJoin.Rekey`, an arrival), and a
+  stand-in once its `sc_standin` cvar is set (`ScRadio.SpawnEvent`, `ScGarrison.SpawnStandIn`). A stand-in carries its
+  member's recorded quality where there is one (`TierQualityOf`), else the tier quality seeded by the member. `Cap` makes
+  anything above `MaxSpawnQuality` (5, fixed, not a setting) a 5, counts it (`ge1-q6-capped` in `sc xnpc`; `sc loadout sim` and
   `sc gear sim` print the session's count) and logs it once per kind (each time with DebugLogging). Where it applies:
   - every copy of a quality item on a body SC arms that is not a member - prospects, strangers, enclave and band people,
     radio and outpost stand-ins, raiders: `StableQuality` -> `TierQuality` (host only; never a copy in the inventory
@@ -1852,29 +1856,45 @@ vanilla's.
   - every canonical attachment with a quality (`Canonical`; 37 of 3.4's mods are tiered, 27 of them change with their
     quality, e.g. the magazine extenders, Cripple 'Em, the bow and melee mods), members' too: attachments are not stored;
   - armor and mod outfit pieces (`RollGear`, `RollOutfit`, `WearSet`): `GearQualityByTier` as before, now capped;
-  - a member's work-kit tools (`StableQualityOf`; the kit is not stored, so a seeded 6 is now a 5).
+  - a member's work-kit tools (`StableQualityOf`; the kit is not stored, so a seeded 6 is now a 5);
+  - old saves' leftovers: a copy whose quality already matched keeps its own attachments, so `TierQuality` caps those at
+    5 (`CapAttachments`), and a body with no pair to go by (`Current` null) gets every copy and attachment above 5 capped
+    on each `ApplyWeaponMods` and `ModsAfterEquip` (`CapCopies`; never a member's, never the window's);
+  - the copy that comes back when the player replaces an NPC's weapon and her toolbelt has none (`ScArms.CarriedCopy`):
+    `ScLoadout.CopyQuality` - a member's recorded or seeded quality (as her copies have it), anyone else's tier quality;
+    at most 5 when neither applies. Before, vanilla's random 1-6.
+  With no registry (a client's copy; never the host's, which loads it with the player list before any entity),
+  `StableQuality` does nothing, as before GE1.
   Members' recorded qualities (`Member.WeaponQuality`, round wq1) never change, a 6 included, and a member from before
   wq1 with none recorded keeps her pair's seeded 1-6. New records: at a join, `RecordQualities` records a copy SC gave her
   at 5 at most (`JoinQuality`; a copy in her window or one she was handed keeps its own) and her copies follow at once
-  (`ApplyWeaponMods`); a pair weapon with nothing to read - a group joining with no body loaded (`ScEncJoin.OnTheWay`) or
-  `sc loadout` changing a member's pair (`Remember`) - records her class's tier quality (`RecordMissing`). Items a player
-  hands an NPC are never touched, and 0-XNPCCore's `SdcsDropQuality` (what a dead NPC drops) is left as it is.
+  (`ApplyWeaponMods`); a pair weapon with nothing to read - a group joining with no body loaded (`ScEncJoin.OnTheWay`,
+  seeded from the person's `EnclaveWho` / `BandWho`, so they bring what their body showed) or `sc loadout`, the member
+  panel or a handed swap changing a member's pair (`Remember`: only the half the change brings, `NewHalves` - the other
+  half keeps whatever she has for it) - records her class's tier quality (`RecordMissing`). Items a player hands an NPC
+  are never touched, and 0-XNPCCore's `SdcsDropQuality` (what a dead NPC drops) is left as it is.
 - **Round GE1: daytime spawns by gamestage.** The Town Day and Wild Day entries of `spawning.xml` used `...GroupGS01` (T1
   classes) at any gamestage. Each now uses a group of its own with the same classes and odds (`scSurvivorGroupGS01Town`,
   `scSurvivorGroupGS01Wild`, `scRaiderGroupGS01Town`, `scRaiderGroupGS01Wild`; generated), so a pick can tell where it
   is: `Patch_ClassByGamestage`'s postfix on `EntityGroups.GetRandomFromGroupList` takes the group's list (`grpList`) and
   compares it by reference with `EntityGroups.list`'s entries (`DayPlace`; the biome spawner passes that list itself). A
   pick below the place's floor tier (`DayFloorTier`: town T2 from `TownDayT2Gamestage` 50 and T3 from
-  `TownDayT3Gamestage` 100, wild 60 / 120, by the highest player's gamestage) becomes the same side and sex's class of
-  that tier before its loadout and look are rolled (`DayFloor`; `sc loadout sim` counts them). A raised pick skips the
+  `TownDayT3Gamestage` 100, wild 60 / 120) becomes the same side and sex's class of that tier before its loadout and look
+  are rolled (`DayFloor`; `sc loadout sim` counts the picks - vanilla can pick up to three times for one spawn). The
+  gamestage is `DayGameStage`'s: the player nearest the spot the biome spawn chose (`ScEnclavePeople.TryNotedSpot`, the
+  position `NoteSpawnPosition` keeps), else the highest among all players - the same on a listen host, a dedicated
+  server and in single player. (The gamestage cap, `GameStageNow`, still reads the host's own player where there is
+  one.) A raised pick skips the
   gamestage cap: those thresholds are the config's word for these spawns. `DaySpawnsByGamestage` false turns it off. The
   `GS01` groups stay for bands and enclaves (`ScBands`, `ScEnclavePeople` look them up by name), and `ScWildRaiders`'
   prefix `scRaiderGroupGS` covers the new raider groups.
 - **Round GE1: per-item weights and more raider guns** (`Tools/gen_arsenal.py`). Rows no longer carry `group=`: each
   weapon's `bands=` is its own weight (`Weapon.Weight`). The raider lists (0-XNPCCore rolls one `SdcsWeapons` entry per
   raider) grow append-only from `Tools/raider_weapon_lists.txt` - vanilla 200 to 334 / 384 / 314 entries for T1 / T2 /
-  T3, with IZY Classic 241 to 394 / 594 / 1216 (its first 200 entries are the vanilla list's) - until firearms are 1/3,
-  3/8 and 85% of the ranged weapons (`BANDIT_FIREARM_SHARE`): a gun for about 10% of T1 raiders (4.0% before, 4.6% with
+  T3, with IZY Classic 241 to 394 / 594 / 1216 (its first 200 entries are the vanilla list's) - until each family's
+  share is within one point of its aim, firearms 1/3, 3/8 and 85% of the ranged weapons (`BANDIT_FIREARM_SHARE`). Whole
+  entries give the vanilla lists about 31% / 36% / 86% of their ranged entries (the generated comment in
+  `Config/entityclasses.xml` prints the lists' own shares): a gun for about 10% of T1 raiders (4.0% before, 4.6% with
   IZY) and 14% of T2 (5.0%, 5.7%); T3 unchanged. A raider's saved index keeps its weapon (append-only; `FixIndex`'s hash
   guard covers an index from the other variant). Each weapon's share of a grown list is within one point of its odds
   (`BANDIT_ITEM_TOLERANCE`), which `verify_arsenal.py` checks.
