@@ -557,6 +557,9 @@ namespace SurvivorCommunity
                     case MemberStatus.Following:
                     case MemberStatus.PendingStation:
                     {
+#if SC_V34
+                        ScRideWatch.Watch(m, npc);   // round VB1: her ride state while her leader is in a vehicle (logs a change)
+#endif
                         // Orders on a follower are the player's (decision D6): 0-XNPCCore's voice and order-wheel commands
                         // write SCore orders - Stay, Guard here, Guard and return (9, the resident's own order), Wander, a
                         // route, Patrol, Loot - and every one of them is a member STATE, kept as it is: the member is still

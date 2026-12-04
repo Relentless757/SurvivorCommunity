@@ -149,6 +149,7 @@ namespace SurvivorCommunity
                 ScTraining.Reset();                    // round AS1: the sessions' counters and the clip binding's log-once
 #if SC_V34
                 ScRoute.ResetForNewWorld();            // round PF1: the short-route hooks, waits and counters
+                ScRideWatch.Reset();                   // round VB1: the watched rides, last lines and markers
 #endif
                 ScLatrine.Reset();                     // round LT1: the latrine job's counters
                 ScOwnClips.Reset();                    // round LT1: SC's own clips' cache and counters
@@ -535,6 +536,14 @@ namespace SurvivorCommunity
             Add(t, "EntityFallingTree::treeCanDamageEntity", ScFallingTrees.Target());
             // round fl1 (ScGunLight.cs): an SC body's light mods fire again after Hand.Equip, so its gun light follows its switch
             Add(t, "Hand::Equip", ScGunLight.Target());
+#if SC_V34
+            // round VB1 (ScRideWatch.cs): why a follower is hidden instead of seated in her leader's vehicle (a diagnostic only)
+            Add(t, "SdcsVehicleRide::TryBoard", ScRideWatch.TryBoardTarget());
+            Add(t, "Entity::AttachToEntity", ScRideWatch.AttachTarget());
+            Add(t, "EntityAliveSDX::SendOnMission", ScRideWatch.HideSdxTarget());
+            Add(t, "EntityAliveSDXV4::SendOnMission", ScRideWatch.HideV4Target());
+            Add(t, "Entity::Detach", ScRideWatch.DetachTarget());
+#endif
             Add(t, "SleeperEventData::Update", AccessTools.Method(typeof(SleeperEventData), "Update", new Type[0]));
             // Patches_QuestTitle.cs - per-POI favour quest title + marker
             Type[] binding = { typeof(string).MakeByRefType(), typeof(string) };

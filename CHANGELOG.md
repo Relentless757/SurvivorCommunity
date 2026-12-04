@@ -1,5 +1,7 @@
 # Unreleased
 
+- **Vehicle boarding diagnostic:** when a member following you vanishes instead of riding along in your vehicle, the
+  log now says why (`vehicle: ` lines), and `sc vehicle` shows each follower's ride state. Nothing changes in play.
 - **Members gesture:** your people now move with what they say. Come home after at least 5 minutes away and the member
   who greets you gestures by her mood: a wave (now and then a cheer when she is thriving), a nod or a short
   acknowledgment when she is uneasy, and a slow nod, a look away or a thoughtful head shake at her lowest. Up to two more

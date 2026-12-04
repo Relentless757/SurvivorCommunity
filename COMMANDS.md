@@ -323,6 +323,11 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
   on her body. `apply` forces a fresh raise for that member (it only ever raises).
 - **`sc party`** — the party cap (round U6): SC's followers against `MaxFollowers`, and 0-XNPCCore's party (everyone
   following you, paid hires too) against its `PartyMaxMembers`, with the refusals this session. Read-only.
+- **`sc vehicle [id|name]`** *(round VB1)* - each member following someone (or the named member): her leader and the
+  vehicle with who sits where, whether she is seated or hidden (onMission, scale 0, enabled, model visible, renderers on;
+  the Cloth active on her), 0-XNPCCore's boarding gates as they stand now (TryBoard's first that fails, with its values,
+  and what its ride tick does with her), this ride's counts and her last `vehicle: ` log line. Read-only; the `vb1-*`
+  counters are in `sc xnpc`.
 
 ## Traits and life skills *(round m1t)*
 
