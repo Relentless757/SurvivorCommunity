@@ -546,11 +546,25 @@ A community of **4 or more** needs **1 latrine for every 6 members** (rounded up
   workbench (any color). Toilets don't count: there's no running water yet.
 - **Dig a pit latrine** on the Latrines row: 2 materials for a latrine with no block. The base can have 1.
 - **Morale:** +2 with enough of them; **-2 for each one short**.
-- **Cleaning:** latrines nobody has cleaned for **3 days** are dirty and count as missing. **Clean the latrines** on the
-  Latrines row takes **1 water per latrine** and cleans them all; it works once they are dirty. They share one cleaning day:
-  a new latrine is due with the others. While the base has none their days stand still, so one put back is as clean, or as
+- **Cleaning:** latrines nobody has cleaned for **3 days** are dirty and count as missing. They share one cleaning day: a
+  new latrine is due with the others. While the base has none their days stand still, so one put back is as clean, or as
   dirty, as they were when the last went.
   Moving the community's home starts over: no pit, no cleaning day. The day's summary tells you when they need it.
+- **A resident cleans them:** once they are dirty, **Clean the latrines** on the Latrines row asks you to pick a resident
+  (the same residents the gym's Assign takes, section 4, Training on assignment; cleaning doesn't count toward
+  `TrainSessionsPerDay`). Until they are dirty, or while the stockpile is short of the water, the button stays dim and says
+  why. **1 water per latrine** leaves the stockpile when she starts, and she cleans for **5 real minutes** at the nearest
+  porta potty, facing it (beside the land claim block when the base has only the pit), mopping and wiping with empty hands:
+  there is no mop in the game, so whatever she holds is put away meanwhile. When she is done they are all clean and their
+  days start again. One resident cleans at a time: pick her again to stop her. The row's notes say "Cleaning now: <name>
+  (3 min left)." and her card says "Cleaning the latrines (3 min left)".
+- **While she cleans** she is as busy as a trainee: no runs, outposts, watch, work, following you or Voice Control jobs,
+  each refused with "They're cleaning the latrines - stop them with Assign on the Latrines row first." A fight, an enemy
+  near or a base attack pauses her; she goes back to it after. If her porta potty goes, or she can't get to it, she cleans
+  at the next one (then by the land claim block).
+- **Stopping her gives nothing back,** and neither does anything else that ends the job early: she is hurt, sick, down or
+  away from home, no latrine is left or none she can get to, or she hasn't finished within twice its length (10 minutes).
+  The water is spent and the latrines stay dirty. The community is told how it went.
 - **Sickness:** while the community is short of latrines (dirty ones count as missing), each member at home may fall sick
   in the morning: **5% for each latrine missing** (Iron Stomach never does). A sick member loses **10 mood**, goes on no
   supply runs, watch, work shifts or outpost posts and doesn't count toward the defense rating, for **2 days**; the next
@@ -2566,8 +2580,9 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
   best cook's speed, the campfires in the base, and the state of the feast and rationing with what each costs and gives;
   **Upgrade**, **Prepare a feast** and **Enact rationing**. Its notes say what the level you bought still needs, and what the
   next level costs, needs and gives (section 4, The kitchen).
-- **Latrines:** how many (porta potties and the pit), how many the community needs, their morale and when they need
-  cleaning; **Clean the latrines** and **Dig a pit latrine** (section 4, Latrines).
+- **Latrines:** how many (porta potties and the pit), how many the community needs, their morale, when they need cleaning
+  and who cleans them now; **Clean the latrines** (pick a resident to clean them, or the one cleaning to stop her) and
+  **Dig a pit latrine** (section 4, Latrines).
 - **Lounge:** its level, the pieces in it (and the ones too far away), its morale and the round of drinks; **Upgrade** and
   **Pour a round**. Its notes say what the level you bought still needs, and what the next level costs, needs and gives
   (section 4, The lounge). Upgrade works before the room is ready, and the seats the level adds go to the one who pressed it.
@@ -2767,6 +2782,7 @@ These are the ones you are most likely to change. The file has many more.
 | `LatrineMembersPer` / `LatrineFromMembers` | 6 / 4 | One latrine per this many members, once the community has this many |
 | `LatrineMorale` / `LatrineShortMorale` | 2 / 2 | Morale with enough latrines, and lost per latrine short |
 | `LatrineDirtyDays` / `LatrineCleanWater` | 3 / 1 | Latrines are dirty after this many days without cleaning (0: never); cleaning takes this much water per latrine |
+| `LatrineCleanMinutes` | 5 | How long a resident cleans the latrines, in real minutes (1 to 60) |
 | `LatrinePitMaterials` / `LatrinePitsMax` | 2 / 1 | A pit latrine's materials, and how many the base can have |
 | `KitchenStoveBlocks` | scStove,scWallOven | The working stoves that make the kitchen (block name beginnings) |
 | `KitchenFridgeBlocks` / `KitchenFridgeBlocksExclude` | the closed retro and stainless steel fridges / the open stainless one | The kitchen's fridges: block name beginnings, minus the excluded ones |
