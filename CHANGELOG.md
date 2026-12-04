@@ -116,11 +116,11 @@
   gym, pick Fighting or Cardio (her weaker skill first): she trains beside a free piece for 15 real minutes for 8, 12 or 15
   XP by the gym's level. If she gets stuck on her way to it (20 seconds without getting anywhere, or not there a minute
   after she got close), she tries another side; a long walk there doesn't count as stuck, and two trainees never share a
-  spot. At the range, 2 Ammo bundles become rounds of her gun's ammo; she fires them in strings of 30, walks up to the target after each
-  and reacts to how many hit it, and all the rounds pay 45, 70 or 90 Shooting XP by the range's level. A trainee takes no
-  orders until she is done or you stop her (pick her again). She trains by day and by night; a fight or an enemy near
-  pauses her, and getting hurt or sick ends it, paid for what was done. Rounds never handed to her go back to the stockpile
-  (section 4, Training on assignment).
+  spot. At the range, 2 Ammo bundles become rounds of her gun's ammo; she fires them in strings of 30, walks up to the
+  target after each and reacts to how many hit it, and all the rounds pay 45, 70 or 90 Shooting XP by the range's level. A
+  trainee takes no orders until she is done or you stop her (pick her again). She trains by day and by night; a fight or
+  an enemy near pauses her, and getting hurt or sick ends it, paid for what was done. Rounds never handed to her go back
+  to the stockpile (section 4, Training on assignment).
 - **Bows and crossbows at the range:** Assign on the Range row now takes a resident with a bow or a crossbow and plain
   arrows or bolts (still not a launcher). 1 Ammo bundle pays for a 15-minute session; she is handed 10 arrows from it,
   fires them as a string, walks up to the target, gathers her arrows, reacts to her score and walks back for the next.
