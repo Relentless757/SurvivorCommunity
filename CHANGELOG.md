@@ -1,13 +1,13 @@
 # Unreleased
 
-- **Weapons come down when it is calm:** with IZY Classic or Combat Sandbox installed, your members kept their weapons up
-  all the time, even with no zombie anywhere near: both mods give guns a kick (Combat Sandbox gives bows, melee weapons
-  and tools one too), and SC took each of them for a torch. Now only torches and flashlights count as lights, as in the
-  NPC framework. Members, strangers and raiders lower their arms and put their weapon out of sight again once nothing is
-  around, except while the flashlight on their gun is switched on, so its light never shines from a hidden gun; a weapon
-  you put on a member's Ranged or Melee slot after dark stays in her hand for the rest of the night instead of being
-  swapped for the torch; and a weapon survivors never spawn with (a katana, a candy club) is kept when you hand it over
-  instead of being refused as a tool.
+- **Weapons come down when it is calm:** with IZY Classic or Combat Sandbox installed, your members kept their weapons
+  up all the time, even with no zombie anywhere near: both mods give guns a kick (Combat Sandbox gives bows, melee
+  weapons and tools one too), and SC took each of them for a torch. Now only torches and flashlights count as lights, as
+  in the NPC framework. Members, strangers and raiders lower their arms and put their weapon out of sight again once
+  nothing is around, except while the light or laser on their gun is on (the NPC framework switches it on in the dark),
+  so its light never shines from a hidden gun; a weapon you put on a member's Ranged or Melee slot after dark stays in
+  her hand for the rest of the night instead of being swapped for the torch; and a weapon survivors never spawn with (a
+  katana, a candy club) is kept when you hand it over instead of being refused as a tool.
   <!-- AWAITING APPROVAL (round LX1): this entry's wording -->
 - **Runners clear their site:** a supply runner near you no longer just walks around the ground floor of her building. She
   goes in and clears it room by room with 0-XNPCCore's Clear building, fighting the sleepers and looting the containers,

@@ -173,7 +173,8 @@ So relax was in effect off for every kicked weapon from round n05 until now, for
 first)`) can only be tested from this build on.
 
 The review (Opus, DEPLOYABLE AFTER FIXES) added one rule, **a new default the user can veto**: a body whose held gun has
-its light switched on (0-XNPCCore turns gun lights on at night; a laser sight counts too, it is switched with the light)
+its light switched on (0-XNPCCore turns a hired body's gun light on in the dark: at night, or by day deep indoors where
+the sky light is low, and off while you, her leader, crouch; a laser sight counts too, it is switched with the light)
 stays alert, as with a torch in her hand - relaxing hides the gun's renderers, not its light, which would shine on from a
 gun nobody can see. `sc xnpc <name>` then says `gun light on`; the relax line of `sc xnpc` counts `kept up by a gun light`.
 
@@ -200,7 +201,11 @@ entry awaits the user's approval. Nothing here was seen in game.
       knife hidden, the left-hand torch still visible and lit (`sc xnpc <name>`: `relax: RELAXED ...`).
 - [ ] **Her gun's light keeps her up:** at night, a member whose gun carries a flashlight: once 0-XNPCCore switches it on
       she keeps the gun up and its light shining (`sc xnpc <name>`: `relax: alert, ... gun light on`; the `sc xnpc` relax
-      line's `kept up by a gun light` count goes up). By day, the light off, she relaxes as above.
+      line's `kept up by a gun light` count goes up). By day outdoors, the light off, she relaxes as above; by day deep
+      indoors (a basement) the light comes on and she stays up again.
+- [ ] **Crouch turns her gun light off:** at night, with that member following you and no enemy near, crouch: her gun
+      light goes out about 2 seconds later and she relaxes about 4 seconds after that. Stand up: the light comes back about
+      2 seconds later and she raises the gun at once.
 - [ ] **A slot order after dark:** after dark, put a gun on a member's Ranged slot (or a melee weapon on her Melee slot)
       in the member panel: it stays in her hand for the rest of the night; the torch does not swap it out about a second
       later.

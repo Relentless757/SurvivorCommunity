@@ -8206,12 +8206,18 @@ below); no packet, no Harmony target (protocol 20, 285 targets).
 - **Unchanged.** A torch or a flashlight is never a weapon for any of the six. FL1's gun-light refire (`ScGunLight`) never
   used this test: it asks each mod's own `HasTrigger(onSelfItemActivate)`.
 - **Her gun's light (the review's MEDIUM-2; a new default the user may veto).** Once a body can relax with a gun, a gun
-  light 0-XNPCCore switched on at night would go on shining from the hidden gun: `KeepHidden` turns off renderers, not
+  light 0-XNPCCore switched on would go on shining from the hidden gun: `KeepHidden` turns off renderers, not
   lights. So `ScRelax.Allowed`, right after the light-tool test, returns `gun light on` while any modification of the held
   item whose class has an `onSelfItemActivate` trigger is `Activated` (`ScRelax.GunLightOn`, 0-XNPCCore 3.4.08's own read,
   `SdcsGunLight.State`'s "any on", in game API). In the processed config the gun mods with that trigger are
   `modGunFlashlight` and `modGunLaserSight` (the others are armor mods): 0-XNPCCore switches every such mod of the gun
-  together, so a laser counts as well. The reason shows in
+  together, so a laser counts as well. When the light is on (0-XNPCCore 3.4.08's `SdcsGunLightTick`, once a second on
+  the host, `LightRules.GunLightWanted`): hired bodies only, in the dark, which is night (`world.IsDark()`) or, by day,
+  where the sky light at her head is under 0.3 (`IndoorDarkBelow`: deep indoors, basements, caves), and not while her
+  leader crouches; it goes off `HoldSeconds` (2 s) after it stops being wanted. So a member with a light or laser on her
+  gun keeps it up all night and in dark rooms by day; strangers and raiders are never hired, so theirs is off. She raises
+  in the frame the light comes on (`Apply` runs in the controller's `Update`, SC's X7 postfix ticks `ScRelax` after it).
+  The reason shows in
   `sc xnpc <name>`'s relax line; the relax line of `sc xnpc` counts each time the host's verdict starts holding a body up for
   it (`kept up by a gun light N time(s)`). Every machine makes the same check on its own copy (the mod's `Activated` travels
   with the item value).
