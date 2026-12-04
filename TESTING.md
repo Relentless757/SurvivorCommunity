@@ -154,6 +154,82 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   tick's own: whether it tries and whether it keeps her hidden), this ride's counts and her last `vehicle: ` line. The
   `vb1-*` counters are in `sc xnpc`.
 
+**Traps (round TI1)**
+
+- `sc traps` shows `MemberTrapImmunity`, the trap hits refused on members this session by trap, how often a turret passed
+  a member by and a member stepped on a mine without setting it off, whether the dart and mine blast paths are wired, and
+  each member a trap spared (the last trap, how long ago); `sc traps <id|name>` says whether that body counts as a member
+  and why. `scl traps` on a client shows what that client decided (the electric fences it sees). The `ti1-trap-spared`
+  counter is in `sc xnpc`; with `DebugLogging` on the log has a `trap: ` line per member at most every 10 s.
+
+## Round TI1 (2026-12-04): members immune to traps
+
+Why: the user's request: a setting, on by default, that makes members immune to trap damage (a player on pre-release 3
+kept losing members to traps). With `MemberTrapImmunity` true (the default) no trap hurts a member or an outpost's
+stand-in: spikes, barbed and razor wire, blade traps, electric fences (no shock either), dart traps, the auto, shotgun and
+M60 turrets (they do not aim at her) and land mines (she does not set one off, and another mine's blast spares her).
+Enclave people, 0-XNPCCore hires, recruits, raiders, strangers, players and zombies are hurt as always, and the traps wear
+on them as always. False: vanilla traps.
+Built on branch `ti1` (from port-3.4 64212c6e). DLL 82bef877 (`82bef87766fcf42a49daa46b5a9430c2`, two clean builds, the same md5);
+**not deployed**. Protocol **20** (unchanged: no packet). Seven new Harmony targets (`BlockDamage::OnEntityCollidedWithBlock`,
+`SpinningBladeTrapBladeController::GetEntityFromCollider`, `BlockProjectileMoveScript::checkCollision`,
+`BlockMine::OnEntityWalking`, `GameManager::ExplosionServer`, `Explosion::AttackEntites`, `ElectricWireController::touched`) and
+second patches on two listed ones (`ItemActionAttack::Hit`, `AutoTurretFireController::shouldIgnoreTarget`): **292**
+expected, all resolving against the 3.4 assemblies (not yet seen in a log). Checked offline (`ti1h`): the trap test on
+every path (each trap immune; a zombie's, a player's, a weapon's hit, a fall, fire, a grenade not), the member test, the
+key's default in code and in Config/blocks.xml, Prepare and the targets, the patches' wiring in the built DLL, both
+transpilers run on the real 3.4 IL, the mine's mark (a client's blast marked on the server, a grenade never takes it),
+the console, the docs and the text rules. The player-facing wording (the CHANGELOG entry, README's Trust bullet and
+settings row, the key's comment) is a draft AWAITING APPROVAL. Nothing here was seen in game.
+
+Review fixes (Opus review, DEPLOYABLE AFTER FIXES): a mine set off by a client's shot was marked only on that client, so
+the server's blast still hurt members; the mark is now made in the server's `GameManager.ExplosionServer` (where a
+client's blast arrives too), only for a blast with no entity whose data is a mine's, so a grenade lying on a mine never
+takes it. A trap-marked hit that is no turret's and no known trap's counts as "other trap"; `scl traps <name>` finds a
+member on a client. Every machine must run this build: fences and darts are decided on each client.
+
+**Single player** (members at home or following you; build the traps where they walk and power the powered ones; `sc
+traps` before and after each step, `DebugLogging` true for the `trap: ` lines)
+- [ ] **Patched:** the log at world load has `config: traps TI1 MemberTrapImmunity=True (...)`, `patch verification: all
+      292 targets patched` and no error line ending in `(MemberTrapImmunity)`. `sc traps` says the dart and mine blast
+      paths are wired.
+- [ ] **Spikes and barbed wire:** a member following you walks over wood or iron spikes and barbed (or razor) wire: she
+      takes no damage, the wire still slows her, the spikes do not wear; `sc traps` counts spikes and barbed wire, and
+      the log has `trap: <name> (id N) is not hurt by <block> (spikes, ...) - MemberTrapImmunity true`.
+- [ ] **Blade trap:** walk her past (and into) a running blade trap: no damage, no bleeding, the blades do not wear on
+      her; `sc traps` counts blade trap.
+- [ ] **ModularBladeTraps hub:** the same with one of ModularBladeTraps' hubs and its blades (expected to work the
+      same way, not seen yet): she is not hurt, a zombie is.
+- [ ] **Electric fence:** walk her through a powered electric fence: no shock (no stun, no damage); `sc traps` counts
+      electric fence.
+- [ ] **Dart trap:** stand her in front of a powered dart trap and set it off (its pressure plate or tripwire): the darts
+      do not hurt her; `sc traps` counts dart trap.
+- [ ] **Turret:** a powered auto turret and a shotgun turret with ammo, default targets: neither aims at her; with a
+      zombie behind her, a stray shot does not hurt her; `sc traps` counts the turret's passes.
+- [ ] **Turret past her:** with SCore's turret settings as you play them, a turret aimed past a member at a zombie right
+      behind her: the zombie is hit and dies, she is not hurt. Operate the turret yourself and aim it at her: no damage.
+- [ ] **Land mine:** walk her onto a land mine: it does not go off (`sc traps`: stepped on a mine without setting it
+      off). Set another mine off about 2 m from her: shoot it from a distance (she is not hurt; `sc traps` counts land
+      mine), or throw a grenade at it (the mine's blast spares her, the grenade's own blast still hurts her; a blast
+      sets a mine off only one time in three, so repeat until it goes off: `sc traps` counts land mine once when it
+      does).
+- [ ] **A zombie still dies:** zombies on the same spikes, wire, blades, fence, darts, turrets and mines are hurt and
+      killed as always, and the traps wear on them.
+- [ ] **Not a member:** a stranger, a recruit or an enclave's person on the spikes is hurt; `sc traps <name>` says
+      "not a member", and for a member "counts as a member (...)".
+- [ ] **Setting off:** set `MemberTrapImmunity` to false in Config/blocks.xml and restart: the config line says
+      `MemberTrapImmunity=False`; the spikes hurt her, a turret shoots her and she sets off a mine, as in vanilla.
+
+**Multiplayer** (a dedicated server, or a host with a client; every machine runs this build)
+- [ ] **A client:** a client walks a member over spikes, past a blade trap, in front of a turret and onto a mine: as in
+      single player; `sc traps` (the server's console) counts them.
+- [ ] **A client's mine and grenade:** a client shoots a land mine about 2 m from a member: she is not hurt (the server's
+      `sc traps` counts land mine). Then the client throws a grenade next to her: she is hurt (a grenade is no trap).
+- [ ] **Fence and darts on a client:** a member walks through a powered fence and in front of a dart trap near the
+      client: no shock, no damage, also as seen on the host; on a dedicated server `scl traps` on the client counts the
+      fence (the server never draws the wire, so its `sc traps` does not), and `scl traps <name>` there says whether she
+      counts as a member.
+
 ## Round LX1 (2026-12-04): weapons come down when it is calm
 
 Why: the user's report: members keep their weapons up with no zombies around. `sc xnpc <name>` said `relax: alert, cvar

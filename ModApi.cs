@@ -546,6 +546,15 @@ namespace SurvivorCommunity
             Add(t, "EntityAliveSDX::SendOnMission", ScRideWatch.HideSdxTarget());
             Add(t, "EntityAliveSDXV4::SendOnMission", ScRideWatch.HideV4Target());
             Add(t, "Entity::Detach", ScRideWatch.DetachTarget());
+            // round TI1 (ScTrapImmunity.cs): traps do not hurt members unless MemberTrapImmunity is false (its other two hooks,
+            // ItemActionAttack::Hit and AutoTurretFireController::shouldIgnoreTarget, are listed below for their first patches)
+            Add(t, "BlockDamage::OnEntityCollidedWithBlock", ScTrapImmunity.SpikesTarget());
+            Add(t, "SpinningBladeTrapBladeController::GetEntityFromCollider", ScTrapImmunity.BladeTarget());
+            Add(t, "BlockProjectileMoveScript::checkCollision", ScTrapImmunity.DartTarget());
+            Add(t, "BlockMine::OnEntityWalking", ScTrapImmunity.MineStepTarget());
+            Add(t, "GameManager::ExplosionServer", ScTrapImmunity.MineStartTarget());   // TI1 review M1: marked on the server
+            Add(t, "Explosion::AttackEntites", ScTrapImmunity.BlastTarget());
+            Add(t, "ElectricWireController::touched", ScTrapImmunity.FenceTarget());
 #endif
             Add(t, "SleeperEventData::Update", AccessTools.Method(typeof(SleeperEventData), "Update", new Type[0]));
             // Patches_QuestTitle.cs - per-POI favour quest title + marker
@@ -744,7 +753,7 @@ namespace SurvivorCommunity
             // round tl1: SCore NPCs that are no trader never take on a trader compound (talk refused while it is closed)
             Add(t, "EntityTrader::OnUpdateLive", Patches_TraderArea.UpdateTarget());
             Add(t, "EntityTrader::OnLockRequestServer", Patches_TraderArea.LockTarget());
-            Add(t, "AutoTurretFireController::shouldIgnoreTarget", Patches_Xnpc.AutoTurretTarget());
+            Add(t, "AutoTurretFireController::shouldIgnoreTarget", Patches_Xnpc.AutoTurretTarget());   // TI1 patches it too
             Add(t, "MiniTurretFireController::shouldIgnoreTarget", Patches_Xnpc.MiniTurretTarget());
             Add(t, "MotionSensorController::shouldIgnoreTarget", Patches_Xnpc.MotionSensorTarget());
             Add(t, "EntityAliveSDXV4::HandleNavObject", Patches_Xnpc.NavObjectTarget());
@@ -795,7 +804,7 @@ namespace SurvivorCommunity
             Add(t, "ItemActionLauncher::GetActionEffectsValues", ScShooting.Patch_LauncherDirection.Target());
 #if SC_V34
             // ScRangePractice.cs (round FA3b) - practice shots do no block damage and hit nothing but enemies
-            Add(t, "ItemActionAttack::Hit", ScRangePractice.HitTarget());
+            Add(t, "ItemActionAttack::Hit", ScRangePractice.HitTarget());   // round TI1 (ScTrapImmunity) patches it too
 #endif
             // ScRelax.cs - a relaxed body's controller writes the bare-hands hold type, and a reload starting raises it (its
             // attack prefixes share the EntityAlive::UseHoldingItem and the two ExecuteAction entries above)

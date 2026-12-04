@@ -1,5 +1,11 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round TI1): the entry below is draft wording, not yet approved by the user. -->
+- **Traps spare your members:** no trap hurts your members anymore, nor your outposts' stand-ins. Spikes, barbed and
+  razor wire, blade traps, electric fences (no shock either), dart traps and turrets leave them alone: a turret does not
+  aim at a member, and a member who steps on a land mine does not set it off, nor is she hurt when another mine goes off
+  next to her. Zombies, raiders, strangers, recruits, enclave people and hired companions are hurt as always, and the
+  traps wear down on them as always. `MemberTrapImmunity` (section 20, true by default) turns it off for vanilla traps.
 - **Weapons come down when it is calm:** with IZY Classic or Combat Sandbox installed, your members kept their weapons
   up all the time, even with no zombie anywhere near: both mods give guns a kick (Combat Sandbox gives bows, melee
   weapons and tools one too), and SC took each of them for a torch. Now only torches and flashlights count as lights, as
