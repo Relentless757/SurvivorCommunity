@@ -5581,9 +5581,10 @@ room's TVs only; no "0 more days" without a clock; "None (2 bought)"; the kit wa
     today; refused with the Water line when short ("Cleaning the latrines takes 3 water (3 latrines); the stockpile has
     1."). Part 2 (review fix 11): only dirty latrines are cleaned - while they are clean it is refused ("The latrines aren't
     dirty yet: 2 more days.") and with `LatrineDirtyDays` 0 always ("never get dirty here"), so no Water is ever spent on
-    nothing. **Dig a pit latrine**: `LatrinePitMaterials` (2) Materials, +1 latrine with no block, at most
-    `LatrinePitsMax` (1); its id carries the pits shown. A pit gets dirty with the rest. The rollover's summary says when
-    the latrines that are needed are dirty (`ScLatrine.Daily`).
+    nothing. Round LT1: Clean the latrines is now a member's job (the Water spent when she starts, the clock reset when
+    she is done; see Cleaning the latrines is a member's job). **Dig a pit latrine**: `LatrinePitMaterials` (2)
+    Materials, +1 latrine with no block, at most `LatrinePitsMax` (1); its id carries the pits shown. A pit gets dirty with
+    the rest. The rollover's summary says when the latrines that are needed are dirty (`ScLatrine.Daily`).
   - **Getting porta potties** (decision 51): `scPortaPottyBlockVariantHelper` (the toilet helper's pattern; vanilla's porta
     potties are `CreativeMode Dev`, POI only) places the 10 colors; workbench recipe 20 polymer scrap, 2 metal pipes, 1
     mechanical part. A claimed building's porta potties count.
@@ -7044,6 +7045,92 @@ cannot hold is not swapped.
   sent, relayed, taken, refused and over the rate, shown, no model, no Swing child, model inactive). `ScBagSway.Reset()`
   runs with the other per-world resets and empties the per-client allowances.
 
+## Cleaning the latrines is a member's job (round LT1)
+
+Round LT1 (2026-12-03; the user's spec): **Clean the latrines** on the Latrines row was one press that spent the Water and
+reset the clock. Now it picks a member, who cleans for `LatrineCleanMinutes` (5) real minutes at a porta potty, playing
+three clips of SC's own. `ScLatrine.cs` (the job: its rules, the spot, the tick, the clip rotation, the end), `ScOwnClips.cs`
+(SC's own clips on a body, through 0-XNPCCore's playback), `NetPackageScOwnClip.cs` (their package), `UaiLatrine.cs` (the
+UAI action and task), and changes to `ScTraining.cs` (the job is a session of a third kind), `ScFacilityTabRows.cs` (the
+row's Assign), `ScConfigFacilities.cs` (`LatrineCleanMinutes`, 1-60) and the busy gates. **Protocol 19** (`ScNet.Protocol`,
+was 18): `NetPackageScOwnClip`, and a member's `train=` may carry the latrine kind. No new Harmony target (274). No new
+save key.
+
+- **A session of a third kind** (`ScTraining.KindLatrine` = 3; `LatrineOf(m)`): the job rides on the training plumbing, so
+  `Busy(m)` covers it and every AS1 gate (runs, outposts, watch, work shifts, the talk hold, Call to work, following, Voice
+  Control's job order) and every AI free test (small talk, the campfire, bouts, the infirmary, the night's lease,
+  investigations) treat the cleaner as a trainee. The gates take her own words from `BusyKeyOf(m)` (`scLatBusy`, "They're
+  cleaning the latrines - stop them with Assign on the Latrines row first."; a trainee's `scTrainBusy` otherwise),
+  `BusySayKeyOf(m)` (`scLatBusySay` / `scTrainBusySay`, Voice Control's job order) and `BusyWhat(m)` (the log's and the
+  talk hold's reason). `train=`: `latrine:day:count:piece:x,y,z:start:length:done:water[:back]` (`piece` `potty` or `home`;
+  the ticks as the gym's; `water` what was spent; `back` a punching bag's give-back still due, as on `none:`). An older build
+  reads `latrine` as a kind it does not know and keeps the day and count only: the member is free and the Water stays spent.
+  The day and count (the training cap's) are kept as they were: cleaning never counts toward `TrainSessionsPerDay`.
+- **The Assign** (`ScFacilityTabRows.AddLatrine`; the action id stays `scUiFacLatCleanDo`, "Clean the latrines"): a pick of
+  a member (no second step), `PickHint` `scUiFacPickLatClean`, `PickState` 0 for the one cleaning. `WhyNotAssign` (asked on
+  the client too: it reads only the registry's copy and `Now()`'s mirrored figures, never `facpieces=`) is null while
+  someone cleans (so the pick can stop her), else `WhyNotClean` - not dirty yet, never dirty, no latrine, short of Water: the
+  button stays dim with the reason. `AssignCleaner` -> `ScLatrine.JobPick` (server; `scHostOnly` elsewhere): the one
+  cleaning -> `ScTraining.Stop` (nothing back: `scLatStopped`); a trainee -> `scTrainBusy`; one cleaner at a time
+  (`scLatOneCleaner`); then `WhyNotClean` again and `WhyNotMember(m, npc, false)` (the AS1 refusals without the daily cap),
+  then the spot. The Water (`LatrineCleanWater` x latrines) leaves the stockpile here, `Length` = `SessionTicks(
+  LatrineCleanMinutes)`, a talk hold is let go (`ScWork.EndFor`), and the community hears `scLatStarted`. The row's sub-line
+  and notes say `scUiFacLatNow` ("Cleaning now: Ana (3 min left)."), her status `scStLatClean` ("Cleaning the latrines (3
+  min left)", `StatusText`).
+- **The spot** (`PickSpot`, pure): the nearest porta potty that counts (the Latrine's pieces of the `potty` kind, the
+  server's `facpieces=`), else the land claim block (`home`: only pits; a pit has no block), else none (`scLatNoSpot`). She
+  stands beside it as a trainee beside a gym piece (`ScTraining.GymStand`'s standable cells, its walk, repick and give-up
+  clocks) and faces it. Her porta potty gone, or no cell beside it she can reach (`NoReach`), sends her to the next one not
+  yet tried (`TriedSpots`), then the claim; none left ends the job (`reach`).
+- **The tick** (`TickJob`, from `ScTraining.Tick` after the common ends - away from home, hurt, sick, down): no latrine left
+  ends it (`gone`); the time accrues (`Accrue`, no pay) only while the task's `AtPiece` mark is fresh and `Paused` is false (a
+  base attack, a fight on her, an enemy near); done at `Length`; not done within `GymDeadlineFactor` (2) x `Length` of world
+  time ends it (`time`). Saved each minute cleaned, so the clients' status follows. `FinishJob` (from `ScTraining.Finish`):
+  done resets the clock to today (`LatrineCleanDay`; `KeepClock`, morale recomputed) and tells `scLatJobDone`; any other end
+  gives nothing back and tells `scLatJobEnded` with the reason (`WhyLoc`: `scLatWhy_gone`, `scLatWhy_reach`, else the
+  training's `scTrainWhy_*`).
+- **The task** (`UAITaskLatrineCleanSC`, SCResident's `ScLatrineClean`, weight 3.771: just under the gym's 3.772;
+  `ScIsResident`, `ScLatrineCleaning`, `EnemyNotNear` 15, `NoActiveChat` where 0-XNPCCore is present): the gym task's walk
+  without its settle step; at the spot it stops her `moveHelper`, faces the potty or the claim and marks `AtPiece`, then
+  `CleanStep` (or `CleanPause` while `Paused`). `CleanStep` is the rotation: once no clip plays on her, the next of
+  `CleanClips` (`NextClip`, pure: any but the last one, so never the same twice in a row) plays for its own length. A clip of
+  0-XNPCCore's own on her (a gesture) finishes first; one of ours that ended early (a fight, a shove, an order) is told to
+  the clients and the next waits `ClipRetrySeconds` (2); no clip (no bundle, not an SDCS body, refused) leaves her standing
+  at the spot, the time still counting. `Stop` ends our clip.
+- **Her hands:** vanilla 3.4 has no mop, broom or bucket item or prop, so she cleans with empty hands: each clip asks
+  0-XNPCCore to stow what she holds for it (`PendingClipEmptyHand`), and 0-XNPCCore gives it back when the clip ends.
+- **The voice hooks** (VO13 adds the lines): `ScLatrine.VoiceStart(m, npc)` once in `JobPick`, `VoiceDuring(m, npc, clip)`
+  once per clip after the first, `VoiceEnd(m, npc, done)` once in `FinishJob`. Empty, public, `NoInlining`, server side.
+- **SC's own clips** (`ScOwnClips`): 0-XNPCCore's listed clips can't carry them (its clip list is read from its own folder,
+  the bundle has to sit in its own Resources, and its clip message names a listed clip). So SC loads them from
+  `Resources/SCDailyLife.unity3d` (`DataLoader.LoadAsset`, cached; a missing clip is warned once) and plays them through
+  0-XNPCCore's playback, bound by reflection once (`Bind`, logged either way; no compile-time reference):
+  `AvatarSdcsNpcController`'s private field `sdcsAnimPlayback` (created when null), `SdcsAnimPlayback.StartProbe(clip,
+  seconds, profile, clipId, show)` (null: it plays; else the reason), `Stop(string)`, `MarkShowStowed()`, `IsProbing`,
+  `ClipId`, `HoldsHand`, `PendingClipEmptyHand`, and the controller's `SdcsStopClipShow()` and `SdcsHeldSyncStowWithClip`.
+  The body's avatar picks the clip: the generic one on a generic rig (the survivors' SDCS bodies), `<name>_Humanoid` on a
+  humanoid one. Traps found in 0-XNPCCore's playback:
+  - **The Work profile** (`SdcsAnimProfile.Work`): no busy mark, so her UAI keeps running, but the clip ends on a fight, an
+    order or her `moveHelper` being active - so the task must not move her while a clip plays (it stops the helper first).
+  - **No clip id** (`clipId` null): 0-XNPCCore then sends no message of its own (its message names a listed clip), so SC
+    relays: `NetPackageScOwnClip` (entity id, the clip's name, its seconds, whether her hand was stowed) to the clients that
+    said hello with SC's protocol (`ScNet.ClientMatches`) and whose player is within `RelayMeters` (96 m). An empty name
+    stops the client's copy. A client out of range, or one joining later, sees her next clip.
+  - **The client's copy** (`FromServer`, remote bodies only): `StartProbe(show: true)` for at most `MaxSeconds` (60), then,
+    if her hand was stowed, `SdcsHeldSyncStowWithClip` and `MarkShowStowed` - the steps of 0-XNPCCore's own `SdcsShowClip`.
+    A stop still pending on the copy (`sdcsShowStopAt`, 0.3 s after `SdcsStopClipShow`) would cut the next clip, so it is
+    cleared first.
+  - **The cuts:** each clip plays once and the next starts from the pose she is in (0-XNPCCore's start blend softens the
+    cut). The bake measures each cut's largest bone angle: Mopping 01 / 02 21.6 degrees, Mopping 01 / Wipe 83.0, Mopping 02 /
+    Wipe 77.3 (the hands).
+  - **A dedicated server:** 0-XNPCCore enables the avatar body there, so the server plays the clip as the authority, as a
+    host does.
+- **Console:** `sc facility`'s Latrine line ends with the job's counts (who cleans; started, done, stopped,
+  ended early, new spots; clips played, failed, cut short; `ScOwnClips.Report()`: bound or not, played, refused, no body,
+  no clip, relayed, stops sent, shown, refused and stopped on this client; the ends by reason), and `sc facility train`
+  lists the cleaner (`JobLine`: the spot, the ticks, the minutes left, the Water, at the spot or not, the clip, paused). Every
+  start, new spot and end is an `[SC] latrine:` log line.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars
@@ -7243,3 +7330,38 @@ It runs as the console's does (check no Unity has the project open first), with 
   block's icon is this render; round PB2 re-rendered it from the taller model).
 
 Known limits are the console's: no `_MacroAO` dimming, so it may look a little bright in the dark.
+
+## The latrine cleaner's clips (`Resources/SCDailyLife.unity3d`, round LT1)
+
+**License: nothing of these clips is in this repo, and nothing ever may be.** They come from the Cocomotion Daily Life
+pack, a purchased asset, and this repo is public. Never commit the pack's FBX files, the clips, or any bundle built from
+them: `.gitignore` keeps `Resources/SCDailyLife.unity3d` out (and `*.fbx`), and a release or a deploy has to copy the bundle
+along as an untracked file, as with `Resources/SCLandClaim.unity3d`. A fresh clone has no bundle: the job then works
+without the clips (she stands at her spot), and the log warns once per clip. What IS here is what rebuilds it:
+`Tools/build_dailylife_bundle.py` (the driver) and `art/dailylife/BuildScDailyLife.cs` (the Unity editor script).
+
+The three clips are `AS_DailyLife_Grooming_Mopping_01` (9.2 s), `AS_DailyLife_Grooming_Mopping_02` (4.4 s) and
+`AS_DailyLife_Chores_WipeSurface_Standing_01` (12.8 s). To rebuild, with your own copy of the pack:
+
+    python -I Tools/build_dailylife_bundle.py --pack <the pack's Animations> --game <the 3.4 install> --project <Unity project>
+    python -I Tools/build_dailylife_bundle.py ... --no-copy     # build and check only
+
+Each path can come from an environment variable instead: `SC_DAILYLIFE_PACK`, `SC_GAME_34`, `SC_UNITY_PROJECT`, and
+`SC_UNITY_EXE` for the editor (by default Unity 2022.3.62f2 in Unity Hub's usual place under Program Files). Check that no
+Unity has the project open first. It copies the three FBX files and the editor script into the project, runs Unity in batch
+mode, checks the bundle with UnityPy and copies it into `Resources/`, printing its size and md5.
+
+- **Why the clips are baked:** the pack's clips are humanoid (Mecanim muscle curves), and a survivor's SDCS body runs on the
+  player's third-person rig, `baseRigPrefab` (from the game's `player_assets_entities` bundles), whose avatar is generic: a
+  humanoid clip does nothing on it. So the editor script builds a humanoid twin of `baseRigPrefab` (its own hierarchy, the
+  human-bone names copied from a vanilla zombie's avatar, the rig's rest pose as the skeleton), plays each clip on it and
+  samples it at 30 fps into a generic clip on the rig's `Origin/...` paths, as 0-XNPCCore's own converted clips are: position
+  and rotation on 180 paths (all but the head's spotlight and the IK rig branch), scale on the 84 support bones and limbs at
+  their rest values, loop off. The import bakes root motion into the pose, so the clip moves her body but never her entity
+  (root travel 0 in all three). The humanoid clips go in too, as `<name>_Humanoid`, for a body whose avatar is humanoid.
+- **The checks** (the driver, with UnityPy): the bundle's `AssetBundle` object is there, its container holds the six clips,
+  each generic clip keys 180 paths (84 with scale) and loop is off, each humanoid twin carries muscle curves, and the CAB
+  name is no other SC bundle's. The Unity log gives each clip's frames, root travel, hips drift and the seam of every cut
+  the rotation can make (the round LT1 section above quotes them).
+- **Asset bundle traps** as for the other bundles: the bundle needs the `assetbundle` module and an `AssetBundle` object, and
+  a CAB name another loaded bundle has makes the second one fail to load.
