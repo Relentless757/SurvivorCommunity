@@ -165,6 +165,36 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   and why. `scl traps` on a client shows what that client decided (the electric fences it sees). The `ti1-trap-spared`
   counter is in `sc xnpc`; with `DebugLogging` on the log has a `trap: ` line per member at most every 10 s.
 
+## Merged build (rev 12, 2026-12-04): LX1 + TI1 + FT2 + PL1
+
+Branch `int12` (from port-3.4 64212c6e: merges 00806001 LX1, ac9f5cb0 TI1, 6a78603c FT2 and fb3d906b PL1; 4b4dce4b
+drops the four rounds' draft markers - the user approved their wording as written, 2026-12-04 - and
+regenerates the .txt twins of README, CONSOLE_COMMANDS and CHANGELOG), DLL `575a77309dbe20cd74ed2ff4054c1b55` (two clean
+builds, the same md5; the marker commit leaves it unchanged), protocol **21** (FT2's real-time boosts and sessions; LX1,
+TI1 and PL1 add no packet), **292** Harmony targets (285 and TI1's seven; the LX1, FT2 and PL1 sections' "285" and the
+LX1, TI1 and PL1 sections' "protocol 20" are their own branches), **not deployed yet**. Every machine must run this
+build: the host or the dedicated server and every client (protocol 21). Checked offline: all 292 targets resolve
+against the 3.4 assemblies (the client's and the server's list, no duplicate); `pl1h` 131/131 and `ft2h` 107/107 as
+written; `ti1h` 224 and `lx1h` 104 (the merge's copies: their sections found by heading, LX1's protocol 21) pass but for
+checks pinned to their own branches or to the draft markers this build drops (and an LX1 CHANGELOG wording check that
+fails on LX1's own branch too); `vb1h` 212 and `rc1h` 258 (the merge's copies: protocol 21, the rev 12 sections on top)
+pass but for the 131-character rule on lines that were already longer and that FT2 and PL1 lengthened
+(CONSOLE_COMMANDS' one-line paragraphs, README's settings rows); FT2's copies of the LG1, LT1 and Config checks pass;
+the .txt twins are md2txt of the .md; `guide_import.py --check` finds the guide's 17 topics in Localization.csv (the
+master draft now has FT2's guide wording); the shared suites as on the rev 11 build but for stale expectations
+(protocol, target count, patch classes, top sections, md5s, branch names, the draft markers, and the older harnesses'
+checks of the tick clocks and hour keys FT2 retired, as in FT2's own run). The round sections below name their own
+branch DLLs; their steps are the steps for this build, all untested in game.
+
+The merge: `ScLatrine.cs`, where PL1 and FT2 met (the start log, the end log's refund, the console's job line), keeps
+PL1's additions in FT2's units (real milliseconds, `MinutesLeft(s)`); `RefundDue` takes `doneMs` (nothing accrued is
+still `Done == 0`). PL1's DEVELOPER lines name FT2's real clock.
+- [ ] A latrine cleaner on the real clock: stop her (`sc facility train stop <name>`) before she reaches a latrine: the
+      Water comes back; stop another after she has cleaned a while: nothing comes back. `sc facility train` shows her
+      spot and `<done>/<length> ms (N min left; ...)`, and both stand still while the game is paused.
+- [ ] Traps and spots together: with `MemberTrapImmunity` true a cleaner walking over spikes is not hurt, and she still
+      never stands on a spiked pit beside the porta potty (the same with it false).
+
 ## Round PL1 (2026-12-04): patients reach their bed, cleaners their latrine
 
 Why: two reports from the user. A patient on her way to an Infirmary bed upstairs stopped to chat when the player came near
