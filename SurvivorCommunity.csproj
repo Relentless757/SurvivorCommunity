@@ -624,5 +624,14 @@
   <ItemGroup>
     <Compile Include="ScFollowers.cs" />
   </ItemGroup>
+  <!-- round VB1 (2026-12-04): why a follower is hidden instead of seated in her leader's vehicle - a diagnostic of
+       0-XNPCCore's TryBoard, vanilla's seat attach and SCore's hide (sc vehicle); the Cloth module counts cloth on a hide -->
+  <ItemGroup Condition="'$(ScGame)'=='34'">
+    <Compile Include="ScRideWatch.cs" />
+    <Reference Include="UnityEngine.ClothModule">
+      <HintPath>$(GameDir)\7DaysToDie_Data\Managed\UnityEngine.ClothModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
 
 </Project>
