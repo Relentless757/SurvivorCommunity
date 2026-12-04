@@ -15,8 +15,9 @@ namespace SurvivorCommunity
     ///  - range (an assigned session, firearm or bow): start (at her spot for the session's first string), good / ok / bad (as
     ///    she reacts at the target after a string, by the emote's band), reload (a firearm reloaded during a string), arrows
     ///    (gathering them at the target), end;
-    ///  - latrine: start (as she takes the job on: ScLatrine.VoiceStart), during (now and then while she cleans), end - round
-    ///    INT10 wired round LT1's latrine job to them (ScLatrine's voice hooks and its job tick, VoiceTick).
+    ///  - latrine: start (the first tick she works at her latrine - round FX10: her arrival, as the gym's, not the Assign:
+    ///    ScLatrine.VoiceStart from VoiceTick), during (now and then while she cleans), end - round INT10 wired round LT1's
+    ///    latrine job to them (ScLatrine's voice hooks and its job tick, VoiceTick).
     /// The end line comes when the session ends done, stopped by a player, or with nothing left to learn (EndSays) - never when
     /// she is hurt, sick, down, away, or the facility, her gun or her ammo went.
     /// Pacing, per member: her "now and then" lines (during, the reactions) only ActivityVoiceGapSeconds after her last activity
@@ -29,8 +30,10 @@ namespace SurvivorCommunity
     /// her community within ScChatterRange, or no recording of the family in any of her voices - then nothing is said, see
     /// below; VoiceBarkDebug shows the silent caption as for any bark). Said through ScGreetings.SayActivity: heard by
     /// everyone in earshot (relayed to the clients in multiplayer, positional there too), counted as the last line spoken.
-    /// The task side only marks a moment (Mark: no scope, no speech); the training tick (server, 1 Hz, her community in scope)
-    /// says it. Game time (Time.time), as the sessions'. Main thread.
+    /// The gym's and the range's task side only marks a moment (Mark: no scope, no speech); the training tick (server, 1 Hz,
+    /// her community in scope) says it. Round FX10 (review nit): the latrine task's clip rotation (ScLatrine.CleanStep, server)
+    /// ticks her lines itself (ScLatrine.VoiceDuring -> Tick), beside the job's own 1 Hz tick (ScLatrine.VoiceTick). Game time
+    /// (Time.time), as the sessions'. Main thread.
     /// Round VO13 review: a reload line (a firearm's, several a session) no longer crowds out the string's score line - it needs
     /// the gap since her last activity line of any kind and rolls at half the chance (ChanceFor), and it does not restart the
     /// clock her score, arrows and during lines wait on (LastPaced). A mark counts only for a session she has started, not

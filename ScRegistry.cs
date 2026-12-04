@@ -51,6 +51,8 @@ namespace SurvivorCommunity
     ///                ScAmmoChoice; written when set, a key an older build ignores)
     ///                wq1: wq=gunBowT1IronCrossbow:6,meleeWpnBatonT0PipeBaton:2 (the quality her weapons really have, by item name:
     ///                Member.WeaponQuality; written when set, never to a client, a key an older build ignores)
+    ///                FX10: qseed=N (her weapons' quality seed, Member.QualitySeed; written when set, never to a client, a key
+    ///                an older build ignores)
     ///   [prospect]   id=1300 class=.. name=.. favour=poi|supplies poi=x,y,z poiname=.. poisize=w,d items=food:15 done=1
     ///                loadout=ranged,melee; E3 encp=12 (an enclave person's favour: id is then their body's, parked at load)
     ///   [contact]    id=3 class=.. label=.. poi=x,y,z poiname=.. spawn=x,y,z day=12 expire=19 loadout=ranged,melee
@@ -1992,6 +1994,12 @@ namespace SurvivorCommunity
                     break;
                 }
                 case "wq": ScLoadout.ReadQualities(m, val); break;                     // round wq1: the quality her weapons really have
+                case "qseed":                                                          // round FX10: her weapons' quality seed
+                {
+                    int qs;
+                    if (int.TryParse(val.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out qs)) m.QualitySeed = qs;
+                    break;
+                }
                 case "own": ScInfluenceGear.Read(m, val); break;                       // round IN3: her gear entitlement (ScInfluenceGear)
 #endif
                 case "ammo": m.Ammo = ScAmmo.Decode(val, out m.Mags); break;
@@ -3061,6 +3069,8 @@ namespace SurvivorCommunity
                     sb.AppendLine("ammopick=" + Clean(m.AmmoGun) + "|" + Clean(m.AmmoPick));
                 string wq = ScLoadout.EncodeQualities(m);                                   // round wq1: her weapons' real qualities
                 if (wq != null) sb.AppendLine("wq=" + Clean(wq));
+                if (m.QualitySeed != null)                                          // round FX10: her weapons' quality seed
+                    sb.AppendLine("qseed=" + m.QualitySeed.Value.ToString(CultureInfo.InvariantCulture));
                 string own = ScInfluenceGear.Encode(m);                                     // round IN3: her gear entitlement (what she joined with)
                 if (own != null) sb.AppendLine("own=" + Clean(own));
             }

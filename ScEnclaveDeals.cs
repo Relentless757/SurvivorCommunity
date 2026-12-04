@@ -1071,6 +1071,7 @@ namespace SurvivorCommunity
             ScCommunity.ResetStill(m);
             m.AwaySeconds = 0;
             m.StuckShift = 0;
+            m.QualitySeed = ScLoadout.EnclaveWho(p);     // round FX10 (review N2): her body's seed, before she leaves the records
             ScEnclavePeople.LeaveEnclave(p, npc);
             string error;
             if (!ScCommunity.Admit(m, npc, player, out error))

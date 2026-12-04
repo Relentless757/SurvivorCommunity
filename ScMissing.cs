@@ -118,7 +118,8 @@ namespace SurvivorCommunity
 
                 // the same class, face, hair, worn gear and name (ScSpawn); the registry is re-keyed below
                 Vector3 at = ScRadio.SpotNear(w, m.Post, 4);
-                EntityAlive npc = ScSpawn.Body(w, m, at, Vector3.zero, true);
+                // round FX10 (review N1, N3): her own body (own: m), hers from its PostInit - re-keyed below
+                EntityAlive npc = ScSpawn.Body(w, m, at, Vector3.zero, true, null, m);
                 if (npc == null) { error = "scInternal"; return false; }
 
                 // the one re-key every respawn under a new id uses (migration M4.4): the registry entry, the birth time,

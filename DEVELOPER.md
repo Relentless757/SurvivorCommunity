@@ -1912,6 +1912,9 @@ vanilla's.
   panel or a handed swap changing a member's pair (`Remember`: only the half the change brings, `NewHalves` - the other
   half keeps whatever she has for it) - records her class's tier quality (`RecordMissing`). Items a player hands an NPC
   are never touched, and 0-XNPCCore's `SdcsDropQuality` (what a dead NPC drops) is left as it is.
+  Round FX10 (review N1-N3): the record is known at PostInit now (`ScSpawn`'s `qualityWho` and `own`,
+  `ScLoadout.PendingWho` and `PendingMember`, `MemberOf`), and a member keeps her join's seed over every re-key
+  (`Member.QualitySeed`, `qseed=`) - see the FX10 section; `TierAsPerson` stays as the second pass.
 - **Round GE1: daytime spawns by gamestage.** The Town Day and Wild Day entries of `spawning.xml` used `...GroupGS01` (T1
   classes) at any gamestage. Each now uses a group of its own with the same classes and odds (`scSurvivorGroupGS01Town`,
   `scSurvivorGroupGS01Wild`, `scRaiderGroupGS01Town`, `scRaiderGroupGS01Wild`; generated), so a pick can tell where it
@@ -7191,9 +7194,12 @@ cells (below). `BlockScPunchingBag.CanPlaceBlockAt` is new; no network or Harmon
   of the spot, so a walk across a big base does not use it up, and is cleared on arrival, a give-up, `Stop` and
   `ClearMemory`. `GiveUpStand`'s log line says which clock ran out. (3) A front a block lower (a deck's edge) loses to a flank
   on the bag's floor (the steps above). (4) `StandTakenByOther`: a gym session's known spot (by column, a block up or down)
-  is out of every other trainee's pick - two bags facing across one cell both have it as their front. When every free spot
+  is out of every other trainee's pick - two bags facing across one cell both have it as their front (round FX10: a latrine
+  job's spot too, `HoldsStand`, so a cleaner and a trainee never share one; a range session holds none). When every free spot
   is taken that way, she waits: the `NoReach` test leaves those spots out too, so it still ends the session only when a
-  free spot exists and she gave every one up. Known limit: a spot stays reserved while its trainee's session lasts, even
+  free spot exists and she gave every one up (round FX10: with no standable cell beside the piece at all - walled in - her
+  no-stand clock ends the session after `StandRepickSeconds`; see the FX10 section). Known limit: a spot stays reserved
+  while its trainee's session lasts, even
   when she is off elsewhere (a fight, unloaded); releasing it whenever her task pauses would let another trainee take it
   during a short pause and both end in one cell. The session deadline (`GymDeadlineFactor`) bounds it. Pieces with no
   `TrainAim` (the vanilla ones) pick and face exactly as before. `Footprint` still returns the parent's layer only (the
@@ -7337,8 +7343,9 @@ save key.
   someone cleans (so the pick can stop her), else `WhyNotClean` - not dirty yet, never dirty, no latrine, short of Water:
   the button stays dim with the reason. `AssignCleaner` -> `ScLatrine.JobPick` (server; `scHostOnly` elsewhere): the one
   cleaning -> `ScTraining.Stop` (nothing back: `scLatStopped`); a trainee -> `scTrainBusy`; one cleaner at a time
-  (`scLatOneCleaner`); then `WhyNotClean` again and `WhyNotCleaner` (`WhyNotMember(m, npc, false)`: the AS1 refusals without
-  the daily cap, its hurt or sick line swapped for the cleaner's own `scLatHurt`), then the spot. The session is made in
+  (`scLatOneCleaner`); then `WhyNotClean` again and `WhyNotCleaner` (`WhyNotMember(m, npc, false, out key)`: the AS1
+  refusals without the daily cap, its hurt or sick line swapped for the cleaner's own `scLatHurt` - round FX10: by the
+  refusal's key, `ScTraining.HurtKey`, no longer by comparing localized lines), then the spot. The session is made in
   full first (`Length` = `SessionTicks(LatrineCleanMinutes)`, the reply's text) and set on her; only then does the Water
   (`LatrineCleanWater` x latrines) leave the stockpile, a talk hold is let go (`ScWork.EndFor`) and the registry is saved. A
   throw anywhere in that puts her old session back and the Water too (`scInternal`). The reply, `scLatStarted`
@@ -7360,7 +7367,8 @@ save key.
   beside the same latrine picked. Every side left out, `GymStand` sets `NoReach` and the tick tries the next (no new end:
   none left is `reach`). The walk toward a latrine with no cell to stand is watched as the gym's piece walk (a short route
   there is only dropped). Its log lines say "latrine: " (`ScRoute.OnLatrine`); the once-only notes and her wait go with
-  the job (`ScTraining.Finish`'s `ScRoute.Forget(m.Id)`), the task's stop and the despawn (`ScLooks.Forget`).
+  the job (`ScTraining.Finish`'s `ScRoute.Forget(m.Id)`), the task's stop and the despawn (`ScLooks.Forget`, round FX10:
+  `ScRoute.ForgetBody`).
 - **The tick** (`TickJob`, from `ScTraining.Tick` after the common ends - away from home, hurt, sick, down): no latrine left
   ends it (`gone`); the time accrues (`Accrue`, no pay) only while the task's `AtPiece` mark is fresh and `Paused` is false (a
   base attack, a fight on her, an enemy near); done at `Length`; not done within `GymDeadlineFactor` (2) x `Length` of world
@@ -7389,16 +7397,19 @@ save key.
 - **Her hands:** vanilla 3.4 has no mop, broom or bucket item or prop, so she cleans with empty hands: each clip asks
   0-XNPCCore to stow what she holds for it (`PendingClipEmptyHand`), and 0-XNPCCore gives it back when the clip ends.
 - **The voice hooks** (filled with round VO13's latrine lines at the merge, round INT10): `ScLatrine.VoiceStart(m, npc,
-  resumed)` once in `JobPick` (after the job really started; `resumed` false), `VoiceDuring(m, npc, clip, resumed)` once
-  per clip after the first (after the clip's state is set), `VoiceEnd(m, npc, why)` once in `FinishJob`. Public, static,
-  `NoInlining`, server side; each call sits in a try of its own (`ScLog.Once`), so a throw in a line never stops the
-  job. `VoiceStart` and `VoiceDuring` -> `ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Latrine, working: true,
-  resumed)`, so her start line comes as she takes the job on (wherever she is), `VoiceEnd` -> `SessionEnded(m.Id,
-  ScActivityVoice.Latrine, why)`. **The pacing** (INT10): a tick only at the clips (one every 4 to 13 s, none without
+  resumed)` at her arrival (round FX10, below), `VoiceDuring(m, npc, clip, resumed)` once per clip after the first
+  (after the clip's state is set), `VoiceEnd(m, npc, why)` once in `FinishJob`. Public, static, `NoInlining`, server
+  side; each call sits in a try of its own (`ScLog.Once`), so a throw in a line never stops the job. `VoiceStart` and
+  `VoiceDuring` -> `ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Latrine, working: true, resumed)`, `VoiceEnd` ->
+  `SessionEnded(m.Id, ScActivityVoice.Latrine, why)`. **Her start line at her arrival** (round FX10, review): INT10 said
+  it from `JobPick`, at the Assign, wherever she stood; now it comes as the gym's does - the first tick she works at her
+  spot (`TickJob` -> `VoiceTick(m, npc, working, resumed: s.Done > 0)`, which calls `VoiceStart` when `working` and not
+  `resumed`). `Done` is saved, so a job worked before a reload says no start line again; `startedOf` keeps one from
+  coming twice the same day. A job that ends before she arrives says neither line (`SessionEnded` plays an end line only
+  for a session that started). **The pacing** (INT10): a tick only at the clips (one every 4 to 13 s, none without
   the bundle or while a danger pauses her) would leave a start line she could not say at once untried until it is
   dropped (a line waits 20 s, `PendingFor`) and give no during line without clips, so `TickJob` also ticks each second
-  while her body is loaded (`VoiceTick`: working at her spot and not paused; `resumed` always true, so the tick never
-  says a start line - a state made again after a reload or a long unload stays quiet). ScActivityVoice paces by game
+  while her body is loaded (`VoiceTick`: working at her spot and not paused). ScActivityVoice paces by game
   time, so the extra ticks add no lines: about one now-and-then line per `ActivityVoiceGapSeconds` at
   `ActivityVoiceChance`. **Every end reaches `SessionEnded`:** all of them go through `ScTraining.Finish` -> `FinishJob`
   (done, time, gone and reach from `TickJob`; hurt, sick, down and away from the tick's common ends; stopped from
@@ -7408,8 +7419,9 @@ save key.
   body"). `why` is `FinishJob`'s: `done` when she finished, `stopped` or `stopped by <player>` when a player stopped her
   (the pick, the console), else the end's word first (`gone`, `reach`, `time`, `hurt`, `sick`, `down`, `away from home`,
   `left: ...`), which VO13 plays no end line for. `resumed`: the job came from the save (`Session.Resumed`, set by
-  `Parse`, memory only), so the first clip after a reload mid-job is a `VoiceDuring(resumed: true)` and no start line
-  plays again.
+  `Parse`, memory only) and was worked before it (round FX10: `Done` above 0), so the first clip after a reload mid-job
+  is a `VoiceDuring(resumed: true)` and no start line plays again; a job saved before she arrived says its start line
+  at her arrival, as a new one.
 - **SC's own clips** (`ScOwnClips`): 0-XNPCCore's listed clips can't carry them (its clip list is read from its own folder,
   the bundle has to sit in its own Resources, and its clip message names a listed clip). So SC loads them from
   `Resources/SCDailyLife.unity3d` (`DataLoader.LoadAsset`, cached; a missing clip is warned once) and plays them through
@@ -7430,7 +7442,11 @@ save key.
     relays: `NetPackageScOwnClip` (entity id; the clip's name as one byte of length, at most 255, and that many ASCII bytes,
     so a read never takes more; its seconds; whether her hand was stowed) to the clients that said hello with SC's protocol
     (`ScNet.ClientMatches`) and whose player is within `RelayMeters` (96 m). An empty name stops the client's copy. A client
-    out of range, or one joining later, sees her next clip.
+    out of range, or one joining later, sees her next clip. Round FX10 (review): `ScOwnClips.Stop` sends that stop only
+    when no clip of 0-XNPCCore's own (one with a clip id: a gesture) plays on her - the client's stop ends whatever plays
+    on the copy, so it would cut that gesture on the clients while it plays on in the server's view. With nothing on her
+    the stop still goes out (ours may have ended early there while the copies play on). `sc` clip counts: "N left to
+    0-XNPCCore's own clip".
   - **The client's copy** (`FromServer`, remote bodies only; a name that is not one of `ScLatrine.CleanClips` is dropped and
     counted, `Known`): `StartProbe(show: true)` for at most `MaxSeconds` (60), then, if her hand was stowed,
     `SdcsHeldSyncStowWithClip` and `MarkShowStowed` - the steps of 0-XNPCCore's own `SdcsShowClip`. A stop still pending on
@@ -7463,20 +7479,29 @@ network change of its own (protocol 18 on its branch; 19 in the rev 10 build, ro
   So `CompleteState` alone says little. The test is the route's real end, its last `vectorPath` point plus
   `Origin.position`, against the spot (`RouteShort`): more than `ShortHeightMeters` 1 up or down, or farther off flat than
   `ShortFlatMeters` 0.95 for a Partial route (a neighbor cell's middle counts: the tasks' 0.9 m arrival is never reached
-  from there) or `CompleteFlatMeters` 1.5 for a Complete one (review fix 2: `OnPathFinished` then replaces a complete
-  route's last point with the target itself at the last node's height, so a route ending one cell off still gets her there;
-  a block up or down, or more than a neighbor cell off, does not).
+  from there) or `CompleteFlatMeters` 1.2 (1.5 until round FX10) for a Complete one (review fix 2: `OnPathFinished` then
+  replaces a complete route's last point with the target itself at the last node's height, so a route ending one cell off
+  still gets her there; a block up or down, or more than a neighbor cell off, does not). Round FX10 (review): a diagonal
+  neighbor (1.41 m) no longer passes - a complete route ends there only when both cells between are blocked, and the
+  last step to the target would cut that corner; such a route is short (she waits and is placed).
 - **The path grid** (review fix 1): the game builds its path graphs only around players - one grid 76 cells across
   (`AstarManager.cGridXZSize`) centered on each player, plus short-lived ones (`AddLocation`, `AddLocationLine`: 4 s) such
   as SC's base attacks and sieges ask for - and a route to a spot off every graph ends at a graph's edge
   (`GetNearestForce` clamps to it), however reachable the spot is. So `OnResult` judges a route only when her start
   (`originalStartPoint` + `Origin.position`) and the spot both lie at least `GridMarginCells` (2) inside one graph
-  (`OnOneGraph`: each `GridGraph`'s own footprint through its `transform`, no node lookup - `LayerGridGraph.GetNearest`
+  (round FX10: the graph the route was planned on, `PlanGraph` - its `ABPath.startNode`'s `GraphIndex` - tested by
+  `OnGraph`; until FX10 `OnOneGraph` took any graph holding both, which passed a route planned on another player's
+  overlapping graph; the graph's own footprint through its `transform`, no node lookup - `LayerGridGraph.GetNearest`
   reads a null node in an empty column). Else the route is left alone and walked as before (counted: "off the path grid").
   Widening the grid around her was not chosen: a location lasts 4 s and is scanned asynchronously, so her first request
   still runs on the old grid, and it would add a graph per far-off trainee. In practice the rule holds while a player is
-  within about 36 m (along x and along z) of both her and the spot; a trainee farther off walks as before, and her next
-  request once a player is near is judged (the gym and range tasks ask again every 2 s while she has no route).
+  within about 26 m (along x and along z) of both her and the spot (round FX10 re-check: the grid is 38 m each way from
+  its center, `GridMarginCells` 2 off that, and the center follows a player only once she is more than `cMoveDist` 10 m
+  from it - `AstarManager.UpdateGraphPos` - so 38 - 2 - 10; PF1 said 36 m, the grid's half less the margin, true only
+  right after a recenter, and the player docs' "about 35 m" awaits the user's new wording). In multiplayer, players
+  within `cPlayerMergeDist` 19 m of each other share one grid centered between them, so it is less for each. A trainee
+  farther off walks as before, and her next request once a player is near is judged (the gym and range tasks ask again
+  every 2 s while she has no route).
 - **Watch** (`ScRoute.Watch`, from the task right after its own `FindPath`, and each update after `ScStraightWalk.Tick`,
   which hands a blocked or stalled straight walk to the route itself): her queued request (in `finishedPaths`: a
   `PathInfoSingleTarget` with no ending condition, not done, its target within 1 m of the spot) gets an `OnPathResult`
@@ -7491,10 +7516,11 @@ network change of its own (protocol 18 on its branch; 19 in the rev 10 build, ro
   her route dropped and the diagnosis asked for (below). While she waits she stands still (`moveHelper.Stop`) looking at the
   spot and the task returns at once (the gym's give-up clocks and the range's walk or visit clock are held). Once a second
   (`CheckSeconds`): the task's own stand check, a cached delegate so an update allocates nothing - `ScTraining.StandProblem`
-  at the gym (in the zone, not left out, not another trainee's, not the piece's own cell, two cells of room over a floor:
-  `GymStand`'s tests) or `ScRangePractice.SpotProblem` at the range (in the zone, two cells of room, no other live bout's
-  spot or visit spot in that column). A reason gives the spot up; "" (a cell not readable now) means no placement at that
-  check. Then `ScStuck.UnseenByAll(her, spot)` (both outside every player's 180-degree view cone, as the stuck rules use it)
+  at the gym (in the zone, not left out, not another trainee's or cleaner's, not the piece's own cell, two cells of room
+  over a floor: `GymStand`'s tests) or `ScRangePractice.SpotProblem` at the range (in the zone, two cells of room, no
+  other live bout's spot or visit spot in that column). A reason gives the spot up; "" (a cell not readable now) means
+  no placement at that check. Then `ScStuck.UnseenByAll(her, spot)` (both outside every player's 180-degree view cone,
+  as the stuck rules use it)
   and no other living body within `OccupiedMeters` (0.7) of the spot. A wait whose last `Step` is more than
   `StaleWaitSeconds` (3) old (review fix 5: the task stopped running without its `Stop` - an unload, another action) is
   dropped and she walks on; the AI runs a task's update far more often than that, even far from players (`aiActiveScale`
@@ -7519,6 +7545,9 @@ network change of its own (protocol 18 on its branch; 19 in the rev 10 build, ro
   `RouteLeftOut` (`ScTraining.LeaveOut`): `FreeTarget` skips it for her strings for the rest of the session (a string's spot
   is fixed by its target and her Shooting, so the target goes, not the spot). A visit given up adds it to `VisitLeftOut`:
   `StartVisit` then ends her strings there as "string done" without the walk (counted with the visits that had no spot).
+  Round FX10 (review note): so in a bow session that target's arrows are never gathered again that session, even once
+  nobody looks - each such string's arrows count as lost (`BookBowString`: owed and replaced before her next string, spent
+  from the session's credit), and the ones left lying despawn after `ArrowKeepSeconds` or at the session's end.
   When every target is left out, both range ticks end the session `reach: no target whose spot she can walk to (her route
   stops short)` (`WhyKey` "reach": "couldn't get to the equipment", AS1's localization). Both lists live on the `Session`,
   are not saved (a reload tries every target again) and go with `ClearMemory` at the session's end. Not for automatic bouts.
@@ -7538,10 +7567,16 @@ network change of its own (protocol 18 on its branch; 19 in the rev 10 build, ro
 - **Once per session** (review fix 6): a give-up line and the diagnosis come at most once per body, spot and session
   (`FirstTime`: per body a `Told` set of `ToldKey`s - the spot's cell and the kind - kept for one `SessionToken`: her live
   training session's day and count, each session start counting one up, else the day, for an automatic bout). A spot given
-  up again in the same session or day (a later automatic bout may pick it) logs nothing more.
+  up again in the same session or day (a later automatic bout may pick it) logs nothing more. Round FX10 (review): the
+  day's notes are kept apart (`toldDay`) from a session's (`told`), so a session of hers starting or ending the same day
+  no longer wipes them (an automatic bout's line came again after any session of hers ended); a new day's token replaces
+  them, and `ForgetBody` (the body forgotten) and a new world clear them. The diagnosis is checked with `AlreadyTold`
+  (nothing noted) and noted (`Note`, for the session as it was when asked) only when its `route:` line is written - a
+  second spot given up within the 20 s limit gets its line the next time instead of never.
 - **Cleanup** (review fix 5): `ScRoute.Forget(int)` drops a body's wait, short route, hook, diagnosis time and once-only
-  notes. `ScTraining.Finish` calls it at every session end (done, stopped, death and leaving through `OnGone`, a dropped
-  record), and `ScLooks.Forget` when a body is despawned or purged (its entity id is free for reuse). The tasks' `Stop`
+  notes of the session. `ScTraining.Finish` calls it at every session end (done, stopped, death and leaving through
+  `OnGone`, a dropped record), and `ScLooks.Forget` calls `ForgetBody` (round FX10: `Forget` and the day's notes) when a
+  body is despawned or purged (its entity id is free for reuse). The tasks' `Stop`
   still calls `Forget(self)` (the wait, the short route and the hook; the notes stay for the session).
 - **The diagnosis** (`Diagnose`, at most once per body every 20 s and once per spot a session): two more requests, both
   asynchronous (their callbacks run on the main thread), and one `route:` line once both are back.
@@ -7572,7 +7607,8 @@ network change of its own (protocol 18 on its branch; 19 in the rev 10 build, ro
   cross a door from the other side).
 - **`sc route [<id|name> [x y z]]`** (host only, `ConsoleCmdSc.RouteCmd`): with no member, the counters (`ScRoute.Report`;
   review: also the routes off the path grid, the walks toward a piece dropped and the stale waits).
-  With a member, from her to her training spot (the gym spot, or her string's range spot or target spot) or to the given
+  With a member, from her to her training spot (the gym spot, or her string's range spot or target spot; round FX10: or a
+  cleaner's spot at her latrine, `LatrineOf`, when it is known) or to the given
   block (`x+0.5, y, z+0.5`): her planner forward, her planner back from the spot, and the game's rules forward, each with
   its state, length and end, the waypoints (`Waypoints`: the cells where a route turns or changes height, `^1.0` / `v2.0`
   before a step's landing cell, at most 40), her base's gaps, and whether she and the spot lie on one path graph (review
@@ -7595,6 +7631,59 @@ network change of its own (protocol 18 on its branch; 19 in the rev 10 build, ro
   flag, `LeaveOut` on a give-up, `Forget` in `Stop`, the cached delegates; the end reasons' waits); the left-outs
   (`FreeTarget`, `StartVisit`, `ClearMemory`, both ticks' "reach" end); the config keys and `blocks.xml`, the console
   command and the world reset.
+
+## Review fixes on the merged rev 10 build (round FX10)
+
+Three reviews of the merged rev 10 build (INT10) and the lead's own finding; each claim was checked against the code
+first. What changed, by group:
+
+- **A, the latrine start line:** at her arrival, as the gym's - see the voice hooks in the LT1 section above
+  (`TickJob` -> `VoiceTick(m, npc, working, resumed: s.Done > 0)` -> `VoiceStart`; nothing at `JobPick`).
+- **B, INT10's wiring:** `sc route <name>` reads `ScTraining.GymOf(m.Id) ?? ScTraining.LatrineOf(m.Id)`, so a cleaner's
+  known spot is explained as a trainee's is. `StandTakenByOther` counts every session kind that holds a `GymStand` spot
+  (`HoldsStand`: gym and latrine; a range session never sets `Session.Stand` - its bouts' spots are checked by
+  `ScRangePractice.SpotProblem` against other bouts only), so a cleaner and a trainee never pick or get placed on one
+  cell; `StandProblem`'s reason reads "another resident's spot". Known limit, as before: a range bout's spot and a
+  gym or latrine spot are not checked against each other (the range's spots sit at its targets and stands).
+  Nits: the long `Finish` line, ScActivityVoice's summary (the latrine task ticks her lines itself through
+  `VoiceDuring`), the csproj comment, the dropped-walk log line's "latrine". Rev 10 added 18 new config names
+  (`TauntMinDistance` and `TauntMaxDistance` existed; VO13 changed their defaults); `int10h` checks all 20.
+- **C, PF1's re-check** (details in the PF1 section): `OnResult` tests only the graph the route was planned on
+  (`PlanGraph`: `ABPath.startNode.GraphIndex`; `OnGraph(index, a, b)` replaces `OnOneGraph`; `sc route` reports that
+  graph's index, from the forward route's `Facts.Graph`). `CompleteFlatMeters` 1.2 (a diagonal end is short; chosen over
+  a walkable-neighbor test: no node lookups in the callback, and the placement handles that case anyway). The gym task's
+  no-stand clock (`UaiTraining`, a `NoStand` per body as `UaiLatrine`'s): `GymStand` false and
+  `ScTraining.NoRoomAtPiece` true (no standable cell in the zone beside the piece at all, other residents' spots and her
+  left-out ones ignored) for `StandRepickSeconds` (20) sets `NoReach` once and logs `training: <name> found nowhere to
+  stand at her piece at <x, y, z> for 20 s - the session ends`; the tick then ends the session `reach`. Cells kept from her
+  only by other residents' spots are waited for (PB3's rule; the deadline bounds it), and her left-out ones are
+  `GymStand`'s own `NoReach`. The clock is keyed by session and piece, cleared when a spot is found and when the task
+  stops with no session. The diagnosis is noted only when its line is written (`AlreadyTold`, `Note`); the day's
+  once-only notes (`toldDay`) outlive her sessions (`Forget(int)` keeps them, `ForgetBody` from `ScLooks.Forget` and
+  `ResetForNewWorld` clear them). The path-grid radius re-checked: about 26 m (the player docs' "about 35 m" awaits
+  approval of new wording). A visit given up and a bow session's arrows: see "Left out at the range".
+- **D, LT1's re-check:** `ScOwnClips.Stop` neither stops nor relays while 0-XNPCCore's own clip (a clip id) plays on her
+  (`stopsKept`); `WhyNotCleaner` swaps the hurt line by `WhyNotMember`'s key (`HurtKey`; the 3-argument overload calls
+  the new 4-argument one with `out key`, and each refusal's line comes from `Refusal(key, args)`).
+- **E, GE1's re-check:** N1, the preferred fix: who a body is made for is known at its PostInit. `ScSpawn.Create` and
+  `Body` take `qualityWho` (a person's `EnclaveWho` / `BandWho`, a stand-in's `MemberWho`; a first body's from the id
+  the next `Capture` gives, `NextEncPersonId` / `NextBandPersonId` + 1) and `own` (the member whose own body it is:
+  `ScEncJoin.Arrive`, `ScMissing.Restore`, a runner's fresh body; `ScRunners`' snapshot sets `PendingMember` itself);
+  `BeforePostInit` takes them (`TakeRecord`: `PendingWho`, `PendingMember`, one entity only; the setters clear both in
+  their `finally`), so `QualityWho` and `Canonical` give the copies PostInit fills the list of every later visit and
+  `TierAsPerson` finds nothing to change. Chosen over the fallback (forcing the canonical list in `TierAsPerson` for
+  fresh bodies) because the copies are right from the start - no second pass, no hand model rebuilt - and N3 needed the
+  member known at PostInit anyway. N2: `Member.QualitySeed`, saved as `[member] qseed=N` (written when set, never
+  `forClients`: protocol 19), set at the join to what her body showed (`ScCommunity.Admit`: `QualityWho` before she is a
+  member; `ScEnclaveDeals.Recruit` and `ScEncJoin.JoinFollowing`: `EnclaveWho` before `LeaveEnclave` drops the person;
+  `OnTheWay`: the person's seed it is given), or her id (`KeepSeed`) for a member from before FX10 the first time a body
+  is made for her under a new id; `QualityWho` and `MemberWho` return it before her id. N3: `MemberOf` (the registry by
+  entity id, else `PendingMember` for that one body while she is still a member under her old key) makes `StableQuality`
+  treat her own body under a new id as hers at PostInit, never as a stranger's - closed by N1's fix. Found on the way:
+  `QualityWho` asked for a prospect before the person, and a prospect's id is her body's entity id (`DialogOps`,
+  `ScEnclaveDeals`), so an enclave person on a favor was seeded by the entity id; the person's seeds come first now.
+  N4: `DayFloor` reads `DayGameStage()` once and puts it in `where` ("Town Day at gamestage N"), which the Verbose line
+  prints.
 
 ## How it hangs together (for modders)
 

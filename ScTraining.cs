@@ -1105,7 +1105,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round PB3 review: another resident's gym spot (a session whose spot is known), by column and a block up or down - two
-        /// trainees never share a cell (two bags facing across one cell both have it as their front).
+        /// trainees never share a cell (two bags facing across one cell both have it as their front). Round FX10 (review): a
+        /// cleaner's spot too (HoldsStand), so a cleaner and a trainee never share one either (ScRoute.Step can place each).
         /// </summary>
         public static bool StandTakenByOther(Vector3i v, Session self)
         {
@@ -1113,11 +1114,31 @@ namespace SurvivorCommunity
             foreach (Member m in ScRegistry.Members.Values)
             {
                 Session o = m.Train;
-                if (o == null || o == self || o.Kind != KindGym || !o.StandKnown) continue;
+                if (o == null || o == self || !HoldsStand(o.Kind) || !o.StandKnown) continue;
                 if (Mathf.FloorToInt(o.Stand.x) == v.x && Mathf.FloorToInt(o.Stand.z) == v.z && Math.Abs(Mathf.FloorToInt(o.Stand.y) - v.y) <= 1) return true;
             }
             return false;
         }
+
+        /// <summary>
+        /// Round FX10 (review), the gym task with no spot from GymStand: no standable cell beside her piece at all (walled in,
+        /// outside the home zone, or not readable now), so her no-stand clock runs (UaiTraining, as the latrine task's). False
+        /// while a cell exists that only other residents' spots or the ones she left out keep from her: those she waits for
+        /// (round PB3 review), and GymStand's own NoReach covers every one left out.
+        /// </summary>
+        public static bool NoRoomAtPiece(EntityAlive self, Session s)
+        {
+            if (self == null || s == null || self.world == null) return false;
+            World w = self.world;
+            Vector3i feet;
+            return !PickStand(Footprint(w, s.At), v => ScRange.WorldCell(w, v), v => ScZone.Contains(v), self.position, out feet);
+        }
+
+        /// <summary>
+        /// Round FX10 (review), pure: a session of this kind holds a spot of GymStand's (Session.Stand) - the gym's and the
+        /// latrine job's. A range session never does: its spots are its bout's (ScRangePractice.SpotProblem checks those).
+        /// </summary>
+        public static bool HoldsStand(int kind) { return kind == KindGym || kind == KindLatrine; }
 
         /// <summary>Round PB1, pure: the point she faces - the piece's parent cell's floor middle plus its aim, turned as the block is.</summary>
         public static Vector3 AimPoint(Vector3i piece, Vector3 aim, Quaternion turn)
@@ -1271,8 +1292,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round PF1, the task's stand check while she waits to be placed (ScRoute.Step): null - her spot still passes GymStand's
-        /// tests (in the zone, not left out, not another trainee's, not the piece's own cell, two cells of room over a floor);
-        /// "" - a cell of it is not readable now; else why it is not hers any more.
+        /// tests (in the zone, not left out, not another trainee's or (round FX10) cleaner's, not the piece's own cell, two cells
+        /// of room over a floor); "" - a cell of it is not readable now; else why it is not hers any more.
         /// </summary>
         public static string StandProblem(EntityAlive self, Session s)
         {
@@ -1282,7 +1303,7 @@ namespace SurvivorCommunity
             var feet = new Vector3i(Mathf.FloorToInt(s.Stand.x), Mathf.FloorToInt(s.Stand.y), Mathf.FloorToInt(s.Stand.z));
             if (!ScZone.Contains(feet)) return "outside the home zone";
             if (!StandAllowed(feet, s.BadStands)) return "left out";
-            if (StandTakenByOther(feet, s)) return "another trainee's spot";
+            if (StandTakenByOther(feet, s)) return "another resident's spot";      // round FX10: a trainee's or a cleaner's
             if (Footprint(w, s.At).Contains(feet)) return "the piece's own cell";
             bool unknown;
             int dy = ScRange.StandDy(feet, v => ScRange.WorldCell(w, v), out unknown);
@@ -1399,17 +1420,40 @@ namespace SurvivorCommunity
         /// <summary>Round LT1: WhyNotMember with the daily cap (capped) or without it (the latrine job is not training).</summary>
         public static string WhyNotMember(Member m, EntityAlive npc, bool capped)
         {
-            if (m == null) return Localization.Get("scInternal");
-            if (m.Status != MemberStatus.Resident || ScMissing.IsMissing(m)) return string.Format(Localization.Get("scTrainNotHome"), m.Name);
-            if (ScWatch.OnWatch(m)) return Localization.Get("scWatchBusy");
-            if (ScWork.OnShift(m.Id)) return Localization.Get("scWorkAlready");
-            if (npc == null || npc.IsDead()) return Localization.Get("scNotLoaded");
-            if (ScDowned.RefuseVerb(m) || ScDowned.IsDown(npc)) return Localization.Get("scDownedBusy");
-            if (m.Injured || ScSickness.IsSick(m)) return string.Format(Localization.Get("scTrainHurt"), m.Name);
-            if (capped && CapReached(m.Train, ScCommunity.Today, ScConfig.TrainSessionsPerDay)) return string.Format(Localization.Get("scTrainCap"), m.Name, ScConfig.TrainSessionsPerDay);
-            if (npc.Buffs != null && (npc.Buffs.GetCustomVar("Leader") > 0f || ScDowned.IsReviving(npc.entityId))) return string.Format(Localization.Get("scTrainBusyNow"), m.Name);
-            if (ScConfig.RefusesForMood(m)) return Localization.Get("scRefuseMood");
+            string key;
+            return WhyNotMember(m, npc, capped, out key);
+        }
+
+        /// <summary>Round FX10 (review): the refusal's localization key for "hurt or sick" (WhyNotMember's key out).</summary>
+        public const string HurtKey = "scTrainHurt";
+
+        /// <summary>
+        /// Round FX10 (review): WhyNotMember, and key - the refusal's localization key (null: none), so a caller can put its own
+        /// line in place of one by its key (ScLatrine.WhyNotCleaner: HurtKey), never by comparing localized text.
+        /// </summary>
+        public static string WhyNotMember(Member m, EntityAlive npc, bool capped, out string key)
+        {
+            key = null;
+            if (m == null) return Refusal(key = "scInternal");
+            if (m.Status != MemberStatus.Resident || ScMissing.IsMissing(m)) return Refusal(key = "scTrainNotHome", m.Name);
+            if (ScWatch.OnWatch(m)) return Refusal(key = "scWatchBusy");
+            if (ScWork.OnShift(m.Id)) return Refusal(key = "scWorkAlready");
+            if (npc == null || npc.IsDead()) return Refusal(key = "scNotLoaded");
+            if (ScDowned.RefuseVerb(m) || ScDowned.IsDown(npc)) return Refusal(key = "scDownedBusy");
+            if (m.Injured || ScSickness.IsSick(m)) return Refusal(key = HurtKey, m.Name);
+            if (capped && CapReached(m.Train, ScCommunity.Today, ScConfig.TrainSessionsPerDay))
+                return Refusal(key = "scTrainCap", m.Name, ScConfig.TrainSessionsPerDay);
+            if (npc.Buffs != null && (npc.Buffs.GetCustomVar("Leader") > 0f || ScDowned.IsReviving(npc.entityId)))
+                return Refusal(key = "scTrainBusyNow", m.Name);
+            if (ScConfig.RefusesForMood(m)) return Refusal(key = "scRefuseMood");
             return null;
+        }
+
+        /// <summary>Round FX10: a refusal's line - the key's text, formatted with args when there are any.</summary>
+        private static string Refusal(string key, params object[] args)
+        {
+            string text = Localization.Get(key);
+            return args.Length > 0 ? string.Format(text, args) : text;
         }
 
         /// <summary>The Gym's Assign on a member (facility.do): she trains (choice: fighting, cardio, both), or, training, she stops.</summary>
@@ -1722,7 +1766,8 @@ namespace SurvivorCommunity
             }
             s.Kind = KindNone;
             ClearMemory(s);
-            ScRoute.Forget(m.Id);                    // round PF1 review fix 5: her wait, hook and once-only notes go (a latrine job's too)
+            // round PF1 review fix 5: her wait, hook and once-only notes go (a latrine job's too)
+            ScRoute.Forget(m.Id);
             if (tell && m != null && kind != KindLatrine)
             {
                 try

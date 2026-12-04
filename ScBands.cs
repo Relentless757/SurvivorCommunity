@@ -1272,7 +1272,11 @@ namespace SurvivorCommunity
                 Vector3 spot;
                 if (!GroundNear(w, Slot(k, n, at, dir, camp), out spot) || PopsInView(w, spot)) continue;
                 EntityAlive npc = null;
-                try { npc = ScSpawn.Body(w, p.Who, spot + Nudge, new Vector3(0f, camp ? Yaw(at - spot) : Yaw(dir), 0f), false); }
+                try
+                {
+                    npc = ScSpawn.Body(w, p.Who, spot + Nudge, new Vector3(0f, camp ? Yaw(at - spot) : Yaw(dir), 0f), false,
+                                       ScLoadout.BandWho(p));            // round FX10 (review N1): the person's seed at PostInit
+                }
                 catch (Exception ex) { ScLog.Once("bands-spawn-" + p.Id, ex); }
                 if (npc == null)
                 {
@@ -1349,7 +1353,11 @@ namespace SurvivorCommunity
             EntityAlive npc;
             try
             {
-                npc = ScSpawn.Create(cid, spot + Nudge, new Vector3(0f, yaw, 0f), null, kind: b.IsRaiders ? "raider band" : "drifter band");
+                // round FX10 (review N1): the seed of the person it becomes (Capture's id: the next one), as at every later
+                // meeting
+                npc = ScSpawn.Create(cid, spot + Nudge, new Vector3(0f, yaw, 0f), null,
+                                     kind: b.IsRaiders ? "raider band" : "drifter band",
+                                     qualityWho: ScLoadout.BandWho(b.Id, ScRegistry.Community.NextBandPersonId + 1));
                 if (npc == null) { ScLog.Once("bands-create-" + b.Id, "band " + b.Id + ": the factory made no body of class " + cid); return false; }
                 w.SpawnEntityInWorld(npc);
             }
@@ -1385,7 +1393,7 @@ namespace SurvivorCommunity
                 sh.Xp = ScSkills.NeededFor(Skill.Shooting, sh.Level);
             }
             p.Who = m;
-            p.Id = ++ScRegistry.Community.NextBandPersonId;
+            p.Id = ++ScRegistry.Community.NextBandPersonId;          // round FX10: Generate's seed is this id's
             ScRegistry.BandPeople.Add(p);
         }
 

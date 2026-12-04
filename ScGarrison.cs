@@ -1138,7 +1138,8 @@ namespace SurvivorCommunity
                     at = ScRadio.SpotNear(w, near, 4);
                 }
                 // the stand-in IS the survivor: their class, look and name (ScSpawn)
-                EntityAlive s = ScSpawn.Body(w, m, at, Vector3.zero, true);
+                // round FX10 (review N1): the member's quality seed from PostInit on, before the cvar says whose stand-in it is
+                EntityAlive s = ScSpawn.Body(w, m, at, Vector3.zero, true, ScLoadout.MemberWho(m));
                 if (s == null) return;
                 // Dynamic + no Persist: SCore's IsSavedToFile (both classes) skips Dynamic (and Biome) sources, so a stand-in is
                 // never written with the chunk - it goes when the outpost unloads (a StaticSpawner one would come back)

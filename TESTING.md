@@ -146,6 +146,94 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 - Round H2: `add AngerIssues`, `Stubborn`, `FormerMedic`, `CrackShot` or `Survivalist` the same way; `sc traits <name>
   outburst` makes an Anger Issues outburst now (no chance roll, any mood), at another resident at home.
 
+## Round FX10 (2026-12-03): review fixes
+
+Why: the findings of three code reviews of the merged rev 10 build (INT10's wiring, PF1's and LT1's and GE1's re-checks)
+and one of the lead's own. **The latrine start line** (A) comes at her arrival, as the gym's does: the first second she
+works at her spot (`ScLatrine.TickJob` -> `VoiceTick` -> `VoiceStart`), no longer at the Assign, which happens wherever
+she stands. A job worked before a reload says none again (its `Done` is saved); a job that ends before she arrives says
+neither a start nor an end line. **INT10's review** (B): `sc route <name>` works for a cleaner (her spot at the latrine,
+as for a trainee's); a cleaner's spot and a trainee's are never the same cell (`ScTraining.StandTakenByOther` counts the
+gym's and the latrine job's spots - a range session holds none of GymStand's, its bouts check their own); the nits (a
+long line, "leveled", the activity clips are recorded, the csproj comment, the latrine's word in the dropped-walk log
+line, ScActivityVoice's summary). The config keys: rev 10 added **18** new names; `TauntMinDistance` and
+`TauntMaxDistance` already existed (VO13 changed their defaults), which is why `int10h` lists 20 - no committed doc
+states a count.
+**PF1's re-check** (C): the short-route test asks only the path grid her route was planned on (in multiplayer, players
+far apart have grids of their own); a route that ends one diagonal cell off her spot counts as short; a trainee with no
+standable cell beside her piece gives up after about 20 s, as a cleaner does at a latrine; the route diagnosis is no
+longer lost to its 20 s rate limit, and an automatic bout's once-a-day line stays once a day. **LT1's re-check** (D): a
+0-XNPCCore gesture still playing on a cleaner is no longer cut on the clients only; the hurt line is picked by its key.
+**GE1's re-check** (E): who a body is made for is known when it is built, so an enclave or band person's gun, a
+stand-in's and a member's own body made again carry the same attachments at every visit, and a recruit keeps the ones
+her body showed (her seed is saved, host-only: `qseed=`); the Verbose day-spawn line reads the gamestage once.
+Built on branch `fx10` (from `int10` 0cf50a2b): A 2045d575, B dd3e905f, C f4080e49, D f9c40e4f, E f829038c, and the docs
+commit with this section. DLL 89af01a5 (`89af01a591d342a74c2c34de5e6180ea`, the same from a second clean build);
+**not deployed**. Protocol **19**: nothing sent over the wire changed (`qseed=` is never written for a client), so a
+machine on the INT10 build can still join. No Harmony target added or removed: 274 targets expected, and 274 resolve
+against the 3.4 assemblies, client and server. `Resources/SCDailyLife.unity3d` (untracked) is not in this worktree: a
+deploy copies it along, as INT10's. Checked offline: `fx10h` (86 checks: the latrine hooks' IL and their one caller
+each; sc route's fallback; `HoldsStand` run for every kind; `PlanGraph` and `OnGraph` on the one planning graph;
+`RouteShort` run on a diagonal end; the gym task's no-stand clock; the notes kept or dropped, run on the real
+dictionaries; `ScOwnClips.Stop`'s kept branch; `WhyNotCleaner` by key; `ScSpawn`'s two new parameters down to
+`TakeRecord`, run on a body object; `QualityWho`'s order; `KeepSeed`, `MemberWho`, `EnclaveWho` and `BandWho` run; the
+joins' seed; `qseed=` inside the host-only block; every body's caller; `DayFloor`'s one gamestage read), the round
+harnesses with the expectations FX10 changes updated in copies (`int10h`, `pf1h`, `lt1h`, `ge1h`), `vo13h`, `pb3h`, and
+the shared suites and PB2's, which match INT10's. **What only the game can show:** the start line's moment at a real
+porta potty, a cleaner and a trainee side by side, the 20 s give-up at a walled-in piece, an enclave person's gun over
+visits and a join; in multiplayer, the planning-graph test with players far apart (C) and a cleaner's 0-XNPCCore gesture
+on the clients (D).
+
+**Single player** (INT10's latrine setup below: a home, 4 or more residents, a porta potty, 10 Water, `sc facility
+latrine dirty`; for a quicker test `ActivityVoiceGapSeconds` 20, `ActivityVoiceChance` 1 and `LatrineCleanMinutes` 3)
+- [ ] **Start line at her arrival:** stand within 15 m of a resident who is 20 m or more from the porta potty and assign
+      her with Clean the latrines: no line at the Assign; walk along with her, and her start line comes once she stands
+      at the potty and starts cleaning (the log: `activity voice (round vo13): <name> (<id>) cleaning the latrines,
+      start: activity.latrine.start.N`, after the `latrine: <name> cleans the ...` line by her walk's length).
+- [ ] **Stopped on the way:** assign her again (`sc facility latrine dirty`, Water) and stop her with the Assign before
+      she gets there: neither a start nor an end line.
+- [ ] **Reload mid-job:** assign her, let her clean for half a minute, save and quit, load: she goes back to it with no
+      start line again; during lines and the end line as before.
+- [ ] **A cleaner and a trainee never share a cell:** place a porta potty and a gym piece (a bench) with one free cell
+      between them, nothing else around. Assign a trainee to the bench and wait until she stands on the cell between;
+      then assign a cleaner who comes from that side: she stands on another side of the potty, never on the trainee's
+      cell. The other way round too (the cleaner first, then the trainee). If one was waiting to be placed on that cell
+      (her route stopped short), the log says `... - given up (another resident's spot)` and she picks another.
+- [ ] **`sc route <cleaner>`:** while a cleaner walks to her latrine or cleans at it, `sc route <name>` shows her routes
+      to her cleaning spot (her own planner, back from the spot, the game's rules) - before, it said "has no training spot
+      now".
+- [ ] **A trainee with no spot gives up after about 20 s:** a gym piece (a bench) with every cell beside it filled with
+      blocks (or the piece on a pillar with no floor around it). Assign a resident to it: she walks toward it; about 20 s
+      after she gets near, the log says `training: <name> found nowhere to stand at her piece at x, y, z for 20 s - the
+      session ends`, and the session ends ("<name> stopped training (couldn't get to the equipment): ..."). Before FX10
+      she stood there until the session's deadline.
+- [ ] **Taken, not walled in:** two trainees and a piece with a single free cell beside it: the second waits near it (no
+      give-up line) while the first trains, and takes the cell once the first is done.
+- [ ] **An enclave person's gun keeps its attachments:** at an enclave met for the first time, `sc loadout near`, then
+      `sc loadout <id>` on a person whose gun has attachments ("in hand: quality N, attachments: ..."). Walk far enough
+      away that their bodies go and come back, or save and load: the same attachments (before FX10 a person's first body
+      could show other ones than every later visit). Recruit that person (*"Would you join us?"*): `sc loadout <name>`
+      right after, after a save and load, and after a run (or when she comes back as missing): the same attachments each
+      time. A drifter band's person the same way, and a group that walks to your home: her gun when she turns up is the
+      one you saw.
+- **Note (no step):** a member from an older save keeps the attachments she has now from the first time a body is made
+  for her under a new id (a run, a missing member found) - before FX10 they were rolled again each time.
+- **Note (no step):** a cleaner you keep looking at, at a porta potty she can't walk to, waits up to
+  `TrainingPlaceWaitSeconds` (60) at each side before giving it up; several sides and then a second such potty can use up
+  her deadline (twice `LatrineCleanMinutes`), so the job can end "time" (or "reach") with the Water spent - LT1's
+  "nothing given back" rule. Look away and she is placed at once.
+- **Note (no step):** at the range, a target whose visit spot she gave up (watched for a minute) is not visited again for
+  the rest of that session, even once nobody looks: in a bow session her arrows on that target are never gathered then -
+  each such string's arrows count as lost (replaced before her next string and spent from the session's arrows), and the
+  ones left lying despawn after a while or at the session's end.
+- **AWAITING APPROVAL (player wording, not changed):** README and CHANGELOG say the route rule works "while a player is
+  within about 35 m of her and her spot". Re-checked: the game's path grid is 38 m each way from its center, and the
+  center follows a player only once she is more than 10 m from it, so it holds for sure only within about 26 m (less in
+  multiplayer, where players within 19 m of each other share one grid). Proposed: "within about 25 m". The PF1 steps
+  below now say 25 m. Also awaiting approval: the activity lines' "as she takes the job on" for the latrine (CHANGELOG,
+  README twice) -> "as she starts cleaning", and new CHANGELOG lines for the trainee's 20 s give-up and the attachments
+  that stay the same (the round's report has the wording).
+
 ## Round INT10 (2026-12-03): rev 10 merged (CW1, HS1, PF1, VO13, LT1, GE1)
 
 Why: the six rev 10 rounds in one build (their own sections below keep their steps; GE1 merged last), and the two pieces
@@ -161,7 +249,7 @@ looking; seen for `TrainingPlaceWaitSeconds` (60) the spot is left out and she t
 the next latrine, and with none left the job ends (`reach`, LT1's own end). Those log lines start "latrine: ". Also: the
 clip bundle ships in the release download (the user's decision of 2026-12-03, as 0-XNPCCore ships its clip bundles),
 still never committed; the docs say so. **Voice clips:** the 96 activity lines are recorded in all 16 voices (1536 clips
-and their sidecars in Resources/Voices, ElevenLabs eleven_v4, levelled to -20 dBFS like the rest);
+and their sidecars in Resources/Voices, ElevenLabs eleven_v4, leveled to -20 dBFS like the rest);
 `python -I Tools/voice_lines.py check` gives 872 of 872 lines for every voice.
 Built on branch `int10` (from `port-3.4` d52ba6a8): merges b4c4b1cd (CW1), 8a7974f6 (HS1, branch `lk1`), d6ea43a5 (PF1),
 d12540b1 (VO13), da132b41 (LT1), 9048bfdd (GE1); the voice wiring 69132a17, the route wiring ee5306b2, the bundle docs
@@ -179,12 +267,13 @@ hooks" expectation updated). **What only the game can show:** the lines' timing 
 latrine, and both on a dedicated server.
 
 **Single player** (a save with a home, 4 or more residents, a porta potty, the pit latrine and 10 Water; F1 console;
-`sc facility latrine dirty` makes the latrines dirty; until the activity clips are recorded, `VoiceBarkDebug` true in
-`Config/blocks.xml` shows the lines as captions; for a quicker test `ActivityVoiceGapSeconds` 20, `ActivityVoiceChance` 1
-and `LatrineCleanMinutes` 3, restart)
-- [ ] **Start line:** stand within 15 m of a resident and assign her with Clean the latrines: a start line as she takes
-      the job (the log: `activity voice (round vo13): <name> (<id>) cleaning the latrines, start:
-      activity.latrine.start.N`). No second start line while the job lasts.
+`sc facility latrine dirty` makes the latrines dirty; `VoiceBarkDebug` true in `Config/blocks.xml` also shows the lines as
+captions (round FX10: the activity clips are recorded now, so this is only an aid); for a quicker test
+`ActivityVoiceGapSeconds` 20, `ActivityVoiceChance` 1 and `LatrineCleanMinutes` 3, restart)
+- [ ] **Start line:** stand within 15 m of a resident and assign her with Clean the latrines: a start line once she
+      starts cleaning at the potty (round FX10: at her arrival, no longer at the Assign; the log: `activity voice (round
+      vo13): <name> (<id>) cleaning the latrines, start: activity.latrine.start.N`). No second start line while the job
+      lasts.
 - [ ] **During lines:** stay within 15 m while she mops and wipes: now and then a during line (`..., during:
       activity.latrine.during.N`; quick settings: every 20 to 30 s). None while a zombie is near or a base attack runs (her
       job pauses), none while she walks to the potty, none over another speaker.
@@ -601,7 +690,7 @@ The PB3 suites (`pb3h` 66 checks, the shared suites and the PB2 suite) give the 
 
 **Single player** (a save with a home, a resident, a gym piece and a range target; F1 console)
 - [ ] **A spot she can't walk to** (the case on the user's save): a gym piece on a raised deck she has no way up to, with a
-      free cell beside it on the deck. Stay within about 30 m of her and the deck, and assign her to it (Gym, Assign) while
+      free cell beside it on the deck. Stay within about 25 m of her and the deck, and assign her to it (Gym, Assign) while
       you watch her.
       - She stops short of the deck and stands still (she may first walk straight toward it across open ground). She does
         not go under the deck.
@@ -615,13 +704,15 @@ The PB3 suites (`pb3h` 66 checks, the shared suites and the PB2 suite) give the 
       short" line in the log.
 - [ ] **You far off:** the deck spot again, but assign her and then go more than 40 m from both her and the deck (along a
       road, say). `sc route` alone counts "off the path grid (not judged)", and `sc route <name>` says "her and the spot not
-      both on one graph ... - not judged, walked as is": she may walk under the deck, as before PF1. Come back within
-      about 30 m: within a few seconds she stops (or, if her give-up clock ran out first, she takes another spot), and once
+      both on the graph her route is planned on ... - not judged, walked as is" (round FX10's words): she may walk under
+      the deck, as before PF1. Come back within about 25 m: within a few seconds she stops (or, if her give-up clock ran
+      out first, she takes another spot), and once
       you look away she is placed as above.
 - [ ] **No free side of the piece:** the deck piece with every cell beside it filled (or taken), so she has no spot to
       stand. She does not walk under the deck while she looks for one. The log says once "training: <name>'s route toward
       her piece at x,y,z ends <d> m off at x,y,z, 2.0 m below its floor (partial) - not walked (no spot beside the piece
-      now)". Free a cell beside the piece: she waits and is placed as above. (If Assign refuses such a piece, skip this.)
+      now)". Free a cell beside the piece within 20 s: she waits and is placed as above (round FX10: with no cell freed,
+      after about 20 s her session ends, "reach" - see Round FX10). (If Assign refuses such a piece, skip this.)
 - [ ] **`sc route <name>`** while she trains or waits (it uses her training spot). It prints three routes with their
       waypoints: her own forward, her own back from the spot, and the game's own rules forward. It also prints her base's
       gaps. `sc route <name> x y z` does the same to any block, and `sc route` alone prints the counts. On the save where

@@ -17,15 +17,18 @@ namespace SurvivorCommunity
     ///    nearest node of her own area (ABPath's constrainArea). Either way the route's real end (its last node) is far from the
     ///    spot, so that is the test (RouteShort), never CompleteState alone. OnPathFinished puts a complete route's own target
     ///    in place of its last point (at the last node's height), so a complete route counts as short only when it ends a block
-    ///    or more up or down, or farther off than a neighbor cell (CompleteFlatMeters).
+    ///    or more up or down, or farther off than a neighbor cell (CompleteFlatMeters; round FX10: a diagonal one counts as
+    ///    short - that last step would cut a corner between two blocked cells).
     ///  - Watch hooks her own queued request (ASPPathFinderThread.finishedPaths, the same PathInfo her navigator gets) with
     ///    OnPathResult, which ASPPathFinder.OnPathFinished calls on the main thread BEFORE it builds the route. A short route's
     ///    vectorPath is emptied there: OnPathFinished then builds no PathEntity, so she never walks it. The callback copies what
     ///    it needs at once (A* pools the path right after).
     ///  - Review fix 1: the game's path grid is 76 m around each player (AstarManager.cGridXZSize; separate graphs). A spot or
     ///    a start off it (or on another player's graph) is clamped to a graph's edge node, so the route ends at the edge, far
-    ///    from the spot, and says nothing about the spot. Such a route is left alone (OnOneGraph: she walks it as before PF1),
-    ///    and the next request, once a player is near, is judged.
+    ///    from the spot, and says nothing about the spot. Such a route is left alone (OnGraph: she walks it as before PF1),
+    ///    and the next request, once a player is near, is judged. Round FX10 (review): the graph tested is the one the route
+    ///    was planned on (PlanGraph: its start node's), so overlapping graphs of players apart can't pass a route planned on
+    ///    a graph that does not hold the spot.
     ///  - Review fix 3: the gym's walk toward a piece with no spot to stand (piece) is watched too: a route that ends a block or
     ///    more below the piece's floor, or farther than PieceFlatMeters off, is dropped - no wait and no placement.
     ///  - Step, from the training tasks (the gym's walk to her spot, an assigned range string's walk to her spot and to her
@@ -53,14 +56,17 @@ namespace SurvivorCommunity
         /// last node, so from a neighbor cell's middle (1 m) the tasks' ArriveMeters (0.9) is never reached.</summary>
         public const float ShortFlatMeters = 0.95f;
         /// <summary>Review fix 2: a complete route ending farther than this flat is short. OnPathFinished walks a complete route's
-        /// last step to the target itself, so a neighbor cell (1 m, or 1.41 m across a corner) still gets her there.</summary>
-        public const float CompleteFlatMeters = 1.5f;
+        /// last step to the target itself, so a neighbor cell (1 m) still gets her there. Round FX10 (review): not a diagonal one
+        /// (1.41 m) - a complete route ends there only when both cells between are blocked, and that last step cuts the corner
+        /// through them; such a route counts as short (she waits and is placed).</summary>
+        public const float CompleteFlatMeters = 1.2f;
         /// <summary>A route ending more than this above or below the spot is short (a node is its floor + 0.05).</summary>
         public const float ShortHeightMeters = 1f;
         /// <summary>Review fix 3: the walk toward a piece - a route ending more than this below the piece's floor (under a deck),
         /// or farther than PieceFlatMeters flat from the piece's cell, is dropped.</summary>
         public const float PieceBelowMeters = 1f, PieceFlatMeters = 3f;
-        /// <summary>Review fix 1: her start and the spot must lie at least this many cells inside one graph's edge.</summary>
+        /// <summary>Review fix 1: her start and the spot must lie at least this many cells inside the edge of the graph her route
+        /// is planned on (round FX10: PlanGraph).</summary>
         public const float GridMarginCells = 2f;
         /// <summary>Review fix 4: a short route not taken by the task within this many seconds is stale.</summary>
         public const float ShortKeepSeconds = 2f;
@@ -241,6 +247,10 @@ namespace SurvivorCommunity
         private static readonly Dictionary<int, Wait> waits = new Dictionary<int, Wait>();
         private static readonly Dictionary<int, float> diagnosedAt = new Dictionary<int, float>();
         private static readonly Dictionary<int, Told> told = new Dictionary<int, Told>();
+        /// <summary>Round FX10 (review): the once-a-day notes (no live session: an automatic bout, the console), apart from the
+        /// session's, so a session of hers ending (Forget(int)) or starting leaves them; a new day replaces them (its token), and
+        /// the body's own forget (ForgetBody) or a new world clears them.</summary>
+        private static readonly Dictionary<int, Told> toldDay = new Dictionary<int, Told>();
         private static readonly List<EntityAlive> scratch = new List<EntityAlive>();
         private static int watched, cut, placed, waited, gaveUp, diagnosed, offGrid, pieceDropped, stale;
 
@@ -252,6 +262,7 @@ namespace SurvivorCommunity
             waits.Clear();
             diagnosedAt.Clear();
             told.Clear();
+            toldDay.Clear();
             watched = cut = placed = waited = gaveUp = diagnosed = offGrid = pieceDropped = stale = 0;
         }
 
@@ -266,22 +277,49 @@ namespace SurvivorCommunity
         /// <summary>Review fix 6: true the first time this body has this (spot, kind) in this session (and notes it).</summary>
         private static bool FirstTime(EntityAlive self, Vector3 spot, int kind)
         {
-            long token = TokenOf(self);
-            Told t;
-            if (!told.TryGetValue(self.entityId, out t) || t.Token != token)
-            {
-                t = new Told { Token = token };
-                told[self.entityId] = t;
-            }
-            return t.Keys.Add(ToldKey(Cell(spot), kind));
+            bool live;
+            long token = TokenOf(self, out live);
+            return ToldOf(self.entityId, live, token, true).Keys.Add(ToldKey(Cell(spot), kind));
         }
 
-        /// <summary>Her session's token: a member's live training session, else today (an automatic bout, the console).</summary>
-        private static long TokenOf(EntityAlive self)
+        /// <summary>Round FX10 (review): this body had this (spot, kind) already in this session - only read, nothing
+        /// noted.</summary>
+        private static bool AlreadyTold(EntityAlive self, Vector3 spot, int kind)
+        {
+            bool live;
+            long token = TokenOf(self, out live);
+            Told t = ToldOf(self.entityId, live, token, false);
+            return t != null && t.Keys.Contains(ToldKey(Cell(spot), kind));
+        }
+
+        /// <summary>Round FX10 (review): notes (spot, kind) for the session (live, token) taken earlier - nothing when that
+        /// session is no longer hers (a newer one, a new day).</summary>
+        private static void Note(int id, bool live, long token, Vector3 spot, int kind)
+        {
+            Told t = ToldOf(id, live, token, false);
+            if (t != null) t.Keys.Add(ToldKey(Cell(spot), kind));
+        }
+
+        /// <summary>Round FX10 (review): her notes for that token - a live session's (told) or the day's (toldDay); make:
+        /// start them when missing or another token's, else null then.</summary>
+        private static Told ToldOf(int id, bool live, long token, bool make)
+        {
+            Dictionary<int, Told> map = live ? told : toldDay;
+            Told t;
+            if (map.TryGetValue(id, out t) && t.Token == token) return t;
+            if (!make) return null;
+            t = new Told { Token = token };
+            map[id] = t;
+            return t;
+        }
+
+        /// <summary>Her session's token: a member's live training session, else today (an automatic bout, the console). live:
+        /// the former.</summary>
+        private static long TokenOf(EntityAlive self, out bool live)
         {
             Member m = ScRegistry.Ready ? ScRegistry.GetMember(self.entityId) : null;
             ScTraining.Session s = m != null ? m.Train : null;
-            bool live = s != null && s.Kind != ScTraining.KindNone;
+            live = s != null && s.Kind != ScTraining.KindNone;
             return SessionToken(live, live ? s.Day : 0, live ? s.Count : 0, ScCommunity.Today);
         }
 
@@ -318,7 +356,8 @@ namespace SurvivorCommunity
         /// <summary>
         /// Her request's result, on the main thread before ASPPathFinder builds the route: a short one is emptied. Only the
         /// request hooked last and still her navigator's (a stopped task's Forget, or a newer request, leaves it alone), and only
-        /// when her start and the spot lie on one graph (review fix 1: else the route ends at a graph's edge and is left alone).
+        /// when her start and the spot lie on one graph (review fix 1: else the route ends at a graph's edge and is left alone) -
+        /// round FX10 (review): the graph the route was planned on (PlanGraph), not any graph holding both.
         /// </summary>
         private static void OnResult(int id, GamePath.PathInfoSingleTarget st, Vector3 spot, bool piece, Path p)
         {
@@ -331,7 +370,7 @@ namespace SurvivorCommunity
                 if (self == null || self.getNavigator() == null || !ReferenceEquals(self.getNavigator().pathInfo, st)) return;
                 var ab = p as ABPath;
                 if (ab == null || ab.error || ab.vectorPath == null || ab.vectorPath.Count == 0) return;
-                if (!OnOneGraph(ab.originalStartPoint + Origin.position, spot)) { offGrid++; return; }
+                if (!OnGraph(PlanGraph(ab), ab.originalStartPoint + Origin.position, spot)) { offGrid++; return; }
                 Vector3 end = ab.vectorPath[ab.vectorPath.Count - 1] + Origin.position;
                 float flat, dy;
                 if (piece)
@@ -344,7 +383,8 @@ namespace SurvivorCommunity
                                   + (OnLatrine(self) ? "latrine" : "piece") + " at " + CellText(Cell(spot))
                                   + " ends " + flat.ToString("0.0", Inv) + " m off at " + CellText(Cell(end)) + ", "
                                   + Mathf.Abs(dy).ToString("0.0", Inv) + (dy < 0f ? " m below" : " m above") + " its floor ("
-                                  + StateText(ab) + ") - not walked (no spot beside the piece now)");
+                                  + StateText(ab) + ") - not walked (no spot beside the "
+                                  + (OnLatrine(self) ? "latrine" : "piece") + " now)");     // round FX10 (review nit): a latrine's
                     return;
                 }
                 if (!RouteShort(end, spot, ab.CompleteState == PathCompleteState.Complete, out flat, out dy)) return;
@@ -359,25 +399,33 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Review fix 1: a and b (world positions) both lie at least GridMarginCells inside one of the path graphs (the game
-        /// builds one 76 m across around each player, AstarManager.cGridXZSize, and for a horde's or a run's line). A graph's
-        /// own footprint, read off its transform: no node lookup (LayerGridGraph.GetNearest reads a null node in an empty column).
+        /// Round FX10 (review): the graph a route was planned on - its start node's (ABPath.Prepare takes the node nearest to
+        /// the start from AstarPath.GetNearest, which keeps the lowest graph index on a tie, and the search never leaves that
+        /// graph); -1: none (no ABPath, no start node). Read in the path's callback, before A* pools it.
         /// </summary>
-        public static bool OnOneGraph(Vector3 a, Vector3 b)
+        public static int PlanGraph(Path p)
+        {
+            var ab = p as ABPath;
+            return ab != null && ab.startNode != null ? (int)ab.startNode.GraphIndex : -1;
+        }
+
+        /// <summary>
+        /// Review fix 1: a and b (world positions) both lie at least GridMarginCells inside the path graph at index (the game
+        /// builds one 76 m across around each player, AstarManager.cGridXZSize, and for a horde's or a run's line; players
+        /// more than 19 m apart get graphs of their own that overlap). Round FX10 (review): only the graph the route was
+        /// planned on (PlanGraph) - another graph holding both says nothing about her route. A graph's own footprint, read off
+        /// its transform: no node lookup (LayerGridGraph.GetNearest reads a null node in an empty column).
+        /// </summary>
+        public static bool OnGraph(int index, Vector3 a, Vector3 b)
         {
             AstarPath astar = AstarPath.active;
             NavGraph[] graphs = astar != null && astar.data != null ? astar.graphs : null;
-            if (graphs == null) return false;
-            Vector3 la = a - Origin.position, lb = b - Origin.position;
-            for (int i = 0; i < graphs.Length; i++)
-            {
-                var g = graphs[i] as GridGraph;
-                if (g == null || g.transform == null) continue;
-                Vector3 ga = g.transform.InverseTransform(la), gb = g.transform.InverseTransform(lb);
-                if (InsideGrid(ga.x, ga.z, g.width, g.depth, GridMarginCells)
-                    && InsideGrid(gb.x, gb.z, g.width, g.depth, GridMarginCells)) return true;
-            }
-            return false;
+            if (graphs == null || index < 0 || index >= graphs.Length) return false;
+            var g = graphs[index] as GridGraph;
+            if (g == null || g.transform == null) return false;
+            Vector3 ga = g.transform.InverseTransform(a - Origin.position), gb = g.transform.InverseTransform(b - Origin.position);
+            return InsideGrid(ga.x, ga.z, g.width, g.depth, GridMarginCells)
+                   && InsideGrid(gb.x, gb.z, g.width, g.depth, GridMarginCells);
         }
 
         private static string StateText(Path p)
@@ -417,7 +465,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Review fix 5: a body's state goes whole - her training session ended (ScTraining.Finish: done, stopped, death, leaving,
-        /// a dropped record) or the body was forgotten (ScLooks.Forget: despawned or purged, its entity id free for reuse).
+        /// a dropped record) or the body was forgotten (ForgetBody). Round FX10 (review): her once-a-day notes stay (toldDay),
+        /// so an automatic bout's line comes once a day whatever sessions of hers end in between.
         /// </summary>
         public static void Forget(int entityId)
         {
@@ -426,6 +475,16 @@ namespace SurvivorCommunity
             hooked.Remove(entityId);
             diagnosedAt.Remove(entityId);
             told.Remove(entityId);
+        }
+
+        /// <summary>
+        /// Round FX10 (review): the body was forgotten (ScLooks.Forget: despawned or purged, its entity id free for reuse) -
+        /// Forget, and her once-a-day notes too.
+        /// </summary>
+        public static void ForgetBody(int entityId)
+        {
+            Forget(entityId);
+            toldDay.Remove(entityId);
         }
 
         // ------------------------------------------------------------------ the wait and the placement ----
@@ -452,7 +511,9 @@ namespace SurvivorCommunity
                 Short s;
                 if (!TakeShort(id, spot, out s)) return StepNone;
                 ScCommunity.DropPath(self);
-                if (FirstTime(self, spot, ToldDiagnose)) Diagnose(self, spot, what);     // review fix 6: once a spot a session
+                // review fix 6: once a spot a session; round FX10 (review): noted only once its "route:" line is written
+                // (Diagnose), so a spot whose diagnosis the 20 s limit held back gets it the next time
+                if (!AlreadyTold(self, spot, ToldDiagnose)) Diagnose(self, spot, what);
                 w = new Wait { Spot = spot, End = s.End, State = s.State, What = what, Since = now, NextCheck = 0f };
                 if (!ScConfig.TrainingPlaceUnseen)
                 {
@@ -580,6 +641,8 @@ namespace SurvivorCommunity
             /// <summary>Walking a way-back route her way: the first step she has no usable link for, null for none.</summary>
             public string Link;
             public Vector3 End { get { return Points.Count > 0 ? Points[Points.Count - 1] : Vector3.zero; } }
+            /// <summary>Round FX10 (review): the graph it was planned on (PlanGraph; -1 none).</summary>
+            public int Graph = -1;
         }
 
         /// <summary>
@@ -588,7 +651,10 @@ namespace SurvivorCommunity
         /// </summary>
         private static Facts Read(Path p, EntityAlive self, bool herWay)
         {
-            var f = new Facts { State = StateText(p), Complete = p != null && p.CompleteState == PathCompleteState.Complete };
+            var f = new Facts
+            {
+                State = StateText(p), Complete = p != null && p.CompleteState == PathCompleteState.Complete, Graph = PlanGraph(p)
+            };
             try
             {
                 if (p == null || p.path == null) return f;
@@ -727,7 +793,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// A short route was seen: her way back from the spot and the game's rules forward, asked for now; one "route:" log line
-        /// when both are back (their callbacks, main thread). At most once per DiagnoseEverySeconds a body.
+        /// when both are back (their callbacks, main thread). At most once per DiagnoseEverySeconds a body. Round FX10 (review):
+        /// the line written, the spot is noted for her session as it was when asked (Note), so it is not diagnosed again.
         /// </summary>
         private static void Diagnose(EntityAlive self, Vector3 spot, string what)
         {
@@ -740,6 +807,9 @@ namespace SurvivorCommunity
                 diagnosed++;
                 string name = self.EntityName;
                 Vector3 her = self.position;
+                int id = self.entityId;
+                bool live;
+                long token = TokenOf(self, out live);
                 Facts back = null, game = null;
                 Action both = () =>
                 {
@@ -747,6 +817,7 @@ namespace SurvivorCommunity
                     ScLog.Out("route: " + name + "'s way back from " + what + " at " + CellText(Cell(spot)) + " to her at "
                               + CellText(Cell(her))
                               + ": " + BackLine(back, her) + "; the game's rules forward: " + ForwardLine(game, spot));
+                    Note(id, live, token, spot, ToldDiagnose);
                 };
                 AskHer(self, spot, her, true, f => { back = f; both(); });
                 AskGame(self, her, spot, f => { game = f; both(); });
@@ -820,10 +891,13 @@ namespace SurvivorCommunity
                       + (game != null ? ForwardLine(game, spot) : "no answer"));
             if (game != null && game.Points.Count > 0) lines.Add("    waypoints: " + Waypoints(game.Points, 40));
             lines.Add("  her base's gaps (round nv1): " + ScStuck.GapLine(self));
-            lines.Add("  the path grid: " + (OnOneGraph(her, spot)
-                      ? "her and the spot on one graph - a training walk's route is judged"
-                      : "her and the spot not both on one graph (the game builds it 76 m around each player)"
-                        + " - not judged, walked as is"));
+            // round FX10 (review): the graph her forward route was planned on, as OnResult judges it
+            int graph = fwd != null ? fwd.Graph : -1;
+            lines.Add("  the path grid: " + (OnGraph(graph, her, spot)
+                      ? "her and the spot on the graph her route is planned on (graph " + graph
+                        + ") - a training walk's route is judged"
+                      : "her and the spot not both on the graph her route is planned on (graph " + graph
+                        + "; the game builds one 76 m across around each player) - not judged, walked as is"));
         }
     }
 }

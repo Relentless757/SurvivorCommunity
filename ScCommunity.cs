@@ -209,6 +209,10 @@ namespace SurvivorCommunity
                     return false;
                 }
                 m.JoinDay = Today;
+                // round FX10 (review N2): her quality seed is what her body showed until now (ScLoadout.QualityWho, read
+                // before she is a member: a stranger's or prospect's entity id; an enclave or band join set the person's
+                // already), kept over every re-key - a recruit's attachments are never rolled again
+                if (m.QualitySeed == null && npc != null) m.QualitySeed = ScLoadout.QualityWho(npc);
                 ScRegistry.Members[m.Id] = m;
 #if SC_V34
                 // round H1: the hidden pass (about one recruit in three) - never for a former member coming back (her body's profile
