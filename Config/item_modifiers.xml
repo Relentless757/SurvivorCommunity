@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<configs>
+	<!-- Round FL2 (2026-12-04): IZY Classic's third-person gun flashlight follows its switch.
+	     An IZY gun with built-in attachments carries two flashlights: the first-person one under FPV_GROUP and the
+	     third-person one under 3rdPV_GROUP/.../flashlight2, which every other entity sees (NPCs, other players, your
+	     own third-person view). Only one of IZY Classic's modGunFlashlight groups names the third-person light,
+	     flashlight_lightSource_IZY2, and that group also requires buffCrouching, so for a standing NPC it never runs.
+	     Its FlashlightFOR3rdPV group (!IsFPV) switches flashlight_lightSource2 under flashlight2, a name the Shortty
+	     prefab does not have. So on those guns the third-person light kept its prefab default, lit, whatever the switch
+	     said: a survivor stood inside 0-XNPCCore's glow dome by day (found with sdcslight status: mod activated=false,
+	     3rdPV_GROUP/GUNmain/870shortty/flashlight2/flashlight_lightSource_IZY2 lit=true).
+	     This group switches both third-person names from the held item's root. Vanilla's SetTransformActive resolves
+	     #HeldItemRoot to the held model and finds the path with GameUtils.FindDeepChild, inactive children included, so
+	     it also works when the activation events fire before onSelfHoldingItemCreated (Hand.Equip's order). A prefab
+	     without one of the names is not touched. !IsFPV: never in your own first-person view, which has its own light. -->
+	<conditional>
+		<if cond="mod_loaded('IGP_Classic')">
+			<append xpath="/item_modifiers/item_modifier[@name='modGunFlashlight']">
+				<effect_group tiered="false" name="SC: third-person IZY flashlight follows its switch">
+					<requirement name="!IsFPV"/>
+					<triggered_effect trigger="onSelfItemActivate" action="SetTransformActive" active="true" parent_transform="#HeldItemRoot" transform_path="flashlight_lightSource_IZY2"/>
+					<triggered_effect trigger="onSelfItemDeactivate" action="SetTransformActive" active="false" parent_transform="#HeldItemRoot" transform_path="flashlight_lightSource_IZY2"/>
+					<triggered_effect trigger="onSelfEquipStop" action="SetTransformActive" active="false" parent_transform="#HeldItemRoot" transform_path="flashlight_lightSource_IZY2"/>
+					<triggered_effect trigger="onSelfItemActivate" action="SetTransformActive" active="true" parent_transform="#HeldItemRoot" transform_path="flashlight_lightSource2"/>
+					<triggered_effect trigger="onSelfItemDeactivate" action="SetTransformActive" active="false" parent_transform="#HeldItemRoot" transform_path="flashlight_lightSource2"/>
+					<triggered_effect trigger="onSelfEquipStop" action="SetTransformActive" active="false" parent_transform="#HeldItemRoot" transform_path="flashlight_lightSource2"/>
+				</effect_group>
+			</append>
+		</if>
+	</conditional>
+</configs>
