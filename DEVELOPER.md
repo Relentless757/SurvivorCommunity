@@ -7069,67 +7069,97 @@ save key.
 - **The Assign** (`ScFacilityTabRows.AddLatrine`; the action id stays `scUiFacLatCleanDo`, "Clean the latrines"): a pick of
   a member (no second step), `PickHint` `scUiFacPickLatClean`, `PickState` 0 for the one cleaning. `WhyNotAssign` (asked on
   the client too: it reads only the registry's copy and `Now()`'s mirrored figures, never `facpieces=`) is null while
-  someone cleans (so the pick can stop her), else `WhyNotClean` - not dirty yet, never dirty, no latrine, short of Water: the
-  button stays dim with the reason. `AssignCleaner` -> `ScLatrine.JobPick` (server; `scHostOnly` elsewhere): the one
+  someone cleans (so the pick can stop her), else `WhyNotClean` - not dirty yet, never dirty, no latrine, short of Water:
+  the button stays dim with the reason. `AssignCleaner` -> `ScLatrine.JobPick` (server; `scHostOnly` elsewhere): the one
   cleaning -> `ScTraining.Stop` (nothing back: `scLatStopped`); a trainee -> `scTrainBusy`; one cleaner at a time
-  (`scLatOneCleaner`); then `WhyNotClean` again and `WhyNotMember(m, npc, false)` (the AS1 refusals without the daily cap),
-  then the spot. The Water (`LatrineCleanWater` x latrines) leaves the stockpile here, `Length` = `SessionTicks(
-  LatrineCleanMinutes)`, a talk hold is let go (`ScWork.EndFor`), and the community hears `scLatStarted`. The row's sub-line
-  and notes say `scUiFacLatNow` ("Cleaning now: Ana (3 min left)."), her status `scStLatClean` ("Cleaning the latrines (3
-  min left)", `StatusText`).
+  (`scLatOneCleaner`); then `WhyNotClean` again and `WhyNotCleaner` (`WhyNotMember(m, npc, false)`: the AS1 refusals without
+  the daily cap, its hurt or sick line swapped for the cleaner's own `scLatHurt`), then the spot. The session is made in
+  full first (`Length` = `SessionTicks(LatrineCleanMinutes)`, the reply's text) and set on her; only then does the Water
+  (`LatrineCleanWater` x latrines) leave the stockpile, a talk hold is let go (`ScWork.EndFor`) and the registry is saved. A
+  throw anywhere in that puts her old session back and the Water too (`scInternal`). The reply, `scLatStarted`
+  (`scLatStartedOne` for 1 minute), goes to the player who pressed, as the pick's message (the server formats it); the
+  community hears nothing until the end. The row's sub-line and notes say `scUiFacLatNow` ("Cleaning now: Ana (3 min
+  left)."), her status `scStLatClean` ("Cleaning the latrines (3 min left)", `StatusText`). The About's units are their own
+  keys, one and many (`scUiFacLatDays1`/`N`, `scUiFacLatMin1`/`N`), as are the done line's (`scLatJobDoneOne`).
 - **The spot** (`PickSpot`, pure): the nearest porta potty that counts (the Latrine's pieces of the `potty` kind, the
   server's `facpieces=`), else the land claim block (`home`: only pits; a pit has no block), else none (`scLatNoSpot`). She
   stands beside it as a trainee beside a gym piece (`ScTraining.GymStand`'s standable cells, its walk, repick and give-up
   clocks) and faces it. Her porta potty gone, or no cell beside it she can reach (`NoReach`), sends her to the next one not
-  yet tried (`TriedSpots`), then the claim; none left ends the job (`reach`).
+  yet tried (`TriedSpots`), then the claim; none left ends the job (`reach`). No standable cell beside the spot at all (a
+  chunk not ready, walled in) for `ScTraining.StandRepickSeconds` (20 s) counts as one she can't reach too: the task sets
+  `NoReach` (logged "found nowhere to stand") and the tick picks the next. **PF1's partial-route watch** (a route that ends
+  short of an unreachable spot) should cover this walk as it does the gym's: the merge wires it.
 - **The tick** (`TickJob`, from `ScTraining.Tick` after the common ends - away from home, hurt, sick, down): no latrine left
   ends it (`gone`); the time accrues (`Accrue`, no pay) only while the task's `AtPiece` mark is fresh and `Paused` is false (a
   base attack, a fight on her, an enemy near); done at `Length`; not done within `GymDeadlineFactor` (2) x `Length` of world
-  time ends it (`time`). Saved each minute cleaned, so the clients' status follows. `FinishJob` (from `ScTraining.Finish`):
-  done resets the clock to today (`LatrineCleanDay`; `KeepClock`, morale recomputed) and tells `scLatJobDone`; any other end
-  gives nothing back and tells `scLatJobEnded` with the reason (`WhyLoc`: `scLatWhy_gone`, `scLatWhy_reach`, else the
-  training's `scTrainWhy_*`).
+  time ends it (`time`). Saved each minute cleaned, so the clients' status follows.
+  **Her body unloaded** (review fix): with no body (`ScCommunity.FindNpc` null: every player far away, or the server running
+  on without them) the time accrues as if she kept cleaning, paused only by a base attack (`Paused(null)`), so the job can
+  finish while you're away (only an attack's pause can bring the deadline near). A dead body still in the world is not an
+  unloaded one (no time; `OnGone` ends the job: `left`). Over a reload or a rejoin nothing counts twice and at most a second
+  or two goes uncounted: `Done` is saved with the world's time (each minute and at the world's shutdown, `FlushAndReset`),
+  `LastTick` is not saved, and `Accrue`'s first tick after a load only syncs it (the world's time from the last tick before
+  the shutdown to the first after the load is what goes uncounted). A crash loses what was cleaned since the last minute's
+  save. On a dedicated server a player's leaving or rejoining changes nothing: the server keeps the clock. `sc facility`
+  counts the ticks with her body unloaded.
+  `FinishJob` (from `ScTraining.Finish`): done resets the clock to today (`LatrineCleanDay`; `KeepClock`, morale recomputed)
+  and tells `scLatJobDone`; any other end gives nothing back and tells `scLatJobEnded` with the reason (`WhyLoc`:
+  `scLatWhy_gone`, `scLatWhy_reach`, else the training's `scTrainWhy_*`).
 - **The task** (`UAITaskLatrineCleanSC`, SCResident's `ScLatrineClean`, weight 3.771: just under the gym's 3.772;
   `ScIsResident`, `ScLatrineCleaning`, `EnemyNotNear` 15, `NoActiveChat` where 0-XNPCCore is present): the gym task's walk
   without its settle step; at the spot it stops her `moveHelper`, faces the potty or the claim and marks `AtPiece`, then
-  `CleanStep` (or `CleanPause` while `Paused`). `CleanStep` is the rotation: once no clip plays on her, the next of
-  `CleanClips` (`NextClip`, pure: any but the last one, so never the same twice in a row) plays for its own length. A clip of
-  0-XNPCCore's own on her (a gesture) finishes first; one of ours that ended early (a fight, a shove, an order) is told to
-  the clients and the next waits `ClipRetrySeconds` (2); no clip (no bundle, not an SDCS body, refused) leaves her standing
-  at the spot, the time still counting. `Stop` ends our clip.
+  `CleanStep` (or `CleanPause` while `Paused`, and before she walks: a shove off her spot, no stand). `CleanStep` is the
+  rotation: once no clip plays on her, the next of `CleanClips` (`NextClip`, pure: any but the last one, so never the same
+  twice in a row) plays for its own length. A clip of 0-XNPCCore's own on her (a gesture) finishes first; one of ours that
+  ended early (a fight, a shove, an order) is told to the clients and the next waits `ClipRetrySeconds` (2); no clip (no
+  bundle, not an SDCS body, refused) leaves her standing at the spot, the time still counting. A clip still on 1 s past its
+  length is stopped before its name is dropped, so `FinishJob` and `Stop` can always end what plays. `Stop` ends our clip.
 - **Her hands:** vanilla 3.4 has no mop, broom or bucket item or prop, so she cleans with empty hands: each clip asks
   0-XNPCCore to stow what she holds for it (`PendingClipEmptyHand`), and 0-XNPCCore gives it back when the clip ends.
-- **The voice hooks** (VO13 adds the lines): `ScLatrine.VoiceStart(m, npc)` once in `JobPick`, `VoiceDuring(m, npc, clip)`
-  once per clip after the first, `VoiceEnd(m, npc, done)` once in `FinishJob`. Empty, public, `NoInlining`, server side.
+- **The voice hooks** (VO13 fills the bodies at the merge): `ScLatrine.VoiceStart(m, npc, resumed)` once in `JobPick` (after
+  the job really started; `resumed` false), `VoiceDuring(m, npc, clip, resumed)` once per clip after the first (after the
+  clip's state is set), `VoiceEnd(m, npc, why)` once in `FinishJob`. Empty, public, static, `NoInlining`, server side; each
+  call sits in a try of its own (`ScLog.Once`), so a throw in a line never stops the job. VO13: `VoiceStart` and
+  `VoiceDuring` -> `ScActivityVoice.Tick(npc, m.Id, ScActivityVoice.Latrine, working: true, resumed)`, `VoiceEnd` ->
+  `SessionEnded(m.Id, ScActivityVoice.Latrine, why)`. `why` is `FinishJob`'s: `done` when she finished, `stopped` or
+  `stopped by <player>` when a player stopped her (the pick, the console), else the end's word first (`gone`, `reach`,
+  `time`, `hurt`, `sick`, `down`, `away from home`, `left: ...`), which VO13 plays no end line for. `resumed`: the job came
+  from the save (`Session.Resumed`, set by `Parse`, memory only), so the first clip after a reload mid-job is a
+  `VoiceDuring(resumed: true)` and no start line plays again.
 - **SC's own clips** (`ScOwnClips`): 0-XNPCCore's listed clips can't carry them (its clip list is read from its own folder,
   the bundle has to sit in its own Resources, and its clip message names a listed clip). So SC loads them from
   `Resources/SCDailyLife.unity3d` (`DataLoader.LoadAsset`, cached; a missing clip is warned once) and plays them through
   0-XNPCCore's playback, bound by reflection once (`Bind`, logged either way; no compile-time reference):
-  `AvatarSdcsNpcController`'s private field `sdcsAnimPlayback` (created when null), `SdcsAnimPlayback.StartProbe(clip,
-  seconds, profile, clipId, show)` (null: it plays; else the reason), `Stop(string)`, `MarkShowStowed()`, `IsProbing`,
-  `ClipId`, `HoldsHand`, `PendingClipEmptyHand`, and the controller's `SdcsStopClipShow()` and `SdcsHeldSyncStowWithClip`.
-  The body's avatar picks the clip: the generic one on a generic rig (the survivors' SDCS bodies), `<name>_Humanoid` on a
-  humanoid one. Traps found in 0-XNPCCore's playback:
+  `AvatarSdcsNpcController`'s private field `sdcsAnimPlayback` (created when null),
+  `SdcsAnimPlayback.StartProbe(clip, seconds, profile, clipId, show)` (null: it plays; else the reason), `Stop(string)`,
+  `MarkShowStowed()`, `IsProbing`, `ClipId`, `HoldsHand`, `PendingClipEmptyHand`, and the controller's `SdcsStopClipShow()`
+  and `SdcsHeldSyncStowWithClip`. The body's avatar picks the clip: the generic one on a generic rig (the survivors' SDCS
+  bodies), `<name>_Humanoid` on a humanoid one. **No bundle** (it is not in the repo: a fresh clone, a release without it):
+  `BundlePresent` looks for the file under the mod's folder (`ModManager.GetMod`, `File.Exists`) once per world, on the host
+  and on a client alike, and if it is absent logs one warning and treats every clip as missing - `DataLoader` is never
+  asked, since a load from a missing bundle logs red errors and opens the console. She then stands at her spot and the job
+  runs as usual. Traps found in 0-XNPCCore's playback:
   - **The Work profile** (`SdcsAnimProfile.Work`): no busy mark, so her UAI keeps running, but the clip ends on a fight, an
     order or her `moveHelper` being active - so the task must not move her while a clip plays (it stops the helper first).
   - **No clip id** (`clipId` null): 0-XNPCCore then sends no message of its own (its message names a listed clip), so SC
-    relays: `NetPackageScOwnClip` (entity id, the clip's name, its seconds, whether her hand was stowed) to the clients that
-    said hello with SC's protocol (`ScNet.ClientMatches`) and whose player is within `RelayMeters` (96 m). An empty name
-    stops the client's copy. A client out of range, or one joining later, sees her next clip.
-  - **The client's copy** (`FromServer`, remote bodies only): `StartProbe(show: true)` for at most `MaxSeconds` (60), then,
-    if her hand was stowed, `SdcsHeldSyncStowWithClip` and `MarkShowStowed` - the steps of 0-XNPCCore's own `SdcsShowClip`.
-    A stop still pending on the copy (`sdcsShowStopAt`, 0.3 s after `SdcsStopClipShow`) would cut the next clip, so it is
-    cleared first.
+    relays: `NetPackageScOwnClip` (entity id; the clip's name as one byte of length, at most 255, and that many ASCII bytes,
+    so a read never takes more; its seconds; whether her hand was stowed) to the clients that said hello with SC's protocol
+    (`ScNet.ClientMatches`) and whose player is within `RelayMeters` (96 m). An empty name stops the client's copy. A client
+    out of range, or one joining later, sees her next clip.
+  - **The client's copy** (`FromServer`, remote bodies only; a name that is not one of `ScLatrine.CleanClips` is dropped and
+    counted, `Known`): `StartProbe(show: true)` for at most `MaxSeconds` (60), then, if her hand was stowed,
+    `SdcsHeldSyncStowWithClip` and `MarkShowStowed` - the steps of 0-XNPCCore's own `SdcsShowClip`. A stop still pending on
+    the copy (`sdcsShowStopAt`, 0.3 s after `SdcsStopClipShow`) would cut the next clip, so it is cleared first.
   - **The cuts:** each clip plays once and the next starts from the pose she is in (0-XNPCCore's start blend softens the
     cut). The bake measures each cut's largest bone angle: Mopping 01 / 02 21.6 degrees, Mopping 01 / Wipe 83.0, Mopping 02 /
     Wipe 77.3 (the hands).
   - **A dedicated server:** 0-XNPCCore enables the avatar body there, so the server plays the clip as the authority, as a
     host does.
-- **Console:** `sc facility`'s Latrine line ends with the job's counts (who cleans; started, done, stopped,
-  ended early, new spots; clips played, failed, cut short; `ScOwnClips.Report()`: bound or not, played, refused, no body,
-  no clip, relayed, stops sent, shown, refused and stopped on this client; the ends by reason), and `sc facility train`
-  lists the cleaner (`JobLine`: the spot, the ticks, the minutes left, the Water, at the spot or not, the clip, paused). Every
-  start, new spot and end is an `[SC] latrine:` log line.
+- **Console:** `sc facility`'s Latrine line ends with the job's counts (who cleans; started, done, stopped, ended early, new
+  spots, ticks with her body unloaded; clips played, failed, cut short; `ScOwnClips.Report()`: bound or not, played,
+  refused, no body, no clip, relayed, stops sent, shown, refused, stopped and unknown names on this client, NO BUNDLE when
+  it is absent; the ends by reason), and `sc facility train` lists the cleaner (`JobLine`: the spot, the ticks, the minutes
+  left, the Water, at the spot or not, the clip, paused). Every start, new spot and end is an `[SC] latrine:` log line.
 
 ## How it hangs together (for modders)
 
@@ -7335,9 +7365,11 @@ Known limits are the console's: no `_MacroAO` dimming, so it may look a little b
 
 **License: nothing of these clips is in this repo, and nothing ever may be.** They come from the Cocomotion Daily Life
 pack, a purchased asset, and this repo is public. Never commit the pack's FBX files, the clips, or any bundle built from
-them: `.gitignore` keeps `Resources/SCDailyLife.unity3d` out (and `*.fbx`), and a release or a deploy has to copy the bundle
-along as an untracked file, as with `Resources/SCLandClaim.unity3d`. A fresh clone has no bundle: the job then works
-without the clips (she stands at her spot), and the log warns once per clip. What IS here is what rebuilds it:
+them: `.gitignore` keeps `Resources/SCDailyLife*` out, and `*.fbx`, `*.anim`, `*.anim.meta`, `*.fbx.meta`, `*.manifest`
+and everything in `art/dailylife/` but its build script. A deploy has to copy the bundle along as an untracked file, as
+with `Resources/SCLandClaim.unity3d`, and a public release must leave it out (the license). A fresh clone or a release
+has no bundle: the job then works without the clips (she stands at her spot), and the log warns once per world, with no
+red errors (`ScOwnClips.BundlePresent`). What IS here is what rebuilds it:
 `Tools/build_dailylife_bundle.py` (the driver) and `art/dailylife/BuildScDailyLife.cs` (the Unity editor script).
 
 The three clips are `AS_DailyLife_Grooming_Mopping_01` (9.2 s), `AS_DailyLife_Grooming_Mopping_02` (4.4 s) and

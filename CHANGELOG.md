@@ -2,14 +2,14 @@
 
 - **Cleaning the latrines is a resident's job:** **Clean the latrines** on the Latrines row now asks you to pick a resident
   instead of cleaning them at once. The water (1 per latrine) leaves the stockpile when she starts, and she cleans for **5
-  real minutes** at the nearest porta potty, facing it (beside the land claim block when the base has only the pit),
-  mopping and wiping by turns with empty hands; when she is done they are all clean for another 3 days. The button works
-  once they are dirty and there is the water. While she cleans she is as busy as a trainee: no runs, outposts, watch, work
-  or other jobs, and a fight or an enemy near pauses her. One resident cleans at a time; pick her again to stop her.
-  **Stopping her, or anything else that ends the job early** (hurt, sick, no latrine she can get to, not done within twice
-  its length), **gives no water back** and leaves them dirty. The row's notes and her card say how long she has left, and
-  every player near her sees her clean. The new setting `LatrineCleanMinutes` (default 5) sets how long it takes (section
-  4, Latrines).
+  real minutes** at the nearest porta potty, facing it (beside the land claim block when the base has only the pit), mopping
+  and wiping by turns with empty hands; when she is done they are all clean for another 3 days. The button works once they
+  are dirty and there is the water. While she cleans she is as busy as a trainee: no runs, outposts, watch, work or other
+  jobs, and a fight or an enemy near pauses her. Go far enough away that she unloads and she keeps cleaning, so the job can
+  be done by the time you're back. One resident cleans at a time; pick her again to stop her. **Stopping her, or anything
+  else that ends the job early** (hurt, sick, no latrine she can get to, not done within twice its length), **gives no water
+  back** and leaves them dirty. The row's notes and her card say how long she has left, and every player near her sees her
+  clean. The new setting `LatrineCleanMinutes` (default 5) sets how long it takes (section 4, Latrines).
 - **Punching bag:** the gym's third kind of equipment is here - a red bag on a steel stand, the mod's own model, one block
   wide and three blocks tall. Pick it with **Gym Equipment** (hold Reload, Shape) after the weight bar, the bench press and
   the treadmill; it faces you when placed. It trains **Fighting and Cardio, half and half**, both in the gym's daily XP and

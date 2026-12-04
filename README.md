@@ -561,7 +561,8 @@ A community of **4 or more** needs **1 latrine for every 6 members** (rounded up
 - **While she cleans** she is as busy as a trainee: no runs, outposts, watch, work, following you or Voice Control jobs,
   each refused with "They're cleaning the latrines - stop them with Assign on the Latrines row first." A fight, an enemy
   near or a base attack pauses her; she goes back to it after. If her porta potty goes, or she can't get to it, she cleans
-  at the next one (then by the land claim block).
+  at the next one (then by the land claim block). If you go far enough away that she unloads, she keeps cleaning: the
+  minutes run on (a base attack still pauses them), so the job can be done by the time you come back.
 - **Stopping her gives nothing back,** and neither does anything else that ends the job early: she is hurt, sick, down or
   away from home, no latrine is left or none she can get to, or she hasn't finished within twice its length (10 minutes).
   The water is spent and the latrines stay dirty. The community is told how it went.
