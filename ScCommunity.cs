@@ -1307,7 +1307,7 @@ namespace SurvivorCommunity
             if (ScWatch.OnWatch(m)) { error = "scWatchBusy"; return false; }     // relieve them at the Watch post first (D3)
 #if SC_V34
             if (ScDowned.RefuseVerb(m)) { error = "scDownedBusy"; return false; }   // round U2: not while she is down (Follow ends a shift's link)
-            if (ScTraining.Busy(m)) { error = ScTraining.BusyKey; return false; }     // round AS1: stop her training first (Voice Control's follow too)
+            if (ScTraining.Busy(m)) { error = ScTraining.BusyKeyOf(m); return false; }     // round AS1: stop her training first (Voice Control's follow too)
 #endif
             // E3: an enclave's people enlisted with the player count toward the limit too. Round MP7 (part F): the asking player's own
             // followers and enlisted people (per player in every mode; single player: the community's, as before)

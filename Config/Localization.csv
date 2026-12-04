@@ -1487,7 +1487,7 @@ scUiFacLatClean,UI,Menu,,,,Clean
 scUiFacLatCleanOne,UI,Menu,,,,"Clean, 1 day left"
 scUiFacLatCleanDays,UI,Menu,,,,"Clean, {0} days left"
 scUiFacLatAbout,UI,Menu,,,,"Porta potties anywhere in the base count as latrines, and so does a pit you dig. Toilets don't count: there's no running water yet. The community needs 1 latrine for every {0} members once it has {1} members. Enough of them give +{2} morale; each one short costs {3}."
-scUiFacLatCleanAbout,UI,Menu,,,,"Nobody likes cleaning them: after {0} days they are dirty and count as missing. Cleaning dirty latrines takes {1} water each and starts the days again. A new latrine is due with the others, and taking them all away doesn't clean them."
+scUiFacLatCleanAbout,UI,Menu,,,,"Nobody likes cleaning them: after {0} days they are dirty and count as missing. Assign a resident to clean them: it takes {1} water each, spent when they start, and {2} real minutes at a latrine; then the days start again. Stopping them, or anything else that ends the job early, gives nothing back. A new latrine is due with the others, and taking them all away doesn't clean them."
 scUiFacLatGetAbout,UI,Menu,,,,"Craft porta potties at a workbench (Porta Potties), or claim a building that has them. A pit latrine costs {0} materials; the base can have {1}."
 scUiFacLatCleanDo,UI,Menu,,,,Clean the latrines
 scUiFacLatDigDo,UI,Menu,,,,Dig a pit latrine
@@ -1497,11 +1497,24 @@ scLatNotDirty,UI,Menu,,,,The latrines aren't dirty yet: {0} more days.
 scLatNotDirtyOne,UI,Menu,,,,The latrines aren't dirty yet: 1 more day.
 scLatNotDirtyYet,UI,Menu,,,,The latrines aren't dirty yet.
 scLatCleanNoWater,UI,Menu,,,,Cleaning the latrines takes {0} water ({2} latrines); the stockpile has {1}.
-scLatCleaned,UI,Menu,,,,"The latrines are clean ({0} of them, -{1} water). They stay clean for {2} days."
 scLatPitsOff,UI,Menu,,,,Pit latrines are switched off (LatrinePitsMax in the settings).
 scLatPitsFull,UI,Menu,,,,The base already has its pit latrines (at most {0}).
 scLatPitNoMats,UI,Menu,,,,Digging a pit latrine takes {0} materials; the stockpile has {1}.
 scLatPitDug,UI,Menu,,,,A pit latrine is dug (-{0} materials).
+scUiFacPickLatClean,UI,Menu,,,,Pick who cleans the latrines (pick the one cleaning to stop them).
+scUiFacLatNow,UI,Menu,,,,Cleaning now: {0} ({1} min left).
+scLatBusy,UI,Tooltip,,,,They're cleaning the latrines - stop them with Assign on the Latrines row first.
+scLatBusySay,UI,Menu,,,,I'm cleaning the latrines right now. Stop me first.
+scLatOneCleaner,UI,Menu,,,,{0} is already cleaning the latrines.
+scLatNoSpot,UI,Menu,,,,There's no latrine or land claim to clean at.
+scLatStarted,UI,Menu,,,,"{0} is cleaning the latrines for {1} real minutes (-{2} water, spent now)."
+scLatStopped,UI,Menu,,,,{0} stopped cleaning the latrines. The water is spent and nothing comes back; they're still dirty.
+scLatJobDone,UI,Menu,,,,{0} cleaned the latrines. They stay clean for {1} days.
+scLatJobEnded,UI,Menu,,,,{0} stopped cleaning the latrines ({1}). The water is spent and they're still dirty.
+scLatWhy_gone,UI,Menu,,,,no latrines left
+scLatWhy_reach,UI,Menu,,,,couldn't get to a latrine
+scStLatClean,UI,Menu,,,,Cleaning the latrines ({0} min left)
+scStLatCleanBrief,UI,Menu,,,,Cleaning ({0} min)
 scDailyLatrinesDirty,UI,Menu,,,,- the latrines are dirty: clean them (Facilities tab)
 scFacKindPillCase1,UI,Menu,,,,1 medical cabinet
 scFacKindPillCaseN,UI,Menu,,,,{0} medical cabinets

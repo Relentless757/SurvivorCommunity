@@ -166,7 +166,7 @@ namespace SurvivorCommunity
             if (m.Status != MemberStatus.Resident) return "not a resident at home";
             if (ScWatch.OnWatch(m)) return "on watch";
             if (ScWork.OnShift(m.Id)) return "on a work shift";
-            if (ScTraining.Busy(m)) return "training";      // round AS1: a session runs through the night (she is never leased while it does)
+            if (ScTraining.Busy(m)) return ScTraining.BusyWhat(m);      // round AS1: a session runs through the night (she is never leased while it does)
             // round m1t (T1): a light sleeper is up while a horde is on its way to the base or fighting it (not while one is held
             // back); she sleeps again after
             if (ScTraitEffects.HordeComing() && ScTraitEffects.WakesForAttack(m)) return ScTraitEffects.WakeWhy;
