@@ -7743,6 +7743,36 @@ IGP or Izayo code or bundles).
   lowered, no `FireActivationEvents` or toolbelt callback, the lights, the line and the counters); ModApi's `Hand::Equip`;
   the docs and the text rules.
 
+## IZY Classic's third-person flashlight (round FL2)
+
+Round FL2 (2026-12-04), XML only (`Config/item_modifiers.xml`). Found in game with `sdcslight status <id>` on a member
+holding IZY's Shortty shotgun: `modGunFlashlight` `activated=false`, and the third-person light
+`3rdPV_GROUP/GUNmain/870shortty/flashlight2/flashlight_lightSource_IZY2` lit (`activeSelf=true`,
+`activeInHierarchy=true`). An IZY gun with built-in attachments has a first-person light under `FPV_GROUP` (inactive for
+every entity but the local player in first person) and a third-person one under `3rdPV_GROUP`. IZY Classic's Visible
+Mods `item_modifiers.xml` switches `flashlight_lightSource_IZY` and `flashlight_lightSource_IZY2` in one group that
+requires `buffCrouching` (and `!HasBuff IZYRangeWPmeleeKick`), and its `FlashlightFOR3rdPV` group (`!IsFPV`) switches
+`flashlight_lightSource2` under `flashlight2`, which the Shortty prefab does not have. So for a standing NPC no group
+reached the third-person light and it kept its prefab default, lit: FL1's re-fire (round FL1 above) fired the right
+events, which found nothing.
+
+SC appends one group to `modGunFlashlight` when `IGP_Classic` and `Combat_Sandbox_FLTR` are loaded (IZY's
+`item_modifiers.xml` loads only with both; the same test as SC's `items.xml`): requirement `!IsFPV`;
+`onSelfItemActivate` and `onSelfItemDeactivate` switch `flashlight_lightSource_IZY2` and
+`flashlight2/flashlight_lightSource2` (only under `flashlight2`, as IZY's own group) with
+`parent_transform="#HeldItemRoot"`. IZY's file adds a second full `modGunFlashlight` node and keeps vanilla's, so the
+append lands on both, as IZY's own appends do; `ItemClass.Init` keeps the later one, IZY's. The `onSelfEquipStop` lines
+mirror IZY's and do nothing in 3.4: `Hand.Unequip` clears the held model before it fires them, and a changed switch
+rebuilds the model anyway (`NeedsRebuild`). A switch the local player makes in first person does not run the group, so
+their third-person view shows it from the next switch or draw. Vanilla's `MinEventActionSetTransformActive` resolves
+`#HeldItemRoot` to `inventory.GetHoldingItemTransform()` and the path with `GameUtils.FindDeepChild` (`Transform.Find`,
+inactive children included), so it works before `onSelfHoldingItemCreated` too (`Hand.Equip`'s order). A prefab without
+one of the names is left alone. It applies to every entity seen in third person, not only SC's (0-XNPCCore's NPCs, other
+players, your own third-person view): the same stuck light, the same fix. The first-person light is never touched
+(`!IsFPV`). Not changed: `modGunLaserSight` has the same shape (`LaserFOR3rdPV` switches `gunlaser2` under `gunlaser2`,
+the crouch-gated group `gunlaser2/gunlaser_IZY2` and `gunlaser2/gunlaser_IZY_2`), but no stuck laser has been seen;
+`sdcslight status` on a gun with a laser would show it the same way.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars
