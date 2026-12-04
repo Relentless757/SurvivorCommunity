@@ -46,6 +46,9 @@ namespace UAI
     /// StandApproachSeconds as the cap on one spot (ApproachDue), counted from when she came within StandApproachMeters of it; at a
     /// punching bag, once there, a short step onto her spot's middle (SettleMeters, at most SettleSeconds; a step that ends short
     /// is not tried again at that spot) so she stands square to the bag.
+    /// Round PF1: a route to her spot that stops short (ScRoute: its real end a meter or more off) is never walked - she stands
+    /// still and is put on her spot facing the piece once nobody is looking; seen for TrainingPlaceWaitSeconds (or with
+    /// TrainingPlaceUnseen off) the spot is left out and another picked, as above.
     /// </summary>
     public class UAITaskGymSessionSC : UAITaskBase
     {
@@ -54,6 +57,8 @@ namespace UAI
         private const float DriftMeters = 2f;
         private const float ArriveMeters = 0.9f;
         private readonly Dictionary<int, float> retryAt = new Dictionary<int, float>();
+        /// <summary>Round PF1: ScRoute.Step's check of her spot while she waits (state: her session).</summary>
+        private static readonly System.Func<EntityAlive, object, string> StandCheck = (e, o) => ScTraining.StandProblem(e, (ScTraining.Session)o);
 
         public override void Start(Context _context)
         {
@@ -106,6 +111,18 @@ namespace UAI
                 }
                 else
                 {
+                    // round PF1: a route that stops short of her spot is never walked - she waits and is put on her spot once
+                    // nobody is looking (ScRoute.Step); seen for TrainingPlaceWaitSeconds, the spot is given up as below
+                    int step = ScRoute.Step(self, stand, face, "her spot", StandCheck, s);
+                    if (step == ScRoute.StepWait) return;
+                    if (step == ScRoute.StepPlaced) { Arrive(s); return; }
+                    if (step == ScRoute.StepGiveUp)
+                    {
+                        ScStraightWalk.End(self);
+                        ScTraining.DropStand(s);
+                        if (ScTraining.GymStand(self, s, out stand, out face)) GoStand(self, s, stand);
+                        return;
+                    }
                     // round PB3 review: the count runs while she makes no headway - moving starts it again (a long walk is not stuck)
                     if (s.StandFrom >= 0f && ScTraining.Progressed(s.StandFromPos, self.position)) { s.StandFrom = Time.time; s.StandFromPos = self.position; }
                     // round PB3 re-check: the cap's clock starts once she is near her spot, so a walk across a big base does not use it up
@@ -121,6 +138,7 @@ namespace UAI
                         return;
                     }
                     if (ScStraightWalk.Tick(self, GymLine, stand)) { self.SetLookPosition(stand); return; }
+                    ScRoute.Watch(self, stand);        // round PF1: a straight walk handed to the route just now - that request too
                     float t;
                     if (self.getNavigator().noPathAndNotPlanningOne() && (!retryAt.TryGetValue(self.entityId, out t) || Time.time >= t)) GoStand(self, s, stand);
                     self.SetLookPosition(stand);
@@ -167,14 +185,18 @@ namespace UAI
         private void GoStand(EntityAlive self, ScTraining.Session s, Vector3 stand)
         {
             if (s.StandFrom < 0f) { s.StandFrom = Time.time; s.StandFromPos = self.position; }
-            Go(self, stand);
+            Go(self, stand, true);
         }
 
-        private void Go(EntityAlive self, Vector3 spot)
+        /// <summary>A walk to spot: straight across open ground, else the route. Round PF1: watch - the walk to her standing spot;
+        /// its route gets ScRoute's short-route test (the walk toward the piece with no spot does not).</summary>
+        private void Go(EntityAlive self, Vector3 spot, bool watch = false)
         {
             retryAt[self.entityId] = Time.time + 2f;
             self.moveHelper.CanBreakBlocks = false;
-            if (!ScStraightWalk.TryGo(self, spot, self.GetMoveSpeed(), GymLine)) self.FindPath(spot, self.GetMoveSpeed(), false, null);
+            if (ScStraightWalk.TryGo(self, spot, self.GetMoveSpeed(), GymLine)) return;
+            self.FindPath(spot, self.GetMoveSpeed(), false, null);
+            if (watch) ScRoute.Watch(self, spot);
         }
 
         private static bool Near(EntityAlive self, Vector3 spot, float meters)
@@ -198,6 +220,7 @@ namespace UAI
                 ScLog.Once("gym-session-stop", e);
             }
             retryAt.Remove(self.entityId);
+            ScRoute.Forget(self);                     // round PF1: a wait at a short route ends with the task
             ScStraightWalk.End(self);
             self.getNavigator().clearPath();
             if (self.moveHelper != null) { self.moveHelper.Stop(); self.moveHelper.CanBreakBlocks = true; }

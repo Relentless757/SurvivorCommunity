@@ -1135,6 +1135,42 @@ namespace SurvivorCommunity
                       + (lost ? "not there in " + StandApproachSeconds + " s" : "no headway for " + StandRepickSeconds + " s") + " - another spot");
         }
 
+        /// <summary>
+        /// Round PF1: her spot is left out for this session (BadStands) and another is picked - GiveUpStand's bookkeeping (the
+        /// same steps) without its line (ScRoute logs its own). The feet cell left out.
+        /// </summary>
+        public static Vector3i DropStand(Session s)
+        {
+            var feet = new Vector3i(Mathf.FloorToInt(s.Stand.x), Mathf.FloorToInt(s.Stand.y), Mathf.FloorToInt(s.Stand.z));
+            if (!s.StandKnown) return feet;
+            (s.BadStands ?? (s.BadStands = new List<Vector3i>())).Add(feet);
+            s.StandKnown = false;
+            s.StandFrom = -1f;
+            s.ApproachFrom = -1f;
+            return feet;
+        }
+
+        /// <summary>
+        /// Round PF1, the task's stand check while she waits to be placed (ScRoute.Step): null - her spot still passes GymStand's
+        /// tests (in the zone, not left out, not another trainee's, not the piece's own cell, two cells of room over a floor);
+        /// "" - a cell of it is not readable now; else why it is not hers any more.
+        /// </summary>
+        public static string StandProblem(EntityAlive self, Session s)
+        {
+            if (self == null || s == null || !s.StandKnown) return "no spot";
+            World w = self.world;
+            if (w == null) return "";
+            var feet = new Vector3i(Mathf.FloorToInt(s.Stand.x), Mathf.FloorToInt(s.Stand.y), Mathf.FloorToInt(s.Stand.z));
+            if (!ScZone.Contains(feet)) return "outside the home zone";
+            if (!StandAllowed(feet, s.BadStands)) return "left out";
+            if (StandTakenByOther(feet, s)) return "another trainee's spot";
+            if (Footprint(w, s.At).Contains(feet)) return "the piece's own cell";
+            bool unknown;
+            int dy = ScRange.StandDy(feet, v => ScRange.WorldCell(w, v), out unknown);
+            if (dy == 0) return null;
+            return unknown ? "" : "no room to stand there";
+        }
+
         /// <summary>The task: she stands at her piece now (the tick accrues while this lasts).</summary>
         public static void AtPiece(Session s) { if (s != null) s.AtUntil = Time.time + AtPieceSeconds; }
 

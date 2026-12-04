@@ -7,7 +7,8 @@ namespace SurvivorCommunity
     /// Round AS1 (2026-12-02; ASSIGN_GYM_RANGE_RESEARCH.md, decisions 83-91): the config keys of assigning members to the Gym and
     /// the Range (ScTraining). Config/blocks.xml, block ConfigSurvivorCommunity, right after FA3b's practice keys; each key is
     /// commented there. Round AR1 (2026-12-03, decisions 97-99): the RangeBow* keys and RangeAssignStringArrows - a bow or crossbow
-    /// session, by time.
+    /// session, by time. Round PF1 (2026-12-03): TrainingPlaceUnseen and TrainingPlaceWaitSeconds - a training walk whose route
+    /// stops short of her spot (ScRoute).
     /// </summary>
     public static partial class ScConfig
     {
@@ -35,6 +36,15 @@ namespace SurvivorCommunity
         public static float RangeBowDrawSeconds = 1f;
         /// <summary>Round AR1: after a string she collects her arrows lying within this many meters of the target's middle; the rest despawn.</summary>
         public static float RangeBowCollectMeters = 3f;
+        /// <summary>
+        /// Round PF1: a training walk (the gym, an assigned range string) whose route stops short of her spot is never walked; she
+        /// is put on the spot once nobody is looking (true), or the spot is given up at once (false).
+        /// </summary>
+        public static bool TrainingPlaceUnseen = true;
+        /// <summary>
+        /// Round PF1: how long she waits to be put on her spot while someone looks; then the spot is given up (0: at once).
+        /// </summary>
+        public static int TrainingPlaceWaitSeconds = 60;
 
         private static void ResetAssign()
         {
@@ -51,6 +61,8 @@ namespace SurvivorCommunity
             RangeAssignStringArrows = 10;
             RangeBowDrawSeconds = 1f;
             RangeBowCollectMeters = 3f;
+            TrainingPlaceUnseen = true;
+            TrainingPlaceWaitSeconds = 60;
         }
 
         private static void ParseAssign(DynamicProperties p)
@@ -73,6 +85,8 @@ namespace SurvivorCommunity
             ParseInt(p, "RangeAssignStringArrows", ref RangeAssignStringArrows, 1, 50);
             ParseFloat(p, "RangeBowDrawSeconds", ref RangeBowDrawSeconds, 0f, 3f);
             ParseFloat(p, "RangeBowCollectMeters", ref RangeBowCollectMeters, 0.5f, 10f);
+            ParseBoolKey(p, "TrainingPlaceUnseen", ref TrainingPlaceUnseen);
+            ParseInt(p, "TrainingPlaceWaitSeconds", ref TrainingPlaceWaitSeconds, 0, 600);
         }
 
         /// <summary>Round AS1: the config log line.</summary>
@@ -83,7 +97,9 @@ namespace SurvivorCommunity
                    + " Ammo bundle(s) in strings of " + RangeAssignStringRounds + " rounds for " + j(RangeAssignXp) + " Shooting XP, scores " + F2(RangeScoreGood) + " good / "
                    + F2(RangeScoreOk) + " OK; " + (TrainSessionsPerDay > 0 ? TrainSessionsPerDay + " session(s) a member a day" : "no daily cap")
                    + "; bow and crossbow sessions of " + RangeBowSessionMinutes + " real minutes for " + RangeBowBundles + " Ammo bundle(s) in strings of " + RangeAssignStringArrows
-                   + " arrows (draw " + F2(RangeBowDrawSeconds) + " s, collected within " + F2(RangeBowCollectMeters) + " m)";
+                   + " arrows (draw " + F2(RangeBowDrawSeconds) + " s, collected within " + F2(RangeBowCollectMeters) + " m)"
+                   + "; a route that stops short of a trainee's spot: " + (TrainingPlaceUnseen
+                       ? "she is put on it once nobody looks (given up after " + TrainingPlaceWaitSeconds + " s in view)" : "the spot is given up");
         }
     }
 }
