@@ -517,6 +517,29 @@
 	</conditional>
 	<!-- (end of round AS1) -->
 
+	<!-- round LT1 (2026-12-03): CLEANING THE LATRINES. ScLatrineClean: the member assigned to clean the latrines (ScTraining's
+	     latrine kind: ScLatrine's 1 Hz tick moves and ends the job, the consideration only reads it) walks to a standable cell
+	     beside her porta potty (beside the land claim block when there are only pits) and stays there facing it while SC's own
+	     mopping and wiping clips rotate. 3.771 sits just under the gym's 3.772 (one never has both: the busy gates) and under
+	     RoutineWalk (3.8) and every fight, flee, travel and leash action; no enemy within 15 blocks; NoActiveChat where
+	     0-XNPCCore is present (as the gym's). -->
+	<append xpath="/utility_ai/ai_packages/ai_package[@name='SCResident']">
+		<action name="ScLatrineClean" weight="3.771" entity_filter="IsSelf">
+			<task class="LatrineCleanSC, SurvivorCommunity" />
+			<consideration class="ScIsResident, SurvivorCommunity" />
+			<consideration class="ScLatrineCleaning, SurvivorCommunity" />
+			<consideration class="EnemyNotNear, SCore" distance="15" />
+		</action>
+	</append>
+	<conditional>
+		<if cond="xpath('/utility_ai/ai_packages/ai_package[@name=&quot;SdcsNpcCore&quot;]') != null">
+			<append xpath="/utility_ai/ai_packages/ai_package[@name='SCResident']/action[@name='ScLatrineClean']">
+				<consideration class="NoActiveChat, 1-XNPCVoiceControl" />
+			</append>
+		</if>
+	</conditional>
+	<!-- (end of round LT1) -->
+
 	<!-- A guard on watch (D3) never backs off or walks to a melee target: on a tower either one walks them off the edge.
 	     Round k4: 0-XNPCCore's BackupKeepDistance, BackupRanged and MeleeApproach no longer carry ScNotOnWatch (these three
 	     appends had no xpath() guard); the same live test sits inside the one posture consideration appended further down,

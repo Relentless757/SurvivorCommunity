@@ -600,6 +600,11 @@
     <Compile Include="BlockScPunchingBag.cs" />
     <Compile Include="ScBagSway.cs" />   <!-- round PB1 part 2: the bag sways when hit -->
     <Compile Include="NetPackageScBagHit.cs" />   <!-- round PB1 part 2 (protocol 18): a bag hit, to and from the server -->
+    <!-- round LT1 (2026-12-03): cleaning the latrines is a member's job - its UAI action, SC's own clips (from the untracked
+         Resources/SCDailyLife.unity3d) through 0-XNPCCore's playback, and their package to the clients -->
+    <Compile Include="UaiLatrine.cs" />
+    <Compile Include="ScOwnClips.cs" />
+    <Compile Include="NetPackageScOwnClip.cs" />   <!-- round LT1 (protocol 19): her clip, to the clients near her -->
   </ItemGroup>
   <!-- round MP2 (part W): the server's side of the community window, the Facilities tab, the Watch post and well radials -->
   <ItemGroup Condition="'$(ScGame)'=='34'">
