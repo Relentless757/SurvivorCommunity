@@ -417,7 +417,8 @@ namespace SurvivorCommunity
             c.DrinksLeft = Math.Max(0f, Float("drinks", 0f));
             c.FeastLeft = Math.Max(0f, Float("feast", 0f));
             c.RationLeft = Math.Max(0f, Float("ration", 0f));
-            ScRecreation.OverlayLeft(c.RecBoosts, derived.TryGetValue(ScRecreation.MirrorKey, out v) ? v : "");   // round FT2: none listed: over
+            // round FT2: recreation's whole minutes left (none listed: over)
+            ScRecreation.OverlayLeft(c.RecBoosts, derived.TryGetValue(ScRecreation.MirrorKey, out v) ? v : "");
             foreach (Member m in ScRegistry.Members.Values)
                 if (derived.TryGetValue("mood." + m.Id.ToString(CultureInfo.InvariantCulture), out v))
                 {
@@ -786,7 +787,8 @@ namespace SurvivorCommunity
             if (c.DrinksLeft > 0f) Kv(sb, "drinks", Mathf.CeilToInt(c.DrinksLeft));
             if (c.FeastLeft > 0f) Kv(sb, "feast", Mathf.CeilToInt(c.FeastLeft));
             if (c.RationLeft > 0f) Kv(sb, "ration", Mathf.CeilToInt(c.RationLeft));
-            if (c.RecBoosts.Count > 0) Kv(sb, ScRecreation.MirrorKey, ScRecreation.EncodeLeft(c.RecBoosts));    // round FT2: their real seconds left
+            // round FT2: recreation's whole minutes left (FT2 review: minutes, so the block changes once a minute)
+            if (c.RecBoosts.Count > 0) Kv(sb, ScRecreation.MirrorKey, ScRecreation.EncodeLeft(c.RecBoosts));
             Kv(sb, "parts", EncodeParts(ScMorale.Compute()));
             Kv(sb, "radio", ScOutposts.RadioOnlineAnywhere() ? 1 : 0);
             Kv(sb, "noise", ScNoise.Current().ToString("0.#", CultureInfo.InvariantCulture));

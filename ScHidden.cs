@@ -851,6 +851,16 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round FT2 review: takes her real-time terms with this why off her mood (sc recreation pool off: the winner's goes with
+        /// the tournament); day-bound ones stay. Returns how many went.
+        /// </summary>
+        public static int RemoveMoodModsReal(Member m, string why)
+        {
+            if (m == null || m.MoodMods.Count == 0) return 0;
+            return m.MoodMods.RemoveAll(x => x.Real && string.Equals(x.Why, why ?? "", StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>
         /// Round FT2, pure: her real-time terms lose dt real seconds; the ones that run out go and are added to ended (when
         /// given). Day-bound terms are left alone. Nothing happens for dt &lt;= 0 (the game paused, the clock's first step).
         /// </summary>

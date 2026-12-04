@@ -74,9 +74,9 @@ namespace SurvivorCommunity
     /// one runs, and at quit - like drinks=) and recday=id:day,... (the day each last ran). An LG1 save's
     /// recboost=id:amount:until (a world time, no "s") is converted by the first tick: its remaining game time at the day
     /// length, capped at the new length, or dropped when it is past (OldLeft). Both keys go to clients too, and the derived
-    /// block's recleft= carries the seconds left every 2 s (as drinks=; ScMirror's Overlay writes them into the client's copy);
-    /// the server-only facts (the pieces, the boxes) reach them in faclv= (Extras). The actions run on the server
-    /// (facility.do), like the round of drinks.
+    /// block's recleft= carries the whole minutes left, rounded up (the tab's number: the block then changes once a minute,
+    /// not at every 2 s send; ScMirror's Overlay writes them into the client's copy); the server-only facts (the pieces, the
+    /// boxes) reach them in faclv= (Extras). The actions run on the server (facility.do), like the round of drinks.
     /// </summary>
     public static class ScRecreation
     {
@@ -90,7 +90,7 @@ namespace SurvivorCommunity
         /// Round FT2: the real seconds between saves while a boost or a real-time mood term counts down (drinks' 60).
         /// </summary>
         public const float SaveEverySeconds = 60f;
-        /// <summary>Round FT2: the derived block's key for the seconds left (ScMirror; a client's countdown).</summary>
+        /// <summary>Round FT2: the derived block's key for the whole minutes left (ScMirror; what a client's tab shows).</summary>
         public const string MirrorKey = "recleft";
 
         /// <summary>Round FT2: one community's real clock and the seconds since its last save (one per community).</summary>
@@ -234,7 +234,8 @@ namespace SurvivorCommunity
         public static int PoolNeed { get { return Math.Max(1, ScConfig.PoolMinResidents); } }
 
         /// <summary>
-        /// Is the boost of this activity running now? (Round FT2: real seconds left; a client's copy has the server's, recleft=.)
+        /// Is the boost of this activity running now? (Round FT2: real seconds left; a client's copy has the server's whole
+        /// minutes, recleft=, as seconds.)
         /// </summary>
         public static bool Running(string id, out RecBoost b)
         {
@@ -418,14 +419,16 @@ namespace SurvivorCommunity
                 int amount = Amount(BaseMorale(id), mult);
                 float seconds = Begin(id, amount);
                 if (winner != null && ScConfig.PoolWinnerMood > 0)
-                    ScHidden.AddMoodModReal(winner, WinnerWhy, "", ScConfig.PoolWinnerMood, seconds);   // round FT2: as long as the pool's boost
+                    // round FT2: as long as the pool's boost
+                    ScHidden.AddMoodModReal(winner, WinnerWhy, "", ScConfig.PoolWinnerMood, seconds);
                 ScRegistry.SaveAtomic();
                 ScMorale.Recompute();
                 string mins = ScActivities.FormatMinutes(seconds / 60f);
                 if (id == Game) message = string.Format(Localization.Get("scRecGameStarted"), amount, mins);
                 else if (id == Cards) message = string.Format(Localization.Get("scRecCardsStarted"), amount, mins);
                 else message = string.Format(Localization.Get(ScConfig.PoolWinnerMood > 0 ? "scRecPoolStarted" : "scRecPoolStartedNoMood"),
-                                             amount, mins, winner.Name, ScConfig.PoolWinnerMood);   // the pool always has its winner here
+                                             // the pool always has its winner here
+                                             amount, mins, winner.Name, ScConfig.PoolWinnerMood);
                 if (host != null && amount != BaseMorale(id))
                     message += " " + string.Format(Localization.Get("scRecHost"), host.Name, mult.ToString("0.#", CultureInfo.InvariantCulture));
                 ScLog.Out("recreation: " + id + " started by " + (player != null ? player.EntityName : "?") + ", +" + amount + " morale (base " + BaseMorale(id)
@@ -480,7 +483,7 @@ namespace SurvivorCommunity
                     {
                         ended = true;
                         ScPlayers.TellCommunityKey("scRecOver_" + id, "");
-                        ScLog.Out("recreation: " + id + " is over (its " + ScActivities.FormatMinutes(Minutes(id)) + " real minute(s) ran out)");
+                        ScLog.Out("recreation: " + id + " is over (its real time ran out)");
                     }
                     if (CountDownMoods(dt)) ended = true;
                     if (ended)
@@ -493,7 +496,8 @@ namespace SurvivorCommunity
                     else if (st.SinceSave >= SaveEverySeconds)
                     {
                         st.SinceSave = 0f;
-                        ScRegistry.SaveAtomic();            // the seconds left, as drinks=: a quit or a crash costs at most a minute
+                        // the seconds left, as drinks=: a quit or a crash costs at most a minute
+                        ScRegistry.SaveAtomic();
                     }
                 }
                 if (Time.unscaledTime >= c.RecCardsAt && c.HasHome)
@@ -691,8 +695,10 @@ namespace SurvivorCommunity
         public static string SecondsText(float s) { return Math.Max(0f, s).ToString("0.#", CultureInfo.InvariantCulture); }
 
         /// <summary>
-        /// Round FT2, pure: the derived block's recleft= value - each running boost's whole seconds left, rounded up
-        /// ("game:3540,pool:120"); "" for none. A client's countdown, as drinks= is (ScMirror, every 2 s).
+        /// Round FT2, pure: the derived block's recleft= value - each running boost's whole minutes left, rounded up, the number
+        /// the tab shows (MinutesLeft, at least 1 while it runs: "game:59,pool:2"); "" for none. FT2 review: minutes, not
+        /// seconds, so the derived block (ScMirror, built every 2 s, sent when it changed) changes once a minute; a boost's end
+        /// is a change.
         /// </summary>
         public static string EncodeLeft(IDictionary<string, RecBoost> boosts)
         {
@@ -703,14 +709,15 @@ namespace SurvivorCommunity
                 RecBoost r;
                 if (!boosts.TryGetValue(id, out r) || !(r.Left > 0f)) continue;
                 if (sb.Length > 0) sb.Append(',');
-                sb.Append(id).Append(':').Append(((int)Math.Ceiling(r.Left)).ToString(CultureInfo.InvariantCulture));
+                sb.Append(id).Append(':').Append(Math.Max(1, MinutesLeft(r)).ToString(CultureInfo.InvariantCulture));
             }
             return sb.ToString();
         }
 
         /// <summary>
-        /// Round FT2, pure: a client's copy takes the server's seconds left (recleft=, EncodeLeft) - every boost it holds gets its
-        /// value, or none (over: not running) when the server listed none for it.
+        /// Round FT2, pure: a client's copy takes the server's whole minutes left (recleft=, EncodeLeft) as seconds (N x 60, so
+        /// MinutesLeft shows N, the server's number) - every boost it holds gets its value, or none (over: not running) when the
+        /// server listed none for it.
         /// </summary>
         public static void OverlayLeft(IDictionary<string, RecBoost> boosts, string val)
         {
@@ -719,8 +726,8 @@ namespace SurvivorCommunity
             foreach (string part in (val ?? "").Split(','))
             {
                 string[] f = part.Split(':');
-                float s;
-                if (f.Length == 2 && float.TryParse(f[1], NumberStyles.Float, CultureInfo.InvariantCulture, out s) && s > 0f) left[f[0].Trim()] = s;
+                int n;
+                if (f.Length == 2 && int.TryParse(f[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out n) && n > 0) left[f[0].Trim()] = n * 60f;
             }
             foreach (string id in new List<string>(boosts.Keys))
             {
@@ -764,7 +771,10 @@ namespace SurvivorCommunity
             return sb.ToString();
         }
 
-        /// <summary>sc recreation &lt;game|pool|cards&gt; on|off: start one free of every rule (the winner too), or end it now and allow another today.</summary>
+        /// <summary>
+        /// sc recreation &lt;game|pool|cards&gt; on|off: start one free of every rule (the winner too), or end it now and allow
+        /// another today (FT2 review: pool off takes its winner's real-time mood term off too, as it lasts as long as the boost).
+        /// </summary>
         public static string ConsoleSet(string id, bool on)
         {
             if (Array.IndexOf(Activities, id) < 0) return "no activity " + id + " (game, pool, cards)";
@@ -792,9 +802,13 @@ namespace SurvivorCommunity
             }
             c.RecBoosts.Remove(id);
             c.RecDays.Remove(id);
+            int moods = 0;
+            if (id == Pool) foreach (Member m in ScRegistry.Members.Values) moods += ScHidden.RemoveMoodModsReal(m, WinnerWhy);
             ScRegistry.SaveAtomic();
             ScMorale.Recompute();
-            return id + " ended (console), and it can be held again today; recreation morale " + Morale();
+            if (moods > 0) ScLog.Out("recreation: pool ended (console) - its winner's mood term went with it");
+            return id + " ended (console), and it can be held again today" + (moods > 0 ? "; the winner's mood term is gone too" : "")
+                   + "; recreation morale " + Morale();
         }
     }
 }

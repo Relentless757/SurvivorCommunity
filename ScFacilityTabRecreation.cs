@@ -11,8 +11,8 @@ namespace SurvivorCommunity
     /// each activity's state, so the window keeps its layout (four facts, three buttons). Built from saved state and the server's
     /// derived figures (a client: its copy, recboost=, recday= and faclv=), like the Lounge's row. What each one needs, what the
     /// Lounge has of it, the entertainer and the cap are in the About text; a button that is not ready says why.
-    /// Round FT2 (2026-12-04): a running activity shows its real minutes left (a client gets them in the derived recleft=
-    /// every 2 s, as drinks= reaches it), and the About text says the real minutes of each activity.
+    /// Round FT2 (2026-12-04): a running activity shows its real minutes left (a client gets the server's whole minutes in
+    /// the derived recleft=), and the About text says the real minutes of each activity.
     /// </summary>
     public static partial class ScFacilityTab
     {
