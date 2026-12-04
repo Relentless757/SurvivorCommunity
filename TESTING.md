@@ -167,6 +167,22 @@ longer lost to its 20 s rate limit, and an automatic bout's once-a-day line stay
 **GE1's re-check** (E): who a body is made for is known when it is built, so an enclave or band person's gun, a
 stand-in's and a member's own body made again carry the same attachments at every visit, and a recruit keeps the ones
 her body showed (her seed is saved, host-only: `qseed=`); the Verbose day-spawn line reads the gamestage once.
+Built on branch `fx10` (from `int10` 0cf50a2b): A 2045d575, B dd3e905f, C f4080e49, D f9c40e4f, E f829038c, and the docs
+commit with this section. DLL 89af01a5 (`89af01a591d342a74c2c34de5e6180ea`, the same from a second clean build);
+**not deployed**. Protocol **19**: nothing sent over the wire changed (`qseed=` is never written for a client), so a
+machine on the INT10 build can still join. No Harmony target added or removed: 274 targets expected, and 274 resolve
+against the 3.4 assemblies, client and server. `Resources/SCDailyLife.unity3d` (untracked) is not in this worktree: a
+deploy copies it along, as INT10's. Checked offline: `fx10h` (86 checks: the latrine hooks' IL and their one caller
+each; sc route's fallback; `HoldsStand` run for every kind; `PlanGraph` and `OnGraph` on the one planning graph;
+`RouteShort` run on a diagonal end; the gym task's no-stand clock; the notes kept or dropped, run on the real
+dictionaries; `ScOwnClips.Stop`'s kept branch; `WhyNotCleaner` by key; `ScSpawn`'s two new parameters down to
+`TakeRecord`, run on a body object; `QualityWho`'s order; `KeepSeed`, `MemberWho`, `EnclaveWho` and `BandWho` run; the
+joins' seed; `qseed=` inside the host-only block; every body's caller; `DayFloor`'s one gamestage read), the round
+harnesses with the expectations FX10 changes updated in copies (`int10h`, `pf1h`, `lt1h`, `ge1h`), `vo13h`, `pb3h`, and
+the shared suites and PB2's, which match INT10's. **What only the game can show:** the start line's moment at a real
+porta potty, a cleaner and a trainee side by side, the 20 s give-up at a walled-in piece, an enclave person's gun over
+visits and a join; in multiplayer, the planning-graph test with players far apart (C) and a cleaner's 0-XNPCCore gesture
+on the clients (D).
 
 **Single player** (INT10's latrine setup below: a home, 4 or more residents, a porta potty, 10 Water, `sc facility
 latrine dirty`; for a quicker test `ActivityVoiceGapSeconds` 20, `ActivityVoiceChance` 1 and `LatrineCleanMinutes` 3)

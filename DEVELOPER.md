@@ -7681,7 +7681,7 @@ first. What changed, by group:
   entity id, else `PendingMember` for that one body while she is still a member under her old key) makes `StableQuality`
   treat her own body under a new id as hers at PostInit, never as a stranger's - closed by N1's fix. Found on the way:
   `QualityWho` asked for a prospect before the person, and a prospect's id is her body's entity id (`DialogOps`,
-  `ScEnclaveDeals`), so an enclave person on a favour was seeded by the entity id; the person's seeds come first now.
+  `ScEnclaveDeals`), so an enclave person on a favor was seeded by the entity id; the person's seeds come first now.
   N4: `DayFloor` reads `DayGameStage()` once and puts it in `where` ("Town Day at gamestage N"), which the Verbose line
   prints.
 

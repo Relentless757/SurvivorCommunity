@@ -1771,7 +1771,7 @@ namespace SurvivorCommunity
         /// body under a new id is hers already at PostInit (MemberOf). A person's or a stand-in's body is theirs from its
         /// PostInit too (PendingWho, before the Dress or the cvar), so the copies PostInit fills carry the same list as every
         /// later visit. The prospect comes after the person now: a prospect's id is her body's entity id (DialogOps,
-        /// ScEnclaveDeals), so an enclave person on a favour kept the entity id's list until FX10, not the person's.
+        /// ScEnclaveDeals), so an enclave person on a favor kept the entity id's list until FX10, not the person's.
         /// </summary>
         internal static int QualityWho(EntityAlive e)
         {
