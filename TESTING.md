@@ -154,6 +154,19 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   tick's own: whether it tries and whether it keeps her hidden), this ride's counts and her last `vehicle: ` line. The
   `vb1-*` counters are in `sc xnpc`.
 
+## Merged build (rev 11, 2026-12-04): FL2 + GS1 + VB1
+
+Branch `int11` (from port-3.4 a87d6b70: merges 386b45f8 FL2, d00c09fd GS1 and 4e4072fe VB1; 305a5671 regenerates the .txt
+twins of README, CONSOLE_COMMANDS and CHANGELOG), DLL `833152f986d84c8d1d6ce509fc593580` (two clean builds, the same
+md5), protocol **20** (GS1's `member.gesture`), **281** Harmony targets (275, GS1's `SdcsEmoteReactions::Try` and VB1's
+five; the GS1 and VB1 sections' "276" and "280" are their own branches), **not deployed yet**. Checked offline: all 281
+targets resolve against the 3.4 assemblies (the client's and the server's list, no duplicate); `gs1h` 129/129; `vb1h`
+212/212 (the merge's copy: protocol 20, 281 targets, this section on top); FL2's replays (with IZY Classic the group
+lands on both `modGunFlashlight` nodes, without it on none); the shared suites as on the rev 10 build but for stale
+expectations (protocol, target count, patch classes, top sections, md5s, branch names, and an IL check that GS1's
+`BodyWhy` overload moved). The round sections below name their own branch DLLs; their steps are the steps for this build,
+all untested in game.
+
 ## Round VB1 (2026-12-04): vehicle boarding diagnostic
 
 Why: the user's report: members following you turn invisible when you get into a vehicle and come back when you get out,
