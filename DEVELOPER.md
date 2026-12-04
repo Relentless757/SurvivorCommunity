@@ -8003,10 +8003,21 @@ as `site clear on cap=... routeA=on|off`).
   outposts, a band going to or from the POI or camped inside its box. Then the route: the console's pick, else B for a Timid
   runner (the trait or `$Timid`) or while Route A is off, else A; A falls back to B when the POI has no room 0-XNPCCore would
   count (`HasCountedRoom`: its `StartCheck` room test through the public `PoiClearRules.Skip` / `KeepClearedForLoot`) or
-  her AI lacks `SdcsNpcHired`; B needs `SdcsNpcLoot`. Rechecked every 30 s; the reason is logged only when it changes.
+  her AI lacks `SdcsNpcHired`; B needs `SdcsNpcLoot`. The console's `a` is refused while Route A is off (`RouteRefusal`, in
+  `WhyNot` and `ConsoleStart`: 0-XNPCCore would end the run at once, she is not hired to it). Rechecked every 30 s; the
+  reason is logged only when it changes. A mining run returns before any of this (no log; `sc runners` shows why).
+- **Every tick, not only at the start** (`RefusedNow`): while she walks in, clears or loots, `PoiRefusal` is asked again
+  each second; a reason ends it for the visit (`Off`, one `stops clearing` line, counter `refused-mid-clear`). The case it
+  is for: a player starts a quest for the POI (`QuestLockPOI` sets the lock, then `ResetPOIS` rebuilds the blocks and
+  resets the sleeper volumes under her).
 - **Inside first.** 0-XNPCCore plans a clear from the anchor's position (`GetPOIAtPosition`, which tests x, y AND z against
   the box) and re-plans every 2 s, so she first walks to a spot up to 4 blocks inside the box edge nearest her (`Entering`;
-  `ScRunners.SiteWanderGoal` returns `EntryGoal`, `UaiOps`' arrival pause is 1 s then). 60 s to get in, else the next try.
+  `ScRunners.SiteWanderGoal` returns `EntryGoal`, `UaiOps`' arrival pause is 1 s then). The spot (`EntrySpot`, candidates
+  from the pure `EntryCandidates`): that inset cell, then 16 points on a ring 4 blocks inside the edge, nearest her first;
+  each on standable ground inside the box and not ruled out by the path graph from where she stands (`Reachable` 0 is
+  skipped, -1 "cannot tell" is tried). 60 s to get in, else the next try in 30 s; no reachable spot at all counts as a
+  failed walk too. `EnterGivesUp` (pure): after `RunClearRestarts` failed walks (at least 1) she gives the building up for
+  the visit (`Off`, one `gives up going into` line), instead of walking to the same closed door every 90 s.
 - **Route A** (`StartA`): the ledger; loot-here mode off; the avoid boxes 0-XNPCCore's sleeper detection gave her cleared
   (reflection on `AvatarSdcsNpcController.sdcsSleeperAvoidBoxes`); `SdcsSleeperDetected` kept on her (0-XNPCCore's 20 s
   "already detected" buff); she is put in `ScSiteClear`'s anchor table; `SdcsPoiClearOrder.Write(npc, poi.id)`. The four
@@ -8014,18 +8025,27 @@ as `site clear on cap=... routeA=on|off`).
   answer (the originals are bound once as delegates and asked first).
 - **Route B** (`StartB`): the ledger; `GuardPosition` set to the box's center at her height (clamped into the box) and
   `SdcsLootMode` 2 - 0-XNPCCore's loot-here mode. A pin inside a POI makes its loot scan take the whole POI box (no range
-  filter). Its "nothing left" end goes to `SdcsLootHere.Finish`, whose 0-XNPCCore body would give her a Follow order and
-  teleport her to a leader: `Patches_Craft`'s existing `Finish` prefix sends an `OnRun` member to `ScSiteClear.OnLootFinish`
-  first (done, she leaves) and skips it.
+  filter). Its ends go to `SdcsLootHere.Finish`, whose 0-XNPCCore body would give her a Follow order and teleport her to a
+  leader: `Patches_Craft`'s existing `Finish` prefix sends an `OnRun` member to `ScSiteClear.OnLootFinish` first, which
+  always skips it and reads the reason (`LootFinishKind`, pure, 0-XNPCCore 3.4.08's strings): `loot.done` "nothing left"
+  is done (she leaves early, full share); `loot.full` "pack full" stops her without the early leave (`Off`); the butcher's
+  `butcher.done` / `butcher.notool` are not her loot-here job (ignored, she loots on; logged once a visit); anything else
+  (Voice Control's `comehere.ack`, a reason a later 0-XNPCCore adds) stops her without the early leave.
 - **Progress** (`Progress`, logged at most every 30 s when it changed): a room done (`UAITaskPoiClearSdcs.s_runs` ->
   `Run.DoneRooms` / `RoomCount`, by reflection; a warning once if unreadable), a kill of hers (`ScSkills.OnEntityKilled` ->
   `NoteKill`), or her inventory window's value going up. None for `RunClearStallSeconds`: she stops (`Off`) and looks
   around outside until her site hours end.
-- **The end.** Route A: when 0-XNPCCore's run is gone (`PoiId` 0) it was done, OR its time-up (its run, sweep and final-pass
-  budgets, read from `AvatarSdcsNpcController`'s settings by reflection), OR a lost plan (she stood outside the box within
-  3 s before: the 2 s re-plan found no POI). Done = she leaves at once, full share; the other two restart, at most
-  `RunClearRestarts` times a visit. Her site hours running out while she still makes progress: `Extend` moves `LegEnd` on
-  100 ticks at a time, at most `RunClearExtendHours` past `LegStart + SiteHours` (`ExtendEnd`, pure).
+- **The end.** Route A: when 0-XNPCCore's run is gone (`PoiId` 0), `EndKind` (pure) reads it from the run's own final
+  counts: done only when `Run.DoneRooms` reached `Run.RoomCount` (above 0); else its time-up when the run lasted
+  `PoiClearRunGiveUpSeconds` (less 2 s of slack); else a lost plan (she stood outside the box within 3 s before: the 2 s
+  re-plan found no POI); else rooms left (a room out of reach or beyond its leash, or none planned). The "done" end alone
+  says nothing: at its soft give-up 0-XNPCCore asks for the final pass, which ends the run through `EndRun("done")` with
+  rooms left, about 600-780 s in (its hard time-up, run + sweep + final-pass grace, only comes when that pass does not
+  end it). The counts come from the run object `Progress` last read (`Site.Run`): `EndRun` only takes it out of `s_runs`,
+  so the object keeps its final counts even when the last room and the end fall within one SC tick. Done = she leaves at
+  once, full share; the others restart (counter `end-<kind>`), at most `RunClearRestarts` times a visit. Her site hours
+  running out while she still makes progress: `Extend` moves `LegEnd` on 100 ticks at a time, at most
+  `RunClearExtendHours` past `LegStart + SiteHours` (`ExtendEnd`, pure).
 - **Going offline** (`GoOffline`, the chunk-unload capture): `BeforeCapture` ends 0-XNPCCore's run or mode BEFORE the
   snapshot, so a snapshot never holds a clear. A periodic snapshot can (a crash): `OnRecreated` (from `Materialize`, after
   `ApplyTravelOrder`) zeroes the clear's cvars before the body's first tick, so 0-XNPCCore never ends it with its own line,
@@ -8035,18 +8055,30 @@ as `site clear on cap=... routeA=on|off`).
   the ledger (more only) is her loot, trimmed to `RunLootCapPoints` packing value points (`ScCategories.MilliEach`; a piece
   with no price counts 1; the most valuable piece first, partial stacks allowed). What is over is taken out of the window
   and dropped in a bag at her feet (gone when she is offline; left in the window when a player has it open). The rest goes
-  onto `Member.RunLoot` (`loot=`, kept at any status until put away). `ScMining.Halve` (an injured roll, an unanswered
-  distress call) halves its value for a supply run (`ScRunLoot.Halve`, the most valuable kept). At the gate
-  (`ScRunners.EnterBack`) `ScRunLoot.AtGate` moves the named pieces from her window into the home crates the way a mining
-  haul goes (`TopUpInZone`, then `DepositInZone`) and says ONE line for her bundles and her loot (`scRunBack` /
+  onto `Member.RunLoot` (`loot=`, kept at any status until put away); this visit's part also onto `Member.RunLootRun`
+  (`lootrun=` while on the run), and her own pieces of those names onto `Member.RunLootBase` (`lootbase=` while there is
+  loot; `BaseOf`, pure: the ledger less the loot still to put away from before, never below an earlier base). Nothing is
+  ever taken out of her window below that base (`Removable`, pure: at most the window's count beyond it, by name) - not by
+  the cap's `Take` (its base is the ledger), the halving's `Take` or the delivery. `ScMining.Halve` (an injured roll, an
+  unanswered distress call) halves only `RunLootRun` for a supply run (`ScRunLoot.Halve` -> `HalveCounts`, pure: each entry
+  loses half its count rounded down, an odd count's last piece on a coin toss; loot still to put away from an earlier run
+  is never halved), and the radio's good haul counts only `RunLootRun` too. At the gate (`ScRunners.EnterBack`)
+  `ScRunLoot.AtGate` first cuts `RunLoot` to what is really in her window beyond her own pieces (a player may have taken
+  some out on the way; none left: the usual line), then moves those pieces into the home crates the way a mining haul goes
+  (`TopUpInZone`, then `DepositInZone`) and says ONE line naming only them for her bundles and her loot (`scRunBack` /
   `scRunHurt` + `scRunLootAlso`, or `scMineBackFrom` / `scMineHurtFrom` with no bundles, plus the mining tail); with the
   home's crates not loaded or her window open it waits (`Tick`, every 2 s, `scMineDelivered` / `scMineWindowOnly`).
+- **A player at her window** (`WatchWindow`, from `ScSiteClear.Tick`, while she has a ledger): her window's counts when a
+  player opens it; once it is closed (or at `LeaveSite` with it still open: `EndWatch`), what was added meanwhile joins the
+  ledger (`Shift`, pure), so a player's gift never comes home as loot - and what she looted while it was open stays hers
+  (the safe side). What a player took out moves nothing: the diff then sees less loot, and her own pieces are never
+  counted as loot for it (lowering the ledger by the removal would). A window opened and closed within one tick is not
+  seen.
 - **The bundles** (`ScSiteClear.Bundles`, pure): floor(Yield x max(0, share - clearTicks / siteTicks)), where
   `Member.RunClearTicks` (`runclear=`) counts the world ticks she spent clearing or looting this visit (at most an hour per
-  tick, so a pause never counts). A visit with no clear pays exactly the old floor(Yield x share). So her bundles pay for
-  the share of the site time she did not spend clearing: offline, at a refused POI, before the start, after an early
-  finish. (The round's brief said "for the share of site time she spent offline"; read literally, a runner at a refused
-  POI would bring nothing. One line in `Bundles` changes it.)
+  tick, so a pause never counts). A visit with no clear pays exactly the old floor(Yield x share). The rule: her bundles
+  pay for all the site time she did not spend clearing or looting - offline, at a refused POI, before the start, after an
+  early finish or after she gave up - and her loot pays for the rest.
 - **Idle spots** (the user's decision 4): `SiteWanderGoal` at a POI now picks from 8 random spots on a ring 3-6 m outside the
   box, within 15 m along the side she came in by, each on the ground, outside the box and reachable on the A* graph
   (`ScRoute.OnGraph` + `PathUtilities.IsPathPossible`); else the one spot 3 m out by the entrance; else where she stands.
@@ -8097,7 +8129,15 @@ The four labels are in ModApi's expected list (279 targets with them).
   there is no tooltip. SC's own ends use the two-argument `SdcsPoiClearOrder.Clear` (a null say key: no line, no tooltip).
 - **The window is SCore's, by entity id.** The loot lives in her inventory window (`HarvestManager`, keyed by `Member.Id`)
   from the moment she loots until the gate; a player who opens it can take things out (then less comes home, never more).
-- **Pending loot rides along.** Loot still to put away (`loot=`) merges into the next run's, and an injured roll on that run
-  halves the older pending part too.
+- **Pending loot rides along.** Loot still to put away (`loot=`) merges into the next run's `RunLoot`; only `RunLootRun`
+  (this visit's) is halved, and the ledger of the next visit holds the pending pieces, which `BaseOf` takes back out.
+- **Items are tracked by name only.** The ledger, the loot and the base count pieces by item name: a looted piece that
+  swaps with one of hers of the same name and another quality (she equips the better gun, a player swaps them in her
+  window) moves the quality, not the count - the home crates may get her old one. Nothing more is tracked on purpose.
+- **0-XNPCCore's time-up ends a run as "done".** At `PoiClearRunGiveUpSeconds` it asks for the final pass, and that pass
+  ends through `EndRun("done")` with rooms left; only the run's own counts (`EndKind`) tell a finished clear.
+- **The last room and the end can fall within one second.** `EndRun` removes the run from `s_runs` before SC's 1 Hz tick
+  reads it again; the run object `Progress` kept (`Site.Run`) still has its final counts (0-XNPCCore never empties
+  `DoneRooms`; `Start` reuses a run left in `s_runs` with the same POI).
 - **Never patch the call sites by local index.** The swaps are by `MethodInfo`; a 0-XNPCCore update that moves a call is
   fine, one that adds or removes one turns Route A off with one error in the log instead of a silent misfire.

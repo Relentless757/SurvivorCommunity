@@ -1,6 +1,5 @@
 # Unreleased
 
-<!-- DRAFT (round RC1): new player-facing text, AWAITING THE USER'S APPROVAL - remove this line once approved -->
 - **Runners clear their site:** a supply runner near you no longer just walks around the ground floor of her building. She
   goes in and clears it room by room with 0-XNPCCore's Clear building, fighting the sleepers and looting the containers,
   and leaves as soon as it is cleared (up to 1 game hour past her search hours while she is still getting somewhere). What

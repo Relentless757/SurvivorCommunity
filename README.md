@@ -1506,7 +1506,6 @@ walk back.
 - **The haul** counts the moment they reach the edge of the base.
 - With no building in range, a runner goes on an old-style **hidden run**: gone for a day, back at the next rollover.
 
-<!-- DRAFT (round RC1): new player-facing text, AWAITING THE USER'S APPROVAL - remove this line once approved -->
 ### Clearing the site
 
 While a supply runner is near enough to you to be a real NPC at her site, she **goes in and clears the building**: room
@@ -1541,7 +1540,6 @@ Every step is a whole bundle unit:
 - Traits: **Hoarder +1**, **Tinkerer +1** on materials and fuel runs, **Scavenger +1** on a haul of 4 or more.
 - A bad roll halves the haul (rounded down); a runner called home early brings the share of the search done (rounded
   down).
-<!-- DRAFT (round RC1), AWAITING APPROVAL: the next bullet -->
 - A runner who cleared her site brings what she looted instead of bundles for the time she spent clearing (above).
 
 ### Risk
