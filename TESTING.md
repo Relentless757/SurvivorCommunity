@@ -145,27 +145,49 @@ the post's side): she took a flank, the cell beside the stand, because any side 
 won. Now `ScTraining.GymStand` tries the cell **in front of the bag** first (across the bag from the post, its middle about
 0.7 m from the bag, square to it: `AimFront`), then the two flanks (`AimSide`), then the post's side. Only pieces with a
 `TrainAim` (the punching bag) change; the weight bar, the bench press and the treadmill pick the nearest side as before.
-Built on branch `pb3` (from `port-3.4` 337c4c40), DLL 2354f706 (`2354f706da54040e758e961a49a43d28`); **not deployed**.
-Protocol **18** (unchanged); no Harmony change: 274 targets. Checked offline (`pb3h`, 37 checks: `AimFront` at the four turns,
-the three steps on a flat floor from every side, `GymStand`'s IL binding the front filter before the flank filter; the PB2
-suites give the same results as on PB2's DLL).
+The Fable 5.2 review (deployable) found that the right cell alone was not enough. Fixed:
+- She counted as there anywhere within 0.9 m of the cell's middle, so she could stop on the corner between the front and a
+  side. At a bag she now takes a short last step onto the middle (to within 0.3 m, at most 3 s).
+- The 20 s give-up ran from the moment she set off, so a long walk to the gym used up the front. It now counts only while she
+  gets nowhere (moving 1.5 m starts it again), with a 60 s cap on one spot. This holds for every gym piece.
+- A front a block lower than the bag (over a deck's edge) now loses to a side on the bag's floor.
+- Two trainees never share a spot, e.g. two bags facing each other across one cell.
+
+Built on branch `pb3` (from `port-3.4` 337c4c40), DLL 8fdbde68 (`8fdbde68bfbb4e69d7c427a5cbd60825`; the first build, before
+the review's fixes, was 2354f706); **not deployed**. Protocol **18** (unchanged); no Harmony change: 274 targets. Checked
+offline (`pb3h`, 64 checks):
+- `AimFront` at the four turns;
+- the DLL's own `PickAtPiece` on a flat floor from every side, with a lower front, a refused front and a piece with no aim;
+- the clocks (`Progressed`, `ApproachDue`, `RepickDue`);
+- the task's IL (the last step, `Arrive`, `GoStand`, `Stop`) and `GymStand`'s.
+
+The PB2 suites give the same results as on PB2's DLL.
 
 **Single player** (a save with a home, a resident and a punching bag with open floor on all four sides)
-- [ ] **The front:** assign a resident to the bag (Gym, Assign, Both): she walks to the spot right in front of the bag, across
-      it from the post (where you would stand to punch it), and faces it square on, the bag about an arm and a half away; her
-      swings land on it and sway it. Do it again with her starting behind the post, and from each side of the stand: each time
-      she goes round to the front.
-- [ ] **The front taken:** put a block on the floor in front of the bag (or stand a chest there) and assign her again: she
-      stands beside the stand instead, still facing the bag's middle. Block that side and the other side too: she stands
-      behind the post. Clear the blocks: her next session is at the front again.
-- [ ] **A front she can't get to** (the front cell open but with no way to walk there, e.g. fenced off from her side): after
-      about 20 s the log says "training: <name> did not reach her spot ... - another spot" and she takes a side.
+- [ ] **The front:** assign a resident to the bag (Gym, Assign, Both). She walks to the spot right in front of the bag,
+      across it from the post (where you would stand to punch it), steps onto it and faces the bag square on, about an arm
+      and a half away. Her swings land on it and sway it. Do it again with her starting behind the post, and from each side
+      of the stand: each time she goes round to the front.
+- [ ] **A long walk:** assign her while she is far off (30 m or more, or somewhere she needs stairs or a door to reach the
+      bag): she still ends at the front, and the log has no "did not reach her spot" line.
+- [ ] **The front taken:** put a block on the floor in front of the bag (or stand a chest there) and assign her again.
+      - She stands beside the stand instead, still facing the bag's middle.
+      - Block that side and the other side too: she stands behind the post.
+      - Clear the blocks: her next session is at the front again.
+- [ ] **A front she can't get to** (the front cell open but no way to walk there, e.g. fenced off from her side): within
+      about 20 s of getting nowhere (a minute at most), the log says "training: <name> did not reach her spot ... - no headway
+      for 20 s - another spot" (or "- not there in 60 s -"), and she takes a side.
+- [ ] **A bag at a deck's edge**, its front over a one-block drop, its sides on the deck: she stands beside the stand on the
+      deck, not down below it.
+- [ ] **Two bags facing each other** with one free cell between them, a resident assigned to each: they never stand in the
+      same cell (one takes it, the other a side of her own bag).
 - [ ] **An old bag** (two blocks tall, from PB1's build): she stands at its front too.
-- [ ] **The other gym pieces** (weight bar, bench press, treadmill): she still takes the nearest side, as before.
+- [ ] **The other gym pieces** (weight bar, bench press, treadmill): she still takes the nearest side, as before, and a long
+      walk to one doesn't make her give up her side.
 
 **Multiplayer** (a dedicated server and a client on this build)
-- [ ] Assign a resident at a bag on the server: the client sees her at the bag's front, facing it, as in single player (her
-      spot is picked on the server).
+- [ ] Assign a resident at a bag on the server: the client sees her step onto the bag's front and face it, as in single
+      player (her spot is picked on the server).
 
 ## Round PB2 (2026-12-03): the punching bag a block taller, matte steel and a fabric bag
 

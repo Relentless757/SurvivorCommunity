@@ -3,9 +3,9 @@
 - **Punching bag:** the gym's third kind of equipment is here - a red bag on a steel stand, the mod's own model, one block
   wide and three blocks tall. Pick it with **Gym Equipment** (hold Reload, Shape) after the weight bar, the bench press and
   the treadmill; it faces you when placed. It trains **Fighting and Cardio, half and half**, both in the gym's daily XP and
-  on **Assign** (Both). A resident assigned to it stands right in front of the bag, across it from the post, facing it
-  (beside it only when that spot is taken or she can't get there, behind the post only when no other side is free), and
-  hits it with her melee weapon or bare hands without damaging it; your own hits damage it like
+  on **Assign** (Both). A resident assigned to it stands right in front of the bag, across it from the post, square to it
+  (beside it only when that spot is taken, a block lower than the bag, or she can't get there; behind the post only when
+  no other side is free), and hits it with her melee weapon or bare hands without damaging it; your own hits damage it like
   any block. A resident who holds a gun swaps it for her melee weapon (or bare hands) at the bag and gets her gun back when
   the session ends - finished, stopped or cut short, even across a save and reload. She keeps what she holds instead when
   something else changed her hand in between (a fight, you, or the NPC framework's night torch) or the gun would not go
@@ -114,11 +114,13 @@
   practice).
 - **Assign at the gym and the range:** a new Assign button on the Gym and Range rows sends a resident to train now. At the
   gym, pick Fighting or Cardio (her weaker skill first): she trains beside a free piece for 15 real minutes for 8, 12 or 15
-  XP by the gym's level. At the range, 2 Ammo bundles become rounds of her gun's ammo; she fires them in strings of 30,
-  walks up to the target after each and reacts to how many hit it, and all the rounds pay 45, 70 or 90 Shooting XP by the
-  range's level. A trainee takes no orders until she is done or you stop her (pick her again). She trains by day and by
-  night; a fight or an enemy near pauses her, and getting hurt or sick ends it, paid for what was done. Rounds never handed
-  to her go back to the stockpile (section 4, Training on assignment).
+  XP by the gym's level. If she gets stuck on her way to it (20 seconds without getting anywhere, or not there after a
+  minute), she tries another side; a long walk there doesn't count as stuck, and two trainees never share a spot. At the
+  range, 2 Ammo bundles become rounds of her gun's ammo; she fires them in strings of 30, walks up to the target after each
+  and reacts to how many hit it, and all the rounds pay 45, 70 or 90 Shooting XP by the range's level. A trainee takes no
+  orders until she is done or you stop her (pick her again). She trains by day and by night; a fight or an enemy near
+  pauses her, and getting hurt or sick ends it, paid for what was done. Rounds never handed to her go back to the stockpile
+  (section 4, Training on assignment).
 - **Bows and crossbows at the range:** Assign on the Range row now takes a resident with a bow or a crossbow and plain
   arrows or bolts (still not a launcher). 1 Ammo bundle pays for a 15-minute session; she is handed 10 arrows from it,
   fires them as a string, walks up to the target, gathers her arrows, reacts to her score and walks back for the next.

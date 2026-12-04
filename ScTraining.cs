@@ -132,8 +132,18 @@ namespace SurvivorCommunity
         public const float NextStringSeconds = 1f, RetrySeconds = 10f;
         /// <summary>The longest an emote holds the end of the visit.</summary>
         public const float EmoteHoldSeconds = 6f;
-        /// <summary>Round AS1 review: walking this long to her standing spot at a gym piece without getting there, she tries another spot.</summary>
+        /// <summary>
+        /// Round AS1 review: walking this long to her standing spot at a gym piece without getting there, she tries another spot.
+        /// Round PB3 review: this long without headway - moving StandProgressMeters (any way) starts the count again, so a long walk
+        /// there does not use it up; StandApproachSeconds is the cap on one spot however she moves.
+        /// </summary>
         public const float StandRepickSeconds = 20f;
+        public const float StandProgressMeters = 1.5f, StandApproachSeconds = 60f;
+        /// <summary>
+        /// Round PB3 review: at a piece with a TrainAim (the punching bag) she counts as there within the task's arrival distance,
+        /// then steps onto her spot's middle - to within SettleMeters, for at most SettleSeconds - so she stands square to the bag.
+        /// </summary>
+        public const float SettleMeters = 0.3f, SettleSeconds = 3f;
         /// <summary>Round AS1 review: while danger pauses a range session, how often her rounds are looked at (and topped up from her credit).</summary>
         public const float PausedRetrySeconds = 3f;
 
@@ -199,6 +209,14 @@ namespace SurvivorCommunity
             public float StandFrom = -1f;
             public List<Vector3i> BadStands;
             public bool NoReach;
+            /// <summary>
+            /// Round PB3 review: where she was when StandFrom last started (moving StandProgressMeters from it starts it again); when she
+            /// set off for this spot (-1: not walking to one); her spot is at a piece with a TrainAim; her last step onto it runs until
+            /// SettleUntil (-1: none), its move set again from SettleMoveAt.
+            /// </summary>
+            public Vector3 StandFromPos;
+            public float ApproachFrom = -1f, SettleUntil = -1f, SettleMoveAt;
+            public bool StandAimed;
             /// <summary>Round AR1: a bow session's next danger top-up is due then (-1: any time; not saved).</summary>
             public float DangerNext = -1f;
             /// <summary>Round AR1 review: a bow session's ticks of the string on now - booked at its end by the arrows it fired (BowStringTime; not saved).</summary>
@@ -741,10 +759,25 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>Round AS1 review, pure: walking to her spot too long without getting there - another spot is due.</summary>
+        /// <summary>
+        /// Round AS1 review, pure: walking to her spot too long without getting there - another spot is due. Round PB3 review: standFrom
+        /// starts again whenever she Progressed, so this is StandRepickSeconds without headway.
+        /// </summary>
         public static bool RepickDue(float standFrom, float now, bool arrived)
         {
             return !arrived && standFrom >= 0f && now - standFrom > StandRepickSeconds;
+        }
+
+        /// <summary>Round PB3 review, pure: she moved StandProgressMeters (any way, any height) since the count last started - not stuck.</summary>
+        public static bool Progressed(Vector3 from, Vector3 now)
+        {
+            return (now - from).sqrMagnitude >= StandProgressMeters * StandProgressMeters;
+        }
+
+        /// <summary>Round PB3 review, pure: she set off for this spot StandApproachSeconds ago and is not there - another spot is due however she moves.</summary>
+        public static bool ApproachDue(float approachFrom, float now, bool arrived)
+        {
+            return !arrived && approachFrom >= 0f && now - approachFrom > StandApproachSeconds;
         }
 
         /// <summary>Round AS1 review, pure: a refund in whole bundles (back to the stockpile closed) and the points left (to the open bundle).</summary>
@@ -976,6 +1009,39 @@ namespace SurvivorCommunity
             return (at.x - piece.x) * offset.x + (at.z - piece.z) * offset.z > 0.05f;
         }
 
+        /// <summary>
+        /// Round PB3, pure: her standing cell at a piece - PickStand's nearest free cell (open), in steps. A piece with no aim: every
+        /// side at once, as before. A piece with a TrainAim (offset: its aim, turned): the front on the piece's own floor (AimFront,
+        /// StandDy 0), then a flank on that floor (AimSide), then the front or a flank a block lower, then any side (the post's).
+        /// </summary>
+        public static bool PickAtPiece(List<Vector3i> foot, Func<Vector3i, int> cell, Func<Vector3i, bool> open, bool aimed, Vector3i piece, Vector3 offset,
+                                       Vector3 from, out Vector3i feet)
+        {
+            if (!aimed) return PickStand(foot, cell, open, from, out feet);
+            Func<Vector3i, bool> ok = v => open == null || open(v);
+            Func<Vector3i, bool> level = v => { bool unknown; return ScRange.StandDy(v, cell, out unknown) == 0; };
+            return PickStand(foot, cell, v => ok(v) && AimFront(v, piece, offset) && level(v), from, out feet)
+                || PickStand(foot, cell, v => ok(v) && AimSide(v, piece, offset) && level(v), from, out feet)
+                || PickStand(foot, cell, v => ok(v) && AimSide(v, piece, offset), from, out feet)
+                || PickStand(foot, cell, ok, from, out feet);
+        }
+
+        /// <summary>
+        /// Round PB3 review: another resident's gym spot (a session whose spot is known), by column and a block up or down - two
+        /// trainees never share a cell (two bags facing across one cell both have it as their front).
+        /// </summary>
+        public static bool StandTakenByOther(Vector3i v, Session self)
+        {
+            if (!ScRegistry.Ready) return false;
+            foreach (Member m in ScRegistry.Members.Values)
+            {
+                Session o = m.Train;
+                if (o == null || o == self || o.Kind != KindGym || !o.StandKnown) continue;
+                if (Mathf.FloorToInt(o.Stand.x) == v.x && Mathf.FloorToInt(o.Stand.z) == v.z && Math.Abs(Mathf.FloorToInt(o.Stand.y) - v.y) <= 1) return true;
+            }
+            return false;
+        }
+
         /// <summary>Round PB1, pure: the point she faces - the piece's parent cell's floor middle plus its aim, turned as the block is.</summary>
         public static Vector3 AimPoint(Vector3i piece, Vector3 aim, Quaternion turn)
         {
@@ -1017,23 +1083,17 @@ namespace SurvivorCommunity
             List<Vector3i> bad = s.BadStands;
             // round PB1: a piece with a TrainAim (the punching bag) is faced at that point, and her spot is on its side of the piece;
             // round PB3: the cell in front of it first (across the bag from its post), then a flank, the post's side only when every
-            // other is taken or out of reach
+            // other is taken or out of reach (PickAtPiece); round PB3 review: never another trainee's spot
             Vector3 aim;
             Quaternion turn;
             bool aimed = AimOf(w, s.At, out aim, out turn);
-            Vector3 offset = turn * aim;
-            Vector3i at = s.At;
             Func<Vector3i, int> cell = v => ScRange.WorldCell(w, v);
-            Func<Vector3i, bool> open = v => ScZone.Contains(v) && StandAllowed(v, bad);
-            bool found = aimed
-                ? PickStand(foot, cell, v => open(v) && AimFront(v, at, offset), self.position, out feet)
-                  || PickStand(foot, cell, v => open(v) && AimSide(v, at, offset), self.position, out feet)
-                  || PickStand(foot, cell, open, self.position, out feet)
-                : PickStand(foot, cell, open, self.position, out feet);
-            if (!found)
+            Func<Vector3i, bool> open = v => ScZone.Contains(v) && StandAllowed(v, bad) && !StandTakenByOther(v, s);
+            if (!PickAtPiece(foot, cell, open, aimed, s.At, turn * aim, self.position, out feet))
             {
                 // round AS1 review: every standable spot beside it was tried and not reached - the tick ends the session
-                if (bad != null && bad.Count > 0 && PickStand(foot, v => ScRange.WorldCell(w, v), v => ScZone.Contains(v), self.position, out feet)) s.NoReach = true;
+                // (round PB3 review: spots other trainees stand on are not hers to try - all taken, she waits as with none)
+                if (bad != null && bad.Count > 0 && PickStand(foot, cell, v => ScZone.Contains(v) && !StandTakenByOther(v, s), self.position, out feet)) s.NoReach = true;
                 return false;
             }
             var mid = Vector3.zero;
@@ -1043,20 +1103,26 @@ namespace SurvivorCommunity
             s.Stand = new Vector3(feet.x + 0.5f, feet.y, feet.z + 0.5f);
             s.Face = mid;
             s.StandKnown = true;
+            s.StandAimed = aimed;
             stand = s.Stand;
             face = s.Face;
             return true;
         }
 
-        /// <summary>Round AS1 review, the task: her spot was not reached in StandRepickSeconds - it is left out and another picked.</summary>
-        public static void GiveUpStand(Session s, string name)
+        /// <summary>
+        /// Round AS1 review, the task: her spot was not reached in StandRepickSeconds - it is left out and another picked. Round PB3
+        /// review: lost - the StandApproachSeconds cap, not StandRepickSeconds without headway, said so (the log line says which).
+        /// </summary>
+        public static void GiveUpStand(Session s, string name, bool lost)
         {
             if (s == null || !s.StandKnown) return;
             var feet = new Vector3i(Mathf.FloorToInt(s.Stand.x), Mathf.FloorToInt(s.Stand.y), Mathf.FloorToInt(s.Stand.z));
             (s.BadStands ?? (s.BadStands = new List<Vector3i>())).Add(feet);
             s.StandKnown = false;
             s.StandFrom = -1f;
-            ScLog.Out("training: " + name + " did not reach her spot " + feet + " at the " + s.Piece + " at " + s.At + " in " + StandRepickSeconds + " s - another spot");
+            s.ApproachFrom = -1f;
+            ScLog.Out("training: " + name + " did not reach her spot " + feet + " at the " + s.Piece + " at " + s.At + " - "
+                      + (lost ? "not there in " + StandApproachSeconds + " s" : "no headway for " + StandRepickSeconds + " s") + " - another spot");
         }
 
         /// <summary>The task: she stands at her piece now (the tick accrues while this lasts).</summary>
@@ -1630,6 +1696,9 @@ namespace SurvivorCommunity
             s.StandFrom = -1f;
             s.BadStands = null;
             s.NoReach = false;
+            s.ApproachFrom = -1f;
+            s.SettleUntil = -1f;
+            s.StandAimed = false;
             s.DangerNext = -1f;
             s.Pending = 0;
         }

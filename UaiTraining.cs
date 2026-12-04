@@ -42,6 +42,9 @@ namespace UAI
     /// (no accrual) and the spot is looked for again. The look is released and the move stopped on Stop.
     /// Round AS1 review: a spot not reached in ScTraining.StandRepickSeconds is left out and another picked (none left: the tick
     /// ends the session); our own clip's busy action stopping the task keeps her mark and her arrival (ScTraining.ClipHolds).
+    /// Round PB3 review: that count runs only while she makes no headway (ScTraining.Progressed starts it again), with
+    /// StandApproachSeconds as the cap on one spot (ApproachDue); at a punching bag, once there, a short step onto her spot's middle
+    /// (SettleMeters, at most SettleSeconds) so she stands square to the bag.
     /// </summary>
     public class UAITaskGymSessionSC : UAITaskBase
     {
@@ -60,9 +63,24 @@ namespace UAI
             retryAt.Remove(self.entityId);
             Vector3 stand, face;
             if (!ScTraining.GymStand(self, s, out stand, out face)) { s.Arrived = false; return; }
-            if (Near(self, stand, s.Arrived ? DriftMeters : ArriveMeters)) { ScCommunity.DropPath(self); s.Arrived = true; s.StandFrom = -1f; return; }
+            if (Near(self, stand, s.Arrived ? DriftMeters : ArriveMeters))
+            {
+                ScCommunity.DropPath(self);
+                if (!s.Arrived) Arrive(s);
+                return;
+            }
             s.Arrived = false;
             GoStand(self, s, stand);
+        }
+
+        /// <summary>She counts as at her spot: the walk's clocks end; at a piece with a TrainAim her last step onto it begins (round PB3 review).</summary>
+        private static void Arrive(ScTraining.Session s)
+        {
+            s.Arrived = true;
+            s.StandFrom = -1f;
+            s.ApproachFrom = -1f;
+            s.SettleUntil = s.StandAimed ? Time.time + ScTraining.SettleSeconds : -1f;
+            s.SettleMoveAt = 0f;
         }
 
         public override void Update(Context _context)
@@ -83,17 +101,19 @@ namespace UAI
                 if (Near(self, stand, ArriveMeters))
                 {
                     ScCommunity.DropPath(self);
-                    s.Arrived = true;
-                    s.StandFrom = -1f;
+                    Arrive(s);
                 }
                 else
                 {
-                    if (ScTraining.RepickDue(s.StandFrom, Time.time, s.Arrived))
+                    // round PB3 review: the count runs while she makes no headway - moving starts it again (a long walk is not stuck)
+                    if (s.StandFrom >= 0f && ScTraining.Progressed(s.StandFromPos, self.position)) { s.StandFrom = Time.time; s.StandFromPos = self.position; }
+                    bool lost = ScTraining.ApproachDue(s.ApproachFrom, Time.time, s.Arrived);
+                    if (lost || ScTraining.RepickDue(s.StandFrom, Time.time, s.Arrived))
                     {
                         // round AS1 review: this spot is not reached - another (none left: NoReach, and the tick ends the session)
                         ScStraightWalk.End(self);
                         self.getNavigator().clearPath();
-                        ScTraining.GiveUpStand(s, self.EntityName);
+                        ScTraining.GiveUpStand(s, self.EntityName, lost);
                         if (ScTraining.GymStand(self, s, out stand, out face)) GoStand(self, s, stand);
                         return;
                     }
@@ -110,6 +130,22 @@ namespace UAI
                 GoStand(self, s, stand);
                 return;
             }
+            if (s.SettleUntil >= 0f)
+            {
+                // round PB3 review: arrival counts within ArriveMeters; square to the bag needs her spot's middle - a short step there
+                // (the move set again every 0.25 s, as a straight walk does), at most SettleSeconds
+                if (Time.time < s.SettleUntil && !Near(self, stand, ScTraining.SettleMeters) && self.moveHelper != null)
+                {
+                    if (Time.time >= s.SettleMoveAt)
+                    {
+                        self.moveHelper.SetMoveTo(stand, false, self.GetMoveSpeed());
+                        s.SettleMoveAt = Time.time + 0.25f;
+                    }
+                    self.SetLookPosition(face);
+                    return;
+                }
+                s.SettleUntil = -1f;
+            }
             if (self.moveHelper != null && self.moveHelper.IsActive) self.moveHelper.Stop();
             self.SetLookPosition(face);
             self.RotateTo(face.x, face.y, face.z, 30f, 30f);
@@ -118,10 +154,14 @@ namespace UAI
             else ScTraining.GymClip(self, s);
         }
 
-        /// <summary>Round AS1 review: a walk to her standing spot - its clock (StandFrom) starts with the first try, not each retry.</summary>
+        /// <summary>
+        /// Round AS1 review: a walk to her standing spot - its clock (StandFrom) starts with the first try, not each retry. Round PB3
+        /// review: it starts again whenever she moves StandProgressMeters (Update); ApproachFrom, the cap's clock, does not.
+        /// </summary>
         private void GoStand(EntityAlive self, ScTraining.Session s, Vector3 stand)
         {
-            if (s.StandFrom < 0f) s.StandFrom = Time.time;
+            if (s.StandFrom < 0f) { s.StandFrom = Time.time; s.StandFromPos = self.position; }
+            if (s.ApproachFrom < 0f) s.ApproachFrom = Time.time;
             Go(self, stand);
         }
 
@@ -146,7 +186,7 @@ namespace UAI
                 ScTraining.Session s = ScTraining.GymOf(self.entityId);
                 // round AS1 review: our own clip's busy action took the task - she is still at her piece (its mark runs on)
                 if (s != null && !ScTraining.ClipHolds(s.ClipUntil, Time.time)) { s.Arrived = false; s.AtUntil = -1f; }
-                if (s != null) s.StandFrom = -1f;
+                if (s != null) { s.StandFrom = -1f; s.ApproachFrom = -1f; s.SettleUntil = -1f; }
             }
             catch (System.Exception e)
             {
