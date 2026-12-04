@@ -14,7 +14,8 @@ namespace UAI
 {
     /// <summary>
     /// SCResident's ScRetreat (8.5, IsSelf): 1 while ScRetreat has her in Shelter mode (at home: hurt with no usable gun or
-    /// against armed enemies, or Cowardly and not hanging back) and she is not fighting back, else 0.
+    /// against armed enemies, or Cowardly and not hanging back - round CW1: with an enemy after her) and she is not fighting
+    /// back, else 0.
     /// </summary>
     public class UAIConsiderationScRetreating : UAIConsiderationBase
     {

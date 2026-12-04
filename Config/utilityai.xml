@@ -243,6 +243,7 @@
 			</action>
 			<!-- Round rt1 (the flee-and-meds design, decisions 1-13): a member at home who is hurt with nothing to heal
 			     with - or Cowardly and not hanging back (tm1) - and has an enemy within 15 m that is after her or sees her
+			     (round CW1: a coward who is not hurt only one after her, unless RetreatCowardsOnSight)
 			     SHELTERS: she runs to a roofed, walled spot inside the home zone away from the threat (ScShelter's cache: beside
 			     the beds and work stations, the posts, the claim block, the zone's floors), the open doors she passes are shut
 			     behind her by ScDoors' own rules, and she holds there facing the way she came in. ScRetreating is 1 for exactly

@@ -300,7 +300,7 @@ Survivors you already have keep their traits; only new survivors roll from the f
 | Sharpshooter | Starts with 2 extra Shooting stars |
 | Marathon Runner | Starts with 2 extra Cardio stars |
 | Quick Study | Earns XP half again as fast |
-| Cowardly | Runs from enemies instead of fighting (at home: retreats inside; in a fight your side can win, hangs back with the gun instead); own mood -5 |
+| Cowardly | Runs from enemies instead of fighting (at home: retreats inside from one that is after her; in a fight your side can win, hangs back with the gun instead); own mood -5 |
 | Hardy | Own mood +3 |
 | Medic Training | Specialty is Medicine |
 | Homesteader | Specialty is Gardening |
@@ -977,10 +977,12 @@ Between their jobs your residents have a life of their own.
 - While she is that hurt she is never walked to a fight, at home or away: the base defense and the melee chase leave her
   be. That stops the old run off / walk back / run off again.
 - **Cowardly** members at home retreat inside the same way instead of running from the base (in a fight your side can win, one with a
-  gun still hangs back and shoots). **Followers** away from home with a gun kite within 20 m of you instead of running
-  (with nowhere to step back to near you twice in a row, they run as before for a moment); without one they run as
-  before. Runners on a job still give it up and come home (section 8). Guards on watch
-  hold their post.
+  gun still hangs back and shoots), but only when something is after her: a zombie, an animal or a raider that has her as
+  its target, or one she hit. A zombie that only sees her, or is after you or someone else, no longer sends her inside, and
+  once nothing has been after her for 20 seconds she comes out, even with a zombie still in sight (`RetreatCowardsOnSight`
+  true: one that sees her is enough, as before). **Followers** away from home with a gun kite within 20 m of you instead
+  of running (with nowhere to step back to near you twice in a row, they run as before for a moment); without one they run
+  as before. Runners on a job still give it up and come home (section 8). Guards on watch hold their post.
 - With medical bundles in the stockpile this rarely happens at home: she restocks the moment she runs out (section 15).
   `RetreatHome` and the other `Retreat...`, `Shelter...` and `StandOff...` settings (section 20) tune or turn it off;
   `sc retreat <name>` shows why she is or is not retreating. One fix from the same update stays on even with
@@ -2981,7 +2983,8 @@ These are the ones you are most likely to change. The file has many more.
 | `BackOffBaseMeters` / `BackOffPerShootingStar` | 8 / 2 | At home a member with a gun that has rounds backs off about the first plus the second per Shooting star (10 m at 1 star, 22 m at 7), running, on a real path inside the base; 0: the steps above only |
 | `BackOffHoldSeconds` | 8 | After a back-off, a heal or a reload at home she holds that spot this long and shoots from there, until a zombie comes within 3 m, her gun runs dry or she has nothing in sight for 2 s (a reload renews it, up to 1.5 times this, once per back-off); 0: no hold |
 | `RetreatHome` | true | Badly hurt members with nothing to heal with stay in the base: they kite with a gun or shelter inside; false: they run as before |
-| `RetreatHealedAt` / `RetreatClearSeconds` / `RetreatMaxSeconds` | 0.45 / 20 / 120 | A retreat ends at this share of her health, or after this many seconds with no enemy about; a shelter also ends after the third once nothing has been after her for 5 s, no raider or bandit is about and no zombie that sees her is within 12 m (0: never by time) |
+| `RetreatCowardsOnSight` | false | A Cowardly member at home shelters only from an enemy after her; true: one that sees her too |
+| `RetreatHealedAt` / `RetreatClearSeconds` / `RetreatMaxSeconds` | 0.45 / 20 / 120 | A retreat ends at this share of her health, or after this many seconds with no enemy about (a Cowardly member who is not hurt: nothing after her); a shelter also ends after the third once nothing has been after her for 5 s, no raider or bandit is about and no zombie that sees her is within 12 m (0: never by time; not a Cowardly member who is not hurt) |
 | `StandOffMin` / `StandOffMax` | 8 / 15 | A badly hurt member with a gun backs off from a zombie within the first (meters), and keeps a step going to about the second |
 | `StandOffFollowerLeash` | 20 | Away from home a badly hurt follower with a gun kites within this many meters of you; 0: she runs as before |
 | `TeamThreatTags` | walker:1, feral:2, radiated:3 ... | How much each kind of enemy counts (the comment in blocks.xml lists all of the `Team...` settings) |
