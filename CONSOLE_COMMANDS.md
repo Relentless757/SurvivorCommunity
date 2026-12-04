@@ -775,7 +775,9 @@ Shows an NPC's two weapons, or gives it new ones (one weapon replaces the one of
 Pairs of survivors and raiders within `r` m (default 40).
 
 ### `sc loadout sim [n] [hostile] [T1|T2|T3] [any]` [READ]
-Rolls `n` loadouts (default 1000) without creating anyone.
+Rolls `n` loadouts (default 1000) without creating anyone. Round GE1: a survivor sim ends with this session's Town/Wild Day
+spawns raised to a higher tier by the gamestage and the quality 6 items capped at 5 (with 0-XNPCCore's bandits, `hostile`
+counts the raider classes' weapon lists instead).
 
 ### `sc arms <id|name> [melee|ranged]` [CHEAT when a word is given]
 Shows the NPC's weapons; with the word, puts that one in its hand.
@@ -831,7 +833,8 @@ Example: `sc paint Dana tattoo Maori 03/Royal Lapis`
 Dresses a loaded survivor in a whole armor set or outfit, or strips them. `sc gear` with too few arguments lists the sets and outfits.
 
 ### `sc gear sim [n] [hostile] [T1|T2|T3] [any] [male|female]` [READ]
-Clothes roll statistics.
+Clothes roll statistics. Round GE1: the mod outfits by armor class (light/medium/heavy/untagged) and the quality 6 items capped
+this session.
 
 ### `sc anim <id|name>` [READ]
 Animator diagnostics for a survivor (controller, clips, parameters).

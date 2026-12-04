@@ -2125,7 +2125,8 @@ SC's **raiders** spawn in the wild in every biome, as SC's survivors do, and als
 
 - They are hostile to you, your members and zombies, attack on sight, and cannot be talked to or recruited.
 - They are built on 0-XNPCCore's bandits: each carries one weapon rolled by tier (early, middle, late), a melee weapon
-  for close range, and sometimes a throwable (a molotov early; pipe bombs and grenades later).
+  for close range, and sometimes a throwable (a molotov early; pipe bombs and grenades later). About 1 early raider in 10
+  carries a gun, 1 in 7 in the middle tier and about 2 in 5 late; the rest carry a melee weapon, a bow or a crossbow.
 - They open unlocked doors; locked doors stop them.
 - **Your turrets shoot them:** the powered auto turret with "target zombies" on, and the junk turret and junk sledge with
   "target enemies" on. A motion sensor set to "target zombies" trips on them.
@@ -2173,6 +2174,15 @@ catalog, and real armor pieces in their equipment slots.
   mostly bows and crossbows; firearms are rarer early and common late.
 - **Better gear later:** the time and place a survivor turns up, and your gamestage, decide their tier. Weapons and armor
   follow that tier.
+- **Quality by tier:** a weapon's quality follows the tier as armor's does: 1-2 early (T1), 2-4 in the middle (T2), 3-5
+  late (T3), and the attachments on it the same (`WeaponQualityByTier`, `GearQualityByTier`, section 20). Each survivor
+  and raider keeps theirs: the same person carries the same quality every time you meet them. **No NPC turns up with a
+  quality 6 item** - weapon, attachment, armor or outfit. Someone who joins you brings their weapons at quality 5 at most;
+  members who joined before this version keep what they have, a 6 included (their work-kit tools excepted: never 6). A
+  weapon you hand an NPC keeps its own quality.
+- **Daytime spawns follow your gamestage:** by day a survivor or raider in a town comes in at the middle tier from
+  gamestage 50 and at the late tier from 100; in the wilderness from 60 and 120 (`DaySpawnsByGamestage` and the
+  `...DayT2Gamestage` / `...DayT3Gamestage` settings, section 20). Night and city spawns are as before.
 - **Attachments:** their weapons can come with attachments, as weapons found in loot do: the first with a 50% chance,
   each further one half as likely, up to the slots the weapon's quality gives (`SurvivorWeaponModChance`,
   `RaiderWeaponModChance` and `WeaponModTags`, section 20). A survivor keeps the same attachments on that weapon from then
@@ -2358,7 +2368,8 @@ You change their gear by dropping items on the slots (in multiplayer, any player
 ### Looks
 
 - Clothes come from vanilla's armor sets by tier (light sets likelier early, heavy ones later), or now and then a whole
-  outfit from a supported armor pack, if installed.
+  outfit from a supported armor pack, if installed. Outfits follow the tier the same way: light ones likelier early and
+  rarer late (`OutfitTierWeights`, section 20).
 - **A look is kept.** Members, recruits, enclave and band people keep theirs in their records. A survivor the world saves
   without one - a companion you hired the normal way, a survivor made with the console - keeps the face and clothes it
   was given too, saved with the community's file. (Earlier builds gave such a survivor a new look at every load.)
@@ -2929,6 +2940,8 @@ These are the ones you are most likely to change. The file has many more.
 | `MemberInventoryPanel` | true | "Equipment..." on a member opens the member inventory panel (section 15); false: 0-XNPCCore's equipment window, and the looting screen for their inventory |
 | `SurvivorWeaponModChance` / `RaiderWeaponModChance` | 0.5 / 0.5 | The chance of a rolled weapon's first attachment; each further one is half as likely, up to the slots its quality gives (0: none) |
 | `WeaponModTags` | sideAttachment, scope, ... | Which kinds of attachment can roll (keep `sideAttachment` for gun lights) |
+| `WeaponQualityByTier` | 1-2,2-4,3-5 | NPC weapons' and attachments' quality range for T1, T2 and T3; never above 5 |
+| `OutfitTierWeights` | 1/0.5/0.25,0.6/1/0.6,0.3/0.7/1 | How likely a light / medium / heavy mod outfit is, for T1, T2 and T3 |
 | `MedsResupply` | true | Members restock their own medical supplies from the stockpile, 1 medical at a time; false: you manage them by hand |
 | `MedsResupplyBelow` / `MedsResupplyRunBelow` | 1 / 2 | Restock at home below this many first aid bandages and kits; before a run, below the second (0: never) |
 | `MedsResupplyMix` | medicalFirstAidKit:1, medicalFirstAidBandage:2, medicalBandage:2 | What 1 medical tops her up to (she gets what she lacks of each) |
@@ -3024,6 +3037,9 @@ These are the ones you are most likely to change. The file has many more.
 | Setting | Default | What it does |
 |---|---|---|
 | `WildRaidersDespiteMods` | true | Wild raiders spawn even when another mod turns enemy spawns off |
+| `DaySpawnsByGamestage` | true | Daytime survivors and raiders come in at a higher tier as your gamestage rises |
+| `TownDayT2Gamestage` / `TownDayT3Gamestage` | 50 / 100 | By day in a town, the gamestage from which they are T2, and T3 |
+| `WildDayT2Gamestage` / `WildDayT3Gamestage` | 60 / 120 | The same in the wilderness |
 | `RaiderTurretsAsEnemies` | true | Turrets and motion sensors treat raiders as enemies |
 | `RaiderRadioChance` | 0.04 | Chance a dead raider drops a handheld radio |
 | `OutpostMinDistance` / `OutpostMax` | 150 / 4 | Outposts' distance from home, and the most you can hold |
