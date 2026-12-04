@@ -159,7 +159,7 @@ player first.
 Built on branch `gs1` (from `port-3.4` a87d6b70): commits 77b8db4a (the gestures) and f332b05b (the salute patch,
 protocol 20) and the docs. DLL 44f92c4d (`44f92c4d8d86fd7239ca54df95478a15`); **not deployed**. **Protocol 20** (was
 19): the op `member.gesture` on `NetPackageScAction` (layout unchanged), so clients and the server need this build.
-**276** Harmony targets (was 275: `SdcsEmoteReactions::Try`). Checked offline (`gs1h`, 91 checks: the pools, the torch
+**276** Harmony targets (was 275: `SdcsEmoteReactions::Try`). Checked offline (`gs1h`, 92 checks: the pools, the torch
 filter, the wavers' pick, the idle cap, the talk kinds, every clip id against 0-XNPCCore's files, the wiring by IL, the
 patch, the op, the protocol, the config keys). The CHANGELOG entries and README's Gestures section and settings rows
 are draft wording AWAITING the user's APPROVAL.

@@ -465,7 +465,8 @@ namespace SurvivorCommunity
 
         internal static string BodyWhy(EntityAlive npc, bool practiceOk) { return BodyWhy(npc, practiceOk, false); }
 
-        /// <summary>Round GS1: talkOk - a talk's own holds do not make her busy (its Owner link, following, SC's talk, Voice Control's chat: ScGestures' talk window).</summary>
+        /// <summary>Round GS1: talkOk - a talk's own holds do not make her busy (its Owner link, following, SC's talk, Voice
+        /// Control's chat: ScGestures' talk window).</summary>
         internal static string BodyWhy(EntityAlive npc, bool practiceOk, bool talkOk)
         {
             if (npc == null || npc.IsDead()) return "gone";

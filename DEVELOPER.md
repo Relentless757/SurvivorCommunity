@@ -7844,7 +7844,7 @@ all `profile="emote"`, none looping); no clip of SC's bundles, no new voice line
   `GestureAllClearRange` 30 (5-100). Logged at world load: `config: gestures GS1 ...`.
 - **Console:** `sc gestures` (the keys, plays by pool and band, refusals by pool and reason, the residents, each player's
   homecoming), `sc gesture why <id|name>` (`FreeWhy` per pool, the idle state, the talk gap), `sc gesture <id|name> <clip>`.
-- **Checks:** `gs1h` (91 checks): the pools by band, the torch filter on the real torch flags, `Pick`, the gaps, the silent
+- **Checks:** `gs1h` (92 checks): the pools by band, the torch filter on the real torch flags, `Pick`, the gaps, the silent
   wavers' pick, `IdleWhy` and a 10-minute simulation of the cap, the talk kinds; every clip id against
   `SdcsAnimClips.xml` (emote, no loop, female-only = `FemaleOnlyClips`, the torch pools `torch="ok"`, no Cocomotion clip);
   the wiring by IL; the patch (target resolves in the real `NPCSdcsCharacters.dll`, Prefix shape, `Prepare` fail-loud),

@@ -65,7 +65,8 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc down <id\|name>` / `sc revive <id\|name>` | Knock a member down now, or revive a downed one (0-XNPCCore's own). [CHEAT] |
 | `sc chat` | Small talk and the campfire: the clock, the cooldowns, what is going on, and who could talk now or why not. [READ] |
 | `sc chat <a> <b> [force]` / `sc chat gather` | Start a conversation between two members now; start a gathering at the home campfire. [CHEAT] |
-| `sc gestures` / `sc gesture why <id\|name>` | Members' gestures: what played and what was refused and why; why one member would not gesture now. [READ] |
+| `sc gestures` | Members' gestures: what played this session, and what was refused and why. [READ] |
+| `sc gesture why <id\|name>` | Why one member would not gesture now. [READ] |
 | `sc gesture <id\|name> <clip>` | A member plays one of 0-XNPCCore's clips now. [CHEAT] |
 | `sc craft [<name>]` | Crafting/work-shift status for the community or one member. [READ] |
 | `sc craft station` | The nearest workstation: its queue (whose crafts), output, unpaid crafts and your own craft counters. [READ] |

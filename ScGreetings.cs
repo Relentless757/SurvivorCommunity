@@ -647,7 +647,8 @@ namespace SurvivorCommunity
             return Time.unscaledTime - t.ReturnAt < ScConfig.ScGreetBackSeconds;
         }
 
-        /// <summary>Round GS1: the gestures' homecoming needs the tracker (ScGestures.TracksHome; false on the 3.2 build).</summary>
+        /// <summary>Round GS1: the gestures' homecoming needs the tracker (ScGestures.TracksHome; false on the 3.2
+        /// build).</summary>
         private static bool GesturesTrackHome
         {
 #if SC_V34
