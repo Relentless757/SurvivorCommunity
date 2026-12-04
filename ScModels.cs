@@ -470,6 +470,8 @@ namespace SurvivorCommunity
     /// <summary>
     /// Round H1 (hidden traits, ScHidden): one timed term of a member's mood - why (a Localization suffix scMoodMod_&lt;why&gt;), the
     /// trait it comes from ("" = none), how much, and the day it ends (gone at the rollover into that day).
+    /// Round FT2 (2026-12-04): or, a real-time term (Left &gt; 0: the pool winner's) - the real seconds of play it has left,
+    /// counted down on recreation's clock (ScRecreation.Tick: paused and offline time never counts); its Until is unused.
     /// </summary>
     public sealed class MoodMod
     {
@@ -477,6 +479,10 @@ namespace SurvivorCommunity
         public string Trait = "";
         public int Amount;
         public int Until;
+        /// <summary>Round FT2: the real seconds a real-time term has left (0: a day-bound term, the H1 kind).</summary>
+        public float Left;
+        /// <summary>Round FT2: is this a real-time term (ScHidden.AddMoodModReal)?</summary>
+        public bool Real { get { return Left > 0f; } }
     }
 #endif
 
@@ -826,7 +832,10 @@ namespace SurvivorCommunity
 
         // ---- round LG1 (2026-12-02): recreation (ScRecreation) - game night, the pool tournament, card night. Read and written
         // by ScRecreation.ParseKey / WriteKeys; both keys are new in [community], so an older build ignores them.
-        /// <summary>The recreation boosts running, by activity id: the morale each gives and the world time it ends (recboost=id:amount:until,...).</summary>
+        /// <summary>
+        /// The recreation boosts running, by activity id: the morale each gives and (round FT2) the real seconds it has left
+        /// (recboost=id:amount:Ns,...; an LG1 save's world time until it is converted, RecBoost.OldUntil).
+        /// </summary>
         public readonly Dictionary<string, RecBoost> RecBoosts = new Dictionary<string, RecBoost>(StringComparer.Ordinal);
         /// <summary>The world day each activity last ran (recday=id:day,...): each runs once a day.</summary>
         public readonly Dictionary<string, int> RecDays = new Dictionary<string, int>(StringComparer.Ordinal);

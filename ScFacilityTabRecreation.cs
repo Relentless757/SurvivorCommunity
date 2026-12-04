@@ -11,6 +11,8 @@ namespace SurvivorCommunity
     /// each activity's state, so the window keeps its layout (four facts, three buttons). Built from saved state and the server's
     /// derived figures (a client: its copy, recboost=, recday= and faclv=), like the Lounge's row. What each one needs, what the
     /// Lounge has of it, the entertainer and the cap are in the About text; a button that is not ready says why.
+    /// Round FT2 (2026-12-04): a running activity shows its real minutes left (a client gets them in the derived recleft=
+    /// every 2 s, as drinks= reaches it), and the About text says the real minutes of each activity.
     /// </summary>
     public static partial class ScFacilityTab
     {
@@ -41,13 +43,13 @@ namespace SurvivorCommunity
             about.Append(Fmt(ScConfig.RecreationMoraleCap > 0 ? "scUiFacRecAbout" : "scUiFacRecAboutNoCap", ScConfig.RecreationMoraleCap));
             if (host != null) about.Append(' ').Append(Fmt("scUiFacLoungeHost", host.Name, mult.ToString("0.#", CultureInfo.InvariantCulture)));
             else about.Append(' ').Append(Fmt("scUiFacLoungeNoHost", Mathf01(ScConfig.EntertainmentLoungePerStar)));
-            about.Append('\n').Append(Fmt("scUiFacRecGameAbout", ScConfig.GameNightMorale, RecHours(ScConfig.GameNightHours), ScConfig.GameNightTvDistance,
+            about.Append('\n').Append(Fmt("scUiFacRecGameAbout", ScConfig.GameNightMorale, RecMinutes(ScConfig.GameNightMinutes), ScConfig.GameNightTvDistance,
                                           ScRecreation.Fact(f, ScRecreation.XConsoles), ScRecreation.Fact(f, ScRecreation.XConsolesReady)));
-            about.Append('\n').Append(Fmt("scUiFacRecPoolAbout", ScConfig.PoolMorale, RecHours(ScConfig.PoolHours), ScRecreation.PoolNeed,
+            about.Append('\n').Append(Fmt("scUiFacRecPoolAbout", ScConfig.PoolMorale, RecMinutes(ScConfig.PoolMinutes), ScRecreation.PoolNeed,
                                           ScRecreation.Fact(f, ScRecreation.XTables)));
-            if (ScConfig.PoolWinnerMood > 0) about.Append(' ').Append(Fmt("scUiFacRecPoolWinner", ScConfig.PoolWinnerMood));
+            if (ScConfig.PoolWinnerMood > 0) about.Append(' ').Append(Fmt("scUiFacRecPoolWinner", ScConfig.PoolWinnerMood, RecMinutes(ScConfig.PoolMinutes)));
             int boxes = ScRecreation.Fact(f, ScRecreation.XCardBoxes, -1);
-            about.Append('\n').Append(Fmt("scUiFacRecCardsAbout", ScConfig.CardNightMorale, RecHours(ScConfig.CardNightHours), ScConfig.CardNightFromHour,
+            about.Append('\n').Append(Fmt("scUiFacRecCardsAbout", ScConfig.CardNightMorale, RecMinutes(ScConfig.CardNightMinutes), ScConfig.CardNightFromHour,
                                           ScConfig.CardNightToHour, ScConfig.CardNightLoungeLevel, boxes < 0 ? L("scUiFacRecBoxesUnknown") : N(boxes)));
             if (ScConfig.RecreationMinResidents > 0) about.Append('\n').Append(Fmt("scUiFacRecResidents", ScConfig.RecreationMinResidents));
             e.About = about.ToString();
@@ -70,11 +72,13 @@ namespace SurvivorCommunity
             });
         }
 
-        /// <summary>An activity's fact: on until hh:mm, held today, ready, or not ready (the button says why).</summary>
+        /// <summary>
+        /// An activity's fact: on with N real minutes left (round FT2), held today, ready, or not ready (the button says why).
+        /// </summary>
         private static string RecStatus(string id)
         {
             RecBoost b;
-            if (ScRecreation.Running(id, out b)) return Fmt("scUiRecOnUntil", Signed(b.Amount), ScRecreation.Clock(b.Until));
+            if (ScRecreation.Running(id, out b)) return Fmt("scUiRecOnUntil", Signed(b.Amount), ScRecreation.MinutesLeft(b));
             if (ScRecreation.DoneToday(id)) return L("scUiRecDoneToday");
             return L(ScRecreation.WhyNot(id) == null ? "scUiRecReadyNow" : "scUiRecNotReady");
         }
@@ -87,6 +91,7 @@ namespace SurvivorCommunity
             return ScRecreation.WhyNot(id) == null ? Body : Off;
         }
 
-        private static string RecHours(float h) { return h.ToString("0.##", CultureInfo.InvariantCulture); }
+        /// <summary>Round FT2: an activity's real minutes, as its About text shows them (LG1 showed game hours).</summary>
+        private static string RecMinutes(float m) { return ScActivities.FormatMinutes(m); }
     }
 }

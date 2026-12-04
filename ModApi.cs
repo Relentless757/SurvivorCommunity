@@ -142,6 +142,7 @@ namespace SurvivorCommunity
                 ScTower.Reset();
                 ScFacilities.Reset();
                 ScActivities.Reset();
+                ScRecreation.Reset();                  // round FT2: recreation's real clocks, per community
                 ScStockpile.Reset();                   // round HC1: when hunger and thirst last ended (sc status)
                 ScFacilityTab.Reset();                 // round m1f: the Facilities tab
                 ScFacilityKinds.Reset();               // round FA1: a client's copy of the new facilities (faclv=)
