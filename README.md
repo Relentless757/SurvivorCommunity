@@ -180,7 +180,6 @@ A survivor who is not in your community is **Neutral** toward you, and **Friendl
 - A falling tree does not hurt your members, stand-ins, recruits, enclave people who aren't hostile or anyone's hired
   companion (turn on `FallingTreesHurtSurvivors` for the vanilla crush). Raiders, bandits and strangers nobody hired are
   still hit.
-<!-- AWAITING APPROVAL (round TI1): the next bullet is draft wording, not yet approved by the user. -->
 - No trap hurts your members or your outposts' stand-ins: spikes, barbed and razor wire, blade traps, electric fences (no
   shock either), dart traps, turrets (they do not aim at a member, and a turret a player is manning does not hurt her
   either) and land mines (a member does not set one off). Turn off `MemberTrapImmunity` for vanilla traps. Recruits,
@@ -525,7 +524,6 @@ On the community window's **Facilities** tab, the **Lounge** hosts **Pour a roun
 
 ### Recreation
 
-<!-- AWAITING APPROVAL (round FT2): this section's real-time wording (60 real minutes, the winner's mood, the time left) -->
 The **Recreation** row of the **Facilities** tab, right below the Lounge, starts three activities. Each runs once a game
 day, costs nothing and lifts morale for **60 real minutes** of play: like a round of drinks, the time only runs while you
 play (a paused game, or a multiplayer community with none of its players online, stands still). An entertainer at home
@@ -558,7 +556,6 @@ A community of **4 or more** needs **1 latrine for every 6 members** (rounded up
   new latrine is due with the others. While the base has none their days stand still, so one put back is as clean, or as
   dirty, as they were when the last went.
   Moving the community's home starts over: no pit, no cleaning day. The day's summary tells you when they need it.
-<!-- AWAITING APPROVAL (round PL1): new draft wording in the next three bullets (spot, next latrine, water back) -->
 - **A resident cleans them:** once they are dirty, **Clean the latrines** on the Latrines row asks you to pick a resident
   (the same residents the gym's Assign takes, section 4, Training on assignment; cleaning doesn't count toward
   `TrainSessionsPerDay`). Until they are dirty, or while the stockpile is short of the water, the button stays dim and says
@@ -697,7 +694,6 @@ bathroom medicine cabinet doesn't count.
   while a medic (someone else) is at home, drinks nothing meanwhile, and never drinks again after. The days wait while she
   is away or there is no infirmary or medic at home, and the morning's summary says why. Pick her again to stop. No more members dry out at once than the
   infirmary has beds.
-<!-- AWAITING APPROVAL (round PL1): new draft sentences in the next two bullets (the chat, a bed out of reach) -->
 - **Patients:** by day, a sick or injured member at home with nothing else to do lies down in an infirmary bed until she is
   well, the most hurt first, one to a bed (one much more hurt takes a less hurt one's bed). She gets up for a fight near her,
   a base attack, a talk, an order or a job (watch, a work shift, a run), or when her bed is broken or picked up; at dusk
@@ -2838,7 +2834,7 @@ These are the ones you are most likely to change. The file has many more.
 | `AutoHomeFirstClaim` | false | true: your first land claim becomes the home by itself, as before (false: you start a community from a claim's radial) |
 | `CommunityFriendlyFire` | false | true lets your shots hurt your own members |
 | `FallingTreesHurtSurvivors` | false | true lets a falling tree hurt friendly survivors (members, stand-ins, recruits, enclave people who aren't hostile, hired companions) as in the vanilla game |
-| `MemberTrapImmunity` | true | No trap hurts members or stand-ins (section 3) <!-- AWAITING APPROVAL (round TI1) --> |
+| `MemberTrapImmunity` | true | No trap hurts members or stand-ins (section 3) |
 | `DefendBaseRadius` | 22 | Residents attack enemies inside the base within this many meters of their post (0: only what they see); beyond it a resident leaves an enemy alone unless it comes at her |
 | `MembersOpenOwnerLockedDoors` | true | Members open your locked doors |
 | `MembersOpenHatches` | true | Members open hatches and drawbridges |
@@ -2936,9 +2932,9 @@ These are the ones you are most likely to change. The file has many more.
 | `StoveRepairNeedsSearch` | true | A stove with loot must have been searched before it can be repaired |
 | `FridgeHumNeedsPower` / `FridgeHumBlocks` | true / cntRetroFridge,cntFridgeStainlessSteel | These fridges (block name beginnings) hum only while a powered plug touches them (false: they hum as in the game) |
 | `RecreationMoraleCap` / `RecreationMinResidents` | 15 / 1 | Recreation's boosts give at most this much morale together (0: no cap), outside `FacilityMoraleCap`; game night and card night need this many residents at home (0: none) |
-| `GameConsoleBlocks` / `GameNightMorale` / `GameNightMinutes` / `GameNightTvDistance` | scGameConsole / 10 / 60 / 2 | The consoles (block name beginnings), game night's morale and its real minutes of play (1 to 1440), and how close (blocks, sideways and up or down) a console must be to a lit TV <!-- AWAITING APPROVAL (round FT2) --> |
-| `PoolTableBlocks` / `PoolMorale` / `PoolMinutes` / `PoolMinResidents` / `PoolWinnerMood` | decoPoolTable / 6 / 60 / 2 / 5 | The pool tables (block name beginnings), the tournament's morale, real minutes of play (1 to 1440) and residents at home (not down), and the winner's mood for as long (0: none) <!-- AWAITING APPROVAL (round FT2) --> |
-| `CardNightItems` / `CardNightMorale` / `CardNightMinutes` | scGameBox / 4 / 60 | What a container in the base must hold (exact item names), and card night's morale and real minutes of play (1 to 1440) <!-- AWAITING APPROVAL (round FT2) --> |
+| `GameConsoleBlocks` / `GameNightMorale` / `GameNightMinutes` / `GameNightTvDistance` | scGameConsole / 10 / 60 / 2 | The consoles (block name beginnings), game night's morale and its real minutes of play (1 to 1440), and how close (blocks, sideways and up or down) a console must be to a lit TV |
+| `PoolTableBlocks` / `PoolMorale` / `PoolMinutes` / `PoolMinResidents` / `PoolWinnerMood` | decoPoolTable / 6 / 60 / 2 / 5 | The pool tables (block name beginnings), the tournament's morale, real minutes of play (1 to 1440) and residents at home (not down), and the winner's mood for as long (0: none) |
+| `CardNightItems` / `CardNightMorale` / `CardNightMinutes` | scGameBox / 4 / 60 | What a container in the base must hold (exact item names), and card night's morale and real minutes of play (1 to 1440) |
 | `CardNightFromHour` / `CardNightToHour` / `CardNightLoungeLevel` | 18 / 24 / 1 | Card night starts from the first hour up to (not at) the second (24: midnight), with a lounge of this level or more (0: none) |
 | `InfirmaryCabinetBlocks` | cntPillCase | The infirmary's medical cabinets (block name beginnings: cntPillCase is the closed and the open one): its reach is measured from one |
 | `InfirmaryBlocks` | hospitalBed,gurneyBed | The infirmary's beds (block name beginnings); `BedBlocks` decides which are also beds to sleep in |

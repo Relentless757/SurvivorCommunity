@@ -108,6 +108,8 @@ Most useful for testing
 - sc gestures: Members' gestures: what played this session, and what was refused and why. [READ]
 - sc gesture why <id|name>: Why one member would not gesture now. [READ]
 - sc gesture <id|name> <clip>: A member plays one of 0-XNPCCore's clips now. [CHEAT]
+- sc traps [id|name]: Traps and members: the setting and the trap hits refused this session; whether a body counts.
+  [READ]
 - sc craft [<name>]: Crafting/work-shift status for the community or one member. [READ]
 - sc craft station: The nearest workstation: its queue (whose crafts), output, unpaid crafts and your own craft
   counters. [READ]
@@ -346,19 +348,19 @@ sc facility train [stop [<member>]] (round AS1)
 rounds refunded, for bow sessions (round AR1) the arrows handed out, taken back at the end and not back, the points
 taken off refunds for them and the points refunded, the gym's clips played and not, swings at a bag, whether the clips
 are bound, and why sessions ended), whether the Gym's and the Range's Assign can be used now and why not, the daily cap,
-and each member training: at the gym what she trains, the piece and where, the ticks trained of the session's, the
-minutes left, the XP so far, at the piece or not and PAUSED (danger); at the range the target, the rounds fired, bought
-and handed out, the strings, the last string's hits, the ammo and its price, and whether a string is live; with a bow or
-a crossbow (round AR1) the target, the ticks trained of the session's, the minutes left and the ticks of the string on
-now (they count at its end, by its arrows fired), the arrows fired, handed out, lost at the target, picked up by a
-player, out (and how many more the session can hand out), owed to her, the strings, the last string's hits, the arrow,
-the points paid and the unused share now (less the worth of the arrows out she no longer has at the end), the XP so far,
-her arrows in the world, whether a string is live and PAUSED (danger); each with her "train=" value.
-"facility train stop [<member>]" [CHEAT] [HOST]: stops every session, or hers, as the tab's Assign does (paid for what
-was done; a range assignment's rounds never handed out go back to the open bundle; a bow session's unused share goes
-back less the worth of its arrows she no longer has). Example: "sc facility train", "sc facility train stop Ana"
-
-<!-- AWAITING APPROVAL (round PL1): the patient and cleaner additions to this command are draft wording -->
+and each member training: at the gym what she trains, the piece and where, the time trained of the session's (round FT2:
+real milliseconds of play, where they were world ticks), the minutes left, the time toward its deadline (twice its
+length), the XP so far, at the piece or not and PAUSED (danger); at the range the target, the rounds fired, bought and
+handed out, the strings (and the seconds since the last: the stall's clock), the last string's hits, the ammo and its
+price, and whether a string is live; with a bow or a crossbow (round AR1) the target, the time trained of the session's
+(real ms), the minutes left and the time of the string on now (it counts at its end, by its arrows fired), the seconds
+since her last string, the arrows fired, handed out, lost at the target, picked up by a player, out (and how many more
+the session can hand out), owed to her, the strings, the last string's hits, the arrow, the points paid and the unused
+share now (less the worth of the arrows out she no longer has at the end), the XP so far, her arrows in the world,
+whether a string is live and PAUSED (danger); each with her "train=" value. "facility train stop [<member>]" [CHEAT]
+[HOST]: stops every session, or hers, as the tab's Assign does (paid for what was done; a range assignment's rounds
+never handed out go back to the open bundle; a bow session's unused share goes back less the worth of its arrows she no
+longer has). Example: "sc facility train", "sc facility train stop Ana"
 
 sc route [<id|name> [x y z]] [READ] [HOST] (round PF1)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -403,8 +405,10 @@ sc recreation [<game|pool|cards> <on|off>] (round LG1)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Prints what recreation sees: the consoles in the lounge's room and how many are beside a lit TV, the pool tables, the
 containers in the base holding Cards and Board Games (or "not looked yet"), its morale against the cap, and each
-activity's state (on until when, ready, or why not). "on" starts that activity free of every rule (the pool's winner
-too) and marks today; "off" ends it and allows another today. "sc facility" has the same counts under the recreation
+activity's state (round FT2: on, with the real minutes and seconds it has left of its length; ready; or why not),
+whether the real clock runs or is paused, and each member's real-time mood term (the pool winner's) with its time left.
+"on" starts that activity free of every rule (the pool's winner too) and marks today; "off" ends it and allows another
+today (round FT2: "pool off" also ends the winner's mood term). "sc facility" has the same counts under the recreation
 facility, and "sc facility pieces" lists the "console" and "pool" pieces. [READ; CHEAT for on/off] Example:
 "sc recreation pool on"
 
@@ -484,6 +488,16 @@ sc gesture <id|name> <clip> [CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 The member plays one clip of 0-XNPCCore's "Config/SdcsAnimClips.xml" now ("nod1", "handwave1", "cheer1", ...), or the
 answer says why 0-XNPCCore refused it. Example: "sc gesture Amy handwave1"
+
+sc traps [id|name] [READ]
+~~~~~~~~~~~~~~~~~~~~~~~~~
+Members and traps (README section 3, Trust; "MemberTrapImmunity"): the setting; the trap hits refused on members this
+session, by trap (spikes, barbed wire, blade trap, electric fence, dart trap, turret, land mine, other trap; at most one
+per member and trap a second); how often a turret passed a member by and a member stepped on a mine without setting it
+off; whether the dart and mine blast paths are wired (a game update can leave them vanilla, with an error in the log);
+then each member a trap spared, with the last trap and when. With a body (an id or a name), whether it counts as a
+member and why. It counts what this machine decided: on a client, "scl traps" shows the electric fences and darts that
+client decided, and finds a name in the client's copy of the community. Nothing is changed. Example: "sc traps Amy"
 
 sc perks [id|name] [apply] [READ; apply: CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1555,6 +1569,7 @@ and for the host it does exactly what the "sc" twin does. "scl" alone prints its
 - scl voice where [id|name]: As "sc voice where": that NPC (or the nearest survivor or raider) says a line now in your
   game, and where it comes from.
 - scl value <item> [READ]: As "sc value": what one piece of an item is worth at the packing station, from your own game.
+- scl traps [id|name] [READ]: As "sc traps": the trap hits on members your game decided (a client decides the fences).
 
 On a client, "sc ui", "sc portrait" and "sc voice play|stop|rescan|where" answer "type scl ... instead" and change
 nothing. On a dedicated server's own console "scl" only says that it belongs in a player's game.

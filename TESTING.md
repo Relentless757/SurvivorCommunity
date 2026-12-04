@@ -196,8 +196,8 @@ and the About; the review's fixes: the stuck loop now ends at the third spot, tr
 vanilla 3.4 block without movement collision, the corner's sight, the wiring) and the shared suites (rev 11's
 `run_int11`: as on the deployed build but for checks pinned to that build - this section on top, PL1's CHANGELOG entries
 above RC1's, CONSOLE_COMMANDS' one-line paragraphs, ConsoleCmdSc's count of new lines, `ScRoute.Forget`'s callers (the
-patient walk's), and the CHANGELOG's protocol line, stale since 5ca3d0ef; all 285 targets resolve). **Drafts AWAITING
-APPROVAL:** the two new lines `scLatStoppedBack` ("<name> stopped cleaning the latrines before starting: +2 water back to
+patient walk's), and the CHANGELOG's protocol line, stale since 5ca3d0ef; all 285 targets resolve). **Approved by the user
+(2026-12-04):** the two new lines `scLatStoppedBack` ("<name> stopped cleaning the latrines before starting: +2 water back to
 the stockpile. They're still dirty.") and `scLatJobEndedBack` ("<name> stopped cleaning the latrines (couldn't get to a
 latrine) before starting: +2 water back to the stockpile. They're still dirty."), the Latrines About's changed sentence
 ("... gives nothing back once they've started cleaning (before that, the water comes back)."), the two CHANGELOG entries,
@@ -252,9 +252,9 @@ Control's hands, her spots around a real porta potty, and the placing.
       Should she get stuck on the way to a spot instead: "did not reach her spot ... - another spot", and after the third
       "- 3 spots there given up: the next latrine". No "was stuck (no progress for 12 s) - moved back to the post" line for
       her on the way (the review's fix: her own clocks judge that walk).
-- [ ] **Spikes by the potty:** wood spikes (or barbed wire) on the cells in front of a porta potty, the other sides free:
-      her spot is never on the spikes ("latrine: <name>'s spot ..." names another side). A trainee at a gym piece or the
-      range with spikes beside it likewise never stands on them.
+- [ ] **Spikes in a pit by the potty:** dig a one-block pit beside a porta potty and set wood spikes in it, so the spike
+      cell is the floor on that side (the other sides free): she must not stand there ("latrine: <name>'s spot ..."
+      names another side). Likewise a spiked one-block pit dug beside a gym piece: a trainee must not stand there.
 
 ## Round FT2 (2026-12-04): facility boosts last in real time
 
@@ -276,7 +276,7 @@ old-save conversions, the sessions' accrual, deadline and stall, a long pause in
 deadline moves), the defaults against `blocks.xml`, the retired keys' warning, the wiring in the built DLL (the range and
 bow save nothing for their stall clock alone, `sc recreation pool off` ends the winner's mood), the targets, the protocol).
 The new wording (the tab's minutes left, the start lines, the About texts, the guide's two phrases, README's recreation
-section and config rows, the CHANGELOG entry) is a draft **AWAITING APPROVAL (round FT2)**. Nothing here was seen in game.
+section and config rows, the CHANGELOG entry) was approved by the user as written (2026-12-04). Nothing here was seen in game.
 
 **Single player** (a home with a lounge, a lit TV with a video game console beside it, a pool table and two residents)
 - [ ] **Game night counts down:** start Game night on the Recreation row. The reply says "+N morale for 60 real minutes"; the
@@ -340,7 +340,7 @@ every path (each trap immune; a zombie's, a player's, a weapon's hit, a fall, fi
 key's default in code and in Config/blocks.xml, Prepare and the targets, the patches' wiring in the built DLL, both
 transpilers run on the real 3.4 IL, the mine's mark (a client's blast marked on the server, a grenade never takes it),
 the console, the docs and the text rules. The player-facing wording (the CHANGELOG entry, README's Trust bullet and
-settings row, the key's comment) is a draft AWAITING APPROVAL. Nothing here was seen in game.
+settings row, the key's comment) was approved by the user as written (2026-12-04). Nothing here was seen in game.
 
 Review fixes (Opus review, DEPLOYABLE AFTER FIXES): a mine set off by a client's shot was marked only on that client, so
 the server's blast still hurt members; the mark is now made in the server's `GameManager.ExplosionServer` (where a
@@ -419,7 +419,7 @@ Built on branch `lx1` (from port-3.4 64212c6e): commits 4d0cefa8 (the rule), af1
 (unchanged: no packet), **285** Harmony targets (unchanged). Checked offline (`lx1h`: SC's function against 0-XNPCCore's
 own rule, from its installed DLL, on every item of the user's processed items.xml; the gun-light read against
 0-XNPCCore's; the IL; the six callers; the whole DLL against rev 11's, where only these functions differ). The CHANGELOG
-entry awaits the user's approval. Nothing here was seen in game.
+entry was approved by the user as written (2026-12-04). Nothing here was seen in game.
 
 **Single player** (members armed with a bow, a crossbow or a gun, with IZY Classic and Combat Sandbox as now)
 - [ ] **Weapons come down:** by day at home, with no zombie within 60 m, a member holding her bow or gun lowers her arms

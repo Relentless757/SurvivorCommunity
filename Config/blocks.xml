@@ -376,7 +376,6 @@
 			<property name="FridgeHumNeedsPower" value="true" />
 			<property name="FridgeHumBlocks" value="cntRetroFridge,cntFridgeStainlessSteel" />
 
-			<!-- AWAITING APPROVAL (round FT2): the real-minute wording in the recreation comments below is a draft. -->
 			<!-- round LG1 (2026-12-02), RECREATION. Three activities a player starts from the Facilities tab's Recreation row (the
 			     row after the Lounge's), each once a game day and free. Each lifts morale for a number of real minutes of play
 			     (round FT2: paused time and time with none of the community's players online do not count; 1 to 1440), times the
@@ -1024,8 +1023,7 @@
 			     always hit, and players never are (vanilla). Decided on the server (a dedicated server's or the host's
 			     config). -->
 			<property name="FallingTreesHurtSurvivors" value="false" />
-			<!-- AWAITING APPROVAL (round TI1): draft wording.
-			     Round TI1: whether traps spare your members. True (the default): no trap hurts a member of your community -
+			<!-- Round TI1: whether traps spare your members. True (the default): no trap hurts a member of your community -
 			     spikes, barbed and razor wire, blade traps, electric fences (no shock either), dart traps, turrets (they do not
 			     aim at her) and land mines (she does not set one off). Outpost and rescue stand-ins count as members; enclave
 			     people, hired companions, recruits, raiders and strangers do not. Zombies and everyone else are hurt as

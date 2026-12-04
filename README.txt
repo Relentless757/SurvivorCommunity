@@ -187,6 +187,10 @@ A survivor who is not in your community is Neutral toward you, and Friendly once
 - A falling tree does not hurt your members, stand-ins, recruits, enclave people who aren't hostile or anyone's hired
   companion (turn on "FallingTreesHurtSurvivors" for the vanilla crush). Raiders, bandits and strangers nobody hired are
   still hit.
+- No trap hurts your members or your outposts' stand-ins: spikes, barbed and razor wire, blade traps, electric fences
+  (no shock either), dart traps, turrets (they do not aim at a member, and a turret a player is manning does not hurt
+  her either) and land mines (a member does not set one off). Turn off "MemberTrapImmunity" for vanilla traps. Recruits,
+  enclave people, hired companions, raiders, strangers and zombies are hurt as always.
 
 The snapshot card
 ~~~~~~~~~~~~~~~~~
@@ -558,19 +562,22 @@ Recreation
 ~~~~~~~~~~
 
 The Recreation row of the Facilities tab, right below the Lounge, starts three activities. Each runs once a game day,
-costs nothing and lifts morale for a few game hours; an entertainer at home makes each a tenth more per star (rounded),
-as in the lounge. They add up, to at most +15, on top of the +20 the facilities, the lounge and the latrines can give.
+costs nothing and lifts morale for 60 real minutes of play: like a round of drinks, the time only runs while you play (a
+paused game, or a multiplayer community with none of its players online, stands still). An entertainer at home makes
+each a tenth more per star (rounded), as in the lounge. They add up, to at most +15, on top of the +20 the facilities,
+the lounge and the latrines can give.
 
-- Game night (+10 for 1 hour): a Video Game Console (craft it at a workbench) within 2 blocks of a TV that has power and
-  is switched on, both in the lounge's room. Set it on a table beside the TV: it faces you as you place it. A TV that
-  Lights out switched off doesn't count. Needs a resident at home.
-- The pool tournament (+6 for 2 hours): a pool table in the lounge's room (the game's own, now crafted at a workbench)
-  and 2 residents at home who aren't down (asleep ones count). One of them, picked at random, wins it: her mood is +5
-  for the rest of the day, and the reply names her.
-- Card night (+4 for 2 hours): Cards and Board Games (craft it in your backpack) in any container in the base, a lounge
-  of level 1 or more, and the evening: from 18:00 to midnight. Needs a resident at home.
-- A dim button says why it can't start yet. When a boost ends, the whole community is told. A boost carries over a save
-  and load and ends by the game's clock.
+- Game night (+10 for 60 minutes): a Video Game Console (craft it at a workbench) within 2 blocks of a TV that has power
+  and is switched on, both in the lounge's room. Set it on a table beside the TV: it faces you as you place it. A TV
+  that Lights out switched off doesn't count. Needs a resident at home.
+- The pool tournament (+6 for 60 minutes): a pool table in the lounge's room (the game's own, now crafted at a
+  workbench) and 2 residents at home who aren't down (asleep ones count). One of them, picked at random, wins it: her
+  mood is +5 for as long as the tournament's boost (60 minutes of play), and the reply names her.
+- Card night (+4 for 60 minutes): Cards and Board Games (craft it in your backpack) in any container in the base, a
+  lounge of level 1 or more, and the evening: it can start from 18:00 to midnight. Needs a resident at home.
+- A dim button says why it can't start yet; the row shows how many minutes a running one has left. When a boost ends,
+  the whole community is told. A boost carries over a save and load with the time it had left; one from a save made
+  before this version keeps what was left of its game time, as real time at your day length (at most 60 minutes).
 - Consoles and pool tables don't count toward the lounge's level.
 - With an area set for the lounge (A facility's area, below), "the lounge's room" is that area.
 
@@ -586,8 +593,7 @@ A community of 4 or more needs 1 latrine for every 6 members (rounded up: 2 for 
 - Cleaning: latrines nobody has cleaned for 3 days are dirty and count as missing. They share one cleaning day: a new
   latrine is due with the others. While the base has none their days stand still, so one put back is as clean, or as
   dirty, as they were when the last went. Moving the community's home starts over: no pit, no cleaning day. The day's
-  summary tells you when they need it. <!-- AWAITING APPROVAL (round PL1): new draft wording in the next three bullets
-  (spot, next latrine, water back) -->
+  summary tells you when they need it.
 - A resident cleans them: once they are dirty, Clean the latrines on the Latrines row asks you to pick a resident (the
   same residents the gym's Assign takes, section 4, Training on assignment; cleaning doesn't count toward
   "TrainSessionsPerDay"). Until they are dirty, or while the stockpile is short of the water, the button stays dim and
@@ -727,8 +733,7 @@ medicine cabinet doesn't count.
 - Dry out: a member you know drinks can dry out. Press Dry out and pick her: she spends 5 days in the infirmary while a
   medic (someone else) is at home, drinks nothing meanwhile, and never drinks again after. The days wait while she is
   away or there is no infirmary or medic at home, and the morning's summary says why. Pick her again to stop. No more
-  members dry out at once than the infirmary has beds. <!-- AWAITING APPROVAL (round PL1): new draft sentences in the
-  next two bullets (the chat, a bed out of reach) -->
+  members dry out at once than the infirmary has beds.
 - Patients: by day, a sick or injured member at home with nothing else to do lies down in an infirmary bed until she is
   well, the most hurt first, one to a bed (one much more hurt takes a less hurt one's bed). She gets up for a fight near
   her, a base attack, a talk, an order or a job (watch, a work shift, a run), or when her bed is broken or picked up; at
@@ -2831,9 +2836,9 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
 - Lounge: its level, the pieces in it (and the ones too far away), its morale and the round of drinks; Upgrade and Pour
   a round. Its notes say what the level you bought still needs, and what the next level costs, needs and gives (section
   4, The lounge). Upgrade works before the room is ready, and the seats the level adds go to the one who pressed it.
-- Recreation: its morale and the state of game night, the pool tournament and card night (on until when, held today,
-  ready or not), with what each needs and the consoles, pool tables and boxes of games the base has; Game night, Pool
-  tournament and Card night (section 4, Recreation).
+- Recreation: its morale and the state of game night, the pool tournament and card night (on with the minutes left, held
+  today, ready or not), with what each needs and the consoles, pool tables and boxes of games the base has; Game night,
+  Pool tournament and Card night (section 4, Recreation).
 - Infirmary: its level and how many it treats for free each morning, its beds (and the ones too far away), the free care
   with your medic's extra, and the sick, injured and drying out; Upgrade, Treat everyone and Dry out (pick a member;
   pick one drying out to stop). Its notes say what each level is made of, what the level you bought still needs and what
@@ -2978,6 +2983,7 @@ Community
 - CommunityFriendlyFire = false: true lets your shots hurt your own members
 - FallingTreesHurtSurvivors = false: true lets a falling tree hurt friendly survivors (members, stand-ins, recruits,
   enclave people who aren't hostile, hired companions) as in the vanilla game
+- MemberTrapImmunity = true: No trap hurts members or stand-ins (section 3)
 - DefendBaseRadius = 22: Residents attack enemies inside the base within this many meters of their post (0: only what
   they see); beyond it a resident leaves an enemy alone unless it comes at her
 - MembersOpenOwnerLockedDoors = true: Members open your locked doors
@@ -3145,14 +3151,14 @@ Needs and morale
   beginnings) hum only while a powered plug touches them (false: they hum as in the game)
 - RecreationMoraleCap / RecreationMinResidents = 15 / 1: Recreation's boosts give at most this much morale together (0:
   no cap), outside "FacilityMoraleCap"; game night and card night need this many residents at home (0: none)
-- GameConsoleBlocks / GameNightMorale / GameNightHours / GameNightTvDistance = scGameConsole / 10 / 1 / 2: The consoles
-  (block name beginnings), game night's morale and game hours, and how close (blocks, sideways and up or down) a console
-  must be to a lit TV
-- PoolTableBlocks / PoolMorale / PoolHours / PoolMinResidents / PoolWinnerMood = decoPoolTable / 6 / 2 / 2 / 5: The pool
-  tables (block name beginnings), the tournament's morale, game hours and residents at home (not down), and the winner's
-  mood for the rest of the day (0: none)
-- CardNightItems / CardNightMorale / CardNightHours = scGameBox / 4 / 2: What a container in the base must hold (exact
-  item names), and card night's morale and game hours
+- GameConsoleBlocks / GameNightMorale / GameNightMinutes / GameNightTvDistance = scGameConsole / 10 / 60 / 2: The
+  consoles (block name beginnings), game night's morale and its real minutes of play (1 to 1440), and how close (blocks,
+  sideways and up or down) a console must be to a lit TV
+- PoolTableBlocks / PoolMorale / PoolMinutes / PoolMinResidents / PoolWinnerMood = decoPoolTable / 6 / 60 / 2 / 5: The
+  pool tables (block name beginnings), the tournament's morale, real minutes of play (1 to 1440) and residents at home
+  (not down), and the winner's mood for as long (0: none)
+- CardNightItems / CardNightMorale / CardNightMinutes = scGameBox / 4 / 60: What a container in the base must hold
+  (exact item names), and card night's morale and real minutes of play (1 to 1440)
 - CardNightFromHour / CardNightToHour / CardNightLoungeLevel = 18 / 24 / 1: Card night starts from the first hour up to
   (not at) the second (24: midnight), with a lounge of this level or more (0: none)
 - InfirmaryCabinetBlocks = cntPillCase: The infirmary's medical cabinets (block name beginnings: cntPillCase is the

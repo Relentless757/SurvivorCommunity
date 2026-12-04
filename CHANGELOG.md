@@ -1,6 +1,5 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round PL1): the two entries below are draft wording, not yet approved by the user -->
 - **Patients keep going to their bed:** a Voice Control chat with a patient on her way to her infirmary bed no longer
   sends her off to wander. She stops and turns to you, and walks on to her bed as soon as the chat is over; a patient
   lying in bed, or a medic on her rounds, goes on the same way. The pause menu no longer counts against her walk. When
@@ -25,8 +24,6 @@
   has one. A game night or tournament running in an older save keeps what it had left (at your day length, at most 60
   minutes). A bow session at the range now waits for its own length (`RangeBowSessionMinutes`), not the gym's, before it
   counts as stalled.
-  <!-- AWAITING APPROVAL (round FT2): this entry's wording -->
-<!-- AWAITING APPROVAL (round TI1): the entry below is draft wording, not yet approved by the user. -->
 - **Traps spare your members:** no trap hurts your members anymore, nor your outposts' stand-ins. Spikes, barbed and
   razor wire, blade traps, electric fences (no shock either), dart traps and turrets leave them alone: a turret does not
   aim at a member, and a member who steps on a land mine does not set it off, nor is she hurt when another mine goes off
@@ -40,7 +37,6 @@
   so its light never shines from a hidden gun; a weapon you put on a member's Ranged or Melee slot after dark stays in
   her hand for the rest of the night instead of being swapped for the torch; and a weapon survivors never spawn with (a
   katana, a candy club) is kept when you hand it over instead of being refused as a tool.
-  <!-- AWAITING APPROVAL (round LX1): this entry's wording -->
 - **Runners clear their site:** a supply runner near you no longer just walks around the ground floor of her building. She
   goes in and clears it room by room with 0-XNPCCore's Clear building, fighting the sleepers and looting the containers,
   and leaves as soon as it is cleared (up to 1 game hour past her search hours while she is still getting somewhere). What
