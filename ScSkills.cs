@@ -344,6 +344,7 @@ namespace SurvivorCommunity
 #if SC_V34
                 // round H2: her first kill of a zombie, a raider or a hostile NPC (never an animal; the review) reveals a revealon=fight trait (Crack Shot)
                 if (ScHidden.IsFightFoe(npc, (EntityAlive)killed)) ScHidden.OnFight(m);
+                ScSiteClear.NoteKill(m, killed);            // round RC1: a kill while she clears her site is progress
 #endif
                 Skill s = ranged ? Skill.Shooting : Skill.Fighting;
                 if (AddXp(m, s, 5f))

@@ -213,7 +213,9 @@ namespace SurvivorCommunity
         {
             if (m == null) return;
             // round 33c: a mining run's yardstick is the haul a tier 1 tool brings at 1 star (ScMining.GoodHaul)
-            bool good = ScMining.IsDig(m) ? ScMining.GoodHaul(m) : m.RunCarry >= Math.Max(1, ScConfig.RunYieldBase);
+            // round RC1: a supply run's bundles and her real loot together (ScRunLoot.GoodHaul; no loot: RunCarry >= RunYieldBase
+            // as before)
+            bool good = ScMining.IsDig(m) ? ScMining.GoodHaul(m) : ScRunLoot.GoodHaul(m);
             Mark(m, good ? RadioTalk.Empty : RadioTalk.Found);       // one line of the two
             Say(m, good ? RadioTalk.Found : RadioTalk.Empty, player, false);
         }
@@ -233,6 +235,14 @@ namespace SurvivorCommunity
         /// </summary>
         public static string Say(Member m, RadioTalk ev, EntityPlayer player, bool force)     // round MP0: any player; heard by the host's own only
         {
+            return Say(m, ev, player, force, -1);
+        }
+
+        /// <summary>
+        /// Round RC1: as Say, with the line of the moment's list given (pick; -1 or out of range: a random one).
+        /// </summary>
+        public static string Say(Member m, RadioTalk ev, EntityPlayer player, bool force, int pick)
+        {
             try
             {
                 if (m == null || ev == RadioTalk.None) return "nobody";
@@ -249,7 +259,7 @@ namespace SurvivorCommunity
                 Dictionary<RadioTalk, string[]> own = !ScMining.IsDig(m) ? null : m.RunJob == RunJob.Clay ? ClayKeys : MineKeys;   // round 33c
                 if ((own == null || !own.TryGetValue(ev, out keys)) && !Keys.TryGetValue(ev, out keys)) return "no line for " + ev;
                 if (keys == null || keys.Length == 0) return "no line for " + ev;
-                string key = keys[keys.Length == 1 ? 0 : rnd.Next(keys.Length)];
+                string key = keys[keys.Length == 1 ? 0 : pick >= 0 && pick < keys.Length ? pick : rnd.Next(keys.Length)];
                 string voice;
                 string path = ScVoice.MemberClip(m, key, out voice);
                 int sent = SendRunner(m, ev, key, path != null ? voice : null, player, force);

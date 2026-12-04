@@ -1837,6 +1837,15 @@ namespace UAI
                 ScStraightWalk.End(self);     // round nc4 (Q5): the waypoint is reached - a straight line to it is over
 #endif
                 if (ScRunners.Pinned(m)) { self.getNavigator().clearPath(); if (self.moveHelper != null) self.moveHelper.Stop(); return; }   // hold the spot; attacks still win
+#if SC_V34
+                // round RC1 (the user's decision 4): at a POI she looks around outside it - a longer stay at each spot (15-30 s)
+                Vector3 entry;
+                if (m.RunLeg == RunLeg.AtSite && ScSiteClear.EntryGoal(m, out entry))
+                    pauseUntil[self.entityId] = Time.time + 1f;             // walking in to clear: the next step at once
+                else if (m.RunLeg == RunLeg.AtSite && !ScMining.IsDig(m) && ScRunners.Dest(m) != null)
+                    pauseUntil[self.entityId] = Time.time + 15f + (self.rand != null ? self.rand.RandomFloat * 15f : 7f);
+                else
+#endif
                 if (m.RunLeg == RunLeg.AtSite) pauseUntil[self.entityId] = Time.time + 4f + (self.rand != null ? self.rand.RandomFloat * 8f : 4f);
                 repaths[self.entityId] = 0;
                 s.HasWaypoint = false;

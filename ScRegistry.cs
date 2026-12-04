@@ -2069,6 +2069,16 @@ namespace SurvivorCommunity
                     m.RunHaul = ScMining.Encode(ScMining.Decode(val));
                     if (m.Status == MemberStatus.OnRun && ScMining.IsDig(m)) m.RunCarry = ScMining.Total(m.RunHaul);
                     break;
+                // round RC1 (ScRunLoot): loot = her site loot to put away; runledger = her window at the start ("-" empty);
+                // runclear = site ticks spent clearing or looting (ScSiteClear)
+                case "loot": m.RunLoot = ScMining.Encode(ScMining.Decode(val)); break;
+                case "runledger": m.RunLedger = val == "-" ? "" : ScMining.Encode(ScMining.Decode(val)); break;
+                case "runclear":
+                {
+                    ulong ct;
+                    if (ulong.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out ct)) m.RunClearTicks = ct;
+                    break;
+                }
 #endif
                 case "arrive":
                 {
@@ -3086,6 +3096,10 @@ namespace SurvivorCommunity
             if (m.Status == MemberStatus.OnRun && m.RunTalk != 0) sb.AppendLine("runtalk=" + m.RunTalk);            // R2 (ScRadioTalk)
             if (m.Status == MemberStatus.OnRun && ScMining.IsDig(m)) sb.AppendLine("runjob=" + Clean(ScMining.EncodeJob(m)));   // round 33c (M33)
             if (!string.IsNullOrEmpty(m.RunHaul)) sb.AppendLine("haul=" + Clean(m.RunHaul));                          // round 33c: after carry=
+            // round RC1: loot= at any status (ScRunLoot); runledger= and runclear= only while on a run (ScSiteClear)
+            if (!string.IsNullOrEmpty(m.RunLoot)) sb.AppendLine("loot=" + Clean(m.RunLoot));
+            if (m.Status == MemberStatus.OnRun && m.RunLedger != null) sb.AppendLine("runledger=" + (m.RunLedger.Length > 0 ? Clean(m.RunLedger) : "-"));
+            if (m.Status == MemberStatus.OnRun && m.RunClearTicks > 0UL) sb.AppendLine("runclear=" + m.RunClearTicks.ToString(CultureInfo.InvariantCulture));
 #endif
             if (m.Status == MemberStatus.Arriving)
                 sb.AppendLine("arrive=" + Math.Max(1UL, m.ArriveAt).ToString(CultureInfo.InvariantCulture) + ":" + m.ArriveEnclave.ToString(CultureInfo.InvariantCulture) + ":"

@@ -621,9 +621,13 @@ namespace SurvivorCommunity
             return Total(h);
         }
 
-        /// <summary>The run's dice: half the haul (a hurt runner, a distress call nobody answered). Mining runs only: a supply run's carry stays its own.</summary>
+        /// <summary>
+        /// The run's dice: half the haul (a hurt runner, a distress call nobody answered). A supply run's bundles are halved by
+        /// the caller; round RC1: its real loot (ScRunLoot.Halve) here, by value.
+        /// </summary>
         public static void Halve(Member m)
         {
+            if (m != null && !IsDig(m)) { ScRunLoot.Halve(m); return; }
             if (!IsDig(m) || string.IsNullOrEmpty(m.RunHaul)) return;
             List<KeyValuePair<string, int>> h = Scaled(Decode(m.RunHaul), 0.5f);
             m.RunHaul = Encode(h);
@@ -935,7 +939,7 @@ namespace SurvivorCommunity
         /// largest, an L-shaped zone's bounding box) never has every chunk loaded, so the haul waited forever and every later
         /// Mine or Dig clay was refused; with the player at home, the loaded crates are the ones there are.
         /// </summary>
-        private static bool HomeLoaded()
+        internal static bool HomeLoaded()
         {
             World w = ScCommunity.World;
             if (w == null || !ScZone.HasHome) return false;
@@ -968,7 +972,7 @@ namespace SurvivorCommunity
             return anyHome;
         }
 
-        private static bool WindowOpen(int id)
+        internal static bool WindowOpen(int id)
         {
             try
             {

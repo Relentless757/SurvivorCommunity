@@ -141,12 +141,16 @@
 			     that can see her or is after her, within 30 m, and that leaves her no way on outside the 15 m her flight starts
 			     at (at the site: one within 15 m of her or of the spot she works). Without it the flee (15 m) and this walk took
 			     turns for as long as zombies stood at the site: past 15 m the walk won and took her straight back in. -->
+			<!-- Round RC1: ScNotSiteClearing is 0 while a runner clears her site POI (0-XNPCCore's PoiClear 3.2 and PoiClearLoot
+			     3.25, Route A) or loots it (its LootSdcsHere 4, Route B): this walk (4.5) would win and take her out to an idle
+			     spot every time. -->
 			<action name="ScTravel" weight="4.5" entity_filter="IsSelf">
 				<task class="TravelSC, SurvivorCommunity" />
 				<consideration class="ScIsMember, SurvivorCommunity" />
 				<consideration class="HasOrder, SCore" order="Task" />
 				<consideration class="ScTravelling, SurvivorCommunity" />
 				<consideration class="ScRouteClear, SurvivorCommunity" />
+				<consideration class="ScNotSiteClearing, SurvivorCommunity" />
 			</action>
 			<!-- Following belongs to 0-XNPCCore: its DynamicFollow (NPCModNPCHired, weight 2) with Voice Control's
 			     formations, follow distances and stances replaces the community's own follow (decision D6), and the
@@ -614,9 +618,12 @@
 			     (9, over every fight) never walks one of them out of their own building.
 			     Round hl1 (the user, 2026-11-15): nor one of the community's members at home - the home zone (+ the roam
 			     margin), or the defended area during a base attack; a base on or beside a POI sits in its sleeper volume -->
+			<!-- Round RC1: nor a runner clearing her site POI (Route A, route="A"): an unhired body a woken sleeper targets is sent
+			     out of the building (9, over the clear). A Timid runner looting (Route B) still leaves when one wakes. -->
 			<append xpath="/utility_ai/ai_packages/ai_package[@name='SdcsNpcLeave']/action[@name='LeaveAreaSdcs']">
 				<consideration class="ScNotEncHome, SurvivorCommunity" />
 				<consideration class="ScNotHomeMember, SurvivorCommunity" />
+				<consideration class="ScNotSiteClearing, SurvivorCommunity" route="A" />
 			</append>
 
 			<!-- Round n06 (sleeping, the user's decision 2026-11-14): 0-XNPCCore ships RoutineWalk at weight 1.5 -

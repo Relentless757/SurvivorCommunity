@@ -870,6 +870,8 @@ scMineTailWaitWindow,UI,Tooltip,,,,It goes into the home crates once you close t
 scMineNoRoomYet,UI,Tooltip,,,,"{0} has {1} to put away, but there is no room in the home crates or their inventory. Make room and it goes in."
 scMineDelivered,UI,Tooltip,,,,{0} put {1} into the home crates.
 scMineWindowOnly,UI,Tooltip,,,,No room in the home crates: {0} keeps {1} in their inventory.
+scRunLootAlso,UI,Tooltip,,,,{0} also brought back {1}.
+scRunLootMore,UI,Tooltip,,,,{0} more item(s)
 scMineBack,UI,Tooltip,,,,{0} is back with {1}.
 scMineHurt,UI,Tooltip,,,,{0} came back injured with {1}.
 scDailyMineBack,UI,Tooltip,,,,- {0} brought {1}
