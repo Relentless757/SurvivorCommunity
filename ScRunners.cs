@@ -500,7 +500,12 @@ namespace SurvivorCommunity
             return false;
         }
 
-        /// <summary>A spot to wander to inside the destination POI (ground floor only), else just outside it.</summary>
+        /// <summary>
+        /// A spot to wander to at the site. Round RC1 (the user's decision 4): at a POI, outside the building only - a reachable
+        /// spot 3-6 m outside its box on the side she came in by (ScSiteClear.WanderOutside), else the one by the entrance; while
+        /// she walks in to clear, the spot inside its box she starts from (ScSiteClear.EntryGoal). Before RC1: a ground-floor
+        /// spot inside the POI (it walked her into closed buildings and up to walls she could not pass).
+        /// </summary>
         public static Vector3 SiteWanderGoal(World w, EntityAlive self, Member m)
         {
 #if SC_V34
@@ -514,8 +519,14 @@ namespace SurvivorCommunity
 #endif
             PrefabInstance pi = Dest(m);
             if (pi == null) return C(m.RunSite);
+#if SC_V34
+            Vector3 entry;
+            if (ScSiteClear.EntryGoal(m, out entry)) return entry;
+            return ScSiteClear.WanderOutside(w, self, m, pi);
+#else
             Vector3 spot;
             return WanderSpot(w, self.rand ?? w.GetGameRandom(), pi.boundingBoxPosition, pi.boundingBoxSize, out spot) ? spot : C(m.RunSite);
+#endif
         }
 
         /// <summary>
@@ -815,9 +826,18 @@ namespace SurvivorCommunity
                     break;
                 }
                 case RunLeg.AtSite:
+#if SC_V34
+                    // round RC1: loaded at her site she clears it (Route A) or loots it (Route B); done = she leaves now,
+                    // full share
+                    if (ScSiteClear.Tick(w, player, m, npc, now, t)) { LeaveSite(player, m, npc.position, now, false, 1f); s.HasWaypoint = false; break; }
+#endif
                     if (now >= m.LegEnd)
                     {
                         if (Pinned(m)) m.LegEnd = now + TicksPerHour;               // the player is here: the fight decides, not the clock
+#if SC_V34
+                        // round RC1: a clear still making progress goes on (up to RunClearExtendHours)
+                        else if (ScSiteClear.Extend(m, now)) { }
+#endif
                         else { LeaveSite(player, m, npc.position, now, false, 1f); s.HasWaypoint = false; }
                     }
                     break;
@@ -980,7 +1000,11 @@ namespace SurvivorCommunity
             // a dedicated server: a powered station at home), so a dedicated server rolls distress too
             if (!escorted && ScRadio.RollDistress(m, player, w != null ? w.GetGameRandom() : null)) BeginLeg(m, RunLeg.AtSite, at, at, now);   // re-timed to RunDistressHours
 #if SC_V34
-            if (!m.RunDistress) ScRadioTalk.Say(m, RadioTalk.Arrived, ScCommunity.LocalPlayer, false);       // R2 (a distress call said its own line); MP4: voices to clients. Round MP5 (part N): the host's own hears it here whoever reasons
+            // round RC1 (the user's decision 4): "Going in to look around" (_1) only when she will go in (clear or loot the POI);
+            // else "Starting the search" (_2) - she looks around outside
+            // R2 (a distress call said its own line); MP4: voices to clients. Round MP5 (part N): the host's own hears it here
+            // whoever reasons
+            if (!m.RunDistress) ScRadioTalk.Say(m, RadioTalk.Arrived, ScCommunity.LocalPlayer, false, ScSiteClear.GoesIn(m) ? 0 : 1);
 #endif
             ScLog.Out(m.Name + " reached " + m.RunDestName + (m.Offline ? " (offline)" : "") + (m.RunDistress ? " - and radios for help" : ""));
             ScRegistry.SaveAtomic();
@@ -995,7 +1019,16 @@ namespace SurvivorCommunity
 #endif
             {
                 // round ie1: whole bundles - a recall brings the share of the search done, rounded down; a rescue +RescueBundles
+#if SC_V34
+                // round RC1: only for the share of her site time she did not spend clearing or looting (her real loot pays for
+                // that: ScRunLoot); RunClearTicks 0 = exactly the old floor(Yield x share)
+                int y = ScSiteClear.Bundles(ScRuns.Yield(m, m.RunKind), share, m.RunClearTicks, (ulong)Mathf.RoundToInt(SiteHours(m) * TicksPerHour));
+                EntityAlive body = m.Offline ? null : ScCommunity.FindNpc(m.Id);
+                ScSiteClear.OnLeaveSite(m);                             // 0-XNPCCore's run or loot mode off her body first
+                ScRunLoot.AtLeaveSite(m, body);                         // the ledger's loot, capped, onto RunLoot
+#else
                 int y = (int)Math.Floor(ScRuns.Yield(m, m.RunKind) * Mathf.Clamp01(share) + 1e-4f);   // the epsilon: float noise in the share
+#endif
                 m.RunCarry = rescued ? y + ScConfig.RescueBundles : y;
             }
             m.RollPending = !rescued;
@@ -1047,7 +1080,11 @@ namespace SurvivorCommunity
                 if (ScRuns.SpecialtyFor(m.RunKind) == m.Specialty) ScSkills.AddSpecialtyXp(m, 3f);
                 // round MP0: a runner's homecoming is the community's news (every community player; single player: the player)
                 // round MP4 (part: tells): this file's tells go by localization key (ScCommunity.TellKey / ScPlayers.TellCommunityKey), so each player reads them in their own language
-                if (player != null) ScPlayers.TellCommunityKey(m.Injured ? "scRunHurt" : "scRunBack", m.Injured ? "ui_denied" : "", m.Name, m.RunCarry,
+                bool told = false;
+#if SC_V34
+                told = ScRunLoot.AtGate(player, m);         // round RC1: her loot into the home crates, one line for both
+#endif
+                if (!told && player != null) ScPlayers.TellCommunityKey(m.Injured ? "scRunHurt" : "scRunBack", m.Injured ? "ui_denied" : "", m.Name, m.RunCarry,
                                                                ScCommunity.LocArg(ScNames.LocKey(m.RunKind)));   // the resource's word: a key
             }
             else if (player != null) ScPlayers.TellCommunityKey("scRunBackEmpty", "", m.Name, m.RunDestName);
@@ -1100,6 +1137,10 @@ namespace SurvivorCommunity
             m.RunRadio = false;                                                                 // R2: the run's radio state ends with it
             m.RunTalk = 0;
             ScMining.ClearJob(m);                                                               // round 33c: a haul still to put away stays (RunHaul)
+            m.RunLedger = null;                                 // round RC1: loot still to put away stays (RunLoot)
+            m.RunLootRun = "";                                  // review M2: this run's part of it (RunLootBase stays)
+            m.RunClearTicks = 0UL;
+            ScSiteClear.Forget(m.Id);
 #endif
             sessions.Remove(m.Id);
         }
@@ -1889,6 +1930,9 @@ namespace SurvivorCommunity
             if (e.Buffs.HasCustomVar("onMission") || !e.enabled) ScNpc.SendOnMission(e, false);
             ScCommunity.ApplyAiPackage(e);
             ApplyTravelOrder(e);
+#if SC_V34
+            ScSiteClear.OnRecreated(m, e, oldId);           // round RC1: a mid-clear snapshot: its cvars zeroed before a tick
+#endif
             m.Offline = false;
             s.CreateFailures = 0;
             s.SpotFailures = 0;
@@ -2061,6 +2105,9 @@ namespace SurvivorCommunity
             // round r2: too hurt for the job as she leaves the world - she turns home now, with her body here to read; offline her
             // health cannot change, so the walk the registry carries on is the way home, never more hours at the site
             TurnHomeHurtAtCapture(w, m, npc, true);
+#if SC_V34
+            ScSiteClear.BeforeCapture(m, npc);                  // round RC1: no clear in the snapshot
+#endif
             int id = npc.entityId;
             string snap;
             if (TryCapture(npc, out snap, Zip(m))) m.Snap = snap;
@@ -2186,6 +2233,9 @@ namespace SurvivorCommunity
                 if (reason != EnumRemoveEntityReason.Unloaded && !fell) return;
                 // round r2: as GoOffline - too hurt for the job, she turns home before the snapshot (no removals in here: despawnNow false)
                 TurnHomeHurtAtCapture(npc.world, m, npc, false);
+#if SC_V34
+                ScSiteClear.BeforeCapture(m, npc);              // round RC1: no clear in the snapshot
+#endif
                 Session s = S(m.Id);
                 string snap;
                 if (TryCapture(npc, out snap, Zip(m))) m.Snap = snap;
@@ -2435,6 +2485,8 @@ namespace SurvivorCommunity
                    + ", carry " + m.RunCarry + (m.RollPending ? " (dice pending)" : "")
 #if SC_V34
                    + ScMining.DescribeRun(m)
+                   + (m.RunLeg == RunLeg.AtSite && !ScMining.IsDig(m) ? ", site: " + ScSiteClear.State(m) : "")   // round RC1
+                   + (!string.IsNullOrEmpty(m.RunLoot) ? ", loot [" + m.RunLoot + "]" : "")
 #endif
                    + ", snapshot " + SnapBytes(m) + " b"
                    + (s.MeasuredMps > 0f ? ", moves at " + s.MeasuredMps.ToString("0.00") + " m/s (offline pace " + ScConfig.RunWalkMps.ToString("0.00") + ")" : "")

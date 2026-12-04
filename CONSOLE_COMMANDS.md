@@ -482,6 +482,15 @@ Example: `sc run Dana mine`
 Drives a **physical** run (tests): `recall` turns them home; `home` forces them to the gate now (the run's dice may kill them); `skip` ends the current leg now; `offline` takes the body offline; `hurt [share]` (round r2) sets their body's health to that share of its max (0.01-1, default 0.3; their body must be in the world) and says what follows - with nothing to heal with, at or below `RunHomeBelowHealth` on the way out or at the site, they give the job up and head home about 2 s later. On someone walking to or from an outpost (they are driven like a runner when their body walks): `recall` turns them back, `skip` and `offline` work, `home` brings in only one waiting at the edge of the base (on the way it points you to `sc outpost skip`), and `hurt` says they keep walking.
 Example: `sc run Dana skip`, `sc run Dana hurt 0.25`
 
+### `sc run <id|name> clear [a|b|stop]` and `sc run <id|name> why` [CHEAT] / [READ]
+Round RC1 (3.4). `clear` starts a runner's site clear now (her body must be at her site in the world): the route the rules
+pick (A: 0-XNPCCore's building clear with her as her own anchor; B: its loot-here mode, loot only), or the one given (`a`,
+`b`); she first walks inside the POI's box if she stands outside it. `clear stop` ends it for this visit. `why` prints every
+rule now: whether she would start and why not (a player's quest for the POI, a trader area, an enclave's or a band's POI,
+one of your outposts, pinned, hurt, Route A off, ...), her site state (clearing or looting with rooms, kills and the value
+looted so far), whether Route A is patched, her loot ledger and the feature's counters.
+Example: `sc run Dana clear`, `sc run Dana clear b`, `sc run Dana why`
+
 ### `sc runners` [READ]
 Lists who is out, their leg and distance, and the physical-run settings. A mining runner's line adds the job, the tool and
 its tier factor, the spot's biome and sub-biome, and the haul they carry. Round r2: a runner in the world also shows her
@@ -489,6 +498,9 @@ health, whether she has a way to heal ("NOTHING TO HEAL WITH"), the share she gi
 or badly hurt with nothing to heal with), how long she has been too hurt for the job, a run she gave up hurt ("GAVE THE JOB
 UP HURT"), and a walk held by ("WALK HELD by") or routed round ("going round") a threat she would run from. Then: every haul still waiting to be put away
 (whose, and what), and the mining runs' counters (sent, refused for no tool, hauls to the crates and to inventories).
+Round RC1: a supply runner at her site also shows her site state (`site: CLEARING (route A, rooms 2/5, kills 3, looted 40
+points ...)`, `LOOTING (route B ...)`, `not clearing (a trader area)`, ...) and the loot she carries; then every member's site
+loot still to put away, and the site clear's settings, Route A's patch state and its counters.
 
 ### `sc distress <id|name>` [CHEAT]
 Forces a radio distress call from a member on a run (a physical run must be at the site). Refuses if there is no POI in range or no radio online.

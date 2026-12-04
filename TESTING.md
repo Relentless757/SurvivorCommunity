@@ -167,6 +167,111 @@ expectations (protocol, target count, patch classes, top sections, md5s, branch 
 `BodyWhy` overload moved). The round sections below name their own branch DLLs; their steps are the steps for this build,
 all untested in game.
 
+## Round RC1 (2026-12-04): a runner clears her site
+
+Why: a supply runner at her site only walked around its ground floor (often into walls of a closed building) while her
+haul was pure dice. The user's decisions: (1) a loaded runner clears the POI with 0-XNPCCore's own building clear, as her
+own anchor (Route A: four call-site swaps, fail-loud; any of them wrong and Route A is off for the session); a Timid
+(Cowardly) runner, and every runner while Route A is off, only loots it (Route B: 0-XNPCCore's loot-here mode, no doors,
+no kills); (2) what she really loots comes home into the home crates, capped (`RunLootCapPoints`, default 3000 packing
+value points) and halved by a bad roll, plus her usual bundles for the share of the site time she did not spend clearing;
+(3) she leaves when the clear is done, or stays up to 1 more game hour while still making progress; (4) she idles at
+reachable spots outside the building, longer pauses, and her arrival line matches what she does. Never a POI a player has
+an active quest for, an enclave's or a band's POI, an outpost or a trader area.
+Built on branch `rc1` (from port-3.4 a87d6b70). DLL e9e476b2 (`e9e476b2daceefae72c757e61259f350`); **not deployed**.
+Protocol **19** (unchanged: no packet). Four new Harmony targets (`SdcsPoiClearOrder::Tick`, `UAITaskPoiClearSdcs::Update`,
+`UAIConsiderationSdcsStealthTarget::GateResult`, `UAITaskStealthKillSdcs::UpdateBackoff`): **279** expected, and 279
+resolve against the 3.4 assemblies and 0-XNPCCore 3.4.08 (not yet seen in a log). Checked offline (`rc1h`, 257 checks:
+the four anchors' IL against 0-XNPCCore 3.4.08, the transpiler run on that real IL (exactly the expected calls swapped,
+no instruction added), Prepare and the targets, ModApi's list, the wiring in the built DLL, the bundles and extension
+math, the ledger diff, cap and halving, the idle spots' geometry, the registry keys, the UAI gates, the config, the
+review's premises in 0-XNPCCore 3.4.08's IL and its fixes, the docs and the text rules). The new player-facing wording
+(the CHANGELOG entry, README's "Clearing the site" and the two new lines `scRunLootAlso`, `scRunLootMore`) was
+approved by the user as written (2026-12-04). Nothing here was seen in game.
+
+Review fixes (Opus review, 2026-12-04; commits d52b2763 and 808aa64b on `rc1`): the POI's rules are checked on every tick
+while she walks in, clears or loots (a quest started there mid-clear ends it for the visit); a clear counts as done only when
+every room is done (0-XNPCCore's own time limit, or rooms it could not reach, start it again instead of the early leave); the
+walk-in spot must be reachable on the path graph, and `RunClearRestarts` failed walks in end the tries for the visit; `sc run
+<name> clear a` is refused while Route A is off; a full pack or a come-here stops her looting without the early leave; a bad
+roll halves only this visit's loot, by count per item, and never takes her own pieces; what a player gives her while her
+inventory window is open never counts as loot, and the gate message names only loot still in her window.
+
+**Single player** (0-XNPCCore 3.4.08; a resident with a gun, sent with `sc run <name> mats` or the window)
+- [ ] **Patched:** the log at world load has `site clear (round RC1): 0-XNPCCore's building clear patched - ON - 4 of 4
+      targets swapped`, `patch verification: all 279 targets patched` and the config line's `site clear on cap=3000 points
+      extend=1h stall=180s restarts=3 routeA=on`. If it says `OFF`, send the log: every runner will only loot (Route B).
+- [ ] **Player near (clear):** follow her to her site and stay within about 50 m. She radios "Going in to look around",
+      the log has `<name> walks into <POI> to clear it (route A) - first to <pos>, inside the POI's box`, then `<name>
+      starts clearing <POI> (route A: ...)`. She goes room by room, kills the sleepers and loots the containers; `sc
+      runners` shows `site: CLEARING (route A, rooms n/m, kills k, looted ...)` and a progress line comes at most every
+      30 s. She does not walk out of the building when a sleeper spots her.
+- [ ] **Done early:** when the building is cleared: `<name> finished clearing <POI> (...) - she leaves now, early, with the
+      full share`, and she runs home at once (no idle hours left at the site).
+- [ ] **At the gate:** ONE message: `<name> is back with N <resource> bundle(s). <name> also brought back <items>.` (plus
+      where it went); the items are in the home crates; the log has `<name> is back with loot [...] - into the home
+      crates: ...`. A full clear of the whole visit brings `<name> is back from <POI> with <items>.` (no bundles).
+- [ ] **Player far:** escort her to the site, then stand about 110-150 m from the building while `sc runners` still says
+      her body is in the world. Note whether she still clears and whether the rooms' sleepers spawn (they spawn for
+      players; expect empty rooms she still loots).
+- [ ] **Offline mid-clear:** while she clears, `sc run <name> offline` (or walk out of range): `<name> stops clearing
+      <POI> (she went offline; ...)`. Come back: her body returns and the next check starts again (`starts clearing` or
+      `walks into`), no `[SDCS-POICLEAR] ... end` line about a load, and no second body.
+- [ ] **Crash snapshot:** while she clears, wait a minute (a periodic snapshot), then end the game process from Task
+      Manager and load again. Near her site: `<name>'s body came back holding a site clear (a snapshot taken mid-clear) -
+      its cvars zeroed; it starts again if it still may` (if the snapshot held one), then she starts again.
+- [ ] **Timid runner:** `sc traits <name> add Cowardly`, send her: `starts looting <POI> (route B: 0-XNPCCore's loot-here
+      mode, no doors, no kills; Timid: loot only; ...)`. She opens no doors and goes after no sleepers; when nothing is
+      left: `finished looting <POI> (...) - she leaves now`, and she is not ordered to follow you or teleported to you.
+- [ ] **Quest POI:** take a trader quest, then (with `sc run <name> why` at her site, or by sending her to that building)
+      a runner at the quest's POI: `<name> does not clear <POI>: a player has an active quest for this POI`; she idles
+      outside it and her arrival line was "Made it to the spot. Starting the search."
+- [ ] **Haul and cap:** set `RunLootCapPoints` to 200 in the mod's `Config/blocks.xml`, restart, let her clear a store or
+      a house: `<name> leaves <POI> with loot worth ... points [...] (looted ... points; over the cap (200 points): n
+      piece(s) [...] dropped in a bag at her feet at the site)`; the bag is there, the most valuable things came home.
+      Put 3000 back afterward.
+- [ ] **Bad roll:** a runner with loot whose run rolls bad out of your sight (or a distress call left unanswered): the
+      log has `<name>'s loot of this visit halved (hurt): kept [...], lost [...] (n piece(s) taken out of her inventory
+      window)`, and less comes home. Loot still waiting from an earlier run (the home crates were full) is not halved, and
+      none of her own things (her ammo, food, meds) is taken.
+- [ ] **Extension:** set `RunSiteHours` to 1 in the mod's `Config/blocks.xml`, restart, send her to a big building and
+      stay near: when the hour runs out mid-clear, `<name>'s site hours ran out mid-clear while she still makes progress -
+      she stays on, up to 1 game hour(s) more`; she leaves within that hour (done, or no progress for 3 minutes). Put 6
+      back afterward.
+- [ ] **Wander:** at a refused POI, or after `sc run <name> clear stop`: she stands at spots OUTSIDE the building on the
+      side she came in by, walks between them with 15-30 s pauses, and never pushes into a wall or a closed door.
+- [ ] **Console:** `sc run <name> why` lists every rule and her state; `sc run <name> clear b` makes a normal runner
+      loot only; `sc run <name> clear stop` ends it for the visit; `sc runners` shows `site: ...`, `loot [...]` and the
+      site clear's settings and counters. Only if the log said Route A is `OFF`: `sc run <name> clear a` answers `<name>:
+      Route A is off this session (0-XNPCCore's clear was not patched) (...) - sc run <name> clear b loots only`.
+- [ ] **Quest mid-clear:** while she clears a building, take a trader quest for that same POI and start it at the
+      building: within a few seconds `<name> stops clearing <POI> (a player has an active quest for this POI; ...)`; she
+      walks out, looks around outside and does not start again this visit.
+- [ ] **Time-up:** stay near her in a big building she cannot clear within 10 real minutes (0-XNPCCore's
+      `PoiClearRunGiveUpSeconds`, 600 s): the log has `<name>'s clear of <POI> ended early (0-XNPCCore's own time limit ran
+      out, n of m room(s) not done; ...) - she starts again (1 of 3)`, never `finished clearing` with rooms left.
+- [ ] **Pack full:** give a Timid runner a nearly full inventory window, send her and stay near: when it fills, `<name>
+      stops looting <POI> (her pack is full (0-XNPCCore: ...); ...)`; she looks around outside until her site hours end
+      (no `she leaves now`).
+- [ ] **No way in:** a site building she cannot walk into (walled or fenced in, or its doors on a floor she cannot
+      reach): `<name> does not clear <POI>: ... (try 1 of 3)` lines, then `<name> gives up going into <POI> (... (3
+      tries)) - she looks around outside`; no more walks to the same door. A walk in after a nearer spot was cut off says
+      `(n nearer spot(s) unreachable)`.
+- [ ] **Gift:** while she clears, open her inventory window and put a stack of your own ammo into it, close it: the log
+      has `<name>'s loot ledger takes in what was added while a player had her inventory window open: [...] -> [...] (never
+      loot)`; at the gate the ammo is not in the loot line and stays with her.
+- [ ] **Taken loot:** on the way home, open her window and take out everything she looted: at the gate `<name> is back,
+      but her loot [...] is no longer in her inventory window (taken out) - forgotten` and only her usual line; take out
+      part of it on another run: the gate message names only what is left.
+
+**Multiplayer** (a dedicated server with a client, or a hosted game)
+- [ ] **A client escorts her:** a client follows a runner to her site: she clears it as above (the server's log has the
+      lines); the client sees her move, fight and loot without rubber-banding.
+- [ ] **Two players:** one stays near the site, the other at home: when she is back, both get the gate message, and the
+      loot is in the home crates for both.
+- [ ] **Host far, client near:** on a hosted game the host stays home and the client escorts her: she still clears (the
+      server runs it; the client keeps her loaded).
+
 ## Round VB1 (2026-12-04): vehicle boarding diagnostic
 
 Why: the user's report: members following you turn invisible when you get into a vehicle and come back when you get out,

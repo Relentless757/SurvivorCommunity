@@ -40,6 +40,9 @@ namespace SurvivorCommunity
                 // round U2: 0-XNPCCore's downed state for SC's people at home - ON only when all five re-pointed calls were found
                 try { Patches_Downed.Settle(); }
                 catch (Exception e) { ScLog.Err("downed (round U2): " + e.Message + " - the feature is OFF"); }
+                // round RC1: a loaded runner's full site clear (Route A) - ON only when all four re-pointed call sites were found
+                try { Patches_SiteClear.Settle(); }
+                catch (Exception e) { ScLog.Err("site clear (round RC1): " + e.Message + " - Route A is OFF"); }
                 // W2: the copy of vanilla's biome spawn step that SC's wild raiders get when another mod turns the game's
                 // enemy biome spawns off (a reverse patch; logs and stays off on any surprise)
                 ScWildRaiders.Build();
@@ -709,6 +712,10 @@ namespace SurvivorCommunity
             // five exist (an 0-XNPCCore without them is Patches_Downed.Settle's one error, not five MISSING PATCH lines)
             try { foreach (var dt in Patches_Downed.Targets()) Add(t, dt.Key, dt.Value); }
             catch (Exception e) { ScLog.Warn("patch verification: the downed targets could not be listed (" + e.GetType().Name + ")"); }
+            // round RC1 (Patches_SiteClear.cs): 0-XNPCCore 3.4.08's building clear, four call sites re-pointed so a loaded runner
+            // is her own anchor - listed only when all four exist (a missing one is Patches_SiteClear.Settle's one error)
+            try { foreach (var st in Patches_SiteClear.Targets()) Add(t, st.Key, st.Value); }
+            catch (Exception e) { ScLog.Warn("patch verification: the site clear targets could not be listed (" + e.GetType().Name + ")"); }
             // round 28 (X3): X3a the talk hold (a talk links a resident at home); B1's first layer, SCore's Collect refusing SC's
             // people (with or without Voice Control: any caller)
             Add(t, "XUiC_DialogWindowGroup::OnOpen", Patches_Craft.TalkOpenTarget());

@@ -1767,6 +1767,7 @@ namespace SurvivorCommunity
             ResetCraft();                          // C1 (ScConfigCraft.cs)
             ResetRadio();                          // R2 (ScConfigRadio.cs)
             ResetMining();                         // round 33c (ScConfigMining.cs): mining runs
+            ResetSiteClear();                      // round RC1 (ScConfigSiteClear.cs): a loaded runner clears her site POI
             ResetDowned();                         // round U2 (ScConfigDowned.cs): home and watch downs, resident medics revive
             ResetSocial();                         // round U3 (ScConfigSocial.cs): small talk, walking over, the campfire
             ResetGestures();                       // round GS1 (ScConfigGestures.cs): members gesture
@@ -3015,6 +3016,7 @@ namespace SurvivorCommunity
                 ParseCraft(p);                     // C1 (ScConfigCraft.cs)
                 ParseRadio(p);                     // R2 (ScConfigRadio.cs)
                 ParseMining(p);                    // round 33c (ScConfigMining.cs): mining runs
+                ParseSiteClear(p);                 // round RC1 (ScConfigSiteClear.cs): a loaded runner clears her site POI
                 ParseDowned(p);                    // round U2 (ScConfigDowned.cs): home and watch downs, resident medics revive
                 ParseSocial(p);                    // round U3 (ScConfigSocial.cs): small talk, walking over, the campfire
                 ParseGestures(p);                  // round GS1 (ScConfigGestures.cs): members gesture
@@ -3347,6 +3349,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: crafting " + CraftLine());   // C1 (ScConfigCraft.cs)
                 ScLog.Out("config: handheld radio " + RadioLine());   // R2 (ScConfigRadio.cs)
                 ScLog.Out("config: mining runs " + MiningLine());     // round 33c (ScConfigMining.cs)
+                ScLog.Out("config: site clear " + SiteClearLine());  // round RC1 (ScConfigSiteClear.cs)
                 ScLog.Out("config: downed " + DownedLine());           // round U2 (ScConfigDowned.cs)
                 ScLog.Out("config: gestures GS1 " + GesturesLine());   // round GS1 (ScConfigGestures.cs): members gesture
                 ScLog.Out("config: 0-XNPCCore 3.4.06 " + Npc306Line());   // rounds U4-U6 (ScConfigNpc306.cs)

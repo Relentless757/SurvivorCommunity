@@ -620,6 +620,14 @@
     <Compile Include="ScOwnClips.cs" />
     <Compile Include="NetPackageScOwnClip.cs" />   <!-- round LT1 (protocol 19): her clip, to the clients near her -->
   </ItemGroup>
+  <!-- round RC1 (2026-12-04): a loaded runner clears (0-XNPCCore's building clear, her own anchor) or loots her site POI;
+       her real loot comes home (the ledger, the cap); her idle spots at a POI are outside it and reachable -->
+  <ItemGroup Condition="'$(ScGame)'=='34'">
+    <Compile Include="ScConfigSiteClear.cs" />
+    <Compile Include="ScSiteClear.cs" />
+    <Compile Include="ScRunLoot.cs" />
+    <Compile Include="Patches_SiteClear.cs" />
+  </ItemGroup>
   <!-- round MP2 (part W): the server's side of the community window, the Facilities tab, the Watch post and well radials -->
   <ItemGroup Condition="'$(ScGame)'=='34'">
     <Compile Include="ScActionsWindow.cs" />

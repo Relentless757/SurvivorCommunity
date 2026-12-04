@@ -843,6 +843,25 @@
 			<property name="MiningStoneItem" value="resourceRockSmall" />
 			<property name="MiningOreMix" value="" />
 			<property name="DigClayItems" value="resourceClayLump,resourceCrushedSand" />
+			<!-- a runner at her site (round RC1, 3.4): while her body is in the world at the run's POI (a player near), she clears it
+			     with 0-XNPCCore's own "Clear this building" run as her own anchor - room by room, quiet kills, locked doors, every
+			     container - and a Timid runner loots it only (0-XNPCCore's loot-here mode: no doors, no kills). Never on a POI a
+			     player has an active quest for, an enclave's or a band's, or a trader area; never while she radios for help. She
+			     leaves when the clear is done; a clear still making progress when her site hours run out goes on up to
+			     RunClearExtendHours game hours more. What she loots into her inventory window comes home with her and goes into
+			     the home crates at the edge of the base, worth at most RunLootCapPoints packing value points (the trader's price;
+			     a piece with no price counts 1; the most valuable kept first, the rest left at the site; 0 = no cap) - a bad roll
+			     halves it. Her usual bundles come for the share of her site time she did not spend clearing (offline, or nothing
+			     to clear). Meds and her own ammo she loots go into her bag and stay hers. RunClearStallSeconds: real seconds with
+			     no room, kill or loot before SC ends the clear; RunClearRestarts: how often one visit starts it again after it
+			     ended early. RunSiteClear false: she never goes in, and looks around outside the building as she does
+			     whenever she is not clearing. Default cap 3000: about one good supply run's worth on top of the bundles, well
+			     under what a cleared store holds. -->
+			<property name="RunSiteClear" value="true" />
+			<property name="RunLootCapPoints" value="3000" />
+			<property name="RunClearExtendHours" value="1" />
+			<property name="RunClearStallSeconds" value="180" />
+			<property name="RunClearRestarts" value="3" />
 			<!-- most rows the linked storage grid shows: 0 = automatic (up to 1000 when Grid Inventory scrolls it;
 			     without it, up to 40 in SC's own scrolling linked storage window, its 360 cells; 45 with AshfallUI, whose
 			     rows are 8 wide, so there N rows means N x 8 cells, N x 9 without it) -->

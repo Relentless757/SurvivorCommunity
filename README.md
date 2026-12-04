@@ -1506,6 +1506,28 @@ walk back.
 - **The haul** counts the moment they reach the edge of the base.
 - With no building in range, a runner goes on an old-style **hidden run**: gone for a day, back at the next rollover.
 
+### Clearing the site
+
+While a supply runner is near enough to you to be a real NPC at her site, she **goes in and clears the building**: room
+by room with 0-XNPCCore's **Clear building**, fighting the sleepers she finds and looting the containers on her way
+(`RunSiteClear`).
+
+- **She leaves as soon as it is cleared**, with the whole haul. If her search hours run out while she is still getting
+  somewhere (rooms, kills or loot), she stays up to **1 more game hour** (`RunClearExtendHours`); if she stops getting
+  anywhere for 3 minutes, she gives the clear up and looks around outside instead.
+- **A Timid runner does not fight her way through:** she only loots what she can get to in the building, without opening
+  doors or going after the sleepers (0-XNPCCore's **Loot here**).
+- **She leaves some buildings alone:** a building a player has an active quest for, an enclave's or a band's building,
+  one of your outposts, and a trader's area. There, and when she has given up, she looks around **outside** the building,
+  at spots she can walk to, and her radio says "Starting the search" instead of "Going in to look around".
+- **What she loots comes home with her** and goes into your home crates when she reaches the edge of the base, with the
+  usual message (the same way a mining run's haul does). It is worth at most **3000 points** at the trader's prices
+  (`RunLootCapPoints`): she keeps the most valuable things and leaves the rest at the site. A bad roll halves it.
+  Medicine and ammo she picks up for herself go into her own bag and stay hers.
+- **Her bundles** now come only for the part of her search time she did not spend clearing: a runner who cleared for the
+  whole visit brings her loot and no bundles; a runner out of your range searches the old way and brings bundles as
+  before.
+
 ### What they bring back
 
 Every step is a whole bundle unit:
@@ -1518,6 +1540,7 @@ Every step is a whole bundle unit:
 - Traits: **Hoarder +1**, **Tinkerer +1** on materials and fuel runs, **Scavenger +1** on a haul of 4 or more.
 - A bad roll halves the haul (rounded down); a runner called home early brings the share of the search done (rounded
   down).
+- A runner who cleared her site brings what she looted instead of bundles for the time she spent clearing (above).
 
 ### Risk
 
@@ -2968,6 +2991,10 @@ These are the ones you are most likely to change. The file has many more.
 | `RunSiteHours` | 6 | Game hours spent searching the site |
 | `RunHomeBelowHealth` | 0.35 | A runner this hurt (share of her max health) with nothing to heal with gives the job up and comes home (0: never) |
 | `RunYieldBase` / `RunRiskBase` | 2 / 0.15 | Base haul in units, and base risk |
+| `RunSiteClear` | true | A runner near you clears her site building (a Timid one only loots it; false: she looks around outside) |
+| `RunLootCapPoints` | 3000 | The most what she loots on one run may be worth, in trader-price points (0: no cap) |
+| `RunClearExtendHours` | 1 | Game hours a clear still getting somewhere may run past her search hours |
+| `RunClearStallSeconds` / `RunClearRestarts` | 180 / 3 | Real seconds getting nowhere before she gives up; restarts per visit |
 | `RunWitsStarsPerBundle` / `RunSpecialistStarsPerBundle` | 3 / 3 | A run brings 1 more unit per this many Wits stars, and per this many stars of the matching specialty |
 | `HighMoraleRunBundles` / `RescueBundles` | 1 / 1 | Units more from a run while morale is high, and from a run you rescued |
 | `RadioOnlyAirdrops` | true | Air drops only come when the radio requests them (false: vanilla's scheduled drops) |

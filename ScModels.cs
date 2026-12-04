@@ -431,6 +431,32 @@ namespace SurvivorCommunity
         /// status while it holds something; RunCarry is its total while OnRun.
         /// </summary>
         public string RunHaul = "";
+        /// <summary>
+        /// Round RC1 (ScRunLoot): what she looted at her site POI and carries home in her inventory window, "item:count,..." -
+        /// the ledger's difference fixed at LeaveSite (capped, halved by a bad roll), then waiting to be moved from her window
+        /// into the home crates at the gate. Saved as loot= in any status while it holds something.
+        /// </summary>
+        public string RunLoot = "";
+        /// <summary>
+        /// Round RC1 review M2 (ScRunLoot): the part of RunLoot looted on THIS run's visit - the only part an injured roll halves
+        /// (ScRunLoot.Halve) and the radio's good haul counts. Saved as lootrun= while OnRun; emptied by ClearRun.
+        /// </summary>
+        public string RunLootRun = "";
+        /// <summary>
+        /// Round RC1 review M2 (ScRunLoot): her own pieces of RunLoot's item names in her window (fixed at LeaveSite) - nothing is
+        /// ever taken out of the window below them. Saved as lootbase= while RunLoot holds something.
+        /// </summary>
+        public string RunLootBase = "";
+        /// <summary>
+        /// Round RC1 (ScRunLoot): her inventory window when her first clear or loot of this site visit began, "item:count,...";
+        /// null = no ledger (she has not cleared or looted on this run). Saved as runledger= while OnRun ("-": an empty window).
+        /// </summary>
+        public string RunLedger;
+        /// <summary>
+        /// Round RC1 (ScSiteClear): world ticks of this site visit she spent clearing or looting (her bundles are for the rest).
+        /// Saved as runclear=.
+        /// </summary>
+        public ulong RunClearTicks;
 #endif
 
         public SkillState Skill(Skill s) { return Skills[(int)s]; }

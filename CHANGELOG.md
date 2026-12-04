@@ -1,5 +1,14 @@
 # Unreleased
 
+- **Runners clear their site:** a supply runner near you no longer just walks around the ground floor of her building. She
+  goes in and clears it room by room with 0-XNPCCore's Clear building, fighting the sleepers and looting the containers,
+  and leaves as soon as it is cleared (up to 1 game hour past her search hours while she is still getting somewhere). What
+  she loots comes home with her and goes into your home crates at the edge of the base: worth at most 3000 points at the
+  trader's prices (`RunLootCapPoints`), the most valuable things first, halved by a bad roll. Her bundles now come only for
+  the part of her search she did not spend clearing. A Timid runner only loots, without opening doors or going after the
+  sleepers. She leaves alone a building a player has an active quest for, an enclave's or a band's building, your
+  outposts and a trader's area: there she looks around outside at spots she can walk to (no more walking into walls), and
+  her radio says "Starting the search" instead of "Going in to look around". Out of your range she searches the old way.
 - **Vehicle boarding diagnostic:** when a member following you vanishes instead of riding along in your vehicle, the
   log now says why (`vehicle: ` lines), and `sc vehicle` shows each follower's ride state. Nothing changes in play.
 - **Members gesture:** your people now move with what they say. Come home after at least 5 minutes away and the member
