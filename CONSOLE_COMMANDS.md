@@ -285,12 +285,12 @@ Example: `sc gesture Amy handwave1`
 
 ### `sc traps [id|name]` [READ]
 Members and traps (README section 3, Trust; `MemberTrapImmunity`): the setting; the trap hits refused on members this
-session, by trap (spikes, barbed wire, blade trap, electric fence, dart trap, turret, land mine; at most one per member
-and trap a second); how often a turret passed a member by and a member stepped on a mine without setting it off; whether
-the dart and mine blast paths are wired (a game update can leave them vanilla, with an error in the log); then each
-member a trap spared, with the last trap and when. With a body (an id or a name), whether it counts as a member and why.
-It counts what this machine decided: on a client, `scl traps` shows the electric fences that client decided. Nothing is
-changed.
+session, by trap (spikes, barbed wire, blade trap, electric fence, dart trap, turret, land mine, other trap; at most one
+per member and trap a second); how often a turret passed a member by and a member stepped on a mine without setting it
+off; whether the dart and mine blast paths are wired (a game update can leave them vanilla, with an error in the log);
+then each member a trap spared, with the last trap and when. With a body (an id or a name), whether it counts as a
+member and why. It counts what this machine decided: on a client, `scl traps` shows the electric fences and darts that
+client decided, and finds a name in the client's copy of the community. Nothing is changed.
 Example: `sc traps Amy`
 
 ### `sc perks [id|name] [apply]` [READ; `apply`: CHEAT]

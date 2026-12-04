@@ -182,9 +182,9 @@ A survivor who is not in your community is **Neutral** toward you, and **Friendl
   still hit.
 <!-- AWAITING APPROVAL (round TI1): the next bullet is draft wording, not yet approved by the user. -->
 - No trap hurts your members or your outposts' stand-ins: spikes, barbed and razor wire, blade traps, electric fences (no
-  shock either), dart traps, turrets (they do not aim at a member) and land mines (a member does not set one off). Turn
-  off `MemberTrapImmunity` for vanilla traps. Recruits, enclave people, hired companions, raiders, strangers and zombies
-  are hurt as always.
+  shock either), dart traps, turrets (they do not aim at a member, and a turret a player is manning does not hurt her
+  either) and land mines (a member does not set one off). Turn off `MemberTrapImmunity` for vanilla traps. Recruits,
+  enclave people, hired companions, raiders, strangers and zombies are hurt as always.
 
 ### The snapshot card
 

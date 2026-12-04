@@ -8160,8 +8160,10 @@ Round TI1 (2026-12-04). Why: the user's request: a setting, on by default, that 
 (spikes, blade traps); a player reported members dying on traps. New files `ScTrapImmunity.cs` (the hooks, the counts,
 `sc traps`) and `ScConfigTraps.cs` (the key), 3.4 only. Seven new Harmony targets (292); two more patches on targets
 already listed (`ItemActionAttack::Hit`, `AutoTurretFireController::shouldIgnoreTarget`). No network change (protocol
-20). Read for it: vanilla 3.4 (decompiled), 0-XNPCCore's `NPCSdcsCharacters.dll`; SCore's signatures and patch
-attributes only.
+20), but every machine must run the same build: fences and darts are decided on each client (below). Read for it:
+vanilla 3.4 (decompiled), 0-XNPCCore's `NPCSdcsCharacters.dll`; SCore's signatures and patch attributes only. The
+review (DEPLOYABLE AFTER FIXES) moved the mine's mark from `BlockMine.explode` to the server's
+`GameManager.ExplosionServer` (M1, below).
 
 - **The key.** `MemberTrapImmunity` (Config/blocks.xml, after `FallingTreesHurtSurvivors`), default true; false is
   vanilla. The world-load config line says `config: traps TI1 MemberTrapImmunity=...`. Decided on the server; a client
@@ -8183,15 +8185,20 @@ attributes only.
     then `ItemActionAttack.Hit` with flags 3: Slashing, the owner, the trap's block as the item; its buff actions;
     `DamageSelf` wear. Hook: `Patch_BladeTrapRay` (postfix) answers nobody; `Patch_TrapAttack` is the fallback.
   - *Auto, shotgun and M60 turrets* (`BlockRanged`): `AutoTurretFireController` (server, or the client operating one)
-    asks `shouldIgnoreTarget`, then `Hit` with flags 3: Piercing, the owner, the ammo; its buffs. Hooks:
-    `Patch_TurretLooksAway` (postfix, last, after SCore's) and `Patch_TrapAttack` (prefix on `Hit`).
+    asks `shouldIgnoreTarget`, then `Hit` with flags 3: Piercing, the owner, the ammo, `_attackingDeviceMadeOf`
+    "bullet"; its buffs. Hooks: `Patch_TurretLooksAway` (postfix, last, after SCore's) and `Patch_TrapAttack` (prefix on
+    `Hit`). A turret a player is manning still passes flags 3 (its user only goes in `ownedEntityId`), so the player
+    cannot hurt a member with it either.
   - *Dart trap* (`BlockLauncher`): `BlockProjectileMoveScript.checkCollision` (every machine): `DamageSourceEntity`
     External Piercing, the owner, `bTrapKillXP`; `ItemAction.ExecuteBuffActions`. Hook: `Patch_DartTrap` (transpiler)
     swaps the two calls for `DartDamage` and `DartBuffs`.
-  - *Land mine* (`BlockMine`): `BlockMine.OnEntityWalking`, then `BlockMine.explode`, `GameManager.ExplosionServer`
-    and `Explosion.AttackEntites` (server): External, the explosion's damage type, entity -1, `BlockPosition` the mine;
-    `EntityBuffs.AddBuff`. Hooks: `Patch_MineStep`, `Patch_MineBlastMark` (prefixes) and `Patch_MineBlast` (prefix,
-    finalizer, transpiler: `BlastDamage`, `BlastBuff`).
+  - *Land mine* (`BlockMine`): `BlockMine.OnEntityWalking` (or a hit: `OnBlockDamaged`, or a blast:
+    `OnBlockDestroyedByExplosion`), then `BlockMine.explode` where that happened, `GameManager.ExplosionServer` (on a
+    client it removes the block and sends `NetPackageExplosionInitiate`, whose `ProcessPackage` calls `ExplosionServer`
+    on the server) and, 0.1 s later, `Explosion.AttackEntites` (server): External, the explosion's damage type, entity
+    -1, `BlockPosition` the mine; `EntityBuffs.AddBuff`. Hooks: `Patch_MineStep`, `Patch_MineBlastMark` (prefixes on
+    `OnEntityWalking` and the server's `ExplosionServer`) and `Patch_MineBlast` (prefix, finalizer, transpiler:
+    `BlastDamage`, `BlastBuff`).
   - *Electric fence* (`BlockElectricWire`): `ElectricWireController.touched`, where the wire is drawn (single player, the
     host, clients; never a dedicated server). No damage call: `buffShocked` (`AddBuff`, net-synced), the `ETrapHit` cvar,
     `DamageSelf` wear. Hook: `Patch_FenceTouch` (prefix) skips the touch.
@@ -8203,22 +8210,29 @@ attributes only.
   4 and 8), thrown weapons, projectiles, vehicles, `EntityMoveHelper`, the junk turret, the junk sledge and drones 1. The
   prefix returns at once when the bit is clear. Darts: the wrapper sits only at `BlockProjectileMoveScript`'s own two
   calls and tests the source's `bTrapKillXP` (`IsTrapSource`); a player's arrows and bolts use `ProjectileMoveScript`'s
-  base and never get there. Mines: `explode` marks the mine's block (`World.worldToBlockPos` of the block's center, kept
-  10 s); `AttackEntites` takes the mark when its own `worldPos` falls on that block and only that explosion
-  (`mineBlasts`, cleared by a void finalizer) spares her. A grenade, rocket, barrel, demolisher or a modded explosive dart
-  has no mark. Fence: the controller's own touch.
+  base and never get there. Mines: the server's `ExplosionServer` marks the blast's block (kept 10 s) when
+  `MineStartCore` says it is a mine's: entity -1, the block removed, the blast at that block's center
+  (`World.worldToBlockPos`), data the same as a `BlockMine`'s in `Block.list` (`SameMineData`: `ParticleIndex`,
+  `EntityRadius`, `BlockDamage`, and `BlockRadius` within its network rounding; never `EntityDamage`, which
+  `TrapIncomingDamage` changes), and the block there a mine or already air (a client removed it before it sent the
+  blast). `AttackEntites` takes the mark when its own `worldPos` falls on that block and `TakesMark` holds (no entity
+  caused it, a mine's data), and only that explosion (`mineBlasts`, cleared by a void finalizer) spares her. A grenade
+  (even one lying on a mine: its thrower's id), rocket, barrel, demolisher or a modded explosive dart takes no mark.
+  Fence: the controller's own touch. A trap-marked `Hit` that is neither a turret's bullet nor a known trap block's
+  counts as `other trap`.
 - **Not traps:** a cactus, a fire hazard pipe (`BlockHazard`, fire), a trap door (`BlockTrapDoor`, the fall), a
   campfire, the junk turret and junk sledge (a player's weapons, `CommunityFriendlyFire`), the tripwire, the pressure
   plate and the motion sensor (they only switch traps on). ModularBladeTraps' hubs (`BlockModularBladeTrap`) use the same
-  controller and are covered; the Salvo mortar turrets in the user's mod list fire with their own code and are not.
+  controller and are expected to be covered (not seen in game); the Salvo mortar turrets in the user's mod list fire
+  with their own code and are not covered.
 - **What stays vanilla:** the traps' effect and wear on zombies and everyone else, the barbed wire's slowdown on a
   member. A trap never wears on a member (vanilla wears only on a hit that did damage).
 - **Counts and the log.** `Note` counts at most one hit per member and trap a second, per trap kind, and `Patches_Xnpc`
   `ti1-trap-spared`; one `trap:` line (`ScLog.Verbose`, `DebugLogging`) per member at most every 10 s, with the hits
   since her last line.
-  `sc traps [id|name]` (and `scl traps` on a client, for its fences) shows the setting, the counts, whether the two
-  transpilers are wired, and whether a body counts. `TurretLookedAway` and `MinesNotSetOff` count the turret's and the
-  mine's skips (1 s per member).
+  `sc traps [id|name]` (and `scl traps` on a client, for its fences; a name is found in the client's mirrored copy)
+  shows the setting, the counts, whether the two transpilers are wired, and whether a body counts. `TurretLookedAway`
+  and `MinesNotSetOff` count the turret's and the mine's skips (1 s per member).
 
 ### Traps
 
@@ -8230,9 +8244,14 @@ attributes only.
 - **The blade's ray still stops at a member.** `GetEntityFromCollider` answering null ends that blade's ray for the
   frame: a zombie right behind her on the same ray is not cut until she moves.
 - **The mine's blast block.** `GameManager.explode` may raise `blockPos.y` by one inside `Explosion.AttackBlocks`; the
-  match uses `worldPos`, which never moves. A mine set off on a client (none in vanilla) would carry no mark.
+  match uses `worldPos`, which never moves.
+- **A client sets mines off too (review M1).** A client's shot or hit runs `ItemActionAttack.Hit`, `DamageBlock`,
+  `BlockMine.OnBlockDamaged` and `explode` on that client, and its `ExplosionServer` only forwards the blast. The first
+  build marked in `BlockMine.explode`, so the mark stayed on the client and the server's `AttackEntites` hurt members;
+  the mark is now made in the server's `ExplosionServer`, which both paths reach.
 - **The fence is a client's call on a dedicated server.** Each client decides for the members it sees; its counts are on
-  that client (`scl traps`). A fence post meleed by someone (vanilla's own NRE path) is not covered.
+  that client (`scl traps`). A fence post meleed by someone (vanilla's own NRE path) is not covered. Darts too are
+  decided on every machine, so a client on an older build lets fences and darts hurt members in its view.
 - **Two transpilers, all or nothing.** `SwapCalls` swaps by `MethodInfo`, checks the counts (1 and 1) and that no branch
   lands on a call before it inserts `ldarg.0`; anything else leaves the method vanilla with one error in the log
   (`DartWired`/`BlastWired` false, shown by `sc traps`).
