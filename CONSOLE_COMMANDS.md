@@ -272,8 +272,8 @@ player's homecoming, open or closed. `sc voice hello back on` opens a homecoming
 Example: `sc gestures`
 
 ### `sc gesture why <id|name>` [READ]
-Why a member would not gesture now, for a silent wave, an idle moment, a talk opener and the all clear: free, or the
-reason, with the clips her mood would pick from; then her idle moment, the talk gap and her last gesture.
+Why a member would not gesture now, for a silent wave, an idle moment, a talk opener, the all clear and a chatter line:
+free, or the reason, with the clips her mood would pick from; then her idle moment, the talk gap and her last gesture.
 Example: `sc gesture why Amy`
 
 ### `sc gesture <id|name> <clip>` [CHEAT]

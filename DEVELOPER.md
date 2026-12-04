@@ -7750,7 +7750,8 @@ morale, in a talk, in idle moments at home, with their chatter and after a base 
 and `ScConfigGestures.cs` (3.4 build only, `#if SC_V34`); one new Harmony target, `SdcsEmoteReactions::Try` (276);
 **protocol 20** (the op `member.gesture`). Every clip is one of 0-XNPCCore's own rows of `Config/SdcsAnimClips.xml` (34 ids,
 all `profile="emote"`, none looping); no clip of SC's bundles, no new voice line. Read for it: vanilla 3.4 and
-0-XNPCCore's `NPCSdcsCharacters.dll` and its `Config/SdcsAnimClips.xml` and `Settings.xml` (read only).
+0-XNPCCore's `NPCSdcsCharacters.dll` and its `Config/SdcsAnimClips.xml` and `Settings.xml` (read only). The Fable 5.2
+review's fixes (M1, M2, L2-L6 and its nits) are folded into the bullets below, each marked "review".
 
 - **One way to start a clip:** `ScGestures.Start` -> `ScTraining.PlayClip` (0-XNPCCore's `SdcsStartListedClip`, the synced
   listed-clip path: every machine near her sees it). It refuses while a clip plays on her; a refusal is counted and
@@ -7778,36 +7779,51 @@ all `profile="emote"`, none looping); no clip of SC's bundles, no new voice line
   (`ScRelax.IsRelaxed`) and the gesture is a greeting or a talk one: the clip rows end when she starts to walk. A resident
   on watch is free only for a greeting, from her post (the watch pool). The talk pools use `BodyWhy(npc, false, true)`:
   `talkOk` skips what the talk itself makes her (the `Leader` and `Owner` cvars, SC's talk hold, Voice Control's chat).
+  The chatter pool (`PoolChatter`, no clips of SC's) runs the ordinary rules, voiced (review M1).
 - **The homecoming:** `ScGreetings.TrackHome` now also runs for the gestures (`GesturesTrackHome`), and a real return
   (after `ScGreetAwaySeconds` away) sets the new `HomeTrack.ReturnAt` and counts `Returns`; the first look at a player who
   just joined sets `BackAt` only, so **a fresh join is no homecoming** (the lead's default). `sc voice hello back on` opens
   one. `ScGreetings.Homecoming(p, out returnNo)`: within `ScGreetBackSeconds` of `ReturnAt`. The greeting member's gesture
   comes from `OnGreeted` 0.4 s after her line (she already turned to you: `SayFrom`'s face); the silent wavers from
-  `TickWavers` (every 0.5 s): the nearest free resident within `GestureWaverRange` who is not Breaking, has not gestured in
-  this homecoming or in the last 120 s and passes `ScGreetings.Sees` (the line of sight), one every 2 s, up to
+  `TickWavers` (every 1.5 s, `WaverScanSeconds`): once the homecoming's first voiced greeting was said (`OnGreeted` stamps
+  `Homecoming.GreetedAt`) or 10 s (`WaverWaitSeconds`) after the record was first seen (`OpenedAt`) with none
+  (`WaversMayStart`, review L4), the nearest free resident within `GestureWaverRange` who is not Breaking, has not gestured
+  in this homecoming or in the last 120 s and passes `ScGreetings.Sees` (the line of sight), one every 2 s, up to
   `GestureSilentWavers`; each turns to the player (`ScBarks.Face`) and starts 0.6 s later (`Queue` / `StartDue`, which runs
-  `FreeWhy` again). Each member gestures once per homecoming (`Homecoming.Done`).
-- **The talk window** runs on the talker's machine: `XUiC_ScDialogLine.Update` hands each new statement to
-  `OnTalkStatement` (the talk's first one is her opener, unless shown again unvoiced; 0-XNPCCore's `Progress*` statements are
-  a report), and DialogOps' Follow, Go home, Recall and Run answers go through `TalkGesture.Then` to `OnTalkReply` (done =
-  agree; a refusal with words = refuse; the machinery's `scAction*` / `scNet*` keys or no words = nothing; Leave has none:
-  she leaves). `AskTalk` keeps a 4 s gap of its own and skips while Voice Control speaks on her (`ScVoice.VcSpeaksOwn`:
-  `VcBusy` except SC's own talk line, which is the line the gesture goes with), then sends the op **`member.gesture`**
-  through `ScActions.Request` (ints: member id, kind 1 opener, 2 agree, 3 refuse, 4 report). The host's own request is
-  dispatched in place; a client's rides `NetPackageScAction` (layout unchanged). The handler `TalkGestureOp`
-  (`ScActionAccess.Community`, `Quiet`) checks: the switches, the kind, `ScGates.OwnMember`, her body, a remote sender
-  within `ScTalkContext.TalkRange` (20 m), no other player's talk holding her (`ScWork.TalkHeldByOther`), the server's own
-  4 s gap, `FreeWhy`; then starts the pool by her band. It answers Done, or Fail with no words (the talker shows nothing);
-  a remote sender's refusal is one `ScLog.Out` line a minute per sender and member: `gestures: refused <player>'s talk
-  gesture (kind <k>) on member <id>: <why>`. The talk window covers your own community's members only.
+  `FreeWhy` again). Each member gestures once per homecoming (`Homecoming.Done`); a member's waver refusal is counted once
+  per homecoming (`Homecoming.RefusedOnce`), and the scan reuses static lists and arrays (review L3).
+- **The talk window** runs on the talker's machine: `XUiC_ScDialogLine.Update` hands each new statement to `OnTalkStatement`
+  (the talk's first one is her opener, unless shown again unvoiced; 0-XNPCCore's `Progress*` statements are a report), and
+  DialogOps' Follow, Go home, Recall and Run answers go through `TalkGesture.Then` to `OnTalkReply` (`ReplyKind`: done =
+  agree; a refusal of hers = refuse; the machinery's - no words, `scAction*` / `scNet*`, the keys of `MachineryKeys`
+  (`scInternal`, `scWorkHeldOther`, `scMemberGone`, `scEncJoinOnTheWay`, `scNoCommunity`, `scHostOnly`, `scNotLoaded`, a run
+  or posting that keeps her away ...) or the reply hint `HintNotHers` (TalkFollow's formatted `scFollowingOther`) - nothing:
+  no request, no head shake, no log line (review L6); Leave has none: she leaves). `AskTalk` keeps a 4 s gap of its own and
+  skips while Voice Control speaks on her (`ScVoice.VcSpeaksOwn`: `VcBusy` except SC's own talk line, which is the line the
+  gesture goes with), then sends the op **`member.gesture`** through `ScActions.Request` (ints: member id, kind 1 opener, 2
+  agree, 3 refuse, 4 report). The host's own request is dispatched in place; a client's rides `NetPackageScAction` (layout
+  unchanged). The handler `TalkGestureOp` (`ScActionAccess.Community`, `Quiet`) checks: the switches, the kind,
+  `ScGates.OwnMember`, her body, a remote sender within `ScTalkContext.TalkRange` (20 m); the sender's talk with her open
+  (`OpenTalkWhy`, review M2: the host's own by `ScWork.TalkOpen` on its windows - its order answers come in the same frame;
+  a remote one by the server's record of `ScTalkContext`'s packages: `OnTalkOpen` -> `NoteTalkOpen` after its range check,
+  `OnTalkHeld` -> `NoteTalkBeat`, `OnTalkClosed` -> `NoteTalkClosed`, one talk per player, `TalkStillOpen`: 10 s after the
+  last heartbeat of a linked talk, 300 s after the Open of one with no hold (outside the home zone, a follower: no
+  heartbeats), 10 s after its close for an answer racing it); nothing linking her to another player (`LinkWhy`:
+  `ScWork.ShiftOwnerOf` - her talk hold or work shift - and the `Leader` and `Owner` cvars each 0 or the sender); the
+  server's own 4 s gap, `FreeWhy`; then starts the pool by her band. It answers Done, or Fail with no words (the talker
+  shows nothing); a remote sender's refusal is one `ScLog.Out` line a minute per sender and member: `gestures: refused
+  <player>'s talk gesture (kind <k>) on member <id>: <why>`. The talk window covers your own community's members only.
 - **Idle moments** (`TickIdle`, every 2 s, the server): each resident's stillness (within 0.5 m for 20 s, as 0-XNPCCore's
   own `StillSeconds`) and her next moment (`NextIdleIn`: between `GestureIdleMinSeconds` and `GestureIdleMaxSeconds`); a due
   moment needs a player within `GestureIdleRange` and fewer than `GestureIdleMaxAtOnce` idle clips playing in her community
   (`IdleWhy`). A due moment is rescheduled whether it plays or is refused. 0-XNPCCore's own idle moments are for its hires
   only (`Leader` or `Owner` above 0), so they never covered residents; a resident in a talk hold or a work shift is not free
   for SC's.
-- **Chatter** (`ScGreetings.Chatter`, not a low-morale line): `AnyWeaponSdcsAnimLineReaction(npc, "smalltalk.open")`, the
-  talk gesture small talk uses (0-XNPCCore picks the clip and refuses a body that is moving or playing).
+- **Chatter** (`ScGreetings.Chatter`, not a low-morale line): `FreeWhy` for `PoolChatter` under `ScRegistry.Use(m)`
+  (review M1: `ScGreetings.Candidates` does not leave out a watch, a work shift or a gym, range or latrine session, and
+  0-XNPCCore's Talk reaction only refuses a fight, moving, a clip, seated, an enemy or crouched - a range trainee would
+  have hidden her gun), a refusal counted; then `AnyWeaponSdcsAnimLineReaction(npc, "smalltalk.open")`, the talk gesture
+  small talk uses (0-XNPCCore picks the clip).
 - **The all clear** (`ScBaseAttack.Held`, beside the guard's `CalloutClear`, only when no straggler was let go):
   `OnAllClear(ScRegistry.CurrentId)`, and 3 s later `AllClear` in that community's scope: the nearest free residents within
   `GestureAllClearRange` of a player, up to `GestureAllClearCount`, Breaking ones skipped, each facing the nearest player,
@@ -7817,23 +7833,26 @@ all `profile="emote"`, none looping); no clip of SC's bundles, no new voice line
   salute due (`SdcsEmoteReactionRules.HireSaluteDue`, pending for `SdcsEmoteHirePendingSeconds`, 3) and `Try(npc, Hire, out
   started)` plays it (chance 1, no cooldown by default); `HireSaluteTried` drops the pending salute on Off, NotHired,
   Cooldown, Chance or NoClips. SC's talk hold (`ScWork.StartTalk`) sets `Owner` to the talker, so every resident saluted at
-  the start of every talk. `ScGestures.Patch_NoTalkSalute` prefixes `Try` (private static, internal class: `TargetMethod`
-  by name and the exact parameters, the `out bool` by-ref; positional `__0`, `__1`, `__2`): the Hire reaction of an SC
-  member in a talk hold (`ScWork.InTalk`) answers Off with `started` false, counted (`sc gestures`: "hire salutes kept off a
-  talk hold") with a Verbose line. It is a fix, not a gesture: on whatever `MemberGestures` says. Followers, hires and work
-  shifts started outside a talk keep their salute. Expected, not seen in game: one who starts following from a talk
-  does not salute (her flip was the talk's `Owner`; `Leader` comes while she is still "owned"), her agree nod plays
-  instead. `Prepare` logs an error and leaves the
-  patch off when `Try` is gone. The other reactions are untouched: only `FightEnd` is hires-only in
-  `SdcsEmoteReactionRules.Decide`; Talk, Nod and Shake line reactions work for residents.
+  the start of every talk. `ScGestures.Patch_NoTalkSalute` prefixes `Try` (private static, internal class: `TargetMethod` by
+  name and the exact parameters, the `out bool` by-ref; positional `__0`, `__1`, `__2`): the Hire reaction of an SC member
+  in a talk hold (`ScWork.InTalk`) answers Off with `started` false, counted (`sc gestures`: "hire salutes kept off a talk
+  hold") with a Verbose line. It is a fix, not a gesture: on whatever `MemberGestures` says. Followers, hires and work
+  shifts started outside a talk keep their salute. Expected, not seen in game: one who starts following from a talk does not
+  salute (her flip was the talk's `Owner`; `Leader` comes while she is still "owned"), her agree nod plays instead.
+  `Prepare` logs an error and leaves the patch off when `Try` is gone; `SaluteTarget` wraps its lookup (`SaluteTargetCore`,
+  `NoInlining`) in a try, so a renamed 0-XNPCCore type never escapes `Prepare` or `ModApi.ExpectedTargets` (as `AddBooks`).
+  The other reactions are untouched: only `FightEnd` is hires-only in `SdcsEmoteReactionRules.Decide`; Talk, Nod and Shake
+  line reactions work for residents.
 - **Traps:**
   - Two clocks: `ScGreetings` runs on `Time.unscaledTime` and shifts its stamps by a pause (`ShiftForPause`); ScGestures runs
     on `Time.time`. A homecoming is told from the next by `HomeTrack.Returns`, never by its time: a pause shifts
     `ReturnAt`, and keying by it opened a second homecoming after every pause.
   - `ScTalkContext.TalkRange` is a `const`: the IL has `400` (squared), not a field load.
   - The bridge calls (`AnyWeaponSdcsAnimCanPlay`, `AnyWeaponSdcsAnimLineReaction`, `SdcsAnimClipSource.Row`) sit in
-    `NoInlining` wrappers inside a try: an older 0-XNPCCore without them fails there once (`bridgeFailed`, one warning),
-    and `PlayClip`'s own refusal still guards every start.
+    `NoInlining` wrappers inside a try: only a missing member or type (`BridgeMissing`: `MissingMethodException`,
+    `MissingFieldException`, `TypeLoadException`) turns that one call off for the session (`canPlayMissing`,
+    `torchSafeMissing`, `lineReactionMissing`; one warning each, shown by `sc gestures`); any other exception is logged
+    once and the next call tries again (review L2). `PlayClip`'s own refusal still guards every start.
   - A gesture over her own voiced greeting is fine (`voiced`); a silent one is refused while any voice line plays on her.
   - Homecoming gestures need `ScGreetings` on: the tracker runs in the greetings tick, for players whose protocol matches.
 - **Config** (block `ConfigSurvivorCommunity`, after `ScGreetGroupRange`; 17 keys, each the user's choice): `MemberGestures`
@@ -7844,11 +7863,15 @@ all `profile="emote"`, none looping); no clip of SC's bundles, no new voice line
   `GestureAllClearRange` 30 (5-100). Logged at world load: `config: gestures GS1 ...`.
 - **Console:** `sc gestures` (the keys, plays by pool and band, refusals by pool and reason, the residents, each player's
   homecoming), `sc gesture why <id|name>` (`FreeWhy` per pool, the idle state, the talk gap), `sc gesture <id|name> <clip>`.
-- **Checks:** `gs1h` (92 checks): the pools by band, the torch filter on the real torch flags, `Pick`, the gaps, the silent
-  wavers' pick, `IdleWhy` and a 10-minute simulation of the cap, the talk kinds; every clip id against
-  `SdcsAnimClips.xml` (emote, no loop, female-only = `FemaleOnlyClips`, the torch pools `torch="ok"`, no Cocomotion clip);
-  the wiring by IL; the patch (target resolves in the real `NPCSdcsCharacters.dll`, Prefix shape, `Prepare` fail-loud),
-  the op attribute, `NetPackageScAction`'s fields, `ScNet.Protocol` 20; the config keys against blocks.xml.
+- **Checks:** `gs1h` (129 checks): the pools by band, the torch filter on the real torch flags, `Pick`, the gaps, the silent
+  wavers' pick, `IdleWhy` and a 10-minute simulation of the cap, the talk kinds; the review fixes (the server's talk checks:
+  `RemoteTalkWhy`, `TalkStillOpen`, `LinkWhy` and a spam case; the waver gating with a clock simulation, `ReplyKind`'s
+  machinery list with every refusal key of the order handlers classified, `BridgeMissing` and the per-call flags, the
+  chatter through `FreeWhy`, `SaluteTarget`'s try, `StandingOf` inside `OnGreeted`'s try, the open-talk record's wiring in
+  `ScTalkContext`); every clip id against `SdcsAnimClips.xml` (emote, no loop, female-only = `FemaleOnlyClips`, the torch
+  pools `torch="ok"`, no Cocomotion clip); the wiring by IL; the patch (target resolves in the real `NPCSdcsCharacters.dll`,
+  Prefix shape, `Prepare` fail-loud), the op attribute, `NetPackageScAction`'s fields, `ScNet.Protocol` 20; the config keys
+  against blocks.xml.
 
 ## How it hangs together (for modders)
 

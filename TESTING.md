@@ -157,12 +157,15 @@ refused start is skipped and nothing is stopped. The lead's defaults: a fresh jo
 friendly or allied people wave, neutral ones nod; a watch member nods from her post; nothing while busy; she faces the
 player first.
 Built on branch `gs1` (from `port-3.4` a87d6b70): commits 77b8db4a (the gestures) and f332b05b (the salute patch,
-protocol 20) and the docs. DLL 44f92c4d (`44f92c4d8d86fd7239ca54df95478a15`); **not deployed**. **Protocol 20** (was
-19): the op `member.gesture` on `NetPackageScAction` (layout unchanged), so clients and the server need this build.
-**276** Harmony targets (was 275: `SdcsEmoteReactions::Try`). Checked offline (`gs1h`, 92 checks: the pools, the torch
-filter, the wavers' pick, the idle cap, the talk kinds, every clip id against 0-XNPCCore's files, the wiring by IL, the
-patch, the op, the protocol, the config keys). The CHANGELOG entries and README's Gestures section and settings rows
-are draft wording AWAITING the user's APPROVAL.
+protocol 20), the docs, and c6d26498 (the Fable 5.2 review's fixes: M1 chatter through the busy rules, M2 the server
+checks the asker's open talk and her links, L2-L4, L6 and the nits) with its docs. DLL 4580c358
+(`4580c35820d3ab7dae6813369bed897c`, the same from a second `--no-incremental` build); **not deployed**. **Protocol 20**
+(was 19): the op `member.gesture` on `NetPackageScAction` (layout unchanged), so clients and the server need this build.
+**276** Harmony targets (was 275: `SdcsEmoteReactions::Try`). Checked offline (`gs1h`, 129 checks: the pools, the torch
+filter, the wavers' pick and gating, the idle cap, the talk kinds, the server's talk checks, the machinery refusals,
+the bridge latch, every clip id against 0-XNPCCore's files, the wiring by IL, the patch, the op, the protocol, the
+config keys). The CHANGELOG entries and README's Gestures section and settings rows are draft wording AWAITING the
+user's APPROVAL.
 Aids: set `DebugLogging` true for the `gestures:` lines (one per gesture: who, clip, pool, band, mood, morale, distance,
 voiced or silent, torch); `sc gestures` (plays by pool and band, refusals by reason, each player's homecoming), `sc
 gesture why <name>` (why she would not now, her band), `sc gesture <name> <clip>`; `sc voice hello back on` opens a
@@ -173,9 +176,14 @@ Uneasy under 50, Steady from 50; thriving: her mood and the morale both 75 or mo
 - [ ] **World load:** the log has `config: gestures GS1 MemberGestures=True; homecoming True (2 silent waver(s) within 20
       m, ...` and `patch verification: all 276 targets patched` (no error about `SdcsEmoteReactions.Try`).
 - [ ] **Homecoming, thriving** (`sc morale 90`; `sc gesture why <name>` says thriving): leave the home zone for over 5
-      minutes, come back near residents. The one who greets you waves (now and then a cheer: about 1 in 7); then up to 2
-      more residents within 20 m who can see you turn to you and wave, one after the other, without a word. Each only
-      once (stay around: no more waves until you come home again). `sc gestures` shows the homecoming OPEN with the counts.
+      minutes, come back near residents. The one who greets you waves (now and then a cheer: about 1 in 7); then, at
+      least 2 s after her greeting, up to 2 more residents within 20 m who can see you turn to you and wave, one after
+      the other, without a word. Each only once (stay around: no more waves until you come home again). `sc gestures`
+      shows the homecoming OPEN with the counts.
+- [ ] **Wavers wait for the greeting:** come home a second time the same day (each resident's meet greeting is once a
+      day) without walking up to anyone and looking at her, so nobody greets you: no silent waver for about 10 s after
+      you come home, then they may wave anyway (their Verbose line's note says `no greeting said`). A resident who is
+      busy the whole time is counted once per homecoming in `sc gestures` refusals (`waver: ...`), not every scan.
 - [ ] **Homecoming, Steady** (`sc morale 60`): the greeter waves (never a cheer), the silent wavers wave.
 - [ ] **Homecoming, Uneasy** (`sc morale 40`): the greeter nods or gives a short acknowledgment; the silent wavers nod.
 - [ ] **Homecoming, Breaking** (`sc morale 15`): residents don't greet at Breaking (round vo10), so nobody gestures and no
@@ -184,8 +192,9 @@ Uneasy under 50, Steady from 50; thriving: her mood and the morale both 75 or mo
 - [ ] **Not seen:** a resident behind a wall or more than 20 m away never waves silently.
 - [ ] **Busy ones:** a resident working, sleeping, training, crouched, seated, in small talk or walking somewhere does not
       gesture (`sc gesture why <name>` says why); a resident on watch nods from her post.
-- [ ] **A torch at night:** hold a torch (or let a member hold one) at night on a homecoming: greetings are nods only;
-      idle moments only `lookaround` and `idle_weightshift` (the torch-safe ones).
+- [ ] **A torch at night:** give a member a torch at night (only the member's own torch counts - 0-XNPCCore's torch
+      cvars on her; the player's torch changes nothing): on a homecoming her greeting is a nod only; her idle moments
+      only `lookaround` and `idle_weightshift` (the torch-safe ones).
 - [ ] **Ordinary greetings:** walk up to residents during the day (no homecoming): about half of the greetings come with
       a nod, the same one at most every 2 minutes. An Allied enclave's people (`sc enclave standing <id> 80`) wave; at
       Neutral (`... 0`) they nod.
@@ -196,6 +205,13 @@ Uneasy under 50, Steady from 50; thriving: her mood and the morale both 75 or mo
 - [ ] **Agree and refuse:** in a talk, "Follow me" with room in the party: she nods (and does not salute as she starts to
       follow - expected, not seen yet). With the party full (or below `RefuseOrdersBelowMood`): she shakes her head. "Go
       home" and a supply run the same. Two answers within 4 s: only the first gets a gesture.
+- [ ] **Agree racing her departure:** "Go home" (to a follower) and a supply run make her set off at once; the nod is
+      asked right after, so it may be refused as `walking` (`sc gestures` refusals: `agree: walking`) when she already
+      started to move - no nod then is expected, not a bug. Note which one you see (a nod, or none) for each order.
+- [ ] **No head shake for the machinery:** an order refused because the order cannot be given at all (in multiplayer:
+      another player's talk holds her, `scWorkHeldOther`; she follows another player; a run that is already over) gives
+      no head shake and no `gestures:` line; a refusal of hers (her mood, Stubborn, a full party, on watch, training)
+      does.
 - [ ] **Report:** her progress page (0-XNPCCore's Progress statements): a talk gesture.
 - [ ] **Voice Control talking:** while Voice Control speaks on her (its chat), no talk gesture (`sc gestures` refusals:
       "Voice Control is saying something of its own on her").
@@ -204,9 +220,14 @@ Uneasy under 50, Steady from 50; thriving: her mood and the morale both 75 or mo
       community (`sc gestures` shows who plays and when the next is due). At 40 they look around nervously or look bored;
       at 15 bored, a yawn or a nervous look around. At night a yawn now and then.
 - [ ] **Chatter:** a resident's ordinary chatter line comes with a talk gesture (the log: `chatter - 0-XNPCCore's talk
-      gesture asked`); a grumbling (low-morale) chatter line does not.
+      gesture asked`); a grumbling (low-morale) chatter line does not. A resident on watch, on a work shift, at the gym,
+      the range or the latrines, or walking says her chatter line with no gesture (`sc gestures` refusals: `chatter:
+      on watch`, `chatter: on a work shift`, `chatter: training ...`, `chatter: walking`); a range trainee keeps her gun.
 - [ ] **All clear:** hold a base attack (`sc attack now 6`) near residents: 3 s after it is held, up to 3 residents within
       30 m turn to you and cheer or bump fists (at 40: a hard nod; at 15: nothing). A timeout with stragglers let go: none.
+- [ ] **All clear, judged once:** the residents are picked once, 3 s after the attack is held, and one walking then is
+      refused (`sc gestures` refusals: `allclear: walking`) - defenders still walking back to their posts may not cheer.
+      Expected; note how many cheered and how many were walking.
 - [ ] **A fresh join:** quit and load the save inside the base: no homecoming gestures (`sc gestures`: homecoming closed).
 - [ ] **Off:** `MemberGestures` false: no gestures at all, and still no salute at a talk's start.
 - [ ] **Clips never cut:** a member already playing a clip (training, a latrine job, 0-XNPCCore's own reaction) is never
@@ -217,7 +238,11 @@ Uneasy under 50, Steady from 50; thriving: her mood and the morale both 75 or mo
 - [ ] **A client's homecoming:** a client leaving and coming back after 5 minutes gets its own greeter and silent wavers.
 - [ ] **A client's talk window:** a client talks to a member of its community: the opener gesture, a nod on agree, a
       shake on refuse, all seen by the client and the host. The server's log has no `gestures: refused ...` line unless a
-      check failed (out of reach, another player's talk).
+      check failed (out of reach, no talk open, she is linked to another player).
+- [ ] **A client's talk with a follower out in the world** (no talk hold there, so no heartbeats): the opener and, two
+      minutes in, the progress report still gesture (the server keeps such a talk open for 5 minutes after its Open).
+- [ ] **Another player's member:** a client talks to a member who follows the host (or is on the host's work shift): no
+      talk gesture on her (server log: `gestures: refused ... she follows another player` or `... another player's`).
 - [ ] **No salute for a client's talk** either.
 - [ ] **A 19 client** (an older build): the server warns `runs SurvivorCommunity protocol 19 ..., this server runs
       protocol 20` and the client is told of the mismatch, as before.

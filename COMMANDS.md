@@ -99,14 +99,15 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
 
 ## Gestures *(round GS1)*
 
-- **`sc gestures`** - the gesture settings in one line; this session's plays by pool and band (`homecoming/Steady 3`),
+- **`sc gestures`** - the gesture settings in one line; this session's plays by pool and band (`homecoming/steady 3`),
   the chatter gestures asked of 0-XNPCCore, the talk-gesture requests (and how many were refused), the hire salutes kept
-  off a talk hold; the refusals by pool and reason (`waver: walking 2`); each resident's band, the clip she is playing,
-  when her next idle moment is due and how long she has stood still; each player's homecoming (open or closed, how many
-  gestured, how many silent wavers). `sc voice hello back on` opens a homecoming now. Read-only.
+  off a talk hold, any 0-XNPCCore call found missing; the refusals by pool and reason (`waver: walking 2`,
+  `chatter: on watch 1`); each resident's band, the clip she is playing, when her next idle moment is due and how long
+  she has stood still; each player's homecoming (open or closed, how many gestured, how many silent wavers).
+  `sc voice hello back on` opens a homecoming now. Read-only.
 - **`sc gesture why <id|name>`** - why she would not gesture now, per kind (silent waver, idle moment, talk opener, all
-  clear): free, or the reason (on watch, walking, crouched, a clip is playing on her, in small talk ...), with the clips
-  her band would pick from; then her idle moment's state, the talk gap and her last gesture. Read-only.
+  clear, chatter): free, or the reason (on watch, walking, crouched, a clip is playing on her, in small talk ...), with
+  the clips her band would pick from; then her idle moment's state, the talk gap and her last gesture. Read-only.
 - **`sc gesture <id|name> <clip>`** - she plays one clip of 0-XNPCCore's `Config/SdcsAnimClips.xml` now (`nod1`,
   `handwave1`, `cheer1`, `talk_lookaway` ...), or the console prints why 0-XNPCCore refused it.
 
