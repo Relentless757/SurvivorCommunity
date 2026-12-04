@@ -6965,8 +6965,9 @@ save key, `train=` (member).
   fight on her, an enemy near); `Work` += the level's `GymSessionXp` x ticks. Paid on
   the end as `PaidWhole(Work / Length)`, rounded down (under 1 XP pays nothing, so a stop and a new start never pay a part
   twice), split by `SplitGym` (a bag: the odd point to Fighting) through `ScGym.Grant` (the trainer on both skills, Brawler
-  on Fighting; a star stamps her cvars). Ends: done; `GymDeadlineFactor` (2) x `Length` of world time without finishing; the
-  gym's level 0 or her piece no longer counting; nothing left to learn (`CanLearn`); and the common ends below.
+  on Fighting; a star stamps her cvars). Ends: done; `GymDeadlineFactor` (2) x `Length` of world time without finishing
+  (round FT2: of real time of play, `Elapsed`); the gym's level 0 or her piece no longer counting; nothing left to learn
+  (`CanLearn`); and the common ends below.
   `GymPieces` lists the gym's pieces inside `FacState.Box` (merged build, f401310e: round BX1's area, set by hand or the
   default square around the anchor), as `ScRangePractice.Targets` does for the targets: a piece outside an area set by hand
   is never offered, and an area shrunk past her piece ends her session as "gone" (paid).
@@ -7352,7 +7353,8 @@ save key.
   client too: it reads only the registry's copy and `Now()`'s mirrored figures, never `facpieces=`) is null while someone
   cleans (so the pick can stop her), else `WhyNotClean` - not dirty yet, never dirty, no latrine, short of Water: the button
   stays dim with the reason. `AssignCleaner` -> `ScLatrine.JobPick` (server; `scHostOnly` elsewhere): the one cleaning ->
-  `ScTraining.Stop` (nothing back: `scLatStopped`); a trainee -> `scTrainBusy`; one cleaner at a time (`scLatOneCleaner`);
+  `ScTraining.Stop` (nothing back: `scLatStopped`; round PL1: the Water back if nothing accrued, `scLatStoppedBack`, see
+  its section); a trainee -> `scTrainBusy`; one cleaner at a time (`scLatOneCleaner`);
   then `WhyNotClean` again and `WhyNotCleaner` (`WhyNotMember(m, npc, false, out key)`: the AS1 refusals without the daily
   cap, its hurt or sick line swapped for the cleaner's own `scLatHurt` - round FX10: by the refusal's key,
   `ScTraining.HurtKey`, no longer by comparing localized lines), then the spot. The session is made in full first (`Length` =
@@ -7397,7 +7399,8 @@ save key.
   each minute of either (`SaveDue`) and at shutdown; `LastTick` is gone - the community's real clock counts nothing on its
   first step after a load and at most 5 s on the first after its players come back. `FinishJob` (from `ScTraining.Finish`):
   done resets the clock to today (`LatrineCleanDay`; `KeepClock`, morale recomputed) and tells `scLatJobDone`; any other end
-  gives nothing back and tells `scLatJobEnded` with the reason (`WhyLoc`: `scLatWhy_gone`, `scLatWhy_reach`, else the
+  gives nothing back (round PL1: the Water back if nothing accrued, `scLatJobEndedBack`) and tells `scLatJobEnded` with
+  the reason (`WhyLoc`: `scLatWhy_gone`, `scLatWhy_reach`, else the
   training's `scTrainWhy_*`).
 - **The task** (`UAITaskLatrineCleanSC`, SCResident's `ScLatrineClean`, weight 3.771: just under the gym's 3.772;
   `ScIsResident`, `ScLatrineCleaning`, `EnemyNotNear` 15, `NoActiveChat` where 0-XNPCCore is present): the gym task's walk
