@@ -31,12 +31,12 @@ namespace SurvivorCommunity
     /// down, an attack or revenge target, or an awake living enemy (SCore's IsEnemy) within the NPC's sight range
     /// (XnpcRelaxRange when above 0) - raises it at once; XnpcRelaxCalmSeconds without one lowers it. The answer is the
     /// cvar sc_relaxed, sent to clients (an NPC's cvar only reaches them with forceSendToClients). Every machine applies the
-    /// cvar to its own copy each frame, together with its own checks that need no AI (alive, a weapon in hand, no item use
-    /// running, no reload requested or running and no empty magazine it could load, XnpcRelaxRaiders). The weapon comes up
-    /// before anything that needs it: SCore's attack task starting (ScAim's Start postfix), every swing or shot
-    /// (EntityAlive.UseHoldingItem, the path SCore's task fires through) and every reload (the avatar's
-    /// StartAnimationReloading, on the owner; clients follow its cvar) - each keeps it up for AlertHoldSeconds whatever
-    /// the cvar says.
+    /// cvar to its own copy each frame, together with its own checks that need no AI (alive, a weapon in hand, no light tool
+    /// in hand and no gun light on, no item use running, no reload requested or running and no empty magazine it could load,
+    /// XnpcRelaxRaiders). The weapon comes up before anything that needs it: SCore's attack task starting (ScAim's Start
+    /// postfix), every swing or shot (EntityAlive.UseHoldingItem, the path SCore's task fires through) and every reload (the
+    /// avatar's StartAnimationReloading, on the owner; clients follow its cvar) - each keeps it up for AlertHoldSeconds
+    /// whatever the cvar says.
     ///
     /// Main thread only: Patches_Xnpc X7 (the controller's Update), the controller's _setInt and StartAnimationReloading,
     /// UseHoldingItem / ExecuteAction, the attack task's Start and the model's OnDestroy.
@@ -68,12 +68,17 @@ namespace SurvivorCommunity
         private static readonly List<Entity> near = new List<Entity>();
         private static readonly List<Renderer> scan = new List<Renderer>();
         private static int lowered, raised, raisedByAttack, raisedByReload, hiddenRenderers;
+        /// <summary>Round LX1: times the host's verdict started holding a body up for its gun light (sc xnpc).</summary>
+        private static int gunLightHolds;
+
+        /// <summary>Allowed's reason while the held gun's light is on (round LX1).</summary>
+        internal const string GunLightWhy = "gun light on";
 
         public static void Reset()
         {
             relaxed.Clear();
             states.Clear();
-            lowered = raised = raisedByAttack = raisedByReload = hiddenRenderers = 0;
+            lowered = raised = raisedByAttack = raisedByReload = hiddenRenderers = gunLightHolds = 0;
         }
 
         public static bool IsRelaxed(EntityAlive e)
@@ -85,7 +90,7 @@ namespace SurvivorCommunity
         {
             return (ScConfig.XnpcRelax ? "on" : "off") + ", " + relaxed.Count + " relaxed now; lowered " + lowered + ", raised " + raised
                    + " (" + raisedByAttack + " by an attack starting, " + raisedByReload + " by a reload starting), " + hiddenRenderers
-                   + " weapon renderer(s) hidden";
+                   + " weapon renderer(s) hidden; kept up by a gun light " + gunLightHolds + " time(s)";
         }
 
         public static string Describe(EntityAlive e)
@@ -159,6 +164,7 @@ namespace SurvivorCommunity
             string why = Alert(e);
             if (why != null)
             {
+                if (why == GunLightWhy && st.Why != GunLightWhy) gunLightHolds++;
                 st.CalmSince = -1f;
                 st.Why = why;
                 Publish(e, 0f);
@@ -197,8 +203,9 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The checks every machine can make on its own copy: alive, a weapon in hand (an attack action on Action0 or 1 -
-        /// guns, launchers, bows, melee and dynamic melee; never a bandage, food or bare hands), no item use running, and a
-        /// raider only with XnpcRelaxRaiders. Null when it may relax.
+        /// guns, launchers, bows, melee and dynamic melee; never a bandage, food or bare hands) that is no light tool and
+        /// whose gun light is off (round LX1), no item use running, and a raider only with XnpcRelaxRaiders. Null when it
+        /// may relax.
         /// </summary>
         private static string Allowed(EntityAlive e)
         {
@@ -210,10 +217,19 @@ namespace SurvivorCommunity
             bool weapon = acts != null && ((acts.Length > 0 && IsAttack(acts[0])) || (acts.Length > 1 && IsAttack(acts[1])));
             if (!weapon) return "not holding a weapon";
             // A torch passes the weapon test above (its Action0 is a dynamic melee and it has a hold
-            // type), but 0-XNPCCore 3.4.05 puts one in her hand at night to light the way. Relaxing
-            // would drop the arms and, with XnpcRelaxHideWeapon on, switch off the renderers - the
-            // torch and its flame would vanish while 0-XNPCCore believed she was carrying a light.
+            // type), but at night 0-XNPCCore puts one in her RIGHT hand, in place of her weapon, when the
+            // weapon's hold type is not one of its TorchLeftHoldTypes (by default: a two-handed weapon).
+            // Relaxing would drop the arms and, with XnpcRelaxHideWeapon on, switch off the renderers - the
+            // torch and its flame would vanish while 0-XNPCCore believed she was carrying a light. With a
+            // one-handed weapon (a hold type in that list) the torch goes in her LEFT hand and the weapon stays
+            // the held item: that is no light tool, so she may relax - the weapon is hidden, and the left torch
+            // (on the left hand's socket, not under the held model) stays lit.
             if (ScXnpc.IsLightTool(held)) return "holding a light";
+            // Round LX1 (review MEDIUM-2): her gun's own light. 0-XNPCCore switches it on at night (every mod of
+            // the held item with an onSelfItemActivate trigger: modGunFlashlight, and modGunLaserSight with it);
+            // relaxing hides only the renderers (KeepHidden), so the light would go on shining from a gun nobody
+            // can see. She stays up while it is on, as with a torch in her hand.
+            if (GunLightOn(e.inventory.holdingItemItemValue)) return GunLightWhy;
             if (ScMedic.IsUsingItem(e)) return "using an item";
             return Reloading(e, held, acts);
         }
@@ -241,6 +257,22 @@ namespace SurvivorCommunity
                 if (empty && ranged.CanReload(data)) return "magazine empty (loading it first)";
             }
             return null;
+        }
+
+        /// <summary>
+        /// Round LX1 (review MEDIUM-2): a modification of the held item whose class has an onSelfItemActivate trigger is
+        /// switched on (ItemValue.Activated) - 0-XNPCCore 3.4.08's own read (SdcsGunLight.State's "any on"), in game API.
+        /// </summary>
+        internal static bool GunLightOn(ItemValue held)
+        {
+            if (held == null || held.IsEmpty()) return false;
+            for (int i = 0; i < held.ModificationCount; i++)
+            {
+                ItemValue mod = held.GetModification(i);
+                if (mod == null || mod.IsEmpty() || mod.ItemClass == null) continue;
+                if (mod.ItemClass.HasTrigger(MinEventTypes.onSelfItemActivate) && mod.Activated) return true;
+            }
+            return false;
         }
 
         private static bool IsAttack(ItemAction a)

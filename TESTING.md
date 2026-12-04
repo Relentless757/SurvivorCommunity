@@ -154,6 +154,74 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   tick's own: whether it tries and whether it keeps her hidden), this ride's counts and her last `vehicle: ` line. The
   `vb1-*` counters are in `sc xnpc`.
 
+## Round LX1 (2026-12-04): weapons come down when it is calm
+
+Why: the user's report: members keep their weapons up with no zombies around. `sc xnpc <name>` said `relax: alert, cvar
+0, holding a light, range 60 m` while she held a primitive bow. SC's light-tool test (`ScXnpc.IsLightTool`, "a torch or a
+flashlight, never a weapon") had drifted from 0-XNPCCore's: it was "AlwaysActive or an onSelfItemActivate trigger"
+(0-XNPCCore 3.4.05's test, copied in round n05 on 2026-11-14), while 0-XNPCCore since 3.4.06 final also wants an
+ActivateObject and an Action0 that is not ranged (missed at round nc1's audit of it, 2026-11-21). IZY Classic and Combat
+Sandbox put a melee kick on the activate key of guns, and Combat Sandbox on bows, melee weapons and tools too (146 items),
+so SC took them all for lights: a body holding one never relaxed, SC did not tell 0-XNPCCore that a weapon put on her
+Ranged or Melee slot was ordered (after dark the torch could swap it back out), the world-entry last-held stamp skipped
+it, and a kicked weapon from outside the roll list was refused as a tool when handed over. The rule is now 0-XNPCCore's
+exactly: only the torch, the sphere torch, the candle and the flashlight are lights (144 items changed, all to "not a
+light"). DEVELOPER.md's "The light-tool test matches 0-XNPCCore's (round LX1)" has each caller and the trap.
+
+So relax was in effect off for every kicked weapon from round n05 until now, for members, strangers and raiders
+(`XnpcRelaxRaiders`, on by default) alike: PB1's relax steps and L&L's magazine step (`magazine empty (loading it
+first)`) can only be tested from this build on.
+
+The review (Opus, DEPLOYABLE AFTER FIXES) added one rule, **a new default the user can veto**: a body whose held gun has
+its light switched on (0-XNPCCore turns a hired body's gun light on in the dark: at night, or by day deep indoors where
+the sky light is low, and off while you, her leader, crouch; a laser sight counts too, it is switched with the light)
+stays alert, as with a torch in her hand - relaxing hides the gun's renderers, not its light, which would shine on from a
+gun nobody can see. `sc xnpc <name>` then says `gun light on`; the relax line of `sc xnpc` counts `kept up by a gun light`.
+
+Built on branch `lx1` (from port-3.4 64212c6e): commits 4d0cefa8 (the rule), af12faf6 (the gun light) and the docs. DLL
+128d493d (`128d493d24446a21f6ed14f76626f5ad`, the same md5 on a second clean build); **not deployed**. Protocol **20**
+(unchanged: no packet), **285** Harmony targets (unchanged). Checked offline (`lx1h`: SC's function against 0-XNPCCore's
+own rule, from its installed DLL, on every item of the user's processed items.xml; the gun-light read against
+0-XNPCCore's; the IL; the six callers; the whole DLL against rev 11's, where only these functions differ). The CHANGELOG
+entry awaits the user's approval. Nothing here was seen in game.
+
+**Single player** (members armed with a bow, a crossbow or a gun, with IZY Classic and Combat Sandbox as now)
+- [ ] **Weapons come down:** by day at home, with no zombie within 60 m, a member holding her bow or gun lowers her arms
+      and her weapon vanishes from her hand after about 4 seconds; `sc xnpc <name>` says `relax: RELAXED (arms down ...)`,
+      never `holding a light`. A zombie coming into sight raises it again at once.
+- [ ] **Melee too:** the same for a member holding a melee weapon (the bone knife, the iron spear).
+- [ ] **Strangers and raiders too:** a stranger, and a raider out of a fight, holding a kicked weapon lower it the same way
+      when nothing is near (`XnpcRelaxRaiders` is on by default; watch a raider from beyond its sight range, as you are
+      its enemy).
+- [ ] **The torch in her right hand:** at night, a member whose weapon is two-handed (a rifle, a bow, the iron spear):
+      0-XNPCCore puts the torch in her right hand in its place; it stays in her hand and lit with no enemy near (`sc xnpc
+      <name>`: `relax: alert, ... holding a light`).
+- [ ] **The torch in her left hand:** at night, a member with a pistol or a knife: 0-XNPCCore puts the torch in her LEFT hand
+      and she keeps the pistol or knife. With no enemy near she now relaxes after about 4 seconds: arms down, the pistol or
+      knife hidden, the left-hand torch still visible and lit (`sc xnpc <name>`: `relax: RELAXED ...`).
+- [ ] **Her gun's light keeps her up:** at night, a member whose gun carries a flashlight: once 0-XNPCCore switches it on
+      she keeps the gun up and its light shining (`sc xnpc <name>`: `relax: alert, ... gun light on`; the `sc xnpc` relax
+      line's `kept up by a gun light` count goes up). By day outdoors, the light off, she relaxes as above; by day deep
+      indoors (a basement) the light comes on and she stays up again.
+- [ ] **Crouch turns her gun light off:** at night, with that member following you and no enemy near, crouch: her gun
+      light goes out about 2 seconds later and she relaxes about 4 seconds after that. Stand up: the light comes back about
+      2 seconds later and she raises the gun at once.
+- [ ] **A slot order after dark:** after dark, put a gun on a member's Ranged slot (or a melee weapon on her Melee slot)
+      in the member panel: it stays in her hand for the rest of the night; the torch does not swap it out about a second
+      later.
+- [ ] **A kicked weapon from outside the roll list:** through a member's inventory window, hand her IZY's katana, pole axe
+      or spike mace (or a candy club): it is kept in her pair (no `not a weapon a survivor can carry in a pair` line in the
+      log).
+- [ ] **The M134 and the nail machine gun** (outside the roll list, taken now; the M134's hold type 19 is a rare one): put
+      each on a member's Ranged slot and let her fight: she aims, fires and reloads, then relaxes once nothing is near. If
+      a reload never completes she stays up, and `sc xnpc <name>` says `magazine empty (loading it first)`.
+- [ ] **Her gear picks:** on a body without an SC pair (a hired survivor of a class SC rolls no weapons for) holding a
+      kicked gun from outside the roll list, the member panel's Ranged slot shows that gun, not "None". On any member,
+      putting a gun Combat Sandbox marks not ready (the AA-12, the MP34) on the Ranged slot shows the "not ready" message,
+      not the tool one.
+- [ ] **Load:** save and load with a member holding her gun: she still holds it after the load; `sc xnpc` may now count
+      `x5-lastheld-synced` or `x5-lastranged-synced` (it never did before).
+
 ## Merged build (rev 11, 2026-12-04): FL2 + GS1 + VB1 + RC1
 
 Branch `int11` (from port-3.4 a87d6b70: merges 386b45f8 FL2, d00c09fd GS1, 4e4072fe VB1 and e43a3411 RC1; 305a5671 and

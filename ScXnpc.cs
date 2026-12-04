@@ -242,16 +242,24 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// A light tool - a torch or a flashlight - rather than a weapon. The same test 0-XNPCCore
-        /// makes (its SdcsItemIsLightTool / LightToolRules.IsLightTool), written out in game API so
-        /// SC needs no reference to it and the answer is the same on an 0-XNPCCore that has neither.
-        /// 3.4.05 holds a torch in a survivor's hand at night, so every SC test of "is she holding a
-        /// weapon?" has to say no to one.
+        /// A light tool - a torch or a flashlight - rather than a weapon. 3.4.05 holds a torch in a
+        /// survivor's hand at night, so every SC test of "is she holding a weapon?" has to say no to one.
+        /// Round LX1: 0-XNPCCore 3.4.08's own rule (AvatarSdcsNpcController.SdcsItemIsLightTool, the
+        /// pure LightToolRules.IsLightTool), written out in game API so SC needs no reference to it:
+        /// AlwaysActive, OR all three of an onSelfItemActivate trigger in the item's own effect groups,
+        /// an ActivateObject, and an Action0 that is not ranged. SC's copy had drifted to
+        /// "AlwaysActive or the trigger" (3.4.05's test); mods that bind that trigger to a kick on guns,
+        /// bows, melee weapons and tools (IZY Classic's packs, Combat Sandbox's KickOn groups: 146 items in
+        /// one modded load) made them all lights, so a member holding one never relaxed and handed ones
+        /// were refused as tools.
         /// </summary>
         public static bool IsLightTool(ItemClass ic)
         {
             if (ic == null) return false;
-            return (ic.AlwaysActive != null && ic.AlwaysActive.Value) || ic.HasTrigger(MinEventTypes.onSelfItemActivate);
+            if (ic.AlwaysActive != null && ic.AlwaysActive.Value) return true;
+            return ic.HasTrigger(MinEventTypes.onSelfItemActivate)
+                   && ic.ActivateObject != null && !string.IsNullOrEmpty(ic.ActivateObject.Value)
+                   && !(ic.Actions != null && ic.Actions.Length != 0 && ic.Actions[0] is ItemActionRanged);
         }
 
         /// <summary>
