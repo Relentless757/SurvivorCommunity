@@ -14,7 +14,7 @@ kicked (only warned with its server setting `KickProtocolMismatch` false). Since
 marks, secure quests and red placement preview work for every player; 1.6.0 adds texts in each player's own language and the server
 taking back a land claim block placed where the rules forbid it (`RevertIllegalPlacement`, default true).
 Harmony mod: EAC must be off. **Multiplayer** (rounds MP0 onward): a dedicated server or a hosted game, every machine on the same SC
-build (`ScNet.Protocol`, 17 since rounds AS1 and BX1, which ship in the same build); see "Multiplayer" below and README section 21.
+build (`ScNet.Protocol`, 19 since round LT1, merged in round INT10); see "Multiplayer" below and README section 21.
 
 ## Milestone 1 - what works now
 
@@ -4202,7 +4202,8 @@ Round MP0 is the groundwork:
     and the last scan's line (`CowardRuleText`, pure: the rule only while she does not hang back, "unless hurt"); the entry
     line reads "Cowardly (not hanging back); threat X at d m, after her", the threat-gone end line under the rule "nothing
     after her for 20 s (Cowardly, round CW1)", a switch from KITE to shelter "a Cowardly member shelters until nothing has
-    been after her for 20 s". No new Harmony target, no package change: protocol 18.
+    been after her for 20 s". No new Harmony target, no package change of its own (protocol 18 on its branch; 19 in the
+    rev 10 build, round INT10, for round LT1's package).
 - **Round MP6 (review fixes):** the four reviews' fixes on the merged build. What a modder must know:
   - **The listen host's own markers** are drawn for the host's own player in the host's own community: the periodic and
     restore paths (`ScEnclaves`/`ScInfestations`' `RefreshMarkers`, `ScBands.UpdateMarkers`) take `ScCommunity.LocalPlayer`,
@@ -7376,7 +7377,7 @@ Round PF1 (2026-12-03). Why: on the user's save a resident assigned to the gym e
 below her spot, and stayed there. Her route to the spot was an A* partial route: it ended at the explored node nearest to
 the spot, the ground under it, and she walked it. The user chose "place her when unseen": a route that stops short is
 never walked, and she is put on her spot once nobody is looking. New file `ScRoute.cs`; no Harmony target (274), no
-network change (protocol 18).
+network change of its own (protocol 18 on its branch; 19 in the rev 10 build, round INT10, for round LT1's package).
 
 - **The trap** (vanilla 3.4 and the A* Pathfinding Project, read from the decompile): `EntityAlive.FindPath` puts a
   `PathInfoSingleTarget` (`calculatePartial` on) into `ASPPathFinderThread.finishedPaths[entityId]`; the navigator's
