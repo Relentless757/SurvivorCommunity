@@ -2197,6 +2197,18 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
     callback puts a line refused by the pause during its clip load back at the queue's head;
   - `ScGreetings.ShiftForPause` (from `End`) moves greetings' and chatter's real-time marks on: `lastSpoke`,
     `lastChatter`, `nextChatter`, `greetedPlayer`, `greetedAt`, and the homecoming tracker's `OutSince` / `BackAt`.
+  The re-check's fixes:
+  - while answers are held, a new answer waits behind them even with the game resumed (`ScVoicePause.HoldingCalls`, asked
+    by `Replay` and `DeferWhilePaused`): the frame between the unpause (`updatePauseState`) and the resume's tick
+    (`GameUpdate`) can't let one overtake them. `ReplayHeldIn` empties the list before making the first, so the calls made
+    again are not held a second time;
+  - quitting to the main menu from the pause menu: `GameManager.Disconnect` unpauses, then `StopServers` runs
+    `SaveAndCleanupWorld`, and the next frame's tick sees the resume with the world gone; `ReplayHeld` asks `WorldGone`
+    (GameManager's `World` null) and drops the held calls as `Reset` does, none made and no callback run;
+  - `Tick` makes leftover held answers in a try of its own (`ReplayLeft`), so a throw earlier in `End` can't strand them;
+  - `Replay` copies a `byte[]` argument (a sentence's WAV) as well; `DeferWhilePaused` builds its log line before
+    `HoldCall` and logs inside a try after it, so nothing after the hold can throw into `Pass`'s catch and play the call
+    now as well as at the resume.
 - **Activity lines (round vo13, `ScActivityVoice`, `ActivityVoice`, `ActivityVoiceGapSeconds`, `ActivityVoiceChance`).** The
   user asked for lines during activities that last. Families `activity.<gym|range|latrine>.<phase>` (96 lines, text only:
   `Tools/voice_lines.py` ACTIVITY -> `ScVoiceLines.Activity` key/row/English, `scActivity<Activity><Phase>_<n>Said`
@@ -2217,8 +2229,10 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   mark older than 3 s (`MarkFreshSeconds`). A pending line with no recording in her voices is dropped at once and counted
   apart (`noRecording`; VoiceBarkDebug: never). A state not ticked for 120 s is forgotten (`IdleStateSeconds`), so `Tick`
   may be called at any rate (the latrine job's clips, every few seconds) and a caller that never calls `SessionEnded`
-  leaves nothing. `Mark` reads the clock (`Now`) only after finding a started state, so the offline checks that run the
-  range task never bind Unity's clock. A line waits
+  leaves nothing. Re-check: `startedOf` notes, per member, the session whose start line came (its activity and world
+  day); it outlives that forget, so a state made again the same day in the same activity is `Started` and says no second
+  start line; `SessionEnded` (any end) and `Reset` drop it. `Mark` reads the clock (`Now`) only after finding a started
+  state, so the offline checks that run the range task never bind Unity's clock. A line waits
   (`PendingFor`: 6 s for a reaction, 20 s otherwise) for `TrySay`'s gates: `ScVoicePause.Now`, `ScTraining.Paused` (fight,
   enemy near, base attack), `ScGreetings.QuietNow` (the one-speaker gap), `FreeToSpeak` (asleep, down, exchange, held,
   busy, foe, no listener of her community within `ScChatterRange`, no recording in her voices - VoiceBarkDebug: any); then

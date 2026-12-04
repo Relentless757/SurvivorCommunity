@@ -1389,11 +1389,18 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round VO13 review: the same call again, later (ScVoicePause's resume) - the target through reflection, which runs it
         /// with its patches (this prefix asks the gate again then). Built only while the game is paused; the arguments copied.
+        /// Round VO13 re-check: also while answers are held with the game resumed (ScVoicePause.HoldingCalls), so a new one can
+        /// wait behind them; a byte[] argument (a sentence's WAV) is copied too, in case Voice Control reuses its buffer.
         /// </summary>
         internal static Action Replay(MethodBase original, object instance, object[] args)
         {
-            if (original == null || args == null || !ScVoicePause.Now) return null;
+            if (original == null || args == null || !(ScVoicePause.Now || ScVoicePause.HoldingCalls)) return null;
             object[] copy = (object[])args.Clone();
+            for (int i = 0; i < copy.Length; i++)
+            {
+                byte[] b = copy[i] as byte[];
+                if (b != null) copy[i] = (byte[])b.Clone();
+            }
             return () => original.Invoke(instance, copy);
         }
 
@@ -1503,6 +1510,7 @@ namespace SurvivorCommunity
         /// Round VO13 review: while the game is paused, an answer to the player (reply: the call's isReply; -1, it cannot say:
         /// the NPC the player spoke to) is held instead and the same call made again at the resume (replay; its callbacks wait
         /// with it, as for a long line) - ScVoice.DeferWhilePaused. Every other line is swallowed while paused.
+        /// Round VO13 re-check: an answer also waits while others are held with the game resumed, behind them.
         /// </summary>
         private static bool Pass(EntityAlive npc, string sink, string what, Action onComplete, Action onDropped = null, int reply = -1,
                                  object owner = null, Action replay = null)

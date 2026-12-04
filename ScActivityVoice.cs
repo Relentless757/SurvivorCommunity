@@ -38,6 +38,8 @@ namespace SurvivorCommunity
     /// with no recording in any of her voices is dropped at once and counted on its own (VoiceBarkDebug: never). A member not
     /// ticked for IdleStateSeconds is forgotten, so a caller that stops without SessionEnded leaves nothing behind. Tick may be
     /// called at any rate (the coming latrine job calls it at each clip, every few seconds): the pacing is by game time.
+    /// Round VO13 re-check: her start line is said once a session - a member forgotten that way and ticked again the same day
+    /// in the same activity, without SessionEnded between, does not say it again (startedOf: kept over the forget).
     /// </summary>
     public static class ScActivityVoice
     {
@@ -71,6 +73,13 @@ namespace SurvivorCommunity
             public float PendingUntil;
         }
 
+        /// <summary>Round VO13 re-check: the session whose start line came - its activity and the world day it came on.</summary>
+        private sealed class StartedAt
+        {
+            public string Activity;
+            public int Day;
+        }
+
         /// <summary>Round VO13 review: a task's mark and when it was made (game time).</summary>
         private struct MarkAt
         {
@@ -82,6 +91,11 @@ namespace SurvivorCommunity
         private static readonly Dictionary<int, State> states = new Dictionary<int, State>();
         /// <summary>The task's marks (Mark), by member id: the latest moment not yet seen by the tick.</summary>
         private static readonly Dictionary<int, MarkAt> marks = new Dictionary<int, MarkAt>();
+        /// <summary>
+        /// Round VO13 re-check: by member id, the session whose start line came (Tick). Not dropped when her state is forgotten
+        /// (IdleStateSeconds), so a state made again does not say it twice; gone at SessionEnded (any end) and Reset.
+        /// </summary>
+        private static readonly Dictionary<int, StartedAt> startedOf = new Dictionary<int, StartedAt>();
         private static readonly List<int> scratch = new List<int>();
         private static readonly System.Random rnd = new System.Random();
         private static readonly Dictionary<string, int> said = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -92,6 +106,7 @@ namespace SurvivorCommunity
         {
             states.Clear();
             marks.Clear();
+            startedOf.Clear();                     // round VO13 re-check
             said.Clear();
             dropped = rolledOff = marked = noRecording = staleMarks = 0;
         }
@@ -152,6 +167,15 @@ namespace SurvivorCommunity
             return oldPhase == null || newPhase != Reload || oldPhase == Reload;
         }
 
+        /// <summary>
+        /// Pure, round VO13 re-check: her start line came already this session - the start noted (savedActivity, on world day
+        /// savedDay) is of this activity and today's (today: -1, no world - never).
+        /// </summary>
+        public static bool StartSaid(string savedActivity, int savedDay, string activity, int today)
+        {
+            return savedActivity != null && savedActivity == activity && today >= 0 && savedDay == today;
+        }
+
         /// <summary>Pure: how long a line of this phase waits to be said (a reaction belongs to its moment).</summary>
         public static float PendingFor(string phase)
         {
@@ -208,7 +232,8 @@ namespace SurvivorCommunity
                 State st;
                 if (!states.TryGetValue(memberId, out st) || st.Ended || st.Activity != activity)
                 {
-                    st = new State { Activity = activity, Started = resumed };
+                    // round VO13 re-check: forgotten mid-session (IdleStateSeconds) - her start line is not said again
+                    st = new State { Activity = activity, Started = resumed || StartedThisSession(memberId, activity) };
                     states[memberId] = st;
                 }
                 st.LastTick = now;
@@ -224,6 +249,7 @@ namespace SurvivorCommunity
                 {
                     st.Started = true;
                     Queue(st, Start, now);
+                    startedOf[memberId] = new StartedAt { Activity = activity, Day = Day() };     // round VO13 re-check
                 }
                 else if (mark != null && st.Started && !StartWaits(st)) Roll(st, mark, now);
                 else if (working && ScBarks.KeysOf(Family(activity, During)).Count > 0)
@@ -250,6 +276,7 @@ namespace SurvivorCommunity
         public static void SessionEnded(int memberId, string activity, string why)
         {
             marks.Remove(memberId);
+            startedOf.Remove(memberId);            // round VO13 re-check: her next session says its start line
             State st;
             if (!ScConfig.ActivityVoice || !EndSays(why) || !states.TryGetValue(memberId, out st) || !st.Started || st.Activity != activity)
             {
@@ -267,6 +294,23 @@ namespace SurvivorCommunity
         /// </summary>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static float Now() { return Time.time; }
+
+        /// <summary>Round VO13 re-check: the world's day now (-1: no world).</summary>
+        private static int Day()
+        {
+            World w = ScCommunity.World;
+            return w != null ? GameUtils.WorldTimeToDays(w.worldTime) : -1;
+        }
+
+        /// <summary>
+        /// Round VO13 re-check (Tick, making her state): her start line came already in this session of this activity
+        /// (startedOf, StartSaid) - the world's day read only when one was noted.
+        /// </summary>
+        private static bool StartedThisSession(int memberId, string activity)
+        {
+            StartedAt at;
+            return startedOf.TryGetValue(memberId, out at) && StartSaid(at.Activity, at.Day, activity, Day());
+        }
 
         /// <summary>
         /// The training tick (her community in scope), before the sessions: the end lines waiting are said or dropped.

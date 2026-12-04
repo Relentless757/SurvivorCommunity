@@ -25,6 +25,12 @@ namespace SurvivorCommunity
     ///    dropped, and the same call made again at the resume, in order (HoldCall; at most MaxHeldCalls);
     ///  - the clips it pinned are unpinned when their source goes on, is stopped by SC, is gone, or the world ends (pinned);
     ///  - the resume also moves greetings' and chatter's real-time marks on (ScGreetings.ShiftForPause).
+    /// Round VO13 re-check:
+    ///  - while answers are held (HoldingCalls), a new one waits behind them even with the game resumed (the frame between the
+    ///    unpause and this tick), so they are made in the order they came;
+    ///  - quitting to the main menu from the pause menu unpauses the game with the world already gone (GameManager.Disconnect,
+    ///    StopServers, SaveAndCleanupWorld): the held answers are then dropped, not made, their callbacks not run (WorldGone);
+    ///  - the replay has its own try in Tick, so a throw earlier in the resume never strands the held answers.
     /// </summary>
     public static class ScVoicePause
     {
@@ -49,7 +55,7 @@ namespace SurvivorCommunity
         private static readonly List<HeldCall> heldCalls = new List<HeldCall>();
         /// <summary>Round VO13 review: more answers than this in one pause are dropped (a runaway caller).</summary>
         public const int MaxHeldCalls = 32;
-        private static int callsHeld, callsReplayed, callsGone;
+        private static int callsHeld, callsReplayed, callsGone, callsDropped;
         /// <summary>Lines not started during this pause, by what they were (the resume's log line).</summary>
         private static readonly Dictionary<string, int> refusedNow = new Dictionary<string, int>(StringComparer.Ordinal);
         private static readonly object refusedLock = new object();
@@ -82,7 +88,7 @@ namespace SurvivorCommunity
                 heldCalls.Clear();               // round VO13 review: the world ended - nothing of it is replayed
             }
             pauses = sourcesPaused = sourcesResumed = vcStopped = refused = 0;
-            callsHeld = callsReplayed = callsGone = 0;
+            callsHeld = callsReplayed = callsGone = callsDropped = 0;
             pausedTotal = 0f;
         }
 
@@ -101,6 +107,15 @@ namespace SurvivorCommunity
                 callsHeld++;
             }
             return true;
+        }
+
+        /// <summary>
+        /// Round VO13 re-check: answers of Voice Control's are held now (paused, or resumed and not yet made again). A new answer
+        /// waits behind them (ScVoice.DeferWhilePaused, Patches_VoiceControl.Replay), so none overtakes them at the resume.
+        /// </summary>
+        public static bool HoldingCalls
+        {
+            get { lock (refusedLock) return heldCalls.Count > 0; }
         }
 
         /// <summary>A line was not started because the game is paused (what: "a bark", "a talk line", ...).</summary>
@@ -166,7 +181,25 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("voice-pause", e);
             }
+            // round VO13 re-check: its own try - answers still held with the game running (End threw before making them, or a
+            // pause began and ended between two ticks) are made now; a bool test a frame while none is held
+            if (!p)
+            {
+                try { ReplayLeft(); }
+                catch (Exception e) { ScLog.Once("voice-pause-replay-left", e); }
+            }
             return p;
+        }
+
+        /// <summary>Round VO13 re-check (Tick, game running): answers still held are made now (End's work left over).</summary>
+        private static void ReplayLeft()
+        {
+            if (!HoldingCalls) return;
+            int replayed, gone, dropped;
+            ReplayHeld(out replayed, out gone, out dropped);
+            if (replayed > 0 || gone > 0 || dropped > 0)
+                ScLog.Out("voice (round vo13): Voice Control's answer(s) held over a pause: " + replayed + " made now"
+                          + (gone > 0 ? ", " + gone + " gone (their speaker left)" : "") + (dropped > 0 ? ", " + dropped + " dropped (the world ended)" : ""));
         }
 
         private static void Begin()
@@ -234,8 +267,8 @@ namespace SurvivorCommunity
             ScRadioTalk.ShiftForPause(pausedAt, secs);
 #endif
             ScGreetings.ShiftForPause(secs);             // round VO13 review: greetings' and chatter's gaps, the home tracker
-            int replayed, gone;
-            ReplayHeld(out replayed, out gone);
+            int replayed, gone, dropped;
+            ReplayHeld(out replayed, out gone, out dropped);
             var parts = new List<string>();
             lock (refusedLock)
             {
@@ -243,27 +276,54 @@ namespace SurvivorCommunity
                 refusedNow.Clear();
             }
             parts.Sort(StringComparer.Ordinal);
-            if (back > 0 || parts.Count > 0 || replayed > 0 || gone > 0)
+            if (back > 0 || parts.Count > 0 || replayed > 0 || gone > 0 || dropped > 0)
             {
                 ScLog.Out("voice (round vo13): the game resumed after " + secs.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s - "
                           + back + " of SC's line(s) go on"
-                          + (replayed > 0 || gone > 0 ? "; Voice Control's answer(s) held: " + replayed + " made now" + (gone > 0 ? ", " + gone + " gone (their speaker left)" : "") : "")
+                          + (replayed > 0 || gone > 0 || dropped > 0 ? "; Voice Control's answer(s) held: " + replayed + " made now" + (gone > 0 ? ", " + gone + " gone (their speaker left)" : "")
+                             + (dropped > 0 ? ", " + dropped + " dropped (the world ended)" : "") : "")
                           + (parts.Count > 0 ? "; not started while paused: " + string.Join(", ", parts.ToArray()) : ""));
             }
+        }
+
+        /// <summary>
+        /// Round VO13 re-check: the world is gone (GameManager's World null: quit to the main menu, SaveAndCleanupWorld). A plain
+        /// field read, no Unity object test.
+        /// </summary>
+        private static bool WorldGone()
+        {
+            GameManager gm = GameManager.Instance;
+            return (object)gm == null || gm.World == null;
+        }
+
+        /// <summary>The resume (End, ReplayLeft): held answers made again, or dropped, the world gone (ReplayHeldIn).</summary>
+        private static void ReplayHeld(out int replayed, out int gone, out int dropped)
+        {
+            ReplayHeldIn(WorldGone(), out replayed, out gone, out dropped);
         }
 
         /// <summary>
         /// Round VO13 review: at the resume, Voice Control's answers held during the pause are made again, in the order they came
         /// (each through its target, so the voice gate asks again - the game is no longer paused); one whose owner is gone runs
         /// its callbacks instead, as a silenced line. A call that throws is logged once; its callbacks are not run a second time.
+        /// The list is emptied before the first is made, so a call made again is not held a second time (HoldingCalls).
+        /// Round VO13 re-check: with the world gone (worldGone: quit to the main menu from the pause menu) they are all dropped as
+        /// Reset drops them - none made, no callback run (their NPCs and Voice Control's players are being torn down).
         /// </summary>
-        private static void ReplayHeld(out int replayed, out int gone)
+        internal static void ReplayHeldIn(bool worldGone, out int replayed, out int gone, out int dropped)
         {
-            replayed = gone = 0;
+            replayed = gone = dropped = 0;
             List<HeldCall> calls;
             lock (refusedLock)
             {
                 if (heldCalls.Count == 0) return;
+                if (worldGone)
+                {
+                    dropped = heldCalls.Count;
+                    heldCalls.Clear();
+                    callsDropped += dropped;
+                    return;
+                }
                 calls = new List<HeldCall>(heldCalls);
                 heldCalls.Clear();
             }
@@ -296,7 +356,8 @@ namespace SurvivorCommunity
             return "paused game (round vo13): " + (paused ? "paused now, " + held.Count + " line(s) held" : "not paused") + "; " + pauses + " pause(s) this session ("
                    + pausedTotal.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " s), " + sourcesPaused + " of SC's line(s) paused and "
                    + sourcesResumed + " resumed, " + vcStopped + " on Voice Control's player stopped, " + refused + " line(s) not started while paused; "
-                   + callsHeld + " answer(s) of Voice Control's held for the resume (" + callsReplayed + " made then, " + callsGone + " gone)";
+                   + callsHeld + " answer(s) of Voice Control's held for the resume (" + callsReplayed + " made then, " + callsGone + " gone"
+                   + (callsDropped > 0 ? ", " + callsDropped + " dropped as the world ended" : "") + ")";
         }
     }
 }

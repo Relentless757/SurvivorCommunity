@@ -923,16 +923,25 @@ namespace SurvivorCommunity
         /// swallowed: ScVoicePause makes the same call again at the resume (replay), and its callbacks wait with it. When the
         /// call's owner (Voice Control's player) is gone by then, its callbacks run as for a silenced line. Every other line of
         /// Voice Control's is swallowed while paused, on every NPC - the game is paused (Swallow). True: held.
+        /// Round VO13 re-check: an answer also waits while others are held with the game resumed (ScVoicePause.HoldingCalls: the
+        /// frame between the unpause and the resume's tick), behind them, so it never plays before them. Nothing after HoldCall
+        /// may throw into Pass's catch - that would play the call now and again at the resume: the log line cannot.
         /// </summary>
         internal static bool DeferWhilePaused(EntityAlive npc, string sink, string what, int reply, object owner, Action replay, Action onComplete,
                                               Action onDropped)
         {
-            if (replay == null || (object)npc == null || !ScVoicePause.Now) return false;
+            if (replay == null || (object)npc == null) return false;
+            bool paused = ScVoicePause.Now;
+            if (!paused && !ScVoicePause.HoldingCalls) return false;
             if (!(reply > 0 || (reply < 0 && npc.entityId == answerNpc))) return false;
             int id = npc.entityId;
+            string line = "voice gate: " + what + " answering the player on " + id + " at " + sink
+                          + (paused ? " waits for the resume (the game is paused)" : " waits behind the answers held over the pause");
             if (!ScVoicePause.HoldCall("Voice Control's " + what, owner as UnityEngine.Object, replay, () => RunSilenced(npc, sink, onComplete, onDropped)))
                 return false;
-            ScLog.Verbose("voice gate: the game is paused - " + what + " answering the player on " + id + " at " + sink + " waits for the resume");
+            // round VO13 re-check: held - a log error must not make Pass play it now as well
+            try { ScLog.Verbose(line); }
+            catch (Exception) { }
             return true;
         }
 
