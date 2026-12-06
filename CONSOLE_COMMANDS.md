@@ -40,7 +40,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc dump` | `status` plus `members` plus a config line. Paste this into bug reports. |
 | `sc day` | Simulates one day rollover (upkeep, morale, outposts, runs). [CHEAT] |
 | `sc give <res> <n>` | Add to the stockpile (`sc give mats 10`; negative takes). [CHEAT] |
-| `sc value <item>` | What one piece is worth at the packing station, now and before round pv1. [READ] |
+| `sc value <item>` | What one piece is worth at the packing station, now and before round pv1; for a bundle, its units. [READ] |
 | `sc morale [n]` | Morale breakdown; `n` overrides it for the session (`-1` clears). |
 | `sc spawn [hostile] [male\|female] [T1\|T2\|T3] [weapon]` | A survivor stranger, or a raider, in front of you. [CHEAT] |
 | `sc recruit <id\|name>` | Join a loaded survivor to the community without the favor. [CHEAT] |
@@ -219,7 +219,10 @@ What one piece of an item is worth at the packing station (round pv1): the game'
 piece now (the price divided by the bundle size: wood is priced 25 for 50, so 0.5) and before round pv1 (the whole price),
 any `ValueOverrides` entry, what it packs as and how many pieces make one unit (before Craftsmanship lowers it). The item
 name is not case sensitive. Any player can use `scl value <item>` (section 16), which reads their own game.
-Example: `sc value resourceClayLump`
+Round BS1: for an SC bundle item it also says its size and resource, the units it holds by this world's sizes (its
+`BundleUnits<Resource>` value, and whether that is the default 1,2,3), the points packing that many units takes (before
+Craftsmanship), and what a Take hands out: one small bundle, its units and (with Influence on) its cost.
+Examples: `sc value resourceClayLump`, `sc value scBundleFoodMedium`
 
 ### `sc drinks [on|off]`
 Prints the round-of-drinks state (cost, morale, whether you can pour now). `on` pours one free and marks today; `off` ends it and allows another today. [CHEAT for on/off]

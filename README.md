@@ -812,7 +812,7 @@ resident at home; pick one who is training (on either row) to stop her.
 - **At the gym:** after the resident, the row's buttons become what she can train there: **Fighting** (a weight bar or a
   bench press), **Cardio** (a treadmill) or **Both** (a punching bag, half and half), her weaker skill
   first. Only a skill she can still learn on a free piece is offered, and each piece takes one trainee. She walks to the
-  piece and trains beside it for **15 real minutes**, warming up or stretching now and then. The session pays **8, 12 or 15
+  piece and trains beside it for **15 real minutes**, warming up or stretching now and then. The session pays **20, 40 or 60
   XP** at gym levels 1, 2 and 3 for the time she spent at her piece: all of it for the whole session, what she had earned
   (in whole XP) for an early end. If she can't get to her piece (20 seconds without getting anywhere, or a minute
   after she got close), she tries another side of it; a long walk there doesn't count as stuck. A Fitness trainer at home
@@ -1095,7 +1095,14 @@ luxuries**. You fill it with **bundles**.
 
 ### Bundles
 
-- Every resource comes in **Small, Medium and Large** bundles, worth **1, 2 and 3** stockpile units.
+- Every resource comes in **Small, Medium and Large** bundles, worth **1, 2 and 3** stockpile units by default.
+  <!-- AWAITING APPROVAL (round BS1): this bullet's last sentences and the next bullet -->
+  The settings can give each resource its own sizes (`BundleUnitsFood` and the rest, section 20): with food at 2, 5 and
+  10, a Small food bundle holds 2 units, a Medium 5 and a Large 10. A bundle's description says how many units it holds.
+- Only what a bundle is worth changes with the sizes: the stockpile, what the community eats and drinks, runs, outposts,
+  barters, requests and every cost still count **units**, and packing one unit still takes its points. A bundle from
+  loot, a reward, a gift or an air drop keeps its size and is worth that size's units; an old one-size bundle counts as a
+  Small one. Changing the sizes in a running game re-values every bundle already in a box or a bag.
 - Bundles stack to 10 and weigh nothing. They cannot be sold or scrapped. You can **open** one to get goods back
   (below).
 - You deposit bundles at a **packing station**. You can also carry them to hand to enclaves (section 12).
@@ -1109,9 +1116,12 @@ Under them, the stockpile's stock with your Influence at the end, and the last a
 
 - **Pack** (food, water, medical, ammo, materials, fuel, luxuries) turns what is in the box into bundles. Large bundles
   are made first, then one Medium or Small for the rest. The most valuable stacks go first, and anything short of a whole
-  unit stays in the box.
+  unit stays in the box. <!-- AWAITING APPROVAL (round BS1): the next sentence --> With a Small bundle above one unit
+  (section 20), units too few for a Small bundle are not packed either: their goods stay in the box, and the message
+  says so.
 - **Take** puts one Small bundle of that resource from the stockpile back in the box, to carry. It costs **Influence**
-  (below): 10, or 15 for medical and ammo, 20 for luxuries.
+  (below): 10, or 15 for medical and ammo, 20 for luxuries, for each unit the Small bundle holds (one by default).
+  <!-- AWAITING APPROVAL (round BS1): "for each unit ... (one by default)" -->
 - **Deposit bundles** moves every bundle in the box into the stockpile, and earns you Influence.
 
 What goes into each resource:
@@ -1160,8 +1170,9 @@ list of collected items shows them) and anything that does not fit lands at your
 | Fuel | Gas cans (about 150 in a Small bundle) |
 | Luxuries | Beer most often, Grandpa's Awesome Sauce, Learning Elixir and Moonshine |
 
-- For scale: a Small ammo bundle holds about 150 rounds (often of two or three calibers), a Small food bundle about as
-  much as five cans of chili, a Small water bundle about four boiled waters.
+<!-- AWAITING APPROVAL (round BS1): ", at the default sizes" in the next bullet -->
+- For scale, at the default sizes: a Small ammo bundle holds about 150 rounds (often of two or three calibers), a Small
+  food bundle about as much as five cans of chili, a Small water bundle about four boiled waters.
 - The drinks in a luxury bundle are worth a lot each, so a Small one holds two (two thirds of its packing value, not
   three quarters); Grandpa's Learning Elixir only fits in a Medium or Large one, the Moonshine only in a Large one.
 - The lists are settings (`BundleOpenFood` and the rest, section 20). An item there that does not pack into that resource,
@@ -2060,7 +2071,7 @@ What they ask for, and what it is worth:
 
 | Request | You have | Standing gained |
 |---|---|---|
-| **Supplies:** a Small, Medium or Large amount of a resource they do not make (packed bundles, any sizes that add up) | 4 days once you agree | +10 |
+| **Supplies:** a Small, Medium or Large amount (1, 2 or 3 units, whatever the bundle sizes) of a resource they do not make (packed bundles, any sizes that add up; more is a gift) <!-- AWAITING APPROVAL (round BS1): "(1, 2 or 3 units, whatever the bundle sizes)" and "more is a gift" --> | 4 days once you agree | +10 |
 | **A gun:** any firearm or launcher (not a bow or crossbow). The better the gun, the more it is worth | 4 days | +3 to +30 |
 | **A generator** (from day 10): any item that places a generator | 4 days | +15 |
 | **A missing survivor:** one of theirs went out and never came back | 3 days | +15 brought home alive, +8 if you report them dead |
@@ -2770,7 +2781,7 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **Guard Tower** | Kit that puts up a watch tower with a Watch Post | Backpack: 782 wood, 4 nails |
 | **Land Claim Block** (the game's own, new look) | Your land claim, now a desk with a lamp and the claim ledger beside a tall steel locker (3 x 2 x 1); it starts and holds your community (section 2) | As in the game |
 | **Outpost Claim Block** | A land claim that becomes an outpost when placed in a cleared building away from home; it looks like the land claim block | Backpack: 5 small stones, 5 cloth, 5 scrap iron |
-| **Small / Medium / Large bundles** (food, water, medical, ammo, materials, fuel, luxury) | 1 / 2 / 3 stockpile units; open one for an assortment of goods | Packing station, loot, air drops, trader quest rewards, allied supply drops |
+| **Small / Medium / Large bundles** (food, water, medical, ammo, materials, fuel, luxury) | 1 / 2 / 3 stockpile units by default (`BundleUnits*`, section 20) <!-- AWAITING APPROVAL (round BS1) -->; open one for an assortment of goods | Packing station, loot, air drops, trader quest rewards, allied supply drops |
 | **Allied Supply Crate** | Supply drop from an allied enclave | Radio: an ally's Supply drop |
 | **Remains** | A missing survivor's body (Search the body) | Placed by an enclave's missing-survivor request |
 | **Watch Post (old cube)** | The older cube post; still works where it stands, no longer crafted | Older saves only |
@@ -2858,7 +2869,7 @@ These are the ones you are most likely to change. The file has many more.
 | `MaxCommunities` | 0 | PerPlayer and PerParty: the most communities players may start (0: no limit) |
 | `SharedOwnerOnly` | false | Shared mode: true lets only the owner and admins dismiss members, disband outposts, move the home and order rationing |
 | `Influence` / `InfluenceStart` / `InfluenceShared` | true / 50 / false | Influence, the community's opinion of each player: a currency you earn and spend (section 5). Each player starts with 50, once per world: the first community they are ever in gives it. `InfluenceShared` true gives each community one shared balance instead. `Influence` false: nothing is earned or charged (balances are kept) |
-| `InfluenceDeposit` / `InfluenceDepositValuable` | 3 / 4 | Influence earned per unit you deposit at a packing station or an outpost's claim box (a small bundle is 1 unit, a medium 2, a large 3); the second for Meds, Ammo and Luxury. Always less than taking that unit costs: a higher value is lowered (the log says so), so taking and depositing again always loses |
+| `InfluenceDeposit` / `InfluenceDepositValuable` | 3 / 4 | Influence earned per unit you deposit at a packing station or an outpost's claim box (a small bundle is 1 unit, a medium 2, a large 3, by default <!-- AWAITING APPROVAL (round BS1): ", by default" -->); the second for Meds, Ammo and Luxury. Always less than taking that unit costs: a higher value is lowered (the log says so), so taking and depositing again always loses |
 | `InfluenceRequestPercent` | 100 | A finished enclave request pays this percent of its standing gain to the player who accepted it; a siege also pays each player at the fight |
 | `InfluenceFavor` / `InfluenceRescue` | 15 / 20 | Influence for a survivor's favor done (to the player who finished it) and a runner's distress call answered (to each community player at the call) |
 | `InfluenceOutpostHeld` / `InfluenceBaseHeld` / `InfluenceOutpostRetaken` | 20 / 20 / 10 | Influence for an outpost held against an attack (each player at the fight), the home held (each player near it), a contested outpost cleared again (the player nearest it) |
@@ -2866,7 +2877,7 @@ These are the ones you are most likely to change. The file has many more.
 | `InfluenceThreat` | 25 | Threatening an enclave costs the threatener this much Influence (never below 0) |
 | `InfluenceLeadership` | 0.005 | With a leadership-skill mod that publishes your Leadership level, every Influence earn is multiplied by 1 + this times your own level (x1.05 at level 10, x1.5 at level 100). Without one, nothing changes. 0 = no bonus |
 | `InfluenceDailyCap` | 0 | The most Influence one player can earn in a game day; anything past it is not earned. 0 = no cap. The server trusts what each player's game reports (a deposit's bundles, a favor's quest), so on a public dedicated server set a cap, such as 150 |
-| `InfluenceTake` / `InfluenceTakeValuable` / `InfluenceTakeLuxury` | 10 / 15 / 20 | Influence for taking one unit (a small bundle) from the stockpile: food, water, materials and fuel; medical and ammo; luxuries. 0 = free |
+| `InfluenceTake` / `InfluenceTakeValuable` / `InfluenceTakeLuxury` | 10 / 15 / 20 | Influence for taking one unit from the stockpile: food, water, materials and fuel; medical and ammo; luxuries. A Take hands out one small bundle and costs this for each of its units (one by default) <!-- AWAITING APPROVAL (round BS1) -->. 0 = free |
 | `InfluenceRadio` | true | The radio's air drop, scouting and an ally's fighter or supply drop cost Influence (the next four). false: all four free |
 | `InfluenceRadioDrop` / `InfluenceRadioScout` / `InfluenceRadioFighter` / `InfluenceRadioAllyDrop` | 100 / 25 / 50 / 50 | What each radio call costs the player who makes it, charged only when it goes through: scouting only when it marks a site, an ally's call when the ally answers (given back if it falls through before it arrives). 0 = that one free |
 | `InfluenceGearFactor` | 2 | A member's own gear: a change that leaves a weapon or armor slot below what they joined with costs this many times the drop in gear score (section 5). 0 = free |
@@ -2887,6 +2898,7 @@ These are the ones you are most likely to change. The file has many more.
 | `MedicinalCrops` | Aloe,Goldenrod,Chrysanthemum | Crop families that give medical instead of food. A crop's family is its block name after `planted`, without the stage (`plantedAloe3HarvestPlayer` is `Aloe`); add another mod's crops here |
 | `OtherCrops` | Cotton,Hop,Snowberry | Crop families that give nothing yet. Every crop in neither list is food |
 | `PointsPerBundleFood` (and `...Water`, `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Luxury`) | 400 (200, 300, 2000, 1000, 60, 300) | Trade value that makes one bundle unit (each piece counts the game's price divided by its bundle size: one wood is 0.5) |
+| `BundleUnitsFood` (and `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Water`, `...Luxury`) | 1,2,3 | The units a Small, Medium and Large bundle of that resource hold: whole numbers, Small 1 or more, each size bigger than the one before, Large at most 100 (anything else: a warning in the log and 1,2,3). Units too few for a Small bundle stay in the box when packing, and in the stockpile or an outpost's stash <!-- AWAITING APPROVAL (round BS1) --> |
 | `LuxuryItems` | beer, Grandpa's drinks | Items that pack as luxuries |
 | `BundleOpen` | true | Bundles can be opened into goods (false: they cannot, as before) |
 | `BundleOpenValueShare` | 0.75 | What an opened bundle is worth, as a share of what packing it took (at most 0.85) |
@@ -2968,7 +2980,7 @@ These are the ones you are most likely to change. The file has many more.
 | `RangeDistBase` / `RangeDistPerStar` | 3 / 2 | Her spot is at most this many blocks out, plus this many for each Shooting star (never nearer than `RangeStandMin`, never past the lane) |
 | `RangeWalkSeconds` / `RangeBoutSeconds` / `RangeDrawSeconds` | 45 / 60 / 8 | A bout ends if she has not reached her spot in this many seconds (counted again each time she leaves it), this many seconds after she first got there, or with no firearm in her hand this many seconds after she got there |
 | `RangeAutoBouts` / `RangeAutoGapSeconds` | 2 / 60 | Bouts a day for each target with a lane that start on their own (the lowest Shooting first; 0: only Target practice), and the fewest seconds between two starting |
-| `GymSessionMinutes` / `GymSessionXp` | 15 / 8,12,15 | Assign at the gym: a session's length in real minutes, and the XP a whole session pays at gym levels 1 to 3 |
+| `GymSessionMinutes` / `GymSessionXp` | 15 / 20,40,60 | Assign at the gym: a session's length in real minutes, and the XP a whole session pays at gym levels 1 to 3 |
 | `RangeAssignBundles` / `RangeAssignStringRounds` / `RangeAssignXp` | 2 / 30 / 45,70,90 | Assign at the range: the Ammo bundles it takes, the rounds of a string, and the Shooting XP all its rounds (or a whole bow session) pay at range levels 1 to 3 |
 | `RangeBowSessionMinutes` / `RangeBowBundles` / `RangeAssignStringArrows` | 15 / 1 / 10 | Assign at the range with a bow or a crossbow: a session's length in real minutes, the Ammo bundles it takes, and the arrows of a string |
 | `RangeBowDrawSeconds` / `RangeBowCollectMeters` | 1 / 3 | How long she holds a bow drawn before she lets go (0: at once; a crossbow fires on the pull), and how near the target's middle her arrows must lie for her to collect them |
@@ -3239,7 +3251,8 @@ each player's game shows what concerns them.
   19), with 0-SCore and 0-XNPCCore, and Easy Anti-Cheat off. A player on another SC build is told the versions differ
   when they join, and SC's windows stay empty for them until they update.
 - **The server's settings count:** the game sends the server's `Config/blocks.xml` to every player, so the limits and
-  prices are the server's (section 20).
+  prices are the server's (section 20), and so are the bundle sizes: every player counts a bundle's units as the server
+  does. <!-- AWAITING APPROVAL (round BS1): "and so are the bundle sizes ... as the server does" -->
 
 ### How players get communities
 

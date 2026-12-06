@@ -1,5 +1,22 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round BS1): the next two entries' wording -->
+- **Bundle sizes per resource:** seven new settings, `BundleUnitsFood`, `BundleUnitsWater`, `BundleUnitsMeds`,
+  `BundleUnitsAmmo`, `BundleUnitsMaterials`, `BundleUnitsFuel` and `BundleUnitsLuxury`, set how many units a Small, Medium
+  and Large bundle of that resource hold (`Small,Medium,Large`, default `1,2,3`: nothing changes unless you set them).
+  With food at `2,5,10`, the packing station makes Large food bundles of 10 units first, then Medium of 5, then Small of
+  2; a Take hands out one Small bundle and its 2 units leave the stockpile, for twice the Take's Influence; a deposited
+  Large food bundle adds 10 units. Everything else still counts units: what the community eats and drinks, runs,
+  outposts, barters, enclave requests and every cost. Units too few for a Small bundle are never lost: at the packing
+  station their goods stay in the box (the message says so), and in the stockpile or an outpost's stash they wait for
+  more. Bundles from loot, rewards, gifts and air drops keep their size and are worth that size's units; an old one-size
+  bundle counts as a Small one. A bundle's description names its units, and `sc value <bundle>` shows them. In
+  multiplayer the server's sizes count for everyone. Changing them in a running game re-values the bundles already
+  around. A value that is not three growing whole numbers (Large at most 100) is a warning in the log, and that resource
+  keeps `1,2,3`.
+- **Gym sessions pay more:** a gym session now pays **20, 40 or 60 XP** at gym levels 1, 2 and 3 (`GymSessionXp`, was
+  `8,12,15`).
+
 - **Patients keep going to their bed:** a Voice Control chat with a patient on her way to her infirmary bed no longer
   sends her off to wander. She stops and turns to you, and walks on to her bed as soon as the chat is over; a patient
   lying in bed, or a medic on her rounds, goes on the same way. The pause menu no longer counts against her walk. When
