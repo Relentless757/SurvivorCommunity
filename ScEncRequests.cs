@@ -127,8 +127,11 @@ namespace SurvivorCommunity
         /// <summary>The kinds the daily roll offers and EnclaveRequestKindWeights names (a siege has its own pace: ScEncSiege).</summary>
         public static readonly string[] RollKinds = { EnclaveRequest.KindResource, EnclaveRequest.KindGenerator, EnclaveRequest.KindGun,
                                                       EnclaveRequest.KindMissing, EnclaveRequest.KindInfestation };
-        /// <summary>The sizes of a resource request, by units (EnclaveRequestSizeWeights).</summary>
-        public static readonly string[] Sizes = { "small", "medium", "large" };
+        /// <summary>
+        /// The amounts of a resource request - 1, 2 and 3 units, whatever the bundle sizes (EnclaveRequestSizeWeights). Round BS1
+        /// (fix round 1): named Amounts (it was Sizes), since a request's amount is units, not a bundle size.
+        /// </summary>
+        public static readonly string[] Amounts = { "small", "medium", "large" };
         /// <summary>The gun pick's rows (scEncReqGun0..3): the 2 least and the 2 most valuable guns carried, or all of 4 or fewer.</summary>
         public const int GunRows = 4;
         public const string GunRowPrefix = "scEncReqGun";
@@ -733,12 +736,12 @@ namespace SurvivorCommunity
         private static int PickUnits(GameRandom rnd)
         {
             float total = 0f;
-            foreach (string s in Sizes) total += SizeWeight(s);
+            foreach (string s in Amounts) total += SizeWeight(s);
             if (total <= 0f || rnd == null) return 1;
             float x = rnd.RandomFloat * total;
-            for (int i = 0; i < Sizes.Length; i++)
+            for (int i = 0; i < Amounts.Length; i++)
             {
-                float wt = SizeWeight(Sizes[i]);
+                float wt = SizeWeight(Amounts[i]);
                 if (wt <= 0f) continue;
                 if (x < wt) return i + 1;
                 x -= wt;
@@ -819,7 +822,9 @@ namespace SurvivorCommunity
             if (r == null) return "-";
             switch (r.Kind)
             {
-                case EnclaveRequest.KindResource: return r.Kind + ": " + r.Units + " " + ScNames.Key(r.Res) + " (" + Sizes[Mathf.Clamp(r.Units, 1, 3) - 1] + ")";
+                case EnclaveRequest.KindResource:       // round BS1 (fix round 1): the request's amount, in units (no bundle size)
+                    return r.Kind + ": " + r.Units + " " + ScNames.Key(r.Res) + " unit(s) (amount: "
+                           + Amounts[Mathf.Clamp(r.Units, 1, 3) - 1] + ")";
                 case EnclaveRequest.KindMissing: return ScEncSearch.Describe(r);
                 case EnclaveRequest.KindInfestation: return ScEncInfest.Describe(r);
                 case EnclaveRequest.KindSiege: return ScEncSiege.Describe(r);
@@ -2312,12 +2317,12 @@ namespace SurvivorCommunity
                     {
                         string a = p[i].ToLowerInvariant();
                         Resource rr;
-                        int u = Array.IndexOf(Sizes, a) + 1;
+                        int u = Array.IndexOf(Amounts, a) + 1;
                         if (a == "force") force = true;
                         else if (u > 0) units = u;
                         else if (int.TryParse(a, out u) && u >= 1 && u <= 3) units = u;
                         else if (ScNames.TryResource(a, out rr) && (int)rr < Asked) res = (int)rr;
-                        else { into.Add("unknown argument '" + p[i] + "' (a resource: food|meds|ammo|mats|fuel; a size: small|medium|large; force)"); return; }
+                        else { into.Add("unknown argument '" + p[i] + "' (a resource: food|meds|ammo|mats|fuel; an amount: small|medium|large or 1|2|3 units; force)"); return; }
                     }
                     if (OpenCount() >= ScConfig.EnclaveRequestMaxOpen && !force) { into.Add(OpenCount() + " requests are open (EnclaveRequestMaxOpen " + ScConfig.EnclaveRequestMaxOpen + "): add force to go past it"); return; }
                     if (DayFull() && !force) { into.Add(NewToday() + " calls for help today already (EnclaveRequestMaxPerDay " + ScConfig.EnclaveRequestMaxPerDay + "): add force to go past it"); return; }   // P2
@@ -2386,7 +2391,7 @@ namespace SurvivorCommunity
                     into.Add("#" + r.Id + " withdrawn, no standing change; the cooldown is cleared too");
                     return;
                 default:
-                    into.Add("sc enclave request <id> [offer <kind> [resource] [size] [force] | accept | complete [points] | fail | lapse | clear | fate <alive|dead>]");
+                    into.Add("sc enclave request <id> [offer <kind> [resource] [amount] [force] | accept | complete [points] | fail | lapse | clear | fate <alive|dead>]");
                     return;
             }
         }

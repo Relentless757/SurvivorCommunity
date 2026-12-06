@@ -1963,7 +1963,7 @@ namespace SurvivorCommunity
             EnclavePoiExcludes.AddRange(SplitList(DefaultEnclavePoiExcludes));
             ParseKindRows(DefaultEnclaveKindRows);
             ParseNamedWeights("EnclaveRequestKindWeights", DefaultEnclaveRequestKindWeights, ScEncRequests.RollKinds, EnclaveRequestKindWeights);
-            ParseNamedWeights("EnclaveRequestSizeWeights", DefaultEnclaveRequestSizeWeights, ScEncRequests.Sizes, EnclaveRequestSizeWeights);
+            ParseNamedWeights("EnclaveRequestSizeWeights", DefaultEnclaveRequestSizeWeights, ScEncRequests.Amounts, EnclaveRequestSizeWeights);
             ParseTierByDay(DefaultInfestTierByDay);
             ParseHomeBands(DefaultInfestHomeMoraleBands);
         }
@@ -2665,7 +2665,7 @@ namespace SurvivorCommunity
                     if (p.Values.TryGetValue("EnclaveRequestKindWeights", out rv) && !string.IsNullOrEmpty(rv))
                         ParseNamedWeights("EnclaveRequestKindWeights", rv, ScEncRequests.RollKinds, EnclaveRequestKindWeights);
                     if (p.Values.TryGetValue("EnclaveRequestSizeWeights", out rv) && !string.IsNullOrEmpty(rv))
-                        ParseNamedWeights("EnclaveRequestSizeWeights", rv, ScEncRequests.Sizes, EnclaveRequestSizeWeights);
+                        ParseNamedWeights("EnclaveRequestSizeWeights", rv, ScEncRequests.Amounts, EnclaveRequestSizeWeights);
                     if (p.Values.TryGetValue("EnclaveGunTierPoints", out rv) && !string.IsNullOrEmpty(rv)) ParseTierInts("EnclaveGunTierPoints", rv, EnclaveGunTierPoints, 0, 100);
                     if (p.Values.TryGetValue("EnclaveGunValueBands", out rv) && !string.IsNullOrEmpty(rv)) ParseTierInts("EnclaveGunValueBands", rv, EnclaveGunValueBands, 0, 10000000);
                     if (p.Values.TryGetValue("EnclaveGunWorthBands", out rv) && !string.IsNullOrEmpty(rv)) ParseTierInts("EnclaveGunWorthBands", rv, EnclaveGunWorthBands, 0, 100);

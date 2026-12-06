@@ -450,7 +450,7 @@ namespace SurvivorCommunity
             for (int i = 4; i < p.Count; i++)
             {
                 string a = p[i].ToLowerInvariant();
-                int u = Array.IndexOf(ScEncRequests.Sizes, a) + 1;
+                int u = Array.IndexOf(ScEncRequests.Amounts, a) + 1;    // the same three words: here a bundle's size
                 Resource rr;
                 if (a == "force") force = true;
                 else if (u > 0) units = u;
@@ -461,7 +461,8 @@ namespace SurvivorCommunity
             if (!Shown(e)) { into.Add(e.Name + " takes no gift: " + Loc("scEncGiftWhyOff")); return; }
             if (AtCap(e)) { into.Add(e.Name + " takes no gift: standing " + e.Standing + " is at the cap (EnclaveGiftCap " + ScConfig.EnclaveGiftCap + ")"); return; }
             if (DaysLeft(e) > 0 && !force) { into.Add(e.Name + " takes no gift until day " + e.GiftDay + " (request clock day " + ScEncRequests.Now + "): add force to give one anyway"); return; }
-            BundleSize size = (BundleSize)Math.Max(1, Math.Min(3, units));    // round BS1: the size named (small 1, medium 2, large 3)
+            // round BS1: the size named (small 1, medium 2, large 3)
+            BundleSize size = (BundleSize)Math.Max(1, Math.Min(3, units));
             int moved = Apply(e, What(res, size), "the console", player);     // round MP5 (part E): the band tell to who typed it
             into.Add("gift to " + e.Name + ": " + What(res, size) + " - standing +" + moved + " -> " + e.Standing + " (" + ScEnclaves.StandingWord(e) + "); the next from day " + e.GiftDay);
         }

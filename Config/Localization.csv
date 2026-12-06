@@ -349,8 +349,8 @@ scRunNotHome,UI,Tooltip,,,,They have to be at home to be sent out.
 scRunInjured,UI,Tooltip,,,,They are injured and cannot go.
 scRunTooMany,UI,Tooltip,,,,Too many survivors are already out.
 scRunSent,UI,Tooltip,,,,"{0} has left to look for {1}. Back on day {2}."
-scRunBack,UI,Tooltip,,,,"{0} is back with {1} {2} bundle(s)."
-scRunHurt,UI,Tooltip,,,,"{0} came back injured with {1} {2} bundle(s)."
+scRunBack,UI,Tooltip,,,,"{0} is back with {1} {2} unit(s)."
+scRunHurt,UI,Tooltip,,,,"{0} came back injured with {1} {2} unit(s)."
 scRunDied,UI,Tooltip,,,,"{0} never came back from the supply run."
 scDailyRunBack,UI,Tooltip,,,,"- {0} brought {1} {2}"
 scDailyRunHurt,UI,Tooltip,,,,"- {0} came back hurt with {1} {2}"
@@ -781,8 +781,8 @@ scRiskAlertDemand,UI,Menu,,,,Raiders demand {0} ammo + {1} food (answer on the r
 scRiskAlertDamaged,UI,Menu,,,,Damaged - back to work on day {0} (or repair it)
 scRiskDemand,UI,Tooltip,,,,"Raiders on the radio: {0} ammo and {1} food by tomorrow, or they take {2}."
 scRiskDemandLine,UI,Tooltip,,,,- raiders are leaning on {0}
-scRiskGoodNews,UI,Tooltip,,,,Good news from {0}: they found a cache too big to carry - {1} bundle(s) wait there for you.
-scRiskGoodNewsLine,UI,Tooltip,,,,- a cache of {1} bundle(s) turned up at {0}
+scRiskGoodNews,UI,Tooltip,,,,Good news from {0}: they found a cache too big to carry - {1} unit(s) wait there for you.
+scRiskGoodNewsLine,UI,Tooltip,,,,- a cache of {1} unit(s) turned up at {0}
 scRiskNeglect,UI,Tooltip,,,,Something moved into the back rooms of {0}. Clear it out to get it working again.
 scRiskNeglectLine,UI,Tooltip,,,,- something moved into {0}
 scRiskAttackCall,UI,Tooltip,,,,{0} is under attack! You have {1} hours to get there.
@@ -1723,7 +1723,7 @@ scTrainBothText,UI,Menu,,,,Fighting and Cardio
 scTrainNoGym,UI,Menu,,,,There is no working gym yet.
 scTrainNoPiece,UI,Menu,,,,Every piece of gym equipment is in use.
 scTrainNoRange,UI,Menu,,,,There is no working range yet.
-scTrainNoAmmo,UI,Menu,,,,A range assignment takes {0} Ammo bundle(s) - you have {1}.
+scTrainNoAmmo,UI,Menu,,,,A range assignment takes {0} Ammo unit(s) - you have {1}.
 scTrainNoTarget,UI,Menu,,,,Every target with a lane is in use.
 scTrainNotHome,UI,Menu,,,,{0} isn't at home.
 scTrainHurt,UI,Menu,,,,{0} is hurt or sick - no training now.
@@ -1736,8 +1736,8 @@ scTrainNoGun,UI,Menu,,,,{0} has no firearm with ammo for the range.
 scTrainBow,UI,Menu,,,,"{0} holds a launcher - the range takes firearms, bows and crossbows."
 scTrainBowAmmo,UI,Menu,,,,"{0} needs plain arrows or bolts for the range, not exploding or flaming ones."
 scTrainBowNoAmmo,UI,Menu,,,,{0}'s bow or crossbow has no arrows or bolts the range can use.
-scTrainRangeStarted,UI,Menu,,,,{0} heads to the range with {1} rounds ({2} Ammo bundles).
-scTrainBowStarted,UI,Menu,,,,{0} takes the {1} to the range for {2} minutes ({3} Ammo bundle(s)).
+scTrainRangeStarted,UI,Menu,,,,{0} heads to the range with {1} rounds ({2} Ammo units).
+scTrainBowStarted,UI,Menu,,,,{0} takes the {1} to the range for {2} minutes ({3} Ammo unit(s)).
 scTrainStopped,UI,Menu,,,,{0} stopped training: {1}.
 scTrainNothingYet,UI,Menu,,,,nothing earned yet
 scTrainXpShooting,UI,Menu,,,,+{0} Shooting
@@ -1785,8 +1785,8 @@ scUiFacPickTrainGym,UI,Menu,,,,Pick who trains at the gym (pick someone training
 scUiFacPickTrainRange,UI,Menu,,,,Pick who shoots at the range (pick someone training to stop them).
 scUiFacTrainWhat,UI,Menu,,,,What should {0} train?
 scUiFacGymAssignAbout,UI,Menu,,,,"Assign: a resident trains on a free piece for {0} real minutes - Fighting on the weights, Cardio on a treadmill, both at a punching bag - for {1}/{2}/{3} XP by gym level (an early end pays what was done). Pick them again to stop."
-scUiFacRangeAssignAbout,UI,Menu,,,,"Assign: a resident with a firearm takes {0} Ammo bundles and fires them in strings of {1}, walking up to the target after each. All rounds fired pay {2}/{3}/{4} Shooting XP by range level; rounds never handed out go back to the stockpile. Pick them again to stop."
-scUiFacRangeBowAbout,UI,Menu,,,,"With a bow or crossbow, a resident takes {0} Ammo bundle(s) and trains for {1} real minutes in strings of {2} arrows, collecting them at the target after each. Lost arrows are replaced free. The whole session pays the same Shooting XP; an early stop pays for the minutes trained and gives back the unused share."
+scUiFacRangeAssignAbout,UI,Menu,,,,"Assign: a resident with a firearm takes {0} Ammo units and fires them in strings of {1}, walking up to the target after each. All rounds fired pay {2}/{3}/{4} Shooting XP by range level; rounds never handed out go back to the stockpile. Pick them again to stop."
+scUiFacRangeBowAbout,UI,Menu,,,,"With a bow or crossbow, a resident takes {0} Ammo unit(s) and trains for {1} real minutes in strings of {2} arrows, collecting them at the target after each. Lost arrows are replaced free. The whole session pays the same Shooting XP; an early stop pays for the minutes trained and gives back the unused share."
 scUiFacRadio,UI,Menu,,,,Radio station
 scUiFacRadioNone,UI,Menu,,,,None
 scUiFacRadioOn,UI,Menu,,,,Powered

@@ -96,9 +96,9 @@ namespace SurvivorCommunity
         {
             Func<int[], string> j = a => string.Join("/", Array.ConvertAll(a, x => x.ToString(CultureInfo.InvariantCulture)));
             return "gym sessions of " + GymSessionMinutes + " real minutes for " + j(GymSessionXp) + " XP; range assignments of " + RangeAssignBundles
-                   + " Ammo bundle(s) in strings of " + RangeAssignStringRounds + " rounds for " + j(RangeAssignXp) + " Shooting XP, scores " + F2(RangeScoreGood) + " good / "
+                   + " Ammo unit(s) in strings of " + RangeAssignStringRounds + " rounds for " + j(RangeAssignXp) + " Shooting XP, scores " + F2(RangeScoreGood) + " good / "
                    + F2(RangeScoreOk) + " OK; " + (TrainSessionsPerDay > 0 ? TrainSessionsPerDay + " session(s) a member a day" : "no daily cap")
-                   + "; bow and crossbow sessions of " + RangeBowSessionMinutes + " real minutes for " + RangeBowBundles + " Ammo bundle(s) in strings of " + RangeAssignStringArrows
+                   + "; bow and crossbow sessions of " + RangeBowSessionMinutes + " real minutes for " + RangeBowBundles + " Ammo unit(s) in strings of " + RangeAssignStringArrows
                    + " arrows (draw " + F2(RangeBowDrawSeconds) + " s, collected within " + F2(RangeBowCollectMeters) + " m)"
                    + "; a route that stops short of a trainee's spot: " + (TrainingPlaceUnseen
                        ? "she is put on it once nobody looks (given up after " + TrainingPlaceWaitSeconds + " s in view)"
