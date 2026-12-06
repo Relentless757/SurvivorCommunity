@@ -1102,7 +1102,9 @@ luxuries**. You fill it with **bundles**.
 - Only what a bundle is worth changes with the sizes: the stockpile, what the community eats and drinks, runs, outposts,
   barters, requests and every cost still count **units**, and packing one unit still takes its points. A bundle from
   loot, a reward, a gift or an air drop keeps its size and is worth that size's units; an old one-size bundle counts as a
-  Small one. Changing the sizes in a running game re-values every bundle already in a box or a bag.
+  Small one. Changing the sizes in a running game re-values every bundle already in a box or a bag. Elsewhere in this
+  README, a "bundle" that a run brings home, an outpost makes or stashes, a cost asks or the community uses up means one
+  unit. <!-- AWAITING APPROVAL (round BS1): "Elsewhere in this README ... means one unit." -->
 - Bundles stack to 10 and weigh nothing. They cannot be sold or scrapped. You can **open** one to get goods back
   (below).
 - You deposit bundles at a **packing station**. You can also carry them to hand to enclaves (section 12).
@@ -1114,11 +1116,12 @@ Craft a **Packing Station** from your backpack (30 wood, 5 forged iron, 2 duct t
 Meds, Ammo, Mats, Fuel, Lux); hold the pointer over one to see what it does (a Take button's also says what it costs).
 Under them, the stockpile's stock with your Influence at the end, and the last action's message.
 
-- **Pack** (food, water, medical, ammo, materials, fuel, luxuries) turns what is in the box into bundles. Large bundles
-  are made first, then one Medium or Small for the rest. The most valuable stacks go first, and anything short of a whole
-  unit stays in the box. <!-- AWAITING APPROVAL (round BS1): the next sentence --> With a Small bundle above one unit
-  (section 20), units too few for a Small bundle are not packed either: their goods stay in the box, and the message
-  says so.
+- **Pack** (food, water, medical, ammo, materials, fuel, luxuries) turns what is in the box into bundles: as many units
+  as its bundles can hold, in the fewest bundles, the biggest first. At the default sizes that is Large bundles first,
+  then one Medium or Small for the rest; with food at 2, 5 and 10 (section 20), 17 units make a Large, a Medium and a
+  Small bundle, and 8 units four Small ones. The most valuable stacks go first, and anything short of a Small bundle
+  stays in the box: part of a unit, and with a Small bundle above one unit the units too few for one (the message says
+  so). <!-- AWAITING APPROVAL (round BS1): this bullet from "as many units", but "The most valuable stacks go first" -->
 - **Take** puts one Small bundle of that resource from the stockpile back in the box, to carry. It costs **Influence**
   (below): 10, or 15 for medical and ammo, 20 for luxuries, for each unit the Small bundle holds (one by default).
   <!-- AWAITING APPROVAL (round BS1): "for each unit ... (one by default)" -->
@@ -2898,7 +2901,7 @@ These are the ones you are most likely to change. The file has many more.
 | `MedicinalCrops` | Aloe,Goldenrod,Chrysanthemum | Crop families that give medical instead of food. A crop's family is its block name after `planted`, without the stage (`plantedAloe3HarvestPlayer` is `Aloe`); add another mod's crops here |
 | `OtherCrops` | Cotton,Hop,Snowberry | Crop families that give nothing yet. Every crop in neither list is food |
 | `PointsPerBundleFood` (and `...Water`, `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Luxury`) | 400 (200, 300, 2000, 1000, 60, 300) | Trade value that makes one bundle unit (each piece counts the game's price divided by its bundle size: one wood is 0.5) |
-| `BundleUnitsFood` (and `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Water`, `...Luxury`) | 1,2,3 | The units a Small, Medium and Large bundle of that resource hold: whole numbers, Small 1 or more, each size bigger than the one before, Large at most 100 (anything else: a warning in the log and 1,2,3). Units too few for a Small bundle stay in the box when packing, and in the stockpile or an outpost's stash <!-- AWAITING APPROVAL (round BS1) --> |
+| `BundleUnitsFood` (and `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Water`, `...Luxury`) | 1,2,3 | The units a Small, Medium and Large bundle of that resource hold: whole numbers, Small 1 or more, each size bigger than the one before, Large at most 100 (anything else: a warning in the log and 1,2,3). Units too few for a Small bundle stay in the box when packing and in the stockpile (a Take then says how many there are); an outpost's stash sends them home to the stockpile <!-- AWAITING APPROVAL (round BS1) --> |
 | `LuxuryItems` | beer, Grandpa's drinks | Items that pack as luxuries |
 | `BundleOpen` | true | Bundles can be opened into goods (false: they cannot, as before) |
 | `BundleOpenValueShare` | 0.75 | What an opened bundle is worth, as a share of what packing it took (at most 0.85) |
@@ -3252,7 +3255,8 @@ each player's game shows what concerns them.
   when they join, and SC's windows stay empty for them until they update.
 - **The server's settings count:** the game sends the server's `Config/blocks.xml` to every player, so the limits and
   prices are the server's (section 20), and so are the bundle sizes: every player counts a bundle's units as the server
-  does. <!-- AWAITING APPROVAL (round BS1): "and so are the bundle sizes ... as the server does" -->
+  does. A player on a build from before the bundle sizes is told the versions differ (SC's network protocol is 22 since
+  then). <!-- AWAITING APPROVAL (round BS1): "and so are the bundle sizes ... (... is 22 since then)" -->
 
 ### How players get communities
 

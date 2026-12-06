@@ -4,16 +4,18 @@
 - **Bundle sizes per resource:** seven new settings, `BundleUnitsFood`, `BundleUnitsWater`, `BundleUnitsMeds`,
   `BundleUnitsAmmo`, `BundleUnitsMaterials`, `BundleUnitsFuel` and `BundleUnitsLuxury`, set how many units a Small, Medium
   and Large bundle of that resource hold (`Small,Medium,Large`, default `1,2,3`: nothing changes unless you set them).
-  With food at `2,5,10`, the packing station makes Large food bundles of 10 units first, then Medium of 5, then Small of
-  2; a Take hands out one Small bundle and its 2 units leave the stockpile, for twice the Take's Influence; a deposited
-  Large food bundle adds 10 units. Everything else still counts units: what the community eats and drinks, runs,
-  outposts, barters, enclave requests and every cost. Units too few for a Small bundle are never lost: at the packing
-  station their goods stay in the box (the message says so), and in the stockpile or an outpost's stash they wait for
-  more. Bundles from loot, rewards, gifts and air drops keep their size and are worth that size's units; an old one-size
-  bundle counts as a Small one. A bundle's description names its units, and `sc value <bundle>` shows them. In
-  multiplayer the server's sizes count for everyone. Changing them in a running game re-values the bundles already
-  around. A value that is not three growing whole numbers (Large at most 100) is a warning in the log, and that resource
-  keeps `1,2,3`.
+  The packing station packs as many units as the sizes can hold, in the fewest bundles, the biggest first: with food at
+  `2,5,10`, 17 units make a Large, a Medium and a Small bundle, and 8 units four Small ones. A Take hands out one Small
+  bundle and its 2 units leave the stockpile, for twice the Take's Influence; a deposited Large food bundle adds 10
+  units. Everything else still counts units: what the community eats and drinks, runs, outposts, barters, enclave
+  requests and every cost. Units too few for a Small bundle are never lost: at the packing station their goods stay in
+  the box (the message says so); in the stockpile they wait for more (a Take says how many there are and what a Small
+  bundle holds); an outpost's stash sends them home to the stockpile. Bundles from loot, rewards, gifts and air drops
+  keep their size and are worth that size's units; an old one-size bundle counts as a Small one. A bundle's description
+  names its units, and `sc value <bundle>` shows them. The messages that count units (a run's haul, an outpost's cache,
+  the range's Ammo) now say units, not bundles. In multiplayer the server's sizes count for everyone, and every player
+  needs this build (protocol 22, below). Changing them in a running game re-values the bundles already around. A value
+  that is not three growing whole numbers (Large at most 100) is a warning in the log, and that resource keeps `1,2,3`.
 - **Gym sessions pay more:** a gym session now pays **20, 40 or 60 XP** at gym levels 1, 2 and 3 (`GymSessionXp`, was
   `8,12,15`).
 
@@ -366,7 +368,7 @@
   when the last went (section 4).
 - **Facilities, the lounge and the latrines give at most +20 morale together;** what they cost you is never capped.
 - **Entertainment** now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
-- **Multiplayer: every player needs this same build.** SC's network protocol is now 21. A player on another SC build is
+- **Multiplayer: every player needs this same build.** SC's network protocol is now 22. A player on another SC build is
   told the versions differ when they join, and SC's windows stay empty for them until they update.
 - **A new member greets you in the community's mood:** a survivor who has just joined no longer greets you with a
   gloomy line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the
