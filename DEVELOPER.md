@@ -123,7 +123,7 @@ build (`ScNet.Protocol`, 19 since round LT1, merged in round INT10); see "Multip
   a lockable crate with an 8x4 box. Open it and a strip appears under the grid: **Pack** food / water /
   medical / ammo / materials / fuel / luxuries turns what is in the box into **bundle units** (points = the
   items' price per piece, see *Packing values* below, `PointsPerBundle<Resource>` per unit; the most valuable stacks go first and anything
-  short of a whole unit stays in the box), handed out biggest first (see *Water, luxuries and bundle sizes*),
+  short of a whole unit stays in the box), handed out biggest first (round BS1: see "Bundle sizes per resource"),
   **Deposit bundles** moves every bundle in the box into the community **stockpile** at its size, and **Take**
   puts one Small bundle back in the box. The strip only shows on a station.
 - **Bundles** (`scBundle<Res>Small/Medium/Large`) cannot be sold or scrapped; since round 33b they can be
@@ -189,10 +189,10 @@ build (`ScNet.Protocol`, 19 since round LT1, merged in round INT10); see "Multip
 
 - **Bundle sizes.** Every resource has a **Small, Medium and Large** bundle worth **1, 2 and 3** stockpile units
   (round BS1: by default; `BundleUnits<Resource>` sets them per resource, see "Bundle sizes per resource").
-  Packing makes Large first, then one Medium or Small for the rest; Take gives a Small. The old one-size bundles
-  still deposit as one unit; nothing makes or drops them any more. Icons: the matching vanilla piles (food, ammo,
-  liquor small/medium/large; meds pile A small, B medium and large; cinder blocks 03/01/02; fuel and water a single
-  barrel small, the four-barrel set medium and large).
+  Packing makes Large first, then one Medium or Small for the rest (at the default sizes); Take gives a Small. The
+  old one-size bundles still deposit as one unit; nothing makes or drops them any more. Icons: the matching vanilla
+  piles (food, ammo, liquor small/medium/large; meds pile A small, B medium and large; cinder blocks 03/01/02; fuel
+  and water a single barrel small, the four-barrel set medium and large).
 - **Water** (`Resource.Water`): any `drinks` item that hydrates (a `$waterAmountAdd` or water-stat effect above 0)
   and is not alcohol - river and boiled water, tea, coffee, juice, Mega Crush, smoothies. Stews and canned soups
   hydrate too but are tagged `food` and stay food. Members drink `MemberWaterPerDay` (1) a day; short of it the
@@ -8605,14 +8605,14 @@ give-up line and its "route:" line name the first step; `sc route <name>` while 
 
 ## Bundle sizes per resource (round BS1)
 
-Round BS1 (2026-12-05; the user's request). Every machine. No packet change (protocol 21 unchanged), no Harmony target
-(292), no save key. Files: `ScConfigBundles.cs` (the keys, `BundleUnits`, the parser), `ScModels.cs` (`ScNames.TryBundle`
-by size), `ScStockpile.cs` (the split, packing, Take), `ScActionsStock.cs` (the server's checks and the ticket),
-`ScInfluenceSpend.cs` / `ScInfluenceView.cs` (the Take's cost), `ScOutpostPerks.cs` (the stash), `ScEncRequests.cs` /
-`ScEncGifts.cs` (requests and gifts), `ScBundleOpen.cs` (parse order), `ScBundleDesc.cs` (new: the descriptions),
-`ConsoleCmdSc.cs` (`sc value`), `ScConfig.cs` (the config line), `Config/blocks.xml` (the keys), six new draft rows in
-`Config/Localization.csv`. Same round: `GymSessionXp` defaults to `20,40,60` (was `8,12,15`; `Config/blocks.xml`, both
-arrays in `ScConfigAssign.cs`).
+Round BS1 (2026-12-05; the user's request). Every machine. No packet layout change, but protocol 22 (fix round 1, below), no
+Harmony target (292), no save key. Files: `ScConfigBundles.cs` (the keys, `BundleUnits`, the parser), `ScModels.cs`
+(`ScNames.TryBundle` by size), `ScStockpile.cs` (the split, packing, Take), `ScActionsStock.cs` (the server's checks and the
+ticket), `ScInfluenceSpend.cs` / `ScInfluenceView.cs` (the Take's cost), `ScOutpostPerks.cs` (the stash), `ScEncRequests.cs`
+/ `ScEncGifts.cs` (requests and gifts), `ScBundleOpen.cs` (parse order), `ScBundleDesc.cs` (new: the descriptions),
+`ConsoleCmdSc.cs` (`sc value`), `ScConfig.cs` (the config line), `Config/blocks.xml` (the keys), seven new draft rows in
+`Config/Localization.csv` (fix round 1: `scStockBelowSmall`; `XUiC_ScPackingStrip.cs` shows it, `ScNet.cs` has protocol 22).
+Same round: `GymSessionXp` defaults to `20,40,60` (was `8,12,15`; `Config/blocks.xml`, both arrays in `ScConfigAssign.cs`).
 
 **The settings.** `BundleUnitsFood`, `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Water`, `...Luxury`, each
 `Small,Medium,Large`, default `1,2,3`, sit after the `PointsPerBundle*` keys. `ScConfig.ParseBundleUnits` (pure) wants three
@@ -8624,9 +8624,10 @@ units again. The config line ends `BundleUnits=default (1,2,3)` or names the res
 
 **The rule.** A unit stays a unit: the stockpile, daily use, runs, outposts, barters, allies, salvage, costs, Influence per
 unit, `PointsPerBundle*` (the points of one unit) and an enclave request's amount all count units, unchanged. Only what a
-bundle ITEM is worth changes. Units become bundles biggest first, greedily, by that resource's sizes
-(`ScStockpile.SplitUnits`, pure; at `1,2,3` it is the old split exactly, remainder 0). A remainder smaller than the Small
-size never becomes a bundle and is never lost or rounded up; each place keeps it where the units were (below). A bundle
+bundle ITEM is worth changes. Units become bundles by that resource's sizes with one function, `ScStockpile.SplitUnits`
+(pure; fix round 1: the most units, then the fewest bundles, then the most Large, then the most Medium - see **The split**;
+at `1,2,3` it is the old greedy split exactly, remainder 0). A remainder smaller than the Small size never becomes a bundle
+and is never lost or rounded up (below). A bundle
 named by size (loot, store crates, quest rewards, air drops, the allied supply crate, a threat's payout, a gift) keeps its
 size and is worth that size's units.
 
@@ -8636,27 +8637,27 @@ the "before"):
 - `ScNames.TryBundle(name, out r, out units)`: `(int)size`, the old bundle 1 -> `BundleUnits(r, size)`; new `TryBundle(name, out r,
   out size)` (pure, by name).
 - `ScStockpile.IsBundle(stack, out r, out units)`: via `TryBundle` -> the same, by the sizes; new overload `out BundleSize`.
-- `ScStockpile.SplitUnits`: Large `u / 3`, then one Medium or Small -> greedy by r's sizes, returns the remainder (a pure overload
-  takes the sizes).
+- `ScStockpile.SplitUnits`: Large `u / 3`, then one Medium or Small -> the fix round's rule by r's sizes (**The split**), returns
+  the remainder (a pure overload takes the sizes).
 - `ScStockpile.Pack`: `worth` units packed, `made = 3L + 2M + S` -> split `worth` by r's sizes; only `worth - remainder` units'
   goods are taken (the rest stay in the box, `scPackLeft` and the log say so); `made = UnitsOf(r, got...)`; `scPackShort`'s `{2}`
   is the Small bundle's points (threshold x Small).
 - `ScStockpile.TakeBundles` (deposit, the box's machine): `count x 1/2/3` -> `count x` r's size units (`EnsureParsed` first).
 - `ScStockpile.CreditDeposit`, `ScInfluenceEarn.Deposit`: units -> unchanged (units).
-- `ScStockpile.WithdrawRefusal`: stock `<= 0`: `scStockEmpty` -> stock below `TakeUnits(r)` (the Small size): `scStockEmpty`; the
-  units stay in the stockpile.
+- `ScStockpile.WithdrawRefusal`: stock `<= 0`: `scStockEmpty` -> stock below `TakeUnits(r)` (the Small size): `scStockEmpty` at 0
+  or less, `scStockBelowSmall` above 0 (fix round 1; `ScStockpile.BelowSmallKey`); the units stay in the stockpile.
 - `ScStockpile.DebitWithdraw`: `-1` -> `-TakeUnits(r)`.
 - `ScStockpile.AddSmall` / `SmallStack`: one Small bundle item -> unchanged.
 - `stock.packed` (`ScActionsStock.Packed`): `M + S <= 1` and `3L + 2M + S == units` -> `ScStockpile.PackAddsUp`: the sizes are
-  exactly the greedy split of the units by r's sizes, remainder 0 (the same test at `1,2,3`).
-- `stock.deposit` (`ScActionsStock.Deposit`, a remote sender): `moved <= units <= 3 x moved` -> `least Small x moved <= units <=
-  most Large x moved` over every resource (`BundleUnitsLeast` / `BundleUnitsMost`).
+  exactly `SplitUnits` of the units by r's sizes, remainder 0 (the same test at `1,2,3`).
+- `stock.deposit` (`ScActionsStock.Deposit`, a remote sender): `moved <= units <= 3 x moved` -> `ScStockpile.DepositPlausible`
+  (fix round 1; see **The deposit test**).
 - `stock.withdraw` / `stock.refund` (ticket): refund `+1` -> the ticket keeps `Units` (`TakeUnits` at the debit); the refund gives
   those back.
 - `ScInfluenceSpend.ChargeTake`, `ScInfluenceView.TakeCost` (the strip's tooltip): `TakeCost(r)` -> `TakeBundleCost(r)` =
   `TakeCost(r) x TakeUnits(r)`; `scIn4PriceTake` ("Take a unit") stays per unit.
-- `ScOutpostPerks.Unstash`: split 1/2/3, `units = (int)size` -> r's sizes; a remainder below Small stays stashed (the log says
-  "less than a small bundle" instead of "box full").
+- `ScOutpostPerks.Unstash`: split 1/2/3, `units = (int)size` -> r's sizes; a remainder below Small goes home (fix round 1: see
+  **The remainder**).
 - `ScEncRequests.Bundles.Units`: `3L + 2M + S + Legacy` -> `UnitsOf(res)`: by res's sizes, the old bundle as a Small one.
 - `ScEncRequests.Carried`: sorted by units (`>= 3`, `== 2`, the old name, else) -> sorted by the item's size.
 - `ScEncRequests.Choose` (host and client): totals 3 / 2 / 1 / 1 -> totals by res's sizes; the cap of `units` bundles a size still
@@ -8666,7 +8667,8 @@ the "before"):
 - `ScEncRequests.WhatText`: `SizeWord(units)` -> `AmountText`: the size word when one of res's sizes holds exactly the request's
   units, else `scEncReqWhatUnits` / `scEncReqWhatUnit` (drafts).
 - A request's amount (`PickUnits`, `EnclaveRequestSizeWeights`, the save's `res=` clamp 1..3, `EncReqUnits`): 1, 2 or 3 units ->
-  unchanged.
+  unchanged. Fix round 1: the words' array `ScEncRequests.Sizes` is now `Amounts` (an amount, not a bundle size); the
+  console's request line reads `resource: 2 meds unit(s) (amount: medium)`, its help and usage say amount.
 - `ScEncGifts.RowsFor` / `GiveFor` / `ActGive` / the console: `units = (int)size`, `What(res, units)` -> `units = BundleUnits(res,
   size)` (the log), `What(res, size)` (the words are the size's).
 - `ScEnclavePeople` threat payout: `GiveBundles(Medium x n)` -> unchanged: n Medium bundles, worth the Medium size's units.
@@ -8676,21 +8678,55 @@ the "before"):
 - Loot, store crates, air drops, quest rewards, the allied supply crate (XML, by item name): worth 1 / 2 / 3 -> the same size,
   worth its units.
 - Runs, outposts (haul, stash in, good news), allies, barter, salvage, the watch, the range: units -> unchanged.
-- `XUiC_ScPackingStrip`: `TakeTip` from `ScInfluenceView.TakeCost` -> the same call (now per bundle); its messages unchanged.
+- `XUiC_ScPackingStrip`: `TakeTip` from `ScInfluenceView.TakeCost` -> the same call (now per bundle); its messages unchanged but
+  one: a Take refused as `scStockBelowSmall` names the units and the Small size, from the reply's hints `have` and `small`
+  (`ScActionsStock.BelowSmallHints`, on both refusal paths of `WithdrawFrom`).
 - `Patches_Sdcs.cs`, `ScLinkedContainer34.cs`: no size or unit code -> unchanged (checked).
 
 **Multiplayer.** No packet changes and no new one: vanilla sends the server's `blocks.xml` to every client
 (`WorldStaticData`'s `blocks` entry is `_sendToClients`), and `ScConfig.EnsureParsed` on a client waits for it
 (`TablesReady`), so every machine has the server's sizes. A client's half (packing in its own grid, a deposit's units, its
 own bag's bundles for a request or a gift) and the server's checks (`stock.packed`, `stock.deposit`, a request's recount)
-therefore agree. The server never trusts a client's sizes: it checks against its own. Protocol stays 21.
+therefore agree. The server never trusts a client's sizes: it checks against its own.
+
+**Protocol 22.** Fix round 1 (the review's LOW 1): no package changed, but a rev 12 client (protocol 21) reads every bundle
+as 1, 2 or 3 units, so on a server with other sizes its packing, deposits, requests and gifts would miscount without a
+word. `ScNet.Protocol` is 22 (its history comment says why), so the existing mismatch message keeps a 21 client out
+(`ScActionsWindow.RequestRefusal`: `scNetMismatch`).
+
+**The split (fix round 1).** The coordinator's rule replaces the greedy split everywhere (`SplitUnits` is the only split:
+packing, `PackAddsUp`, `Unstash`): for U units and sizes s < m < l, the counts (a Small, b Medium, c Large) that hold the most
+units (a s + b m + c l <= U), then the fewest bundles, then the most Large, then the most Medium. 8 food at `2,5,10`: four
+Small, nothing left (greedy: a Medium and a Small, 1 left); 6 water at `1,3,4`: two Medium (greedy: a Large and two Small).
+Bounded: in the best mix a < m and b < l, because m Small bundles (m s units) can become s Medium ones and l Medium bundles
+(l m units) m Large ones - the same units in fewer bundles; so only a, b in 0..max(s,m,l)-1 are tried, each with as many
+Large as the rest holds (`c = (U - a s - b m) / l`; more Large for the same a and b only adds units). At most 100 x 100 tries
+at the cap, whatever U (sizes are clamped to 1..`BundleUnitsMax`; arithmetic in `long`). At `1,2,3` it is the greedy split
+for every U: every U is held whole, the fewest bundles are ceil(U/3), the most Large among them floor(U/3), and the rest (0,
+1 or 2 units) is one bundle at most. The client packs `SplitUnits(worth)` and reports `worth - remainder`; the server's
+`PackAddsUp` splits that again and gets the same counts (the same mixes hold exactly that many units, ordered the same).
+Checked offline (`bs1h`): equal to a brute force over every mix for 0..2000 units on 38 size triples (1,2,3; 2,5,10; 1,3,4;
+3,7,100; 4,6,9; ...), and to the rev 12 greedy split at 1,2,3 for 0..2,000,000 units, the 1001 below `int.MaxValue` and
+100000 random ones.
+
+**The deposit test (fix round 1).** `stock.deposit` carries each resource's units and the bundle items moved in all, not
+their sizes, so the test is the necessary one, `ScStockpile.DepositPlausible`: each resource's units need at least
+ceil(units / its Large) and at most floor(units / its Small) of its bundles (that range must not be empty), and the bundles
+moved must lie between the sums. Every honest deposit passes. At `1,2,3` it is exact (any count of bundles from ceil(c/3)
+to c holds c units) and passes a subset of rev 12's `moved <= units <= 3 x moved`: the same for every honest report, while
+rev 12 also passed impossible ones (1 food, 1 ammo and 1 water in one bundle). With only Food at `1,2,100`, 100 Ammo units
+in one bundle (the first BS1 build's global most-Large test passed it) is refused. `BundleUnitsLeast` / `BundleUnitsMost`
+are gone.
 
 **The remainder, place by place.** Packing: the goods for units below a Small bundle stay in the box (only the packed units'
-worth is taken), the message adds `scPackLeft`. Take: refused as `scStockEmpty` while the stockpile holds fewer units than
-a Small bundle; those units stay. An outpost's stash: stays stashed for the next visit (more units may join it). Requests:
-nothing is split (any overpay is a gift, as before). A run, the allies' daily send, a barter: units into the stockpile, no
-bundles. Pure greedy can leave a remainder another mix would not (8 food at `2,5,10`: 5 + 2, 1 left, where four Small
-bundles would use all 8); the rule asks for biggest first, so it stays, and nothing is lost.
+worth is taken), the message adds `scPackLeft`. Take: refused while the stockpile holds fewer units than a Small bundle
+(`scStockBelowSmall` when it holds some: "The stockpile has only {0} unit(s) of {1}: a small bundle holds {2}."); those
+units stay. An outpost's stash (fix round 1, the review's NIT 3): at `Unstash` a resource's units below its Small size go
+straight home into the stockpile as units (`ScRegistry.Community.Add`, the stash lowered, one log line "stash and haul: ...
+too few for a small bundle - sent home to the stockpile as units: <stock>"; `Unstash` saves itself when no bundle moved,
+`ScGarrison.Tick` saves when one did). The next ordinary delivery was the other choice; `Unstash` is where the remainder is
+known, and the delivery path (`ScOutposts`' haul) has no per-resource split to hook. None at `1,2,3`. Requests: nothing is
+split (any overpay is a gift, as before). A run, the allies' daily send, a barter: units into the stockpile, no bundles.
 
 **Take.** One Small bundle: `TakeUnits(r)` (the Small size, 1 at the defaults) come out of the stockpile and cost
 `TakeCost(r)` each. The ticket's refund gives back both the units and the charge.
@@ -8710,9 +8746,18 @@ sizes from the next world load, and the stockpile's units do not change. Documen
 **Console.** `sc value <bundle item>` (and `scl value`) adds the bundle's size, its units, the resource's sizes, the points
 it took to pack (before Craftsmanship) and what a Take hands out and costs (`ConsoleCmdSc.BundleValueText`).
 
+**Words (fix round 1).** Rows whose number is units say units: `scRunBack`, `scRunHurt`, `scRiskGoodNews`,
+`scRiskGoodNewsLine`, `scTrainNoAmmo`, `scTrainRangeStarted`, `scTrainBowStarted`, `scUiFacRangeAssignAbout`,
+`scUiFacRangeBowAbout`, and the config's Assign line (`ScConfig.AssignLine`). `scOpUnstashed` and `scDepositedUnits` count
+bundle items and keep "bundle(s)". The review's NITs: `ScBundleDesc`'s header counts 42 sized rows (52 in all);
+`ScBundleDesc.Rewrite` writes nothing when the format row is missing, or for a column whose format has no `{0}` (an empty
+column falls back to `Localization.Get`, which answers a missing key with the key's name); `ScEncGifts`' size comment sits
+on its own line.
+
 **Drafts** (AWAITING APPROVAL (round BS1)): `scPackLeft`, `scBundleUnitsLead`, `scBundleWorthUnits`, `scPackingSizesSet`,
-`scEncReqWhatUnit`, `scEncReqWhatUnits`; the guide's stockpile sentence; README's section 5, settings rows and section 21
-line; the CHANGELOG entries; the `blocks.xml` comment. The `.txt` twins (README, CONSOLE_COMMANDS, CHANGELOG) are stale
+`scEncReqWhatUnit`, `scEncReqWhatUnits`, `scStockBelowSmall` and the units rows above; the guide's stockpile sentences and
+the range's "2 Ammo units" / "1 Ammo unit"; README's section 5 (the split, "a bundle ... means one unit"), settings rows and
+section 21 lines; the CHANGELOG entries; the `blocks.xml` comment. The `.txt` twins (README, CONSOLE_COMMANDS, CHANGELOG) are stale
 until the wording is approved.
 
 ## How it hangs together (for modders)

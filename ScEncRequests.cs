@@ -816,7 +816,10 @@ namespace SurvivorCommunity
             return r;
         }
 
-        /// <summary>"resource: 2 meds (medium)" - the log's and the console's short form (E5: "missing: p12 at X (alive)", ...).</summary>
+        /// <summary>
+        /// "resource: 2 meds unit(s) (amount: medium)" - the log's and the console's short form (E5: "missing: p12 at X (alive)",
+        /// ...).
+        /// </summary>
         public static string Describe(EnclaveRequest r)
         {
             if (r == null) return "-";
