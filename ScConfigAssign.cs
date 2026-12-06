@@ -15,7 +15,7 @@ namespace SurvivorCommunity
         /// <summary>A gym session's length in real minutes (round FT2: counted in real time, ScTraining's clock).</summary>
         public static int GymSessionMinutes = 15;
         /// <summary>The XP a whole gym session pays at gym levels 1, 2, 3 (accrued while she trains at her piece; an early end pays what was done).</summary>
-        public static int[] GymSessionXp = { 8, 12, 15 };
+        public static int[] GymSessionXp = { 20, 40, 60 };
         /// <summary>Whole Ammo bundles a range assignment takes from the stockpile at once (turned into rounds of her ammo).</summary>
         public static int RangeAssignBundles = 2;
         /// <summary>The rounds one string fires before she walks to her target to look at it.</summary>
@@ -51,7 +51,7 @@ namespace SurvivorCommunity
         private static void ResetAssign()
         {
             GymSessionMinutes = 15;
-            GymSessionXp = new[] { 8, 12, 15 };
+            GymSessionXp = new[] { 20, 40, 60 };
             RangeAssignBundles = 2;
             RangeAssignStringRounds = 30;
             RangeAssignXp = new[] { 45, 70, 90 };

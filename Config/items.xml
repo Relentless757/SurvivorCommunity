@@ -2,8 +2,9 @@
 <configs>
 	<!-- Resource bundles: the community's resources in item form, made at the packing station and deposited into the
 	     stockpile there, and found in loot / trader quest rewards (Config/loot.xml; never water). Round wl: three sizes,
-	     Small / Medium / Large = 1 / 2 / 3 stockpile units (ScNames.TryBundle reads the size from the name), for food,
-	     water, medical, ammo, materials, fuel and luxuries; the old one-size scBundle<Res> items stay valid (one unit)
+	     Small / Medium / Large = 1 / 2 / 3 stockpile units by default (ScNames.TryBundle reads the size from the name;
+	     round BS1: the BundleUnits<Resource> keys in blocks.xml set the units per resource), for food, water, medical,
+	     ammo, materials, fuel and luxuries; the old one-size scBundle<Res> items stay valid (a Small bundle's units)
 	     but nothing makes or drops them. Not sellable. Icons are the matching vanilla loot piles and barrels
 	     (Data/ItemIcons). Round 33b: every bundle can be OPENED (scBundleMaster's Action0, vanilla's bundle action with
 	     SC's contents: ItemActionScOpenBundle in ScBundleOpen.cs) - hold it and click, or pick Open on it in the backpack,

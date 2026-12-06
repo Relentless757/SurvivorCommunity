@@ -46,6 +46,15 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round BS1: one Take of r - one Small bundle, so TakeCost(r) x the Small bundle's units (ScStockpile.TakeUnits; at the
+        /// default Small of 1 exactly TakeCost(r)). Capped at int.MaxValue.
+        /// </summary>
+        internal static int TakeBundleCost(Resource r)
+        {
+            return (int)Math.Min(int.MaxValue, (long)TakeCost(r) * ScStockpile.TakeUnits(r));
+        }
+
+        /// <summary>
         /// The most one deposited unit of r may earn so that taking it and depositing it again always loses: the largest whole number d
         /// with ScInfluenceEarn.Scaled(d, 100) below TakeCost(r) - the deposit at the highest Leadership bonus still earns less than the
         /// Take cost. Then any deposit of n units (of any mix) earns less than taking them cost: each unit's earn x the bonus is below its
@@ -354,13 +363,14 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ the stockpile's Take ----
 
         /// <summary>
-        /// stock.withdraw, after the withdrawal's own checks passed (ScStockpile.WithdrawRefusal): the sender pays TakeCost(r). True when paid
-        /// (or free: charged 0); else the refusal's words (scIn3TakeShort, with the shortfall) and nothing is taken.
+        /// stock.withdraw, after the withdrawal's own checks passed (ScStockpile.WithdrawRefusal): the sender pays
+        /// TakeBundleCost(r) (round BS1: TakeCost(r) per unit of the Small bundle taken; TakeCost(r) at the default sizes). True
+        /// when paid (or free: charged 0); else the refusal's words (scIn3TakeShort, with the shortfall) and nothing is taken.
         /// </summary>
         internal static bool ChargeTake(EntityPlayer sender, Resource r, out int charged, out string refusal)
         {
             refusal = null;
-            int cost = TakeCost(r), shortfall;
+            int cost = TakeBundleCost(r), shortfall;
             if (Charge(sender, cost, "took a small " + ScNames.Key(r) + " bundle from the stockpile", out charged, out shortfall)) return true;
             refusal = ShortText(KeyTakeShort, cost, shortfall, Localization.Get(ScNames.LocKey(r)));
             return false;

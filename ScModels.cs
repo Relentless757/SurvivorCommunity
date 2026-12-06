@@ -94,7 +94,11 @@ namespace SurvivorCommunity
         Luxury = 6
     }
 
-    /// <summary>A bundle item's size: the stockpile units it holds (round wl). Legacy = the old one-size bundle, worth 1.</summary>
+    /// <summary>
+    /// A bundle item's size (round wl). Legacy = the old one-size bundle. The values are the units each size holds at the
+    /// DEFAULT settings only: round BS1 made the units a setting per resource (BundleUnits&lt;Resource&gt;), so the units of a
+    /// bundle are ScConfig.BundleUnits(resource, size) - never (int)size (the old bundle follows the Small one).
+    /// </summary>
     public enum BundleSize
     {
         Legacy = 0,
@@ -919,29 +923,46 @@ namespace SurvivorCommunity
             return size == BundleSize.Legacy ? BundleItem(r) : "scBundle" + r + size;
         }
 
-        private static Dictionary<string, KeyValuePair<Resource, int>> bundleNames;
+        private static Dictionary<string, KeyValuePair<Resource, BundleSize>> bundleNames;
 
-        /// <summary>A bundle item's resource and the stockpile units it holds (Small 1, Medium 2, Large 3, the old bundle 1).</summary>
-        public static bool TryBundle(string itemName, out Resource r, out int units)
+        /// <summary>
+        /// Round BS1: a bundle item's resource and size, by its name alone ("scBundleFoodMedium": Food, Medium; the old one-size
+        /// "scBundleFood": Food, Legacy). Pure: no settings, no game state.
+        /// </summary>
+        public static bool TryBundle(string itemName, out Resource r, out BundleSize size)
         {
             r = Resource.Food;
-            units = 0;
+            size = BundleSize.Legacy;
             if (string.IsNullOrEmpty(itemName)) return false;
             if (bundleNames == null)
             {
-                var map = new Dictionary<string, KeyValuePair<Resource, int>>(StringComparer.Ordinal);
+                var map = new Dictionary<string, KeyValuePair<Resource, BundleSize>>(StringComparer.Ordinal);
                 for (int i = 0; i < ResourceCount; i++)
                 {
                     var res = (Resource)i;
-                    map[BundleItem(res)] = new KeyValuePair<Resource, int>(res, 1);
-                    for (int s = 1; s <= 3; s++) map[BundleItem(res, (BundleSize)s)] = new KeyValuePair<Resource, int>(res, s);
+                    map[BundleItem(res)] = new KeyValuePair<Resource, BundleSize>(res, BundleSize.Legacy);
+                    for (int s = 1; s <= 3; s++)
+                        map[BundleItem(res, (BundleSize)s)] = new KeyValuePair<Resource, BundleSize>(res, (BundleSize)s);
                 }
                 bundleNames = map;
             }
-            KeyValuePair<Resource, int> hit;
+            KeyValuePair<Resource, BundleSize> hit;
             if (!bundleNames.TryGetValue(itemName, out hit)) return false;
             r = hit.Key;
-            units = hit.Value;
+            size = hit.Value;
+            return true;
+        }
+
+        /// <summary>
+        /// A bundle item's resource and the stockpile units ONE of it holds. Round BS1: that resource's size from the settings
+        /// (ScConfig.BundleUnits: BundleUnits&lt;Resource&gt;, default Small 1, Medium 2, Large 3; the old bundle as a Small one).
+        /// </summary>
+        public static bool TryBundle(string itemName, out Resource r, out int units)
+        {
+            BundleSize size;
+            units = 0;
+            if (!TryBundle(itemName, out r, out size)) return false;
+            units = ScConfig.BundleUnits(r, size);
             return true;
         }
     }

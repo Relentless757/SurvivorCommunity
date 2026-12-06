@@ -380,8 +380,8 @@ namespace SurvivorCommunity
                 if (player == null || stack == null || stack.IsEmpty() || stack.itemValue == null || stack.itemValue.ItemClass == null) return true;
                 Resource r;
                 int units;
+                ScConfig.EnsureParsed();        // round BS1: first - the bundle's units are the settings' (BundleUnits<Resource>)
                 if (!ScStockpile.IsBundle(stack, out r, out units)) { Refuse(player, stack, isHeldItem, stackController, Localization.Get("scInternal")); return true; }
-                ScConfig.EnsureParsed();
                 if (!ScConfig.BundleOpen) { Refuse(player, stack, isHeldItem, stackController, Localization.Get("scBundleOpenOff")); return true; }
                 // round pv1 (re-check m1): a client on a server running another SC build opens nothing, as it packs nothing - the
                 // server's bundles were packed at its own values (no hello yet, or no SC there: as before)

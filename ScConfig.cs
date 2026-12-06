@@ -186,7 +186,11 @@ namespace SurvivorCommunity
         /// which is all ScOutposts.Shortest ("the resource that runs out first") still reads it for.
         /// </summary>
         public static float AmmoPerRangedDay = 0.25f;
-        /// <summary>Points (the price per piece x count - round pv1: EconomicValue / EconomicBundleSize, ScCategories.MilliEach) that make one bundle unit, per resource (a Medium bundle is two units, a Large three).</summary>
+        /// <summary>
+        /// Points (the price per piece x count - round pv1: EconomicValue / EconomicBundleSize, ScCategories.MilliEach) that make
+        /// one bundle unit, per resource (a Medium bundle is two units, a Large three - round BS1: by default; BundleUnitsBy holds
+        /// each resource's sizes).
+        /// </summary>
         public static readonly int[] PointsPerBundle = { 400, 300, 2000, 1000, 60, 200, 300 };     // round pv1: Fuel 60 = about 200 gas at 0.3 a can (was 600 = 20 cans at 30)
         /// <summary>
         /// Water bundles each member drinks a day (round wl: 1 = a Level 1 well, 2 a day, keeps two survivors). Round ie1: a whole
@@ -3188,6 +3192,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: MaxMembers=" + MaxMembers + " MaxFollowers=" + MaxFollowers + " MemberFoodPerDay=" + MemberFoodPerDay + " cook/crops=" + CookStarsPerFood + "/" + CropsPerFood
                           + " cropsPerMeds=" + CropsPerMeds + " medicinalCrops=" + string.Join("/", MedicinalCrops.ToArray()) + " otherCrops=" + string.Join("/", OtherCrops.ToArray())   // round FP1
                           + " AmmoPerRangedDay=" + AmmoPerRangedDay + " PointsPerBundle=[" + string.Join(",", Array.ConvertAll(PointsPerBundle, x => x.ToString())) + "]"
+                          + " BundleUnits=" + BundleUnitsText()        // round BS1: the sizes that differ from 1,2,3
                           + " PostRadius=" + PostRadius + " AutoHomeFirstClaim=" + AutoHomeFirstClaim + " DefendBaseRadius=" + DefendBaseRadius + " LowMoraleDays=" + LowMoraleDays + " traits=" + Traits.Count
                           + " beds=" + BedBlocks.Count + " facilities=" + FacilityBlocks.Count + " favours=" + SuppliesFavours.Count
                           + " MemberWaterPerDay=" + MemberWaterPerDay + " luxuryItems=" + LuxuryItems.Count

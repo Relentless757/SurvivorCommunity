@@ -121,13 +121,16 @@ namespace SurvivorCommunity
             // open flag), as every server-side writer of a box uses. No linked storage view ever shows a claim's own box
             // (ScStorage.Linkable), so there is nothing to push to one; the bundles reach a player only through a vanilla open
             if (ScStorageServer.OpenBySomeone(st)) return 0;
-            int moved = 0;
+            int moved = 0, below = 0;
+            ScConfig.EnsureParsed();        // round BS1: the bundle sizes are the settings'
             for (int r = 0; r < ScNames.ResourceCount; r++)
             {
                 if (o.Stash[r] <= 0) continue;
-                // the stash counts units: Large bundles first, then one Medium or Small for the rest (round wl)
+                // the stash counts units: Large bundles first, then one Medium or Small for the rest (round wl). Round BS1: by
+                // that resource's sizes, the biggest first, greedily; a remainder smaller than its Small bundle stays stashed
+                // (never lost, never rounded up) until more units join it - none at the default sizes
                 int large, medium, small;
-                ScStockpile.SplitUnits(o.Stash[r], out large, out medium, out small);
+                below += ScStockpile.SplitUnits((Resource)r, o.Stash[r], out large, out medium, out small);
                 int[] counts = { large, medium, small };
                 BundleSize[] sizes = { BundleSize.Large, BundleSize.Medium, BundleSize.Small };
                 for (int k = 0; k < 3; k++)
@@ -135,7 +138,7 @@ namespace SurvivorCommunity
                     if (counts[k] <= 0) continue;
                     ItemValue iv = ScStockpile.BundleValue((Resource)r, sizes[k]);
                     if (iv == null) continue;
-                    int units = (int)sizes[k];
+                    int units = ScConfig.BundleUnits((Resource)r, sizes[k]);      // round BS1: was (int)sizes[k]
                     int stackMax = Math.Max(1, iv.ItemClass.Stacknumber.Value);
                     while (counts[k] > 0)
                     {
@@ -151,7 +154,11 @@ namespace SurvivorCommunity
             {
                 // round MP4 (part: tells): this file's tells go by localization key (ScCommunity.TellKey / ScPlayers.TellCommunityKey), so each player reads them in their own language
                 if (player != null) ScCommunity.TellKey(player, "scOpUnstashed", "", moved, o.Name);
-                ScLog.Out("stash and haul: " + moved + " bundle(s) put in the claim box at " + o.Name + (o.StashTotal > 0 ? ", " + o.StashTotal + " still stashed (box full)" : ""));
+                // round BS1: what stays stashed is the box being full, a remainder below a Small bundle, or both
+                int full = o.StashTotal - below;
+                ScLog.Out("stash and haul: " + moved + " bundle(s) put in the claim box at " + o.Name
+                          + (full > 0 ? ", " + o.StashTotal + " still stashed (box full)"
+                             : o.StashTotal > 0 ? ", " + o.StashTotal + " unit(s) still stashed (less than a small bundle)" : ""));
             }
             return moved;
         }

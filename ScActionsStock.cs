@@ -15,13 +15,15 @@ namespace SurvivorCommunity
     ///   Craftsmanship stars), then stock.packed tells the server, which pays the craftsmen's XP.
     /// - Deposit: the client takes the bundles out of its grid (ScStockpile.TakeBundles), then stock.deposit asks the server to
     ///   credit them. A refusal puts them back (ScStockpile.PutBack: their slots, any empty slot, else the bag, else the feet).
-    /// - Withdraw: stock.withdraw asks first; the server debits one unit and answers with a ticket; the client then puts one
-    ///   Small bundle into its grid. When the box filled up or was closed in between, stock.refund (the ticket) gives the unit
-    ///   back to the stockpile; a refused refund puts the bundle into the player's bag instead (ScItemTx.GiveToLocal). Exact
-    ///   either way: the stockpile or the player has it.
-    ///   Round IN3: the unit costs the sender Influence (ScInfluenceSpend.TakeCost: 10, 15 for Meds and Ammo, 20 for Luxury), charged
-    ///   on the server after the withdrawal's own checks (WithdrawFrom; short: refused with the shortfall, nothing taken). The ticket
-    ///   records the payer and the charge, and stock.refund gives back both. Deposits earn Influence (ScInfluenceEarn.Deposit).
+    /// - Withdraw: stock.withdraw asks first; the server debits one Small bundle's units (round BS1: ScStockpile.TakeUnits,
+    ///   one unit at the default sizes) and answers with a ticket; the client then puts one Small bundle into its grid. When
+    ///   the box filled up or was closed in between, stock.refund (the ticket) gives the units back to the stockpile; a
+    ///   refused refund puts the bundle into the player's bag instead (ScItemTx.GiveToLocal). Exact either way: the stockpile
+    ///   or the player has it.
+    ///   Round IN3: each unit costs the sender Influence (ScInfluenceSpend.TakeCost: 10, 15 for Meds and Ammo, 20 for Luxury;
+    ///   round BS1: TakeBundleCost, that times the Small bundle's units), charged on the server after the withdrawal's own
+    ///   checks (WithdrawFrom; short: refused with the shortfall, nothing taken). The ticket records the payer, the charge and
+    ///   the units, and stock.refund gives back all of them. Deposits earn Influence (ScInfluenceEarn.Deposit).
     /// On the host and in single player the handler runs inline, with the host's own box, so both halves run back to back with
     /// the old checks, lines and order. Requests are handled one after the other on the server's main thread, so two players
     /// (two stations, or the last unit) are judged against the stockpile the first one left: the second gets scStockEmpty.
@@ -32,16 +34,20 @@ namespace SurvivorCommunity
     /// box (ScStockpile.StationOf), a remote sender is within the loot window's own reach of it (Constants.cCollectItemDistance
     /// + 30 m, where vanilla closes the window, plus slack for lag) and holds its open lock (LockManager's single lock on that
     /// storage feature, channel 0). The amounts are the client's (trusted in co-op), checked for plausibility only: a resource
-    /// in range; Pack's sizes add up to its units (at most one Medium or Small); Deposit's units lie between its bundle count
-    /// and three times it, and the bundle count fits the box (its slots x the largest bundle stack; a remote sender only). A
-    /// withdrawal's ticket is single-use, the sender's own and at most TicketSeconds old. Not checked: that the bundles really
-    /// were in the box (the server's copy of it is the client's, and already without them when the request lands).
+    /// in range; Pack's sizes are the biggest-first split of its units by that resource's sizes (round BS1; at the default
+    /// sizes: they add up, at most one Medium or Small); Deposit's units lie between its bundle count x the smallest Small and
+    /// x the largest Large of any resource (1 and 3 at the default sizes), and the bundle count fits the box (its slots x the
+    /// largest bundle stack; a remote sender only). A withdrawal's ticket is single-use, the sender's own and at most
+    /// TicketSeconds old. Not checked: that the bundles really were in the box (the server's copy of it is the client's, and
+    /// already without them when the request lands).
     ///
     /// Ops (whole numbers unless marked s:; x, y, z = the station's block position):
     ///   stock.packed    x, y, z, resource, units, large, medium, small, threshold   the craftsmen's XP for one pack
     ///   stock.deposit   x, y, z, bundles, units per Resource (7)                    the stockpile credited; hint stock
-    ///   stock.withdraw  x, y, z, resource, room (1: the box had an empty slot)       one unit debited; hints ticket, stock
-    ///   stock.refund    ticket                                                       the unit back (box full or closed); hint stock
+    ///   stock.withdraw  x, y, z, resource, room (1: the box had an empty slot)       one Small bundle's units out; hints
+    ///                                                                                ticket, stock
+    ///   stock.refund    ticket                                                       those units back (box full or closed);
+    ///                                                                                hint stock
     ///   bundle.opened   s: the bundle's item name                                    the Logistics member's XP (ScLifeSkills)
     /// Hints: stock = the stockpile after the op ("food,meds,ammo,mats,fuel,water,luxury"), shown by a client's strip until its
     /// copy catches up; ticket = the withdrawal's refund ticket. Round IN4: infearn (a deposit's Influence earned), infpaid (a Take's
@@ -68,6 +74,10 @@ namespace SurvivorCommunity
             /// <summary>Round IN3: who paid for the unit (platform id; "" is this machine's own player with none) and what it cost (0: free).</summary>
             public string Payer;
             public int Charge;
+            /// <summary>
+            /// Round BS1: the units debited (the Small bundle's, ScStockpile.TakeUnits) - the refund gives these back.
+            /// </summary>
+            public int Units;
         }
 
         /// <summary>The server's open withdrawal tickets, by id (main thread).</summary>
@@ -228,8 +238,10 @@ namespace SurvivorCommunity
             if (StationFor(sender, args.Pos(0), reply) == null) return;
             Resource r;
             int units = args.Int(4), large = args.Int(5), medium = args.Int(6), small = args.Int(7);
-            if (!ResourceArg(args.Int(3, -1), out r) || units <= 0 || large < 0 || medium < 0 || small < 0 || medium + small > 1
-                || (long)large * 3 + medium * 2 + small != units)
+            // round BS1: the sizes must be the biggest-first split of the units by r's sizes (the server's, which every client
+            // has); at the default sizes the old test exactly (they add up, at most one Medium or Small)
+            ScConfig.EnsureParsed();
+            if (!ResourceArg(args.Int(3, -1), out r) || !ScStockpile.PackAddsUp(r, units, large, medium, small))
             {
                 ScLog.Once("stock-packed-bad-" + sender.entityId, "stock.packed from " + Who(sender) + " does not add up (" + string.Join(",", Array.ConvertAll(args.Ints, x => x.ToString(CultureInfo.InvariantCulture))) + ") - refused");
                 reply.Fail("scInternal", "");
@@ -271,7 +283,12 @@ namespace SurvivorCommunity
                 sum += counts[i];
             }
             // the host's own box was just counted by this very build (no new test there); a remote sender's figures are its own
-            if (!bad && !(sender is EntityPlayerLocal) && (sum < moved || sum > 3L * moved || moved > BoxCapacity(st))) bad = true;
+            // round BS1: between the smallest Small and the largest Large of any resource per bundle (1 and 3 at the default
+            // sizes)
+            ScConfig.EnsureParsed();
+            long least = ScConfig.BundleUnitsLeast(), most = ScConfig.BundleUnitsMost();
+            if (!bad && !(sender is EntityPlayerLocal) && (sum < least * moved || sum > most * moved || moved > BoxCapacity(st)))
+                bad = true;
             if (bad)
             {
                 ScLog.Once("stock-deposit-bad-" + sender.entityId, "stock.deposit from " + Who(sender) + " is not plausible (" + string.Join(",", Array.ConvertAll(args.Ints, x => x.ToString(CultureInfo.InvariantCulture))) + ") - refused, the bundles go back");
@@ -286,7 +303,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// stock.withdraw: one unit of the resource out of the stockpile, for one Small bundle the sender's machine puts into its
+        /// stock.withdraw: one Small bundle's units of the resource out of the stockpile (round BS1: one unit at the default
+        /// sizes), for one Small bundle the sender's machine puts into its
         /// open grid. The answer carries a refund ticket (stock.refund) for when it no longer fits.
         /// </summary>
         [ScAction("stock.withdraw", ScActionAccess.Community)]
@@ -313,6 +331,7 @@ namespace SurvivorCommunity
             string refusal;
             if (!ScInfluenceSpend.ChargeTake(sender, r, out charged, out refusal)) { reply.Fail(refusal); return; }
             string payer = ScPlayers.IdOf(sender);
+            int units = ScStockpile.TakeUnits(r);          // round BS1: what DebitWithdraw takes out (the Small bundle's units)
             if (!ScStockpile.DebitWithdraw(r, room, out why))
             {
                 if (charged > 0) ScInfluence.Refund(ScRegistry.CurrentId, payer, charged, "the withdrawal failed after the charge");
@@ -320,7 +339,7 @@ namespace SurvivorCommunity
                 return;
             }
             reply.Done();
-            reply.SetHint(HintTicket, Issue(sender, r, payer, charged));
+            reply.SetHint(HintTicket, Issue(sender, r, payer, charged, units));
             SetStockHint(reply);
             if (charged > 0) reply.SetHint(ScInfluenceView.HintPaid, charged);     // round IN4: the strip's line says what it cost
             ScInfluenceSpend.TellTaken(sender, r, charged);
@@ -341,7 +360,7 @@ namespace SurvivorCommunity
             tickets.Remove(id);
             // round MP6 (part G): back to the stockpile it came out of, should the sender have changed community since
             using (ScRegistry.Use(ScCommunities.ById(t.Community) != null ? t.Community : ScRegistry.CurrentId))
-                ScRegistry.Community.Add(t.Res, 1);
+                ScRegistry.Community.Add(t.Res, Math.Max(1, t.Units));         // round BS1: the units the ticket's debit took
             ScRegistry.SaveAtomic();
             // round IN3: and the Influence it cost back to its payer, into the community it was charged in (as the unit)
             int back = t.Charge > 0 ? ScInfluenceSpend.RefundTake(sender, t.Community, t.Payer, t.Charge, t.Res) : 0;
@@ -366,14 +385,15 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ withdrawal tickets (the server) ----
 
-        private static int Issue(EntityPlayer sender, Resource r, string payer, int charge)
+        private static int Issue(EntityPlayer sender, Resource r, string payer, int charge, int units)
         {
             Purge();
             int id = ++nextTicket;
             if (id <= 0) id = nextTicket = 1;
             tickets[id] = new Ticket { EntityId = sender.entityId, Res = r, At = Clock(), World = ScCommunity.World,
                                        Community = ScRegistry.CurrentId,      // round MP6 (part G)
-                                       Payer = payer ?? "", Charge = Math.Max(0, charge) };     // round IN3
+                                       Payer = payer ?? "", Charge = Math.Max(0, charge),       // round IN3
+                                       Units = Math.Max(1, units) };                            // round BS1
             return id;
         }
 

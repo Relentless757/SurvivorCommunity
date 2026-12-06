@@ -122,8 +122,14 @@ namespace SurvivorCommunity
         /// <summary>"medicine", "water", "luxuries".</summary>
         public static string ResWord(Resource r) { return Loc("scEncReqRes" + r); }
 
-        /// <summary>"a medium bundle of medicine" (the ledger's and the console's words).</summary>
-        public static string What(Resource r, int units) { return string.Format(Loc("scEncReqWhatResource"), ScEncRequests.SizeWord(units), ResWord(r)); }
+        /// <summary>
+        /// "a medium bundle of medicine" (the ledger's and the console's words). Round BS1: by the bundle's size (a gift is one
+        /// bundle; the old one-size bundle is a small one), not by its units.
+        /// </summary>
+        public static string What(Resource r, BundleSize size)
+        {
+            return string.Format(Loc("scEncReqWhatResource"), ScEncRequests.SizeWord(size), ResWord(r));
+        }
 
         /// <summary>The resources in the rows' order: those the group does not live on (the classic five, then water), their own, luxuries.</summary>
         private static List<Resource> Order(Enclave e)
@@ -162,8 +168,9 @@ namespace SurvivorCommunity
                 ScEncRequests.Bundles b = ScEncRequests.Carried(pl, res);
                 if (b.Count == 0) continue;
                 BundleSize size = b.Legacy > 0 ? BundleSize.Legacy : b.Small > 0 ? BundleSize.Small : b.Medium > 0 ? BundleSize.Medium : BundleSize.Large;
-                int units = size == BundleSize.Legacy ? 1 : (int)size;
-                rows.Add(new GiftRow { Res = res, Size = size, Units = units, Text = string.Format(Loc("scEncGiftRowText"), ScEncRequests.SizeWord(units), ResWord(res)) });
+                int units = ScConfig.BundleUnits(res, size);         // round BS1: res's sizes (was 1, 2, 3; the old bundle 1)
+                rows.Add(new GiftRow { Res = res, Size = size, Units = units,
+                                       Text = string.Format(Loc("scEncGiftRowText"), ScEncRequests.SizeWord(size), ResWord(res)) });
                 if (rows.Count >= Rows) break;
             }
             return rows;
@@ -237,10 +244,11 @@ namespace SurvivorCommunity
             if (AtCap(e)) { key = "scEncGiftRefuseCap"; return false; }
             if (DaysLeft(e) > 0) { key = "scEncGiftRefuseSoon"; return false; }
             Resource res;
-            int units;
-            if (bundle == null || bundle.count != 1 || !ScStockpile.IsBundle(bundle, out res, out units)) { key = "scEncReqNotCarried"; return false; }
+            BundleSize size;
+            if (bundle == null || bundle.count != 1 || !ScStockpile.IsBundle(bundle, out res, out size)) { key = "scEncReqNotCarried"; return false; }
+            int units = ScConfig.BundleUnits(res, size);        // round BS1: the server's sizes (every machine's)
             ScLog.Out("enclave " + e.Id + " '" + e.Name + "': a gift from the " + ScNames.Key(res) + " bundles, " + units + " unit(s), from " + player.EntityName + "'s own inventory");
-            int moved = Apply(e, What(res, units), "handed over in the talk", player);
+            int moved = Apply(e, What(res, size), "handed over in the talk", player);
             key = ScEncRequests.LineKey("scEncThanks", LineKind, ScEnclaves.StandingKey(e));
             info = ScEncRequests.Aside(moved);
             return true;
@@ -301,7 +309,7 @@ namespace SurvivorCommunity
             if (g == null || !Take(pl, g)) { SetReply(e, "scEncReqNotCarried", ""); return; }
             pick = null;
             ScLog.Out("enclave " + e.Id + " '" + e.Name + "': a gift from the " + ScNames.Key(g.Res) + " bundles, " + g.Size + " (" + g.Units + " unit(s))");
-            int moved = Apply(e, What(g.Res, g.Units), "handed over in the talk");
+            int moved = Apply(e, What(g.Res, g.Size), "handed over in the talk");
             SetReply(e, ScEncRequests.LineKey("scEncThanks", LineKind, ScEnclaves.StandingKey(e)), ScEncRequests.Aside(moved));
         }
 
@@ -453,8 +461,9 @@ namespace SurvivorCommunity
             if (!Shown(e)) { into.Add(e.Name + " takes no gift: " + Loc("scEncGiftWhyOff")); return; }
             if (AtCap(e)) { into.Add(e.Name + " takes no gift: standing " + e.Standing + " is at the cap (EnclaveGiftCap " + ScConfig.EnclaveGiftCap + ")"); return; }
             if (DaysLeft(e) > 0 && !force) { into.Add(e.Name + " takes no gift until day " + e.GiftDay + " (request clock day " + ScEncRequests.Now + "): add force to give one anyway"); return; }
-            int moved = Apply(e, What(res, units), "the console", player);     // round MP5 (part E): the band tell to who typed it
-            into.Add("gift to " + e.Name + ": " + What(res, units) + " - standing +" + moved + " -> " + e.Standing + " (" + ScEnclaves.StandingWord(e) + "); the next from day " + e.GiftDay);
+            BundleSize size = (BundleSize)Math.Max(1, Math.Min(3, units));    // round BS1: the size named (small 1, medium 2, large 3)
+            int moved = Apply(e, What(res, size), "the console", player);     // round MP5 (part E): the band tell to who typed it
+            into.Add("gift to " + e.Name + ": " + What(res, size) + " - standing +" + moved + " -> " + e.Standing + " (" + ScEnclaves.StandingWord(e) + "); the next from day " + e.GiftDay);
         }
     }
 }

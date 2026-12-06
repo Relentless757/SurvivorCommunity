@@ -182,11 +182,19 @@ namespace SurvivorCommunity
             public ItemStack Stack;
         }
 
-        /// <summary>Bundles of one resource by size (units: Large 3, Medium 2, Small 1, the old one-size bundle 1). E7's gifts use it too.</summary>
+        /// <summary>
+        /// Bundles of one resource by size (units: Large 3, Medium 2, Small 1, the old one-size bundle 1 - round BS1: that
+        /// resource's sizes, UnitsOf). E7's gifts use it too.
+        /// </summary>
         internal struct Bundles
         {
             public int Large, Medium, Small, Legacy;
-            public int Units { get { return Large * 3 + Medium * 2 + Small + Legacy; } }
+            /// <summary>Round BS1: the units these bundles of res hold, by res's sizes (the old one-size bundle as a Small one).</summary>
+            public int UnitsOf(Resource res)
+            {
+                return Large * ScConfig.BundleUnits(res, BundleSize.Large) + Medium * ScConfig.BundleUnits(res, BundleSize.Medium)
+                       + (Small + Legacy) * ScConfig.BundleUnits(res, BundleSize.Small);
+            }
             public int Count { get { return Large + Medium + Small + Legacy; } }
         }
 
@@ -427,7 +435,7 @@ namespace SurvivorCommunity
             if (r == null) return "";
             switch (r.Kind)
             {
-                case EnclaveRequest.KindResource: return string.Format(Loc("scEncReqWhatResource"), SizeWord(r.Units), Loc("scEncReqRes" + r.Res));
+                case EnclaveRequest.KindResource: return AmountText(r.Res, r.Units, Loc("scEncReqRes" + r.Res));
                 case EnclaveRequest.KindGenerator: return Loc("scEncReqWhatGenerator");
                 case EnclaveRequest.KindGun: return Loc("scEncReqWhatGun");
                 case EnclaveRequest.KindMissing: return string.Format(Loc("scEncReqWhatMissing"), ScEncSearch.PersonName(r));
@@ -437,9 +445,25 @@ namespace SurvivorCommunity
             }
         }
 
-        internal static string SizeWord(int units)
+        /// <summary>Round BS1: a bundle size's word ("small", "medium", "large"; the old one-size bundle is a small one).</summary>
+        internal static string SizeWord(BundleSize size)
         {
-            return Loc(units >= 3 ? "scBundleSizeLarge" : units == 2 ? "scBundleSizeMedium" : "scBundleSizeSmall");
+            return Loc(size == BundleSize.Large ? "scBundleSizeLarge" : size == BundleSize.Medium ? "scBundleSizeMedium" : "scBundleSizeSmall");
+        }
+
+        /// <summary>
+        /// Round BS1: a resource request's amount in words. A request asks for units (1, 2 or 3: EnclaveRequestSizeWeights' small,
+        /// medium and large - unchanged by the bundle sizes); when that is exactly what one of the resource's bundle sizes holds
+        /// it is "a medium bundle of medicine" as before (always at the default sizes), else the units themselves: "3 units of
+        /// food", "one unit of food" (DRAFT scEncReqWhatUnits / scEncReqWhatUnit, AWAITING APPROVAL (round BS1)).
+        /// </summary>
+        internal static string AmountText(Resource res, int units, string resWord)
+        {
+            units = Math.Max(1, units);
+            BundleSize[] sizes = { BundleSize.Small, BundleSize.Medium, BundleSize.Large };
+            foreach (BundleSize s in sizes)
+                if (ScConfig.BundleUnits(res, s) == units) return string.Format(Loc("scEncReqWhatResource"), SizeWord(s), resWord);
+            return units == 1 ? string.Format(Loc("scEncReqWhatUnit"), resWord) : string.Format(Loc("scEncReqWhatUnits"), units, resWord);
         }
 
         /// <summary>The resource a kind of group lives on (they never ask for it; E7's gift rows list it after the others), or -1 for one that lives on anything.</summary>
@@ -1308,40 +1332,49 @@ namespace SurvivorCommunity
 
         // ---- a resource request: bundles ----
 
-        /// <summary>The bundles of a resource the player carries, by size (E7: the gift rows).</summary>
+        /// <summary>
+        /// The bundles of a resource the player carries, by size (E7: the gift rows). Round BS1: sorted by the item's size, not by
+        /// its units (the same sorting at the default sizes).
+        /// </summary>
         internal static Bundles Carried(EntityPlayerLocal pl, Resource res)
         {
             var b = new Bundles();
-            string legacy = ScNames.BundleItem(res);
             foreach (Held h in Slots(pl))
             {
                 Resource r;
-                int units;
-                if (!ScStockpile.IsBundle(h.Stack, out r, out units) || r != res) continue;
-                if (units >= 3) b.Large += h.Stack.count;
-                else if (units == 2) b.Medium += h.Stack.count;
-                else if (h.Stack.itemValue.ItemClass.Name == legacy) b.Legacy += h.Stack.count;
-                else b.Small += h.Stack.count;
+                BundleSize size;
+                if (!ScStockpile.IsBundle(h.Stack, out r, out size) || r != res) continue;
+                switch (size)
+                {
+                    case BundleSize.Large: b.Large += h.Stack.count; break;
+                    case BundleSize.Medium: b.Medium += h.Stack.count; break;
+                    case BundleSize.Legacy: b.Legacy += h.Stack.count; break;
+                    default: b.Small += h.Stack.count; break;
+                }
             }
             return b;
         }
 
         /// <summary>
         /// The bundles that cover 'units' with the least overpay (any overpay is a gift), then the fewest, then the most of the
-        /// old one-size bundles (nothing makes them any more). At most four sizes and three units: a tiny search.
+        /// old one-size bundles (nothing makes them any more). At most four sizes and three units: a tiny search. Round BS1: each
+        /// size worth res's units (the old bundle as a Small one); no size needs more than 'units' bundles (every bundle holds at
+        /// least one unit, so one more would only overpay more), so the cap holds for any sizes.
         /// </summary>
-        private static bool Choose(Bundles have, int units, out Bundles take)
+        private static bool Choose(Resource res, Bundles have, int units, out Bundles take)
         {
             take = new Bundles();
             bool found = false;
             int bestOver = int.MaxValue, bestCount = int.MaxValue, bestLegacy = -1;
             int cap = Math.Max(1, units);
+            int uL = ScConfig.BundleUnits(res, BundleSize.Large), uM = ScConfig.BundleUnits(res, BundleSize.Medium);
+            int uS = ScConfig.BundleUnits(res, BundleSize.Small);
             for (int l = 0; l <= Math.Min(have.Large, cap); l++)
                 for (int m = 0; m <= Math.Min(have.Medium, cap); m++)
                     for (int s = 0; s <= Math.Min(have.Small, cap); s++)
                         for (int g = 0; g <= Math.Min(have.Legacy, cap); g++)
                         {
-                            int total = l * 3 + m * 2 + s + g;
+                            int total = l * uL + m * uM + (s + g) * uS;
                             if (total < units) continue;
                             int over = total - units, count = l + m + s + g;
                             if (over > bestOver || (over == bestOver && (count > bestCount || (count == bestCount && g <= bestLegacy)))) continue;
@@ -1562,7 +1595,7 @@ namespace SurvivorCommunity
             if (r == null || pl == null) return false;
             switch (r.Kind)
             {
-                case EnclaveRequest.KindResource: return Carried(pl, r.Res).Units >= Math.Max(1, r.Units);
+                case EnclaveRequest.KindResource: return Carried(pl, r.Res).UnitsOf(r.Res) >= Math.Max(1, r.Units);
                 case EnclaveRequest.KindGenerator: { Held h; return FindGenerator(pl, out h); }
                 case EnclaveRequest.KindGun:
                     foreach (Held h in Slots(pl)) if (IsGun(h.Stack.itemValue.ItemClass)) return true;
@@ -1595,7 +1628,7 @@ namespace SurvivorCommunity
             if (pl == null) return false;
             switch (kind)
             {
-                case EnclaveRequest.KindResource: return Carried(pl, ClampRes(res)).Units >= Math.Max(1, units);
+                case EnclaveRequest.KindResource: return Carried(pl, ClampRes(res)).UnitsOf(ClampRes(res)) >= Math.Max(1, units);
                 case EnclaveRequest.KindGenerator: { Held h; return FindGenerator(pl, out h); }
                 case EnclaveRequest.KindGun:
                     foreach (Held h in Slots(pl)) if (IsGun(h.Stack.itemValue.ItemClass)) return true;
@@ -1641,7 +1674,7 @@ namespace SurvivorCommunity
             if (kind != EnclaveRequest.KindResource) return false;
             Resource rr = ClampRes(res);
             Bundles take;
-            if (!Choose(Carried(pl, rr), Math.Max(1, units), out take)) return false;
+            if (!Choose(rr, Carried(pl, rr), Math.Max(1, units), out take)) return false;
             BundleSize[] sizes = { BundleSize.Large, BundleSize.Medium, BundleSize.Small, BundleSize.Legacy };
             int[] want = { take.Large, take.Medium, take.Small, take.Legacy };
             for (int i = 0; i < 4; i++)
@@ -1963,10 +1996,11 @@ namespace SurvivorCommunity
             {
                 Bundles take;
                 Bundles have = Carried(pl, r.Res);
-                if (Choose(have, Math.Max(1, r.Units), out take) && TakeBundles(pl, r.Res, take))
+                if (Choose(r.Res, have, Math.Max(1, r.Units), out take) && TakeBundles(pl, r.Res, take))
                 {
                     taken = true;
-                    if (take.Units > r.Units) ScLog.Out("enclave request #" + r.Id + ": " + take.Units + " " + ScNames.Key(r.Res) + " unit(s) handed over for " + r.Units + " (the rest a gift)");
+                    int gave = take.UnitsOf(r.Res);
+                    if (gave > r.Units) ScLog.Out("enclave request #" + r.Id + ": " + gave + " " + ScNames.Key(r.Res) + " unit(s) handed over for " + r.Units + " (the rest a gift)");
                 }
             }
             else

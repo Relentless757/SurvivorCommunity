@@ -1338,7 +1338,31 @@ namespace SurvivorCommunity
                 else sb.Append((((long)unit * ScCategories.MilliPerPoint + milli - 1) / milli).ToString(System.Globalization.CultureInfo.InvariantCulture))
                        .Append(" (at the old per-piece price: ").Append(old > 0 ? ((unit + old - 1) / old).ToString(System.Globalization.CultureInfo.InvariantCulture) : "-").Append(')');
             }
+            sb.Append(BundleValueText(ic.Name));        // round BS1: a bundle item's units, by this world's sizes
             Output(sb.ToString());
+        }
+
+        /// <summary>
+        /// Round BS1: for an SC bundle item, "; a medium Food bundle: 5 unit(s) (BundleUnitsFood 2,5,10), packed from 5 x 1000
+        /// points before Craftsmanship; a Take hands out one small bundle, 2 unit(s), for 20 Influence" - "" for any other item.
+        /// The units are this world's settings (the server's, on every machine).
+        /// </summary>
+        internal static string BundleValueText(string itemName)
+        {
+            Resource r;
+            BundleSize size;
+            if (!ScNames.TryBundle(itemName, out r, out size)) return "";
+            ScConfig.EnsureParsed();
+            int units = ScConfig.BundleUnits(r, size), take = ScStockpile.TakeUnits(r);
+            var sb = new System.Text.StringBuilder();
+            sb.Append("; ").Append(size == BundleSize.Legacy ? "an old one-size (counts as small)" : "a " + size.ToString().ToLowerInvariant())
+              .Append(' ').Append(r).Append(" bundle: ").Append(units).Append(" unit(s) (").Append(ScConfig.BundleUnitsKey(r)).Append(' ')
+              .Append(ScConfig.BundleUnits(r, BundleSize.Small)).Append(',').Append(ScConfig.BundleUnits(r, BundleSize.Medium)).Append(',')
+              .Append(ScConfig.BundleUnits(r, BundleSize.Large)).Append(ScConfig.BundleUnitsDefault(r) ? ", the default" : "").Append(")")
+              .Append(", packed from ").Append(units).Append(" x ").Append(ScConfig.PointsPerBundle[(int)r]).Append(" points before Craftsmanship")
+              .Append("; a Take hands out one small bundle, ").Append(take).Append(" unit(s)");
+            if (ScInfluence.On) sb.Append(", for ").Append(ScInfluenceSpend.TakeBundleCost(r)).Append(" Influence");
+            return sb.ToString();
         }
 
         /// <summary>Round fd1: sc feast [on|off] - the feast's state; on = start one free (the cook's level), off = end it.</summary>

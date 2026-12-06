@@ -327,6 +327,8 @@ namespace SurvivorCommunity
             ScCategories.LogBundleSizes();
             // round 33b: the bundles' Open action kept (with a usable pool) or taken off (BundleOpen false), once per world
             ScBundleOpen.Apply();
+            // round BS1: the bundles' descriptions name this world's units (BundleUnits<Resource>; nothing written at 1,2,3)
+            ScBundleDesc.Apply();
             // round md1: MedsResupplyMix validated against this game's items like the pools above (one line, warnings once)
             ScMedic.ResolveMix();
             // round nc4 (Q10): one line when SC turns on 0-SCore's Craft from Storage (or upgrade/repair from storage) over its own config

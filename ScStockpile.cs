@@ -62,25 +62,79 @@ namespace SurvivorCommunity
             return false;
         }
 
-        /// <summary>A bundle stack: its resource and the units ONE of its items holds (Small 1, Medium 2, Large 3, old 1).</summary>
+        /// <summary>
+        /// A bundle stack: its resource and the units ONE of its items holds - round BS1: that resource's size from the settings
+        /// (BundleUnits&lt;Resource&gt;, default Small 1, Medium 2, Large 3; the old one-size bundle as a Small one).
+        /// </summary>
         public static bool IsBundle(ItemStack s, out Resource r, out int units)
         {
-            r = Resource.Food;
+            BundleSize size;
             units = 0;
+            if (!IsBundle(s, out r, out size)) return false;
+            units = ScConfig.BundleUnits(r, size);
+            return true;
+        }
+
+        /// <summary>Round BS1: a bundle stack's resource and size (by its item's name; it must carry the scbundle tag).</summary>
+        public static bool IsBundle(ItemStack s, out Resource r, out BundleSize size)
+        {
+            r = Resource.Food;
+            size = BundleSize.Legacy;
             if (s == null || s.IsEmpty() || s.itemValue == null || s.itemValue.ItemClass == null) return false;
             ItemClass ic = s.itemValue.ItemClass;
             if (!ic.HasAnyTags(BundleTags)) return false;
-            return ScNames.TryBundle(ic.Name, out r, out units);
+            return ScNames.TryBundle(ic.Name, out r, out size);
         }
 
-        /// <summary>Units as bundles, the biggest first: as many Large as fit, then one Medium or one Small for the rest.</summary>
-        public static void SplitUnits(int units, out int large, out int medium, out int small)
+        /// <summary>
+        /// Round BS1: units as bundles of the given sizes, the biggest first, greedily - as many Large as fit, then as many
+        /// Medium, then as many Small. Returns the remainder: the units left that no bundle holds (always fewer than small; 0 when
+        /// small is 1). At the default sizes (1, 2, 3) this is the old split exactly: as many Large as fit, then one Medium or one
+        /// Small, remainder 0. Pure (the offline harness runs it).
+        /// </summary>
+        public static int SplitUnits(int units, int small, int medium, int large, out int nLarge, out int nMedium, out int nSmall)
         {
             units = Math.Max(0, units);
-            large = units / 3;
-            int rest = units - large * 3;
-            medium = rest == 2 ? 1 : 0;
-            small = rest == 1 ? 1 : 0;
+            small = Math.Max(1, small);
+            medium = Math.Max(1, medium);
+            large = Math.Max(1, large);
+            nLarge = units / large;
+            int rest = units - nLarge * large;
+            nMedium = rest / medium;
+            rest -= nMedium * medium;
+            nSmall = rest / small;
+            return rest - nSmall * small;
+        }
+
+        /// <summary>
+        /// Round BS1: units of r as bundles by r's sizes (BundleUnits&lt;Resource&gt;), the biggest first; returns the remainder
+        /// no bundle holds (only ever with a Small size above 1). Every caller keeps the remainder where the units were: the
+        /// stockpile, an outpost's stash, or (packing) the goods in the box.
+        /// </summary>
+        public static int SplitUnits(Resource r, int units, out int large, out int medium, out int small)
+        {
+            return SplitUnits(units, ScConfig.BundleUnits(r, BundleSize.Small), ScConfig.BundleUnits(r, BundleSize.Medium),
+                              ScConfig.BundleUnits(r, BundleSize.Large), out large, out medium, out small);
+        }
+
+        /// <summary>Round BS1: the units the given counts of r's bundles hold (Large, Medium, Small) by r's sizes.</summary>
+        public static long UnitsOf(Resource r, long large, long medium, long small)
+        {
+            return large * ScConfig.BundleUnits(r, BundleSize.Large) + medium * ScConfig.BundleUnits(r, BundleSize.Medium)
+                   + small * ScConfig.BundleUnits(r, BundleSize.Small);
+        }
+
+        /// <summary>
+        /// Round BS1: whether a pack's sizes are the biggest-first split of its units by r's sizes (stock.packed's check of a
+        /// client's report: the server's sizes, which are the client's - the game sends the server's blocks.xml to every player).
+        /// At the default sizes the same test as before: the units add up and at most one Medium or Small.
+        /// </summary>
+        public static bool PackAddsUp(Resource r, int units, int large, int medium, int small)
+        {
+            if (units <= 0 || large < 0 || medium < 0 || small < 0) return false;
+            int l, m, s;
+            int rest = SplitUnits(r, units, out l, out m, out s);
+            return rest == 0 && l == large && m == medium && s == small;
         }
 
         /// <summary>The item of a sized bundle, or null (an error is logged once) when Config/items.xml did not define it.</summary>
@@ -163,12 +217,21 @@ namespace SurvivorCommunity
                 int craftStars = ScSkills.SpecialistStars(Specialty.Craftsmanship);
                 int threshold = PackThreshold(r, craftStars);
                 long thresholdMilli = threshold * ScCategories.MilliPerPoint;       // round pv1
-                int bundles = (int)Math.Min(int.MaxValue, totalMilli / thresholdMilli);
+                int worth = (int)Math.Min(int.MaxValue, totalMilli / thresholdMilli);  // the whole units the box is worth
+                // round BS1: the units as bundles by r's sizes, the biggest first; a remainder smaller than a Small bundle cannot
+                // be packed - its goods stay in the box (only the packed units' worth is taken below). At the default sizes the
+                // remainder is always 0 and this is the old split.
+                int large, medium, small;
+                int leftUnits = SplitUnits(r, worth, out large, out medium, out small);
+                int bundles = worth - leftUnits;                                    // the units packed
                 if (bundles <= 0)
                 {
                     // round pv1: the box's worth as points with their fraction ("0.4 of 1000 points"), so a stack worth under a
-                    // point is shown, not lost
-                    message = string.Format(Localization.Get("scPackShort"), Localization.Get(ScNames.LocKey(r)), ScCategories.PointsText(totalMilli), threshold)
+                    // point is shown, not lost. Round BS1: against the points of the smallest bundle (threshold x the Small
+                    // bundle's units; threshold at the default Small of 1)
+                    long smallPoints = (long)threshold * ScConfig.BundleUnits(r, BundleSize.Small);
+                    message = string.Format(Localization.Get("scPackShort"), Localization.Get(ScNames.LocKey(r)),
+                                            ScCategories.PointsText(totalMilli), smallPoints)
                               + WorthlessText(worthless);
                     return 0;
                 }
@@ -188,20 +251,23 @@ namespace SurvivorCommunity
                     need -= take * sl.MilliEach;
                 }
 
-                int large, medium, small;
-                SplitUnits(bundles, out large, out medium, out small);
                 // round MP3: the sizes really given are kept apart (stock.packed checks them against the units)
                 int gotLarge = GiveBundles(st, r, BundleSize.Large, large, player);
                 int gotMedium = GiveBundles(st, r, BundleSize.Medium, medium, player);
                 int gotSmall = GiveBundles(st, r, BundleSize.Small, small, player);
-                int made = gotLarge * 3 + gotMedium * 2 + gotSmall;
+                int made = (int)UnitsOf(r, gotLarge, gotMedium, gotSmall);         // round BS1: by r's sizes (was 3, 2, 1)
                 st.SetModified();
                 // round MP3: the craftsmen's XP (made > 0 and stars > 0, as before) is paid by the server - inline on the host,
                 // where it runs right here as it always did
                 if (made > 0) ScActionsStock.RequestPacked(st, r, made, gotLarge, gotMedium, gotSmall, threshold);
                 message = string.Format(Localization.Get("scPackedInto"), made, Localization.Get(ScNames.LocKey(r)), SizesText(large, medium, small))
-                          + WorthlessText(worthless);          // round pv1 (review)
-                ScLog.Out("packed " + made + " " + r + " unit(s) (" + large + " large, " + medium + " medium, " + small + " small) from " + ScCategories.PointsText(totalMilli) + " points at the station");   // round pv1: points with their fraction
+                          + WorthlessText(worthless)           // round pv1 (review)
+                          + PackLeftText(r, leftUnits);        // round BS1: the goods for a remainder below a Small bundle stay
+                // round pv1: points with their fraction
+                ScLog.Out("packed " + made + " " + r + " unit(s) (" + large + " large, " + medium + " medium, " + small + " small) from "
+                          + ScCategories.PointsText(totalMilli) + " points at the station"
+                          + (leftUnits > 0 ? "; the goods for " + leftUnits + " more unit(s) stay in the box (a small bundle"
+                                             + " holds " + ScConfig.BundleUnits(r, BundleSize.Small) + ")" : ""));
                 return made;
             }
             catch (Exception e)
@@ -223,6 +289,16 @@ namespace SurvivorCommunity
             catch (Exception) { n = null; }
             if (string.IsNullOrEmpty(n)) n = ic.Name ?? "?";
             if (!names.Contains(n)) names.Add(n);
+        }
+
+        /// <summary>
+        /// Round BS1: " The goods for 1 more unit stay in the box: a small bundle holds 2." - or "" with no remainder (always at
+        /// the default sizes). DRAFT text (scPackLeft), AWAITING APPROVAL (round BS1).
+        /// </summary>
+        private static string PackLeftText(Resource r, int leftUnits)
+        {
+            if (leftUnits <= 0) return "";
+            return " " + string.Format(Localization.Get("scPackLeft"), leftUnits, ScConfig.BundleUnits(r, BundleSize.Small));
         }
 
         /// <summary>Round pv1 (review): " Left in the box, worth nothing in trade: a, b, c +2." - or "" when every stack had a value.</summary>
@@ -293,6 +369,7 @@ namespace SurvivorCommunity
                 ItemStack[] items = st.items;
 #endif
                 int moved = 0;
+                ScConfig.EnsureParsed();        // round BS1: a bundle's units are the settings' (BundleUnits<Resource>)
                 for (int i = 0; i < items.Length; i++)
                 {
                     Resource r;
@@ -402,27 +479,38 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Withdraw, the stockpile side (the server, stock.withdraw): one unit out, saved - or false with the reason as a
-        /// localization key (scStockEmpty takes the resource's name; the strip formats it), checked in the old order: the
-        /// stock, the bundle item, the box's room (as the asking machine saw it).
+        /// Round BS1: the units one Take hands out - one Small bundle of r, so the Small size's units (1 at the default sizes).
+        /// </summary>
+        public static int TakeUnits(Resource r)
+        {
+            ScConfig.EnsureParsed();
+            return Math.Max(1, ScConfig.BundleUnits(r, BundleSize.Small));
+        }
+
+        /// <summary>
+        /// Withdraw, the stockpile side (the server, stock.withdraw): one Small bundle's units out (round BS1: TakeUnits, 1 at the
+        /// default sizes), saved - or false with the reason as a localization key (scStockEmpty takes the resource's name; the
+        /// strip formats it), checked in the old order: the stock, the bundle item, the box's room (as the asking machine saw it).
         /// </summary>
         public static bool DebitWithdraw(Resource r, bool room, out string why)
         {
             why = WithdrawRefusal(r, room);       // round IN3: the checks on their own (stock.withdraw charges Influence between them and the debit)
             if (why != null) return false;
-            ScRegistry.Community.Add(r, -1);
+            ScRegistry.Community.Add(r, -TakeUnits(r));
             ScRegistry.SaveAtomic();
             return true;
         }
 
         /// <summary>
-        /// Round IN3: why one unit of r cannot be withdrawn now (a localization key), or null - DebitWithdraw's checks in their old order: the
-        /// stock, the bundle item, the box's room (as the asking machine saw it). stock.withdraw asks first, so Influence is charged only for
-        /// a withdrawal that will be made.
+        /// Round IN3: why one Small bundle of r cannot be withdrawn now (a localization key), or null - DebitWithdraw's checks in
+        /// their old order: the stock, the bundle item, the box's room (as the asking machine saw it). stock.withdraw asks first,
+        /// so Influence is charged only for a withdrawal that will be made. Round BS1: the stock must hold a whole Small bundle
+        /// (TakeUnits; fewer units stay in the stockpile and the Take is refused as an empty stock - at the default Small of 1 the
+        /// old test, stock 0 or less).
         /// </summary>
         public static string WithdrawRefusal(Resource r, bool room)
         {
-            if (ScRegistry.Community.Get(r) <= 0) return "scStockEmpty";
+            if (ScRegistry.Community.Get(r) < TakeUnits(r)) return "scStockEmpty";
             if (BundleValue(r, BundleSize.Small) == null) return "scInternal";
             if (!room) return "scBoxFull";
             return null;

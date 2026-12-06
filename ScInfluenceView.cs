@@ -463,10 +463,13 @@ namespace SurvivorCommunity
             catch (FormatException) { return s; }
         }
 
-        /// <summary>The Take of one unit of r costs this (ScInfluenceSpend.TakeCost, the server's config on every machine); 0 with Influence off.</summary>
+        /// <summary>
+        /// The Take of r (one Small bundle) costs this (ScInfluenceSpend.TakeBundleCost - round BS1: the Small bundle's units x
+        /// the unit's price, the unit's price at the default sizes; the server's config on every machine); 0 with Influence off.
+        /// </summary>
         public static int TakeCost(Resource r)
         {
-            return ScInfluence.On ? ScInfluenceSpend.TakeCost(r) : 0;
+            return ScInfluence.On ? ScInfluenceSpend.TakeBundleCost(r) : 0;
         }
 
         /// <summary>The Influence view's price lines: the Take per resource, the radio, a member's gear.</summary>

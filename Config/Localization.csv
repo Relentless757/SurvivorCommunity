@@ -204,6 +204,7 @@ scStockText,UI,Packing,,,,"Stock: food {0}, water {5}, meds {1}, ammo {2}, mats 
 scPacked,UI,Packing,,,,"Packed {0} {1} bundle(s)."
 scPackShort,UI,Packing,,,,"Not enough {0} in the box for a bundle ({1} of {2} points)."
 scPackWorthless,UI,Packing,,,,"Left in the box, worth nothing in trade: {0}."
+scPackLeft,UI,Packing,,,,The goods for {0} more unit(s) stay in the box: a small bundle holds {1}.
 scDeposited,UI,Packing,,,,"{0} bundle(s) added to the stockpile."
 scNoBundles,UI,Packing,,,,There are no bundles in the box.
 scWithdrawn,UI,Packing,,,,One small {0} bundle taken from the stockpile.
@@ -1183,6 +1184,9 @@ scBundleLuxuryLargeDescOpen,Item,Item,,,,"Three units of luxuries (alcohol) for 
 scBundleSizeSmall,UI,Packing,,,,small
 scBundleSizeMedium,UI,Packing,,,,medium
 scBundleSizeLarge,UI,Packing,,,,large
+scBundleUnitsLead,Item,Item,,,,{0} units
+scBundleWorthUnits,Item,Item,,,,worth {0} units
+scPackingSizesSet,Block,Block,,,,"the units a Small, Medium and Large bundle hold are set for each kind in this game's settings (a bundle's description says how many)."
 scBundleOpenOff,UI,Tooltip,,,,Opening bundles is turned off (BundleOpen in the Survivor Community settings).
 scBundleOpenEmpty,UI,Tooltip,,,,There is nothing to open this {0} bundle into: its list in the settings names no item this game has.
 scAnd,UI,Packing,,,,and
@@ -2052,6 +2056,8 @@ scEncReqStandingUp,UI,Tooltip,,,,(standing +{0})
 scEncReqStandingDown,UI,Tooltip,,,,(standing -{0})
 scEncReqThinkTell,UI,Tooltip,,,,"{0}: ""{1}"" The offer stands until the end of day {2}."
 scEncReqWhatResource,UI,Tooltip,,,,a {0} bundle of {1}
+scEncReqWhatUnit,UI,Tooltip,,,,one unit of {0}
+scEncReqWhatUnits,UI,Tooltip,,,,{0} units of {1}
 scEncReqResFood,UI,Tooltip,,,,food
 scEncReqResMeds,UI,Tooltip,,,,medicine
 scEncReqResAmmo,UI,Tooltip,,,,ammo

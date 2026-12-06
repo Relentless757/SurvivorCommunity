@@ -63,7 +63,8 @@
 		</lootgroup>
 	</insertBefore>
 
-	<!-- Resource bundles in world loot (round wl: three sizes, Small 1 / Medium 2 / Large 3 units). Each goes into the
+	<!-- Resource bundles in world loot (round wl: three sizes, Small 1 / Medium 2 / Large 3 units by default - round BS1:
+	     a bundle keeps its size and is worth that size's units, BundleUnits<Resource> in blocks.xml). Each goes into the
 	     vanilla groups of the containers it belongs in: food piles and cupboards, medical piles / cabinets / coolers /
 	     Pop-N-Pills, ammo piles / military lockers / Shotgun Messiah / ammo displays, Pass-N-Gas crates, construction
 	     crates and toolboxes, liquor piles and beer coolers (luxuries), and air drops. Water bundles are found only in
@@ -74,7 +75,7 @@
 	     rolled when force_prob is set (LootContainer.SpawnAllItemsFromList) - without it the bundle would drop
 	     from every container. Only items are appended into existing groups (no new group is referenced), so the
 	     single-pass lootgroup ordering does not apply. The old one-size bundles drop nowhere any more; any still
-	     around deposit as one unit.
+	     around deposit as a Small bundle (one unit by default).
 	     Round lb1: every store crate (Shamway, Pop-N-Pills, Shotgun Messiah, Savage Country, Pass-N-Gas, construction,
 	     Working Stiffs, Mo' Power) carries ONE bundle of its store's resource for sure: a group reference with no
 	     force_prob in a count="all" group always spawns (LootContainer.SpawnAllItemsFromList), and the group picks one.

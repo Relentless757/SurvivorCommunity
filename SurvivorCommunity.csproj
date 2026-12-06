@@ -297,6 +297,7 @@
     <Compile Include="ScEncDoors.cs" />
     <!-- round 33b (B33): openable bundles - the Open action and the assortment (both games) -->
     <Compile Include="ScConfigBundles.cs" />
+    <Compile Include="ScBundleDesc.cs" />
     <Compile Include="ScBundleOpen.cs" />
     <Compile Include="BlockScGuardTower.cs" />
     <Compile Include="XUiC_ScHomeStatus.cs" />
