@@ -8,8 +8,8 @@ namespace SurvivorCommunity
     /// (BundleUnits&lt;Resource&gt;), not only the default 1, 2, 3 written into Config/Localization.csv - and the packing
     /// station's description stops naming the default sizes once any resource has others.
     ///
-    /// Least invasive (the ScWatchDesc way, without a second row per text): the 63 sized and 10 old one-size description rows
-    /// stay as they are, and Apply (ModApi's GameStartDone, after ScConfig.EnsureParsed) rewrites only the phrase that names
+    /// Least invasive (the ScWatchDesc way, without a second row per text): the 42 sized and 10 old one-size description rows
+    /// (52) stay as they are, and Apply (ModApi's GameStartDone, after ScConfig.EnsureParsed) rewrites only the phrase that names
     /// the units, in the game's Localization dictionary, language column by language column (only a column whose text has
     /// the English phrase; the CSV has English only):
     ///   - a sized bundle's text starts "One unit" / "Two units" / "Three units" (Small, Medium, Large): for a size that holds
@@ -122,8 +122,9 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// One key's texts, column by column: the phrase replaced by the format row (that column's, else English) filled
-        /// with units.
+        /// One key's texts, column by column: the phrase replaced by the format row (that column's, else Localization.Get's)
+        /// filled with units. Round BS1 (fix round 1): nothing is written when the format row is missing, or for a column whose
+        /// units row has no {0} - never a key's name, never a text without its units.
         /// </summary>
         private static void Rewrite(Dictionary<string, string[]> dict, string key, string phrase, string formatKey, int units, bool lead,
                                     ref int written, ref int missed)
@@ -131,13 +132,21 @@ namespace SurvivorCommunity
             string[] texts;
             if (!dict.TryGetValue(key, out texts) || texts == null) return;          // no such row (an item that never existed)
             string[] fmt;
-            dict.TryGetValue(formatKey, out fmt);
+            if (!dict.TryGetValue(formatKey, out fmt) || fmt == null)
+            {
+                // round BS1 (fix round 1, the review's NIT 2): never a key's name in a description - no format row, no rewrite
+                missed++;
+                ScLog.Once("bundle-desc-nofmt-" + formatKey, "bundle sizes: " + formatKey + " is missing from the localization - "
+                                                             + key + " keeps the default units");
+                return;
+            }
             if (!kept.ContainsKey(key)) kept[key] = new Kept { Live = texts, Original = (string[])texts.Clone() };
             bool any = false;
             for (int i = 0; i < texts.Length; i++)
             {
                 if (string.IsNullOrEmpty(texts[i])) continue;
-                string f = fmt != null && i < fmt.Length && !string.IsNullOrEmpty(fmt[i]) ? fmt[i] : Localization.Get(formatKey);
+                string f = i < fmt.Length && !string.IsNullOrEmpty(fmt[i]) ? fmt[i] : Localization.Get(formatKey);
+                if (string.IsNullOrEmpty(f) || (units > 0 && f.IndexOf("{0}", StringComparison.Ordinal) < 0)) continue;   // NIT 2
                 string with;
                 try { with = string.Format(System.Globalization.CultureInfo.InvariantCulture, f, units); }
                 catch (FormatException) { with = null; }
@@ -150,7 +159,8 @@ namespace SurvivorCommunity
             if (!any)
             {
                 missed++;
-                ScLog.Once("bundle-desc-miss-" + key, "bundle sizes: " + key + " does not have \"" + phrase + "\" - its text keeps the default units");
+                ScLog.Once("bundle-desc-miss-" + key, "bundle sizes: " + key + " does not have \"" + phrase + "\" (or " + formatKey
+                                                        + " has no {0}) - its text keeps the default units");
             }
         }
     }
