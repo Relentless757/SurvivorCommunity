@@ -188,7 +188,10 @@ for every count), a deposit test per resource (`ScStockpile.DepositPlausible`), 
 `scStockBelowSmall` for a Take below a Small bundle, "unit(s)" in the lines whose number is units, the request console's
 "Sizes" renamed "Amounts", and the review's NITs (`ScBundleDesc`'s count and its missing-format guard, a comment's line).
 Built on branch `bs1` (from port-3.4 ae6cb625), DLL `ba1557e444425f880a981a5bf69c87f3` (two clean builds, the same md5);
-**not deployed**; the first build was reviewed (DEPLOYABLE), this one not yet. Protocol **22** (was 21: no packet
+**deployed 2026-12-05** to the 3.4 install, which the dedicated server also loads (a server start: all 292 targets
+patched, the config line shows `BundleUnits=default (1,2,3)` and the gym's 20/40/60, no warning from a BS1 change).
+Reviewed (Opus 5.5, DEPLOYABLE) and re-checked after fix round 1 (DEPLOYABLE); the re-check's `blocks.xml` comment fix
+is in 5b5e7007 (the DLL is unchanged), its two wording NITs are left for a later round. Protocol **22** (was 21: no packet
 changed, but a rev 12 client would count every bundle as 1, 2 or 3 units, so the mismatch message now keeps it out; the
 game sends the server's `blocks.xml` to every client, so every machine of this build reads the server's sizes), **292**
 Harmony targets (none added). Checked offline: `bs1h` (152 checks, all pass: the parser and its warnings; the units of
