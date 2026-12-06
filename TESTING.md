@@ -165,6 +165,78 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   and why. `scl traps` on a client shows what that client decided (the electric fences it sees). The `ti1-trap-spared`
   counter is in `sc xnpc`; with `DebugLogging` on the log has a `trap: ` line per member at most every 10 s.
 
+## Round BS1 (2026-12-05): bundle sizes per resource
+
+Why: the user's request. How many stockpile units a Small, a Medium and a Large bundle hold becomes a setting per
+resource, and the gym's session XP default rises. **Now:** seven settings in `ConfigSurvivorCommunity`
+(`Config/blocks.xml`), `BundleUnitsFood`, `BundleUnitsWater`, `BundleUnitsMeds`, `BundleUnitsAmmo`,
+`BundleUnitsMaterials`, `BundleUnitsFuel` and `BundleUnitsLuxury`, each `Small,Medium,Large` in whole units (Small at
+least 1, the sizes growing, Large at most 100), **default `1,2,3`**: at the defaults nothing changes. A bad value warns once
+and keeps 1,2,3. A unit stays a unit: consumption, runs, outposts, barters, prices, Influence per unit and the requests'
+amounts are unchanged. The packing station packs the biggest bundles first; goods for less than a Small bundle stay in
+the box (a new line says so). A Take hands out one Small bundle and costs the Take price for each of its units. Bundles
+keep their size wherever they come from (packing, store crates, rewards, gifts, air drops); the old one-size bundles count
+as Small. A request still asks 1, 2 or 3 units and names a bundle size only when one holds exactly that. The bundles'
+descriptions name this world's units; `sc value <bundle>` shows a bundle's units. A change mid-save re-values the bundles
+already made (no migration). `GymSessionXp` defaults to **20,40,60** (was 8,12,15). DEVELOPER, "Bundle sizes per
+resource (round BS1)", has every place a size becomes units and what each does with a remainder.
+Built on branch `bs1` (from port-3.4 ae6cb625), DLL `00345d0b591dcbf41477a56d79900749` (two clean builds, the same md5);
+**not deployed**, not reviewed yet. Protocol **21** unchanged (no packet: the game sends the server's `blocks.xml` to
+every client, so every machine reads the server's sizes), **292** Harmony targets (none added). Checked offline: `bs1h`
+(125 checks, all pass: the parser and its warnings; the units of every size and resource; the split and its remainders;
+the pack's test; requests and gifts; the Take's units, cost, refusal, debit and ticket; opening; the descriptions written
+and put back; `sc value`; the config line; the gym's 20,40,60 in code and `blocks.xml`; the IL wiring; the same Harmony
+targets and protocol as the rev 12 build; the docs. At 1,2,3 every pure function gives the rev 12 build's results: the
+units of all 28 bundle names, the split for -5 to 300 units, the pack's test on 18275 reports, the request's choice on
+1280 mixes, the request's and gift's words, the Take's units, cost and refusal) and the shared suites (rev 12's
+`run_int12` against its run on the deployed rev 12 build: no new failure but the ones this round's changes explain: the
+gym checks pinned to 8,12,15 (AS1's and FT2's copies), this section on top of TESTING, README's longer settings rows and
+CONSOLE_COMMANDS' new lines in the older harnesses' line rules, the branch name, the stale .txt twins, and `grid:\n` in the
+regenerated stockpile guide row, which PB2's path check reads as a drive letter; all 292 targets resolve).
+`guide_import.py --check` exits 0 (the guide's gym and stockpile paragraphs regenerated). **AWAITING APPROVAL (round
+BS1):** the six new lines `scPackLeft`, `scBundleUnitsLead`, `scBundleWorthUnits`, `scPackingSizesSet`, `scEncReqWhatUnit`
+and `scEncReqWhatUnits`, the guide's two changed paragraphs, the `blocks.xml` comment, the two CHANGELOG entries, README's
+changed lines and the CONSOLE_COMMANDS lines; the .txt twins of README, CONSOLE_COMMANDS and CHANGELOG are stale until the
+wording is approved. **What only the game can show:** the descriptions in the item tooltips, the Take and packing windows'
+numbers, and a client's view of the server's sizes.
+
+**Single player** (a save with a home, a packing station, a stockpile and Influence on; restart the world after each change
+to `Config/blocks.xml`):
+- [ ] The defaults: with the shipped settings the world-load config line ends `BundleUnits=default (1,2,3)` and no
+      "bundle sizes:" line is logged. Packing, Deposit, Take, opening a bundle and the descriptions ("One unit", "Two
+      units", "Three units") are as before; a food Take costs 10 Influence.
+- [ ] Food 2,5,10 (`BundleUnitsFood` `2,5,10`): the config line shows `BundleUnits=Food 2,5,10 (the rest 1,2,3)` and the
+      log "bundle sizes: 9 description text(s) name this world's units". Then:
+  - [ ] Pack 17 units' worth of food (17 x 400 points before Craftsmanship): one Large, one Medium and one Small
+        bundle. Pack 8 units' worth: one Medium and one Small, and the message ends "The goods for 1 more unit(s) stay
+        in the box: a small bundle holds 2." - the rest stays in the box.
+  - [ ] Deposit the Large, Medium and Small: the stockpile's food goes up by 10, 5 and 2.
+  - [ ] Take food: one Small bundle, the food stock down by 2, 20 Influence (10 a unit); the stockpile window shows the Take at 20.
+  - [ ] Open a Medium food bundle: goods worth 5 units; `sc value scBundleFoodMedium` names 5 unit(s) and the Take's 2
+        units for 20 Influence.
+  - [ ] A store crate's Large food bundle deposits for 10 (it keeps its size), an old one-size food bundle for 2.
+  - [ ] A run that brings food back adds its units as before (units, not bundles).
+  - [ ] The descriptions: Small "2 units of food ...", Medium "5 units", Large "10 units", the old food bundle "worth 2
+        units"; the packing station's text no longer names 1, 2 and 3. Water and the other kinds read as before.
+  - [ ] An enclave's food request for 2 units reads "a small bundle of food", for 3 "3 units of food"; give a Medium (5)
+        for a 3-unit request: accepted, the 2 over are a gift.
+- [ ] A remainder with Small above 1 (Food 2,5,10): with 1 food in the stockpile a Take is refused ("The stockpile has no
+      food bundles.") and the 1 stays; an outpost with 1 food stashed keeps it stashed ("unit(s) still stashed (less than
+      a small bundle)" in the log).
+- [ ] A change mid-save: on a save with food bundles in a chest and food in the stockpile, set Food to 2,5,10: the
+      stockpile's units are the same number, a Large food bundle from the chest now deposits for 10; set it back to 1,2,3:
+      the same bundles are worth 1, 2 and 3 again and the descriptions read as at first.
+- [ ] A bad value: `BundleUnitsMeds` `2,2,3` warns once ("... Meds bundles keep 1,2,3") and medical bundles stay 1,2,3.
+- [ ] The gym at 20/40/60: a whole Assign session at a level 1, 2 and 3 gym pays 20, 40 and 60 XP (the shipped
+      `GymSessionXp`).
+
+**Multiplayer** (a host or the dedicated server, and a client):
+- [ ] A client with the same settings (Food 2,5,10 on both): packing, Deposit, Take and its cost, the descriptions and `sc
+      value` read the same on the client as on the server.
+- [ ] A client whose own `Config/blocks.xml` has other `BundleUnits*` than the server's (the server at Food 2,5,10, the
+      client at 1,2,3): the client shows the server's units (descriptions, `sc value`, the Take's cost) and a Take on the
+      client hands out a Small bundle worth 2.
+
 ## Merged build (rev 12, 2026-12-04): LX1 + TI1 + FT2 + PL1
 
 Branch `int12` (from port-3.4 64212c6e: merges 00806001 LX1, ac9f5cb0 TI1, 6a78603c FT2 and fb3d906b PL1; 4b4dce4b
