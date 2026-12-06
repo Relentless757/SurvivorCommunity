@@ -173,69 +173,97 @@ resource, and the gym's session XP default rises. **Now:** seven settings in `Co
 `BundleUnitsMaterials`, `BundleUnitsFuel` and `BundleUnitsLuxury`, each `Small,Medium,Large` in whole units (Small at
 least 1, the sizes growing, Large at most 100), **default `1,2,3`**: at the defaults nothing changes. A bad value warns once
 and keeps 1,2,3. A unit stays a unit: consumption, runs, outposts, barters, prices, Influence per unit and the requests'
-amounts are unchanged. The packing station packs the biggest bundles first; goods for less than a Small bundle stay in
-the box (a new line says so). A Take hands out one Small bundle and costs the Take price for each of its units. Bundles
-keep their size wherever they come from (packing, store crates, rewards, gifts, air drops); the old one-size bundles count
-as Small. A request still asks 1, 2 or 3 units and names a bundle size only when one holds exactly that. The bundles'
-descriptions name this world's units; `sc value <bundle>` shows a bundle's units. A change mid-save re-values the bundles
-already made (no migration). `GymSessionXp` defaults to **20,40,60** (was 8,12,15). DEVELOPER, "Bundle sizes per
-resource (round BS1)", has every place a size becomes units and what each does with a remainder.
-Built on branch `bs1` (from port-3.4 ae6cb625), DLL `00345d0b591dcbf41477a56d79900749` (two clean builds, the same md5);
-**not deployed**, not reviewed yet. Protocol **21** unchanged (no packet: the game sends the server's `blocks.xml` to
-every client, so every machine reads the server's sizes), **292** Harmony targets (none added). Checked offline: `bs1h`
-(125 checks, all pass: the parser and its warnings; the units of every size and resource; the split and its remainders;
-the pack's test; requests and gifts; the Take's units, cost, refusal, debit and ticket; opening; the descriptions written
-and put back; `sc value`; the config line; the gym's 20,40,60 in code and `blocks.xml`; the IL wiring; the same Harmony
-targets and protocol as the rev 12 build; the docs. At 1,2,3 every pure function gives the rev 12 build's results: the
-units of all 28 bundle names, the split for -5 to 300 units, the pack's test on 18275 reports, the request's choice on
-1280 mixes, the request's and gift's words, the Take's units, cost and refusal) and the shared suites (rev 12's
-`run_int12` against its run on the deployed rev 12 build: no new failure but the ones this round's changes explain: the
-gym checks pinned to 8,12,15 (AS1's and FT2's copies), this section on top of TESTING, README's longer settings rows and
-CONSOLE_COMMANDS' new lines in the older harnesses' line rules, the branch name, the stale .txt twins, and `grid:\n` in the
-regenerated stockpile guide row, which PB2's path check reads as a drive letter; all 292 targets resolve).
-`guide_import.py --check` exits 0 (the guide's gym and stockpile paragraphs regenerated). **AWAITING APPROVAL (round
-BS1):** the six new lines `scPackLeft`, `scBundleUnitsLead`, `scBundleWorthUnits`, `scPackingSizesSet`, `scEncReqWhatUnit`
-and `scEncReqWhatUnits`, the guide's two changed paragraphs, the `blocks.xml` comment, the two CHANGELOG entries, README's
-changed lines and the CONSOLE_COMMANDS lines; the .txt twins of README, CONSOLE_COMMANDS and CHANGELOG are stale until the
-wording is approved. **What only the game can show:** the descriptions in the item tooltips, the Take and packing windows'
-numbers, and a client's view of the server's sizes.
+amounts are unchanged. The packing station packs as many units as the sizes can hold, in the fewest bundles, the biggest
+first; goods for less than a Small bundle stay in the box (a new line says so). A Take hands out one Small bundle and
+costs the Take price for each of its units; with some units but fewer than a Small bundle holds, it is refused with its
+own line. An outpost's stash sends units too few for a Small bundle home to the stockpile. Bundles keep their size
+wherever they come from (packing, store crates, rewards, gifts, air drops); the old one-size bundles count as Small. A
+request still asks 1, 2 or 3 units and names a bundle size only when one holds exactly that. The bundles' descriptions
+name this world's units; `sc value <bundle>` shows a bundle's units. A change mid-save re-values the bundles already made
+(no migration). `GymSessionXp` defaults to **20,40,60** (was 8,12,15). DEVELOPER, "Bundle sizes per resource (round
+BS1)", has every place a size becomes units and what each does with a remainder.
+**Fix round 1** (the Opus review: DEPLOYABLE, with three LOWs and four NITs; the coordinator's decisions): one split rule
+everywhere (the most units, then the fewest bundles, then the most Large, then the most Medium; at 1,2,3 the old split
+for every count), a deposit test per resource (`ScStockpile.DepositPlausible`), protocol 22, the stash remainder home,
+`scStockBelowSmall` for a Take below a Small bundle, "unit(s)" in the lines whose number is units, the request console's
+"Sizes" renamed "Amounts", and the review's NITs (`ScBundleDesc`'s count and its missing-format guard, a comment's line).
+Built on branch `bs1` (from port-3.4 ae6cb625), DLL `ba1557e444425f880a981a5bf69c87f3` (two clean builds, the same md5);
+**not deployed**; the first build was reviewed (DEPLOYABLE), this one not yet. Protocol **22** (was 21: no packet
+changed, but a rev 12 client would count every bundle as 1, 2 or 3 units, so the mismatch message now keeps it out; the
+game sends the server's `blocks.xml` to every client, so every machine of this build reads the server's sizes), **292**
+Harmony targets (none added). Checked offline: `bs1h` (152 checks, all pass: the parser and its warnings; the units of
+every size and resource; the split, its remainders and the pack's test; the split against a brute force over every mix
+for 0 to 2000 units on 38 size triples, and against the rev 12 greedy split at 1,2,3 for 2,101,002 counts up to
+`int.MaxValue`; the deposit test (40000 random honest deposits pass; at 1,2,3 it passes none rev 12 refused and exactly
+the reports a box could hold on 17000; the 100-unit Ammo claim with only Food at Large 100 is refused); requests and
+gifts; the Take's units, cost, refusal (`scStockBelowSmall` and its hints), debit and ticket; opening; the descriptions
+written and put back, and nothing written without a format row or its `{0}`; `sc value`; the config line; the units
+rows; the gym's 20,40,60 in code and `blocks.xml`; the IL wiring (the stash remainder home); the same Harmony targets as
+the rev 12 build and protocol 22; the docs. At 1,2,3 every pure function gives the rev 12 build's results: the units of
+all 28 bundle names, the split, the pack's test on 18275 reports, the request's choice on 1280 mixes, the request's and
+gift's words, the Take's units, cost and refusal) and the shared suites (rev 12's `run_int12` against its run on the
+deployed rev 12 build: 73 new FAIL lines and 31 gone, each explained by this round: the gym checks pinned to 8,12,15
+(AS1's and FT2's copies); the checks pinned to protocol 21 (20 or 19 in older copies); AR1's checks pinned to "Ammo
+bundle(s)" in the config's Assign line; this section on top of TESTING; README's and CONSOLE_COMMANDS' added lines in
+the older harnesses' line rules; the branch name; the stale .txt twins; and `grid:\n` in the regenerated stockpile guide
+row, which PB2's path check reads as a drive letter; all 292 targets resolve). `guide_import.py --check` exits 0 (the
+guide's gym and stockpile paragraphs, and fix round 1's three phrases, regenerated). **AWAITING APPROVAL (round BS1):**
+the seven new lines `scPackLeft`, `scBundleUnitsLead`, `scBundleWorthUnits`, `scPackingSizesSet`, `scEncReqWhatUnit`,
+`scEncReqWhatUnits` and `scStockBelowSmall`; the units wording of `scRunBack`, `scRunHurt`, `scRiskGoodNews`,
+`scRiskGoodNewsLine`, `scTrainNoAmmo`, `scTrainRangeStarted`, `scTrainBowStarted`, `scUiFacRangeAssignAbout` and
+`scUiFacRangeBowAbout`; the guide's changed paragraphs; the `blocks.xml` comment; the two CHANGELOG entries; README's
+changed lines and the CONSOLE_COMMANDS lines; the .txt twins of README, CONSOLE_COMMANDS and CHANGELOG are stale until
+the wording is approved. **What only the game can show:** the descriptions in the item tooltips, the Take and packing
+windows' numbers, the stash remainder at a real outpost, and a client's view of the server's sizes.
 
 **Single player** (a save with a home, a packing station, a stockpile and Influence on; restart the world after each change
 to `Config/blocks.xml`):
 - [ ] The defaults: with the shipped settings the world-load config line ends `BundleUnits=default (1,2,3)` and no
       "bundle sizes:" line is logged. Packing, Deposit, Take, opening a bundle and the descriptions ("One unit", "Two
-      units", "Three units") are as before; a food Take costs 10 Influence.
+      units", "Three units") are as before; a food Take costs 10 Influence; 8 units' worth of food packs as two Large and
+      one Medium bundle.
 - [ ] Food 2,5,10 (`BundleUnitsFood` `2,5,10`): the config line shows `BundleUnits=Food 2,5,10 (the rest 1,2,3)` and the
       log "bundle sizes: 9 description text(s) name this world's units". Then:
   - [ ] Pack 17 units' worth of food (17 x 400 points before Craftsmanship): one Large, one Medium and one Small
-        bundle. Pack 8 units' worth: one Medium and one Small, and the message ends "The goods for 1 more unit(s) stay
-        in the box: a small bundle holds 2." - the rest stays in the box.
+        bundle. Pack 8 units' worth: **four Small** bundles, nothing left (the first build made a Medium and a Small and
+        left 1). Pack 3 units' worth: one Small, and the message ends "The goods for 1 more unit(s) stay in the box: a
+        small bundle holds 2." - the rest stays in the box.
   - [ ] Deposit the Large, Medium and Small: the stockpile's food goes up by 10, 5 and 2.
   - [ ] Take food: one Small bundle, the food stock down by 2, 20 Influence (10 a unit); the stockpile window shows the Take at 20.
   - [ ] Open a Medium food bundle: goods worth 5 units; `sc value scBundleFoodMedium` names 5 unit(s) and the Take's 2
         units for 20 Influence.
   - [ ] A store crate's Large food bundle deposits for 10 (it keeps its size), an old one-size food bundle for 2.
-  - [ ] A run that brings food back adds its units as before (units, not bundles).
+  - [ ] A run that brings food back adds its units as before, and says so: "... is back with 3 food unit(s)."
   - [ ] The descriptions: Small "2 units of food ...", Medium "5 units", Large "10 units", the old food bundle "worth 2
         units"; the packing station's text no longer names 1, 2 and 3. Water and the other kinds read as before.
   - [ ] An enclave's food request for 2 units reads "a small bundle of food", for 3 "3 units of food"; give a Medium (5)
-        for a 3-unit request: accepted, the 2 over are a gift.
-- [ ] A remainder with Small above 1 (Food 2,5,10): with 1 food in the stockpile a Take is refused ("The stockpile has no
-      food bundles.") and the 1 stays; an outpost with 1 food stashed keeps it stashed ("unit(s) still stashed (less than
-      a small bundle)" in the log).
+        for a 3-unit request: accepted, the 2 over are a gift. `sc enclave requests` lists it as "resource: 3 food unit(s)
+        (amount: large)".
+- [ ] Water 1,3,4 (`BundleUnitsWater` `1,3,4`): 6 units' worth of water packs as two Medium bundles (the fewest), 7 as a
+      Large and a Medium.
+- [ ] Take below Small (Food 2,5,10, scStockBelowSmall): with 1 food in the stockpile a Take is refused with "The
+      stockpile has only 1 unit(s) of food: a small bundle holds 2." and the 1 stays, no Influence charged; with 0 food
+      it is "The stockpile has no food bundles." as before. Also from a claim box's strip on a client.
+- [ ] The stash remainder (Food 2,5,10): an outpost with stash and haul and 3 food stashed (`sc outpost list` shows
+      `stash 3`): at the next visit one Small food bundle lands in its claim box and the 1 left goes home - the
+      stockpile's food is up by 1, `stash` is gone from the list, and the log has "stash and haul: +1 food unit(s) at
+      <outpost> too few for a small bundle - sent home to the stockpile as units: ...". With a full claim box the
+      bundles wait ("unit(s) still stashed (box full)") but the remainder still goes home.
 - [ ] A change mid-save: on a save with food bundles in a chest and food in the stockpile, set Food to 2,5,10: the
       stockpile's units are the same number, a Large food bundle from the chest now deposits for 10; set it back to 1,2,3:
       the same bundles are worth 1, 2 and 3 again and the descriptions read as at first.
 - [ ] A bad value: `BundleUnitsMeds` `2,2,3` warns once ("... Meds bundles keep 1,2,3") and medical bundles stay 1,2,3.
 - [ ] The gym at 20/40/60: a whole Assign session at a level 1, 2 and 3 gym pays 20, 40 and 60 XP (the shipped
-      `GymSessionXp`).
+      `GymSessionXp`). The range's Assign text says "takes 2 Ammo units".
 
 **Multiplayer** (a host or the dedicated server, and a client):
-- [ ] A client with the same settings (Food 2,5,10 on both): packing, Deposit, Take and its cost, the descriptions and `sc
-      value` read the same on the client as on the server.
+- [ ] A client with the same settings (Food 2,5,10 on both): packing (8 units' worth: four Small), Deposit, Take and its
+      cost, the Take below Small line, the descriptions and `sc value` read the same on the client as on the server.
 - [ ] A client whose own `Config/blocks.xml` has other `BundleUnits*` than the server's (the server at Food 2,5,10, the
       client at 1,2,3): the client shows the server's units (descriptions, `sc value`, the Take's cost) and a Take on the
       client hands out a Small bundle worth 2.
+- [ ] An old client refused: a client on the rev 12 build (protocol 21) joining this server (protocol 22) is told the
+      versions differ, and SC's windows stay empty for it; the server's log names both protocols.
 
 ## Merged build (rev 12, 2026-12-04): LX1 + TI1 + FT2 + PL1
 
