@@ -87,29 +87,54 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round BS1: units as bundles of the given sizes, the biggest first, greedily - as many Large as fit, then as many
-        /// Medium, then as many Small. Returns the remainder: the units left that no bundle holds (always fewer than small; 0 when
-        /// small is 1). At the default sizes (1, 2, 3) this is the old split exactly: as many Large as fit, then one Medium or one
-        /// Small, remainder 0. Pure (the offline harness runs it).
+        /// Round BS1 (fix round 1, the coordinator's rule): units as bundles of the given sizes - as many of the units as
+        /// any mix of bundles can hold, then the fewest bundles, then the most Large, then the most Medium. Returns the
+        /// remainder: the units no bundle holds (always fewer than small: one more Small would fit otherwise; 0 when small
+        /// is 1). 8 units at 2, 5, 10: four Small, nothing left (the greedy split made a Medium and a Small and left 1). At
+        /// the default sizes (1, 2, 3) this is the old split exactly: as many Large as fit, then one Medium or one Small,
+        /// remainder 0. Pure (the offline harness runs it against a brute force).
+        /// Bounded: in the best mix there are fewer Small bundles than the Medium size and fewer Medium bundles than the Large
+        /// size. Otherwise, with sizes s &lt; m &lt; l, m Small bundles (m x s units) could become s Medium ones, or l Medium
+        /// bundles (l x m units) m Large ones: the same units in fewer bundles, so that mix was not the best. So only Small and
+        /// Medium counts below the largest size are tried, each with as many Large as the rest holds (more Large for the same
+        /// Small and Medium is always more units): at most 100 x 100 tries at the 100-unit cap, whatever the units. Sizes are
+        /// clamped to 1..BundleUnitsMax.
         /// </summary>
         public static int SplitUnits(int units, int small, int medium, int large, out int nLarge, out int nMedium, out int nSmall)
         {
-            units = Math.Max(0, units);
-            small = Math.Max(1, small);
-            medium = Math.Max(1, medium);
-            large = Math.Max(1, large);
-            nLarge = units / large;
-            int rest = units - nLarge * large;
-            nMedium = rest / medium;
-            rest -= nMedium * medium;
-            nSmall = rest / small;
-            return rest - nSmall * small;
+            long u = Math.Max(0, units);
+            long s = Math.Max(1, Math.Min(ScConfig.BundleUnitsMax, small));
+            long m = Math.Max(1, Math.Min(ScConfig.BundleUnitsMax, medium));
+            long l = Math.Max(1, Math.Min(ScConfig.BundleUnitsMax, large));
+            long cap = Math.Max(s, Math.Max(m, l)) - 1;     // Small and Medium counts tried: below the largest size (see above)
+            long bestUsed = -1, bestCount = 0, bestA = 0, bestB = 0, bestC = 0;
+            for (long a = 0; a <= cap && a * s <= u; a++)
+            {
+                for (long b = 0; b <= cap && a * s + b * m <= u; b++)
+                {
+                    long c = (u - a * s - b * m) / l;
+                    long used = a * s + b * m + c * l, count = a + b + c;
+                    if (used > bestUsed || (used == bestUsed && (count < bestCount
+                        || (count == bestCount && (c > bestC || (c == bestC && b > bestB))))))
+                    {
+                        bestUsed = used;
+                        bestCount = count;
+                        bestA = a;
+                        bestB = b;
+                        bestC = c;
+                    }
+                }
+            }
+            nLarge = (int)bestC;
+            nMedium = (int)bestB;
+            nSmall = (int)bestA;
+            return (int)(u - bestUsed);
         }
 
         /// <summary>
-        /// Round BS1: units of r as bundles by r's sizes (BundleUnits&lt;Resource&gt;), the biggest first; returns the remainder
-        /// no bundle holds (only ever with a Small size above 1). Every caller keeps the remainder where the units were: the
-        /// stockpile, an outpost's stash, or (packing) the goods in the box.
+        /// Round BS1: units of r as bundles by r's sizes (BundleUnits&lt;Resource&gt;): the most units, the fewest bundles, the
+        /// biggest first; returns the remainder no bundle holds (only ever with a Small size above 1). Packing leaves the goods
+        /// for it in the box; an outpost's stash sends it home as units (ScOutpostPerks.Unstash).
         /// </summary>
         public static int SplitUnits(Resource r, int units, out int large, out int medium, out int small)
         {
@@ -125,9 +150,10 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round BS1: whether a pack's sizes are the biggest-first split of its units by r's sizes (stock.packed's check of a
-        /// client's report: the server's sizes, which are the client's - the game sends the server's blocks.xml to every player).
-        /// At the default sizes the same test as before: the units add up and at most one Medium or Small.
+        /// Round BS1: whether a pack's sizes are the split of its units by r's sizes (SplitUnits, the function the client packed
+        /// with: stock.packed's check of a client's report against the server's sizes, which are the client's - the game sends
+        /// the server's blocks.xml to every player). At the default sizes the same test as before: the units add up and at most
+        /// one Medium or Small.
         /// </summary>
         public static bool PackAddsUp(Resource r, int units, int large, int medium, int small)
         {
@@ -135,6 +161,33 @@ namespace SurvivorCommunity
             int l, m, s;
             int rest = SplitUnits(r, units, out l, out m, out s);
             return rest == 0 && l == large && m == medium && s == small;
+        }
+
+        /// <summary>
+        /// Round BS1 (fix round 1): whether a deposit's figures can be true - stock.deposit's test of a remote sender, which
+        /// reports each resource's units and the bundles in all, not their sizes. Each resource's units need at least units /
+        /// Large of its bundles (rounded up) and at most units / Small (rounded down), by its own sizes; that range must not be
+        /// empty, and the bundles in all must lie between the sums. Every honest deposit passes. At the default sizes (1, 2, 3)
+        /// it passes only what the old test (bundles &lt;= units &lt;= 3 x bundles) passed, and every honest one. Pure but for
+        /// the sizes.
+        /// </summary>
+        public static bool DepositPlausible(int[] counts, int moved)
+        {
+            if (counts == null || moved <= 0) return false;
+            long fewest = 0, most = 0;
+            for (int i = 0; i < counts.Length; i++)
+            {
+                long c = counts[i];
+                if (c < 0 || (c > 0 && i >= ScNames.ResourceCount)) return false;
+                if (c == 0) continue;
+                long small = Math.Max(1, ScConfig.BundleUnits((Resource)i, BundleSize.Small));
+                long large = Math.Max(small, ScConfig.BundleUnits((Resource)i, BundleSize.Large));
+                long least = (c + large - 1) / large, upTo = c / small;
+                if (least > upTo) return false;          // no number of this resource's bundles holds exactly so many units
+                fewest += least;
+                most += upTo;
+            }
+            return fewest <= moved && moved <= most;
         }
 
         /// <summary>The item of a sized bundle, or null (an error is logged once) when Config/items.xml did not define it.</summary>
@@ -218,9 +271,9 @@ namespace SurvivorCommunity
                 int threshold = PackThreshold(r, craftStars);
                 long thresholdMilli = threshold * ScCategories.MilliPerPoint;       // round pv1
                 int worth = (int)Math.Min(int.MaxValue, totalMilli / thresholdMilli);  // the whole units the box is worth
-                // round BS1: the units as bundles by r's sizes, the biggest first; a remainder smaller than a Small bundle cannot
-                // be packed - its goods stay in the box (only the packed units' worth is taken below). At the default sizes the
-                // remainder is always 0 and this is the old split.
+                // round BS1: the units as bundles by r's sizes (the most units, the fewest bundles, the biggest first); a
+                // remainder smaller than a Small bundle cannot be packed - its goods stay in the box (only the packed units'
+                // worth is taken below). At the default sizes the remainder is always 0 and this is the old split.
                 int large, medium, small;
                 int leftUnits = SplitUnits(r, worth, out large, out medium, out small);
                 int bundles = worth - leftUnits;                                    // the units packed
@@ -469,6 +522,13 @@ namespace SurvivorCommunity
             ScLog.Out("deposited " + moved + " bundle(s) (" + ScOutposts.Amounts(counts) + ")" + (by != null ? " by " + by : "") + ": " + StockText());
         }
 
+        /// <summary>
+        /// Round BS1 (fix round 1): a Take refused because the stockpile holds some units of the resource but fewer than its Small
+        /// bundle (DRAFT text, AWAITING APPROVAL (round BS1)): "The stockpile has only {0} unit(s) of {1}: a small bundle holds
+        /// {2}." - the units, the resource's name, the Small size.
+        /// </summary>
+        public const string BelowSmallKey = "scStockBelowSmall";
+
         /// <summary>Withdraw, before asking: the box has an empty slot (st.AddItem's test).</summary>
         public static bool HasRoom(TEFeatureStorage st)
         {
@@ -505,12 +565,14 @@ namespace SurvivorCommunity
         /// Round IN3: why one Small bundle of r cannot be withdrawn now (a localization key), or null - DebitWithdraw's checks in
         /// their old order: the stock, the bundle item, the box's room (as the asking machine saw it). stock.withdraw asks first,
         /// so Influence is charged only for a withdrawal that will be made. Round BS1: the stock must hold a whole Small bundle
-        /// (TakeUnits; fewer units stay in the stockpile and the Take is refused as an empty stock - at the default Small of 1 the
-        /// old test, stock 0 or less).
+        /// (TakeUnits; fewer units stay in the stockpile). None is scStockEmpty; some, but fewer than a Small bundle holds, is
+        /// scStockBelowSmall (fix round 1; its numbers ride the reply's hints, ScActionsStock.WithdrawFrom) - at the default
+        /// Small of 1 the old test, stock 0 or less, and only scStockEmpty.
         /// </summary>
         public static string WithdrawRefusal(Resource r, bool room)
         {
-            if (ScRegistry.Community.Get(r) < TakeUnits(r)) return "scStockEmpty";
+            int have = ScRegistry.Community.Get(r);
+            if (have < TakeUnits(r)) return have > 0 ? BelowSmallKey : "scStockEmpty";
             if (BundleValue(r, BundleSize.Small) == null) return "scInternal";
             if (!room) return "scBoxFull";
             return null;

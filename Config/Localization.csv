@@ -209,6 +209,7 @@ scDeposited,UI,Packing,,,,"{0} bundle(s) added to the stockpile."
 scNoBundles,UI,Packing,,,,There are no bundles in the box.
 scWithdrawn,UI,Packing,,,,One small {0} bundle taken from the stockpile.
 scStockEmpty,UI,Packing,,,,"The stockpile has no {0} bundles."
+scStockBelowSmall,UI,Packing,,,,"The stockpile has only {0} unit(s) of {1}: a small bundle holds {2}."
 scBoxFull,UI,Packing,,,,The box is full.
 scDaily,UI,Tooltip,,,,"Community ({0} survivors): {1}"
 scDailyUse,UI,Tooltip,,,,"used {0} food, {3} water, {1} medical, {2} ammo"

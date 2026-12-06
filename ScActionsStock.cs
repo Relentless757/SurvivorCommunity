@@ -34,9 +34,10 @@ namespace SurvivorCommunity
     /// box (ScStockpile.StationOf), a remote sender is within the loot window's own reach of it (Constants.cCollectItemDistance
     /// + 30 m, where vanilla closes the window, plus slack for lag) and holds its open lock (LockManager's single lock on that
     /// storage feature, channel 0). The amounts are the client's (trusted in co-op), checked for plausibility only: a resource
-    /// in range; Pack's sizes are the biggest-first split of its units by that resource's sizes (round BS1; at the default
-    /// sizes: they add up, at most one Medium or Small); Deposit's units lie between its bundle count x the smallest Small and
-    /// x the largest Large of any resource (1 and 3 at the default sizes), and the bundle count fits the box (its slots x the
+    /// in range; Pack's sizes are the split of its units by that resource's sizes (round BS1: ScStockpile.SplitUnits, the
+    /// client's own; at the default sizes: they add up, at most one Medium or Small); Deposit's units per resource can be held
+    /// by its bundle count, each resource by its own sizes (round BS1, fix round 1: ScStockpile.DepositPlausible; at the
+    /// default sizes within the old test: units from 1 to 3 x the bundles), and the bundle count fits the box (its slots x the
     /// largest bundle stack; a remote sender only). A withdrawal's ticket is single-use, the sender's own and at most
     /// TicketSeconds old. Not checked: that the bundles really were in the box (the server's copy of it is the client's, and
     /// already without them when the request lands).
@@ -57,6 +58,12 @@ namespace SurvivorCommunity
     {
         /// <summary>Reply hints: the stockpile after the op (7 numbers), and a withdrawal's refund ticket.</summary>
         public const string HintStock = "stock", HintTicket = "ticket";
+
+        /// <summary>
+        /// Round BS1 (fix round 1): a Take refused as scStockBelowSmall carries the stockpile's units of the resource and
+        /// its Small bundle's units (the strip's line names both).
+        /// </summary>
+        public const string HintHave = "have", HintSmall = "small";
 
         /// <summary>Meters beyond the loot window's own closing distance that a remote sender may stand (their position lags).</summary>
         private const float NearSlack = 8f;
@@ -238,8 +245,9 @@ namespace SurvivorCommunity
             if (StationFor(sender, args.Pos(0), reply) == null) return;
             Resource r;
             int units = args.Int(4), large = args.Int(5), medium = args.Int(6), small = args.Int(7);
-            // round BS1: the sizes must be the biggest-first split of the units by r's sizes (the server's, which every client
-            // has); at the default sizes the old test exactly (they add up, at most one Medium or Small)
+            // round BS1: the sizes must be the split of the units by r's sizes (ScStockpile.SplitUnits, as the client packed; the
+            // server's sizes, which every client has); at the default sizes the old test exactly (they add up, at most one Medium
+            // or Small)
             ScConfig.EnsureParsed();
             if (!ResourceArg(args.Int(3, -1), out r) || !ScStockpile.PackAddsUp(r, units, large, medium, small))
             {
@@ -274,20 +282,18 @@ namespace SurvivorCommunity
             if (st == null) return;
             int moved = args.Int(3);
             var counts = new int[ScNames.ResourceCount];
-            long sum = 0;
             bool bad = moved <= 0;
             for (int i = 0; i < ScNames.ResourceCount; i++)
             {
                 counts[i] = args.Int(4 + i);
                 if (counts[i] < 0) bad = true;
-                sum += counts[i];
             }
-            // the host's own box was just counted by this very build (no new test there); a remote sender's figures are its own
-            // round BS1: between the smallest Small and the largest Large of any resource per bundle (1 and 3 at the default
-            // sizes)
+            // the host's own box was just counted by this very build (no new test there); a remote sender's figures are its own.
+            // Round BS1 (fix round 1): each resource's units by its own sizes (ScStockpile.DepositPlausible; at the default sizes
+            // within the old test: units from 1 to 3 x the bundles)
             ScConfig.EnsureParsed();
-            long least = ScConfig.BundleUnitsLeast(), most = ScConfig.BundleUnitsMost();
-            if (!bad && !(sender is EntityPlayerLocal) && (sum < least * moved || sum > most * moved || moved > BoxCapacity(st)))
+            if (!bad && !(sender is EntityPlayerLocal)
+                && (!ScStockpile.DepositPlausible(counts, moved) || moved > BoxCapacity(st)))
                 bad = true;
             if (bad)
             {
@@ -326,7 +332,7 @@ namespace SurvivorCommunity
         internal static void WithdrawFrom(EntityPlayer sender, Resource r, bool room, ScActionReply reply)
         {
             string why = ScStockpile.WithdrawRefusal(r, room);
-            if (why != null) { reply.Fail(why, ""); return; }
+            if (why != null) { BelowSmallHints(reply, r, why); reply.Fail(why, ""); return; }
             int charged;
             string refusal;
             if (!ScInfluenceSpend.ChargeTake(sender, r, out charged, out refusal)) { reply.Fail(refusal); return; }
@@ -335,6 +341,7 @@ namespace SurvivorCommunity
             if (!ScStockpile.DebitWithdraw(r, room, out why))
             {
                 if (charged > 0) ScInfluence.Refund(ScRegistry.CurrentId, payer, charged, "the withdrawal failed after the charge");
+                BelowSmallHints(reply, r, why);
                 reply.Fail(why, "");
                 return;
             }
@@ -343,6 +350,14 @@ namespace SurvivorCommunity
             SetStockHint(reply);
             if (charged > 0) reply.SetHint(ScInfluenceView.HintPaid, charged);     // round IN4: the strip's line says what it cost
             ScInfluenceSpend.TellTaken(sender, r, charged);
+        }
+
+        /// <summary>Round BS1 (fix round 1): scStockBelowSmall's hints - the stockpile's units of r and its Small size.</summary>
+        private static void BelowSmallHints(ScActionReply reply, Resource r, string why)
+        {
+            if (why != ScStockpile.BelowSmallKey) return;
+            reply.SetHint(HintHave, ScRegistry.Community.Get(r));
+            reply.SetHint(HintSmall, ScStockpile.TakeUnits(r));
         }
 
         /// <summary>stock.refund: a withdrawn unit that did not fit (or found the box closed) goes back, once per ticket.</summary>

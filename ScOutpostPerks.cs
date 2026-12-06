@@ -106,7 +106,9 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Stash and haul: the bundles past the day's haul go into the claim's own box while the player is there
-        /// (ScGarrison.Tick). What does not fit stays stashed for the next visit.
+        /// (ScGarrison.Tick). What does not fit stays stashed for the next visit. Round BS1 (fix round 1): a resource's units too
+        /// few for its Small bundle (only with a Small size above 1) go straight home into the stockpile as units, with a log
+        /// line - they are units already, and no bundle can hold them. Returns the bundles put in the box.
         /// </summary>
         public static int Unstash(Outpost o, World w, EntityPlayer player)
         {
@@ -121,16 +123,24 @@ namespace SurvivorCommunity
             // open flag), as every server-side writer of a box uses. No linked storage view ever shows a claim's own box
             // (ScStorage.Linkable), so there is nothing to push to one; the bundles reach a player only through a vanilla open
             if (ScStorageServer.OpenBySomeone(st)) return 0;
-            int moved = 0, below = 0;
+            int moved = 0;
+            var home = new int[ScNames.ResourceCount];
             ScConfig.EnsureParsed();        // round BS1: the bundle sizes are the settings'
             for (int r = 0; r < ScNames.ResourceCount; r++)
             {
                 if (o.Stash[r] <= 0) continue;
                 // the stash counts units: Large bundles first, then one Medium or Small for the rest (round wl). Round BS1: by
-                // that resource's sizes, the biggest first, greedily; a remainder smaller than its Small bundle stays stashed
-                // (never lost, never rounded up) until more units join it - none at the default sizes
+                // that resource's sizes (ScStockpile.SplitUnits: the most units, the fewest bundles, the biggest first); a
+                // remainder smaller than its Small bundle goes home as units (never lost, never rounded up) - none at the
+                // default sizes
                 int large, medium, small;
-                below += ScStockpile.SplitUnits((Resource)r, o.Stash[r], out large, out medium, out small);
+                int rest = ScStockpile.SplitUnits((Resource)r, o.Stash[r], out large, out medium, out small);
+                if (rest > 0)
+                {
+                    ScRegistry.Community.Add((Resource)r, rest);
+                    o.Stash[r] -= rest;
+                    home[r] = rest;
+                }
                 int[] counts = { large, medium, small };
                 BundleSize[] sizes = { BundleSize.Large, BundleSize.Medium, BundleSize.Small };
                 for (int k = 0; k < 3; k++)
@@ -154,11 +164,17 @@ namespace SurvivorCommunity
             {
                 // round MP4 (part: tells): this file's tells go by localization key (ScCommunity.TellKey / ScPlayers.TellCommunityKey), so each player reads them in their own language
                 if (player != null) ScCommunity.TellKey(player, "scOpUnstashed", "", moved, o.Name);
-                // round BS1: what stays stashed is the box being full, a remainder below a Small bundle, or both
-                int full = o.StashTotal - below;
                 ScLog.Out("stash and haul: " + moved + " bundle(s) put in the claim box at " + o.Name
-                          + (full > 0 ? ", " + o.StashTotal + " still stashed (box full)"
-                             : o.StashTotal > 0 ? ", " + o.StashTotal + " unit(s) still stashed (less than a small bundle)" : ""));
+                          + (o.StashTotal > 0 ? ", " + o.StashTotal + " unit(s) still stashed (box full)" : ""));
+            }
+            int sent = 0;
+            foreach (int n in home) sent += n;
+            if (sent > 0)
+            {
+                // round BS1 (fix round 1): units below a Small bundle, home as units (the caller saves only for bundles moved)
+                ScLog.Out("stash and haul: " + ScOutposts.Amounts(home) + " unit(s) at " + o.Name
+                          + " too few for a small bundle - sent home to the stockpile as units: " + ScStockpile.StockText());
+                if (moved == 0) ScRegistry.SaveAtomic();
             }
             return moved;
         }

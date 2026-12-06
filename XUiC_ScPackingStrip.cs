@@ -260,7 +260,13 @@ namespace SurvivorCommunity
                 {
                     if (StillOpen(st)) RefreshGrid(st);
                     TakeStock(null);
-                    SayFor(st, reply.Message == "scStockEmpty" ? string.Format(Localization.Get("scStockEmpty"), ResName(r)) : reply.Text);
+                    // round BS1 (fix round 1): scStockBelowSmall - some units, but fewer than a Small bundle holds
+                    SayFor(st, reply.Message == "scStockEmpty" ? string.Format(Localization.Get("scStockEmpty"), ResName(r))
+                               : reply.Message == ScStockpile.BelowSmallKey
+                                 ? string.Format(Localization.Get(ScStockpile.BelowSmallKey),
+                                                 reply.HintInt(ScActionsStock.HintHave, 0), ResName(r),
+                                                 reply.HintInt(ScActionsStock.HintSmall, ScStockpile.TakeUnits(r)))
+                               : reply.Text);
                     return;
                 }
                 TakeStock(reply);

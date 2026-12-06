@@ -131,26 +131,6 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round BS1: the fewest units any bundle item holds (every resource's Small) - stock.deposit's plausibility floor.
-        /// </summary>
-        public static int BundleUnitsLeast()
-        {
-            int least = int.MaxValue;
-            for (int i = 0; i < ScNames.ResourceCount; i++) least = Math.Min(least, BundleUnits((Resource)i, BundleSize.Small));
-            return least == int.MaxValue ? DefaultBundleSmall : least;
-        }
-
-        /// <summary>
-        /// Round BS1: the most units any bundle item holds (every resource's Large) - stock.deposit's plausibility ceiling.
-        /// </summary>
-        public static int BundleUnitsMost()
-        {
-            int most = 0;
-            for (int i = 0; i < ScNames.ResourceCount; i++) most = Math.Max(most, BundleUnits((Resource)i, BundleSize.Large));
-            return most <= 0 ? DefaultBundleLarge : most;
-        }
-
-        /// <summary>
         /// Round BS1: one BundleUnits&lt;Resource&gt; value, "Small,Medium,Large" (e.g. "2,5,10"): three whole numbers, Small at
         /// least 1, Small &lt; Medium &lt; Large, Large at most BundleUnitsMax. False with the reason in problem (the caller keeps
         /// 1, 2, 3). Pure: no game state (the offline harness runs it).
