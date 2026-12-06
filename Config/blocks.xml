@@ -191,17 +191,17 @@
 			<property name="PointsPerBundleFuel" value="60" />
 			<property name="PointsPerBundleWater" value="200" />
 			<property name="PointsPerBundleLuxury" value="300" />
-			<!-- AWAITING APPROVAL (round BS1): draft wording of this comment.
-			     bundle sizes (round BS1): the units a Small, Medium and Large bundle of each resource hold, "Small,Medium,Large".
+			<!-- bundle sizes (round BS1): the units a Small, Medium and Large bundle of each resource hold, "Small,Medium,Large".
 			     Whole numbers, Small 1 or more, Small < Medium < Large, Large at most 100; anything else is a warning in the log
 			     and that resource keeps 1,2,3. Default 1,2,3 for every resource. Only what a bundle ITEM is worth changes: the
 			     stockpile, daily use, runs, outposts, barters, requests and every cost still count units, and packing one unit
-			     still takes its PointsPerBundle points. The station packs the biggest first; units fewer than a Small bundle stay
-			     in the box (packing) or in the stockpile or an outpost's stash. Take hands out one Small bundle: its units come
-			     out of the stockpile and cost InfluenceTake for each. A bundle from loot, a reward, a gift or an air drop keeps
-			     its size and is worth that size's units; an old one-size bundle counts as a Small one. Changing these mid-save
-			     re-values every bundle already in a box or a bag (nothing is converted). The server's values count for everyone
-			     in multiplayer (the game sends the server's blocks.xml to every player). -->
+			     still takes its PointsPerBundle points. The station packs as many units as the sizes can hold, in the fewest
+			     bundles, the biggest first. Units too few for a Small bundle stay in the box when packing and in the stockpile (a
+			     Take says how many there are); an outpost's stash sends them home to the stockpile. Take hands out one Small
+			     bundle: its units come out of the stockpile and cost InfluenceTake for each. A bundle from loot, a reward, a gift
+			     or an air drop keeps its size and is worth that size's units; an old one-size bundle counts as a Small one.
+			     Changing these mid-save re-values every bundle already in a box or a bag (nothing is converted). The server's
+			     values count for everyone in multiplayer (the game sends the server's blocks.xml to every player). -->
 			<property name="BundleUnitsFood" value="1,2,3" />
 			<property name="BundleUnitsMeds" value="1,2,3" />
 			<property name="BundleUnitsAmmo" value="1,2,3" />

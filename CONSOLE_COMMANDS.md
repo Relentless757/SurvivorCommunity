@@ -747,7 +747,7 @@ All enclave subcommands except `names` are host only. `<id>` is the enclave id f
 - `sc enclave request <id>` [READ]: this enclave's request and why it can or cannot get one.
 - `sc enclave request <id> offer <resource|generator|gun|missing|infestation> [food|meds|ammo|mats|fuel] [small|medium|large] [force]` [CHEAT]: makes the enclave ask now. `force` goes past the open-request and per-day limits.
   The amount (`small`, `medium`, `large`, or `1`, `2`, `3`) is 1, 2 or 3 units, whatever the bundle sizes; `sc enclave
-  requests` shows it as `resource: 2 food unit(s) (amount: medium)`. <!-- AWAITING APPROVAL (round BS1): this line -->
+  requests` shows it as `resource: 2 food unit(s) (amount: medium)`.
 - `sc enclave request <id> accept`, `complete [points]`, `fail`, `lapse`, `clear`, `fate <alive|dead>` [CHEAT]: moves the request along. `complete` pays the standing reward (for a gun request, `points` sets it). `fail` and `lapse` cost standing. `clear` withdraws it with no change and resets the cooldown. `fate` fixes whether a missing survivor is found alive or dead. A siege request is handled by `siege` instead.
 Example: `sc enclave request 3 offer resource meds medium`
 

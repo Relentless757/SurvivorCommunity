@@ -462,7 +462,7 @@ namespace SurvivorCommunity
         /// Round BS1: a resource request's amount in words. A request asks for units (1, 2 or 3: EnclaveRequestSizeWeights' small,
         /// medium and large - unchanged by the bundle sizes); when that is exactly what one of the resource's bundle sizes holds
         /// it is "a medium bundle of medicine" as before (always at the default sizes), else the units themselves: "3 units of
-        /// food", "one unit of food" (DRAFT scEncReqWhatUnits / scEncReqWhatUnit, AWAITING APPROVAL (round BS1)).
+        /// food", "one unit of food" (scEncReqWhatUnits / scEncReqWhatUnit).
         /// </summary>
         internal static string AmountText(Resource res, int units, string resWord)
         {

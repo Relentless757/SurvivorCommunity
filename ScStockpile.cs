@@ -346,7 +346,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round BS1: " The goods for 1 more unit stay in the box: a small bundle holds 2." - or "" with no remainder (always at
-        /// the default sizes). DRAFT text (scPackLeft), AWAITING APPROVAL (round BS1).
+        /// the default sizes). The text: scPackLeft.
         /// </summary>
         private static string PackLeftText(Resource r, int leftUnits)
         {
@@ -524,7 +524,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round BS1 (fix round 1): a Take refused because the stockpile holds some units of the resource but fewer than its Small
-        /// bundle (DRAFT text, AWAITING APPROVAL (round BS1)): "The stockpile has only {0} unit(s) of {1}: a small bundle holds
+        /// bundle (scStockBelowSmall): "The stockpile has only {0} unit(s) of {1}: a small bundle holds
         /// {2}." - the units, the resource's name, the Small size.
         /// </summary>
         public const string BelowSmallKey = "scStockBelowSmall";

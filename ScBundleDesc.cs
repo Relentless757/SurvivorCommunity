@@ -18,7 +18,7 @@ namespace SurvivorCommunity
     ///     ("worth {0} units"; it counts as a Small bundle);
     ///   - scPackingStationDesc's "a Large bundle holds three units, a Medium two, a Small one." becomes scPackingSizesSet
     ///     while any resource has other sizes.
-    /// The draft rows (scBundleUnitsLead, scBundleWorthUnits, scPackingSizesSet) are AWAITING APPROVAL (round BS1).
+    /// The rows scBundleUnitsLead, scBundleWorthUnits and scPackingSizesSet: wording approved 2026-12-05.
     /// Every rewrite starts from the text as first seen (kept here), so a later world with the default sizes shows the CSV's
     /// text again. At the default sizes nothing is written. Should the game reload its localization mid-game (the
     /// dictionary's arrays replaced), the texts show the defaults until the next world start, as ScWatchDesc's. Every

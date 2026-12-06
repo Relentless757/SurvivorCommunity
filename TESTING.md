@@ -207,13 +207,13 @@ deployed rev 12 build: 73 new FAIL lines and 31 gone, each explained by this rou
 bundle(s)" in the config's Assign line; this section on top of TESTING; README's and CONSOLE_COMMANDS' added lines in
 the older harnesses' line rules; the branch name; the stale .txt twins; and `grid:\n` in the regenerated stockpile guide
 row, which PB2's path check reads as a drive letter; all 292 targets resolve). `guide_import.py --check` exits 0 (the
-guide's gym and stockpile paragraphs, and fix round 1's three phrases, regenerated). **AWAITING APPROVAL (round BS1):**
+guide's gym and stockpile paragraphs, and fix round 1's three phrases, regenerated). **Approved by the user (2026-12-05):**
 the seven new lines `scPackLeft`, `scBundleUnitsLead`, `scBundleWorthUnits`, `scPackingSizesSet`, `scEncReqWhatUnit`,
 `scEncReqWhatUnits` and `scStockBelowSmall`; the units wording of `scRunBack`, `scRunHurt`, `scRiskGoodNews`,
 `scRiskGoodNewsLine`, `scTrainNoAmmo`, `scTrainRangeStarted`, `scTrainBowStarted`, `scUiFacRangeAssignAbout` and
 `scUiFacRangeBowAbout`; the guide's changed paragraphs; the `blocks.xml` comment; the two CHANGELOG entries; README's
-changed lines and the CONSOLE_COMMANDS lines; the .txt twins of README, CONSOLE_COMMANDS and CHANGELOG are stale until
-the wording is approved. **What only the game can show:** the descriptions in the item tooltips, the Take and packing
+changed lines and the CONSOLE_COMMANDS lines; the .txt twins of README, CONSOLE_COMMANDS and CHANGELOG are
+regenerated. **What only the game can show:** the descriptions in the item tooltips, the Take and packing
 windows' numbers, the stash remainder at a real outpost, and a client's view of the server's sizes.
 
 **Single player** (a save with a home, a packing station, a stockpile and Influence on; restart the world after each change

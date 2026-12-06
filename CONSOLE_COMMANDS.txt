@@ -67,7 +67,8 @@ Most useful for testing
 - sc dump: "status" plus "members" plus a config line. Paste this into bug reports.
 - sc day: Simulates one day rollover (upkeep, morale, outposts, runs). [CHEAT]
 - sc give <res> <n>: Add to the stockpile ("sc give mats 10"; negative takes). [CHEAT]
-- sc value <item>: What one piece is worth at the packing station, now and before round pv1. [READ]
+- sc value <item>: What one piece is worth at the packing station, now and before round pv1; for a bundle, its units.
+  [READ]
 - sc morale [n]: Morale breakdown; "n" overrides it for the session ("-1" clears).
 - sc spawn [hostile] [male|female] [T1|T2|T3] [weapon]: A survivor stranger, or a raider, in front of you. [CHEAT]
 - sc recruit <id|name>: Join a loaded survivor to the community without the favor. [CHEAT]
@@ -394,7 +395,10 @@ What one piece of an item is worth at the packing station (round pv1): the game'
 piece now (the price divided by the bundle size: wood is priced 25 for 50, so 0.5) and before round pv1 (the whole
 price), any "ValueOverrides" entry, what it packs as and how many pieces make one unit (before Craftsmanship lowers it).
 The item name is not case sensitive. Any player can use "scl value <item>" (section 16), which reads their own game.
-Example: "sc value resourceClayLump"
+Round BS1: for an SC bundle item it also says its size and resource, the units it holds by this world's sizes (its
+"BundleUnits<Resource>" value, and whether that is the default 1,2,3), the points packing that many units takes (before
+Craftsmanship), and what a Take hands out: one small bundle, its units and (with Influence on) its cost. Examples:
+"sc value resourceClayLump", "sc value scBundleFoodMedium"
 
 sc drinks [on|off]
 ~~~~~~~~~~~~~~~~~~
@@ -1106,7 +1110,9 @@ Requests
 - "sc enclave request <id>" [READ]: this enclave's request and why it can or cannot get one.
 -
   "sc enclave request <id> offer <resource|generator|gun|missing|infestation> [food|meds|ammo|mats|fuel] [small|medium|large] [force]"
-  [CHEAT]: makes the enclave ask now. "force" goes past the open-request and per-day limits.
+  [CHEAT]: makes the enclave ask now. "force" goes past the open-request and per-day limits. The amount ("small",
+  "medium", "large", or "1", "2", "3") is 1, 2 or 3 units, whatever the bundle sizes; "sc enclave requests" shows it as
+  "resource: 2 food unit(s) (amount: medium)".
 - "sc enclave request <id> accept", "complete [points]", "fail", "lapse", "clear", "fate <alive|dead>" [CHEAT]: moves
   the request along. "complete" pays the standing reward (for a gun request, "points" sets it). "fail" and "lapse" cost
   standing. "clear" withdraws it with no change and resets the cooldown. "fate" fixes whether a missing survivor is

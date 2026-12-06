@@ -8754,11 +8754,11 @@ bundle items and keep "bundle(s)". The review's NITs: `ScBundleDesc`'s header co
 column falls back to `Localization.Get`, which answers a missing key with the key's name); `ScEncGifts`' size comment sits
 on its own line.
 
-**Drafts** (AWAITING APPROVAL (round BS1)): `scPackLeft`, `scBundleUnitsLead`, `scBundleWorthUnits`, `scPackingSizesSet`,
+**Wording** (approved 2026-12-05): `scPackLeft`, `scBundleUnitsLead`, `scBundleWorthUnits`, `scPackingSizesSet`,
 `scEncReqWhatUnit`, `scEncReqWhatUnits`, `scStockBelowSmall` and the units rows above; the guide's stockpile sentences and
 the range's "2 Ammo units" / "1 Ammo unit"; README's section 5 (the split, "a bundle ... means one unit"), settings rows and
-section 21 lines; the CHANGELOG entries; the `blocks.xml` comment. The `.txt` twins (README, CONSOLE_COMMANDS, CHANGELOG) are stale
-until the wording is approved.
+section 21 lines; the CHANGELOG entries; the `blocks.xml` comment. The `.txt` twins (README, CONSOLE_COMMANDS, CHANGELOG) are
+regenerated from them.
 
 ## How it hangs together (for modders)
 
