@@ -98,7 +98,10 @@ namespace SurvivorCommunity
             return at < 0 ? null : text.Substring(0, at) + with + text.Substring(at + phrase.Length);
         }
 
-        /// <summary>Every text written before back to its first-seen words (in place); a key whose array the game replaced is forgotten.</summary>
+        /// <summary>
+        /// Every text written before back to its first-seen words (in place); a key whose array the game replaced is
+        /// forgotten.
+        /// </summary>
         private static int Restore(Dictionary<string, string[]> dict)
         {
             int n = 0;
@@ -118,7 +121,10 @@ namespace SurvivorCommunity
             return n;
         }
 
-        /// <summary>One key's texts, column by column: the phrase replaced by the format row (that column's, else English) filled with units.</summary>
+        /// <summary>
+        /// One key's texts, column by column: the phrase replaced by the format row (that column's, else English) filled
+        /// with units.
+        /// </summary>
         private static void Rewrite(Dictionary<string, string[]> dict, string key, string phrase, string formatKey, int units, bool lead,
                                     ref int written, ref int missed)
         {

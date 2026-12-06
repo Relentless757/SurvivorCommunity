@@ -189,7 +189,9 @@ namespace SurvivorCommunity
         internal struct Bundles
         {
             public int Large, Medium, Small, Legacy;
-            /// <summary>Round BS1: the units these bundles of res hold, by res's sizes (the old one-size bundle as a Small one).</summary>
+            /// <summary>
+            /// Round BS1: the units these bundles of res hold, by res's sizes (the old one-size bundle as a Small one).
+            /// </summary>
             public int UnitsOf(Resource res)
             {
                 return Large * ScConfig.BundleUnits(res, BundleSize.Large) + Medium * ScConfig.BundleUnits(res, BundleSize.Medium)
@@ -445,7 +447,9 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Round BS1: a bundle size's word ("small", "medium", "large"; the old one-size bundle is a small one).</summary>
+        /// <summary>
+        /// Round BS1: a bundle size's word ("small", "medium", "large"; the old one-size bundle is a small one).
+        /// </summary>
         internal static string SizeWord(BundleSize size)
         {
             return Loc(size == BundleSize.Large ? "scBundleSizeLarge" : size == BundleSize.Medium ? "scBundleSizeMedium" : "scBundleSizeSmall");
