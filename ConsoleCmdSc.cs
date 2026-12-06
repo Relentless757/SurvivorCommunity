@@ -1343,7 +1343,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round BS1: for an SC bundle item, "; a medium Food bundle: 5 unit(s) (BundleUnitsFood 2,5,10), packed from 5 x 1000
+        /// Round BS1: for an SC bundle item, "; a medium Food bundle: 5 unit(s) (BundleUnitsFood 2,5,10), packed from 5 x 400
         /// points before Craftsmanship; a Take hands out one small bundle, 2 unit(s), for 20 Influence" - "" for any other item.
         /// The units are this world's settings (the server's, on every machine).
         /// </summary>
@@ -1355,11 +1355,16 @@ namespace SurvivorCommunity
             ScConfig.EnsureParsed();
             int units = ScConfig.BundleUnits(r, size), take = ScStockpile.TakeUnits(r);
             var sb = new System.Text.StringBuilder();
-            sb.Append("; ").Append(size == BundleSize.Legacy ? "an old one-size (counts as small)" : "a " + size.ToString().ToLowerInvariant())
-              .Append(' ').Append(r).Append(" bundle: ").Append(units).Append(" unit(s) (").Append(ScConfig.BundleUnitsKey(r)).Append(' ')
-              .Append(ScConfig.BundleUnits(r, BundleSize.Small)).Append(',').Append(ScConfig.BundleUnits(r, BundleSize.Medium)).Append(',')
-              .Append(ScConfig.BundleUnits(r, BundleSize.Large)).Append(ScConfig.BundleUnitsDefault(r) ? ", the default" : "").Append(")")
-              .Append(", packed from ").Append(units).Append(" x ").Append(ScConfig.PointsPerBundle[(int)r]).Append(" points before Craftsmanship")
+            sb.Append("; ")
+              .Append(size == BundleSize.Legacy ? "an old one-size (counts as small)" : "a " + size.ToString().ToLowerInvariant())
+              .Append(' ').Append(r).Append(" bundle: ").Append(units).Append(" unit(s) (")
+              .Append(ScConfig.BundleUnitsKey(r)).Append(' ')
+              .Append(ScConfig.BundleUnits(r, BundleSize.Small)).Append(',')
+              .Append(ScConfig.BundleUnits(r, BundleSize.Medium)).Append(',')
+              .Append(ScConfig.BundleUnits(r, BundleSize.Large))
+              .Append(ScConfig.BundleUnitsDefault(r) ? ", the default" : "").Append(")")
+              .Append(", packed from ").Append(units).Append(" x ").Append(ScConfig.PointsPerBundle[(int)r])
+              .Append(" points before Craftsmanship")
               .Append("; a Take hands out one small bundle, ").Append(take).Append(" unit(s)");
             if (ScInfluence.On) sb.Append(", for ").Append(ScInfluenceSpend.TakeBundleCost(r)).Append(" Influence");
             return sb.ToString();
