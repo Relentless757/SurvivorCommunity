@@ -758,7 +758,7 @@ All enclave subcommands except `names` are host only. `<id>` is the enclave id f
 - `sc enclave requests` [READ]: all open requests.
 - `sc enclave request <id>` [READ]: this enclave's request and why it can or cannot get one.
 <!-- AWAITING APPROVAL (round UW1, fix round 1): the amount's words in the next bullet -->
-- `sc enclave request <id> offer <resource|generator|gun|missing|infestation> [food|meds|ammo|mats|fuel] [small|medium|large] [force]` [CHEAT]: makes the enclave ask now. `force` goes past the open-request and per-day limits.
+- `sc enclave request <id> offer <resource|generator|gun|missing|infestation> [food|meds|ammo|mats|fuel] [small|medium|large|<units>] [force]` [CHEAT]: makes the enclave ask now. `force` goes past the open-request and per-day limits.
   The amount (`small`, `medium`, `large`) asks what that size of the resource's bundle holds (3, 5 or 7 units at the
   default sizes), or give the units themselves (`1` to `100`); `sc enclave requests` shows it as `resource: 5 food unit(s)
   (amount: medium)`.

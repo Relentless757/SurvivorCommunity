@@ -419,7 +419,7 @@ Each member has a **Bond** with you, from -15 to +15, that adds to their mood. I
 
 ### Daily needs
 
-<!-- AWAITING APPROVAL (round UW1, fix round 1): "units" (was "bundle units") in the next paragraph and the two bullets after it -->
+<!-- AWAITING APPROVAL (round UW1, fix round 1): "units" (was "bundle units") in the next paragraph and its two bullets -->
 At each day rollover (whether or not the base is loaded) the community uses supplies from the stockpile. Every amount is
 a whole number of units: nothing is carried over to the next day, and nothing is owed.
 
@@ -2753,10 +2753,11 @@ standing with each as a bar). Across the header, right to left: the close button
 community's players, Leave community and the owner's Disband community, section 21; in single player only you and
 Disband community), your **Influence** and **GUIDE** (both below).
 
-<!-- AWAITING APPROVAL (round UW1): the next paragraph -->
-The lists with pages - the members, the enclaves (on their tab, and on the page you see before you have a community)
-and the guide's topics - turn one page for each notch of the mouse wheel over them, as their arrows do, and stop at the
-first and the last page. The Facilities list scrolls a row at a time instead (below).
+<!-- AWAITING APPROVAL (round UW1): the next paragraph (fix round 1: the outposts, the players, the favors, the requests) -->
+The lists with pages - the members, the outposts, the enclaves (on their tab, and on the page you see before you have
+a community, with that page's Favors and Requests), the **Players** list and the guide's topics - turn one page for
+each notch of the mouse wheel over them, as their arrows do, and stop at the first and the last page. The Facilities
+list scrolls a row at a time instead (below).
 
 <!-- AWAITING APPROVAL (round UW1): "units" and "your allies' supplies" in the next paragraph -->
 Across the top is the stockpile: each resource's count, and beside it what the next day's end will add or take,

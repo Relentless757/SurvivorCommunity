@@ -18,6 +18,9 @@ namespace SurvivorCommunity
     /// frames, and a free-spinning wheel or a touchpad's stream of small deltas turns at most one page a gap, not one a frame.
     /// A wheel that would turn nothing (one page, or at an end) does nothing and starts no gap, so turning back is at once.
     /// Client-side only: no packet, no server call.
+    /// Fix round 1 (the review's NIT 3): every other paged list of the window too - the Outposts tab's outposts, the PLAYERS
+    /// list, and the no-community page's favors and enclave requests (catchers opWheel, plWheel, ncFavWheel, ncReqWheel), by
+    /// the same rule. The Facilities tab keeps its own wheel (round fd2: a row a notch, ScrollFacilities).
     /// </summary>
     public partial class XUiC_ScCommunity
     {
@@ -26,6 +29,9 @@ namespace SurvivorCommunity
         /// <summary>The catchers under the lists (the generator's wheel_catcher).</summary>
         public const string MemberWheelId = "memberWheel", EnclaveWheelId = "encWheel", NcEnclaveWheelId = "ncEncWheel",
                             GuideWheelId = "guideTopicWheel";
+        /// <summary>Fix round 1: the catchers of the outposts, players, favors and requests lists.</summary>
+        public const string OutpostWheelId = "opWheel", PlayerWheelId = "plWheel", NcFavourWheelId = "ncFavWheel",
+                            NcRequestWheelId = "ncReqWheel";
 
         /// <summary>When the wheel may turn a page again (Time.unscaledTime); one for the window: one list is hovered.</summary>
         private float wheelNext;
@@ -44,7 +50,7 @@ namespace SurvivorCommunity
             return to;
         }
 
-        /// <summary>From Init: the wheel on every row, pager button and catcher of the four lists (each optional).</summary>
+        /// <summary>From Init: the wheel on every row, pager button and catcher of the paged lists (each optional).</summary>
         private void InitWheel()
         {
             if (rows != null) for (int i = 0; i < rows.Length; i++) HookWheel(rows[i], WheelMembers);
@@ -58,6 +64,13 @@ namespace SurvivorCommunity
             foreach (string id in new[] { "btnNcEncPrev", "btnNcEncNext", NcEnclaveWheelId }) HookWheel(id, WheelNcEnclaves);
             for (int i = 1; i <= GuideRows; i++) HookWheel("btnGuideTopic" + i, WheelGuide);
             foreach (string id in new[] { "btnGuidePrev", "btnGuideNext", GuideWheelId }) HookWheel(id, WheelGuide);
+            // fix round 1: the outpost rows (controllers, as the member rows), the players, favors and requests (their rows draw
+            // no collider, so the catcher takes the wheel over them)
+            if (opRows != null) for (int i = 0; i < opRows.Length; i++) HookWheel(opRows[i], WheelOutposts);
+            foreach (string id in new[] { "btnOpPrev", "btnOpNext", OutpostWheelId }) HookWheel(id, WheelOutposts);
+            foreach (string id in new[] { "btnPlPrev", "btnPlNext", PlayerWheelId }) HookWheel(id, WheelPlayers);
+            foreach (string id in new[] { "btnNcFavPrev", "btnNcFavNext", NcFavourWheelId }) HookWheel(id, WheelNcFavours);
+            foreach (string id in new[] { "btnNcReqPrev", "btnNcReqNext", NcRequestWheelId }) HookWheel(id, WheelNcRequests);
         }
 
         private void HookWheel(string id, Action<float> wheel) { HookWheel(GetChildById(id), wheel); }
@@ -93,6 +106,34 @@ namespace SurvivorCommunity
         {
             int to = WheelPage(guidePage, delta, guideTopics.Count, GuideRows, Time.unscaledTime, ref wheelNext);
             if (to != guidePage) TurnPage(ref guidePage, to - guidePage, guideTopics.Count, GuideRows);
+        }
+
+        /// <summary>Fix round 1: the Outposts tab - as btnOpPrev / btnOpNext (TurnOutposts; the selection stays).</summary>
+        private void WheelOutposts(float delta)
+        {
+            int to = WheelPage(opPage, delta, opList.Count, OpPageSize, Time.unscaledTime, ref wheelNext);
+            if (to != opPage) TurnOutposts(to - opPage);
+        }
+
+        /// <summary>Fix round 1: the PLAYERS list - as btnPlPrev / btnPlNext.</summary>
+        private void WheelPlayers(float delta)
+        {
+            int to = WheelPage(plPage, delta, view.Players.Count, PlayerSlots, Time.unscaledTime, ref wheelNext);
+            if (to != plPage) TurnPage(ref plPage, to - plPage, view.Players.Count, PlayerSlots);
+        }
+
+        /// <summary>Fix round 1: the no-community page's favors - as btnNcFavPrev / btnNcFavNext.</summary>
+        private void WheelNcFavours(float delta)
+        {
+            int to = WheelPage(ncFavPage, delta, ncFavours.Count, NcFavourSlots, Time.unscaledTime, ref wheelNext);
+            if (to != ncFavPage) TurnPage(ref ncFavPage, to - ncFavPage, ncFavours.Count, NcFavourSlots);
+        }
+
+        /// <summary>Fix round 1: the no-community page's enclave requests - as btnNcReqPrev / btnNcReqNext.</summary>
+        private void WheelNcRequests(float delta)
+        {
+            int to = WheelPage(ncReqPage, delta, ncRequests.Count, NcRequestSlots, Time.unscaledTime, ref wheelNext);
+            if (to != ncReqPage) TurnPage(ref ncReqPage, to - ncReqPage, ncRequests.Count, NcRequestSlots);
         }
     }
 }

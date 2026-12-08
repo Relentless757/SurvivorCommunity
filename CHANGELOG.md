@@ -1,6 +1,6 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round UW1): the next five entries (the last two: fix round 1) -->
+<!-- AWAITING APPROVAL (round UW1): the next five entries (fix round 1: the last two, and the wheel's new lists) -->
 - **Units, not bundles, where the stockpile counts:** the texts that count what the stockpile holds, takes or adds now
   say units: what a supply run brings and the extra from Wits, a specialty, high morale, a rescue, a motor pool or a
   trait; what an outpost sends home and what waits there for the radio; a barter's price and the Bartering cut; the
@@ -11,9 +11,10 @@
   many vertices on one panel") and stayed blank. It is now three topics: **Your base's facilities**, **The gym and
   range** and **Facility, roam and safe areas**. A topic too long to draw now loses its outline, or is cut short with
   "...", instead of showing nothing.
-- **The mouse wheel turns the pages of the lists:** over the Members list, the Enclaves list (on its tab and on the page
-  you see before you have a community) and the guide's topics, each notch of the wheel turns one page, as the arrows do,
-  and it stops at the first and the last page. The guide's text still scrolls with the wheel.
+- **The mouse wheel turns the pages of the lists:** over the Members list, the Outposts list, the Enclaves list (on its
+  tab, and on the page you see before you have a community, with that page's Favors and Requests), the Players list and
+  the guide's topics, each notch of the wheel turns one page, as the arrows do, and it stops at the first and the last
+  page. The guide's text still scrolls with the wheel.
 - **Enclave requests ask for whole bundles again:** a Small, Medium or Large supply request now asks for what that bundle
   of the resource holds (3, 5 or 7 units by default, following the world's bundle sizes) instead of 1, 2 or 3 units, so
   the leader asks for "a medium bundle of food" again and a bundle of that size pays it exactly. A request already open

@@ -9225,7 +9225,8 @@ Round UW1 (2026-12-08): the guide's blank Facilities page, and the mouse wheel o
 (with the units wording, which changes no code path). No protocol change (23), no save change, no new Harmony target
 (292), nothing sent. Files: `XUiC_ScCommunityGuide.cs` (the guard), `XUiC_ScCommunityWheel.cs` (new: the wheel),
 `XUiC_ScCommunity.cs` (`InitWheel()` in `Init`), `Tools/guide_import.py` (the limit), `Tools/generate_community_ui.py`
-(the `on_scroll`s and the catchers).
+(the `on_scroll`s and the catchers). Fix round 1 adds `ScEncRequests.cs`, `ScRegistry.cs` and `ScEnclavePeople.cs` (the
+last two bullets).
 
 - **Why the page was blank:** NGUI draws a panel's widgets in draw calls of fewer than 65,000 vertices
   (`UIDrawCall.UpdateGeometry`: `count < 65000`, else it logs "Too many vertices on one panel" and draws nothing). A glyph
@@ -9237,13 +9238,20 @@ Round UW1 (2026-12-08): the guide's blank Facilities page, and the mouse wheel o
   Outline8. A glyph is what NGUI draws a quad for: not a space (32, 8201, 8202, 8203: `NGUIText.IsSpace`), a line break
   or a tag `NGUIText.ParseSymbol` reads (`[RRGGBB]`, `[RRGGBBAA]`, `[AA]`, `[-]`, `[b]`, `[i]`, `[u]`, `[s]`, `[c]`,
   `[t]`, `[sub]`, `[sup]`, `[url=...]` and their closing tags, in any case).
+  Fix round 1: the count never comes out under what NGUI draws. Both counters read a tag as `ParseSymbol` does, its
+  checks in its order (`GuideSymbol` in the window, `symbol()` in the import; keep the two in step), with its url forms:
+  `[url=` in lower case or `[URL` in capitals, skipped to the next `]` or, with none, to the text's end; a bare `[url]`
+  draws as text. Under `[u]` or `[s]` a glyph is 2 quads (its line too) and a space is drawn (as `_` or `-`), so it counts 2;
+  under `[b]` a glyph is 4 quads with a bitmap font (`NGUIText.Print`'s fake bold; a dynamic font draws 1), counted 4
+  always, as a UI mod could swap the font. The guide uses none of these, so its counts are as before.
 - **The split:** the Facilities topic (4,526 glyphs) is three: `facilities`, "Your base's facilities" (the intro, the
-  Lounge, Recreation, Latrines, Kitchen and Infirmary: 1,860), `gym`, "The gym and range" (1,229), and `areas`,
-  "Facility, roam and safe areas" (1,435). 19 topics now, so the topic list has two pages (`GuideRows`, 16, to a page).
-- **Guard 1, the import** (`Tools/guide_import.py`): it counts every body's glyphs that way (`glyphs()`, `BBCODE_RE`,
+  Lounge, Recreation, Latrines, Kitchen and Infirmary, and a closing line that points to the other two: 1,968), `gym`,
+  "The gym and range" (1,229), and `areas`, "Facility, roam and safe areas" (1,435). 19 topics now, so the topic list
+  has two pages (`GuideRows`, 16, to a page).
+- **Guard 1, the import** (`Tools/guide_import.py`): it counts every body's glyphs that way (`glyphs()`, `symbol()`,
   `NO_QUAD`) and writes nothing (exit 2, naming the topic) when one is over `GLYPHS_SAFE`, 2,599 glyphs: 80% of the
   outline's 3,249, room for a translation's longer words. `--check` tests the same. Both print the longest body.
-- **Guard 2, the game** (`GuideFit`, on every `{guidebody}`): `Glyphs` counts the body as NGUI would (`GuideTag`: the
+- **Guard 2, the game** (`GuideFit`, on every `{guidebody}`): `Glyphs` counts the body as NGUI would (`GuideSymbol`: the
   tags above), and `GuideEffect` keeps the label's own effect (read from `guideBody` in `InitGuide`) while glyphs x
   `VertsPerGlyph` (4, Shadow 8, Outline 20, Outline8 36) stays under `PanelVertexLimit`; else the label draws with no
   effect, and past 16,249 glyphs `GuideCut` also cuts the text at its last line break that fits and adds "...". The
@@ -9262,13 +9270,31 @@ Round UW1 (2026-12-08): the guide's blank Facilities page, and the mouse wheel o
   Everyone to the safe area / All clear and the pager; to every enclave row and its pager (on the Enclaves tab and on
   the no-community page); to every guide topic and its pager; and lays a catcher rect under each list for the gaps
   (`memberWheel`, `encWheel`, `ncEncWheel`, `guideTopicWheel`: `on_scroll` only, `gamepad_selectable="false"`, one depth
-  under the rows, so a row's own click and tooltip still win). `InitWheel` hooks each of them to its list.
+  under the rows, so a row's own click and tooltip still win). `InitWheel` hooks each of them to its list. Fix round 1:
+  the same for every other paged list: the Outposts tab's rows (`ScOutpostRow` controllers, hooked as the member rows)
+  and pager over `opWheel`; the PLAYERS list's pager over `plWheel`; the no-community page's Favors and Requests pagers
+  over `ncFavWheel` and `ncReqWheel` (`WheelOutposts`, `WheelPlayers`, `WheelNcFavours`, `WheelNcRequests`, each the
+  same call as its arrows). Those last three lists' rows are labels and sprites with no collider, so the catcher alone
+  takes the wheel over them.
 - **The rule** (`WheelPage`, pure): a notch up (delta > 0) is the previous page, down the next, as vanilla's recipe list
   does; clamped to the first and the last page (at an end nothing turns); and at most one turn per `WheelGap` (0.12 s of
   `Time.unscaledTime`), counted from the last turn. A notch's delta depends on the player's input settings (`UICamera`
   reads the "Mouse ScrollWheel" axis) and a time gap does not, so a free-spinning wheel or a touchpad's burst of small
   deltas turns a page at a time. The member list's selection follows the member (`selectedId`), not the row; the
   Facilities list keeps its row-at-a-time scroll and the guide's body its scroll view.
+  The gap is a rate, not a stop: a long touchpad swipe (or a wheel spun free) sends a delta every frame, and that turns
+  about 8 pages a second (one per 0.12 s) for as long as it lasts, so a hard swipe can run through a short list to its
+  end. A notch-sized gesture turns one page.
+- **Enclave requests** (fix round 1, `ScEncRequests.cs`): a Small, Medium or Large request asks
+  `ScConfig.BundleUnits(res, size)` units (`AmountUnits`; 3, 5 and 7 at the defaults), fixed when it is offered (`Offer`)
+  and saved as before (`res=food:7`). Paying is unchanged: whole bundles from the bag and the toolbelt through `Choose`,
+  whose per-size caps are now `ceil(units / size's units)` so the search stays small at any `BundleUnits`; any overpay is
+  a gift. The standing (`GainFor`) and the Influence (`ScInfluenceEarn.RequestDone`) do not scale with the units. The
+  most a request's units can be is now `ScConfig.BundleUnitsMax` (100), not 3: on load (1..100) and in the registry
+  mirror (0..100, `ScRegistry.cs`). The packet is unchanged (`EncReqUnits` was an int already). A client still on an
+  older protocol-23 build clamps 5 or 7 to 3 in its own mirror: the text it shows, not what the host asks.
+- **A threat's bundles** (fix round 1, `ScEnclavePeople.cs`): a robbed leader hands over 2 to 4 bundles of
+  `ThreatSize`, `BundleSize.Small` (6 to 12 units at the defaults; Medium gave 10 to 20).
 
 ## How it hangs together (for modders)
 

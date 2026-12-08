@@ -183,7 +183,12 @@ Facility, roam and safe areas: 19 topics, two pages of them), `guide_import.py` 
 game draws a body too long for its label's effect without the effect (or cut, past 16,249 glyphs) instead of nothing;
 the wheel over the Members list, the enclave lists and the guide's topics turns one page a notch, at most one page per
 0.12 s, and stops at the ends. DEVELOPER, "The guide's vertex budget and the wheel on the paged lists (round UW1)", has
-the details.
+the details. **Fix round 1** (the user's decisions and the review): an enclave's Small, Medium or Large supply request
+asks what that bundle of the resource holds (3, 5 or 7 units by default, following the world's bundle sizes) instead of
+1, 2 or 3 units; a threat hands over 2 to 4 Small bundles (was Medium); "bundle unit(s)" is "unit(s)" everywhere; the
+wheel also turns the Outposts list, the PLAYERS list and the no-community page's Favors and Requests; the guide's two
+glyph counters follow NGUI's tag reading exactly (they never undercount); the Facilities topic ends with a line pointing
+to the two topics split off from it.
 
 Built on branch `uw1` (from port-3.4 9516076a), DLL `bf656236dac1483db59ef8ca75ba98b1` (two clean builds, the same md5),
 **not deployed**. Protocol **23** (unchanged), **292** Harmony targets (none added). Checked offline: `uw1h` (116
@@ -210,13 +215,33 @@ are not regenerated (the drafts await approval).
       the rows' clicks and tooltips work as before.
 - [ ] Enclaves (7 or more known): the same over the Enclaves tab's list, and over the enclave list of the page you see
       before you have a community.
+- [ ] (fix round 1) Outposts (7 or more): the wheel over a row, the gaps and the pager turns one page a notch and stops
+      at the ends; the selected outpost stays selected; a row's click works as before.
+- [ ] (fix round 1) Before you have a community, with 6 or more favors and 4 or more enclave requests (the console's
+      `sc enclave request <id> offer ... force` makes requests): the wheel over the Favors list and over the Requests
+      list turns each one's pages, not the other's, and stops at the ends.
 - [ ] A fast spin of the wheel turns one page at a time, never several at once; a touchpad scroll turns at most one page
-      per short moment. The Facilities list still scrolls a row at a time.
+      per short moment (a long, hard swipe runs on at about 8 pages a second: expected). The Facilities list still
+      scrolls a row at a time.
+- [ ] (fix round 1) Enclave requests: `sc enclave request <id> offer resource food large force`, then `sc enclave
+      requests`: "7 food unit(s) (amount: large)"; `medium` says 5, `small` 3. The leader's request line asks for a large
+      bundle of food. Accept it and hand over one Large food bundle: it is paid exactly (no "the rest a gift" line in the
+      log) and the standing is the same as for any supply request. A Medium request paid with a Large bundle logs "(the
+      rest a gift)". With `BundleUnits` set to 1,2,3 for food in a new world, a Large request says 3 units.
+- [ ] (fix round 1) A threat ("Hand over your supplies." / "I'm not asking."): the leader hands over 2 to 4 **Small**
+      bundles; the log line says "small bundle(s)".
 - [ ] Every tab and the radio window: the log has no "Too many vertices on one panel" (most of all with AshfallUI).
 - [ ] The words: a watch post's description and its assign line say "3 ammo units"; an outpost's waiting line says
       "N unit(s) waiting", and the radio's outposts lines say "supplies"; the defense's ammo line, the Medicine and
       Bartering specialties and the Tinkerer, Hoarder, Scavenger and Survivalist traits say units. Bundle descriptions and
       the packing station's text are as before.
+
+**Multiplayer** (fix round 1; a host or the dedicated server, and a client, both on this build):
+- [ ] A client without a community: an enclave's Large food request reads "a large bundle of food" in the talk and on
+      the no-community page, and one Large food bundle from the client's bag pays it (the host's log: no "the rest a
+      gift"). A threat by the client hands the client 2 to 4 Small bundles.
+- [ ] The PLAYERS list's wheel needs 10 or more players in the community (9 a page); with fewer there is one page and
+      the wheel does nothing, as the arrows.
 
 ## Round RA1 + SA1 (2026-12-07): a roam area and a safe area
 

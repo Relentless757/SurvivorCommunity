@@ -95,6 +95,10 @@ RULES THAT MATTER:
   them) carry on_scroll="true" (WHEEL), and a catcher rect (wheel_catcher: on_scroll only) lies one depth under the rows over the
   list's area for the gaps. The guide's text keeps its own scroll view (guideText). main()'s asserts keep each catcher off the
   controls above its list.
+- Round UW1, fix round 1 (the review's NIT 3): the other paged lists too - the Outposts tab (its rows and pager carry on_scroll,
+  catcher opWheel), the PLAYERS list (plWheel), and the no-community page's favors (ncFavWheel) and enclave requests (ncReqWheel):
+  their pagers carry on_scroll, and their rows draw no collider, so each catcher takes the wheel over them. The catchers stop at
+  their pager's bottom (main()'s asserts: off Leave community, the requests' title and the favors' note).
 """
 
 import io
@@ -259,6 +263,15 @@ MEM_WHEEL_TOP = ROWS_TOP - ROW_GAP                    # 104: the search field an
 ENC_WHEEL_TOP = ROWS_TOP - ENC_ROW_GAP                # 106: the summary line ends at 94
 NC_ENC_WHEEL_TOP = NC_ENC_TOP - ENC_ROW_GAP           # 84: the summary line ends at 76
 GUIDE_WHEEL_TOP = GUIDE_ROW_TOP - GUIDE_ROW_GAP       # 72: the hint line ends at 72
+# fix round 1: the outposts (the summary line ends at 94), the players (the player's own role line ends at 118), the favors (the
+# title ends at 48) and the requests (their divider ends at 429); the last three end at their pager's bottom
+OP_WHEEL_TOP = ROWS_TOP - ROW_GAP                     # 104
+PL_WHEEL_TOP = PL_TOP - PL_ROW_GAP                    # 118
+PL_WHEEL_BOTTOM = PL_TOP + PL_ROWS * (PL_ROW_H + PL_ROW_GAP) + 4 + 34      # 556
+NC_FAV_WHEEL_TOP = NC_FAV_TOP - NC_ROW_GAP            # 50
+NC_FAV_WHEEL_BOTTOM = NC_FAV_TOP + NC_FAV_ROWS * (NC_ROW_H + NC_ROW_GAP) + 28     # 394
+NC_REQ_WHEEL_TOP = NC_REQ_TOP - NC_ROW_GAP            # 430
+NC_REQ_WHEEL_BOTTOM = NC_REQ_TOP + NC_REQ_ROWS * (NC_ROW_H + NC_ROW_GAP) + 26     # 648
 
 
 WHEEL = 'on_scroll="true"'     # round UW1: a row or pager button that passes the wheel to its list
@@ -460,7 +473,8 @@ def outpost_row(i):
     st = ("{# oprowselected ? 'scui_row_selected' : (oprowhovered ? 'scui_row_hover' : 'scui_row') }")
     return "\n".join([
         '<rect depth="2" name="outpostRow%d" pos="20,%d" width="%d" height="%d" controller="%s" style="press, hover" '
-        'sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}">' % (i, y, w, ROW_H, OP_CONTROLLER),
+        'sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}" %s>'
+        % (i, y, w, ROW_H, OP_CONTROLLER, WHEEL),                                       # fix round 1: the wheel
         "\t" + plate(st, 0, 0, w, ROW_H),
         "\t" + plate("scui_portrait", 6, -6, 68, 68, depth=1),
         "\t" + icon("{oprowicon}", 40, -40, 40),
@@ -471,7 +485,8 @@ def outpost_row(i):
 
 
 def outpost_list():
-    o = [label(20, -70, MEM_W - 40, 24, 17, DIM, text="{opsummary}")]
+    o = [label(20, -70, MEM_W - 40, 24, 17, DIM, text="{opsummary}"),
+         wheel_catcher("opWheel", 0, OP_WHEEL_TOP, MEM_W, PAN_H - OP_WHEEL_TOP)]     # round UW1, fix round 1
     for i in range(OP_ROWS):
         o.append(outpost_row(i))
     fy = ROWS_TOP + OP_ROWS * (ROW_H + ROW_GAP) + 4
@@ -481,9 +496,9 @@ def outpost_list():
           "</rect>",
           label(20, -(fy + 6), 260, 22, 17, DIM, text="{opshowingtext}"),
           '<rect depth="2" pos="0,0" width="%d" height="%d" visible="{oppagevisible}">' % (MEM_W, PAN_H),
-          "\t" + button("btnOpPrev", MEM_W - 104, -fy, 38, 34),
+          "\t" + button("btnOpPrev", MEM_W - 104, -fy, 38, 34, extra=WHEEL),
           "\t" + icon("ui_game_symbol_arrow_left", MEM_W - 85, -(fy + 17), 18, depth=4),
-          "\t" + button("btnOpNext", MEM_W - 58, -fy, 38, 34),
+          "\t" + button("btnOpNext", MEM_W - 58, -fy, 38, 34, extra=WHEEL),
           "\t" + icon("ui_game_symbol_arrow_right", MEM_W - 39, -(fy + 17), 18, depth=4),
           "</rect>"]
     return o
@@ -961,7 +976,8 @@ def players():
     o = ['<rect depth="0" name="playersView" pos="0,0" width="%d" height="%d" visible="{showplayers}">' % (MOR_W, PAN_H),
          "\t" + label(20, -14, w - 70, 34, 28, TITLE, key="scUiPlTitle", extra='upper_case="true"'),
          "\t" + label(MOR_W - 90, -18, 70, 30, 26, GOLD, text="{playercount}", extra='justify="right"'),
-         "\t" + label(20, -54, w, PL_YOU_H, 16, GOLD, text="{playersyou}")]
+         "\t" + label(20, -54, w, PL_YOU_H, 16, GOLD, text="{playersyou}"),
+         "\t" + wheel_catcher("plWheel", 0, PL_WHEEL_TOP, MOR_W, PL_WHEEL_BOTTOM - PL_WHEEL_TOP)]     # round UW1, fix round 1
     for k in range(1, PL_ROWS + 1):
         y = PL_TOP + (k - 1) * (PL_ROW_H + PL_ROW_GAP)
         o += ['\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{pl%dvisible}">' % (MOR_W, PAN_H, k),
@@ -973,7 +989,7 @@ def players():
               "\t</rect>"]
     fy = PL_TOP + PL_ROWS * (PL_ROW_H + PL_ROW_GAP) + 4
     o += ["\t" + label(20, -(fy + 6), w - PAGER_W, 22, 16, DIM, text="{plshowingtext}")]
-    o += ["\t" + line for line in pager("Pl", 20 + w, fy, 34, MOR_W, "plpagevisible")]
+    o += ["\t" + line for line in pager("Pl", 20 + w, fy, 34, MOR_W, "plpagevisible", wheel=True)]
     o += ['\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{leavecommunityvisible}">' % (MOR_W, PAN_H),
           "\t\t" + button("btnLeaveCommunity", 20, -LEAVE_Y, w, LEAVE_H, sprite="scui_btn_danger", hover="scui_btn_danger"),
           "\t\t" + centred(20, -LEAVE_Y, w, LEAVE_H, 18, DANGER_TEXT, text="{leavecommunitylabel}", extra='justify="center" upper_case="true"'),
@@ -1060,7 +1076,10 @@ def nocommunity():
           "\t\t" + plate("scui_window", 0, 0, MOR_W, PAN_H)]
     o += ["\t\t" + line for line in influence_view("influenceViewNc")]   # round IN4: the Influence view in the favors' place ({showinfluence})
     fav_at = len(o)
-    o += ["\t\t" + label(20, -14, w, 34, 28, TITLE, key="scUiNcFavours", extra='upper_case="true"')]
+    o += ["\t\t" + label(20, -14, w, 34, 28, TITLE, key="scUiNcFavours", extra='upper_case="true"'),
+          # round UW1, fix round 1: the favors' and the requests' catchers
+          "\t\t" + wheel_catcher("ncFavWheel", 0, NC_FAV_WHEEL_TOP, MOR_W, NC_FAV_WHEEL_BOTTOM - NC_FAV_WHEEL_TOP),
+          "\t\t" + wheel_catcher("ncReqWheel", 0, NC_REQ_WHEEL_TOP, MOR_W, NC_REQ_WHEEL_BOTTOM - NC_REQ_WHEEL_TOP)]
     for k in range(1, NC_FAV_ROWS + 1):
         y = NC_FAV_TOP + (k - 1) * (NC_ROW_H + NC_ROW_GAP)
         o += ["\t\t" + line for line in nc_row("ncfav", k, 20, y, w, MOR_W)]
@@ -1069,7 +1088,7 @@ def nocommunity():
           "\t\t\t" + label(20, -(NC_FAV_TOP + 6), w, 90, 17, BODY, key="scUiNcFavNone"),
           "\t\t</rect>",
           "\t\t" + label(20, -(fy + 3), w - PAGER_W, 22, 16, DIM, text="{ncfavshowing}")]
-    o += ["\t\t" + line for line in pager("NcFav", 20 + w, fy, 28, MOR_W, "ncfavpagevisible")]
+    o += ["\t\t" + line for line in pager("NcFav", 20 + w, fy, 28, MOR_W, "ncfavpagevisible", wheel=True)]
     o += ["\t\t" + label(20, -(NC_REQ_TOP - 38), w, 26, 22, TITLE, key="scUiNcRequests", extra='upper_case="true"'),
           "\t\t" + plate("scui_divider", 20, -(NC_REQ_TOP - 10), w, 3, depth=1)]
     for k in range(1, NC_REQ_ROWS + 1):
@@ -1080,7 +1099,7 @@ def nocommunity():
           "\t\t\t" + label(20, -(NC_REQ_TOP + 6), w, 60, 17, BODY, key="scUiNcReqNone"),
           "\t\t</rect>",
           "\t\t" + label(20, -(ry + 2), w - PAGER_W, 22, 16, DIM, text="{ncreqshowing}")]
-    o += ["\t\t" + line for line in pager("NcReq", 20 + w, ry, 26, MOR_W, "ncreqpagevisible")]
+    o += ["\t\t" + line for line in pager("NcReq", 20 + w, ry, 26, MOR_W, "ncreqpagevisible", wheel=True)]
     o += ["\t\t" + label(20, -(ry + 30), w, 40, 15, DIM, key="scUiNcFavNote")]
     # round IN4: the favors and requests in a wrapper the Influence view hides ({ncfavview}); depth 0, so every depth inside is as before
     o = (o[:fav_at] + ['\t\t<rect depth="0" name="ncFavourView" pos="0,0" width="%d" height="%d" visible="{ncfavview}">' % (MOR_W, PAN_H)]
@@ -1262,6 +1281,15 @@ def main():
     assert 70 + 24 <= ENC_WHEEL_TOP < ROWS_TOP, "the enclave list's wheel catcher runs over its summary"
     assert 54 + 22 <= NC_ENC_WHEEL_TOP < NC_ENC_TOP, "the no-community enclave list's wheel catcher runs over its summary"
     assert 52 + 20 <= GUIDE_WHEEL_TOP < GUIDE_ROW_TOP, "the guide's wheel catcher runs over its hint"
+    # fix round 1: the outposts', players', favors' and requests' catchers
+    assert 70 + 24 <= OP_WHEEL_TOP < ROWS_TOP, "the outpost list's wheel catcher runs over its summary"
+    assert 54 + PL_YOU_H <= PL_WHEEL_TOP < PL_TOP, "the players list's wheel catcher runs over the player's own role line"
+    assert PL_WHEEL_BOTTOM <= LEAVE_Y, "the players list's wheel catcher runs over Leave community"
+    assert 14 + 34 <= NC_FAV_WHEEL_TOP < NC_FAV_TOP, "the favors' wheel catcher runs over their title"
+    assert NC_FAV_WHEEL_BOTTOM <= NC_REQ_TOP - 38, "the favors' wheel catcher runs over the requests' title"
+    assert NC_REQ_TOP - 10 + 3 <= NC_REQ_WHEEL_TOP < NC_REQ_TOP, "the requests' wheel catcher runs over their divider"
+    assert NC_REQ_WHEEL_BOTTOM <= NC_REQ_TOP + NC_REQ_ROWS * (NC_ROW_H + NC_ROW_GAP) + 30, \
+        "the requests' catcher runs over the note"
     assert GUIDE_TEXT_TOP + GUIDE_TEXT_H <= GUIDE_H - 4, "the guide's text runs past its panel"
     assert GC_X + GC_W == WIN_W - M and GUIDE_TOP + GUIDE_H == PAN_Y + PAN_H, "the guide's page is not the window's body"
     # round MP7 (review U): the pagers and the taller role line

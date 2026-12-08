@@ -502,7 +502,8 @@
 						</rect>
 						<rect depth="0" name="outpostList" pos="0,0" width="440" height="696" visible="{taboutposts}">
 							<label depth="4" pos="20,-70" width="400" height="24" font_size="17" text="{opsummary}" color="190,182,166,255"/>
-							<rect depth="2" name="outpostRow0" pos="20,-112" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}">
+							<rect depth="1" name="opWheel" pos="0,-104" width="440" height="592" on_scroll="true" gamepad_selectable="false"/>
+							<rect depth="2" name="outpostRow0" pos="20,-112" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}" on_scroll="true">
 								<sprite depth="0" sprite="{# oprowselected ? 'scui_row_selected' : (oprowhovered ? 'scui_row_hover' : 'scui_row') }" type="sliced" color="[white]" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="scui_portrait" type="sliced" color="[white]" pos="6,-6" width="68" height="68"/>
 								<sprite depth="3" sprite="{oprowicon}" pos="40,-40" width="40" height="40" pivot="center" color="[white]"/>
@@ -510,7 +511,7 @@
 								<label depth="4" pos="86,-45" width="150" height="22" font_size="17" text="{oprowtype}" color="190,182,166,255"/>
 								<label depth="4" pos="204,-45" width="182" height="22" font_size="16" text="{oprowstatus}" color="{oprowstatuscolor}" justify="right"/>
 							</rect>
-							<rect depth="2" name="outpostRow1" pos="20,-200" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}">
+							<rect depth="2" name="outpostRow1" pos="20,-200" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}" on_scroll="true">
 								<sprite depth="0" sprite="{# oprowselected ? 'scui_row_selected' : (oprowhovered ? 'scui_row_hover' : 'scui_row') }" type="sliced" color="[white]" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="scui_portrait" type="sliced" color="[white]" pos="6,-6" width="68" height="68"/>
 								<sprite depth="3" sprite="{oprowicon}" pos="40,-40" width="40" height="40" pivot="center" color="[white]"/>
@@ -518,7 +519,7 @@
 								<label depth="4" pos="86,-45" width="150" height="22" font_size="17" text="{oprowtype}" color="190,182,166,255"/>
 								<label depth="4" pos="204,-45" width="182" height="22" font_size="16" text="{oprowstatus}" color="{oprowstatuscolor}" justify="right"/>
 							</rect>
-							<rect depth="2" name="outpostRow2" pos="20,-288" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}">
+							<rect depth="2" name="outpostRow2" pos="20,-288" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}" on_scroll="true">
 								<sprite depth="0" sprite="{# oprowselected ? 'scui_row_selected' : (oprowhovered ? 'scui_row_hover' : 'scui_row') }" type="sliced" color="[white]" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="scui_portrait" type="sliced" color="[white]" pos="6,-6" width="68" height="68"/>
 								<sprite depth="3" sprite="{oprowicon}" pos="40,-40" width="40" height="40" pivot="center" color="[white]"/>
@@ -526,7 +527,7 @@
 								<label depth="4" pos="86,-45" width="150" height="22" font_size="17" text="{oprowtype}" color="190,182,166,255"/>
 								<label depth="4" pos="204,-45" width="182" height="22" font_size="16" text="{oprowstatus}" color="{oprowstatuscolor}" justify="right"/>
 							</rect>
-							<rect depth="2" name="outpostRow3" pos="20,-376" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}">
+							<rect depth="2" name="outpostRow3" pos="20,-376" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}" on_scroll="true">
 								<sprite depth="0" sprite="{# oprowselected ? 'scui_row_selected' : (oprowhovered ? 'scui_row_hover' : 'scui_row') }" type="sliced" color="[white]" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="scui_portrait" type="sliced" color="[white]" pos="6,-6" width="68" height="68"/>
 								<sprite depth="3" sprite="{oprowicon}" pos="40,-40" width="40" height="40" pivot="center" color="[white]"/>
@@ -534,7 +535,7 @@
 								<label depth="4" pos="86,-45" width="150" height="22" font_size="17" text="{oprowtype}" color="190,182,166,255"/>
 								<label depth="4" pos="204,-45" width="182" height="22" font_size="16" text="{oprowstatus}" color="{oprowstatuscolor}" justify="right"/>
 							</rect>
-							<rect depth="2" name="outpostRow4" pos="20,-464" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}">
+							<rect depth="2" name="outpostRow4" pos="20,-464" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}" on_scroll="true">
 								<sprite depth="0" sprite="{# oprowselected ? 'scui_row_selected' : (oprowhovered ? 'scui_row_hover' : 'scui_row') }" type="sliced" color="[white]" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="scui_portrait" type="sliced" color="[white]" pos="6,-6" width="68" height="68"/>
 								<sprite depth="3" sprite="{oprowicon}" pos="40,-40" width="40" height="40" pivot="center" color="[white]"/>
@@ -542,7 +543,7 @@
 								<label depth="4" pos="86,-45" width="150" height="22" font_size="17" text="{oprowtype}" color="190,182,166,255"/>
 								<label depth="4" pos="204,-45" width="182" height="22" font_size="16" text="{oprowstatus}" color="{oprowstatuscolor}" justify="right"/>
 							</rect>
-							<rect depth="2" name="outpostRow5" pos="20,-552" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}">
+							<rect depth="2" name="outpostRow5" pos="20,-552" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}" on_scroll="true">
 								<sprite depth="0" sprite="{# oprowselected ? 'scui_row_selected' : (oprowhovered ? 'scui_row_hover' : 'scui_row') }" type="sliced" color="[white]" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="scui_portrait" type="sliced" color="[white]" pos="6,-6" width="68" height="68"/>
 								<sprite depth="3" sprite="{oprowicon}" pos="40,-40" width="40" height="40" pivot="center" color="[white]"/>
@@ -556,9 +557,9 @@
 							</rect>
 							<label depth="4" pos="20,-650" width="260" height="22" font_size="17" text="{opshowingtext}" color="190,182,166,255"/>
 							<rect depth="2" pos="0,0" width="440" height="696" visible="{oppagevisible}">
-								<button depth="2" name="btnOpPrev" pos="336,-644" width="38" height="34" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<button depth="2" name="btnOpPrev" pos="336,-644" width="38" height="34" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 								<sprite depth="4" sprite="ui_game_symbol_arrow_left" pos="355,-661" width="18" height="18" pivot="center" color="[white]"/>
-								<button depth="2" name="btnOpNext" pos="382,-644" width="38" height="34" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<button depth="2" name="btnOpNext" pos="382,-644" width="38" height="34" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 								<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="401,-661" width="18" height="18" pivot="center" color="[white]"/>
 							</rect>
 						</rect>
@@ -1155,6 +1156,7 @@
 							<label depth="4" pos="20,-14" width="318" height="34" font_size="28" text_key="scUiPlTitle" color="226,219,203,255" upper_case="true"/>
 							<label depth="4" pos="338,-18" width="70" height="30" font_size="26" text="{playercount}" color="206,178,120,255" justify="right"/>
 							<label depth="4" pos="20,-54" width="388" height="64" font_size="16" text="{playersyou}" color="206,178,120,255"/>
+							<rect depth="1" name="plWheel" pos="0,-118" width="428" height="438" on_scroll="true" gamepad_selectable="false"/>
 							<rect depth="0" pos="0,0" width="428" height="696" visible="{pl1visible}">
 								<sprite depth="1" sprite="scui_row_thin" type="sliced" color="[white]" pos="20,-122" width="388" height="40"/>
 								<sprite depth="3" sprite="ui_game_symbol_player" pos="40,-142" width="20" height="20" pivot="center" color="{pl1dotcolor}"/>
@@ -1211,9 +1213,9 @@
 							</rect>
 							<label depth="4" pos="20,-528" width="288" height="22" font_size="16" text="{plshowingtext}" color="190,182,166,255"/>
 							<rect depth="2" pos="0,0" width="428" height="696" visible="{plpagevisible}">
-								<button depth="2" name="btnPlPrev" pos="324,-522" width="38" height="34" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<button depth="2" name="btnPlPrev" pos="324,-522" width="38" height="34" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 								<sprite depth="4" sprite="ui_game_symbol_arrow_left" pos="343,-539" width="18" height="18" pivot="center" color="[white]"/>
-								<button depth="2" name="btnPlNext" pos="370,-522" width="38" height="34" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<button depth="2" name="btnPlNext" pos="370,-522" width="38" height="34" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 								<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="389,-539" width="18" height="18" pivot="center" color="[white]"/>
 							</rect>
 							<rect depth="0" pos="0,0" width="428" height="696" visible="{leavecommunityvisible}">
@@ -1503,6 +1505,8 @@
 							</rect>
 							<rect depth="0" name="ncFavourView" pos="0,0" width="428" height="696" visible="{ncfavview}">
 								<label depth="4" pos="20,-14" width="388" height="34" font_size="28" text_key="scUiNcFavours" color="226,219,203,255" upper_case="true"/>
+								<rect depth="1" name="ncFavWheel" pos="0,-50" width="428" height="344" on_scroll="true" gamepad_selectable="false"/>
+								<rect depth="1" name="ncReqWheel" pos="0,-430" width="428" height="218" on_scroll="true" gamepad_selectable="false"/>
 								<rect depth="0" pos="0,0" width="428" height="696" visible="{ncfav1visible}">
 									<sprite depth="1" sprite="scui_row_thin" type="sliced" color="[white]" pos="20,-56" width="388" height="56"/>
 									<label depth="4" pos="32,-62" width="198" height="24" font_size="20" text="{ncfav1a}" color="226,219,203,255"/>
@@ -1538,9 +1542,9 @@
 								</rect>
 								<label depth="4" pos="20,-369" width="288" height="22" font_size="16" text="{ncfavshowing}" color="190,182,166,255"/>
 								<rect depth="2" pos="0,0" width="428" height="696" visible="{ncfavpagevisible}">
-									<button depth="2" name="btnNcFavPrev" pos="324,-366" width="38" height="28" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+									<button depth="2" name="btnNcFavPrev" pos="324,-366" width="38" height="28" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 									<sprite depth="4" sprite="ui_game_symbol_arrow_left" pos="343,-380" width="18" height="18" pivot="center" color="[white]"/>
-									<button depth="2" name="btnNcFavNext" pos="370,-366" width="38" height="28" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+									<button depth="2" name="btnNcFavNext" pos="370,-366" width="38" height="28" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 									<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="389,-380" width="18" height="18" pivot="center" color="[white]"/>
 								</rect>
 								<label depth="4" pos="20,-398" width="388" height="26" font_size="22" text_key="scUiNcRequests" color="226,219,203,255" upper_case="true"/>
@@ -1568,9 +1572,9 @@
 								</rect>
 								<label depth="4" pos="20,-624" width="288" height="22" font_size="16" text="{ncreqshowing}" color="190,182,166,255"/>
 								<rect depth="2" pos="0,0" width="428" height="696" visible="{ncreqpagevisible}">
-									<button depth="2" name="btnNcReqPrev" pos="324,-622" width="38" height="26" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+									<button depth="2" name="btnNcReqPrev" pos="324,-622" width="38" height="26" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 									<sprite depth="4" sprite="ui_game_symbol_arrow_left" pos="343,-635" width="18" height="18" pivot="center" color="[white]"/>
-									<button depth="2" name="btnNcReqNext" pos="370,-622" width="38" height="26" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+									<button depth="2" name="btnNcReqNext" pos="370,-622" width="38" height="26" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 									<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="389,-635" width="18" height="18" pivot="center" color="[white]"/>
 								</rect>
 								<label depth="4" pos="20,-652" width="388" height="40" font_size="15" text_key="scUiNcFavNote" color="190,182,166,255"/>
@@ -1927,7 +1931,8 @@
 						</rect>
 						<rect depth="0" name="outpostList" pos="0,0" width="440" height="696" visible="{taboutposts}">
 							<label depth="4" pos="20,-70" width="400" height="24" font_size="17" text="{opsummary}" color="180,180,180,255"/>
-							<rect depth="2" name="outpostRow0" pos="20,-112" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}">
+							<rect depth="1" name="opWheel" pos="0,-104" width="440" height="592" on_scroll="true" gamepad_selectable="false"/>
+							<rect depth="2" name="outpostRow0" pos="20,-112" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}" on_scroll="true">
 								<sprite depth="0" sprite="{# oprowselected ? 'ui_game_select_row' : 'menu_empty' }" type="sliced" color="{# oprowselected ? '255,255,255,255' : (oprowhovered ? '96,96,96,255' : '64,64,64,255') }" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="menu_empty" type="sliced" color="0,0,0,255" pos="6,-6" width="68" height="68"/>
@@ -1936,7 +1941,7 @@
 								<label depth="4" pos="86,-45" width="150" height="22" font_size="17" text="{oprowtype}" color="180,180,180,255"/>
 								<label depth="4" pos="204,-45" width="182" height="22" font_size="16" text="{oprowstatus}" color="{oprowstatuscolor}" justify="right"/>
 							</rect>
-							<rect depth="2" name="outpostRow1" pos="20,-200" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}">
+							<rect depth="2" name="outpostRow1" pos="20,-200" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}" on_scroll="true">
 								<sprite depth="0" sprite="{# oprowselected ? 'ui_game_select_row' : 'menu_empty' }" type="sliced" color="{# oprowselected ? '255,255,255,255' : (oprowhovered ? '96,96,96,255' : '64,64,64,255') }" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="menu_empty" type="sliced" color="0,0,0,255" pos="6,-6" width="68" height="68"/>
@@ -1945,7 +1950,7 @@
 								<label depth="4" pos="86,-45" width="150" height="22" font_size="17" text="{oprowtype}" color="180,180,180,255"/>
 								<label depth="4" pos="204,-45" width="182" height="22" font_size="16" text="{oprowstatus}" color="{oprowstatuscolor}" justify="right"/>
 							</rect>
-							<rect depth="2" name="outpostRow2" pos="20,-288" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}">
+							<rect depth="2" name="outpostRow2" pos="20,-288" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}" on_scroll="true">
 								<sprite depth="0" sprite="{# oprowselected ? 'ui_game_select_row' : 'menu_empty' }" type="sliced" color="{# oprowselected ? '255,255,255,255' : (oprowhovered ? '96,96,96,255' : '64,64,64,255') }" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="menu_empty" type="sliced" color="0,0,0,255" pos="6,-6" width="68" height="68"/>
@@ -1954,7 +1959,7 @@
 								<label depth="4" pos="86,-45" width="150" height="22" font_size="17" text="{oprowtype}" color="180,180,180,255"/>
 								<label depth="4" pos="204,-45" width="182" height="22" font_size="16" text="{oprowstatus}" color="{oprowstatuscolor}" justify="right"/>
 							</rect>
-							<rect depth="2" name="outpostRow3" pos="20,-376" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}">
+							<rect depth="2" name="outpostRow3" pos="20,-376" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}" on_scroll="true">
 								<sprite depth="0" sprite="{# oprowselected ? 'ui_game_select_row' : 'menu_empty' }" type="sliced" color="{# oprowselected ? '255,255,255,255' : (oprowhovered ? '96,96,96,255' : '64,64,64,255') }" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="menu_empty" type="sliced" color="0,0,0,255" pos="6,-6" width="68" height="68"/>
@@ -1963,7 +1968,7 @@
 								<label depth="4" pos="86,-45" width="150" height="22" font_size="17" text="{oprowtype}" color="180,180,180,255"/>
 								<label depth="4" pos="204,-45" width="182" height="22" font_size="16" text="{oprowstatus}" color="{oprowstatuscolor}" justify="right"/>
 							</rect>
-							<rect depth="2" name="outpostRow4" pos="20,-464" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}">
+							<rect depth="2" name="outpostRow4" pos="20,-464" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}" on_scroll="true">
 								<sprite depth="0" sprite="{# oprowselected ? 'ui_game_select_row' : 'menu_empty' }" type="sliced" color="{# oprowselected ? '255,255,255,255' : (oprowhovered ? '96,96,96,255' : '64,64,64,255') }" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="menu_empty" type="sliced" color="0,0,0,255" pos="6,-6" width="68" height="68"/>
@@ -1972,7 +1977,7 @@
 								<label depth="4" pos="86,-45" width="150" height="22" font_size="17" text="{oprowtype}" color="180,180,180,255"/>
 								<label depth="4" pos="204,-45" width="182" height="22" font_size="16" text="{oprowstatus}" color="{oprowstatuscolor}" justify="right"/>
 							</rect>
-							<rect depth="2" name="outpostRow5" pos="20,-552" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}">
+							<rect depth="2" name="outpostRow5" pos="20,-552" width="400" height="80" controller="SurvivorCommunity.ScOutpostRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{oprowvisible}" on_scroll="true">
 								<sprite depth="0" sprite="{# oprowselected ? 'ui_game_select_row' : 'menu_empty' }" type="sliced" color="{# oprowselected ? '255,255,255,255' : (oprowhovered ? '96,96,96,255' : '64,64,64,255') }" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="400" height="80"/>
 								<sprite depth="1" sprite="menu_empty" type="sliced" color="0,0,0,255" pos="6,-6" width="68" height="68"/>
@@ -1987,10 +1992,10 @@
 							</rect>
 							<label depth="4" pos="20,-650" width="260" height="22" font_size="17" text="{opshowingtext}" color="180,180,180,255"/>
 							<rect depth="2" pos="0,0" width="440" height="696" visible="{oppagevisible}">
-								<button depth="2" name="btnOpPrev" pos="336,-644" width="38" height="34" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<button depth="2" name="btnOpPrev" pos="336,-644" width="38" height="34" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="336,-644" width="38" height="34"/>
 								<sprite depth="4" sprite="ui_game_symbol_arrow_left" pos="355,-661" width="18" height="18" pivot="center" color="[white]"/>
-								<button depth="2" name="btnOpNext" pos="382,-644" width="38" height="34" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<button depth="2" name="btnOpNext" pos="382,-644" width="38" height="34" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="382,-644" width="38" height="34"/>
 								<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="401,-661" width="18" height="18" pivot="center" color="[white]"/>
 							</rect>
@@ -2640,6 +2645,7 @@
 							<label depth="4" pos="20,-14" width="318" height="34" font_size="28" text_key="scUiPlTitle" color="255,255,255,255" upper_case="true"/>
 							<label depth="4" pos="338,-18" width="70" height="30" font_size="26" text="{playercount}" color="222,206,163,255" justify="right"/>
 							<label depth="4" pos="20,-54" width="388" height="64" font_size="16" text="{playersyou}" color="222,206,163,255"/>
+							<rect depth="1" name="plWheel" pos="0,-118" width="428" height="438" on_scroll="true" gamepad_selectable="false"/>
 							<rect depth="0" pos="0,0" width="428" height="696" visible="{pl1visible}">
 								<sprite depth="1" sprite="menu_empty" type="sliced" color="32,32,32,255" pos="20,-122" width="388" height="40"/>
 								<sprite depth="3" sprite="ui_game_symbol_player" pos="40,-142" width="20" height="20" pivot="center" color="{pl1dotcolor}"/>
@@ -2696,10 +2702,10 @@
 							</rect>
 							<label depth="4" pos="20,-528" width="288" height="22" font_size="16" text="{plshowingtext}" color="180,180,180,255"/>
 							<rect depth="2" pos="0,0" width="428" height="696" visible="{plpagevisible}">
-								<button depth="2" name="btnPlPrev" pos="324,-522" width="38" height="34" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<button depth="2" name="btnPlPrev" pos="324,-522" width="38" height="34" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="324,-522" width="38" height="34"/>
 								<sprite depth="4" sprite="ui_game_symbol_arrow_left" pos="343,-539" width="18" height="18" pivot="center" color="[white]"/>
-								<button depth="2" name="btnPlNext" pos="370,-522" width="38" height="34" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+								<button depth="2" name="btnPlNext" pos="370,-522" width="38" height="34" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="370,-522" width="38" height="34"/>
 								<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="389,-539" width="18" height="18" pivot="center" color="[white]"/>
 							</rect>
@@ -3003,6 +3009,8 @@
 							</rect>
 							<rect depth="0" name="ncFavourView" pos="0,0" width="428" height="696" visible="{ncfavview}">
 								<label depth="4" pos="20,-14" width="388" height="34" font_size="28" text_key="scUiNcFavours" color="255,255,255,255" upper_case="true"/>
+								<rect depth="1" name="ncFavWheel" pos="0,-50" width="428" height="344" on_scroll="true" gamepad_selectable="false"/>
+								<rect depth="1" name="ncReqWheel" pos="0,-430" width="428" height="218" on_scroll="true" gamepad_selectable="false"/>
 								<rect depth="0" pos="0,0" width="428" height="696" visible="{ncfav1visible}">
 									<sprite depth="1" sprite="menu_empty" type="sliced" color="32,32,32,255" pos="20,-56" width="388" height="56"/>
 									<label depth="4" pos="32,-62" width="198" height="24" font_size="20" text="{ncfav1a}" color="255,255,255,255"/>
@@ -3038,10 +3046,10 @@
 								</rect>
 								<label depth="4" pos="20,-369" width="288" height="22" font_size="16" text="{ncfavshowing}" color="180,180,180,255"/>
 								<rect depth="2" pos="0,0" width="428" height="696" visible="{ncfavpagevisible}">
-									<button depth="2" name="btnNcFavPrev" pos="324,-366" width="38" height="28" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+									<button depth="2" name="btnNcFavPrev" pos="324,-366" width="38" height="28" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 									<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="324,-366" width="38" height="28"/>
 									<sprite depth="4" sprite="ui_game_symbol_arrow_left" pos="343,-380" width="18" height="18" pivot="center" color="[white]"/>
-									<button depth="2" name="btnNcFavNext" pos="370,-366" width="38" height="28" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+									<button depth="2" name="btnNcFavNext" pos="370,-366" width="38" height="28" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 									<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="370,-366" width="38" height="28"/>
 									<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="389,-380" width="18" height="18" pivot="center" color="[white]"/>
 								</rect>
@@ -3070,10 +3078,10 @@
 								</rect>
 								<label depth="4" pos="20,-624" width="288" height="22" font_size="16" text="{ncreqshowing}" color="180,180,180,255"/>
 								<rect depth="2" pos="0,0" width="428" height="696" visible="{ncreqpagevisible}">
-									<button depth="2" name="btnNcReqPrev" pos="324,-622" width="38" height="26" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+									<button depth="2" name="btnNcReqPrev" pos="324,-622" width="38" height="26" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 									<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="324,-622" width="38" height="26"/>
 									<sprite depth="4" sprite="ui_game_symbol_arrow_left" pos="343,-635" width="18" height="18" pivot="center" color="[white]"/>
-									<button depth="2" name="btnNcReqNext" pos="370,-622" width="38" height="26" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
+									<button depth="2" name="btnNcReqNext" pos="370,-622" width="38" height="26" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" on_scroll="true"/>
 									<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="370,-622" width="38" height="26"/>
 									<sprite depth="4" sprite="ui_game_symbol_arrow_right" pos="389,-635" width="18" height="18" pivot="center" color="[white]"/>
 								</rect>
