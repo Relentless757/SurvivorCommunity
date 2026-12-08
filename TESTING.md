@@ -186,10 +186,17 @@ the wheel over the Members list, the enclave lists and the guide's topics turns 
 the details.
 
 Built on branch `uw1` (from port-3.4 9516076a), DLL `bf656236dac1483db59ef8ca75ba98b1` (two clean builds, the same md5),
-**not deployed**. Protocol **23** (unchanged), **292** Harmony targets (none added). Checked offline: `uw1h` (UW1H_CHECKS),
-an XUi replay (no UI mod, AshfallUI full and Minimalist, MothUI, CATUI, SteelshotUi, MothUI with AshfallUI Minimalist:
-REPLAY_CHECKS) and the shared suites (SUITES). `guide_import.py --check` exits 0. The .txt twins are not regenerated
-(the drafts await approval).
+**not deployed**. Protocol **23** (unchanged), **292** Harmony targets (none added). Checked offline: `uw1h` (116
+checks, all pass: the 25 rows old to new and nothing else outside the guide, no bundle item row or packing station text
+changed, the log strings in both DLLs, the guide's order, rows and import check, the glyph count (the old Facilities body
+4,526 x 20 = the log's 90,520), every body and every effect through the guard, a fake long body cut, the wheel rule on
+fake lists and a burst of small deltas, its wiring and XUi ids, targets and protocol, the docs' markers), an XUi replay
+(no UI mod, AshfallUI full and Minimalist, MothUI, CATUI (not installed: SC's own conditionals), SteelshotUi, MothUI with
+AshfallUI Minimalist: 134 checks, all pass) and the shared suites (rev 12's `run_int12` against the same suites on the
+RA1 build: 47 new failure lines and 35 gone, every one a stale expectation: the text-rule counts, TESTING's first
+section, the .txt twins, the CHANGELOG's markers, the guide's Gym line now in its own topic (pb2h, gy2h) and the
+Survivalist's "1 more unit(s)" (ht2h); 292 of 292 targets resolve). `guide_import.py --check` exits 0. The .txt twins
+are not regenerated (the drafts await approval).
 
 **Single player** (with no UI mod, AshfallUI full, AshfallUI Minimalist and MothUI; the log after each):
 - [ ] The guide: GUIDE, then Your base's facilities: its text shows (the lounge to the infirmary). The gym and range,
