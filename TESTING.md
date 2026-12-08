@@ -165,6 +165,115 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   and why. `scl traps` on a client shows what that client decided (the electric fences it sees). The `ti1-trap-spared`
   counter is in `sc xnpc`; with `DebugLogging` on the log has a `trap: ` line per member at most every 10 s.
 
+**Roam and safe areas (rounds RA1 and SA1)**
+
+- `sc area <roam|safe> [show|reset]` shows the roam area or the safe area (its corners and size, the edit counter, the caps
+  and the zone's rectangle; the safe one also how many are under the order) or removes it (the safe one gives All clear).
+  `sc safe` lists the safe area and each member (ORDERED, not taken and why, or not ordered, with her retreat line);
+  `sc safe all`, `sc safe clear` and `sc safe <id|name> [off]` give the order or All clear. Host only.
+
+## Round RA1 + SA1 (2026-12-07): a roam area and a safe area
+
+Why: the base areas plan, sections 4 and 5, and the user's decisions Z3 to Z6. **Now:** two new rows on the Facilities
+tab, right below Defense, each with Edit area (AE1's editor, keys mode and window): the **Roam area** and the **Safe
+area**, one box each, set by the owner's orders (`base.area`, as a facility's area). The roam box may cover the whole zone's
+rectangle and is at most 32 tall; it starts as the zone's rectangle from 3 below the claim block to 12 above it. With one,
+residents' daytime strolls pick a floor inside it on every level (a random column of the box, then a random standable floor
+in that column: room to stand over a solid floor, never a roof - the column's top block with air within 3 under it); a
+resident outside walks in on her next pick; meet-ups to chat stay inside; a route that comes back partial (the pathfinder
+stopping short of the spot: more than 1.2 m across or 1.5 m up or down from it) drops the spot and re-picks at once, at
+most 3 times a walk. No box: roaming exactly as before. The safe box is at most 32 across and 12 tall; it starts 9 by 9
+around your feet, 1 below to 3 above. Today's shelter cases (hurt with nothing to heal with and no gun, Cowardly with an
+enemy after her, raiders near) go to a spot of the safe area first: a standable cell of her own, spread up to 3 m from the
+other members' spots, then the nearest; a failed walk (no path, partial, stuck, too long) falls back to today's pick for
+60 s; any other held spot tries the safe area again every 10 s; over capacity, today's pick. The **order**: Everyone to the
+safe area and All clear under the Members tab's list (the rows went from 6 to 5 to make room) with a count line, and To
+the safe area / All clear on the member panel's ORDERS heading (`base.safe`, any player of the community). It takes every
+resident at home who is not on watch: a work shift ends, a gym or range session ends, a sleeper's lease closes and she
+wakes; followers, runners, outpost members and missing members are refused. She shelters in the safe area until All
+clear, day and night (no bed at night), fighting only what comes for her; Call to work and Assign refuse her; her status
+reads "In the safe area". The order is saved (`safe=1`) and lasts over a reload; following, a run, an outpost posting or a
+watch post ends it. Removing the safe area (Reset) or a new home gives All clear. Also: road paint gets floor tiles in the
+editor (AE1's known limit: a narrow shape is thin only when taller than 0.3), and a fresh home drops both areas (the
+first build never called that). DEVELOPER, "The roam area and the safe area (rounds RA1, SA1)", has the details.
+
+Built on branch `ra1` (from port-3.4 0a44a358), DLL `c27d532b36df3c351ca8502b09d22c7e` (two clean builds, the same md5),
+**not deployed**. Protocol **23** (was 22: `areabox=`, `safe=1`, the ops `base.area` and `base.safe`), **292** Harmony
+targets (none added).
+Checked offline: `ra1h` (127 checks, all pass: the caps and start boxes, 20,000 random drafts and BX1's limit IL unchanged;
+roam picks on a fake three-level house and its yard, never the roof or outside, a resident outside picking inside, the
+unreachable filter; with no box AE1's roam IL; the partial-route rule; every real save byte for byte as AE1 writes it and
+the new keys' round trip; `base.area` and `base.safe` through `Dispatch` with their access, refusals, the safe reset's All
+clear and a home move; who the order takes and its gates; the spot rule (spread, nearest, one a cell, over capacity); the
+night wiring; road paint over 3.4's 2259 shapes; the editor, the rows, the XUi and the 44 rows; targets and protocol), an
+XUi replay (no UI mod, AshfallUI full and Minimalist, MothUI, CATUI, SteelshotUi, MothUI with AshfallUI Minimalist: 120
+checks, all pass - the three buttons once each, their labels, tips and bindings, the strip under the last row, clear of
+the rows and the pager; no AshfallUI patch touches the new ids, and every one matches as on the AE1 tree) and the shared
+suites (rev 12's `run_int12` against AE1's run of it; every new failure is an expectation this round made stale: protocol
+23, the branch and its files, line counts, BX1's editor reply branch, `btnFacArea`'s tip binding, `scfaresettip`; a copy
+of BX1's harness with those four updated passes as on AE1). `guide_import.py --check` exits 0.
+**Awaiting approval:** the 44 new Localization rows, README's new section and its pointers, the CHANGELOG entries,
+CONSOLE_COMMANDS' `sc area` and `sc safe`, and the guide's three bullets (the .txt twins are regenerated after).
+**What only the game can show:** where residents really stroll on each level, the partial-route drop in the real
+pathfinder, the safe spots and spacing, the night with the order, the new buttons' look in every UI, and multiplayer.
+
+**Console:** `sc area <roam|safe> [show|reset]` shows an area (its corners and size, the counter and the caps; the safe
+one also the order's count) or removes it; `sc safe` lists the safe area and each member (ORDERED, not taken and why, or
+not ordered, with her `sc retreat` line), `sc safe all`, `sc safe clear`, `sc safe <id|name> [off]` give the order or All
+clear. `sc retreat <id|name>` shows "SHELTER (the safe area order)"; the `retreat-safe-*` counters (order, upgraded,
+partial, gave-up) are in `sc retreat`; `sc stuck` counts `roam walk dropped: partial route`. Verbose logging shows the
+roam's dropped spots and "no free spot in the safe area".
+
+**Single player** (a save with a home of two or more levels, a basement or a yard; some residents; NumLock on):
+- [ ] The rows: the Facilities tab has Roam area ("Whole zone") and Safe area ("Not set") right below Defense, each with
+      the small Edit area button; their about text reads well and the tip says what Edit area does.
+- [ ] Roam area: Edit area starts over the whole zone, from 3 below the claim block to 12 above; the tint covers every
+      floor you can stand on, on every level, and none on the roof; the panel says "N floor blocks your people can roam
+      to here, on N levels". Shrink it to part of the house and Done: the row shows its size.
+- [ ] Residents stroll only inside it, on every level of it (watch an upper floor and the basement for a few minutes);
+      one standing outside it walks in on her next stroll; two who meet to chat meet inside it.
+- [ ] A floor they can't reach (a closed-off upper room, or one reached only by a ladder they don't climb): put it in
+      the box; nobody ends up standing on the ground under it, and with verbose logging the log shows the spot dropped
+      as a partial route.
+- [ ] Reset on the roam area: "Roam area removed. Your people roam the whole zone again." and they do.
+- [ ] Safe area: Edit area starts 9 by 9 around you; the panel counts the spots ("N spots to stand on here, on one
+      level"); Done saves it and the row shows its size.
+- [ ] A hurt member with nothing to heal with (`sc injure <name>`, no bandages in the stockpile) shelters in the safe
+      area at a spot of her own, not at the old shelter spot; a Cowardly member chased by a zombie does too.
+- [ ] Everyone to the safe area: every resident at home goes there, each to their own spot about 3 m apart; one on a
+      work shift stops; one training at the gym or the range stops; the count line says "N in the safe area"; a guard
+      on watch stays on the post; a follower is not taken.
+- [ ] Their status reads "In the safe area"; Call to work and Assign on them say "They're in the safe area until All
+      clear."; they don't stroll.
+- [ ] At night under the order nobody goes to bed (`sc sleep` says why); a member already asleep when you give the
+      order gets up and goes to the safe area.
+- [ ] A zombie comes into the safe area: they fight it, and stay in the safe area after.
+- [ ] Over capacity: shrink the safe area to 2 or 3 spots and send everyone: the rest shelter at their old spots and
+      move in when a spot frees.
+- [ ] One member: To the safe area on a member's ORDERS heading sends only her; All clear there frees only her.
+- [ ] All clear frees everyone ("All clear: N free to go.") and they go back to their routine.
+- [ ] Save and reload with the order on: they are still under it after the reload (the count, the status) and go back
+      to the safe area.
+- [ ] Follow me on an ordered member ends her order; so does Assign guard on a watch post.
+- [ ] Reset on the safe area while the order is on: "Safe area removed. Anyone sent there is free to go." and the
+      order ends for everyone.
+- [ ] No safe area: Everyone to the safe area is gray and its tip says "Set a safe area first: Facilities tab, Safe
+      area, Edit area."; pressing it says so.
+- [ ] Move the home (Set as community home on another claim): both rows are back to "Whole zone" and "Not set", and the
+      order is off.
+- [ ] With AshfallUI (full), AshfallUI Minimalist and MothUI: the Members tab's strip and the member button sit clear of
+      the rows, the pager and the ORDERS heading and Work, and read well; the member list shows 5 rows a page.
+
+**Multiplayer** (a host or the dedicated server, and a client):
+- [ ] A client (with the owner's orders) edits the roam area and the safe area with Edit area and Done: the host sees
+      both rows' sizes, `sc area roam` and `sc area safe` on the server show them, and the residents roam the new box.
+- [ ] A client without the owner's orders (PerPlayer, not the owner): Edit area on both rows is dim and says why.
+- [ ] A client gives Everyone to the safe area: the host sees the members go and the count; All clear from the host ends
+      it on the client too; To the safe area / All clear for one member from the client works.
+- [ ] Reload with the order on (restart the server or the host's game): the order is still on for everyone, and the
+      client sees the count and the status after rejoining.
+- [ ] A client on the old build (protocol 22) is told the versions differ.
+
 ## Round AE1 (2026-12-07): edit areas with numpad keys
 
 Why: the user's request (the area editor's keys layout). **Now:** Edit area (Facilities tab) closes the Community
