@@ -347,6 +347,7 @@
 			<property name="LatrineCleanMinutes" value="5" />
 			<property name="LatrinePitMaterials" value="2" />
 			<property name="LatrinePitsMax" value="1" />
+			<!-- AWAITING APPROVAL (round FB1): the comment below -->
 			<!-- round FB1 (2026-12-08), FACILITY ACTION COSTS AND UPKEEP.
 			     FacilityActionInfluence: what each action on the Facilities tab costs the player who presses it, in Influence (their
 			     own or the shared pool, as Take and the radio), charged only when the action goes through. A default and Action:price

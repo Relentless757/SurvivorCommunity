@@ -9302,6 +9302,7 @@ last two bullets).
 
 ## Facility action costs, upkeep and guide sub-tabs (round FB1)
 
+<!-- AWAITING APPROVAL (round FB1): this section -->
 Round FB1 (2026-12-08; `FACILITY_BONUSES_PLAN.md` sections 2.1 and 6, decisions Q102 and Q103): every action on the
 Facilities tab costs the player who presses it Influence, the facilities pay a daily upkeep in Materials and stop until
 repaired when it is not paid, and a guide topic can hold sub-tabs. **Protocol 24** (`ScNet.Protocol`, was 23), two new

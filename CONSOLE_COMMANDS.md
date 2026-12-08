@@ -86,8 +86,8 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc area <roam\|safe> [show\|reset]` | The roam area or the safe area: set or not, its size, the edit counter and the caps; reset removes it. [HOST] [CHEAT for reset] |
 | `sc safe [all \| clear \| <id\|name> [off]]` | The safe area order: who is under it and why not, each member's retreat; give it to everyone or one member, or All clear. [HOST] [CHEAT unless alone] |
 | `sc facility train [stop [<member>]]` | The Gym's and the Range's assignments: who trains where and how far along; stop them. [CHEAT for stop] |
-| `sc facility upkeep [list\|pay\|stop <x>\|repair <x>]` | Facility upkeep: each room's and water source's upkeep a day, or STOPPED; run it now, or stop or repair (free) one (`<x>`: kitchen, infirmary, lounge, gym, range, water, all). [HOST] [CHEAT for pay, stop and repair] |
-| `sc facility prices` | Every Facilities tab button's Influence price now, and the price table. [READ] |
+| `sc facility upkeep [list\|pay\|stop <x>\|repair <x>]` | <!-- AWAITING APPROVAL (round FB1) --> Facility upkeep: each room's and water source's upkeep a day, or STOPPED; run it now, or stop or repair (free) one (`<x>`: kitchen, infirmary, lounge, gym, range, water, all). [HOST] [CHEAT for pay, stop and repair] |
+| `sc facility prices` | <!-- AWAITING APPROVAL (round FB1) --> Every Facilities tab button's Influence price now, and the price table. [READ] |
 | `sc run <member> <res>` / `sc runners` | Send a supply run; list who is out. |
 | `sc run <member> mine` / `clay` | Send a mining run (Mine, Dig clay). [CHEAT] |
 | `sc radio` | Radio stations, power, handheld radio state, runner talk. [READ] |
@@ -224,6 +224,7 @@ Example: `sc facility train`, `sc facility train stop Ana`
 Example: `sc route`, `sc route Ana`, `sc route Ana 120 34 -56`
 
 ### `sc facility upkeep [list | pay | stop <x> | repair <x>]` [HOST] and `sc facility prices` [READ] (round FB1)
+<!-- AWAITING APPROVAL (round FB1): this section -->
 `upkeep` (or `upkeep list`) [READ]: the settings (`FacilityUpkeep`, `WaterUpkeep`, the Materials a repair takes), the
 stockpile's Materials and the order of payment; each room (kitchen, infirmary, lounge, gym, range) with the level it is
 built for, the level that works now and its upkeep a day, or `STOPPED (owes nothing)`; each well and dew collector the
@@ -241,6 +242,7 @@ Example: `sc give mats -9999`, `sc facility upkeep pay`, `sc facility upkeep`, `
 
 ### `sc facility tab` [READ]
 The community window's Facilities tab as text: every entry in order with its status, its facts and its buttons (a dim one could not act now; "picks a resident" opens the member pick).
+<!-- AWAITING APPROVAL (round FB1): the next two lines -->
 Round FB1: a button's label has its Influence price ("Prepare a feast (50)"), and a stopped room's row says Stopped with
 Repair in its Upgrade's place.
 
