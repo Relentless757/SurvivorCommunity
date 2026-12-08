@@ -1,5 +1,24 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round DF1): the next entry's wording -->
+- **Bigger bundles by default, and less Influence for each unit deposited:** a Small, Medium and Large bundle now hold **3, 5
+  and 7** units by default, luxuries **2, 3 and 4** (were 1, 2 and 3 for every resource), and depositing earns **2**
+  Influence a unit (`InfluenceDeposit`, was 3; still 4 for medical, ammo and luxuries). These are the values tested in
+  play. What grows with them: every bundle from loot, a store crate (about 3.5 units on average, was about 1.2), an air
+  drop, a quest reward or a threatened enclave is worth more units, and opening one gives that much more; a Small food
+  bundle now earns 6 Influence (was 3), a Small medical bundle 12 (was 4). A Take hands out 3 units (2 of luxuries) for
+  30 Influence (45 for medical and ammo, 40 for luxuries) and needs that many in the stockpile. Packing a bundle needs
+  at least a Small bundle's worth of goods (3 units, 2 of luxuries; a Large food bundle 7), and units no bundle can hold
+  (1, 2 or 4; of luxuries 1) stay in the box as goods. Everything else still counts units: what the community eats and
+  drinks, runs, outposts, barters and enclave requests (a request for 1 or 2 units is paid with one Small bundle, the
+  rest a gift).
+  The settings are read from `Config/blocks.xml` and are not saved with the world: a fresh copy of the mod brings the
+  new values to new and existing games alike, and an install that keeps its own edited `blocks.xml` keeps its values.
+  The stockpile's stock does not change. Bundles already in boxes and bags count at the new sizes when you open or
+  deposit them (a Large food bundle packed before now deposits 7 units). To keep the old values, set the seven
+  `BundleUnits*` to `1,2,3` and `InfluenceDeposit` to `3`. Bundle descriptions and the packing station's text name the
+  new units. Nothing new is sent in multiplayer (protocol 22).
+
 - **Edit areas with the numpad while you walk:** **Edit area** now closes the community window and you set the area with
   the numpad while you walk and look around. Keypad 8, 2, 4 and 6 move the side ahead of you, behind you, to your left and
   to your right out by 1 block, Keypad 9 raises the top and Keypad 3 lowers the bottom; Right Ctrl with the same key moves
@@ -18,7 +37,8 @@
 
 - **Bundle sizes per resource:** seven new settings, `BundleUnitsFood`, `BundleUnitsWater`, `BundleUnitsMeds`,
   `BundleUnitsAmmo`, `BundleUnitsMaterials`, `BundleUnitsFuel` and `BundleUnitsLuxury`, set how many units a Small, Medium
-  and Large bundle of that resource hold (`Small,Medium,Large`, default `1,2,3`: nothing changes unless you set them).
+  and Large bundle of that resource hold (`Small,Medium,Large`; for their defaults see the first entry above
+  <!-- AWAITING APPROVAL (round DF1): this parenthesis, was "default `1,2,3`: nothing changes unless you set them" -->).
   The packing station packs as many units as the sizes can hold, in the fewest bundles, the biggest first: with food at
   `2,5,10`, 17 units make a Large, a Medium and a Small bundle, and 8 units four Small ones. A Take hands out one Small
   bundle and its 2 units leave the stockpile, for twice the Take's Influence; a deposited Large food bundle adds 10
@@ -30,7 +50,8 @@
   names its units, and `sc value <bundle>` shows them. The messages that count units (a run's haul, an outpost's cache,
   the range's Ammo) now say units, not bundles. In multiplayer the server's sizes count for everyone, and every player
   needs this build (protocol 22, below). Changing them in a running game re-values the bundles already around. A value
-  that is not three growing whole numbers (Large at most 100) is a warning in the log, and that resource keeps `1,2,3`.
+  that is not three growing whole numbers (Large at most 100) is a warning in the log, and that resource keeps its
+  default <!-- AWAITING APPROVAL (round DF1): "its default", was "`1,2,3`" -->.
 - **Gym sessions pay more:** a gym session now pays **20, 40 or 60 XP** at gym levels 1, 2 and 3 (`GymSessionXp`, was
   `8,12,15`).
 
