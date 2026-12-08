@@ -375,7 +375,7 @@ namespace SurvivorCommunity
                     else foreach (ItemStack s in give) GameManager.Instance.ItemDropServer(s, sender.GetDropPosition(), UnityEngine.Vector3.zero, -1, 60f);
                 }
             }
-            if (ok) ScFacilityCosts.Charged(sender, a, picked != null ? picked.Name : "");    // round FB1: only what succeeded is paid for
+            if (ok) ScFacilityCosts.Charged(sender, a, picked != null ? picked.Name : "");    // round FB1: paid on success
             Answer(reply, ok, msg);
         }
 

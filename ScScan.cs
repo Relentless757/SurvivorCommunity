@@ -449,7 +449,7 @@ namespace SurvivorCommunity
                 if (fac && ScFacilities.IsDew(t)) { if (dews == null) dews = new List<Vector3i>(); dews.Add(p); }
                 if (r > 0 && (Math.Abs(p.x - home.x) > r || Math.Abs(p.z - home.z) > r)) continue;
                 if (!ScZone.Contains(p)) continue;
-                if (fac && !ScRegistry.Community.WaterStopped.Contains(p)) water += ScFacilities.WaterAt(p, bv);   // round FB1: stopped
+                if (fac && !ScRegistry.Community.WaterStopped.Contains(p)) water += ScFacilities.WaterAt(p, bv);  // FB1: stopped
                 if (fac || kind == KFacility || kind == KRadio) (sites ?? (sites = new List<KeyValuePair<Vector3i, string>>())).Add(new KeyValuePair<Vector3i, string>(p, SiteName(t)));
                 if (piece != 0) (pieces ?? (pieces = new List<FacPiece>())).Add(ScFacilityKinds.MakePiece(ch, piece, p, bv, prevPieces));   // round FA1
                 switch (kind)

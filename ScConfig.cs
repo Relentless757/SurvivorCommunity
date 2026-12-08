@@ -3351,7 +3351,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: training FA3a " + TrainingLine());   // round FA3a (ScConfigTraining.cs): the Gym and the Range
                 ScLog.Out("config: practice FA3b " + PracticeLine());   // round FA3b (ScConfigPractice.cs): live target practice
                 ScLog.Out("config: assign AS1 " + AssignLine());   // round AS1 (ScConfigAssign.cs): assigning members to the Gym and the Range
-                ScLog.Out("config: upkeep FB1 " + UpkeepLine());   // round FB1 (ScConfigUpkeep.cs): facility action prices, upkeep, repair
+                ScLog.Out("config: upkeep FB1 " + UpkeepLine());   // round FB1 (ScConfigUpkeep.cs): prices, upkeep, repair
                 ScLog.Out("config: gear by tier GE1 " + GearLine());   // round GE1 (ScConfigGear.cs): gear by tier, the Q6 cap, day spawns by gamestage
                 ScLog.Out("config: life skills " + LifeSkillsLine());   // round m1t (ScConfigTraits.cs); ms/m1all
                 ScLog.Out("config: medical restock " + MedsLine());   // round md1 (ScMedic.Restock)

@@ -1853,7 +1853,7 @@ namespace SurvivorCommunity
                 // round FA1: the new facilities' pieces (server only), bought levels, pits and the latrines' clean clock (keys an older build ignores)
                 case "facpieces": case "faclevels": case "latrinepits": case "latrineclean": case "faclit": ScFacilityKinds.ParseKey(c, key, val); break;
                 case "facbox": ScFacilityKinds.ParseKey(c, key, val); break;       // round BX1: the facility areas the players set (an older build ignores it)
-                case ScUpkeep.KeyRooms: case ScUpkeep.KeyWater: ScUpkeep.ParseKey(c, key, val); break;   // round FB1: stopped facilities
+                case ScUpkeep.KeyRooms: case ScUpkeep.KeyWater: ScUpkeep.ParseKey(c, key, val); break;   // round FB1: facstop(w)=
                 // rounds RA1 and SA1: the roam and safe areas (an older build ignores it)
                 case "areabox": ScBaseAreas.Parse(val, c.AreaBoxes); break;
                 // round LG1: recreation's boosts and the day each activity last ran (keys an older build ignores)

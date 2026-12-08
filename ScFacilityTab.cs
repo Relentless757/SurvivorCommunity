@@ -440,7 +440,7 @@ namespace SurvivorCommunity
             e.About = Fmt("scUiFacWaterAbout", ScConfig.WellWaterPerLevel, ScConfig.DewWaterPerLevel,
                           string.Join(", ", Array.ConvertAll(ScConfig.FacilityUpgradeCost, v => v.ToString(CultureInfo.InvariantCulture))))
                       + (partWater ? "\n" + L("scUiFacSitesPartAbout") : "") + "\n" + ScUpkeep.WaterAbout();
-            if (c.WaterStopped.Count > 0) e.Actions.Add(ScUpkeep.RepairWaterAction());     // round FB1: every stopped one, all or none
+            if (c.WaterStopped.Count > 0) e.Actions.Add(ScUpkeep.RepairWaterAction());     // round FB1: all stopped ones or none
             into.Add(e);
         }
 

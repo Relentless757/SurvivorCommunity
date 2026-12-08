@@ -596,7 +596,7 @@
     <Compile Include="ScConfigRecreation.cs" />
     <Compile Include="ScRecreation.cs" />
     <Compile Include="ScFacilityTabRecreation.cs" />
-    <!-- round FB1 (2026-12-08): every Facilities tab action costs Influence; upkeep, and an unpaid facility stops until repaired -->
+    <!-- round FB1 (2026-12-08): Facilities tab actions cost Influence; upkeep, and an unpaid facility stops until repaired -->
     <Compile Include="ScConfigUpkeep.cs" />
     <Compile Include="ScFacilityCosts.cs" />
     <Compile Include="ScUpkeep.cs" />
