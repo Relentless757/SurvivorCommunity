@@ -193,7 +193,7 @@ small bundles of food", it said "3 food").
 
 Built on branch `uw1` (from port-3.4 9516076a), with fix rounds 1 and 2: DLL `c8ad78e97afb53bba97de8ba522f79d3` (two
 clean builds, the same md5; fix round 1's was `51199ddb2211089775b91c91e1177593`, the first round's
-`bf656236dac1483db59ef8ca75ba98b1`), **not deployed**. Protocol **23** (unchanged), **292** Harmony targets (none
+`bf656236dac1483db59ef8ca75ba98b1`), **deployed 2026-12-08** (see below). Protocol **23** (unchanged), **292** Harmony targets (none
 added). Checked offline: `uw1h` (189 checks, all pass: the 25 rows old to new, the threat's one new row and nothing else
 outside the guide, no bundle item row or packing station text changed, the log strings in both DLLs, the guide's order,
 rows and import check, the glyph count (the old Facilities body 4,526 x 20 = the log's 90,520) and the glyph rule on 30
@@ -209,6 +209,10 @@ own topic (pb2h, gy2h) and the Survivalist's "1 more unit(s)" (ht2h); 292 of 292
 --check` exits 0. **Approved by the user (2026-12-08):** every draft line (the 25 rows, the threat's new row, the
 guide's split, titles and pointer line, README, CHANGELOG, CONSOLE_COMMANDS and `blocks.xml`); the markers are
 dropped and the .txt twins regenerated.
+**Deployed 2026-12-08** to the 3.4 install, which the dedicated server also loads: a server start gave all 292
+targets patched and the config line `BundleUnits=default (3,5,7, Luxury 2,3,4)`, with only the known warnings (the
+save's community mode, MP6 scope); the old install kept as a backup and the SteelUI companion folder installed again.
+The install's Config had no edits of the user's to carry over.
 
 **Single player** (with no UI mod, AshfallUI full, AshfallUI Minimalist and MothUI; the log after each):
 - [ ] The guide: GUIDE, then Your base's facilities: its text shows (the lounge to the infirmary). The gym and range,
