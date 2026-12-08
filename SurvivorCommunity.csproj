@@ -521,6 +521,7 @@
     <Compile Include="XUiC_ScAreaKeys.cs" />        <!-- round AE1: the keys mode's HUD panel (windowScAreaKeys) -->
     <Compile Include="XUiC_ScCommunityHudMove.cs" />   <!-- round HM1: the community window's MOVE HUD PANELS -->
     <Compile Include="XUiC_ScCommunitySafe.cs" />      <!-- round SA1: the Members tab's safe area order buttons and count -->
+    <Compile Include="XUiC_ScCommunityWheel.cs" />     <!-- round UW1: the wheel turns the community window's lists' pages -->
   </ItemGroup>
   <!-- rounds U4-U6 (2026-11-16): 0-XNPCCore 3.4.06 on the community - the Bond (its relationships owned by SC), gift coins
        refused, followers' drinks, weapon perks from the stars, the shared party cap - 3.4 only -->

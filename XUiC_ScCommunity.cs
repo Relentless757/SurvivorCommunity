@@ -166,6 +166,7 @@ namespace SurvivorCommunity
                 InitGuide();                        // round gd1: the Community Guide's page
                 InitHudMove();                      // round HM1: MOVE HUD PANELS (XUiC_ScCommunityHudMove.cs)
                 InitSafe();                         // round SA1: the safe area order (XUiC_ScCommunitySafe.cs)
+                InitWheel();                        // round UW1: the wheel turns the lists' pages (XUiC_ScCommunityWheel.cs)
                 searchInput = GetChildById("searchInput") as XUiC_TextInput;
                 if (searchInput != null) searchInput.OnChangeHandler += OnSearchChanged;
                 XUiController sp = GetChildById("selPortrait");

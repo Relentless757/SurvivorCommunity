@@ -89,6 +89,12 @@ RULES THAT MATTER:
   MOVE_X / MOVE_W, shown by {hudmovevisible}: hidden with MothUI's layout, whose Edit HUD moves the panels) closes this window and opens
   the Move HUD panels mode (XUiC_ScHudMove). The hint's box is HINT_W wide (it was 700; its line needs about 340), so the button sits
   between the hint and the motto, both where they were (main()'s asserts).
+- Round UW1 (2026-12-08, the user's ask): the wheel turns the pages of the member list, the ENCLAVES tab's list, the no-community
+  page's enclave list and the guide's topic list (XUiC_ScCommunityWheel.cs). NGUI sends the wheel to the hovered collider only and
+  XUi passes it on only with on_scroll, so each list's rows and pager buttons (and the Members tab's safe area buttons between
+  them) carry on_scroll="true" (WHEEL), and a catcher rect (wheel_catcher: on_scroll only) lies one depth under the rows over the
+  list's area for the gaps. The guide's text keeps its own scroll view (guideText). main()'s asserts keep each catcher off the
+  controls above its list.
 """
 
 import io
@@ -244,10 +250,25 @@ GUIDE_H = PAN_Y + PAN_H - RES_Y               # 796
 GL_W = 360                                    # the topic list
 GC_X = M + GL_W + 12
 GC_W = WIN_W - M - GC_X                       # 1080: the topic's text
-GUIDE_ROWS, GUIDE_ROW_TOP, GUIDE_ROW_H, GUIDE_ROW_GAP = 16, 76, 38, 4      # the draft has 16 topics: all on one page
+GUIDE_ROWS, GUIDE_ROW_TOP, GUIDE_ROW_H, GUIDE_ROW_GAP = 16, 76, 38, 4      # round UW1: 19 topics since - two pages
 GUIDE_TEXT_TOP = 76
 GUIDE_TEXT_H = GUIDE_H - GUIDE_TEXT_TOP - 16  # 704
 GUIDE_BAR_W = 16
+# round UW1: the wheel catchers' tops - a row gap above each list's first row, under whatever sits above the list
+MEM_WHEEL_TOP = ROWS_TOP - ROW_GAP                    # 104: the search field and the filter end at 100
+ENC_WHEEL_TOP = ROWS_TOP - ENC_ROW_GAP                # 106: the summary line ends at 94
+NC_ENC_WHEEL_TOP = NC_ENC_TOP - ENC_ROW_GAP           # 84: the summary line ends at 76
+GUIDE_WHEEL_TOP = GUIDE_ROW_TOP - GUIDE_ROW_GAP       # 72: the hint line ends at 72
+
+
+WHEEL = 'on_scroll="true"'     # round UW1: a row or pager button that passes the wheel to its list
+
+
+def wheel_catcher(name, x, y, w, h):
+    """Round UW1: a list's wheel catcher - a rect that takes only the wheel (no press, no hover, no tooltip: XUi gives it a
+    collider for on_scroll alone), depth 1 in the list's own rect, under its rows (2 and up), over its gaps and background."""
+    return ('<rect depth="1" name="%s" pos="%d,-%d" width="%d" height="%d" on_scroll="true" gamepad_selectable="false"/>'
+            % (name, x, y, w, h))
 
 
 def plate(sprite, x, y, w, h, depth=0, extra=""):
@@ -357,7 +378,8 @@ def member_row(i):
     st = ("{# rowselected ? 'scui_row_selected' : (rowhovered ? 'scui_row_hover' : 'scui_row') }")
     return "\n".join([
         '<rect depth="2" name="memberRow%d" pos="20,%d" width="%d" height="%d" controller="%s" style="press, hover" '
-        'sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{rowvisible}">' % (i, y, w, ROW_H, ROW_CONTROLLER),
+        'sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{rowvisible}" %s>'
+        % (i, y, w, ROW_H, ROW_CONTROLLER, WHEEL),
         "\t" + plate(st, 0, 0, w, ROW_H),
         "\t" + plate("scui_portrait", 6, -6, 68, 68, depth=1),
         "\t" + icon("ui_game_symbol_player", 40, -40, 40, extra='visible="{rownoportrait}"'),
@@ -407,25 +429,26 @@ def member_list():
          'close_group_on_tab="true" clear_button="true" backgroundcolor="0,0,0,0"/>',
          button("btnFilter", 280, -60, MEM_W - 300, 40),
          centred(284, -60, MEM_W - 340, 40, 17, BODY, text="{filterlabel}", extra='justify="center"'),
-         icon("ui_game_symbol_sort", MEM_W - 36, -80, 20, depth=4)]
+         icon("ui_game_symbol_sort", MEM_W - 36, -80, 20, depth=4),
+         wheel_catcher("memberWheel", 0, MEM_WHEEL_TOP, MEM_W, PAN_H - MEM_WHEEL_TOP)]     # round UW1
     for i in range(ROWS):
         o.append(member_row(i))
     # round SA1: the safe area order for everyone at home, All clear, and how many are under it (XUiC_ScCommunitySafe.cs);
     # {safeallcolor} / {safeclearcolor} gray a button that would be refused, its tip says why
     cw = MEM_W - 20 - (20 + SAFE_ALL_W + 8)
-    o += [button("btnSafeAll", 20, -SAFE_Y, SAFE_ALL_W, SAFE_H, extra='tooltip="{safealltip}"'),
+    o += [button("btnSafeAll", 20, -SAFE_Y, SAFE_ALL_W, SAFE_H, extra='tooltip="{safealltip}" ' + WHEEL),
           centred(20, -SAFE_Y, SAFE_ALL_W, SAFE_H, 14, "{safeallcolor}", key="scUiSafeEveryone",
                   extra='justify="center" upper_case="true"'),
-          button("btnSafeClear", 20 + SAFE_ALL_W + 8, -SAFE_Y, cw, SAFE_H, extra='tooltip="{safecleartip}"'),
+          button("btnSafeClear", 20 + SAFE_ALL_W + 8, -SAFE_Y, cw, SAFE_H, extra='tooltip="{safecleartip}" ' + WHEEL),
           centred(20 + SAFE_ALL_W + 8, -SAFE_Y, cw, SAFE_H, 14, "{safeclearcolor}", key="scUiSafeAllClear",
                   extra='justify="center" upper_case="true"'),
           label(20, -SAFE_COUNT_Y, MEM_W - 40, 22, 17, "{safecountcolor}", text="{safecount}")]
     fy = MEM_FOOT_Y
     o += [label(20, -(fy + 6), 260, 22, 17, DIM, text="{showingtext}"),
           '<rect depth="2" pos="0,0" width="%d" height="%d" visible="{pagevisible}">' % (MEM_W, PAN_H),
-          "\t" + button("btnPrev", MEM_W - 104, -fy, 38, 34),
+          "\t" + button("btnPrev", MEM_W - 104, -fy, 38, 34, extra=WHEEL),
           "\t" + icon("ui_game_symbol_arrow_left", MEM_W - 85, -(fy + 17), 18, depth=4),
-          "\t" + button("btnNext", MEM_W - 58, -fy, 38, 34),
+          "\t" + button("btnNext", MEM_W - 58, -fy, 38, 34, extra=WHEEL),
           "\t" + icon("ui_game_symbol_arrow_right", MEM_W - 39, -(fy + 17), 18, depth=4),
           "</rect>"]
     return o
@@ -503,7 +526,7 @@ def enc_row(prefix, btn, k, x, y, w, panel_w, bar_w):
     p = "%s%d" % (prefix, k)
     bx = x + 12
     o = ['<rect depth="1" pos="0,0" width="%d" height="%d" visible="{%svisible}">' % (panel_w, PAN_H, p),
-         "\t" + button("btn%s%d" % (btn, k), x, -y, w, ENC_ROW_H, sprite="scui_row", hover="scui_row_hover"),
+         "\t" + button("btn%s%d" % (btn, k), x, -y, w, ENC_ROW_H, sprite="scui_row", hover="scui_row_hover", extra=WHEEL),
          '\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{%sselected}">' % (panel_w, PAN_H, p),
          "\t\t" + plate("scui_row_selected", x, -y, w, ENC_ROW_H, depth=3),
          "\t</rect>",
@@ -527,7 +550,8 @@ def enclave_list():
     """Round en1: the ENCLAVES tab's left panel - a summary line (how many, and that a click marks one), a page of ENC_ROWS rows
     (enc_row; best level and standing first, then the nearest), the empty state and the pager."""
     w = MEM_W - 40
-    o = [label(20, -70, w, 24, 17, DIM, text="{encsummary}")]
+    o = [label(20, -70, w, 24, 17, DIM, text="{encsummary}"),
+         wheel_catcher("encWheel", 0, ENC_WHEEL_TOP, MEM_W, PAN_H - ENC_WHEEL_TOP)]      # round UW1
     for k in range(1, ENC_ROWS + 1):
         y = ROWS_TOP + (k - 1) * (ENC_ROW_H + ENC_ROW_GAP)
         o += enc_row("encrow", "Enc", k, 20, y, w, MEM_W, 160)
@@ -538,9 +562,9 @@ def enclave_list():
           "</rect>",
           label(20, -(fy + 6), 260, 22, 17, DIM, text="{encshowingtext}"),
           '<rect depth="2" pos="0,0" width="%d" height="%d" visible="{encpagevisible}">' % (MEM_W, PAN_H),
-          "\t" + button("btnEncPrev", MEM_W - 104, -fy, 38, 34),
+          "\t" + button("btnEncPrev", MEM_W - 104, -fy, 38, 34, extra=WHEEL),
           "\t" + icon("ui_game_symbol_arrow_left", MEM_W - 85, -(fy + 17), 18, depth=4),
-          "\t" + button("btnEncNext", MEM_W - 58, -fy, 38, 34),
+          "\t" + button("btnEncNext", MEM_W - 58, -fy, 38, 34, extra=WHEEL),
           "\t" + icon("ui_game_symbol_arrow_right", MEM_W - 39, -(fy + 17), 18, depth=4),
           "</rect>"]
     return o
@@ -964,13 +988,14 @@ def players():
     return o
 
 
-def pager(name, right, y, h, panel_w, visible):
+def pager(name, right, y, h, panel_w, visible, wheel=False):
     """Round MP7 (review U): m1, m2 - Prev / Next at a list's right edge (the member list's pager: 38 wide, 8 apart), shown while the
-    list has more than one page."""
+    list has more than one page. Round UW1: wheel - the buttons pass the wheel to their list (on_scroll)."""
+    extra = WHEEL if wheel else ""
     return ['<rect depth="2" pos="0,0" width="%d" height="%d" visible="{%s}">' % (panel_w, PAN_H, visible),
-            "\t" + button("btn%sPrev" % name, right - 84, -y, 38, h),
+            "\t" + button("btn%sPrev" % name, right - 84, -y, 38, h, extra=extra),
             "\t" + icon("ui_game_symbol_arrow_left", right - 65, -(y + h // 2), 18, depth=4),
-            "\t" + button("btn%sNext" % name, right - 38, -y, 38, h),
+            "\t" + button("btn%sNext" % name, right - 38, -y, 38, h, extra=extra),
             "\t" + icon("ui_game_symbol_arrow_right", right - 19, -(y + h // 2), 18, depth=4),
             "</rect>"]
 
@@ -1015,7 +1040,8 @@ def nocommunity():
     o += ['\t<rect depth="1" name="ncEnclavePanel" pos="%d,-%d" width="%d" height="%d">' % (DET_X, PAN_Y, DET_W, PAN_H),
           "\t\t" + plate("scui_window", 0, 0, DET_W, PAN_H),
           "\t\t" + label(24, -14, tw, 34, 28, TITLE, key="scUiNcEnclaves", extra='upper_case="true"'),
-          "\t\t" + label(24, -54, tw, 22, 17, DIM, text="{ncencsummary}")]
+          "\t\t" + label(24, -54, tw, 22, 17, DIM, text="{ncencsummary}"),
+          "\t\t" + wheel_catcher("ncEncWheel", 0, NC_ENC_WHEEL_TOP, DET_W, PAN_H - NC_ENC_WHEEL_TOP)]     # round UW1
     # round en1: the ENCLAVES tab's rows (bar, kind and size, badge; a click marks the enclave on the map), six to a page
     for k in range(1, ENC_ROWS + 1):
         y = NC_ENC_TOP + (k - 1) * (ENC_ROW_H + ENC_ROW_GAP)
@@ -1026,7 +1052,7 @@ def nocommunity():
           "\t\t</rect>",
           # round MP7 (review U): m2 - Showing X of Y and a pager in place of "+N more"
           "\t\t" + label(24, -(ey + 4), tw - PAGER_W, 22, 17, DIM, text="{ncencshowing}")]
-    o += ["\t\t" + line for line in pager("NcEnc", 24 + tw, ey, 30, DET_W, "ncencpagevisible")]
+    o += ["\t\t" + line for line in pager("NcEnc", 24 + tw, ey, 30, DET_W, "ncencpagevisible", wheel=True)]
     o += ["\t\t" + label(24, -(ey + 36), tw, 60, 16, DIM, key="scUiNcEncNote"),
           "\t</rect>"]
     w = MOR_W - 40
@@ -1085,11 +1111,13 @@ def guide_page():
          "\t\t" + plate("scui_window", 0, 0, GL_W, GUIDE_H),
          "\t\t" + icon("ui_game_symbol_book", 38, -31, 28),
          "\t\t" + label(64, -14, tw - 44, 34, 28, TITLE, key="scUiGuideTitle", extra='upper_case="true" ' + NAME_CLAMP),
-         "\t\t" + label(20, -52, tw, 20, 15, DIM, key="scUiGuideHint", extra=NAME_CLAMP)]
+         "\t\t" + label(20, -52, tw, 20, 15, DIM, key="scUiGuideHint", extra=NAME_CLAMP),
+         "\t\t" + wheel_catcher("guideTopicWheel", 0, GUIDE_WHEEL_TOP, GL_W, GUIDE_H - GUIDE_WHEEL_TOP)]     # round UW1
     for k in range(1, GUIDE_ROWS + 1):
         y = GUIDE_ROW_TOP + (k - 1) * (GUIDE_ROW_H + GUIDE_ROW_GAP)
         o += ['\t\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{guidetopic%dvisible}">' % (GL_W, GUIDE_H, k),
-              "\t\t\t" + button("btnGuideTopic%d" % k, 20, -y, tw, GUIDE_ROW_H, sprite="scui_row", hover="scui_row_hover"),
+              "\t\t\t" + button("btnGuideTopic%d" % k, 20, -y, tw, GUIDE_ROW_H, sprite="scui_row", hover="scui_row_hover",
+                                   extra=WHEEL),
               '\t\t\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{guidetopic%dselected}">' % (GL_W, GUIDE_H, k),
               "\t\t\t\t" + plate("scui_row_selected", 20, -y, tw, GUIDE_ROW_H, depth=3),
               "\t\t\t</rect>",
@@ -1097,7 +1125,7 @@ def guide_page():
               "\t\t</rect>"]
     fy = GUIDE_ROW_TOP + GUIDE_ROWS * (GUIDE_ROW_H + GUIDE_ROW_GAP)
     o += ["\t\t" + label(20, -(fy + 6), tw - PAGER_W, 22, 16, DIM, text="{guideshowing}")]
-    o += ["\t\t" + line for line in pager("Guide", 20 + tw, fy, 30, GL_W, "guidepagevisible")]
+    o += ["\t\t" + line for line in pager("Guide", 20 + tw, fy, 30, GL_W, "guidepagevisible", wheel=True)]
     o += ["\t</rect>"]
     cw = GC_W - 48
     o += ['\t<rect depth="1" name="guideContent" pos="%d,-%d" width="%d" height="%d">' % (GC_X, GUIDE_TOP, GC_W, GUIDE_H),
@@ -1229,6 +1257,11 @@ def main():
     assert INF_STIPEND_Y + 40 <= PAN_H - 2, "the stipend line runs past the panel"
     # round gd1: the guide's page
     assert GUIDE_ROW_TOP + GUIDE_ROWS * (GUIDE_ROW_H + GUIDE_ROW_GAP) + 30 <= GUIDE_H - 4, "the guide's topics and their pager run past the panel"
+    # round UW1: each wheel catcher starts under what sits above its list (the search field and the filter; a summary or hint line)
+    assert 60 + 40 <= MEM_WHEEL_TOP < ROWS_TOP, "the member list's wheel catcher runs over the search field or the filter"
+    assert 70 + 24 <= ENC_WHEEL_TOP < ROWS_TOP, "the enclave list's wheel catcher runs over its summary"
+    assert 54 + 22 <= NC_ENC_WHEEL_TOP < NC_ENC_TOP, "the no-community enclave list's wheel catcher runs over its summary"
+    assert 52 + 20 <= GUIDE_WHEEL_TOP < GUIDE_ROW_TOP, "the guide's wheel catcher runs over its hint"
     assert GUIDE_TEXT_TOP + GUIDE_TEXT_H <= GUIDE_H - 4, "the guide's text runs past its panel"
     assert GC_X + GC_W == WIN_W - M and GUIDE_TOP + GUIDE_H == PAN_Y + PAN_H, "the guide's page is not the window's body"
     # round MP7 (review U): the pagers and the taller role line
