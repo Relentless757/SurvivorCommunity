@@ -217,7 +217,7 @@ begins or ends.
 
 Built on branch `ra1` (from port-3.4 0a44a358, DF1 merged at 267d9af3, then fix round 1), DLL
 `0f303d42e860fdda3eb7d0b8e2a62302` (two clean builds, the same md5; the first build was c27d532b, the merge 274aa463),
-**not deployed**. Protocol **23** (was 22: `areabox=`, `safe=1`, the ops `base.area` and `base.safe`), **292** Harmony
+**deployed 2026-12-08** (see below). Protocol **23** (was 22: `areabox=`, `safe=1`, the ops `base.area` and `base.safe`), **292** Harmony
 targets (none added).
 Checked offline: `ra1h` (165 checks, all pass - fix round 1 added 38: M1's patient rule against AE1's on 20,000 random
 facts, the retry and the wiring; M2's threat table, the pick on a fake box with the threat at a corner and inside it, the
@@ -243,6 +243,11 @@ sentences). The markers are dropped and the .txt twins regenerated.
 pathfinder, the safe spots and spacing, the night with the order, a patient getting up for the order and lying down
 again, a self-sheltering member steering clear of a breached safe area, the new buttons' look in every UI, and
 multiplayer.
+**Deployed 2026-12-08** to the 3.4 install, which the dedicated server also loads, together with DF1 (merged): a server
+start gave all 292 targets patched and the config line `BundleUnits=default (3,5,7, Luxury 2,3,4)` and deposit 2/4,
+with only the known warnings (the save's community mode, MP6 scope); the old install kept as a backup and the SteelUI
+companion folder installed again. The install's tuned `blocks.xml` values were DF1's new defaults, so nothing was
+carried over.
 
 **Console:** `sc area <roam|safe> [show|reset]` shows an area (its corners and size, the counter and the caps; the safe
 one also the order's count) or removes it; `sc safe` lists the safe area and each member (ORDERED, not taken and why, or
@@ -331,7 +336,8 @@ game today. No packet changed, no localization row changed. DEVELOPER, "Bundle s
 DF1**, has the details.
 
 Built on branch `df1` (from port-3.4 0a44a358), DLL `31ee889d7693c1c6b7dc121244ab0c81` (fix round 1; two clean builds,
-the same md5; the first build was `8ccc5d10e2f84bd3515f4c6f8d24ffd3`), **not deployed**. Protocol **22** (unchanged),
+the same md5; the first build was `8ccc5d10e2f84bd3515f4c6f8d24ffd3`), **deployed 2026-12-08** with RA1 + SA1 (merged
+into `ra1`; protocol 23 there). Protocol **22** (unchanged),
 **292** Harmony targets (none added). Checked offline: `df1h` (107 checks, all pass: the statics as loaded, the
 constants, `ParseBundleUnits`' outs for every bad value per resource, `ParseBundles` on a block, every reset path,
 `BundleUnitsDefault` / `BundleUnitsAsText` / `BundleUnitsText`, `ScBundleDesc` on the real CSV at the shipped values
