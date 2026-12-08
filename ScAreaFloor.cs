@@ -31,7 +31,9 @@ namespace SurvivorCommunity
         /// default caps (32 x 32 x 12: 1,024 columns of 14 cells) takes 4 frames, one at the largest settings (64 x 64 x 32) 34.
         /// </summary>
         public const int CellsPerFrame = 4096;
-        /// <summary>A cell's kinds (cell(x, y, z)): no movement collision; collides but is no floor; collides and is a floor.</summary>
+        /// <summary>
+        /// A cell's kinds (cell(x, y, z)): no movement collision; collides but is no floor; collides and is a floor.
+        /// </summary>
         public const int Open = 0, Blocks = 1, Floor = 2;
 
         private readonly Func<int, int, bool> loaded;
