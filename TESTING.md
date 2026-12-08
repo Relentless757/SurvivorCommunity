@@ -195,17 +195,19 @@ powered or not, up to the level bought, and each well and dew collector 1 a day 
 pay stops (no effects, nothing new starts from its buttons, no water, no upkeep) until Repair (2 Materials, no
 Influence). A stopped kitchen still enacts rationing. A stopped room stays stopped until it is repaired, even if it
 loses power or is taken down and rebuilt; a stopped well or dew collector too, even if it is taken down and put back
-with its level (only one that starts over at level 1 works again without a Repair). The guide's Your base's facilities
-is one topic with four sub-tabs (Overview, The gym and range, Facility, roam and safe areas, and the new Upkeep and
-costs): 17 topics. Fix round F1 (the Opus review and the user's decisions of 2026-12-08) brought the Members tab's and
-the Watch Post's charge, free stops, rationing on a stopped kitchen, the stopped lounge's evenings, the history's
-facility name and the guide's sub-tab limit; fix round F2 (the re-check and the user's decisions D4 to D6) the upkeep by
-the pieces' level, a stop only Repair lifts, a Stubborn watch refusal only after the price and the free talk order.
-DEVELOPER, "Facility action costs, upkeep and guide sub-tabs (round FB1)", has the details.
+in the same spot with its level (one that starts over at level 1 works again without a Repair). The guide's Your base's
+facilities is one topic with four sub-tabs (Overview, The gym and range, Facility, roam and safe areas, and the new
+Upkeep and costs): 17 topics. Fix round F1 (the Opus review and the user's decisions of 2026-12-08) brought the Members
+tab's and the Watch Post's charge, free stops, rationing on a stopped kitchen, the stopped lounge's evenings, the
+history's facility name and the guide's sub-tab limit; fix round F2 (the re-check and the user's decisions D4 to D6) the
+upkeep by the pieces' level, a stop only Repair lifts, a Stubborn watch refusal only after the price and the free talk
+order; fix round F3 (the re-check after F2) a range target's facing in that level (a target not upright adds nothing),
+the water's words ("put back in the same spot") and two notes. DEVELOPER, "Facility action costs, upkeep and guide
+sub-tabs (round FB1)", has the details.
 
-Built on branch `fb1` (from port-3.4 8a62dabf): DLL `8583f65db23d8bcb0471c25d3ecda78c` (clean builds, the same md5 each
+Built on branch `fb1` (from port-3.4 8a62dabf): DLL `3950994d657a355bc9792ee197905796` (clean builds, the same md5 each
 time, the 3 known warnings), **not deployed**. Protocol 24 (was 23: the save's and the clients' snapshot keys `facstop=`
-and `facstopw=`), 292 Harmony targets (none added). Checked offline: `fb1h` (265 checks, all pass: the price table and
+and `facstopw=`), 292 Harmony targets (none added). Checked offline: `fb1h` (280 checks, all pass: the price table and
 its parsing, every action id the tab sets priced, the tab's post-pass on fake rows, the server's charge on a fake row (a
 charge, a refusal, nothing for a refused or failed action, one charge per pick, the history line and the message), the
 upkeep's order and its pay-in-full-or-stop rule, a rollover that stops what the stock can't pay, the stopped rows,
@@ -218,12 +220,15 @@ kitchen, the lounge's three evenings, the history's facility name and guide_impo
 level on real pieces (stoves off, targets with no clear lane, capped by the level bought, 0 with none, held while a
 chunk is missing, the clients' copy), the rollover charging a switched-off kitchen, a stopped room kept through a scan's
 pass, a tab build and a rollover (off, back on, at level 1, taken down, rebuilt) with only Repair, the console's cheat
-and a load taking a room's stop off (the IL), a water stop kept when the source is taken down or put back with its level
-and forgotten only at level 1, the docs, member.watch asking Stubborn after the price and an open pick list reading the
-stop when asked; offline, ScWork.Start and End and ScWatch.Assign cannot run, so a successful call or watch is checked
-by its IL order and the charge alone), an XUi replay (no UI mod, AshfallUI full and Minimalist, MothUI, CATUI and
-SteelshotUi (not installed: SC's own conditionals), MothUI with AshfallUI Minimalist: 65 checks, all pass) and the
-shared suites (rev 12's `run_int12` against the same suites on the UW1 build: 106 new failure lines and 60 gone (the
+and a load taking a room's stop off (the IL), a water stop kept when the source is taken down or put back in the same
+spot with its level and forgotten by a scan only at level 1, the docs, member.watch asking Stubborn after the price and
+an open pick list reading the stop when asked; fix F3: a range target's facing in the pieces' level (`FacKind.Placed`,
+`ScRange.SquareFacing`: a target not upright or at 45 degrees adds nothing, a square one with its lane blocked does, in
+the square site's pick and a set area's), the water's words in every text, the `blocks.xml` comment and the lines'
+width; offline, ScWork.Start and End and ScWatch.Assign cannot run, so a successful call or watch is checked by its IL
+order and the charge alone), an XUi replay (no UI mod, AshfallUI full and Minimalist, MothUI, CATUI and SteelshotUi (not
+installed: SC's own conditionals), MothUI with AshfallUI Minimalist: 65 checks, all pass) and, at fix F2 (DLL 8583f65d),
+the shared suites (rev 12's `run_int12` against the same suites on the UW1 build: 106 new failure lines and 60 gone (the
 summary repeats some), every one a stale expectation: the text-rule counts and a past round's file list, TESTING's first
 round section (FB1's now), the protocol (24), the .txt twins (regenerated after approval), the README's added-line
 counts, the Facilities body's new key (ic1h reads `scGuide_facilities_body`, now `scGuide_facilities_overview_body`,
@@ -232,8 +237,9 @@ runs either way, still refuses a trainee with her training's own line) and fix F
 writes field 7 (empty with no site) and adds field 8, the pieces' level (fa1h and bx1h's copy want field 7 last and only
 on a bounded site), and ht2h's order check and fa2h's `IsSick` check look in `ScWatch.CanAssign` for calls that it now
 makes through `ScWatch.CanAssignBeforeStubborn`. Fix F1's ht2h failure (`CanAssign` asked by `Assign` alone) is gone:
-`member.watch` asks `CanAssignBeforeStubborn` first and Stubborn comes last, in `Assign`; 292 of 292 targets resolve).
-`guide_import.py --check` exits 0. Nothing in this round is tested in game.
+`member.watch` asks `CanAssignBeforeStubborn` first and Stubborn comes last, in `Assign`; 292 of 292 targets resolve;
+fix F3 changed only the range's facing rule and texts, so they were not run again). `guide_import.py --check` exits 0.
+Nothing in this round is tested in game.
 
 **Single player** (with no UI mod, AshfallUI full and AshfallUI Minimalist; the log after each):
 - [ ] Prices: a community with a lounge, a kitchen and a well, Influence on. The Facilities tab: every button but Repair,
@@ -275,6 +281,10 @@ makes through `ScWatch.CanAssignBeforeStubborn`. Fix F1's ht2h failure (`CanAssi
       level its pieces give, powered or not, up to the level bought, not the level that works now."; `sc facility upkeep
       pay` takes 1 for it. Upgrade a room to level 3 before its third stove is there: it pays for level 2. Take all its
       pieces down: it pays nothing.
+- [ ] A target's facing (fix F3): a range bought for level 3 with three targets facing square, their lanes blocked (a
+      wall in front of each): `sc facility upkeep` lists `range: pieces level 3`, works at 0. If the rotation keys let you
+      place a target on its side or at 45 degrees, replace one that way: pieces level 2; all three that way: pieces level
+      0, no upkeep.
 - [ ] An unpaid rollover: a level 2 kitchen and a level 2 well, then `sc give mats -9999` and `sc day` (or `sc facility
       upkeep pay`). The messages: "The Kitchen has stopped: no Materials for its upkeep. Repair it on the Facilities tab (2
       Materials)." and "1 water source(s) stopped: ..."; the day's end message lists the upkeep paid and what stopped. The
@@ -307,7 +317,9 @@ makes through `ScWatch.CanAssignBeforeStubborn`. Fix F1's ht2h failure (`CanAssi
       well) and place it on the same spot: still stopped (Repair all, no water). Place a new level 1 well kit there
       instead: it works with no Repair (the log says the stop was forgotten). Stop a level 2 dew collector, pick it up
       and place it back at once: still stopped. Pick it up again and wait for the log's "upgraded dew collector(s) no
-      longer there - level forgotten" before placing it back: level 1, working, no Repair.
+      longer there - level forgotten" before placing it back: level 1, working, no Repair. A stopped well placed on
+      another spot works there with no Repair (fix F3: accepted, the stop belongs to its spot). The well half needs the
+      Oakraven wells; without them, test the dew collector alone.
 - [ ] The order: a level 2 kitchen, infirmary and gym and a level 2 well, 2 Materials, `sc facility upkeep pay`: the
       kitchen and the infirmary pay, the gym and the well stop. With 3 Materials, only the well stops.
 - [ ] Save and load with a stopped room and a stopped well: both still stopped. Repair them, save and load: both working.
