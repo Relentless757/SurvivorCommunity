@@ -266,9 +266,10 @@ namespace UAI
                     {
                         wk.NextCheck = now + CheckSeconds;
                         string why;
-                        if (!ScRetreat.SpotHolds(self, out why))
+                        bool threatened;
+                        if (!ScRetreat.SpotHolds(self, out why, out threatened))
                         {
-                            ScRetreat.SpotFailed(self, wk.Spot, why, false);
+                            ScRetreat.SpotFailed(self, wk.Spot, why, false, threatened);     // round SA1 fix (review M2b)
                             Pick(self, wk);
                             Go(self, wk);
                             return;

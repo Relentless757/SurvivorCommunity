@@ -872,15 +872,27 @@ namespace SurvivorCommunity
             else ScLog.Verbose(Name(e) + " shelters at " + Cell(r.Spot) + ": " + (r.Note ?? r.Kind.ToString()) + ", " + ScRunners.XZ(e.position, r.Spot).ToString("0.#", CultureInfo.InvariantCulture) + " m off");
         }
 
-        /// <summary>The held spot still holds (the shelter task, every 2 s while she holds it): ScShelter.StillGood on what was picked.</summary>
-        internal static bool SpotHolds(EntityAlive e, out string why)
+        /// <summary>
+        /// The held spot still holds (the shelter task, every 2 s while she holds it): ScShelter.StillGood on what was picked.
+        /// Round SA1 fix (review M2b): a safe area spot she chose by herself (not the order's) has today's enemy test too
+        /// (ScShelter.EnemySees: an enemy within SpotEnemyClear that sees her); threatened says that is why it failed, and
+        /// SpotFailed gives the safe area up for ScSafeArea.GiveUpSeconds. Under the order she holds and fights back as before.
+        /// </summary>
+        internal static bool SpotHolds(EntityAlive e, out string why, out bool threatened)
         {
             why = null;
+            threatened = false;
             State st;
             if (!Active(e, out st) || !st.HasSpot) return true;
             // round SA1: a safe area spot also has to be in the safe area still (the box may have moved or gone)
             if (st.SpotKind == ScShelter.PickKind.Safe && !ScSafeArea.StillIn(e, st.Spot)) { why = "is no longer in the safe area"; return false; }
-            return ScShelter.StillGood(e, st.Spot, st.SpotKind, st.SpotWalls, st.SpotRoofed, out why);
+            if (!ScShelter.StillGood(e, st.Spot, st.SpotKind, st.SpotWalls, st.SpotRoofed, out why)) return false;
+            if (st.SpotKind == ScShelter.PickKind.Safe && !st.Ordered && ScShelter.EnemySees(e, st.Spot, out why))
+            {
+                threatened = true;
+                return false;
+            }
+            return true;
         }
 
         /// <summary>Her spot is a fallback (a walled spot, a yard floor, holding where she stood): the task looks for a room again now and then.</summary>
@@ -934,8 +946,12 @@ namespace SurvivorCommunity
             return Active(e, out st) && st.Mode == Mode.Shelter && st.HasSpot && st.SpotKind == ScShelter.PickKind.Hold;
         }
 
-        /// <summary>The task could not reach the spot (no 1 m gain in 8 s, no path, out of time): marked, the next one is picked.</summary>
-        internal static void SpotFailed(EntityAlive e, Vector3 spot, string why, bool unreachable)
+        /// <summary>
+        /// The task could not reach the spot (no 1 m gain in 8 s, no path, out of time): marked, the next one is picked. Round SA1
+        /// fix (review M2b): threatened - a safe area spot she chose by herself dropped for an enemy that sees her - gives the
+        /// safe area up for ScSafeArea.GiveUpSeconds too (today's pick meanwhile), not counted as a walk that failed.
+        /// </summary>
+        internal static void SpotFailed(EntityAlive e, Vector3 spot, string why, bool unreachable, bool threatened = false)
         {
             State st;
             if (e == null || !states.TryGetValue(e.entityId, out st)) return;
@@ -954,6 +970,11 @@ namespace SurvivorCommunity
                     st.SafeGaveUpUntil = Time.time + ScSafeArea.GiveUpSeconds;
                     Patches_Xnpc.Count("retreat-safe-gave-up");
                 }
+            }
+            else if (threatened && st.SpotKind == ScShelter.PickKind.Safe)
+            {
+                st.SafeGaveUpUntil = Time.time + ScSafeArea.GiveUpSeconds;              // round SA1 fix (review M2b)
+                Patches_Xnpc.Count("retreat-safe-threatened");
             }
             ScLog.Verbose(Name(e) + ": " + Her(e) + " shelter spot " + Cell(spot) + " " + why + (unreachable ? " - marked, " + st.Fails + " so far this retreat" : "") + "; picking another");
         }

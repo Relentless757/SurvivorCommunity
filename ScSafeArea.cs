@@ -24,6 +24,12 @@ namespace SurvivorCommunity
     ///    show for the safe kind), never another member's spot's cell, as far from the others' spots as it can be up to
     ///    SpreadMeters, then the nearest to her; then GoodPost (relaxed) and the zone. Over capacity (no free cell): today's
     ///    pick (a roofed, walled spot away from the others), and the shelter task tries the safe area again every 10 s.
+    ///  - Round SA1 fix (review M2): today's shelter rule, away from the threat (ScShelter.BestCand's): a cell within
+    ///    ShelterMinThreatDist of the threat, one whose straight walk passes it closer than ScShelter.PassClear, or one with an
+    ///    enemy within ScShelter.SpotEnemyClear (CellWhy) is never picked by a member sheltering by herself - none left:
+    ///    today's pick. Under the order such a cell is taken only when no clear one is free (the order holds her there).
+    ///    Holding a safe spot she chose by herself, an enemy within SpotEnemyClear that sees her drops it and the safe area is
+    ///    given up for GiveUpSeconds (ScRetreat.SpotHolds and SpotFailed), as a held room is dropped today.
     /// </summary>
     public static class ScSafeArea
     {
@@ -290,12 +296,30 @@ namespace SurvivorCommunity
         private static readonly Dictionary<int, Cached> cells = new Dictionary<int, Cached>();
         private static readonly List<Vector3> taken = new List<Vector3>();
         private static readonly HashSet<Vector3i> exclude = new HashSet<Vector3i>();
+        // round SA1 fix (review M2a): this pick's cells that fail CellWhy
+        private static readonly HashSet<Vector3i> threatened = new HashSet<Vector3i>();
 
         public static void Reset()
         {
             cells.Clear();
             taken.Clear();
             exclude.Clear();
+            threatened.Clear();
+        }
+
+        /// <summary>
+        /// Round SA1 fix (review M2a): today's shelter rule for one cell of the safe area (pure; ScShelter.BestCand's): null when
+        /// p is clear, else why not - within minThreat of the threat (hasThreat: its last known place), a straight walk from me
+        /// that passes it closer than ScShelter.PassClear, or an enemy (foes) within ScShelter.SpotEnemyClear of it.
+        /// </summary>
+        public static string CellWhy(Vector3 me, Vector3 p, bool hasThreat, Vector3 threat, List<Vector3> foes, float minThreat)
+        {
+            if (hasThreat && ScRunners.XZ(threat, p) < minThreat) return "within " + minThreat.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " m of the threat";
+            if (hasThreat && ScRunners.PassDistance(me, p, threat) < ScShelter.PassClear) return "the walk there passes the threat";
+            if (foes != null)
+                for (int i = 0; i < foes.Count; i++)
+                    if ((foes[i] - p).sqrMagnitude < ScShelter.SpotEnemyClear * ScShelter.SpotEnemyClear) return "an enemy near it";
+            return null;
         }
 
         /// <summary>
@@ -322,7 +346,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// UAITaskRetreatSC's first pick (and its upgrade every 10 s): a spot of the safe area for this sheltering member, when
         /// her community has one, she has not given it up lately (ScRetreat.SafeAllowed) and a free cell passes GoodPost (relaxed)
-        /// and the zone. False: today's pick.
+        /// and the zone. False: today's pick. Round SA1 fix (review M2a, c): never a cell CellWhy refuses for one sheltering by
+        /// herself - so neither the re-pick after a dropped spot nor the 10 s upgrade pulls her back toward the threat; under
+        /// the order a clear cell first, else one near the threat.
         /// </summary>
         internal static bool TryPick(EntityAlive self, out ScShelter.PickResult r)
         {
@@ -345,6 +371,29 @@ namespace SurvivorCommunity
             int fails;
             List<Vector3i> bad = ScRetreat.BadSpots(self, out fails);
             if (bad != null) foreach (Vector3i b in bad) exclude.Add(b);
+            // round SA1 fix (review M2a): today's shelter rule - the cells near the threat, past it or by an enemy are left out
+            Threatened(self, box, list);
+            foreach (Vector3i c2 in threatened) exclude.Add(c2);
+            if (Check(self, list, ref r)) return true;
+            // under the order she goes to the safe area all the same: a cell near the threat when no clear one is free
+            if (threatened.Count > 0 && ScRetreat.OrderedNow(self))
+            {
+                foreach (Vector3i c2 in threatened) if (bad == null || !bad.Contains(c2)) exclude.Remove(c2);
+                if (Check(self, list, ref r))
+                {
+                    r.Note += "; every clear spot is taken or near the threat - the order holds " + ScRetreat.HerObj(self) + " there";
+                    return true;
+                }
+            }
+            ScLog.Verbose(ScRetreat.Name(self) + ": no free spot in the safe area (" + list.Count + " standable cells, " + taken.Count
+                          + " other spot(s) taken, " + threatened.Count + " near the threat or an enemy) - today's pick (round SA1)");
+            return false;
+        }
+
+        /// <summary>The MaxChecks best free cells (ChooseSpot, not in exclude), tried with the zone, her lists and GoodPost.
+        /// </summary>
+        private static bool Check(EntityAlive self, List<Vector3i> list, ref ScShelter.PickResult r)
+        {
             for (int t = 0; t < MaxChecks; t++)
             {
                 int i = ChooseSpot(list, taken, exclude, self.position);
@@ -356,14 +405,36 @@ namespace SurvivorCommunity
                     r.Kind = ScShelter.PickKind.Safe;
                     r.Spot = new Vector3(cell.x + 0.5f, cell.y, cell.z + 0.5f);
                     r.Source = "the safe area";
-                    r.Note = "a spot of the safe area (" + list.Count + " standable cells, " + taken.Count + " other spot(s) taken)";
+                    r.Note = "a spot of the safe area (" + list.Count + " standable cells, " + taken.Count + " other spot(s) taken, "
+                             + threatened.Count + " near the threat or an enemy)";
                     return true;
                 }
                 exclude.Add(cell);
             }
-            ScLog.Verbose(ScRetreat.Name(self) + ": no free spot in the safe area (" + list.Count + " standable cells, " + taken.Count
-                          + " other spot(s) taken) - today's pick (round SA1)");
             return false;
+        }
+
+        /// <summary>
+        /// Round SA1 fix (review M2a): fills threatened with the cells of list CellWhy refuses - her retreat's threat
+        /// (ScRetreat.ThreatPlace) and the enemies round the box (ScShelter.FoesAround: its middle, half its diagonal and
+        /// SpotEnemyClear).
+        /// </summary>
+        private static void Threatened(EntityAlive self, FacBox box, List<Vector3i> list)
+        {
+            threatened.Clear();
+            Vector3 threat;
+            EntityAlive t;
+            bool hasThreat = ScRetreat.ThreatPlace(self, out threat, out t);
+            var mid = new Vector3(0.5f * (box.X1 + box.X2 + 1), 0.5f * (box.Y1 + box.Y2 + 1), 0.5f * (box.Z1 + box.Z2 + 1));
+            float radius = 0.5f * Mathf.Sqrt(box.SizeX * box.SizeX + box.SizeY * box.SizeY + box.SizeZ * box.SizeZ) + ScShelter.SpotEnemyClear;
+            List<Vector3> foes = ScShelter.FoesAround(self, mid, radius);
+            Vector3 me = self.position;
+            float minThreat = ScConfig.ShelterMinThreatDist;
+            for (int i = 0; i < list.Count; i++)
+            {
+                Vector3i c = list[i];
+                if (CellWhy(me, new Vector3(c.x + 0.5f, c.y, c.z + 0.5f), hasThreat, threat, foes, minThreat) != null) threatened.Add(c);
+            }
         }
 
         /// <summary>Her held safe spot is still inside the safe area (it may have been moved or removed).</summary>

@@ -824,22 +824,45 @@ namespace SurvivorCommunity
                 if (roofed && !Roofed(w, cell)) { why = "lost its roof"; return false; }
                 int now = Walls(w, cell);
                 if (now < Mathf.Min(walls, ScConfig.ShelterWalls - 1)) { why = "lost walls (" + now + " of 8 now)"; return false; }
-                near.Clear();
-                w.GetEntitiesInBounds(typeof(EntityAlive), new Bounds(spot, new Vector3(2f * SpotEnemyClear, 2f * SpotEnemyClear, 2f * SpotEnemyClear)), near);
-                try
-                {
-                    for (int i = 0; i < near.Count; i++)
-                    {
-                        EntityAlive a = near[i] as EntityAlive;
-                        if (a == null || a == self || a.IsDead() || (a.position - spot).sqrMagnitude > SpotEnemyClear * SpotEnemyClear) continue;
-                        if (!EntityTargetingUtilities.IsEnemy(self, a) || !a.CanEntityBeSeen(self)) continue;
-                        why = a.EntityName + " (" + a.entityId + ") is within " + SpotEnemyClear.ToString("0", CultureInfo.InvariantCulture) + " m and sees " + ScRetreat.HerObj(self);
-                        return false;
-                    }
-                }
-                finally { near.Clear(); }
+                if (EnemySees(self, spot, out why)) return false;
             }
             return true;
+        }
+
+        /// <summary>
+        /// StillGood's enemy test (round SA1 fix, review M2b: also ScRetreat.SpotHolds' for a safe area spot she chose by
+        /// herself): an enemy within SpotEnemyClear of the spot that can see her. why names it.
+        /// </summary>
+        internal static bool EnemySees(EntityAlive self, Vector3 spot, out string why)
+        {
+            why = null;
+            World w = self != null ? self.world : null;
+            if (w == null) return false;
+            near.Clear();
+            w.GetEntitiesInBounds(typeof(EntityAlive), new Bounds(spot, new Vector3(2f * SpotEnemyClear, 2f * SpotEnemyClear, 2f * SpotEnemyClear)), near);
+            try
+            {
+                for (int i = 0; i < near.Count; i++)
+                {
+                    EntityAlive a = near[i] as EntityAlive;
+                    if (a == null || a == self || a.IsDead() || (a.position - spot).sqrMagnitude > SpotEnemyClear * SpotEnemyClear) continue;
+                    if (!EntityTargetingUtilities.IsEnemy(self, a) || !a.CanEntityBeSeen(self)) continue;
+                    why = a.EntityName + " (" + a.entityId + ") is within " + SpotEnemyClear.ToString("0", CultureInfo.InvariantCulture) + " m and sees " + ScRetreat.HerObj(self);
+                    return true;
+                }
+            }
+            finally { near.Clear(); }
+            return false;
+        }
+
+        /// <summary>
+        /// Round SA1 fix (review M2a): the enemies round center within radius (awake or asleep, never an inert one: Gather's own
+        /// rule, today's pick's), for ScSafeArea's threat test of the safe area's cells. The list is shared: read it at once.
+        /// </summary>
+        internal static List<Vector3> FoesAround(EntityAlive self, Vector3 center, float radius)
+        {
+            Gather(self, center, radius);
+            return enemies;
         }
 
         /// <summary>ClearLine steps past at most this many entity colliders on the way (round k5: 8, was 4).</summary>
