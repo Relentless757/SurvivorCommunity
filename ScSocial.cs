@@ -314,10 +314,13 @@ namespace SurvivorCommunity
                 feet, new Vector3i(feet.x + 1, feet.y, feet.z), new Vector3i(feet.x - 1, feet.y, feet.z),
                 new Vector3i(feet.x, feet.y, feet.z + 1), new Vector3i(feet.x, feet.y, feet.z - 1)
             };
+            FacBox roam;
+            bool boxed = area.RoamBox(out roam);      // round RA1: with a roam area, the meet-up spot is inside it
             for (int i = 0; i < tries.Length; i++)
             {
                 Vector3i c = tries[i];
                 if (!area.Contains(c)) continue;
+                if (boxed && !roam.Contains(c)) continue;
                 string why;
                 if (!ScCommunity.GoodPost(w, c, false, out why)) continue;
                 spot = i == 0 ? new Vector3(at.x, c.y, at.z) : new Vector3(c.x + 0.5f, c.y, c.z + 0.5f);

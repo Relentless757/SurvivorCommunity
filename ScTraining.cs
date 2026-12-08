@@ -1563,6 +1563,7 @@ namespace SurvivorCommunity
             if (m.Status != MemberStatus.Resident || ScMissing.IsMissing(m)) return Refusal(key = "scTrainNotHome", m.Name);
             if (ScWatch.OnWatch(m)) return Refusal(key = "scWatchBusy");
             if (ScWork.OnShift(m.Id)) return Refusal(key = "scWorkAlready");
+            if (ScSafeArea.Holds(m)) return Refusal(key = "scSafeBusy");           // round SA1
             if (npc == null || npc.IsDead()) return Refusal(key = "scNotLoaded");
             if (ScDowned.RefuseVerb(m) || ScDowned.IsDown(npc)) return Refusal(key = "scDownedBusy");
             if (m.Injured || ScSickness.IsSick(m)) return Refusal(key = HurtKey, m.Name);
@@ -2086,6 +2087,7 @@ namespace SurvivorCommunity
         public static string CommonEnd(Member m, EntityAlive npc)
         {
             if (m.Status != MemberStatus.Resident || ScMissing.IsMissing(m)) return "away from home";
+            if (ScSafeArea.Holds(m)) return "the safe area order";                 // round SA1
             if (m.Injured) return "hurt";
             if (ScSickness.IsSick(m)) return "sick";
             if (ScDowned.RefuseVerb(m) || (npc != null && ScDowned.IsDown(npc))) return "down";

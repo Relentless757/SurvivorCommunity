@@ -129,6 +129,10 @@ namespace UAI
     /// roam's rule, ScStuck.Progress), no path after one retry, or out of time: the spot is marked for this retreat and the
     /// next is picked; after ScShelter.MaxFails the fallback chain. Arrived (within 1 m): she holds, facing the last door she
     /// came through (else the threat), the spot re-validated every 2 s; pushed more than 1.5 m off it she walks back.
+    /// Round SA1: the pick tries a spot of the safe area first (ScSafeArea.TryPick), and a held spot that is not the safe
+    /// area's tries it again every UpgradeSeconds (ScRetreat.SafeUpgradeDue); a walk to a safe area spot whose route comes back
+    /// partial (ScBaseAreas.PathPartial: the pathfinder's nearest reachable node, not the spot) fails at once, as an unreachable
+    /// spot, and the safe area is given up for ScSafeArea.GiveUpSeconds (today's pick meanwhile).
     /// </summary>
     public class UAITaskRetreatSC : UAITaskBase
     {
@@ -149,6 +153,9 @@ namespace UAI
             /// in 0.3 s, then a hold where she stood).
             /// </summary>
             public float BlockBase;
+            /// <summary>Round SA1: the spot is the safe area's; the last path the partial-route check looked at.</summary>
+            public bool Safe;
+            public GamePath.PathEntity PartialSeen;
         }
 
         private readonly Dictionary<int, Walk> walks = new Dictionary<int, Walk>();
@@ -169,7 +176,11 @@ namespace UAI
                 if (!walks.TryGetValue(self.entityId, out wk)) walks[self.entityId] = wk = new Walk();
                 Vector3 spot;
                 bool hold;
-                if (ScRetreat.SpotOf(self, out spot, out hold)) wk.Spot = hold ? self.position : spot;   // resume: the same spot (a hold is where she stands now)
+                if (ScRetreat.SpotOf(self, out spot, out hold))
+                {
+                    wk.Spot = hold ? self.position : spot;   // resume: the same spot (a hold is where she stands now)
+                    wk.Safe = ScRetreat.SpotIsSafe(self);    // round SA1
+                }
                 else Pick(self, wk);
                 Go(self, wk);
             }
@@ -182,12 +193,17 @@ namespace UAI
 
         private static void Pick(EntityAlive self, Walk wk)
         {
-            int fails;
-            List<Vector3i> bad = ScRetreat.BadSpots(self, out fails);
-            ScShelter.PickResult r = ScShelter.Pick(self, bad, fails);
+            ScShelter.PickResult r;
+            if (!ScSafeArea.TryPick(self, out r))                       // round SA1: the safe area first
+            {
+                int fails;
+                List<Vector3i> bad = ScRetreat.BadSpots(self, out fails);
+                r = ScShelter.Pick(self, bad, fails);
+            }
             if (r.Kind == ScShelter.PickKind.None) { r.Kind = ScShelter.PickKind.Hold; r.Spot = self.position; r.Source = "where " + ScRetreat.She(self) + " stood"; }
             ScRetreat.NoteSpot(self, r);
             wk.Spot = r.Spot;
+            wk.Safe = r.Kind == ScShelter.PickKind.Safe;
         }
 
         private static void Go(EntityAlive self, Walk wk)
@@ -197,6 +213,7 @@ namespace UAI
             wk.HasDoor = false;
             wk.DoorPath = null;
             wk.DoorIndex = 0;
+            wk.PartialSeen = null;                                      // round SA1
             if (Arrived(self, wk.Spot))
             {
                 ScCommunity.DropPath(self);
@@ -257,19 +274,35 @@ namespace UAI
                             return;
                         }
                         // on a fallback (the cache was still empty, or the threat stood between her and every room): a room again?
-                        if (now >= wk.NextUpgrade && ScRetreat.OnFallback(self))
+                        // round SA1: and on any spot that is not the safe area's, a safe area spot first (SafeUpgradeDue)
+                        bool today = ScRetreat.OnFallback(self), safe = ScRetreat.SafeUpgradeDue(self);
+                        if (now >= wk.NextUpgrade && (today || safe))
                         {
                             wk.NextUpgrade = now + UpgradeSeconds;
-                            int fails;
-                            List<Vector3i> bad = ScRetreat.BadSpots(self, out fails);
-                            ScShelter.PickResult r = ScShelter.Pick(self, bad, fails);
-                            if (r.Kind == ScShelter.PickKind.Room || r.Kind == ScShelter.PickKind.Here)
+                            ScShelter.PickResult r;
+                            if (safe && ScSafeArea.TryPick(self, out r))
                             {
-                                Patches_Xnpc.Count("retreat-fallback-upgraded");
+                                Patches_Xnpc.Count("retreat-safe-upgraded");
                                 ScRetreat.NoteSpot(self, r);
                                 wk.Spot = r.Spot;
+                                wk.Safe = true;
                                 Go(self, wk);
                                 return;
+                            }
+                            if (today)
+                            {
+                                int fails;
+                                List<Vector3i> bad = ScRetreat.BadSpots(self, out fails);
+                                r = ScShelter.Pick(self, bad, fails);
+                                if (r.Kind == ScShelter.PickKind.Room || r.Kind == ScShelter.PickKind.Here)
+                                {
+                                    Patches_Xnpc.Count("retreat-fallback-upgraded");
+                                    ScRetreat.NoteSpot(self, r);
+                                    wk.Spot = r.Spot;
+                                    wk.Safe = false;
+                                    Go(self, wk);
+                                    return;
+                                }
                             }
                         }
                     }
@@ -295,6 +328,18 @@ namespace UAI
                     wk.Holding = true;
                     wk.NextCheck = now + CheckSeconds;
                     Patches_Xnpc.Count("retreat-arrived");
+                    return;
+                }
+                // round SA1: a safe area spot whose route comes back partial is not walked as if reached - failed at once
+                string partial;
+                if (wk.Safe && ScBaseAreas.PathPartial(self, wk.Spot, ref wk.PartialSeen, out partial))
+                {
+                    Patches_Xnpc.Count("retreat-safe-partial");
+                    ScStuck.MarkUnreachable(self, wk.Spot, ScRunners.XZ(self.position, wk.Spot), "a safe area spot: " + partial,
+                                            "shelter walk dropped: partial route to a safe area spot");
+                    ScRetreat.SpotFailed(self, wk.Spot, partial, true);
+                    Pick(self, wk);
+                    Go(self, wk);
                     return;
                 }
                 bool noPath = self.getNavigator() != null && self.getNavigator().noPathAndNotPlanningOne();

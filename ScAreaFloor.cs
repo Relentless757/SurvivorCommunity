@@ -19,7 +19,10 @@ namespace SurvivorCommunity
     /// periodic refresh picks it up later) - and cell and top, asked only after loaded said yes for that column (the game side,
     /// ScAreaFloor.GameWorld, keeps that column's chunk between them). Each column is read once, bottom to top (SizeY + 2
     /// cells), so a step's cost is its cell count plus one top a tile. At MaxTiles tiles it stops (Capped).
-    /// No facility lookups: a box in, cells out (the roam and safe areas of rounds RA1 and SA1 can use it as it is).
+    /// No facility lookups: a box in, cells out. Rounds RA1 and SA1: the roam and safe areas give it their own rule - the cell
+    /// kinds (GameWorld.StandCell: air Open, ScCommunity.SolidFloor Floor, anything else Blocks, so a standable cell is exactly
+    /// ScCommunity.Standable over SolidFloor) and keep(x, y, z), a last test of each standable cell (the stand range, and for
+    /// the roam area the roof rule), so the tiles show the cells roaming and the safe pick can really use.
     /// </summary>
     public sealed class ScAreaFloor
     {
@@ -43,10 +46,17 @@ namespace SurvivorCommunity
         /// (BlockShapeNew's least box).
         /// </summary>
         public const float ThinWidth = 0.45f;
+        /// <summary>
+        /// Round RA1 (AE1's LOW-1, road paint): a narrow shape is Thin only when it is also taller than this - road paint's center
+        /// lines and parking stall lines (BlockShapeNew's least box, 0.2 tall) are floors again; fences, railings, poles,
+        /// ladders and upright plates (about 0.8 tall and more) stay thin.
+        /// </summary>
+        public const float ThinHeight = 0.3f;
 
         private readonly Func<int, int, bool> loaded;
         private readonly Func<int, int, int, int> cell;
         private readonly Func<int, int, int, float> top;
+        private readonly Func<int, int, int, bool> keep;
         private readonly List<Vector3i> tiles = new List<Vector3i>(256);
         private readonly List<float> heights = new List<float>(256);
         private FacBox box;
@@ -55,10 +65,19 @@ namespace SurvivorCommunity
 
         /// <summary>top may be null: every tile at its cell's bottom (height 0).</summary>
         public ScAreaFloor(Func<int, int, bool> loaded, Func<int, int, int, int> cell, Func<int, int, int, float> top)
+            : this(loaded, cell, top, null)
+        {
+        }
+
+        /// <summary>
+        /// Rounds RA1 and SA1: keep (may be null: every standable cell) is asked once per standable cell, after its kinds.
+        /// </summary>
+        public ScAreaFloor(Func<int, int, bool> loaded, Func<int, int, int, int> cell, Func<int, int, int, float> top, Func<int, int, int, bool> keep)
         {
             this.loaded = loaded;
             this.cell = cell;
             this.top = top;
+            this.keep = keep;
             Done = true;
         }
 
@@ -134,7 +153,7 @@ namespace SurvivorCommunity
             int read = 3;
             for (int y = y1; y <= y2; y++)
             {
-                if (below == Floor && at == Open && above == Open)
+                if (below == Floor && at == Open && above == Open && (keep == null || keep(x, y, z)))
                 {
                     tiles.Add(new Vector3i(x, y, z));
                     heights.Add(Height(x, y, z));
@@ -198,7 +217,14 @@ namespace SurvivorCommunity
         public static List<Vector3i> Find(FacBox b, Func<int, int, bool> loaded, Func<int, int, int, int> cell, Func<int, int, int, float> top,
                                           out List<float> heights, out bool capped)
         {
-            var f = new ScAreaFloor(loaded, cell, top);
+            return Find(b, loaded, cell, top, null, out heights, out capped);
+        }
+
+        /// <summary>Rounds RA1 and SA1: Find with a keep test (the roam and safe rules; the safe pick's cells).</summary>
+        public static List<Vector3i> Find(FacBox b, Func<int, int, bool> loaded, Func<int, int, int, int> cell, Func<int, int, int, float> top,
+                                          Func<int, int, int, bool> keep, out List<float> heights, out bool capped)
+        {
+            var f = new ScAreaFloor(loaded, cell, top, keep);
             f.Start(b);
             while (!f.Step(int.MaxValue)) { }
             capped = f.Capped;
@@ -210,11 +236,13 @@ namespace SurvivorCommunity
         /// Fix round 3 (review L-A): collision boxes (BlockShape.GetBounds, in the block's 0-1 space; several: their union)
         /// narrower than ThinWidth in x or z. None given: not thin (the floor as before). A box with no size (NaN: a
         /// BlockShapeNew whose mesh has only middle faces, as three of vanilla's window panes) counts as thin.
+        /// Round RA1 (AE1's LOW-1): and taller than ThinHeight - a narrow piece lying flat (road paint) is a floor.
         /// </summary>
         public static bool Thin(UnityEngine.Bounds[] boxes)
         {
             if (boxes == null || boxes.Length == 0) return false;
             float x0 = float.MaxValue, x1 = float.MinValue, z0 = float.MaxValue, z1 = float.MinValue;
+            float y0 = float.MaxValue, y1 = float.MinValue;
             for (int i = 0; i < boxes.Length; i++)
             {
                 UnityEngine.Vector3 lo = boxes[i].min, hi = boxes[i].max;
@@ -222,9 +250,12 @@ namespace SurvivorCommunity
                 if (hi.x > x1) x1 = hi.x;
                 if (lo.z < z0) z0 = lo.z;
                 if (hi.z > z1) z1 = hi.z;
+                if (lo.y < y0) y0 = lo.y;
+                if (hi.y > y1) y1 = hi.y;
             }
             float w = x1 - x0 < z1 - z0 ? x1 - x0 : z1 - z0;
-            return !(w >= ThinWidth);
+            // a NaN width or height (no size) fails both comparisons: still thin, as before
+            return !(w >= ThinWidth) && !(y1 - y0 <= ThinHeight);
         }
 
         /// <summary>
@@ -259,6 +290,15 @@ namespace SurvivorCommunity
             internal static readonly Func<int, int, bool> Loaded = LoadedImpl;
             internal static readonly Func<int, int, int, int> Cell = CellImpl;
             internal static readonly Func<int, int, int, float> Top = TopImpl;
+            /// <summary>
+            /// Rounds RA1 and SA1, the roam and safe kinds' cells: air Open, ScCommunity.SolidFloor Floor, anything else Blocks -
+            /// so a standable cell is ScCommunity.Standable (two air cells) over SolidFloor (no plates, no ramps, no models).
+            /// </summary>
+            internal static readonly Func<int, int, int, int> StandCell = StandCellImpl;
+            /// <summary>The safe kind's keep: Standable's range (y 2 to 250).</summary>
+            internal static readonly Func<int, int, int, bool> StandRange = StandRangeImpl;
+            /// <summary>The roam kind's keep: the range and no roof (ScBaseAreas.Roof on the chunk's height map).</summary>
+            internal static readonly Func<int, int, int, bool> RoamKeep = RoamKeepImpl;
 
             private static bool LoadedImpl(int x, int z)
             {
@@ -279,6 +319,30 @@ namespace SurvivorCommunity
                 if (b.shape is BlockShapeModelEntity) return Blocks;
                 if (b.shape.IsTerrain()) return Floor;
                 return Thin(b.shape.GetBounds(bv)) ? Blocks : Floor;
+            }
+
+            private static int StandCellImpl(int x, int y, int z)
+            {
+                if (chunk == null) return Open;
+                BlockValue bv = chunk.GetBlock(global::World.toBlockXZ(x), y, global::World.toBlockXZ(z));
+                if (bv.isair) return Open;
+                return ScCommunity.SolidFloor(bv) ? Floor : Blocks;
+            }
+
+            private static bool StandRangeImpl(int x, int y, int z)
+            {
+                return y >= ScBaseAreas.StandMinY && y <= ScBaseAreas.StandMaxY;
+            }
+
+            private static bool RoamKeepImpl(int x, int y, int z)
+            {
+                if (!StandRangeImpl(x, y, z)) return false;
+                if (chunk == null) return true;
+                int lx = global::World.toBlockXZ(x), lz = global::World.toBlockXZ(z);
+                int columnTop = chunk.GetHeight(lx, lz);
+                if (columnTop != y - 1) return true;
+                Chunk c = chunk;
+                return !ScBaseAreas.Roof(y, columnTop, yy => c.GetBlock(lx, yy, lz).isair);
             }
 
             /// <summary>The floor's top for the standable cell (x, y, z): the block at y - 1 is its floor.</summary>

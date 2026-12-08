@@ -260,6 +260,7 @@ namespace SurvivorCommunity
             if (OnWorkShift(m.Id)) { error = "scWorkAlready"; return false; }
             if (m.Status != MemberStatus.Resident) { error = "scWorkNotResident"; return false; }
             if (ScWatch.OnWatch(m)) { error = "scWatchBusy"; return false; }
+            if (ScSafeArea.Holds(m)) { error = "scSafeBusy"; return false; }     // round SA1: the safe area order
             if (ScTraining.Busy(m)) { error = ScTraining.BusyKeyOf(m); return false; }   // round AS1: stop her training first (the Facilities tab)
             if (npc == null || npc.IsDead() || npc.Buffs == null) { error = "scNotLoaded"; return false; }
             if (ScDowned.RefuseVerb(m)) { error = "scDownedBusy"; return false; }   // round U2: no shift starts on a downed member

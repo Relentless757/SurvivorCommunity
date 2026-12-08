@@ -379,12 +379,14 @@ namespace SurvivorCommunity
         /// <summary>
         /// The roam ended a walk that gained no meter in RoamNoProgressSeconds (UAITaskWanderHomeSC): the target is not
         /// offered to this body again for RoamUnreachableMinutes (nor a cell next to it - Unreachable). Round nv1: why, when
-        /// given, is another reason the walk was dropped (its path runs through a remembered gap).
+        /// given, is another reason the walk was dropped (its path runs through a remembered gap). Rounds RA1/SA1: counter, when
+        /// given, is the counter's own name (a partial route).
         /// </summary>
-        public static void MarkUnreachable(EntityAlive self, Vector3 target, float left, string why = null)
+        public static void MarkUnreachable(EntityAlive self, Vector3 target, float left, string why = null, string counter = null)
         {
             if (self == null) return;
-            Count(why == null ? "roam walk ended: no 1 m gain" : "roam walk dropped: path through a gap");     // round nv1: the reason
+            // round nv1: the reason
+            Count(counter ?? (why == null ? "roam walk ended: no 1 m gain" : "roam walk dropped: path through a gap"));
             float minutes = ScConfig.RoamUnreachableMinutes;
             Vector3i cell = World.worldToBlockPos(target);
             ScLog.Verbose(ScCommunity.DisplayName(self) + ": roam walk to " + cell

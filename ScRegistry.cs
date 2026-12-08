@@ -1852,6 +1852,8 @@ namespace SurvivorCommunity
                 // round FA1: the new facilities' pieces (server only), bought levels, pits and the latrines' clean clock (keys an older build ignores)
                 case "facpieces": case "faclevels": case "latrinepits": case "latrineclean": case "faclit": ScFacilityKinds.ParseKey(c, key, val); break;
                 case "facbox": ScFacilityKinds.ParseKey(c, key, val); break;       // round BX1: the facility areas the players set (an older build ignores it)
+                // rounds RA1 and SA1: the roam and safe areas (an older build ignores it)
+                case "areabox": ScBaseAreas.Parse(val, c.AreaBoxes); break;
                 // round LG1: recreation's boosts and the day each activity last ran (keys an older build ignores)
                 case "recboost": case "recday": ScRecreation.ParseKey(c, key, val); break;
                 case "facday": ScFacDay.Parse(c, val); break;                     // rounds FA2a and FA3a: each facility's once-a-day action (infirmary:D,gym:D,...; any id kept)
@@ -1969,6 +1971,8 @@ namespace SurvivorCommunity
                 case "dryout": { int n; if (int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) m.DryOut = n < 0 ? -1 : Math.Min(n, 365); break; }
                 // round AS1: her gym session or range assignment, and the day's count (a key older builds ignore; absent = free)
                 case "train": ScTraining.ParseInto(m, val); break;
+                // round SA1: the safe area order (a key older builds ignore; absent = none)
+                case "safe": m.SafeOrder = val.Trim() == "1"; break;
 #endif
                 case "run":
                 {
@@ -2530,6 +2534,8 @@ namespace SurvivorCommunity
             if (c.RationDay >= 0) sb.AppendLine("rationday=" + c.RationDay);
             ScFacilityTab.WriteKeys(c, sb);       // round m1f: scansites=, lightsout=, lastattack=, towers=
             ScFacilityKinds.WriteKeys(c, sb, forClients);   // round FA1: facpieces= (never to a client), faclevels=, latrinepits=, latrineclean=; round BX1: facbox=
+            // rounds RA1 and SA1: areabox= (to clients too: the editor and the order's buttons)
+            ScBaseAreas.WriteKeys(c, sb);
             ScRecreation.WriteKeys(c, sb);                  // round LG1: recboost=, recday= (to clients too)
             ScFacDay.Write(c, sb);                          // rounds FA2a and FA3a: facday= (clients too: Treat everyone's button, the tab's "held today")
             ScRelations.WriteGrudges(sb, c, forClients);    // round MP6 (part relations): grudge= (never to a client)
@@ -3022,6 +3028,8 @@ namespace SurvivorCommunity
             if (m.DryOut >= 0) sb.AppendLine("dryout=" + m.DryOut.ToString(CultureInfo.InvariantCulture)); // round FA2a (clients too)
             string train = ScTraining.EncodeOf(m);
             if (train != null) sb.AppendLine("train=" + Clean(train));                                     // round AS1 (clients too)
+            // round SA1 (clients too)
+            if (m.SafeOrder) sb.AppendLine("safe=1");
 #else
             if (m.Traits.Count > 0) sb.AppendLine("traits=" + string.Join(",", m.Traits.ToArray()));
 #endif

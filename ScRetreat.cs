@@ -54,6 +54,13 @@ namespace SurvivorCommunity
     /// FightBack (Shelter): an enemy within RetreatFightBackRange that is after her, or one that hit her in the last 3 s within
     /// 4 m - each with no block between their heads (a zombie pounding the door she shut, or a bleed tick, is not a reason).
     /// It lingers 3 s; while it holds the shelter action scores 0 and the pack's attacks take over.
+    ///
+    /// Round SA1 (the safe area; ScSafeArea): the shelter task tries a spot of the safe area first (ScSafeArea.TryPick, while
+    /// SafeAllowed: not within ScSafeArea.GiveUpSeconds of a failed walk to one) and, holding any other spot, again every 10 s
+    /// (SafeUpgradeDue). The order (Member.SafeOrder): a member under it at home (region Home) is put in Shelter mode by
+    /// Ordered - even with RetreatHome off - with Ordered set and none of the exits above: it ends with All clear (the flag
+    /// cleared) or once she is no longer eligible (on watch, a Stay order, out of the home zone). The threat scan uses the
+    /// after-only rule (only an enemy after her) and FightBack is today's (an enemy after her with a clear line).
     /// </summary>
     public static class ScRetreat
     {
@@ -153,6 +160,12 @@ namespace SurvivorCommunity
             public readonly List<Vector3i> Bad = new List<Vector3i>();
             public int Fails;
             public int Doors;
+            /// <summary>
+            /// Round SA1: this shelter is the safe area order's (Ordered: no exit but All clear or ineligibility).
+            /// </summary>
+            public bool Ordered;
+            /// <summary>Round SA1: a walk to a safe area spot failed - today's pick until then (SafeAllowed).</summary>
+            public float SafeGaveUpUntil;
         }
 
         private static readonly Dictionary<int, State> states = new Dictionary<int, State>();
@@ -188,9 +201,15 @@ namespace SurvivorCommunity
                 if (e == null || e.isEntityRemote) return;
                 State st;
                 states.TryGetValue(e.entityId, out st);
-                if (!ScConfig.RetreatHome || !ScRegistry.Loaded)
+                // round SA1: the safe area order runs with RetreatHome off too (Ordered)
+                bool order = ScRegistry.Loaded && ScSafeArea.OrderedBody(e);
+                if (!ScRegistry.Loaded || (!ScConfig.RetreatHome && !order))
                 {
-                    if (st != null && st.Mode != Mode.None) End(e, st, "off", "RetreatHome is off");
+                    if (st != null && st.Mode != Mode.None)
+                    {
+                        if (st.Ordered) End(e, st, "all-clear", "All clear (the safe area order, round SA1)");
+                        else End(e, st, "off", "RetreatHome is off");
+                    }
                     return;
                 }
                 if (!ScXnpc.IsBody(e) || ScXnpc.IsRaider(e)) return;
@@ -201,6 +220,15 @@ namespace SurvivorCommunity
                 string notWhy = "not a member";
                 Region region = m != null ? Eligible(e, m, out notWhy) : Region.None;
                 bool active = st != null && st.Mode != Mode.None;
+                // round SA1: under the safe area order at home she shelters until All clear, with none of the exits below
+                if (order && region == Region.Home) { Ordered(e, ref st, now); return; }
+                if (active && st.Ordered)
+                {
+                    if (order) End(e, st, "ineligible", "no longer at home under the safe area order (" + notWhy + ")");
+                    else End(e, st, "all-clear", "All clear (the safe area order, round SA1)");
+                    active = false;
+                    if (!ScConfig.RetreatHome) return;
+                }
                 if (active && region != st.Region && !(st.Mode == Mode.Kite && region != Region.None))
                 {
                     End(e, st, "ineligible", "no longer " + (st.Region == Region.Home ? "at home" : "with you away from home") + " ("
@@ -408,6 +436,7 @@ namespace SurvivorCommunity
             st.Bad.Clear();
             st.Fails = 0;
             st.Doors = 0;
+            st.SafeGaveUpUntil = 0f;                                          // round SA1: the safe area again
             float share = Share(e);
             st.Why = WhyText(e, st, share);
             entered++;
@@ -417,6 +446,58 @@ namespace SurvivorCommunity
                       + ScConfig.StandOffMin.ToString("0.#", CultureInfo.InvariantCulture) + " m (round k5)")
                       + ": " + st.Why + "; threat " + ThreatText(e, st) + (region == Region.Leader ? " (away from home: within " + ScConfig.StandOffFollowerLeash.ToString("0", CultureInfo.InvariantCulture) + " m of you)" : ""));
             if (mode == Mode.Shelter) ScShelter.Want();                       // the cache scans now if it has nothing yet
+        }
+
+        /// <summary>
+        /// Round SA1: one X5 tick of a member under the safe area order at home - the state (made if she has none), the threat
+        /// scan with the after-only rule (only an enemy after her: no shelter swap for one that merely sees her), Shelter mode
+        /// (begun, or switched from KITE at once), Ordered, and FightBack (today's rule: an enemy after her with a clear line, or
+        /// a
+        /// hit within 4 m). No exit: All clear or ineligibility ends it (Update).
+        /// </summary>
+        private static void Ordered(EntityAlive e, ref State st, float now)
+        {
+            if (st == null)
+            {
+                states[e.entityId] = st = new State();
+                st.NextScan = now + (e.entityId % 5) * 0.1f;
+                st.LastHealth = e.Health;
+                st.ScanAfterOnly = true;
+            }
+            st.Seen = now;
+            st.At = now;
+            if (e.Health < st.LastHealth) st.HitAt = now;
+            st.LastHealth = e.Health;
+            if (now >= st.NextScan || !st.ScanAfterOnly)
+            {
+                st.NextScan = now + ScanSeconds;
+                Scan(e, st, now, true);
+            }
+            if (st.Mode == Mode.None)
+            {
+                st.Ordered = true;
+                st.Hurt = ScMedic.HurtNoMeds(e, ScConfig.FleeBelowHealth);
+                st.Coward = false;
+                Begin(e, st, Region.Home, Mode.Shelter, now);
+                Patches_Xnpc.Count("retreat-safe-order");
+                return;
+            }
+            if (!st.Ordered)
+            {
+                st.Ordered = true;
+                Patches_Xnpc.Count("retreat-safe-order");
+                ScLog.Out(Name(e) + "'s retreat (" + ModeName(st.Mode) + ") is now the safe area order's: " + She(e) + " shelters until All clear (round SA1)");
+            }
+            if (st.Mode != Mode.Shelter)
+            {
+                st.Mode = Mode.Shelter;
+                st.ModeSince = now;
+                st.FightBack = false;
+                ScShelter.Want();
+            }
+            st.Region = Region.Home;
+            st.Why = WhyText(e, st, Share(e));
+            FightBackTick(e, st, now);
         }
 
         private static void End(EntityAlive e, State st, string key, string why)
@@ -435,6 +516,7 @@ namespace SurvivorCommunity
             st.Bad.Clear();
             st.Fails = 0;
             st.ClearSince = 0f;
+            st.Ordered = false;                                               // round SA1
         }
 
         /// <summary>
@@ -626,8 +708,9 @@ namespace SurvivorCommunity
         private static bool Active(EntityAlive e, out State st)
         {
             st = null;
-            if (e == null || !ScConfig.RetreatHome) return false;
+            if (e == null) return false;
             if (!states.TryGetValue(e.entityId, out st) || st.Mode == Mode.None) return false;
+            if (!ScConfig.RetreatHome && !st.Ordered) return false;           // round SA1: the order runs with RetreatHome off
             if (Time.time - st.At > StaleSeconds) return false;
             Member m = ScRegistry.GetMember(e.entityId);
             string why;
@@ -692,7 +775,13 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool FleeAllowed(EntityAlive e, bool coward)
         {
-            if (e == null || !ScConfig.RetreatHome) return true;
+            if (e == null) return true;
+            if (!ScConfig.RetreatHome)
+            {
+                State so;
+                // round SA1: the order owns her, RetreatHome off too
+                return !(Active(e, out so) && so.Ordered);
+            }
             // the Fable review (finding 6): a body the retreat can never own - not one of the community's 0-XNPCCore survivors,
             // or a raider - and one whose X5 tick has not run lately (a dead hook) keep today's flight
             if (!ScXnpc.IsBody(e) || ScXnpc.IsRaider(e)) return true;
@@ -790,6 +879,8 @@ namespace SurvivorCommunity
             why = null;
             State st;
             if (!Active(e, out st) || !st.HasSpot) return true;
+            // round SA1: a safe area spot also has to be in the safe area still (the box may have moved or gone)
+            if (st.SpotKind == ScShelter.PickKind.Safe && !ScSafeArea.StillIn(e, st.Spot)) { why = "is no longer in the safe area"; return false; }
             return ScShelter.StillGood(e, st.Spot, st.SpotKind, st.SpotWalls, st.SpotRoofed, out why);
         }
 
@@ -798,6 +889,40 @@ namespace SurvivorCommunity
         {
             State st;
             return Active(e, out st) && st.HasSpot && (st.SpotKind == ScShelter.PickKind.Walled || st.SpotKind == ScShelter.PickKind.Yard || st.SpotKind == ScShelter.PickKind.Hold);
+        }
+
+        /// <summary>
+        /// Round SA1: the safe area may be tried for her now (no failed walk to it within ScSafeArea.GiveUpSeconds). A pure read.
+        /// </summary>
+        internal static bool SafeAllowed(EntityAlive e)
+        {
+            State st;
+            return e != null && (!states.TryGetValue(e.entityId, out st) || Time.time >= st.SafeGaveUpUntil);
+        }
+
+        /// <summary>
+        /// Round SA1: holding (or walking to) a spot that is not the safe area's while the community has one and she may try it
+        /// (SafeAllowed): the shelter task tries a safe area spot again now and then. A pure read.
+        /// </summary>
+        internal static bool SafeUpgradeDue(EntityAlive e)
+        {
+            State st;
+            return Active(e, out st) && st.Mode == Mode.Shelter && st.HasSpot && st.SpotKind != ScShelter.PickKind.Safe
+                   && Time.time >= st.SafeGaveUpUntil && ScSafeArea.HasAreaFor(e);
+        }
+
+        /// <summary>Round SA1: her spot this retreat is a safe area spot (the task's resume). A pure read.</summary>
+        internal static bool SpotIsSafe(EntityAlive e)
+        {
+            State st;
+            return Active(e, out st) && st.HasSpot && st.SpotKind == ScShelter.PickKind.Safe;
+        }
+
+        /// <summary>Round SA1: under the safe area order (live). A pure read.</summary>
+        internal static bool OrderedNow(EntityAlive e)
+        {
+            State st;
+            return Active(e, out st) && st.Ordered;
         }
 
         /// <summary>
@@ -823,6 +948,13 @@ namespace SurvivorCommunity
             {
                 st.Fails++;
                 Patches_Xnpc.Count("retreat-spot-unreachable");
+                // round SA1: a walk to a safe area spot that failed - today's pick for ScSafeArea.GiveUpSeconds, then the safe
+                // area again
+                if (st.SpotKind == ScShelter.PickKind.Safe)
+                {
+                    st.SafeGaveUpUntil = Time.time + ScSafeArea.GiveUpSeconds;
+                    Patches_Xnpc.Count("retreat-safe-gave-up");
+                }
             }
             ScLog.Verbose(Name(e) + ": " + Her(e) + " shelter spot " + Cell(spot) + " " + why + (unreachable ? " - marked, " + st.Fails + " so far this retreat" : "") + "; picking another");
         }
@@ -918,6 +1050,9 @@ namespace SurvivorCommunity
         private static string WhyText(EntityAlive e, State st, float share)
         {
             var sb = new StringBuilder();
+            // round SA1
+            if (st.Ordered) sb.Append("the safe area order (until All clear)").Append(st.Hurt ? ", hurt (" + Pct(share) + ")" : "");
+            if (st.Ordered) return sb.ToString();
             if (st.Hurt) sb.Append("hurt (").Append(Pct(share)).Append("), nothing to heal with");
             if (st.Coward) sb.Append(sb.Length > 0 ? ", " : "").Append("Cowardly (not hanging back")
                 .Append(!st.Hurt && ScConfig.RetreatCowardsOnSight ? "; RetreatCowardsOnSight: one that sees " + HerObj(e) + " counts" : "").Append(")");
@@ -956,8 +1091,8 @@ namespace SurvivorCommunity
         /// <summary>One line for sc xnpc and the sc retreat list (a read).</summary>
         public static string Line(EntityAlive e)
         {
-            if (!ScConfig.RetreatHome) return "retreat off (RetreatHome=false)";
             State st;
+            if (!ScConfig.RetreatHome && !(Active(e, out st) && st.Ordered)) return "retreat off (RetreatHome=false)";
             Member m = e != null ? ScRegistry.GetMember(e.entityId) : null;
             if (m == null) return "retreat: not a member (the retreat is for the community's members)";
             string why;
@@ -972,7 +1107,7 @@ namespace SurvivorCommunity
                           + " s more only an enemy after " + HerObj(e) + " shelters " + HerObj(e) + " again" : "");
             }
             float now = Time.time;
-            var sb = new StringBuilder("retreat: ").Append(st.Mode == Mode.Shelter ? "SHELTER" : "KITE").Append(" for ").Append((now - st.Since).ToString("0", CultureInfo.InvariantCulture)).Append(" s - ")
+            var sb = new StringBuilder("retreat: ").Append(st.Mode == Mode.Shelter ? (st.Ordered ? "SHELTER (the safe area order)" : "SHELTER") : "KITE").Append(" for ").Append((now - st.Since).ToString("0", CultureInfo.InvariantCulture)).Append(" s - ")
                 .Append(st.Why).Append("; threat ").Append(ThreatText(e, st));
             if (st.ClearSince > 0f) sb.Append("; clear ").Append((now - st.ClearSince).ToString("0", CultureInfo.InvariantCulture)).Append(" of ").Append(ScConfig.RetreatClearSeconds.ToString("0", CultureInfo.InvariantCulture)).Append(" s");
             if (st.Mode == Mode.Shelter)

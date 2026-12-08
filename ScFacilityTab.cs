@@ -117,6 +117,9 @@ namespace SurvivorCommunity
         public static readonly List<KeyValuePair<string, FacilityProvider>> All = new List<KeyValuePair<string, FacilityProvider>>
         {
             new KeyValuePair<string, FacilityProvider>(Defense, AddDefense),
+            // round RA1 (ScBaseAreas.cs)
+            new KeyValuePair<string, FacilityProvider>(ScBaseAreas.RowRoam, ScBaseAreas.AddRoamRow),
+            new KeyValuePair<string, FacilityProvider>(ScBaseAreas.RowSafe, ScBaseAreas.AddSafeRow),   // round SA1
             new KeyValuePair<string, FacilityProvider>(Beds, AddBeds),
             new KeyValuePair<string, FacilityProvider>(Water, AddWater),
             new KeyValuePair<string, FacilityProvider>(Farm, AddFarm),            // round fd2

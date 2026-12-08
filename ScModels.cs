@@ -326,6 +326,12 @@ namespace SurvivorCommunity
         /// older build ignores the key and she is free (her range credit then stays spent).
         /// </summary>
         public ScTraining.Session Train;
+        /// <summary>
+        /// Round SA1: the safe area order (ScSafeArea) - she stays in the safe area until All clear. Saved as safe=1 while it
+        /// holds (clients get it: her status and the Members tab's count); an older build ignores the key and the order ends
+        /// there.
+        /// </summary>
+        public bool SafeOrder;
 #endif
         /// <summary>
         /// The rounds for their gun they carried when last seen (ScAmmo: ammo item name -> count, the inventory window plus
@@ -793,6 +799,12 @@ namespace SurvivorCommunity
         /// No entry, or one not Custom: today's square around the best anchor. Unknown ids are kept.
         /// </summary>
         public readonly Dictionary<string, FacArea> FacBoxes = new Dictionary<string, FacArea>(StringComparer.Ordinal);
+        /// <summary>
+        /// Rounds RA1 and SA1: the roam area and the safe area the players set, by kind (roam, safe; areabox=, clients too;
+        /// ScBaseAreas). No entry, or one not Custom: none set (roaming uses the whole zone, and there is no safe area). Each has
+        /// its own edit counter; unknown kinds are kept.
+        /// </summary>
+        public readonly Dictionary<string, FacArea> AreaBoxes = new Dictionary<string, FacArea>(StringComparer.Ordinal);
         /// <summary>Pit latrines dug (the Latrine's Dig a pit latrine; latrinepits=N).</summary>
         public int LatrinePits;
         /// <summary>

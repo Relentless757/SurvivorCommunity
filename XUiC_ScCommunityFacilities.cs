@@ -73,8 +73,10 @@ namespace SurvivorCommunity
                     RefreshBindings();
                     return;
                 }
+                // round RA1/SA1: the Roam area and Safe area rows edit their box kind (ScBaseAreas.Roam / Safe) in the same editor
+                string id = ScBaseAreas.KindOfRow(sel.Key) ?? sel.Key;
                 // fix round 1 (review L2): the open draft's own facility skips the zone test (its draft lives up to 16 m outside)
-                if (!XUiC_ScFacilityArea.DraftOpenFor(p, sel.Key) && !ScZone.Contains(p.GetBlockPosition()))
+                if (!XUiC_ScFacilityArea.DraftOpenFor(p, id) && !ScZone.Contains(p.GetBlockPosition()))
                 {
                     facMessage = Localization.Get("scFacAreaNotHome");
                     RefreshBindings();
@@ -82,7 +84,7 @@ namespace SurvivorCommunity
                 }
                 Close();
                 string why;
-                if (!XUiC_ScFacilityArea.Begin(p, sel.Key, out why)) ScCommunity.Tell(p, why, "ui_denied");
+                if (!XUiC_ScFacilityArea.Begin(p, id, out why)) ScCommunity.Tell(p, why, "ui_denied");
             }
             catch (Exception e)
             {
@@ -90,10 +92,15 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>Round BX1: Edit area shows for the five boxed facilities, with a home (not for a personal record).</summary>
+        /// <summary>
+        /// Round BX1: Edit area shows for the five boxed facilities, with a home (not for a personal record). Round RA1/SA1: and
+        /// for
+        /// the Roam area and Safe area rows.
+        /// </summary>
         private static bool FacilityAreaShown(FacilityEntry e)
         {
-            return e != null && ScRegistry.Ready && ScRegistry.Community.HasHome && ScFacilityArea.Boxed(ScFacilityKinds.Def(e.Key));
+            return e != null && ScRegistry.Ready && ScRegistry.Community.HasHome
+                   && (ScFacilityArea.Boxed(ScFacilityKinds.Def(e.Key)) || ScBaseAreas.KindOfRow(e.Key) != null);
         }
 
         /// <summary>
@@ -357,6 +364,9 @@ namespace SurvivorCommunity
                 case "facmessage": value = facMessage ?? ""; return true;
                 case "facareavisible": value = FacilityAreaShown(sel).ToString(); return true;        // round BX1: Edit area
                 case "facareacolor": value = FacilityAreaGated ? ScFacilityTab.Off : ScFacilityTab.Body; return true;     // review fix 11: dim without Owner access
+                case "facareatip":           // round RA1/SA1: the area rows' own tip
+                    value = Localization.Get(sel != null && ScBaseAreas.KindOfRow(sel.Key) != null ? "scUiAreaEditTip" : "scUiFacEditAreaTip");
+                    return true;
             }
             // the rows: fac<1..8><field>
             if (name.Length > 4 && name[3] >= '1' && name[3] <= '0' + FacilitySlots)

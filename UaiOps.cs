@@ -86,6 +86,17 @@ namespace UAI
             using (Scope()) return ScZone.DistanceOutside(p);   // round MP6 (part H): this area's community
         }
 
+        /// <summary>
+        /// Round RA1: the roam area of this home zone's community (ScBaseAreas.Roam), when one is set; never for an enclave's
+        /// ground (its people roam the footprint as before).
+        /// </summary>
+        public bool RoamBox(out FacBox box)
+        {
+            box = default(FacBox);
+            if (enclave != null) return false;
+            using (Scope()) return ScRegistry.Ready && ScBaseAreas.TryBox(ScRegistry.Community, ScBaseAreas.Roam, out box);
+        }
+
         /// <summary>A random point of the ground (y 0): ScZone's for the zone, a cell of the footprint for an enclave.</summary>
         public bool RandomPoint(out Vector3 p)
         {
@@ -153,6 +164,11 @@ namespace UAI
     /// ScStuck.Progress) ends as a blocked one does, and
     /// the spot goes on the body's unreachable list for RoamUnreachableMinutes (ScStuck.MarkUnreachable): it is not picked
     /// again, nor a spot beside it.
+    /// Round RA1: with a roam area (ScArea.RoamBox) a resident's zone roam picks its floors inside the box, on every storey of
+    /// it (BoxTarget, ScBaseAreas.PickInBox), and a meet-up spot must be in it too; a resident outside it walks into it with
+    /// her next pick. Such a walk (boxWalks) whose route comes back partial (ScBaseAreas.PathPartial: the pathfinder's way to
+    /// the nearest reachable node, under a raised floor the ground below it) is not walked: the spot is marked unreachable
+    /// and another is picked at once, up to MaxRepicks times a walk, then a pause. Without a roam area: as before.
     /// </summary>
     public class UAITaskWanderHomeSC : UAITaskBase
     {
@@ -166,6 +182,12 @@ namespace UAI
         private readonly Dictionary<int, ScStuck.Progress> walks = new Dictionary<int, ScStuck.Progress>();
         // round nv1: the last path PathThroughGap looked at, per body
         private readonly Dictionary<int, GamePath.PathEntity> gapChecked = new Dictionary<int, GamePath.PathEntity>();
+        // round RA1: the walks to a pick of the roam area, the last path the partial-route check looked at, the re-picks of this
+        // walk
+        private readonly HashSet<int> boxWalks = new HashSet<int>();
+        private readonly Dictionary<int, GamePath.PathEntity> partialChecked = new Dictionary<int, GamePath.PathEntity>();
+        private readonly Dictionary<int, int> repicks = new Dictionary<int, int>();
+        private const int MaxRepicks = 3;     // round RA1: partial routes in a row before the roam pauses
         private const float MaxSeconds = 20f;   // of walking before giving up on a target (real time - ticks are frame-rate bound)
         private const float MaxZoneSeconds = 90f;   // zone roaming: the walk's limit grows with the distance, up to this
         private const float RetryBackoff = 5f;  // when no target could be found
@@ -196,7 +218,9 @@ namespace UAI
             Vector3 target = Vector3.zero;
             World w = self.world;
             bool zone = h.IsEnclave || ScConfig.ResidentRoamZone;
-            if (zone) target = ZoneTarget(self, post, w, h.Area);
+            bool fromBox = false;
+            repicks.Remove(id);                     // round RA1
+            if (zone) target = ZoneTarget(self, post, w, h.Area, out fromBox);
             for (int attempt = 0; !zone && attempt < 6 && target == Vector3.zero; attempt++)
             {
                 // CalcNear validates nothing - check the cell ourselves. A real floor (the M11 fix 2, STUCK_DIAG: the old
@@ -227,9 +251,19 @@ namespace UAI
                 return;
             }
 
+            Walk(self, target, zone, fromBox);
+        }
+
+        /// <summary>
+        /// The walk to target (Start's end; round RA1: and a re-pick's). fromBox: a pick of the roam area (boxWalks).
+        /// </summary>
+        private void Walk(EntityAlive self, Vector3 target, bool zone, bool fromBox)
+        {
+            int id = self.entityId;
             targets[id] = target;
             deadlines[id] = Time.time + (zone ? Mathf.Clamp(Vector3.Distance(self.position, target) * 1.2f + 8f, MaxSeconds, MaxZoneSeconds) : MaxSeconds);
             walks[id] = new ScStuck.Progress();
+            if (fromBox) boxWalks.Add(id); else boxWalks.Remove(id);     // round RA1
             ScRoamState.Active.Add(id);
             self.moveHelper.CanBreakBlocks = false;
 #if SC_V34
@@ -285,6 +319,15 @@ namespace UAI
                 Stop(_context);
                 return;
             }
+            // round RA1: a walk to a pick of the roam area whose route comes back partial - another pick now (MaxRepicks), else a
+            // pause
+            if (!straight && boxWalks.Contains(self.entityId) && RouteIsPartial(self, target))
+            {
+                if (Repick(self)) return;
+                if (ZoneRoam(self)) { Pause(self); return; }
+                Stop(_context);
+                return;
+            }
             // round 29b: no 1 m closer in RoamNoProgressSeconds - pushing at a wreck's hull, or sidestepping against it: the
             // walk ends as a blocked one does, and the spot is not picked again for a while
             if (NoProgress(self, target))
@@ -334,6 +377,44 @@ namespace UAI
             return true;
         }
 
+        /// <summary>
+        /// Round RA1: once per new path of a walk to a pick of the roam area, true (the spot marked unreachable, as a walk with no
+        /// gain marks it) when the route comes back partial (ScBaseAreas.PathPartial: its goal is the pick, its real end short).
+        /// </summary>
+        private bool RouteIsPartial(EntityAlive self, Vector3 target)
+        {
+            GamePath.PathEntity seen;
+            partialChecked.TryGetValue(self.entityId, out seen);
+            string why;
+            bool partial = ScBaseAreas.PathPartial(self, target, ref seen, out why);
+            if (seen != null) partialChecked[self.entityId] = seen;
+            if (!partial) return false;
+            ScStuck.MarkUnreachable(self, target, Vector3.Distance(self.position, target), why, "roam walk dropped: partial route");
+            return true;
+        }
+
+        /// <summary>
+        /// Round RA1: after a partial route, another pick and its walk at once - at most MaxRepicks times a walk. False: none.
+        /// </summary>
+        private bool Repick(EntityAlive self)
+        {
+            int id = self.entityId, n;
+            repicks.TryGetValue(id, out n);
+            if (n >= MaxRepicks) return false;
+            repicks[id] = n + 1;
+            ScHome h;
+            if (!ScHome.Of(self, out h)) return false;
+            bool fromBox;
+            Vector3 t = ZoneTarget(self, h.Post, self.world, h.Area, out fromBox);
+            if (t == Vector3.zero) return false;
+            ScCommunity.DropPath(self);
+            retried.Remove(id);
+            gapChecked.Remove(id);
+            partialChecked.Remove(id);
+            Walk(self, t, true, fromBox);
+            return true;
+        }
+
         /// <summary>Roams the whole ground with pauses: residents with ResidentRoamZone, an enclave's people always (E2).</summary>
         private static bool ZoneRoam(EntityAlive self)
         {
@@ -348,6 +429,8 @@ namespace UAI
             targets.Remove(self.entityId);
             walks.Remove(self.entityId);
             gapChecked.Remove(self.entityId);     // round nv1
+            boxWalks.Remove(self.entityId);       // round RA1
+            partialChecked.Remove(self.entityId);
             ScCommunity.DropPath(self);   // the path, a request still in the path finder (F5) and the move helper
         }
 
@@ -358,15 +441,25 @@ namespace UAI
         /// the post's own test (GoodPost, relaxed); then around the column's top (World.GetHeight is the highest non-air
         /// block, not the terrain), only when that is within two cells of one of those levels - a yard a step or two down or
         /// up, never a roof (the review's F3). Zero when none was found in ten tries.
+        /// Round RA1: with a roam area, a floor inside it on any storey (BoxTarget) instead; fromBox says so (a meet-up spot
+        /// inside it too: MeetSpot keeps to the box).
         /// </summary>
-        private static Vector3 ZoneTarget(EntityAlive self, Vector3 post, World w, ScArea area)
+        private static Vector3 ZoneTarget(EntityAlive self, Vector3 post, World w, ScArea area, out bool fromBox)
         {
+            fromBox = false;
             if (w == null) return Vector3.zero;
+            FacBox roam;
+            bool boxed = area.RoamBox(out roam);      // round RA1
 #if SC_V34
             // round U3: now and then this walk goes over to a free neighbor to chat - ScSocial's ticker planned it; this only reads it
             Vector3 meetSpot;
-            if (ScSocial.MeetSpot(self, w, area, out meetSpot)) return meetSpot;
+            if (ScSocial.MeetSpot(self, w, area, out meetSpot)) { fromBox = boxed; return meetSpot; }
 #endif
+            if (boxed)
+            {
+                fromBox = true;
+                return BoxTarget(self, w, area, roam);
+            }
             for (int attempt = 0; attempt < 10; attempt++)
             {
                 Vector3 p;
@@ -394,6 +487,32 @@ namespace UAI
             return Vector3.zero;
         }
 
+        // round RA1: BoxTarget's column list (the main thread: the AI)
+        private static readonly List<int> boxScratch = new List<int>();
+
+        /// <summary>
+        /// Round RA1 (the user's Z3: every storey): a floor of the roam area - ScBaseAreas.PickInBox over the box's columns, each
+        /// cell from the box's bottom to its top that is in the zone and a roam floor (Standable over SolidFloor, no roof:
+        /// ScBaseAreas.RoamFloor), then one at random that was not unreachable lately and passes GoodPost (relaxed), as today's
+        /// pick. At least ScBaseAreas.MinStep across from her (MinZoneStep, or half the box for a small one). Zero when none.
+        /// </summary>
+        private static Vector3 BoxTarget(EntityAlive self, World w, ScArea area, FacBox box)
+        {
+            int id = self.entityId;
+            Vector3i pick;
+            bool ok = ScBaseAreas.PickInBox(box, self.position.x, self.position.z, ScBaseAreas.MinStep(box, MinZoneStep), ScBaseAreas.RoamAttempts,
+                                            (lo, hi) => Random.Range(lo, hi),
+                                            (x, y, z) => area.Contains(new Vector3i(x, y, z)) && ScBaseAreas.RoamFloor(w, x, y, z),
+                                            (x, y, z) =>
+                                            {
+                                                var c = new Vector3i(x, y, z);
+                                                string why;
+                                                return !ScStuck.Unreachable(id, c) && ScCommunity.GoodPost(w, c, false, out why);
+                                            },
+                                            boxScratch, out pick);
+            return ok ? new Vector3(pick.x + 0.5f, pick.y, pick.z + 0.5f) : Vector3.zero;
+        }
+
         public override void Stop(Context _context)
         {
             EntityAlive self = _context.Self;
@@ -404,6 +523,9 @@ namespace UAI
             retried.Remove(id);
             walks.Remove(id);
             gapChecked.Remove(id);     // round nv1
+            boxWalks.Remove(id);       // round RA1
+            partialChecked.Remove(id);
+            repicks.Remove(id);
             if (ScRoamState.Active.Remove(id)) ScRoamState.NextAllowed[id] = Time.time + (ZoneRoam(self) ? ZoneCooldown : cooldown);
 #if SC_V34
             ScStraightWalk.End(self);     // round nc4 (Q5)

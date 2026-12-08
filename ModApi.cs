@@ -145,6 +145,7 @@ namespace SurvivorCommunity
                 ScRecreation.Reset();                  // round FT2: recreation's real clocks, per community
                 ScStockpile.Reset();                   // round HC1: when hunger and thirst last ended (sc status)
                 ScFacilityTab.Reset();                 // round m1f: the Facilities tab
+                ScSafeArea.Reset();                    // round SA1: the safe areas' cell caches
                 ScFacilityKinds.Reset();               // round FA1: a client's copy of the new facilities (faclv=)
                 Patches_Kitchen.Reset();               // round KS1: the kitchen hooks' counters and the fridge table
                 ScGym.Reset();                         // round FA3a: the gym's session counts

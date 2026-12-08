@@ -28,6 +28,10 @@ namespace SurvivorCommunity
     /// the saved state meanwhile (it hides while this window is open, as for any modal window).
     /// Button ids for a UI skin: btnNorthMinus/btnNorthPlus ... btnDownMinus/btnDownPlus, btnAreaReset, btnAreaLook,
     /// btnAreaCancel, btnAreaDone, dragBar.
+    /// Rounds RA1 and SA1: the same editor for a box kind - a facility (draftId its id: the server's preview, Reset brings back
+    /// its default square), the roam area or the safe area (draftId ScBaseAreas.Roam or Safe: the kind's caps and start box,
+    /// the op base.area, Reset removes the box; no server preview - the preview line counts the outline's floor tiles, worked
+    /// out with the kind's own floor rule, so it says what roaming or the safe pick can use).
     /// </summary>
     [Preserve]
     public class XUiC_ScFacilityArea : XUiController
@@ -68,6 +72,10 @@ namespace SurvivorCommunity
         public static string DraftFacility { get { return open ? draftId : ""; } }
         public static FacBox DraftBox { get { return draft; } }
         public static int LastSide { get { return lastSide; } }
+        /// <summary>
+        /// Rounds RA1 and SA1: the draft is the roam area's or the safe area's (draftId the kind), not a facility's.
+        /// </summary>
+        private static bool IsArea { get { return ScBaseAreas.IsKind(draftId); } }
 
         /// <summary>
         /// Fix round 1 (review L2): this player's draft of facility id is open (keys mode or the window): Edit area on that
@@ -76,6 +84,7 @@ namespace SurvivorCommunity
         internal static bool DraftOpenFor(EntityPlayerLocal player, string id)
         {
             if (!open || player == null || draftPlayer != player || string.IsNullOrEmpty(id)) return false;
+            if (ScBaseAreas.IsKind(id)) return draftId == id;          // rounds RA1 and SA1: a box kind
             FacDef d = ScFacilityKinds.Def(id);
             return d != null && d.Id == draftId;
         }
@@ -180,7 +189,7 @@ namespace SurvivorCommunity
         internal static bool PushDraft(int side, int delta)
         {
             if (!open || busy) return false;
-            FacBox next = ScFacilityArea.PushInZone(draft, side, delta);
+            FacBox next = IsArea ? ScBaseAreas.PushInZone(draftId, draft, side, delta) : ScFacilityArea.PushInZone(draft, side, delta);
             lastSide = side;
             touched = Time.unscaledTime;
             bool changed = !next.Equals(draft);
@@ -217,11 +226,16 @@ namespace SurvivorCommunity
             saveWarn = "";
             version++;
             string id = draftId;
+            bool area = IsArea;
             int token = ++saveToken;
-            ScActions.Request(ScFacilityArea.Op, new[] { mode, draft.X1, draft.Y1, draft.Z1, draft.X2, draft.Y2, draft.Z2, draftSeen }, new[] { id }, r =>
+            ScActions.Request(area ? ScBaseAreas.Op : ScFacilityArea.Op, new[] { mode, draft.X1, draft.Y1, draft.Z1, draft.X2, draft.Y2, draft.Z2, draftSeen }, new[] { id }, r =>
             {
                 // the server's counter moved even when this draft was dropped meanwhile: a client's copy follows it at once
-                if (r.Ok && ScMirror.Active && ScRegistry.Ready) ScFacilityArea.ApplyReply(ScRegistry.Community, id, mode, r);
+                if (r.Ok && ScMirror.Active && ScRegistry.Ready)
+                {
+                    if (area) ScBaseAreas.ApplyReply(ScRegistry.Community, id, mode, r);
+                    else ScFacilityArea.ApplyReply(ScRegistry.Community, id, mode, r);
+                }
                 if (token != saveToken) return;  // the draft was dropped (Drop moves the token on) or another began
                 busy = false;
                 version++;
@@ -230,7 +244,8 @@ namespace SurvivorCommunity
                 {
                     EntityPlayerLocal p = draftPlayer;
                     End(true);
-                    ScCommunity.Tell(p, ScFacilityArea.DoneText(id, r), "");     // review fix 10: formatted here, in this player's language
+                    // review fix 10: formatted here, in this player's language
+                    ScCommunity.Tell(p, area ? ScBaseAreas.DoneText(id, r) : ScFacilityArea.DoneText(id, r), "");
                     return;
                 }
                 if (r.Message == "scFacAreaChanged")
@@ -279,30 +294,51 @@ namespace SurvivorCommunity
         internal static bool Begin(EntityPlayerLocal player, string id, out string why)
         {
             why = null;
-            FacDef d = ScFacilityKinds.Def(id);
-            if (!ScFacilityArea.Boxed(d)) { why = Localization.Get("scFacAreaNoBox"); return false; }
+            bool area = ScBaseAreas.IsKind(id);            // rounds RA1 and SA1: the roam area or the safe area
+            FacDef d = area ? null : ScFacilityKinds.Def(id);
+            if (!area && !ScFacilityArea.Boxed(d)) { why = Localization.Get("scFacAreaNoBox"); return false; }
+            string key = area ? id : d.Id;
             if (player == null || player.IsDead() || !ScRegistry.Ready || !ScRegistry.Community.HasHome) { why = Localization.Get("scNeedHome"); return false; }
             Vector3i feet = player.GetBlockPosition();
-            if (!DraftOpenFor(player, d.Id) && !ScZone.Contains(feet)) { why = Localization.Get("scFacAreaNotHome"); return false; }
+            if (!DraftOpenFor(player, key) && !ScZone.Contains(feet)) { why = Localization.Get("scFacAreaNotHome"); return false; }
             GUIWindowManager wm = player.PlayerUI != null ? player.PlayerUI.windowManager : null;
             GUIWindow win;
             if (wm == null || !wm.TryGetWindow(GroupName, out win)) { why = Localization.Get("scFacAreaCannot"); return false; }
-            if (!open || draftId != d.Id || draftPlayer != player)
+            if (!open || draftId != key || draftPlayer != player)
             {
                 Community c = ScRegistry.Community;
                 FacBox start;
-                // the area set by hand (facbox=); else, a client right after its own Reset, the square the server answered with
-                // (review fix 3: faclv= may still show the old area); else the default square (faclv=; one still marked as set by
-                // hand is a client's copy from before a reset: not the default); else a square at the feet
-                if (!ScFacilityArea.TryCustom(c, d, out start) && !ScFacilityArea.TryResetHint(c, d, out start))
+                if (area)
                 {
-                    FacState s = ScFacilityKinds.State(d.Id);
-                    start = s.HasSite && !s.Custom ? s.Box : FacBox.Around(feet, d.Radius(), d.Span());
+                    // rounds RA1 and SA1: the saved box, else the kind's start box (ScBaseAreas.StartBox: the roam area the zone's
+                    // rectangle around the claim's height, the safe area a small box at the feet) - a proposal: the state line
+                    // says none is set until a side moves or Done saves it
+                    bool saved = ScBaseAreas.TryBox(c, key, out start);
+                    if (!saved)
+                    {
+                        int xMin, xMax, zMin, zMax;
+                        ScZone.Bounds(out xMin, out xMax, out zMin, out zMax);
+                        start = ScBaseAreas.StartBox(key, ScZone.Home, feet, xMin, xMax, zMin, zMax);
+                    }
+                    draft = ScBaseAreas.LimitToZone(key, start);
+                    startCropped = saved && !draft.Equals(start);
+                    draftSeen = ScBaseAreas.Edits(c, key);
                 }
-                draft = ScFacilityArea.LimitToZone(start);
-                startCropped = !draft.Equals(start);       // review fix 4: then the state line says "changed", not "default"
-                draftId = d.Id;
-                draftSeen = ScFacilityArea.Edits(c, d.Id);
+                else
+                {
+                    // the area set by hand (facbox=); else, a client right after its own Reset, the square the server answered
+                    // with (review fix 3: faclv= may still show the old area); else the default square (faclv=; one still marked
+                    // as set by hand is a client's copy from before a reset: not the default); else a square at the feet
+                    if (!ScFacilityArea.TryCustom(c, d, out start) && !ScFacilityArea.TryResetHint(c, d, out start))
+                    {
+                        FacState s = ScFacilityKinds.State(d.Id);
+                        start = s.HasSite && !s.Custom ? s.Box : FacBox.Around(feet, d.Radius(), d.Span());
+                    }
+                    draft = ScFacilityArea.LimitToZone(start);
+                    startCropped = !draft.Equals(start);       // review fix 4: then the state line says "changed", not "default"
+                    draftSeen = ScFacilityArea.Edits(c, d.Id);
+                }
+                draftId = key;
                 draftPlayer = player;
                 lastSide = -1;
                 previewLine = Localization.Get("scFacAreaChecking");
@@ -312,10 +348,11 @@ namespace SurvivorCommunity
                 busy = false;
                 saveToken++;                               // a save of an older draft still on its way changes nothing here
                 open = true;
-                AskPreview();
+                // rounds RA1 and SA1: the box kinds' preview is the outline's tiles (FrameTick)
+                if (!area) AskPreview();
                 touched = Time.unscaledTime;
                 version++;
-                ScLog.Out("area editor: " + d.Id + " draft " + draft.Text() + " in keys mode (" + (ScCommunity.IsHost ? "host" : "client") + ")");
+                ScLog.Out("area editor: " + key + " draft " + draft.Text() + " in keys mode (" + (ScCommunity.IsHost ? "host" : "client") + ")");
                 return true;                               // round AE1: keys mode, no window
             }
             touched = Time.unscaledTime;
@@ -352,6 +389,7 @@ namespace SurvivorCommunity
 
         private static void AskPreview()
         {
+            if (IsArea) return;                 // rounds RA1 and SA1: no server preview for the box kinds (AreaPreview)
             previewDue = true;
             previewAt = ScCommunity.IsHost ? 0f : Time.unscaledTime + PreviewDelay;   // single player and the host: at once
             if (ScCommunity.IsHost) SendPreview();
@@ -402,13 +440,61 @@ namespace SurvivorCommunity
             Keys(p);
             if (!open) return;
             if (previewDue && !busy && Time.unscaledTime >= previewAt) SendPreview();     // review fix 2: not while a save is on its way
+            // rounds RA1 and SA1: the preview from the outline's tiles (moves version on a change)
+            if (IsArea) AreaPreview();
             if (publishedVersion != version)
             {
                 publishedVersion = version;
-                ScAreaKeys.Publish(GroupName, string.Format(Localization.Get("scFacAreaTitle"), ScFacilityKinds.Name(draftId)), draft, lastSide,
-                                   StateLine(), previewLine, WarnLine());
+                ScAreaKeys.Publish(GroupName, Title(), draft, lastSide, StateLine(), previewLine, WarnLine());
             }
-            ScAreaOutline.Show(draft, lastSide);
+            ScAreaOutline.Show(draft, lastSide, Rule(draftId));
+        }
+
+        /// <summary>"Edit area: Kitchen", "Edit area: Roam area".</summary>
+        private static string Title()
+        {
+            return string.Format(Localization.Get("scFacAreaTitle"), IsArea ? ScBaseAreas.Name(draftId) : ScFacilityKinds.Name(draftId));
+        }
+
+        /// <summary>
+        /// Rounds RA1 and SA1: the outline's floor rule for a draft id (pure): the roam rule, the safe rule, else AE1's.
+        /// </summary>
+        internal static int Rule(string id)
+        {
+            return id == ScBaseAreas.Roam ? ScAreaOutline.RuleRoam : id == ScBaseAreas.Safe ? ScAreaOutline.RuleSafe : ScAreaOutline.RuleFacility;
+        }
+
+        /// <summary>
+        /// Rounds RA1 and SA1: the box kinds' preview and warning lines from the outline's last finished tiles for this draft
+        /// (ScAreaOutline.FloorResult): "412 floor blocks your people can roam to here, on 3 levels." / "38 spots to stand on
+        /// here, on one level."; none: the no-floor warning. Moves version on when a line changed.
+        /// </summary>
+        private static void AreaPreview()
+        {
+            int tiles, levels;
+            bool capped;
+            string preview, warn;
+            if (!ScAreaOutline.FloorResult(draft, Rule(draftId), out tiles, out levels, out capped))
+            {
+                preview = Localization.Get("scFacAreaChecking");
+                warn = "";
+            }
+            else
+            {
+                preview = AreaPreviewText(draftId, tiles, levels, capped);
+                warn = tiles == 0 ? Localization.Get("scAreaNoFloor") : "";
+            }
+            if (preview == previewLine && warn == warnLine) return;
+            previewLine = preview;
+            warnLine = warn;
+            version++;
+        }
+
+        /// <summary>The preview line's text for a box kind (localized here): the tile count, on how many levels.</summary>
+        internal static string AreaPreviewText(string kind, int tiles, int levels, bool capped)
+        {
+            string key = (kind == ScBaseAreas.Roam ? "scAreaRoamPreview" : "scAreaSafePreview") + (levels == 1 ? "1" : "");
+            return string.Format(Localization.Get(key), tiles + (capped ? "+" : ""), levels);
         }
 
         /// <summary>Round AE1: the leave rule - more than ScAreaKeys.LeaveMeters outside the zone's bounding rectangle.</summary>
@@ -457,7 +543,10 @@ namespace SurvivorCommunity
         {
             switch (_bindingName)
             {
-                case "scfatitle": _value = open ? string.Format(Localization.Get("scFacAreaTitle"), ScFacilityKinds.Name(draftId)) : ""; return true;
+                case "scfatitle": _value = open ? Title() : ""; return true;
+                // rounds RA1 and SA1: Reset's tooltip says what it does for the kind (a facility's default square, the whole
+                // zone, none)
+                case "scfaresettip": _value = Localization.Get(!open || !IsArea ? "scFacAreaResetTip" : draftId == ScBaseAreas.Roam ? "scAreaRoamResetTip" : "scAreaSafeResetTip"); return true;
                 case "scfasize": _value = open ? ScFacilityArea.SizeText(draft) : ""; return true;
                 case "scfastate": _value = open ? StateLine() : ""; return true;
                 case "scfapreview": _value = open ? previewLine : ""; return true;
@@ -488,10 +577,26 @@ namespace SurvivorCommunity
         /// </summary>
         private static string StateLine()
         {
+            if (IsArea)
+            {
+                // rounds RA1 and SA1: "This is the saved area.", "No roam area yet. Your people roam the whole zone.",
+                // "Changed. Not saved yet."
+                FacBox kept = default(FacBox);
+                bool has = ScRegistry.Ready && ScBaseAreas.TryBox(ScRegistry.Community, draftId, out kept);
+                return Localization.Get(AreaStateKey(draftId, has, has && kept.Equals(draft), lastSide, startCropped));
+            }
             FacDef d = ScFacilityKinds.Def(draftId);
             FacBox saved = default(FacBox);
             bool custom = ScRegistry.Ready && ScFacilityArea.TryCustom(ScRegistry.Community, d, out saved);
             return Localization.Get(StateKey(custom, custom && saved.Equals(draft), lastSide, startCropped));
+        }
+
+        /// <summary>Rounds RA1 and SA1: StateLine's key for a box kind (pure: the harness checks it).</summary>
+        internal static string AreaStateKey(string kind, bool saved, bool sameAsSaved, int lastSide, bool startCropped)
+        {
+            if (saved && sameAsSaved) return "scFacAreaStateSaved";
+            if (!saved && lastSide < 0 && !startCropped) return kind == ScBaseAreas.Roam ? "scAreaRoamStateNone" : "scAreaSafeStateNone";
+            return "scFacAreaStateDraft";
         }
 
         /// <summary>StateLine's key (pure: the harness checks it).</summary>

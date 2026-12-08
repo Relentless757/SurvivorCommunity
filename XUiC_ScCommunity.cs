@@ -165,6 +165,7 @@ namespace SurvivorCommunity
                 InitInfluence();                    // round IN4: the header's Influence group and its view
                 InitGuide();                        // round gd1: the Community Guide's page
                 InitHudMove();                      // round HM1: MOVE HUD PANELS (XUiC_ScCommunityHudMove.cs)
+                InitSafe();                         // round SA1: the safe area order (XUiC_ScCommunitySafe.cs)
                 searchInput = GetChildById("searchInput") as XUiC_TextInput;
                 if (searchInput != null) searchInput.OnChangeHandler += OnSearchChanged;
                 XUiController sp = GetChildById("selPortrait");
@@ -1323,6 +1324,7 @@ namespace SurvivorCommunity
             if (FacilityBinding(_bindingName, ref _value)) return true;      // round m1f
             if (EnclaveBinding(_bindingName, ref _value)) return true;       // round en1
             if (WorkBinding(_bindingName, sel, ref _value)) return true;     // C1
+            if (SafeBinding(_bindingName, sel, ref _value)) return true;     // round SA1
             switch (_bindingName)
             {
                 // ---- the original layout ----
@@ -1751,6 +1753,8 @@ namespace SurvivorCommunity
                 case MemberStatus.Resident when ScMissing.IsMissing(m): s = Localization.Get("scStMissing"); break;
                 case MemberStatus.Resident when ScWatch.OnWatch(m): s = ScWatch.StatusText(m, brief); break;   // base defence D3
 #if SC_V34
+                // round SA1: the order
+                case MemberStatus.Resident when ScSafeArea.Holds(m): s = Localization.Get("scStSafeArea"); break;
                 case MemberStatus.Resident when ScTraining.Busy(m): s = ScTraining.StatusText(m, brief); break;   // round AS1: a gym session or the range
 #endif
                 default: s = Localization.Get("scStAtBase"); break;

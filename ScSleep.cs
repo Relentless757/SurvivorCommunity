@@ -167,6 +167,9 @@ namespace SurvivorCommunity
             if (ScWatch.OnWatch(m)) return "on watch";
             if (ScWork.OnShift(m.Id)) return "on a work shift";
             if (ScTraining.Busy(m)) return ScTraining.BusyWhat(m);      // round AS1: a session runs through the night (she is never leased while it does)
+            // round SA1 (the user's Z6): under the safe area order she stays up in the safe area - no lease (one she had closes,
+            // which wakes her: the order takes sleepers too)
+            if (ScSafeArea.Holds(m)) return "in the safe area until All clear (round SA1)";
             // round m1t (T1): a light sleeper is up while a horde is on its way to the base or fighting it (not while one is held
             // back); she sleeps again after
             if (ScTraitEffects.HordeComing() && ScTraitEffects.WakesForAttack(m)) return ScTraitEffects.WakeWhy;

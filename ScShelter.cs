@@ -33,7 +33,8 @@ namespace SurvivorCommunity
         public const byte SrcBed = 1, SrcStation = 2, SrcPost = 3, SrcClaim = 4, SrcRandom = 5;
         private static readonly string[] SrcNames = { "-", "beside a bed", "beside a work station", "a member's post", "by the claim block", "a zone floor" };
 
-        public enum PickKind { None, Here, Room, Walled, Yard, Hold }
+        // round SA1: Safe, a spot of the safe area (ScSafeArea.TryPick)
+        public enum PickKind { None, Here, Room, Walled, Yard, Hold, Safe }
 
         public struct PickResult
         {

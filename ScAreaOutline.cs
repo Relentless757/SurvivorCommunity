@@ -31,7 +31,9 @@ namespace SurvivorCommunity
     /// Shown only while this player's own editor draft is open (XUiC_ScFacilityArea.FrameTick calls Show every frame; the
     /// keeper's LateUpdate hides it the frame nobody did), so other players see nothing. Never on a dedicated server, never
     /// without a local player; a build that fails logs one line and stays off until the next world (Reset).
-    /// No facility lookups: a box and a hot side in.
+    /// No facility lookups: a box and a hot side in. Rounds RA1 and SA1: and the tiles' rule (Show's rule: RuleFacility, AE1's
+    /// standable cells; RuleRoam, the cells roaming can use - ScCommunity.Standable over SolidFloor, no roof; RuleSafe, the
+    /// cells the safe pick can use - the same with roofs). A new rule starts the tiles afresh.
     /// </summary>
     public static class ScAreaOutline
     {
@@ -49,6 +51,8 @@ namespace SurvivorCommunity
         internal const CompareFunction TileTest = CompareFunction.LessEqual;
         internal const int TileQueue = 3097, PaneQueue = 3098, FaintQueue = 3099, SolidQueue = 3100;
         internal const int SubPane = 0, SubFaint = 1, SubSolid = 2, SubMeshes = 3;
+        /// <summary>Rounds RA1 and SA1: the floor tiles' rules (Show's rule).</summary>
+        internal const int RuleFacility = 0, RuleRoam = 1, RuleSafe = 2;
 
         private static GameObject root, tilesGo;
         private static Material paneMat, faintMat, solidMat, tileMat;
@@ -60,6 +64,8 @@ namespace SurvivorCommunity
         private static Vector3 worldMin, tilesMin;
 
         private static ScAreaFloor floor;
+        private static int floorRule = -1;        // rounds RA1 and SA1: the rule floor was made with (-1: none yet)
+        private static int tilesRule = -1;        // the rule of the tiles the mesh holds
         private static bool floorWanted;          // a scan is under way (or due)
         private static FacBox floorBox;           // the box the tiles are (being) worked out for
         private static bool floorHave;            // floorBox has a scan started
@@ -100,6 +106,8 @@ namespace SurvivorCommunity
             failed = false;
             meshSide = -2;
             floor = null;
+            floorRule = -1;
+            tilesRule = -1;
             floorWanted = false;
             floorHave = false;
             floorAt = -1f;
@@ -114,6 +122,12 @@ namespace SurvivorCommunity
         /// in amber, and the box's floor tiles. Client only: nothing on a dedicated server or without the local player.
         /// </summary>
         internal static void Show(FacBox box, int side)
+        {
+            Show(box, side, RuleFacility);
+        }
+
+        /// <summary>Rounds RA1 and SA1: Show with the floor tiles' rule (RuleFacility, RuleRoam, RuleSafe).</summary>
+        internal static void Show(FacBox box, int side, int rule)
         {
             if (failed) return;
             if (GameManager.IsDedicatedServer) { Fail("a dedicated server has no screen"); return; }
@@ -135,7 +149,7 @@ namespace SurvivorCommunity
                 shown = true;
                 root.SetActive(true);
             }
-            try { Floor(box); }
+            try { UseRule(rule); Floor(box); }
             catch (Exception e) { ScLog.Once("area-outline-floor", e); floorWanted = false; ScAreaFloor.GameWorld.Forget(); }
             Place();
         }
@@ -236,7 +250,8 @@ namespace SurvivorCommunity
                 root.SetActive(false);
                 shown = false;
                 meshSide = -2;
-                floor = new ScAreaFloor(ScAreaFloor.GameWorld.Loaded, ScAreaFloor.GameWorld.Cell, ScAreaFloor.GameWorld.Top);
+                floor = null;                    // rounds RA1 and SA1: made by UseRule, for the rule Show asks for
+                floorRule = -1;
                 floorWanted = false;
                 floorHave = false;
                 ScLog.Out("area outline built (shader " + s.name + (depthTests
@@ -257,6 +272,54 @@ namespace SurvivorCommunity
             r.receiveShadows = false;
             r.lightProbeUsage = LightProbeUsage.Off;
             r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        }
+
+        /// <summary>
+        /// Rounds RA1 and SA1: the finder for rule (a new one when the rule changes: the scan starts afresh and the old rule's
+        /// tiles go at once).
+        /// </summary>
+        private static void UseRule(int rule)
+        {
+            if (rule != RuleRoam && rule != RuleSafe) rule = RuleFacility;
+            if (floor != null && floorRule == rule) return;
+            floor = rule == RuleFacility
+                ? new ScAreaFloor(ScAreaFloor.GameWorld.Loaded, ScAreaFloor.GameWorld.Cell, ScAreaFloor.GameWorld.Top)
+                : new ScAreaFloor(ScAreaFloor.GameWorld.Loaded, ScAreaFloor.GameWorld.StandCell, ScAreaFloor.GameWorld.Top,
+                                  rule == RuleRoam ? ScAreaFloor.GameWorld.RoamKeep : ScAreaFloor.GameWorld.StandRange);
+            floorRule = rule;
+            floorWanted = false;
+            floorHave = false;
+            ScAreaFloor.GameWorld.Forget();
+            if (tilesValid && tilesRule != rule)
+            {
+                if (tileMesh != null) tileMesh.Clear();
+                tilesValid = false;
+                tilesShown.Clear();
+                tilesHeights.Clear();
+            }
+        }
+
+        /// <summary>
+        /// Rounds RA1 and SA1, the editor's preview for the roam and safe kinds: the tiles shown now when they are box's under
+        /// rule (a finished scan): how many, on how many levels (distinct cell heights), and whether the cap cut them.
+        /// </summary>
+        internal static bool FloorResult(FacBox box, int rule, out int tiles, out int levels, out bool capped)
+        {
+            tiles = levels = 0;
+            capped = false;
+            if (!tilesValid || tilesRule != rule || !tilesBox.Equals(box)) return false;
+            tiles = tilesShown.Count;
+            levels = Levels(tilesShown);
+            capped = tiles >= ScAreaFloor.MaxTiles;
+            return true;
+        }
+
+        /// <summary>How many different cell heights cells has (pure).</summary>
+        internal static int Levels(List<Vector3i> cells)
+        {
+            var ys = new HashSet<int>();
+            for (int i = 0; i < cells.Count; i++) ys.Add(cells[i].y);
+            return ys.Count;
         }
 
         /// <summary>
@@ -304,6 +367,7 @@ namespace SurvivorCommunity
             tilesMin = new Vector3(box.X1, box.Y1, box.Z1);
             FillTiles(tileMesh, box, cells, cellHeights);
             tilesBox = box;
+            tilesRule = floorRule;
             if (!ReferenceEquals(cells, tilesShown))
             {
                 tilesShown.Clear();

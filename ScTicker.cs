@@ -262,6 +262,8 @@ namespace SurvivorCommunity
 #if SC_V34
                 // round MP6 (core): world, once (it plans members and the enclaves' people together).
                 // round MP6 (part H): every community's members in its own pass, against its own home's beds; the enclaves' people once
+                // round SA1: the order's flags (who it no longer takes), shifts ended (before the lease)
+                ScSafeArea.Tick(w);
                 ScSleep.Tick(w, player, world);       // round n06: the night lease - off-duty people sleep through 0-XNPCCore's routine
                 ScPatients.Tick(w, player);           // round FA2b: by day the sick and the injured lie in the Infirmary's beds; the medic's rounds
                 ScSocial.Tick(w, player);             // round U3: small talk, walking over to chat, the evening campfire (after the lease)
