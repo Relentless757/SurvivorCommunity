@@ -9348,13 +9348,15 @@ for the guide `XUiC_ScCommunityGuide.cs`, `XUiC_ScCommunityWheel.cs`, `Tools/gui
 - **Upkeep** (`ScUpkeep.Daily`, the server's rollover in `ScTicker`, for the community in scope): right after
   `ScOutposts.Daily`, so the outposts keep first claim on Materials. The dues in a fixed order: the rooms in `RoomOrder`
   (Kitchen, Infirmary, Lounge, Gym, Range: the tab's order) by `FacilityUpkeep` at `ScFacilityKinds.Built` (min(bought,
-  allowed, top): a level bought ahead of the room pays nothing yet), then every well and dew collector the scan listed
+  the pieces' level powered or not, top) since fix F2: a level bought ahead of the room pays nothing yet), then every
+  well and dew collector the scan listed
   (`Community.ScanSites`) by its own level and `WaterUpkeep`, sorted by position (`ComparePos`: x, then z, then y, so a
   well keeps its place when upgraded). `DueAt(level, table)` is `table[level - 1]`, the last number for any level above,
   0 below level 1. `PayInOrder` (pure) pays each due in full while the stock lasts; one that does not fit is not paid at
   all (no part payment, no debt) and the next ones still try, so a smaller due later on can still be paid. The unpaid
   ones stop. A stopped facility owes nothing (`RoomDue` is 0; a stopped water source is skipped). The latrine and
-  Recreation have no levels: they never pay and never stop. `Prune` first forgets the stale stops (fix F1, below). The
+  Recreation have no levels: they never pay and never stop. `Prune` first forgets the water stops that no longer apply
+  (fixes F1 and F2, below). The
   log gets `upkeep day N: paid X of Y materials ...`, the day's summary `scDailyUpkeep` (and
   `scDailyUpkeepStopped`), and the community a tell per stopped room (`scFacStopped`) and one for the water sources with
   their count (`scFacWaterStopped`), as the outposts' run-down does.
@@ -9369,8 +9371,9 @@ for the guide `XUiC_ScCommunityGuide.cs`, `XUiC_ScCommunityWheel.cs`, `Tools/gui
   `ScRange.Level` (no daily Shooting XP, Target practice refused, no new practice bout), `ScTraining` (Assign refused; a
   session at a stopped gym or range ends: "gone: the gym no longer works", paid for what was done), the tab's rows
   (`ScFacilityTab*.cs` call `WorkingLevel`), the checklist HUD (`XUiC_ScFacilityHud`: `scFacHudStopped`) and the
-  console's lines. `ScFacilityKinds.Working(id)` is the "is it working" helper for later rounds; `Built(id)` is the
-  level the room works at when it is not stopped (its upkeep's level, and the level the Stopped row names). Game night
+  console's lines. `ScFacilityKinds.Working(id)` is the "is it working" helper for later rounds; `Built(id)` is its
+  upkeep's level and the level the Stopped row names: since fix F2 the level its pieces give powered or not, up to the
+  level bought (`FacState.AllOn`), not the level that works. Game night
   and the pool tournament need the lounge's room (`Anchored`), not its level, so `ScRecreation.WhyNot` asks `Stopped`
   for all three evenings (fix F1). Not gated: the facility area preview and the checklist's target level
   (`ScLounge.Target`: which pieces the next level needs) ask what the pieces allow.
@@ -9442,13 +9445,15 @@ for the guide `XUiC_ScCommunityGuide.cs`, `XUiC_ScCommunityWheel.cs`, `Tools/gui
   for a call once `ScWork.WouldStart` says CallOrEnd's start path would pass (a read: `CanStart`, not down, not training,
   no other player's talk hold that is not idle), and `ChargedFor` on success; End work is free. `member.watch` (only the
   Watch Post radial's pick sends it: `ScWatch.OpenAssign` sets `PendingWatch`, `TryAssignWatch` sends) asks
-  `ScWatch.CanAssign`, then `AffordFor(GuardActionId)`, assigns and charges; `watch.relieve` is free. `OpenAssign` tells
+  `ScWatch.CanAssignBeforeStubborn` (fix F2), then `AffordFor(GuardActionId)`, assigns (`Assign` asks Stubborn last)
+  and charges; `watch.relieve` is free. `OpenAssign` tells
   a short player the price before the window opens. The Members tab's `worklabel` is priced (`scUiFacPriced`) and
   `workcolor` dims when `ShortNow`; the label has no `overflow` (both copies in `windows.xml`), so XUi's default
   `ShrinkContent` shrinks it rather than clipping (N4). `facility.upgrade` (the well radial) stays free.
 - **Rationing on a stopped kitchen** (D3): `ScUpkeep.WorksWhileStopped` (`scUiActRationDo`) is left as it is by
   `ApplyRoom`; Prepare a feast is refused (`scFacStoppedWhy`).
-- **Stale stops** (L2, L3). `ScUpkeep.Prune(c, out waterBack)` drops a `FacStopped` id that is no room or owes no upkeep
+- **Stale stops** (L2, L3; the room half and `SiteReplaced` are gone since fix F2, below). `ScUpkeep.Prune(c, out
+  waterBack)` dropped a `FacStopped` id that is no room or owes no upkeep
   at its `Built` level (taken down: 0; level 1), and a `WaterStopped` position the scan no longer lists or lists at a
   level that owes none (its water goes back through `AdjustWater`). It runs at the rollover, in Repair all, before every
   server tab build (`PruneOnServer`, saved when it dropped any), before the radial Upgrade's stopped check and after
@@ -9460,6 +9465,34 @@ for the guide `XUiC_ScCommunityGuide.cs`, `XUiC_ScCommunityWheel.cs`, `Tools/gui
   rows' ids; `ScInfluenceView.FacArg` names it in this machine's language (a block by its localized name).
 - **Texts** (N2): `scFacStoppedWhy` says where to repair ("on the Facilities tab"), as the well radial shows it too.
 - **The guide** (N3): `guide_import.py` exits with an error for a topic with more than `MAX_SUBS` (15) sub-tabs.
+
+**Fix round F2** (2026-12-08, the re-check's MEDIUM, N1 and N3, and the user's decisions D4 to D6):
+
+- **Only Repair starts a stopped room** (D4). `Prune` no longer touches `FacStopped`: only `ScUpkeep.Repair` (and the
+  console's `upkeep repair` cheat) removes an id, so a room switched off, without power, with a lane blocked, at level 1
+  or taken down and rebuilt stays stopped, and its row shows Stopped and Repair whatever its level
+  (`scUiFacStoppedRowNone` with no level now). An id for a room gone for good stays in `facstop=`, harmless.
+- **Water stops** (D4). `Prune` forgets a `WaterStopped` position only where the scan lists a source at a level that
+  owes no upkeep (one that starts over: a new well kit, or a dew collector whose level a scan forgot); an unlisted
+  position keeps its stop, and `ScScan.Count` no longer drops one for another block there (`SiteReplaced` is gone). What
+  a source keeps: a dew collector's level is kept by position (`Community.DewLevels`) until a scan of its loaded chunk
+  sees it gone, so one picked up and put back before that keeps its level and its stop; a well's level is its block
+  (V3-OakravenWaterFillers' models cannot be picked up, a destroyed one drops the same model), so a stopped well
+  destroyed and put back on its spot is still stopped, but placed somewhere else it works (the stop is the spot's).
+- **Upkeep by the pieces' level** (D5). `Pick`, `PickFor` and `Sort` take `allOn`: every powered piece counts as lit
+  and every range target as having a clear lane. `Derive` works out `FacState.AllOn` (that pick's `Allowed`, for the
+  facilities with levels; it may rise, not fall, while a zone chunk was never counted, as the state) and `faclv=` sends
+  it as field 8 (field 7 is always written now, empty without a site; a text with no field 8 reads `Allowed`).
+  `Built` is `EffectiveLevel(Bought, AllOn, Top)`: `RoomDue`, the tab's upkeep line (`scUiFacUpkeepPiecesAbout` when it
+  differs from the level that works), the console's `pieces level` and `upkeep stop` read it. `Effective` and
+  `WorkingLevel` (the effects) are unchanged.
+- **Free talk orders** (D6): a craft order given in a talk (`ScWork.Promote`) starts a work shift free; the docs and
+  `sc facility prices` say so.
+- **Stubborn after the price** (N1): `ScWatch.CanAssign` is `CanAssignBeforeStubborn` (every other refusal, a read)
+  then `ScHidden.RefusesOrder`; `member.watch` asks `CanAssignBeforeStubborn`, `AffordFor`, then `Assign`, as the
+  Facilities tab's Assign guard asks the price before `Assign`.
+- **A pick list left open** (N3): a stopped room's pick reads `Stopped` when its `StartWhyNot` is asked, so a list opened
+  before a Repair lets a start through after it.
 
 ## How it hangs together (for modders)
 

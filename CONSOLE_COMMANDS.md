@@ -226,8 +226,9 @@ Example: `sc route`, `sc route Ana`, `sc route Ana 120 34 -56`
 ### `sc facility upkeep [list | pay | stop <x> | repair <x>]` [HOST] and `sc facility prices` [READ] (round FB1)
 <!-- AWAITING APPROVAL (round FB1): this section -->
 `upkeep` (or `upkeep list`) [READ]: the settings (`FacilityUpkeep`, `WaterUpkeep`, the Materials a repair takes), the
-stockpile's Materials and the order of payment; each room (kitchen, infirmary, lounge, gym, range) with the level it is
-built for, the level that works now and its upkeep a day, or `STOPPED (owes nothing)`; each well and dew collector the
+stockpile's Materials and the order of payment; each room (kitchen, infirmary, lounge, gym, range) with its pieces level
+(the level its pieces give, powered or not, up to the level bought: its upkeep's level), the level that works now and its
+upkeep a day, or `STOPPED (owes nothing; only Repair starts it)`; each well and dew collector the
 scan lists, by position, with its level, its water and its upkeep a day, or `STOPPED (no water, owes nothing)`; and the
 totals: the rooms' and the water sources' upkeep a day, how many are stopped, and the water made a day.
 `upkeep pay` [CHEAT]: runs the day's upkeep now, as the rollover does (it pays what the stockpile can, stops the rest and
@@ -239,7 +240,8 @@ every well and dew collector that pays upkeep (`water`) or all of them (`all`), 
 `prices` [READ]: whether Influence is on (off: everything is free), the price table (`FacilityActionInfluence`), then
 every button on the Facilities tab now: its row, its id, the price id it pays (`free` for Repair) and its price; then
 (fix F1) the Members tab's Call to work and a Watch Post's Assign guard with the price they pay (End work and Relieve
-free), the well radial's Upgrade (free), and that a pick that stops someone is free.
+free), the well radial's Upgrade (free), and that a pick that stops someone is free; (fix F2) and that a craft order
+given in a talk, which starts a work shift, is free.
 Example: `sc give mats -9999`, `sc facility upkeep pay`, `sc facility upkeep`, `sc facility upkeep repair all`
 
 ### `sc facility tab` [READ]

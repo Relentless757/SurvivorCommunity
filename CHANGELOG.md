@@ -11,21 +11,25 @@
   each payment with its facility ("Facility: Prepare a feast (Kitchen)"). Repair and Edit area are free, and with
   `Influence` false every button is free as before. **Call to work** on the Members tab and **Assign guard** at a Watch
   Post cost the same as on the tab (the Members tab's button shows the price and dims when you can't pay; End work and
-  Relieve guard are free); only a well's or dew collector's Upgrade by holding **E** stays free.
+  Relieve guard are free). Two things stay free: a well's or dew collector's Upgrade by holding **E**, and a craft order
+  given to a resident in a talk, which starts her work shift too.
 
 <!-- AWAITING APPROVAL (round FB1) -->
 - **Facilities pay upkeep, and stop until repaired when they can't:** at the day's end, right after the outposts'
   upkeep, the kitchen, the infirmary, the lounge, the gym and the range each take **1 Materials a day** from the
   stockpile at levels 2 and 3, and each well and dew collector 1 a day from level 2 (`FacilityUpkeep`, `WaterUpkeep`);
-  level 1 and the latrines pay nothing. They pay in that order, each in full while the stockpile lasts, and one it
-  can't pay **stops**: a stopped room gives none of its effects (no morale, free care, faster cooking, XP or training)
-  and nothing new starts from its buttons (game night, the pool tournament and card night wait in a stopped lounge, a
-  feast in a stopped kitchen), and a stopped well or dew collector adds no water. **Enact rationing** still works in a
+  level 1 and the latrines pay nothing. A room pays by the level its pieces give, powered or not, up to the level
+  bought: switching things off, losing power or blocking a range lane doesn't lower its upkeep. They pay in that order,
+  each in full while the stockpile lasts, and one it can't pay **stops**: a stopped room gives none of its effects (no
+  morale, free care, faster cooking, XP or training) and nothing new starts from its buttons (game night, the pool
+  tournament and card night wait in a stopped lounge, a feast in a stopped kitchen), and a stopped well or dew collector
+  adds no water. **Enact rationing** still works in a
   stopped kitchen, and a pick that stops a resident still works anywhere. A stopped facility owes no upkeep. Its row
   says **Stopped** in red, and **Repair** in Upgrade's place (2 Materials, `FacilityRepairCost`, no Influence) makes it
   work again at once; **Repair all** fixes every stopped well and dew collector, only when the stockpile can pay for
-  all of them. A stop that no longer applies goes by itself: a room taken down or back at level 1, a well or dew
-  collector taken down, replaced by the other kind or at level 1. The community is told when a facility stops or is
+  all of them. A stopped room stays stopped until it is repaired, even if it loses power or is taken down and rebuilt;
+  a stopped well or dew collector too, even if it is taken down and put back with its level (only one that starts over
+  at level 1, its upgrades lost, works again without a Repair). The community is told when a facility stops or is
   repaired, and the day's end message lists the upkeep paid. A room's level line shows its upkeep, and the Water row has
   an Upkeep line. New console commands: `sc facility upkeep` (the list, `pay`, `stop`, `repair`) and `sc facility
   prices`. In multiplayer every player needs this build (protocol 24).

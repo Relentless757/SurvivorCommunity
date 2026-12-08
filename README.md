@@ -486,7 +486,8 @@ to 5. The community window's **Facilities** tab lists every well and dew collect
 
 <!-- AWAITING APPROVAL (round FB1) -->
 From level 2 each one costs **1 Materials a day** in upkeep, and one the stockpile can't pay stops adding water until it
-is repaired. The Facilities tab's Upgrade also costs Influence; holding **E** costs none (Costs and upkeep, below).
+is repaired, even if it is taken down and put back with its level. The Facilities tab's Upgrade also costs Influence;
+holding **E** costs none (Costs and upkeep, below).
 
 ### The lounge
 
@@ -910,14 +911,19 @@ resident at home; pick one who is training (on either row) to stop her.
 <!-- AWAITING APPROVAL (round FB1) -->
 - The same thing done another way costs the same: **Call to work** on the Members tab costs the Call to work price (its
   button shows it, "Call to work (30)", and is dim when you can't pay; End work is free), and **Assign guard** at a Watch
-  Post costs the Assign guard price (Relieve guard is free). The one free twin is a well's or dew collector's **Upgrade**
-  by holding **E**.
+  Post costs the Assign guard price (Relieve guard is free). Two things stay free: a well's or dew collector's
+  **Upgrade** by holding **E**, and a **craft order** you give a resident in a talk, which starts her work shift as Call
+  to work does (section 7).
 
 **Upkeep:** at the day's end, right after the outposts' upkeep, the facilities pay their upkeep in Materials from the
 stockpile (`FacilityUpkeep` and `WaterUpkeep`, section 20):
 
+<!-- AWAITING APPROVAL (round FB1) -->
 - The kitchen, the infirmary, the lounge, the gym and the range: **1 Materials a day** at levels 2 and 3 and nothing at
-  level 1, by the level that works (a level bought before the room is ready pays nothing yet).
+  level 1, by the level its pieces give, **powered or not**, up to the level bought. Switching its stoves, TVs or X-ray
+  viewers off, losing power or blocking a range lane doesn't lower its upkeep; a level bought before the room is ready
+  pays nothing yet, and a room with no pieces left pays nothing. Its row says so when it pays for a level that doesn't
+  work now.
 - Each well and dew collector: **1 Materials a day** from level 2.
 - Latrines pay nothing, and nor does anything else.
 - They pay in that order (the rooms in the tab's order, then the wells and dew collectors), each in full while the
@@ -933,8 +939,10 @@ says it has stopped. Two things still work: **Enact rationing** in a stopped kit
 (ending a drying-out course, for one), which is free.
 
 <!-- AWAITING APPROVAL (round FB1) -->
-A stop that no longer applies goes by itself: a stopped room taken down or back at level 1 (which pays no upkeep), and
-a stopped well or dew collector taken down, replaced by the other kind or at level 1, work again without a Repair.
+**A stopped room stays stopped until it is repaired**, even if it loses power or is taken down and rebuilt; its row
+shows Stopped and Repair whatever its level now. A stopped well or dew collector stays stopped too, even if it is taken
+down and put back with its level. Only one that starts over at level 1, its upgrades lost (a new well kit, or a dew
+collector put back after the base saw it gone), works again without a Repair.
 
 - **Repair** (on its row) takes **2 Materials** from the stockpile (`FacilityRepairCost`) and no Influence. It works again
   at once and pays its upkeep at the next day's end as before. Whoever may press Upgrade may press Repair.
@@ -1455,8 +1463,9 @@ radiated, charged and infernal ones, and other mods' zombies built on one of the
   keeping it would cost Influence they keep their own, and the leader is told to drop it on their Ranged or Melee slot.
 <!-- AWAITING APPROVAL (round FB1) -->
 - **Free:** linked storage, crafting from storage, an outpost's own stash, opening bundles, a facility's Repair, a well's
-  or dew collector's Upgrade by holding **E**, End work, Relieve guard, any pick that stops a resident, and everything the
-  community spends for itself (meals, the outposts' and the facilities' upkeep, barter, the raiders' demands).
+  or dew collector's Upgrade by holding **E**, a craft order given in a talk (it starts a work shift), End work, Relieve
+  guard, any pick that stops a resident, and everything the community spends for itself (meals, the outposts' and the
+  facilities' upkeep, barter, the raiders' demands).
 
 **The rules:**
 
@@ -1600,9 +1609,10 @@ used up. Reading is under **Jobs and orders**.
 
 A resident can craft at home on a **work shift**:
 
+<!-- AWAITING APPROVAL (round FB1) -->
 - **From the talk:** talk to them inside the base (stand at the station you want them to use) and pick **Craft...**.
   The station tabs list the stations within 5 m of you, or their usual home station within 60 m of them. A craft order
-  starts the shift.
+  starts the shift, and costs no Influence.
 <!-- AWAITING APPROVAL (round FB1) -->
 - **From the community window:** select them, open **Work and roles**, and press **Call to work**. They walk over to you.
   The call costs Influence, its price on the button (section 4, Costs and upkeep); **End work** is free.
@@ -3097,7 +3107,7 @@ These are the ones you are most likely to change. The file has many more.
 | `FacilityHud` | true | Standing in the lounge's room, the kitchen, the infirmary, the gym or the range shows its checklist panel at the right of the screen (false: never) |
 | `FacilityAreaMaxSide` / `FacilityAreaMaxHeight` | 32 / 12 | An area set with Edit area is at most this many blocks across each way, and this many tall (section 4, A facility's area) |
 | `FacilityActionInfluence` | Default:40, Upgrade:50, Feast:50, DigPit:40, DryOut:40, TreatEveryone:40, Assign:35, Guard:35, Sparring:35, TargetPractice:35, the rest 30 | What each Facilities tab button costs the player who presses it, in Influence: a default (`Default:N`, or a bare number) and `Action:price` pairs, 0 to 1000, 0 free. The actions: `Upgrade`, `DigPit`, `Lights`, `CallToWork`, `Ration`, `Clean`, `DryOut`, `Assign`, `Guard`, `Drinks`, `GameNight`, `Pool`, `CardNight`, `Sparring`, `TargetPractice`, `TreatEveryone`, `Feast`; one not named costs the default. A pick costs the price for each resident it starts (stopping one is free); `CallToWork` is also the Members tab's Call to work and `Guard` a Watch Post's Assign guard; Repair is always free; `Influence` false: all free (section 4, Costs and upkeep) <!-- AWAITING APPROVAL (round FB1) --> |
-| `FacilityUpkeep` / `WaterUpkeep` | 0,1,1 / 0,1,1,1,1 | Materials a day from the stockpile for each of the five rooms by the level that works (1 to 3), and for each well and dew collector by its level (1 to 5); the last number counts for any level above, 0 none. Unpaid, it stops until repaired <!-- AWAITING APPROVAL (round FB1) --> |
+| `FacilityUpkeep` / `WaterUpkeep` | 0,1,1 / 0,1,1,1,1 | Materials a day from the stockpile for each of the five rooms by the level its pieces give, powered or not, up to the level bought (1 to 3), and for each well and dew collector by its level (1 to 5); the last number counts for any level above, 0 none. Unpaid, it stops until repaired <!-- AWAITING APPROVAL (round FB1) --> |
 | `FacilityRepairCost` | 2 | Materials to repair one stopped room, well or dew collector (0: free); never Influence <!-- AWAITING APPROVAL (round FB1) --> |
 | `LoungeBlocks` / `LoungeBlocksExclude` | couches, chairs, stools, benches, pews / broken chairs, pew piles | The lounge's seats: block name beginnings, minus the excluded ones; add another mod's seats here |
 | `LoungeTvBlocks` | scTv | The powered TVs: they count only while powered and switched on |
