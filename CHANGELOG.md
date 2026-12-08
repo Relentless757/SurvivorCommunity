@@ -1,5 +1,41 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round FB1) -->
+- **The Facilities tab's buttons cost Influence:** every button on the Facilities tab now costs the player who presses
+  it Influence, and its price is on the button: "Prepare a feast (50)". By default Upgrade and Prepare a feast cost 50;
+  Dig a pit latrine, Dry out and Treat everyone 40; Assign, Assign guard, Sparring day and Target practice 35; every
+  other button 30 (`FacilityActionInfluence`, each 0 to 1000). You pay only when the button does what it says, never
+  when it is refused, and a button you can't afford is dim and says what it costs and what you have. A button that has
+  you pick a resident costs its price for each one picked. The Influence history lists each payment ("Facility: Prepare
+  a feast"). Repair and Edit area are free, and with `Influence` false every button is free as before. The same thing
+  done outside the tab (a well's Upgrade by holding **E**, Assign guard at a Watch Post) costs no Influence.
+
+<!-- AWAITING APPROVAL (round FB1) -->
+- **Facilities pay upkeep, and stop until repaired when they can't:** at the day's end, right after the outposts'
+  upkeep, the kitchen, the infirmary, the lounge, the gym and the range each take **1 Materials a day** from the
+  stockpile at levels 2 and 3, and each well and dew collector 1 a day from level 2 (`FacilityUpkeep`, `WaterUpkeep`);
+  level 1 and the latrines pay nothing. They pay in that order, each in full while the stockpile lasts, and one it
+  can't pay **stops**: a stopped room gives none of its effects (no morale, free care, faster cooking, XP or training)
+  and its buttons wait, and a stopped well or dew collector adds no water. A stopped facility owes no upkeep. Its row
+  says **Stopped** in red, and **Repair** in Upgrade's place (2 Materials, `FacilityRepairCost`, no Influence) makes it
+  work again at once; **Repair all** fixes every stopped well and dew collector, only when the stockpile can pay for
+  all of them. The community is told when a facility stops or is repaired, and the day's end message lists the upkeep
+  paid. A room's level line shows its upkeep, and the Water row has an Upkeep line. New console commands: `sc facility
+  upkeep` (the list, `pay`, `stop`, `repair`) and `sc facility prices`. In multiplayer every player needs this build
+  (protocol 24).
+
+<!-- AWAITING APPROVAL (round FB1) -->
+- **Guide topics with sub-tabs:** a guide topic can hold sub-tabs now. Press it (it has an arrow) and they open as
+  indented rows right under it, with the first one shown; press it again and they close. One topic is open at a time,
+  and a topic is never split from its open sub-tabs across two pages. **Your base's facilities** holds four: Overview
+  (its text as it was), The gym and range and Facility, roam and safe areas (topics of their own until now, word for
+  word) and the new Upkeep and costs. The list has 17 topics now, on two pages.
+
+<!-- AWAITING APPROVAL (round FB1) -->
+- **The guide on prices and upkeep:** the new **Upkeep and costs** sub-tab tells what each Facilities button costs, the
+  upkeep, and a stopped facility and its Repair. The Overview's Recreation line no longer calls game night, the pool
+  tournament and card night free, and the Morale and Influence topics say that the Facilities buttons cost Influence.
+
 - **Units, not bundles, where the stockpile counts:** the texts that count what the stockpile holds, takes or adds now
   say units: what a supply run brings and the extra from Wits, a specialty, high morale, a rescue, a motor pool or a
   trait; what an outpost sends home and what waits there for the radio; a barter's price and the Bartering cut; the

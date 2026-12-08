@@ -484,6 +484,10 @@ Hold **E** and pick **Upgrade** to raise its level with stockpile materials: **4
 to 5. The community window's **Facilities** tab lists every well and dew collector with its level and water, and its
 **Upgrade** button does the same while you are at the base.
 
+<!-- AWAITING APPROVAL (round FB1) -->
+From level 2 each one costs **1 Materials a day** in upkeep, and one the stockpile can't pay stops adding water until it
+is repaired. The Facilities tab's Upgrade also costs Influence; holding **E** costs none (Costs and upkeep, below).
+
 ### The lounge
 
 Seats and powered TVs in one room of the base make a **lounge**, a place to unwind:
@@ -879,6 +883,56 @@ resident at home; pick one who is training (on either row) to stop her.
   a bow, "At the range (12 min left, last string: 7 of 10 on target)", and
   the row's notes name who trains there now. `TrainSessionsPerDay` limits the sessions one member can start in a day (0,
   the default: no limit).
+
+<!-- AWAITING APPROVAL (round FB1) -->
+### Costs and upkeep
+
+**Every button on the Facilities tab costs Influence** (section 5), and its price is on the button: "Prepare a feast
+(50)". By default (`FacilityActionInfluence`, section 20):
+
+| Button | Influence |
+|---|---|
+| Upgrade (the five rooms, each well and dew collector), Prepare a feast | 50 |
+| Dig a pit latrine, Dry out, Treat everyone | 40 |
+| Assign (the gym and the range), Assign guard, Sparring day, Target practice | 35 |
+| Lights out, Lights on, Call to work, Enact rationing, Clean the latrines, Pour a round, Game night, Pool tournament, Card night | 30 |
+| Repair, Repair all, Edit area | free |
+
+- You pay when the button does what it says, never when it is refused (for its own reason, or too little Influence). A
+  button you can't afford is dim, and pressing it says what it costs and what you have.
+- A button that has you pick a resident (Call to work, Clean the latrines, Dry out, Assign, Assign guard) charges for each
+  pick: three residents picked are three presses. Picking one to stop her (to end her shift, her cleaning, her drying out
+  or her training) is a pick too, and pays the same.
+- The player who pressed pays, from their own balance (the shared one with `InfluenceShared`), on top of what the action
+  takes from the stockpile (Upgrade's Materials, the feast's food). With `Influence` false every button is free.
+- Only the Facilities tab charges: the same thing done another way (a well's Upgrade by holding **E**, Assign guard at
+  a Watch Post) costs no Influence.
+
+**Upkeep:** at the day's end, right after the outposts' upkeep, the facilities pay their upkeep in Materials from the
+stockpile (`FacilityUpkeep` and `WaterUpkeep`, section 20):
+
+- The kitchen, the infirmary, the lounge, the gym and the range: **1 Materials a day** at levels 2 and 3 and nothing at
+  level 1, by the level that works (a level bought before the room is ready pays nothing yet).
+- Each well and dew collector: **1 Materials a day** from level 2.
+- Latrines pay nothing, and nor does anything else.
+- They pay in that order (the rooms in the tab's order, then the wells and dew collectors), each in full while the
+  stockpile lasts. One the stockpile can't pay **stops**; the ones after it still pay if they can.
+
+**A stopped facility** gives none of its effects until it is repaired: no morale (the lounge), no free care or treatment
+(the infirmary), no faster cooking (the kitchen), no XP, Sparring day, target practice or training (the gym and the
+range: a session there ends), and a stopped well or dew collector adds no water to the stockpile (a dew collector still
+fills its jars, as in the game). Its row says **Stopped** in red, its buttons wait, **Repair** takes Upgrade's place, and
+it owes no upkeep while stopped. Its checklist panel says it has stopped.
+
+- **Repair** (on its row) takes **2 Materials** from the stockpile (`FacilityRepairCost`) and no Influence. It works again
+  at once and pays its upkeep at the next day's end as before. Whoever may press Upgrade may press Repair.
+- **Repair all** (on the Water row, and on a stopped well's or dew collector's row) repairs every stopped well and dew
+  collector at once, 2 Materials each, and is refused (saying the total) while the stockpile can't pay for all of them.
+- A message tells the community when a facility stops ("The gym has stopped: no Materials for its upkeep. Repair it on
+  the Facilities tab (2 Materials).") and when it is repaired; the wells and dew collectors that stop on one day share a
+  message. The day's end message lists the upkeep paid and what stopped.
+- In multiplayer each community pays for its own facilities from its own stockpile. The server charges, collects the
+  upkeep and repairs; every player sees the prices, the stopped rows and Repair.
 
 ### A facility's area
 
@@ -1381,10 +1435,15 @@ radiated, charged and infernal ones, and other mods' zombies built on one of the
   the first click on such a change says what it costs, and a second click within 5 seconds pays. Paying makes the new item
   theirs, so the same drop is never charged twice. A player on an older copy of SurvivorCommunity can still make free
   changes but is told to update for one that costs Influence.
+<!-- AWAITING APPROVAL (round FB1) -->
+- **The Facilities tab's buttons:** 30 to 50 each, shown on the button, paid only when the action goes through (section
+  4, Costs and upkeep).
 - **A weapon 0-XNPCCore's AnyWeapon equips on its own** is never charged, because nothing says who handed it over: when
   keeping it would cost Influence they keep their own, and the leader is told to drop it on their Ranged or Melee slot.
-- **Free:** linked storage, crafting from storage, an outpost's own stash, opening bundles, and everything the community
-  spends for itself (meals, upkeep, facilities, barter, the raiders' demands).
+<!-- AWAITING APPROVAL (round FB1) -->
+- **Free:** linked storage, crafting from storage, an outpost's own stash, opening bundles, a facility's Repair, and
+  everything the community spends for itself (meals, the outposts' and the facilities' upkeep, barter, the raiders'
+  demands).
 
 **The rules:**
 
@@ -2755,6 +2814,12 @@ getting started to the settings, and the picked topic's text on the right, which
 scroll bar. It is there before you have a community too. Press it again (it reads CLOSE GUIDE then), Players or your
 Influence to go back.
 
+<!-- AWAITING APPROVAL (round FB1) -->
+A topic with an arrow (Your base's facilities) holds sub-tabs: press it and they open as indented rows right under it,
+with the first one shown; press it again and they close. One topic is open at a time. The row shown is lit, and its
+topic stays marked while one of its sub-tabs is shown. The list holds 16 rows a page, counting the open sub-tabs, and a
+topic is never split from its sub-tabs across two pages; "Showing N of M" counts the topics.
+
 **Move HUD panels**, at the bottom of the window, closes it and lets you drag the Home Status panel and the facility checklist
 where you want them on the screen (section 9). The area editor's
 keys panel (section 4) moves there too. It is hidden with MothUI's layout, whose Edit HUD moves them.
@@ -2839,6 +2904,12 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
 - **Guard Tower:** towers built and whether there is room for one more.
 - **Each well and dew collector:** its level, water a day and the next level's cost, and **Upgrade** (while you are at
   the base).
+
+<!-- AWAITING APPROVAL (round FB1) -->
+Each button shows its price in Influence, "Pour a round (30)", and one you can't afford is dim (section 4, Costs and
+upkeep). A room's level line adds its upkeep ("2 of 3, upkeep 1 Materials a day"), the Water row and each well's row have
+an Upkeep line, and a facility stopped for want of upkeep says **Stopped** in red, with **Repair** in Upgrade's place
+(**Repair all** for the wells and dew collectors).
 
 Everything is shown from what was counted when you were last home, so the tab reads the same from anywhere.
 
@@ -3007,6 +3078,9 @@ These are the ones you are most likely to change. The file has many more.
 | `FacilityMoraleCap` | 20 | Facilities, the lounge and the latrines give at most this much morale together (0: no cap) |
 | `FacilityHud` | true | Standing in the lounge's room, the kitchen, the infirmary, the gym or the range shows its checklist panel at the right of the screen (false: never) |
 | `FacilityAreaMaxSide` / `FacilityAreaMaxHeight` | 32 / 12 | An area set with Edit area is at most this many blocks across each way, and this many tall (section 4, A facility's area) |
+| `FacilityActionInfluence` | Default:40, Upgrade:50, Feast:50, DigPit:40, DryOut:40, TreatEveryone:40, Assign:35, Guard:35, Sparring:35, TargetPractice:35, the rest 30 | What each Facilities tab button costs the player who presses it, in Influence: a default (`Default:N`, or a bare number) and `Action:price` pairs, 0 to 1000, 0 free. The actions: `Upgrade`, `DigPit`, `Lights`, `CallToWork`, `Ration`, `Clean`, `DryOut`, `Assign`, `Guard`, `Drinks`, `GameNight`, `Pool`, `CardNight`, `Sparring`, `TargetPractice`, `TreatEveryone`, `Feast`; one not named costs the default. A pick costs the price for each resident picked; Repair is always free; `Influence` false: all free (section 4, Costs and upkeep) <!-- AWAITING APPROVAL (round FB1) --> |
+| `FacilityUpkeep` / `WaterUpkeep` | 0,1,1 / 0,1,1,1,1 | Materials a day from the stockpile for each of the five rooms by the level that works (1 to 3), and for each well and dew collector by its level (1 to 5); the last number counts for any level above, 0 none. Unpaid, it stops until repaired <!-- AWAITING APPROVAL (round FB1) --> |
+| `FacilityRepairCost` | 2 | Materials to repair one stopped room, well or dew collector (0: free); never Influence <!-- AWAITING APPROVAL (round FB1) --> |
 | `LoungeBlocks` / `LoungeBlocksExclude` | couches, chairs, stools, benches, pews / broken chairs, pew piles | The lounge's seats: block name beginnings, minus the excluded ones; add another mod's seats here |
 | `LoungeTvBlocks` | scTv | The powered TVs: they count only while powered and switched on |
 | `LoungeRadius` / `LoungeLevelPieces` / `LoungeMorale` | 6 / 2,4,8 / 2,4,6 | The lounge's room (blocks from a seat), the pieces for levels 1 to 3, and their morale |

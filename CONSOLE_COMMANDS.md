@@ -86,6 +86,8 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc area <roam\|safe> [show\|reset]` | The roam area or the safe area: set or not, its size, the edit counter and the caps; reset removes it. [HOST] [CHEAT for reset] |
 | `sc safe [all \| clear \| <id\|name> [off]]` | The safe area order: who is under it and why not, each member's retreat; give it to everyone or one member, or All clear. [HOST] [CHEAT unless alone] |
 | `sc facility train [stop [<member>]]` | The Gym's and the Range's assignments: who trains where and how far along; stop them. [CHEAT for stop] |
+| `sc facility upkeep [list\|pay\|stop <x>\|repair <x>]` | Facility upkeep: each room's and water source's upkeep a day, or STOPPED; run it now, or stop or repair (free) one (`<x>`: kitchen, infirmary, lounge, gym, range, water, all). [HOST] [CHEAT for pay, stop and repair] |
+| `sc facility prices` | Every Facilities tab button's Influence price now, and the price table. [READ] |
 | `sc run <member> <res>` / `sc runners` | Send a supply run; list who is out. |
 | `sc run <member> mine` / `clay` | Send a mining run (Mine, Dig clay). [CHEAT] |
 | `sc radio` | Radio stations, power, handheld radio state, runner talk. [READ] |
@@ -221,8 +223,26 @@ Example: `sc facility train`, `sc facility train stop Ana`
 `route` alone: this session's counts (her route requests watched, short routes dropped, waits, placed, given up, routes diagnosed, routes off the path grid and not judged, walks toward a piece dropped, stale waits dropped, waiting now). `route <id|name> [x y z]`: the routes between a loaded member and a spot - the block `x y z` (where she would stand: the block above its floor), or with no coordinates her training spot now (her gym spot, or her range spot, or the spot at her target during a string's visit, or a cleaner's spot at her latrine, or a walking patient's floor beside her infirmary bed). Three routes are planned at once, as the game would plan them for her: her own route there (complete, partial or none, its length, where it ends against the spot - "reaches the spot" or how far short and where - and its waypoints: the cells where it turns or changes height, `^1.0` / `v2.0` marking a step up or down); her own route back from the spot to her (the same, plus the first step on it higher than the game's climb limit of 1.51 m, and, walked her way, the first step she has no usable link for: no link that way, only a link back, a blocked face, a tag she may not use, a thin barrier the NPC framework refuses, or a remembered gap of her base); and the game's own route there without the NPC framework's path rules and SC's remembered gaps. Last, her base's remembered gaps (as `sc stuck`) and whether she and the spot lie on one path graph: the game builds its path grid about 76 m across around each player, and a route off it ends at the grid's edge, so it is not judged (she walks it as before). Hers short with the game's own reaching the spot points at those rules; both short with the way back complete points at a missing link on her way (0-XNPCCore's own `sdcspath x y z [r]` dumps the links around a cell). When a training walk's route stops short, or a patient gives up her walk to her bed, the log gets one `route:` line with the way back and the game's own route (see README section 4, Training on assignment).
 Example: `sc route`, `sc route Ana`, `sc route Ana 120 34 -56`
 
+### `sc facility upkeep [list | pay | stop <x> | repair <x>]` [HOST] and `sc facility prices` [READ] (round FB1)
+`upkeep` (or `upkeep list`) [READ]: the settings (`FacilityUpkeep`, `WaterUpkeep`, the Materials a repair takes), the
+stockpile's Materials and the order of payment; each room (kitchen, infirmary, lounge, gym, range) with the level it is
+built for, the level that works now and its upkeep a day, or `STOPPED (owes nothing)`; each well and dew collector the
+scan lists, by position, with its level, its water and its upkeep a day, or `STOPPED (no water, owes nothing)`; and the
+totals: the rooms' and the water sources' upkeep a day, how many are stopped, and the water made a day.
+`upkeep pay` [CHEAT]: runs the day's upkeep now, as the rollover does (it pays what the stockpile can, stops the rest and
+tells the community; it does not check whether today's upkeep was paid already), and prints what it did. To test a stop,
+empty the stockpile's Materials first: `sc give mats -9999`. `upkeep stop <x>` [CHEAT]: stops a room (`kitchen`,
+`infirmary`, `lounge`, `gym`, `range`), every well and dew collector that pays upkeep (`water`) or all of them (`all`),
+with no message; `upkeep repair <x>` [CHEAT]: repairs them, free. Each prints the listing after it. On a client it says
+`host only`.
+`prices` [READ]: whether Influence is on (off: everything is free), the price table (`FacilityActionInfluence`), then
+every button on the Facilities tab now: its row, its id, the price id it pays (`free` for Repair) and its price.
+Example: `sc give mats -9999`, `sc facility upkeep pay`, `sc facility upkeep`, `sc facility upkeep repair all`
+
 ### `sc facility tab` [READ]
 The community window's Facilities tab as text: every entry in order with its status, its facts and its buttons (a dim one could not act now; "picks a resident" opens the member pick).
+Round FB1: a button's label has its Influence price ("Prepare a feast (50)"), and a stopped room's row says Stopped with
+Repair in its Upgrade's place.
 
 ### `sc value <item>` [READ]
 What one piece of an item is worth at the packing station (round pv1): the game's price and bundle size, the points a

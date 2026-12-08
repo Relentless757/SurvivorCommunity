@@ -9300,6 +9300,128 @@ last two bullets).
   (`ScEncGifts.What(res, size, count)`: one is `scEncReqWhatResource`, more the new `scEncWhatBundles`), where it said
   "3 food, 1 ammo", which read as units.
 
+## Facility action costs, upkeep and guide sub-tabs (round FB1)
+
+Round FB1 (2026-12-08; `FACILITY_BONUSES_PLAN.md` sections 2.1 and 6, decisions Q102 and Q103): every action on the
+Facilities tab costs the player who presses it Influence, the facilities pay a daily upkeep in Materials and stop until
+repaired when it is not paid, and a guide topic can hold sub-tabs. **Protocol 24** (`ScNet.Protocol`, was 23), two new
+`[community]` keys, no new Harmony target (292). New files: `ScFacilityCosts.cs` (the prices and the charge),
+`ScUpkeep.cs` (the upkeep, the stop, Repair, the console), `ScConfigUpkeep.cs` (the settings). Changed: `ScFacilityKinds.cs`
+(the gate), `ScFacilityTab.cs` and its row files, `ScActionsWindow.cs`, `ScInfluenceView.cs`, `ScScan.cs`, `ScKitchen.cs`,
+`ScFacilities.cs`, `ScModels.cs`, `ScRegistry.cs`, `ScTicker.cs`, `ScNet.cs`, `XUiC_ScFacilityHud.cs`, `ConsoleCmdSc.cs`;
+for the guide `XUiC_ScCommunityGuide.cs`, `XUiC_ScCommunityWheel.cs`, `Tools/guide_import.py` and
+`Tools/generate_community_ui.py`.
+
+- **Config** (`ScConfigUpkeep.cs`, `Config/blocks.xml`): `FacilityActionInfluence` (the prices, below),
+  `FacilityUpkeep` `0,1,1` (Materials a day for a room at levels 1 to 3) and `WaterUpkeep` `0,1,1,1,1` (a well or dew
+  collector at levels 1 to 5), each number 0 to 100 and the last one for any level above, and `FacilityRepairCost` 2
+  (0 to 1000). The config log line starts `config: upkeep FB1`.
+- **The prices** (`ScFacilityCosts.ParseTable`, pure): entries split by `,`; `N` or `Default:N` is the default, `Id:N`
+  an action's price (`Ids`: `Upgrade`, `DigPit`, `Lights`, `CallToWork`, `Ration`, `Clean`, `DryOut`, `Assign`, `Guard`,
+  `Drinks`, `GameNight`, `Pool`, `CardNight`, `Sparring`, `TargetPractice`, `TreatEveryone`, `Feast`; case ignored), a
+  whole number 0 to 1000. An entry it cannot read is left out with a warning and the rest still count; a later entry for
+  the same id wins. An action finds its price id by its id up to `@` (`ByAction`: `scUiFacUpgrade` is `Upgrade` for the
+  five rooms and every well and dew collector, `scUiFacLightsOut` and `scUiFacLightsOn` are `Lights`, `scUiFacTrainDo` is
+  `Assign` at the Gym and the Range, `scUiFacAssignGuard` is `Guard`, ...). An action the table does not know pays the
+  default, so a later action is priced from its first day; Repair's two ids (`scUiFacRepair`, `scUiFacRepairWater`) map
+  to none and are free. `PriceOf` is 0 with Influence off.
+- **The tab** (`ScFacilityTab.Build`'s post-pass: `ScUpkeep.Apply`, then `ScFacilityCosts.Apply`): each action gets its
+  `PriceId` and `Price` (new `FacilityAction` fields), its label shows the price (`scUiFacPriced`: "Prepare a feast
+  (50)"), it is dim when the viewer's balance is known and short (`ViewerBalance`: the server peeks the viewer's entry or
+  the pool, `ScInfluenceView.Peek`; a client reads its own, `MyBalance`; -1, not known, dims nothing), and its `WhyNot`
+  is chained: its own reason first, then `CostWhyNot` ("Prepare a feast costs 50 Influence, you have 25.",
+  `scFacCostShort` through `ScInfluenceSpend.ShortText`). Influence off: nothing changes. Edit area is the window's own
+  button (`btnFacArea`), not an action, and stays free.
+- **The charge** (`ScActionsWindow.FacilityDo`, the `facility.do` op: the one place that charges). The server rebuilds
+  the sender's entries (the price is the server's), finds the action by slot and id, checks its access and its `WhyNot`,
+  then `ScFacilityCosts.Afford` (`ScInfluenceSpend.CanPay`; short: refused with the shortfall and logged, and nothing
+  runs). The action runs (`Run`, or `Pick` / `PickWith` / the guard post's pick on the member), and only when it
+  succeeded `Charged` takes the price (`ScInfluenceSpend.Charge`: the presser's entry, or the pool with
+  `InfluenceShared`), logs it, tells the presser (`scFacPaid`: "Prepare a feast: -50 Influence.") and writes the reason
+  `facility: <name key>[ (member)]`, which `ScInfluenceView.Classify` reads as the history kind `fac` (`scIn4H_fac`:
+  "Facility: Prepare a feast"). Nothing is taken before success, so there is no refund path. A pick reaches the server
+  as one `facility.do` per member picked (the member's id in the op), so each pick pays, a pick that stops her too (it
+  is the same action). Whatever does not go through `facility.do` is free: a well's radial Upgrade
+  (`ScFacilities.TryUpgrade` through `facility.upgrade`), a Watch Post's own Assign guard, a stove's repair, Edit area and
+  the roam and safe areas (their own ops).
+- **Upkeep** (`ScUpkeep.Daily`, the server's rollover in `ScTicker`, for the community in scope): right after
+  `ScOutposts.Daily`, so the outposts keep first claim on Materials. The dues in a fixed order: the rooms in `RoomOrder`
+  (Kitchen, Infirmary, Lounge, Gym, Range: the tab's order) by `FacilityUpkeep` at `ScFacilityKinds.Built` (min(bought,
+  allowed, top): a level bought ahead of the room pays nothing yet), then every well and dew collector the scan listed
+  (`Community.ScanSites`) by its own level and `WaterUpkeep`, sorted by position (`ComparePos`: x, then z, then y, so a
+  well keeps its place when upgraded). `DueAt(level, table)` is `table[level - 1]`, the last number for any level above,
+  0 below level 1. `PayInOrder` (pure) pays each due in full while the stock lasts; one that does not fit is not paid at
+  all (no part payment, no debt) and the next ones still try, so a smaller due later on can still be paid. The unpaid
+  ones stop. A stopped facility owes nothing (`RoomDue` is 0; a stopped water source is skipped). The latrine and
+  Recreation have no levels: they never pay and never stop. `Prune` first forgets stopped water sources the scan no
+  longer lists. The log gets `upkeep day N: paid X of Y materials ...`, the day's summary `scDailyUpkeep` (and
+  `scDailyUpkeepStopped`), and the community a tell per stopped room (`scFacStopped`) and one for the water sources with
+  their count (`scFacWaterStopped`), as the outposts' run-down does.
+- **The stopped gate, rooms:** `Community.FacStopped` (facility ids). `ScFacilityKinds.WorkingLevel(id, bought, allowed,
+  top)` is 0 while `Stopped(id)`, and `Effective(id)` goes through it, so every reader of a room's level sees 0:
+  `ScKitchen.Level`, `LevelAt` and `Stamp` (the stoves cook at no Kitchen speed; `AfterLevelChange` restamps them when
+  the kitchen stops or is repaired; its row's Prepare a feast and Enact rationing wait with the row), `ScInfirmary.Level`
+  (no free care at the rollover, no medic's extra heals, Treat everyone and Dry out refused, `ScPatients` lie-downs off),
+  `ScLounge.Level`, `Has` and `Morale` (no lounge morale, Pour a round refused, Card night refused below
+  `CardNightLoungeLevel`), `ScGym.Level` (no daily Fighting XP; Sparring day refused with `SparringNeedsGym`),
+  `ScRange.Level` (no daily Shooting XP, Target practice refused, no new practice bout), `ScTraining` (Assign refused; a
+  session at a stopped gym or range ends: "gone: the gym no longer works", paid for what was done), the tab's rows
+  (`ScFacilityTab*.cs` call `WorkingLevel`), the checklist HUD (`XUiC_ScFacilityHud`: `scFacHudStopped`) and the
+  console's lines. `ScFacilityKinds.Working(id)` is the "is it working" helper for later rounds; `Built(id)` is the
+  level the room works at when it is not stopped (its upkeep's level, and the level the Stopped row names). Not gated:
+  Game night and the pool tournament need the lounge's room (`Anchored`), not its level, and the facility area preview.
+  `ScUpkeep.Apply` turns a stopped room's row red (`scUiFacStoppedRow`, `scUiFacStoppedFact`, the about text
+  `scUiFacStoppedAbout`), refuses its other actions (`scFacStoppedWhy`) and puts Repair in its Upgrade's slot (first,
+  when there is no Upgrade); `WhyNotUpgrade` refuses a stopped room too.
+- **The stopped gate, water:** `Community.WaterStopped` (parent positions). `ScScan.Count` leaves a stopped source's
+  water out of its chunk's count, and stopping or repairing one moves its water out of or back into `ScanWater` (its
+  chunk's) and `HomeWater` (the total) at once (`AdjustWater`: its chunk need not be loaded), so every reader of the
+  water a day agrees (the stockpile's daily water, the Water row, morale's water line, `sc status`).
+  `ScFacilities.TryUpgrade` refuses a stopped source on every path, the radial's too. A dew collector's own jars are the
+  game's and still fill. `ScUpkeep.WaterWorking(pos)` is the sources' helper. The Water row (`ScUpkeep.WaterFact`) shows
+  the upkeep a day or the stopped count, and Repair all is on it while any is stopped, and in a stopped source's Upgrade
+  place.
+- **Repair** (`facility.do`, the Upgrade's access): `ScUpkeep.Repair(id)` takes `FacilityRepairCost` Materials, no
+  Influence, removes the stop, saves, recomputes morale and restamps the stoves (`scFacRepaired`, the tell
+  `scFacRepairedTell`); refused with nothing stopped (`scFacNothingToRepair`) or too few Materials (`scFacRepairNoMats`).
+  `RepairWater` fixes every stopped source, `FacilityRepairCost` each, or none: refused with the total
+  (`scFacRepairWaterNoMats`); `scFacRepairedWater`, `scFacRepairedWaterTell`. The upkeep is due again at the next
+  rollover.
+- **Save and mirror:** `facstop=kitchen,gym` (sorted ids) and `facstopw=x,y,z;x,y,z` (sorted positions) in
+  `[community]`, written only while any is stopped and sent to clients too (`ScUpkeep.WriteKeys` / `ParseKey`; a client
+  rebuilds its copy from each snapshot, so a key left out clears it). An older save has neither: nothing is stopped. An
+  older build ignores both and drops them at its next save. A protocol-23 client would show a stopped room working and
+  offer no Repair, hence protocol 24.
+- **The guide's sub-tabs, the format:** `scGuide_order` lists the top-level topics. A topic with sub-tabs has
+  `scGuide_<key>_title` and `scGuide_<key>_tabs` (`NoTranslate`: its sub-tabs' keys, in order, comma-separated) and no
+  `_body`; each sub-tab has its own `_title` and `_body` and is not in the order. `LoadGuideTopics` keeps a sub-tab that
+  has a title row, has no tabs of its own and is not claimed by an earlier topic, at most `GuideRows - 1` of them (each
+  refusal logged once); a topic whose tabs row names no usable sub-tab and that has no body is dropped; a sub-tab another
+  topic claims is taken out of the top level (so an older translation's order that still lists `gym` and `areas` reads
+  right). The guide's master (Markdown, not shipped): `## key | Title` starts a topic, `### key | Title` a sub-tab under
+  it. `guide_import.py` refuses a sub-tab before any topic, text between a topic's heading and its first sub-tab, a key
+  used twice (topics and sub-tabs alike), a heading without ` | ` and a deeper heading, and runs round UW1's glyph guard
+  on every body, sub-tabs included. 17 topics; Your base's facilities (`facilities`) holds `facilities_overview`, `gym`,
+  `areas` and `upkeep`.
+- **The guide's sub-tabs, the list** (`ScGuideList`, pure, and `ScGuideRow`): the rows are the topics with the open
+  topic's sub-tabs right under it (`Rows`). One topic is open at a time. `Press`: a closed topic with sub-tabs opens (the
+  one open before closes) and shows its first sub-tab; an open one closes and the page shown stays; any other row (a
+  topic without sub-tabs, a sub-tab) is shown and the open topic stays open, so no row moves. Pages hold `GuideRows` (16)
+  rows, open sub-tabs included, and `PageStarts` never splits a topic from its open sub-tabs: a block that does not fit
+  what is left of a page starts the next (only a block longer than a page would split, which the cap above prevents).
+  After a press on a topic with sub-tabs the page is the one holding it, so opening one near a page's end moves it to
+  the top of the next page. `Settle` (after every load) keeps a shown key that still exists, else shows the first topic
+  (opened, with its first sub-tab, when it has sub-tabs), and turns to the page holding the row shown or its topic.
+  "Showing N of M" counts topics (`TopicsOn`); the arrows (`TurnGuide`) and the wheel (`WheelGuide`) turn the pages
+  `guideStarts` lists. The page's heading is the shown key's own title (a sub-tab's: "Overview").
+- **The guide's sub-tabs, the XUi** (`generate_community_ui.py`): each of the 16 rows holds two rects, `{guidetopicNtop}`
+  (`btnGuideTopicN`, the topic: a title 292 wide, or 266 wide beside the arrow) and `{guidetopicNsub}` (`btnGuideSubN`,
+  indented 24, a smaller title); only one shows, so a row is one gamepad stop, and both buttons call `OnGuideTopic` and
+  take the wheel. The bindings: `top`, `sub`, `plain`, `tabbed`, `selected` (the key shown), `marked` (a topic whose
+  sub-tab is shown: the hover plate) and `arrowrot` ("0" closed, "-90" open: XUi's bindable `rotation`, pivot center, as
+  the game's own collapsible sections). The arrow is the game's `ui_game_symbol_arrow_right` sprite (this window's pager
+  uses it already, and AshfallUI swaps its own skin of it in at run time), 18 px, with no collider.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars
