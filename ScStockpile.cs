@@ -568,8 +568,8 @@ namespace SurvivorCommunity
         /// their old order: the stock, the bundle item, the box's room (as the asking machine saw it). stock.withdraw asks first,
         /// so Influence is charged only for a withdrawal that will be made. Round BS1: the stock must hold a whole Small bundle
         /// (TakeUnits; fewer units stay in the stockpile). None is scStockEmpty; some, but fewer than a Small bundle holds, is
-        /// scStockBelowSmall (fix round 1; its numbers ride the reply's hints, ScActionsStock.WithdrawFrom) - at the default
-        /// Small of 1 the old test, stock 0 or less, and only scStockEmpty.
+        /// scStockBelowSmall (fix round 1; its numbers ride the reply's hints, ScActionsStock.WithdrawFrom) - with a Small
+        /// bundle of 1 unit it is the old test, stock 0 or less, and only scStockEmpty.
         /// </summary>
         public static string WithdrawRefusal(Resource r, bool room)
         {

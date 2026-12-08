@@ -329,7 +329,8 @@ namespace SurvivorCommunity
             });
         }
 
-        /// <summary>Round IN4: a Take button's tooltip - its words and what one unit costs (the server's config on every machine).</summary>
+        /// <summary>Round IN4: a Take button's tooltip - its words and what a Take costs (TakeBundleCost: the price of a unit
+        /// times the Small bundle's units; the server's config on every machine).</summary>
         private static string TakeTip(Resource r, string key)
         {
             int cost = ScInfluenceView.TakeCost(r);

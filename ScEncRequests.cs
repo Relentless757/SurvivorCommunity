@@ -186,8 +186,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Bundles of one resource by size (units: Large 3, Medium 2, Small 1, the old one-size bundle 1 - round BS1: that
-        /// resource's sizes, UnitsOf). E7's gifts use it too.
+        /// Bundles of one resource by size (each size's units are that resource's BundleUnits*, UnitsOf; the old one-size
+        /// bundle counts as a Small one). E7's gifts use it too.
         /// </summary>
         internal struct Bundles
         {

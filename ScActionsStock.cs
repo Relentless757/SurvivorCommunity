@@ -323,11 +323,12 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round IN3: stock.withdraw past the station's checks (the sender's community's scope) - the withdrawal's own refusals first
-        /// (ScStockpile.WithdrawRefusal: an empty stock, the bundle item, a full box - nothing is charged), then the Take's Influence
-        /// (ScInfluenceSpend.ChargeTake: refused with the shortfall, nothing taken), then one unit debited. The ticket records the payer and
-        /// the charge, so stock.refund gives back both; the sender is told the cost. Should the debit fail after the charge (it cannot: the
-        /// checks just passed and nothing changed in between), the charge comes back at once.
+        /// Round IN3: stock.withdraw past the station's checks (the sender's community's scope) - the withdrawal's own
+        /// refusals first (ScStockpile.WithdrawRefusal: an empty stock, the bundle item, a full box - nothing is
+        /// charged), then the Take's Influence (ScInfluenceSpend.ChargeTake: refused with the shortfall, nothing
+        /// taken), then a Small bundle's units debited (TakeUnits). The ticket records the payer and the charge, so
+        /// stock.refund gives back both; the sender is told the cost. Should the debit fail after the charge (it
+        /// cannot: the checks just passed and nothing changed in between), the charge comes back at once.
         /// </summary>
         internal static void WithdrawFrom(EntityPlayer sender, Resource r, bool room, ScActionReply reply)
         {
