@@ -321,6 +321,9 @@ namespace SurvivorCommunity
                 Vector3i c = tries[i];
                 if (!area.Contains(c)) continue;
                 if (boxed && !roam.Contains(c)) continue;
+                // round RA1 fix (review N1): a cell her walk to the roam area marked unreachable is not offered again (Repick
+                // would walk her back to the same partial route); with no box, as before
+                if (boxed && ScStuck.Unreachable(self.entityId, c)) continue;
                 string why;
                 if (!ScCommunity.GoodPost(w, c, false, out why)) continue;
                 spot = i == 0 ? new Vector3(at.x, c.y, at.z) : new Vector3(c.x + 0.5f, c.y, c.z + 0.5f);
