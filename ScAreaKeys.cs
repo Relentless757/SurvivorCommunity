@@ -97,12 +97,14 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The keys mode's leave rule: the block position (x, z) is more than meters outside the inclusive rectangle xMin..xMax,
-        /// zMin..zMax (straight-line distance to its nearest edge or corner, in blocks). Inside or on it: false.
+        /// zMin..zMax (straight-line distance to its nearest edge or corner, in blocks). Inside or on it: false. Either axis alone
+        /// past meters answers before any square is taken (no overflow at any int).
         /// </summary>
         public static bool FarOutside(int x, int z, int xMin, int xMax, int zMin, int zMax, int meters)
         {
             long dx = x < xMin ? xMin - (long)x : x > xMax ? (long)x - xMax : 0;
             long dz = z < zMin ? zMin - (long)z : z > zMax ? (long)z - zMax : 0;
+            if (dx > meters || dz > meters) return true;
             return dx * dx + dz * dz > (long)meters * meters;
         }
 

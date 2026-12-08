@@ -700,7 +700,7 @@ namespace SurvivorCommunity
                     if (moveWin != null) moveWin.ResetPosition();
                     else ScUiLayout.Clear(ScUiLayout.HudMove);
                     Output("[SC] the Home Status panel, the facility checklist and the Move HUD panels window: back to their default places"
-                           + (XUiC_ScHudMove.Available ? "" : " (MothUI's layout: its Edit HUD places the two panels - reset them there)"));
+                           + (XUiC_ScHudMove.Available ? "" : " (MothUI's layout: its Edit HUD places the HUD panels - reset them there)"));
                     // round BX1: the facility area editor's place too (an open editor re-places itself every frame, so it moves at once)
                     ScUiLayout.Clear(ScUiLayout.FacArea);
                     // round AE1: and its keys panel
