@@ -7,18 +7,25 @@ namespace SurvivorCommunity
     /// <summary>
     /// Round BX1 (decision 94): the facility area editor - a small modal window (Config/XUi_InGame/windows.xml
     /// windowScFacilityArea, group scfacarea in xui.xml, HM1's structure: no actionset attribute, the title bar drags it under
-    /// ScUiLayout.FacArea). Opened by the Facilities tab's Edit area (XUiC_ScCommunity, btnFacArea) for the five boxed facilities
-    /// while the player stands in the home zone. A -/+ pair per side (North +Z, South -Z, East +X, West -X, Up, Down) moves that
-    /// side out or in by a block (shift-click: 5), within ScFacilityArea.PushInZone's limits (1 block, the caps, the zone's
-    /// bounding rectangle, the world's height). It shows the size and the server's preview of the draft (the op facility.area's
-    /// mode 2: asked about 0.3 s after the last click on a client, at once in single player or on the host), and warns when no
-    /// anchor piece is inside.
+    /// ScUiLayout.FacArea) for the five boxed facilities. A -/+ pair per side (North +Z, South -Z, East +X, West -X, Up, Down)
+    /// moves that side out or in by a block (shift-click: 5), within ScFacilityArea.PushInZone's limits (1 block, the caps, the
+    /// zone's bounding rectangle, the world's height). It shows the size and the server's preview of the draft (the op
+    /// facility.area's mode 2: asked about 0.3 s after the last change on a client, at once in single player or on the host), and
+    /// warns when no anchor piece is inside.
     ///  - Done saves the draft (mode 0, with the edit counter the editor opened at: a stale one is refused and the draft dropped);
-    ///    Reset deletes the saved area now (mode 1: the default square returns); Cancel and Esc drop the draft.
-    ///  - Look around closes the window but keeps the draft and its outline (ScAreaOutline, drawn every frame while a draft is
-    ///    open, this player's only); Edit area on the same facility brings the window back. A draft ends when the player leaves
-    ///    the home zone, after 10 minutes untouched, on death and with the world.
-    /// The checklist HUD keeps showing the saved state meanwhile (the window is modal, so it hides while the window is open).
+    ///    Reset deletes the saved area now (mode 1: the default square returns); Cancel drops the draft.
+    /// Round AE1 (the user's layout K2): keys mode. The Facilities tab's Edit area (XUiC_ScCommunity, btnFacArea; the player must
+    /// stand in the home zone) starts a draft with no window: the player walks and looks around freely while the numpad moves the
+    /// box's sides (ScAreaKeys: the mapping, the repeat, the input gates) and the keys panel (XUiC_ScAreaKeys, on the HUD) shows
+    /// the facility, the size, the preview, the warnings and the keys. FrameTick polls the keys every frame.
+    ///  - Keypad 5 opens this window over the same draft; in the window, Keypad 5, Esc, Back to keys (btnAreaLook, the old Look
+    ///    around) or another window taking the screen goes back to keys mode with the draft kept. Only Cancel, Done, Reset's
+    ///    answer, a stale save and the end rules drop it.
+    ///  - Edit area on the facility whose draft is open opens this window (a keyboard with no numpad still edits the old way).
+    ///  - A draft ends after 10 minutes untouched (never while this window is open), on death, with the world, and when its player
+    ///    is more than ScAreaKeys.LeaveMeters (16) outside the zone's rectangle (stepping outside the walls to look is fine).
+    /// The outline (ScAreaOutline) shows every frame while a draft is open, this player's only. The checklist HUD keeps showing
+    /// the saved state meanwhile (it hides while this window is open, as for any modal window).
     /// Button ids for a UI skin: btnNorthMinus/btnNorthPlus ... btnDownMinus/btnDownPlus, btnAreaReset, btnAreaLook,
     /// btnAreaCancel, btnAreaDone, dragBar.
     /// </summary>
@@ -32,8 +39,8 @@ namespace SurvivorCommunity
         internal static readonly string[] SideNames = { "North", "South", "East", "West", "Up", "Down" };
         internal const string SideColor = "255,255,255,255", HotSideColor = "232,170,60,255";
 
-        // ---- the draft: static, so Look around keeps it while the window is closed ----
-        private static bool open;               // a draft is being edited (the window open, or Look around)
+        // ---- the draft: static, so keys mode keeps it while the window is closed ----
+        private static bool open;               // a draft is being edited (keys mode, or the window open)
         private static string draftId = "";
         private static FacBox draft;
         private static int draftSeen;           // the edit counter the editor opened at (ScFacilityArea.Edits)
@@ -49,13 +56,14 @@ namespace SurvivorCommunity
         private static string saveWarn = "";    // a save's refusal, shown until the next change (a preview's answer does not hide it)
         private static bool startCropped;       // review fix 4: the start was cut to the caps or the zone, so it is not the default as it stands
         private static int version;             // the window refreshes its bindings when this moves
+        private static int publishedVersion = -1;   // round AE1: the version the keys panel was last told (ScAreaKeys.Publish)
 
         private ScWindowMover mover;
         private Vector2i home;
-        private bool lookingAround, ending;
+        private bool ending;
         private int seenVersion = -1;
 
-        /// <summary>A draft is open (the window or Look around): the outline's and the Edit area button's question.</summary>
+        /// <summary>A draft is open (keys mode or the window): the outline's and the Edit area button's question.</summary>
         public static bool DraftOpen { get { return open; } }
         public static string DraftFacility { get { return open ? draftId : ""; } }
         public static FacBox DraftBox { get { return draft; } }
@@ -99,7 +107,6 @@ namespace SurvivorCommunity
         public override void OnOpen()
         {
             base.OnOpen();
-            lookingAround = false;
             ending = false;
             seenVersion = -1;
             if (mover != null)
@@ -126,9 +133,13 @@ namespace SurvivorCommunity
         {
             base.OnClose();
             if (mover != null) mover.FinishDrag();
-            // Esc (or another window taking the screen) is Cancel; Look around and the buttons that end it say so first
-            if (!lookingAround && !ending) Drop();
-            lookingAround = false;
+            // round AE1: Esc, Keypad 5, Back to keys or another window taking the screen: back to keys mode, the draft kept (was:
+            // Esc dropped it); the buttons that end the draft (Cancel, a save's answer) drop it themselves first
+            if (!ending && open)
+            {
+                touched = Time.unscaledTime;
+                version++;
+            }
             ending = false;
         }
 
@@ -147,32 +158,43 @@ namespace SurvivorCommunity
 
         private void Push(int side, int sign)
         {
-            if (!open || busy) return;
-            int step = InputUtils.ShiftKeyPressed ? ShiftStep : 1;
-            FacBox next = ScFacilityArea.PushInZone(draft, side, sign * step);
+            PushDraft(side, sign * (InputUtils.ShiftKeyPressed ? ShiftStep : 1));
+        }
+
+        /// <summary>
+        /// A side of the draft moved by delta (out &gt; 0, in &lt; 0) within ScFacilityArea.PushInZone's limits: the window's -/+
+        /// (shift-click: ShiftStep) and keys mode's keys (one block). It becomes the side changed last either way; true when the
+        /// box changed. Nothing while a save is on its way.
+        /// </summary>
+        internal static bool PushDraft(int side, int delta)
+        {
+            if (!open || busy) return false;
+            FacBox next = ScFacilityArea.PushInZone(draft, side, delta);
             lastSide = side;
             touched = Time.unscaledTime;
-            if (!next.Equals(draft))
+            bool changed = !next.Equals(draft);
+            if (changed)
             {
                 draft = next;
                 saveWarn = "";
                 AskPreview();
             }
             version++;
+            return changed;
         }
 
+        /// <summary>Back to keys (round AE1's name for Look around): the window closes, the draft stays in keys mode.</summary>
         private void LookAround()
         {
             if (!open) return;
             touched = Time.unscaledTime;
-            lookingAround = true;
             CloseWindow();
         }
 
         /// <summary>
-        /// Done (mode 0) or Reset (mode 1). Review fix 2: a save has its own token, and no preview goes while it is on its way (the
-        /// due one is dropped here and asked again after a refusal), so a debounced preview can never drop the save's reply. Review
-        /// fix 3: a client puts the reply's counter and box into its facbox= copy at once (ScFacilityArea.ApplyReply).
+        /// Done (mode 0) or Reset (mode 1). Review fix 2: a save has its own token, and no preview goes while it is on its way
+        /// (the due one is dropped here and asked again after a refusal), so a debounced preview can never drop the save's reply.
+        /// Review fix 3: a client puts the reply's counter and box into its facbox= copy at once (ScFacilityArea.ApplyReply).
         /// </summary>
         private void Save(int mode)
         {
@@ -236,10 +258,11 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ the draft ----
 
         /// <summary>
-        /// The Facilities tab's Edit area (client side, no server call): a new draft of id's area - the area set by hand when there is
-        /// one (facbox=), else the default square the server worked out (faclv=), else a square of the facility's size at the
-        /// player's feet - limited to the zone and the caps; or, with a draft of the same facility open (Look around), that draft
-        /// again. Opens the window. False with why: not in the home zone, no home, a facility with no area, no window.
+        /// The Facilities tab's Edit area (client side, no server call): a new draft of id's area - the area set by hand when
+        /// there is one (facbox=), else the default square the server worked out (faclv=), else a square of the facility's size at
+        /// the player's feet - limited to the zone and the caps - in keys mode, no window (round AE1); or, with a draft of the
+        /// same facility open, that draft in the window (the way to the buttons without a numpad). False with why: not in the home
+        /// zone, no home, a facility with no area, no window.
         /// </summary>
         internal static bool Begin(EntityPlayerLocal player, string id, out string why)
         {
@@ -278,13 +301,16 @@ namespace SurvivorCommunity
                 saveToken++;                               // a save of an older draft still on its way changes nothing here
                 open = true;
                 AskPreview();
+                touched = Time.unscaledTime;
+                version++;
+                ScLog.Out("area editor: " + d.Id + " draft " + draft.Text() + " in keys mode (" + (ScCommunity.IsHost ? "host" : "client") + ")");
+                return true;                               // round AE1: keys mode, no window
             }
             touched = Time.unscaledTime;
             version++;
             if (!wm.IsWindowOpen(GroupName)) wm.Open(GroupName, true);
             if (wm.IsWindowOpen(GroupName)) return true;
-            Drop();                                        // review fix 9: no window, so no draft and no outline left behind
-            why = Localization.Get("scFacAreaCannot");
+            why = Localization.Get("scFacAreaCannot");     // the draft stays in keys mode (round AE1; review fix 9 dropped it)
             return false;
         }
 
@@ -301,6 +327,8 @@ namespace SurvivorCommunity
             busy = false;
             saveWarn = "";
             version++;
+            ScAreaKeys.Unpublish();     // round AE1: the keys panel hides, a key held is forgotten
+            publishedVersion = -1;
         }
 
         /// <summary>ModApi, WorldShuttingDown: no draft into the next world.</summary>
@@ -336,8 +364,10 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// ModApi's GameUpdate, every frame (one bool test while no draft is open): the outline, the debounced preview, and the
-        /// draft's end when its player is gone or dead, left the home zone, or left it untouched DraftLapseSeconds.
+        /// ModApi's GameUpdate, every frame (one bool test while no draft is open): the draft's end when its player is gone or
+        /// dead, is more than ScAreaKeys.LeaveMeters outside the zone's rectangle (round AE1; was: outside the zone), or left it
+        /// untouched DraftLapseSeconds with the window closed; then keys mode's keys (ScAreaKeys.Poll: a push, Keypad 5 to the
+        /// window and back), the debounced preview, the keys panel's lines and the outline.
         /// </summary>
         internal static void FrameTick()
         {
@@ -346,17 +376,61 @@ namespace SurvivorCommunity
             bool gone = p == null || p.IsDead() || !ScRegistry.Ready || !ScRegistry.Community.HasHome || GameManager.Instance == null || GameManager.Instance.World == null
                         || GameManager.Instance.World.GetPrimaryPlayer() != p;
             string why = null;
-            if (!gone && !ScZone.Contains(p.GetBlockPosition())) why = "scFacAreaLeftZone";
+            if (!gone && FarFromZone(p.GetBlockPosition())) why = "scFacAreaLeftZone";
             else if (!gone && Time.unscaledTime - touched > DraftLapseSeconds && !WindowOpen(p)) why = "scFacAreaLapsed";
             if (gone || why != null)
             {
+                string id = draftId;
                 Drop();
                 if (p != null && WindowOpen(p)) p.PlayerUI.windowManager.Close(GroupName);
                 if (why != null && p != null) ScCommunity.Tell(p, Localization.Get(why), "");
+                ScLog.Out("area editor: " + id + " draft ended (" + (why ?? "player gone or dead") + ")");
                 return;
             }
+            Keys(p);
+            if (!open) return;
             if (previewDue && !busy && Time.unscaledTime >= previewAt) SendPreview();     // review fix 2: not while a save is on its way
+            if (publishedVersion != version)
+            {
+                publishedVersion = version;
+                ScAreaKeys.Publish(GroupName, string.Format(Localization.Get("scFacAreaTitle"), ScFacilityKinds.Name(draftId)), draft, lastSide,
+                                   StateLine(), previewLine, WarnLine());
+            }
             ScAreaOutline.Show(draft, lastSide);
+        }
+
+        /// <summary>Round AE1: the leave rule - more than ScAreaKeys.LeaveMeters outside the zone's bounding rectangle.</summary>
+        private static bool FarFromZone(Vector3i pos)
+        {
+            int xMin, xMax, zMin, zMax;
+            ScZone.Bounds(out xMin, out xMax, out zMin, out zMax);
+            return ScAreaKeys.FarOutside(pos.x, pos.z, xMin, xMax, zMin, zMax, ScAreaKeys.LeaveMeters);
+        }
+
+        /// <summary>
+        /// Round AE1: one frame of keys mode - a key's push (a refused fresh press says so with a sound; a refused repeat is
+        /// silent), Keypad 5 to the window, Keypad 5 in the window back to keys mode.
+        /// </summary>
+        private static void Keys(EntityPlayerLocal p)
+        {
+            int side, delta;
+            switch (ScAreaKeys.Poll(p, GroupName, out side, out delta))
+            {
+                case ScAreaKeys.ActPush:
+                    if (side >= 0 && !PushDraft(side, delta) && ScAreaKeys.Fresh && !busy) p.PlayOneShot("ui_denied");
+                    break;
+                case ScAreaKeys.ActMenu:
+                    touched = Time.unscaledTime;
+                    GUIWindowManager wm = p.PlayerUI.windowManager;
+                    wm.Open(GroupName, true);
+                    if (!wm.IsWindowOpen(GroupName)) p.PlayOneShot("ui_denied");
+                    version++;
+                    break;
+                case ScAreaKeys.ActBack:
+                    touched = Time.unscaledTime;
+                    p.PlayerUI.windowManager.Close(GroupName);      // OnClose: back to keys mode
+                    break;
+            }
         }
 
         private static bool WindowOpen(EntityPlayerLocal p)
@@ -374,7 +448,7 @@ namespace SurvivorCommunity
                 case "scfasize": _value = open ? ScFacilityArea.SizeText(draft) : ""; return true;
                 case "scfastate": _value = open ? StateLine() : ""; return true;
                 case "scfapreview": _value = open ? previewLine : ""; return true;
-                case "scfawarn": _value = open ? (busy ? Localization.Get("scFacAreaSaving") : saveWarn.Length > 0 ? saveWarn : warnLine) : ""; return true;
+                case "scfawarn": _value = open ? WarnLine() : ""; return true;
                 case "scfawarnvisible": _value = (open && (busy || saveWarn.Length > 0 || warnLine.Length > 0)) ? "true" : "false"; return true;
             }
             // scfaside<0..5>color: the side changed last in amber
@@ -388,8 +462,16 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// "Saved area", "Default area (none set yet)" or "Changed: not saved yet". Review fix 4: a default square cut to the caps or
-        /// the zone at the start is a change (Done saves the smaller box), so it says so from the first frame.
+        /// The warning line: "Saving...", a save's refusal, else the preview's warning (no anchor inside, a stale draft).
+        /// </summary>
+        private static string WarnLine()
+        {
+            return busy ? Localization.Get("scFacAreaSaving") : saveWarn.Length > 0 ? saveWarn : warnLine;
+        }
+
+        /// <summary>
+        /// "Saved area", "Default area (none set yet)" or "Changed: not saved yet". Review fix 4: a default square cut to the caps
+        /// or the zone at the start is a change (Done saves the smaller box), so it says so from the first frame.
         /// </summary>
         private static string StateLine()
         {
