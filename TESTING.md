@@ -182,13 +182,14 @@ Built on branch `df1` (from port-3.4 0a44a358), DLL `8ccc5d10e2f84bd3515f4c6f8d2
 **not deployed**. Protocol **22** (unchanged), **292** Harmony targets (none added).
 Checked offline: `df1h` (93 checks, all pass: the statics as loaded, the constants, `ParseBundleUnits`' outs for every
 bad value per resource, `ParseBundles` on a block, every reset path, `BundleUnitsDefault` / `BundleUnitsAsText` /
-`BundleUnitsText`, `ScBundleDesc` on the real CSV at the shipped values (53 texts, the very ones the AE1 build gives with
-the same values set by hand), at an explicit 1,2,3 (none) and with Food alone at 1,2,3, the repo `blocks.xml` through the
-parsers, the deposit's 2 / 4 and its ceiling, the Take's 3 units for 30 / 45 / 40, `sc value`, the split and the luxury
-assortments the docs name, requests, IL wiring, targets and protocol against the AE1 build, the docs), `in1h_df1` (the
-shared in1h with the pre-DF1 values pinned as a config naming them would: 670 checks, all pass) and the shared suites
-(rev 12's `run_int12` against AE1's run of it: see below). The live install's `blocks.xml` against the repo's: every property value the same (all 1,336), only comments and
-the four markers differ. `guide_import.py --check` exits 0.
+`BundleUnitsText`, `ScBundleDesc` on the real CSV at the shipped values (53 texts, the very ones the AE1 build gives
+with the same values set by hand), at an explicit 1,2,3 (none) and with Food alone at 1,2,3, the repo `blocks.xml`
+through the parsers, the deposit's 2 / 4 and its ceiling, the Take's 3 units for 30 / 45 / 40, `sc value`, the split and
+the luxury assortments the docs name, requests, IL wiring, targets and protocol against the AE1 build, the docs),
+`in1h_df1` (the shared in1h with the pre-DF1 values pinned as a config naming them would: 670 checks, all pass) and the
+shared suites (rev 12's `run_int12` against AE1's run of it: see below). The live install's `blocks.xml` against the
+repo's: every property value the same (all 1,336), only comments and the four markers differ. `guide_import.py --check`
+exits 0.
 **Drafts awaiting the user's approval:** README's lines (12 markers), the CHANGELOG entry and the BS1 entry's two
 defaults (3), CONSOLE_COMMANDS' `sc value` note (1), the `blocks.xml` comments (4), the guide's stockpile sizes and
 deposit sentences; the .txt twins are regenerated after approval.
