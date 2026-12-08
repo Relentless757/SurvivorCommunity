@@ -94,8 +94,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round BX1: Edit area shows for the five boxed facilities, with a home (not for a personal record). Round RA1/SA1: and
-        /// for
-        /// the Roam area and Safe area rows.
+        /// for the Roam area and Safe area rows.
         /// </summary>
         private static bool FacilityAreaShown(FacilityEntry e)
         {

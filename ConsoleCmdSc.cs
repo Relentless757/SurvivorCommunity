@@ -1129,16 +1129,6 @@ namespace SurvivorCommunity
             Output("[SC] " + r + " = " + ScRegistry.Community.Get(r));
         }
 
-        /// <summary>
-        /// sc facility [list]: every well and dew collector in the loaded chunks of the home zone, with its level and water a
-        /// day, and the scan's total; sc facility level x y z n: set one's level (a well becomes that model, free).
-        /// Round FA1: the list ends with the new facilities (each one's level, site, pieces in and out of it, and the latrines);
-        /// sc facility pieces lists every piece the scan recorded; sc facility setlevel lounge|kitchen n sets the bought level (free);
-        /// sc facility latrine dirty|clean|pits n sets the clean clock (dirty now, clean from today) or the pits dug.
-        /// Round FA3a: setlevel takes gym and range too; sc facility bout id|name notes a practice bout for that member today (what round FA3b's
-        /// live practice will do), so the next rollover pays the Range's XP; sc facility sparring shows who would spar and why not,
-        /// sparring reset clears today's Sparring day.
-        /// </summary>
         /// <summary>Rounds RA1/SA1: sc area &lt;roam|safe&gt; [show|reset] (the server's registry).</summary>
         private static void AreaCmd(List<string> p)
         {
@@ -1155,6 +1145,16 @@ namespace SurvivorCommunity
             foreach (string line in ScSafeArea.ConsoleCmd(p.GetRange(1, p.Count - 1))) Output("[SC] " + line);
         }
 
+        /// <summary>
+        /// sc facility [list]: every well and dew collector in the loaded chunks of the home zone, with its level and water a
+        /// day, and the scan's total; sc facility level x y z n: set one's level (a well becomes that model, free).
+        /// Round FA1: the list ends with the new facilities (each one's level, site, pieces in and out of it, and the latrines);
+        /// sc facility pieces lists every piece the scan recorded; sc facility setlevel lounge|kitchen n sets the bought level (free);
+        /// sc facility latrine dirty|clean|pits n sets the clean clock (dirty now, clean from today) or the pits dug.
+        /// Round FA3a: setlevel takes gym and range too; sc facility bout id|name notes a practice bout for that member today (what round FA3b's
+        /// live practice will do), so the next rollover pays the Range's XP; sc facility sparring shows who would spar and why not,
+        /// sparring reset clears today's Sparring day.
+        /// </summary>
         private static void FacilityCmd(List<string> p)
         {
             World w = ScCommunity.World;

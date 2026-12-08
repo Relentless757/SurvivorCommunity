@@ -394,7 +394,7 @@ namespace SurvivorCommunity
             {
                 Member m = null;
                 foreach (Member x in ScRegistry.Members.Values)
-                    if (x.Name.Equals(p[0], StringComparison.OrdinalIgnoreCase) || x.Id.ToString() == p[0]) { m = x; break; }
+                    if (x.CommunityId == c.Id && (x.Name.Equals(p[0], StringComparison.OrdinalIgnoreCase) || x.Id.ToString() == p[0])) { m = x; break; }
                 if (m == null) { o.Add("no member '" + p[0] + "' in this community"); return o; }
                 bool off = p.Count > 1 && p[1].ToLowerInvariant() == "off";
                 var reply = new ScActionReply();
@@ -406,6 +406,7 @@ namespace SurvivorCommunity
             o.Add("safe area: " + (set ? ScFacilityArea.Describe(box) : "none set") + "; " + Count() + " member(s) under the order");
             foreach (Member m in ScRegistry.Members.Values)
             {
+                if (m.CommunityId != c.Id) continue;   // this community's members only, as the order
                 EntityAlive npc = ScCommunity.FindNpc(m.Id);
                 string why = TakesWhy(m);
                 o.Add("  " + m.Name + ": " + (Holds(m) ? "ORDERED" : why != null ? "not taken (" + why + ")" : "not ordered")

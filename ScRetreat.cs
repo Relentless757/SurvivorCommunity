@@ -452,8 +452,7 @@ namespace SurvivorCommunity
         /// Round SA1: one X5 tick of a member under the safe area order at home - the state (made if she has none), the threat
         /// scan with the after-only rule (only an enemy after her: no shelter swap for one that merely sees her), Shelter mode
         /// (begun, or switched from KITE at once), Ordered, and FightBack (today's rule: an enemy after her with a clear line, or
-        /// a
-        /// hit within 4 m). No exit: All clear or ineligibility ends it (Update).
+        /// a hit within 4 m). No exit: All clear or ineligibility ends it (Update).
         /// </summary>
         private static void Ordered(EntityAlive e, ref State st, float now)
         {

@@ -53,7 +53,8 @@
 			     ResidentRoamZone the home zone (and ResidentRoamZoneMargin round it) counts as home too. -->
 			<!-- Round rt1: ScNotRetreating is 0 while a hurt member (or a coward) shelters or kites hurt (ScRetreat) - the leash
 			     must not walk her to her post mid-retreat (a shelter spot or a back-off point can be past 25 m without zone
-			     roaming); the retreat itself never leaves the zone + ResidentRoamZoneMargin. 1 otherwise and with RetreatHome off. -->
+			     roaming); the retreat itself never leaves the zone + ResidentRoamZoneMargin. 1 otherwise and with RetreatHome off (but 0
+			     under round SA1's safe area order, which runs with RetreatHome off too). -->
 			<action name="ScReturn" weight="5.5" entity_filter="IsSelf">
 				<task class="Guard, SCore" />
 				<consideration class="ScIsResident, SurvivorCommunity" />
@@ -262,7 +263,10 @@
 			     never 1 for the same body (ScNotRetreatHome is 0 wherever this can be 1); it clears BackupKeepDistance (8, gated
 			     off by ScNotRetreating anyway), the medic (7), the shot (6) and the leash (5.5), and stays under LeaveAreaSdcs
 			     and 0-XNPCCore's Flee (9: both gated off at home for SC's people), JumpDownOrder (10) and SdcsAnimBusy (12).
-			     All binary: the effective weight is the full 8.5. RetreatHome=false: ScRetreating is always 0. -->
+			     All binary: the effective weight is the full 8.5. RetreatHome=false: ScRetreating is 0 but under the safe area order.
+			     Round SA1: a member at home under the safe area order (ScSafeArea) is held in Shelter until All clear, RetreatHome
+			     off too; at night 8.5 also outranks ScNightIdle (3) and the night post's ScReturn (gated off by ScNotRetreating),
+			     so she stays up in the safe area. -->
 			<action name="ScRetreat" weight="8.5" entity_filter="IsSelf">
 				<task class="RetreatSC, SurvivorCommunity" />
 				<consideration class="ScIsMember, SurvivorCommunity" />
