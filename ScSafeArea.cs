@@ -400,7 +400,7 @@ namespace SurvivorCommunity
                 if (i < 0) break;
                 Vector3i cell = list[i];
                 string why;
-                if (ScZone.Contains(cell) && !ScStuck.Unreachable(self.entityId, cell) && ScCommunity.GoodPost(self.world, cell, false, out why))
+                if (ScZone.Contains(cell) && !ScStuck.ShelterUnreachable(self.entityId, cell) && ScCommunity.GoodPost(self.world, cell, false, out why))
                 {
                     r.Kind = ScShelter.PickKind.Safe;
                     r.Spot = new Vector3(cell.x + 0.5f, cell.y, cell.z + 0.5f);

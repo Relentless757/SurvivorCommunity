@@ -403,16 +403,59 @@ namespace SurvivorCommunity
         /// <summary>A roam target this body could not reach lately: the cell, or one beside it (one cell either way across, two up or down).</summary>
         public static bool Unreachable(int entityId, Vector3i cell)
         {
+            return Listed(unreachable, entityId, cell);
+        }
+
+        private static bool Listed(Dictionary<int, List<Spot>> lists, int entityId, Vector3i cell)
+        {
             List<Spot> list;
-            if (!unreachable.TryGetValue(entityId, out list)) return false;
+            if (!lists.TryGetValue(entityId, out list)) return false;
             Prune(list, Time.time);
-            if (list.Count == 0) { unreachable.Remove(entityId); return false; }
+            if (list.Count == 0) { lists.Remove(entityId); return false; }
             for (int i = 0; i < list.Count; i++)
             {
                 Vector3i c = list[i].Cell;
                 if (Math.Abs(c.x - cell.x) <= 1 && Math.Abs(c.z - cell.z) <= 1 && Math.Abs(c.y - cell.y) <= 2) return true;
             }
             return false;
+        }
+
+        // ------------------------------------------------------------------ the shelter's own unreachable spots ----
+
+        /// <summary>
+        /// Round SA1 fix (review L2): the shelter's walk failures have their own list, not the roam's - a safe area spot whose
+        /// route came back partial (UAITaskRetreatSC) - kept ShelterUnreachableSeconds, so a door shut in a fight does not keep
+        /// the roam off the cell for RoamUnreachableMinutes. The shelter's picks read both lists (ShelterUnreachable); the roam
+        /// and the back-off read the roam's only, as before.
+        /// </summary>
+        private static readonly Dictionary<int, List<Spot>> shelterUnreachable = new Dictionary<int, List<Spot>>();
+        public const float ShelterUnreachableSeconds = 120f;
+
+        /// <summary>
+        /// Round SA1 fix (review L2): the shelter walk to target (a safe area spot) was dropped (why); counter is the counter's
+        /// name. Not offered to this body's shelter again for ShelterUnreachableSeconds (nor a cell next to it).
+        /// </summary>
+        public static void MarkShelterUnreachable(EntityAlive self, Vector3 target, float left, string why, string counter)
+        {
+            if (self == null) return;
+            Count(counter);
+            Vector3i cell = World.worldToBlockPos(target);
+            ScLog.Verbose(ScCommunity.DisplayName(self) + ": shelter walk to " + cell + " dropped - " + why + " (" + left.ToString("0.0", Inv)
+                          + " m left); not sent there again to shelter for " + ShelterUnreachableSeconds.ToString("0", Inv) + " s");
+            List<Spot> list;
+            if (!shelterUnreachable.TryGetValue(self.entityId, out list)) { list = new List<Spot>(); shelterUnreachable[self.entityId] = list; }
+            Prune(list, Time.time);
+            if (list.Count >= MaxSpots) list.RemoveAt(0);
+            list.Add(new Spot { Cell = cell, Until = Time.time + ShelterUnreachableSeconds });
+        }
+
+        /// <summary>
+        /// Round SA1 fix (review L2): the shelter's test - a roam target she could not reach lately (Unreachable) or a shelter
+        /// spot she could not (MarkShelterUnreachable); the cell or one beside it.
+        /// </summary>
+        public static bool ShelterUnreachable(int entityId, Vector3i cell)
+        {
+            return Listed(unreachable, entityId, cell) || Listed(shelterUnreachable, entityId, cell);
         }
 
         private static void Prune(List<Spot> list, float now)
@@ -1387,6 +1430,7 @@ namespace SurvivorCommunity
         public static void Reset()
         {
             unreachable.Clear();
+            shelterUnreachable.Clear();                 // round SA1 fix (review L2)
             counts.Clear();
             // round nv1: the remembered gaps and the planner's list
             gaps.Clear();

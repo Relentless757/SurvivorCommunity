@@ -340,9 +340,9 @@ namespace UAI
                 if (wk.Safe && ScBaseAreas.PathPartial(self, wk.Spot, ref wk.PartialSeen, out partial, out offGrid))
                 {
                     Patches_Xnpc.Count(offGrid ? "retreat-safe-partial-off-grid" : "retreat-safe-partial");
-                    if (!offGrid)
-                        ScStuck.MarkUnreachable(self, wk.Spot, ScRunners.XZ(self.position, wk.Spot), "a safe area spot: " + partial,
-                                                "shelter walk dropped: partial route to a safe area spot");
+                    if (!offGrid)       // round SA1 fix (review L2): the shelter's own list, not the roam's
+                        ScStuck.MarkShelterUnreachable(self, wk.Spot, ScRunners.XZ(self.position, wk.Spot), "a safe area spot: " + partial,
+                                                       "shelter walk dropped: partial route to a safe area spot");
                     ScRetreat.SpotFailed(self, wk.Spot, partial, !offGrid, offGrid);
                     Pick(self, wk);
                     Go(self, wk);

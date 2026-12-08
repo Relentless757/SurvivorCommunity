@@ -686,12 +686,13 @@ namespace SurvivorCommunity
             }
             if (scored.Count == 0) return false;
             scored.Sort((a, b) => a.Key.CompareTo(b.Key));
-            // block reads only for the best few: the floor still there, not on her unreachable list (ScStuck, the roam's)
+            // block reads only for the best few: the floor still there, not on her unreachable lists (ScStuck: the roam's
+            // and, round SA1 fix L2, the shelter's)
             for (int i = 0; i < scored.Count && i < 8; i++)
             {
                 Cand c = scored[i].Value;
                 string why;
-                if (ScStuck.Unreachable(self.entityId, c.Cell) || !ScCommunity.GoodPost(w, c.Cell, false, out why)) continue;
+                if (ScStuck.ShelterUnreachable(self.entityId, c.Cell) || !ScCommunity.GoodPost(w, c.Cell, false, out why)) continue;
                 r.Spot = new Vector3(c.Cell.x + 0.5f, c.Cell.y, c.Cell.z + 0.5f);
                 r.Walls = c.Walls;
                 r.Roofed = c.Roofed;
@@ -788,7 +789,7 @@ namespace SurvivorCommunity
                 int y;
                 if (!ScCommunity.FindStandable(w, x, z, yRef, out y) || Math.Abs(y - yRef) > SeedDy) continue;
                 Vector3i cell = new Vector3i(x, y, z);
-                if (!InZone(cell) || (bad != null && bad.Contains(cell)) || ScStuck.Unreachable(self.entityId, cell)) continue;
+                if (!InZone(cell) || (bad != null && bad.Contains(cell)) || ScStuck.ShelterUnreachable(self.entityId, cell)) continue;
                 Vector3 p = new Vector3(x + 0.5f, y, z + 0.5f);
                 if (hasThreat && (ScRunners.XZ(threat, p) <= meFromThreat || ScRunners.PassDistance(me, p, threat) < 2f)) continue;
                 if (EnemyNear(p, 4f) || Near(others, p, ReserveRadius)) continue;
