@@ -230,8 +230,8 @@ suites (rev 12's `run_int12` against AE1's run of it; every new failure is an ex
 of BX1's harness with those four updated passes as on AE1). `guide_import.py --check` exits 0. Fix round 1 changed no
 XUi, no Localization row and no guide line, so the XUi replay and the guide check were not run again.
 **Approved** (the user, 2026-12-08): all of RA1's and SA1's wording as drafted (the markers go after this round).
-**Awaiting approval:** fix round 1's five changed README sub-bullets (marked "RA1 + SA1 fix round 1"); the .txt twins are
-regenerated after.
+**Awaiting approval:** fix round 1's five changed README sub-bullets and the CHANGELOG safe area entry's 2nd and 3rd
+sentences (all marked "RA1 + SA1 fix round 1"); the .txt twins are regenerated after.
 **What only the game can show:** where residents really stroll on each level, the partial-route drop in the real
 pathfinder, the safe spots and spacing, the night with the order, a patient getting up for the order and lying down
 again, a self-sheltering member steering clear of a breached safe area, the new buttons' look in every UI, and
