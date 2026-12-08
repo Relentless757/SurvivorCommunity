@@ -1,5 +1,19 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round AE1): the next entry's wording -->
+- **Edit areas with the numpad while you walk:** **Edit area** now closes the community window and you set the area with
+  the numpad while you walk and look around. Keypad 8, 2, 4 and 6 move the side ahead of you, behind you, to your left and
+  to your right out by 1 block, Keypad 9 raises the top and Keypad 3 lowers the bottom; Right Ctrl with the same key moves
+  that side in, and holding a key repeats it. A new panel at the left of the screen shows the facility, the size ("9 x 3
+  x 7 blocks": east-west, north-south, tall), what the area would count, its warnings and which key moves which side as you
+  turn. Keypad 5 opens the editor window (the -/+ buttons, Done, Reset and Cancel, as before); Keypad 5, Esc or **Back to
+  keys** (was Look around) goes back to the keys with your changes kept, and only Cancel drops them. Without a numpad,
+  Edit area on the same facility opens the window. The outline is easier to read: its edges are solid where you can see
+  them and faint where blocks hide them, and a faint tint marks every spot in the area with a floor and room to stand.
+  Unsaved changes are now dropped only when you go more than 16 blocks outside the home zone, so you can step outside the
+  walls to look. NumLock must be on. The panel moves with Move HUD panels, and `sc ui reset` puts it back. Nothing new is
+  sent in multiplayer (protocol 22).
+
 - **Bundle sizes per resource:** seven new settings, `BundleUnitsFood`, `BundleUnitsWater`, `BundleUnitsMeds`,
   `BundleUnitsAmmo`, `BundleUnitsMaterials`, `BundleUnitsFuel` and `BundleUnitsLuxury`, set how many units a Small, Medium
   and Large bundle of that resource hold (`Small,Medium,Large`, default `1,2,3`: nothing changes unless you set them).
