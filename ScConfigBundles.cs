@@ -227,21 +227,32 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round BS1: the sizes for the config line - round DF1: "default (3,5,7, Luxury 2,3,4)" while every resource has its
-        /// default sizes, else the ones that differ, e.g. "Food 1,2,3, Water 1,3,4 (the rest default: 3,5,7, Luxury 2,3,4)".
+        /// default sizes, else the ones that differ, then the defaults of the ones that do not: "Food 1,2,3, Water 1,3,4 (the
+        /// rest default: 3,5,7, Luxury 2,3,4)", "Luxury 1,2,3 (the rest default: 3,5,7)", or with every other resource set
+        /// "... (the rest default: Luxury 2,3,4)".
         /// </summary>
         public static string BundleUnitsText()
         {
             var parts = new List<string>();
+            bool otherDefault = false, luxuryDefault = false;
             for (int i = 0; i < ScNames.ResourceCount; i++)
             {
                 var r = (Resource)i;
-                if (BundleUnitsDefault(r)) continue;
+                if (BundleUnitsDefault(r))
+                {
+                    if (r == Resource.Luxury) luxuryDefault = true;
+                    else otherDefault = true;
+                    continue;
+                }
                 parts.Add(r + " " + BundleUnits(r, BundleSize.Small) + "," + BundleUnits(r, BundleSize.Medium) + ","
                           + BundleUnits(r, BundleSize.Large));
             }
             if (parts.Count == 0) return "default (" + BundleUnitsDefaultsText() + ")";
+            var rest = new List<string>();
+            if (otherDefault) rest.Add(DefaultBundleSmall + "," + DefaultBundleMedium + "," + DefaultBundleLarge);
+            if (luxuryDefault) rest.Add("Luxury " + DefaultLuxurySmall + "," + DefaultLuxuryMedium + "," + DefaultLuxuryLarge);
             return string.Join(", ", parts.ToArray())
-                   + (parts.Count < ScNames.ResourceCount ? " (the rest default: " + BundleUnitsDefaultsText() + ")" : "");
+                   + (rest.Count > 0 ? " (the rest default: " + string.Join(", ", rest.ToArray()) + ")" : "");
         }
 
         /// <summary>Round DF1: the settings' default sizes in words for the log: "3,5,7, Luxury 2,3,4".</summary>
