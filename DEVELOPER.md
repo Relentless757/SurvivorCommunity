@@ -8861,13 +8861,14 @@ vanilla's own transparent overlays rely on it (`SelectionBox` sets `_ZTest` 4, L
 yet. A shader without `_ZTest` would draw every pass at its own test; the build's log line says which.
 
 **Floor tiles** (`ScAreaFloor`, pure but for three delegates). Each cell is one of three kinds (`cell(x, y, z)`): Open
-(air, or a block without `Block.IsCollideMovement`: plants, grass, water, rugs), Blocks (it collides but has a model shape,
-`BlockShapeModelEntity` or its `DistantDeco` subclasses: beds, bedrolls, chairs, sofas, tables, appliances, gym equipment,
-range targets, trees) or Floor (any other colliding shape: cubes, terrain, `BlockShapeNew`'s slabs, plates, ramps and
-stairs). A cell inside the box is standable when the cell under it is Floor and it and the cell above are Open; the cell
-under and the cell above may lie outside the box; below 0 and above 255 are Open. Fix round 1 (review M1): the first
-version had one test for both (not air and `IsCollideMovement`, ScPatientPose's rule), so a tile hovered on every bed and
-chair; furniture now keeps a tile from its own cell and the one under it and never gets one on top. 3.4's blocks.xml,
+(air, or a block without `Block.IsCollideMovement`: crops and wild plants, grass, water, cobwebs; potted plants, planters,
+cacti and vanilla's one rug collide), Blocks (it collides but is no floor: a model shape, `BlockShapeModelEntity` or its
+`DistantDeco` subclasses - beds, bedrolls, chairs, sofas, tables, appliances, gym equipment, range targets, trees, the rug -
+or a thin piece, below) or Floor (any other colliding shape: cubes, terrain, `BlockShapeNew`'s slabs, plates laid flat,
+ramps and stairs). A cell inside the box is standable when the cell under it is Floor and it and the cell above are Open;
+the cell under and the cell above may lie outside the box; below 0 and above 255 are Open. Fix round 1 (review M1): the
+first version had one test for both (not air and `IsCollideMovement`, ScPatientPose's rule), so a tile hovered on every bed
+and chair; furniture now keeps a tile from its own cell and the one under it and never gets one on top. 3.4's blocks.xml,
 resolved through `Extends`: 6,082 blocks have the ModelEntity shape (59 more a DistantDeco one), 391 `New`, 30 Terrain; of
 SC's own, the gym equipment, range targets, punching bag, beds, stoves and TVs inherit ModelEntity, and the watch post and
 guard tower are `New` (a guard stands on them). A multi-block model's other cells are its child blocks, the same block.
@@ -8879,7 +8880,24 @@ spawns); on any other shape the top of its collision boxes (`BlockShape.GetBound
 collides with, in the block's 0-1 space) minus 1: 0 on a cube, -0.5 on a bottom half slab. No Harmony target. Limits:
 `BlockShapeNew`'s boxes come from the mesh with half-extents of at least 0.1, so a thin plate's tile sits about 0.1 over
 it; a ramp's or stairs' tile sits at the block's top; furniture with the `New` shape still counts as a floor, as before
-(most of vanilla's counters and cupboards, the wood chair, a few poles).
+(most of vanilla's counters, cupboards and tables, the wood chair).
+**Thin pieces** (fix round 3, review L-A): a fence line round a Range lane got a tile hovering on top, and so did railings,
+poles and upright plates. A non-model shape whose collision boxes (`BlockShape.GetBounds(bv)`, for the placed rotation; the
+union of several) are under `ThinWidth` (0.45) across in x or z is now Blocks (`ScAreaFloor.Thin`, from `CellImpl` after the
+model and terrain tests). Why 0.45 and not 0.5: 258 shapes measure exactly half a block (quarter and eighth blocks, half
+plates laid flat, logs), and float noise puts some a hair under 0.5 (`cubeEighth` 0.4999999); 0.45 keeps them all floors,
+and the thin pieces lie far below it (481 at 0.2, `BlockShapeNew`'s least width). Counted on 3.4's shapes.xml (2,259
+colliding shapes with boxes, worked out from shapes_assets_all.bundle's face meshes as `BlockShapeNew.CalcBounds` does), 557
+turn thin standing upright: windows 152, plates 70 (upright and wall plates, the side triangles of slope plates), poles 52,
+trims 43, signs 43, road paint 42, pillars 27, rails 15, fences 14, railings 6, ladders 6 and 87 others (blinds, bars,
+pipes, mirrors, trellises, fillers and destroyed pieces); 171 of them in every rotation. Of vanilla blocks.xml's own `New`
+blocks 111 of the 382 colliding ones turn thin (sheets, centered glass and plywood plates, a broken cabinet door, a few
+poles). No floor a player builds is lost: cubes, half slabs, quarter and eighth blocks, plates laid flat (half and quarter
+plates too, 0.5 wide), ramps, stairs, wedges and catwalks are 0.5 or wider in the rotation they are walked on; the
+floor-named shapes that turn thin are fillers, slivers, destroyed pieces and the edges of the 5 m and 7 m round shapes.
+Limits: a corner, diagonal or junction piece (`fenceCorner`, `railingCorner`, `poleSquareFourWay`) fills the block in its
+one box and still counts as a floor, as does a thin piece set at 45 degrees (rotations 24-27); the three window panes with
+middle-face geometry only (NaN boxes) count as thin; catwalks, stairs and plates with a railing on them stay floors.
 Each column is read once, bottom to top (`SizeY + 2` cells), unloaded columns skipped (the next refresh picks them up). The
 game side (`ScAreaFloor.GameWorld`) looks the chunk up once a column (`GetChunkFromWorldPos`, then `Chunk.GetBlock`, and
 `Chunk.GetDensity` for a tile on terrain). The outline steps a scan `CellsPerFrame` (4,096) cells a frame (whole columns),
@@ -8891,6 +8909,11 @@ finds the same cells at the same heights keeps the mesh (no garbage, no upload).
 (four full stories of a 64 x 64 box); a tile is a quad `TileInset` in from the cell's sides, `TileLift` (0.02) over the
 floor's top, `_ZTest` LessEqual (walls hide it), so the most is 65,536 vertices and the tile mesh gets 32-bit indices past
 65,000 (`NeedsUInt32`). At the cap that is about 1.8 MB of vertex data, rebuilt only when the cells or heights change.
+`FillTiles` fills three kept static lists (fix round 3, review N-c: it made three new lists a rebuild, so a held shrink key
+at large caps made megabytes of garbage a second): each is cleared and grown only when a box needs more than any before,
+then handed to `Mesh.SetVertices`, `SetColors` and `SetTriangles` (Unity's list overloads copy without allocating), so a
+rebuild allocates nothing once they have grown; at most about 2.2 MB stays held. The scan's log line is built only with
+verbose logging on.
 Cost: on fake grids the scan's own work is under 0.1 ms a frame (fix round 1: the longest step 0.08 ms at the default
 caps, a whole 64 x 64 x 32 box over flat ground about 1 ms over its frames); the game's chunk reads are not measured
 offline.
@@ -8904,7 +8927,7 @@ dimmed facility action, the radio's offline refusal and keys mode's two (L1), an
 (`BroadcastPlayByLocalPlayer`, as vanilla's loot window: others hear you take). Tooltip sounds (`ScCommunity.Tell`,
 `GameManager.ShowTooltip`) were local already (`PlayInsidePlayerHead`).
 
-**Checks** (an offline harness, `ae1h`, 162 checks): the mapping (38 named yaws and an independent nearest-angle reference
+**Checks** (an offline harness, `ae1h`, 180 checks): the mapping (38 named yaws and an independent nearest-angle reference
 over -1440..1440 degrees in 0.25 steps; every key at every compass point; the four keys four different sides); key + Right
 Ctrl; the push keys; no Shift in keys mode; the repeat (first repeat, pace, no burst, release, take-over, Clear, 2 s at 60
 fps = 14 pushes); `Push` = the BS1 build's on 200,000 random calls and `PushInZone`, `Push`, `Limit`, `LimitToZone` the same
@@ -8920,9 +8943,16 @@ the game side's IL (`isinst BlockShapeModelEntity`; `IsTerrain`, `GetDecorationO
 game types' hierarchy, `GetDecorationOffsetY`'s range and a cube's bounds; the outline's clip before the step and
 `ShowTiles`; L1's two in-head sounds; L2's `DraftOpenFor` ahead of both zone tests, and its answers; these docs and the
 count. Fix round 2 added: every `PlayOneShot` in the DLL by its `sound_in_head` (no broadcast `ui_denied` in the DLL or the
-sources; no UI controller broadcasts but the take-all; the two world sounds left). The XUi replay (SC's windows.xml and
-xui.xml on vanilla 3.4, then CATUI and both Ashfall UI editions, conditionals evaluated, `xpath(...) != null` included)
-checks the panel's look and default place under every UI mod set and that every Ashfall UI patch matches as on the BS1 tree.
+sources; no UI controller broadcasts but the take-all; the two world sounds left). Fix round 3 added: `Thin` on 3.4's own
+shape boxes (a fence both ways, poles, an upright plate, a railing and a ladder thin; a plate laid flat, a half slab,
+stairs, a cube, quarter and eighth blocks and `pillar50` not), its edges (0.45, float noise under 0.5, no boxes, a union,
+NaN); a fake grid whose kinds come from `Thin` (a fence line, a turned fence, a two-tall pole, an upright plate, a railing
+and a ladder with no tile on top and the row beside them whole; a plate laid flat, a half slab and stairs with a tile at
+their tops; the old rule's 8 tiles on top); `CellImpl`'s order (IL); `FillTiles` and `Quad` allocating nothing, the kept
+lists, Unity's list overloads copying without allocating, the log line's verbose gate; no rug named as Open. The XUi replay
+(SC's windows.xml and xui.xml on vanilla 3.4, then CATUI and both Ashfall UI editions, conditionals evaluated,
+`xpath(...) != null` included) checks the panel's look and default place under every UI mod set and that every Ashfall UI
+patch matches as on the BS1 tree.
 
 **Drafts** (AWAITING APPROVAL (round AE1)): new rows `scAreaKeysHudName`, `scAreaKeysSize`, `scAreaKeysSizeCaption`,
 `scAreaKeysTop`, `scAreaKeysBottom`, `scAreaKeysMenu`, `scAreaKeysHelp`, `scAreaKeysNumLock`; changed `scFacAreaLook` ("Back
