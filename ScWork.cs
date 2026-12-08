@@ -1548,7 +1548,7 @@ namespace SurvivorCommunity
                 case "msgvisible": return (!runPicking && !(workOpen && sel != null)).ToString();
                 // round MP2: OnWorkShiftView - a client sees her shift on her body (it has no shifts of its own)
                 // round FB1 fix F1 (user decision D1): Call to work shows its price as the Facilities tab does ("Call to work
-                // (40)"; End work is free) - the label shrinks to fit (the default overflow, ShrinkContent)
+                // (30)"; End work is free) - the label shrinks to fit (the default overflow, ShrinkContent)
                 case "worklabel":
                     if (sel != null && OnWorkShiftView(sel)) return Localization.Get("scUiWorkEnd");
                     return ScFacilityCosts.Priced(Localization.Get("scUiWorkCall"),

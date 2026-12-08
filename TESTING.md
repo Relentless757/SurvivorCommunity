@@ -215,8 +215,15 @@ the history's facility name and guide_import's sub-tab limit; offline, ScWork.St
 run, so a successful call or watch is checked by its IL order and the charge alone), an XUi replay (no UI mod, AshfallUI
 full and Minimalist, MothUI, CATUI and SteelshotUi (not installed: SC's own conditionals), MothUI with AshfallUI
 Minimalist: 65 checks, all pass) and the shared suites (rev 12's `run_int12` against the same suites on the UW1 build:
-the results to follow; 292 of 292 targets resolve). `guide_import.py --check` exits 0. Nothing in this round is tested
-in game.
+66 new failure lines and 55 gone, every one a stale expectation: the text-rule counts and a past round's file list,
+TESTING's first round section (FB1's now), the protocol (24), the .txt twins (regenerated after approval), the README's
+added-line counts, the Facilities body's new key (ic1h reads `scGuide_facilities_body`, now
+`scGuide_facilities_overview_body`, which holds its line word for word) and fix F1's two: ht2h wants `ScWatch.CanAssign`
+asked by `ScWatch.Assign` alone, and `member.watch` now asks it first so that the price comes after her refusals (a
+refusal returns before `Assign`, so a Stubborn refusal is still said once), and lt1h counts `ScWork.WouldStart` as a
+busy gate that does not ask `BusyKeyOf` (a read with no message; `CallOrEnd`, which runs either way, still refuses a
+trainee with her training's own line); 292 of 292 targets resolve). `guide_import.py --check` exits 0. Nothing in this
+round is tested in game.
 
 **Single player** (with no UI mod, AshfallUI full and AshfallUI Minimalist; the log after each):
 - [ ] Prices: a community with a lounge, a kitchen and a well, Influence on. The Facilities tab: every button but Repair,
