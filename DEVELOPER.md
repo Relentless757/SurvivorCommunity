@@ -8780,14 +8780,20 @@ test while no draft is open) runs the end rules, then `Keys` (`ScAreaKeys.Poll`)
 (when the editor's `version` moved: title, box, last side, state, preview, warning) and `ScAreaOutline.Show`. A push goes
 through `PushDraft(side, delta)` = `ScFacilityArea.PushInZone` (unchanged: 1 block, the caps, the zone's rectangle, the world's
 height), the same path as the window's -/+ (`Push`: shift-click 5); it makes that side the last one (amber) even when the
-box did not change, and a refused new press plays `ui_denied` (a refused repeat is silent). Keypad 5 opens the window over
-the same draft; `OnClose` (Esc, Keypad 5, **Back to keys** - `btnAreaLook`, the old Look around, the same handler - or
-another window taking the screen) keeps the draft (BX1 dropped it on Esc). Only Cancel, Done or Reset's answer, a stale
-save and the end rules drop it. Edit area on the facility whose draft is open opens the window (the way to the buttons
-without a numpad); when it cannot open, the draft stays in keys mode (BX1's review fix 9 dropped it). **The end rules:**
-the player gone or dead, the world's end (`DropDraft`), 10 minutes untouched while the window is closed (as before), and,
-new, the player more than `ScAreaKeys.LeaveMeters` (16) outside the zone's bounding rectangle (`ScAreaKeys.FarOutside`:
-the straight-line distance to its nearest edge or corner, in blocks; was: outside the zone).
+box did not change, and a refused new press plays `ui_denied` (a refused repeat is silent; a Keypad 5 whose window does
+not open plays it too) in this player's head only: `PlayOneShot(name, true)` (fix round 1, review L1: without
+`sound_in_head`, `Entity.PlayOneShot` goes through `Manager.BroadcastPlay` and the players nearby heard it; with it,
+`Manager.PlayInsidePlayerHead`, local only). Keypad 5 opens the window over the same draft; `OnClose` (Esc, Keypad 5, **Back
+to keys** - `btnAreaLook`, the old Look around, the same handler - or another window taking the screen) keeps the draft (BX1
+dropped it on Esc). Only Cancel, Done or Reset's answer, a stale save and the end rules drop it. Edit area on the facility
+whose draft is open opens the window (the way to the buttons without a numpad); when it cannot open, the draft stays in keys
+mode (BX1's review fix 9 dropped it). That click skips the zone test, both the Facilities tab's and `Begin`'s
+(`XUiC_ScFacilityArea.DraftOpenFor(player, id)`: this player's draft of that facility is open; fix round 1, review L2), so
+it works wherever the draft lives, up to 16 blocks outside the zone; a new draft, or another facility's, still needs the
+player in the zone. **The end rules:** the player gone or dead, the world's end (`DropDraft`), 10 minutes untouched while
+the window is closed (as before), and, new, the player more than `ScAreaKeys.LeaveMeters` (16) outside the zone's bounding
+rectangle (`ScAreaKeys.FarOutside`: the straight-line distance to its nearest edge or corner, in blocks; was: outside the
+zone).
 
 **The mapping (pure).** `Compass(yaw)`: the compass point nearest the camera's yaw (0 North +Z, 90 East +X), each owning
 [-45, 45) around itself, so exactly 45, 135, 225 and 315 go clockwise (45 is East, 315 North); NaN or infinity reads North.
@@ -8808,10 +8814,10 @@ pause menu and every dialog are modal), `IsCursorWindowOpen()` false, `IsInputAc
 topmost window's input, a uGUI input field, the console), the field `IsInputLocked` false, and `GameManager.IsPaused()`
 false. `PlayerMoveController`'s own movement gate is `!IsCursorWindowOpen() && !IsModalWindowOpen() && playerActions.Enabled`;
 the text and pause tests are added on top. With the window open only Keypad 5 is read, and only when the editor is the modal
-window on top (`GetModalWindow().Id == "scfacarea"`: the manager sets its modal window in its own Update, so from the frame
-after `Open`), no text input is active and the manager is not locked; a frame guard keeps the press that opened it from
-closing it. Esc is vanilla's: `CloseAllOpenModalWindows` from Esc closes the editor (Esc-closable), and `OnClose` keeps the
-draft.
+window on top (`GetModalWindow().Id == "scfacarea"`: the manager works its modal window out again in `OnGUI`, not in its
+Update, so the frame tick sees it from the frame after `Open`; fix round 1, review N1), no text input is active and the
+manager is not locked; a frame guard keeps the press that opened it from closing it. Esc is vanilla's:
+`CloseAllOpenModalWindows` from Esc closes the editor (Esc-closable), and `OnClose` keeps the draft.
 
 **The numpad in vanilla 3.4 and the user's own tools.** `PlayerMoveController` reads Keypad 0, Enter, minus, plus and the
 period (the debug keys) and `PlayerActionsLocal` binds Keypad 1 (LockFreeCamera), divide (Invisible) and multiply
@@ -8854,21 +8860,42 @@ draws the transparent queue in a forward pass after the deferred opaque pass, ag
 vanilla's own transparent overlays rely on it (`SelectionBox` sets `_ZTest` 4, LessEqual, on its materials). Not seen in game
 yet. A shader without `_ZTest` would draw every pass at its own test; the build's log line says which.
 
-**Floor tiles** (`ScAreaFloor`, pure but for two delegates). A cell inside the box is standable when the block under it is
-solid and it and the cell above are not (ScPatientPose's rule: not air and `Block.IsCollideMovement`); the block under and
-the cell above may lie outside the box; below 0 and above 255 are not solid. Each column is read once, bottom to top
-(`SizeY + 2` cells), unloaded columns skipped (the next refresh picks them up). The game side (`ScAreaFloor.GameWorld`) looks
-the chunk up once a column (`GetChunkFromWorldPos`, then `Chunk.GetBlock`). The outline steps a scan `CellsPerFrame` (4,096)
-cells a frame (whole columns), starting when the box changes and again `FloorRefreshSeconds` (2 s) after the last one
-finished; the old tiles stay until the new ones are ready, and a scan that finds the same cells keeps the mesh (no garbage,
-no upload). A box at the default caps (32 x 32 x 12: 1,024 columns of 14 cells) takes 4 frames, one at the largest settings
-(64 x 64 x 32) 34. **The cap:** `MaxTiles` 16,384 (four full stories of a 64 x 64 box); a tile is a quad `TileInset` in from
-the cell's sides, `TileLift` (0.02) over the floor, `_ZTest` LessEqual (walls hide it), so the most is 65,536 vertices and the
-tile mesh gets 32-bit indices past 65,000 (`NeedsUInt32`). At the cap that is about 1.8 MB of vertex data, rebuilt only when
-the cells change. Cost: on fake grids the scan's own work is under 0.1 ms a frame; the game's chunk reads are not measured
+**Floor tiles** (`ScAreaFloor`, pure but for three delegates). Each cell is one of three kinds (`cell(x, y, z)`): Open
+(air, or a block without `Block.IsCollideMovement`: plants, grass, water, rugs), Blocks (it collides but has a model shape,
+`BlockShapeModelEntity` or its `DistantDeco` subclasses: beds, bedrolls, chairs, sofas, tables, appliances, gym equipment,
+range targets, trees) or Floor (any other colliding shape: cubes, terrain, `BlockShapeNew`'s slabs, plates, ramps and
+stairs). A cell inside the box is standable when the cell under it is Floor and it and the cell above are Open; the cell
+under and the cell above may lie outside the box; below 0 and above 255 are Open. Fix round 1 (review M1): the first
+version had one test for both (not air and `IsCollideMovement`, ScPatientPose's rule), so a tile hovered on every bed and
+chair; furniture now keeps a tile from its own cell and the one under it and never gets one on top. 3.4's blocks.xml,
+resolved through `Extends`: 6,082 blocks have the ModelEntity shape (59 more a DistantDeco one), 391 `New`, 30 Terrain; of
+SC's own, the gym equipment, range targets, punching bag, beds, stoves and TVs inherit ModelEntity, and the watch post and
+guard tower are `New` (a guard stands on them). A multi-block model's other cells are its child blocks, the same block.
+**Heights** (fix round 1, review L3): each tile sits `TileLift` over its floor's real top, asked once a tile
+(`ScAreaFloor.Heights`, from the cell's bottom, kept within -1 and +0.5). On terrain (`BlockShape.IsTerrain`) it is
+vanilla's decoration offset, `World.GetTerrainOffset`'s formula on the chunk's own densities
+(`MarchingCubes.GetDecorationOffsetY` of the cell's and the floor's density: -0.4 to +0.4, where vanilla sets grass and
+spawns); on any other shape the top of its collision boxes (`BlockShape.GetBounds`, the boxes `Block.GetCollisionAABB`
+collides with, in the block's 0-1 space) minus 1: 0 on a cube, -0.5 on a bottom half slab. No Harmony target. Limits:
+`BlockShapeNew`'s boxes come from the mesh with half-extents of at least 0.1, so a thin plate's tile sits about 0.1 over
+it; a ramp's or stairs' tile sits at the block's top; furniture with the `New` shape still counts as a floor, as before
+(most of vanilla's counters and cupboards, the wood chair, a few poles).
+Each column is read once, bottom to top (`SizeY + 2` cells), unloaded columns skipped (the next refresh picks them up). The
+game side (`ScAreaFloor.GameWorld`) looks the chunk up once a column (`GetChunkFromWorldPos`, then `Chunk.GetBlock`, and
+`Chunk.GetDensity` for a tile on terrain). The outline steps a scan `CellsPerFrame` (4,096) cells a frame (whole columns),
+starting when the box changes and again `FloorRefreshSeconds` (2 s) after the last one finished; the old tiles stay until
+the new ones are ready, but a new box first drops the shown tiles now outside it (`ScAreaFloor.Clip`, fix round 1, review
+N4: a side pulled in left its tiles beyond it until the scan ended; a box that only grew keeps the mesh), and a scan that
+finds the same cells at the same heights keeps the mesh (no garbage, no upload). A box at the default caps (32 x 32 x 12:
+1,024 columns of 14 cells) takes 4 frames, one at the largest settings (64 x 64 x 32) 34. **The cap:** `MaxTiles` 16,384
+(four full stories of a 64 x 64 box); a tile is a quad `TileInset` in from the cell's sides, `TileLift` (0.02) over the
+floor's top, `_ZTest` LessEqual (walls hide it), so the most is 65,536 vertices and the tile mesh gets 32-bit indices past
+65,000 (`NeedsUInt32`). At the cap that is about 1.8 MB of vertex data, rebuilt only when the cells or heights change.
+Cost: on fake grids the scan's own work is under 0.1 ms a frame (fix round 1: the longest step 0.08 ms at the default
+caps, a whole 64 x 64 x 32 box over flat ground about 1 ms over its frames); the game's chunk reads are not measured
 offline.
 
-**Checks** (an offline harness, `ae1h`, 117 checks): the mapping (38 named yaws and an independent nearest-angle reference
+**Checks** (an offline harness, `ae1h`, 157 checks): the mapping (38 named yaws and an independent nearest-angle reference
 over -1440..1440 degrees in 0.25 steps; every key at every compass point; the four keys four different sides); key + Right
 Ctrl; the push keys; no Shift in keys mode; the repeat (first repeat, pace, no burst, release, take-over, Clear, 2 s at 60
 fps = 14 pushes); `Push` = the BS1 build's on 200,000 random calls and `PushInZone`, `Push`, `Limit`, `LimitToZone` the same IL;
@@ -8877,9 +8904,15 @@ grids (a floor, two stories, a low ceiling, headroom above the box, the world's 
 = all at once = a brute force, the frame counts, the cap, `NeedsUInt32`, `Same`); the outline's tests, queues, materials,
 submeshes and tile pass (IL); the wiring from ModApi's GameUpdate to `Poll`'s gates, `Publish` and `Show`; Esc keeping the
 draft; the XUi (bindings answered, names, the toolbelt group, `btnAreaLook`) and the rows; the same Harmony targets as BS1
-and protocol 22; the docs. The XUi replay (SC's windows.xml and xui.xml on vanilla 3.4, then CATUI and both Ashfall UI
-editions, conditionals evaluated, `xpath(...) != null` included) checks the panel's look and default place under every UI
-mod set and that every Ashfall UI patch matches as on the BS1 tree.
+and protocol 22; the docs. Fix round 1 added: the three kinds on fake grids (a bed and a chair on a floor: tiles beside
+them, none on them; a two-tall model; a low shelf; a slab floor, its tiles at -0.5), the heights' clamps, stepping = all at
+once = a brute force over random three-kind grids with no tile on a model, `Same` with heights, `Clip`; the game side's IL
+(`isinst BlockShapeModelEntity`; `IsTerrain`, `GetDecorationOffsetY`, `GetDensity`, `GetBounds`), the game types'
+hierarchy, `GetDecorationOffsetY`'s range and a cube's bounds; the outline's clip before the step and `ShowTiles`; L1's
+two in-head sounds; L2's `DraftOpenFor` ahead of both zone tests, and its answers; these docs and the count. The XUi replay
+(SC's windows.xml and xui.xml on vanilla 3.4, then CATUI and both Ashfall UI editions, conditionals evaluated, `xpath(...)
+!= null` included) checks the panel's look and default place under every UI mod set and that every Ashfall UI patch matches
+as on the BS1 tree.
 
 **Drafts** (AWAITING APPROVAL (round AE1)): new rows `scAreaKeysHudName`, `scAreaKeysSize`, `scAreaKeysSizeCaption`,
 `scAreaKeysTop`, `scAreaKeysBottom`, `scAreaKeysMenu`, `scAreaKeysHelp`, `scAreaKeysNumLock`; changed `scFacAreaLook` ("Back
