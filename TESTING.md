@@ -181,7 +181,7 @@ rectangle and is at most 32 tall; it starts as the zone's rectangle from 3 below
 residents' daytime strolls pick a floor inside it on every level (a random column of the box, then a random standable floor
 in that column: room to stand over a solid floor, never a roof - the column's top block with air within 3 under it); a
 resident outside walks in on her next pick; meet-ups to chat stay inside; a route that comes back partial (the pathfinder
-stopping short of the spot: more than 1.2 m across or 1.5 m up or down from it) drops the spot and re-picks at once, at
+stopping short of the spot: more than 1.5 m across or 1.5 m up or down from it) drops the spot and re-picks at once, at
 most 3 times a walk. No box: roaming exactly as before. The safe box is at most 32 across and 12 tall; it starts 9 by 9
 around your feet, 1 below to 3 above. Today's shelter cases (hurt with nothing to heal with and no gun, Cowardly with an
 enemy after her, raiders near) go to a spot of the safe area first: a standable cell of her own, spread up to 3 m from the
@@ -197,10 +197,26 @@ watch post ends it. Removing the safe area (Reset) or a new home gives All clear
 editor (AE1's known limit: a narrow shape is thin only when taller than 0.3), and a fresh home drops both areas (the
 first build never called that). DEVELOPER, "The roam area and the safe area (rounds RA1, SA1)", has the details.
 
-Built on branch `ra1` (from port-3.4 0a44a358), DLL `c27d532b36df3c351ca8502b09d22c7e` (two clean builds, the same md5),
+**Fix round 1 (the review, 2026-12-08):** M1 - a patient lying in an infirmary bed never got up for the order (0-XNPCCore
+runs SC's retreat only while her lying loop is not playing): she now gets up at once, goes to the safe area, and lies
+down again within 30 s of All clear (the user's decision: patients do go). M2 - a member sheltering by herself now keeps
+away from the threat in the safe area too (no spot within 12 m of it, past it on the way, or with an enemy within 8 m;
+none left: today's pick), and drops a safe spot she chose when an enemy that sees her comes within 8 m (the safe area is
+given up for 60 s); under the order a clear spot comes first, else any, and they hold and fight back as before. L1 - a
+route ending on a diagonal neighbor (1.41 m off) no longer counts as partial (1.5 m now), and a route off the path grid
+(76 m round each player) or cut by its edge is dropped without marking the spot. L2 - a shelter walk's failure goes on its
+own 2-minute list, so it no longer keeps the roam off that spot for 5 minutes. N1 - a meet-up spot marked unreachable is
+not offered again. N2, N3 - README and DEVELOPER wording.
+
+Built on branch `ra1` (from port-3.4 0a44a358, DF1 merged at 267d9af3, then fix round 1), DLL
+`0f303d42e860fdda3eb7d0b8e2a62302` (two clean builds, the same md5; the first build was c27d532b, the merge 274aa463),
 **not deployed**. Protocol **23** (was 22: `areabox=`, `safe=1`, the ops `base.area` and `base.safe`), **292** Harmony
 targets (none added).
-Checked offline: `ra1h` (127 checks, all pass: the caps and start boxes, 20,000 random drafts and BX1's limit IL unchanged;
+Checked offline: `ra1h` (165 checks, all pass - fix round 1 added 38: M1's patient rule against AE1's on 20,000 random
+facts, the retry and the wiring; M2's threat table, the pick on a fake box with the threat at a corner and inside it, the
+order's fallback, the enemy test on a held safe spot and its give-up, the re-pick and the upgrade; L1's 1.5 m, the grid
+test and both callers; L2's writers and readers; N1's guard; N2 and N3 in the docs; and the first round's 127: the caps
+and start boxes, 20,000 random drafts and BX1's limit IL unchanged;
 roam picks on a fake three-level house and its yard, never the roof or outside, a resident outside picking inside, the
 unreachable filter; with no box AE1's roam IL; the partial-route rule; every real save byte for byte as AE1 writes it and
 the new keys' round trip; `base.area` and `base.safe` through `Dispatch` with their access, refusals, the safe reset's All
@@ -211,18 +227,26 @@ checks, all pass - the three buttons once each, their labels, tips and bindings,
 the rows and the pager; no AshfallUI patch touches the new ids, and every one matches as on the AE1 tree) and the shared
 suites (rev 12's `run_int12` against AE1's run of it; every new failure is an expectation this round made stale: protocol
 23, the branch and its files, line counts, BX1's editor reply branch, `btnFacArea`'s tip binding, `scfaresettip`; a copy
-of BX1's harness with those four updated passes as on AE1). `guide_import.py --check` exits 0.
-**Awaiting approval:** the 44 new Localization rows, README's new section and its pointers, the CHANGELOG entries,
-CONSOLE_COMMANDS' `sc area` and `sc safe`, and the guide's three bullets (the .txt twins are regenerated after).
+of BX1's harness with those four updated passes as on AE1). `guide_import.py --check` exits 0. Fix round 1 changed no
+XUi, no Localization row and no guide line, so the XUi replay and the guide check were not run again.
+**Approved** (the user, 2026-12-08): all of RA1's and SA1's wording as drafted (the markers go after this round).
+**Awaiting approval:** fix round 1's five changed README sub-bullets (marked "RA1 + SA1 fix round 1"); the .txt twins are
+regenerated after.
 **What only the game can show:** where residents really stroll on each level, the partial-route drop in the real
-pathfinder, the safe spots and spacing, the night with the order, the new buttons' look in every UI, and multiplayer.
+pathfinder, the safe spots and spacing, the night with the order, a patient getting up for the order and lying down
+again, a self-sheltering member steering clear of a breached safe area, the new buttons' look in every UI, and
+multiplayer.
 
 **Console:** `sc area <roam|safe> [show|reset]` shows an area (its corners and size, the counter and the caps; the safe
 one also the order's count) or removes it; `sc safe` lists the safe area and each member (ORDERED, not taken and why, or
 not ordered, with her `sc retreat` line), `sc safe all`, `sc safe clear`, `sc safe <id|name> [off]` give the order or All
 clear. `sc retreat <id|name>` shows "SHELTER (the safe area order)"; the `retreat-safe-*` counters (order, upgraded,
-partial, gave-up) are in `sc retreat`; `sc stuck` counts `roam walk dropped: partial route`. Verbose logging shows the
-roam's dropped spots and "no free spot in the safe area".
+partial, gave-up; fix round 1: threatened, partial-off-grid) are in `sc retreat`; `sc xnpc`'s stuck rescue line counts
+`roam walk dropped: partial route`, `roam walk dropped: partial route off the path grid (not marked)` and `shelter walk
+dropped: partial route to a safe area spot` (the first build's text said `sc stuck`, which lists the gaps). Verbose
+logging shows the roam's dropped spots, the shelter's ("shelter walk to ... dropped ... not sent there again to shelter
+for 120 s") and "no free spot in the safe area (..., N near the threat or an enemy)". `sc facility infirmary patients`
+shows a member let go "under the safe area order".
 
 **Single player** (a save with a home of two or more levels, a basement or a yard; some residents; NumLock on):
 - [ ] The rows: the Facilities tab has Roam area ("Whole zone") and Safe area ("Not set") right below Defense, each with
@@ -248,6 +272,18 @@ roam's dropped spots and "no free spot in the safe area".
 - [ ] At night under the order nobody goes to bed (`sc sleep` says why); a member already asleep when you give the
       order gets up and goes to the safe area.
 - [ ] A zombie comes into the safe area: they fight it, and stay in the safe area after.
+- [ ] Fix round 1 (M1): a patient lying in an infirmary bed (`sc injure <name>` by day with a working infirmary, until
+      she lies down): Everyone to the safe area gets her up at once and she goes to the safe area (the log: "patients:
+      <name> gets up - under the safe area order"); All clear: within about 30 s she walks back to a bed and lies down
+      again. To the safe area on just her does the same.
+- [ ] Fix round 1 (M2): a breached safe area - with no order, let a zombie into the safe area (or stand one beside it)
+      and hurt a member with nothing to heal with (`sc injure <name>`): she takes cover elsewhere, away from the zombie,
+      not in the safe area; with verbose logging "no free spot in the safe area (..., N near the threat or an enemy)".
+      Once it is cleared she moves into the safe area within about a minute.
+- [ ] Fix round 1 (M2): a member sheltering by herself in the safe area (no order) when a zombie that sees her gets
+      within 8 m of her spot: she leaves for today's spot (`sc retreat <name>`; the counter `retreat-safe-threatened`)
+      and comes back to the safe area no sooner than a minute later. Under the order instead, the same zombie: she holds
+      her spot and fights it.
 - [ ] Over capacity: shrink the safe area to 2 or 3 spots and send everyone: the rest shelter at their old spots and
       move in when a spot frees.
 - [ ] One member: To the safe area on a member's ORDERS heading sends only her; All clear there frees only her.
