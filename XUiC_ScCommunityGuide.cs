@@ -14,12 +14,24 @@ namespace SurvivorCommunity
     /// scGuide_order (a comma list of keys, not for translation), each topic scGuide_&lt;key&gt;_title and scGuide_&lt;key&gt;_body
     /// (Tools/guide_import.py writes them from the guide's draft; a key whose title row is missing is left out).
     /// Every field is set here, not in Init: the bindings are read while the XML is parsed (xui-gotchas).
+    /// Round UW1 (2026-12-08): the vertex budget. The Facilities page drew nothing ("Too many vertices on one panel: 90520"):
+    /// NGUI draws a panel's draw call only under PanelVertexLimit vertices, and the body (4,526 glyphs) took 20 a glyph with
+    /// AshfallUI's outlined label. The topic is three now and guide_import refuses a body over 2,599 glyphs; GuideFit is the
+    /// guard here for what the import cannot see (a long translation, a UI mod's heavier effect): a body over the limit with
+    /// the label's own effect is drawn without it, and cut at a line break only when it would not fit even so. The topic list
+    /// and its pager turn with the wheel (XUiC_ScCommunityWheel.cs).
     /// </summary>
     public partial class XUiC_ScCommunity
     {
         /// <summary>The generator's GUIDE_ROWS: the topic rows on one page.</summary>
         public const int GuideRows = 16;
         private const string GuideOrderKey = "scGuide_order", GuidePrefix = "scGuide_";
+        /// <summary>
+        /// Round UW1: NGUI draws a draw call only under this many vertices (UIDrawCall.UpdateGeometry; else it logs "Too many
+        /// vertices on one panel" and draws nothing). The guide body is alone in its panel (guideScroll: a scroll view has a
+        /// UIPanel of its own).
+        /// </summary>
+        public const int PanelVertexLimit = 65000;
 
         private bool showGuide;
         private readonly List<string> guideTopics = new List<string>();
@@ -27,6 +39,9 @@ namespace SurvivorCommunity
         /// <summary>Frames left in which the text's scroll view is put back at its top (a new topic's text sizes itself a frame late).</summary>
         private int guideResetFrames;
         private XUiV_ScrollView guideScroll;
+        /// <summary>Round UW1: the body's label and the effect its style gave it (AshfallUI's label style: outline).</summary>
+        private XUiV_Label guideBodyView;
+        private UILabel.Effect guideBodyEffect = UILabel.Effect.None;
 
         /// <summary>Init: GUIDE, the topic rows and the pager (optional: an older windows.xml has none of them).</summary>
         private void InitGuide()
@@ -37,6 +52,116 @@ namespace SurvivorCommunity
             HookOptional("btnGuideNext", () => TurnPage(ref guidePage, 1, guideTopics.Count, GuideRows));
             XUiController sc = GetChildById("guideScroll");
             guideScroll = sc != null ? sc.ViewComponent as XUiV_ScrollView : null;
+            XUiController body = GetChildById("guideBody");                // round UW1: the vertex budget
+            guideBodyView = body != null ? body.ViewComponent as XUiV_Label : null;
+            if (guideBodyView != null) guideBodyEffect = guideBodyView.Effect;
+        }
+
+        /// <summary>
+        /// Round UW1: the vertices a label draws a glyph with: 4 (NGUIText.Print: a quad), twice that with a shadow, 5 times
+        /// with an outline, 9 with Outline8 (UILabel.Fill: ApplyShadow once, 4 or 8 times, each copying the label's vertices so
+        /// far).
+        /// </summary>
+        internal static int VertsPerGlyph(UILabel.Effect effect)
+        {
+            switch (effect)
+            {
+                case UILabel.Effect.Shadow: return 8;
+                case UILabel.Effect.Outline: return 20;
+                case UILabel.Effect.Outline8: return 36;
+                default: return 4;
+            }
+        }
+
+        /// <summary>
+        /// Round UW1: the BBCode tags NGUIText.ParseSymbol reads (an XUi label reads them: supportBbCode): colors, [-],
+        /// b i u s c t, sub, sup and url.
+        /// </summary>
+        private static readonly System.Text.RegularExpressions.Regex GuideTag = new System.Text.RegularExpressions.Regex(
+            @"\G\[(?:[0-9a-f]{6}|[0-9a-f]{8}|[0-9a-f]{2}|-|/?[biusct]|/?su[bp]|url=[^\]]*|/url)\]",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Round UW1: the glyphs (quads) a label draws for a text, up to max: none for a space (NGUIText.IsSpace), a line break
+        /// or another control character, or a tag; an upper bound, as a character the font lacks draws none. at: where the
+        /// count stopped (the text's length when it all counts); lastBreak: the last line break before it (-1 none).
+        /// </summary>
+        internal static int Glyphs(string text, int max, out int at, out int lastBreak)
+        {
+            int n = 0;
+            at = 0;
+            lastBreak = -1;
+            if (string.IsNullOrEmpty(text)) return 0;
+            int i = 0;
+            while (i < text.Length)
+            {
+                if (text[i] == '[')
+                {
+                    System.Text.RegularExpressions.Match m = GuideTag.Match(text, i);
+                    if (m.Success) { i += m.Length; continue; }
+                }
+                char ch = text[i];
+                if (ch == '\n') lastBreak = i;
+                else if (ch > ' ' && ch != (char)0x2009 && ch != (char)0x200A && ch != (char)0x200B)     // NGUIText.IsSpace
+                {
+                    if (n >= max) break;
+                    n++;
+                }
+                i++;
+            }
+            at = i;
+            return n;
+        }
+
+        internal static int Glyphs(string text) { int at, br; return Glyphs(text, int.MaxValue, out at, out br); }
+
+        /// <summary>
+        /// Round UW1: the effect a body is drawn with - the label's own when the body fits under PanelVertexLimit with it, else
+        /// none (4 a glyph: 16,249 glyphs fit); cut: it does not fit even with none (GuideCut).
+        /// </summary>
+        internal static UILabel.Effect GuideEffect(int glyphs, UILabel.Effect own, out bool cut)
+        {
+            cut = false;
+            if ((long)glyphs * VertsPerGlyph(own) < PanelVertexLimit) return own;
+            cut = (long)glyphs * VertsPerGlyph(UILabel.Effect.None) >= PanelVertexLimit;
+            return UILabel.Effect.None;
+        }
+
+        /// <summary>Round UW1: a body cut to fit with no effect: at its last line break that fits (else mid-line).</summary>
+        internal static string GuideCut(string text)
+        {
+            int at, lastBreak;
+            int max = (PanelVertexLimit - 1) / VertsPerGlyph(UILabel.Effect.None) - 3;
+            Glyphs(text, max, out at, out lastBreak);
+            if (text == null || at >= text.Length) return text;
+            return text.Substring(0, lastBreak > 0 ? lastBreak : at) + "\n...";
+        }
+
+        /// <summary>
+        /// Round UW1: the guard - the body as guideBody can draw it. Over the limit with the label's own effect it is drawn
+        /// without one (set with the text: both reach NGUI in the label's next updateData), logged once a topic; the next topic
+        /// that fits gets the effect back.
+        /// </summary>
+        private string GuideFit(string key, string body)
+        {
+            if (guideBodyView == null || body == null) return body;      // bindings run while the XML is parsed, before Init
+            try
+            {
+                int n = Glyphs(body);
+                bool cut;
+                UILabel.Effect e = GuideEffect(n, guideBodyEffect, out cut);
+                if (guideBodyView.Effect != e) guideBodyView.Effect = e;
+                if (e == guideBodyEffect) return body;
+                ScLog.Once("guide-vertices-" + key, "community guide: the topic '" + key + "' is " + n + " glyphs, "
+                    + ((long)n * VertsPerGlyph(guideBodyEffect)) + " vertices with the label's " + guideBodyEffect + " (NGUI draws a panel under "
+                    + PanelVertexLimit + "): shown without the " + guideBodyEffect + (cut ? ", and cut (too long even so)" : ""));
+                return cut ? GuideCut(body) : body;
+            }
+            catch (Exception ex)
+            {
+                ScLog.Once("community-window-guide-fit", ex);
+                return body;
+            }
         }
 
         /// <summary>OnOpen: the window's own page (the guide closed); the topic picked last stays picked.</summary>
@@ -132,6 +257,7 @@ namespace SurvivorCommunity
                     {
                         string key = GuideKey;
                         value = key != null ? Localization.Get(GuidePrefix + key + "_body") : Localization.Get("scUiGuideEmpty");
+                        value = GuideFit(key ?? "none", value);            // round UW1: the vertex budget
                         return true;
                     }
                 case "guideshowing": value = Showing(guidePage, guideTopics.Count, GuideRows); return true;
