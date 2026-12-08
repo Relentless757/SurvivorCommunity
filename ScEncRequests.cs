@@ -31,7 +31,10 @@ namespace SurvivorCommunity
         public int AcceptDay = -1;
         /// <summary>The last day to deliver: an accepted request expires at the next day's pass.</summary>
         public int DueDay = -1;
-        /// <summary>A resource request: the resource and the units wanted (1 small, 2 medium, 3 large).</summary>
+        /// <summary>
+        /// A resource request: the resource and the units wanted - round UW1 (fix round 1): a small, medium or large bundle's
+        /// units when it was rolled (3, 5, 7 at the default sizes; a request saved before UW1 keeps its 1, 2 or 3).
+        /// </summary>
         public Resource Res = Resource.Food;
         public int Units;
         /// <summary>The journal quest that mirrors an accepted request (Quest.QuestCode; 0: none).</summary>
@@ -128,10 +131,32 @@ namespace SurvivorCommunity
         public static readonly string[] RollKinds = { EnclaveRequest.KindResource, EnclaveRequest.KindGenerator, EnclaveRequest.KindGun,
                                                       EnclaveRequest.KindMissing, EnclaveRequest.KindInfestation };
         /// <summary>
-        /// The amounts of a resource request - 1, 2 and 3 units, whatever the bundle sizes (EnclaveRequestSizeWeights). Round BS1
-        /// (fix round 1): named Amounts (it was Sizes), since a request's amount is units, not a bundle size.
+        /// The amounts of a resource request (EnclaveRequestSizeWeights' names). Round BS1 (fix round 1): named Amounts (it was
+        /// Sizes). Round UW1 (fix round 1, the user's decision): each asks what that size of the resource's bundle holds when
+        /// the request is rolled (AmountUnits: 3, 5 and 7 units at the default sizes) - they asked 1, 2 and 3 units whatever the
+        /// sizes. The request keeps the units it was rolled with (EnclaveRequest.Units, saved).
         /// </summary>
         public static readonly string[] Amounts = { "small", "medium", "large" };
+
+        /// <summary>
+        /// Round UW1 (fix round 1): the units an amount asks of a resource - amount 1, 2, 3 (small, medium, large) is that size
+        /// of its bundle (ScConfig.BundleUnits; a client reads the server's sizes). Pure.
+        /// </summary>
+        internal static int AmountUnits(Resource res, int amount)
+        {
+            BundleSize size = amount >= 3 ? BundleSize.Large : amount == 2 ? BundleSize.Medium : BundleSize.Small;
+            return Math.Max(1, ScConfig.BundleUnits(res, size));
+        }
+
+        /// <summary>
+        /// Round UW1 (fix round 1): the amount's name ("small", "medium", "large") whose bundle holds exactly these units of res
+        /// now, or null (a request rolled before the sizes changed, or before UW1: 1, 2 or 3 units). Pure.
+        /// </summary>
+        internal static string AmountName(Resource res, int units)
+        {
+            for (int i = 0; i < Amounts.Length; i++) if (AmountUnits(res, i + 1) == units) return Amounts[i];
+            return null;
+        }
         /// <summary>The gun pick's rows (scEncReqGun0..3): the 2 least and the 2 most valuable guns carried, or all of 4 or fewer.</summary>
         public const int GunRows = 4;
         public const string GunRowPrefix = "scEncReqGun";
@@ -276,13 +301,15 @@ namespace SurvivorCommunity
                         ScLog.Warn("enclave request had a duplicate id " + old + " - now " + r.Id);
                     }
                     if (r.Id > c.NextEncRequestId) c.NextEncRequestId = r.Id;
-                    // a hand-edited resource request: the classic five, 1 to 3 units
-                    if (r.Kind == EnclaveRequest.KindResource && ((int)r.Res >= Asked || r.Units < 1 || r.Units > 3))
+                    // a hand-edited resource request: the classic five, 1 to BundleUnitsMax units (round UW1, fix round 1: a
+                    // request asks a bundle's units now, up to a Large one's; one saved before keeps its 1 to 3)
+                    if (r.Kind == EnclaveRequest.KindResource && ((int)r.Res >= Asked || r.Units < 1 || r.Units > ScConfig.BundleUnitsMax))
                     {
-                        ScLog.Warn("enclave request #" + r.Id + " asked for " + r.Units + " " + r.Res + " - now " + Mathf.Clamp(r.Units, 1, 3) + " "
+                        int units = Mathf.Clamp(r.Units, 1, ScConfig.BundleUnitsMax);
+                        ScLog.Warn("enclave request #" + r.Id + " asked for " + r.Units + " " + r.Res + " - now " + units + " "
                                    + ((int)r.Res >= Asked ? Resource.Food : r.Res));
                         if ((int)r.Res >= Asked) r.Res = Resource.Food;
-                        r.Units = Mathf.Clamp(r.Units, 1, 3);
+                        r.Units = units;
                     }
                 }
             }
@@ -459,10 +486,10 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round BS1: a resource request's amount in words. A request asks for units (1, 2 or 3: EnclaveRequestSizeWeights' small,
-        /// medium and large - unchanged by the bundle sizes); when that is exactly what one of the resource's bundle sizes holds
-        /// it is "a medium bundle of medicine" as before (always at 1, 2, 3), else the units themselves: "3 units of
-        /// food", "one unit of food" (scEncReqWhatUnits / scEncReqWhatUnit).
+        /// Round BS1: a resource request's amount in words. A request asks for units; when that is exactly what one of the
+        /// resource's bundle sizes holds it is "a medium bundle of medicine", else the units themselves: "2 units of food", "one
+        /// unit of food" (scEncReqWhatUnits / scEncReqWhatUnit). Round UW1 (fix round 1): a request rolls a bundle size's units
+        /// (AmountUnits), so it reads as a bundle again; the units only for one rolled before the sizes changed, or before UW1.
         /// </summary>
         internal static string AmountText(Resource res, int units, string resWord)
         {
@@ -656,7 +683,7 @@ namespace SurvivorCommunity
                     if (rnd.RandomFloat >= chance) continue;
                     string kind = PickKind(e, rnd, day);
                     if (kind == null) continue;
-                    Offer(e, kind, day, rnd, -1, 0, player, "the day's roll (" + Mathf.RoundToInt(chance * 100f) + "%)");
+                    Offer(e, kind, day, rnd, -1, 0, 0, player, "the day's roll (" + Mathf.RoundToInt(chance * 100f) + "%)");
                 }
             }
             finally
@@ -732,8 +759,11 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>The units a resource request asks (1 small, 2 medium, 3 large) by EnclaveRequestSizeWeights; small when none weighs anything.</summary>
-        private static int PickUnits(GameRandom rnd)
+        /// <summary>
+        /// The amount a resource request asks (1 small, 2 medium, 3 large) by EnclaveRequestSizeWeights; small when none weighs
+        /// anything. Round UW1 (fix round 1): an amount, no longer the units (AmountUnits turns it into the units).
+        /// </summary>
+        private static int PickAmount(GameRandom rnd)
         {
             float total = 0f;
             foreach (string s in Amounts) total += SizeWeight(s);
@@ -765,12 +795,15 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// A new offer from an enclave (the daily roll, or "sc enclave request offer"): the record (res &lt; 0 and units 0:
-        /// rolled), the radio's announcement when one is powered (a tell and a ledger line) - otherwise the leader asks in
+        /// A new offer from an enclave (the daily roll, or "sc enclave request offer"): the record (res &lt; 0, amount and units
+        /// 0: rolled), the radio's announcement when one is powered (a tell and a ledger line) - otherwise the leader asks in
         /// person - the log and a save. E5: an infestation request names its target now (one near them, or one started for it:
         /// ScEncInfest.PickTarget) - null when there is none; a missing survivor's person and building are picked at acceptance.
+        /// Round UW1 (fix round 1): amount 1-3 (small, medium, large) asks that bundle's units of the resource (AmountUnits),
+        /// fixed here; units 1 to BundleUnitsMax asks exactly that many (the console's number), over any amount.
         /// </summary>
-        public static EnclaveRequest Offer(Enclave e, string kind, int day, GameRandom rnd, int res, int units, EntityPlayer player, string why)   // round MP0: any player
+        public static EnclaveRequest Offer(Enclave e, string kind, int day, GameRandom rnd, int res, int amount, int units,
+                                           EntityPlayer player, string why)   // round MP0: any player
         {
             Infestation target = null;
             if (kind == EnclaveRequest.KindInfestation)
@@ -796,7 +829,9 @@ namespace SurvivorCommunity
             if (kind == EnclaveRequest.KindResource)
             {
                 r.Res = res >= 0 && res < Asked ? (Resource)res : PickResource(e, rnd);
-                r.Units = units >= 1 && units <= 3 ? units : PickUnits(rnd);
+                // round UW1 (fix round 1): the units of the rolled size's bundle, fixed now (a saved request keeps them)
+                r.Units = units >= 1 && units <= ScConfig.BundleUnitsMax ? units
+                          : AmountUnits(r.Res, amount >= 1 && amount <= Amounts.Length ? amount : PickAmount(rnd));
             }
             if (target != null) ScEncInfest.Name(r, target);
             e.Thanks = "";        // E5: a thanks still owed for an earlier request is overtaken by the new one
@@ -825,9 +860,13 @@ namespace SurvivorCommunity
             if (r == null) return "-";
             switch (r.Kind)
             {
-                case EnclaveRequest.KindResource:       // round BS1 (fix round 1): the request's amount, in units (no bundle size)
-                    return r.Kind + ": " + r.Units + " " + ScNames.Key(r.Res) + " unit(s) (amount: "
-                           + Amounts[Mathf.Clamp(r.Units, 1, 3) - 1] + ")";
+                case EnclaveRequest.KindResource:       // round BS1 (fix round 1): the request's amount, in units
+                {
+                    // round UW1 (fix round 1): the bundle size those units are now (AmountName), else none
+                    string amount = AmountName(r.Res, r.Units);
+                    return r.Kind + ": " + r.Units + " " + ScNames.Key(r.Res) + " unit(s) ("
+                           + (amount != null ? "amount: " + amount : "no bundle size holds that many") + ")";
+                }
                 case EnclaveRequest.KindMissing: return ScEncSearch.Describe(r);
                 case EnclaveRequest.KindInfestation: return ScEncInfest.Describe(r);
                 case EnclaveRequest.KindSiege: return ScEncSiege.Describe(r);
@@ -1369,22 +1408,26 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The bundles that cover 'units' with the least overpay (any overpay is a gift), then the fewest, then the most of the
-        /// old one-size bundles (nothing makes them any more). At most four sizes and three units: a tiny search. Round BS1: each
-        /// size worth res's units (the old bundle as a Small one); no size needs more than 'units' bundles (every bundle holds at
-        /// least one unit, so one more would only overpay more), so the cap holds for any sizes.
+        /// old one-size bundles (nothing makes them any more). Round BS1: each size worth res's units (the old bundle as a Small
+        /// one). Round UW1 (fix round 1): a request asks up to a Large bundle's units now (7 at the default sizes, up to
+        /// BundleUnitsMax), so each size is searched only to the bundles that alone cover the units (ceil(units / its units)):
+        /// one more of it would still cover them without the rest, with less overpay and fewer bundles, so it is never the
+        /// answer. At 3, 5, 7 and 7 units: 2 x 3 x 4 x 4 tries. A Large bundle pays a Large request exactly.
         /// </summary>
         private static bool Choose(Resource res, Bundles have, int units, out Bundles take)
         {
             take = new Bundles();
             bool found = false;
             int bestOver = int.MaxValue, bestCount = int.MaxValue, bestLegacy = -1;
-            int cap = Math.Max(1, units);
-            int uL = ScConfig.BundleUnits(res, BundleSize.Large), uM = ScConfig.BundleUnits(res, BundleSize.Medium);
-            int uS = ScConfig.BundleUnits(res, BundleSize.Small);
-            for (int l = 0; l <= Math.Min(have.Large, cap); l++)
-                for (int m = 0; m <= Math.Min(have.Medium, cap); m++)
-                    for (int s = 0; s <= Math.Min(have.Small, cap); s++)
-                        for (int g = 0; g <= Math.Min(have.Legacy, cap); g++)
+            units = Math.Max(1, units);
+            int uL = Math.Max(1, ScConfig.BundleUnits(res, BundleSize.Large));
+            int uM = Math.Max(1, ScConfig.BundleUnits(res, BundleSize.Medium));
+            int uS = Math.Max(1, ScConfig.BundleUnits(res, BundleSize.Small));
+            int capL = (units + uL - 1) / uL, capM = (units + uM - 1) / uM, capS = (units + uS - 1) / uS;
+            for (int l = 0; l <= Math.Min(have.Large, capL); l++)
+                for (int m = 0; m <= Math.Min(have.Medium, capM); m++)
+                    for (int s = 0; s <= Math.Min(have.Small, capS); s++)
+                        for (int g = 0; g <= Math.Min(have.Legacy, capS); g++)
                         {
                             int total = l * uL + m * uM + (s + g) * uS;
                             if (total < units) continue;
@@ -2309,29 +2352,34 @@ namespace SurvivorCommunity
                     if (Array.IndexOf(RollKinds, kind) < 0)
                     {
                         into.Add(kind == EnclaveRequest.KindSiege ? "a siege is a call, not an offer: sc enclave siege " + e.Id + " now"
-                                 : "sc enclave request " + e.Id + " offer <" + string.Join("|", RollKinds) + "> [resource] [small|medium|large] [force]");
+                                 : "sc enclave request " + e.Id + " offer <" + string.Join("|", RollKinds) + "> [resource] [small|medium|large|<units>] [force]");
                         return;
                     }
                     string cannot = CanOffer(e, kind);
                     if (cannot != null) { into.Add(e.Name + " cannot be given a " + kind + " request: " + cannot); return; }
                     bool force = false;
-                    int res = -1, units = 0;
+                    int res = -1, amount = 0, units = 0;
                     for (int i = 5; i < p.Count; i++)
                     {
                         string a = p[i].ToLowerInvariant();
                         Resource rr;
                         int u = Array.IndexOf(Amounts, a) + 1;
                         if (a == "force") force = true;
-                        else if (u > 0) units = u;
-                        else if (int.TryParse(a, out u) && u >= 1 && u <= 3) units = u;
+                        else if (u > 0) amount = u;          // round UW1 (fix round 1): that size's bundle of the resource
+                        else if (int.TryParse(a, out u) && u >= 1 && u <= ScConfig.BundleUnitsMax) units = u;
                         else if (ScNames.TryResource(a, out rr) && (int)rr < Asked) res = (int)rr;
-                        else { into.Add("unknown argument '" + p[i] + "' (a resource: food|meds|ammo|mats|fuel; an amount: small|medium|large or 1|2|3 units; force)"); return; }
+                        else
+                        {
+                            into.Add("unknown argument '" + p[i] + "' (a resource: food|meds|ammo|mats|fuel; an amount: small|medium|large"
+                                     + " (that bundle's units) or 1 to " + ScConfig.BundleUnitsMax + " units; force)");
+                            return;
+                        }
                     }
                     if (OpenCount() >= ScConfig.EnclaveRequestMaxOpen && !force) { into.Add(OpenCount() + " requests are open (EnclaveRequestMaxOpen " + ScConfig.EnclaveRequestMaxOpen + "): add force to go past it"); return; }
                     if (DayFull() && !force) { into.Add(NewToday() + " calls for help today already (EnclaveRequestMaxPerDay " + ScConfig.EnclaveRequestMaxPerDay + "): add force to go past it"); return; }   // P2
                     World w = ScCommunity.World;
                     GameRandom rnd = w != null ? w.GetGameRandom() : null;
-                    r = Offer(e, kind, Now, rnd, res, units, pl, "the console");
+                    r = Offer(e, kind, Now, rnd, res, amount, units, pl, "the console");
                     into.Add(r != null ? "offered: " + Line(r) : "no offer: no infestation could be named or started near " + e.Name + " (the log says why)");
                     return;
                 }

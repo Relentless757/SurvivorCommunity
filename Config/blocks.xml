@@ -2794,6 +2794,7 @@
 			<property name="EnclaveRadioRevealDays" value="3" />
 			<property name="EnclaveRadioRange" value="2000" />
 
+			<!-- AWAITING APPROVAL (round UW1, fix round 1): "Small bundles" in the comment below -->
 			<!-- ENCLAVE PEOPLE (E2; Enclaves_Plan.md 2.3-2.6). The first time you come within EnclaveSpawnRange m of an
 			     enclave its group is made: EnclaveGroupMin..EnclaveGroupMax people by the size of its building (a raider
 			     enclave EnclaveRaiderGroupMin..EnclaveRaiderGroupMax), +-1, the first one the leader, at the tier your
@@ -2805,7 +2806,7 @@
 			     themselves. EnclaveDailyRestock gives the living their health and starting ammo back each day. Standing never
 			     goes below EnclaveStandingMin. Hitting one is a warning (-EnclaveWarnPenalty standing); another hit within
 			     EnclaveWarnWindow s, or a kill, turns the enclave hostile for good; hits within EnclaveHitDebounce s are one
-			     attack. A threat ("Hand over your supplies") pays EnclaveThreatBundlesMin..Max bundles and they attack
+			     attack. A threat ("Hand over your supplies") pays EnclaveThreatBundlesMin..Max Small bundles and they attack
 			     EnclaveThreatGrace s later. EnclaveContainerLock refuses their building's loot containers while they live. No
 			     wild survivor or raider spawns within EnclaveWildSpawnMargin m of an enclave's building. EnclaveKindRows maps
 			     the building's outpost row (OutpostRows below) to the group's kind: growers, medics, militia, builders, roadcrew
@@ -2866,13 +2867,15 @@
 			<property name="EnclaveRecruitCooldownDays" value="7" />
 			<property name="EnclaveRecruitStanding" value="10" />
 
+			<!-- AWAITING APPROVAL (round UW1, fix round 1): the request sizes in the comment below -->
 			<!-- ENCLAVE REQUESTS, PART 1 (E4; Enclaves_Plan.md 2.4 and 2.10). Each day every enclave you have found that is not
 			     hostile, has no open request and is past its cooldown may ask for help: EnclaveRequestChanceNeutral /
 			     EnclaveRequestChanceFriendly / EnclaveRequestChanceAllied by its standing, at most EnclaveRequestMaxOpen open
 			     across the map; after the day a request of theirs closed, an enclave rests EnclaveRequestCooldownDays whole
 			     days. What they ask: EnclaveRequestKindWeights (resource, gun, generator - generators only from day
-			     EnclaveGeneratorFromDay); a resource is one they do not live on, its size by EnclaveRequestSizeWeights (small
-			     1, medium 2, large 3 bundle units, paid in bundles from your bag and toolbelt; any overpay is a gift). A powered
+			     EnclaveGeneratorFromDay); a resource is one they do not live on, its size by EnclaveRequestSizeWeights (a
+			     small, medium or large bundle: the units that size of the resource's bundle holds when they ask, 3, 5 or 7 at
+			     the default BundleUnits), paid in bundles from your bag and toolbelt; any overpay is a gift. A powered
 			     radio announces a new request; otherwise their leader tells you when you talk. An offer stands
 			     EnclaveOfferLapseDays days (the day it is made counts); once you agree you have EnclaveDueDaysItems days (the
 			     day you agree counts). Done: +EnclaveGainResource or +EnclaveGainGenerator standing; a gun earns

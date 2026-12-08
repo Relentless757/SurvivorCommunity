@@ -341,8 +341,9 @@ public class DialogRequirementScEncStanding : BaseDialogRequirement
 // ---------------------------------------------------------------- actions ----
 
 /// <summary>
-/// "I'm not asking." (E2, Q6 a): the leader hands over EnclaveThreatBundlesMin..Max bundles of what they have and the
-/// enclave turns hostile for good after EnclaveThreatGrace seconds (ScEnclavePeople.Threaten). Host only.
+/// "I'm not asking." (E2, Q6 a): the leader hands over EnclaveThreatBundlesMin..Max bundles of what they have (round UW1,
+/// fix round 1: Small ones) and the enclave turns hostile for good after EnclaveThreatGrace seconds
+/// (ScEnclavePeople.Threaten). Host only.
 /// </summary>
 public class DialogActionScEncThreat : BaseDialogAction
 {

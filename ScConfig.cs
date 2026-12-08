@@ -797,7 +797,10 @@ namespace SurvivorCommunity
         /// </summary>
         public static int EnclaveStandingMin = -30, EnclaveWarnPenalty = 10;
         public static float EnclaveWarnWindow = 120f, EnclaveHitDebounce = 1.5f;
-        /// <summary>A threat pays EnclaveThreatBundlesMin..Max bundles; they attack EnclaveThreatGrace s later.</summary>
+        /// <summary>
+        /// A threat pays EnclaveThreatBundlesMin..Max bundles (round UW1, fix round 1: Small ones, ScEnclavePeople.ThreatSize);
+        /// they attack EnclaveThreatGrace s later.
+        /// </summary>
         public static int EnclaveThreatBundlesMin = 2, EnclaveThreatBundlesMax = 4;
         public static float EnclaveThreatGrace = 10f;
         /// <summary>Their POI's loot containers are refused while they live; no wild NPC spawns within EnclaveWildSpawnMargin m of a footprint.</summary>

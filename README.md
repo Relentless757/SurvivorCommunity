@@ -2116,8 +2116,9 @@ answer their requests, with gifts, and with how you treat their people.
 
 - **Hitting one of them** is a warning: they shout "Watch it!" and standing drops by 10.
 - **Another hit within 2 minutes, or a death** (by you or your companion) turns the **whole enclave hostile for good**.
+<!-- AWAITING APPROVAL (round UW1, fix round 1): "small bundles" (was "medium bundles") in the next bullet -->
 - **Threats:** ask the leader **"Hand over your supplies."** and confirm with **"I'm not asking."** They hand over 2 to 4
-  medium bundles of what they live on, then turn hostile for good a few seconds later. **"Forget it."** takes it back.
+  small bundles of what they live on, then turn hostile for good a few seconds later. **"Forget it."** takes it back.
 - A **hostile enclave** shoots you on sight and will not talk. Your residents, followers and turrets fight its people.
 - **Raider enclaves** attack on sight, have nothing to say, and stay home (except to raid your outposts).
 
@@ -2162,7 +2163,7 @@ What they ask for, and what it is worth:
 
 | Request | You have | Standing gained |
 |---|---|---|
-| **Supplies:** a Small, Medium or Large amount (1, 2 or 3 units, whatever the bundle sizes) of a resource they do not make (packed bundles, any sizes that add up; more is a gift) | 4 days once you agree | +10 |
+| **Supplies:** a Small, Medium or Large bundle (3, 5 or 7 units at the default sizes) of a resource they do not make (packed bundles, any sizes that add up; more is a gift) <!-- AWAITING APPROVAL (round UW1, fix round 1) --> | 4 days once you agree | +10 |
 | **A gun:** any firearm or launcher (not a bow or crossbow). The better the gun, the more it is worth | 4 days | +3 to +30 |
 | **A generator** (from day 10): any item that places a generator | 4 days | +15 |
 | **A missing survivor:** one of theirs went out and never came back | 3 days | +15 brought home alive, +8 if you report them dead |

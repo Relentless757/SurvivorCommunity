@@ -695,9 +695,10 @@ Every enclave now has people: a leader and the rest of the group, living in thei
   **Another hit within `EnclaveWarnWindow` (2 minutes), or killing one of them** (you, or a companion of yours), turns
   the **whole enclave hostile for good**. After the two minutes a hit is a fresh warning.
 - **Threats:** ask the leader *"Hand over your supplies."* and confirm with *"I'm not asking."*: they hand over
-  `EnclaveThreatBundlesMin`-`Max` (2-4) medium bundles, mostly of what their kind lives on (growers food, medics
+  `EnclaveThreatBundlesMin`-`Max` (2-4) small bundles, mostly of what their kind lives on (growers food, medics
   medical, militia ammo, builders materials, a road crew fuel), into your bag (the rest at your feet). Then they are
   hostile for good, after `EnclaveThreatGrace` (10 s) so you can walk away from the talk. *"Forget it."* takes it back.
+  <!-- AWAITING APPROVAL (round UW1, fix round 1): "small bundles" (was "medium bundles") in this bullet -->
 - **A hostile enclave** shoots you on sight, and you can't talk to them any more; its marker is red. Your residents,
   your followers and your turrets fight its people, and they fight them back. A hostile survivor with a gun closes in
   like a raider, and investigates noise, but never leaves its building for long. Nothing makes them friendly again.
@@ -836,8 +837,10 @@ becomes your friend and your ally, and how it stops being one.
   whole day before it asks again (`EnclaveRequestCooldownDays`).
 - What they ask (`EnclaveRequestKindWeights`): a resource most often, a gun, or - from day 10
   (`EnclaveGeneratorFromDay`) - a generator. A resource is one their kind doesn't live on (growers never ask for food,
-  medics for medicine, militia for ammo, builders for materials, a road crew for fuel), small, medium or large: 1, 2
-  or 3 bundle units (`EnclaveRequestSizeWeights`).
+  medics for medicine, militia for ammo, builders for materials, a road crew for fuel), small, medium or large
+  (`EnclaveRequestSizeWeights`): <!-- AWAITING APPROVAL (round UW1, fix round 1) --> the units that size of the
+  resource's bundle holds when they ask (`ScEncRequests.AmountUnits`: 3, 5 or 7 at the default `BundleUnits`), kept in
+  the request (a request saved before UW1 keeps its 1, 2 or 3).
 - With a **powered radio** you hear of it: *"The radio crackles: The X is asking for help."*, and the ledger says so.
   Without one you find out when you talk to their leader.
 - An **offer stands for 3 days** (`EnclaveOfferLapseDays`, the day it's made counts): unanswered, it lapses. Days you
@@ -863,9 +866,11 @@ becomes your friend and your ally, and how it stops being one.
 
 **What they take**
 - **A resource:** packed bundles of that resource from your bag and toolbelt (the packing station makes them) - any
-  sizes that add up. The bundles that overpay least (then the fewest) are taken; any overpay is a gift. Small 1,
-  medium 2, large 3; the old one-size bundle counts 1 (round BS1: the resource's sizes, those by default; the old
-  bundle counts as a Small one; the request's own amount stays 1, 2 or 3 units).
+  sizes that add up. The bundles that overpay least (then the fewest) are taken; any overpay is a gift.
+  <!-- AWAITING APPROVAL (round UW1, fix round 1): the rest of this bullet --> Each bundle counts its resource's size
+  (`BundleUnits`: 3, 5, 7 by default; the old one-size bundle counts as a Small one). The request's own amount is a
+  bundle size's units (above), so the bundle of its size pays it exactly; `Choose` searches each size only up to the
+  bundles that alone cover the units.
 - **A generator:** any item that places a generator - vanilla's generator bank, or another mod's.
 - **A gun:** any firearm or launcher, never a bow, a crossbow or an admin gun. The pick shows your 2 least and 2 most
   valuable guns (all of them when you carry 4 or fewer), each as "Pistol (T1, quality 3): they'll be grateful" - the

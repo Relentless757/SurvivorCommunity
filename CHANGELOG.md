@@ -1,6 +1,6 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round UW1): the next three entries -->
+<!-- AWAITING APPROVAL (round UW1): the next five entries (the last two: fix round 1) -->
 - **Units, not bundles, where the stockpile counts:** the texts that count what the stockpile holds, takes or adds now
   say units: what a supply run brings and the extra from Wits, a specialty, high morale, a rescue, a motor pool or a
   trait; what an outpost sends home and what waits there for the radio; a barter's price and the Bartering cut; the
@@ -14,6 +14,13 @@
 - **The mouse wheel turns the pages of the lists:** over the Members list, the Enclaves list (on its tab and on the page
   you see before you have a community) and the guide's topics, each notch of the wheel turns one page, as the arrows do,
   and it stops at the first and the last page. The guide's text still scrolls with the wheel.
+- **Enclave requests ask for whole bundles again:** a Small, Medium or Large supply request now asks for what that bundle
+  of the resource holds (3, 5 or 7 units by default, following the world's bundle sizes) instead of 1, 2 or 3 units, so
+  the leader asks for "a medium bundle of food" again and a bundle of that size pays it exactly. A request already open
+  keeps the amount it asked for. The standing it earns is unchanged.
+- **A threat takes Small bundles:** a robbed enclave leader now hands over 2 to 4 Small bundles (6 to 12 units by
+  default) instead of Medium ones (10 to 20).
+<!-- AWAITING APPROVAL (round UW1, fix round 1): the next entry's first paragraph ends without the request's parenthesis -->
 - **Bigger bundles by default, and less Influence for each unit deposited:** a Small, Medium and Large bundle now hold
   **3, 5 and 7** units by default, luxuries **2, 3 and 4** (were 1, 2 and 3 for every resource), and depositing earns
   **2** Influence a unit (`InfluenceDeposit`, was 3; still 4 for medical, ammo and luxuries). These are the values
@@ -25,8 +32,7 @@
   luxuries) and needs that many in the stockpile. Packing a bundle needs at least a Small bundle's worth of goods (3
   units, 2 of luxuries; a Large food bundle 7); units too few for a Small bundle (at most 2, 1 of luxuries) stay in the
   box as goods, so a box worth 4 units packs a Small bundle and keeps 1. Everything else still counts units: what the
-  community eats and drinks, runs, outposts, barters and enclave requests (a request for 1 or 2 units is paid with one
-  Small bundle, the rest a gift).
+  community eats and drinks, runs, outposts, barters and enclave requests.
   The settings are read from `Config/blocks.xml` and are not saved with the world: a fresh copy of the mod brings the
   new values to new and existing games alike, and an install that keeps its own edited `blocks.xml` keeps its values.
   The stockpile's stock does not change. Bundles already in boxes and bags count at the new sizes when you open or

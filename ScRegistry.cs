@@ -1216,7 +1216,8 @@ namespace SurvivorCommunity
                     string[] f = val.Split(':');
                     Resource res;
                     if (f.Length >= 1 && ScNames.TryResource(f[0], out res)) r.Res = res;
-                    if (f.Length >= 2) r.Units = Clamp(I(f[1]), 0, 3);
+                    // round UW1 (fix round 1): a request asks a bundle's units now (up to a Large one's), so up to BundleUnitsMax
+                    if (f.Length >= 2) r.Units = Clamp(I(f[1]), 0, ScConfig.BundleUnitsMax);
                     break;
                 }
                 case "quest": r.QuestCode = I(val); break;
