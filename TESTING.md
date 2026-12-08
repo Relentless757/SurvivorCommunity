@@ -193,40 +193,48 @@ through BS1's `facility.area` request. DEVELOPER, "Area editor keys mode (round 
 **Fix round 1** (the review's fixes, 2026-12-07): floor tiles no longer sit on furniture - a bed, bedroll, chair, sofa,
 table, appliance, gym equipment or range target (any model-shaped block) keeps a tile from its own cell and the one under
 it but is no floor, while cubes, terrain, slabs, plates, ramps and stairs still are (counters and cupboards with the block
-shape, a few poles and the wood chair still count as floors, as before); each tile now lies on the floor's real top: on a
-bottom half slab half a block lower, on smoothed terrain at the ground's height (vanilla's own decoration offset, the one
-grass and spawns use), a thin plate's about 0.1 over it; pulling a side in drops the tiles beyond it at once (they
-waited for the refresh); the refused sound in keys mode plays only for you (it was heard by the players nearby); and
-Edit area on the facility whose draft is open opens the window anywhere the draft lives, up to 16 blocks outside the zone
-(it said "Stand in your home zone"); a new draft still needs the zone.
+shape and the wood chair still count as floors, as before; poles no longer do, fix round 3); each tile now lies on the
+floor's real top: on a bottom half slab half a block lower, on smoothed terrain at the ground's height (vanilla's own
+decoration offset, the one grass and spawns use), a thin plate's about 0.1 over it; pulling a side in drops the tiles
+beyond it at once (they waited for the refresh); the refused sound in keys mode plays only for you (it was heard by the
+players nearby); and Edit area on the facility whose draft is open opens the window anywhere the draft lives, up to 16
+blocks outside the zone (it said "Stand in your home zone"); a new draft still needs the zone.
 **Fix round 2:** the other refused-click sounds (the Community window's answers and refusals, a dimmed facility action,
 the owner-orders gate on Edit area, the radio's answers and its offline refusal) also play only for the player who
 clicked; players nearby heard them. The broadcasts left are world sounds, as in vanilla: a bundle opened, an NPC
 medic's item, the member panel's take-all.
+**Fix round 3:** thin pieces are no floor: a fence, railing, pole, ladder or upright plate (a block-shaped piece under
+0.45 of a block across) gets no tile on top - one hovered on each of them, a fence line round a Range lane included -
+while the floors you build (cubes, slabs, plates laid flat, ramps, stairs, wedges, catwalks) keep theirs. A corner,
+diagonal or junction piece of a fence, railing or pole, and a thin piece set at 45 degrees, still count as a floor. The
+tile mesh's rebuild reuses its buffers (holding a key at large caps made garbage on every rebuild).
 
-Built on branch `ae1` (from port-3.4 33fed427), DLL `96fc8cdbc20efb0f4e762b8e6cea32cd` (fix round 2; two clean builds,
+Built on branch `ae1` (from port-3.4 33fed427), DLL `c999153a9eb819d58c15b9a26ac274c5` (fix round 3; two clean builds,
 the same md5), **not deployed**. Protocol **22** (unchanged), **292** Harmony targets (none added). Checked offline:
-`ae1h` (162 checks, all pass: the compass and the key mapping at every yaw, Right Ctrl, no Shift; the repeat timer; the
+`ae1h` (180 checks, all pass: the compass and the key mapping at every yaw, Right Ctrl, no Shift; the repeat timer; the
 pushes and their limits; the 16-block rule, at any int without overflow; the floor finder on fake grids, its cap, chunk
 skips and cost; fix round 1's floor kinds (a bed and a chair on a floor: tiles beside them, none on them; a slab floor
 at -0.5), heights, clip, the in-head sound and the zone skip; fix round 2's sounds: no broadcast `ui_denied` left in the
-DLL or the sources, no UI controller broadcasting but the take-all; the outline's depth tests, queues and submeshes; the
-wiring in IL; the XUi, its 18 bindings and element names; the targets and protocol against the BS1 build; the docs), an
-XUi replay (every UI set: vanilla, AshfallUI full and Minimalist, MothUI: the panel within the screen and clear of the
-HUD at 16:9 and 16:10; at 4:3 the Move HUD panels window overlaps the panel's lower right, and that window can be
-dragged) and the shared suites (rev 12's `run_int12` against BS1's run of it: 36 new FAIL lines and 24 gone, each
-explained by this round or its base: this section on top of TESTING; the branch name; this round's files in LX1's file
-list; the older harnesses' line rules over README's and CONSOLE_COMMANDS' new lines (BS1's approved lines, now in the
-base, and this round's `scl ui` table row), the new `sc ui` code lines and the project file's comments; the .txt twins'
-last commit, BS1's approval, not named as a regeneration; BX1's review fix 9, on purpose: Edit area no longer drops the
-draft when the window cannot open, it stays in keys mode; all 292 targets resolve). `guide_import.py --check` exits 0.
+DLL or the sources, no UI controller broadcasting but the take-all; fix round 3's thin pieces on 3.4's own shape boxes
+(a fence line, a pole, an upright plate, a railing and a ladder with no tile on top, a plate laid flat, a half slab and
+stairs with theirs) and the tile buffers (no allocation in a rebuild, the log line only when verbose); the outline's
+depth tests, queues and submeshes; the wiring in IL; the XUi, its 18 bindings and element names; the targets and
+protocol against the BS1 build; the docs), an XUi replay (every UI set: vanilla, AshfallUI full and Minimalist, MothUI:
+the panel within the screen and clear of the HUD at 16:9 and 16:10; at 4:3 the Move HUD panels window overlaps the
+panel's lower right, and that window can be dragged) and the shared suites (rev 12's `run_int12` against BS1's run of
+it: 36 new FAIL lines and 24 gone, each explained by this round or its base: this section on top of TESTING; the branch
+name; this round's files in LX1's file list; the older harnesses' line rules over README's and CONSOLE_COMMANDS' new
+lines (BS1's approved lines, now in the base, and this round's `scl ui` table row), the new `sc ui` code lines and the
+project file's comments; the .txt twins' last commit, BS1's approval, not named as a regeneration; BX1's review fix 9,
+on purpose: Edit area no longer drops the draft when the window cannot open, it stays in keys mode; all 292 targets
+resolve). `guide_import.py --check` exits 0.
 **Drafts awaiting the user's approval:** every new and changed line (the `scAreaKeys*` rows, `scFacAreaLook`,
 `scFacAreaLookTip`, `scFacAreaLeftZone`, `scUiFacEditAreaTip`, the `sc ui` lines, the guide's Edit area paragraph, the
 CHANGELOG entry, README's and CONSOLE_COMMANDS' marked lines); the .txt twins are regenerated once they are approved.
 **What only the game can show:** the keys, the panel, the outline's two looks and the floor tiles in the game's render
-path (and where they lie on furniture, slabs and terrain), the sound nobody else hears, NumLock, and the dev tuners:
-`remags tune` (Locked and Loaded) and `bwp tune` (Weapons of the Apocalypse) read the keypad too, so keep both off while
-you test.
+path (and where they lie on furniture, fences, slabs and terrain), the sound nobody else hears, NumLock, and the dev
+tuners: `remags tune` (Locked and Loaded) and `bwp tune` (Weapons of the Apocalypse) read the keypad too, so keep both
+off while you test.
 
 **Single player** (a save with a home and a Lounge, Kitchen, Infirmary, Gym or Range; NumLock on; both dev tuners off):
 - [ ] Keys mode: Edit area on a facility's row closes the Community window, the outline shows and the keys panel appears
@@ -249,12 +257,13 @@ you test.
 - [ ] The outline at a wall: stand so that one side of the box is behind a wall; its edges are faint there and solid
       where you can see them; the amber pane still shows through the wall.
 - [ ] Floor tiles on two stories: a box that spans a ground floor and an upper floor shows the faint tint on both floors
-      where there is room to stand, not on top of furniture you cannot stand on and not in mid-air; after you add or
-      remove a block inside, the tint follows within a few seconds.
+      where there is room to stand, not on top of furniture, fences, railings or poles you cannot stand on and not in
+      mid-air; after you add or remove a block inside, the tint follows within a few seconds.
 - [ ] Floor tiles on furniture, slabs and terrain: in the Lounge or the Infirmary, beds, chairs, sofas, the gym
       equipment and the TV get no tile on top, and the floor beside them does; a floor of bottom half slabs gets tiles
-      lying on the slabs, not half a block above them; outdoors (a Range lane on the ground) the tiles follow the ground,
-      neither floating over it nor sunk into it.
+      lying on the slabs, not half a block above them; outdoors (a Range lane on the ground) the tiles follow the
+      ground, neither floating over it nor sunk into it; a fence line, a railing, a pole or a ladder in the box gets no
+      tile on top (a fence's corner piece still may), and the ground beside it does.
 - [ ] A smaller box drops its tiles at once: with the tiles showing, pull a side in (Right Ctrl + its key); the tiles
       beyond the new side vanish at once, and the rest stay.
 - [ ] The 16-block rule: walk out of the home zone with a draft open - it stays while you are 16 blocks or less outside,
