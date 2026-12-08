@@ -233,11 +233,13 @@ totals: the rooms' and the water sources' upkeep a day, how many are stopped, an
 `upkeep pay` [CHEAT]: runs the day's upkeep now, as the rollover does (it pays what the stockpile can, stops the rest and
 tells the community; it does not check whether today's upkeep was paid already), and prints what it did. To test a stop,
 empty the stockpile's Materials first: `sc give mats -9999`. `upkeep stop <x>` [CHEAT]: stops a room (`kitchen`,
-`infirmary`, `lounge`, `gym`, `range`), every well and dew collector that pays upkeep (`water`) or all of them (`all`),
-with no message; `upkeep repair <x>` [CHEAT]: repairs them, free. Each prints the listing after it. On a client it says
-`host only`.
+`infirmary`, `lounge`, `gym`, `range`; one that owes no upkeep, at level 1 or taken down, says so and is not stopped),
+every well and dew collector that pays upkeep (`water`) or all of them (`all`), with no message; `upkeep repair <x>`
+[CHEAT]: repairs them, free. Each prints the listing after it. On a client it says `host only`.
 `prices` [READ]: whether Influence is on (off: everything is free), the price table (`FacilityActionInfluence`), then
-every button on the Facilities tab now: its row, its id, the price id it pays (`free` for Repair) and its price.
+every button on the Facilities tab now: its row, its id, the price id it pays (`free` for Repair) and its price; then
+(fix F1) the Members tab's Call to work and a Watch Post's Assign guard with the price they pay (End work and Relieve
+free), the well radial's Upgrade (free), and that a pick that stops someone is free.
 Example: `sc give mats -9999`, `sc facility upkeep pay`, `sc facility upkeep`, `sc facility upkeep repair all`
 
 ### `sc facility tab` [READ]

@@ -9339,12 +9339,12 @@ for the guide `XUiC_ScCommunityGuide.cs`, `XUiC_ScCommunityWheel.cs`, `Tools/gui
   runs). The action runs (`Run`, or `Pick` / `PickWith` / the guard post's pick on the member), and only when it
   succeeded `Charged` takes the price (`ScInfluenceSpend.Charge`: the presser's entry, or the pool with
   `InfluenceShared`), logs it, tells the presser (`scFacPaid`: "Prepare a feast: -50 Influence.") and writes the reason
-  `facility: <name key>[ (member)]`, which `ScInfluenceView.Classify` reads as the history kind `fac` (`scIn4H_fac`:
-  "Facility: Prepare a feast"). Nothing is taken before success, so there is no refund path. A pick reaches the server
-  as one `facility.do` per member picked (the member's id in the op), so each pick pays, a pick that stops her too (it
-  is the same action). Whatever does not go through `facility.do` is free: a well's radial Upgrade
-  (`ScFacilities.TryUpgrade` through `facility.upgrade`), a Watch Post's own Assign guard, a stove's repair, Edit area and
-  the roam and safe areas (their own ops).
+  `facility: <name key>[@<facility's name key>][ (member)]` (`ScFacilityCosts.Reason`), which `ScInfluenceView.Classify`
+  reads as the history kind `fac` (`scIn4H_facAt`: "Facility: Prepare a feast (Kitchen)"; `scIn4H_fac` for a reason
+  without the facility). Nothing is taken before success, so there is no refund path. A pick reaches the server as one
+  `facility.do` per member picked (the member's id in the op), so each pick that starts something pays; one that stops
+  her is free (fix F1, below). Free besides: a well's radial Upgrade (`ScFacilities.TryUpgrade` through
+  `facility.upgrade`), a stove's repair, Edit area and the roam and safe areas (their own ops).
 - **Upkeep** (`ScUpkeep.Daily`, the server's rollover in `ScTicker`, for the community in scope): right after
   `ScOutposts.Daily`, so the outposts keep first claim on Materials. The dues in a fixed order: the rooms in `RoomOrder`
   (Kitchen, Infirmary, Lounge, Gym, Range: the tab's order) by `FacilityUpkeep` at `ScFacilityKinds.Built` (min(bought,
@@ -9354,14 +9354,15 @@ for the guide `XUiC_ScCommunityGuide.cs`, `XUiC_ScCommunityWheel.cs`, `Tools/gui
   0 below level 1. `PayInOrder` (pure) pays each due in full while the stock lasts; one that does not fit is not paid at
   all (no part payment, no debt) and the next ones still try, so a smaller due later on can still be paid. The unpaid
   ones stop. A stopped facility owes nothing (`RoomDue` is 0; a stopped water source is skipped). The latrine and
-  Recreation have no levels: they never pay and never stop. `Prune` first forgets stopped water sources the scan no
-  longer lists. The log gets `upkeep day N: paid X of Y materials ...`, the day's summary `scDailyUpkeep` (and
+  Recreation have no levels: they never pay and never stop. `Prune` first forgets the stale stops (fix F1, below). The
+  log gets `upkeep day N: paid X of Y materials ...`, the day's summary `scDailyUpkeep` (and
   `scDailyUpkeepStopped`), and the community a tell per stopped room (`scFacStopped`) and one for the water sources with
   their count (`scFacWaterStopped`), as the outposts' run-down does.
 - **The stopped gate, rooms:** `Community.FacStopped` (facility ids). `ScFacilityKinds.WorkingLevel(id, bought, allowed,
   top)` is 0 while `Stopped(id)`, and `Effective(id)` goes through it, so every reader of a room's level sees 0:
   `ScKitchen.Level`, `LevelAt` and `Stamp` (the stoves cook at no Kitchen speed; `AfterLevelChange` restamps them when
-  the kitchen stops or is repaired; its row's Prepare a feast and Enact rationing wait with the row), `ScInfirmary.Level`
+  the kitchen stops or is repaired; its row's Prepare a feast waits with the row, Enact rationing does not: fix F1),
+  `ScInfirmary.Level`
   (no free care at the rollover, no medic's extra heals, Treat everyone and Dry out refused, `ScPatients` lie-downs off),
   `ScLounge.Level`, `Has` and `Morale` (no lounge morale, Pour a round refused, Card night refused below
   `CardNightLoungeLevel`), `ScGym.Level` (no daily Fighting XP; Sparring day refused with `SparringNeedsGym`),
@@ -9369,12 +9370,14 @@ for the guide `XUiC_ScCommunityGuide.cs`, `XUiC_ScCommunityWheel.cs`, `Tools/gui
   session at a stopped gym or range ends: "gone: the gym no longer works", paid for what was done), the tab's rows
   (`ScFacilityTab*.cs` call `WorkingLevel`), the checklist HUD (`XUiC_ScFacilityHud`: `scFacHudStopped`) and the
   console's lines. `ScFacilityKinds.Working(id)` is the "is it working" helper for later rounds; `Built(id)` is the
-  level the room works at when it is not stopped (its upkeep's level, and the level the Stopped row names). Not gated:
-  Game night and the pool tournament need the lounge's room (`Anchored`), not its level; the facility area preview and
-  the checklist's target level (`ScLounge.Target`: which pieces the next level needs) ask what the pieces allow.
+  level the room works at when it is not stopped (its upkeep's level, and the level the Stopped row names). Game night
+  and the pool tournament need the lounge's room (`Anchored`), not its level, so `ScRecreation.WhyNot` asks `Stopped`
+  for all three evenings (fix F1). Not gated: the facility area preview and the checklist's target level
+  (`ScLounge.Target`: which pieces the next level needs) ask what the pieces allow.
   `ScUpkeep.Apply` turns a stopped room's row red (`scUiFacStoppedRow`, `scUiFacStoppedFact`, the about text
-  `scUiFacStoppedAbout`), refuses its other actions (`scFacStoppedWhy`) and puts Repair in its Upgrade's slot (first,
-  when there is no Upgrade); `WhyNotUpgrade` refuses a stopped room too.
+  `scUiFacStoppedAbout`, and `scUiFacStoppedAboutRation` on the Kitchen), refuses its other actions (`StoppedWhy`:
+  `scFacStoppedWhy`) but Enact rationing and a pick's stops (fix F1), and puts Repair in its Upgrade's slot (first, when
+  there is no Upgrade); `WhyNotUpgrade` refuses a stopped room too.
 - **The stopped gate, water:** `Community.WaterStopped` (parent positions). `ScScan.Count` leaves a stopped source's
   water out of its chunk's count, and stopping or repairing one moves its water out of or back into `ScanWater` (its
   chunk's) and `HomeWater` (the total) at once (`AdjustWater`: its chunk need not be loaded), so every reader of the
@@ -9398,13 +9401,13 @@ for the guide `XUiC_ScCommunityGuide.cs`, `XUiC_ScCommunityWheel.cs`, `Tools/gui
   `scGuide_<key>_title` and `scGuide_<key>_tabs` (`NoTranslate`: its sub-tabs' keys, in order, comma-separated) and no
   `_body`; each sub-tab has its own `_title` and `_body` and is not in the order. `LoadGuideTopics` keeps a sub-tab that
   has a title row, has no tabs of its own and is not claimed by an earlier topic, at most `GuideRows - 1` of them (each
-  refusal logged once); a topic whose tabs row names no usable sub-tab and that has no body is dropped; a sub-tab another
-  topic claims is taken out of the top level (so an older translation's order that still lists `gym` and `areas` reads
-  right). The guide's master (Markdown, not shipped): `## key | Title` starts a topic, `### key | Title` a sub-tab under
-  it. `guide_import.py` refuses a sub-tab before any topic, text between a topic's heading and its first sub-tab, a key
-  used twice (topics and sub-tabs alike), a heading without ` | ` and a deeper heading, and runs round UW1's glyph guard
-  on every body, sub-tabs included. 17 topics; Your base's facilities (`facilities`) holds `facilities_overview`, `gym`,
-  `areas` and `upkeep`.
+  refusal logged once; `guide_import.py` refuses a topic with more, `MAX_SUBS`, fix F1); a topic whose tabs row names no
+  usable sub-tab and that has no body is dropped; a sub-tab another topic claims is taken out of the top level (so an
+  older translation's order that still lists `gym` and `areas` reads right). The guide's master (Markdown, not shipped):
+  `## key | Title` starts a topic, `### key | Title` a sub-tab under it. `guide_import.py` refuses a sub-tab before any
+  topic, text between a topic's heading and its first sub-tab, a key used twice (topics and sub-tabs alike), a heading
+  without ` | ` and a deeper heading, and runs round UW1's glyph guard on every body, sub-tabs included. 17 topics; Your
+  base's facilities (`facilities`) holds `facilities_overview`, `gym`, `areas` and `upkeep`.
 - **The guide's sub-tabs, the list** (`ScGuideList`, pure, and `ScGuideRow`): the rows are the topics with the open
   topic's sub-tabs right under it (`Rows`). One topic is open at a time. `Press`: a closed topic with sub-tabs opens (the
   one open before closes) and shows its first sub-tab; an open one closes and the page shown stays; any other row (a
@@ -9423,6 +9426,40 @@ for the guide `XUiC_ScCommunityGuide.cs`, `XUiC_ScCommunityWheel.cs`, `Tools/gui
   sub-tab is shown: the hover plate) and `arrowrot` ("0" closed, "-90" open: XUi's bindable `rotation`, pivot center, as
   the game's own collapsible sections). The arrow is the game's `ui_game_symbol_arrow_right` sprite (this window's pager
   uses it already, and AshfallUI swaps its own skin of it in at run time), 18 px, with no collider.
+
+<!-- AWAITING APPROVAL (round FB1): fix round F1 -->
+**Fix round F1** (2026-12-08, the Opus review M2, L1 to L4 and N1 to N4, and the user's decisions D1 to D3):
+
+- **A stop is free** (M2 + L4). `FacilityAction.StartWhyNot` (new) holds what refuses a pick's START only: its price
+  (`ScFacilityCosts.Apply` puts `CostWhyNot` there, not in `WhyNot`, for a pick with a `PickState`) and its stopped room
+  (`ScUpkeep.ApplyRoom`). `FacilityDo` resolves the member and `PickState` first: state 0 (her shift, course, cleaning or
+  training ends) skips `StartWhyNot`, `Afford` and `Charged`; a start, a `Run` or a pick without `PickState` (Assign guard)
+  asks `StartAllowed` (`StartWhyNot`, then `Afford`) and pays on success. On the client a pick whose start is refused
+  still opens the member list (`scUiFacPickStopOnly` after the reason), and `TryFacilityPick` refuses a start there with
+  the reason while the list stays open. Such a pick button stays lit while `ScFacilityTab.AnyToStop` finds someone; with
+  nobody to stop it is dim and refused as before. A stopped room's pick: `WhyNot` null while anyone can be stopped.
+- **The member ops pay** (D1). `member.work` asks `ScFacilityCosts.AffordFor(WorkActionId)` (the `CallToWork` price)
+  for a call once `ScWork.WouldStart` says CallOrEnd's start path would pass (a read: `CanStart`, not down, not training,
+  no other player's talk hold that is not idle), and `ChargedFor` on success; End work is free. `member.watch` (only the
+  Watch Post radial's pick sends it: `ScWatch.OpenAssign` sets `PendingWatch`, `TryAssignWatch` sends) asks
+  `ScWatch.CanAssign`, then `AffordFor(GuardActionId)`, assigns and charges; `watch.relieve` is free. `OpenAssign` tells
+  a short player the price before the window opens. The Members tab's `worklabel` is priced (`scUiFacPriced`) and
+  `workcolor` dims when `ShortNow`; the label has no `overflow` (both copies in `windows.xml`), so XUi's default
+  `ShrinkContent` shrinks it rather than clipping (N4). `facility.upgrade` (the well radial) stays free.
+- **Rationing on a stopped kitchen** (D3): `ScUpkeep.WorksWhileStopped` (`scUiActRationDo`) is left as it is by
+  `ApplyRoom`; Prepare a feast is refused (`scFacStoppedWhy`).
+- **Stale stops** (L2, L3). `ScUpkeep.Prune(c, out waterBack)` drops a `FacStopped` id that is no room or owes no upkeep
+  at its `Built` level (taken down: 0; level 1), and a `WaterStopped` position the scan no longer lists or lists at a
+  level that owes none (its water goes back through `AdjustWater`). It runs at the rollover, in Repair all, before every
+  server tab build (`PruneOnServer`, saved when it dropped any), before the radial Upgrade's stopped check and after
+  every scan pass (`ScScan.Run`, after `AfterScan`; the water back joins the pass's total). `ScScan.Count` drops the stop
+  of a stopped position whose block is not the one the chunk's last site list named there (`SiteReplaced`), before
+  counting its water. The same block put back between two passes cannot be told apart and keeps the stop. The Water
+  row's Repair all shows only while a listed source is stopped (`AnyWaterStopped`).
+- **The history names the facility** (N1): `FacilityEntry.NameKey` (new; a well's block name) or `FacKeyOf`'s map of the
+  rows' ids; `ScInfluenceView.FacArg` names it in this machine's language (a block by its localized name).
+- **Texts** (N2): `scFacStoppedWhy` says where to repair ("on the Facilities tab"), as the well radial shows it too.
+- **The guide** (N3): `guide_import.py` exits with an error for a topic with more than `MAX_SUBS` (15) sub-tabs.
 
 ## How it hangs together (for modders)
 
