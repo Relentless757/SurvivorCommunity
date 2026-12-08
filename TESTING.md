@@ -195,7 +195,7 @@ DEVELOPER, "Facility action costs, upkeep and guide sub-tabs (round FB1)", has t
 
 Built on branch `fb1` (from port-3.4 8a62dabf): DLL `4042f65519b8e1e71231d30f355f87a9` (clean builds, the same md5 each
 time, the 3 known warnings), **not deployed**. Protocol 24 (was 23: the save's and the clients' snapshot keys `facstop=`
-and `facstopw=`), 292 Harmony targets (none added). Checked offline: `fb1h` (162 checks, all pass: the price table and
+and `facstopw=`), 292 Harmony targets (none added). Checked offline: `fb1h` (163 checks, all pass: the price table and
 its parsing, every action id the tab sets priced, the tab's post-pass on fake rows, the server's charge on a fake row (a
 charge, a refusal, nothing for a refused or failed action, one charge per pick, the history line and the message), the
 upkeep's order and its pay-in-full-or-stop rule, a rollover that stops what the stock can't pay, the stopped rows,
@@ -204,7 +204,10 @@ copies read and write as UW1's build byte for byte; the keys' round trip, a clie
 the guide's nesting, rows, order and glyph guard, the list's row model on fake topic sets, targets, protocol and the
 docs' markers), an XUi replay (no UI mod, AshfallUI full and Minimalist, MothUI, CATUI and SteelshotUi (not installed:
 SC's own conditionals), MothUI with AshfallUI Minimalist: 65 checks, all pass) and the shared suites (rev 12's
-`run_int12` against the same suites on the UW1 build: PROVISIONAL; 292 of 292 targets resolve). `guide_import.py
+`run_int12` against the same suites on the UW1 build: 57 new failure lines and 53 gone, every one a stale expectation:
+the text-rule counts, TESTING's first round section (FB1's now), the protocol (24), the .txt twins (regenerated after
+approval), the README's added-line counts and the Facilities body's new key (ic1h reads `scGuide_facilities_body`, now
+`scGuide_facilities_overview_body`, which holds its line word for word); 292 of 292 targets resolve). `guide_import.py
 --check` exits 0. Nothing in this round is tested in game.
 
 **Single player** (with no UI mod, AshfallUI full and AshfallUI Minimalist; the log after each):
