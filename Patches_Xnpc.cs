@@ -733,6 +733,9 @@ namespace SurvivorCommunity
                             ScTeam.Recount(e);
                             // round rt1: a hurt member's (or a coward's) retreat - shelter inside or KITE with the gun (k5); the only
                             // writer of the retreat states (the posture, the UAI considerations and the hand rule below only read them)
+                            // round SA1 fix (review M1): 0-XNPCCore calls this only while SdcsAnimBusy is under 0.5, so
+                            // it never reaches a patient lying in bed (her loop holds it): ScPatients gets her up for
+                            // the safe area order
                             ScRetreat.Update(e);
                             // round k4: her one posture (MELEE, KITE, HOLD, SHELTER, INVESTIGATE) from the verdict, the retreat, her
                             // target and her hand - the only writer; the hand rule below and UAIConsiderationScPosture only read it

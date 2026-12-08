@@ -309,11 +309,17 @@ namespace SurvivorCommunity
             public bool Lease, Voice, VcChat, Window, Healing, Retreat, AtHome, Intruder, Fight, OnRounds;
             /// <summary>Round AS1: in a gym session or a range assignment (ScTraining.Busy).</summary>
             public bool Training;
+            /// <summary>Round SA1 fix (review M1): under the safe area order (ScSafeArea.Holds).</summary>
+            public bool Safe;
         }
 
         /// <summary>
         /// Why she may not be a patient (or keep being one) now, null when she may. threat: she gets up at once (a fight, a retreat, an
         /// intruder she answers). retry (round FA2b fix): KeepHeal for her own heal, KeepThreat for a threat, else KeepRetry. Pure.
+        /// Round SA1 fix (review M1): the safe area order (SafeWhy) gets her up at once too, before the retreat: 0-XNPCCore runs
+        /// SC's retreat (the X5 close-range tick) only while SdcsAnimBusy is under 0.5, and her lying loop holds it, so the order
+        /// could never reach her in bed. KeepRetry (RetrySeconds 30), not KeepThreat's 120 s: refused while the order lasts, she
+        /// lies down again within 30 s of All clear.
         /// </summary>
         internal static string FreeWhy(Facts f, out bool threat, out int retry)
         {
@@ -335,6 +341,7 @@ namespace SurvivorCommunity
             if (f.Voice) return "in a talk with you";
             if (f.VcChat) return VcChatWhy;
             if (f.Window) return "her inventory window is open";
+            if (f.Safe) { threat = true; return SafeWhy; }                       // round SA1 fix (review M1): KeepRetry
             if (f.Retreat) { threat = true; retry = KeepThreat; return "sheltering or kiting hurt"; }
             if (!f.AtHome) return "not at home";
             if (f.Intruder) { threat = true; retry = KeepThreat; return "answering an intruder"; }
@@ -391,6 +398,9 @@ namespace SurvivorCommunity
             return kind == KeepGotUp ? GotUpRetrySeconds : kind == KeepGiveUp ? GiveUpRetrySeconds : kind == KeepGone ? PreemptRetrySeconds
                  : kind == KeepHeal ? HealRetrySeconds : kind == KeepThreat ? ThreatRetrySeconds : RetrySeconds;
         }
+
+        /// <summary>Round SA1 fix (review M1): FreeWhy's answer under the safe area order.</summary>
+        internal const string SafeWhy = "under the safe area order";
 
         /// <summary>FreeWhy's answer for a Voice Control chat (round PL1: only a new walk is refused for it, and a chat over
         /// ChatPauseMaxSeconds).</summary>
@@ -711,6 +721,7 @@ namespace SurvivorCommunity
             // lying posture sets SdcsAnimBusy, which holds every TryHeal, so she heals first and lies down after
             f.Healing = npc.Buffs.HasBuff("SdcsIsHealing") || npc.GetCVar("SdcsHealSeq") >= 0.5f || ScMedic.IsUsing(npc.entityId) || ScMedic.WouldTreatSelf(npc);
             f.Retreat = ScRetreat.Owns(npc);
+            f.Safe = ScSafeArea.Holds(m);                                         // round SA1 fix (review M1)
             f.AtHome = UAI.UAIConsiderationScNotHomeMember.AtHome(npc.position);
             f.Intruder = ScInvestigate.IntruderOf(npc) != null;
             f.Fight = Fight(npc);
