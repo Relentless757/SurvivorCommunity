@@ -199,13 +199,18 @@ grass and spawns use), a thin plate's about 0.1 over it; pulling a side in drops
 waited for the refresh); the refused sound in keys mode plays only for you (it was heard by the players nearby); and
 Edit area on the facility whose draft is open opens the window anywhere the draft lives, up to 16 blocks outside the zone
 (it said "Stand in your home zone"); a new draft still needs the zone.
+**Fix round 2:** the other refused-click sounds (the Community window's answers and refusals, a dimmed facility action,
+the owner-orders gate on Edit area, the radio's answers and its offline refusal) also play only for the player who
+clicked; players nearby heard them. The broadcasts left are world sounds, as in vanilla: a bundle opened, an NPC
+medic's item, the member panel's take-all.
 
-Built on branch `ae1` (from port-3.4 33fed427), DLL `647b5aea9c26f1928acb112f647d3267` (fix round 1; three clean builds,
+Built on branch `ae1` (from port-3.4 33fed427), DLL `96fc8cdbc20efb0f4e762b8e6cea32cd` (fix round 2; two clean builds,
 the same md5), **not deployed**. Protocol **22** (unchanged), **292** Harmony targets (none added). Checked offline:
-`ae1h` (157 checks, all pass: the compass and the key mapping at every yaw, Right Ctrl, no Shift; the repeat timer; the
+`ae1h` (162 checks, all pass: the compass and the key mapping at every yaw, Right Ctrl, no Shift; the repeat timer; the
 pushes and their limits; the 16-block rule, at any int without overflow; the floor finder on fake grids, its cap, chunk
 skips and cost; fix round 1's floor kinds (a bed and a chair on a floor: tiles beside them, none on them; a slab floor
-at -0.5), heights, clip, the in-head sound and the zone skip; the outline's depth tests, queues and submeshes; the
+at -0.5), heights, clip, the in-head sound and the zone skip; fix round 2's sounds: no broadcast `ui_denied` left in the
+DLL or the sources, no UI controller broadcasting but the take-all; the outline's depth tests, queues and submeshes; the
 wiring in IL; the XUi, its 18 bindings and element names; the targets and protocol against the BS1 build; the docs), an
 XUi replay (every UI set: vanilla, AshfallUI full and Minimalist, MothUI: the panel within the screen and clear of the
 HUD at 16:9 and 16:10; at 4:3 the Move HUD panels window overlaps the panel's lower right, and that window can be
@@ -272,7 +277,9 @@ you test.
       `sc facility` on the server) sees the saved box, and the facility counts it there.
 - [ ] A second client sees no keys panel or outline while the first one edits.
 - [ ] The refused sound is yours alone: two players stand together; one edits with keys and pushes a side against a
-      limit - only that player hears the refused sound.
+      limit - only that player hears the refused sound. The same for a refused click in the Community window (a dimmed
+      facility action, Edit area for a player without the owner's orders) and on the handheld radio while the home
+      station has no power.
 
 ## Round BS1 (2026-12-05): bundle sizes per resource
 
