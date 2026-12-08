@@ -172,6 +172,102 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc safe` lists the safe area and each member (ORDERED, not taken and why, or not ordered, with her retreat line);
   `sc safe all`, `sc safe clear` and `sc safe <id|name> [off]` give the order or All clear. Host only.
 
+**Facility upkeep and prices (round FB1)**
+
+- `sc facility upkeep` lists each room's and each well's and dew collector's upkeep a day, or STOPPED, and the totals.
+  `sc facility upkeep pay` runs the day's upkeep now (to see a stop, empty the Materials first: `sc give mats -9999`);
+  `sc facility upkeep stop <x>` and `repair <x>` (`kitchen`, `infirmary`, `lounge`, `gym`, `range`, `water` or `all`)
+  stop or repair by hand, free and with no message. Host only. `sc facility prices` lists every Facilities tab
+  button's Influence price now.
+
+## Round FB1 (2026-12-08): the Facilities buttons cost Influence; upkeep, and a stop until repaired; guide sub-tabs
+
+Why: the user's facility request (2026-12-08: what the Facilities tab's actions cost, and upkeep) and the user's idea of
+sub-tabs for the guide's larger topics. **Now:** every button on the Facilities tab costs the player who presses it
+Influence, its price on the button ("Prepare a feast (50)": Upgrade and Prepare a feast 50; Dig a pit latrine, Dry out and
+Treat everyone 40; Assign, Assign guard, Sparring day and Target practice 35; the rest 30; Repair, Repair all and Edit area
+free). The server charges it only when the action goes through, and once for each resident picked. At the day's end, right
+after the outposts' upkeep, the kitchen, the infirmary, the lounge, the gym and the range pay 1 Materials a day at levels 2
+and 3, and each well and dew collector 1 a day from level 2; one the stockpile can't pay stops (no effects, its buttons
+wait, no water, no upkeep) until Repair (2 Materials, no Influence). The guide's Your base's facilities is one topic with
+four sub-tabs (Overview, The gym and range, Facility, roam and safe areas, and the new Upkeep and costs): 17 topics.
+DEVELOPER, "Facility action costs, upkeep and guide sub-tabs (round FB1)", has the details.
+
+Built on branch `fb1` (from port-3.4 8a62dabf): DLL `4042f65519b8e1e71231d30f355f87a9` (clean builds, the same md5 each
+time, the 3 known warnings), **not deployed**. Protocol 24 (was 23: the save's and the clients' snapshot keys `facstop=`
+and `facstopw=`), 292 Harmony targets (none added). Checked offline: `fb1h` (162 checks, all pass: the price table and
+its parsing, every action id the tab sets priced, the tab's post-pass on fake rows, the server's charge on a fake row (a
+charge, a refusal, nothing for a refused or failed action, one charge per pick, the history line and the message), the
+upkeep's order and its pay-in-full-or-stop rule, a rollover that stops what the stock can't pay, the stopped rows,
+Repair and Repair all (paid and refused), every reader of the stopped gate working and stopped, the save keys (12 save
+copies read and write as UW1's build byte for byte; the keys' round trip, a client's copy, UW1's build dropping them),
+the guide's nesting, rows, order and glyph guard, the list's row model on fake topic sets, targets, protocol and the
+docs' markers), an XUi replay (no UI mod, AshfallUI full and Minimalist, MothUI, CATUI and SteelshotUi (not installed:
+SC's own conditionals), MothUI with AshfallUI Minimalist: 65 checks, all pass) and the shared suites (rev 12's
+`run_int12` against the same suites on the UW1 build: PROVISIONAL; 292 of 292 targets resolve). `guide_import.py
+--check` exits 0. Nothing in this round is tested in game.
+
+**Single player** (with no UI mod, AshfallUI full and AshfallUI Minimalist; the log after each):
+- [ ] Prices: a community with a lounge, a kitchen and a well, Influence on. The Facilities tab: every button but Repair,
+      Repair all and Edit area ends with its price ("Prepare a feast (50)", "Pour a round (30)", "Upgrade (50)"), and the
+      labels fit their buttons. `sc facility prices` lists the same prices.
+- [ ] A charge: with 100 Influence, Pour a round (4 luxuries and 1 food in the stockpile): it works as before, a message
+      says "Pour a round: -30 Influence.", the header's balance is 70, and the Influence view (the header's Influence icon)
+      lists "Facility: Pour a round" for -30.
+- [ ] A refusal: `sc influence <you> set 45`. Prepare a feast (50) is dim, and pressing it says "Prepare a feast costs 50
+      Influence, you have 45."; nothing is taken (no food, no Influence). Lights out (30) is lit and works (45 to 15).
+- [ ] A refused action costs nothing: with enough Influence, Prepare a feast with no cook at home: refused for its own
+      reason, the balance the same, no history line and no message.
+- [ ] A pick, per resident: Clean the latrines (or Call to work) and pick three residents in turn: each pick takes 30
+      (three messages, three history lines). Picking one of them again to stop her is a pick too and takes 30.
+- [ ] Outside the tab: a well's Upgrade by holding E and Assign guard at a Watch Post cost no Influence.
+- [ ] Upkeep, the listing: `sc facility upkeep` shows each room's level, the level that works and its upkeep a day, each
+      well and dew collector, and the totals; a level 1 room and the latrines owe nothing. On the tab a level 2 room's
+      level line reads "2 of 3, upkeep 1 Materials a day", and the Water row has an Upkeep line.
+- [ ] An unpaid rollover: a level 2 kitchen and a level 2 well, then `sc give mats -9999` and `sc day` (or `sc facility
+      upkeep pay`). The messages: "The Kitchen has stopped: no Materials for its upkeep. Repair it on the Facilities tab (2
+      Materials)." and "1 water source(s) stopped: ..."; the day's end message lists the upkeep paid and what stopped. The
+      tab: the kitchen's row says "Stopped (level 2)" in red, its level line "Stopped: no Materials for upkeep", Repair is in
+      Upgrade's place, and Prepare a feast and Enact rationing are dim ("The Kitchen has stopped: repair it first (2
+      Materials)."). The well's row says Stopped with Repair all, and the Water row's water a day is lower, with Repair
+      all. The kitchen's checklist panel says "Stopped: repair it on the Facilities tab". `sc facility upkeep` says STOPPED.
+- [ ] A stopped facility gives nothing: a stopped lounge adds no morale (the morale panel), a stopped gym gives no
+      Fighting XP at the next day's end, and a resident training there stops (the log: "the gym no longer works"); every
+      button on a stopped row but Repair says "The Gym has stopped: repair it first (2 Materials)." (its own name). The
+      next `sc day` charges nothing for a stopped one.
+- [ ] Repair: with 0 Materials, Repair says "Repair costs 2 Materials; the stockpile has 0."; then `sc give mats 10` and
+      Repair: "The Kitchen is repaired and working again (-2 Materials).", and the community is told "The Kitchen is
+      working again: repaired." The row is back (Upgrade (50) in its place, Prepare a feast lit). Repair takes no
+      Influence (no history line).
+- [ ] Repair all: with two stopped water sources and 3 Materials it says "Repairing 2 water sources costs 4 Materials; the
+      stockpile has 3."; with 4 or more: "2 water source(s) repaired and working again (-4 Materials).", and the Water row's
+      water is back.
+- [ ] The order: a level 2 kitchen, infirmary and gym and a level 2 well, 2 Materials, `sc facility upkeep pay`: the
+      kitchen and the infirmary pay, the gym and the well stop. With 3 Materials, only the well stops.
+- [ ] Save and load with a stopped room and a stopped well: both still stopped. Repair them, save and load: both working.
+- [ ] Guide: GUIDE shows 17 topics, "Showing 16 of 17" and Settings on the second page; Your base's facilities has an
+      arrow pointing right.
+- [ ] Guide: press Your base's facilities. The arrow points down, four indented rows open right under it (Overview, The
+      gym and range, Facility, roam and safe areas, Upkeep and costs), Overview's text shows and its row is lit, and the
+      topic's row stays marked. The first page now shows 12 topics ("Showing 12 of 17").
+- [ ] Guide: each sub-tab shows its text (Upkeep and costs: the prices, the upkeep, a stopped facility and Repair) and
+      the topic stays marked; the log has no "Too many vertices" and no "community guide: the topic" line.
+- [ ] Guide: press the topic again: its sub-tabs close, the arrow points right, and the text shown stays. Press Morale:
+      it shows and the topic stays open (only opening another topic with sub-tabs closes it, and there is one so far).
+- [ ] Guide: the pager's arrows and the mouse wheel over the list turn the pages, a page a notch, none past the ends,
+      with the topic open and closed; the topic is never on one page and its open sub-tabs on the next; the picked row stays
+      picked across pages. With a gamepad or the keyboard every row is reachable and the arrow is no stop of its own.
+- [ ] MothUI, and MothUI with AshfallUI Minimalist: the Facilities tab's labels and the guide's rows as above.
+
+**Multiplayer** (a dedicated server or a host, and a client, all on this build: protocol 24):
+- [ ] A client sees the prices on the buttons; pressing one charges the client's own balance (its header and Influence
+      view), with the message and the history line on the client. A button is dim on the client while its balance is
+      short. A pick on the client takes the price for each resident.
+- [ ] Stopped, on a client: after `sc give mats -9999` and `sc day` on the server, the client sees the stopped rows, the
+      checklist panel's line and the messages. The client presses Repair and Repair all (with Materials back): the server
+      repairs, and both see the rows working again.
+- [ ] `sc facility upkeep pay` typed on a client says `host only`.
+
 ## Round UW1 (2026-12-08): units, not bundles; the guide's Facilities page; the wheel turns the lists' pages
 
 Why: the user's request (t177: say units where the stockpile counts), the guide's Facilities page that showed nothing
