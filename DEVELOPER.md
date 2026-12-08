@@ -9179,7 +9179,12 @@ files), `Tools/generate_community_ui.py` and its `Config/XUi_InGame/windows.xml`
   door; a member under the order is not walked off to revive the downed; a Stay order or a member outside the zone is not
   noticed until she is home again (`Tick` reads the status); `ResidentRoamZone` false ignores the roam area.
 
-**Checks** (an offline harness, `ra1h`, 127 checks): the per-kind caps and start boxes, 20,000 random drafts through
+**Checks** (an offline harness, `ra1h`, 165 checks; fix round 1 added 38: `FreeWhy` under the order and against AE1's
+answers on 20,000 random sets of facts, `KeepWhy`, the retry and the wiring; `CellWhy`'s table, the pick's filter on a fake
+30 by 30 box with the threat at a corner and inside a 10 by 10 one, the order's fallback, `SpotHolds`' enemy test,
+`SpotFailed`'s give-up, the re-pick and the upgrade; `ShortXZ` 1.5 with a diagonal end, `GridHoldsAll`, `OnGrid` and both
+callers; who writes and reads each unreachable list; `MeetSpot`'s guard; N2 and N3 in the docs): the per-kind caps and
+start boxes, 20,000 random drafts through
 `Limit` and `Push` and BX1's IL unchanged; roam picks on a fake three-level house (3,000 picks land on its three floors,
 never on the roof or outside; a box over half the house and the yard; a resident 100 m outside picks inside; the unreachable
 filter; `MinStep`; `Roof`); with no box, `ZoneTarget`, `MeetSpot`, `Start`, `Walk`, `Update`, `Stop` and `Pause` hold AE1's
