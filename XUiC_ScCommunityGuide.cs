@@ -201,14 +201,29 @@ namespace SurvivorCommunity
             return UILabel.Effect.None;
         }
 
-        /// <summary>Round UW1: a body cut to fit with no effect: at its last line break that fits (else mid-line).</summary>
+        /// <summary>
+        /// Round UW1: a body cut to fit with no effect: at its last line break that fits (else mid-line), then "...".
+        /// Fix round 2 (the re-check's NIT 1): the [b], [u] and [s] still open at the cut are closed before the dots (a tag
+        /// draws no quad), so the dots are 3 quads, as reserved; left open they would cost 6 under [u] or [s], 12 under [b]
+        /// with a bitmap font and 24 under all three, past the limit. The line break comes first, so no '[' at the cut's
+        /// end can read the closers as part of a tag of its own. Should the result still not fit, no dots at all (a guard: the
+        /// count above already holds the dots' 3).
+        /// </summary>
         internal static string GuideCut(string text)
         {
             int at, lastBreak;
-            int max = (PanelVertexLimit - 1) / VertsPerGlyph(UILabel.Effect.None) - 3;
-            Glyphs(text, max, out at, out lastBreak);
+            int fit = (PanelVertexLimit - 1) / VertsPerGlyph(UILabel.Effect.None);
+            Glyphs(text, fit - 3, out at, out lastBreak);
             if (text == null || at >= text.Length) return text;
-            return text.Substring(0, lastBreak > 0 ? lastBreak : at) + "\n...";
+            string head = text.Substring(0, lastBreak > 0 ? lastBreak : at);
+            bool bold = false, underline = false, strike = false;
+            for (int i = 0; i < head.Length; )
+            {
+                int next = GuideSymbol(head, i, ref bold, ref underline, ref strike);
+                i = next >= 0 ? next : i + 1;
+            }
+            string cut = head + "\n" + (bold ? "[/b]" : "") + (underline ? "[/u]" : "") + (strike ? "[/s]" : "") + "...";
+            return Glyphs(cut) <= fit ? cut : head + "\n";
         }
 
         /// <summary>

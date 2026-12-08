@@ -1916,6 +1916,7 @@ scEncLedgerHostile,UI,Tooltip,,,,{0} turned hostile
 scEncLedgerStanding,UI,Tooltip,,,,standing with {0} {1} ({2})
 scEncWarn,UI,Tooltip,,,,{0}: Watch it!
 scEncLedgerThreat,UI,Tooltip,,,,{0} handed over {1} at gunpoint
+scEncWhatBundles,UI,Tooltip,,,,{0} {1} bundles of {2}
 scEncVoiceNoHire,Dialog,Statement,,,,"*shakes head* My place is here, with my people."
 scEncVoiceStays,Dialog,Statement,,,,"*shakes head* I'm staying right here with my people."
 scEncLeaderNeutral_text,Dialog,Statement,,,,"That's close enough. We don't get many visitors, and we like it that way. What do you want?"

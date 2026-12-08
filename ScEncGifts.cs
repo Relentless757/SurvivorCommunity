@@ -131,6 +131,17 @@ namespace SurvivorCommunity
             return string.Format(Loc("scEncReqWhatResource"), ScEncRequests.SizeWord(size), ResWord(r));
         }
 
+        /// <summary>
+        /// Round UW1 (fix round 2, the re-check's NIT 2): count bundles of one size - "a small bundle of ammo" for one (What),
+        /// "3 small bundles of food" for more (scEncWhatBundles) - for the threat's ledger line, which said "3 Food" for 3
+        /// bundles while every other text counts units.
+        /// </summary>
+        public static string What(Resource r, BundleSize size, int count)
+        {
+            if (count == 1) return What(r, size);
+            return string.Format(Loc("scEncWhatBundles"), count, ScEncRequests.SizeWord(size), ResWord(r));
+        }
+
         /// <summary>The resources in the rows' order: those the group does not live on (the classic five, then water), their own, luxuries.</summary>
         private static List<Resource> Order(Enclave e)
         {

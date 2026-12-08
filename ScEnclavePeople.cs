@@ -2246,7 +2246,8 @@ namespace SurvivorCommunity
                 if (counts[i] <= 0) continue;
                 int g = ScStockpile.GiveBundles(null, (Resource)i, ThreatSize, counts[i], player, toRemote);
                 given += g;
-                if (g > 0) parts.Add(g + " " + Localization.Get(ScNames.LocKey((Resource)i)));
+                // round UW1 (fix round 2): "3 small bundles of food", "a small bundle of ammo" (it said "3 Food": read as units)
+                if (g > 0) parts.Add(ScEncGifts.What((Resource)i, ThreatSize, g));
             }
             string what = parts.Count > 0 ? string.Join(", ", parts.ToArray()) : "0";
             ScOutposts.NoteLedger(string.Format(Localization.Get("scEncLedgerThreat"), e.Name, what));
