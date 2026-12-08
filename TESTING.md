@@ -188,20 +188,24 @@ Influence, its price on the button ("Prepare a feast (50)": Upgrade and Prepare 
 Treat everyone 40; Assign, Assign guard, Sparring day and Target practice 35; the rest 30; Repair, Repair all and Edit area
 free). The server charges it only when the action goes through, and once for each resident a pick starts on something;
 a pick that stops a resident is free. Call to work on the Members tab and Assign guard at a Watch Post cost the same as
-their Facilities tab buttons (End work and Relieve guard free); a well's Upgrade by holding E stays free. At the day's
-end, right after the outposts' upkeep, the kitchen, the infirmary, the lounge, the gym and the range pay 1 Materials a
-day at levels 2 and 3, and each well and dew collector 1 a day from level 2; one the stockpile can't pay stops (no
-effects, nothing new starts from its buttons, no water, no upkeep) until Repair (2 Materials, no Influence). A stopped
-kitchen still enacts rationing, and a stop goes by itself when it no longer applies (a room taken down or at level 1, a
-water source taken down, replaced or at level 1). The guide's Your base's facilities is one topic with four sub-tabs
-(Overview, The gym and range, Facility, roam and safe areas, and the new Upkeep and costs): 17 topics. Fix round F1 (the
-Opus review and the user's decisions of 2026-12-08) brought the Members tab's and the Watch Post's charge, free stops,
-rationing on a stopped kitchen, the stopped lounge's evenings, the stale stops, the history's facility name and the
-guide's sub-tab limit. DEVELOPER, "Facility action costs, upkeep and guide sub-tabs (round FB1)", has the details.
+their Facilities tab buttons (End work and Relieve guard free); a well's Upgrade by holding E and a craft order given in
+a talk (it starts a work shift) stay free. At the day's end, right after the outposts' upkeep, the kitchen, the
+infirmary, the lounge, the gym and the range pay 1 Materials a day at levels 2 and 3, by the level their pieces give,
+powered or not, up to the level bought, and each well and dew collector 1 a day from level 2; one the stockpile can't
+pay stops (no effects, nothing new starts from its buttons, no water, no upkeep) until Repair (2 Materials, no
+Influence). A stopped kitchen still enacts rationing. A stopped room stays stopped until it is repaired, even if it
+loses power or is taken down and rebuilt; a stopped well or dew collector too, even if it is taken down and put back
+with its level (only one that starts over at level 1 works again without a Repair). The guide's Your base's facilities
+is one topic with four sub-tabs (Overview, The gym and range, Facility, roam and safe areas, and the new Upkeep and
+costs): 17 topics. Fix round F1 (the Opus review and the user's decisions of 2026-12-08) brought the Members tab's and
+the Watch Post's charge, free stops, rationing on a stopped kitchen, the stopped lounge's evenings, the history's
+facility name and the guide's sub-tab limit; fix round F2 (the re-check and the user's decisions D4 to D6) the upkeep by
+the pieces' level, a stop only Repair lifts, a Stubborn watch refusal only after the price and the free talk order.
+DEVELOPER, "Facility action costs, upkeep and guide sub-tabs (round FB1)", has the details.
 
-Built on branch `fb1` (from port-3.4 8a62dabf): DLL `6744b60b40081fcf84b11f74bc59f281` (clean builds, the same md5 each
+Built on branch `fb1` (from port-3.4 8a62dabf): DLL `8583f65db23d8bcb0471c25d3ecda78c` (clean builds, the same md5 each
 time, the 3 known warnings), **not deployed**. Protocol 24 (was 23: the save's and the clients' snapshot keys `facstop=`
-and `facstopw=`), 292 Harmony targets (none added). Checked offline: `fb1h` (229 checks, all pass: the price table and
+and `facstopw=`), 292 Harmony targets (none added). Checked offline: `fb1h` (265 checks, all pass: the price table and
 its parsing, every action id the tab sets priced, the tab's post-pass on fake rows, the server's charge on a fake row (a
 charge, a refusal, nothing for a refused or failed action, one charge per pick, the history line and the message), the
 upkeep's order and its pay-in-full-or-stop rule, a rollover that stops what the stock can't pay, the stopped rows,
@@ -210,20 +214,26 @@ copies read and write as UW1's build byte for byte; the keys' round trip, a clie
 the guide's nesting, rows, order and glyph guard, the list's row model on fake topic sets, targets, protocol and the
 docs' markers; fix F1: member.work's and member.watch's order and callers, the free twins, the Watch Post's path, a stop
 pick free when short and on a stopped room (a fake row and the real Infirmary's Dry out), rationing on a stopped
-kitchen, the lounge's three evenings, the stale stops pruned by the rollover, the tab's build, the scan and the radial,
-the history's facility name and guide_import's sub-tab limit; offline, ScWork.Start and End and ScWatch.Assign cannot
-run, so a successful call or watch is checked by its IL order and the charge alone), an XUi replay (no UI mod, AshfallUI
-full and Minimalist, MothUI, CATUI and SteelshotUi (not installed: SC's own conditionals), MothUI with AshfallUI
-Minimalist: 65 checks, all pass) and the shared suites (rev 12's `run_int12` against the same suites on the UW1 build:
-66 new failure lines and 55 gone, every one a stale expectation: the text-rule counts and a past round's file list,
-TESTING's first round section (FB1's now), the protocol (24), the .txt twins (regenerated after approval), the README's
-added-line counts, the Facilities body's new key (ic1h reads `scGuide_facilities_body`, now
-`scGuide_facilities_overview_body`, which holds its line word for word) and fix F1's two: ht2h wants `ScWatch.CanAssign`
-asked by `ScWatch.Assign` alone, and `member.watch` now asks it first so that the price comes after her refusals (a
-refusal returns before `Assign`, so a Stubborn refusal is still said once), and lt1h counts `ScWork.WouldStart` as a
-busy gate that does not ask `BusyKeyOf` (a read with no message; `CallOrEnd`, which runs either way, still refuses a
-trainee with her training's own line); 292 of 292 targets resolve). `guide_import.py --check` exits 0. Nothing in this
-round is tested in game.
+kitchen, the lounge's three evenings, the history's facility name and guide_import's sub-tab limit; fix F2: the pieces'
+level on real pieces (stoves off, targets with no clear lane, capped by the level bought, 0 with none, held while a
+chunk is missing, the clients' copy), the rollover charging a switched-off kitchen, a stopped room kept through a scan's
+pass, a tab build and a rollover (off, back on, at level 1, taken down, rebuilt) with only Repair, the console's cheat
+and a load taking a room's stop off (the IL), a water stop kept when the source is taken down or put back with its level
+and forgotten only at level 1, the docs, member.watch asking Stubborn after the price and an open pick list reading the
+stop when asked; offline, ScWork.Start and End and ScWatch.Assign cannot run, so a successful call or watch is checked
+by its IL order and the charge alone), an XUi replay (no UI mod, AshfallUI full and Minimalist, MothUI, CATUI and
+SteelshotUi (not installed: SC's own conditionals), MothUI with AshfallUI Minimalist: 65 checks, all pass) and the
+shared suites (rev 12's `run_int12` against the same suites on the UW1 build: 106 new failure lines and 60 gone (the
+summary repeats some), every one a stale expectation: the text-rule counts and a past round's file list, TESTING's first
+round section (FB1's now), the protocol (24), the .txt twins (regenerated after approval), the README's added-line
+counts, the Facilities body's new key (ic1h reads `scGuide_facilities_body`, now `scGuide_facilities_overview_body`,
+which holds its line word for word), lt1h's `ScWork.WouldStart` busy gate (a read with no message; `CallOrEnd`, which
+runs either way, still refuses a trainee with her training's own line) and fix F2's own: the `faclv=` text now always
+writes field 7 (empty with no site) and adds field 8, the pieces' level (fa1h and bx1h's copy want field 7 last and only
+on a bounded site), and ht2h's order check and fa2h's `IsSick` check look in `ScWatch.CanAssign` for calls that it now
+makes through `ScWatch.CanAssignBeforeStubborn`. Fix F1's ht2h failure (`CanAssign` asked by `Assign` alone) is gone:
+`member.watch` asks `CanAssignBeforeStubborn` first and Stubborn comes last, in `Assign`; 292 of 292 targets resolve).
+`guide_import.py --check` exits 0. Nothing in this round is tested in game.
 
 **Single player** (with no UI mod, AshfallUI full and AshfallUI Minimalist; the log after each):
 - [ ] Prices: a community with a lounge, a kitchen and a well, Influence on. The Facilities tab: every button but Repair,
@@ -249,9 +259,22 @@ round is tested in game.
 - [ ] A Watch Post: with less than 35 Influence, hold E and pick Assign guard: "Assign guard costs 35 Influence, you have
       N." and the window does not open. With 35 or more: pick a resident, she takes the watch, 35 is taken, the history
       says "Facility: Assign guard (Watch posts)". Relieve guard is free. A well's Upgrade by holding E costs no Influence.
-- [ ] Upkeep, the listing: `sc facility upkeep` shows each room's level, the level that works and its upkeep a day, each
-      well and dew collector, and the totals; a level 1 room and the latrines owe nothing. On the tab a level 2 room's
-      level line reads "2 of 3, upkeep 1 Materials a day", and the Water row has an Upkeep line.
+- [ ] Stubborn after the price (fix F2): a resident with mood under 25 given Stubborn (`sc traits <name> add Stubborn`).
+      Open a Watch Post's Assign guard with 35 or more, then (the console over the open window) `sc influence <you> set
+      0` and pick her: the price is said ("Assign guard costs 35 Influence, you have 0."), not her refusal, and her trait
+      is not revealed. With 35 back, pick her again: she refuses in her own words and nothing is taken.
+- [ ] A talk's craft order is free (fix F2): talk to a resident at a workstation in the base and give her a craft order
+      with 0 Influence: her work shift starts, no Influence message, no history line. `sc facility prices` ends with
+      "a talk's craft order (it starts a work shift) -> free".
+- [ ] Upkeep, the listing: `sc facility upkeep` shows each room's pieces level (powered or not, up to the level bought),
+      the level that works and its upkeep a day, each well and dew collector, and the totals; a level 1 room and the
+      latrines owe nothing. On the tab a level 2 room's level line reads "2 of 3, upkeep 1 Materials a day", and the Water
+      row has an Upkeep line.
+- [ ] Upkeep by the pieces (fix F2): a level 2 kitchen with electric stoves. Switch its stoves off (or cut the power): its
+      level line reads "None (2 bought), upkeep 1 Materials a day", and its text says "Its upkeep goes by level 2: the
+      level its pieces give, powered or not, up to the level bought, not the level that works now."; `sc facility upkeep
+      pay` takes 1 for it. Upgrade a room to level 3 before its third stove is there: it pays for level 2. Take all its
+      pieces down: it pays nothing.
 - [ ] An unpaid rollover: a level 2 kitchen and a level 2 well, then `sc give mats -9999` and `sc day` (or `sc facility
       upkeep pay`). The messages: "The Kitchen has stopped: no Materials for its upkeep. Repair it on the Facilities tab (2
       Materials)." and "1 water source(s) stopped: ..."; the day's end message lists the upkeep paid and what stopped. The
@@ -275,10 +298,16 @@ round is tested in game.
 - [ ] Repair all: with two stopped water sources and 3 Materials it says "Repairing 2 water sources costs 4 Materials; the
       stockpile has 3."; with 4 or more: "2 water source(s) repaired and working again (-4 Materials).", and the Water row's
       water is back.
-- [ ] Stale stops: `sc facility upkeep stop gym` on a level 1 gym says it owes no upkeep and does not stop it. Stop a
-      level 2 well (`sc facility upkeep stop water`), pick it up and place a new well on the same spot: it is not stopped
-      (its row has Upgrade, the Water row no Repair all; the log says the stop was forgotten). Stop a level 2 room, then
-      take its pieces down: the tab no longer shows it Stopped, and built again it works with no Repair.
+- [ ] Only Repair starts a room (fix F2): `sc facility upkeep stop gym` on a level 1 gym says it owes no upkeep and does
+      not stop it. Stop a level 2 kitchen (`sc facility upkeep stop kitchen`), switch its stoves off and wait for a scan
+      pass, open the tab, then `sc day`: still Stopped (level 2) with Repair. Switch the stoves on: still stopped, and
+      it cooks no faster. Take its stoves and fridge down: the row reads "Stopped" with Repair; build it again: still
+      stopped. `sc facility setlevel kitchen 1`: still stopped, "Stopped (level 1)". Only Repair makes it work again.
+- [ ] Water put back (fix F2): stop a level 2 well (`sc facility upkeep stop water`), break it (it drops as a level 2
+      well) and place it on the same spot: still stopped (Repair all, no water). Place a new level 1 well kit there
+      instead: it works with no Repair (the log says the stop was forgotten). Stop a level 2 dew collector, pick it up
+      and place it back at once: still stopped. Pick it up again and wait for the log's "upgraded dew collector(s) no
+      longer there - level forgotten" before placing it back: level 1, working, no Repair.
 - [ ] The order: a level 2 kitchen, infirmary and gym and a level 2 well, 2 Materials, `sc facility upkeep pay`: the
       kitchen and the infirmary pay, the gym and the well stop. With 3 Materials, only the well stops.
 - [ ] Save and load with a stopped room and a stopped well: both still stopped. Repair them, save and load: both working.
@@ -308,6 +337,9 @@ round is tested in game.
 - [ ] Stopped, on a client: after `sc give mats -9999` and `sc day` on the server, the client sees the stopped rows, the
       checklist panel's line and the messages. The client presses Repair and Repair all (with Materials back): the server
       repairs, and both see the rows working again.
+- [ ] The pieces' level on a client (fix F2): with a level 2 kitchen's stoves switched off, the client's tab shows the
+      same as the host's: "None (2 bought), upkeep 1 Materials a day" and the "Its upkeep goes by level 2" line. A room
+      stopped on the server stays stopped on the client while its power goes off and on.
 - [ ] `sc facility upkeep pay` typed on a client says `host only`.
 ## Round UW1 (2026-12-08): units, not bundles; the guide's Facilities page; the wheel turns the lists' pages
 
