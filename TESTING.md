@@ -206,7 +206,7 @@ the water's words ("put back in the same spot") and two notes. DEVELOPER, "Facil
 sub-tabs (round FB1)", has the details.
 
 Built on branch `fb1` (from port-3.4 8a62dabf): DLL `3950994d657a355bc9792ee197905796` (clean builds, the same md5 each
-time, the 3 known warnings), **not deployed**. Protocol 24 (was 23: the save's and the clients' snapshot keys `facstop=`
+time, the 3 known warnings), **deployed 2026-12-08** (see below). Protocol 24 (was 23: the save's and the clients' snapshot keys `facstop=`
 and `facstopw=`), 292 Harmony targets (none added). Checked offline: `fb1h` (280 checks, all pass: the price table and
 its parsing, every action id the tab sets priced, the tab's post-pass on fake rows, the server's charge on a fake row (a
 charge, a refusal, nothing for a refused or failed action, one charge per pick, the history line and the message), the
@@ -242,6 +242,11 @@ fix F3 changed only the range's facing rule and texts, so they were not run agai
 **Approved by the user (2026-12-08):** every draft line (the in-game rows, the
 guide's sub-tabs, the Upkeep and costs page and the other topics' lines, README, CHANGELOG, CONSOLE_COMMANDS,
 DEVELOPER and `blocks.xml`); the markers are dropped and the .txt twins regenerated.
+**Deployed 2026-12-08** to the 3.4 install, which the dedicated server also loads: a server start gave all 292
+targets patched and the config line with the action prices, the upkeep 0/1/1 and 0/1/1/1/1 and the repair's 2
+materials, with only the known warnings (the save's community mode, MP6 scope) and no exception; the old install kept
+as a backup and the SteelUI companion folder installed again. The install's Config had no edits of the user's to
+carry over.
 Nothing in this round is tested in game.
 
 **Single player** (with no UI mod, AshfallUI full and AshfallUI Minimalist; the log after each):
