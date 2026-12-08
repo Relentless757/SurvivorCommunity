@@ -6847,14 +6847,16 @@ No new Harmony target (274). One new save key, `facbox=`; `faclv=` gains a field
   leaves the home zone, after `DraftLapseSeconds` (600) untouched while the window is closed, and with the world
   (`DropDraft` from `ModApi`'s world shutdown). The title bar drags it (`ScWindowMover`, `ScUiLayout.FacArea`, `facarea=` in
   `ui_layout.txt`; right-click and `sc ui reset` put it back). Bindings: `scfatitle`, `scfasize`, `scfastate`, `scfapreview`, `scfawarn`, `scfawarnvisible`,
-  `scfaside0color` to `scfaside5color` (the side moved last in amber).
+  `scfaside0color` to `scfaside5color` (the side moved last in amber). Round AE1 changed the flow: Edit area starts in keys
+  mode, Esc keeps the draft, Look around is Back to keys, and the leave rule is 16 m (Area editor keys mode, below).
 - **The outline** (`ScAreaOutline`, decision 94, research section C): a client-only mesh on `ScPostArrow`'s pattern: the 12
   edges as thin bars and, on the side moved last only, one faint amber pane (alpha 0.08) with that side's edges amber
   (round ox1: 6 panes drawn through walls read as an opaque box). It draws through walls with Unity's
   built-in `Hidden/Internal-Colored` (`_ZTest` Always, no depth write) and stays on the world's origin as it moves. Shown
   only while this player's own draft is open (`XUiC_ScFacilityArea.FrameTick` calls `Show` every frame; the keeper's
   `LateUpdate` hides it the frame nobody did), so other players see nothing. Never on a dedicated server or without a local
-  player; a build that fails logs one line and stays off until the next world.
+  player; a build that fails logs one line and stays off until the next world. Round AE1: the edges solid in view and faint
+  behind blocks, and floor tiles (Area editor keys mode, below).
 - **Config** (`ScConfigFacilities.cs`, `Config/blocks.xml`): `FacilityAreaMaxSide` 32 (1-64), `FacilityAreaMaxHeight` 12
   (1-32); the config log line at load names them.
 - **Console:** `sc facility area <id> [show|reset]` (`ScFacilityArea.ConsoleCmd`): the area (set by hand or the square),
@@ -8759,6 +8761,131 @@ on its own line.
 the range's "2 Ammo units" / "1 Ammo unit"; README's section 5 (the split, "a bundle ... means one unit"), settings rows and
 section 21 lines; the CHANGELOG entries; the `blocks.xml` comment. The `.txt` twins (README, CONSOLE_COMMANDS, CHANGELOG) are
 regenerated from them.
+
+## Area editor keys mode (round AE1)
+
+Round AE1 (2026-12-07; the base areas plan, sections 2, 3 and 8; the user's key layout K2). Client only: no packet change
+(protocol 22), no Harmony target (292), no save key; one new `ui_layout.txt` key, `areakeys=`. Files: `ScAreaKeys.cs` (new:
+the mapping, the repeat, the input gates, what the panel shows), `ScAreaFloor.cs` (new: the floor tiles' cells),
+`XUiC_ScAreaKeys.cs` (new: the keys panel), `ScAreaOutline.cs` (two looks for the edges, the tiles), `XUiC_ScFacilityArea.cs`
+(keys mode, the 16 m rule), `ScWindowMover.cs` (`ScUiLayout.AreaKeys`), `ConsoleCmdSc.cs` (`sc ui`),
+`SurvivorCommunity.csproj` (the three files; a reference to `UnityEngine.InputLegacyModule` for `Input`),
+`Config/XUi_InGame/windows.xml` (`windowScAreaKeys`; the editor's comment), `Config/XUi_InGame/xui.xml` (the toolbelt group),
+`Config/Localization.csv` (drafts, below). `ScAreaKeys`, `ScAreaFloor` and `ScAreaOutline` look up no facility: a box, a
+title and lines in, so the roam and safe areas of rounds RA1 and SA1 can drive them as they are.
+
+**Keys mode.** The Facilities tab's Edit area closes the community window (as before) and `Begin` starts a new draft with no
+window: the log says `area editor: <id> draft <box> in keys mode (host|client)`. `FrameTick` (ModApi's GameUpdate, a bool
+test while no draft is open) runs the end rules, then `Keys` (`ScAreaKeys.Poll`), the debounced preview, `ScAreaKeys.Publish`
+(when the editor's `version` moved: title, box, last side, state, preview, warning) and `ScAreaOutline.Show`. A push goes
+through `PushDraft(side, delta)` = `ScFacilityArea.PushInZone` (unchanged: 1 block, the caps, the zone's rectangle, the world's
+height), the same path as the window's -/+ (`Push`: shift-click 5); it makes that side the last one (amber) even when the
+box did not change, and a refused new press plays `ui_denied` (a refused repeat is silent). Keypad 5 opens the window over
+the same draft; `OnClose` (Esc, Keypad 5, **Back to keys** - `btnAreaLook`, the old Look around, the same handler - or
+another window taking the screen) keeps the draft (BX1 dropped it on Esc). Only Cancel, Done or Reset's answer, a stale
+save and the end rules drop it. Edit area on the facility whose draft is open opens the window (the way to the buttons
+without a numpad); when it cannot open, the draft stays in keys mode (BX1's review fix 9 dropped it). **The end rules:**
+the player gone or dead, the world's end (`DropDraft`), 10 minutes untouched while the window is closed (as before), and,
+new, the player more than `ScAreaKeys.LeaveMeters` (16) outside the zone's bounding rectangle (`ScAreaKeys.FarOutside`:
+the straight-line distance to its nearest edge or corner, in blocks; was: outside the zone).
+
+**The mapping (pure).** `Compass(yaw)`: the compass point nearest the camera's yaw (0 North +Z, 90 East +X), each owning
+[-45, 45) around itself, so exactly 45, 135, 225 and 315 go clockwise (45 is East, 315 North); NaN or infinity reads North.
+`SideForKey(digit, yaw)`: 8 the side ahead, 2 behind, 4 left (compass + 3), 6 right (compass + 1) - Unity's axes are
+left-handed, so facing East, 4 is North and 6 South - 9 Up, 3 Down, anything else -1. `Delta(rightCtrl)`: +1 out, -1 in.
+The yaw (`ViewYaw`) is the camera's look vector flattened (`GetLookVector`, `Atan2(x, z)`), the body's yaw when it looks
+straight up or down. Right Ctrl and the mapping are read again at every repeat, so a player who turns while holding a key
+moves the side now ahead.
+
+**The repeat** (`ScAreaKeys.KeyRepeat`, pure: time comes in). A new press fires at once and takes over from a key held; the
+key held fires again after `RepeatDelay` (0.4 s), then every `RepeatEvery` (0.125 s, 8 a second), at most once a call (a
+slow frame does not burst: the next time is moved on from the last one, or from now when it fell behind). Letting go stops
+it; a window opening or the draft ending clears it.
+
+**The input gates (vanilla 3.4).** `ScAreaKeys.InputFree`: the player alive (`IsDead`), the editor's group not open
+(`GUIWindowManager.IsWindowOpen("scfacarea")`, also true for a window about to open), `IsModalWindowOpen()` false (chat, the
+pause menu and every dialog are modal), `IsCursorWindowOpen()` false, `IsInputActive()` false (an NGUI input selected, the
+topmost window's input, a uGUI input field, the console), the field `IsInputLocked` false, and `GameManager.IsPaused()`
+false. `PlayerMoveController`'s own movement gate is `!IsCursorWindowOpen() && !IsModalWindowOpen() && playerActions.Enabled`;
+the text and pause tests are added on top. With the window open only Keypad 5 is read, and only when the editor is the modal
+window on top (`GetModalWindow().Id == "scfacarea"`: the manager sets its modal window in its own Update, so from the frame
+after `Open`), no text input is active and the manager is not locked; a frame guard keeps the press that opened it from
+closing it. Esc is vanilla's: `CloseAllOpenModalWindows` from Esc closes the editor (Esc-closable), and `OnClose` keeps the
+draft.
+
+**The numpad in vanilla 3.4 and the user's own tools.** `PlayerMoveController` reads Keypad 0, Enter, minus, plus and the
+period (the debug keys) and `PlayerActionsLocal` binds Keypad 1 (LockFreeCamera), divide (Invisible) and multiply
+(AiFreeze), debug actions; nothing reads Keypad 2 to 9 or Clear. Right Ctrl: only the debug free camera, the debug panels and
+`InputUtils.ControlKeyPressed` (either Ctrl, for click modifiers); `ToggleCrouch` binds Left Ctrl only. Never Shift: with
+NumLock on, Windows turns Shift + keypad into the arrow keys and the keypad key never arrives. Two of the user's developer
+tools read Keypad 2 to 9 and Right Ctrl, each only while switched on: Locked and Loaded's reload tuner (`remags tune on`,
+off by default; `remags tune keys off` hands the numpad back; it reads them only while the tuner is on and its keys are on)
+and Weapons of the Apocalypse's grip tuner (`bwp tune on`, off by default; only while it is on and the selected ported weapon
+is held). Either one on while an area is edited would act on the same presses; nothing else does.
+
+**NumLock.** Unity's legacy `Input` follows Windows' virtual keys: with NumLock off the keypad sends the arrows, Home, End,
+Page Up, Page Down, Insert and Delete, and Keypad 5 sends Clear, so `KeyCode.Keypad8` never fires (inferred from the Shift
+case above; the decompile cannot show the native side, and it is not seen in game yet). The arrows are not read (they are the
+real arrow keys too). Clear has no other key on most keyboards: pressing it shows `scAreaKeysNumLock` on the panel for
+`NumLockHintSeconds` (8 s); the next working keypad press clears it.
+
+**The keys panel** (`XUiC_ScAreaKeys`, `windowScAreaKeys` in the HUD's toolbelt group like the facility checklist; no cursor,
+never modal). It shows while `ScAreaKeys.Active` and hides while the editor's window or any modal window is open, with no
+draft and with the player dead. 560 x 220 at the screen's left edge, its middle (`pos 24,2`): the title across the top; the
+size (`scAreaKeysSize`, "9 x 3 x 7 blocks": `SizeX`, `SizeZ`, `SizeY`), its caption (east-west x north-south x tall) and the
+state on the left; the keypad as on a keyboard on the right (8, 4, 6, 2 name the side each moves at the current compass
+point, 9 Top, 3 Bottom, 5 Menu; the side changed last in amber `232,170,60,255`); the preview, the warning (or the NumLock
+hint) and the help line across the bottom. Wide and short because a 314-tall panel does not fit between the chat lines (500
+units from the top) and Ashfall UI's ring gauges (285 above the bottom) at 1044 units high; at 4:3 the Move HUD panels
+window's default place covers its lower right corner (that window drags). It refreshes when the compass point, the
+published version or the hint changes. Movable in the Move HUD panels mode (`ScHudPanel`, `ScUiLayout.AreaKeys`, a sample
+box while no draft is open); `sc ui` says where it sits, `sc ui reset` puts it back; with MothUI's layout it is a widget of
+its Edit HUD ("Area editor keys"). Under Ashfall UI (either edition) it keeps SC's own plate and teal strip: no AshfallUI
+patch names it, and it uses none of the names or palette colors Ashfall UI's generic rules match (the handover
+`ASHFALLUI_AREA_KEYS_PANEL_2026-12-07.md` lists the ids).
+
+**The outline: two looks** (`ScAreaOutline`). The 12 edge bars sit in two submeshes with the same triangles: `SubSolid`
+drawn with `_ZTest` LessEqual (today's colors, where in plain view) and `SubFaint` with `_ZTest` Greater and `_Color`'s alpha
+`FaintAlpha` (0.33: only where blocks hide them). The pane on the side changed last stays `_ZTest` Always: a box side lies
+in a block face's plane, where a depth test would flicker. Each pass has its own material on `Hidden/Internal-Colored` (no
+depth write, both faces, alpha blend) and its own `renderQueue`: tiles 3097, pane 3098, faint 3099, solid 3100. **The
+deferred path:** `GameOptionsManager.ApplyCameraOptions` gives the 3.4 player cameras `RenderingPath.DeferredShading`; Unity
+draws the transparent queue in a forward pass after the deferred opaque pass, against the depth that pass wrote, and
+vanilla's own transparent overlays rely on it (`SelectionBox` sets `_ZTest` 4, LessEqual, on its materials). Not seen in game
+yet. A shader without `_ZTest` would draw every pass at its own test; the build's log line says which.
+
+**Floor tiles** (`ScAreaFloor`, pure but for two delegates). A cell inside the box is standable when the block under it is
+solid and it and the cell above are not (ScPatientPose's rule: not air and `Block.IsCollideMovement`); the block under and
+the cell above may lie outside the box; below 0 and above 255 are not solid. Each column is read once, bottom to top
+(`SizeY + 2` cells), unloaded columns skipped (the next refresh picks them up). The game side (`ScAreaFloor.GameWorld`) looks
+the chunk up once a column (`GetChunkFromWorldPos`, then `Chunk.GetBlock`). The outline steps a scan `CellsPerFrame` (4,096)
+cells a frame (whole columns), starting when the box changes and again `FloorRefreshSeconds` (2 s) after the last one
+finished; the old tiles stay until the new ones are ready, and a scan that finds the same cells keeps the mesh (no garbage,
+no upload). A box at the default caps (32 x 32 x 12: 1,024 columns of 14 cells) takes 4 frames, one at the largest settings
+(64 x 64 x 32) 34. **The cap:** `MaxTiles` 16,384 (four full storeys of a 64 x 64 box); a tile is a quad `TileInset` in from
+the cell's sides, `TileLift` (0.02) over the floor, `_ZTest` LessEqual (walls hide it), so the most is 65,536 vertices and the
+tile mesh gets 32-bit indices past 65,000 (`NeedsUInt32`). At the cap that is about 1.8 MB of vertex data, rebuilt only when
+the cells change. Cost: on fake grids the scan's own work is under 0.1 ms a frame; the game's chunk reads are not measured
+offline.
+
+**Checks** (an offline harness, `ae1h`, 117 checks): the mapping (38 named yaws and an independent nearest-angle reference
+over -1440..1440 degrees in 0.25 steps; every key at every compass point; the four keys four different sides); key + Right
+Ctrl; the push keys; no Shift in keys mode; the repeat (first repeat, pace, no burst, release, take-over, Clear, 2 s at 60
+fps = 14 pushes); `Push` = the BS1 build's on 200,000 random calls and `PushInZone`, `Push`, `Limit`, `LimitToZone` the same IL;
+`FarOutside` around the rectangle and at any int (the first version overflowed at `int.MaxValue`); the floor finder on fake
+grids (a floor, two storeys, a low ceiling, headroom above the box, the world's bottom and top, unloaded columns, stepping
+= all at once = a brute force, the frame counts, the cap, `NeedsUInt32`, `Same`); the outline's tests, queues, materials,
+submeshes and tile pass (IL); the wiring from ModApi's GameUpdate to `Poll`'s gates, `Publish` and `Show`; Esc keeping the
+draft; the XUi (bindings answered, names, the toolbelt group, `btnAreaLook`) and the rows; the same Harmony targets as BS1
+and protocol 22; the docs. The XUi replay (SC's windows.xml and xui.xml on vanilla 3.4, then CATUI and both Ashfall UI
+editions, conditionals evaluated, `xpath(...) != null` included) checks the panel's look and default place under every UI
+mod set and that every Ashfall UI patch matches as on the BS1 tree.
+
+**Drafts** (AWAITING APPROVAL (round AE1)): new rows `scAreaKeysHudName`, `scAreaKeysSize`, `scAreaKeysSizeCaption`,
+`scAreaKeysTop`, `scAreaKeysBottom`, `scAreaKeysMenu`, `scAreaKeysHelp`, `scAreaKeysNumLock`; changed `scFacAreaLook` ("Back
+to keys"), `scFacAreaLookTip`, `scFacAreaLeftZone`, `scUiFacEditAreaTip`; the `sc ui` lines; README's area bullets, the
+Facilities tab line and the two Move HUD panels sentences; the CHANGELOG entry; CONSOLE_COMMANDS' `sc ui` sentences; the
+guide's Edit area paragraph. The `.txt` twins are regenerated once the wording is approved.
 
 ## How it hangs together (for modders)
 
