@@ -8792,6 +8792,14 @@ all seven keys and `InfluenceDeposit`. Only a server `blocks.xml` with a `Bundle
 pre-DF1 client (1,2,3) and a DF1 server (3,5,7) disagree on that resource; the shipped file never does. Bundles already in
 a box or a bag are worth the new sizes when opened or deposited (`IsBundle` reads the size from the name at use time).
 
+**DF1 fix round 1 (the review).** `BundleUnitsText()` builds its tail from the resources still at their default: "Luxury
+1,2,3 (the rest default: 3,5,7)" rather than naming Luxury's 2,3,4 right after its real value; with only Luxury at its
+default the tail is "(the rest default: Luxury 2,3,4)". Known limit, left alone (a fix would be a rebalance): at the
+highest opening share, 0.85 (`LogisticsShareTop`, no craftsman cap), a Large ammo bundle's target, 7 x 2000 x 0.85 =
+11900 points, is more than `BundleOpenAmmo`'s pool holds at one stack of each item (11220 by the review's count from the
+vanilla items), so `Assemble` falls short and the bundle opens at about 0.94 of its target. At the base share, 0.75
+(10500 points), it fits.
+
 ## Area editor keys mode (round AE1)
 
 Round AE1 (2026-12-07; the base areas plan, sections 2, 3 and 8; the user's key layout K2). Client only: no packet change
