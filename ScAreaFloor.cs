@@ -6,9 +6,10 @@ namespace SurvivorCommunity
 {
     /// <summary>
     /// Round AE1: the area outline's floor tiles - every standable cell inside a box, found column by column over as many frames
-    /// as it takes. Each cell is one of three kinds (cell(x, y, z)): Open (no movement collision: air, a plant, a rug), Blocks
-    /// (it collides but is no floor: a model shape - a bed, a chair, a sofa, gym equipment, a range target) or Floor (it collides
-    /// and can be stood on: a cube, terrain, a slab, a plate, a ramp). A cell (x, y, z) with Y1 &lt;= y &lt;= Y2 is standable
+    /// as it takes. Each cell is one of three kinds (cell(x, y, z)): Open (no movement collision: air, a plant, grass, water),
+    /// Blocks (it collides but is no floor: a model shape - a bed, a chair, a sofa, gym equipment, a range target, a rug - or,
+    /// fix round 3, a thin piece - a fence, a railing, a pole, a ladder, an upright plate) or Floor (it collides and can be stood
+    /// on: a cube, terrain, a slab, a plate laid flat, a ramp, stairs). A cell (x, y, z) with Y1 &lt;= y &lt;= Y2 is standable
     /// when the cell under it is Floor and it and the cell above it are Open (fix round 1, review M1: a model shape blocked a
     /// tile under it before too, but also counted as a floor, so tiles hovered on beds and chairs). The cell under and the cell
     /// above may lie outside the box; below 0 and above 255 count as Open, so the world's bottom is no floor.
@@ -35,6 +36,13 @@ namespace SurvivorCommunity
         /// A cell's kinds (cell(x, y, z)): no movement collision; collides but is no floor; collides and is a floor.
         /// </summary>
         public const int Open = 0, Blocks = 1, Floor = 2;
+        /// <summary>
+        /// Fix round 3 (review L-A): a shape narrower than this across (x or z) is no floor (Thin). Under half a block, with a
+        /// margin: the half-wide pieces (quarter blocks, eighth cubes, half plates laid flat, logs) are 0.5 exactly, and float
+        /// rounding of the rotated bounds can land a hair under it; fences, railings, poles, ladders and upright plates are 0.2
+        /// (BlockShapeNew's least box).
+        /// </summary>
+        public const float ThinWidth = 0.45f;
 
         private readonly Func<int, int, bool> loaded;
         private readonly Func<int, int, int, int> cell;
@@ -199,6 +207,27 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Fix round 3 (review L-A): collision boxes (BlockShape.GetBounds, in the block's 0-1 space; several: their union)
+        /// narrower than ThinWidth in x or z. None given: not thin (the floor as before). A box with no size (NaN: a
+        /// BlockShapeNew whose mesh has only middle faces, as three of vanilla's window panes) counts as thin.
+        /// </summary>
+        public static bool Thin(UnityEngine.Bounds[] boxes)
+        {
+            if (boxes == null || boxes.Length == 0) return false;
+            float x0 = float.MaxValue, x1 = float.MinValue, z0 = float.MaxValue, z1 = float.MinValue;
+            for (int i = 0; i < boxes.Length; i++)
+            {
+                UnityEngine.Vector3 lo = boxes[i].min, hi = boxes[i].max;
+                if (lo.x < x0) x0 = lo.x;
+                if (hi.x > x1) x1 = hi.x;
+                if (lo.z < z0) z0 = lo.z;
+                if (hi.z > z1) z1 = hi.z;
+            }
+            float w = x1 - x0 < z1 - z0 ? x1 - x0 : z1 - z0;
+            return !(w >= ThinWidth);
+        }
+
+        /// <summary>
         /// A mesh of vertexCount vertices needs 32-bit indices past 65,535 (Unity's 16-bit limit; 65,000 leaves a margin).
         /// </summary>
         public static bool NeedsUInt32(int vertexCount)
@@ -208,17 +237,19 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The game's side: the world's chunks, read directly (one chunk lookup per column). Main thread only.
-        /// A cell's kind: air, or a block without movement collision (Block.IsCollideMovement: plants, grass, water, rugs), is
-        /// Open; a model shape (BlockShapeModelEntity, and so its DistantDeco subclasses: beds, chairs, sofas, tables, appliances,
-        /// gym equipment, range targets, trees) Blocks - it still keeps a tile from the cell under it and from its own; any other
-        /// colliding shape is a Floor (a cube, terrain, BlockShapeNew's slabs, plates, ramps, stairs, counters and poles). A
-        /// multi-block model's other cells are its child blocks, of the same block and shape.
+        /// A cell's kind: air, or a block without movement collision (Block.IsCollideMovement: plants, grass, water, cobwebs),
+        /// is Open; a model shape (BlockShapeModelEntity, and so its DistantDeco subclasses: beds, chairs, sofas, tables,
+        /// appliances, gym equipment, range targets, trees, and vanilla's one rug, which collides) Blocks - it still keeps a tile
+        /// from the cell under it and from its own; so is a thin shape (Thin, fix round 3, review L-A: fences, railings, poles,
+        /// ladders, bars, window frames, trims, upright plates); terrain and any other colliding shape is a Floor (a cube,
+        /// BlockShapeNew's slabs, plates laid flat, ramps, stairs, counters). A multi-block model's other cells are its child
+        /// blocks, of the same block and shape. A thin shape turned 45 degrees has wide bounds and still counts as a floor.
         /// A tile's height (fix round 1, review L3): on terrain (BlockShape.IsTerrain) vanilla's own decoration offset,
         /// World.GetTerrainOffset's formula on the chunk's densities (MarchingCubes.GetDecorationOffsetY of the cell's and the
         /// floor's density: -0.4 to +0.4, where vanilla sets grass and spawns); on any other shape the top of its collision box
         /// (BlockShape.GetBounds, the boxes Block.GetCollisionAABB collides with, in the block's 0-1 space) minus 1: 0 for a
-        /// cube, -0.5 for a bottom half slab. BlockShapeNew's boxes are the mesh's, at least 0.2 thick, so a thin plate's tile
-        /// sits about 0.1 over it; a ramp's or stairs' tile sits at its top.
+        /// cube, -0.5 for a bottom half slab. BlockShapeNew's box is its face meshes' (the middle face left out), at least 0.2
+        /// thick, so a thin plate's tile sits about 0.1 over it; a ramp's or stairs' tile sits at its top.
         /// </summary>
         internal static class GameWorld
         {
@@ -244,7 +275,10 @@ namespace SurvivorCommunity
                 if (bv.isair) return Open;
                 Block b = bv.Block;
                 if (b == null || !b.IsCollideMovement) return Open;
-                return b.shape is BlockShapeModelEntity ? Blocks : Floor;
+                if (b.shape == null) return Floor;
+                if (b.shape is BlockShapeModelEntity) return Blocks;
+                if (b.shape.IsTerrain()) return Floor;
+                return Thin(b.shape.GetBounds(bv)) ? Blocks : Floor;
             }
 
             /// <summary>The floor's top for the standable cell (x, y, z): the block at y - 1 is its floor.</summary>

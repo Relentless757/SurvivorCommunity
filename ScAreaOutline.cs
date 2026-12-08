@@ -18,11 +18,12 @@ namespace SurvivorCommunity
     ///  - the pane on the side changed last stays through walls (_ZTest Always, as before): a box side lies in a block face's
     ///    plane, where a depth test would flicker.
     ///  - floor tiles: a faint tint over every standable cell's floor inside the box (ScAreaFloor: not on model shapes such as
-    ///    beds and chairs), depth-tested (walls hide them) and lifted TileLift over the floor's top (a slab's, smoothed
-    ///    terrain's: ScAreaFloor.Heights). Worked out over frames (ScAreaFloor.CellsPerFrame cells a frame) whenever the box
-    ///    changes and again every FloorRefreshSeconds while it shows (a block placed or broken, a chunk loaded), capped at
-    ///    ScAreaFloor.MaxTiles; the old tiles stay until the new ones are ready, except that a box made smaller drops the ones
-    ///    now outside it at once (fix round 1, review N4). A tile mesh past 65,000 vertices gets 32-bit indices.
+    ///    beds and chairs, nor on thin pieces such as fences and poles), depth-tested (walls hide them) and lifted TileLift
+    ///    over the floor's top (a slab's, smoothed terrain's: ScAreaFloor.Heights). Worked out over frames
+    ///    (ScAreaFloor.CellsPerFrame cells a frame) whenever the box changes and again every FloorRefreshSeconds while it
+    ///    shows (a block placed or broken, a chunk loaded), capped at ScAreaFloor.MaxTiles; the old tiles stay until the new
+    ///    ones are ready, except that a box made smaller drops the ones now outside it at once (fix round 1, review N4). A
+    ///    tile mesh past 65,000 vertices gets 32-bit indices.
     ///  - render order inside the transparent queue: tiles, pane, faint edges, solid edges (each its own renderQueue).
     /// The 3.4 player cameras render deferred (GameOptionsManager.ApplyCameraOptions sets RenderingPath.DeferredShading); Unity
     /// draws the transparent queue in a forward pass after the deferred opaque pass, against the depth that pass wrote, and
@@ -68,6 +69,9 @@ namespace SurvivorCommunity
         private static readonly List<float> tilesHeights = new List<float>();
         private static readonly List<Vector3i> clipCells = new List<Vector3i>();      // N4's scratch lists
         private static readonly List<float> clipHeights = new List<float>();
+        private static readonly List<Vector3> tileVerts = new List<Vector3>();       // FillTiles' buffers, kept (fix round 3,
+        private static readonly List<Color> tileColors = new List<Color>();          // review N-c: a rebuild allocates nothing
+        private static readonly List<int> tileTris = new List<int>();                // once they have grown)
         private static bool tilesValid;
 
         private static readonly Color Edge = new Color(1f, 0.92f, 0.45f, 0.95f);
@@ -286,6 +290,7 @@ namespace SurvivorCommunity
             ScAreaFloor.GameWorld.Forget();
             if (tilesValid && tilesBox.Equals(floor.Box) && ScAreaFloor.Same(tilesShown, tilesHeights, floor.Tiles, floor.Heights)) return;
             ShowTiles(floor.Box, floor.Tiles, floor.Heights);
+            if (!ScConfig.Verbose) return;          // fix round 3 (review N-c): the line's string only when it is logged
             ScLog.Verbose("area outline: " + floor.Tiles.Count + " floor tiles" + (floor.Capped ? " (capped at " + ScAreaFloor.MaxTiles + ")" : "")
                           + " in " + floor.Box.SizeX + "x" + floor.Box.SizeZ + "x" + floor.Box.SizeY + ": " + floor.Cells + " cells, "
                           + floor.SkippedColumns + " columns not loaded, " + floor.Frames + " frames, "
@@ -313,14 +318,22 @@ namespace SurvivorCommunity
         /// <summary>
         /// The tiles' mesh, its origin at box's min corner: one quad per cell, TileInset in from the cell's sides, TileLift over
         /// its floor's top (the cell's bottom plus its height, ScAreaFloor.Heights; none given: 0). 32-bit indices past 65,000
-        /// vertices (ScAreaFloor.NeedsUInt32). Pure but for m.
+        /// vertices (ScAreaFloor.NeedsUInt32). Pure but for m and the three buffers it refills (fix round 3, review N-c: it
+        /// made three new lists a rebuild, megabytes a second at the cap with a shrink key held; Mesh.SetVertices, SetColors
+        /// and SetTriangles copy out of a List without allocating).
         /// </summary>
         internal static void FillTiles(Mesh m, FacBox box, List<Vector3i> cells, List<float> cellHeights)
         {
             int n = cells.Count;
-            var v = new List<Vector3>(n * 4);
-            var c = new List<Color>(n * 4);
-            var t = new List<int>(n * 6);
+            List<Vector3> v = tileVerts;
+            List<Color> c = tileColors;
+            List<int> t = tileTris;
+            v.Clear();
+            c.Clear();
+            t.Clear();
+            if (v.Capacity < n * 4) v.Capacity = n * 4;
+            if (c.Capacity < n * 4) c.Capacity = n * 4;
+            if (t.Capacity < n * 6) t.Capacity = n * 6;
             float lo = TileInset, hi = 1f - TileInset;
             for (int i = 0; i < n; i++)
             {
