@@ -172,6 +172,45 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc safe` lists the safe area and each member (ORDERED, not taken and why, or not ordered, with her retreat line);
   `sc safe all`, `sc safe clear` and `sc safe <id|name> [off]` give the order or All clear. Host only.
 
+## Round UW1 (2026-12-08): units, not bundles; the guide's Facilities page; the wheel turns the lists' pages
+
+<!-- AWAITING APPROVAL (round UW1): this section -->
+Why: the user's request (t177: say units where the stockpile counts), the guide's Facilities page that showed nothing
+(the log: "Too many vertices on one panel: 90520"), and the mouse wheel over the community window's paged lists.
+**Now:** 25 Localization rows and the log and console lines that count stockpile units say units (a bundle is still the
+item; no number changed); the guide's Facilities topic is three topics (Your base's facilities, The gym and range,
+Facility, roam and safe areas: 19 topics, two pages of them), `guide_import.py` refuses a body over 2,599 glyphs, and the
+game draws a body too long for its label's effect without the effect (or cut, past 16,249 glyphs) instead of nothing;
+the wheel over the Members list, the enclave lists and the guide's topics turns one page a notch, at most one page per
+0.12 s, and stops at the ends. DEVELOPER, "The guide's vertex budget and the wheel on the paged lists (round UW1)", has
+the details.
+
+Built on branch `uw1` (from port-3.4 9516076a), DLL `bf656236dac1483db59ef8ca75ba98b1` (two clean builds, the same md5),
+**not deployed**. Protocol **23** (unchanged), **292** Harmony targets (none added). Checked offline: `uw1h` (UW1H_CHECKS),
+an XUi replay (no UI mod, AshfallUI full and Minimalist, MothUI, CATUI, SteelshotUi, MothUI with AshfallUI Minimalist:
+REPLAY_CHECKS) and the shared suites (SUITES). `guide_import.py --check` exits 0. The .txt twins are not regenerated
+(the drafts await approval).
+
+**Single player** (with no UI mod, AshfallUI full, AshfallUI Minimalist and MothUI; the log after each):
+- [ ] The guide: GUIDE, then Your base's facilities: its text shows (the lounge to the infirmary). The gym and range,
+      and Facility, roam and safe areas, are new topics with their text. Every other topic shows its text. The log has
+      no "Too many vertices" and no "community guide: the topic" line.
+- [ ] The guide's topics: 19 on two pages; the arrows turn them, and so does the mouse wheel over the topic list, its
+      gaps and its arrows: a page a notch, nothing past the first or the last page. The wheel over a topic's text still
+      scrolls the text, and the picked topic stays picked across pages.
+- [ ] Members (6 or more): the wheel over a row, the gaps between rows, the pager and Everyone to the safe area / All
+      clear turns one page a notch and stops at the ends; the selected member stays selected; the filter, the search and
+      the rows' clicks and tooltips work as before.
+- [ ] Enclaves (7 or more known): the same over the Enclaves tab's list, and over the enclave list of the page you see
+      before you have a community.
+- [ ] A fast spin of the wheel turns one page at a time, never several at once; a touchpad scroll turns at most one page
+      per short moment. The Facilities list still scrolls a row at a time.
+- [ ] Every tab and the radio window: the log has no "Too many vertices on one panel" (most of all with AshfallUI).
+- [ ] The words: a watch post's description and its assign line say "3 ammo units"; an outpost's waiting line says
+      "N unit(s) waiting", and the radio's outposts lines say "supplies"; the defense's ammo line, the Medicine and
+      Bartering specialties and the Tinkerer, Hoarder, Scavenger and Survivalist traits say units. Bundle descriptions and
+      the packing station's text are as before.
+
 ## Round RA1 + SA1 (2026-12-07): a roam area and a safe area
 
 Why: the base areas plan, sections 4 and 5, and the user's decisions Z3 to Z6. **Now:** two new rows on the Facilities
