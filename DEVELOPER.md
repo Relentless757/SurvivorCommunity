@@ -9258,6 +9258,10 @@ last two bullets).
   effect is set with the text, so both reach NGUI in the same `updateData`; the next topic that fits gets the effect
   back. Each topic that needed it is logged once ("community guide: the topic '...' is N glyphs, ..."). It covers what
   the import cannot see: a translation, or a UI mod with a heavier effect.
+  Fix round 2: `GuideCut` closes a `[b]`, `[u]` or `[s]` still open at the cut (`[/b][/u][/s]`, after the line break and
+  before the dots; a tag draws no quad), so the dots are the 3 quads it holds back. Left open they cost 6 under a line,
+  12 under bitmap bold and 24 under all three: a cut at the limit drew up to 65,076 vertices and the page went blank.
+  Should the cut still not fit (it cannot, by the count), it drops the dots.
 - **Other labels** (measured, nothing changed): no other SC label comes within half the budget (the longest non-guide
   row, 606 glyphs, is 18% of it). A window's labels share its panel, though, and a rough upper bound (every label's box
   filled at its font size, every label a tab shows counted) puts the Members tab at 83% of 65,000 with an outline,
@@ -9294,7 +9298,10 @@ last two bullets).
   mirror (0..100, `ScRegistry.cs`). The packet is unchanged (`EncReqUnits` was an int already). A client still on an
   older protocol-23 build clamps 5 or 7 to 3 in its own mirror: the text it shows, not what the host asks.
 - **A threat's bundles** (fix round 1, `ScEnclavePeople.cs`): a robbed leader hands over 2 to 4 bundles of
-  `ThreatSize`, `BundleSize.Small` (6 to 12 units at the defaults; Medium gave 10 to 20).
+  `ThreatSize`, `BundleSize.Small` (6 to 12 units at the defaults; Medium gave 10 to 20). Fix round 2: the ledger line
+  (`scEncLedgerThreat`) and the log name the bundles, "3 small bundles of food, a small bundle of ammo"
+  (`ScEncGifts.What(res, size, count)`: one is `scEncReqWhatResource`, more the new `scEncWhatBundles`), where it said
+  "3 food, 1 ammo", which read as units.
 
 ## How it hangs together (for modders)
 

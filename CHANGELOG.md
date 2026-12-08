@@ -1,6 +1,6 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round UW1): the next five entries (fix round 1: the last two, and the wheel's new lists) -->
+<!-- AWAITING APPROVAL (round UW1): the next five entries (fix rounds: the last two, the wheel's lists, the ledger words) -->
 - **Units, not bundles, where the stockpile counts:** the texts that count what the stockpile holds, takes or adds now
   say units: what a supply run brings and the extra from Wits, a specialty, high morale, a rescue, a motor pool or a
   trait; what an outpost sends home and what waits there for the radio; a barter's price and the Bartering cut; the
@@ -20,7 +20,8 @@
   the leader asks for "a medium bundle of food" again and a bundle of that size pays it exactly. A request already open
   keeps the amount it asked for. The standing it earns is unchanged.
 - **A threat takes Small bundles:** a robbed enclave leader now hands over 2 to 4 Small bundles (6 to 12 units by
-  default) instead of Medium ones (10 to 20).
+  default) instead of Medium ones (10 to 20). The line it leaves in the community's ledger names them as bundles too
+  ("3 small bundles of food", where it said "3 food").
 <!-- AWAITING APPROVAL (round UW1, fix round 1): the next entry's first paragraph ends without the request's parenthesis -->
 - **Bigger bundles by default, and less Influence for each unit deposited:** a Small, Medium and Large bundle now hold
   **3, 5 and 7** units by default, luxuries **2, 3 and 4** (were 1, 2 and 3 for every resource), and depositing earns

@@ -188,22 +188,26 @@ asks what that bundle of the resource holds (3, 5 or 7 units by default, followi
 1, 2 or 3 units; a threat hands over 2 to 4 Small bundles (was Medium); "bundle unit(s)" is "unit(s)" everywhere; the
 wheel also turns the Outposts list, the PLAYERS list and the no-community page's Favors and Requests; the guide's two
 glyph counters follow NGUI's tag reading exactly (they never undercount); the Facilities topic ends with a line pointing
-to the two topics split off from it.
+to the two topics split off from it. **Fix round 2** (the re-check): a guide body cut inside an open [b], [u] or [s]
+closes it before the "...", so the cut page stays under the limit; the threat's ledger line names the bundles ("3
+small bundles of food", it said "3 food").
 
-Built on branch `uw1` (from port-3.4 9516076a), with fix round 1: DLL `51199ddb2211089775b91c91e1177593` (two clean
-builds, the same md5; the first round's was `bf656236dac1483db59ef8ca75ba98b1`), **not deployed**. Protocol **23**
-(unchanged), **292** Harmony targets (none added). Checked offline: `uw1h` (183 checks, all pass: the 25 rows old to
-new and nothing else outside the guide, no bundle item row or packing station text changed, the log strings in both
-DLLs, the guide's order, rows and import check, the glyph count (the old Facilities body 4,526 x 20 = the log's 90,520)
-and the glyph rule on 30 small texts in C# and Python alike, every body and every effect through the guard, a fake long
-body cut, the wheel rule on fake lists and a burst of small deltas, its wiring and XUi ids on all eight lists, the
-requests' units at 3,5,7 and 1,2,3, the payment search against RA1's on 26,400 cases, the threat's Small bundles,
-targets and protocol, the docs' markers), an XUi replay (no UI mod, AshfallUI full and Minimalist, MothUI, CATUI (not
-installed: SC's own conditionals), SteelshotUi, MothUI with AshfallUI Minimalist: 217 checks, all pass) and the shared
-suites (rev 12's `run_int12` against the same suites on the RA1 build: 50 new failure lines and 35 gone, every one a
-stale expectation: the text-rule counts, TESTING's first section, the .txt twins, the CHANGELOG's markers, the guide's
-Gym line now in its own topic (pb2h, gy2h) and the Survivalist's "1 more unit(s)" (ht2h); 292 of 292 targets
-resolve). `guide_import.py --check` exits 0. The .txt twins are not regenerated (the drafts await approval).
+Built on branch `uw1` (from port-3.4 9516076a), with fix rounds 1 and 2: DLL `c8ad78e97afb53bba97de8ba522f79d3` (two
+clean builds, the same md5; fix round 1's was `51199ddb2211089775b91c91e1177593`, the first round's
+`bf656236dac1483db59ef8ca75ba98b1`), **not deployed**. Protocol **23** (unchanged), **292** Harmony targets (none
+added). Checked offline: `uw1h` (189 checks, all pass: the 25 rows old to new, the threat's one new row and nothing else
+outside the guide, no bundle item row or packing station text changed, the log strings in both DLLs, the guide's order,
+rows and import check, the glyph count (the old Facilities body 4,526 x 20 = the log's 90,520) and the glyph rule on 30
+small texts in C# and Python alike, every body and every effect through the guard, fake long bodies cut (18 of them
+inside an open [u], [s], [b] or a mix: all under 65,000 vertices), the wheel rule on fake lists and a burst of small
+deltas, its wiring and XUi ids on all eight lists, the requests' units at 3,5,7 and 1,2,3, the payment search against
+RA1's on 26,400 cases, the threat's Small bundles and their ledger words, targets and protocol, the docs' markers), an
+XUi replay (no UI mod, AshfallUI full and Minimalist, MothUI, CATUI (not installed: SC's own conditionals), SteelshotUi,
+MothUI with AshfallUI Minimalist: 217 checks, all pass) and, at fix round 1 (51199ddb), the shared suites (rev 12's
+`run_int12` against the same suites on the RA1 build: 50 new failure lines and 35 gone, every one a stale expectation:
+the text-rule counts, TESTING's first section, the .txt twins, the CHANGELOG's markers, the guide's Gym line now in its
+own topic (pb2h, gy2h) and the Survivalist's "1 more unit(s)" (ht2h); 292 of 292 targets resolve). `guide_import.py
+--check` exits 0. The .txt twins are not regenerated (the drafts await approval).
 
 **Single player** (with no UI mod, AshfallUI full, AshfallUI Minimalist and MothUI; the log after each):
 - [ ] The guide: GUIDE, then Your base's facilities: its text shows (the lounge to the infirmary). The gym and range,
@@ -230,8 +234,14 @@ resolve). `guide_import.py --check` exits 0. The .txt twins are not regenerated 
       bundle of food. Accept it and hand over one Large food bundle: it is paid exactly (no "the rest a gift" line in the
       log) and the standing is the same as for any supply request. A Medium request paid with a Large bundle logs "(the
       rest a gift)". With `BundleUnits` set to 1,2,3 for food in a new world, a Large request says 3 units.
+- [ ] (fix round 2) A request saved by the build deployed now (before UW1): on that build, make an enclave ask for 2 food
+      units (`sc enclave request <id> offer resource food medium force`: Medium was 2 units there) and save; load the
+      save with this build. `sc enclave requests` says "2 food unit(s) (no bundle size holds that many)", and the leader
+      and the no-community page's Requests read "2 units of food". Accept it and hand over one Small food bundle: it is
+      paid, and the log says "enclave request #N: 3 food unit(s) handed over for 2 (the rest a gift)".
 - [ ] (fix round 1) A threat ("Hand over your supplies." / "I'm not asking."): the leader hands over 2 to 4 **Small**
-      bundles; the log line says "small bundle(s)".
+      bundles; the log line says "small bundle(s)". (fix round 2) The ledger line (`sc status`, "ledger:") names them as
+      bundles: "... handed over 3 small bundles of food, a small bundle of ammo at gunpoint" (one is "a small bundle").
 - [ ] Every tab and the radio window: the log has no "Too many vertices on one panel" (most of all with AshfallUI).
 - [ ] The words: a watch post's description and its assign line say "3 ammo units"; an outpost's waiting line says
       "N unit(s) waiting", and the radio's outposts lines say "supplies"; the defense's ammo line, the Medicine and
