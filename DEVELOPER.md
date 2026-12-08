@@ -8964,6 +8964,172 @@ to keys"), `scFacAreaLookTip`, `scFacAreaLeftZone`, `scUiFacEditAreaTip`; the `s
 Facilities tab line and the two Move HUD panels sentences; the CHANGELOG entries (the keys; fix round 2's refused clicks);
 CONSOLE_COMMANDS' `sc ui` sentences; the guide's Edit area paragraph. The `.txt` twins are regenerated from them.
 
+## The roam area and the safe area (rounds RA1, SA1)
+
+Rounds RA1 and SA1 (2026-12-07; the base areas plan, sections 4, 5 and 6; the user's decisions Z3 to Z6). Two more boxes a
+community can set in round AE1's editor, one each: the **roam area** (where residents stroll by day) and the **safe area**
+(where they take cover, by themselves or ordered). **Protocol 23** (`ScNet.Protocol`, was 22). No new Harmony target (292).
+One new `[community]` key, `areabox=`, and one member key, `safe=1`; two new ops. Files: `ScBaseAreas.cs` (new: the kinds,
+their caps and start boxes, the model, the op `base.area`, the save, the roam pick, the partial-route rule, the roof rule,
+the two Facilities tab rows, `sc area`), `ScSafeArea.cs` (new: who the order takes, the op `base.safe`, the 1 Hz tick, the
+spot, `sc safe`), `XUiC_ScCommunitySafe.cs` (new: the Members tab's strip and the member panel's button), `UaiOps.cs` (the
+roam), `ScRetreat.cs` and `UaiRetreat.cs` (the safe area in the shelter, the ordered mode), `XUiC_ScFacilityArea.cs` (the
+editor's box kinds), `ScAreaFloor.cs` and `ScAreaOutline.cs` (the kinds' tile rules; road paint), `XUiC_ScCommunityFacilities.cs`
+(Edit area on the two rows, `facareatip`), `ScFacilityTab.cs` (the rows after Defense), `ScFacilityKinds.cs` (`ForgetHome`),
+`ScModels.cs`, `ScRegistry.cs`, `ScNet.cs`, `ScShelter.cs` (`PickKind.Safe`), `ScSleep.cs`, `ScTraining.cs`, `ScWork.cs`,
+`ScSocial.cs`, `ScStuck.cs`, `ScTicker.cs`, `XUiC_ScCommunity.cs`, `ModApi.cs`, `ConsoleCmdSc.cs`, the csproj (three new
+files), `Tools/generate_community_ui.py` and its `Config/XUi_InGame/windows.xml`, `Config/utilityai.xml` (comments only),
+`Config/Localization.csv` (44 new rows, drafts awaiting approval).
+
+- **The model** (`ScBaseAreas`): `Community.AreaBoxes`, kind (`roam`, `safe`) to round BX1's `FacArea { Box, Custom, Edits }`.
+  `TryBox(c, kind, out box)` is true only for an area set by hand (`Custom`); there is no default box: no roam area means
+  the zone roam as before, no safe area means the shelter as before and no order. Saved areas are world-fixed.
+  `Set` and `Clear` each add one to the kind's own edit counter; `Clear` keeps the counter (`kind:-:edits`).
+- **Caps and the start box** (pure: `MaxSide`, `MaxHeight`, `Limit`, `Push`, `StartBox`; `LimitToZone` and `PushInZone`
+  with `ScZone.Bounds`), all through BX1's `ScFacilityArea.Limit` / `Push` with the kind's caps (their IL is unchanged): the
+  roam box across at most the zone rectangle's longer side (it may cover the whole zone), `RoamMaxHeight` 32 tall; the safe
+  box `SafeMaxSide` 32 across and `SafeMaxHeight` 12 tall; both inside the zone's rectangle and the world's height, at least
+  1 cell each way. No settings (constants). With nothing saved the editor starts from `StartBox`: the roam box the zone's
+  whole rectangle from `RoamStartBelow` 3 under the claim block to `RoamStartAbove` 12 over it (16 tall); the safe box
+  `SafeStartRadius` 4 around the player's feet (9 by 9), `SafeStartBelow` 1 under them to `SafeStartAbove` 3 over them.
+- **The op `base.area`** (`ScBaseAreas.Op`, `[ScAction]`, **Owner** access, as `facility.area`: the owner and admins, in
+  Shared mode anyone unless `SharedOwnerOnly`): strs the kind; ints `mode` (`ScFacilityArea.ModeSave` 0, `ModeReset` 1; no
+  preview mode), the draft `x1, y1, z1, x2, y2, z2` and `seen`. Refusals: `scFacAreaNoBox` (an unknown kind), `scNeedHome`,
+  `scActionChanged` (a bad mode), `scFacAreaChanged` (`seen` != the kind's counter). The server limits the draft again.
+  Save and reset save the registry and reply `edits`, `box` (the saved box, `""` after a reset) and, for the safe area's
+  reset, `cleared` (the members it gave All clear: `ScSafeArea.ClearOrders`); the server logs `base area: the <kind> area
+  set to ... (edit N) by <player>`. The reply's key is `scAreaSaved` (formatted with the area's name on the asking machine,
+  `ScBaseAreas.DoneText`), `scAreaRoamRemoved` or `scAreaSafeRemoved`. A client applies a successful reply to its
+  `areabox=` copy at once (`ScBaseAreas.ApplyReply`, unless a newer counter arrived first), as BX1's review fix 3.
+- **Saves:** `areabox=kind:x1,y1,z1,x2,y2,z2:edits;kind:-:edits` in `[community]`, BX1's `facbox=` form and code
+  (`ScFacilityArea.Parse` / `Write`: any clean kind kept, an unreadable entry skipped), written to clients too (the editor
+  and the order's buttons read it). An older build drops it (README, Known limitations).
+- **A new home** (`ScFacilityKinds.ForgetHome` calls `ScBaseAreas.ForgetAll(c, c.HasScanHome)` after the facility areas'
+  `ForgetAll`): both areas go; after a move both counters move on (an editor open over the move is refused), the first home
+  only drops areas set by hand; and the safe area order ends (`ClearOrders`). Found by the harness: the first build
+  documented this call but never made it.
+- **The editor** (`XUiC_ScFacilityArea`): the Facilities tab's Edit area (`btnFacArea`) shows on the two rows too
+  (`FacilityAreaShown`: `ScBaseAreas.KindOfRow(key)`, `roamarea` to `roam`, `safearea` to `safe`) and `Begin`s the kind.
+  `IsArea` (the draft's id is a kind) switches the editor's calls: `ScBaseAreas.PushInZone` for the keys and the -/+,
+  `ScBaseAreas.Op` and `ApplyReply` for Done and Reset (the facility branch keeps BX1's calls and order: the reply applied
+  before the token check, `TryCustom` then `TryResetHint`), the start (the saved box, else `StartBox`; a saved box the caps
+  cut shows "changed"), the title ("Edit area: Roam area"), the state line (`AreaStateKey`: saved; `scAreaRoamStateNone` /
+  `scAreaSafeStateNone` while nothing is saved and nothing changed; else changed), the Reset tip (`scfaresettip`: the
+  facility's, `scAreaRoamResetTip` or `scAreaSafeResetTip`) and the preview: no server preview (`AskPreview` skipped); the
+  preview line is the outline's own tile count (`AreaPreview` from `ScAreaOutline.FloorResult`: tiles, levels as distinct
+  cell heights, `+` when the tile cap cut them; `scAreaRoamPreview[1]` / `scAreaSafePreview[1]`, "Checking..." while the
+  scan runs) and the warning `scAreaNoFloor` when there are none. Everything else (keys mode, the panel, the end rules, the
+  save token) is AE1's.
+- **The tiles' rules** (`ScAreaOutline.Show(box, side, rule)`; `RuleFacility` AE1's, `RuleRoam`, `RuleSafe`; a new rule
+  starts the scan afresh): the box kinds use `ScAreaFloor`'s new `GameWorld.StandCell` (air Open, `ScCommunity.SolidFloor`
+  Floor, anything else Blocks: a tile is exactly `ScCommunity.Standable` over `SolidFloor`, no plates, ramps or models) and
+  a `keep` test per standable cell: `StandRange` (y 2 to 250) for the safe kind, `RoamKeep` (the range and no roof) for the
+  roam kind - the cells roaming and the safe pick really use. AE1's LOW-1 (road paint): `Thin` now needs a narrow shape to
+  be taller than `ThinHeight` 0.3 too, so road paint (its least box 0.2 tall) is a floor again for every kind; an all-NaN
+  box stays thin (`!(y1 >= y0)`, a harness find). On 3.4's 2259 shapes 104 change at rotation 0 (165 at some rotation), all
+  thin to floor and all at most 0.3 tall: the 42 road paints, low trims, fillers, plates and slopes; fences, poles,
+  railings and ladders stay thin.
+- **Roaming** (`UAITaskWanderHomeSC`, RA1, decision Z3): `ScArea.RoamBox` (the home zone's community's roam box; never for
+  an enclave) makes `ZoneTarget` return `BoxTarget`: `ScBaseAreas.PickInBox` tries `RoamAttempts` 12 random columns of the
+  box at least `MinStep` across from her (`MinZoneStep`, at most half the box's longer side), lists every cell of the
+  column from the box's bottom to its top that passes the cheap test (in the zone, `RoamFloor`: `Standable`, `SolidFloor`
+  under, no roof) and takes one of them at random that passes the dear test (not `ScStuck.Unreachable` lately, `GoodPost`
+  relaxed): every level of the column has the same chance, so the upper floors and a basement are roamed too. The roof rule
+  (`Roof`, pure): a floor on its column's highest block (`World.GetHeight`) with air within `RoofAirDepth` 3 under that
+  block is no floor (a roof, a deck over open ground); a floor under something, or on solid ground, is. A resident outside
+  the box gets a pick inside it, and `ScSocial.MeetSpot` keeps a meet-up spot inside the box. With no box, `ZoneTarget`,
+  `MeetSpot`, `Start`, `Update`, `Stop` and `Pause` run AE1's IL with only the box calls added (the harness compares).
+  `ResidentRoamZone` false never reaches `ZoneTarget`: the box is not used then.
+- **The partial-route rule** (`ScBaseAreas.PartialRoute`, pure; `PathPartial` on the navigator's path): 3.4's pathfinder
+  answers an unreachable target with a route to the nearest reachable node (under a raised floor, the ground below it). A
+  path counts as partial when its goal (`PathEntity.toPos`) is the pick (within `GoalXZ` 1 m across and `GoalDy` 1.5 m up
+  or down) and its real end (`rawEndPos`) stops more than `ShortXZ` 1.2 m across (vanilla's own unreachable distance) or
+  `ShortDy` 1.5 m up or down short of it. Checked once per new path (the last path looked at is kept, as round nv1's gap
+  check) and only for walks to a box pick (`boxWalks`) that are not straight walks: the spot is marked unreachable
+  (`ScStuck.MarkUnreachable`, counted as `roam walk dropped: partial route`) and `Repick` picks and walks again at once, up
+  to `MaxRepicks` 3 times a walk; then the roam pauses as after any walk.
+- **Who the order takes** (`ScSafeArea.TakesWhy`, pure): a resident (`MemberStatus.Resident`) who is not missing and not on
+  watch; else `scSafeNotHome` (a follower, one on her way home or to join, a runner, an outpost member, a missing one) or
+  `scSafeOnWatch`. `Holds(m)` = `m.SafeOrder && m.Status == Resident`.
+- **The op `base.safe`** (`ScSafeArea.OrderOp`, **Community** access, as every member order; one member through
+  `ScGates.OwnMember`, the sender's community's only): ints the intent (`IntentEveryone` 0, `IntentAllClear` 1, `IntentOne`
+  2, `IntentOneOff` 3) and for one member her id. Everyone and one member need a safe area (`scSafeNoArea`); Everyone
+  orders every member `TakesWhy` takes and fails `scSafeNobody` when it would hold nobody; one member fails with her
+  `TakesWhy` key or `scMemberGone`. Hints: `n` (how many it now holds, or All clear freed) or `name`. Ordering sets
+  `Member.SafeOrder` and ends a work shift at once (`ScWork.EndFor`); the server logs each. Replies: `scSafeOrdered`,
+  `scSafeAllClear`, `scSafeOrderedOne`, `scSafeAllClearOne` (`ScSafeArea.DoneText` formats them on the asking machine).
+- **The order's state** (`Member.SafeOrder`, `safe=1` among the member's keys, `#if SC_V34`, to clients too: the status
+  "In the safe area" (`scStSafeArea`), the count and the buttons). An older build ignores the key and the order ends there.
+  `ScSafeArea.Tick` (`ScTicker`, 1 Hz, the server, before `ScSleep.Tick`) clears the flag of a member it no longer takes
+  (a follow order, a run, an outpost posting, posted on watch, missing) and ends a work shift begun under the order (a talk).
+  All clear, the safe area's reset (the op or `sc area safe reset`) and a new home clear it (`ClearOrders`).
+- **The gates:** `ScSleep`'s refusal (`in the safe area until All clear (round SA1)`: no lease; a held lease closes, which
+  wakes her: the user's Z6, no beds), `ScTraining.CommonEnd` (a session ends: "the safe area order") and its start refusal
+  (`scSafeBusy`), `ScWork`'s start refusal (`scSafeBusy`). Guards on watch are never taken. The Members tab's status case
+  comes before training's.
+- **The ordered retreat** (`ScRetreat.Update` / `Ordered`, X5): a member under the order at home (region Home) is put in
+  Shelter with `State.Ordered`, RetreatHome off too: the threat scan uses the after-only rule (only an enemy after her),
+  `FightBack` is today's (an enemy after her with a clear line, or a hit within 4 m), and none of the exits run (health,
+  the clear clock, `RetreatMaxSeconds`, the restock): it ends with All clear (`all-clear`) or once she is no longer home
+  under the order (`ineligible`). `ScRetreating` and `ScNotRetreating` answer for an ordered member with RetreatHome off
+  too. At night (Z6) `ScRetreat`'s 8.5 outranks `ScNightIdle` (3) and `ScReturn` (gated off by `ScNotRetreating`), so she
+  stays up in the safe area; `utilityai.xml` changes only in its comments. `sc retreat <id|name>` says "SHELTER (the safe
+  area order)" and the `retreat-safe-*` counters.
+- **The safe area in the shelter** (SA1, decision Z4: today's shelter cases only): `UAITaskRetreatSC`'s pick tries
+  `ScSafeArea.TryPick` first (her own community's box, `ScHomeScope`; not within `GiveUpSeconds` 60 of a failed walk to one,
+  `ScRetreat.SafeAllowed`), then today's `ScShelter.Pick`. A held spot that is not the safe area's tries it again every 10 s
+  (`SafeUpgradeDue`, beside today's fallback upgrade; counted `retreat-safe-upgraded`). A walk to a safe spot whose route
+  comes back partial fails at once (`retreat-safe-partial`, `shelter walk dropped: partial route to a safe area spot`); any
+  failed walk to one (no path, partial, stuck, out of time: `SpotFailed`) gives the safe area up for 60 s
+  (`retreat-safe-gave-up`) and takes today's pick. A held safe spot no longer in the box (moved or removed) is dropped
+  (`StillIn`). `ScShelter.PickKind.Safe` is appended last (the earlier values keep their numbers).
+- **The spot** (`ChooseSpot`, pure): of the box's standable cells (`CellsOf`: `ScAreaFloor` with the safe rule, cached
+  `CellsSeconds` 10 per community, at once for a changed box), not in `exclude` (her bad spots, cells that failed below)
+  and never the cell of another member's live shelter spot (`ScRetreat.OtherSpots`), the cell whose nearest taken spot is
+  farthest, up to `SpreadMeters` 3 (past it every cell counts the same), then the nearest to her. Up to `MaxChecks` 6 cells
+  are tried with `ScZone.Contains`, `ScStuck.Unreachable` and `GoodPost` (relaxed). `-1` (no free cell): over capacity,
+  today's pick, and the 10 s retry above.
+- **The window** (`Tools/generate_community_ui.py`, both editions): the Members tab's rows went from 6 to 5 (`ROWS`;
+  `memberRow5` is gone) to make room for the strip under them: `btnSafeAll` (Everyone to the safe area, `{safealltip}`,
+  label color `{safeallcolor}`), `btnSafeClear` (All clear, `{safecleartip}`, `{safeclearcolor}`) and the count line
+  (`{safecount}`, `{safecountcolor}`: "N in the safe area", or the last answer for 6 s); the pager stays where it was. The
+  member panel's `btnSafeMember` sits on the ORDERS heading, left of Work (`{safemembervisible}`, hidden while the run
+  picker's heading is there; `{safememberlabel}` To the safe area / All clear; `{safemembercolor}`, `{safemembertip}`).
+  A button the server would refuse is gray and its tip says why (no safe area: `scUiSafeNoAreaTip`; the member's
+  `TakesWhy`); All clear always goes. `btnFacArea`'s tip is now the binding `{facareatip}` (`scUiAreaEditTip` on the two
+  rows, `scUiFacEditAreaTip` on a facility's). The generator asserts the strip clears the rows, the pager and Work.
+  AshfallUI: none of its patches names the new ids or changes them (the XUi replay); handover in the research folder.
+- **The Facilities tab's rows** (`ScBaseAreas.AddRoamRow` / `AddSafeRow`, after Defense): the size ("12 by 9, 5 tall") or
+  "Whole zone" / "Not set", the sub line (the safe row: how many are under the order), the about text, and the facts
+  Area and (safe) Sent there.
+- **Console:** `sc area <roam|safe> [show|reset]` (`ScBaseAreas.ConsoleCmd`) and `sc safe [all | clear | <id|name> [off]]`
+  (`ScSafeArea.ConsoleCmd`), the host's, through the same `AreaOp` / `SafeOp` code paths' changes (CONSOLE_COMMANDS).
+- **Known limits:** wrecks are not in the tiles (`GoodPost` still refuses them in the picks); a safe spot may sit by a
+  door; a member under the order is not walked off to revive the downed, and a patient in bed gets up for it; a Stay order
+  or a member outside the zone is not noticed until she is home again (`Tick` reads the status); `ResidentRoamZone` false
+  ignores the roam area; `MarkUnreachable`'s verbose line still says "roam walk" for a shelter walk.
+
+**Checks** (an offline harness, `ra1h`, 127 checks): the per-kind caps and start boxes, 20,000 random drafts through
+`Limit` and `Push` and BX1's IL unchanged; roam picks on a fake three-level house (3,000 picks land on its three floors,
+never on the roof or outside; a box over half the house and the yard; a resident 100 m outside picks inside; the unreachable
+filter; `MinStep`; `Roof`); with no box, `ZoneTarget`, `MeetSpot`, `Start`, `Walk`, `Update`, `Stop` and `Pause` hold AE1's
+IL; `PartialRoute`'s cases and its wiring; every real save byte for byte as AE1 writes it, `areabox=` and `safe=1` read,
+written and kept over a round trip and a snapshot (AE1's build drops only those keys); `base.area` through `Dispatch`
+(save, stale, the server's limit, reset, the safe reset's All clear, unknown kinds and modes, `ForgetAll` after a move);
+the order (`TakesWhy`'s table, Everyone, one member, the gates, `Tick`'s wiring before `ScSleep.Tick`, the texts);
+`ChooseSpot` (spread, nearest, one per cell, over capacity, two levels); the night wiring in `utilityai.xml`; the two ops'
+access with `SharedOwnerOnly` true and false and the client's `ScActions.Request`; road paint over 3.4's shapes; the
+editor (rules, state keys, preview text, levels, the tab rows, the buttons in both editions, every binding answered, 44
+rows present, used, ASCII and American); the same Harmony targets as AE1, protocol 23. The XUi replay (SC's windows.xml on
+vanilla 3.4, then no UI mod, both Ashfall UI editions, MothUI, CATUI, SteelshotUi and MothUI with Ashfall UI minimal) checks
+the three buttons once each, their labels and bindings, the strip's place under the last row, and that every Ashfall UI
+patch matches as on the AE1 tree. Earlier harnesses run clean but for expectations these rounds made stale (protocol 23,
+`btnFacArea`'s tip binding, `scfaresettip`, the editor's reply branch, `ROWS` 5).
+
+**Wording** (drafts awaiting approval): 44 new `Config/Localization.csv` rows (`scArea*`, `scUiArea*`, `scUiSafe*`,
+`scSafe*`, `scStSafeArea`); README's new section and the lines that point at it; the CHANGELOG entries; CONSOLE_COMMANDS'
+`sc area` and `sc safe`; the guide's lines. The `.txt` twins are regenerated after approval.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars
