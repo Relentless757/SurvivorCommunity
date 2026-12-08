@@ -190,18 +190,20 @@ wheel also turns the Outposts list, the PLAYERS list and the no-community page's
 glyph counters follow NGUI's tag reading exactly (they never undercount); the Facilities topic ends with a line pointing
 to the two topics split off from it.
 
-Built on branch `uw1` (from port-3.4 9516076a), DLL `bf656236dac1483db59ef8ca75ba98b1` (two clean builds, the same md5),
-**not deployed**. Protocol **23** (unchanged), **292** Harmony targets (none added). Checked offline: `uw1h` (116
-checks, all pass: the 25 rows old to new and nothing else outside the guide, no bundle item row or packing station text
-changed, the log strings in both DLLs, the guide's order, rows and import check, the glyph count (the old Facilities body
-4,526 x 20 = the log's 90,520), every body and every effect through the guard, a fake long body cut, the wheel rule on
-fake lists and a burst of small deltas, its wiring and XUi ids, targets and protocol, the docs' markers), an XUi replay
-(no UI mod, AshfallUI full and Minimalist, MothUI, CATUI (not installed: SC's own conditionals), SteelshotUi, MothUI with
-AshfallUI Minimalist: 134 checks, all pass) and the shared suites (rev 12's `run_int12` against the same suites on the
-RA1 build: 47 new failure lines and 35 gone, every one a stale expectation: the text-rule counts, TESTING's first
-section, the .txt twins, the CHANGELOG's markers, the guide's Gym line now in its own topic (pb2h, gy2h) and the
-Survivalist's "1 more unit(s)" (ht2h); 292 of 292 targets resolve). `guide_import.py --check` exits 0. The .txt twins
-are not regenerated (the drafts await approval).
+Built on branch `uw1` (from port-3.4 9516076a), with fix round 1: DLL `51199ddb2211089775b91c91e1177593` (two clean
+builds, the same md5; the first round's was `bf656236dac1483db59ef8ca75ba98b1`), **not deployed**. Protocol **23**
+(unchanged), **292** Harmony targets (none added). Checked offline: `uw1h` (183 checks, all pass: the 25 rows old to
+new and nothing else outside the guide, no bundle item row or packing station text changed, the log strings in both
+DLLs, the guide's order, rows and import check, the glyph count (the old Facilities body 4,526 x 20 = the log's 90,520)
+and the glyph rule on 30 small texts in C# and Python alike, every body and every effect through the guard, a fake long
+body cut, the wheel rule on fake lists and a burst of small deltas, its wiring and XUi ids on all eight lists, the
+requests' units at 3,5,7 and 1,2,3, the payment search against RA1's on 26,400 cases, the threat's Small bundles,
+targets and protocol, the docs' markers), an XUi replay (no UI mod, AshfallUI full and Minimalist, MothUI, CATUI (not
+installed: SC's own conditionals), SteelshotUi, MothUI with AshfallUI Minimalist: 217 checks, all pass) and the shared
+suites (rev 12's `run_int12` against the same suites on the RA1 build: 50 new failure lines and 35 gone, every one a
+stale expectation: the text-rule counts, TESTING's first section, the .txt twins, the CHANGELOG's markers, the guide's
+Gym line now in its own topic (pb2h, gy2h) and the Survivalist's "1 more unit(s)" (ht2h); 292 of 292 targets
+resolve). `guide_import.py --check` exits 0. The .txt twins are not regenerated (the drafts await approval).
 
 **Single player** (with no UI mod, AshfallUI full, AshfallUI Minimalist and MothUI; the log after each):
 - [ ] The guide: GUIDE, then Your base's facilities: its text shows (the lounge to the infirmary). The gym and range,
