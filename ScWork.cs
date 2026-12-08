@@ -1520,6 +1520,21 @@ namespace SurvivorCommunity
             ok = true;
         }
 
+        /// <summary>
+        /// Round FB1 fix F1 (user decision D1): would CallOrEnd start her shift now - every refusal of its start path passing
+        /// (CanStart, the host, not down or training, no other player's talk hold that is not idle)? member.work asks the price
+        /// only then, so a call refused for her own reason costs nothing and says that reason. The server; a read (it never yields
+        /// a hold, as Start's KeptByOtherTalk may).
+        /// </summary>
+        public static bool WouldStart(Member m, EntityPlayer player)
+        {
+            if (m == null || player == null || !ScCommunity.IsHost || !ScRegistry.Loaded) return false;
+            if (ScDowned.RefuseVerb(m) || OnWorkShift(m.Id) || ScTraining.Busy(m)) return false;
+            string why;
+            if (!CanStart(m, ScCommunity.FindNpc(m.Id), player, out why)) return false;
+            return !TalkHeldByOther(m, player) || IdleTalk(m);
+        }
+
         private const string Body = "226,220,208,255", Dim = "140,134,124,255", Good = "142,208,108,255";
 
         /// <summary>The tab's work-and-roles bindings (XUiC_ScCommunity.WorkBinding): always a string, before a world exists too.</summary>
@@ -1532,13 +1547,21 @@ namespace SurvivorCommunity
                 case "workpicking": return (workOpen && sel != null && !runPicking).ToString();
                 case "msgvisible": return (!runPicking && !(workOpen && sel != null)).ToString();
                 // round MP2: OnWorkShiftView - a client sees her shift on her body (it has no shifts of its own)
-                case "worklabel": return Localization.Get(sel != null && OnWorkShiftView(sel) ? "scUiWorkEnd" : "scUiWorkCall");
+                // round FB1 fix F1 (user decision D1): Call to work shows its price as the Facilities tab does ("Call to work
+                // (40)"; End work is free) - the label shrinks to fit (the default overflow, ShrinkContent)
+                case "worklabel":
+                    if (sel != null && OnWorkShiftView(sel)) return Localization.Get("scUiWorkEnd");
+                    return ScFacilityCosts.Priced(Localization.Get("scUiWorkCall"),
+                                                  ScFacilityCosts.PriceOf(ScFacilityCosts.WorkActionId));
                 case "workcolor":
                 {
                     if (sel == null) return Dim;
                     if (OnWorkShiftView(sel)) return Body;
                     string why;
-                    return CanStart(sel, ScCommunity.FindNpc(sel.Id), ScCommunity.LocalPlayer, out why) ? Body : Dim;
+                    if (!CanStart(sel, ScCommunity.FindNpc(sel.Id), ScCommunity.LocalPlayer, out why)) return Dim;
+                    // round FB1 fix F1 (user decision D1): dim when this player cannot pay the call (the server refuses it too)
+                    int price = ScFacilityCosts.PriceOf(ScFacilityCosts.WorkActionId);
+                    return ScFacilityCosts.ShortNow(ScCommunity.LocalPlayer, price) ? Dim : Body;
                 }
             }
             if (name.Length == 10 && name.StartsWith("role") && name.EndsWith("color"))

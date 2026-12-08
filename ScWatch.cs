@@ -690,6 +690,15 @@ namespace SurvivorCommunity
                 ScCommunity.Tell(player, ErrorText(err, null, post), "ui_denied");
                 return;
             }
+            // round FB1 fix F1 (user decision D1): the watch costs the Facilities tab's Assign guard price - a player short of it
+            // is told before the list opens (member.watch asks again, and takes it once she is on watch)
+            string cost = ScFacilityCosts.CostWhyNot(player, ScFacilityCosts.PriceOf(ScFacilityCosts.GuardActionId),
+                                                     Localization.Get(ScFacilityCosts.GuardActionId));
+            if (cost != null)
+            {
+                ScCommunity.Tell(player, cost, "ui_denied");
+                return;
+            }
             XUiC_ScCommunity.PendingWatch = post;
             ScCommunity.OpenWindow(player);
         }

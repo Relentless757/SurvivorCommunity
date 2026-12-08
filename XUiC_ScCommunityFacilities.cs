@@ -221,7 +221,9 @@ namespace SurvivorCommunity
             }
             if (a.Pick != null)
             {
-                // the residents, picking one (Select -> TryFacilityPick)
+                // the residents, picking one (Select -> TryFacilityPick). Round FB1 fix F1 (review M2 + L4): a pick that cannot
+                // start anything now (its price, a stopped room) still opens to stop someone - free - and says so
+                string startWhy = StartWhy(a);
                 facPick = a;
                 facPickKey = e.Key;
                 facPickSlot = slot;
@@ -229,7 +231,7 @@ namespace SurvivorCommunity
                 tab = Tab.Members;
                 filter = Filter.AtBase;
                 page = 0;
-                message = a.PickHint ?? "";
+                message = startWhy != null ? startWhy + " " + Localization.Get("scUiFacPickStopOnly") : a.PickHint ?? "";
                 ApplyFilter();
                 return;
             }
@@ -254,6 +256,15 @@ namespace SurvivorCommunity
             });
         }
 
+        /// <summary>Round FB1 fix F1: a pick's StartWhyNot on this machine (null: a start may go to the server). Never
+        /// throws.</summary>
+        private static string StartWhy(FacilityAction a)
+        {
+            if (a == null || a.StartWhyNot == null) return null;
+            try { return a.StartWhyNot(); }
+            catch (Exception ex) { ScLog.Once("community-facility-startwhynot", ex); return null; }
+        }
+
         /// <summary>
         /// Select's first look: a pick is open - the action runs on her; done, the window goes back to the facility. Round MP2: on
         /// the server (facility.do with the member); a refusal shows in the pick's line and the pick stays open.
@@ -264,6 +275,20 @@ namespace SurvivorCommunity
             if (a == null || a.Pick == null) { facPick = null; return false; }
             // round MP2 (review core/window M1): the pick's state as this machine sees it (Call to work: 1 call, 0 end; -1 none)
             int seen = a.PickState != null ? a.PickState(m) : -1;
+            // round FB1 fix F1 (review M2 + L4): a start this machine already knows is refused (its price, a stopped room) says
+            // why in the pick's line and the pick stays open; a stop is free and always goes to the server
+            if (seen != 0)
+            {
+                string startWhy = StartWhy(a);
+                if (startWhy != null)
+                {
+                    EntityPlayerLocal pl = Player;
+                    if (pl != null) pl.PlayOneShot("ui_denied", true);
+                    message = startWhy;
+                    RefreshBindingsSelfAndChildren();
+                    return true;
+                }
+            }
             // round AS1: a second step (what she does) when there is more than one choice for her - not for a pick that stops her
             // (state 0); one choice goes with the pick as it is, none leaves it to the server (which says why)
             string choice = "";

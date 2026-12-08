@@ -26,6 +26,11 @@ namespace SurvivorCommunity
     ///             (WhyNot with the total).
     ///   Tells     scFacStopped per room and one scFacWaterStopped with the count, community news (the outposts' scOpRunDown
     ///             pattern); scFacRepairedTell / scFacRepairedWaterTell when repaired. The day's summary says what was paid.
+    ///   Fix F1    (2026-12-08, the Opus review and the user's decisions): a stopped room's row still stops someone (a pick's
+    ///             PickState 0: free, review M2 + L4) and the Kitchen's Enact rationing still works (decision D3; a feast waits
+    ///             for the repair); game night and the pool tournament wait in a stopped lounge as card night does (L1). Stale
+    ///             stops are forgotten (Prune, L2/L3): a room taken down or at a level that pays none, a water source gone or at a
+    ///             level that pays none - at the rollover, Repair all, every server tab build and every scan pass.
     /// </summary>
     public static class ScUpkeep
     {
@@ -144,7 +149,8 @@ namespace SurvivorCommunity
             try
             {
                 Community c = ScRegistry.Community;
-                Prune(c);
+                int back;
+                Prune(c, out back);                   // round FB1 fix F1: rooms too (review L2)
                 var dues = new List<KeyValuePair<string, int>>();
                 foreach (string id in RoomOrder)
                 {
@@ -205,15 +211,103 @@ namespace SurvivorCommunity
             catch (Exception e) { ScLog.Once("fb1-upkeep-daily", e); }
         }
 
-        /// <summary>A stopped water source no longer listed (taken down, or its chunk left the zone) is forgotten.</summary>
-        private static void Prune(Community c)
+        /// <summary>
+        /// Stale stops are forgotten (round FB1 fix F1, the Opus review L2/L3): a stopped room that owes no upkeep at the level it
+        /// is built for (taken down: level 0; a level that pays none, as level 1; or no paying room at all), and a stopped water
+        /// source the scan no longer lists (taken down, or its chunk left the zone) or lists at a level that pays none (a new one
+        /// where a stopped one stood). So a rebuilt room or a new source works, never reads Stopped, never asks for a Repair and
+        /// never blocks its Upgrade. The server: the rollover (Daily), Repair all, every tab build (PruneOnServer) and every scan
+        /// pass (ScScan.Run). waterBack: the water a listed source that works again adds (AdjustWater has added it to the scan's
+        /// chunk and the day's total already). Returns how many stops were forgotten; the caller saves.
+        /// </summary>
+        public static int Prune(Community c, out int waterBack)
         {
-            if (c == null || c.WaterStopped.Count == 0) return;
-            var listed = new HashSet<Vector3i>();
-            foreach (WaterSite s in WaterSites(c)) listed.Add(s.Pos);
-            int n = c.WaterStopped.RemoveWhere(p => !listed.Contains(p));
-            if (n > 0) ScLog.Out("upkeep: " + n + " stopped water source(s) no longer in the base - forgotten");
+            waterBack = 0;
+            if (c == null) return 0;
+            int rooms = 0, water = 0;
+            if (c.FacStopped.Count > 0)
+            {
+                var drop = new List<string>();
+                foreach (string id in c.FacStopped)
+                    if (!IsRoom(id) || DueAt(ScFacilityKinds.Built(id), ScConfig.FacilityUpkeep) <= 0) drop.Add(id);
+                foreach (string id in drop)
+                {
+                    c.FacStopped.Remove(id);
+                    ScKitchen.AfterLevelChange(id);           // the stoves cook at its level again
+                    ScLog.Out("upkeep: the " + id + "'s stop is forgotten - built at level " + (IsRoom(id) ? ScFacilityKinds.Built(id) : 0)
+                              + ", where it owes no upkeep (taken down, or a level that pays none)");
+                }
+                rooms = drop.Count;
+            }
+            if (c.WaterStopped.Count > 0)
+            {
+                var listed = new Dictionary<Vector3i, WaterSite>();
+                foreach (WaterSite s in WaterSites(c)) listed[s.Pos] = s;
+                var drop = new List<Vector3i>();
+                foreach (Vector3i at in c.WaterStopped)
+                {
+                    WaterSite s;
+                    if (!listed.TryGetValue(at, out s) || DueAt(s.Level, ScConfig.WaterUpkeep) <= 0) drop.Add(at);
+                }
+                foreach (Vector3i at in drop)
+                {
+                    c.WaterStopped.Remove(at);
+                    WaterSite s;
+                    if (listed.TryGetValue(at, out s) && s.Water > 0)
+                    {
+                        AdjustWater(c, at, s.Water, +1);       // listed: the scan left its water out while it was stopped
+                        waterBack += s.Water;
+                    }
+                }
+                water = drop.Count;
+                if (water > 0) ScLog.Out("upkeep: " + water + " stopped water source(s) gone from the base or at a level that pays no upkeep - forgotten"
+                                         + (waterBack > 0 ? " (+" + waterBack + " water a day)" : ""));
+            }
+            if (rooms > 0 && ScRegistry.Loaded) ScMorale.Recompute();
+            return rooms + water;
         }
+
+        /// <summary>
+        /// Round FB1 fix F1 (review L2/L3): Prune before the Facilities tab builds, on the server only (saved when a stop was
+        /// forgotten, which brings the clients' copies along). Never throws.
+        /// </summary>
+        public static void PruneOnServer()
+        {
+            try
+            {
+                if (!ScCommunity.IsHost || !ScRegistry.Loaded || ScMirror.Active) return;
+                Community c = ScRegistry.Community;
+                if (c == null || (c.FacStopped.Count == 0 && c.WaterStopped.Count == 0)) return;
+                int back;
+                if (Prune(c, out back) > 0) ScRegistry.SaveAtomic();
+            }
+            catch (Exception e) { ScLog.Once("fb1-upkeep-prune", e); }
+        }
+
+        /// <summary>Round FB1 fix F1 (review L3): is any water source the scan lists stopped (a stale stop is not one)? Any
+        /// machine.</summary>
+        public static bool AnyWaterStopped(Community c)
+        {
+            if (c == null || c.WaterStopped.Count == 0) return false;
+            foreach (WaterSite s in WaterSites(c)) if (s.Stopped) return true;
+            return false;
+        }
+
+        /// <summary>A stopped room's refusal: "The Kitchen has stopped: repair it on the Facilities tab first (2 Materials)."
+        /// (scFacStoppedWhy).</summary>
+        public static string StoppedWhy(string id)
+        {
+            return string.Format(Localization.Get("scFacStoppedWhy"), ScFacilityKinds.Name(id), RepairCost);
+        }
+
+        /// <summary>Round FB1 fix F1 (user decision D3): the actions a stopped room still does - the Kitchen's Enact
+        /// rationing.</summary>
+        public static bool WorksWhileStopped(FacilityAction a)
+        {
+            return a != null && a.Id == RationId;
+        }
+
+        public const string RationId = "scUiActRationDo";
 
         /// <summary>A water source stops: marked, and its water leaves the scan's chunk count and the day's total now.</summary>
         private static bool StopWater(Community c, WaterSite s)
@@ -307,7 +401,8 @@ namespace SurvivorCommunity
             try
             {
                 Community c = ScRegistry.Community;
-                Prune(c);
+                int back;
+                Prune(c, out back);
                 message = WhyNotRepairWater();
                 if (message != null) return false;
                 int n = 0;
@@ -366,7 +461,7 @@ namespace SurvivorCommunity
         /// <summary>
         /// The five rooms' rows: a paying room's Level fact says its upkeep; a stopped room reads Stopped (its status and the
         /// Level fact, in the Bad color), its Upgrade's place holds Repair, and its other actions are refused (why: it has
-        /// stopped). Never throws.
+        /// stopped) - round FB1 fix F1: but Enact rationing (D3), and a pick that stops someone (M2 + L4). Never throws.
         /// </summary>
         public static void Apply(List<FacilityEntry> list, EntityPlayer viewer)
         {
@@ -398,13 +493,27 @@ namespace SurvivorCommunity
                 e.Facts[0].Value = Localization.Get("scUiFacStoppedFact");
                 e.Facts[0].Color = ScFacilityTab.Bad;
             }
-            e.About = string.Format(Localization.Get("scUiFacStoppedAbout"), name, RepairCost) + "\n" + (e.About ?? "") + "\n" + about;
+            // round FB1 fix F1 (user decision D3): the Kitchen says rationing still works
+            e.About = string.Format(Localization.Get("scUiFacStoppedAbout"), name, RepairCost) + "\n"
+                      + (id == ScKitchen.Id ? Localization.Get("scUiFacStoppedAboutRation") + "\n" : "") + (e.About ?? "") + "\n" + about;
             int at = e.Actions.FindIndex(a => (a.Id ?? "").StartsWith("scUiFacUpgrade@", StringComparison.Ordinal));
+            string why = StoppedWhy(id);
             for (int i = 0; i < e.Actions.Count; i++)
             {
                 FacilityAction a = e.Actions[i];
+                if (WorksWhileStopped(a)) continue;           // fix F1 (D3): Enact rationing; Prepare a feast waits
+                if (a.Pick != null && a.PickState != null)
+                {
+                    // fix F1 (review M2 + L4): nothing new starts here, but a pick still stops someone, free - its list opens
+                    // while anyone is at it (stop only), and a start is refused with why (StartWhyNot)
+                    a.StartWhyNot = () => why;
+                    bool any = ScFacilityTab.AnyToStop(a);
+                    a.Ready = any;
+                    a.WhyNot = any ? null : (Func<string>)(() => why);
+                    continue;
+                }
                 a.Ready = false;
-                a.WhyNot = () => string.Format(Localization.Get("scFacStoppedWhy"), name, RepairCost);
+                a.WhyNot = () => why;
             }
             if (at >= 0) e.Actions[at] = RepairAction(id);
             else
@@ -529,6 +638,12 @@ namespace SurvivorCommunity
                 if (rooms.Count == 0 && !water) { o.Add("usage: sc facility upkeep " + verb + " <kitchen|infirmary|lounge|gym|range|water|all>"); return o; }
                 foreach (string id in rooms)
                 {
+                    // round FB1 fix F1 (review L2): a room that owes no upkeep is never stopped (Prune would forget it at once)
+                    if (stop && DueAt(ScFacilityKinds.Built(id), ScConfig.FacilityUpkeep) <= 0)
+                    {
+                        o.Add(id + " owes no upkeep at level " + ScFacilityKinds.Built(id) + " - not stopped");
+                        continue;
+                    }
                     bool changed = stop ? c.FacStopped.Add(id) : c.FacStopped.Remove(id);
                     if (changed) ScKitchen.AfterLevelChange(id);
                     o.Add(id + (changed ? (stop ? " stopped" : " repaired (free)") : stop ? " was already stopped" : " was not stopped"));

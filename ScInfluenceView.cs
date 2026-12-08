@@ -223,7 +223,8 @@ namespace SurvivorCommunity
                 if (p >= 0) arg = arg.Substring(0, p);
                 return KRadioBack;
             }
-            // round FB1: "facility: <name key>[ (member)]" (ScFacilityCosts.Charged)
+            // round FB1: "facility: <name key>[@<facility's name key>][ (member)]" (ScFacilityCosts.Reason; fix F1 added the
+            // facility)
             if (r.StartsWith(ScFacilityCosts.ReasonPrefix, StringComparison.Ordinal))
             {
                 string rest = r.Substring(ScFacilityCosts.ReasonPrefix.Length);
@@ -446,8 +447,17 @@ namespace SurvivorCommunity
                     arg = Localization.Get(ScInfluenceSpend.RadioWhatKey(arg));
                     break;
                 case KFac:
-                    if (Localization.Exists(arg)) arg = Localization.Get(arg);       // round FB1: the action's name
+                {
+                    // round FB1: the action's name; fix F1 (review N1): and the facility's when the reason names it
+                    string fac;
+                    arg = FacArg(arg, out fac);
+                    if (fac.Length > 0 && Localization.Exists("scIn4H_facAt"))
+                    {
+                        string t = Fmt("scIn4H_facAt", arg, fac);
+                        return r.Pool ? t + " " + Localization.Get("scIn4Shared") : t;
+                    }
                     break;
+                }
             }
             string key = "scIn4H_" + r.Kind;
             if (r.Kind == KTakeBack && arg.Length == 0) key = "scIn4H_refund";        // the withdrawal that failed after its charge
@@ -455,6 +465,34 @@ namespace SurvivorCommunity
             string text = r.Kind == KOther || !Localization.Exists(key) ? arg : Fmt(key, arg);
             if (text.Length == 0) text = Localization.Get("scIn4H_other");
             return r.Pool ? text + " " + Localization.Get("scIn4Shared") : text;
+        }
+
+        /// <summary>
+        /// Round FB1 fix F1 (review N1): a facility row's argument "name key[@facility's name key]" in this machine's language -
+        /// the action's name, and fac the facility's ("" none, or a key this machine cannot name: a block's own name is asked
+        /// too).
+        /// </summary>
+        public static string FacArg(string arg, out string fac)
+        {
+            fac = "";
+            string a = arg ?? "";
+            int at = a.IndexOf('@');
+            string act = at >= 0 ? a.Substring(0, at) : a, key = at >= 0 ? a.Substring(at + 1) : "";
+            if (Localization.Exists(act)) act = Localization.Get(act);
+            if (key.Length > 0)
+            {
+                if (Localization.Exists(key)) fac = Localization.Get(key);
+                else
+                {
+                    try
+                    {
+                        Block b = Block.GetBlockByName(key, true);
+                        if (b != null) fac = b.GetLocalizedBlockName();
+                    }
+                    catch (Exception) { fac = ""; }
+                }
+            }
+            return act;
         }
 
         /// <summary>"+15" / "-10": a change's amount with its sign.</summary>

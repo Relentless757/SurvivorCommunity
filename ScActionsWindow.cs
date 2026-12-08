@@ -15,14 +15,16 @@ namespace SurvivorCommunity
     ///
     /// Ops (whole numbers unless marked s:; member = Member.Id, the body's entity id):
     ///   member.run           member, kind (Resource; -1 for a mining run), job (RunJob; -1 for a supply run)
-    ///   member.work          member, intent                 Call to work / End work (ScWork.CallOrEnd)
+    ///   member.work          member, intent                 Call to work / End work (ScWork.CallOrEnd); round FB1 fix F1: a
+    ///                                                       call pays the CallToWork price, End work is free
     ///   member.workend       member                         "That's all for now." (silent when she is not on a shift; round mt1
     ///                                                       review fix H-m4: refused while another player's talk holds her)
     ///   member.canceljob     member                         round mt1 (review fix H-M1): a client's craft window Cancel - the job
     ///                                                       only (ScWork.CancelJobOnShift), for her hold's or shift's player; hint dropped
     ///   member.role          member, role (0..3), want      a crafting role on or off (ScCraft.ToggleRole)
     ///   member.post          member, outpost id             posted (ScGarrison.Post); answers the hint outpost=&lt;id&gt;
-    ///   member.watch         member, x, y, z                takes the watch at that post (ScWatch.Assign)
+    ///   member.watch         member, x, y, z                takes the watch at that post (ScWatch.Assign); round FB1 fix F1:
+    ///                                                       the Guard price (the watch post radial's Assign guard)
     ///   member.recallposted  member                         a staff row's Recall (ScGarrison.Recall)
     ///   outpost.disband      outpost id, forget (0/1)       Owner. Disband a held outpost, or forget a lost one's record
     ///   outpost.upgrade      outpost id, seen               repairs a damaged outpost, else buys its next level
@@ -118,9 +120,15 @@ namespace SurvivorCommunity
             // refused, not turned into the opposite (two players calling the same resident must not end her shift)
             int intent = args.Int(1, -1);
             if (intent >= 0 && (intent == 0) != ScWork.OnWorkShift(m.Id)) { reply.Fail("scActionChanged"); return; }
+            // round FB1 fix F1 (user decision D1): a call costs the Facilities tab's Call to work price, as facility.do charges
+            // it - asked once her own refusals passed (one CallOrEnd would refuse costs nothing and says its own why), taken
+            // only when she comes; End work is free
+            bool starting = !ScWork.OnWorkShift(m.Id);
+            if (starting && ScWork.WouldStart(m, sender) && !ScFacilityCosts.AffordFor(sender, ScFacilityCosts.WorkActionId, reply)) return;
             string msg;
             bool ok;
             ScWork.CallOrEnd(m, sender, out msg, out ok);
+            if (ok && starting) ScFacilityCosts.ChargedFor(sender, ScFacilityCosts.WorkActionId, ScFacilityCosts.FacKeyOfId(ScFacilityTab.Workshop), m.Name);
             Answer(reply, ok, msg);
         }
 
@@ -214,7 +222,12 @@ namespace SurvivorCommunity
             if (ScWork.RefuseHeldByOther(m, sender, reply)) return;     // round mt1 (review fix H-m4): another player's talk keeps her
             Vector3i post = args.Pos(1);
             string err;
+            // round FB1 fix F1 (user decision D1): the watch post's own Assign guard (its radial is the only way here) costs the
+            // Facilities tab's Assign guard price - asked once the post and she pass, taken once she is on watch; Relieve is free
+            if (!ScWatch.CanAssign(post, m, out err)) { reply.Fail(ScWatch.ErrorText(err, m, post)); return; }
+            if (!ScFacilityCosts.AffordFor(sender, ScFacilityCosts.GuardActionId, reply)) return;
             if (!ScWatch.Assign(post, m, sender, out err)) { reply.Fail(ScWatch.ErrorText(err, m, post)); return; }
+            ScFacilityCosts.ChargedFor(sender, ScFacilityCosts.GuardActionId, ScFacilityCosts.FacKeyOfId(ScFacilityTab.Watch), m.Name);
             reply.Done();
         }
 
@@ -315,7 +328,9 @@ namespace SurvivorCommunity
         /// finds the entry by key and the action by slot AND id - a list that changed in between cannot fire the wrong button -,
         /// checks the action's own access (rationing: Owner) and its WhyNot, then runs Run, or Pick on the member, with the sender.
         /// Round FB1: then its Influence price (ScFacilityCosts: Afford before it runs, refused with the shortfall; Charged only
-        /// when it succeeded, so there is never a refund) - a pick is one op per member picked, so it pays once for each.
+        /// when it succeeded, so there is never a refund) - a pick is one op per member picked, so it pays once for each. Fix F1
+        /// (review M2 + L4): a pick that stops her (its PickState 0) is free - no StartWhyNot, no Afford, no Charged, so it works
+        /// when the presser is short and on a stopped room; only a start (a Run, a pick with no PickState or state 1) asks them.
         /// </summary>
         [ScAction("facility.do", ScActionAccess.Community)]
         private static void FacilityDo(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
@@ -335,9 +350,8 @@ namespace SurvivorCommunity
             try { why = a.WhyNot != null ? a.WhyNot() : null; }
             catch (Exception ex) { ScLog.Once("community-facility-whynot", ex); why = Localization.Get("scInternal"); }
             if (why != null) { reply.Fail(why); return; }
-            if (!ScFacilityCosts.Afford(sender, a, reply)) return;      // round FB1: the presser's Influence (Repair: free)
             string msg = null;
-            bool ok = false;
+            bool ok = false, starting = true;          // round FB1 fix F1: only a start pays (a pick that stops her: free)
             Member picked = null;
             if (memberId >= 0)
             {
@@ -350,6 +364,10 @@ namespace SurvivorCommunity
                 int seen = args.Int(2, -1);
                 if (seen >= 0 && a.PickState != null && a.PickState(m) != seen) { reply.Fail("scActionChanged"); return; }
                 if (ScWork.RefuseHeldByOther(m, sender, reply)) return;     // round mt1 (re-check F2): another player's talk keeps her
+                // round FB1 fix F1 (review M2 + L4): ending her shift, course, cleaning or training costs nothing and is never
+                // refused for the room being stopped; starting asks both (StartWhyNot: the stopped room, the price; then Afford)
+                starting = a.PickState == null || a.PickState(m) != 0;
+                if (starting && !StartAllowed(sender, a, reply)) return;
                 string choice = args.Str(2);                    // round AS1: a pick's second step (the Gym's Assign: what she trains), "" none
                 try
                 {
@@ -361,6 +379,7 @@ namespace SurvivorCommunity
             else
             {
                 if (a.Run == null) { reply.Fail("scActionChanged"); return; }
+                if (!StartAllowed(sender, a, reply)) return;     // round FB1: the presser's Influence (Repair: free)
                 ScFacilityTab.TakeReplyGive();          // round FA1: nothing left over from another action
                 try { ok = a.Run(sender, out msg); }
                 catch (Exception ex) { ScLog.Once("community-facility-action", ex); msg = Localization.Get("scInternal"); ok = false; }
@@ -375,8 +394,22 @@ namespace SurvivorCommunity
                     else foreach (ItemStack s in give) GameManager.Instance.ItemDropServer(s, sender.GetDropPosition(), UnityEngine.Vector3.zero, -1, 60f);
                 }
             }
-            if (ok) ScFacilityCosts.Charged(sender, a, picked != null ? picked.Name : "");    // round FB1: paid on success
+            // round FB1: paid on success - fix F1: a start only; the history names the row's facility (review N1)
+            if (ok && starting) ScFacilityCosts.Charged(sender, a, ScFacilityCosts.FacKeyOf(e), picked != null ? picked.Name : "");
             Answer(reply, ok, msg);
+        }
+
+        /// <summary>
+        /// Round FB1 fix F1 (review M2 + L4): may this start go ahead - the action's StartWhyNot (a pick's stopped room or its
+        /// price), then the presser's Influence (ScFacilityCosts.Afford)? False with the reply refused.
+        /// </summary>
+        private static bool StartAllowed(EntityPlayer sender, FacilityAction a, ScActionReply reply)
+        {
+            string why;
+            try { why = a.StartWhyNot != null ? a.StartWhyNot() : null; }
+            catch (Exception ex) { ScLog.Once("community-facility-startwhynot", ex); why = Localization.Get("scInternal"); }
+            if (why != null) { reply.Fail(why); return false; }
+            return ScFacilityCosts.Afford(sender, a, reply);
         }
 
         // ------------------------------------------------------------------ the radials ----

@@ -360,6 +360,7 @@ namespace SurvivorCommunity
             {
                 if (home < ScConfig.RecreationMinResidents) return string.Format(Localization.Get("scRecFewHome"), name, ScConfig.RecreationMinResidents, home);
                 if (!lounge.Anchored) return string.Format(Localization.Get("scRecNeedLounge"), name);     // round BX1 (review fix 1)
+                if (ScFacilityKinds.Stopped(ScLounge.Id)) return ScUpkeep.StoppedWhy(ScLounge.Id);    // FB1 fix F1 (review L1)
                 if (Fact(f, XConsoles) <= 0) return Localization.Get("scRecGameNoConsole");
                 if (Fact(f, XConsolesReady) <= 0) return string.Format(Localization.Get("scRecGameNoTv"), ScConfig.GameNightTvDistance);
                 return null;
@@ -369,6 +370,7 @@ namespace SurvivorCommunity
                 int up = UpAtHome().Count;          // a downed resident does not play
                 if (up < PoolNeed) return string.Format(Localization.Get("scRecFewHome"), name, PoolNeed, up);
                 if (!lounge.Anchored) return string.Format(Localization.Get("scRecNeedLounge"), name);     // round BX1 (review fix 1)
+                if (ScFacilityKinds.Stopped(ScLounge.Id)) return ScUpkeep.StoppedWhy(ScLounge.Id);    // FB1 fix F1 (review L1)
                 if (Fact(f, XTables) <= 0) return Localization.Get("scRecPoolNoTable");
                 return null;
             }
@@ -376,6 +378,8 @@ namespace SurvivorCommunity
             {
                 if (home < ScConfig.RecreationMinResidents) return string.Format(Localization.Get("scRecFewHome"), name, ScConfig.RecreationMinResidents, home);
                 int need = ScConfig.CardNightLoungeLevel;
+                // round FB1 fix F1 (review L1): a stopped lounge says so (its level reads 0 while stopped), as for the other two
+                if (ScFacilityKinds.Stopped(ScLounge.Id)) return ScUpkeep.StoppedWhy(ScLounge.Id);
                 if (need > 0 && ScLounge.Level() < need) return string.Format(Localization.Get("scRecCardsLounge"), need);
                 World w = ScCommunity.World;
                 int hour = w != null ? GameUtils.WorldTimeToHours(w.worldTime) : 0;

@@ -60,6 +60,13 @@ namespace SurvivorCommunity
         /// </summary>
         public int Price;
         public string PriceId;
+        /// <summary>
+        /// Round FB1 fix F1 (review M2 + L4): for a pick with a PickState, why it cannot START anything now (a finished line;
+        /// null: it can) - its price the presser cannot pay (ScFacilityCosts.Apply), its room stopped (ScUpkeep.ApplyRoom). A
+        /// pick that stops someone (PickState 0) is free and never asks it: the list still opens, and facility.do asks it for a
+        /// start only.
+        /// </summary>
+        public Func<string> StartWhyNot;
 
         /// <summary>Round MP2: what facility.do matches the action by (Id, else the Label).</summary>
         public string MatchKey { get { return !string.IsNullOrEmpty(Id) ? Id : Label ?? ""; } }
@@ -77,6 +84,10 @@ namespace SurvivorCommunity
         /// <summary>Stable id for the selection: the facility's id, or "site@x,y,z" for one well or dew collector.</summary>
         public string Key = "";
         public string Name = "", Icon = "ui_game_symbol_workbench", Status = "", StatusColor = ScFacilityTab.Body, Sub = "", About = "";
+        /// <summary>Round FB1 fix F1 (review N1): Name's localization key when the row's id does not give it (a well's block
+        /// name), for the Influence history ("Facility: Upgrade (Water Well)"); "" the id's own
+        /// (ScFacilityCosts.FacKeyOf).</summary>
+        public string NameKey = "";
         public readonly List<FacilityFact> Facts = new List<FacilityFact>();
         public readonly List<FacilityAction> Actions = new List<FacilityAction>();
 
@@ -171,6 +182,7 @@ namespace SurvivorCommunity
         {
             var list = new List<FacilityEntry>();
             if (!ScRegistry.Ready) return list;        // round MP1: a client builds its tab from the server's copy (ScMirror)
+            ScUpkeep.PruneOnServer();                  // round FB1 fix F1 (review L2/L3): no stale stop shows or blocks
             for (int i = 0; i < All.Count; i++)
             {
                 try { All[i].Value(list, viewer); }
@@ -179,6 +191,22 @@ namespace SurvivorCommunity
             ScUpkeep.Apply(list, viewer);              // round FB1: upkeep on the rooms' rows; a stopped room's Repair
             ScFacilityCosts.Apply(list, viewer);       // round FB1: every action's Influence price (Repair: none)
             return list;
+        }
+
+        /// <summary>
+        /// Round FB1 fix F1 (review M2 + L4): is there someone this pick would stop (her PickState 0: her shift, her course, her
+        /// cleaning, her training)? Such a pick is free and opens even when starting is refused (StartWhyNot). Any machine (a
+        /// client asks its copy).
+        /// </summary>
+        public static bool AnyToStop(FacilityAction a)
+        {
+            if (a == null || a.Pick == null || a.PickState == null || !ScRegistry.Ready) return false;
+            try
+            {
+                foreach (Member m in ScRegistry.Members.Values) if (m != null && a.PickState(m) == 0) return true;
+            }
+            catch (Exception e) { ScLog.Once("fb1-any-to-stop", e); }
+            return false;
         }
 
         // ------------------------------------------------------------------ helpers ----
@@ -440,7 +468,8 @@ namespace SurvivorCommunity
             e.About = Fmt("scUiFacWaterAbout", ScConfig.WellWaterPerLevel, ScConfig.DewWaterPerLevel,
                           string.Join(", ", Array.ConvertAll(ScConfig.FacilityUpgradeCost, v => v.ToString(CultureInfo.InvariantCulture))))
                       + (partWater ? "\n" + L("scUiFacSitesPartAbout") : "") + "\n" + ScUpkeep.WaterAbout();
-            if (c.WaterStopped.Count > 0) e.Actions.Add(ScUpkeep.RepairWaterAction());     // round FB1: all stopped ones or none
+            // round FB1: all stopped ones or none; fix F1 (review L3): only a listed one counts (a stale stop is not one)
+            if (ScUpkeep.AnyWaterStopped(c)) e.Actions.Add(ScUpkeep.RepairWaterAction());
             into.Add(e);
         }
 
@@ -465,6 +494,7 @@ namespace SurvivorCommunity
                 {
                     Key = "site@" + pos.x + "," + pos.y + "," + pos.z,
                     Name = BlockLabel(s.Value),
+                    NameKey = s.Value ?? "",               // round FB1 fix F1 (review N1): the history names it
                     Icon = "ui_game_symbol_water",
                     Status = stopped ? Fmt("scUiFacStoppedRow", level) : Fmt("scUiFacSiteRow", level, water),
                     StatusColor = stopped ? Bad : Body,
