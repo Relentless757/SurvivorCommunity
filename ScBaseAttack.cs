@@ -708,7 +708,7 @@ namespace SurvivorCommunity
             int part = c.AttackKilled - c.AttackAwayBase;
             int took = ScDefence.TakeAmmo(ScDefence.Bundles(part, 1f));
             int left = c.AttackSize - c.AttackKilled;
-            ScLog.Out("base attack joined: the player is back - the defenders dealt with " + part + " (" + took + " ammo bundle(s)), " + left + " come live");
+            ScLog.Out("base attack joined: the player is back - the defenders dealt with " + part + " (" + took + " ammo unit(s)), " + left + " come live");
             c.AttackAwaySince = c.AttackAwayEnd = 0UL;
             c.AttackAwayBase = 0;
             if (player != null) ScCommunity.TellKey(player, "scDefJoin", "ui_denied", part, left, took);

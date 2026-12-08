@@ -364,7 +364,7 @@ namespace SurvivorCommunity
                 ScRegistry.SaveAtomic();
                 message = string.Format(Localization.Get(left > 0 ? "scInfTreatedShort" : "scInfTreated"), sick, hurt, before - meds, left);
                 ScLog.Out("infirmary: Treat everyone" + (player != null ? " by " + player.EntityName : "") + " - " + sick + " sick and " + hurt + " injured treated for "
-                          + (before - meds) + " meds (" + per + " heal(s) a bundle), " + left + " left untreated; " + meds + " meds left");
+                          + (before - meds) + " meds (" + per + " heal(s) a unit), " + left + " left untreated; " + meds + " meds left");
                 return true;
             }
             catch (Exception e)
@@ -736,7 +736,7 @@ namespace SurvivorCommunity
                 if (m.Injured) hurt++;
                 if (m.DryOut >= 0) dry.Add(m.Name + " " + m.DryOut + "/" + ScConfig.DryOutDays + (DryingOut(m) ? "" : " (off: stops at the rollover)"));
             }
-            return "infirmary: level " + lv + " treats " + FreeCareToday() + " free at the rollover; a bundle heals " + (1 + (int)Math.Floor(stars * ScConfig.MedicPerStar) + MedicBonus(medic))
+            return "infirmary: level " + lv + " treats " + FreeCareToday() + " free at the rollover; a unit heals " + (1 + (int)Math.Floor(stars * ScConfig.MedicPerStar) + MedicBonus(medic))
                    + " (medic " + (medic != null ? medic.Name + " " + stars : "none") + ", +" + MedicBonus(medic) + " from the infirmary); " + sick + " sick, " + hurt + " injured; Treat everyone "
                    + (ScFacDay.UsedToday(Id) ? "used today" : "not used today") + "; drying out: " + (dry.Count > 0 ? string.Join(", ", dry.ToArray()) : "nobody")
                    + "; next rollover needs " + ScStockpile.MedsForRollover() + " meds";

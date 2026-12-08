@@ -1638,8 +1638,8 @@ namespace SurvivorCommunity
             ScLog.Out((standIn ? m.Name + "'s stand-in" : m.Name) + " (id " + e.entityId + ") resupplied " + (where == "home" ? "at home" : "at " + where) + ": "
                       + added + " " + ammo.ItemClass.GetItemName() + " for " + gun.GetItemName() + " at " + ScCategories.PointsText(each) + " point(s) each, " + cost + " in all"
                       + (fromShift > 0 ? " - " + fromShift + " point(s) from the watch shift, " + m.WatchPrepaid + " left" : "")
-                      + (opened > 0 ? " - opened " + opened + " ammo bundle(s), " + c.Get(Resource.Ammo) + " left" : "")
-                      + " (" + c.AmmoOpenPoints + " point(s) left in the open bundle)");
+                      + (opened > 0 ? " - opened " + opened + " ammo unit(s), " + c.Get(Resource.Ammo) + " left" : "")
+                      + " (" + c.AmmoOpenPoints + " point(s) left in the open unit)");
             ScRegistry.SaveAtomic();
         }
 
@@ -1698,8 +1698,8 @@ namespace SurvivorCommunity
             ScLog.Out(who + " resupplied " + (where == "home" ? "at home" : "at " + where) + ": " + added + " " + ammo.ItemClass.GetItemName()
                       + " into their " + gun.GetItemName() + " magazines at " + ScCategories.PointsText(each) + " point(s) each, " + cost + " in all"
                       + (fromShift > 0 ? " - " + fromShift + " point(s) from the watch shift, " + m.WatchPrepaid + " left" : "")
-                      + (opened > 0 ? " - opened " + opened + " ammo bundle(s), " + c.Get(Resource.Ammo) + " left" : "")
-                      + " (" + c.AmmoOpenPoints + " point(s) left in the open bundle)");
+                      + (opened > 0 ? " - opened " + opened + " ammo unit(s), " + c.Get(Resource.Ammo) + " left" : "")
+                      + " (" + c.AmmoOpenPoints + " point(s) left in the open unit)");
             ScRegistry.SaveAtomic();
         }
 
@@ -1772,9 +1772,9 @@ namespace SurvivorCommunity
         {
             Community c = ScRegistry.Community;
             return "resupply " + (ScConfig.XnpcResupply ? "on" : "off") + ": " + resupplies + " resuppl" + (resupplies == 1 ? "y" : "ies") + ", " + roundsGiven
-                   + " round(s), " + bundlesOpened + " bundle(s) opened this session (" + c.AmmoOpened + " since the last rollover), refused "
+                   + " round(s), " + bundlesOpened + " unit(s) opened this session (" + c.AmmoOpened + " since the last rollover), refused "
                    + refusedEmpty + " (stockpile empty) / " + refusedFull + " (window full), " + outsideWaits + " ran low outside; "
-                   + c.Get(Resource.Ammo) + " ammo bundle(s) in the stockpile, " + c.AmmoOpenPoints + " point(s) in the open one; starting stacks "
+                   + c.Get(Resource.Ammo) + " ammo unit(s) in the stockpile, " + c.AmmoOpenPoints + " point(s) in the open one; starting stacks "
                    + seeded + " (raiders " + raidersSeeded + ", never resupplied), re-created bodies given their record " + restored
                    + "; magazines (Locked & Loaded): " + ScMags.State + " - armed " + armed + " survivor(s) and " + raidersArmed + " raider(s) with "
                    + armedRounds + " round(s), issued to " + issued + " member(s), " + refills + " refill(s) of " + refillRounds + " round(s), "

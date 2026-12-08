@@ -108,7 +108,7 @@ scSpecRecon,UI,Skill,,,,Recon
 scSpecFitness,UI,Skill,,,,Fitness
 scSpecFirearmsInstructor,UI,Skill,,,,Firearms Instructor
 scSpecEntertainment,UI,Skill,,,,Entertainment
-scSpecMedicineDesc,UI,Skill,,,,"Heals more of the injured with each Meds bundle, turns the base's medicinal crops into medical while at home (more from level 4 and 7), revives downed residents at home and crafts medicine."
+scSpecMedicineDesc,UI,Skill,,,,"Heals more of the injured with each Meds unit, turns the base's medicinal crops into medical while at home (more from level 4 and 7), revives downed residents at home and crafts medicine."
 scSpecCookingDesc,UI,Skill,,,,"The community eats less, a cook at home can prepare a feast, supply runs bring back more food, and crafts food."
 scSpecMechanicsDesc,UI,Skill,,,,"Supply runs bring back more materials and fuel; crafts workstations, vehicles, traps and robotics."
 scSpecGardeningDesc,UI,Skill,,,,"Makes the base's food crops give more food (from level 4, and more from level 7), supply runs bring back more water, and crafts seeds."
@@ -116,7 +116,7 @@ scSpecChemistryDesc,UI,Skill,,,,"Supply runs bring back more medicine; crafts ex
 scSpecCraftsmanshipDesc,UI,Skill,,,,"Bundles cost less to pack at the packing station; crafts weapons, armor and tools."
 scSpecConstructionDesc,UI,Skill,,,,"Repairs stronger blocks on a Base repair duty: cobblestone from 1 star, concrete from 3, steel from 5. Builds the wall faster."
 scSpecLogisticsDesc,UI,Skill,,,,"Opened bundles give more back, a little more with each star."
-scSpecBarteringDesc,UI,Skill,,,,"Radio and ally barters cost one bundle less, two less from 5 stars."
+scSpecBarteringDesc,UI,Skill,,,,"Radio and ally barters cost one unit less, two less from 5 stars."
 scSpecReconDesc,UI,Skill,,,,Radio scouting marks 5 sites instead of 3.
 scSpecFitnessDesc,UI,Skill,,,,Makes training at the gym count for more.
 scSpecFirearmsInstructorDesc,UI,Skill,,,,Makes training at the range count for more.
@@ -230,7 +230,7 @@ buffSCFeastDesc,Buff,Buff,,,,The community's feast: more max stamina while it la
 buffSCRationingName,Buff,Buff,,,,On rations
 buffSCRationingDesc,Buff,Buff,,,,The community is rationing food: less max stamina while it lasts.
 buffSCInjuredName,Buff,Buff,,,,Injured
-buffSCInjuredDesc,Buff,Buff,,,,"Hurt. Slower and weaker until a medical bundle is spent on them at the day rollover."
+buffSCInjuredDesc,Buff,Buff,,,,"Hurt. Slower and weaker until a medical unit is spent on them at the day rollover."
 scTraitEatsLikeABirdDesc,Buff,Buff,,,,Eats 1 food a day like everyone; going hungry does not lower their mood.
 scTraitBottomlessStomachDesc,Buff,Buff,,,,Eats 2 food a day.
 scTraitOptimistDesc,Buff,Buff,,,,Lifts community morale and their own mood.
@@ -245,13 +245,13 @@ scTraitCowardlyDesc,Buff,Buff,,,,Runs from enemies instead of fighting.
 scTraitHardyDesc,Buff,Buff,,,,Keeps a good mood in hard times.
 scTraitMedicTrainingDesc,Buff,Buff,,,,Trained in medicine.
 scTraitHomesteaderDesc,Buff,Buff,,,,Knows gardening.
-scTraitTinkererDesc,Buff,Buff,,,,Knows mechanics; brings back 1 more bundle from materials and fuel runs.
-scTraitHoarderDesc,Buff,Buff,,,,Brings back 1 more bundle from supply runs but is never quite content.
+scTraitTinkererDesc,Buff,Buff,,,,Knows mechanics; brings back 1 more unit from materials and fuel runs.
+scTraitHoarderDesc,Buff,Buff,,,,Brings back 1 more unit from supply runs but is never quite content.
 scTraitCheerfulDesc,Buff,Buff,,,,Lifts morale and mood.
 scTraitInsomniacDesc,Buff,Buff,,,,Sleeps badly; mood is a little lower.
 scTraitNightOwlDesc,Buff,Buff,,,,Happier on a night watch.
 scTraitLightSleeperDesc,Buff,Buff,,,,Up at once for a horde; +1 base defense.
-scTraitScavengerDesc,Buff,Buff,,,,Brings back 1 more bundle from a supply run that finds 4 or more.
+scTraitScavengerDesc,Buff,Buff,,,,Brings back 1 more unit from a supply run that finds 4 or more.
 scTraitHagglerDesc,Buff,Buff,,,,Radio barters bring one more back (3 for 2).
 scTraitFastHealerDesc,Buff,Buff,,,,Heals an injury without medicine half the time.
 scTraitIronStomachDesc,Buff,Buff,,,,Never gets sick from the latrine.
@@ -267,7 +267,7 @@ scTraitAngerIssuesDesc,Buff,Buff,,,,"A short fuse: while their mood is under {10
 scTraitStubbornDesc,Buff,Buff,,,,"Won't be pushed: while their mood is under {8}, they refuse to follow you, go on a run, stand a watch or staff an outpost."
 scTraitFormerMedicDesc,Buff,Buff,,,,"Was a medic before all this: at home they patch up {7} injured member a day without medical supplies, and revive the downed even without a bandage of their own."
 scTraitCrackShotDesc,Buff,Buff,,,,"A natural with a gun: {14} more Shooting star, from the day you find out."
-scTraitSurvivalistDesc,Buff,Buff,,,,Knows how to get by out there: every supply run brings back {13} more bundle.
+scTraitSurvivalistDesc,Buff,Buff,,,,Knows how to get by out there: every supply run brings back {13} more unit(s).
 scComingLater,UI,Menu,,,,(coming later)
 scDailyHarvest,UI,Tooltip,,,,"- the garden gave {0} food"
 scDailyHerbal,UI,Tooltip,,,,"- the medicinal crops gave {0} medical"
@@ -571,12 +571,12 @@ scOpOnFoot,UI,Tooltip,,,,Not enough fuel for haulage: the outposts carry on foot
 scOpDaily,UI,Tooltip,,,,- outposts {0}
 scOpNothingToday,UI,Tooltip,,,,nothing
 scOpDailyCosts,UI,Tooltip,,,,"(upkeep {0} building material, haulage {1} fuel)"
-scOpDailySilent,UI,Tooltip,,,,(the radio is silent: {0} bundle(s) waiting at the outposts)
+scOpDailySilent,UI,Tooltip,,,,(the radio is silent: {0} unit(s) waiting at the outposts)
 scOpDailyRunDown,UI,Tooltip,,,,(run-down)
 scOpDailyOnFoot,UI,Tooltip,,,,(on foot)
 scOpPerDay,UI,Tooltip,,,,{0} a day
 scOpReport,UI,Tooltip,,,,"{0} ({1}, {2}): {3}."
-scOpReportPending,UI,Tooltip,,,,{0} bundle(s) waiting for the radio.
+scOpReportPending,UI,Tooltip,,,,{0} unit(s) waiting for the radio.
 scOpReportSilent,UI,Tooltip,,,,The home radio is silent.
 scOpMarker,UI,Map,,,,Outpost: {0} ({1})
 scOpClaimLimit,UI,Tooltip,,,,"Your home and outposts use your land claims ({0} allowed, {1} outposts). Disband an outpost to place another claim."
@@ -620,7 +620,7 @@ scUiNetCosts,UI,Menu,,,,Costs
 scUiNetStatus,UI,Menu,,,,Status
 scUiOpHowTo,UI,Menu,,,,How outposts work
 scUiOpHow1,UI,Menu,,,,"Clear a building, claim it, then pick Establish outpost on the claim."
-scUiOpHow2,UI,Menu,,,,Every day it sends bundles home while the home radio has power.
+scUiOpHow2,UI,Menu,,,,Every day it sends supplies home while the home radio has power.
 scUiOpHow3,UI,Menu,,,,Upkeep costs building material; hauling costs fuel.
 scUiOpTrack,UI,Menu,,,,Track on map
 scUiOpUntrack,UI,Menu,,,,Stop tracking
@@ -647,7 +647,7 @@ scDirS,UI,Menu,,,,south
 scDirSW,UI,Menu,,,,southwest
 scDirW,UI,Menu,,,,west
 scDirNW,UI,Menu,,,,northwest
-scUiOpWaitingFmt,UI,Menu,,,,"{0} bundle(s), for when the radio answers"
+scUiOpWaitingFmt,UI,Menu,,,,"{0} unit(s), for when the radio answers"
 scUiOpWaitingNone,UI,Menu,,,,nothing
 scUiNetSlotsFmt,UI,Menu,,,,{0} of {1} held ({2} at most)
 scUiNetRadioOn,UI,Menu,,,,reporting in
@@ -663,8 +663,8 @@ scResShortAmmo,UI,Menu,,,,ammo
 scResShortMaterials,UI,Menu,,,,mats
 scResShortFuel,UI,Menu,,,,fuel
 scRadioOutpostsHeader,UI,Menu,,,,Outposts reporting in
-scRadioOutpostsOnline,UI,Menu,,,,The radio is on: outposts report in and their bundles come home. {0} of {1} outposts held.
-scRadioOutpostsSilent,UI,Menu,,,,The radio is silent: outposts keep their bundles until it has power again. {0} of {1} outposts held.
+scRadioOutpostsOnline,UI,Menu,,,,The radio is on: outposts report in and their supplies come home. {0} of {1} outposts held.
+scRadioOutpostsSilent,UI,Menu,,,,The radio is silent: outposts keep their supplies until it has power again. {0} of {1} outposts held.
 scRadioOutpostLine,UI,Menu,,,,{0} ({1}): {2}
 scRadioNoOutposts,UI,Menu,,,,No outposts yet. Claim a cleared building away from home and pick Establish outpost on the claim.
 scOpPostLost,UI,Tooltip,,,,That outpost is lost.
@@ -735,7 +735,7 @@ scOpPerkFood,UI,Menu,,,,Canteen - hunger hurts morale less
 scOpPerkMeds,UI,Menu,,,,Field clinic - one injury healed free each day
 scOpPerkAmmo,UI,Menu,,,,Armed escort - supply runs are safer
 scOpPerkMaterials,UI,Menu,,,,"Salvage yard - outpost fees, upgrades and repairs cost 1 building material less"
-scOpPerkFuel,UI,Menu,,,,Motor pool - supply runs bring back 1 more bundle
+scOpPerkFuel,UI,Menu,,,,Motor pool - supply runs bring back 1 more unit
 scRadioScoutHeader,UI,Menu,,,,Scout for outposts (once a day)
 scRadioScoutDesc,UI,Menu,,,,Listen for chatter about a kind of site: the nearest few within range are marked on your map for a few days.
 scUiPerks,UI,Menu,,,,Perks in force
@@ -902,12 +902,12 @@ scBaseArrived,UI,Tooltip,,,,"The dead are at the walls! {0} of them came for the
 scBaseHeld,UI,Tooltip,,,,"The base held! {0} of the dead lie at the walls; the fight cost {1}."
 scBaseLedgerHeld,UI,Tooltip,,,,"held the base against {0} of the dead; it cost {1}"
 scBaseLeft,UI,Tooltip,,,,"You left the fight. The {0} dead still standing will be back when you are."
-scBaseAmmo,UI,Tooltip,,,,"{0} rounds from the stockpile, about {1} ammo bundles"
+scBaseAmmo,UI,Tooltip,,,,"{0} rounds from the stockpile, about {1} ammo unit(s)"
 scBaseAmmoNone,UI,Tooltip,,,,"nothing from the stockpile"
 scMoraleDefence,UI,Menu,,,,"Defended the base"
 scWatchPost,Block,Block,,,,Watch Post (old cube)
-scWatchPostDesc,Block,Block,,,,"A lookout spot for your community, in any shape: hold Reload on it for the shape menu, and paint it to match the floor around it. The guard stands on top of it, so use the cube, or a plate or catwalk turned upside down in a deck. Place it inside your community's land - on top of a tower is best, with two blocks of room above it - up to 4 of them. Hold E on it to assign a guard: they stand on it for a 12-hour watch facing the way the post points, see 50% farther, shoot whatever comes into range and call out hordes while you're at the base. A shift takes 3 ammo bundles from the stockpile, which also pay for that guard's resupplies. Every manned post cuts how fast the base draws the dead's attention by 15% (45% at most, all posts together)."
-scWatchPostDescFmt,Block,Block,,,,"A lookout spot for your community, in any shape: hold Reload on it for the shape menu, and paint it to match the floor around it. The guard stands on top of it, so use the cube, or a plate or catwalk turned upside down in a deck. Place it inside your community's land - on top of a tower is best, with two blocks of room above it - up to {0} of them. Hold E on it to assign a guard: they stand on it for a {1}-hour watch facing the way the post points, see {2}% farther, shoot whatever comes into range and call out hordes while you're at the base. A shift takes {3} ammo bundles from the stockpile, which also pay for that guard's resupplies. Every manned post cuts how fast the base draws the dead's attention by {4}% ({5}% at most, all posts together)."
+scWatchPostDesc,Block,Block,,,,"A lookout spot for your community, in any shape: hold Reload on it for the shape menu, and paint it to match the floor around it. The guard stands on top of it, so use the cube, or a plate or catwalk turned upside down in a deck. Place it inside your community's land - on top of a tower is best, with two blocks of room above it - up to 4 of them. Hold E on it to assign a guard: they stand on it for a 12-hour watch facing the way the post points, see 50% farther, shoot whatever comes into range and call out hordes while you're at the base. A shift takes 3 ammo units from the stockpile, which also pay for that guard's resupplies. Every manned post cuts how fast the base draws the dead's attention by 15% (45% at most, all posts together)."
+scWatchPostDescFmt,Block,Block,,,,"A lookout spot for your community, in any shape: hold Reload on it for the shape menu, and paint it to match the floor around it. The guard stands on top of it, so use the cube, or a plate or catwalk turned upside down in a deck. Place it inside your community's land - on top of a tower is best, with two blocks of room above it - up to {0} of them. Hold E on it to assign a guard: they stand on it for a {1}-hour watch facing the way the post points, see {2}% farther, shoot whatever comes into range and call out hordes while you're at the base. A shift takes {3} ammo unit(s) from the stockpile, which also pay for that guard's resupplies. Every manned post cuts how fast the base draws the dead's attention by {4}% ({5}% at most, all posts together)."
 scWatchPostShapes:VariantHelper,Block,Block,,,,Watch Post
 materialMscWatchPost,Block,Block,,,,Watch Post
 scWatchPostName,UI,Tooltip,,,,Watch Post
@@ -920,7 +920,7 @@ scWatchActManned,UI,Tooltip,,,,"{0}: {1} on watch, {2} h left"
 scWatchActFaces,UI,Tooltip,,,,{0} - faces {1}
 scWatchActNotPost,UI,Tooltip,,,,Not a working watch post: {0}
 scWatchReady,UI,Tooltip,,,,{3} is ready. Hold E on it to assign a guard.
-scWatchAssigned,UI,Tooltip,,,,{0} takes the watch at {3} for {1} hours ({2} ammo bundles from the stockpile).
+scWatchAssigned,UI,Tooltip,,,,{0} takes the watch at {3} for {1} hours ({2} ammo unit(s) from the stockpile).
 scWatchRelieved,UI,Tooltip,,,,{0} comes down from {3}.
 scWatchShiftOver,UI,Tooltip,,,,{0}'s watch at {3} is over. The post is empty until you assign someone; {0} rests {1} hours.
 scWatchPostGone,UI,Tooltip,,,,{3} is gone - {0} goes back to their post.
@@ -940,7 +940,7 @@ scWatchElsewhere,UI,Tooltip,,,,{0} is already on watch at another post - relieve
 scWatchNotHome,UI,Tooltip,,,,{0} must be living at the base to keep watch.
 scWatchInjured,UI,Tooltip,,,,{0} is injured and can't keep watch.
 scWatchResting,UI,Tooltip,,,,{0} is resting after a watch ({1} h left).
-scWatchNoAmmo,UI,Tooltip,,,,A watch shift takes {1} ammo bundles - the stockpile has {2}.
+scWatchNoAmmo,UI,Tooltip,,,,A watch shift takes {1} ammo unit(s) - the stockpile has {2}.
 scWatchErrBlocked,UI,Tooltip,,,,There's no room to stand on {3} (two blocks of air above it).
 scWatchErrShape,UI,Tooltip,,,,"{3} has no flat top to stand on - use the cube, or a plate or catwalk turned upside down."
 scWatchShapeWarn,UI,Tooltip,,,,"{3} is in place, but a guard can't stand on this shape - use the cube, or a plate or catwalk turned upside down."
@@ -979,7 +979,7 @@ scStOnWatchLong,UI,Menu,,,,On watch at {0} - {1} h left
 scDefRadioCall,UI,Tooltip,,,,Radio from home: a horde of {0} is gathering to the {1} of the base - it hits in about {2} game hour(s).
 scDefRadioArrived,UI,Tooltip,,,,Radio from home: the horde is at the walls - {0} of the dead from the {1}. Your people hold out for about {2} game hour(s); come back to help!
 scBaseLeftAway,UI,Tooltip,,,,You left the fight. Your people hold the base against the {0} dead still standing for about {1} game hour(s) - come back to help.
-scDefJoin,UI,Tooltip,,,,You're back - the base is still under attack! Your people dealt with {0} of the dead ({2} ammo bundles); {1} are at the walls.
+scDefJoin,UI,Tooltip,,,,You're back - the base is still under attack! Your people dealt with {0} of the dead ({2} ammo unit(s)); {1} are at the walls.
 scDefRadio,UI,Tooltip,,,,Radio from home: {0}.
 scDefAway,UI,Tooltip,,,,While you were away: {0}.
 scDefNow,UI,Tooltip,,,,The fight at the base is over: {0}.
@@ -989,8 +989,8 @@ scDefOverrun,UI,Tooltip,,,,the base was overrun by {0} of the dead
 scDefSiegeHeld,UI,Tooltip,,,,the blood moon horde besieged the base ({0} of the dead) - it held
 scDefSiegeDamaged,UI,Tooltip,,,,the blood moon horde besieged the base ({0} of the dead) - it was damaged
 scDefSiegeOverrun,UI,Tooltip,,,,the blood moon horde overran the base ({0} of the dead)
-scDefAmmo,UI,Tooltip,,,,{0} ammo bundles used
-scDefAmmoShort,UI,Tooltip,,,,{0} ammo bundles used - the stockpile ran out
+scDefAmmo,UI,Tooltip,,,,{0} ammo unit(s) used
+scDefAmmoShort,UI,Tooltip,,,,{0} ammo unit(s) used - the stockpile ran out
 scDefHurt,UI,Tooltip,,,,"{0} hurt ({1} treated with meds, {2} still injured)"
 scDefDied,UI,Tooltip,,,,lost: {0}
 scGuardTower,Block,Block,,,,Guard Tower
@@ -1552,14 +1552,14 @@ scUiFacInfSub,UI,Menu,,,,Where the sick and injured are cared for
 scUiFacInfBeds,UI,Menu,,,,Infirmary beds
 scUiFacInfFree,UI,Menu,,,,Free care
 scUiFacInfFreeVal,UI,Menu,,,,{0} a day
-scUiFacInfFreeMedic,UI,Menu,,,,"{0} a day, +{1} a bundle (medic)"
+scUiFacInfFreeMedic,UI,Menu,,,,"{0} a day, +{1} a unit (medic)"
 scUiFacInfPatients,UI,Menu,,,,Patients
 scUiFacInfPatientsVal,UI,Menu,,,,"{0} sick, {1} injured"
 scUiFacInfPatientsDry,UI,Menu,,,,"{0} sick, {1} injured, {2} drying out"
 scUiFacInfAbout,UI,Menu,,,,"A medical cabinet makes an infirmary (one in a building you've claimed counts too). Hospital beds, gurneys and the equipment within {0} blocks of it, and {1} blocks up or down, count. Closed while empty, a medical cabinet turns into an open one, which still counts. Hospital beds still count as beds to sleep in."
 scUiFacInfLevelAbout,UI,Menu,,,,Level {0}: {1}.
 scUiFacInfCurtainAbout,UI,Menu,,,,"Curtains around the beds are welcome, but no level needs them."
-scUiFacInfCareAbout,UI,Menu,,,,"Every morning the infirmary treats {0}, {1} or {2} members at home for free (levels 1, 2, 3), the sick before the injured; the rest use medical supplies as usual. With a medic at home, every medical bundle treats {3} more."
+scUiFacInfCareAbout,UI,Menu,,,,"Every morning the infirmary treats {0}, {1} or {2} members at home for free (levels 1, 2, 3), the sick before the injured; the rest use medical supplies as usual. With a medic at home, every medical unit treats {3} more."
 scUiFacInfMedic,UI,Menu,,,,Your medic: {0}.
 scUiFacInfTreatAbout,UI,Menu,,,,"Treat everyone: every sick or injured member at home is treated now, with medical supplies at the usual rate. Once a day."
 scUiFacInfSickAbout,UI,Menu,,,,"Latrine sickness: from {0} members on, while there are too few clean latrines, each member at home may fall sick in the morning ({1}% for each missing latrine). Sick: {2} days, mood -{3}, no supply runs, watch or work shifts, and no help defending the base. The infirmary or medical supplies cure it sooner."
@@ -1802,7 +1802,7 @@ scUiFacRadioAbout,UI,Menu,,,,"With power, the radio station calls in air drops a
 scUiFacWatch,UI,Menu,,,,Watch posts
 scUiFacWatchNone,UI,Menu,,,,None yet
 scUiFacWatchRow,UI,Menu,,,,{0} / {1} manned
-scUiFacWatchSub,UI,Menu,,,,"{0}-hour shifts, {1} ammo bundles each"
+scUiFacWatchSub,UI,Menu,,,,"{0}-hour shifts, {1} ammo unit(s) each"
 scUiFacWatchPosts,UI,Menu,,,,Posts
 scUiFacWatchManned,UI,Menu,,,,Manned
 scUiFacWatchCut,UI,Menu,,,,Attention gain

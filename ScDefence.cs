@@ -135,7 +135,7 @@ namespace SurvivorCommunity
             int band = Math.Max(0, ScConfig.BaseAwayDamageBand);
             int held = r, damaged = Math.Min(100, r + band) - r, overrun = 100 - Math.Min(100, r + band);
             sb.Append("\nwithout you: held ").Append(held).Append("%, damaged ").Append(damaged).Append("%, overrun ").Append(overrun).Append('%')
-              .Append("; ammo ").Append(Bundles(horde, 1f)).Append(" bundle(s) (").Append(Bundles(horde, ScConfig.BaseAwayAmmoOverrun)).Append(" overrun)");
+              .Append("; ammo ").Append(Bundles(horde, 1f)).Append(" unit(s) (").Append(Bundles(horde, ScConfig.BaseAwayAmmoOverrun)).Append(" overrun)");
             float worst = 0f;
             string who = null;
             foreach (Member m in ScRegistry.Members.Values)
@@ -302,7 +302,7 @@ namespace SurvivorCommunity
             }
             ScLog.Out((siege ? "base SIEGE" : "base attack without the player") + " " + ResultName(result) + " (" + why + "): " + horde + " zombie(s), rating "
                       + rating + (penalty > 0 ? " - " + penalty : "") + ", roll " + (forced >= 0 ? "forced" : roll.ToString()) + "; ammo " + took + "/" + want
-                      + " bundle(s); hurt " + hurt + " (" + treated + " treated, " + untreated + " untreated); deaths " + dead.Count
+                      + " unit(s); hurt " + hurt + " (" + treated + " treated, " + untreated + " untreated); deaths " + dead.Count
                       + (dead.Count > 0 ? " (" + names + ")" : "") + "; risk: " + risk + "; " + (radio ? "told over the radio" : toldHome ? "told at home" : "news kept for the return"));
             return result;
         }

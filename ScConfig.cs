@@ -3285,7 +3285,7 @@ namespace SurvivorCommunity
                                                  + " at " + EnclaveSiegeSpawnMin + "-" + EnclaveSiegeSpawnMax + "m (+-" + F2(EnclaveSiegeSpread) + " deg, " + EnclaveSiegeMinPlayerRange
                                                  + "m from players, no pop-in " + EnclaveSiegeNoPopRange + "m, resume " + F2(EnclaveSiegeResumeSeconds) + "s), leave +" + F2(EnclaveSiegeLeaveRoll)
                                                  + "/person, gains +" + EnclaveGainMissingAlive + "/+" + EnclaveGainMissingDead + "/+" + EnclaveGainInfestation + "/+" + EnclaveGainSiege : "off")
-                          + " enclaveAllies=" + (Enclaves ? "bundles +" + EnclaveBenefitBundles + "/day, comfort +" + EnclaveBenefitMorale + ", beds +" + EnclaveBenefitBeds
+                          + " enclaveAllies=" + (Enclaves ? "units +" + EnclaveBenefitBundles + "/day, comfort +" + EnclaveBenefitMorale + ", beds +" + EnclaveBenefitBeds
                                                 + ", clubs x" + F2(EnclaveBenefitClubXp) + ", training x" + F2(EnclaveBenefitTrainingXp) + " (cap x" + F2(EnclaveBenefitXpCap)
                                                 + "), watch " + EnclaveWatchRange + "m (spread x" + F2(EnclaveWatchSpread) + "), morale +" + EnclaveAllyMorale + "/ally (cap "
                                                 + EnclaveAllyMoraleCap + "), lost -" + EnclaveLostMorale + ", refill after " + EnclaveRefillDays + "d, ally reveal every "

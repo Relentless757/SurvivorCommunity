@@ -1701,8 +1701,8 @@ namespace SurvivorCommunity
                 ScRangePractice.EndFor(npc.entityId, "assigned to the range");     // an automatic bout of hers gives way to the assignment
                 ScRegistry.SaveAtomic();
                 message = string.Format(Localization.Get("scTrainRangeStarted"), m.Name, rounds, bundles);
-                ScLog.Out("training: " + m.Name + " takes " + bundles + " Ammo bundle(s) to the range: " + rounds + " " + s.Ammo + " at " + ScCategories.PointsText(each)
-                          + " point(s) each (" + left + " point(s) left over to the open bundle, " + c.AmmoOpenPoints + " there now), target " + s.Atn() + ", range level " + s.Level
+                ScLog.Out("training: " + m.Name + " takes " + bundles + " Ammo unit(s) to the range: " + rounds + " " + s.Ammo + " at " + ScCategories.PointsText(each)
+                          + " point(s) each (" + left + " point(s) left over to the open unit, " + c.AmmoOpenPoints + " there now), target " + s.Atn() + ", range level " + s.Level
                           + (player != null ? " - by " + player.EntityName : ""));
                 return true;
             }
@@ -1762,7 +1762,7 @@ namespace SurvivorCommunity
             ScRangePractice.EndFor(npc.entityId, "assigned to the range");     // an automatic bout of hers gives way to the assignment
             ScRegistry.SaveAtomic();
             message = string.Format(Localization.Get("scTrainBowStarted"), m.Name, gun.GetLocalizedItemName(), ScConfig.RangeBowSessionMinutes, bundles);
-            ScLog.Out("training: " + m.Name + " takes " + bundles + " Ammo bundle(s) (" + points + " point(s)) to the range with a " + gun.GetItemName() + " for " + ScConfig.RangeBowSessionMinutes
+            ScLog.Out("training: " + m.Name + " takes " + bundles + " Ammo unit(s) (" + points + " point(s)) to the range with a " + gun.GetItemName() + " for " + ScConfig.RangeBowSessionMinutes
                       + " real minutes (" + s.Length + " ms of play): strings of " + Math.Max(1, ScConfig.RangeAssignStringArrows) + " " + s.Ammo + ", target " + s.Atn()
                       + ", range level " + s.Level + (player != null ? " - by " + player.EntityName : ""));
             return true;
@@ -1875,7 +1875,7 @@ namespace SurvivorCommunity
                         roundsRefunded += s.Rounds - s.Handed;
                     }
                     ScLog.Out("training: " + m.Name + "'s range session ended (" + why + "): " + s.Fired + " of " + s.Rounds + " rounds fired in " + s.Strings + " string(s), " + s.Handed
-                              + " handed out" + (back > 0 ? ", " + back + " point(s) back (" + wholeBack + " bundle(s) to the stockpile, " + restBack + " to the open bundle)" : "")
+                              + " handed out" + (back > 0 ? ", " + back + " point(s) back (" + wholeBack + " unit(s) to the stockpile, " + restBack + " to the open unit)" : "")
                               + (pay && xp > 0 ? " - paid " + xp + " Shooting XP before multipliers" : pay ? " - nothing to pay" : " - not paid"));
                 }
             }
@@ -2007,7 +2007,7 @@ namespace SurvivorCommunity
                       + s.Handed + " handed out, " + s.Spent + " lost, " + s.Taken + " picked up by a player, " + outNow + " out: " + took + " taken back, " + notBack + " not back, "
                       + gone + " left lying despawned"
                       + (refund > 0 ? ", " + back + " point(s) of " + s.Paid + " back (" + refund + " unused less " + (refund - back) + " for the arrows not back; " + wholeBack
-                                      + " bundle(s) to the stockpile, " + restBack + " to the open bundle)" : "")
+                                      + " unit(s) to the stockpile, " + restBack + " to the open unit)" : "")
                       + (pay && xp > 0 ? " - paid " + xp + " Shooting XP before multipliers" : pay ? " - nothing to pay" : " - not paid"));
             return paid;
         }

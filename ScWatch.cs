@@ -575,7 +575,7 @@ namespace SurvivorCommunity
                 ScRegistry.SaveAtomic();
                 // round MP4 (part: tells): this file's tells go by localization key (ScCommunity.TellKey / ScPlayers.TellCommunityKey), so each player reads them in their own language
                 if (player != null) ScCommunity.TellKey(player, "scWatchAssigned", "", m.Name, ScConfig.WatchShiftHours, bundles, Label(post));
-                ScLog.Out(m.Name + " is on watch at " + Label(post) + " " + post + " for " + ScConfig.WatchShiftHours + " h (" + bundles + " ammo bundle(s) from the stockpile, "
+                ScLog.Out(m.Name + " is on watch at " + Label(post) + " " + post + " for " + ScConfig.WatchShiftHours + " h (" + bundles + " ammo unit(s) from the stockpile, "
                           + c.Get(Resource.Ammo) + " left; " + m.WatchPrepaid + " point(s) prepaid); back to " + m.WatchHome + " after");
                 return true;
             }
@@ -1105,7 +1105,7 @@ namespace SurvivorCommunity
             Community c = ScRegistry.Community;
             sb.Append("watch posts ").Append(ScConfig.WatchPosts ? "on" : "OFF (WatchPosts=false)").Append(": ").Append(Posts.Count).Append(" of ").Append(ScConfig.WatchMaxPosts)
               .Append("; ").Append(Manned()).Append(" manned, attention gain x").Append(AttentionFactor().ToString("0.##", CultureInfo.InvariantCulture))
-              .Append("; stockpile ").Append(c.Get(Resource.Ammo)).Append(" ammo bundle(s), a shift takes ").Append(ScConfig.WatchShiftAmmo);
+              .Append("; stockpile ").Append(c.Get(Resource.Ammo)).Append(" ammo unit(s), a shift takes ").Append(ScConfig.WatchShiftAmmo);
             for (int i = 0; i < Posts.Count; i++)
             {
                 Vector3i p = Posts[i];

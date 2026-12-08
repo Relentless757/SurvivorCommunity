@@ -139,7 +139,7 @@ namespace SurvivorCommunity
                    + (InfirmarySinkFromLevel > 0 ? ", a sink from level " + InfirmarySinkFromLevel : "")
                    + (InfirmaryXRayFromLevel > 0 ? ", a lit X-ray viewer from level " + InfirmaryXRayFromLevel : "")
                    + ", " + InfirmaryCurtainBlocks.Count + " curtain prefix(es) (" + InfirmaryCurtainBlocksExclude.Count + " excluded); free care " + j(InfirmaryFreeCare)
-                   + " a day, +" + InfirmaryMedicBundleHeals + " heal(s) a Meds bundle with a medic at home; kits: level 2 " + (InfirmaryKit2.Length > 0 ? InfirmaryKit2 : "none")
+                   + " a day, +" + InfirmaryMedicBundleHeals + " heal(s) a Meds unit with a medic at home; kits: level 2 " + (InfirmaryKit2.Length > 0 ? InfirmaryKit2 : "none")
                    + ", level 3 " + (InfirmaryKit3.Length > 0 ? InfirmaryKit3 : "none")
                    + "; latrine sickness " + (LatrineSickness ? "on: " + F2(LatrineSickChance * 100f) + "% a missing latrine a day, " + LatrineSickDays + " day(s), mood -" + LatrineSickMood : "off")
                    + "; dry out " + (DryOutDays > 0 ? DryOutDays + " day(s)" : "off")

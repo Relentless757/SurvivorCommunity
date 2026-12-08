@@ -471,7 +471,7 @@ namespace SurvivorCommunity
             if (player != null && radio) ScPlayers.TellCommunityKey("scRiskGoodNews", "", o.Name, n);   // round MP0: community news
             if (summary.Length > 0) summary.Append(' ');
             summary.Append(string.Format(Localization.Get("scRiskGoodNewsLine"), o.Name, n));
-            ScLog.Out("good news: a cache of " + n + " bundle(s) at outpost " + o.Id + " (" + o.Name + ")");
+            ScLog.Out("good news: a cache of " + n + " unit(s) at outpost " + o.Id + " (" + o.Name + ")");
         }
 
         /// <summary>Neglect: one cleared sleeper area of the POI is re-armed.</summary>

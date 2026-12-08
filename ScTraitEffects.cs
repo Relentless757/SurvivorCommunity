@@ -302,7 +302,7 @@ namespace SurvivorCommunity
             if (p <= 0f) return false;
             if (Rand01(rnd) >= p) return false;
             healedUnaided++;
-            ScLog.Out(m.Name + "'s injury heals on its own (" + (p * 100f).ToString("0", CultureInfo.InvariantCulture) + "% chance) - no Meds bundle used");
+            ScLog.Out(m.Name + "'s injury heals on its own (" + (p * 100f).ToString("0", CultureInfo.InvariantCulture) + "% chance) - no Meds unit used");
             return true;
         }
 

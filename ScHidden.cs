@@ -597,7 +597,7 @@ namespace SurvivorCommunity
                 injured.Injured = false;
                 freeHealCount++;
                 string t = MedicTrait(best);
-                Say(best, t, "hidden trait: " + best.Name + " (" + t + (ScTraits.Conceals(best, t) ? ", hidden" : "") + ") patches up " + injured.Name + " - no Meds bundle used");
+                Say(best, t, "hidden trait: " + best.Name + " (" + t + (ScTraits.Conceals(best, t) ? ", hidden" : "") + ") patches up " + injured.Name + " - no Meds unit used");
                 if (ScTraits.Conceals(best, t)) Reveal(best, t, "she patched up " + injured.Name + " for free", false);
                 Line(summary, "scHiddenFreeHeal", best.Name, injured.Name);
                 return true;
