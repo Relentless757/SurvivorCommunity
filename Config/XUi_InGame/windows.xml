@@ -3936,53 +3936,55 @@
 	</conditional>
 
 	<!-- Round AE1: the area editor's keys panel (XUiC_ScAreaKeys), shown while a draft is in keys mode (no window: the player walks
-	     and looks around while the numpad moves the box's sides). Title, the size ("8 x 6 x 4 blocks") with what each number is,
-	     the saved state, the server's preview (2 lines) and the warning line, then the keypad as laid out on the keyboard: 8, 4,
-	     6 and 2 name the side each moves now (ahead, left, right and behind: it follows the camera), 9 Top, 3 Bottom, 5 Menu (the
-	     editor window), the side changed last in amber; and the help line. Anchored to the screen's left edge, just below its
-	     middle: under the party list and the chat lines (top left) and over the stat bars (bottom left), clear of the facility
-	     checklist on the right, which shows at the same time. Same pattern as the facility checklist: SC's own plate and teal strip
+	     and looks around while the numpad moves the box's sides). The title across the top; under it on the left the size ("8 x 6
+	     x 4 blocks") with what each number is and the saved state; on the right the keypad as laid out on the keyboard: 8, 4, 6
+	     and 2 name the side each moves now (ahead, left, right and behind: it follows the camera), 9 Top, 3 Bottom, 5 Menu (the
+	     editor window), the side changed last in amber; then across the bottom the server's preview (2 lines), the warning line
+	     and the help line. Wide and short so it fits the screen's left edge at its middle (20 units above it to 200 below): under
+	     the party list and the chat lines (top left, 500 units down) and over the stat bars (bottom left; Ashfall UI's ring
+	     gauges reach 285 above the bottom, its buff list wraps upward from 47), clear of the facility checklist on the right,
+	     which shows at the same time. Same pattern as the facility checklist: SC's own plate and teal strip
 	     (what AshfallUI shows: it does not know this window; explicit colors and names, none of the ones its generic rules match),
 	     vanilla's look without AshfallUI, MothUI's look and Edit HUD entry with MothUI. It rides the HUD's toolbelt group
 	     (xui.xml); the controller hides it while any modal window is open (the editor's window too). Vanilla sprites only. -->
 	<append xpath="/windows">
-		<window name="windowScAreaKeys" anchor="Left" pos="24,-20" width="340" height="314" depth="-20"
+		<window name="windowScAreaKeys" anchor="Left" pos="24,2" width="560" height="220" depth="-20"
 		        controller="SurvivorCommunity.ScAreaKeys, SurvivorCommunity">
-			<rect depth="0" name="panel" pos="0,0" width="340" height="314" visible="{scakvisible}">
+			<rect depth="0" name="panel" pos="0,0" width="560" height="220" visible="{scakvisible}">
 				<sprite depth="0" name="plate" sprite="menu_empty" type="sliced" color="16,18,18,205"/>
-				<sprite depth="1" name="strip" sprite="menu_empty" pos="0,0" width="36" height="314" color="38,112,104,235"/>
+				<sprite depth="1" name="strip" sprite="menu_empty" pos="0,0" width="36" height="220" color="38,112,104,235"/>
 				<sprite depth="2" name="stripIcon" sprite="ui_game_symbol_wrench" pos="18,-26" width="24" height="24" pivot="center" color="255,255,255,255"/>
 
-				<label depth="2" name="title" pos="46,-8" width="286" height="24" font_size="20" justify="left" text="{scaktitle}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-				<label depth="2" name="size" pos="46,-36" width="286" height="22" font_size="18" justify="left" text="{scaksize}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
-				<label depth="2" name="sizeCaption" pos="46,-58" width="286" height="18" font_size="13" justify="left" text_key="scAreaKeysSizeCaption" color="170,170,170,255" overflow="ClampContent" overflow_ellipsis="true"/>
-				<label depth="2" name="state" pos="46,-78" width="286" height="18" font_size="14" justify="left" text="{scakstate}" color="190,190,190,255" overflow="ClampContent" overflow_ellipsis="true"/>
-				<label depth="2" name="preview" pos="46,-98" width="286" height="38" font_size="14" justify="left" text="{scakpreview}" color="230,230,230,255" overflow="ClampContent" overflow_ellipsis="true"/>
-				<label depth="2" name="warn" pos="46,-138" width="286" height="34" font_size="14" justify="left" text="{scakwarn}" color="232,170,60,255" visible="{scakwarnvisible}" overflow="ClampContent" overflow_ellipsis="true"/>
+				<label depth="2" name="title" pos="46,-8" width="506" height="24" font_size="20" justify="left" text="{scaktitle}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+				<label depth="2" name="size" pos="46,-38" width="214" height="22" font_size="18" justify="left" text="{scaksize}" color="255,255,255,255" overflow="ClampContent" overflow_ellipsis="true"/>
+				<label depth="2" name="sizeCaption" pos="46,-60" width="214" height="18" font_size="13" justify="left" text_key="scAreaKeysSizeCaption" color="170,170,170,255" overflow="ClampContent" overflow_ellipsis="true"/>
+				<label depth="2" name="state" pos="46,-80" width="214" height="36" font_size="14" justify="left" text="{scakstate}" color="190,190,190,255" overflow="ClampContent" overflow_ellipsis="true"/>
 
-				<sprite depth="2" name="key8Box" sprite="menu_empty" type="sliced" pos="142,-178" width="26" height="26" color="70,74,74,235"/>
-				<label depth="3" name="key8Digit" pos="142,-181" width="26" height="22" font_size="16" justify="center" text="8" color="255,255,255,255"/>
-				<label depth="2" name="key8Label" pos="173,-182" width="62" height="20" font_size="15" justify="left" text="{scakside8}" color="{scakkey8color}" overflow="ClampContent" overflow_ellipsis="true"/>
-				<sprite depth="2" name="key9Box" sprite="menu_empty" type="sliced" pos="238,-178" width="26" height="26" color="70,74,74,235"/>
-				<label depth="3" name="key9Digit" pos="238,-181" width="26" height="22" font_size="16" justify="center" text="9" color="255,255,255,255"/>
-				<label depth="2" name="key9Label" pos="269,-182" width="62" height="20" font_size="15" justify="left" text_key="scAreaKeysTop" color="{scakkey9color}" overflow="ClampContent" overflow_ellipsis="true"/>
-				<sprite depth="2" name="key4Box" sprite="menu_empty" type="sliced" pos="46,-210" width="26" height="26" color="70,74,74,235"/>
-				<label depth="3" name="key4Digit" pos="46,-213" width="26" height="22" font_size="16" justify="center" text="4" color="255,255,255,255"/>
-				<label depth="2" name="key4Label" pos="77,-214" width="62" height="20" font_size="15" justify="left" text="{scakside4}" color="{scakkey4color}" overflow="ClampContent" overflow_ellipsis="true"/>
-				<sprite depth="2" name="key5Box" sprite="menu_empty" type="sliced" pos="142,-210" width="26" height="26" color="70,74,74,235"/>
-				<label depth="3" name="key5Digit" pos="142,-213" width="26" height="22" font_size="16" justify="center" text="5" color="255,255,255,255"/>
-				<label depth="2" name="key5Label" pos="173,-214" width="62" height="20" font_size="15" justify="left" text_key="scAreaKeysMenu" color="230,230,230,255" overflow="ClampContent" overflow_ellipsis="true"/>
-				<sprite depth="2" name="key6Box" sprite="menu_empty" type="sliced" pos="238,-210" width="26" height="26" color="70,74,74,235"/>
-				<label depth="3" name="key6Digit" pos="238,-213" width="26" height="22" font_size="16" justify="center" text="6" color="255,255,255,255"/>
-				<label depth="2" name="key6Label" pos="269,-214" width="62" height="20" font_size="15" justify="left" text="{scakside6}" color="{scakkey6color}" overflow="ClampContent" overflow_ellipsis="true"/>
-				<sprite depth="2" name="key2Box" sprite="menu_empty" type="sliced" pos="142,-242" width="26" height="26" color="70,74,74,235"/>
-				<label depth="3" name="key2Digit" pos="142,-245" width="26" height="22" font_size="16" justify="center" text="2" color="255,255,255,255"/>
-				<label depth="2" name="key2Label" pos="173,-246" width="62" height="20" font_size="15" justify="left" text="{scakside2}" color="{scakkey2color}" overflow="ClampContent" overflow_ellipsis="true"/>
-				<sprite depth="2" name="key3Box" sprite="menu_empty" type="sliced" pos="238,-242" width="26" height="26" color="70,74,74,235"/>
-				<label depth="3" name="key3Digit" pos="238,-245" width="26" height="22" font_size="16" justify="center" text="3" color="255,255,255,255"/>
-				<label depth="2" name="key3Label" pos="269,-246" width="62" height="20" font_size="15" justify="left" text_key="scAreaKeysBottom" color="{scakkey3color}" overflow="ClampContent" overflow_ellipsis="true"/>
+				<sprite depth="2" name="key8Box" sprite="menu_empty" type="sliced" pos="364,-40" width="26" height="26" color="70,74,74,235"/>
+				<label depth="3" name="key8Digit" pos="364,-43" width="26" height="22" font_size="16" justify="center" text="8" color="255,255,255,255"/>
+				<label depth="2" name="key8Label" pos="395,-44" width="62" height="20" font_size="15" justify="left" text="{scakside8}" color="{scakkey8color}" overflow="ClampContent" overflow_ellipsis="true"/>
+				<sprite depth="2" name="key9Box" sprite="menu_empty" type="sliced" pos="460,-40" width="26" height="26" color="70,74,74,235"/>
+				<label depth="3" name="key9Digit" pos="460,-43" width="26" height="22" font_size="16" justify="center" text="9" color="255,255,255,255"/>
+				<label depth="2" name="key9Label" pos="491,-44" width="62" height="20" font_size="15" justify="left" text_key="scAreaKeysTop" color="{scakkey9color}" overflow="ClampContent" overflow_ellipsis="true"/>
+				<sprite depth="2" name="key4Box" sprite="menu_empty" type="sliced" pos="268,-72" width="26" height="26" color="70,74,74,235"/>
+				<label depth="3" name="key4Digit" pos="268,-75" width="26" height="22" font_size="16" justify="center" text="4" color="255,255,255,255"/>
+				<label depth="2" name="key4Label" pos="299,-76" width="62" height="20" font_size="15" justify="left" text="{scakside4}" color="{scakkey4color}" overflow="ClampContent" overflow_ellipsis="true"/>
+				<sprite depth="2" name="key5Box" sprite="menu_empty" type="sliced" pos="364,-72" width="26" height="26" color="70,74,74,235"/>
+				<label depth="3" name="key5Digit" pos="364,-75" width="26" height="22" font_size="16" justify="center" text="5" color="255,255,255,255"/>
+				<label depth="2" name="key5Label" pos="395,-76" width="62" height="20" font_size="15" justify="left" text_key="scAreaKeysMenu" color="230,230,230,255" overflow="ClampContent" overflow_ellipsis="true"/>
+				<sprite depth="2" name="key6Box" sprite="menu_empty" type="sliced" pos="460,-72" width="26" height="26" color="70,74,74,235"/>
+				<label depth="3" name="key6Digit" pos="460,-75" width="26" height="22" font_size="16" justify="center" text="6" color="255,255,255,255"/>
+				<label depth="2" name="key6Label" pos="491,-76" width="62" height="20" font_size="15" justify="left" text="{scakside6}" color="{scakkey6color}" overflow="ClampContent" overflow_ellipsis="true"/>
+				<sprite depth="2" name="key2Box" sprite="menu_empty" type="sliced" pos="364,-104" width="26" height="26" color="70,74,74,235"/>
+				<label depth="3" name="key2Digit" pos="364,-107" width="26" height="22" font_size="16" justify="center" text="2" color="255,255,255,255"/>
+				<label depth="2" name="key2Label" pos="395,-108" width="62" height="20" font_size="15" justify="left" text="{scakside2}" color="{scakkey2color}" overflow="ClampContent" overflow_ellipsis="true"/>
+				<sprite depth="2" name="key3Box" sprite="menu_empty" type="sliced" pos="460,-104" width="26" height="26" color="70,74,74,235"/>
+				<label depth="3" name="key3Digit" pos="460,-107" width="26" height="22" font_size="16" justify="center" text="3" color="255,255,255,255"/>
+				<label depth="2" name="key3Label" pos="491,-108" width="62" height="20" font_size="15" justify="left" text_key="scAreaKeysBottom" color="{scakkey3color}" overflow="ClampContent" overflow_ellipsis="true"/>
 
-				<label depth="2" name="help" pos="46,-274" width="286" height="34" font_size="13" justify="left" text_key="scAreaKeysHelp" color="190,190,190,255" overflow="ClampContent" overflow_ellipsis="true"/>
+				<label depth="2" name="preview" pos="46,-136" width="506" height="38" font_size="14" justify="left" text="{scakpreview}" color="230,230,230,255" overflow="ClampContent" overflow_ellipsis="true"/>
+				<label depth="2" name="warn" pos="46,-176" width="506" height="18" font_size="14" justify="left" text="{scakwarn}" color="232,170,60,255" visible="{scakwarnvisible}" overflow="ClampContent" overflow_ellipsis="true"/>
+				<label depth="2" name="help" pos="46,-197" width="506" height="18" font_size="13" justify="left" text_key="scAreaKeysHelp" color="190,190,190,255" overflow="ClampContent" overflow_ellipsis="true"/>
 			</rect>
 			<!-- The Move HUD panels mode's drag frame, as on the facility checklist (round HM1). -->
 			<rect depth="10" name="scMove" pos="0,0" visible="{scakmovevisible}">
@@ -4017,14 +4019,14 @@
 			<setattribute xpath="/windows/window[@name='windowScAreaKeys']/rect[@name='panel']/sprite[@name='plate']" name="color">150,150,150,150</setattribute>
 			<setattribute xpath="/windows/window[@name='windowScAreaKeys']/rect[@name='panel']/sprite[@name='plate']" name="depth">-1</setattribute>
 			<insertAfter xpath="/windows/window[@name='windowScAreaKeys']/rect[@name='panel']/sprite[@name='plate']">
-				<sprite depth="0" name="scPlateFill" sprite="ui_game_header_fill" type="sliced" pos="3,-3" width="334" height="308" color="50,50,50,220"/>
+				<sprite depth="0" name="scPlateFill" sprite="ui_game_header_fill" type="sliced" pos="3,-3" width="554" height="214" color="50,50,50,220"/>
 			</insertAfter>
 			<setattribute xpath="/windows/window[@name='windowScAreaKeys']/rect[@name='panel']/sprite[@name='strip']" name="sprite">ui_game_header_fill</setattribute>
 			<setattribute xpath="/windows/window[@name='windowScAreaKeys']/rect[@name='panel']/sprite[@name='strip']" name="type">sliced</setattribute>
 			<setattribute xpath="/windows/window[@name='windowScAreaKeys']/rect[@name='panel']/sprite[@name='strip']" name="color">28,28,28,220</setattribute>
 			<setattribute xpath="/windows/window[@name='windowScAreaKeys']/rect[@name='panel']/sprite[@name='strip']" name="pos">6,-6</setattribute>
 			<setattribute xpath="/windows/window[@name='windowScAreaKeys']/rect[@name='panel']/sprite[@name='strip']" name="width">30</setattribute>
-			<setattribute xpath="/windows/window[@name='windowScAreaKeys']/rect[@name='panel']/sprite[@name='strip']" name="height">302</setattribute>
+			<setattribute xpath="/windows/window[@name='windowScAreaKeys']/rect[@name='panel']/sprite[@name='strip']" name="height">208</setattribute>
 			<setattribute xpath="/windows/window[@name='windowScAreaKeys']/rect[@name='panel']/sprite[@name='stripIcon']" name="pos">21,-26</setattribute>
 		</if>
 	</conditional>
