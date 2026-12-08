@@ -268,11 +268,14 @@ namespace SurvivorCommunity
             ints[3] = at.z;
         }
 
-        /// <summary>An answer's sound, on this machine (the old inline code's PlayOneShot).</summary>
+        /// <summary>
+        /// An answer's sound (ui_denied or none), in this player's head only (round AE1, fix round 2: the old inline code's
+        /// PlayOneShot without sound_in_head broadcast it to the players nearby).
+        /// </summary>
         private void Sound(ScActionReply r)
         {
             EntityPlayerLocal p = Player;
-            if (p != null && r != null && !string.IsNullOrEmpty(r.Sound)) p.PlayOneShot(r.Sound);
+            if (p != null && r != null && !string.IsNullOrEmpty(r.Sound)) p.PlayOneShot(r.Sound, true);
         }
 
         private static int DemandId()
@@ -498,7 +501,7 @@ namespace SurvivorCommunity
         private void RefuseOffline()
         {
             EntityPlayerLocal p = Player;
-            if (p != null) p.PlayOneShot("ui_denied");
+            if (p != null) p.PlayOneShot("ui_denied", true);
             message = Localization.Get("scRadioRemoteOffline");
             RefreshBindings();
         }

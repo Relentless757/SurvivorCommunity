@@ -68,7 +68,7 @@ namespace SurvivorCommunity
                 if (FacilityAreaGated)
                 {
                     // review fix 11: the op is Owner access, as the Owner-access facility actions (dim, and the server's reason)
-                    p.PlayOneShot("ui_denied");
+                    p.PlayOneShot("ui_denied", true);
                     facMessage = Localization.Get("scActionDenied");
                     RefreshBindings();
                     return;
@@ -208,7 +208,7 @@ namespace SurvivorCommunity
             if (why != null)
             {
                 // a dim action says why, and a pick does not open (the Fable review's finding 6)
-                p.PlayOneShot("ui_denied");
+                p.PlayOneShot("ui_denied", true);
                 facMessage = why;
                 Refresh();
                 return;

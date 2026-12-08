@@ -319,10 +319,14 @@ namespace SurvivorCommunity
             PlaySound(r.Sound);
         }
 
+        /// <summary>
+        /// An answer's sound (ui_denied or none), in this player's head only (round AE1, fix round 2: without sound_in_head,
+        /// Entity.PlayOneShot broadcast it to the players nearby).
+        /// </summary>
         private void PlaySound(string sound)
         {
             EntityPlayerLocal p = Player;
-            if (p != null && !string.IsNullOrEmpty(sound)) p.PlayOneShot(sound);
+            if (p != null && !string.IsNullOrEmpty(sound)) p.PlayOneShot(sound, true);
         }
 
         /// <summary>Round MP2: after an answer - the refresh the old code did, now while the window is still open (a client's answer can come after it closed).</summary>
@@ -476,7 +480,7 @@ namespace SurvivorCommunity
                 {
                     message = Localization.Get(why ?? "scInternal");
                     EntityPlayerLocal p = Player;
-                    if (p != null) p.PlayOneShot("ui_denied");
+                    if (p != null) p.PlayOneShot("ui_denied", true);
                     RefreshBindingsSelfAndChildren();
                     return;
                 }
@@ -1232,7 +1236,7 @@ namespace SurvivorCommunity
             EntityPlayerLocal p = Player;
             runPicking = false;
             message = Localization.Get("scMineOff");
-            if (p != null) p.PlayOneShot("ui_denied");
+            if (p != null) p.PlayOneShot("ui_denied", true);
             Refresh();
         }
 #endif
