@@ -183,32 +183,45 @@ side moved last is amber in the legend and the outline. It moves in Move HUD pan
 arrive (Windows sends the arrows and Clear); Keypad 5 with NumLock off (Clear) shows "NumLock is off" on the panel for 8
 s. The outline: the edges are drawn twice, solid where in view (depth test LessEqual) and faint, a third of the alpha,
 where blocks hide them (Greater); the side pane stays visible through walls (Always) as before. Floor tiles: a faint tint
-on every cell of the box with a floor and room to stand, depth-tested, lifted 0.02 over the block, found 4,096 cells a
+on every cell of the box with a floor and room to stand, depth-tested, lifted 0.02 over the floor's top, found 4,096 cells a
 frame (the default 32 x 32 x 12 box in 4 frames), unloaded chunks skipped, at most 16,384 tiles (32-bit indices past
 65,000 vertices); a refresh every 2 s keeps the mesh when the cells are the same. A draft now ends after 10 minutes
 without a change while the window is closed, when the player dies or leaves the world, or when she is more than 16
 blocks outside the zone's rectangle (was: on leaving the zone). Client only: no packet changed, the saved box goes
 through BS1's `facility.area` request. DEVELOPER, "Area editor keys mode (round AE1)", has the details.
-Built on branch `ae1` (from port-3.4 33fed427), DLL `52c0cace954d71d8f60337d05f39116e` (two clean builds, the same md5),
-**not deployed**. Protocol **22** (unchanged), **292** Harmony targets (none added). Checked offline: `ae1h` (133
-checks, all pass: the compass and the key mapping at every yaw, Right Ctrl, no Shift; the repeat timer; the pushes and
-their limits; the 16-block rule, at any int without overflow; the floor finder on fake grids, its cap, chunk skips and
-cost; the outline's depth tests, queues and submeshes; the wiring in IL; the XUi, its 18 bindings and element names; the
-targets and protocol against the BS1 build; the docs), an XUi replay (every UI set: vanilla, AshfallUI full and
-Minimalist, MothUI: the panel within the screen and clear of the HUD at 16:9 and 16:10; at 4:3 the Move HUD panels window
-overlaps the panel's lower right, and that window can be dragged) and the shared suites (rev 12's `run_int12` against
-BS1's run of it: 36 new FAIL lines and 24 gone, each explained by this round or its base: this section on top of
-TESTING; the branch name; this round's files in LX1's file list; the older harnesses' line rules over README's and
-CONSOLE_COMMANDS' new lines (BS1's approved lines, now in the base, and this round's `scl ui` table row), the new `sc ui`
-code lines and the project file's comments; the .txt twins' last commit, BS1's approval, not named as a regeneration;
-BX1's review fix 9, on purpose: Edit area no longer drops the draft when the window cannot open, it stays in keys mode;
-all 292 targets resolve).
-`guide_import.py --check` exits 0. **Drafts awaiting the user's approval:** every new and changed line (the
-`scAreaKeys*` rows, `scFacAreaLook`, `scFacAreaLookTip`, `scFacAreaLeftZone`, `scUiFacEditAreaTip`, the `sc ui` lines,
-the guide's Edit area paragraph, the CHANGELOG entry, README's and CONSOLE_COMMANDS' marked lines); the .txt twins are
-regenerated once they are approved. **What only the game can show:** the keys, the panel, the outline's two looks and the
-floor tiles in the game's render path, NumLock, and the dev tuners: `remags tune` (Locked and Loaded) and `bwp tune`
-(Weapons of the Apocalypse) read the keypad too, so keep both off while you test.
+
+**Fix round 1** (the review's fixes, 2026-12-07): floor tiles no longer sit on furniture - a bed, bedroll, chair, sofa,
+table, appliance, gym equipment or range target (any model-shaped block) keeps a tile from its own cell and the one under
+it but is no floor, while cubes, terrain, slabs, plates, ramps and stairs still are (counters and cupboards with the block
+shape, a few poles and the wood chair still count as floors, as before); each tile now lies on the floor's real top: on a
+bottom half slab half a block lower, on smoothed terrain at the ground's height (vanilla's own decoration offset, the one
+grass and spawns use), a thin plate's about 0.1 over it; pulling a side in drops the tiles beyond it at once (they
+waited for the refresh); the refused sound in keys mode plays only for you (it was heard by the players nearby); and
+Edit area on the facility whose draft is open opens the window anywhere the draft lives, up to 16 blocks outside the zone
+(it said "Stand in your home zone"); a new draft still needs the zone.
+
+Built on branch `ae1` (from port-3.4 33fed427), DLL `647b5aea9c26f1928acb112f647d3267` (fix round 1; three clean builds,
+the same md5), **not deployed**. Protocol **22** (unchanged), **292** Harmony targets (none added). Checked offline:
+`ae1h` (157 checks, all pass: the compass and the key mapping at every yaw, Right Ctrl, no Shift; the repeat timer; the
+pushes and their limits; the 16-block rule, at any int without overflow; the floor finder on fake grids, its cap, chunk
+skips and cost; fix round 1's floor kinds (a bed and a chair on a floor: tiles beside them, none on them; a slab floor
+at -0.5), heights, clip, the in-head sound and the zone skip; the outline's depth tests, queues and submeshes; the
+wiring in IL; the XUi, its 18 bindings and element names; the targets and protocol against the BS1 build; the docs), an
+XUi replay (every UI set: vanilla, AshfallUI full and Minimalist, MothUI: the panel within the screen and clear of the
+HUD at 16:9 and 16:10; at 4:3 the Move HUD panels window overlaps the panel's lower right, and that window can be
+dragged) and the shared suites (rev 12's `run_int12` against BS1's run of it: 36 new FAIL lines and 24 gone, each
+explained by this round or its base: this section on top of TESTING; the branch name; this round's files in LX1's file
+list; the older harnesses' line rules over README's and CONSOLE_COMMANDS' new lines (BS1's approved lines, now in the
+base, and this round's `scl ui` table row), the new `sc ui` code lines and the project file's comments; the .txt twins'
+last commit, BS1's approval, not named as a regeneration; BX1's review fix 9, on purpose: Edit area no longer drops the
+draft when the window cannot open, it stays in keys mode; all 292 targets resolve). `guide_import.py --check` exits 0.
+**Drafts awaiting the user's approval:** every new and changed line (the `scAreaKeys*` rows, `scFacAreaLook`,
+`scFacAreaLookTip`, `scFacAreaLeftZone`, `scUiFacEditAreaTip`, the `sc ui` lines, the guide's Edit area paragraph, the
+CHANGELOG entry, README's and CONSOLE_COMMANDS' marked lines); the .txt twins are regenerated once they are approved.
+**What only the game can show:** the keys, the panel, the outline's two looks and the floor tiles in the game's render
+path (and where they lie on furniture, slabs and terrain), the sound nobody else hears, NumLock, and the dev tuners:
+`remags tune` (Locked and Loaded) and `bwp tune` (Weapons of the Apocalypse) read the keypad too, so keep both off while
+you test.
 
 **Single player** (a save with a home and a Lounge, Kitchen, Infirmary, Gym or Range; NumLock on; both dev tuners off):
 - [ ] Keys mode: Edit area on a facility's row closes the Community window, the outline shows and the keys panel appears
@@ -233,8 +246,17 @@ floor tiles in the game's render path, NumLock, and the dev tuners: `remags tune
 - [ ] Floor tiles on two stories: a box that spans a ground floor and an upper floor shows the faint tint on both floors
       where there is room to stand, not on top of furniture you cannot stand on and not in mid-air; after you add or
       remove a block inside, the tint follows within a few seconds.
+- [ ] Floor tiles on furniture, slabs and terrain: in the Lounge or the Infirmary, beds, chairs, sofas, the gym
+      equipment and the TV get no tile on top, and the floor beside them does; a floor of bottom half slabs gets tiles
+      lying on the slabs, not half a block above them; outdoors (a Range lane on the ground) the tiles follow the ground,
+      neither floating over it nor sunk into it.
+- [ ] A smaller box drops its tiles at once: with the tiles showing, pull a side in (Right Ctrl + its key); the tiles
+      beyond the new side vanish at once, and the rest stay.
 - [ ] The 16-block rule: walk out of the home zone with a draft open - it stays while you are 16 blocks or less outside,
       and at 17 or more the draft ends with "Area edit canceled: you went too far from the home zone."
+- [ ] Edit area outside the zone: with a draft open, walk out of the home zone (16 blocks or less), open the Community
+      window and press Edit area on the same facility - the editor window opens on the draft; Edit area on another
+      facility there says "Stand in your home zone to edit an area."
 - [ ] 10 minutes: leave a draft untouched for 10 minutes with the window closed - it ends; with the window open it stays.
 - [ ] NumLock on and off: with NumLock off the keypad moves nothing and Keypad 5 shows "NumLock is off: turn it on to use
       the keypad." on the panel for a few seconds; turn NumLock on and the keys work, and the hint goes at the next press.
@@ -249,6 +271,8 @@ floor tiles in the game's render path, NumLock, and the dev tuners: `remags tune
 - [ ] A client edits with keys: on the client, Edit area, move sides with the keypad, Keypad 5 and Done - the host (and
       `sc facility` on the server) sees the saved box, and the facility counts it there.
 - [ ] A second client sees no keys panel or outline while the first one edits.
+- [ ] The refused sound is yours alone: two players stand together; one edits with keys and pushes a side against a
+      limit - only that player hears the refused sound.
 
 ## Round BS1 (2026-12-05): bundle sizes per resource
 
