@@ -42,7 +42,8 @@ before any topic or a deeper heading. Keys are unique across topics and sub-tabs
     scGuide_<key>_title    the topic's title (its row)
     scGuide_<key>_tabs     its sub-tabs' keys in order, a comma list (NoTranslate)
 and for each sub-tab scGuide_<sub>_title and scGuide_<sub>_body as for a topic; scGuide_order lists the topics only. The vertex
-guard counts each body on its own (a sub-tab's body is a page of its own).
+guard counts each body on its own (a sub-tab's body is a page of its own). Fix F1 (review N3): a topic with more than MAX_SUBS
+(15) sub-tabs is refused - the window shows a topic and its sub-tabs on one page of GUIDE_ROWS (16) rows and would drop the rest.
 """
 
 import io
@@ -63,6 +64,8 @@ TOPIC_RE = re.compile(r"^##\s+([^|]+?)\s*\|\s*(.+?)\s*$")
 SUB_RE = re.compile(r"^###\s+([^|]+?)\s*\|\s*(.+?)\s*$")      # round FB1: a sub-tab
 HEADING_RE = re.compile(r"^#{2,}\s")
 TABS_SUFFIX = "_tabs"
+GUIDE_ROWS = 16                          # XUiC_ScCommunityGuide.GuideRows: the topic list's rows a page
+MAX_SUBS = GUIDE_ROWS - 1                # round FB1 fix F1 (review N3): a topic and its sub-tabs fit one page
 NOTES_RE = re.compile(r"^##\s+Notes for the reviewer\s*$", re.I)
 
 # Round UW1: NGUI draws a panel's widgets that share a material in one draw call of fewer than 65,000 vertices
@@ -210,6 +213,11 @@ def parse(draft):
             raise SystemExit("guide_import: only '## ' topics and '### ' sub-tabs are headings: %r" % line)
         if target is not None:
             target.append(line.rstrip())
+    for key, _title, _body, subs in topics:
+        if len(subs) > MAX_SUBS:
+            raise SystemExit("guide_import: the topic %r has %d sub-tabs, over the limit of %d (the topic and its sub-tabs"
+                             " must fit one page of %d rows in the window) - move some into a topic of their own"
+                             % (key, len(subs), MAX_SUBS, GUIDE_ROWS))
     return topics
 
 
