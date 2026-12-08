@@ -206,8 +206,8 @@ the water's words ("put back in the same spot") and two notes. DEVELOPER, "Facil
 sub-tabs (round FB1)", has the details.
 
 Built on branch `fb1` (from port-3.4 8a62dabf): DLL `3950994d657a355bc9792ee197905796` (clean builds, the same md5 each
-time, the 3 known warnings), **deployed 2026-12-08** (see below). Protocol 24 (was 23: the save's and the clients' snapshot keys `facstop=`
-and `facstopw=`), 292 Harmony targets (none added). Checked offline: `fb1h` (280 checks, all pass: the price table and
+time, the 3 known warnings), **deployed 2026-12-08** (see below). Protocol 24 (was 23: the save's and the clients'
+snapshot keys `facstop=` and `facstopw=`), 292 Harmony targets (none added). Checked offline: `fb1h` (280 checks, all pass: the price table and
 its parsing, every action id the tab sets priced, the tab's post-pass on fake rows, the server's charge on a fake row (a
 charge, a refusal, nothing for a refused or failed action, one charge per pick, the history line and the message), the
 upkeep's order and its pay-in-full-or-stop rule, a rollover that stops what the stock can't pay, the stopped rows,
