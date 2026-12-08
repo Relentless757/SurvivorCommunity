@@ -207,46 +207,46 @@ sub-tabs (round FB1)", has the details.
 
 Built on branch `fb1` (from port-3.4 8a62dabf): DLL `3950994d657a355bc9792ee197905796` (clean builds, the same md5 each
 time, the 3 known warnings), **deployed 2026-12-08** (see below). Protocol 24 (was 23: the save's and the clients'
-snapshot keys `facstop=` and `facstopw=`), 292 Harmony targets (none added). Checked offline: `fb1h` (280 checks, all pass: the price table and
-its parsing, every action id the tab sets priced, the tab's post-pass on fake rows, the server's charge on a fake row (a
-charge, a refusal, nothing for a refused or failed action, one charge per pick, the history line and the message), the
-upkeep's order and its pay-in-full-or-stop rule, a rollover that stops what the stock can't pay, the stopped rows,
-Repair and Repair all (paid and refused), every reader of the stopped gate working and stopped, the save keys (12 save
-copies read and write as UW1's build byte for byte; the keys' round trip, a client's copy, UW1's build dropping them),
-the guide's nesting, rows, order and glyph guard, the list's row model on fake topic sets, targets, protocol and the
-docs' markers; fix F1: member.work's and member.watch's order and callers, the free twins, the Watch Post's path, a stop
-pick free when short and on a stopped room (a fake row and the real Infirmary's Dry out), rationing on a stopped
-kitchen, the lounge's three evenings, the history's facility name and guide_import's sub-tab limit; fix F2: the pieces'
-level on real pieces (stoves off, targets with no clear lane, capped by the level bought, 0 with none, held while a
-chunk is missing, the clients' copy), the rollover charging a switched-off kitchen, a stopped room kept through a scan's
-pass, a tab build and a rollover (off, back on, at level 1, taken down, rebuilt) with only Repair, the console's cheat
-and a load taking a room's stop off (the IL), a water stop kept when the source is taken down or put back in the same
-spot with its level and forgotten by a scan only at level 1, the docs, member.watch asking Stubborn after the price and
-an open pick list reading the stop when asked; fix F3: a range target's facing in the pieces' level (`FacKind.Placed`,
-`ScRange.SquareFacing`: a target not upright or at 45 degrees adds nothing, a square one with its lane blocked does, in
-the square site's pick and a set area's), the water's words in every text, the `blocks.xml` comment and the lines'
-width; offline, ScWork.Start and End and ScWatch.Assign cannot run, so a successful call or watch is checked by its IL
-order and the charge alone), an XUi replay (no UI mod, AshfallUI full and Minimalist, MothUI, CATUI and SteelshotUi (not
-installed: SC's own conditionals), MothUI with AshfallUI Minimalist: 65 checks, all pass) and, at fix F2 (DLL 8583f65d),
-the shared suites (rev 12's `run_int12` against the same suites on the UW1 build: 106 new failure lines and 60 gone (the
-summary repeats some), every one a stale expectation: the text-rule counts and a past round's file list, TESTING's first
-round section (FB1's now), the protocol (24), the .txt twins (regenerated after approval), the README's added-line
-counts, the Facilities body's new key (ic1h reads `scGuide_facilities_body`, now `scGuide_facilities_overview_body`,
-which holds its line word for word), lt1h's `ScWork.WouldStart` busy gate (a read with no message; `CallOrEnd`, which
-runs either way, still refuses a trainee with her training's own line) and fix F2's own: the `faclv=` text now always
-writes field 7 (empty with no site) and adds field 8, the pieces' level (fa1h and bx1h's copy want field 7 last and only
-on a bounded site), and ht2h's order check and fa2h's `IsSick` check look in `ScWatch.CanAssign` for calls that it now
-makes through `ScWatch.CanAssignBeforeStubborn`. Fix F1's ht2h failure (`CanAssign` asked by `Assign` alone) is gone:
-`member.watch` asks `CanAssignBeforeStubborn` first and Stubborn comes last, in `Assign`; 292 of 292 targets resolve;
-fix F3 changed only the range's facing rule and texts, so they were not run again). `guide_import.py --check` exits 0.
-**Approved by the user (2026-12-08):** every draft line (the in-game rows, the
-guide's sub-tabs, the Upkeep and costs page and the other topics' lines, README, CHANGELOG, CONSOLE_COMMANDS,
-DEVELOPER and `blocks.xml`); the markers are dropped and the .txt twins regenerated.
-**Deployed 2026-12-08** to the 3.4 install, which the dedicated server also loads: a server start gave all 292
-targets patched and the config line with the action prices, the upkeep 0/1/1 and 0/1/1/1/1 and the repair's 2
-materials, with only the known warnings (the save's community mode, MP6 scope) and no exception; the old install kept
-as a backup and the SteelUI companion folder installed again. The install's Config had no edits of the user's to
-carry over.
+snapshot keys `facstop=` and `facstopw=`), 292 Harmony targets (none added). Checked offline: `fb1h` (280 checks, all
+pass: the price table and its parsing, every action id the tab sets priced, the tab's post-pass on fake rows, the
+server's charge on a fake row (a charge, a refusal, nothing for a refused or failed action, one charge per pick, the
+history line and the message), the upkeep's order and its pay-in-full-or-stop rule, a rollover that stops what the
+stock can't pay, the stopped rows, Repair and Repair all (paid and refused), every reader of the stopped gate working
+and stopped, the save keys (12 save copies read and write as UW1's build byte for byte; the keys' round trip, a
+client's copy, UW1's build dropping them), the guide's nesting, rows, order and glyph guard, the list's row model on
+fake topic sets, targets, protocol and the docs' markers; fix F1: member.work's and member.watch's order and callers,
+the free twins, the Watch Post's path, a stop pick free when short and on a stopped room (a fake row and the real
+Infirmary's Dry out), rationing on a stopped kitchen, the lounge's three evenings, the history's facility name and
+guide_import's sub-tab limit; fix F2: the pieces' level on real pieces (stoves off, targets with no clear lane, capped
+by the level bought, 0 with none, held while a chunk is missing, the clients' copy), the rollover charging a
+switched-off kitchen, a stopped room kept through a scan's pass, a tab build and a rollover (off, back on, at level 1,
+taken down, rebuilt) with only Repair, the console's cheat and a load taking a room's stop off (the IL), a water stop
+kept when the source is taken down or put back in the same spot with its level and forgotten by a scan only at level 1,
+the docs, member.watch asking Stubborn after the price and an open pick list reading the stop when asked; fix F3: a
+range target's facing in the pieces' level (`FacKind.Placed`, `ScRange.SquareFacing`: a target not upright or at 45
+degrees adds nothing, a square one with its lane blocked does, in the square site's pick and a set area's), the water's
+words in every text, the `blocks.xml` comment and the lines' width; offline, ScWork.Start and End and ScWatch.Assign
+cannot run, so a successful call or watch is checked by its IL order and the charge alone), an XUi replay (no UI mod,
+AshfallUI full and Minimalist, MothUI, CATUI and SteelshotUi (not installed: SC's own conditionals), MothUI with
+AshfallUI Minimalist: 65 checks, all pass) and, at fix F2 (DLL 8583f65d), the shared suites (rev 12's `run_int12`
+against the same suites on the UW1 build: 106 new failure lines and 60 gone (the summary repeats some), every one a
+stale expectation: the text-rule counts and a past round's file list, TESTING's first round section (FB1's now), the
+protocol (24), the .txt twins (regenerated after approval), the README's added-line counts, the Facilities body's new
+key (ic1h reads `scGuide_facilities_body`, now `scGuide_facilities_overview_body`, which holds its line word for word),
+lt1h's `ScWork.WouldStart` busy gate (a read with no message; `CallOrEnd`, which runs either way, still refuses a
+trainee with her training's own line) and fix F2's own: the `faclv=` text now always writes field 7 (empty with no
+site) and adds field 8, the pieces' level (fa1h and bx1h's copy want field 7 last and only on a bounded site), and
+ht2h's order check and fa2h's `IsSick` check look in `ScWatch.CanAssign` for calls that it now makes through
+`ScWatch.CanAssignBeforeStubborn`. Fix F1's ht2h failure (`CanAssign` asked by `Assign` alone) is gone: `member.watch`
+asks `CanAssignBeforeStubborn` first and Stubborn comes last, in `Assign`; 292 of 292 targets resolve; fix F3 changed
+only the range's facing rule and texts, so they were not run again). `guide_import.py --check` exits 0.
+**Approved by the user (2026-12-08):** every draft line (the in-game rows, the guide's sub-tabs, the Upkeep and costs
+page and the other topics' lines, README, CHANGELOG, CONSOLE_COMMANDS, DEVELOPER and `blocks.xml`); the markers are
+dropped and the .txt twins regenerated.
+**Deployed 2026-12-08** to the 3.4 install, which the dedicated server also loads: a server start gave all 292 targets
+patched and the config line with the action prices, the upkeep 0/1/1 and 0/1/1/1/1 and the repair's 2 materials, with
+only the known warnings (the save's community mode, MP6 scope) and no exception; the old install kept as a backup and
+the SteelUI companion folder installed again. The install's Config had no edits of the user's to carry over.
 Nothing in this round is tested in game.
 
 **Single player** (with no UI mod, AshfallUI full and AshfallUI Minimalist; the log after each):
