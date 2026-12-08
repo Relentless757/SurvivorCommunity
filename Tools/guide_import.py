@@ -47,22 +47,98 @@ TOPIC_RE = re.compile(r"^##\s+([^|]+?)\s*\|\s*(.+?)\s*$")
 NOTES_RE = re.compile(r"^##\s+Notes for the reviewer\s*$", re.I)
 
 # Round UW1: NGUI draws a panel's widgets that share a material in one draw call of fewer than 65,000 vertices
-# (UIDrawCall.UpdateGeometry: else "Too many vertices on one panel" and nothing at all). A label draws 4 vertices a glyph
-# (NGUIText.Print: none for a space, a line break or a BBCode tag it reads), and an outline draws the label 5 times
-# (UILabel.ApplyShadow 4 times): 20 a glyph, so 3,249 glyphs at most. The import allows 80% of that, room for a longer edit.
+# (UIDrawCall.UpdateGeometry: else "Too many vertices on one panel" and nothing at all). A label draws 4 vertices a quad
+# (NGUIText.Print: a quad a glyph, none for a space, a line break or a BBCode tag it reads), and an outline draws the label
+# 5 times (UILabel.ApplyShadow 4 times): 20 a quad, so 3,249 quads at most. The import allows 80% of that, room for a longer
+# edit. The window counts the same way (XUiC_ScCommunityGuide.cs: GuideSymbol and Glyphs; keep the two in step).
 VERTEX_LIMIT = 65000
 VERTS_OUTLINE = 20
 GLYPHS_MAX = (VERTEX_LIMIT - 1) // VERTS_OUTLINE         # 3249
 GLYPHS_SAFE = GLYPHS_MAX * 4 // 5                         # 2599
-# the tags NGUIText.ParseSymbol reads: colors (RRGGBB, RRGGBBAA, AA), [-], b, i, u, s, sub, sup, c and url, opening and closing
-BBCODE_RE = re.compile(r"\[(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8}|[0-9A-Fa-f]{2}|-|/?b|/?i|/?u|/?s|/?sub|/?sup|/?c|/?url(?:=[^\]]*)?)\]")
 NO_QUAD = {0x20, 0x2009, 0x200A, 0x200B}                 # NGUIText.IsSpace: drawn as an advance, no quad
+HEX = set("0123456789abcdefABCDEF")
+
+
+def _is(ch, lower):
+    return ch == lower or ch == lower.upper()
+
+
+def symbol(text, index, state):
+    """NGUIText.ParseSymbol (3.4), test for test (fix round 1): the index after the tag at index, or -1 when none starts there
+    (the '[' is drawn). state is a dict with 'bold', 'underline' and 'strike', set as NGUI sets them. A bare [url] draws as text:
+    an open url is only a lower case "url=" or an upper case "URL" and any character, up to the next ']' or the text's end."""
+    length = len(text)
+    if index + 3 > length or text[index] != "[":
+        return -1
+    c, c2 = text[index + 1], text[index + 2]
+    if c2 == "]":
+        if c in "-IiCcTt":
+            return index + 3
+        for k, key in (("b", "bold"), ("u", "underline"), ("s", "strike")):
+            if _is(c, k):
+                state[key] = True
+                return index + 3
+    if index + 4 > length:
+        return -1
+    c3 = text[index + 3]
+    if c3 == "]":
+        if c == "/":
+            if c2 in "IiCcTt":
+                return index + 4
+            for k, key in (("b", "bold"), ("u", "underline"), ("s", "strike")):
+                if _is(c2, k):
+                    state[key] = False
+                    return index + 4
+        if c in HEX and c2 in HEX:
+            return index + 4
+    if index + 5 > length:
+        return -1
+    c4 = text[index + 4]
+    if c4 == "]" and _is(c, "s") and _is(c2, "u") and (_is(c3, "b") or _is(c3, "p")):
+        return index + 5
+    if index + 6 > length:
+        return -1
+    if text[index + 5] == "]" and c == "/":
+        if _is(c2, "s") and _is(c3, "u"):
+            if _is(c4, "b") or _is(c4, "p"):
+                return index + 6
+        elif _is(c2, "u") and _is(c3, "r") and _is(c4, "l"):
+            return index + 6
+    if (c4 == "=" and c == "u" and c2 == "r" and c3 == "l") or (c == "U" and c2 == "R" and c3 == "L"):
+        close = text.find("]", index + 4)
+        return close + 1 if close != -1 else length
+    if index + 8 > length:
+        return -1
+    if text[index + 7] == "]":
+        return index + 8 if all(ch in HEX for ch in text[index + 1:index + 7]) else -1
+    if index + 10 > length:
+        return -1
+    if text[index + 9] == "]":
+        return index + 10 if all(ch in HEX for ch in text[index + 1:index + 9]) else -1
+    return -1
 
 
 def glyphs(text):
-    """The quads a label draws for text (an upper bound: a character the font lacks draws none)."""
-    t = BBCODE_RE.sub("", text)
-    return sum(1 for ch in t if ord(ch) >= 32 and ord(ch) not in NO_QUAD)
+    """The quads a label draws for text (NGUIText.Print): one a glyph; none for a control character or a tag; none for a space,
+    but under [u] or [s] a space is drawn ('_' or '-') and every glyph there gets a line quad too (2 a glyph); bold as a bitmap
+    font draws it (4 a glyph, 8 with a line). An upper bound, never under: a dynamic font draws bold once, and a character the
+    font lacks draws nothing. The guide's own words have no [b] (bold is written as gold)."""
+    n, i = 0, 0
+    state = {"bold": False, "underline": False, "strike": False}
+    while i < len(text):
+        ch = text[i]
+        if ord(ch) < 32:
+            i += 1
+            continue
+        nxt = symbol(text, i, state)
+        if nxt >= 0:
+            i = nxt
+            continue
+        line = state["underline"] or state["strike"]
+        if line or ord(ch) not in NO_QUAD:
+            n += (4 if state["bold"] else 1) * (2 if line else 1)
+        i += 1
+    return n
 
 
 def strip_comments(text):
