@@ -12,8 +12,9 @@ XUiC_ScMemberRow answer every binding and control here (the SurvivorCommunity se
     +[MEMBERS][OUTPOSTS][FACILITIES][ENCLAVES]+ NAME -+ +- COMMUNITY MORALE -+
     | [search][filter]| | role . status          | |  68 / 100  STEADY  |
     | [pic] NAME  stat| | [portrait] health bar  | |  [=========      ] |
-    |  ... 6 rows     | |            morale bar  | |  What is affecting |
-    | Showing 6 of 8  | | SKILLS  5 rows         | |  HELPING  4 rows   |
+    |  ... 5 rows     | |            morale bar  | |  What is affecting |
+    | [safe area]     | | SKILLS  5 rows         | |  HELPING  4 rows   |
+    | Showing 5 of 8  | |                        | |                    |
     +-----------------+ | TRAITS  3 rows         | |  HURTING  4 rows   |
                         | ORDERS  3 buttons      | |  [beds callout]    |
                         | run picker / message   | +--------------------+
@@ -126,7 +127,14 @@ DET_X, DET_W = MEM_X + MEM_W + 12, 560
 MOR_X = DET_X + DET_W + 12
 MOR_W = WIN_W - M - MOR_X             # 428
 
-ROWS, ROW_H, ROW_GAP, ROWS_TOP = 6, 80, 8, 112
+ROWS, ROW_H, ROW_GAP, ROWS_TOP = 5, 80, 8, 112      # round SA1: 5 (was 6) - the safe area strip takes the sixth row's room
+# round SA1: the Members tab's safe area strip under the rows - Everyone to the safe area, All clear, and the count line - and
+# the pager where it always was (MEM_FOOT_Y: 6 rows' end); the member panel's own order button (btnSafeMember) on its ORDERS
+# heading, left of btnWorkMenu (the heading's label is 196 wide since)
+SAFE_Y, SAFE_H, SAFE_ALL_W, SAFE_COUNT_Y = 556, 40, 250, 602
+MEM_FOOT_Y = 644
+SAFE_MEMBER_X, SAFE_MEMBER_W = 228, 150
+ORDERS_LABEL_W = 196
 SKILL_TOP, SKILL_H, SKILL_GAP = 292, 28, 2
 TRAIT_TOP, TRAIT_H, TRAIT_GAP = 480, 28, 2
 ORDER_Y, ORDER_H = 606, 40
@@ -402,7 +410,17 @@ def member_list():
          icon("ui_game_symbol_sort", MEM_W - 36, -80, 20, depth=4)]
     for i in range(ROWS):
         o.append(member_row(i))
-    fy = ROWS_TOP + ROWS * (ROW_H + ROW_GAP) + 4
+    # round SA1: the safe area order for everyone at home, All clear, and how many are under it (XUiC_ScCommunitySafe.cs);
+    # {safeallcolor} / {safeclearcolor} gray a button that would be refused, its tip says why
+    cw = MEM_W - 20 - (20 + SAFE_ALL_W + 8)
+    o += [button("btnSafeAll", 20, -SAFE_Y, SAFE_ALL_W, SAFE_H, extra='tooltip="{safealltip}"'),
+          centred(20, -SAFE_Y, SAFE_ALL_W, SAFE_H, 14, "{safeallcolor}", key="scUiSafeEveryone",
+                  extra='justify="center" upper_case="true"'),
+          button("btnSafeClear", 20 + SAFE_ALL_W + 8, -SAFE_Y, cw, SAFE_H, extra='tooltip="{safecleartip}"'),
+          centred(20 + SAFE_ALL_W + 8, -SAFE_Y, cw, SAFE_H, 14, "{safeclearcolor}", key="scUiSafeAllClear",
+                  extra='justify="center" upper_case="true"'),
+          label(20, -SAFE_COUNT_Y, MEM_W - 40, 22, 17, "{safecountcolor}", text="{safecount}")]
+    fy = MEM_FOOT_Y
     o += [label(20, -(fy + 6), 260, 22, 17, DIM, text="{showingtext}"),
           '<rect depth="2" pos="0,0" width="%d" height="%d" visible="{pagevisible}">' % (MEM_W, PAN_H),
           "\t" + button("btnPrev", MEM_W - 104, -fy, 38, 34),
@@ -612,12 +630,17 @@ def member_detail():
 
     # orders
     bw = (tw - 16) // 3
-    o += ["\t\t" + label(24, -580, 240, 24, 22, TITLE, key="scUiOrders", extra='upper_case="true"'),
+    o += ["\t\t" + label(24, -580, ORDERS_LABEL_W, 24, 22, TITLE, key="scUiOrders", extra='upper_case="true"'),
           "\t\t" + label(264, -583, tw - 240, 20, 15, DIM, text="{runheader}", extra='justify="right" visible="{runpicking}"'),
           # C1: opens the work-and-roles row (hidden while the run picker is open: its heading sits here)
           "\t\t" + button("btnWorkMenu", 24 + tw - WORK_MENU_W, -WORK_MENU_Y, WORK_MENU_W, WORK_MENU_H, extra='visible="{workmenuvisible}"'),
           "\t\t" + centred(24 + tw - WORK_MENU_W, -WORK_MENU_Y, WORK_MENU_W, WORK_MENU_H, 13, BODY, text="{workmenulabel}",
                            extra='justify="center" upper_case="true" visible="{workmenuvisible}"'),
+          # round SA1: her own safe area order (To the safe area / All clear), hidden while the run picker's heading is here
+          "\t\t" + button("btnSafeMember", SAFE_MEMBER_X, -WORK_MENU_Y, SAFE_MEMBER_W, WORK_MENU_H,
+                           extra='visible="{safemembervisible}" tooltip="{safemembertip}"'),
+          "\t\t" + centred(SAFE_MEMBER_X, -WORK_MENU_Y, SAFE_MEMBER_W, WORK_MENU_H, 13, "{safemembercolor}",
+                           text="{safememberlabel}", extra='justify="center" upper_case="true" visible="{safemembervisible}"'),
           "\t\t" + button("btnFollow", 24, -ORDER_Y, bw, ORDER_H),
           "\t\t" + centred(24, -ORDER_Y, bw, ORDER_H, 18, BODY, text="{followlabel}", extra='justify="center" upper_case="true"'),
           "\t\t" + button("btnRun", 32 + bw, -ORDER_Y, bw, ORDER_H),
@@ -757,7 +780,7 @@ def facility_detail():
           "</rect>",
           # round BX1: Edit area (XUiC_ScCommunity.OnFacilityArea opens XUiC_ScFacilityArea)
           '<rect depth="1" pos="0,0" width="%d" height="%d" visible="{facareavisible}">' % (DET_W, PAN_H),
-          "\t" + button("btnFacArea", 24 + tw - FAC_AREA_W, -FAC_AREA_Y, FAC_AREA_W, FAC_AREA_H, extra='tooltip_key="scUiFacEditAreaTip"'),
+          "\t" + button("btnFacArea", 24 + tw - FAC_AREA_W, -FAC_AREA_Y, FAC_AREA_W, FAC_AREA_H, extra='tooltip="{facareatip}"'),
           # review fix 11: dim without Owner access (facareacolor), as the Owner-access actions' facdo<k>color
           "\t" + centred(24 + tw - FAC_AREA_W, -FAC_AREA_Y, FAC_AREA_W, FAC_AREA_H, 13, "{facareacolor}", key="scUiFacEditArea",
                          extra='justify="center" upper_case="true"'),
@@ -1161,6 +1184,13 @@ def main():
     print("generate_community_ui: wrote windowScCommunity %dx%d, %d member rows, %d outpost rows, %d facility rows, %d enclave rows, %d resources"
           % (WIN_W, WIN_H, ROWS, OP_ROWS, FAC_ROWS, ENC_ROWS, len(RESOURCES)))
     assert ROWS_TOP + ROWS * (ROW_H + ROW_GAP) + 40 <= PAN_H, "member rows run past the panel"
+    # round SA1: the safe area strip sits between the last member row and the pager; its button between ORDERS and Work
+    assert ROWS_TOP + (ROWS - 1) * (ROW_H + ROW_GAP) + ROW_H + 8 <= SAFE_Y, "the member rows run into the safe area strip"
+    assert SAFE_Y + SAFE_H + 4 <= SAFE_COUNT_Y and SAFE_COUNT_Y + 22 + 8 <= MEM_FOOT_Y, "the safe area strip runs into the pager"
+    assert MEM_FOOT_Y + 34 <= PAN_H - 4, "the member pager runs past the panel"
+    assert MEM_W - 20 - (20 + SAFE_ALL_W + 8) >= 120, "All clear is too narrow for its label"
+    assert 24 + ORDERS_LABEL_W + 8 <= SAFE_MEMBER_X, "the member's safe area button overlaps the ORDERS heading"
+    assert SAFE_MEMBER_X + SAFE_MEMBER_W + 8 <= 24 + (DET_W - 48) - WORK_MENU_W, "the member's safe area button overlaps Work"
     assert ROWS_TOP + OP_ROWS * (ROW_H + ROW_GAP) + 40 <= PAN_H, "outpost rows run past the panel"
     assert ROWS_TOP + FAC_ROWS * (FAC_ROW_H + FAC_ROW_GAP) + 40 <= PAN_H, "facility rows and their pager run past the panel"
     assert 96 + (FAC_FACTS - 1) * 42 + 40 <= 290, "the facility facts run into the details heading"

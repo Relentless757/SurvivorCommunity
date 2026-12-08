@@ -486,16 +486,11 @@
 								<label depth="4" pos="114,-45" width="140" height="22" font_size="18" text="{rowrole}" color="190,182,166,255"/>
 								<label depth="4" pos="220,-45" width="166" height="22" font_size="16" text="{rowstatus}" color="226,220,208,255" justify="right"/>
 							</rect>
-							<rect depth="2" name="memberRow5" pos="20,-552" width="400" height="80" controller="SurvivorCommunity.ScMemberRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{rowvisible}">
-								<sprite depth="0" sprite="{# rowselected ? 'scui_row_selected' : (rowhovered ? 'scui_row_hover' : 'scui_row') }" type="sliced" color="[white]" pos="0,0" width="400" height="80"/>
-								<sprite depth="1" sprite="scui_portrait" type="sliced" color="[white]" pos="6,-6" width="68" height="68"/>
-								<sprite depth="3" sprite="ui_game_symbol_player" pos="40,-40" width="40" height="40" pivot="center" color="[white]" visible="{rownoportrait}"/>
-								<texture depth="3" name="rowPortrait" pos="10,-10" width="60" height="60" visible="{rowhasportrait}"/>
-								<label depth="4" pos="86,-12" width="300" height="26" font_size="22" text="{rowname}" color="226,219,203,255" upper_case="true"/>
-								<sprite depth="3" sprite="{rowroleicon}" pos="98,-56" width="22" height="22" pivot="center" color="[white]"/>
-								<label depth="4" pos="114,-45" width="140" height="22" font_size="18" text="{rowrole}" color="190,182,166,255"/>
-								<label depth="4" pos="220,-45" width="166" height="22" font_size="16" text="{rowstatus}" color="226,220,208,255" justify="right"/>
-							</rect>
+							<button depth="2" name="btnSafeAll" pos="20,-556" width="250" height="40" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip="{safealltip}"/>
+							<label depth="4" pos="20,-569" width="250" height="20" font_size="14" text_key="scUiSafeEveryone" color="{safeallcolor}" justify="center" upper_case="true"/>
+							<button depth="2" name="btnSafeClear" pos="278,-556" width="142" height="40" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip="{safecleartip}"/>
+							<label depth="4" pos="278,-569" width="142" height="20" font_size="14" text_key="scUiSafeAllClear" color="{safeclearcolor}" justify="center" upper_case="true"/>
+							<label depth="4" pos="20,-602" width="400" height="22" font_size="17" text="{safecount}" color="{safecountcolor}"/>
 							<label depth="4" pos="20,-650" width="260" height="22" font_size="17" text="{showingtext}" color="190,182,166,255"/>
 							<rect depth="2" pos="0,0" width="440" height="696" visible="{pagevisible}">
 								<button depth="2" name="btnPrev" pos="336,-644" width="38" height="34" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
@@ -874,10 +869,12 @@
 									<label depth="4" pos="62,-544" width="150" height="22" font_size="17" text="{trait3name}" color="226,220,208,255"/>
 									<label depth="4" pos="216,-545" width="306" height="20" font_size="15" text="{trait3desc}" color="190,182,166,255"/>
 								</rect>
-								<label depth="4" pos="24,-580" width="240" height="24" font_size="22" text_key="scUiOrders" color="226,219,203,255" upper_case="true"/>
+								<label depth="4" pos="24,-580" width="196" height="24" font_size="22" text_key="scUiOrders" color="226,219,203,255" upper_case="true"/>
 								<label depth="4" pos="264,-583" width="272" height="20" font_size="15" text="{runheader}" color="190,182,166,255" justify="right" visible="{runpicking}"/>
 								<button depth="2" name="btnWorkMenu" pos="386,-578" width="150" height="24" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" visible="{workmenuvisible}"/>
 								<label depth="4" pos="386,-583" width="150" height="19" font_size="13" text="{workmenulabel}" color="226,220,208,255" justify="center" upper_case="true" visible="{workmenuvisible}"/>
+								<button depth="2" name="btnSafeMember" pos="228,-578" width="150" height="24" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" visible="{safemembervisible}" tooltip="{safemembertip}"/>
+								<label depth="4" pos="228,-583" width="150" height="19" font_size="13" text="{safememberlabel}" color="{safemembercolor}" justify="center" upper_case="true" visible="{safemembervisible}"/>
 								<button depth="2" name="btnFollow" pos="24,-606" width="165" height="40" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
 								<label depth="4" pos="24,-617" width="165" height="24" font_size="18" text="{followlabel}" color="226,220,208,255" justify="center" upper_case="true"/>
 								<button depth="2" name="btnRun" pos="197,-606" width="165" height="40" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
@@ -1032,7 +1029,7 @@
 								<label depth="4" pos="24,-580" width="240" height="24" font_size="22" text_key="scUiOrders" color="226,219,203,255" upper_case="true"/>
 							</rect>
 							<rect depth="1" pos="0,0" width="560" height="696" visible="{facareavisible}">
-								<button depth="2" name="btnFacArea" pos="386,-578" width="150" height="24" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip_key="scUiFacEditAreaTip"/>
+								<button depth="2" name="btnFacArea" pos="386,-578" width="150" height="24" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip="{facareatip}"/>
 								<label depth="4" pos="386,-583" width="150" height="19" font_size="13" text_key="scUiFacEditArea" color="{facareacolor}" justify="center" upper_case="true"/>
 							</rect>
 							<rect depth="1" pos="0,0" width="560" height="696" visible="{facdo1visible}">
@@ -1906,17 +1903,13 @@
 								<label depth="4" pos="114,-45" width="140" height="22" font_size="18" text="{rowrole}" color="180,180,180,255"/>
 								<label depth="4" pos="220,-45" width="166" height="22" font_size="16" text="{rowstatus}" color="255,255,255,255" justify="right"/>
 							</rect>
-							<rect depth="2" name="memberRow5" pos="20,-552" width="400" height="80" controller="SurvivorCommunity.ScMemberRow, SurvivorCommunity" style="press, hover" sound="[recipe_click]" sound_play_on_hover="[default_hover]" visible="{rowvisible}">
-								<sprite depth="0" sprite="{# rowselected ? 'ui_game_select_row' : 'menu_empty' }" type="sliced" color="{# rowselected ? '255,255,255,255' : (rowhovered ? '96,96,96,255' : '64,64,64,255') }" pos="0,0" width="400" height="80"/>
-								<sprite depth="1" sprite="menu_empty3px" type="sliced" fillcenter="false" color="0,0,0,255" pos="0,0" width="400" height="80"/>
-								<sprite depth="1" sprite="menu_empty" type="sliced" color="0,0,0,255" pos="6,-6" width="68" height="68"/>
-								<sprite depth="3" sprite="ui_game_symbol_player" pos="40,-40" width="40" height="40" pivot="center" color="[white]" visible="{rownoportrait}"/>
-								<texture depth="3" name="rowPortrait" pos="10,-10" width="60" height="60" visible="{rowhasportrait}"/>
-								<label depth="4" pos="86,-12" width="300" height="26" font_size="22" text="{rowname}" color="255,255,255,255" upper_case="true"/>
-								<sprite depth="3" sprite="{rowroleicon}" pos="98,-56" width="22" height="22" pivot="center" color="[white]"/>
-								<label depth="4" pos="114,-45" width="140" height="22" font_size="18" text="{rowrole}" color="180,180,180,255"/>
-								<label depth="4" pos="220,-45" width="166" height="22" font_size="16" text="{rowstatus}" color="255,255,255,255" justify="right"/>
-							</rect>
+							<button depth="2" name="btnSafeAll" pos="20,-556" width="250" height="40" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip="{safealltip}"/>
+							<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="20,-556" width="250" height="40"/>
+							<label depth="4" pos="20,-569" width="250" height="20" font_size="14" text_key="scUiSafeEveryone" color="{safeallcolor}" justify="center" upper_case="true"/>
+							<button depth="2" name="btnSafeClear" pos="278,-556" width="142" height="40" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip="{safecleartip}"/>
+							<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="278,-556" width="142" height="40"/>
+							<label depth="4" pos="278,-569" width="142" height="20" font_size="14" text_key="scUiSafeAllClear" color="{safeclearcolor}" justify="center" upper_case="true"/>
+							<label depth="4" pos="20,-602" width="400" height="22" font_size="17" text="{safecount}" color="{safecountcolor}"/>
 							<label depth="4" pos="20,-650" width="260" height="22" font_size="17" text="{showingtext}" color="180,180,180,255"/>
 							<rect depth="2" pos="0,0" width="440" height="696" visible="{pagevisible}">
 								<button depth="2" name="btnPrev" pos="336,-644" width="38" height="34" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
@@ -2324,11 +2317,14 @@
 									<label depth="4" pos="62,-544" width="150" height="22" font_size="17" text="{trait3name}" color="255,255,255,255"/>
 									<label depth="4" pos="216,-545" width="306" height="20" font_size="15" text="{trait3desc}" color="180,180,180,255"/>
 								</rect>
-								<label depth="4" pos="24,-580" width="240" height="24" font_size="22" text_key="scUiOrders" color="255,255,255,255" upper_case="true"/>
+								<label depth="4" pos="24,-580" width="196" height="24" font_size="22" text_key="scUiOrders" color="255,255,255,255" upper_case="true"/>
 								<label depth="4" pos="264,-583" width="272" height="20" font_size="15" text="{runheader}" color="180,180,180,255" justify="right" visible="{runpicking}"/>
 								<button depth="2" name="btnWorkMenu" pos="386,-578" width="150" height="24" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" visible="{workmenuvisible}"/>
 								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="386,-578" width="150" height="24" visible="{workmenuvisible}"/>
 								<label depth="4" pos="386,-583" width="150" height="19" font_size="13" text="{workmenulabel}" color="255,255,255,255" justify="center" upper_case="true" visible="{workmenuvisible}"/>
+								<button depth="2" name="btnSafeMember" pos="228,-578" width="150" height="24" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" visible="{safemembervisible}" tooltip="{safemembertip}"/>
+								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="228,-578" width="150" height="24" visible="{safemembervisible}"/>
+								<label depth="4" pos="228,-583" width="150" height="19" font_size="13" text="{safememberlabel}" color="{safemembercolor}" justify="center" upper_case="true" visible="{safemembervisible}"/>
 								<button depth="2" name="btnFollow" pos="24,-606" width="165" height="40" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
 								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="24,-606" width="165" height="40"/>
 								<label depth="4" pos="24,-617" width="165" height="24" font_size="18" text="{followlabel}" color="255,255,255,255" justify="center" upper_case="true"/>
@@ -2507,7 +2503,7 @@
 								<label depth="4" pos="24,-580" width="240" height="24" font_size="22" text_key="scUiOrders" color="255,255,255,255" upper_case="true"/>
 							</rect>
 							<rect depth="1" pos="0,0" width="560" height="696" visible="{facareavisible}">
-								<button depth="2" name="btnFacArea" pos="386,-578" width="150" height="24" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip_key="scUiFacEditAreaTip"/>
+								<button depth="2" name="btnFacArea" pos="386,-578" width="150" height="24" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip="{facareatip}"/>
 								<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="386,-578" width="150" height="24"/>
 								<label depth="4" pos="386,-583" width="150" height="19" font_size="13" text_key="scUiFacEditArea" color="{facareacolor}" justify="center" upper_case="true"/>
 							</rect>
@@ -4179,7 +4175,7 @@
 				<rect name="btnAreaResetRim" depth="2" pos="10,-262" width="106" height="38">
 					<sprite depth="5" sprite="menu_empty3px" color="[black]" type="sliced" fillcenter="false" />
 					<rect depth="1" pos="3,-3" width="100" height="32">
-						<button name="btnAreaReset" sprite="menu_empty" defaultcolor="[mediumGrey]" hoversprite="ui_game_select_row" hovercolor="[white]" type="sliced" width="100" height="32" hoverscale="1.0" sound="[paging_click]" tooltip_key="scFacAreaResetTip" />
+						<button name="btnAreaReset" sprite="menu_empty" defaultcolor="[mediumGrey]" hoversprite="ui_game_select_row" hovercolor="[white]" type="sliced" width="100" height="32" hoverscale="1.0" sound="[paging_click]" tooltip="{scfaresettip}" />
 						<label depth="2" pos="0,-8" width="100" height="20" justify="center" text_key="scFacAreaReset" font_size="16" upper_case="true" />
 					</rect>
 				</rect>
