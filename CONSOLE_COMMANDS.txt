@@ -271,7 +271,7 @@ backpack cooking's speed). Example: "sc facility setlevel kitchen 2"
 sc facility infirmary, sc facility setlevel infirmary <level> and sc sick (round FA2a)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 "sc facility" (list) [READ] has lines for the infirmary and the sickness, and "sc facility infirmary" [READ] prints them
-alone: the level that works, how many it treats for free at the rollover, how many heals a medical bundle gives (the
+alone: the level that works, how many it treats for free at the rollover, how many heals a medical unit gives (the
 medic's stars and the infirmary's extra), the sick, injured and drying out (days done of "DryOutDays"), whether Treat
 everyone was used today, the medical the next rollover needs, and what the level worked toward still needs.
 "sc facility infirmary treat" [CHEAT] runs Treat everyone for you (the same rules: at home, once a day); "treat reset"
@@ -1130,10 +1130,10 @@ Requests
 - "sc enclave requests" [READ]: all open requests.
 - "sc enclave request <id>" [READ]: this enclave's request and why it can or cannot get one.
 -
-  "sc enclave request <id> offer <resource|generator|gun|missing|infestation> [food|meds|ammo|mats|fuel] [small|medium|large] [force]"
+  "sc enclave request <id> offer <resource|generator|gun|missing|infestation> [food|meds|ammo|mats|fuel] [small|medium|large|<units>] [force]"
   [CHEAT]: makes the enclave ask now. "force" goes past the open-request and per-day limits. The amount ("small",
-  "medium", "large", or "1", "2", "3") is 1, 2 or 3 units, whatever the bundle sizes; "sc enclave requests" shows it as
-  "resource: 2 food unit(s) (amount: medium)".
+  "medium", "large") asks what that size of the resource's bundle holds (3, 5 or 7 units at the default sizes), or give
+  the units themselves ("1" to "100"); "sc enclave requests" shows it as "resource: 5 food unit(s) (amount: medium)".
 - "sc enclave request <id> accept", "complete [points]", "fail", "lapse", "clear", "fate <alive|dead>" [CHEAT]: moves
   the request along. "complete" pays the standing reward (for a gun request, "points" sets it). "fail" and "lapse" cost
   standing. "clear" withdraws it with no change and resets the cooldown. "fate" fixes whether a missing survivor is

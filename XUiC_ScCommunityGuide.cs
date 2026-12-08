@@ -205,9 +205,10 @@ namespace SurvivorCommunity
         /// Round UW1: a body cut to fit with no effect: at its last line break that fits (else mid-line), then "...".
         /// Fix round 2 (the re-check's NIT 1): the [b], [u] and [s] still open at the cut are closed before the dots (a tag
         /// draws no quad), so the dots are 3 quads, as reserved; left open they would cost 6 under [u] or [s], 12 under [b]
-        /// with a bitmap font and 24 under all three, past the limit. The line break comes first, so no '[' at the cut's
-        /// end can read the closers as part of a tag of its own. Should the result still not fit, no dots at all (a guard: the
-        /// count above already holds the dots' 3).
+        /// with a bitmap font and 24 under all three, past the limit. The line break comes first; a "[URL" or "[url=" piece
+        /// in the last 5 characters before the cut can still read the closers as a link tag (NGUI takes those whatever
+        /// follows), which only changes how the dots look: the count still holds the limit. Should the result still not
+        /// fit, no dots at all (a guard: the count above already holds the dots' 3).
         /// </summary>
         internal static string GuideCut(string text)
         {

@@ -239,7 +239,7 @@ Every survivor has four core skills, each **1 to 7 stars**:
 | Skill | What it does | How it grows |
 |---|---|---|
 | **Cardio** | +4% speed and +8% max health per star above the first | Time spent following you |
-| **Wits** | +1 supply run unit at 3 stars, +2 at 6 (mining runs: +15% per star above the first) <!-- AWAITING APPROVAL (round UW1) --> | Every day lived, and every supply run |
+| **Wits** | +1 supply run unit at 3 stars, +2 at 6 (mining runs: +15% per star above the first) | Every day lived, and every supply run |
 | **Fighting** | +10% melee damage per star above the first | Kills with a melee weapon |
 | **Shooting** | +10% ranged damage per star above the first, and better aim (section 15) | Kills with a ranged weapon |
 
@@ -262,15 +262,15 @@ Each survivor has one **specialty**, starting at 1 star and growing to 7. Their 
 
 | Specialty | Title | At home, each day | Supply runs | Crafting skills |
 |---|---|---|---|---|
-| **Medicine** | Medic | Your best medic stretches medical units: one unit heals 1 + (stars x 0.5, rounded down) injuries. Only while a medic is at home do the base's medicinal crops give medical (1 a day per 5 crops), and your best medic makes it 1 per 4 from level 4 and 1 per 3 from level 7. With a working **infirmary** at home every unit heals 1 more (section 4, The infirmary) <!-- AWAITING APPROVAL (round UW1): "units" in this cell --> | | Medical |
+| **Medicine** | Medic | Your best medic stretches medical units: one unit heals 1 + (stars x 0.5, rounded down) injuries. Only while a medic is at home do the base's medicinal crops give medical (1 a day per 5 crops), and your best medic makes it 1 per 4 from level 4 and 1 per 3 from level 7. With a working **infirmary** at home every unit heals 1 more (section 4, The infirmary) | | Medical |
 | **Cooking** | Cook | Your best cook saves food: 1 a day per 2 stars, rounded up (1 at 1 and 2 stars, 4 at 7), never more than half of what the community eats. A cook at home can **prepare a feast** (section 4, The feast) | Better food runs | Food |
 | **Gardening** | Gardener | The garden needs no gardener (1 food a day per 5 food crops), but your best gardener at home makes it 1 per 4 crops from level 4 and 1 per 3 from level 7. Only that one counts | Better water runs | Seeds |
 | **Mechanics** | Mechanic | | Better materials and fuel runs | Workstations, vehicles, traps, robotics |
 | **Chemistry** | Chemist | | Better medicine runs | Explosives, medical, electrician |
-| **Craftsmanship** | Craftsman | Craftsmen pack more efficiently: the packing station needs 4% fewer points per unit per star of all your craftsmen (never below 60%) <!-- AWAITING APPROVAL (round UW1) --> | | Armor, backpacks, every weapon kind, tools |
+| **Craftsmanship** | Craftsman | Craftsmen pack more efficiently: the packing station needs 4% fewer points per unit per star of all your craftsmen (never below 60%) | | Armor, backpacks, every weapon kind, tools |
 | **Construction** | Builder | On a **Base repair** duty she can repair stronger blocks: cobblestone from 1 star, concrete from 3, steel from 5. Building the wall faster is *coming later* | | |
 | **Logistics** | Quartermaster | Opened bundles give more back: from 75% of their packing value up to 85% at 7 stars | | |
-| **Bartering** | Trader | Radio and ally barters cost one unit less, two less from 5 stars (never better than one for one) <!-- AWAITING APPROVAL (round UW1) --> | | |
+| **Bartering** | Trader | Radio and ally barters cost one unit less, two less from 5 stars (never better than one for one) | | |
 | **Recon** | Scout | Radio scouting marks 5 sites instead of 3 | | |
 | **Fitness** | Trainer | Your best trainer at home makes the **gym's** training a tenth more per star (x1.7 at 7 stars), Sparring day's too | | |
 | **Firearms Instructor** | Instructor | Your best instructor at home makes the **range's** training a tenth more per star (x1.7 at 7 stars) | | |
@@ -283,7 +283,6 @@ Each survivor has one **specialty**, starting at 1 star and growing to 7. Their 
 - The new life skills work when they are used, with the best of them at home: a barter, a scouting, an opened bundle, a
   round of drinks, a repair duty. Each of those earns her specialty XP (Construction from the repairs she makes).
 - The daily specialty bonuses only count members who are **stationed at home** (not following you, not on a run).
-<!-- AWAITING APPROVAL (round UW1): "+1 unit" in the next bullet -->
 - A matching specialty adds **+1 unit at 3 stars, +2 at 6** to that kind of supply run (section 8).
 - Doing the job (cooking, healing, gardening, packing, a matching run, crafting) earns specialty XP.
 - How crafting uses the specialty is in section 7.
@@ -309,15 +308,15 @@ Survivors you already have keep their traits; only new survivors roll from the f
 | Hardy | Own mood +3 |
 | Medic Training | Specialty is Medicine |
 | Homesteader | Specialty is Gardening |
-| Tinkerer | Specialty is Mechanics; materials and fuel supply runs bring back 1 more unit <!-- AWAITING APPROVAL (round UW1) --> |
-| Hoarder | Supply runs bring back 1 more unit; own mood -2 <!-- AWAITING APPROVAL (round UW1) --> |
+| Tinkerer | Specialty is Mechanics; materials and fuel supply runs bring back 1 more unit |
+| Hoarder | Supply runs bring back 1 more unit; own mood -2 |
 | Cheerful | Community morale +2, own mood +3 |
 | Insomniac | Own mood -3 |
 | Night Owl | Own mood +6 while on a watch at night |
 | Light Sleeper | Up at once when a horde is on its way to the base or attacking it (out of bed, ready to fight; not while one is held back); base defense rating +1 |
-| Scavenger | A supply run that finds 4 units or more brings back 1 more <!-- AWAITING APPROVAL (round UW1) --> |
+| Scavenger | A supply run that finds 4 units or more brings back 1 more |
 | Haggler | While at home, radio barters bring one more back (3 for 2) |
-| Fast Healer | An injury heals without a medical unit half of the time <!-- AWAITING APPROVAL (round UW1) --> |
+| Fast Healer | An injury heals without a medical unit half of the time |
 | Iron Stomach | Never gets sick from the latrines (section 4, Latrines) |
 | Bookworm | Learns half again as much from magazines |
 | Gun Nut | Trains Shooting faster at the range (x1.5) |
@@ -360,7 +359,7 @@ bars: below `LowMoraleThreshold`, 25 by default), the same steps as the words be
 |---|---|
 | Food | From -10 to +20 by days of food in the stockpile (about +4 per day beyond two days); **-20 while hungry** |
 | Water | **-20 while thirsty** |
-| Medicine | +5 with medical units in stock; **-10** with an injured member and none in stock <!-- AWAITING APPROVAL (round UW1) --> |
+| Medicine | +5 with medical units in stock; **-10** with an injured member and none in stock |
 | Beds | **+10** when everyone has a bed; **-5 per missing bed** (at most -15) |
 | Facilities | +3 each (campfire, working stove, workbench, forge, chemistry station, cement mixer), up to +15 |
 | Lounge | +2, +4 or +6 by the lounge's level, more with an entertainer at home (section 4, The lounge) |
@@ -387,7 +386,6 @@ fatigue** (section 9, Watch posts). Moods read happy, content, uneasy or miserab
 
 What morale does:
 
-<!-- AWAITING APPROVAL (round UW1): "1 more unit" in the next bullet -->
 - **Above 75:** everyone earns XP half again as fast, and supply runs bring back 1 more unit.
 - **Below 25 for 2 days in a row:** the unhappiest member threatens to leave. Sort out food, beds and medicine: if morale
   is not back above 25 by the next day's rollover, they leave. The threat is withdrawn the moment morale climbs back.
@@ -419,7 +417,6 @@ Each member has a **Bond** with you, from -15 to +15, that adds to their mood. I
 
 ### Daily needs
 
-<!-- AWAITING APPROVAL (round UW1, fix round 1): "units" (was "bundle units") in the next paragraph and its two bullets -->
 At each day rollover (whether or not the base is loaded) the community uses supplies from the stockpile. Every amount is
 a whole number of units: nothing is carried over to the next day, and nothing is owed.
 
@@ -442,7 +439,6 @@ If the stockpile runs out:
   away on a run, a new member moving in, rationing called off); a day that began fed never turns hungry. Each rollover decides afresh.
 - **Thirsty:** the same again on top of hunger (morale -20, mood -10, 10% slower and weaker), until the stockpile holds
   tonight's water (your wells and dew collectors count).
-<!-- AWAITING APPROVAL (round UW1): "a medical unit" in the next bullet -->
 - **Injured** members (hurt on a supply run, at an outpost, or in a base fight you missed) are 15% slower and do 20% less
   damage until a medical unit is spent on them or the infirmary treats them (section 4, The infirmary).
 - **Sick** members (latrine sickness, section 4, Latrines) lose 10 mood and stay home: no supply runs, watch, work shifts or
@@ -582,7 +578,6 @@ A community of **4 or more** needs **1 latrine for every 6 members** (rounded up
   early: she is hurt, sick, down or away from home, no latrine is left or none she can get to, or she hasn't finished
   within twice its length (10 minutes). The water is spent and the latrines stay dirty. Before she has cleaned at all
   (stopped on her way, or no latrine she can get to) the water comes back. The community is told how it went.
-<!-- AWAITING APPROVAL (round UW1): "a medical unit" in the next bullet -->
 - **Sickness:** while the community is short of latrines (dirty ones count as missing), each member at home may fall sick
   in the morning: **5% for each latrine missing** (Iron Stomach never does). A sick member loses **10 mood**, goes on no
   supply runs, watch, work shifts or outpost posts and doesn't count toward the defense rating, for **2 days**; the next
@@ -691,7 +686,6 @@ bathroom medicine cabinet doesn't count.
 - **The X-ray Viewer** (a workbench) is a light box: wire it to a generator, battery bank or solar bank (5 power). It lights up
   while it has power and its wire is switched on (put a switch in the wire to turn it off), and only a lit one counts.
   **Lights out** keeps it counting through the night, like a lounge's TV.
-<!-- AWAITING APPROVAL (round UW1): "medical units" in the next bullet and the one after it -->
 - **Free care:** every morning the infirmary treats **1, 2 or 3** members at home for free (levels 1, 2 and 3), the sick
   before the injured; the rest use medical units as usual. With a **medic** at home, every medical unit heals **1 more**.
 - **Treat everyone** (on the row, once a day): every sick or injured member at home is treated now, with medical units at
@@ -830,7 +824,6 @@ resident at home; pick one who is training (on either row) to stop her.
   reload (not if something else changed her hand in between, such as a fight or the NPC framework's night torch: then she
   keeps what she holds). At the weights and the treadmill her weapon stays out of sight unless something puts her on
   guard (an enemy in sight, a reload), and at the range her gun is up.
-<!-- AWAITING APPROVAL (round UW1): "Ammo units" and "open unit" in the next bullet (rewrapped) -->
 - **At the range:** she needs a firearm with ammo (or a bow or a crossbow, below; not a launcher) and a free target with a
   lane. With a firearm, **2 Ammo units** leave the stockpile at once and become rounds of her gun's ammo at its value
   (444 rounds of 9mm Ammo, 400 of .44 Magnum Ammo); the points left over go to the stockpile's open unit. She fires
@@ -843,7 +836,6 @@ resident at home; pick one who is training (on either row) to stop her.
   unit). Her strings count as practice bouts for the range's daily XP too. While she has rounds left, the ordinary ammo
   top-up passes her by; if she runs low in a fight she is topped up from her own rounds (rounds fired in a fight don't count
   toward her total, and once all of hers are handed out, the ordinary top-up covers the rest). One shooter to a target.
-<!-- AWAITING APPROVAL (round UW1): "Ammo unit", "its ammo" and "open unit" in the next bullet (rewrapped) -->
 - **With a bow or a crossbow** she trains by time instead of by rounds, with plain arrows or bolts (stone, iron or steel;
   a bow with an exploding or flaming one on its string is refused, and one loaded in a fight ends her session after it).
   **1 Ammo unit** leaves the stockpile for a session of
@@ -1085,7 +1077,6 @@ Between their jobs your residents have a life of their own.
     door). A base with no roofed room: a walled corner, else the far side of the yard beside another member or you.
   - **With a safe area set** (The roam area and the safe area, above) she runs to a spot in it first, if one away
     from the enemy is free.
-    <!-- AWAITING APPROVAL (round UW1): "medical units" in the next sub-bullet -->
   - It ends once she is back above 45% health or no enemy has been about for 20 seconds. **She never shelters for
     good:** with medical units in the stockpile she is restocked while she shelters, and once nothing has been after
     her for 5 seconds she comes out, bandages and goes back to her routine; with none, she comes out after 2 minutes
@@ -1101,7 +1092,6 @@ Between their jobs your residents have a life of their own.
   true: one that sees her is enough, as before). **Followers** away from home with a gun kite within 20 m of you instead
   of running (with nowhere to step back to near you twice in a row, they run as before for a moment); without one they run
   as before. Runners on a job still give it up and come home (section 8). Guards on watch hold their post.
-<!-- AWAITING APPROVAL (round UW1): "medical units" in the next bullet -->
 - With medical units in the stockpile this rarely happens at home: she restocks the moment she runs out (section 15).
   `RetreatHome` and the other `Retreat...`, `Shelter...` and `StandOff...` settings (section 20) tune or turn it off;
   `sc retreat <name>` shows why she is or is not retreating. One fix from the same update stays on even with
@@ -1176,7 +1166,6 @@ luxuries**. You fill it with **bundles**.
   Large** bundles, worth **3, 5 and 7** stockpile units by default, luxuries **2, 3 and 4**. The settings can give each
   resource its own sizes (`BundleUnitsFood` and the rest, section 20): with food at 2, 5 and 10, a Small food bundle holds
   2 units, a Medium 5 and a Large 10. A bundle's description says how many units it holds.
-<!-- AWAITING APPROVAL (round UW1): the last sentence of the next bullet -->
 - Only what a bundle is worth changes with the sizes: the stockpile, what the community eats and drinks, runs, outposts,
   barters, requests and every cost still count **units**, and packing one unit still takes its points. A bundle from
   loot, a reward, a gift or an air drop keeps its size and is worth that size's units; an old one-size bundle counts as a
@@ -1633,14 +1622,12 @@ by room with 0-XNPCCore's **Clear building**, fighting the sleepers she finds an
   usual message (the same way a mining run's haul does). It is worth at most **3000 points** at the trader's prices
   (`RunLootCapPoints`): she keeps the most valuable things and leaves the rest at the site. A bad roll halves it.
   Medicine and ammo she picks up for herself go into her own bag and stay hers.
-<!-- AWAITING APPROVAL (round UW1): the next bullet -->
 - **Her stockpile units** now come only for the part of her search time she did not spend clearing: a runner who cleared
   for the whole visit brings her loot and no units; a runner out of your range searches the old way and brings units as
   before.
 
 ### What they bring back
 
-<!-- AWAITING APPROVAL (round UW1, fix round 1): "unit" and "2 units" (were "bundle unit" and "2 bundle units") below -->
 Every step is a whole unit:
 
 - **2 units** to start with.
@@ -1651,7 +1638,6 @@ Every step is a whole unit:
 - Traits: **Hoarder +1**, **Tinkerer +1** on materials and fuel runs, **Scavenger +1** on a haul of 4 or more.
 - A bad roll halves the haul (rounded down); a runner called home early brings the share of the search done (rounded
   down).
-<!-- AWAITING APPROVAL (round UW1): "units" in the next bullet -->
 - A runner who cleared her site brings what she looted instead of units for the time she spent clearing (above).
 
 ### Risk
@@ -1712,7 +1698,6 @@ Put a **Handheld Radio** (section 10) in a member's inventory before a run, and:
   you carry a handheld radio yourself, and not while you are within 30 m of them (then they would just talk).
 - **They call when attacked:** a runner who is hurt by a raider or a zombie radios for help once a run. You get a message
   saying where they are, and a map marker follows them until the fight is over. Nothing spawns: you can go and help.
-<!-- AWAITING APPROVAL (round UW1): "1 more unit" in the next bullet -->
 - **Distress calls:** when they reach the site, a runner may be pinned down there (35%), radioing for help. A journal
   quest marks the building. Get within **70 m** and zombies close in on them (more for a veteran: about 4 plus a share of
   your gamestage, at most 24). Clear them and the run comes home with **1 more unit**. Leave them for 12 game hours and the
@@ -1811,8 +1796,7 @@ A horde can also be called while you are away (one per absence).
 - **Farther away,** your people fight it alone for 2 game hours plus 1 per 10 zombies. Come within 100 m before it ends
   and the zombies they have not dealt with yet are at the walls. Leave a live fight and your people fight the rest alone.
 - **The result** of a fight you missed is a roll against the **defense rating**: **held**, **damaged** or **overrun**.
-  - It uses ammo units (1 per 10 zombies, half again when overrun). <!-- AWAITING APPROVAL (round UW1) -->
-    <!-- AWAITING APPROVAL (round UW1): "a medical unit" in the next sub-bullet -->
+  - It uses ammo units (1 per 10 zombies, half again when overrun).
   - Damaged: 1 or 2 residents hurt. Overrun: about two thirds hurt. Each hurt resident uses a medical unit at once, or
     stays injured.
   - **Anyone at home can die:** about 8% for someone hurt against an average horde, more against big hordes or for novice
@@ -1843,7 +1827,6 @@ description shows the ones your settings use.
   ("... - faces east").
 - **Assign a guard:** hold **E** on the post and pick **Assign guard**. The community window opens on your residents; pick
   one. **Relieve guard** ends the watch early.
-<!-- AWAITING APPROVAL (round UW1): "3 ammo units" in the next bullet -->
 - **A shift** lasts **12 game hours** and takes **3 ammo units** from the stockpile at its start (no shift with fewer).
   That ammo pays for the guard's refills first. After a full shift the guard **rests 12 hours**.
 - **On watch** the guard stays on the post: no roaming, no chasing, no fleeing, weapon always up. They face the post's
@@ -1911,7 +1894,6 @@ The radio window has these sections:
 - **Scout.** Once a day, listen for chatter about a resource (food, medical, ammo, materials or fuel): the **3 nearest
   sites** within 1500 m are marked on your map for 3 days, and supply runners go there first. With a **Recon** member at
   home, the 5 nearest (section 4).
-<!-- AWAITING APPROVAL (round UW1): "3 units" in the next bullet -->
 - **Barter.** Once a day, trade **3 units of one resource for 1 of another** from the stockpile (food, water, medical,
   ammo, materials, fuel; not luxuries). A **Bartering** member at home cuts the price and a **Haggler** gets one more back
   (section 4); the buttons show the terms.
@@ -1970,10 +1952,9 @@ What it makes depends on the building:
 | Water works and water towers | Water |
 | Anything else | Scavenging: whatever you are shortest of, 1 a day less than the level gives (at least 1) |
 
-<!-- AWAITING APPROVAL (round UW1, fix round 1): "whole units" (was "whole bundle units") in the next line -->
 **Every rollover** each outpost sends home whole units, step by step:
 
-| Step | Units a day <!-- AWAITING APPROVAL (round UW1) --> |
+| Step | Units a day |
 |---|---|
 | Its level | **1 / 2 / 3** at level 1 / 2 / 3, whatever it makes (medical and ammo too) |
 | A big building (tier 4 or 5) | +1 |
@@ -1987,11 +1968,10 @@ What it makes depends on the building:
   fuel, an army site 1 ammo and 1 medical. There is no daily cap.
 - **Upkeep:** 1 building material a day for a level 1 or 2 outpost, 2 for level 3. An outpost that is damaged or has
   sleepers back (contested) makes nothing and pays nothing that day; idle ones neither.
-- **Hauling:** 1 fuel per 5 units delivered that day (the rest are free). <!-- AWAITING APPROVAL (round UW1) -->
+- **Hauling:** 1 fuel per 5 units delivered that day (the rest are free).
 - Nothing is owed: the stockpile pays what it can. A day it cannot pay the whole upkeep, the network is **run-down**:
   each outpost makes 1 less (it can make nothing) until a day the upkeep is paid in full. A day it cannot pay the
   hauling, the outposts go **on foot**: each makes at most 2 until the hauling is paid in full.
-<!-- AWAITING APPROVAL (round UW1): "supplies" in the next bullet -->
 - Without power at the home radio, supplies wait at the outpost (up to 3 days' worth) and arrive once it reports in.
 
 ### At the outpost (the claim's radial)
@@ -2017,7 +1997,6 @@ What it makes depends on the building:
   - **On the way** they already hold the post (you can't assign more people than it has posts), but they add nothing
     until they arrive. The outpost's garrison shows them as "on the way to (outpost), about N h"; the Members tab says
     "On the way to (outpost)". Meanwhile they can't be sent on a run, posted elsewhere, put on watch or asked to follow.
-    <!-- AWAITING APPROVAL (round UW1): "1 unit a day" in the next sub-bullet -->
   - **Once there**, they take up the post: 1 unit a day each, plus 1 more once when one's specialty fits (cooks and
     gardeners for food, medics and chemists for medical, good shots for ammo, craftsmen for materials, mechanics for
     fuel, gardeners for water). Posted members are away from home like runners and still eat and drink. While you visit,
@@ -2044,7 +2023,7 @@ What it makes depends on the building:
   - **Armed escort** (ammo): supply runs are safer.
   - **Salvage yard** (materials): outpost fees, upgrades and repairs cost 1 building material less (never below 1).
     Establishing then costs 1 material and 1 fuel, level 2 3 materials and 2 fuel, level 3 7 and 4, a repair 1.
-  - **Motor pool** (fuel): supply runs bring back 1 more unit. <!-- AWAITING APPROVAL (round UW1) -->
+  - **Motor pool** (fuel): supply runs bring back 1 more unit.
   - **Cistern** (water): thirst hurts morale less.
 - **Workshops:** posted crafters and chemists turn surplus materials and fuel into ammo and medical.
 - Staffed outposts sometimes draw survivors in, and runners in distress sometimes hole up at an outpost.
@@ -2119,7 +2098,6 @@ answer their requests, with gifts, and with how you treat their people.
 
 - **Hitting one of them** is a warning: they shout "Watch it!" and standing drops by 10.
 - **Another hit within 2 minutes, or a death** (by you or your companion) turns the **whole enclave hostile for good**.
-<!-- AWAITING APPROVAL (round UW1, fix round 1): "small bundles" (was "medium bundles") in the next bullet -->
 - **Threats:** ask the leader **"Hand over your supplies."** and confirm with **"I'm not asking."** They hand over 2 to 4
   small bundles of what they live on, then turn hostile for good a few seconds later. **"Forget it."** takes it back.
 - A **hostile enclave** shoots you on sight and will not talk. Your residents, followers and turrets fight its people.
@@ -2166,7 +2144,7 @@ What they ask for, and what it is worth:
 
 | Request | You have | Standing gained |
 |---|---|---|
-| **Supplies:** a Small, Medium or Large bundle (3, 5 or 7 units at the default sizes) of a resource they do not make (packed bundles, any sizes that add up; more is a gift) <!-- AWAITING APPROVAL (round UW1, fix round 1) --> | 4 days once you agree | +10 |
+| **Supplies:** a Small, Medium or Large bundle (3, 5 or 7 units at the default sizes) of a resource they do not make (packed bundles, any sizes that add up; more is a gift) | 4 days once you agree | +10 |
 | **A gun:** any firearm or launcher (not a bow or crossbow). The better the gun, the more it is worth | 4 days | +3 to +30 |
 | **A generator** (from day 10): any item that places a generator | 4 days | +15 |
 | **A missing survivor:** one of theirs went out and never came back | 3 days | +15 brought home alive, +8 if you report them dead |
@@ -2429,7 +2407,6 @@ catalog, and real armor pieces in their equipment slots.
 ### Ammo
 
 - A new survivor starts with **30 rounds** of their gun's basic ammo (or **20 arrows or bolts**). What they shoot is gone.
-<!-- AWAITING APPROVAL (round UW1): "one ammo unit" in the next bullet -->
 - **Refills come from the stockpile, only at home or at an outpost:** a member whose gun is down to fewer than **10
   rounds** while inside the base or at one of your outposts gets **30 rounds** (or 20 arrows), at most once a minute. The
   stockpile pays in packing points (one ammo unit is about 220 9 mm rounds or 830 stone arrows).
@@ -2753,13 +2730,11 @@ standing with each as a bar). Across the header, right to left: the close button
 community's players, Leave community and the owner's Disband community, section 21; in single player only you and
 Disband community), your **Influence** and **GUIDE** (both below).
 
-<!-- AWAITING APPROVAL (round UW1): the next paragraph (fix round 1: the outposts, the players, the favors, the requests) -->
 The lists with pages - the members, the outposts, the enclaves (on their tab, and on the page you see before you have
 a community, with that page's Favors and Requests), the **Players** list and the guide's topics - turn one page for
 each notch of the mouse wheel over them, as their arrows do, and stop at the first and the last page. The Facilities
 list scrolls a row at a time instead (below).
 
-<!-- AWAITING APPROVAL (round UW1): "units" and "your allies' supplies" in the next paragraph -->
 Across the top is the stockpile: each resource's count, and beside it what the next day's end will add or take,
 **+N** in green, **-N** in red, **±0** when it adds and takes as much. It counts everything that happens every day: the
 outposts' deliveries (an ordinary day's: units that piled up while the radio was down are a one-off and not
@@ -2788,7 +2763,6 @@ keys panel (section 4) moves there too. It is hidden with MothUI's layout, whose
 
 - **Left:** one row per member with their status, mood, skills and specialty. Injured rows are red. A **filter** (All
   members, At base, Following, On a run, Injured, At outposts) and a **search** box narrow the list.
-<!-- AWAITING APPROVAL (round UW1): the next bullet -->
 - **Pages:** the arrows under the list turn its pages, and so does the mouse wheel over the list: a page a notch.
 - **The selected member:** their health, mood, skills, specialty, traits and status (at home, following, on a run, on
   watch, holding an outpost, on the road to or from an outpost with the hours left, missing, on the way, down). A downed member's row shows "Down - 42 s", the seconds left to
@@ -3009,7 +2983,7 @@ These are the ones you are most likely to change. The file has many more.
 | `MedicCropsPerMeds` | 4:4,7:3 | `level:crops` pairs, as `GardenerCropsPerFood`, for the best medic at home |
 | `MedicinalCrops` | Aloe,Goldenrod,Chrysanthemum | Crop families that give medical instead of food. A crop's family is its block name after `planted`, without the stage (`plantedAloe3HarvestPlayer` is `Aloe`); add another mod's crops here |
 | `OtherCrops` | Cotton,Hop,Snowberry | Crop families that give nothing yet. Every crop in neither list is food |
-| `PointsPerBundleFood` (and `...Water`, `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Luxury`) | 400 (200, 300, 2000, 1000, 60, 300) | Trade value that makes one unit (each piece counts the game's price divided by its bundle size: one wood is 0.5) <!-- AWAITING APPROVAL (round UW1, fix round 1) --> |
+| `PointsPerBundleFood` (and `...Water`, `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Luxury`) | 400 (200, 300, 2000, 1000, 60, 300) | Trade value that makes one unit (each piece counts the game's price divided by its bundle size: one wood is 0.5) |
 | `BundleUnitsFood` (and `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Water`, `...Luxury`) | 3,5,7 (`...Luxury` 2,3,4) | The units a Small, Medium and Large bundle of that resource hold: whole numbers, Small 1 or more, each size bigger than the one before, Large at most 100 (anything else: a warning in the log and that resource's default). Units too few for a Small bundle stay in the box when packing and in the stockpile (a Take then says how many there are); an outpost's stash sends them home to the stockpile |
 | `LuxuryItems` | beer, Grandpa's drinks | Items that pack as luxuries |
 | `BundleOpen` | true | Bundles can be opened into goods (false: they cannot, as before) |
@@ -3066,7 +3040,7 @@ These are the ones you are most likely to change. The file has many more.
 | `InfirmaryCurtainBlocks` / `InfirmaryCurtainBlocksExclude` | curtainDrapes / the dirty drapes and the bare rod | Curtains around the beds: counted, never needed for a level |
 | `InfirmaryRadius` / `InfirmaryLevelBeds` | 6 / 1,2,3 | The infirmary's reach (blocks from the medical cabinet, sideways), and its beds for levels 1 to 3 |
 | `InfirmaryIvFromLevel` / `InfirmarySinkFromLevel` / `InfirmaryXRayFromLevel` | 2 / 2 / 3 | The level from which it also needs an IV stand, a sink, a powered X-ray viewer (0: never) |
-| `InfirmaryFreeCare` / `InfirmaryMedicBundleHeals` | 1,2,3 / 1 | Members at home it treats for free each morning at levels 1 to 3, and the extra heals of every medical unit with a medic at home <!-- AWAITING APPROVAL (round UW1) --> |
+| `InfirmaryFreeCare` / `InfirmaryMedicBundleHeals` | 1,2,3 / 1 | Members at home it treats for free each morning at levels 1 to 3, and the extra heals of every medical unit with a medic at home |
 | `InfirmaryKit2` / `InfirmaryKit3` | scInfirmaryBedHelper:2,counterMountedSinkCommercial:1 / scInfirmaryBedHelper:1,scXRayViewer:1 | What buying level 2 / 3 gives the player who bought it (item:count, a comma between; `none`: nothing) |
 | `LatrineSickness` | true | Latrine sickness on or off (off: nobody is sick, and Iron Stomach's card says "coming later") |
 | `LatrineSickChance` / `LatrineSickDays` / `LatrineSickMood` | 0.05 / 2 / 10 | A member's chance each morning for each latrine missing (times her traits': Iron Stomach 0), the days she stays sick untreated, and the mood she loses meanwhile |
@@ -3093,8 +3067,8 @@ These are the ones you are most likely to change. The file has many more.
 | `RangeWalkSeconds` / `RangeBoutSeconds` / `RangeDrawSeconds` | 45 / 60 / 8 | A bout ends if she has not reached her spot in this many seconds (counted again each time she leaves it), this many seconds after she first got there, or with no firearm in her hand this many seconds after she got there |
 | `RangeAutoBouts` / `RangeAutoGapSeconds` | 2 / 60 | Bouts a day for each target with a lane that start on their own (the lowest Shooting first; 0: only Target practice), and the fewest seconds between two starting |
 | `GymSessionMinutes` / `GymSessionXp` | 15 / 20,40,60 | Assign at the gym: a session's length in real minutes, and the XP a whole session pays at gym levels 1 to 3 |
-| `RangeAssignBundles` / `RangeAssignStringRounds` / `RangeAssignXp` | 2 / 30 / 45,70,90 | Assign at the range: the Ammo units it takes, the rounds of a string, and the Shooting XP all its rounds (or a whole bow session) pay at range levels 1 to 3 <!-- AWAITING APPROVAL (round UW1) --> |
-| `RangeBowSessionMinutes` / `RangeBowBundles` / `RangeAssignStringArrows` | 15 / 1 / 10 | Assign at the range with a bow or a crossbow: a session's length in real minutes, the Ammo units it takes, and the arrows of a string <!-- AWAITING APPROVAL (round UW1) --> |
+| `RangeAssignBundles` / `RangeAssignStringRounds` / `RangeAssignXp` | 2 / 30 / 45,70,90 | Assign at the range: the Ammo units it takes, the rounds of a string, and the Shooting XP all its rounds (or a whole bow session) pay at range levels 1 to 3 |
+| `RangeBowSessionMinutes` / `RangeBowBundles` / `RangeAssignStringArrows` | 15 / 1 / 10 | Assign at the range with a bow or a crossbow: a session's length in real minutes, the Ammo units it takes, and the arrows of a string |
 | `RangeBowDrawSeconds` / `RangeBowCollectMeters` | 1 / 3 | How long she holds a bow drawn before she lets go (0: at once; a crossbow fires on the pull), and how near the target's middle her arrows must lie for her to collect them |
 | `RangeScoreGood` / `RangeScoreOk` | 0.7 / 0.4 | The share of a string's rounds on the target that makes it a good string, and an OK one (how she reacts after it) |
 | `TrainSessionsPerDay` | 0 | Assigned sessions one member may start in a day (0: no limit) |
@@ -3113,7 +3087,7 @@ These are the ones you are most likely to change. The file has many more.
 | `HiddenTraitRefusals` | true | A hidden trait can make a member refuse orders while their mood is low (false: never) |
 | `SpecialtyWeights` | 3 each for the first six, 2 for Construction, Logistics, Bartering, Recon, Entertainment, Fitness and Firearms Instructor | How often new survivors roll each life skill (left out: never) |
 | `LogisticsShareTop` | 0.85 | What an opened bundle is worth with a 7-star Logistics member at home (a seventh of the way up from `BundleOpenValueShare` per star) |
-| `BarteringCutByStars` | 1,1,1,1,2,2,2 | Units fewer a radio or ally barter costs, by the Bartering member's stars 1 to 7 <!-- AWAITING APPROVAL (round UW1) --> |
+| `BarteringCutByStars` | 1,1,1,1,2,2,2 | Units fewer a radio or ally barter costs, by the Bartering member's stars 1 to 7 |
 | `ReconScoutCount` | 5 | Sites the radio's scouting marks with a Recon member at home |
 | `ConstructionRepairTiers` | 1,1,2,2,3,3,3 | By the Construction member's stars 1 to 7, the strongest blocks she repairs: 1 cobblestone, 2 concrete, 3 steel |
 | `EntertainmentDrinksPerStar` | 0.5 | Extra morale from a round of drinks per star of the entertainer at home (rounded up) |
@@ -3190,7 +3164,7 @@ These are the ones you are most likely to change. The file has many more.
 | `BaseAttackGapDays` | 2 | Days between base attacks at least |
 | `WatchPosts` / `WatchMaxPosts` | true / 4 | Watch posts on, and how many |
 | `WatchPostArrow` | true | An arrow shows the way a Watch post's guard will look |
-| `WatchShiftHours` / `WatchRestHours` / `WatchShiftAmmo` | 12 / 12 / 3 | A guard's shift, rest, and ammo units per shift <!-- AWAITING APPROVAL (round UW1) --> |
+| `WatchShiftHours` / `WatchRestHours` / `WatchShiftAmmo` | 12 / 12 / 3 | A guard's shift, rest, and ammo units per shift |
 | `WatchEngageMax` | 80 | A guard on watch fires out to their gun's range, up to this many meters (0: the Shooting-star range, as off watch) |
 | `LightsOut` | true | The Defense entry offers Lights out (section 9) |
 | `LightsOutPeopleNoise` / `LightsOutBeforeDuskHours` | 0.5 / 2 | The people's noise during lights out (0.5: halved); how many hours before dusk it can be ordered (24: any time) |
@@ -3333,7 +3307,7 @@ These are the ones you are most likely to change. The file has many more.
 | `RaiderRadioChance` | 0.04 | Chance a dead raider drops a handheld radio |
 | `OutpostMinDistance` / `OutpostMax` | 150 / 4 | Outposts' distance from home, and the most you can hold |
 | `OutpostLevelYield` / `OutpostUpkeepByLevel` | 1,2,3 / 1,1,2 | What an outpost makes a day, and its upkeep in building material, by level |
-| `OutpostHaulPerFuel` | 5 | Units delivered for each fuel unit paid for hauling <!-- AWAITING APPROVAL (round UW1) --> |
+| `OutpostHaulPerFuel` | 5 | Units delivered for each fuel unit paid for hauling |
 | `PoiClearIgnoresWanderers` | true | A cleared building stays clear when zombies or animals wander in (its sleepers, raiders and hostile survivors still count); false: anything hostile inside counts |
 | `OutpostAttacks` | true | Outpost risk: attacks, sieges, squatters, raider demands |
 | `OutpostGoodNews` | true | Outposts sometimes find caches |

@@ -184,7 +184,6 @@ Example: `sc facility setlevel lounge 3`
 Example: `sc facility setlevel kitchen 2`
 
 ### `sc facility infirmary`, `sc facility setlevel infirmary <level>` and `sc sick` (round FA2a)
-<!-- AWAITING APPROVAL (round UW1): "a medical unit" in the next paragraph -->
 `sc facility` (list) [READ] has lines for the infirmary and the sickness, and `sc facility infirmary` [READ] prints them alone: the level that works, how many it treats for free at the rollover, how many heals a medical unit gives (the medic's stars and the infirmary's extra), the sick, injured and drying out (days done of `DryOutDays`), whether Treat everyone was used today, the medical the next rollover needs, and what the level worked toward still needs. `sc facility infirmary treat` [CHEAT] runs Treat everyone for you (the same rules: at home, once a day); `treat reset` [CHEAT] allows it again today. `sc facility infirmary dryout <id|name>` [CHEAT] starts or stops her Dry out as the tab's button does (the same refusals); `dryout <id|name> <days>` [CHEAT] sets her days done (-1: not drying out; `DryOutDays` or more: dried out now). `setlevel infirmary` [CHEAT]: sets the infirmary's bought level (1-3) free, with no kit given; its pieces still cap what works. `pieces` lists the `pillcase`, `infbed`, `iv`, `sink`, `xray` (`(lit)` while powered and switched on) and `curtain` pieces.
 `sc sick` [READ]: latrine sickness on or off, who is sick and for how many days, the latrines needed, usable and missing, and a resident's chance at the rollover. `sc sick <id|name>` [CHEAT] makes her sick for `LatrineSickDays` days, or well if she is sick; `sc sick <id|name> <days>` sets her days (0: well; a member on a work shift comes off it). `sc sick roll` [CHEAT] rolls the rollover's sickness now, with the latrines as they are; one already sick isn't rolled again (she keeps her days).
 Example: `sc facility infirmary dryout Mara`, `sc sick roll`
@@ -757,7 +756,6 @@ All enclave subcommands except `names` are host only. `<id>` is the enclave id f
 ### Requests
 - `sc enclave requests` [READ]: all open requests.
 - `sc enclave request <id>` [READ]: this enclave's request and why it can or cannot get one.
-<!-- AWAITING APPROVAL (round UW1, fix round 1): the amount's words in the next bullet -->
 - `sc enclave request <id> offer <resource|generator|gun|missing|infestation> [food|meds|ammo|mats|fuel] [small|medium|large|<units>] [force]` [CHEAT]: makes the enclave ask now. `force` goes past the open-request and per-day limits.
   The amount (`small`, `medium`, `large`) asks what that size of the resource's bundle holds (3, 5 or 7 units at the
   default sizes), or give the units themselves (`1` to `100`); `sc enclave requests` shows it as `resource: 5 food unit(s)

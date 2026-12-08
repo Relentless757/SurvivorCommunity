@@ -174,7 +174,6 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## Round UW1 (2026-12-08): units, not bundles; the guide's Facilities page; the wheel turns the lists' pages
 
-<!-- AWAITING APPROVAL (round UW1): this section -->
 Why: the user's request (t177: say units where the stockpile counts), the guide's Facilities page that showed nothing
 (the log: "Too many vertices on one panel: 90520"), and the mouse wheel over the community window's paged lists.
 **Now:** 25 Localization rows and the log and console lines that count stockpile units say units (a bundle is still the
@@ -207,7 +206,9 @@ MothUI with AshfallUI Minimalist: 217 checks, all pass) and, at fix round 1 (511
 `run_int12` against the same suites on the RA1 build: 50 new failure lines and 35 gone, every one a stale expectation:
 the text-rule counts, TESTING's first section, the .txt twins, the CHANGELOG's markers, the guide's Gym line now in its
 own topic (pb2h, gy2h) and the Survivalist's "1 more unit(s)" (ht2h); 292 of 292 targets resolve). `guide_import.py
---check` exits 0. The .txt twins are not regenerated (the drafts await approval).
+--check` exits 0. **Approved by the user (2026-12-08):** every draft line (the 25 rows, the threat's new row, the
+guide's split, titles and pointer line, README, CHANGELOG, CONSOLE_COMMANDS and `blocks.xml`); the markers are
+dropped and the .txt twins regenerated.
 
 **Single player** (with no UI mod, AshfallUI full, AshfallUI Minimalist and MothUI; the log after each):
 - [ ] The guide: GUIDE, then Your base's facilities: its text shows (the lounge to the infirmary). The gym and range,

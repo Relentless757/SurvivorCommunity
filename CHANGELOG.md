@@ -1,6 +1,5 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round UW1): the next five entries (fix rounds: the last two, the wheel's lists, the ledger words) -->
 - **Units, not bundles, where the stockpile counts:** the texts that count what the stockpile holds, takes or adds now
   say units: what a supply run brings and the extra from Wits, a specialty, high morale, a rescue, a motor pool or a
   trait; what an outpost sends home and what waits there for the radio; a barter's price and the Bartering cut; the
@@ -22,7 +21,6 @@
 - **A threat takes Small bundles:** a robbed enclave leader now hands over 2 to 4 Small bundles (6 to 12 units by
   default) instead of Medium ones (10 to 20). The line it leaves in the community's ledger names them as bundles too
   ("3 small bundles of food", where it said "3 food").
-<!-- AWAITING APPROVAL (round UW1, fix round 1): the next entry's first paragraph ends without the request's parenthesis -->
 - **Bigger bundles by default, and less Influence for each unit deposited:** a Small, Medium and Large bundle now hold
   **3, 5 and 7** units by default, luxuries **2, 3 and 4** (were 1, 2 and 3 for every resource), and depositing earns
   **2** Influence a unit (`InfluenceDeposit`, was 3; still 4 for medical, ammo and luxuries). These are the values
@@ -136,7 +134,6 @@
   so its light never shines from a hidden gun; a weapon you put on a member's Ranged or Melee slot after dark stays in
   her hand for the rest of the night instead of being swapped for the torch; and a weapon survivors never spawn with (a
   katana, a candy club) is kept when you hand it over instead of being refused as a tool.
-<!-- AWAITING APPROVAL (round UW1): "Her stockpile units" in the next entry (rewrapped) -->
 - **Runners clear their site:** a supply runner near you no longer just walks around the ground floor of her building. She
   goes in and clears it room by room with 0-XNPCCore's Clear building, fighting the sleepers and looting the containers,
   and leaves as soon as it is cleared (up to 1 game hour past her search hours while she is still getting somewhere). What
@@ -309,7 +306,6 @@
   3 cost 6 and 12 materials and come with what they add. Curtains around the beds are welcome but never needed. Hospital
   beds still count as beds to sleep in. The tab and the checklist panel name what a level still needs and what is too far
   away - a bed or an IV stand only within 12 blocks of a medical cabinet, never a sink (section 4, The infirmary).
-<!-- AWAITING APPROVAL (round UW1): "medical unit(s)" in the next entry -->
 - **Free care:** every morning the infirmary treats 1, 2 or 3 members at home for free, by its level, the sick before the
   injured; with a medic at home every medical unit heals one more. **Treat everyone** on its row treats every sick or
   injured member at home at once, at the usual price in medical units, once a day.
@@ -317,7 +313,6 @@
   a medical cabinet (closed or open) or an IV stand; its closed medical cabinet holds 12 slots of storage and starts empty,
   never with loot. The X-ray Viewer lights up while it has power (5) and its wire is switched
   on, and only then counts.
-<!-- AWAITING APPROVAL (round UW1): "a medical unit" in the next entry -->
 - **Latrine sickness:** while a community of 4 or more is short of clean latrines, each member at home may fall sick in the
   morning, 5% for each latrine missing. A sick member loses 10 mood, goes on no supply runs, watch, work shifts or outpost posts and doesn't
   count toward the defense rating, for 2 days or until the infirmary or a medical unit treats her the next morning. Her
@@ -359,7 +354,6 @@
   who took her gun out over her melee weapon puts it back once she is free. An enemy near, a fight or nightfall ends a bout
   at once; a resident whose bout ended before she fired goes after the others for the rest of the day (section 4, Target
   practice).
-<!-- AWAITING APPROVAL (round UW1): "2 Ammo units" in the next entry -->
 - **Assign at the gym and the range:** a new Assign button on the Gym and Range rows sends a resident to train now. At the
   gym, pick Fighting or Cardio (her weaker skill first): she trains beside a free piece for 15 real minutes for 8, 12 or 15
   XP by the gym's level. If she gets stuck on her way to it (20 seconds without getting anywhere, or not there a minute
@@ -369,7 +363,6 @@
   trainee takes no orders until she is done or you stop her (pick her again). She trains by day and by night; a fight or
   an enemy near pauses her, and getting hurt or sick ends it, paid for what was done. Rounds never handed to her go back
   to the stockpile (section 4, Training on assignment).
-<!-- AWAITING APPROVAL (round UW1): "1 Ammo unit" and "its ammo" in the next entry -->
 - **Bows and crossbows at the range:** Assign on the Range row now takes a resident with a bow or a crossbow and plain
   arrows or bolts (still not a launcher). 1 Ammo unit pays for a 15-minute session; she is handed 10 arrows from it,
   fires them as a string, walks up to the target, gathers her arrows, reacts to her score and walks back for the next.

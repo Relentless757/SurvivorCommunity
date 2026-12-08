@@ -119,7 +119,6 @@ build (`ScNet.Protocol`, 19 since round LT1, merged in round INT10); see "Multip
 
 ## Milestone 2 - packing station, stockpile, daily needs
 
-<!-- AWAITING APPROVAL (round UW1, fix round 1): "units" (was "bundle units") in the next bullet -->
 - **Packing Station** (`scPackingStation`, workbench recipe: 30 wood, 5 forged iron, 2 duct tape). It is
   a lockable crate with an 8x4 box. Open it and a strip appears under the grid: **Pack** food / water /
   medical / ammo / materials / fuel / luxuries turns what is in the box into **units** (points = the
@@ -699,7 +698,6 @@ Every enclave now has people: a leader and the rest of the group, living in thei
   `EnclaveThreatBundlesMin`-`Max` (2-4) small bundles, mostly of what their kind lives on (growers food, medics
   medical, militia ammo, builders materials, a road crew fuel), into your bag (the rest at your feet). Then they are
   hostile for good, after `EnclaveThreatGrace` (10 s) so you can walk away from the talk. *"Forget it."* takes it back.
-  <!-- AWAITING APPROVAL (round UW1, fix round 1): "small bundles" (was "medium bundles") in this bullet -->
 - **A hostile enclave** shoots you on sight, and you can't talk to them any more; its marker is red. Your residents,
   your followers and your turrets fight its people, and they fight them back. A hostile survivor with a gun closes in
   like a raider, and investigates noise, but never leaves its building for long. Nothing makes them friendly again.
@@ -839,7 +837,7 @@ becomes your friend and your ally, and how it stops being one.
 - What they ask (`EnclaveRequestKindWeights`): a resource most often, a gun, or - from day 10
   (`EnclaveGeneratorFromDay`) - a generator. A resource is one their kind doesn't live on (growers never ask for food,
   medics for medicine, militia for ammo, builders for materials, a road crew for fuel), small, medium or large
-  (`EnclaveRequestSizeWeights`): <!-- AWAITING APPROVAL (round UW1, fix round 1) --> the units that size of the
+  (`EnclaveRequestSizeWeights`): the units that size of the
   resource's bundle holds when they ask (`ScEncRequests.AmountUnits`: 3, 5 or 7 at the default `BundleUnits`), kept in
   the request (a request saved before UW1 keeps its 1, 2 or 3).
 - With a **powered radio** you hear of it: *"The radio crackles: The X is asking for help."*, and the ledger says so.
@@ -868,7 +866,7 @@ becomes your friend and your ally, and how it stops being one.
 **What they take**
 - **A resource:** packed bundles of that resource from your bag and toolbelt (the packing station makes them) - any
   sizes that add up. The bundles that overpay least (then the fewest) are taken; any overpay is a gift.
-  <!-- AWAITING APPROVAL (round UW1, fix round 1): the rest of this bullet --> Each bundle counts its resource's size
+  Each bundle counts its resource's size
   (`BundleUnits`: 3, 5, 7 by default; the old one-size bundle counts as a Small one). The request's own amount is a
   bundle size's units (above), so the bundle of its size pays it exactly; `Choose` searches each size only up to the
   bundles that alone cover the units.
@@ -9220,7 +9218,6 @@ patch matches as on the AE1 tree. Earlier harnesses run clean but for expectatio
 
 ## The guide's vertex budget and the wheel on the paged lists (round UW1)
 
-<!-- AWAITING APPROVAL (round UW1): this section -->
 Round UW1 (2026-12-08): the guide's blank Facilities page, and the mouse wheel over the community window's paged lists
 (with the units wording, which changes no code path). No protocol change (23), no save change, no new Harmony target
 (292), nothing sent. Files: `XUiC_ScCommunityGuide.cs` (the guard), `XUiC_ScCommunityWheel.cs` (new: the wheel),
@@ -9260,7 +9257,7 @@ last two bullets).
   the import cannot see: a translation, or a UI mod with a heavier effect.
   Fix round 2: `GuideCut` closes a `[b]`, `[u]` or `[s]` still open at the cut (`[/b][/u][/s]`, after the line break and
   before the dots; a tag draws no quad), so the dots are the 3 quads it holds back. Left open they cost 6 under a line,
-  12 under bitmap bold and 24 under all three: a cut at the limit drew up to 65,076 vertices and the page went blank.
+  12 under bitmap bold and 24 under all three: a cut at the limit drew up to 65,080 vertices and the page went blank.
   Should the cut still not fit (it cannot, by the count), it drops the dots.
 - **Other labels** (measured, nothing changed): no other SC label comes within half the budget (the longest non-guide
   row, 606 glyphs, is 18% of it). A window's labels share its panel, though, and a rough upper bound (every label's box

@@ -164,7 +164,6 @@
 			     nothing for a player who has no community yet: theirs starts only from "Start a community here". -->
 			<property name="AutoHomeFirstClaim" value="false" />
 
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- daily use, in whole units (round ie1: every daily change to the stockpile is a whole number, nothing carried
 			     to the next day): MemberFoodPerDay food each member eats a day (a trait's eats= instead). Members still on their
 			     way to the base eat and drink nothing until they arrive; posted staff and runners do. A short day is a hungry
@@ -173,12 +172,10 @@
 			     WaterPerMemberDay, the old fractional settings, are ignored if a config still has them.) -->
 			<property name="MemberFoodPerDay" value="1" />
 			<property name="AmmoPerRangedDay" value="0.25" />
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- water (round wl): units a member drinks a day. Short of it the survivors go thirsty: morale -20, every mood
 			     -10, buffSCThirsty on them (the hunger rules again, on top of hunger). -->
 			<property name="MemberWaterPerDay" value="1" />
 
-			<!-- AWAITING APPROVAL (round UW1, fix round 1): "one UNIT" (was "one bundle UNIT") in the comment below -->
 			<!-- packing: the points that make one UNIT of each resource. A Small bundle is 3 units, a Medium 5, a Large
 			     7 by default, luxuries 2, 3 and 4 (BundleUnits* below); the station packs as many units as it can, in the
 			     fewest bundles, the biggest first. An item's points are the game's price PER PIECE: its EconomicValue divided
@@ -437,7 +434,6 @@
 			<property name="CardNightFromHour" value="18" />
 			<property name="CardNightToHour" value="24" />
 			<property name="CardNightLoungeLevel" value="1" />
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- Round FA2a: THE INFIRMARY, LATRINE SICKNESS AND DRY OUT.
 			     THE INFIRMARY (a row of the Facilities tab, after the Kitchen): a pill case (Medical Cabinet in game) anchors it (InfirmaryCabinetBlocks,
 			     name prefixes: cntPillCase, the closed case and the open, empty one that a closed case turns into once emptied and
@@ -572,7 +568,6 @@
 			<property name="RangeAutoBouts" value="2" />
 			<property name="RangeAutoGapSeconds" value="60" />
 
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- round AS1 (2026-12-02), ASSIGNING MEMBERS TO THE GYM AND THE RANGE: the Gym's and the Range's Assign (the Facilities
 			     tab) pick a resident at home; picking one who trains stops her. While she trains no order takes her (runs, outposts,
 			     the watch, work, following, job orders), she is never put to bed for the night, and she trains by day and by night;
@@ -595,7 +590,6 @@
 			<property name="RangeScoreGood" value="0.7" />
 			<property name="RangeScoreOk" value="0.4" />
 			<property name="TrainSessionsPerDay" value="0" />
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- round AR1 (2026-12-03), BOWS AND CROSSBOWS AT THE RANGE: a resident whose ranged weapon is a bow or a crossbow with
 			     plain arrows or bolts trains by time, not by rounds. RangeBowBundles whole Ammo units leave the stockpile at once
 			     for a session of RangeBowSessionMinutes real minutes (they count while a string of hers is on - the walk to her spot,
@@ -672,7 +666,6 @@
 			     keep their own armor. -->
 			<property name="SurvivorArmorResist" value="0.0" />
 			<property name="RaiderArmorResist" value="0.0" />
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- specialties at the day rollover (round ie1, whole units): the best cook at home saves 1 food a day per
 			     CookStarsPerFood stars, rounded up (1, 1, 2, 2, 3, 3, 4 at 2), never more than half the day's food; the garden
 			     (round fd1) turns the living food crops in the zone into 1 food per CropsPerFood crops, no gardener needed, and the
@@ -762,7 +755,6 @@
 			<property name="RefuseOrdersBelowMood" value="0" />
 			<property name="LowMoraleThreshold" value="25" />
 			<property name="HighMoraleThreshold" value="75" />
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- supply runs, in whole units (round ie1): RunYieldBase, +1 per RunWitsStarsPerBundle Wits stars (+1 at 3, +2 at
 			     6), +1 per RunSpecialistStarsPerBundle stars of the matching specialty (Mechanics for materials/fuel, Chemistry
 			     for medicine, Cooking for food, Gardening for water), +HighMoraleRunBundles above HighMoraleThreshold, a fuel
@@ -876,7 +868,6 @@
 			<property name="MiningStoneItem" value="resourceRockSmall" />
 			<property name="MiningOreMix" value="" />
 			<property name="DigClayItems" value="resourceClayLump,resourceCrushedSand" />
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- a runner at her site (round RC1, 3.4): while her body is in the world at the run's POI (a player near), she clears it
 			     with 0-XNPCCore's own "Clear this building" run as her own anchor - room by room, quiet kills, locked doors, every
 			     container - and a Timid runner loots it only (0-XNPCCore's loot-here mode: no doors, no kills). Never on a POI a
@@ -900,7 +891,6 @@
 			     without it, up to 40 in SC's own scrolling linked storage window, its 360 cells; 45 with AshfallUI, whose
 			     rows are 8 wide, so there N rows means N x 8 cells, N x 9 without it) -->
 			<property name="LinkedStorageRows" value="0" />
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- radio station. RadioOnlyAirdrops: vanilla's scheduled air drops are refused; the sandbox "air drop
 			     frequency" (hours) is the radio's cooldown instead. Calls find a hireable survivor at a real POI
 			     RadioContactMinDist..MaxDist from the home block, marked on the map, who fades after RadioContactDays.
@@ -1238,7 +1228,6 @@
 			<property name="SurvivorRangedMainChance" value="0.4" />
 			<property name="XnpcSpawnAmmo" value="30" />
 			<property name="XnpcSpawnArrows" value="20" />
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- Ammo resupply: a member (or a posted member's stand-in) whose gun is down to fewer than XnpcResupplyBelow
 			     rounds gets XnpcResupplyAmmo rounds of its basic ammo (XnpcResupplyArrows arrows or bolts for a bow or
 			     crossbow) from the stockpile - only inside the home zone or at one of your outposts, at most once every
@@ -2325,7 +2314,6 @@
 			     false: 0-SCore's own setting decides. -->
 			<property name="UpgradeRepairFromStorage" value="true" />
 
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- Traits, rolled by weight at recruit. Keys: weight, morale (community offset), mood (own offset),
 			     skill=Name:stars (starting bonus), spec=Specialty (preferred), xp (skill XP multiplier), timid=1 (flees).
 			     Round ie1 (2026-11-19), whole-number keys for the stockpile: eats=N (food she eats a day in place of
@@ -2420,7 +2408,6 @@
 			<property name="HiddenRevealDays" value="10" />
 			<property name="HiddenTraitRefusals" value="true" />
 
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- LIFE SKILLS (round m1t, T2): one per survivor, with stars. SpecialtyWeights: how often a new
 			     recruit rolls each (Name:weight; left out = never; a trait's spec= still wins, and a squeamish one
 			     never rolls Medicine). LogisticsShareTop: the share of its packing value an opened bundle holds with
@@ -2448,7 +2435,6 @@
 			<property name="EntertainmentDrinksPerStar" value="0.5" />
 			<property name="LifeSkillUseXp" value="3" />
 
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- OUTPOSTS. A cleared POI with a land claim can be made an outpost that sends supplies home each day.
 			     Round ie1, whole units: an outpost makes OutpostLevelYield a day by level (1, 2, 3; any resource), a scavenge
 			     one (no row matched) one less, at least 1, of whatever the community lacks; tier OutpostTierBonusFrom and up
@@ -2459,7 +2445,6 @@
 			     OutpostScavengeMult are gone.) -->
 			<property name="OutpostMinDistance" value="150" />
 			<property name="OutpostMax" value="4" />
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- Outpost economy. Slots = min(OutpostMax, 1 + members / OutpostMembersPerSlot + Leadership / OutpostLeadershipPerSlot);
 			     the fee is taken at Establish. Round ie1, whole units and no debt: upkeep is OutpostUpkeepByLevel materials
 			     a day for each producing outpost by level (1, 1, 2; idle, contested and damaged ones pay nothing), haulage 1
@@ -2486,7 +2471,6 @@
 			<property name="OutpostMoraleCap" value="6" />
 			<property name="OutpostLostPenalty" value="5" />
 			<property name="OutpostLostDecay" value="1" />
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- Outposts v1.1-v1.3 (round ie1: every yield step is whole units a day). Garrisons: +StaffBundles per member
 			     posted, and +MatchBonus once for a staffer whose specialty fits (any stars; cooks and gardeners for food,
 			     medics and chemists for meds, Shooting 2+ stars for ammo, crafters for materials, mechanics for fuel, gardeners
@@ -2644,7 +2628,6 @@
 			<property name="BaseAttackResumeSeconds" value="15" />
 			<property name="BaseAttackWinMorale" value="4" />
 
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- Base defence D3 (ScWatch): Watch posts (the scWatchPost block) and 12-hour guard shifts. WatchPosts: at most
 			     WatchMaxPosts posts inside the home zone take guards (radial "Assign guard"). A shift lasts WatchShiftHours game
 			     hours and takes WatchShiftAmmo ammo units from the stockpile at its start (it cannot start with fewer); they
@@ -2687,7 +2670,6 @@
 			<property name="WatchNightTraits" value="Insomniac" />
 			<property name="WatchNightMood" value="3" />
 			<property name="SalvageKillsPerMaterial" value="5" />
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- Base defence D4: attacks while you are away (BaseDefence_Plan.md, section 6). With BaseAttacksAway a horde
 			     is called while you are away too (at most one per absence) and fought by the defenders alone: it lasts
 			     BaseAwayHoursBase + BaseAwayHoursPer10 per 10 attackers. Within BaseAttackJoinRange m of the zone you fight it
@@ -2795,7 +2777,6 @@
 			<property name="EnclaveRadioRevealDays" value="3" />
 			<property name="EnclaveRadioRange" value="2000" />
 
-			<!-- AWAITING APPROVAL (round UW1, fix round 1): "Small bundles" in the comment below -->
 			<!-- ENCLAVE PEOPLE (E2; Enclaves_Plan.md 2.3-2.6). The first time you come within EnclaveSpawnRange m of an
 			     enclave its group is made: EnclaveGroupMin..EnclaveGroupMax people by the size of its building (a raider
 			     enclave EnclaveRaiderGroupMin..EnclaveRaiderGroupMax), +-1, the first one the leader, at the tier your
@@ -2868,7 +2849,6 @@
 			<property name="EnclaveRecruitCooldownDays" value="7" />
 			<property name="EnclaveRecruitStanding" value="10" />
 
-			<!-- AWAITING APPROVAL (round UW1, fix round 1): the request sizes in the comment below -->
 			<!-- ENCLAVE REQUESTS, PART 1 (E4; Enclaves_Plan.md 2.4 and 2.10). Each day every enclave you have found that is not
 			     hostile, has no open request and is past its cooldown may ask for help: EnclaveRequestChanceNeutral /
 			     EnclaveRequestChanceFriendly / EnclaveRequestChanceAllied by its standing, at most EnclaveRequestMaxOpen open
@@ -3223,7 +3203,6 @@
 			<property name="SleeperCapPause" value="true" />
 			<property name="SleeperCapPauseMaxTicks" value="3000" />
 
-			<!-- AWAITING APPROVAL (round UW1): "unit(s)" in the comment below -->
 			<!-- Outpost types: row id = "yields | prefab-name words | localized-name words | theme tags". Round ie1: the yield
 			     numbers only rank the resources - the largest is what it makes, the next one (if any) its second resource; how
 			     much is whole units by level (OutpostLevelYield), the same for every row. A word ending in
