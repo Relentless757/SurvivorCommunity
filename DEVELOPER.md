@@ -5020,9 +5020,9 @@ tells by key, refusals as the reply's words (formatted on the server, as SC's ot
 - **Deposits earn** (`ScInfluence.TakeCharged` true): `ScInfluenceEarn.PerUnit` is capped by `ScInfluenceSpend.DepositCeiling` -
   the largest whole number d with `Scaled(d, 100) < TakeCost(r)`, at most the configured key. Then any deposit of n units of any
   mix earns less than taking them cost (each unit's earn x the highest bonus is below its cost - 1/2, so the sum rounded once is
-  below the sum of the costs), and a free Take earns nothing back. The defaults are well under it (3 against 10: the ceiling is 6;
-  4 against 15 and 20: 9 and 13). A key set higher is cut, logged once. The harness proves it for every resource at Leadership 0,
-  50 and 100, and over 9,396 deposits on a 324-config grid.
+  below the sum of the costs), and a free Take earns nothing back. The defaults are well under it (3 against 10, 2 since round
+  DF1: the ceiling is 6; 4 against 15 and 20: 9 and 13). A key set higher is cut, logged once. The harness proves it for every
+  resource at Leadership 0, 50 and 100, and over 9,396 deposits on a 324-config grid.
 - **The starting grant once per player per world** (the user's revised decision): `ScInfluence.EnsureGranted` refuses a player
   `WorldGranted` already - `ScWorldState.InfluenceGranted` holds them, or any community's entry carries the IN1 grant flag (still
   written and read). No entry is made for them then. A grant given adds them to the world record. `KeepGrantFlags` copies a

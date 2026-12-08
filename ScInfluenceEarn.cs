@@ -102,7 +102,8 @@ namespace SurvivorCommunity
         /// <summary>
         /// One deposited unit's earn: InfluenceDepositValuable for Meds, Ammo and Luxury, else InfluenceDeposit. Round IN3: never more than
         /// ScInfluenceSpend.DepositCeiling - below what taking that unit costs, even at the highest Leadership bonus - so a take-then-deposit
-        /// loop always loses, whatever the keys say (the defaults are well under it: 3 against 10, 4 against 15 and 20).
+        /// loop always loses, whatever the keys say (the defaults are well under it: 2 against 10 - 3 before round DF1 - 4
+        /// against 15 and 20).
         /// </summary>
         internal static int PerUnit(Resource r)
         {
