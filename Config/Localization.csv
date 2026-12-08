@@ -3237,7 +3237,7 @@ scUiFacRangeOutsidePart,UI,Menu,,,,{0} outside its area
 scUiFacOutsideAbout,UI,Menu,,,,"Outside its area, so not counted: {0}."
 scUiFacAreaAbout,UI,Menu,,,,"Its area is set by hand: {0} by {1} blocks, {2} tall. Only pieces inside it count. Edit area changes it; Reset there brings back the default."
 scUiFacEditArea,UI,Menu,,,,Edit area
-scUiFacEditAreaTip,UI,Tooltip,,,,Choose which blocks count as this facility. You must stand in your home zone.
+scUiFacEditAreaTip,UI,Tooltip,,,,"Choose which blocks count as this facility: walk around and move its sides with the numpad. Stand in your home zone to start. While you edit, this opens the window."
 scFacAreaTitle,UI,Menu,,,,Edit area: {0}
 scFacAreaNorth,UI,Menu,,,,North
 scFacAreaSouth,UI,Menu,,,,South
@@ -3249,8 +3249,8 @@ scFacAreaMinusTip,UI,Tooltip,,,,Move this side in by 1 block. Shift-click: 5.
 scFacAreaPlusTip,UI,Tooltip,,,,Move this side out by 1 block. Shift-click: 5.
 scFacAreaReset,UI,Menu,,,,Reset
 scFacAreaResetTip,UI,Tooltip,,,,Delete this area now. The default area comes back.
-scFacAreaLook,UI,Menu,,,,Look around
-scFacAreaLookTip,UI,Tooltip,,,,Close this window to walk and look. The outline stays. Edit area brings the window back.
+scFacAreaLook,UI,Menu,,,,Back to keys
+scFacAreaLookTip,UI,Tooltip,,,,"Close this window and go back to the numpad keys, the area kept. Keypad 5 and Esc do the same."
 scFacAreaCancel,UI,Menu,,,,Cancel
 scFacAreaDone,UI,Menu,,,,Done
 scFacAreaDoneTip,UI,Tooltip,,,,Save this area.
@@ -3271,5 +3271,13 @@ scFacAreaResetDone,UI,Tooltip,,,,{0}: back to its default area.
 scFacAreaNoBox,UI,Tooltip,,,,That facility has no area to edit.
 scFacAreaNotHome,UI,Tooltip,,,,Stand in your home zone to edit an area.
 scFacAreaCannot,UI,Tooltip,,,,The area editor can't open right now.
-scFacAreaLeftZone,UI,Tooltip,,,,Area edit canceled: you left the home zone.
+scFacAreaLeftZone,UI,Tooltip,,,,Area edit canceled: you went too far from the home zone.
 scFacAreaLapsed,UI,Tooltip,,,,Area edit canceled: it was left open too long.
+scAreaKeysHudName,UI,HUD,,,,Area editor keys
+scAreaKeysSize,UI,HUD,,,,{0} x {1} x {2} blocks
+scAreaKeysSizeCaption,UI,HUD,,,,east-west x north-south x tall
+scAreaKeysTop,UI,HUD,,,,Top
+scAreaKeysBottom,UI,HUD,,,,Bottom
+scAreaKeysMenu,UI,HUD,,,,Menu
+scAreaKeysHelp,UI,HUD,,,,"A key moves that side out, Right Ctrl + the key moves it in. NumLock on."
+scAreaKeysNumLock,UI,HUD,,,,NumLock is off: turn it on to use the keypad.

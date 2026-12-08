@@ -48,6 +48,10 @@
 	<append xpath="/xui/window_group[@name='toolbelt']">
 		<window name="windowScFacilityHud"/>
 	</append>
+	<!-- Round AE1: the area editor's keys panel rides it too (shown while a draft is in keys mode). -->
+	<append xpath="/xui/window_group[@name='toolbelt']">
+		<window name="windowScAreaKeys"/>
+	</append>
 	<!-- Round HM1: the Move HUD panels mode (XUiC_ScHudMove), opened modal (the cursor, Esc closes it) over the HUD: the toolbelt
 	     group stays open under a modal window, so the two panels above show and take their drag frames' presses. No
 	     close_compass_on_open (the compass stays, to line the panels up by), and deliberately NO actionset attribute:
@@ -57,9 +61,9 @@
 			<window name="windowScHudMove"/>
 		</window_group>
 	</append>
-	<!-- Round BX1: the facility area editor (XUiC_ScFacilityArea), opened modal like the Move HUD panels mode: the cursor shows and
-	     Esc cancels; deliberately NO actionset attribute (actionset="false" leaves such a group unclickable). Its Look around
-	     closes it to walk and look while the draft's outline stays in the world. -->
+	<!-- Round BX1: the facility area editor (XUiC_ScFacilityArea), opened modal like the Move HUD panels mode: the cursor shows;
+	     deliberately NO actionset attribute (actionset="false" leaves such a group unclickable). Round AE1: Keypad 5 opens it from
+	     keys mode; Keypad 5, Esc and its Back to keys close it to walk and look while the draft and its outline stay. -->
 	<append xpath="/xui">
 		<window_group name="scfacarea">
 			<window name="windowScFacilityArea"/>
