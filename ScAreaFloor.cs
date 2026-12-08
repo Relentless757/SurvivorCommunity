@@ -253,9 +253,10 @@ namespace SurvivorCommunity
                 if (lo.y < y0) y0 = lo.y;
                 if (hi.y > y1) y1 = hi.y;
             }
+            // no box with a size (only NaN boxes: every test above was false, so no span was taken) - thin, as before RA1
+            if (!(y1 >= y0)) return true;
             float w = x1 - x0 < z1 - z0 ? x1 - x0 : z1 - z0;
-            // a NaN width or height (no size) fails both comparisons: still thin, as before
-            return !(w >= ThinWidth) && !(y1 - y0 <= ThinHeight);
+            return !(w >= ThinWidth) && y1 - y0 > ThinHeight;
         }
 
         /// <summary>
