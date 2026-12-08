@@ -2246,7 +2246,7 @@ namespace SurvivorCommunity
                 if (counts[i] <= 0) continue;
                 int g = ScStockpile.GiveBundles(null, (Resource)i, ThreatSize, counts[i], player, toRemote);
                 given += g;
-                // round UW1 (fix round 2): "3 small bundles of food", "a small bundle of ammo" (it said "3 Food": read as units)
+                // round UW1 (fix round 2): "3 small bundles of food", "a small bundle of ammo" (it said "3 food": read as units)
                 if (g > 0) parts.Add(ScEncGifts.What((Resource)i, ThreatSize, g));
             }
             string what = parts.Count > 0 ? string.Join(", ", parts.ToArray()) : "0";
