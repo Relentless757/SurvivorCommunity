@@ -21,7 +21,7 @@ namespace SurvivorCommunity
             string id = Kitchen;
             FacState s = ScFacilityKinds.State(id);
             int bought = ScFacilityKinds.Bought(id), top = ScFacilityKinds.Top(id);
-            int level = ScFacilityKinds.EffectiveLevel(bought, s.Allowed, top);
+            int level = ScFacilityKinds.WorkingLevel(id, bought, s.Allowed, top);   // round FB1: 0 while stopped
             int pct = ScKitchen.KitchenPercent(level, ScConfig.KitchenSpeed);
             int stovesIn = At(s.In, 0), stovesFar = At(s.Out, 0);
             string tooFar = ScFacilityKinds.CountsText(id, s.Out), unpowered = ScFacilityKinds.CountsText(id, s.Off);

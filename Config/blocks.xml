@@ -347,6 +347,24 @@
 			<property name="LatrineCleanMinutes" value="5" />
 			<property name="LatrinePitMaterials" value="2" />
 			<property name="LatrinePitsMax" value="1" />
+			<!-- round FB1 (2026-12-08), FACILITY ACTION COSTS AND UPKEEP.
+			     FacilityActionInfluence: what each action on the Facilities tab costs the player who presses it, in Influence (their
+			     own or the shared pool, as Take and the radio), charged only when the action goes through. A default and Action:price
+			     pairs, 0-1000 each, 0 free; an action not named costs the default. The actions: Upgrade (the five rooms and each well
+			     or dew collector; its Materials too), DigPit (and its Materials), Lights (out and on), CallToWork, Ration, Clean,
+			     DryOut, Assign (the Gym and the Range), Guard (the Watch row's Assign guard), Drinks, GameNight, Pool, CardNight,
+			     Sparring, TargetPractice, TreatEveryone, Feast. A pick (Clean, Dry out, Call to work, Assign, Assign guard) costs
+			     the price for each member picked. Repair costs no Influence. Influence switched off: everything is free.
+			     FacilityUpkeep: Materials a day for the Kitchen, the Infirmary, the Lounge, the Gym and the Range by the level that
+			     works (1, 2, 3; a level bought ahead of the room pays nothing yet); WaterUpkeep: the same for each well and dew
+			     collector by its level (1 to 5). The last number counts for any level above; "0" turns that upkeep off. Paid from the
+			     stockpile at the day's end right after the outposts' upkeep, the rooms first (in the tab's order), then the water
+			     sources; whatever the stock cannot pay STOPS until repaired: no effects, no actions but Repair, no water, no upkeep
+			     while stopped. Repair on the Facilities tab costs FacilityRepairCost Materials each (0: free), no Influence. -->
+			<property name="FacilityActionInfluence" value="Default:40,Upgrade:50,DigPit:40,Lights:30,CallToWork:30,Ration:30,Clean:30,DryOut:40,Assign:35,Guard:35,Drinks:30,GameNight:30,Pool:30,CardNight:30,Sparring:35,TargetPractice:35,TreatEveryone:40,Feast:50" />
+			<property name="FacilityUpkeep" value="0,1,1" />
+			<property name="WaterUpkeep" value="0,1,1,1,1" />
+			<property name="FacilityRepairCost" value="2" />
 
 			<!-- round KS1 (2026-12-02), WORKING STOVES AND THE KITCHEN. SC's stoves (the stove helper, crafted at a workbench, places
 			     any of them) are vanilla's gas ranges, electric stoves and wall ovens made into cooking stations with the campfire's

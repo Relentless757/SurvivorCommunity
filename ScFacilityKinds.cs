@@ -966,13 +966,46 @@ namespace SurvivorCommunity
             return Math.Max(0, Math.Min(Math.Min(Math.Max(1, bought), allowed), top));
         }
 
-        /// <summary>The level that works now (0: none, or a facility with no levels).</summary>
+        /// <summary>
+        /// The level that works now (0: none, or a facility with no levels). Round FB1: 0 while the facility is stopped for want
+        /// of its upkeep (ScUpkeep) - WorkingLevel is the one gate, so every reader (the tab, the checklist HUD, morale, training,
+        /// the Infirmary's care, the Kitchen's stoves) agrees.
+        /// </summary>
         public static int Effective(string id)
+        {
+            FacDef d = Def(id);
+            if (d == null || !d.Levels) return 0;
+            return WorkingLevel(id, Bought(id), State(id).Allowed, Top(id));
+        }
+
+        /// <summary>Round FB1: EffectiveLevel, and 0 while the facility is stopped (ScUpkeep: unpaid upkeep, until
+        /// repaired).</summary>
+        public static int WorkingLevel(string id, int bought, int allowed, int top)
+        {
+            return Stopped(id) ? 0 : EffectiveLevel(bought, allowed, top);
+        }
+
+        /// <summary>Round FB1: the level the room is built and bought for, stopped or not (its upkeep's level; Repair's
+        /// name).</summary>
+        public static int Built(string id)
         {
             FacDef d = Def(id);
             if (d == null || !d.Levels) return 0;
             return EffectiveLevel(Bought(id), State(id).Allowed, Top(id));
         }
+
+        /// <summary>Round FB1: stopped for want of its upkeep until repaired (Community.FacStopped; a client: its copy). Any
+        /// machine.</summary>
+        public static bool Stopped(string id)
+        {
+            return id != null && ScRegistry.Ready && ScRegistry.Community.FacStopped.Contains(id);
+        }
+
+        /// <summary>
+        /// Round FB1: "is it working" - the one helper for anything that hangs on a facility (round FB2's passive bonuses too): a
+        /// level that works now, and not stopped. The water sources have theirs (ScUpkeep.WaterWorking).
+        /// </summary>
+        public static bool Working(string id) { return Effective(id) > 0; }
 
         /// <summary>Materials the given level costs (2 and 3: FacilityLevelCost; 0 for level 1 or past the list).</summary>
         public static int CostOf(int level)
@@ -1083,6 +1116,8 @@ namespace SurvivorCommunity
             FacDef d = Def(id);
             if (d == null || !d.Levels) return Localization.Get("scInternal");
             if (!ScRegistry.Ready || !ScRegistry.Community.HasHome) return Localization.Get("scNeedHome");
+            // round FB1: a stopped room is repaired first (its row's Repair)
+            if (Stopped(id)) return string.Format(Localization.Get("scFacStoppedWhy"), Name(id), ScUpkeep.RepairCost);
             int bought = Bought(id), top = Top(id);
             if (bought >= top) return string.Format(Localization.Get("scFacLevelTop"), Name(id), top);
             int next = bought + 1;

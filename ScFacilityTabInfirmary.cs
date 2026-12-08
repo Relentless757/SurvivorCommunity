@@ -22,7 +22,7 @@ namespace SurvivorCommunity
             string id = Infirmary;
             FacState s = ScFacilityKinds.State(id);
             int bought = ScFacilityKinds.Bought(id), top = ScFacilityKinds.Top(id);
-            int level = ScFacilityKinds.EffectiveLevel(bought, s.Allowed, top);
+            int level = ScFacilityKinds.WorkingLevel(id, bought, s.Allowed, top);   // round FB1: 0 while stopped
             int free = ScInfirmary.FreeCareFor(level, ScConfig.InfirmaryFreeCare);
             Member medic;
             ScSkills.BestSpecialist(Specialty.Medicine, out medic);

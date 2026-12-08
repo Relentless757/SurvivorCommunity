@@ -264,6 +264,8 @@ namespace SurvivorCommunity
             if (world == null || !IsFacility(bv.type)) { message = Localization.Get("scInternal"); return false; }
             string name = NameOf(bv);
             if (!InHome(parent)) { message = string.Format(Localization.Get("scFacOutside"), name); return false; }
+            // round FB1: a stopped water source is repaired first (the Facilities tab's Repair all) - the radial's Upgrade too
+            if (ScUpkeep.WaterStoppedAt(parent)) { message = string.Format(Localization.Get("scFacStoppedWhy"), name, ScUpkeep.RepairCost); return false; }
             int level = LevelAt(parent, bv), top = MaxLevel(bv.type);
             if (level >= top) { message = string.Format(Localization.Get("scFacMaxed"), name, level); return false; }
             int cost = NextCost(level);

@@ -21,7 +21,7 @@ namespace SurvivorCommunity
             string id = Lounge;
             FacState s = ScFacilityKinds.State(id);
             int bought = ScFacilityKinds.Bought(id), top = ScFacilityKinds.Top(id);
-            int level = ScFacilityKinds.EffectiveLevel(bought, s.Allowed, top);
+            int level = ScFacilityKinds.WorkingLevel(id, bought, s.Allowed, top);   // round FB1: 0 while stopped
             ScMorale.Parts parts = ScMorale.Compute();
             int morale = parts.Lounge;
             string tooFar = ScFacilityKinds.CountsText(id, s.Out), unlit = ScFacilityKinds.CountsText(id, s.Off);

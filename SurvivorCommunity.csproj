@@ -596,6 +596,10 @@
     <Compile Include="ScConfigRecreation.cs" />
     <Compile Include="ScRecreation.cs" />
     <Compile Include="ScFacilityTabRecreation.cs" />
+    <!-- round FB1 (2026-12-08): every Facilities tab action costs Influence; upkeep, and an unpaid facility stops until repaired -->
+    <Compile Include="ScConfigUpkeep.cs" />
+    <Compile Include="ScFacilityCosts.cs" />
+    <Compile Include="ScUpkeep.cs" />
   </ItemGroup>
   <!-- round FA2a (2026-12-02): the Infirmary (cabinet, beds, equipment, Treat everyone, Dry out) and latrine sickness - 3.4
        only (Treat everyone's day is kept by round FA3a's ScFacDay.cs) -->

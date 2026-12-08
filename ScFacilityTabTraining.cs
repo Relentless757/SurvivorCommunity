@@ -24,7 +24,7 @@ namespace SurvivorCommunity
             string id = Gym;
             FacState s = ScFacilityKinds.State(id);
             int bought = ScFacilityKinds.Bought(id), top = ScFacilityKinds.Top(id);
-            int level = ScFacilityKinds.EffectiveLevel(bought, s.Allowed, top);
+            int level = ScFacilityKinds.WorkingLevel(id, bought, s.Allowed, top);   // round FB1: 0 while stopped
             Member trainer;
             float mult = ScGym.TrainerMult(out trainer);
             int xp = ScGym.XpAt(level, ScConfig.GymFightingXp);
@@ -138,7 +138,7 @@ namespace SurvivorCommunity
             int today = ScCommunity.Today;
             FacState s = ScFacilityKinds.State(id);
             int bought = ScFacilityKinds.Bought(id), top = ScFacilityKinds.Top(id);
-            int level = ScFacilityKinds.EffectiveLevel(bought, s.Allowed, top);
+            int level = ScFacilityKinds.WorkingLevel(id, bought, s.Allowed, top);   // round FB1: 0 while stopped
             Member instructor;
             float mult = ScRange.InstructorMult(out instructor);
             int xp = ScGym.XpAt(level, ScConfig.RangeShootingXp);

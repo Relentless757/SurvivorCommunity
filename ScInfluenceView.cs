@@ -54,6 +54,9 @@ namespace SurvivorCommunity
                             KDeposit = "dep", KRequest = "req", KSiege = "siege", KFavor = "favor", KRescue = "rescue", KOutpostHeld = "ophold",
                             KHomeHeld = "home", KRetaken = "retake", KStipend = "stip", KThreat = "threat", KTake = "take", KTakeBack = "takeback",
                             KRadio = "radio", KRadioBack = "radioback", KGear = "gear", KOther = "other";
+        /// <summary>Round FB1: a Facilities tab action paid for (ScFacilityCosts.Charged; the argument is the action's name
+        /// key).</summary>
+        public const string KFac = "fac";
         /// <summary>Round IN5: a special zombie the player killed, or one their follower killed (ScInfluenceKills.Reason); the argument is its name ("a Screamer").</summary>
         public const string KKill = "kill", KKillFollower = "killf";
 
@@ -219,6 +222,14 @@ namespace SurvivorCommunity
                 int p = arg.IndexOf(" fell through", StringComparison.Ordinal);
                 if (p >= 0) arg = arg.Substring(0, p);
                 return KRadioBack;
+            }
+            // round FB1: "facility: <name key>[ (member)]" (ScFacilityCosts.Charged)
+            if (r.StartsWith(ScFacilityCosts.ReasonPrefix, StringComparison.Ordinal))
+            {
+                string rest = r.Substring(ScFacilityCosts.ReasonPrefix.Length);
+                int sp = rest.IndexOf(' ');
+                arg = sp > 0 ? rest.Substring(0, sp) : rest;
+                return KFac;
             }
             if (r.StartsWith("the radio's ", StringComparison.Ordinal))
             {
@@ -433,6 +444,9 @@ namespace SurvivorCommunity
                     break;
                 case KRadio:
                     arg = Localization.Get(ScInfluenceSpend.RadioWhatKey(arg));
+                    break;
+                case KFac:
+                    if (Localization.Exists(arg)) arg = Localization.Get(arg);       // round FB1: the action's name
                     break;
             }
             string key = "scIn4H_" + r.Kind;

@@ -54,6 +54,13 @@ namespace SurvivorCommunity
         /// <summary>Round AS1: Pick with the choice picked ("" when none was shown); used in place of Pick when set.</summary>
         public PickWithFn PickWith;
 
+        /// <summary>
+        /// Round FB1: what it costs the presser in Influence (ScFacilityCosts.Apply: 0 free - Repair, Influence off) and the price
+        /// id it pays (FacilityActionInfluence; null: free). facility.do charges it once the action succeeded.
+        /// </summary>
+        public int Price;
+        public string PriceId;
+
         /// <summary>Round MP2: what facility.do matches the action by (Id, else the Label).</summary>
         public string MatchKey { get { return !string.IsNullOrEmpty(Id) ? Id : Label ?? ""; } }
     }
@@ -169,6 +176,8 @@ namespace SurvivorCommunity
                 try { All[i].Value(list, viewer); }
                 catch (Exception e) { ScLog.Once("facility-tab-" + All[i].Key, e); }
             }
+            ScUpkeep.Apply(list, viewer);              // round FB1: upkeep on the rooms' rows; a stopped room's Repair
+            ScFacilityCosts.Apply(list, viewer);       // round FB1: every action's Influence price (Repair: none)
             return list;
         }
 
@@ -423,20 +432,15 @@ namespace SurvivorCommunity
             };
             e.Fact("scUiFacWaterMade", N(c.HomeWater));
             e.Fact("scUiFacWaterDrunk", N(drunk));
-            if (partWater)
-            {
-                // the water made is the scan's total; the list lacks the sources of chunks not counted with their sites yet
-                e.Fact("scUiFacCounted", L("scUiFacCountedPart"), Warn);
-                e.Fact("scUiFacSourcesListed", Fmt("scUiFacWellsDews", wells, dews), Warn);
-            }
-            else
-            {
-                e.Fact("scUiFacWells", N(wells));
-                e.Fact("scUiFacDews", N(dews));
-            }
+            // round FB1: the wells and the dew collectors share one fact (scUiFacSources; "Listed so far" while part of the base
+            // is not counted with its sites yet: the water made is the scan's total), so the fourth is the water sources' upkeep
+            if (partWater) e.Fact("scUiFacSourcesListed", Fmt("scUiFacWellsDews", wells, dews), Warn);
+            else e.Fact("scUiFacSources", Fmt("scUiFacWellsDews", wells, dews));
+            ScUpkeep.WaterFact(e, c);
             e.About = Fmt("scUiFacWaterAbout", ScConfig.WellWaterPerLevel, ScConfig.DewWaterPerLevel,
                           string.Join(", ", Array.ConvertAll(ScConfig.FacilityUpgradeCost, v => v.ToString(CultureInfo.InvariantCulture))))
-                      + (partWater ? "\n" + L("scUiFacSitesPartAbout") : "");
+                      + (partWater ? "\n" + L("scUiFacSitesPartAbout") : "") + "\n" + ScUpkeep.WaterAbout();
+            if (c.WaterStopped.Count > 0) e.Actions.Add(ScUpkeep.RepairWaterAction());     // round FB1: every stopped one, all or none
             into.Add(e);
         }
 
@@ -452,6 +456,9 @@ namespace SurvivorCommunity
                 BlockValue bv = Block.list[type].ToBlockValue();
                 int level = ScFacilities.LevelAt(pos, bv), top = ScFacilities.MaxLevel(type), water = ScFacilities.WaterAt(pos, bv);
                 bool maxed = level >= top;
+                bool stopped = c.WaterStopped.Contains(pos);                  // round FB1: unpaid upkeep, until repaired
+                int upkeep = ScUpkeep.DueAt(level, ScConfig.WaterUpkeep);
+                if (stopped) water = 0;
                 int cost = ScFacilities.NextCost(level);
                 bool well = ScFacilities.WellLevel(type) > 0;
                 var e = new FacilityEntry
@@ -459,17 +466,26 @@ namespace SurvivorCommunity
                     Key = "site@" + pos.x + "," + pos.y + "," + pos.z,
                     Name = BlockLabel(s.Value),
                     Icon = "ui_game_symbol_water",
-                    Status = Fmt("scUiFacSiteRow", level, water),
-                    StatusColor = Body,
+                    Status = stopped ? Fmt("scUiFacStoppedRow", level) : Fmt("scUiFacSiteRow", level, water),
+                    StatusColor = stopped ? Bad : Body,
                     Sub = Where(pos),
                 };
                 e.Fact("scUiFacLevel", Fmt("scUiFacLevelOf", level, top));
                 e.Fact("scUiFacWaterADay", N(water));
                 e.Fact("scUiFacNextLevel", maxed ? L("scUiFacTopLevel") : Fmt("scUiFacNextCost", cost, c.Get(Resource.Materials)),
                        maxed || c.Get(Resource.Materials) >= cost ? Body : Bad);
-                e.Fact("scUiFacKind", L(well ? "scUiFacKindWell" : "scUiFacKindDew"));
-                e.About = L(well ? "scUiFacWellAbout" : "scUiFacDewAbout");
+                // round FB1: its upkeep in the Kind's place (the name and the About say the kind)
+                if (stopped) e.Fact("scUiFacUpkeep", L("scUiFacStoppedFact"), Bad);
+                else e.Fact("scUiFacUpkeep", upkeep > 0 ? Fmt("scUiFacUpkeepADay", upkeep) : L("scUiFacUpkeepNone"));
+                e.About = (stopped ? Fmt("scUiFacStoppedAboutWater", ScUpkeep.RepairCost) + "\n" : "") + L(well ? "scUiFacWellAbout" : "scUiFacDewAbout")
+                          + "\n" + ScUpkeep.WaterAbout();
                 Vector3i at = pos;
+                if (stopped)
+                {
+                    e.Actions.Add(ScUpkeep.RepairWaterAction());               // round FB1: in the Upgrade's place
+                    into.Add(e);
+                    continue;
+                }
                 e.Actions.Add(new FacilityAction
                 {
                     Label = L("scUiFacUpgrade"),

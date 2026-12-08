@@ -1853,6 +1853,7 @@ namespace SurvivorCommunity
                 // round FA1: the new facilities' pieces (server only), bought levels, pits and the latrines' clean clock (keys an older build ignores)
                 case "facpieces": case "faclevels": case "latrinepits": case "latrineclean": case "faclit": ScFacilityKinds.ParseKey(c, key, val); break;
                 case "facbox": ScFacilityKinds.ParseKey(c, key, val); break;       // round BX1: the facility areas the players set (an older build ignores it)
+                case ScUpkeep.KeyRooms: case ScUpkeep.KeyWater: ScUpkeep.ParseKey(c, key, val); break;   // round FB1: stopped facilities
                 // rounds RA1 and SA1: the roam and safe areas (an older build ignores it)
                 case "areabox": ScBaseAreas.Parse(val, c.AreaBoxes); break;
                 // round LG1: recreation's boosts and the day each activity last ran (keys an older build ignores)
@@ -2535,6 +2536,7 @@ namespace SurvivorCommunity
             if (c.RationDay >= 0) sb.AppendLine("rationday=" + c.RationDay);
             ScFacilityTab.WriteKeys(c, sb);       // round m1f: scansites=, lightsout=, lastattack=, towers=
             ScFacilityKinds.WriteKeys(c, sb, forClients);   // round FA1: facpieces= (never to a client), faclevels=, latrinepits=, latrineclean=; round BX1: facbox=
+            ScUpkeep.WriteKeys(c, sb);                       // round FB1: facstop=, facstopw= (clients too)
             // rounds RA1 and SA1: areabox= (to clients too: the editor and the order's buttons)
             ScBaseAreas.WriteKeys(c, sb);
             ScRecreation.WriteKeys(c, sb);                  // round LG1: recboost=, recday= (to clients too)

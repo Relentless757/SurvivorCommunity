@@ -314,6 +314,8 @@ namespace SurvivorCommunity
         /// server rebuilds the tab's entries for the SENDER (ScFacilityTab.Build(sender): their position, their gamestage),
         /// finds the entry by key and the action by slot AND id - a list that changed in between cannot fire the wrong button -,
         /// checks the action's own access (rationing: Owner) and its WhyNot, then runs Run, or Pick on the member, with the sender.
+        /// Round FB1: then its Influence price (ScFacilityCosts: Afford before it runs, refused with the shortfall; Charged only
+        /// when it succeeded, so there is never a refund) - a pick is one op per member picked, so it pays once for each.
         /// </summary>
         [ScAction("facility.do", ScActionAccess.Community)]
         private static void FacilityDo(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
@@ -333,13 +335,16 @@ namespace SurvivorCommunity
             try { why = a.WhyNot != null ? a.WhyNot() : null; }
             catch (Exception ex) { ScLog.Once("community-facility-whynot", ex); why = Localization.Get("scInternal"); }
             if (why != null) { reply.Fail(why); return; }
+            if (!ScFacilityCosts.Afford(sender, a, reply)) return;      // round FB1: the presser's Influence (Repair: free)
             string msg = null;
             bool ok = false;
+            Member picked = null;
             if (memberId >= 0)
             {
                 if (a.Pick == null) { reply.Fail("scActionChanged"); return; }
                 Member m = ScGates.OwnMember(memberId);          // round MP6 (part G): the sender's community's only
                 if (m == null) { reply.Fail("scActionMemberGone"); return; }
+                picked = m;
                 // round MP2 (review core/window M1): the pick's state the client saw (Call to work: 1 call, 0 end) - one that
                 // changed since is refused, not turned into the opposite
                 int seen = args.Int(2, -1);
@@ -370,6 +375,7 @@ namespace SurvivorCommunity
                     else foreach (ItemStack s in give) GameManager.Instance.ItemDropServer(s, sender.GetDropPosition(), UnityEngine.Vector3.zero, -1, 60f);
                 }
             }
+            if (ok) ScFacilityCosts.Charged(sender, a, picked != null ? picked.Name : "");    // round FB1: only what succeeded is paid for
             Answer(reply, ok, msg);
         }
 

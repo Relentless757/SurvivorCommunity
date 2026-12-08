@@ -3330,3 +3330,35 @@ scSafeNotHome,UI,Tooltip,,,,They're not at home.
 scSafeNobody,UI,Tooltip,,,,Nobody at home to send.
 scSafeBusy,UI,Tooltip,,,,They're in the safe area until All clear.
 scStSafeArea,UI,Menu,,,,In the safe area
+scUiFacPriced,UI,Menu,,,,{0} ({1})
+scFacCostShort,UI,Menu,,,,"{3} costs {0} Influence, you have {1}."
+scFacPaid,UI,Tooltip,,,,{1}: -{0} Influence.
+scIn4H_fac,UI,Menu,,,,Facility: {0}
+scUiFacRepair,UI,Menu,,,,Repair
+scUiFacRepairWater,UI,Menu,,,,Repair all
+scUiFacUpkeep,UI,Menu,,,,Upkeep
+scUiFacUpkeepADay,UI,Menu,,,,{0} Materials a day
+scUiFacUpkeepNone,UI,Menu,,,,None
+scUiFacLevelUpkeep,UI,Menu,,,,"{0}, upkeep {1} Materials a day"
+scUiFacSources,UI,Menu,,,,Sources
+scUiFacStoppedFact,UI,Menu,,,,Stopped: no Materials for upkeep
+scUiFacStoppedRow,UI,Menu,,,,Stopped (level {0})
+scUiFacWaterUpkeepStopped,UI,Menu,,,,{0} stopped: no Materials for upkeep
+scUiFacStoppedAbout,UI,Menu,,,,"Stopped: the {0}'s upkeep could not be paid at the day's end, so it gives none of its effects and its actions wait. Repair it ({1} Materials from the stockpile, no Influence) and it works again at once."
+scUiFacStoppedAboutWater,UI,Menu,,,,"Stopped: its upkeep could not be paid at the day's end, so it makes no water. Repair all fixes every stopped well and dew collector ({0} Materials each, no Influence), and they work again at once."
+scUiFacUpkeepAbout,UI,Menu,,,,"Upkeep by level (1, 2, 3): {0} Materials a day from the stockpile at the day's end, after the outposts'. Unpaid, the room stops until repaired ({1} Materials)."
+scUiFacWaterUpkeepAbout,UI,Menu,,,,"Upkeep by level (1 to 5): {0} Materials a day for each well and dew collector, paid at the day's end after the rooms. Unpaid, it stops and makes no water until repaired ({1} Materials each)."
+scFacStoppedWhy,UI,Menu,,,,The {0} has stopped: repair it first ({1} Materials).
+scFacNothingToRepair,UI,Menu,,,,Nothing to repair: it is working.
+scFacRepairNoMats,UI,Menu,,,,Repair costs {0} Materials; the stockpile has {1}.
+scFacRepairWaterNoMats,UI,Menu,,,,Repairing {2} water sources costs {0} Materials; the stockpile has {1}.
+scFacRepaired,UI,Menu,,,,The {0} is repaired and working again (-{1} Materials).
+scFacRepairedWater,UI,Menu,,,,{0} water source(s) repaired and working again (-{1} Materials).
+scFacRepairedTell,UI,Tooltip,,,,The {0} is working again: repaired.
+scFacRepairedWaterTell,UI,Tooltip,,,,{0} water source(s) working again: repaired.
+scFacStopped,UI,Tooltip,,,,The {0} has stopped: no Materials for its upkeep. Repair it on the Facilities tab ({1} Materials).
+scFacWaterStopped,UI,Tooltip,,,,{0} water source(s) stopped: no Materials for their upkeep. Repair them on the Facilities tab ({1} Materials each).
+scDailyUpkeep,UI,Tooltip,,,,- facility upkeep {0} Materials
+scDailyUpkeepStopped,UI,Tooltip,,,,(stopped: {0})
+scDailyUpkeepWater,UI,Tooltip,,,,{0} water source(s)
+scFacHudStopped,UI,HUD,,,,Stopped: repair it on the Facilities tab

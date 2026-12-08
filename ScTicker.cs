@@ -832,6 +832,7 @@ namespace SurvivorCommunity
                 var summary = new System.Text.StringBuilder();
                 ScRuns.Resolve(day, player, summary);    // runs land first: the yield counts for today's needs
                 ScOutposts.Daily(day, player, summary);  // then the outposts' deliveries, upkeep and haulage
+                ScUpkeep.Daily(day, player, summary);    // round FB1: the facilities' upkeep (the outposts keep first claim); unpaid = stopped
                 // round MP6 (core): the world daily, where its steps always ran (RunWorld), for each world day claimed above
                 if (worldFrom >= 0)
                     for (int d = worldFrom; d <= day; d++) RunWorld(d, player, summary);

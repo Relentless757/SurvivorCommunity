@@ -1767,6 +1767,7 @@ namespace SurvivorCommunity
             ResetTraining();                       // round FA3a (ScConfigTraining.cs): the Gym and the Range
             ResetPractice();                       // round FA3b (ScConfigPractice.cs): live target practice
             ResetAssign();                         // round AS1 (ScConfigAssign.cs): assigning members to the Gym and the Range
+            ResetUpkeep();                         // round FB1 (ScConfigUpkeep.cs): facility action prices, upkeep, repair
             ResetGear();                           // round GE1 (ScConfigGear.cs): gear by tier, the Q6 cap, day spawns by gamestage
             ResetNames();                          // round 30 (ScConfigNames.cs): streamer names
             ResetSkins();                          // round 31 (ScConfigSkins.cs): skin-matched voices and hair colors
@@ -3017,6 +3018,7 @@ namespace SurvivorCommunity
                 ParseTraining(p);                  // round FA3a (ScConfigTraining.cs): the Gym and the Range
                 ParsePractice(p);                  // round FA3b (ScConfigPractice.cs): live target practice
                 ParseAssign(p);                    // round AS1 (ScConfigAssign.cs): assigning members to the Gym and the Range
+                ParseUpkeep(p);                    // round FB1 (ScConfigUpkeep.cs): facility action prices, upkeep, repair
                 ParseGear(p);                      // round GE1 (ScConfigGear.cs): gear by tier, the Q6 cap, day spawns by gamestage
                 ParseNames(p);                     // round 30 (ScConfigNames.cs): streamer names
                 ParseSkins(p);                     // round 31 (ScConfigSkins.cs): skin-matched voices and hair colors
@@ -3349,6 +3351,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: training FA3a " + TrainingLine());   // round FA3a (ScConfigTraining.cs): the Gym and the Range
                 ScLog.Out("config: practice FA3b " + PracticeLine());   // round FA3b (ScConfigPractice.cs): live target practice
                 ScLog.Out("config: assign AS1 " + AssignLine());   // round AS1 (ScConfigAssign.cs): assigning members to the Gym and the Range
+                ScLog.Out("config: upkeep FB1 " + UpkeepLine());   // round FB1 (ScConfigUpkeep.cs): facility action prices, upkeep, repair
                 ScLog.Out("config: gear by tier GE1 " + GearLine());   // round GE1 (ScConfigGear.cs): gear by tier, the Q6 cap, day spawns by gamestage
                 ScLog.Out("config: life skills " + LifeSkillsLine());   // round m1t (ScConfigTraits.cs); ms/m1all
                 ScLog.Out("config: medical restock " + MedsLine());   // round md1 (ScMedic.Restock)

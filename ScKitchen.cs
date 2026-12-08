@@ -123,7 +123,7 @@ namespace SurvivorCommunity
                 if (d == null || !ScRegistry.Ready) return 0;
                 FacState s = ScFacilityKinds.State(Id);
                 if (!s.HasSite || !s.Box.Contains(pos)) return 0;          // round BX1: the Kitchen's area (set by hand, else the square)
-                return ScFacilityKinds.EffectiveLevel(ScFacilityKinds.Bought(Id), s.Allowed, ScFacilityKinds.Top(Id));
+                return ScFacilityKinds.WorkingLevel(Id, ScFacilityKinds.Bought(Id), s.Allowed, ScFacilityKinds.Top(Id));   // round FB1: 0 stopped
             }
             catch (Exception e)
             {
@@ -255,7 +255,7 @@ namespace SurvivorCommunity
             {
                 FacDef d = ScFacilityKinds.Def(Id);
                 FacState s = ScFacilityKinds.State(Id);
-                int lv = ScFacilityKinds.EffectiveLevel(ScFacilityKinds.Bought(Id), s.Allowed, ScFacilityKinds.Top(Id));
+                int lv = ScFacilityKinds.WorkingLevel(Id, ScFacilityKinds.Bought(Id), s.Allowed, ScFacilityKinds.Top(Id));   // round FB1: 0 stopped
                 foreach (List<FacPiece> l in c.FacPieces.Values)
                 {
                     foreach (FacPiece f in l)

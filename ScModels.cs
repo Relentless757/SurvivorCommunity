@@ -796,6 +796,16 @@ namespace SurvivorCommunity
         /// <summary>Bought facility levels above the free level 1, by facility id (faclevels=lounge:2,...). Unknown ids are kept.</summary>
         public readonly Dictionary<string, int> FacLevels = new Dictionary<string, int>(StringComparer.Ordinal);
         /// <summary>
+        /// Round FB1: the rooms stopped for want of their upkeep until repaired (ScUpkeep), by facility id (facstop=kitchen,gym;
+        /// clients too). Unknown ids are kept.
+        /// </summary>
+        public readonly HashSet<string> FacStopped = new HashSet<string>(StringComparer.Ordinal);
+        /// <summary>
+        /// Round FB1: the wells and dew collectors stopped for want of their upkeep until repaired, by parent position
+        /// (facstopw=x,y,z;..., clients too; dewlevels='s key). A stopped one makes no water (ScScan.Count leaves it out).
+        /// </summary>
+        public readonly HashSet<Vector3i> WaterStopped = new HashSet<Vector3i>();
+        /// <summary>
         /// Round BX1: the areas the players set for the bounded facilities, by facility id (facbox=, clients too; ScFacilityArea).
         /// No entry, or one not Custom: today's square around the best anchor. Unknown ids are kept.
         /// </summary>

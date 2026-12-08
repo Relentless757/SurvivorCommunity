@@ -139,6 +139,7 @@ namespace SurvivorCommunity
         {
             if (d == null || !d.Levels) return "";
             int bought = ScFacilityKinds.Bought(d.Id), top = ScFacilityKinds.Top(d.Id);
+            if (ScFacilityKinds.Stopped(d.Id)) return Localization.Get("scFacHudStopped");     // round FB1: unpaid upkeep, until repaired
             int lv = ScFacilityKinds.Effective(d.Id);
             if (lv <= 0) return bought > 1 ? string.Format(Localization.Get("scFacHudNoLevelBought"), bought) : Localization.Get("scFacHudNoLevel");
             return lv < bought ? string.Format(Localization.Get("scFacHudLevelBought"), lv, top, bought) : string.Format(Localization.Get("scFacHudLevel"), lv, top);
