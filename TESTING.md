@@ -178,26 +178,34 @@ baseline, so at the shipped values every bundle text and the station text are re
 game today. No packet changed, no localization row changed. DEVELOPER, "Bundle sizes per resource (round BS1)", **Round
 DF1**, has the details.
 
-Built on branch `df1` (from port-3.4 0a44a358), DLL `8ccc5d10e2f84bd3515f4c6f8d24ffd3` (two clean builds, the same md5),
-**not deployed**. Protocol **22** (unchanged), **292** Harmony targets (none added).
-Checked offline: `df1h` (93 checks, all pass: the statics as loaded, the constants, `ParseBundleUnits`' outs for every
-bad value per resource, `ParseBundles` on a block, every reset path, `BundleUnitsDefault` / `BundleUnitsAsText` /
-`BundleUnitsText`, `ScBundleDesc` on the real CSV at the shipped values (53 texts, the very ones the AE1 build gives
-with the same values set by hand), at an explicit 1,2,3 (none) and with Food alone at 1,2,3, the repo `blocks.xml`
-through the parsers, the deposit's 2 / 4 and its ceiling, the Take's 3 units for 30 / 45 / 40, `sc value`, the split
-and the luxury assortments the docs name, requests, IL wiring, targets and protocol against the AE1 build, the docs),
-`in1h_df1` (the shared in1h with the pre-DF1 values pinned as a config naming them would: 670 checks, all pass) and the
-shared suites (rev 12's `run_int12` against AE1's run of it: 185 new failure lines and 50 gone, every one a stale
-expectation: in1h's one-unit Take and deposit of 3 (97 lines, the same checks pass in `in1h_df1`), the checks that want
-an older round's section first in TESTING or a branch named after it, the per-round file lists, and the line-length
-checks that now see this round's README and DEVELOPER table rows; 292 of 292 targets resolve in both runs). The live
-install's `blocks.xml` against the repo's: every property value the same (all 1,336), only comments and the four
-markers differ. `guide_import.py --check` exits 0.
+Built on branch `df1` (from port-3.4 0a44a358), DLL `31ee889d7693c1c6b7dc121244ab0c81` (fix round 1; two clean builds,
+the same md5; the first build was `8ccc5d10e2f84bd3515f4c6f8d24ffd3`), **not deployed**. Protocol **22** (unchanged),
+**292** Harmony targets (none added). Checked offline: `df1h` (107 checks, all pass: the statics as loaded, the
+constants, `ParseBundleUnits`' outs for every bad value per resource, `ParseBundles` on a block, every reset path,
+`BundleUnitsDefault` / `BundleUnitsAsText` / `BundleUnitsText`, `ScBundleDesc` on the real CSV at the shipped values
+(53 texts, the very ones the AE1 build gives with the same values set by hand), at an explicit 1,2,3 (none) and with
+Food alone at 1,2,3, the repo `blocks.xml` through the parsers, the deposit's 2 / 4 and its ceiling, the Take's 3 units
+for 30 / 45 / 40, `sc value`, the split and the luxury assortments the docs name (a Small one at every Logistics star),
+`BundleUnitsText`'s tail with Luxury alone or every other resource changed, the markers dropping cleanly, requests, IL
+wiring, targets and protocol against the AE1 build, the docs), `in1h_df1` (the shared in1h with the pre-DF1 values
+pinned as a config naming them would: 670 checks, all pass) and the shared suites (rev 12's `run_int12` with `PL1=1` on
+this build against AE1's run of it: 188 new failure lines and 50 gone, every one a stale expectation: in1h's one-unit
+Take and deposit of 3 (97 lines, the same checks pass in `in1h_df1`), the checks that want an older round's section
+first in TESTING or a branch named after it, the per-round file lists, the line-length checks that now see this round's
+README and DEVELOPER table rows, and INT10's md5 check, run before this section named this build; `pl1h` (131 checks,
+all pass) and 292 of 292 targets resolve in both runs). The live install's `blocks.xml` against the repo's: every
+property value the same (all 1,336), only comments and the four markers differ. `guide_import.py --check` exits 0.
 **Drafts awaiting the user's approval:** README's lines (12 markers), the CHANGELOG entry and the BS1 entry's two
 defaults (3), CONSOLE_COMMANDS' `sc value` note (1), the `blocks.xml` comments (4), the guide's stockpile sizes and
 deposit sentences; the .txt twins are regenerated after approval.
 **What only the game can show:** the texts as the game shows them, opening and depositing at the new sizes, the Take,
 the config line, and a client reading the server's sizes.
+**Fix round 1 (the review, 2026-12-08):** the CHANGELOG's remainder (at most 2 units, 1 of luxuries, stay in the box; 4
+units pack a Small bundle and keep 1), its two missing effects (an enclave gift costs at least 3 units, an ally's
+supply drop's Medium bundle is 5), README's luxury Small with a Logistics member at home, `BundleUnitsText`'s tail
+("Luxury 1,2,3 (the rest default: 3,5,7)"), comments that said a Small bundle is one unit, CONSOLE_COMMANDS without the
+round name, and two markers moved so no line starts with punctuation once they are dropped. Known limit (DEVELOPER): at
+the highest opening share a Large ammo bundle opens at about 0.94 of its target.
 
 **Single player** (a fresh copy of this build's mod folder, `Config/blocks.xml` not edited):
 - [ ] The config line: the log's SC config line has `BundleUnits=default (3,5,7, Luxury 2,3,4)` and `earns: deposit 2/4
@@ -222,6 +230,9 @@ the config line, and a client reading the server's sizes.
 - [ ] The texts' baseline: set `BundleUnitsFood` to `1,2,3` and start the world again: the food bundles read "One unit
       of food" / "Two units" / "Three units" again and the old food bundle "worth one unit", the other bundles keep their
       numbers, and the config line has `BundleUnits=Food 1,2,3 (the rest default: 3,5,7, Luxury 2,3,4)`. Put it back.
+- [ ] Luxury alone: set `BundleUnitsLuxury` to `1,2,3` and start the world again: the config line has
+      `BundleUnits=Luxury 1,2,3 (the rest default: 3,5,7)` and the luxury bundles' texts read as the CSV has them. Put
+      it back.
 - [ ] A bad value: `BundleUnitsLuxury` `0,1,2` gives one warning, "... Luxury bundles keep the default 2,3,4", and
       luxury bundles hold 2, 3 and 4. Put it back.
 
