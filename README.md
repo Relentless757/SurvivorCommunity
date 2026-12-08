@@ -1190,8 +1190,9 @@ list of collected items shows them) and anything that does not fit lands at your
   about five cans of chili, or about four boiled waters; a Small bundle at the default sizes holds 3 units, so three
   times that, often of several kinds.
 - <!-- AWAITING APPROVAL (round DF1): this bullet --> The drinks in a luxury bundle are worth a lot each: at the default
-  sizes a Small one (2 units) holds Grandpa's Learning Elixir and two more drinks, and the Moonshine only fits in a Medium
-  or Large one.
+  sizes a Small one (2 units) holds Grandpa's Learning Elixir and two more drinks, and the Moonshine only fits in a
+  Medium or Large one. A Logistics member at home (section 4) changes the mix: by her stars a Small one can hold five
+  drinks, two Elixirs, the Moonshine, or the Elixir and three more drinks.
 - The lists are settings (`BundleOpenFood` and the rest, section 20). An item there that does not pack into that resource,
   or that your game does not have, is left out with a line in the log.
 - Craftsmen make packing cheaper (section 4). From three craftsman stars in the community (counted home or away),
