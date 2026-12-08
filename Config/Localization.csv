@@ -3281,3 +3281,47 @@ scAreaKeysBottom,UI,HUD,,,,Bottom
 scAreaKeysMenu,UI,HUD,,,,Menu
 scAreaKeysHelp,UI,HUD,,,,"A key moves that side out, Right Ctrl + the key moves it in. NumLock on."
 scAreaKeysNumLock,UI,HUD,,,,NumLock is off: turn it on to use the keypad.
+scAreaRoamName,UI,Menu,,,,Roam area
+scAreaSafeName,UI,Menu,,,,Safe area
+scAreaSaved,UI,Tooltip,,,,{0} saved.
+scAreaRoamRemoved,UI,Tooltip,,,,Roam area removed. Your people roam the whole zone again.
+scAreaSafeRemoved,UI,Tooltip,,,,Safe area removed. Anyone sent there is free to go.
+scAreaRoamStateNone,UI,Menu,,,,No roam area yet. Your people roam the whole zone.
+scAreaSafeStateNone,UI,Menu,,,,No safe area yet. Nothing is saved.
+scAreaRoamPreview,UI,Menu,,,,"{0} floor blocks your people can roam to here, on {1} levels."
+scAreaRoamPreview1,UI,Menu,,,,"{0} floor blocks your people can roam to here, on one level."
+scAreaSafePreview,UI,Menu,,,,"{0} spots to stand on here, on {1} levels."
+scAreaSafePreview1,UI,Menu,,,,"{0} spots to stand on here, on one level."
+scAreaNoFloor,UI,Menu,,,,No floor anyone can stand on inside this box.
+scAreaRoamResetTip,UI,Tooltip,,,,Delete the roam area now. Your people roam the whole zone again.
+scAreaSafeResetTip,UI,Tooltip,,,,Delete the safe area now. Anyone sent there is free to go.
+scUiAreaEditTip,UI,Tooltip,,,,"Choose the blocks this area covers: walk around and move its sides with the numpad. Stand in your home zone to start. While you edit, this opens the window."
+scUiAreaSet,UI,Menu,,,,"{0} by {1}, {2} tall"
+scUiAreaRoamNone,UI,Menu,,,,Whole zone
+scUiAreaSafeNone,UI,Menu,,,,Not set
+scUiAreaRoamSub,UI,Menu,,,,Where your people roam by day
+scUiAreaSafeSub,UI,Menu,,,,Where your people take cover
+scUiAreaRoamAbout,UI,Menu,,,,"By day your people roam to floors inside this box, on every level of it. Without one they roam the whole zone. Posts, watch, beds, work, runs and fights are not limited by it. Edit area sets it; Reset there removes it."
+scUiAreaSafeAbout,UI,Menu,,,,"Where your people take cover. Someone hurt with nothing to fight with, or scared with an enemy after them, runs here first. Everyone to the safe area (Members tab) sends everyone at home here until All clear, each to a spot of their own. Edit area sets it; Reset there removes it."
+scUiAreaFactBox,UI,Menu,,,,Area
+scUiAreaFactOrder,UI,Menu,,,,Sent there
+scUiSafeEveryone,UI,Menu,,,,Everyone to the safe area
+scUiSafeAllClear,UI,Menu,,,,All clear
+scUiSafeEveryoneTip,UI,Tooltip,,,,"Send everyone at home to the safe area: workers stop work, sleepers wake up. Guards stay on watch. They stay there, day and night, until All clear."
+scUiSafeAllClearTip,UI,Tooltip,,,,Let everyone in the safe area go back to what they were doing.
+scUiSafeNoAreaTip,UI,Tooltip,,,,"Set a safe area first: Facilities tab, Safe area, Edit area."
+scUiSafeCount,UI,Menu,,,,{0} in the safe area
+scUiSafeOne,UI,Menu,,,,To the safe area
+scUiSafeOneOff,UI,Menu,,,,All clear
+scUiSafeOneTip,UI,Tooltip,,,,Send them to the safe area until All clear.
+scUiSafeOneOffTip,UI,Tooltip,,,,Let them leave the safe area.
+scSafeOrdered,UI,Tooltip,,,,{0} sent to the safe area until All clear.
+scSafeAllClear,UI,Tooltip,,,,All clear: {0} free to go.
+scSafeOrderedOne,UI,Tooltip,,,,{0} goes to the safe area until All clear.
+scSafeAllClearOne,UI,Tooltip,,,,All clear for {0}.
+scSafeNoArea,UI,Tooltip,,,,"Set a safe area first (Facilities tab, Safe area)."
+scSafeOnWatch,UI,Tooltip,,,,They're on watch - a guard stays at the post.
+scSafeNotHome,UI,Tooltip,,,,They're not at home.
+scSafeNobody,UI,Tooltip,,,,Nobody at home to send.
+scSafeBusy,UI,Tooltip,,,,They're in the safe area until All clear.
+scStSafeArea,UI,Menu,,,,In the safe area
