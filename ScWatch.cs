@@ -466,8 +466,26 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ assigning and relieving ----
 
-        /// <summary>Can this member start a shift at this post? error: a localization key for ErrorText.</summary>
+        /// <summary>Can this member start a shift at this post? error: a localization key for ErrorText. Every refusal
+        /// (CanAssignBeforeStubborn), then Stubborn's, the last gate (round H2). Assign's alone.</summary>
         public static bool CanAssign(Vector3i post, Member m, out string error)
+        {
+            if (!CanAssignBeforeStubborn(post, m, out error)) return false;
+#if SC_V34
+            // round H2: Stubborn - the last gate (the review: never a watch that fails for anything else; CanAssign: Assign's
+            // alone)
+            if (ScHidden.RefusesOrder(m, "a watch", out error)) return false;
+#endif
+            return true;
+        }
+
+        /// <summary>
+        /// Every refusal of CanAssign but Stubborn's (round FB1 fix F2, the re-check's N1): member.watch asks it before the
+        /// price (ScFacilityCosts.AffordFor), so a player short of Influence never sets off a Stubborn refusal and its trait's
+        /// reveal for an order that fails on its cost; Assign asks Stubborn last, after the price, as the Facilities tab's
+        /// Assign guard does. A read.
+        /// </summary>
+        public static bool CanAssignBeforeStubborn(Vector3i post, Member m, out string error)
         {
             error = null;
             if (!ScCommunity.IsHost || !ScRegistry.Loaded) { error = "scHostOnly"; return false; }     // round MP2: never a client's copy (E10)
@@ -494,10 +512,6 @@ namespace SurvivorCommunity
             World w = ScCommunity.World;
             if (w != null && ScZone.IsLoaded(post) && !Room(w, post)) { error = "scWatchErrBlocked"; return false; }
             if (w != null && ScZone.IsLoaded(post) && !FlatTop(w, post)) { error = "scWatchErrShape"; return false; }
-#if SC_V34
-            // round H2: Stubborn - the last gate (the review: never a watch that fails for anything else; CanAssign: Assign's alone)
-            if (ScHidden.RefusesOrder(m, "a watch", out error)) return false;
-#endif
             return true;
         }
 

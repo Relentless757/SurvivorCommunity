@@ -223,8 +223,11 @@ namespace SurvivorCommunity
             Vector3i post = args.Pos(1);
             string err;
             // round FB1 fix F1 (user decision D1): the watch post's own Assign guard (its radial is the only way here) costs the
-            // Facilities tab's Assign guard price - asked once the post and she pass, taken once she is on watch; Relieve is free
-            if (!ScWatch.CanAssign(post, m, out err)) { reply.Fail(ScWatch.ErrorText(err, m, post)); return; }
+            // Facilities tab's Assign guard price - asked once the post and she pass, taken once she is on watch; Relieve is free.
+            // Fix F2 (re-check N1): every refusal but Stubborn's first, then the price, then Assign - which asks Stubborn
+            // last (round H2), as the Facilities tab's Assign guard does: a player short of Influence never sets off her
+            // refusal or its reveal
+            if (!ScWatch.CanAssignBeforeStubborn(post, m, out err)) { reply.Fail(ScWatch.ErrorText(err, m, post)); return; }
             if (!ScFacilityCosts.AffordFor(sender, ScFacilityCosts.GuardActionId, reply)) return;
             if (!ScWatch.Assign(post, m, sender, out err)) { reply.Fail(ScWatch.ErrorText(err, m, post)); return; }
             ScFacilityCosts.ChargedFor(sender, ScFacilityCosts.GuardActionId, ScFacilityCosts.FacKeyOfId(ScFacilityTab.Watch), m.Name);

@@ -313,9 +313,9 @@ namespace SurvivorCommunity
                 }
                 // round FA1: the facility pieces of chunks that left the zone go, and the zone chunks never counted for pieces are noted
                 if (ScFacilityKinds.AfterScan(c, visited, w.worldTime)) facChanged = true;
-                // round FB1 fix F1 (review L2/L3): stops that no longer stand (a room taken down or at a level that pays none, a
-                // water source gone or at such a level) are forgotten as the scan sees the base; a source that works again adds
-                // its water to this pass's total (its chunk's count left it out)
+                // round FB1 fix F1 (review L3), fix F2 (user decision D4): a water source's stop is forgotten where the scan now
+                // lists one at a level that pays no upkeep (it starts over); it adds its water to this pass's total (its chunk's
+                // count left it out). A room's stop is never forgotten here (only Repair)
                 {
                     int back;
                     if (ScUpkeep.Prune(c, out back) > 0) { sitesChanged = true; water += back; }
@@ -456,16 +456,10 @@ namespace SurvivorCommunity
                 if (fac && ScFacilities.IsDew(t)) { if (dews == null) dews = new List<Vector3i>(); dews.Add(p); }
                 if (r > 0 && (Math.Abs(p.x - home.x) > r || Math.Abs(p.z - home.z) > r)) continue;
                 if (!ScZone.Contains(p)) continue;
-                // round FB1 fix F1 (review L3): a new source where a stopped one stood (the chunk's last list names another
-                // block there, or none) does not inherit the stop; the same block put back before a pass saw it gone cannot be
-                // told apart
-                if (fac && ScRegistry.Community.WaterStopped.Contains(p) && SiteReplaced(key, p, t))
-                {
-                    ScRegistry.Community.WaterStopped.Remove(p);
-                    sitesChanged = true;
-                    ScLog.Out("upkeep: a new " + SiteName(t) + " at " + p + " where a stopped water source stood - not stopped");
-                }
-                if (fac && !ScRegistry.Community.WaterStopped.Contains(p)) water += ScFacilities.WaterAt(p, bv);  // FB1: stopped
+                // round FB1: a stopped source makes no water. Fix F2 (user decision D4): its stop stays whatever block stands
+                // there now; ScUpkeep.Prune, after the pass, forgets it only for a source at a level that pays no upkeep (it
+                // starts over)
+                if (fac && !ScRegistry.Community.WaterStopped.Contains(p)) water += ScFacilities.WaterAt(p, bv);
                 if (fac || kind == KFacility || kind == KRadio) (sites ?? (sites = new List<KeyValuePair<Vector3i, string>>())).Add(new KeyValuePair<Vector3i, string>(p, SiteName(t)));
                 if (piece != 0) (pieces ?? (pieces = new List<FacPiece>())).Add(ScFacilityKinds.MakePiece(ch, piece, p, bv, prevPieces));   // round FA1
                 switch (kind)
@@ -516,19 +510,6 @@ namespace SurvivorCommunity
         {
             try { Block b = Block.list[type]; return b != null ? b.GetBlockName() ?? "" : ""; }
             catch (Exception) { return ""; }
-        }
-
-        /// <summary>
-        /// Round FB1 fix F1 (review L3): is the facility block at p not the one the chunk's last site list (ScanSites, before
-        /// NoteSites replaces it) had there - another block, or none?
-        /// </summary>
-        private static bool SiteReplaced(long key, Vector3i p, int type)
-        {
-            List<KeyValuePair<Vector3i, string>> was;
-            if (!ScRegistry.Community.ScanSites.TryGetValue(key, out was) || was == null) return true;
-            string name = SiteName(type);
-            for (int i = 0; i < was.Count; i++) if (was[i].Key == p) return was[i].Value != name;
-            return true;
         }
 
         /// <summary>One counted chunk's sites replace its last list (none: the chunk drops out).</summary>

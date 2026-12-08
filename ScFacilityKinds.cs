@@ -146,6 +146,12 @@ namespace SurvivorCommunity
         /// name the anchor it needs); what needs a room (Recreation's game night, pool and counts, the Infirmary's beds) asks this.
         /// </summary>
         public bool Anchored { get { return HasSite && (!Custom || AnchorIn); } }
+        /// <summary>
+        /// Round FB1 fix F2 (user decision D5): the level the pieces give powered or not - every powered piece counted as lit
+        /// and every range lane as clear (Pick's allOn) - for upkeep only (ScFacilityKinds.Built), never for an effect. A
+        /// client reads it from faclv='s field 8.
+        /// </summary>
+        public int AllOn;
 
         public int OutTotal { get { int n = 0; foreach (int v in Out) n += v; return n; } }
         public int OffTotal { get { int n = 0; foreach (int v in Off) n += v; return n; } }
@@ -676,14 +682,21 @@ namespace SurvivorCommunity
         /// highest level, then the one with the most pieces; a tie stays with the first (the lowest x, z, y), so the pick never
         /// flips between two equal rooms. Pure: no game state but the settings the def reads.
         /// </summary>
-        public static FacState Pick(FacDef def, IList<FacPiece> all)
+        public static FacState Pick(FacDef def, IList<FacPiece> all) { return Pick(def, all, false); }
+
+        /// <summary>
+        /// Pick, and round FB1 fix F2 (user decision D5): allOn counts every piece as if it counted now - a powered one as
+        /// lit, a range target as having a clear lane (Sort) - so its Allowed is the level the pieces give powered or not
+        /// (FacState.AllOn).
+        /// </summary>
+        public static FacState Pick(FacDef def, IList<FacPiece> all, bool allOn)
         {
             int nk = def.KindIdx.Length;
             var st = new FacState { Id = def.Id, In = new int[nk], Out = new int[nk], Off = new int[nk], OffIn = new int[nk] };
             var counted = new List<FacPiece>();
             var slot = new List<int>();
             var unlit = new List<KeyValuePair<FacPiece, int>>();      // part 3: where the pieces not counted lie (OffIn)
-            Sort(def, all, st, counted, slot, unlit);
+            Sort(def, all, st, counted, slot, unlit, allOn);
             if (!def.Bounded)
             {
                 Array.Copy(st.Off, st.OffIn, nk);
@@ -790,9 +803,11 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Pick's first pass: def's pieces of all sorted into the counted ones (with their kind's slot) and the ones that do not count
-        /// now (a powered piece not lit, a range target with no clear lane: Off, kept with their slot for OffIn).
+        /// now (a powered piece not lit, a range target with no clear lane: Off, kept with their slot for OffIn). Round FB1
+        /// fix F2: allOn counts them all (the level the pieces give powered or not).
         /// </summary>
-        private static void Sort(FacDef def, IList<FacPiece> all, FacState st, List<FacPiece> counted, List<int> slot, List<KeyValuePair<FacPiece, int>> unlit)
+        private static void Sort(FacDef def, IList<FacPiece> all, FacState st, List<FacPiece> counted, List<int> slot, List<KeyValuePair<FacPiece, int>> unlit,
+                                 bool allOn)
         {
             if (all == null) return;
             for (int i = 0; i < all.Count; i++)
@@ -801,8 +816,8 @@ namespace SurvivorCommunity
                 int k = Array.IndexOf(def.KindIdx, f.Kind);
                 if (k < 0) continue;
                 FacKind fk = Kind(f.Kind);
-                if (fk != null && fk.Powered && (f.Aux & AuxLit) == 0) { st.Off[k]++; unlit.Add(new KeyValuePair<FacPiece, int>(f, k)); continue; }
-                if (fk != null && fk.Counts != null && !fk.Counts(f)) { st.Off[k]++; unlit.Add(new KeyValuePair<FacPiece, int>(f, k)); continue; }   // round FA3a
+                if (!allOn && fk != null && fk.Powered && (f.Aux & AuxLit) == 0) { st.Off[k]++; unlit.Add(new KeyValuePair<FacPiece, int>(f, k)); continue; }
+                if (!allOn && fk != null && fk.Counts != null && !fk.Counts(f)) { st.Off[k]++; unlit.Add(new KeyValuePair<FacPiece, int>(f, k)); continue; }   // round FA3a
                 counted.Add(f);
                 slot.Add(k);
             }
@@ -816,14 +831,17 @@ namespace SurvivorCommunity
         /// range target with no clear lane is). Anchor: the first anchor piece inside in (x, z, y) order, counted first; with none,
         /// the box's bottom center. Pure.
         /// </summary>
-        public static FacState Pick(FacDef def, IList<FacPiece> all, FacBox box)
+        public static FacState Pick(FacDef def, IList<FacPiece> all, FacBox box) { return Pick(def, all, box, false); }
+
+        /// <summary>Pick in an area, and round FB1 fix F2 (user decision D5): allOn as Pick's.</summary>
+        public static FacState Pick(FacDef def, IList<FacPiece> all, FacBox box, bool allOn)
         {
             int nk = def.KindIdx.Length;
             var st = new FacState { Id = def.Id, In = new int[nk], Out = new int[nk], Off = new int[nk], OffIn = new int[nk] };
             var counted = new List<FacPiece>();
             var slot = new List<int>();
             var unlit = new List<KeyValuePair<FacPiece, int>>();
-            Sort(def, all, st, counted, slot, unlit);
+            Sort(def, all, st, counted, slot, unlit, allOn);
             st.HasSite = true;
             st.Custom = true;
             st.Box = box;
@@ -868,10 +886,13 @@ namespace SurvivorCommunity
         /// Round BX1: a facility's site in c - Pick in the area the players saved (ScFacilityArea.TryCustom), else today's square
         /// around the best anchor. Pure but for c's saved areas.
         /// </summary>
-        public static FacState PickFor(Community c, FacDef def, IList<FacPiece> all)
+        public static FacState PickFor(Community c, FacDef def, IList<FacPiece> all) { return PickFor(c, def, all, false); }
+
+        /// <summary>PickFor, and round FB1 fix F2 (user decision D5): allOn as Pick's (Derive's FacState.AllOn).</summary>
+        public static FacState PickFor(Community c, FacDef def, IList<FacPiece> all, bool allOn)
         {
             FacBox box;
-            return ScFacilityArea.TryCustom(c, def, out box) ? Pick(def, all, box) : Pick(def, all);
+            return ScFacilityArea.TryCustom(c, def, out box) ? Pick(def, all, box, allOn) : Pick(def, all, allOn);
         }
 
         /// <summary>Is a better than b (the level it allows, then its pieces)? Derive's "rise, not fall".</summary>
@@ -907,8 +928,15 @@ namespace SurvivorCommunity
                 foreach (FacDef d in defs)
                 {
                     FacState s = PickFor(c, d, all);                 // round BX1: the area the players set, else the square
+                    // round FB1 fix F2 (user decision D5): the level the pieces give powered or not - the upkeep's level
+                    int allOn = d.Levels ? PickFor(c, d, all, true).Allowed : s.Allowed;
                     FacState was;
-                    if (c.FacMissing > 0 && c.FacStates != null && c.FacStates.TryGetValue(d.Id, out was) && Better(was, s)) s = was;
+                    if (c.FacMissing > 0 && c.FacStates != null && c.FacStates.TryGetValue(d.Id, out was) && was != null)
+                    {
+                        if (Better(was, s)) s = was;
+                        allOn = Math.Max(allOn, was.AllOn);         // may rise, not fall, as the state
+                    }
+                    s.AllOn = allOn;
                     next[d.Id] = s;
                 }
                 c.FacStates = next;
@@ -985,13 +1013,18 @@ namespace SurvivorCommunity
             return Stopped(id) ? 0 : EffectiveLevel(bought, allowed, top);
         }
 
-        /// <summary>Round FB1: the level the room is built and bought for, stopped or not (its upkeep's level; Repair's
-        /// name).</summary>
+        /// <summary>
+        /// Round FB1: the level the room is built and bought for, stopped or not - its upkeep's level. Round FB1 fix F2 (user
+        /// decision D5): the level its pieces give powered or not (FacState.AllOn: every powered piece lit, every range lane
+        /// clear), up to the level bought - so a room switched off or without power at the day's end still owes its upkeep; a
+        /// level bought ahead of its pieces and a room with no pieces owe none. Effective / WorkingLevel (the level that works
+        /// now) stay the effects' level.
+        /// </summary>
         public static int Built(string id)
         {
             FacDef d = Def(id);
             if (d == null || !d.Levels) return 0;
-            return EffectiveLevel(Bought(id), State(id).Allowed, Top(id));
+            return EffectiveLevel(Bought(id), State(id).AllOn, Top(id));
         }
 
         /// <summary>Round FB1: stopped for want of its upkeep until repaired (Community.FacStopped; a client: its copy). Any
@@ -1411,7 +1444,8 @@ namespace SurvivorCommunity
         /// Server, ScMirror.BuildDerivedIn (the community in scope): every facility as id|allowed|insite|site|kind/in/out/off/offin,...|extra,...|ax,ay,az
         /// joined by ';' - the only position is a site's anchor (for the checklist HUD; empty with no site). Round BX1: a bounded
         /// facility with a site adds |x1,y1,z1,x2,y2,z2,c - its effective area, c 1 when set by hand (an anchor inside: its kind's
-        /// in + offin, AnchorInFrom).
+        /// in + offin, AnchorInFrom). Round FB1 fix F2: field 7 is always written (empty with no site, read as none) and field 8
+        /// is FacState.AllOn, the level the pieces give powered or not (an older text without it reads the level allowed).
         /// A client never works a facility out; it reads this (MirrorState).
         /// </summary>
         public static string EncodeDerived()
@@ -1447,7 +1481,10 @@ namespace SurvivorCommunity
             sb.Append('|');
             if (def.Bounded && s.HasSite) sb.Append(I(s.Anchor.x)).Append(',').Append(I(s.Anchor.y)).Append(',').Append(I(s.Anchor.z));
             // round BX1: field 7, the effective area (x1,y1,z1,x2,y2,z2,custom), so a client tests the same box the server does
-            if (def.Bounded && s.HasSite) sb.Append('|').Append(s.Box.Text()).Append(',').Append(s.Custom ? '1' : '0');
+            sb.Append('|');
+            if (def.Bounded && s.HasSite) sb.Append(s.Box.Text()).Append(',').Append(s.Custom ? '1' : '0');
+            // round FB1 fix F2 (user decision D5): field 8, the level the pieces give powered or not (the upkeep's, Built)
+            sb.Append('|').Append(I(s.AllOn));
             return sb.ToString();
         }
 
@@ -1498,6 +1535,8 @@ namespace SurvivorCommunity
                 if (f.Length > 7 && TryBox(f[7], out box, out s.Custom)) s.Box = box;
                 else if (def.Bounded && s.HasSite) s.Box = FacBox.Around(s.Anchor, def.Radius(), def.Span());
                 s.AnchorIn = def.Bounded && s.HasSite && AnchorInFrom(def, s);
+                // round FB1 fix F2: field 8, the level the pieces give powered or not; none (an older text): the level allowed
+                s.AllOn = f.Length > 8 && TryInt(f[8], out n) ? Math.Max(0, n) : s.Allowed;
                 o[def.Id] = s;
             }
             return o;

@@ -382,6 +382,7 @@ namespace SurvivorCommunity
             o.Add("  members tab / Call to work (member.work) -> " + PriceIdOf(WorkActionId) + " " + PriceOf(WorkActionId) + "; End work free");
             o.Add("  watch post radial / Assign guard (member.watch) -> " + PriceIdOf(GuardActionId) + " " + PriceOf(GuardActionId) + "; Relieve free");
             o.Add("  well radial / Upgrade (facility.upgrade) -> free; any pick that stops someone -> free");
+            o.Add("  a talk's craft order (it starts a work shift) -> free");     // round FB1 fix F2 (user decision D6)
             return o;
         }
     }
