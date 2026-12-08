@@ -69,6 +69,17 @@ namespace SurvivorCommunity
         public static FacBox DraftBox { get { return draft; } }
         public static int LastSide { get { return lastSide; } }
 
+        /// <summary>
+        /// Fix round 1 (review L2): this player's draft of facility id is open (keys mode or the window): Edit area on that
+        /// facility opens its window without the zone test, since the draft still lives up to ScAreaKeys.LeaveMeters outside.
+        /// </summary>
+        internal static bool DraftOpenFor(EntityPlayerLocal player, string id)
+        {
+            if (!open || player == null || draftPlayer != player || string.IsNullOrEmpty(id)) return false;
+            FacDef d = ScFacilityKinds.Def(id);
+            return d != null && d.Id == draftId;
+        }
+
         public override void Init()
         {
             base.Init();
@@ -262,7 +273,8 @@ namespace SurvivorCommunity
         /// there is one (facbox=), else the default square the server worked out (faclv=), else a square of the facility's size at
         /// the player's feet - limited to the zone and the caps - in keys mode, no window (round AE1); or, with a draft of the
         /// same facility open, that draft in the window (the way to the buttons without a numpad). False with why: not in the home
-        /// zone, no home, a facility with no area, no window.
+        /// zone (a new draft only: fix round 1, review L2 - the open draft's own facility reaches its window from up to
+        /// ScAreaKeys.LeaveMeters outside the zone, where the draft still lives), no home, a facility with no area, no window.
         /// </summary>
         internal static bool Begin(EntityPlayerLocal player, string id, out string why)
         {
@@ -271,7 +283,7 @@ namespace SurvivorCommunity
             if (!ScFacilityArea.Boxed(d)) { why = Localization.Get("scFacAreaNoBox"); return false; }
             if (player == null || player.IsDead() || !ScRegistry.Ready || !ScRegistry.Community.HasHome) { why = Localization.Get("scNeedHome"); return false; }
             Vector3i feet = player.GetBlockPosition();
-            if (!ScZone.Contains(feet)) { why = Localization.Get("scFacAreaNotHome"); return false; }
+            if (!DraftOpenFor(player, d.Id) && !ScZone.Contains(feet)) { why = Localization.Get("scFacAreaNotHome"); return false; }
             GUIWindowManager wm = player.PlayerUI != null ? player.PlayerUI.windowManager : null;
             GUIWindow win;
             if (wm == null || !wm.TryGetWindow(GroupName, out win)) { why = Localization.Get("scFacAreaCannot"); return false; }
@@ -409,7 +421,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round AE1: one frame of keys mode - a key's push (a refused fresh press says so with a sound; a refused repeat is
-        /// silent), Keypad 5 to the window, Keypad 5 in the window back to keys mode.
+        /// silent), Keypad 5 to the window, Keypad 5 in the window back to keys mode. The sound plays in this player's head only
+        /// (fix round 1, review L1: Entity.PlayOneShot without sound_in_head broadcasts it to the players nearby).
         /// </summary>
         private static void Keys(EntityPlayerLocal p)
         {
@@ -417,13 +430,13 @@ namespace SurvivorCommunity
             switch (ScAreaKeys.Poll(p, GroupName, out side, out delta))
             {
                 case ScAreaKeys.ActPush:
-                    if (side >= 0 && !PushDraft(side, delta) && ScAreaKeys.Fresh && !busy) p.PlayOneShot("ui_denied");
+                    if (side >= 0 && !PushDraft(side, delta) && ScAreaKeys.Fresh && !busy) p.PlayOneShot("ui_denied", true);
                     break;
                 case ScAreaKeys.ActMenu:
                     touched = Time.unscaledTime;
                     GUIWindowManager wm = p.PlayerUI.windowManager;
                     wm.Open(GroupName, true);
-                    if (!wm.IsWindowOpen(GroupName)) p.PlayOneShot("ui_denied");
+                    if (!wm.IsWindowOpen(GroupName)) p.PlayOneShot("ui_denied", true);
                     version++;
                     break;
                 case ScAreaKeys.ActBack:

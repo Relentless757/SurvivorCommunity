@@ -73,7 +73,13 @@ namespace SurvivorCommunity
                     RefreshBindings();
                     return;
                 }
-                if (!ScZone.Contains(p.GetBlockPosition())) { facMessage = Localization.Get("scFacAreaNotHome"); RefreshBindings(); return; }
+                // fix round 1 (review L2): the open draft's own facility skips the zone test (its draft lives up to 16 m outside)
+                if (!XUiC_ScFacilityArea.DraftOpenFor(p, sel.Key) && !ScZone.Contains(p.GetBlockPosition()))
+                {
+                    facMessage = Localization.Get("scFacAreaNotHome");
+                    RefreshBindings();
+                    return;
+                }
                 Close();
                 string why;
                 if (!XUiC_ScFacilityArea.Begin(p, sel.Key, out why)) ScCommunity.Tell(p, why, "ui_denied");
