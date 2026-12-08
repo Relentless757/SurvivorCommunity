@@ -213,7 +213,8 @@ stall's lines) count as thin too, so painted cells show as gaps in the tiles; a 
 tile at the railing's top, about 0.85 m above where you walk (its one collision box reaches the rail).
 
 Built on branch `ae1` (from port-3.4 33fed427), DLL `c999153a9eb819d58c15b9a26ac274c5` (fix round 3; two clean builds,
-the same md5), **not deployed**. Protocol **22** (unchanged), **292** Harmony targets (none added). Checked offline:
+the same md5), **deployed 2026-12-07** (see below). Protocol **22** (unchanged), **292** Harmony targets (none added).
+Checked offline:
 `ae1h` (180 checks, all pass: the compass and the key mapping at every yaw, Right Ctrl, no Shift; the repeat timer; the
 pushes and their limits; the 16-block rule, at any int without overflow; the floor finder on fake grids, its cap, chunk
 skips and cost; fix round 1's floor kinds (a bed and a chair on a floor: tiles beside them, none on them; a slab floor
@@ -234,6 +235,9 @@ resolve). `guide_import.py --check` exits 0.
 **Approved by the user (2026-12-07):** every new and changed line (the `scAreaKeys*` rows, `scFacAreaLook`,
 `scFacAreaLookTip`, `scFacAreaLeftZone`, `scUiFacEditAreaTip`, the `sc ui` lines, the guide's Edit area paragraph, the
 CHANGELOG entries, README's and CONSOLE_COMMANDS' lines); the .txt twins are regenerated.
+**Deployed 2026-12-07** to the 3.4 install, which the dedicated server also loads (a server start: all 292 targets
+patched, the config line shows the install's own `BundleUnits`, no warning from an AE1 change; the old install kept
+as a backup and the SteelUI companion folder installed again).
 **What only the game can show:** the keys, the panel, the outline's two looks and the floor tiles in the game's render
 path (and where they lie on furniture, fences, slabs and terrain), the sound nobody else hears, NumLock, and the dev
 tuners: `remags tune` (Locked and Loaded) and `bwp tune` (Weapons of the Apocalypse) read the keypad too, so keep both
