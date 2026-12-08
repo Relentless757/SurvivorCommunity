@@ -517,6 +517,10 @@ pick Upgrade to raise its level with stockpile materials: 4, 8, 12 and 16 materi
 window's Facilities tab lists every well and dew collector with its level and water, and its Upgrade button does the
 same while you are at the base.
 
+From level 2 each one costs 1 Materials a day in upkeep, and one the stockpile can't pay stops adding water until it is
+repaired, even if it is taken down and put back in the same spot with its level. The Facilities tab's Upgrade also costs
+Influence; holding E costs none (Costs and upkeep, below).
+
 The lounge
 ~~~~~~~~~~
 
@@ -927,6 +931,70 @@ resident at home; pick one who is training (on either row) to stop her.
 - Her card says "Training Cardio (12 min left)", "At the range (380 rounds left, last string: 24 of 30 on target)" or,
   with a bow, "At the range (12 min left, last string: 7 of 10 on target)", and the row's notes name who trains there
   now. "TrainSessionsPerDay" limits the sessions one member can start in a day (0, the default: no limit).
+
+Costs and upkeep
+~~~~~~~~~~~~~~~~
+
+Every button on the Facilities tab costs Influence (section 5), and its price is on the button: "Prepare a feast (50)".
+By default ("FacilityActionInfluence", section 20):
+
+- Upgrade (the five rooms, each well and dew collector), Prepare a feast: 50
+- Dig a pit latrine, Dry out, Treat everyone: 40
+- Assign (the gym and the range), Assign guard, Sparring day, Target practice: 35
+- Lights out, Lights on, Call to work, Enact rationing, Clean the latrines, Pour a round, Game night, Pool tournament,
+  Card night: 30
+- Repair, Repair all, Edit area, and any pick that stops a resident: free
+
+- You pay when the button does what it says, never when it is refused (for its own reason, or too little Influence). A
+  button you can't afford is dim, and pressing it says what it costs and what you have.
+- A button that has you pick a resident (Call to work, Clean the latrines, Dry out, Assign, Assign guard) charges for
+  each resident it starts on something: three residents picked are three presses. Stopping is free: picking one to end
+  her shift, her cleaning, her drying out or her training costs nothing, also when you are short of Influence and in a
+  stopped room. Short of the price, the button still opens the list to stop someone, and picking one to start is
+  refused.
+- The player who pressed pays, from their own balance (the shared one with "InfluenceShared"), on top of what the action
+  takes from the stockpile (Upgrade's Materials, the feast's food). With "Influence" false every button is free.
+- The same thing done another way costs the same: Call to work on the Members tab costs the Call to work price (its
+  button shows it, "Call to work (30)", and is dim when you can't pay; End work is free), and Assign guard at a Watch
+  Post costs the Assign guard price (Relieve guard is free). Two things stay free: a well's or dew collector's Upgrade
+  by holding E, and a craft order you give a resident in a talk, which starts her work shift as Call to work does
+  (section 7).
+
+Upkeep: at the day's end, right after the outposts' upkeep, the facilities pay their upkeep in Materials from the
+stockpile ("FacilityUpkeep" and "WaterUpkeep", section 20):
+
+- The kitchen, the infirmary, the lounge, the gym and the range: 1 Materials a day at levels 2 and 3 and nothing at
+  level 1, by the level its pieces give, powered or not, up to the level bought. Switching its stoves, TVs or X-ray
+  viewers off, losing power or blocking a range lane doesn't lower its upkeep; a level bought before the room is ready
+  pays nothing yet, and a room with no pieces left pays nothing. Its row says so when it pays for a level that doesn't
+  work now.
+- Each well and dew collector: 1 Materials a day from level 2.
+- Latrines pay nothing, and nor does anything else.
+- They pay in that order (the rooms in the tab's order, then the wells and dew collectors), each in full while the
+  stockpile lasts. One the stockpile can't pay stops; the ones after it still pay if they can.
+
+A stopped facility gives none of its effects until it is repaired: no morale, game night, pool tournament or card night
+(the lounge), no free care or treatment (the infirmary), no faster cooking or feast (the kitchen), no XP, Sparring day,
+target practice or training (the gym and the range: a session there ends), and a stopped well or dew collector adds no
+water to the stockpile (a dew collector still fills its jars, as in the game). Its row says Stopped in red, nothing new
+starts from its buttons, Repair takes Upgrade's place, and it owes no upkeep while stopped. Its checklist panel says it
+has stopped. Two things still work: Enact rationing in a stopped kitchen, and a pick that stops a resident (ending a
+drying-out course, for one), which is free.
+
+A stopped room stays stopped until it is repaired, even if it loses power or is taken down and rebuilt; its row shows
+Stopped and Repair whatever its level now. A stopped well or dew collector stays stopped too, even if it is taken down
+and put back in the same spot with its level. One that starts over at level 1, its upgrades lost (a new well kit, or a
+dew collector put back after the base saw it gone), works again without a Repair.
+
+- Repair (on its row) takes 2 Materials from the stockpile ("FacilityRepairCost") and no Influence. It works again at
+  once and pays its upkeep at the next day's end as before. Whoever may press Upgrade may press Repair.
+- Repair all (on the Water row, and on a stopped well's or dew collector's row) repairs every stopped well and dew
+  collector at once, 2 Materials each, and is refused (saying the total) while the stockpile can't pay for all of them.
+- A message tells the community when a facility stops ("The gym has stopped: no Materials for its upkeep. Repair it on
+  the Facilities tab (2 Materials).") and when it is repaired; the wells and dew collectors that stop on one day share a
+  message. The day's end message lists the upkeep paid and what stopped.
+- In multiplayer each community pays for its own facilities from its own stockpile. The server charges, collects the
+  upkeep and repairs; every player sees the prices, the stopped rows and Repair.
 
 A facility's area
 ~~~~~~~~~~~~~~~~~
@@ -1436,10 +1504,15 @@ Spending:
   inventory panel the first click on such a change says what it costs, and a second click within 5 seconds pays. Paying
   makes the new item theirs, so the same drop is never charged twice. A player on an older copy of SurvivorCommunity can
   still make free changes but is told to update for one that costs Influence.
+- The Facilities tab's buttons: 30 to 50 each, shown on the button, paid only when the action goes through, and the same
+  price for Call to work on the Members tab and Assign guard at a Watch Post (section 4, Costs and upkeep). Stopping a
+  resident is free.
 - A weapon 0-XNPCCore's AnyWeapon equips on its own is never charged, because nothing says who handed it over: when
   keeping it would cost Influence they keep their own, and the leader is told to drop it on their Ranged or Melee slot.
-- Free: linked storage, crafting from storage, an outpost's own stash, opening bundles, and everything the community
-  spends for itself (meals, upkeep, facilities, barter, the raiders' demands).
+- Free: linked storage, crafting from storage, an outpost's own stash, opening bundles, a facility's Repair, a well's or
+  dew collector's Upgrade by holding E, a craft order given in a talk (it starts a work shift), End work, Relieve guard,
+  any pick that stops a resident, and everything the community spends for itself (meals, the outposts' and the
+  facilities' upkeep, barter, the raiders' demands).
 
 The rules:
 
@@ -1594,8 +1667,9 @@ A resident can craft at home on a work shift:
 
 - From the talk: talk to them inside the base (stand at the station you want them to use) and pick Craft.... The station
   tabs list the stations within 5 m of you, or their usual home station within 60 m of them. A craft order starts the
-  shift.
-- From the community window: select them, open Work and roles, and press Call to work. They walk over to you.
+  shift, and costs no Influence.
+- From the community window: select them, open Work and roles, and press Call to work. They walk over to you. The call
+  costs Influence, its price on the button (section 4, Costs and upkeep); End work is free.
 - What they make on a shift moves from their inventory into the home crates as they work. When the crates are full, it
   stays in their inventory and you are told.
 - The shift ends 90 seconds after their last job (at once at night), 3 minutes after a call with no order, when you say
@@ -1904,8 +1978,9 @@ shows the ones your settings use.
   you look when you place it. An arrow shows that way: on the post's ghost while you place it, over the Guard Tower
   kit's post, and on a placed post you look at, lying where the guard will stand. The post's tooltip says it too ("... -
   faces east").
-- Assign a guard: hold E on the post and pick Assign guard. The community window opens on your residents; pick one.
-  Relieve guard ends the watch early.
+- Assign a guard: hold E on the post and pick Assign guard. The community window opens on your residents; pick one. It
+  costs Influence, the Facilities tab's Assign guard price (section 4, Costs and upkeep). Relieve guard ends the watch
+  early, free.
 - A shift lasts 12 game hours and takes 3 ammo units from the stockpile at its start (no shift with fewer). That ammo
   pays for the guard's refills first. After a full shift the guard rests 12 hours.
 - On watch the guard stays on the post: no roaming, no chasing, no fleeing, weapon always up. They face the post's way,
@@ -2862,6 +2937,11 @@ started to the settings, and the picked topic's text on the right, which scrolls
 It is there before you have a community too. Press it again (it reads CLOSE GUIDE then), Players or your Influence to go
 back.
 
+A topic with an arrow (Your base's facilities) holds sub-tabs: press it and they open as indented rows right under it,
+with the first one shown; press it again and they close. One topic is open at a time. The row shown is lit, and its
+topic stays marked while one of its sub-tabs is shown. The list holds 16 rows a page, counting the open sub-tabs, and a
+topic is never split from its sub-tabs across two pages; "Showing N of M" counts the topics.
+
 Move HUD panels, at the bottom of the window, closes it and lets you drag the Home Status panel and the facility
 checklist where you want them on the screen (section 9). The area editor's keys panel (section 4) moves there too. It is
 hidden with MothUI's layout, whose Edit HUD moves them.
@@ -2949,6 +3029,11 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
 - Guard Tower: towers built and whether there is room for one more.
 - Each well and dew collector: its level, water a day and the next level's cost, and Upgrade (while you are at the
   base).
+
+Each button shows its price in Influence, "Pour a round (30)", and one you can't afford is dim (section 4, Costs and
+upkeep); one that picks a resident still opens the list, to stop someone for free. A room's level line adds its upkeep
+("2 of 3, upkeep 1 Materials a day"), the Water row and each well's row have an Upkeep line, and a facility stopped for
+want of upkeep says Stopped in red, with Repair in Upgrade's place (Repair all for the wells and dew collectors).
 
 Everything is shown from what was counted when you were last home, so the tab reads the same from anywhere.
 
@@ -3207,6 +3292,18 @@ Needs and morale
   checklist panel at the right of the screen (false: never)
 - FacilityAreaMaxSide / FacilityAreaMaxHeight = 32 / 12: An area set with Edit area is at most this many blocks across
   each way, and this many tall (section 4, A facility's area)
+- FacilityActionInfluence = Default:40, Upgrade:50, Feast:50, DigPit:40, DryOut:40, TreatEveryone:40, Assign:35,
+  Guard:35, Sparring:35, TargetPractice:35, the rest 30: What each Facilities tab button costs the player who presses
+  it, in Influence: a default ("Default:N", or a bare number) and "Action:price" pairs, 0 to 1000, 0 free. The actions:
+  "Upgrade", "DigPit", "Lights", "CallToWork", "Ration", "Clean", "DryOut", "Assign", "Guard", "Drinks", "GameNight",
+  "Pool", "CardNight", "Sparring", "TargetPractice", "TreatEveryone", "Feast"; one not named costs the default. A pick
+  costs the price for each resident it starts (stopping one is free); "CallToWork" is also the Members tab's Call to
+  work and "Guard" a Watch Post's Assign guard; Repair is always free; "Influence" false: all free (section 4, Costs and
+  upkeep)
+- FacilityUpkeep / WaterUpkeep = 0,1,1 / 0,1,1,1,1: Materials a day from the stockpile for each of the five rooms by the
+  level its pieces give, powered or not, up to the level bought (1 to 3), and for each well and dew collector by its
+  level (1 to 5); the last number counts for any level above, 0 none. Unpaid, it stops until repaired
+- FacilityRepairCost = 2: Materials to repair one stopped room, well or dew collector (0: free); never Influence
 - LoungeBlocks / LoungeBlocksExclude = couches, chairs, stools, benches, pews / broken chairs, pew piles: The lounge's
   seats: block name beginnings, minus the excluded ones; add another mod's seats here
 - LoungeTvBlocks = scTv: The powered TVs: they count only while powered and switched on

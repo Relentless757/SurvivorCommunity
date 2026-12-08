@@ -1,6 +1,5 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round FB1) -->
 - **The Facilities tab's buttons cost Influence:** every button on the Facilities tab now costs the player who presses
   it Influence, and its price is on the button: "Prepare a feast (50)". By default Upgrade and Prepare a feast cost 50;
   Dig a pit latrine, Dry out and Treat everyone 40; Assign, Assign guard, Sparring day and Target practice 35; every
@@ -14,7 +13,6 @@
   Relieve guard are free). Two things stay free: a well's or dew collector's Upgrade by holding **E**, and a craft order
   given to a resident in a talk, which starts her work shift too.
 
-<!-- AWAITING APPROVAL (round FB1) -->
 - **Facilities pay upkeep, and stop until repaired when they can't:** at the day's end, right after the outposts'
   upkeep, the kitchen, the infirmary, the lounge, the gym and the range each take **1 Materials a day** from the
   stockpile at levels 2 and 3, and each well and dew collector 1 a day from level 2 (`FacilityUpkeep`, `WaterUpkeep`);
@@ -23,25 +21,23 @@
   each in full while the stockpile lasts, and one it can't pay **stops**: a stopped room gives none of its effects (no
   morale, free care, faster cooking, XP or training) and nothing new starts from its buttons (game night, the pool
   tournament and card night wait in a stopped lounge, a feast in a stopped kitchen), and a stopped well or dew collector
-  adds no water. **Enact rationing** still works in a
-  stopped kitchen, and a pick that stops a resident still works anywhere. A stopped facility owes no upkeep. Its row
-  says **Stopped** in red, and **Repair** in Upgrade's place (2 Materials, `FacilityRepairCost`, no Influence) makes it
-  work again at once; **Repair all** fixes every stopped well and dew collector, only when the stockpile can pay for
-  all of them. A stopped room stays stopped until it is repaired, even if it loses power or is taken down and rebuilt;
-  a stopped well or dew collector too, even if it is taken down and put back in the same spot with its level (one that
-  starts over at level 1, its upgrades lost, works again without a Repair). The community is told when a facility stops or is
-  repaired, and the day's end message lists the upkeep paid. A room's level line shows its upkeep, and the Water row has
-  an Upkeep line. New console commands: `sc facility upkeep` (the list, `pay`, `stop`, `repair`) and `sc facility
-  prices`. In multiplayer every player needs this build (protocol 24).
+  adds no water. **Enact rationing** still works in a stopped kitchen, and a pick that stops a resident still works
+  anywhere. A stopped facility owes no upkeep. Its row says **Stopped** in red, and **Repair** in Upgrade's place (2
+  Materials, `FacilityRepairCost`, no Influence) makes it work again at once; **Repair all** fixes every stopped well
+  and dew collector, only when the stockpile can pay for all of them. A stopped room stays stopped until it is repaired,
+  even if it loses power or is taken down and rebuilt; a stopped well or dew collector too, even if it is taken down and
+  put back in the same spot with its level (one that starts over at level 1, its upgrades lost, works again without a
+  Repair). The community is told when a facility stops or is repaired, and the day's end message lists the upkeep paid.
+  A room's level line shows its upkeep, and the Water row has an Upkeep line. New console commands: `sc facility upkeep`
+  (the list, `pay`, `stop`, `repair`) and `sc facility prices`. In multiplayer every player needs this build (protocol
+  24).
 
-<!-- AWAITING APPROVAL (round FB1) -->
 - **Guide topics with sub-tabs:** a guide topic can hold sub-tabs now. Press it (it has an arrow) and they open as
   indented rows right under it, with the first one shown; press it again and they close. One topic is open at a time,
   and a topic is never split from its open sub-tabs across two pages. **Your base's facilities** holds four: Overview
   (its text as it was), The gym and range and Facility, roam and safe areas (topics of their own until now, word for
   word) and the new Upkeep and costs. The list has 17 topics now, on two pages.
 
-<!-- AWAITING APPROVAL (round FB1) -->
 - **The guide on prices and upkeep:** the new **Upkeep and costs** sub-tab tells what each Facilities button costs, the
   upkeep, and a stopped facility and its Repair. The Overview's Recreation line no longer calls game night, the pool
   tournament and card night free, and the Morale and Influence topics say that the Facilities buttons cost Influence.

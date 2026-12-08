@@ -9302,7 +9302,6 @@ last two bullets).
 
 ## Facility action costs, upkeep and guide sub-tabs (round FB1)
 
-<!-- AWAITING APPROVAL (round FB1): this section -->
 Round FB1 (2026-12-08; `FACILITY_BONUSES_PLAN.md` sections 2.1 and 6, decisions Q102 and Q103): every action on the
 Facilities tab costs the player who presses it Influence, the facilities pay a daily upkeep in Materials and stop until
 repaired when it is not paid, and a guide topic can hold sub-tabs. **Protocol 24** (`ScNet.Protocol`, was 23), two new
@@ -9430,7 +9429,6 @@ for the guide `XUiC_ScCommunityGuide.cs`, `XUiC_ScCommunityWheel.cs`, `Tools/gui
   the game's own collapsible sections). The arrow is the game's `ui_game_symbol_arrow_right` sprite (this window's pager
   uses it already, and AshfallUI swaps its own skin of it in at run time), 18 px, with no collider.
 
-<!-- AWAITING APPROVAL (round FB1): fix round F1 -->
 **Fix round F1** (2026-12-08, the Opus review M2, L1 to L4 and N1 to N4, and the user's decisions D1 to D3):
 
 - **A stop is free** (M2 + L4). `FacilityAction.StartWhyNot` (new) holds what refuses a pick's START only: its price

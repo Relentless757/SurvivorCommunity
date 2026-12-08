@@ -239,6 +239,9 @@ on a bounded site), and ht2h's order check and fa2h's `IsSick` check look in `Sc
 makes through `ScWatch.CanAssignBeforeStubborn`. Fix F1's ht2h failure (`CanAssign` asked by `Assign` alone) is gone:
 `member.watch` asks `CanAssignBeforeStubborn` first and Stubborn comes last, in `Assign`; 292 of 292 targets resolve;
 fix F3 changed only the range's facing rule and texts, so they were not run again). `guide_import.py --check` exits 0.
+**Approved by the user (2026-12-08):** every draft line (the in-game rows, the
+guide's sub-tabs, the Upkeep and costs page and the other topics' lines, README, CHANGELOG, CONSOLE_COMMANDS,
+DEVELOPER and `blocks.xml`); the markers are dropped and the .txt twins regenerated.
 Nothing in this round is tested in game.
 
 **Single player** (with no UI mod, AshfallUI full and AshfallUI Minimalist; the log after each):
