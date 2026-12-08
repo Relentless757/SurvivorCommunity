@@ -195,9 +195,9 @@ first in TESTING or a branch named after it, the per-round file lists, the line-
 README and DEVELOPER table rows, and INT10's md5 check, run before this section named this build; `pl1h` (131 checks,
 all pass) and 292 of 292 targets resolve in both runs). The live install's `blocks.xml` against the repo's: every
 property value the same (all 1,336), only comments and the four markers differ. `guide_import.py --check` exits 0.
-**Drafts awaiting the user's approval:** README's lines (12 markers), the CHANGELOG entry and the BS1 entry's two
+**Approved by the user (2026-12-08):** README's lines (12 markers), the CHANGELOG entry and the BS1 entry's two
 defaults (3), CONSOLE_COMMANDS' `sc value` note (1), the `blocks.xml` comments (4), the guide's stockpile sizes and
-deposit sentences; the .txt twins are regenerated after approval.
+deposit sentences; the .txt twins are regenerated.
 **What only the game can show:** the texts as the game shows them, opening and depositing at the new sizes, the Take,
 the config line, and a client reading the server's sizes.
 **Fix round 1 (the review, 2026-12-08):** the CHANGELOG's remainder (at most 2 units, 1 of luxuries, stay in the box; 4

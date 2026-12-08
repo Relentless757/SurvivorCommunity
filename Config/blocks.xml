@@ -176,7 +176,6 @@
 			     -10, buffSCThirsty on them (the hunger rules again, on top of hunger). -->
 			<property name="MemberWaterPerDay" value="1" />
 
-			<!-- AWAITING APPROVAL (round DF1): the default sizes and the packing rule in the first sentence below -->
 			<!-- packing: the points that make one bundle UNIT of each resource. A Small bundle is 3 units, a Medium 5, a Large
 			     7 by default, luxuries 2, 3 and 4 (BundleUnits* below); the station packs as many units as it can, in the
 			     fewest bundles, the biggest first. An item's points are the game's price PER PIECE: its EconomicValue divided
@@ -192,7 +191,6 @@
 			<property name="PointsPerBundleFuel" value="60" />
 			<property name="PointsPerBundleWater" value="200" />
 			<property name="PointsPerBundleLuxury" value="300" />
-			<!-- AWAITING APPROVAL (round DF1): "keeps its default" and the "Default 3,5,7, ..." sentence below -->
 			<!-- bundle sizes (round BS1): the units a Small, Medium and Large bundle of each resource hold, "Small,Medium,Large".
 			     Whole numbers, Small 1 or more, Small < Medium < Large, Large at most 100; anything else is a warning in the log
 			     and that resource keeps its default. Default 3,5,7, Luxury 2,3,4 (round DF1: the values tuned in play; before
@@ -2199,7 +2197,6 @@
 			<property name="InfluenceStart" value="50" />
 			<property name="InfluenceShared" value="false" />
 			<property name="InfluenceHistory" value="8" />
-			<!-- AWAITING APPROVAL (round DF1): the bundle sizes and the "Default 2 and 4" sentence below -->
 			<!-- Influence earnings (round IN2). Each amount is paid to the player who earned it, into their balance with their
 			     community; 0 turns that earn off. A player with no community earns from favors and requests into their own
 			     balance, which is added to their balance when they start or join one.
@@ -2239,7 +2236,6 @@
 			<property name="InfluenceThreat" value="25" />
 			<property name="InfluenceLeadership" value="0.005" />
 			<property name="InfluenceDailyCap" value="0" />
-			<!-- AWAITING APPROVAL (round DF1): the Take's parenthesis below (3 at the default sizes, 2 for Luxury) -->
 			<!-- Influence spending (round IN3). A spend the player's balance cannot cover is refused, and the message says how
 			     much is missing; the owner pays like everyone else. A player with no community cannot take from a stockpile.
 			     InfluenceTake / InfluenceTakeValuable / InfluenceTakeLuxury: taking one unit from the stockpile at a packing

@@ -1,6 +1,5 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round DF1): the next entry's wording -->
 - **Bigger bundles by default, and less Influence for each unit deposited:** a Small, Medium and Large bundle now hold
   **3, 5 and 7** units by default, luxuries **2, 3 and 4** (were 1, 2 and 3 for every resource), and depositing earns
   **2** Influence a unit (`InfluenceDeposit`, was 3; still 4 for medical, ammo and luxuries). These are the values
@@ -40,7 +39,7 @@
 - **Bundle sizes per resource:** seven new settings, `BundleUnitsFood`, `BundleUnitsWater`, `BundleUnitsMeds`,
   `BundleUnitsAmmo`, `BundleUnitsMaterials`, `BundleUnitsFuel` and `BundleUnitsLuxury`, set how many units a Small, Medium
   and Large bundle of that resource hold (`Small,Medium,Large`; for their defaults see the first entry
-  above). <!-- AWAITING APPROVAL (round DF1): the parenthesis, was "default `1,2,3`: nothing changes unless you set them" -->
+  above).
   The packing station packs as many units as the sizes can hold, in the fewest bundles, the biggest first: with food at
   `2,5,10`, 17 units make a Large, a Medium and a Small bundle, and 8 units four Small ones. A Take hands out one Small
   bundle and its 2 units leave the stockpile, for twice the Take's Influence; a deposited Large food bundle adds 10
@@ -53,7 +52,7 @@
   the range's Ammo) now say units, not bundles. In multiplayer the server's sizes count for everyone, and every player
   needs this build (protocol 22, below). Changing them in a running game re-values the bundles already around. A value
   that is not three growing whole numbers (Large at most 100) is a warning in the log, and that resource keeps its
-  default. <!-- AWAITING APPROVAL (round DF1): "its default", was "`1,2,3`" -->
+  default.
 - **Gym sessions pay more:** a gym session now pays **20, 40 or 60 XP** at gym levels 1, 2 and 3 (`GymSessionXp`, was
   `8,12,15`).
 

@@ -221,7 +221,7 @@ any `ValueOverrides` entry, what it packs as and how many pieces make one unit (
 name is not case sensitive. Any player can use `scl value <item>` (section 16), which reads their own game.
 Round BS1: for an SC bundle item it also says its size and resource, the units it holds by this world's sizes (its
 `BundleUnits<Resource>` value, and whether that is the default: 3,5,7, luxuries 2,3,4),
-<!-- AWAITING APPROVAL (round DF1): the defaults in the parenthesis above --> the points packing that many units takes (before
+the points packing that many units takes (before
 Craftsmanship), and what a Take hands out: one small bundle, its units and (with Influence on) its cost.
 Examples: `sc value resourceClayLump`, `sc value scBundleFoodMedium`
 
