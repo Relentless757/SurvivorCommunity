@@ -193,8 +193,8 @@ small bundles of food", it said "3 food").
 
 Built on branch `uw1` (from port-3.4 9516076a), with fix rounds 1 and 2: DLL `c8ad78e97afb53bba97de8ba522f79d3` (two
 clean builds, the same md5; fix round 1's was `51199ddb2211089775b91c91e1177593`, the first round's
-`bf656236dac1483db59ef8ca75ba98b1`), **deployed 2026-12-08** (see below). Protocol **23** (unchanged), **292** Harmony targets (none
-added). Checked offline: `uw1h` (189 checks, all pass: the 25 rows old to new, the threat's one new row and nothing else
+`bf656236dac1483db59ef8ca75ba98b1`), **deployed 2026-12-08** (see below). Protocol **23** (unchanged), **292** Harmony
+targets (none added). Checked offline: `uw1h` (189 checks, all pass: the 25 rows old to new, the threat's one new row and nothing else
 outside the guide, no bundle item row or packing station text changed, the log strings in both DLLs, the guide's order,
 rows and import check, the glyph count (the old Facilities body 4,526 x 20 = the log's 90,520) and the glyph rule on 30
 small texts in C# and Python alike, every body and every effect through the guard, fake long bodies cut (18 of them
