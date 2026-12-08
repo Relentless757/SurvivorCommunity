@@ -232,6 +232,8 @@
     <Compile Include="ScTower.cs" />
     <Compile Include="ScPostArrow.cs" />
     <Compile Include="ScAreaOutline.cs" />          <!-- round BX1: the facility area editor's outline in the world (client) -->
+    <Compile Include="ScAreaKeys.cs" />             <!-- round AE1: the area editor's keys mode (numpad keys, the mapping, the gates) -->
+    <Compile Include="ScAreaFloor.cs" />            <!-- round AE1: the outline's floor tiles (the standable cells, worked out over frames) -->
     <Compile Include="ScFacilityArea.cs" />         <!-- round BX1: FacBox, the saved areas (facbox=), the op facility.area -->
     <Compile Include="ScShooting.cs" />
     <Compile Include="ScTrust.cs" />
@@ -356,6 +358,11 @@
     </Reference>
     <Reference Include="UnityEngine.PhysicsModule">
       <HintPath>$(GameDir)\7DaysToDie_Data\Managed\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- round AE1: the area editor's numpad keys (UnityEngine.Input: Unity's legacy input, the module vanilla reads raw keys with) -->
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(GameDir)\7DaysToDie_Data\Managed\UnityEngine.InputLegacyModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <!-- portraits: PNG encode/decode, and the SDCS rig's IK constraint -->
@@ -509,6 +516,7 @@
     <Compile Include="ScWindowMover.cs" />
     <Compile Include="XUiC_ScHudMove.cs" />            <!-- round HM1: the Move HUD panels mode and each HUD panel's part in it (ScHudPanel) -->
     <Compile Include="XUiC_ScFacilityArea.cs" />    <!-- round BX1: the area editor window (windowScFacilityArea) and its draft -->
+    <Compile Include="XUiC_ScAreaKeys.cs" />        <!-- round AE1: the keys mode's HUD panel (windowScAreaKeys) -->
     <Compile Include="XUiC_ScCommunityHudMove.cs" />   <!-- round HM1: the community window's MOVE HUD PANELS -->
   </ItemGroup>
   <!-- rounds U4-U6 (2026-11-16): 0-XNPCCore 3.4.06 on the community - the Bond (its relationships owned by SC), gift coins

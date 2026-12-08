@@ -159,6 +159,7 @@ namespace SurvivorCommunity
         public const string FacilityHud = "facilityhud";
         public const string HudMove = "hudmove";          // the HM1 fix round: the Move HUD panels mode's own window
         public const string FacArea = "facarea";          // round BX1: the facility area editor (XUiC_ScFacilityArea)
+        public const string AreaKeys = "areakeys";        // round AE1: the area editor's keys panel (XUiC_ScAreaKeys), a HUD panel
         private const string FileName = "ui_layout.txt";
 
         private static Dictionary<string, Vector2i> places;
