@@ -62,6 +62,11 @@ namespace SurvivorCommunity
         /// Null: always. One that does not counts nowhere (Off; OffIn in the chosen site), like an unlit powered piece. Pure.
         /// </summary>
         public Func<FacPiece, bool> Counts;
+        /// <summary>
+        /// Round FB1 fix F3: the part of Counts that no free undo changes - a range target's facing (a square rotation), not its
+        /// lane. Asked instead of Counts in allOn's pass (the level the pieces give, user decision D5). Null: always. Pure.
+        /// </summary>
+        public Func<FacPiece, bool> Placed;
     }
 
     /// <summary>
@@ -148,8 +153,8 @@ namespace SurvivorCommunity
         public bool Anchored { get { return HasSite && (!Custom || AnchorIn); } }
         /// <summary>
         /// Round FB1 fix F2 (user decision D5): the level the pieces give powered or not - every powered piece counted as lit
-        /// and every range lane as clear (Pick's allOn) - for upkeep only (ScFacilityKinds.Built), never for an effect. A
-        /// client reads it from faclv='s field 8.
+        /// and every range lane as clear (Pick's allOn; fix F3: a target still only at a square facing) - for upkeep only
+        /// (ScFacilityKinds.Built), never for an effect. A client reads it from faclv='s field 8.
         /// </summary>
         public int AllOn;
 
@@ -686,8 +691,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Pick, and round FB1 fix F2 (user decision D5): allOn counts every piece as if it counted now - a powered one as
-        /// lit, a range target as having a clear lane (Sort) - so its Allowed is the level the pieces give powered or not
-        /// (FacState.AllOn).
+        /// lit, a range target as having a clear lane (Sort; fix F3: at a square facing only, FacKind.Placed) - so its Allowed
+        /// is the level the pieces give powered or not (FacState.AllOn).
         /// </summary>
         public static FacState Pick(FacDef def, IList<FacPiece> all, bool allOn)
         {
@@ -804,7 +809,8 @@ namespace SurvivorCommunity
         /// <summary>
         /// Pick's first pass: def's pieces of all sorted into the counted ones (with their kind's slot) and the ones that do not count
         /// now (a powered piece not lit, a range target with no clear lane: Off, kept with their slot for OffIn). Round FB1
-        /// fix F2: allOn counts them all (the level the pieces give powered or not).
+        /// fix F2: allOn counts them all (the level the pieces give powered or not); fix F3: but a kind's Placed (a range
+        /// target's facing) still holds, as Counts would.
         /// </summary>
         private static void Sort(FacDef def, IList<FacPiece> all, FacState st, List<FacPiece> counted, List<int> slot, List<KeyValuePair<FacPiece, int>> unlit,
                                  bool allOn)
@@ -818,6 +824,12 @@ namespace SurvivorCommunity
                 FacKind fk = Kind(f.Kind);
                 if (!allOn && fk != null && fk.Powered && (f.Aux & AuxLit) == 0) { st.Off[k]++; unlit.Add(new KeyValuePair<FacPiece, int>(f, k)); continue; }
                 if (!allOn && fk != null && fk.Counts != null && !fk.Counts(f)) { st.Off[k]++; unlit.Add(new KeyValuePair<FacPiece, int>(f, k)); continue; }   // round FA3a
+                if (allOn && fk != null && fk.Placed != null && !fk.Placed(f))   // round FB1 fix F3: its facing still holds
+                {
+                    st.Off[k]++;
+                    unlit.Add(new KeyValuePair<FacPiece, int>(f, k));
+                    continue;
+                }
                 counted.Add(f);
                 slot.Add(k);
             }

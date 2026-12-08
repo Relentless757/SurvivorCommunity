@@ -182,7 +182,7 @@ namespace SurvivorCommunity
         {
             var list = new List<FacilityEntry>();
             if (!ScRegistry.Ready) return list;        // round MP1: a client builds its tab from the server's copy (ScMirror)
-            ScUpkeep.PruneOnServer();                  // round FB1 fix F1 (review L3): no stale water stop shows (fix F2: water only)
+            ScUpkeep.PruneOnServer();                  // round FB1 fix F1 (L3) and F2: no stale water stop shows
             for (int i = 0; i < All.Count; i++)
             {
                 try { All[i].Value(list, viewer); }

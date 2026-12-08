@@ -56,6 +56,7 @@ namespace SurvivorCommunity
                 Id = KindTarget, Facility = Id, Anchor = true, Names = () => ScConfig.RangeBlocks, Excludes = () => ScConfig.RangeBlocksExclude,
                 OneKey = "scFacKindTarget1", ManyKey = "scFacKindTargetN", AuxOf = TargetAux,
                 Counts = f => Counts(f.Rot, f.Aux, ScConfig.RangeLaneMin, ScConfig.RangeStandMin),
+                Placed = f => SquareFacing(f.Rot),
             });
             ScFacilityKinds.RegisterFacility(new FacDef
             {
@@ -97,8 +98,14 @@ namespace SurvivorCommunity
         public static bool Counts(int rot, int aux, int laneMin, int standMin)
         {
             int lane = LaneOf(aux), stand = StandOf(aux);
-            return rot >= 0 && rot <= 3 && lane >= Math.Max(1, laneMin) && stand >= Math.Max(1, standMin) && stand <= lane;
+            return SquareFacing(rot) && lane >= Math.Max(1, laneMin) && stand >= Math.Max(1, standMin) && stand <= lane;
         }
+
+        /// <summary>
+        /// Round FB1 fix F3: Counts' facing alone - a square rotation (0 to 3, upright), never one on its side, head first or at
+        /// 45 degrees. The kind's Placed: what the upkeep's pieces level (allOn) still asks; the lane and the spot it skips.
+        /// </summary>
+        public static bool SquareFacing(int rot) { return rot >= 0 && rot <= 3; }
 
         /// <summary>The way a target's front faces at a square rotation (the +Z of the rotation: 0 +Z, 1 +X, 2 -Z, 3 -X); zero for any other.</summary>
         public static Vector3i Facing(int rot)
