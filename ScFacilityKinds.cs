@@ -501,7 +501,7 @@ namespace SurvivorCommunity
             foreach (List<FacPiece> l in c.FacPieces.Values) ScKitchen.Unstamp(ScKitchen.LeftStoves(l, null));   // round KS1 (review fix minor 1)
             c.FacPieces.Clear();
             ScFacilityArea.ForgetAll(c, c.HasScanHome);  // round BX1: the old home's areas go with its pieces (review fix 8: a move moves every counter on)
-            ScBaseAreas.ForgetAll(c, c.HasScanHome);     // rounds RA1 and SA1: the roam and safe areas too (the order ends with them)
+            ScBaseAreas.ForgetAll(c, c.HasScanHome);     // rounds RA1 and SA1: the roam and safe areas too (the order ends)
             c.FacStates = null;
             c.FacDirty = true;
             c.LatrinePits = 0;
