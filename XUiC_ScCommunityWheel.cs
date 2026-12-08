@@ -62,7 +62,11 @@ namespace SurvivorCommunity
             }
             foreach (string id in new[] { "btnEncPrev", "btnEncNext", EnclaveWheelId }) HookWheel(id, WheelEnclaves);
             foreach (string id in new[] { "btnNcEncPrev", "btnNcEncNext", NcEnclaveWheelId }) HookWheel(id, WheelNcEnclaves);
-            for (int i = 1; i <= GuideRows; i++) HookWheel("btnGuideTopic" + i, WheelGuide);
+            for (int i = 1; i <= GuideRows; i++)
+            {
+                HookWheel("btnGuideTopic" + i, WheelGuide);
+                HookWheel("btnGuideSub" + i, WheelGuide);             // round FB1: a row drawn as a sub-tab
+            }
             foreach (string id in new[] { "btnGuidePrev", "btnGuideNext", GuideWheelId }) HookWheel(id, WheelGuide);
             // fix round 1: the outpost rows (controllers, as the member rows), the players, favors and requests (their rows draw
             // no collider, so the catcher takes the wheel over them)
@@ -101,11 +105,15 @@ namespace SurvivorCommunity
             if (to != ncEncPage) TurnPage(ref ncEncPage, to - ncEncPage, encList.Count, EnclaveSlots);
         }
 
-        /// <summary>The guide's topics: as btnGuidePrev / btnGuideNext (the topic picked stays picked).</summary>
+        /// <summary>
+        /// The guide's topics: as btnGuidePrev / btnGuideNext (the topic picked stays picked). Round FB1: by the list's own pages
+        /// (ScGuideList.PageStarts: the sub-tabs shown count, a topic's block is never split), so a page here is a size-1 slot.
+        /// </summary>
         private void WheelGuide(float delta)
         {
-            int to = WheelPage(guidePage, delta, guideTopics.Count, GuideRows, Time.unscaledTime, ref wheelNext);
-            if (to != guidePage) TurnPage(ref guidePage, to - guidePage, guideTopics.Count, GuideRows);
+            int pages = guideStarts != null ? guideStarts.Count : 1;
+            int to = WheelPage(guidePage, delta, pages, 1, Time.unscaledTime, ref wheelNext);
+            if (to != guidePage) TurnGuide(to - guidePage);
         }
 
         /// <summary>Fix round 1: the Outposts tab - as btnOpPrev / btnOpNext (TurnOutposts; the selection stays).</summary>

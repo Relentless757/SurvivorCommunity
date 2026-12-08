@@ -27,6 +27,22 @@ The window (XUiC_ScCommunityGuide.cs) shows the topics in scGuide_order's order,
 Round UW1 (2026-12-08): the vertex guard. A body over GLYPHS_SAFE glyphs (see glyphs() below) stops the import and the check
 alike (exit 2, naming the topic and its count): NGUI would draw nothing for it with an outlined label (AshfallUI's default label
 style), as the Facilities page did at 4,526 glyphs. Split such a topic in two; DEVELOPER.md has the measurement.
+
+Round FB1 (2026-12-08): sub-tabs. A topic may hold sub-tabs instead of a text of its own:
+
+    ## <key> | <Title>
+    ### <key> | <Sub-tab title>
+    <the sub-tab's body>
+    ### <key> | <Sub-tab title>
+    ...
+
+Each "### " line under a topic starts a sub-tab, in the order the topic shows them (the first is the one shown when the topic is
+opened); the topic then has no text of its own - text between its "## " line and its first "### " is refused, as is a "### "
+before any topic or a deeper heading. Keys are unique across topics and sub-tabs alike. For such a topic it writes
+    scGuide_<key>_title    the topic's title (its row)
+    scGuide_<key>_tabs     its sub-tabs' keys in order, a comma list (NoTranslate)
+and for each sub-tab scGuide_<sub>_title and scGuide_<sub>_body as for a topic; scGuide_order lists the topics only. The vertex
+guard counts each body on its own (a sub-tab's body is a page of its own).
 """
 
 import io
@@ -44,6 +60,9 @@ ANCHOR = "scUiGuideEmpty"
 GOLD = "CEB278"                          # the window's gold (206,178,120)
 KEY_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 TOPIC_RE = re.compile(r"^##\s+([^|]+?)\s*\|\s*(.+?)\s*$")
+SUB_RE = re.compile(r"^###\s+([^|]+?)\s*\|\s*(.+?)\s*$")      # round FB1: a sub-tab
+HEADING_RE = re.compile(r"^#{2,}\s")
+TABS_SUFFIX = "_tabs"
 NOTES_RE = re.compile(r"^##\s+Notes for the reviewer\s*$", re.I)
 
 # Round UW1: NGUI draws a panel's widgets that share a material in one draw call of fewer than 65,000 vertices
@@ -147,27 +166,62 @@ def strip_comments(text):
 
 
 def parse(draft):
-    """The draft's topics: [(key, title, [body lines])], in order."""
+    """The draft's topics: [(key, title, [body lines], [(sub key, sub title, [body lines])])], in order (round FB1: the fourth
+    item, the sub-tabs, is empty for a topic with a text of its own; one with sub-tabs has no body lines)."""
     topics = []
+    seen = set()
     cur = None
+    target = None                       # the body lines being filled: the topic's, or its last sub-tab's
+
+    def new_key(key, what):
+        if not KEY_RE.match(key):
+            raise SystemExit("guide_import: bad %s key %r (lower case letters, digits and _ only)" % (what, key))
+        if key in seen:
+            raise SystemExit("guide_import: the key %r appears twice (topics and sub-tabs share one set of keys)" % key)
+        seen.add(key)
+
     for line in strip_comments(draft).replace("\r\n", "\n").split("\n"):
         if NOTES_RE.match(line):
             break
         m = TOPIC_RE.match(line)
         if m:
             key, title = m.group(1).strip(), m.group(2).strip()
-            if not KEY_RE.match(key):
-                raise SystemExit("guide_import: bad topic key %r (lower case letters, digits and _ only)" % key)
-            if any(k == key for k, _t, _b in topics):
-                raise SystemExit("guide_import: the topic key %r appears twice" % key)
-            cur = (key, title, [])
+            new_key(key, "topic")
+            cur = (key, title, [], [])
             topics.append(cur)
+            target = cur[2]
             continue
-        if line.startswith("## "):
+        m = SUB_RE.match(line)
+        if m:
+            key, title = m.group(1).strip(), m.group(2).strip()
+            if cur is None:
+                raise SystemExit("guide_import: the sub-tab %r comes before any topic" % key)
+            if any(l.strip() for l in cur[2]):
+                raise SystemExit("guide_import: the topic %r has text before its first sub-tab (a topic with sub-tabs has none"
+                                 " of its own)" % cur[0])
+            new_key(key, "sub-tab")
+            sub = (key, title, [])
+            cur[3].append(sub)
+            target = sub[2]
+            continue
+        if line.startswith("## ") or line.startswith("### "):
             raise SystemExit("guide_import: a section heading without ' | ': %r" % line)
-        if cur is not None:
-            cur[2].append(line.rstrip())
+        if cur is not None and HEADING_RE.match(line):
+            raise SystemExit("guide_import: only '## ' topics and '### ' sub-tabs are headings: %r" % line)
+        if target is not None:
+            target.append(line.rstrip())
     return topics
+
+
+def pages(topics):
+    """Round FB1: every text the window shows as a page - [(key, body lines)]: a topic's own, or each of its sub-tabs'."""
+    out = []
+    for key, _title, body, subs in topics:
+        if subs:
+            out += [(k, b) for k, _t, b in subs]
+        else:
+            out.append((key, body))
+    return out
 
 
 def inline(s):
@@ -222,16 +276,27 @@ def row(key, value, no_translate=False):
     return "%s,UI,Guide,,%s,,%s" % (key, "x" if no_translate else "", cell(value.replace("\n", "\\n")))
 
 
+def page_rows(key, title, body):
+    text = body_text(body)
+    if not text:
+        raise SystemExit("guide_import: the topic or sub-tab %r has no text" % key)
+    if "{" in text or "}" in text or "{" in title:
+        print("guide_import: warning - %r has a brace; the window shows it as written" % key)
+    return [row(PREFIX + key + "_title", title), row(PREFIX + key + "_body", text)]
+
+
 def rows_for(topics):
-    out = [row(ORDER_KEY, ",".join(k for k, _t, _b in topics), no_translate=True)]
-    for key, title, body in topics:
-        text = body_text(body)
-        if not text:
-            raise SystemExit("guide_import: the topic %r has no text" % key)
-        if "{" in text or "}" in text or "{" in title:
+    out = [row(ORDER_KEY, ",".join(t[0] for t in topics), no_translate=True)]
+    for key, title, body, subs in topics:
+        if not subs:
+            out += page_rows(key, title, body)
+            continue
+        if "{" in title:
             print("guide_import: warning - %r has a brace; the window shows it as written" % key)
-        out.append(row(PREFIX + key + "_title", title))
-        out.append(row(PREFIX + key + "_body", text))
+        out.append(row(PREFIX + key + "_title", title))                                    # round FB1: its row's title
+        out.append(row(PREFIX + key + TABS_SUFFIX, ",".join(k for k, _t, _b in subs), no_translate=True))
+        for k, t, b in subs:
+            out += page_rows(k, t, b)
     return out
 
 
@@ -258,13 +323,13 @@ def main():
         at = anchor + 1 if anchor is not None else (len(kept) - 1 if kept and kept[-1] == "" else len(kept))
     new = rows_for(topics)
     out = "\n".join(kept[:at] + new + kept[at:])
-    words = sum(len(re.sub(r"\[[0-9A-F]{6}\]|\[-\]", "", body_text(b)).split()) for _k, _t, b in topics)
-    # round UW1: the vertex guard (before anything is written)
-    sizes = [(k, glyphs(body_text(b))) for k, _t, b in topics]
+    words = sum(len(re.sub(r"\[[0-9A-F]{6}\]|\[-\]", "", body_text(b)).split()) for _k, b in pages(topics))
+    # round UW1: the vertex guard (before anything is written); round FB1: each page's body on its own
+    sizes = [(k, glyphs(body_text(b))) for k, b in pages(topics)]
     over = [(k, n) for k, n in sizes if n > GLYPHS_SAFE]
     for k, n in over:
-        print("guide_import: the topic %r is %d glyphs, over the limit of %d (%d with an outline: NGUI draws a panel under"
-              " %d vertices, 20 a glyph) - split it" % (k, n, GLYPHS_SAFE, GLYPHS_MAX, VERTEX_LIMIT))
+        print("guide_import: the topic or sub-tab %r is %d glyphs, over the limit of %d (%d with an outline: NGUI draws a panel"
+              " under %d vertices, 20 a glyph) - split it" % (k, n, GLYPHS_SAFE, GLYPHS_MAX, VERTEX_LIMIT))
     if over:
         sys.exit(2)
     big = max(sizes, key=lambda s: s[1])
@@ -276,8 +341,9 @@ def main():
     if out != text:
         with io.open(CSV, "w", encoding="utf-8-sig", newline="") as f:
             f.write(out)
+    names = ", ".join(t[0] + ("(%s)" % " ".join(s[0] for s in t[3]) if t[3] else "") for t in topics)
     print("guide_import: %d topics (%s), %d words, %d rows - Localization.csv %s"
-          % (len(topics), ", ".join(k for k, _t, _b in topics), words, len(new), "written" if out != text else "already up to date"))
+          % (len(topics), names, words, len(new), "written" if out != text else "already up to date"))
 
 
 if __name__ == "__main__":

@@ -99,6 +99,12 @@ RULES THAT MATTER:
   catcher opWheel), the PLAYERS list (plWheel), and the no-community page's favors (ncFavWheel) and enclave requests (ncReqWheel):
   their pagers carry on_scroll, and their rows draw no collider, so each catcher takes the wheel over them. The catchers stop at
   their pager's bottom (main()'s asserts: off Leave community, the requests' title and the favors' note).
+- Round FB1 (2026-12-08): the guide's sub-tabs. Each of the GUIDE_ROWS rows is drawn as a topic ({guidetopic<k>top}: btnGuideTopic<k>,
+  its title centered, or with sub-tabs ({guidetopic<k>tabbed}) a shorter title and vanilla's arrow GUIDE_ARROW_SPRITE at the right
+  end, rotation {guidetopic<k>arrowrot}: 0 right, -90 down) or as a sub-tab of the open topic ({guidetopic<k>sub}: btnGuideSub<k>,
+  indented GUIDE_SUB_IN, a smaller title). The row shown is lit (scui_row_selected, {guidetopic<k>selected}); a topic one of whose
+  sub-tabs shows is marked with the hover plate ({guidetopic<k>marked}). Both buttons of a row carry on_scroll; one shows at a time,
+  so a row is one stop for the gamepad, and the arrow is a sprite (no stop). XUiC_ScCommunityGuide.cs keeps the rows and pages.
 """
 
 import io
@@ -255,6 +261,11 @@ GL_W = 360                                    # the topic list
 GC_X = M + GL_W + 12
 GC_W = WIN_W - M - GC_X                       # 1080: the topic's text
 GUIDE_ROWS, GUIDE_ROW_TOP, GUIDE_ROW_H, GUIDE_ROW_GAP = 16, 76, 38, 4      # round UW1: 19 topics since - two pages
+# round FB1: sub-tabs - a sub-tab's row is indented GUIDE_SUB_IN; a topic with sub-tabs draws vanilla's arrow (right while
+# closed, turned -90 to point down while open, as vanilla's own collapsible sections do) GUIDE_ARROW wide at its right end,
+# and its title stops GUIDE_ARROW_ROOM short of it
+GUIDE_SUB_IN, GUIDE_ARROW, GUIDE_ARROW_ROOM = 24, 18, 26
+GUIDE_ARROW_SPRITE = "ui_game_symbol_arrow_right"
 GUIDE_TEXT_TOP = 76
 GUIDE_TEXT_H = GUIDE_H - GUIDE_TEXT_TOP - 16  # 704
 GUIDE_BAR_W = 16
@@ -1132,15 +1143,39 @@ def guide_page():
          "\t\t" + label(64, -14, tw - 44, 34, 28, TITLE, key="scUiGuideTitle", extra='upper_case="true" ' + NAME_CLAMP),
          "\t\t" + label(20, -52, tw, 20, 15, DIM, key="scUiGuideHint", extra=NAME_CLAMP),
          "\t\t" + wheel_catcher("guideTopicWheel", 0, GUIDE_WHEEL_TOP, GL_W, GUIDE_H - GUIDE_WHEEL_TOP)]     # round UW1
+    sx, sw = 20 + GUIDE_SUB_IN, tw - GUIDE_SUB_IN                 # round FB1: a sub-tab's row, indented
     for k in range(1, GUIDE_ROWS + 1):
         y = GUIDE_ROW_TOP + (k - 1) * (GUIDE_ROW_H + GUIDE_ROW_GAP)
         o += ['\t\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{guidetopic%dvisible}">' % (GL_W, GUIDE_H, k),
-              "\t\t\t" + button("btnGuideTopic%d" % k, 20, -y, tw, GUIDE_ROW_H, sprite="scui_row", hover="scui_row_hover",
-                                   extra=WHEEL),
-              '\t\t\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{guidetopic%dselected}">' % (GL_W, GUIDE_H, k),
-              "\t\t\t\t" + plate("scui_row_selected", 20, -y, tw, GUIDE_ROW_H, depth=3),
+              # round FB1: the row as a topic (a topic with sub-tabs draws the arrow and its title stops short of it) ...
+              '\t\t\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{guidetopic%dtop}">' % (GL_W, GUIDE_H, k),
+              "\t\t\t\t" + button("btnGuideTopic%d" % k, 20, -y, tw, GUIDE_ROW_H, sprite="scui_row", hover="scui_row_hover",
+                                     extra=WHEEL),
+              '\t\t\t\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{guidetopic%dselected}">' % (GL_W, GUIDE_H, k),
+              "\t\t\t\t\t" + plate("scui_row_selected", 20, -y, tw, GUIDE_ROW_H, depth=3),
+              "\t\t\t\t</rect>",
+              '\t\t\t\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{guidetopic%dmarked}">' % (GL_W, GUIDE_H, k),
+              "\t\t\t\t\t" + plate("scui_row_hover", 20, -y, tw, GUIDE_ROW_H, depth=3),
+              "\t\t\t\t</rect>",
+              '\t\t\t\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{guidetopic%dplain}">' % (GL_W, GUIDE_H, k),
+              "\t\t\t\t\t" + centred(34, -y, tw - 28, GUIDE_ROW_H, 18, TITLE, text="{guidetopic%d}" % k, extra=NAME_CLAMP),
+              "\t\t\t\t</rect>",
+              '\t\t\t\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{guidetopic%dtabbed}">' % (GL_W, GUIDE_H, k),
+              "\t\t\t\t\t" + centred(34, -y, tw - 28 - GUIDE_ARROW_ROOM, GUIDE_ROW_H, 18, TITLE, text="{guidetopic%d}" % k,
+                                      extra=NAME_CLAMP),
+              "\t\t\t\t\t" + icon(GUIDE_ARROW_SPRITE, 20 + tw - GUIDE_ARROW_ROOM // 2 - 4, -(y + GUIDE_ROW_H // 2), GUIDE_ARROW,
+                                   depth=4, extra='rotation="{guidetopic%darrowrot}"' % k),
+              "\t\t\t\t</rect>",
               "\t\t\t</rect>",
-              "\t\t\t" + centred(34, -y, tw - 28, GUIDE_ROW_H, 18, TITLE, text="{guidetopic%d}" % k, extra=NAME_CLAMP),
+              # ... or as a sub-tab of the open topic, right under it
+              '\t\t\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{guidetopic%dsub}">' % (GL_W, GUIDE_H, k),
+              "\t\t\t\t" + button("btnGuideSub%d" % k, sx, -y, sw, GUIDE_ROW_H, sprite="scui_row", hover="scui_row_hover",
+                                     extra=WHEEL),
+              '\t\t\t\t<rect depth="0" pos="0,0" width="%d" height="%d" visible="{guidetopic%dselected}">' % (GL_W, GUIDE_H, k),
+              "\t\t\t\t\t" + plate("scui_row_selected", sx, -y, sw, GUIDE_ROW_H, depth=3),
+              "\t\t\t\t</rect>",
+              "\t\t\t\t" + centred(sx + 14, -y, sw - 28, GUIDE_ROW_H, 17, BODY, text="{guidetopic%d}" % k, extra=NAME_CLAMP),
+              "\t\t\t</rect>",
               "\t\t</rect>"]
     fy = GUIDE_ROW_TOP + GUIDE_ROWS * (GUIDE_ROW_H + GUIDE_ROW_GAP)
     o += ["\t\t" + label(20, -(fy + 6), tw - PAGER_W, 22, 16, DIM, text="{guideshowing}")]
@@ -1276,6 +1311,11 @@ def main():
     assert INF_STIPEND_Y + 40 <= PAN_H - 2, "the stipend line runs past the panel"
     # round gd1: the guide's page
     assert GUIDE_ROW_TOP + GUIDE_ROWS * (GUIDE_ROW_H + GUIDE_ROW_GAP) + 30 <= GUIDE_H - 4, "the guide's topics and their pager run past the panel"
+    # round FB1: the arrow sits inside its row, right of the shortened title; a sub-tab's row keeps room for its title
+    arrow_cx = 20 + (GL_W - 40) - GUIDE_ARROW_ROOM // 2 - 4
+    assert 34 + (GL_W - 40) - 28 - GUIDE_ARROW_ROOM <= arrow_cx - GUIDE_ARROW // 2, "a topic's title runs into its arrow"
+    assert arrow_cx + GUIDE_ARROW // 2 <= 20 + (GL_W - 40) - 4, "the arrow runs past its row"
+    assert (GL_W - 40) - GUIDE_SUB_IN - 28 >= 200, "a sub-tab's row is too narrow for its title"
     # round UW1: each wheel catcher starts under what sits above its list (the search field and the filter; a summary or hint line)
     assert 60 + 40 <= MEM_WHEEL_TOP < ROWS_TOP, "the member list's wheel catcher runs over the search field or the filter"
     assert 70 + 24 <= ENC_WHEEL_TOP < ROWS_TOP, "the enclave list's wheel catcher runs over its summary"
