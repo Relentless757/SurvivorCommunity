@@ -29,8 +29,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round IN2: Influence per unit deposited at a packing station or an outpost box (Food, Materials, Fuel, Water). 0: none. Round IN2
         /// (review): paid only while Take is charged (ScInfluence.TakeCharged: from round IN3) - both deposit keys wait until then.
+        /// Round DF1 (2026-12-07): default 2 (was 3), the value the user tuned.
         /// </summary>
-        public static int InfluenceDeposit = 3;
+        public static int InfluenceDeposit = 2;
         /// <summary>Round IN2: Influence per unit of Meds, Ammo or Luxury deposited. 0: none.</summary>
         public static int InfluenceDepositValuable = 4;
         /// <summary>Round IN2: a finished enclave request pays this percent of its standing gain (GainFor, 10-30) to its acceptor. 0: none.</summary>
@@ -119,7 +120,7 @@ namespace SurvivorCommunity
             InfluenceShared = false;
             InfluenceHistory = 8;
             // round IN2: the earns
-            InfluenceDeposit = 3;
+            InfluenceDeposit = 2;                  // round DF1: was 3
             InfluenceDepositValuable = 4;
             InfluenceRequestPercent = 100;
             InfluenceFavor = 15;

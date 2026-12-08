@@ -1163,9 +1163,10 @@ You fill it with bundles.
 Bundles
 ~~~~~~~
 
-- Every resource comes in Small, Medium and Large bundles, worth 1, 2 and 3 stockpile units by default. The settings can
-  give each resource its own sizes ("BundleUnitsFood" and the rest, section 20): with food at 2, 5 and 10, a Small food
-  bundle holds 2 units, a Medium 5 and a Large 10. A bundle's description says how many units it holds.
+- Every resource comes in Small, Medium and Large bundles, worth 3, 5 and 7 stockpile units by default, luxuries 2, 3
+  and 4. The settings can give each resource its own sizes ("BundleUnitsFood" and the rest, section 20): with food at 2,
+  5 and 10, a Small food bundle holds 2 units, a Medium 5 and a Large 10. A bundle's description says how many units it
+  holds.
 - Only what a bundle is worth changes with the sizes: the stockpile, what the community eats and drinks, runs, outposts,
   barters, requests and every cost still count units, and packing one unit still takes its points. A bundle from loot, a
   reward, a gift or an air drop keeps its size and is worth that size's units; an old one-size bundle counts as a Small
@@ -1183,12 +1184,14 @@ Ammo, Mats, Fuel, Lux); hold the pointer over one to see what it does (a Take bu
 them, the stockpile's stock with your Influence at the end, and the last action's message.
 
 - Pack (food, water, medical, ammo, materials, fuel, luxuries) turns what is in the box into bundles: as many units as
-  its bundles can hold, in the fewest bundles, the biggest first. At the default sizes that is Large bundles first, then
-  one Medium or Small for the rest; with food at 2, 5 and 10 (section 20), 17 units make a Large, a Medium and a Small
-  bundle, and 8 units four Small ones. The most valuable stacks go first, and anything short of a Small bundle stays in
-  the box: part of a unit, and with a Small bundle above one unit the units too few for one (the message says so).
+  its bundles can hold, in the fewest bundles, the biggest first. At the default sizes (3, 5 and 7) 17 units make two
+  Large bundles and a Small one, 11 units a Medium and two Small ones, and 4 units a Small one with a unit left over;
+  with food at 2, 5 and 10 (section 20), 17 units make a Large, a Medium and a Small bundle, and 8 units four Small
+  ones. The most valuable stacks go first, and anything short of a Small bundle stays in the box: part of a unit, and
+  with a Small bundle above one unit the units too few for one (the message says so).
 - Take puts one Small bundle of that resource from the stockpile back in the box, to carry. It costs Influence (below):
-  10, or 15 for medical and ammo, 20 for luxuries, for each unit the Small bundle holds (one by default).
+  10, or 15 for medical and ammo, 20 for luxuries, for each unit the Small bundle holds (3 by default, 2 for luxuries:
+  30, 45 and 40 Influence).
 - Deposit bundles moves every bundle in the box into the stockpile, and earns you Influence.
 
 What goes into each resource:
@@ -1238,13 +1241,15 @@ list of collected items shows them) and anything that does not fit lands at your
 - Ammo: 9 mm most often, 7.62 mm, shotgun shells, .44 rounds, stone and iron arrows and crossbow bolts
 - Materials: Wood and forged iron most often, scrap iron, cloth, duct tape, mechanical and electrical parts, glue,
   springs, leather, metal pipes
-- Fuel: Gas cans (about 150 in a Small bundle)
+- Fuel: Gas cans (about 150 a unit, so about 450 in a Small bundle at the default sizes)
 - Luxuries: Beer most often, Grandpa's Awesome Sauce, Learning Elixir and Moonshine
 
-- For scale, at the default sizes: a Small ammo bundle holds about 150 rounds (often of two or three calibers), a Small
-  food bundle about as much as five cans of chili, a Small water bundle about four boiled waters.
-- The drinks in a luxury bundle are worth a lot each, so a Small one holds two (two thirds of its packing value, not
-  three quarters); Grandpa's Learning Elixir only fits in a Medium or Large one, the Moonshine only in a Large one.
+- For scale, each unit opens into about 150 rounds of ammo, food worth about five cans of chili, or about four boiled
+  waters; a Small bundle at the default sizes holds 3 units, so three times that, often of several kinds.
+- The drinks in a luxury bundle are worth a lot each: at the default sizes a Small one (2 units) holds Grandpa's
+  Learning Elixir and two more drinks, and the Moonshine only fits in a Medium or Large one. A Logistics member at home
+  (section 4) changes the mix: by her stars a Small one can hold five drinks, two Elixirs, the Moonshine, or the Elixir
+  and three more drinks.
 - The lists are settings ("BundleOpenFood" and the rest, section 20). An item there that does not pack into that
   resource, or that your game does not have, is left out with a line in the log.
 - Craftsmen make packing cheaper (section 4). From three craftsman stars in the community (counted home or away), opened
@@ -1293,7 +1298,7 @@ Influence
 Influence is what your community thinks of you: you earn it by working for the community and spend it when you take from
 the community for yourself. Each player has their own balance with each community (the "InfluenceShared" setting gives
 each community one shared balance instead). Every earn and every spend also shows as a message ("Deposited 6 bundles:
-+18 Influence."), and a refusal says how much you are short. Admins can see every balance with "sc influence" in the
++36 Influence."), and a refusal says how much you are short. Admins can see every balance with "sc influence" in the
 console.
 
 Where you see it:
@@ -1317,7 +1322,7 @@ Influence gives every current player their 50 once.
 
 Earning:
 
-- Depositing bundles at a packing station or an outpost's claim box: 3 a unit (4 for medical, ammo and luxuries)
+- Depositing bundles at a packing station or an outpost's claim box: 2 a unit (4 for medical, ammo and luxuries)
 - An enclave request you accepted, finished: Its standing gain, 3 to 30 (a gun request pays its points, from 3; a
   missing survivor reported dead pays 8); a siege also pays each player at the fight
 - A survivor's favor, done: 15
@@ -2934,9 +2939,9 @@ Everything is shown from what was counted when you were last home, so the tab re
   beside a tall steel locker (3 x 2 x 1); it starts and holds your community (section 2); How to get it: As in the game
 - Outpost Claim Block - What it is: A land claim that becomes an outpost when placed in a cleared building away from
   home; it looks like the land claim block; How to get it: Backpack: 5 small stones, 5 cloth, 5 scrap iron
-- Small / Medium / Large bundles (food, water, medical, ammo, materials, fuel, luxury) - What it is: 1 / 2 / 3 stockpile
-  units by default ("BundleUnits", section 20); open one for an assortment of goods; How to get it: Packing station,
-  loot, air drops, trader quest rewards, allied supply drops
+- Small / Medium / Large bundles (food, water, medical, ammo, materials, fuel, luxury) - What it is: 3 / 5 / 7 stockpile
+  units by default, luxuries 2 / 3 / 4 ("BundleUnits", section 20); open one for an assortment of goods; How to get it:
+  Packing station, loot, air drops, trader quest rewards, allied supply drops
 - Allied Supply Crate - What it is: Supply drop from an allied enclave; How to get it: Radio: an ally's Supply drop
 - Remains - What it is: A missing survivor's body (Search the body); How to get it: Placed by an enclave's
   missing-survivor request
@@ -3045,10 +3050,10 @@ Community
   currency you earn and spend (section 5). Each player starts with 50, once per world: the first community they are ever
   in gives it. "InfluenceShared" true gives each community one shared balance instead. "Influence" false: nothing is
   earned or charged (balances are kept)
-- InfluenceDeposit / InfluenceDepositValuable = 3 / 4: Influence earned per unit you deposit at a packing station or an
-  outpost's claim box (a small bundle is 1 unit, a medium 2, a large 3, by default); the second for Meds, Ammo and
-  Luxury. Always less than taking that unit costs: a higher value is lowered (the log says so), so taking and depositing
-  again always loses
+- InfluenceDeposit / InfluenceDepositValuable = 2 / 4: Influence earned per unit you deposit at a packing station or an
+  outpost's claim box (a small bundle is 3 units, a medium 5, a large 7 by default, luxuries 2, 3 and 4); the second for
+  Meds, Ammo and Luxury. Always less than taking that unit costs: a higher value is lowered (the log says so), so taking
+  and depositing again always loses
 - InfluenceRequestPercent = 100: A finished enclave request pays this percent of its standing gain to the player who
   accepted it; a siege also pays each player at the fight
 - InfluenceFavor / InfluenceRescue = 15 / 20: Influence for a survivor's favor done (to the player who finished it) and
@@ -3068,7 +3073,7 @@ Community
   dedicated server set a cap, such as 150
 - InfluenceTake / InfluenceTakeValuable / InfluenceTakeLuxury = 10 / 15 / 20: Influence for taking one unit from the
   stockpile: food, water, materials and fuel; medical and ammo; luxuries. A Take hands out one small bundle and costs
-  this for each of its units (one by default). 0 = free
+  this for each of its units (3 by default, 2 for luxuries). 0 = free
 - InfluenceRadio = true: The radio's air drop, scouting and an ally's fighter or supply drop cost Influence (the next
   four). false: all four free
 - InfluenceRadioDrop / InfluenceRadioScout / InfluenceRadioFighter / InfluenceRadioAllyDrop = 100 / 25 / 50 / 50: What
@@ -3105,11 +3110,11 @@ Needs and morale
 - PointsPerBundleFood (and ...Water, ...Meds, ...Ammo, ...Materials, ...Fuel, ...Luxury) = 400 (200, 300, 2000, 1000,
   60, 300): Trade value that makes one bundle unit (each piece counts the game's price divided by its bundle size: one
   wood is 0.5)
-- BundleUnitsFood (and ...Meds, ...Ammo, ...Materials, ...Fuel, ...Water, ...Luxury) = 1,2,3: The units a Small, Medium
-  and Large bundle of that resource hold: whole numbers, Small 1 or more, each size bigger than the one before, Large at
-  most 100 (anything else: a warning in the log and 1,2,3). Units too few for a Small bundle stay in the box when
-  packing and in the stockpile (a Take then says how many there are); an outpost's stash sends them home to the
-  stockpile
+- BundleUnitsFood (and ...Meds, ...Ammo, ...Materials, ...Fuel, ...Water, ...Luxury) = 3,5,7 ("...Luxury" 2,3,4): The
+  units a Small, Medium and Large bundle of that resource hold: whole numbers, Small 1 or more, each size bigger than
+  the one before, Large at most 100 (anything else: a warning in the log and that resource's default). Units too few for
+  a Small bundle stay in the box when packing and in the stockpile (a Take then says how many there are); an outpost's
+  stash sends them home to the stockpile
 - LuxuryItems = beer, Grandpa's drinks: Items that pack as luxuries
 - BundleOpen = true: Bundles can be opened into goods (false: they cannot, as before)
 - BundleOpenValueShare = 0.75: What an opened bundle is worth, as a share of what packing it took (at most 0.85)

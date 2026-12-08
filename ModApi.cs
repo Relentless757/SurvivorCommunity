@@ -328,7 +328,8 @@ namespace SurvivorCommunity
             ScCategories.LogBundleSizes();
             // round 33b: the bundles' Open action kept (with a usable pool) or taken off (BundleOpen false), once per world
             ScBundleOpen.Apply();
-            // round BS1: the bundles' descriptions name this world's units (BundleUnits<Resource>; nothing written at 1,2,3)
+            // round BS1: the bundles' descriptions name this world's units (BundleUnits<Resource>; nothing written at 1,2,3, the
+            // texts' own units - round DF1: so every bundle text at the shipped 3,5,7 and Luxury 2,3,4)
             ScBundleDesc.Apply();
             // round md1: MedsResupplyMix validated against this game's items like the pools above (one line, warnings once)
             ScMedic.ResolveMix();

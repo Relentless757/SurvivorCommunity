@@ -176,10 +176,10 @@
 			     -10, buffSCThirsty on them (the hunger rules again, on top of hunger). -->
 			<property name="MemberWaterPerDay" value="1" />
 
-			<!-- packing: the points that make one bundle UNIT of each resource. A Small bundle is one unit, a Medium two, a
-			     Large three by default (BundleUnits* below); the station packs Large first. An item's points are the game's
-			     price PER PIECE: its EconomicValue
-			     divided by its EconomicBundleSize (round pv1). The game prices bulk goods per bundle - wood is 25 for 50, so one
+			<!-- packing: the points that make one bundle UNIT of each resource. A Small bundle is 3 units, a Medium 5, a Large
+			     7 by default, luxuries 2, 3 and 4 (BundleUnits* below); the station packs as many units as it can, in the
+			     fewest bundles, the biggest first. An item's points are the game's price PER PIECE: its EconomicValue divided
+			     by its EconomicBundleSize (round pv1). The game prices bulk goods per bundle - wood is 25 for 50, so one
 			     wood is 0.5 points; clay is 6 for 150, 0.04 points - and fractions count (ten clay are 0.4 points). Materials
 			     1000 = about 1000 small stones, 2000 wood, 400 concrete mix or 84 forged iron; Fuel 60 = 200 gas. Water: drinks
 			     that hydrate (not alcohol), 200 = five boiled waters. Luxury: the LuxuryItems below, 300 = three beers.
@@ -193,7 +193,9 @@
 			<property name="PointsPerBundleLuxury" value="300" />
 			<!-- bundle sizes (round BS1): the units a Small, Medium and Large bundle of each resource hold, "Small,Medium,Large".
 			     Whole numbers, Small 1 or more, Small < Medium < Large, Large at most 100; anything else is a warning in the log
-			     and that resource keeps 1,2,3. Default 1,2,3 for every resource. Only what a bundle ITEM is worth changes: the
+			     and that resource keeps its default. Default 3,5,7, Luxury 2,3,4 (round DF1: the values tuned in play; before
+			     it 1,2,3 for every resource, the units the bundles' descriptions in Localization.csv name - with other sizes the
+			     game rewrites those texts at world start). Only what a bundle ITEM is worth changes: the
 			     stockpile, daily use, runs, outposts, barters, requests and every cost still count units, and packing one unit
 			     still takes its PointsPerBundle points. The station packs as many units as the sizes can hold, in the fewest
 			     bundles, the biggest first. Units too few for a Small bundle stay in the box when packing and in the stockpile (a
@@ -202,13 +204,13 @@
 			     or an air drop keeps its size and is worth that size's units; an old one-size bundle counts as a Small one.
 			     Changing these mid-save re-values every bundle already in a box or a bag (nothing is converted). The server's
 			     values count for everyone in multiplayer (the game sends the server's blocks.xml to every player). -->
-			<property name="BundleUnitsFood" value="1,2,3" />
-			<property name="BundleUnitsMeds" value="1,2,3" />
-			<property name="BundleUnitsAmmo" value="1,2,3" />
-			<property name="BundleUnitsMaterials" value="1,2,3" />
-			<property name="BundleUnitsFuel" value="1,2,3" />
-			<property name="BundleUnitsWater" value="1,2,3" />
-			<property name="BundleUnitsLuxury" value="1,2,3" />
+			<property name="BundleUnitsFood" value="3,5,7" />
+			<property name="BundleUnitsMeds" value="3,5,7" />
+			<property name="BundleUnitsAmmo" value="3,5,7" />
+			<property name="BundleUnitsMaterials" value="3,5,7" />
+			<property name="BundleUnitsFuel" value="3,5,7" />
+			<property name="BundleUnitsWater" value="3,5,7" />
+			<property name="BundleUnitsLuxury" value="2,3,4" />
 			<!-- alcohol: these are Luxuries, never Food or Water (vanilla has no alcohol tag; these four give a drunk buff).
 			     An empty value = no luxuries from packing. -->
 			<property name="LuxuryItems" value="drinkJarBeer,drinkJarGrandpasMoonshine,drinkJarGrandpasAwesomeSauce,drinkJarGrandpasLearningElixir" />
@@ -2199,7 +2201,8 @@
 			     community; 0 turns that earn off. A player with no community earns from favors and requests into their own
 			     balance, which is added to their balance when they start or join one.
 			     InfluenceDeposit / InfluenceDepositValuable: per unit deposited at a packing station or an outpost's claim
-			     box, to the depositor (a small bundle is 1 unit, a medium 2, a large 3); the second for Meds, Ammo and Luxury.
+			     box, to the depositor (a small bundle is 3 units, a medium 5, a large 7 by default, luxuries 2, 3 and 4:
+			     BundleUnits*); the second for Meds, Ammo and Luxury. Default 2 and 4 (round DF1: InfluenceDeposit was 3).
 			     A deposited unit always earns less than taking it costs (below), even with the highest leadership bonus: a
 			     value set higher is lowered (the log says so), so taking a bundle and depositing it again always loses.
 			     InfluenceRequestPercent: a finished enclave request pays its standing gain (10 to 30; a gun request its own
@@ -2219,7 +2222,7 @@
 			     InfluenceDailyCap: the most Influence one player can earn in a game day, every earn together; anything past
 			     it is not earned (they are told, and the log says so). 0 = no cap. The server trusts what a player's game
 			     reports (a deposit's bundles, a favor's quest), so a public dedicated server should set one, such as 150. -->
-			<property name="InfluenceDeposit" value="3" />
+			<property name="InfluenceDeposit" value="2" />
 			<property name="InfluenceDepositValuable" value="4" />
 			<property name="InfluenceRequestPercent" value="100" />
 			<property name="InfluenceFavor" value="15" />
@@ -2236,8 +2239,8 @@
 			<!-- Influence spending (round IN3). A spend the player's balance cannot cover is refused, and the message says how
 			     much is missing; the owner pays like everyone else. A player with no community cannot take from a stockpile.
 			     InfluenceTake / InfluenceTakeValuable / InfluenceTakeLuxury: taking one unit from the stockpile at a packing
-			     station or an outpost's claim box (Take hands out one small bundle: one unit at the default sizes, else this
-			     times its units, BundleUnits*): the first for Food, Water, Materials and Fuel, the
+			     station or an outpost's claim box (Take hands out one small bundle and costs this times its units: 3 at the
+			     default sizes, 2 for Luxury, BundleUnits*): the first for Food, Water, Materials and Fuel, the
 			     second for Meds and Ammo, the third for Luxury. A bundle that could not go into the box goes back to the
 			     stockpile and its Influence back to the player. Linked storage, crafting from storage and an outpost's own
 			     stash never cost Influence. 0 = free.

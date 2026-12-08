@@ -131,8 +131,7 @@ namespace SurvivorCommunity
                 if (o.Stash[r] <= 0) continue;
                 // the stash counts units: Large bundles first, then one Medium or Small for the rest (round wl). Round BS1: by
                 // that resource's sizes (ScStockpile.SplitUnits: the most units, the fewest bundles, the biggest first); a
-                // remainder smaller than its Small bundle goes home as units (never lost, never rounded up) - none at the
-                // default sizes
+                // remainder smaller than its Small bundle goes home as units (never lost, never rounded up) - none at 1, 2, 3
                 int large, medium, small;
                 int rest = ScStockpile.SplitUnits((Resource)r, o.Stash[r], out large, out medium, out small);
                 if (rest > 0)

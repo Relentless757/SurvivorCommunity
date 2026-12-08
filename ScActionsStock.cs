@@ -16,8 +16,8 @@ namespace SurvivorCommunity
     /// - Deposit: the client takes the bundles out of its grid (ScStockpile.TakeBundles), then stock.deposit asks the server to
     ///   credit them. A refusal puts them back (ScStockpile.PutBack: their slots, any empty slot, else the bag, else the feet).
     /// - Withdraw: stock.withdraw asks first; the server debits one Small bundle's units (round BS1: ScStockpile.TakeUnits,
-    ///   one unit at the default sizes) and answers with a ticket; the client then puts one Small bundle into its grid. When
-    ///   the box filled up or was closed in between, stock.refund (the ticket) gives the units back to the stockpile; a
+    ///   3 at the default sizes, 2 for Luxury) and answers with a ticket; the client then puts one Small bundle into its
+    ///   grid. When the box filled up or was closed in between, stock.refund (the ticket) gives the units back to the stockpile; a
     ///   refused refund puts the bundle into the player's bag instead (ScItemTx.GiveToLocal). Exact either way: the stockpile
     ///   or the player has it.
     ///   Round IN3: each unit costs the sender Influence (ScInfluenceSpend.TakeCost: 10, 15 for Meds and Ammo, 20 for Luxury;
@@ -35,9 +35,9 @@ namespace SurvivorCommunity
     /// + 30 m, where vanilla closes the window, plus slack for lag) and holds its open lock (LockManager's single lock on that
     /// storage feature, channel 0). The amounts are the client's (trusted in co-op), checked for plausibility only: a resource
     /// in range; Pack's sizes are the split of its units by that resource's sizes (round BS1: ScStockpile.SplitUnits, the
-    /// client's own; at the default sizes: they add up, at most one Medium or Small); Deposit's units per resource can be held
-    /// by its bundle count, each resource by its own sizes (round BS1, fix round 1: ScStockpile.DepositPlausible; at the
-    /// default sizes within the old test: units from 1 to 3 x the bundles), and the bundle count fits the box (its slots x the
+    /// client's own; at 1, 2, 3: they add up, at most one Medium or Small); Deposit's units per resource can be held
+    /// by its bundle count, each resource by its own sizes (round BS1, fix round 1: ScStockpile.DepositPlausible; at
+    /// 1, 2, 3 within the old test: units from 1 to 3 x the bundles), and the bundle count fits the box (its slots x the
     /// largest bundle stack; a remote sender only). A withdrawal's ticket is single-use, the sender's own and at most
     /// TicketSeconds old. Not checked: that the bundles really were in the box (the server's copy of it is the client's, and
     /// already without them when the request lands).
@@ -246,7 +246,7 @@ namespace SurvivorCommunity
             Resource r;
             int units = args.Int(4), large = args.Int(5), medium = args.Int(6), small = args.Int(7);
             // round BS1: the sizes must be the split of the units by r's sizes (ScStockpile.SplitUnits, as the client packed; the
-            // server's sizes, which every client has); at the default sizes the old test exactly (they add up, at most one Medium
+            // server's sizes, which every client has); at 1, 2, 3 the old test exactly (they add up, at most one Medium
             // or Small)
             ScConfig.EnsureParsed();
             if (!ResourceArg(args.Int(3, -1), out r) || !ScStockpile.PackAddsUp(r, units, large, medium, small))
@@ -289,8 +289,8 @@ namespace SurvivorCommunity
                 if (counts[i] < 0) bad = true;
             }
             // the host's own box was just counted by this very build (no new test there); a remote sender's figures are its own.
-            // Round BS1 (fix round 1): each resource's units by its own sizes (ScStockpile.DepositPlausible; at the default sizes
-            // within the old test: units from 1 to 3 x the bundles)
+            // Round BS1 (fix round 1): each resource's units by its own sizes (ScStockpile.DepositPlausible; at 1, 2, 3 within
+            // the old test: units from 1 to 3 x the bundles)
             ScConfig.EnsureParsed();
             if (!bad && !(sender is EntityPlayerLocal)
                 && (!ScStockpile.DepositPlausible(counts, moved) || moved > BoxCapacity(st)))
@@ -309,8 +309,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// stock.withdraw: one Small bundle's units of the resource out of the stockpile (round BS1: one unit at the default
-        /// sizes), for one Small bundle the sender's machine puts into its
+        /// stock.withdraw: one Small bundle's units of the resource out of the stockpile (round BS1: TakeUnits; round DF1: 3 at
+        /// the default sizes, 2 for Luxury), for one Small bundle the sender's machine puts into its
         /// open grid. The answer carries a refund ticket (stock.refund) for when it no longer fits.
         /// </summary>
         [ScAction("stock.withdraw", ScActionAccess.Community)]
@@ -323,11 +323,12 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round IN3: stock.withdraw past the station's checks (the sender's community's scope) - the withdrawal's own refusals first
-        /// (ScStockpile.WithdrawRefusal: an empty stock, the bundle item, a full box - nothing is charged), then the Take's Influence
-        /// (ScInfluenceSpend.ChargeTake: refused with the shortfall, nothing taken), then one unit debited. The ticket records the payer and
-        /// the charge, so stock.refund gives back both; the sender is told the cost. Should the debit fail after the charge (it cannot: the
-        /// checks just passed and nothing changed in between), the charge comes back at once.
+        /// Round IN3: stock.withdraw past the station's checks (the sender's community's scope) - the withdrawal's own
+        /// refusals first (ScStockpile.WithdrawRefusal: an empty stock, the bundle item, a full box - nothing is
+        /// charged), then the Take's Influence (ScInfluenceSpend.ChargeTake: refused with the shortfall, nothing
+        /// taken), then a Small bundle's units debited (TakeUnits). The ticket records the payer and the charge, so
+        /// stock.refund gives back both; the sender is told the cost. Should the debit fail after the charge (it
+        /// cannot: the checks just passed and nothing changed in between), the charge comes back at once.
         /// </summary>
         internal static void WithdrawFrom(EntityPlayer sender, Resource r, bool room, ScActionReply reply)
         {

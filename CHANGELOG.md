@@ -1,5 +1,25 @@
 # Unreleased
 
+- **Bigger bundles by default, and less Influence for each unit deposited:** a Small, Medium and Large bundle now hold
+  **3, 5 and 7** units by default, luxuries **2, 3 and 4** (were 1, 2 and 3 for every resource), and depositing earns
+  **2** Influence a unit (`InfluenceDeposit`, was 3; still 4 for medical, ammo and luxuries). These are the values
+  tested in play. What grows with them: every bundle from loot, a store crate (about 3.5 units on average, was about
+  1.2), an air drop, a quest reward or a threatened enclave is worth more units, and opening one gives that much more; a
+  Small food bundle now earns 6 Influence (was 3), a Small medical bundle 12 (was 4). A gift to an enclave (any bundle,
+  +3 standing) now costs at least 3 units (2 of luxuries) instead of 1, and an ally's supply drop brings a Medium bundle
+  of 5 units (was 2). A Take hands out 3 units (2 of luxuries) for 30 Influence (45 for medical and ammo, 40 for
+  luxuries) and needs that many in the stockpile. Packing a bundle needs at least a Small bundle's worth of goods (3
+  units, 2 of luxuries; a Large food bundle 7); units too few for a Small bundle (at most 2, 1 of luxuries) stay in the
+  box as goods, so a box worth 4 units packs a Small bundle and keeps 1. Everything else still counts units: what the
+  community eats and drinks, runs, outposts, barters and enclave requests (a request for 1 or 2 units is paid with one
+  Small bundle, the rest a gift).
+  The settings are read from `Config/blocks.xml` and are not saved with the world: a fresh copy of the mod brings the
+  new values to new and existing games alike, and an install that keeps its own edited `blocks.xml` keeps its values.
+  The stockpile's stock does not change. Bundles already in boxes and bags count at the new sizes when you open or
+  deposit them (a Large food bundle packed before now deposits 7 units). To keep the old values, set the seven
+  `BundleUnits*` to `1,2,3` and `InfluenceDeposit` to `3`. Bundle descriptions and the packing station's text name the
+  new units. Nothing new is sent in multiplayer. <!-- AWAITING APPROVAL (merge): was "(protocol 22)" -->
+
 <!-- AWAITING APPROVAL (round RA1): the next entry's wording -->
 - **A roam area:** a new **Roam area** row on the Facilities tab, right below Defense, sets where your residents walk
   about by day. **Edit area** on it opens the area editor (as for a facility's area) over the whole home zone, from 3
@@ -35,14 +55,15 @@
   them and faint where blocks hide them, and a faint tint marks every spot in the area with a floor and room to stand.
   Unsaved changes are now dropped only when you go more than 16 blocks outside the home zone, so you can step outside the
   walls to look. NumLock must be on. The panel moves with Move HUD panels, and `sc ui reset` puts it back. Nothing new is
-  sent in multiplayer (protocol 22).
+  sent in multiplayer. <!-- AWAITING APPROVAL (merge): was "(protocol 22)" -->
 
 - **Refused clicks sound only for you:** in multiplayer, the sound of a refused click in the Community window, the radio or
   the area editor now plays only for the player who clicked; players nearby heard it too.
 
 - **Bundle sizes per resource:** seven new settings, `BundleUnitsFood`, `BundleUnitsWater`, `BundleUnitsMeds`,
   `BundleUnitsAmmo`, `BundleUnitsMaterials`, `BundleUnitsFuel` and `BundleUnitsLuxury`, set how many units a Small, Medium
-  and Large bundle of that resource hold (`Small,Medium,Large`, default `1,2,3`: nothing changes unless you set them).
+  and Large bundle of that resource hold (`Small,Medium,Large`; for their defaults see the first entry
+  above).
   The packing station packs as many units as the sizes can hold, in the fewest bundles, the biggest first: with food at
   `2,5,10`, 17 units make a Large, a Medium and a Small bundle, and 8 units four Small ones. A Take hands out one Small
   bundle and its 2 units leave the stockpile, for twice the Take's Influence; a deposited Large food bundle adds 10
@@ -53,8 +74,9 @@
   keep their size and are worth that size's units; an old one-size bundle counts as a Small one. A bundle's description
   names its units, and `sc value <bundle>` shows them. The messages that count units (a run's haul, an outpost's cache,
   the range's Ammo) now say units, not bundles. In multiplayer the server's sizes count for everyone, and every player
-  needs this build (protocol 22, below). Changing them in a running game re-values the bundles already around. A value
-  that is not three growing whole numbers (Large at most 100) is a warning in the log, and that resource keeps `1,2,3`.
+  needs this build (see Multiplayer, below). <!-- AWAITING APPROVAL (merge): was "(protocol 22, below)" --> Changing them in a running game re-values the bundles already around. A value
+  that is not three growing whole numbers (Large at most 100) is a warning in the log, and that resource keeps its
+  default.
 - **Gym sessions pay more:** a gym session now pays **20, 40 or 60 XP** at gym levels 1, 2 and 3 (`GymSessionXp`, was
   `8,12,15`).
 
@@ -407,7 +429,8 @@
   when the last went (section 4).
 - **Facilities, the lounge and the latrines give at most +20 morale together;** what they cost you is never capped.
 - **Entertainment** now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
-- **Multiplayer: every player needs this same build.** SC's network protocol is now 22. A player on another SC build is
+- **Multiplayer: every player needs this same build.** SC's network protocol is now 23. <!-- AWAITING APPROVAL (merge): was 22 -->
+  A player on another SC build is
   told the versions differ when they join, and SC's windows stay empty for them until they update.
 - **A new member greets you in the community's mood:** a survivor who has just joined no longer greets you with a
   gloomy line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the

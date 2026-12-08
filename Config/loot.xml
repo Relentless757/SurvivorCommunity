@@ -15,7 +15,8 @@
 
 	<!-- Round lb1 (2026-11-16, the user: "A bundle should be guaranteed" in the store crates): the guaranteed bundle's
 	     pick lists. A count="1" group picks ONE entry weighted by prob (LootContainer.SpawnLootItemsFromList): Small 80,
-	     Medium 17, Large 3 (about 1.2 units a crate, the user's "mostly Small"). Defined at the top of the file, before
+	     Medium 17, Large 3 (about 1.2 units a crate at 1 / 2 / 3, about 3.5 at round DF1's default 3 / 5 / 7; the user's
+	     "mostly Small"). Defined at the top of the file, before
 	     any group that references them (groups must be defined before first use). They hold only items. -->
 	<insertBefore xpath="/lootcontainers/lootgroup[1]">
 		<lootgroup name="scGroupBundleFood" count="1">
@@ -63,8 +64,9 @@
 		</lootgroup>
 	</insertBefore>
 
-	<!-- Resource bundles in world loot (round wl: three sizes, Small 1 / Medium 2 / Large 3 units by default - round BS1:
-	     a bundle keeps its size and is worth that size's units, BundleUnits<Resource> in blocks.xml). Each goes into the
+	<!-- Resource bundles in world loot (round wl: three sizes, Small 1 / Medium 2 / Large 3 units then - round BS1: a bundle
+	     keeps its size and is worth that size's units, BundleUnits<Resource> in blocks.xml; round DF1: 3 / 5 / 7 by default,
+	     luxuries 2 / 3 / 4, so each bundle below is worth more units than the odds were set for). Each goes into the
 	     vanilla groups of the containers it belongs in: food piles and cupboards, medical piles / cabinets / coolers /
 	     Pop-N-Pills, ammo piles / military lockers / Shotgun Messiah / ammo displays, Pass-N-Gas crates, construction
 	     crates and toolboxes, liquor piles and beer coolers (luxuries), and air drops. Water bundles are found only in
@@ -75,7 +77,7 @@
 	     rolled when force_prob is set (LootContainer.SpawnAllItemsFromList) - without it the bundle would drop
 	     from every container. Only items are appended into existing groups (no new group is referenced), so the
 	     single-pass lootgroup ordering does not apply. The old one-size bundles drop nowhere any more; any still
-	     around deposit as a Small bundle (one unit by default).
+	     around deposit as a Small bundle (3 units by default since round DF1).
 	     Round lb1: every store crate (Shamway, Pop-N-Pills, Shotgun Messiah, Savage Country, Pass-N-Gas, construction,
 	     Working Stiffs, Mo' Power) carries ONE bundle of its store's resource for sure: a group reference with no
 	     force_prob in a count="all" group always spawns (LootContainer.SpawnAllItemsFromList), and the group picks one.

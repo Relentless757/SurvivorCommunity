@@ -9,9 +9,10 @@ namespace SurvivorCommunity
     //   alike (both are the stockpile). The withdrawal's own refusals come first (an empty stock, a full box: nothing is charged), then
     //   the payment. The refund ticket records the payer and the charge; stock.refund gives back both the unit and the Influence, into the
     //   community it was charged in (ScInfluence.Refund).
-    // - With Take charged (ScInfluence.TakeCharged, true from this round) deposits earn (IN2's InfluenceDeposit 3, 4 for Meds, Ammo and
-    //   Luxury). A take-then-deposit loop must always lose: DepositCeiling keeps a deposited unit's earn below its Take cost even at the
-    //   highest Leadership bonus (level 100), whatever the config says (a key set higher is cut, logged once).
+    // - With Take charged (ScInfluence.TakeCharged, true from this round) deposits earn (IN2's InfluenceDeposit 3, 2 since round
+    //   DF1; 4 for Meds, Ammo and Luxury). A take-then-deposit loop must always lose: DepositCeiling keeps a deposited unit's earn
+    //   below its Take cost even at the highest Leadership bonus (level 100), whatever the config says (a key set higher is cut,
+    //   logged once).
     // - Linked storage, craft from storage and the outpost stash never cost Influence (decision 7): they are the player's own crates or
     //   items already in a box, never stock.withdraw.
     // - The radio (decision 9, on by default: InfluenceRadio): the air drop 100, scouting 25, an ally's fighter 50, an ally's supply drop 50
@@ -46,8 +47,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round BS1: one Take of r - one Small bundle, so TakeCost(r) x the Small bundle's units (ScStockpile.TakeUnits; at the
-        /// default Small of 1 exactly TakeCost(r)). Capped at int.MaxValue.
+        /// Round BS1: one Take of r - one Small bundle, so TakeCost(r) x the Small bundle's units (ScStockpile.TakeUnits; at a
+        /// Small of 1 exactly TakeCost(r); round DF1: 3 x at the default sizes, 2 x for Luxury). Capped at int.MaxValue.
         /// </summary>
         internal static int TakeBundleCost(Resource r)
         {
@@ -364,7 +365,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// stock.withdraw, after the withdrawal's own checks passed (ScStockpile.WithdrawRefusal): the sender pays
-        /// TakeBundleCost(r) (round BS1: TakeCost(r) per unit of the Small bundle taken; TakeCost(r) at the default sizes). True
+        /// TakeBundleCost(r) (round BS1: TakeCost(r) per unit of the Small bundle taken; TakeCost(r) at a Small of 1). True
         /// when paid (or free: charged 0); else the refusal's words (scIn3TakeShort, with the shortfall) and nothing is taken.
         /// </summary>
         internal static bool ChargeTake(EntityPlayer sender, Resource r, out int charged, out string refusal)

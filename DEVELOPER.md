@@ -188,9 +188,10 @@ build (`ScNet.Protocol`, 19 since round LT1, merged in round INT10); see "Multip
 ## Water, luxuries and bundle sizes (round wl)
 
 - **Bundle sizes.** Every resource has a **Small, Medium and Large** bundle worth **1, 2 and 3** stockpile units
-  (round BS1: by default; `BundleUnits<Resource>` sets them per resource, see "Bundle sizes per resource").
-  Packing makes Large first, then one Medium or Small for the rest (at the default sizes); Take gives a Small. The
-  old one-size bundles still deposit as one unit; nothing makes or drops them any more. Icons: the matching vanilla
+  (round BS1: `BundleUnits<Resource>` sets them per resource, see "Bundle sizes per resource"; round DF1: the defaults
+  are 3, 5, 7, Luxury 2, 3, 4). Packing makes Large first, then one Medium or Small for the rest (at 1, 2, 3; BS1's
+  split at other sizes); Take gives a Small. The old one-size bundles still deposit as a Small one (one unit at 1, 2,
+  3); nothing makes or drops them any more. Icons: the matching vanilla
   piles (food, ammo, liquor small/medium/large; meds pile A small, B medium and large; cinder blocks 03/01/02; fuel
   and water a single barrel small, the four-barrel set medium and large).
 - **Water** (`Resource.Water`): any `drinks` item that hydrates (a `$waterAmountAdd` or water-stat effect above 0)
@@ -4912,7 +4913,7 @@ adds the spends and IN4 the UI.
 
   | Earn | Hook | Amount | Who |
   |---|---|---|---|
-  | Deposit | `ScActionsStock.Deposit` (op `stock.deposit`), after `ScStockpile.CreditDeposit` | `InfluenceDeposit` 3 a unit, `InfluenceDepositValuable` 4 for Meds, Ammo, Luxury - **only while `ScInfluence.TakeCharged`** (false in IN2: see below) | the sender |
+  | Deposit | `ScActionsStock.Deposit` (op `stock.deposit`), after `ScStockpile.CreditDeposit` | `InfluenceDeposit` 3 a unit (2 since round DF1), `InfluenceDepositValuable` 4 for Meds, Ammo, Luxury - **only while `ScInfluence.TakeCharged`** (false in IN2: see below) | the sender |
   | Enclave request done | `ScEncRequests.Close`, outcome Done, beside Leadership's event | its standing gain (`gain`: `GainFor`, a gun's points) x `InfluenceRequestPercent` 100% | the acceptor (`AcceptedBy`; "" is the host's own player), while still of the request's community; a siege also each community player within twice `EnclaveSiegeArriveRange` of the enclave |
   | Favor done | `ScFavours.MarkDone(npc, p, by)` (`DialogOps.cs`), after er1's `FavourMayCount` gate and the Leadership count | `InfluenceFavor` 15 | `by`, the player who finished it |
   | Rescue | `ScRadio.Rescued` | `InfluenceRescue` 20 | the player there plus every living community player within twice `RescueTriggerRange` of the call (the tells' list) |
@@ -5019,9 +5020,9 @@ tells by key, refusals as the reply's words (formatted on the server, as SC's ot
 - **Deposits earn** (`ScInfluence.TakeCharged` true): `ScInfluenceEarn.PerUnit` is capped by `ScInfluenceSpend.DepositCeiling` -
   the largest whole number d with `Scaled(d, 100) < TakeCost(r)`, at most the configured key. Then any deposit of n units of any
   mix earns less than taking them cost (each unit's earn x the highest bonus is below its cost - 1/2, so the sum rounded once is
-  below the sum of the costs), and a free Take earns nothing back. The defaults are well under it (3 against 10: the ceiling is 6;
-  4 against 15 and 20: 9 and 13). A key set higher is cut, logged once. The harness proves it for every resource at Leadership 0,
-  50 and 100, and over 9,396 deposits on a 324-config grid.
+  below the sum of the costs), and a free Take earns nothing back. The defaults are well under it (3 against 10, 2 since round
+  DF1: the ceiling is 6; 4 against 15 and 20: 9 and 13). A key set higher is cut, logged once. The harness proves it for every
+  resource at Leadership 0, 50 and 100, and over 9,396 deposits on a 324-config grid.
 - **The starting grant once per player per world** (the user's revised decision): `ScInfluence.EnsureGranted` refuses a player
   `WorldGranted` already - `ScWorldState.InfluenceGranted` holds them, or any community's entry carries the IN1 grant flag (still
   written and read). No entry is made for them then. A grant given adds them to the world record. `KeepGrantFlags` copies a
@@ -8617,12 +8618,13 @@ ticket), `ScInfluenceSpend.cs` / `ScInfluenceView.cs` (the Take's cost), `ScOutp
 Same round: `GymSessionXp` defaults to `20,40,60` (was `8,12,15`; `Config/blocks.xml`, both arrays in `ScConfigAssign.cs`).
 
 **The settings.** `BundleUnitsFood`, `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Water`, `...Luxury`, each
-`Small,Medium,Large`, default `1,2,3`, sit after the `PointsPerBundle*` keys. `ScConfig.ParseBundleUnits` (pure) wants three
-whole numbers, Small at least 1, Small < Medium < Large, Large at most `BundleUnitsMax` (100); anything else is one
-`ScLog.Warn` (the block is parsed once a world) and that resource keeps `1,2,3`. `ScConfig.BundleUnitsBy[r]` holds them,
-reset to `1,2,3` at `Reset`. Read them only through `ScConfig.BundleUnits(r, size)` (the old one-size `Legacy` bundle
-answers the Small size): `BundleSize`'s values are the units **only at the defaults**, so `(int)size` must never be used as
-units again. The config line ends `BundleUnits=default (1,2,3)` or names the resources that differ.
+`Small,Medium,Large`, default `1,2,3` (round DF1: `3,5,7`, Luxury `2,3,4`; see **Round DF1** below), sit after the
+`PointsPerBundle*` keys. `ScConfig.ParseBundleUnits` (pure) wants three whole numbers, Small at least 1, Small < Medium <
+Large, Large at most `BundleUnitsMax` (100); anything else is one `ScLog.Warn` (the block is parsed once a world) and that
+resource keeps its default. `ScConfig.BundleUnitsBy[r]` holds them, reset to the defaults at `Reset`. Read them only through
+`ScConfig.BundleUnits(r, size)` (the old one-size `Legacy` bundle answers the Small size): `BundleSize`'s values are the
+units **only at 1, 2, 3**, so `(int)size` must never be used as units again. The config line ends `BundleUnits=default
+(3,5,7, Luxury 2,3,4)` or names the resources that differ.
 
 **The rule.** A unit stays a unit: the stockpile, daily use, runs, outposts, barters, allies, salvage, costs, Influence per
 unit, `PointsPerBundle*` (the points of one unit) and an enclave request's amount all count units, unchanged. Only what a
@@ -8730,17 +8732,19 @@ too few for a small bundle - sent home to the stockpile as units: <stock>"; `Uns
 known, and the delivery path (`ScOutposts`' haul) has no per-resource split to hook. None at `1,2,3`. Requests: nothing is
 split (any overpay is a gift, as before). A run, the allies' daily send, a barter: units into the stockpile, no bundles.
 
-**Take.** One Small bundle: `TakeUnits(r)` (the Small size, 1 at the defaults) come out of the stockpile and cost
+**Take.** One Small bundle: `TakeUnits(r)` (the Small size: 1 at 1, 2, 3; 3 at DF1's defaults, 2 for Luxury) come out of
+the stockpile and cost
 `TakeCost(r)` each. The ticket's refund gives back both the units and the charge.
 
 **Descriptions** (`ScBundleDesc.Apply`, `ModApi`'s GameStartDone after `ScBundleOpen.Apply`; the client's game-start steps
-wait for the server's blocks). Nothing is written at the defaults. Otherwise, in the game's `Localization` dictionary, in
-place: a sized bundle's text whose size holds other units than its default gets its lead ("One unit" / "Two units" /
+wait for the server's blocks). Nothing is written at 1, 2, 3, the units the CSV's texts name (round DF1: not the
+settings' defaults any more - see **Round DF1**). Otherwise, in the game's `Localization` dictionary, in place: a sized
+bundle's text whose size holds other units than its text says (1, 2 or 3) gets its lead ("One unit" / "Two units" /
 "Three units") replaced by `scBundleUnitsLead` ("{0} units"); an old one-size bundle's "worth one unit" by
 `scBundleWorthUnits` when the Small size is not 1; and `scPackingStationDesc`'s "a Large bundle holds three units, a Medium
 two, a Small one." by `scPackingSizesSet` while any resource differs. The text first seen is kept and put back before every
-`Apply`, so a world with the defaults after one without shows the CSV's text again. A text without the phrase is left alone
-with one line in the log. As `ScWatchDesc`: a mid-game reload of the localization shows the defaults until the next world.
+`Apply`, so a world at 1, 2, 3 after one with other sizes shows the CSV's text again. A text without the phrase is left alone
+with one line in the log. As `ScWatchDesc`: a mid-game reload of the localization shows the CSV's texts until the next world.
 
 **A change mid-save.** No migration: a bundle carries only its item name, so every bundle in a box or a bag is worth the new
 sizes from the next world load, and the stockpile's units do not change. Documented, not handled.
@@ -8761,6 +8765,40 @@ on its own line.
 the range's "2 Ammo units" / "1 Ammo unit"; README's section 5 (the split, "a bundle ... means one unit"), settings rows and
 section 21 lines; the CHANGELOG entries; the `blocks.xml` comment. The `.txt` twins (README, CONSOLE_COMMANDS, CHANGELOG) are
 regenerated from them.
+
+**Round DF1 (2026-12-07): the tuned sizes become the defaults; two defaults.** The user's request: the values they play
+with become the shipped ones - every `BundleUnits*` `3,5,7` but `BundleUnitsLuxury` `2,3,4`, and `InfluenceDeposit` 2
+(was 3; `ScConfigInfluence.cs`, the initializer and `ResetInfluence`). `Config/blocks.xml` sets all eight, so the code
+defaults only matter for a key that is missing or bad. Since DF1 "the default" means two different things, kept apart in
+`ScConfigBundles.cs`:
+
+- **The settings' default**, per resource: `DefaultBundleUnits(r, size)` (`DefaultBundleSmall/Medium/Large` 3, 5, 7;
+  `DefaultLuxurySmall/Medium/Large` 2, 3, 4). Used by `NewBundleUnits` and `ResetBundles` (every reset path), the
+  out-of-range fallback in `BundleUnits`, `ParseBundleUnits(r, ...)` (its outs are r's defaults; `ParseBundles` writes them
+  back on a bad value, so a bad Luxury value gives 2,3,4 and a bad Food value 3,5,7), `BundleUnitsDefault(r)` (the
+  console's ", the default") and `BundleUnitsText()` / `BundleUnitsDefaultsText()` (the config line).
+- **The texts' baseline**: `TextBundleSmall/Medium/Large` = 1, 2, 3, `TextBundleUnits(size)` and `BundleUnitsAsText(r)` -
+  what the 52 bundle rows in `Config/Localization.csv` ("One unit" / "Two units" / "Three units", "worth one unit") and
+  `scPackingStationDesc` say. Only `ScBundleDesc` uses it: it skips a resource whose sizes are 1, 2, 3, a size whose
+  units equal its text's, and the legacy rows while the Small size is 1 (`TextLeads`, renamed from `DefaultLeads`). Had it
+  kept comparing with the settings' default, the shipped game would skip every resource and say "One unit of food" on a
+  bundle of three. At the shipped values all 21 sizes (seven resources, three each) differ from their texts, so every
+  sized row, the five legacy rows and the station text are rewritten at world start - what the user's game showed before
+  DF1 with the same values set by hand.
+
+The CSV keeps 1, 2, 3 on purpose: no localization row changes (the 52 rows stay), and the rewrite already
+covers any sizes. Protocol stays 22: no packet changed, and every machine reads the server's `blocks.xml`, which defines
+all seven keys and `InfluenceDeposit`. Only a server `blocks.xml` with a `BundleUnits*` key missing or bad would make a
+pre-DF1 client (1,2,3) and a DF1 server (3,5,7) disagree on that resource; the shipped file never does. Bundles already in
+a box or a bag are worth the new sizes when opened or deposited (`IsBundle` reads the size from the name at use time).
+
+**DF1 fix round 1 (the review).** `BundleUnitsText()` builds its tail from the resources still at their default: "Luxury
+1,2,3 (the rest default: 3,5,7)" rather than naming Luxury's 2,3,4 right after its real value; with only Luxury at its
+default the tail is "(the rest default: Luxury 2,3,4)". Known limit, left alone (a fix would be a rebalance): at the
+highest opening share, 0.85 (`LogisticsShareTop`, no craftsman cap), a Large ammo bundle's target, 7 x 2000 x 0.85 =
+11900 points, is more than `BundleOpenAmmo`'s pool holds at one stack of each item (11220 by the review's count from the
+vanilla items), so `Assemble` falls short and the bundle opens at about 0.94 of its target. At the base share, 0.75
+(10500 points), it fits.
 
 ## Area editor keys mode (round AE1)
 

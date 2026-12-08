@@ -64,7 +64,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// A bundle stack: its resource and the units ONE of its items holds - round BS1: that resource's size from the settings
-        /// (BundleUnits&lt;Resource&gt;, default Small 1, Medium 2, Large 3; the old one-size bundle as a Small one).
+        /// (BundleUnits&lt;Resource&gt;, default 3, 5, 7, Luxury 2, 3, 4; the old one-size bundle as a Small one).
         /// </summary>
         public static bool IsBundle(ItemStack s, out Resource r, out int units)
         {
@@ -91,7 +91,7 @@ namespace SurvivorCommunity
         /// any mix of bundles can hold, then the fewest bundles, then the most Large, then the most Medium. Returns the
         /// remainder: the units no bundle holds (always fewer than small: one more Small would fit otherwise; 0 when small
         /// is 1). 8 units at 2, 5, 10: four Small, nothing left (the greedy split made a Medium and a Small and left 1). At
-        /// the default sizes (1, 2, 3) this is the old split exactly: as many Large as fit, then one Medium or one Small,
+        /// 1, 2, 3 (round BS1's defaults) this is the old split exactly: as many Large as fit, then one Medium or one Small,
         /// remainder 0. Pure (the offline harness runs it against a brute force).
         /// Bounded: in the best mix there are fewer Small bundles than the Medium size and fewer Medium bundles than the Large
         /// size. Otherwise, with sizes s &lt; m &lt; l, m Small bundles (m x s units) could become s Medium ones, or l Medium
@@ -152,7 +152,7 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round BS1: whether a pack's sizes are the split of its units by r's sizes (SplitUnits, the function the client packed
         /// with: stock.packed's check of a client's report against the server's sizes, which are the client's - the game sends
-        /// the server's blocks.xml to every player). At the default sizes the same test as before: the units add up and at most
+        /// the server's blocks.xml to every player). At 1, 2, 3 the same test as before: the units add up and at most
         /// one Medium or Small.
         /// </summary>
         public static bool PackAddsUp(Resource r, int units, int large, int medium, int small)
@@ -167,7 +167,7 @@ namespace SurvivorCommunity
         /// Round BS1 (fix round 1): whether a deposit's figures can be true - stock.deposit's test of a remote sender, which
         /// reports each resource's units and the bundles in all, not their sizes. Each resource's units need at least units /
         /// Large of its bundles (rounded up) and at most units / Small (rounded down), by its own sizes; that range must not be
-        /// empty, and the bundles in all must lie between the sums. Every honest deposit passes. At the default sizes (1, 2, 3)
+        /// empty, and the bundles in all must lie between the sums. Every honest deposit passes. At 1, 2, 3 (round BS1's defaults)
         /// it passes only what the old test (bundles &lt;= units &lt;= 3 x bundles) passed, and every honest one. Pure but for
         /// the sizes.
         /// </summary>
@@ -273,7 +273,7 @@ namespace SurvivorCommunity
                 int worth = (int)Math.Min(int.MaxValue, totalMilli / thresholdMilli);  // the whole units the box is worth
                 // round BS1: the units as bundles by r's sizes (the most units, the fewest bundles, the biggest first); a
                 // remainder smaller than a Small bundle cannot be packed - its goods stay in the box (only the packed units'
-                // worth is taken below). At the default sizes the remainder is always 0 and this is the old split.
+                // worth is taken below). At 1, 2, 3 the remainder is always 0 and this is the old split.
                 int large, medium, small;
                 int leftUnits = SplitUnits(r, worth, out large, out medium, out small);
                 int bundles = worth - leftUnits;                                    // the units packed
@@ -281,7 +281,7 @@ namespace SurvivorCommunity
                 {
                     // round pv1: the box's worth as points with their fraction ("0.4 of 1000 points"), so a stack worth under a
                     // point is shown, not lost. Round BS1: against the points of the smallest bundle (threshold x the Small
-                    // bundle's units; threshold at the default Small of 1)
+                    // bundle's units; threshold at a Small of 1)
                     long smallPoints = (long)threshold * ScConfig.BundleUnits(r, BundleSize.Small);
                     message = string.Format(Localization.Get("scPackShort"), Localization.Get(ScNames.LocKey(r)),
                                             ScCategories.PointsText(totalMilli), smallPoints)
@@ -346,7 +346,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round BS1: " The goods for 1 more unit stay in the box: a small bundle holds 2." - or "" with no remainder (always at
-        /// the default sizes). The text: scPackLeft.
+        /// 1, 2, 3). The text: scPackLeft.
         /// </summary>
         private static string PackLeftText(Resource r, int leftUnits)
         {
@@ -539,7 +539,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round BS1: the units one Take hands out - one Small bundle of r, so the Small size's units (1 at the default sizes).
+        /// Round BS1: the units one Take hands out - one Small bundle of r, so the Small size's units (round DF1: 3 at the
+        /// default sizes, 2 for Luxury).
         /// </summary>
         public static int TakeUnits(Resource r)
         {
@@ -548,9 +549,10 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Withdraw, the stockpile side (the server, stock.withdraw): one Small bundle's units out (round BS1: TakeUnits, 1 at the
-        /// default sizes), saved - or false with the reason as a localization key (scStockEmpty takes the resource's name; the
-        /// strip formats it), checked in the old order: the stock, the bundle item, the box's room (as the asking machine saw it).
+        /// Withdraw, the stockpile side (the server, stock.withdraw): one Small bundle's units out (round BS1: TakeUnits; round
+        /// DF1: 3 at the default sizes, 2 for Luxury), saved - or false with the reason as a localization key (scStockEmpty
+        /// takes the resource's name; the strip formats it), checked in the old order: the stock, the bundle item, the box's
+        /// room (as the asking machine saw it).
         /// </summary>
         public static bool DebitWithdraw(Resource r, bool room, out string why)
         {
@@ -566,8 +568,8 @@ namespace SurvivorCommunity
         /// their old order: the stock, the bundle item, the box's room (as the asking machine saw it). stock.withdraw asks first,
         /// so Influence is charged only for a withdrawal that will be made. Round BS1: the stock must hold a whole Small bundle
         /// (TakeUnits; fewer units stay in the stockpile). None is scStockEmpty; some, but fewer than a Small bundle holds, is
-        /// scStockBelowSmall (fix round 1; its numbers ride the reply's hints, ScActionsStock.WithdrawFrom) - at the default
-        /// Small of 1 the old test, stock 0 or less, and only scStockEmpty.
+        /// scStockBelowSmall (fix round 1; its numbers ride the reply's hints, ScActionsStock.WithdrawFrom) - with a Small
+        /// bundle of 1 unit it is the old test, stock 0 or less, and only scStockEmpty.
         /// </summary>
         public static string WithdrawRefusal(Resource r, bool room)
         {

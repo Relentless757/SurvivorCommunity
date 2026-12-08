@@ -95,9 +95,10 @@ namespace SurvivorCommunity
     }
 
     /// <summary>
-    /// A bundle item's size (round wl). Legacy = the old one-size bundle. The values are the units each size holds at the
-    /// DEFAULT settings only: round BS1 made the units a setting per resource (BundleUnits&lt;Resource&gt;), so the units of a
-    /// bundle are ScConfig.BundleUnits(resource, size) - never (int)size (the old bundle follows the Small one).
+    /// A bundle item's size (round wl). Legacy = the old one-size bundle. The values were the units each size held before
+    /// round BS1 made the units a setting per resource (BundleUnits&lt;Resource&gt;; round DF1: default 3, 5, 7, Luxury 2, 3,
+    /// 4), so the units of a bundle are ScConfig.BundleUnits(resource, size) - never (int)size (the old bundle follows the
+    /// Small one). 1, 2, 3 is now only what the texts say (ScConfig.TextBundleUnits).
     /// </summary>
     public enum BundleSize
     {
@@ -967,7 +968,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// A bundle item's resource and the stockpile units ONE of it holds. Round BS1: that resource's size from the settings
-        /// (ScConfig.BundleUnits: BundleUnits&lt;Resource&gt;, default Small 1, Medium 2, Large 3; the old bundle as a Small one).
+        /// (ScConfig.BundleUnits: BundleUnits&lt;Resource&gt;, default 3, 5, 7, Luxury 2, 3, 4; the old bundle as a Small one).
         /// </summary>
         public static bool TryBundle(string itemName, out Resource r, out int units)
         {
