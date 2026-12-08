@@ -23,6 +23,10 @@ and says whether the file is up to date (exit 1 when not).
 
 The window (XUiC_ScCommunityGuide.cs) shows the topics in scGuide_order's order, 16 to a page; a client needs nothing from the server
 (each machine's own Localization).
+
+Round UW1 (2026-12-08): the vertex guard. A body over GLYPHS_SAFE glyphs (see glyphs() below) stops the import and the check
+alike (exit 2, naming the topic and its count): NGUI would draw nothing for it with an outlined label (AshfallUI's default label
+style), as the Facilities page did at 4,526 glyphs. Split such a topic in two; DEVELOPER.md has the measurement.
 """
 
 import io
@@ -41,6 +45,24 @@ GOLD = "CEB278"                          # the window's gold (206,178,120)
 KEY_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 TOPIC_RE = re.compile(r"^##\s+([^|]+?)\s*\|\s*(.+?)\s*$")
 NOTES_RE = re.compile(r"^##\s+Notes for the reviewer\s*$", re.I)
+
+# Round UW1: NGUI draws a panel's widgets that share a material in one draw call of fewer than 65,000 vertices
+# (UIDrawCall.UpdateGeometry: else "Too many vertices on one panel" and nothing at all). A label draws 4 vertices a glyph
+# (NGUIText.Print: none for a space, a line break or a BBCode tag it reads), and an outline draws the label 5 times
+# (UILabel.ApplyShadow 4 times): 20 a glyph, so 3,249 glyphs at most. The import allows 80% of that, room for a longer edit.
+VERTEX_LIMIT = 65000
+VERTS_OUTLINE = 20
+GLYPHS_MAX = (VERTEX_LIMIT - 1) // VERTS_OUTLINE         # 3249
+GLYPHS_SAFE = GLYPHS_MAX * 4 // 5                         # 2599
+# the tags NGUIText.ParseSymbol reads: colors (RRGGBB, RRGGBBAA, AA), [-], b, i, u, s, sub, sup, c and url, opening and closing
+BBCODE_RE = re.compile(r"\[(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8}|[0-9A-Fa-f]{2}|-|/?b|/?i|/?u|/?s|/?sub|/?sup|/?c|/?url(?:=[^\]]*)?)\]")
+NO_QUAD = {0x20, 0x2009, 0x200A, 0x200B}                 # NGUIText.IsSpace: drawn as an advance, no quad
+
+
+def glyphs(text):
+    """The quads a label draws for text (an upper bound: a character the font lacks draws none)."""
+    t = BBCODE_RE.sub("", text)
+    return sum(1 for ch in t if ord(ch) >= 32 and ord(ch) not in NO_QUAD)
 
 
 def strip_comments(text):
@@ -161,6 +183,16 @@ def main():
     new = rows_for(topics)
     out = "\n".join(kept[:at] + new + kept[at:])
     words = sum(len(re.sub(r"\[[0-9A-F]{6}\]|\[-\]", "", body_text(b)).split()) for _k, _t, b in topics)
+    # round UW1: the vertex guard (before anything is written)
+    sizes = [(k, glyphs(body_text(b))) for k, _t, b in topics]
+    over = [(k, n) for k, n in sizes if n > GLYPHS_SAFE]
+    for k, n in over:
+        print("guide_import: the topic %r is %d glyphs, over the limit of %d (%d with an outline: NGUI draws a panel under"
+              " %d vertices, 20 a glyph) - split it" % (k, n, GLYPHS_SAFE, GLYPHS_MAX, VERTEX_LIMIT))
+    if over:
+        sys.exit(2)
+    big = max(sizes, key=lambda s: s[1])
+    print("guide_import: the longest body is %r, %d glyphs (limit %d)" % (big[0], big[1], GLYPHS_SAFE))
     if check:
         same = out == text
         print("guide_import: %d topics, %d words - Localization.csv is %s" % (len(topics), words, "up to date" if same else "NOT up to date"))
