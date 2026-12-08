@@ -939,20 +939,26 @@ Facilities tab, right below Defense.
     12 above it. The area may cover the whole zone and is at most **32 blocks tall**. The faint tint marks every floor
     your people can roam to, and the panel counts them ("412 floor blocks your people can roam to here, on 3 levels").
   - **Reset** removes it: they roam the whole zone again. The row shows the area's size, or "Whole zone".
-  - A spot she can't get to (her route stops short of it) is dropped and she picks another at once; after 3 in a row
-    she rests before the next stroll. A dropped spot isn't picked again for a while (`RoamUnreachableMinutes`).
+  - A spot she can't get to (her route stops short of it) is dropped and she picks another at once, up to 3 times;
+    then she rests before the next stroll. A dropped spot isn't picked again for a while (`RoamUnreachableMinutes`).
+    <!-- AWAITING APPROVAL (RA1 + SA1 fix round 1): this sub-bullet changed -->
   - It holds only the daytime strolls: posts, guards on watch, beds, work, runs and fights are not limited by it. With
     `ResidentRoamZone` false (section 20) residents stay near their posts and the roam area isn't used.
 <!-- AWAITING APPROVAL (round SA1): the safe area bullet -->
 - **The safe area** is where your people take cover.
   - **By themselves:** a member at home who retreats inside (When they are badly hurt, below) runs to a spot in the
-    safe area first, then holds there and comes out as before. If she can't get there (no way in, stuck, too long on
-    the way), she takes cover where she would have before and tries the safe area again a minute later; holding any
-    other spot, she looks for a free one in the safe area every 10 seconds.
+    safe area first, away from the enemy as anywhere she takes cover (never a spot near it, past it on the way or with
+    an enemy beside it), then holds there and comes out as before. If she can't get there (no way in, stuck, too long
+    on the way) or an enemy that sees her comes within 8 m of her spot, she takes cover where she would have before and
+    tries the safe area again a minute later; holding any other spot, she looks for a free one in the safe area every
+    10 seconds.
+    <!-- AWAITING APPROVAL (RA1 + SA1 fix round 1): this sub-bullet changed -->
   - **Everyone to the safe area** (the Members tab, under the list) sends every resident at home there: a work shift
-    ends, training at the gym or the range stops, and anyone asleep wakes up. Guards on watch stay on watch; followers,
-    runners and members at an outpost or on the road aren't at home and are left out. **To the safe area**, beside
-    ORDERS in a member's panel, sends just her.
+    ends, training at the gym or the range stops, anyone asleep wakes up, and a patient gets out of her infirmary bed
+    (she lies down again after All clear). Guards on watch stay on watch; followers, runners and members at an outpost
+    or on the road aren't at home and are left out. **To the safe area**, beside ORDERS in a member's panel, sends just
+    her.
+    <!-- AWAITING APPROVAL (RA1 + SA1 fix round 1): this sub-bullet changed -->
   - They stay there, day and night, until **All clear** (beside Everyone to the safe area; **All clear** in a member's
     panel lets just her go). At night they stay up there instead of going to bed. They hold their spot and fight only
     what comes for them, as when they shelter; they don't stroll, work or train, and Call to work and Assign refuse them
@@ -960,9 +966,10 @@ Facilities tab, right below Defense.
     reads "In the safe area".
   - The order lasts over a save and a reload. It ends for a member who leaves home (Follow me, a run, an outpost) or is
     put on watch.
-  - Each takes a spot of her own with room to stand, as far from the others as the area allows (about 3 m apart), then
-    the nearest to her. When the area is full, the rest take cover where they would have before and keep looking for a
-    free spot.
+  - Each takes a spot of her own with room to stand, away from the enemy while such a spot is free, as far from the
+    others as the area allows (about 3 m apart), then the nearest to her. When the area is full, the rest take cover
+    where they would have before and keep looking for a free spot.
+    <!-- AWAITING APPROVAL (RA1 + SA1 fix round 1): this sub-bullet changed -->
   - **Edit area** on the **Safe area** row starts from 9 by 9 blocks around your feet, from 1 block below them to 3
     above. The area is at most **32 blocks** across each way and **12 tall**. The tint marks every spot to stand on
     ("38 spots to stand on here, on one level"). The row shows the area's size, or "Not set", and how many are there.
@@ -1074,8 +1081,10 @@ Between their jobs your residents have a life of their own.
     room with a roof and walls - beside a bed, a work station, a post, not right beside a door - away from the enemy,
     shuts the doors she passed behind her, and holds there, fighting only what reaches her (not a zombie pounding on the
     door). A base with no roofed room: a walled corner, else the far side of the yard beside another member or you.
-  - **With a safe area set** (The roam area and the safe area, above) she runs to a spot in it first.
+  - **With a safe area set** (The roam area and the safe area, above) she runs to a spot in it first, if one away
+    from the enemy is free.
     <!-- AWAITING APPROVAL (round SA1): this bullet -->
+    <!-- AWAITING APPROVAL (RA1 + SA1 fix round 1): this sub-bullet changed -->
   - It ends once she is back above 45% health or no enemy has been about for 20 seconds. **She never shelters for
     good:** with medical bundles in the stockpile she is restocked while she shelters, and once nothing has been after
     her for 5 seconds she comes out, bandages and goes back to her routine; with none, she comes out after 2 minutes

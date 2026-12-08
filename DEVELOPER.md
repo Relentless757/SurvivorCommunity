@@ -6431,7 +6431,8 @@ new Harmony target (272).
 - **Who** (`FreeWhy`, pure, over `Facts` from `FactsOf`): a member, resident and not missing, a live local body, not down or
   reviving, not on watch, a work shift or a talk (`ScWork.OnShift`, `InTalk`), not following (`Leader`), not busy with a player
   (`Owner`), on the Guard order (`CurrentOrder`), not in the night lease (`SdcsResident`), no voice talk (`ScVoice.Holds`), no
-  Voice Control chat (`ScSocial.VcChatting`, now internal), no inventory window, not in a hurt retreat (threat), at home
+  Voice Control chat (`ScSocial.VcChatting`, now internal), no inventory window, not under the safe area order (`SafeWhy`,
+  RA1 + SA1 fix round 1: a threat, asked again in `RetrySeconds` 30), not in a hurt retreat (threat), at home
   (`UAIConsiderationScNotHomeMember.AtHome`), no intruder of hers (threat), no fight (`Fight`: an awake enemy within
   `FightMeters` 20 by `EntityTargetingUtilities.IsEnemy`, `ScCommunity.LiveFoe` 30, SCore's `IsEnemyNearby` 15; threat), not
   healing herself (`SdcsIsHealing`, `SdcsHealSeq`) nor about to (the fix round: `ScMedic.IsUsing`, `ScMedic.WouldTreatSelf`;
@@ -8787,7 +8788,7 @@ defaults only matter for a key that is missing or bad. Since DF1 "the default" m
   DF1 with the same values set by hand.
 
 The CSV keeps 1, 2, 3 on purpose: no localization row changes (the 52 rows stay), and the rewrite already
-covers any sizes. Protocol stays 22: no packet changed, and every machine reads the server's `blocks.xml`, which defines
+covers any sizes. DF1 itself changed no packet, and every machine reads the server's `blocks.xml`, which defines
 all seven keys and `InfluenceDeposit`. Only a server `blocks.xml` with a `BundleUnits*` key missing or bad would make a
 pre-DF1 client (1,2,3) and a DF1 server (3,5,7) disagree on that resource; the shipped file never does. Bundles already in
 a box or a bag are worth the new sizes when opened or deposited (`IsBundle` reads the size from the name at use time).
@@ -9075,17 +9076,25 @@ files), `Tools/generate_community_ui.py` and its `Config/XUi_InGame/windows.xml`
   relaxed): every level of the column has the same chance, so the upper floors and a basement are roamed too. The roof rule
   (`Roof`, pure): a floor on its column's highest block (`World.GetHeight`) with air within `RoofAirDepth` 3 under that
   block is no floor (a roof, a deck over open ground); a floor under something, or on solid ground, is. A resident outside
-  the box gets a pick inside it, and `ScSocial.MeetSpot` keeps a meet-up spot inside the box. With no box, `ZoneTarget`,
+  the box gets a pick inside it, and `ScSocial.MeetSpot` keeps a meet-up spot inside the box (and, fix round 1, N1, off
+  a cell `ScStuck.Unreachable` flags, so `Repick` never walks her back to it). With no box, `ZoneTarget`,
   `MeetSpot`, `Start`, `Update`, `Stop` and `Pause` run AE1's IL with only the box calls added (the harness compares).
   `ResidentRoamZone` false never reaches `ZoneTarget`: the box is not used then.
 - **The partial-route rule** (`ScBaseAreas.PartialRoute`, pure; `PathPartial` on the navigator's path): 3.4's pathfinder
   answers an unreachable target with a route to the nearest reachable node (under a raised floor, the ground below it). A
   path counts as partial when its goal (`PathEntity.toPos`) is the pick (within `GoalXZ` 1 m across and `GoalDy` 1.5 m up
-  or down) and its real end (`rawEndPos`) stops more than `ShortXZ` 1.2 m across (vanilla's own unreachable distance) or
-  `ShortDy` 1.5 m up or down short of it. Checked once per new path (the last path looked at is kept, as round nv1's gap
-  check) and only for walks to a box pick (`boxWalks`) that are not straight walks: the spot is marked unreachable
-  (`ScStuck.MarkUnreachable`, counted as `roam walk dropped: partial route`) and `Repick` picks and walks again at once, up
-  to `MaxRepicks` 3 times a walk; then the roam pauses as after any walk.
+  or down) and its real end (`rawEndPos`) stops more than `ShortXZ` 1.5 m across or `ShortDy` 1.5 m up or down short of
+  it (fix round 1, L1a: 1.5 m, not vanilla's 1.2 unreachable distance - a pick cell with no node of its own ends on a
+  diagonal neighbor's node 1.41 m off and is reachable; the raised-floor trap still ends a level down). Checked once per
+  new path (the last path looked at is kept, as round nv1's gap check) and only for walks to a box pick (`boxWalks`) that
+  are not straight walks: the spot is marked unreachable (`ScStuck.MarkUnreachable`, counted as `roam walk dropped:
+  partial route`) and `Repick` picks and walks again at once, up to `MaxRepicks` 3 times a walk (the first pick and 3
+  re-picks); then the roam pauses as after any walk. Fix round 1, L1b: the A* grids are 76 m round each player
+  (`AstarManager`, plus the hordes' and runs' lines), and a target off them, or a route cut by an edge, ends at the edge
+  whether the spot is reachable or not. `PathPartial` says `offGrid` when no loaded `GridGraph` holds her, the target and
+  the route's end `ScRoute.GridMarginCells` 2 inside it (`ScBaseAreas.OnGrid`, `ScRoute.OnGraph`'s footprint test off the
+  graph's transform; pure `GridHoldsAll`); such a route is dropped (the re-pick or the pause) but the spot is not marked
+  (`roam walk dropped: partial route off the path grid (not marked)`).
 - **Who the order takes** (`ScSafeArea.TakesWhy`, pure): a resident (`MemberStatus.Resident`) who is not missing and not on
   watch; else `scSafeNotHome` (a follower, one on her way home or to join, a runner, an outpost member, a missing one) or
   `scSafeOnWatch`. `Holds(m)` = `m.SafeOrder && m.Status == Resident`.
@@ -9120,13 +9129,37 @@ files), `Tools/generate_community_ui.py` and its `Config/XUi_InGame/windows.xml`
   comes back partial fails at once (`retreat-safe-partial`, `shelter walk dropped: partial route to a safe area spot`); any
   failed walk to one (no path, partial, stuck, out of time: `SpotFailed`) gives the safe area up for 60 s
   (`retreat-safe-gave-up`) and takes today's pick. A held safe spot no longer in the box (moved or removed) is dropped
-  (`StillIn`). `ScShelter.PickKind.Safe` is appended last (the earlier values keep their numbers).
+  (`StillIn`). `ScShelter.PickKind.Safe` is appended last (the earlier values keep their numbers). Fix round 1: a partial
+  route marks the spot on the shelter's own list (L2: `ScStuck.MarkShelterUnreachable`, kept `ShelterUnreachableSeconds`
+  120, its own "shelter walk to ... dropped" line; the shelter's picks - `ScSafeArea`'s, `BestCand`, `Yard` - read both
+  lists through `ShelterUnreachable`, the roam and the back-off only the roam's, so a door shut in a fight no longer keeps
+  the roam off a cell for `RoamUnreachableMinutes`); off the path grid (L1b) the spot is not marked and the walk is not
+  counted as failed, but the safe area is given up for 60 s (`SpotFailed`'s `giveUpSafe`, `retreat-safe-partial-off-grid`).
+- **Away from the threat** (fix round 1, M2: today's shelter rule, `ScShelter.BestCand`'s, for the safe area too):
+  `ScSafeArea.TryPickIn` leaves out every cell `CellWhy` (pure) refuses - within `ShelterMinThreatDist` 12 m of her
+  retreat's threat (`ScRetreat.ThreatPlace`), a straight walk from her that passes it closer than `ScShelter.PassClear` 4
+  m (`ScRunners.PassDistance`), or an enemy (awake or asleep, not inert: `ScShelter.FoesAround`, `Gather`'s rule, round
+  the box's middle) within `SpotEnemyClear` 8 m. A member sheltering by herself never takes such a cell (none left:
+  today's pick), so neither the re-pick after a dropped spot nor the 10 s upgrade (both through `TryPick`) pulls her back
+  toward the threat; under the order a clear cell comes first, else one near the threat (the order holds her there, and
+  she holds and fights back as designed). Holding a safe spot she chose by herself, `ScRetreat.SpotHolds` also runs
+  `StillGood`'s enemy test (now `ScShelter.EnemySees`: an enemy within 8 m that sees her); a failure goes through
+  `SpotFailed` with `giveUpSafe` (`retreat-safe-threatened`, `retreat-safe-gave-up`): the safe area is given up for 60 s
+  and today's pick runs, as a room is dropped today.
+- **Patients** (fix round 1, M1): 0-XNPCCore calls the X5 close-range tick, and so `ScRetreat.Update`, only while
+  `SdcsAnimBusy` is under 0.5 (`SdcsAnimRules.HandManagersAllowed`), and a patient's lying loop holds it, so the first
+  build never put her in the ordered retreat: `ScRetreat.Owns` stayed false and `ScPatients.FreeWhy` kept her lying while
+  the Members tab said "In the safe area". `FactsOf` now reads `ScSafeArea.Holds` (`Facts.Safe`) and `FreeWhy` answers
+  `SafeWhy` ("under the safe area order") before the retreat, as a threat: `Release` gets her up at once (`Rise`), the X5
+  tick runs again and the ordered retreat takes her. The retry is `KeepRetry` (`RetrySeconds` 30), not `KeepThreat`'s 120:
+  `Assign` refuses her while the order lasts and lays her down again within 30 s of All clear. A medic under the order
+  makes no rounds (`MedicWhy` reads `FreeWhy`).
 - **The spot** (`ChooseSpot`, pure): of the box's standable cells (`CellsOf`: `ScAreaFloor` with the safe rule, cached
   `CellsSeconds` 10 per community, at once for a changed box), not in `exclude` (her bad spots, cells that failed below)
   and never the cell of another member's live shelter spot (`ScRetreat.OtherSpots`), the cell whose nearest taken spot is
   farthest, up to `SpreadMeters` 3 (past it every cell counts the same), then the nearest to her. Up to `MaxChecks` 6 cells
-  are tried with `ScZone.Contains`, `ScStuck.Unreachable` and `GoodPost` (relaxed). `-1` (no free cell): over capacity,
-  today's pick, and the 10 s retry above.
+  are tried with `ScZone.Contains`, `ScStuck.ShelterUnreachable` and `GoodPost` (relaxed); fix round 1 leaves the cells
+  `CellWhy` refuses out first (above). `-1` (no free cell): over capacity, today's pick, and the 10 s retry above.
 - **The window** (`Tools/generate_community_ui.py`, both editions): the Members tab's rows went from 6 to 5 (`ROWS`;
   `memberRow5` is gone) to make room for the strip under them: `btnSafeAll` (Everyone to the safe area, `{safealltip}`,
   label color `{safeallcolor}`), `btnSafeClear` (All clear, `{safecleartip}`, `{safeclearcolor}`) and the count line
@@ -9143,9 +9176,8 @@ files), `Tools/generate_community_ui.py` and its `Config/XUi_InGame/windows.xml`
 - **Console:** `sc area <roam|safe> [show|reset]` (`ScBaseAreas.ConsoleCmd`) and `sc safe [all | clear | <id|name> [off]]`
   (`ScSafeArea.ConsoleCmd`), the host's, through the same `AreaOp` / `SafeOp` code paths' changes (CONSOLE_COMMANDS).
 - **Known limits:** wrecks are not in the tiles (`GoodPost` still refuses them in the picks); a safe spot may sit by a
-  door; a member under the order is not walked off to revive the downed, and a patient in bed gets up for it; a Stay order
-  or a member outside the zone is not noticed until she is home again (`Tick` reads the status); `ResidentRoamZone` false
-  ignores the roam area; `MarkUnreachable`'s verbose line still says "roam walk" for a shelter walk.
+  door; a member under the order is not walked off to revive the downed; a Stay order or a member outside the zone is not
+  noticed until she is home again (`Tick` reads the status); `ResidentRoamZone` false ignores the roam area.
 
 **Checks** (an offline harness, `ra1h`, 127 checks): the per-kind caps and start boxes, 20,000 random drafts through
 `Limit` and `Push` and BX1's IL unchanged; roam picks on a fake three-level house (3,000 picks land on its three floors,
