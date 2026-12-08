@@ -217,8 +217,8 @@ begins or ends.
 
 Built on branch `ra1` (from port-3.4 0a44a358, DF1 merged at 267d9af3, then fix round 1), DLL
 `0f303d42e860fdda3eb7d0b8e2a62302` (two clean builds, the same md5; the first build was c27d532b, the merge 274aa463),
-**deployed 2026-12-08** (see below). Protocol **23** (was 22: `areabox=`, `safe=1`, the ops `base.area` and `base.safe`), **292** Harmony
-targets (none added).
+**deployed 2026-12-08** (see below). Protocol **23** (was 22: `areabox=`, `safe=1`, the ops `base.area` and
+`base.safe`), **292** Harmony targets (none added).
 Checked offline: `ra1h` (165 checks, all pass - fix round 1 added 38: M1's patient rule against AE1's on 20,000 random
 facts, the retry and the wiring; M2's threat table, the pick on a fake box with the threat at a corner and inside it, the
 order's fallback, the enemy test on a held safe spot and its give-up, the re-pick and the upgrade; L1's 1.5 m, the grid
