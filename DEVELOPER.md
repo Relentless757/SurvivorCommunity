@@ -119,9 +119,10 @@ build (`ScNet.Protocol`, 19 since round LT1, merged in round INT10); see "Multip
 
 ## Milestone 2 - packing station, stockpile, daily needs
 
+<!-- AWAITING APPROVAL (round UW1, fix round 1): "units" (was "bundle units") in the next bullet -->
 - **Packing Station** (`scPackingStation`, workbench recipe: 30 wood, 5 forged iron, 2 duct tape). It is
   a lockable crate with an 8x4 box. Open it and a strip appears under the grid: **Pack** food / water /
-  medical / ammo / materials / fuel / luxuries turns what is in the box into **bundle units** (points = the
+  medical / ammo / materials / fuel / luxuries turns what is in the box into **units** (points = the
   items' price per piece, see *Packing values* below, `PointsPerBundle<Resource>` per unit; the most valuable stacks go first and anything
   short of a whole unit stays in the box), handed out biggest first (round BS1: see "Bundle sizes per resource"),
   **Deposit bundles** moves every bundle in the box into the community **stockpile** at its size, and **Take**

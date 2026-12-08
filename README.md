@@ -419,13 +419,14 @@ Each member has a **Bond** with you, from -15 to +15, that adds to their mood. I
 
 ### Daily needs
 
+<!-- AWAITING APPROVAL (round UW1, fix round 1): "units" (was "bundle units") in the next paragraph and the two bullets after it -->
 At each day rollover (whether or not the base is loaded) the community uses supplies from the stockpile. Every amount is
-a whole number of bundle units: nothing is carried over to the next day, and nothing is owed.
+a whole number of units: nothing is carried over to the next day, and nothing is owed.
 
-- **Food:** 1 bundle unit per member a day (Bottomless Stomach eats 2), less what your best cook at home saves, and
+- **Food:** 1 unit per member a day (Bottomless Stomach eats 2), less what your best cook at home saves, and
   half of that (rounded up) at the end of a day you enacted rationing (section 4, Rationing). The garden's harvest goes
   into the stockpile first.
-- **Water:** 1 bundle unit per member a day, minus what your dew collectors and wells make.
+- **Water:** 1 unit per member a day, minus what your dew collectors and wells make.
 - Members posted at an outpost, on the road to or from one, or out on a run eat and drink as well. Members still on their
   way to the base (a group that joined you) eat and drink nothing until they arrive.
 - **Medical:** one medical unit per injured member, which heals them (a good medic heals several with one). What the
@@ -1639,9 +1640,10 @@ by room with 0-XNPCCore's **Clear building**, fighting the sleepers she finds an
 
 ### What they bring back
 
-Every step is a whole bundle unit:
+<!-- AWAITING APPROVAL (round UW1, fix round 1): "unit" and "2 units" (were "bundle unit" and "2 bundle units") below -->
+Every step is a whole unit:
 
-- **2 bundle units** to start with.
+- **2 units** to start with.
 - **+1 at 3 Wits stars, +2 at 6.**
 - **+1 at 3 specialty stars, +2 at 6** for the matching job: Mechanics for materials and fuel, Chemistry for medical,
   Cooking for food, Gardening for water.
@@ -1968,7 +1970,8 @@ What it makes depends on the building:
 | Water works and water towers | Water |
 | Anything else | Scavenging: whatever you are shortest of, 1 a day less than the level gives (at least 1) |
 
-**Every rollover** each outpost sends home whole bundle units, step by step:
+<!-- AWAITING APPROVAL (round UW1, fix round 1): "whole units" (was "whole bundle units") in the next line -->
+**Every rollover** each outpost sends home whole units, step by step:
 
 | Step | Units a day <!-- AWAITING APPROVAL (round UW1) --> |
 |---|---|
@@ -3005,7 +3008,7 @@ These are the ones you are most likely to change. The file has many more.
 | `MedicCropsPerMeds` | 4:4,7:3 | `level:crops` pairs, as `GardenerCropsPerFood`, for the best medic at home |
 | `MedicinalCrops` | Aloe,Goldenrod,Chrysanthemum | Crop families that give medical instead of food. A crop's family is its block name after `planted`, without the stage (`plantedAloe3HarvestPlayer` is `Aloe`); add another mod's crops here |
 | `OtherCrops` | Cotton,Hop,Snowberry | Crop families that give nothing yet. Every crop in neither list is food |
-| `PointsPerBundleFood` (and `...Water`, `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Luxury`) | 400 (200, 300, 2000, 1000, 60, 300) | Trade value that makes one bundle unit (each piece counts the game's price divided by its bundle size: one wood is 0.5) |
+| `PointsPerBundleFood` (and `...Water`, `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Luxury`) | 400 (200, 300, 2000, 1000, 60, 300) | Trade value that makes one unit (each piece counts the game's price divided by its bundle size: one wood is 0.5) <!-- AWAITING APPROVAL (round UW1, fix round 1) --> |
 | `BundleUnitsFood` (and `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Water`, `...Luxury`) | 3,5,7 (`...Luxury` 2,3,4) | The units a Small, Medium and Large bundle of that resource hold: whole numbers, Small 1 or more, each size bigger than the one before, Large at most 100 (anything else: a warning in the log and that resource's default). Units too few for a Small bundle stay in the box when packing and in the stockpile (a Take then says how many there are); an outpost's stash sends them home to the stockpile |
 | `LuxuryItems` | beer, Grandpa's drinks | Items that pack as luxuries |
 | `BundleOpen` | true | Bundles can be opened into goods (false: they cannot, as before) |

@@ -824,11 +824,11 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round ie1: the delivery loop, one for the rollover (apply: true - LastYield, Produced, the stash and the pending bundles
+        /// Round ie1: the delivery loop, one for the rollover (apply: true - LastYield, Produced, the stash and the pending units
         /// change, delivered is what lands in the stockpile) and for the projection (apply: false, a pure read: what the next
         /// rollover would bring home), so the two can never drift apart. Yields are ScEconomy.NetworkYields; an outpost delivers
         /// when the home radio reported in that day or its own relay is online, within the haul cap (stash and haul); otherwise
-        /// its whole units wait, at most OutpostPendingDays of that day's yield. Returns the bundles left waiting.
+        /// its whole units wait, at most OutpostPendingDays of that day's yield. Returns the units left waiting.
         /// </summary>
         private static int Deliver(List<Outpost> list, Dictionary<int, int[]> yields, bool homeReported, bool apply, int[] delivered,
                                    bool withPending = true)
@@ -877,7 +877,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round fd2: the same, each resource's bundles into `delivered` (zeroed first); returns the total. withPending false:
+        /// Round fd2: the same, each resource's units into `delivered` (zeroed first); returns the total. withPending false:
         /// an ordinary day's - what the outposts make and can bring home, without the backlog waiting at them since the radio
         /// last reported (a one-off lump, not daily income).
         /// </summary>

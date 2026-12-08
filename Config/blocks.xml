@@ -178,7 +178,8 @@
 			     -10, buffSCThirsty on them (the hunger rules again, on top of hunger). -->
 			<property name="MemberWaterPerDay" value="1" />
 
-			<!-- packing: the points that make one bundle UNIT of each resource. A Small bundle is 3 units, a Medium 5, a Large
+			<!-- AWAITING APPROVAL (round UW1, fix round 1): "one UNIT" (was "one bundle UNIT") in the comment below -->
+			<!-- packing: the points that make one UNIT of each resource. A Small bundle is 3 units, a Medium 5, a Large
 			     7 by default, luxuries 2, 3 and 4 (BundleUnits* below); the station packs as many units as it can, in the
 			     fewest bundles, the biggest first. An item's points are the game's price PER PIECE: its EconomicValue divided
 			     by its EconomicBundleSize (round pv1). The game prices bulk goods per bundle - wood is 25 for 50, so one
@@ -584,8 +585,8 @@
 			     rounds on the target is a good one, RangeScoreOk or more an OK one, less a bad one (her reaction shows which). All her
 			     rounds fired pay RangeAssignXp Shooting XP (range levels 1, 2, 3; the instructor and Gun Nut apply), less for an early
 			     end; rounds never handed to her go back to the stockpile (as whole units, the rest to the open unit). A firearm,
-			     or a bow or crossbow (round AR1, below); not a
-			     launcher. TrainSessionsPerDay: sessions one member may start a day (0: no cap). -->
+			     or a bow or crossbow (round AR1, below); not a launcher. TrainSessionsPerDay: sessions one member may start a day (0:
+			     no cap). -->
 			<property name="GymSessionMinutes" value="15" />
 			<property name="GymSessionXp" value="20,40,60" />
 			<property name="RangeAssignBundles" value="2" />

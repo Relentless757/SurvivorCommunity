@@ -5,7 +5,7 @@ using System.Text;
 namespace SurvivorCommunity
 {
     /// <summary>
-    /// The stockpile (one number per resource in the registry, counted in bundle UNITS) and the packing station's
+    /// The stockpile (one number per resource in the registry, counted in UNITS) and the packing station's
     /// verbs on its container:
     ///   Pack     - turns the loose items of one category in the box into whole units (points = the price per
     ///              piece, EconomicValue / EconomicBundleSize (round pv1: ScCategories.MilliEach, counted in thousandths
