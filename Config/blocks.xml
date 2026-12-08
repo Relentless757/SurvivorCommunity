@@ -176,11 +176,11 @@
 			     -10, buffSCThirsty on them (the hunger rules again, on top of hunger). -->
 			<property name="MemberWaterPerDay" value="1" />
 
-			<!-- AWAITING APPROVAL (round DF1): the default sizes in the first sentence below -->
+			<!-- AWAITING APPROVAL (round DF1): the default sizes and the packing rule in the first sentence below -->
 			<!-- packing: the points that make one bundle UNIT of each resource. A Small bundle is 3 units, a Medium 5, a Large
-			     7 by default, luxuries 2, 3 and 4 (BundleUnits* below); the station packs Large first. An item's points are the
-			     game's price PER PIECE: its EconomicValue
-			     divided by its EconomicBundleSize (round pv1). The game prices bulk goods per bundle - wood is 25 for 50, so one
+			     7 by default, luxuries 2, 3 and 4 (BundleUnits* below); the station packs as many units as it can, in the
+			     fewest bundles, the biggest first. An item's points are the game's price PER PIECE: its EconomicValue divided
+			     by its EconomicBundleSize (round pv1). The game prices bulk goods per bundle - wood is 25 for 50, so one
 			     wood is 0.5 points; clay is 6 for 150, 0.04 points - and fractions count (ten clay are 0.4 points). Materials
 			     1000 = about 1000 small stones, 2000 wood, 400 concrete mix or 84 forged iron; Fuel 60 = 200 gas. Water: drinks
 			     that hydrate (not alcohol), 200 = five boiled waters. Luxury: the LuxuryItems below, 300 = three beers.
