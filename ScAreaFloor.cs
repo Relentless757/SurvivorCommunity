@@ -22,9 +22,10 @@ namespace SurvivorCommunity
         /// </summary>
         public const int MaxTiles = 16384;
         /// <summary>
-        /// About this many cells read in one frame (whole columns: a step ends after the column that passes it).
+        /// About this many cells read in one frame (whole columns: a step ends after the column that passes it): a box at the
+        /// default caps (32 x 32 x 12: 1,024 columns of 14 cells) takes 4 frames, one at the largest settings (64 x 64 x 32) 34.
         /// </summary>
-        public const int CellsPerFrame = 16384;
+        public const int CellsPerFrame = 4096;
 
         private readonly Func<int, int, bool> loaded;
         private readonly Func<int, int, int, bool> solid;
@@ -123,6 +124,15 @@ namespace SurvivorCommunity
         private bool Solid(int x, int y, int z)
         {
             return y >= ScFacilityArea.WorldMinY && y <= ScFacilityArea.WorldMaxY && solid(x, y, z);
+        }
+
+        /// <summary>The same cells in the same order (a refresh that found nothing new: the mesh is kept).</summary>
+        public static bool Same(List<Vector3i> a, List<Vector3i> b)
+        {
+            if (a == null || b == null || a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++)
+                if (!a[i].Equals(b[i])) return false;
+            return true;
         }
 
         /// <summary>The whole box at once (the harness's form; the outline steps it over frames).</summary>

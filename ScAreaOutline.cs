@@ -62,6 +62,9 @@ namespace SurvivorCommunity
         private static FacBox floorBox;           // the box the tiles are (being) worked out for
         private static bool floorHave;            // floorBox has a scan started
         private static float floorAt = -1f;       // when the last scan finished (the refresh counts from here)
+        private static FacBox tilesBox;           // the box and cells the tile mesh holds now (a refresh that finds the same
+        private static readonly List<Vector3i> tilesShown = new List<Vector3i>();     // ones keeps the mesh)
+        private static bool tilesValid;
 
         private static readonly Color Edge = new Color(1f, 0.92f, 0.45f, 0.95f);
         private static readonly Color HotEdge = new Color(1f, 0.6f, 0.12f, 1f);
@@ -92,6 +95,8 @@ namespace SurvivorCommunity
             floorWanted = false;
             floorHave = false;
             floorAt = -1f;
+            tilesValid = false;
+            tilesShown.Clear();
             ScAreaFloor.GameWorld.Forget();
         }
 
@@ -136,6 +141,8 @@ namespace SurvivorCommunity
             floorHave = false;
             ScAreaFloor.GameWorld.Forget();
             if (tileMesh != null) tileMesh.Clear();
+            tilesValid = false;
+            tilesShown.Clear();
         }
 
         /// <summary>
@@ -244,7 +251,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The floor tiles' share of a frame: a new box starts a scan, a finished one starts again after FloorRefreshSeconds; a
-        /// scan under way reads ScAreaFloor.CellsPerFrame cells, and the tiles' mesh is rebuilt when it finishes.
+        /// scan under way reads ScAreaFloor.CellsPerFrame cells, and the tiles' mesh is rebuilt when it finishes with cells other
+        /// than the mesh holds (a refresh that found the same ones keeps it: no garbage, no upload).
         /// </summary>
         private static void Floor(FacBox box)
         {
@@ -267,8 +275,13 @@ namespace SurvivorCommunity
             floorWanted = false;
             floorAt = now;
             ScAreaFloor.GameWorld.Forget();
+            if (tilesValid && tilesBox.Equals(floor.Box) && ScAreaFloor.Same(tilesShown, floor.Tiles)) return;
             tilesMin = new Vector3(floor.Box.X1, floor.Box.Y1, floor.Box.Z1);
             FillTiles(tileMesh, floor.Box, floor.Tiles);
+            tilesBox = floor.Box;
+            tilesShown.Clear();
+            tilesShown.AddRange(floor.Tiles);
+            tilesValid = true;
             ScLog.Verbose("area outline: " + floor.Tiles.Count + " floor tiles" + (floor.Capped ? " (capped at " + ScAreaFloor.MaxTiles + ")" : "")
                           + " in " + floor.Box.SizeX + "x" + floor.Box.SizeZ + "x" + floor.Box.SizeY + ": " + floor.Cells + " cells, "
                           + floor.SkippedColumns + " columns not loaded, " + floor.Frames + " frames, "
