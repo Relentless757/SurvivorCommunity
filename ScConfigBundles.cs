@@ -79,26 +79,74 @@ namespace SurvivorCommunity
         // ---- round BS1 (2026-12-05): the units a Small, Medium and Large bundle hold, per resource ----
 
         /// <summary>
-        /// Round BS1: the sizes every resource has by default - Small 1, Medium 2, Large 3 (what BundleSize's values were).
+        /// Round DF1 (2026-12-07): the settings' default sizes of Food, Meds, Ammo, Materials, Fuel and Water - Small 3, Medium
+        /// 5, Large 7 (the values the user tuned, made the defaults; round BS1's were 1, 2, 3 for every resource). What a
+        /// resource's bundles hold with no BundleUnits&lt;Resource&gt; property, a bad value or after a reset. Luxury has its
+        /// own (DefaultLuxury*); read both through DefaultBundleUnits(r, size). Not what the texts say: TextBundle*.
         /// </summary>
-        public const int DefaultBundleSmall = 1, DefaultBundleMedium = 2, DefaultBundleLarge = 3;
+        public const int DefaultBundleSmall = 3, DefaultBundleMedium = 5, DefaultBundleLarge = 7;
+        /// <summary>Round DF1: Luxury's default sizes - Small 2, Medium 3, Large 4.</summary>
+        public const int DefaultLuxurySmall = 2, DefaultLuxuryMedium = 3, DefaultLuxuryLarge = 4;
+        /// <summary>
+        /// Round DF1: the texts' baseline - the units the bundle descriptions in Config/Localization.csv name ("One unit" /
+        /// "Two units" / "Three units", "worth one unit") and scPackingStationDesc's "a Large bundle holds three units, a
+        /// Medium two, a Small one.": Small 1, Medium 2, Large 3 (round BS1's defaults, which the rows were written for). Not a
+        /// setting and not the settings' default: ScBundleDesc compares this world's sizes with it and rewrites every text
+        /// whose size holds another number, so at the shipped settings every one of them.
+        /// </summary>
+        public const int TextBundleSmall = 1, TextBundleMedium = 2, TextBundleLarge = 3;
         /// <summary>Round BS1: the most units a Large bundle may hold (a bigger value is refused).</summary>
         public const int BundleUnitsMax = 100;
 
         /// <summary>
         /// Round BS1: per resource (index = (int)Resource), the units ONE bundle item of each size holds, as
         /// BundleUnits&lt;Resource&gt; sets them - [0] Small, [1] Medium, [2] Large; the old one-size bundle holds the Small
-        /// one's. Default 1, 2, 3 for every resource. Only how many units a bundle item holds changes: the stockpile, consumption,
-        /// runs, outposts, barters, costs and requests all count units, as before. Read on every machine from the server's block
-        /// (the game sends the server's blocks.xml to every player), so a client counts a bundle as the server does.
+        /// one's. Round DF1: default 3, 5, 7, Luxury 2, 3, 4 (DefaultBundleUnits). Only how many units a bundle item holds
+        /// changes: the stockpile, consumption, runs, outposts, barters, costs and requests all count units, as before. Read on
+        /// every machine from the server's block (the game sends the server's blocks.xml to every player), so a client counts a
+        /// bundle as the server does.
         /// </summary>
         public static readonly int[][] BundleUnitsBy = NewBundleUnits();
 
         private static int[][] NewBundleUnits()
         {
             var a = new int[ScNames.ResourceCount][];
-            for (int i = 0; i < a.Length; i++) a[i] = new[] { DefaultBundleSmall, DefaultBundleMedium, DefaultBundleLarge };
+            for (int i = 0; i < a.Length; i++)
+            {
+                var r = (Resource)i;
+                a[i] = new[] { DefaultBundleUnits(r, BundleSize.Small), DefaultBundleUnits(r, BundleSize.Medium),
+                               DefaultBundleUnits(r, BundleSize.Large) };
+            }
             return a;
+        }
+
+        /// <summary>
+        /// Round DF1: the settings' default units of one size of a resource's bundle (Legacy, the old one-size bundle, follows
+        /// the Small one): Luxury 2, 3, 4, every other resource 3, 5, 7 (a resource out of range too). Pure.
+        /// </summary>
+        public static int DefaultBundleUnits(Resource r, BundleSize size)
+        {
+            bool luxury = r == Resource.Luxury;
+            switch (size)
+            {
+                case BundleSize.Large: return luxury ? DefaultLuxuryLarge : DefaultBundleLarge;
+                case BundleSize.Medium: return luxury ? DefaultLuxuryMedium : DefaultBundleMedium;
+                default: return luxury ? DefaultLuxurySmall : DefaultBundleSmall;     // Small, and Legacy follows it
+            }
+        }
+
+        /// <summary>
+        /// Round DF1: the units the texts name for one bundle size (TextBundle*: 1, 2, 3; Legacy as Small), whatever the
+        /// resource. Pure.
+        /// </summary>
+        public static int TextBundleUnits(BundleSize size)
+        {
+            switch (size)
+            {
+                case BundleSize.Large: return TextBundleLarge;
+                case BundleSize.Medium: return TextBundleMedium;
+                default: return TextBundleSmall;
+            }
         }
 
         /// <summary>
@@ -108,36 +156,56 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round BS1: the units one bundle item of this resource and size holds (Legacy = the old one-size bundle: the Small
-        /// one's). Pure: reads only BundleUnitsBy (the offline harness runs it). A resource out of range gets the default sizes.
+        /// one's). Pure: reads only BundleUnitsBy (the offline harness runs it). A resource out of range gets the default sizes
+        /// (round DF1: DefaultBundleUnits, 3, 5, 7).
         /// </summary>
         public static int BundleUnits(Resource r, BundleSize size)
         {
             int i = (int)r;
             int[] u = i >= 0 && i < BundleUnitsBy.Length ? BundleUnitsBy[i] : null;
+            if (u == null) return DefaultBundleUnits(r, size);
             switch (size)
             {
-                case BundleSize.Large: return u != null ? u[2] : DefaultBundleLarge;
-                case BundleSize.Medium: return u != null ? u[1] : DefaultBundleMedium;
-                default: return u != null ? u[0] : DefaultBundleSmall;       // Small, and Legacy follows it
+                case BundleSize.Large: return u[2];
+                case BundleSize.Medium: return u[1];
+                default: return u[0];       // Small, and Legacy follows it
             }
         }
 
-        /// <summary>Round BS1: whether a resource's sizes are the defaults (1, 2, 3).</summary>
+        /// <summary>
+        /// Round BS1: whether a resource's sizes are the settings' defaults - round DF1: its own (3, 5, 7; Luxury 2, 3, 4), no
+        /// longer 1, 2, 3 (the console's ", the default", BundleUnitsText). Not what decides the texts: BundleUnitsAsText.
+        /// </summary>
         public static bool BundleUnitsDefault(Resource r)
         {
-            return BundleUnits(r, BundleSize.Small) == DefaultBundleSmall
-                   && BundleUnits(r, BundleSize.Medium) == DefaultBundleMedium
-                   && BundleUnits(r, BundleSize.Large) == DefaultBundleLarge;
+            return BundleUnits(r, BundleSize.Small) == DefaultBundleUnits(r, BundleSize.Small)
+                   && BundleUnits(r, BundleSize.Medium) == DefaultBundleUnits(r, BundleSize.Medium)
+                   && BundleUnits(r, BundleSize.Large) == DefaultBundleUnits(r, BundleSize.Large);
+        }
+
+        /// <summary>
+        /// Round DF1: whether a resource's sizes are the units its texts name (TextBundle*: 1, 2, 3) - ScBundleDesc leaves that
+        /// resource's texts as the CSV has them. False at the shipped settings for every resource.
+        /// </summary>
+        public static bool BundleUnitsAsText(Resource r)
+        {
+            return BundleUnits(r, BundleSize.Small) == TextBundleSmall
+                   && BundleUnits(r, BundleSize.Medium) == TextBundleMedium
+                   && BundleUnits(r, BundleSize.Large) == TextBundleLarge;
         }
 
         /// <summary>
         /// Round BS1: one BundleUnits&lt;Resource&gt; value, "Small,Medium,Large" (e.g. "2,5,10"): three whole numbers, Small at
-        /// least 1, Small &lt; Medium &lt; Large, Large at most BundleUnitsMax. False with the reason in problem (the caller keeps
-        /// 1, 2, 3). Pure: no game state (the offline harness runs it).
+        /// least 1, Small &lt; Medium &lt; Large, Large at most BundleUnitsMax. False with the reason in problem, and the outs
+        /// r's default sizes (round DF1: DefaultBundleUnits - the caller writes them: that resource keeps its defaults). Pure:
+        /// no game state (the offline harness runs it).
         /// </summary>
-        public static bool ParseBundleUnits(string text, out int small, out int medium, out int large, out string problem)
+        public static bool ParseBundleUnits(Resource r, string text, out int small, out int medium, out int large,
+                                            out string problem)
         {
-            small = DefaultBundleSmall; medium = DefaultBundleMedium; large = DefaultBundleLarge;
+            small = DefaultBundleUnits(r, BundleSize.Small);
+            medium = DefaultBundleUnits(r, BundleSize.Medium);
+            large = DefaultBundleUnits(r, BundleSize.Large);
             problem = null;
             string[] parts = (text ?? "").Split(',');
             if (parts.Length != 3) { problem = "not three whole numbers Small,Medium,Large"; return false; }
@@ -158,8 +226,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round BS1: the sizes for the config line - "default (1,2,3)" while every resource has them, else the ones that differ,
-        /// e.g. "Food 2,5,10, Water 1,3,4 (the rest 1,2,3)".
+        /// Round BS1: the sizes for the config line - round DF1: "default (3,5,7, Luxury 2,3,4)" while every resource has its
+        /// default sizes, else the ones that differ, e.g. "Food 1,2,3, Water 1,3,4 (the rest default: 3,5,7, Luxury 2,3,4)".
         /// </summary>
         public static string BundleUnitsText()
         {
@@ -171,8 +239,16 @@ namespace SurvivorCommunity
                 parts.Add(r + " " + BundleUnits(r, BundleSize.Small) + "," + BundleUnits(r, BundleSize.Medium) + ","
                           + BundleUnits(r, BundleSize.Large));
             }
-            if (parts.Count == 0) return "default (1,2,3)";
-            return string.Join(", ", parts.ToArray()) + (parts.Count < ScNames.ResourceCount ? " (the rest 1,2,3)" : "");
+            if (parts.Count == 0) return "default (" + BundleUnitsDefaultsText() + ")";
+            return string.Join(", ", parts.ToArray())
+                   + (parts.Count < ScNames.ResourceCount ? " (the rest default: " + BundleUnitsDefaultsText() + ")" : "");
+        }
+
+        /// <summary>Round DF1: the settings' default sizes in words for the log: "3,5,7, Luxury 2,3,4".</summary>
+        public static string BundleUnitsDefaultsText()
+        {
+            return DefaultBundleSmall + "," + DefaultBundleMedium + "," + DefaultBundleLarge
+                   + ", Luxury " + DefaultLuxurySmall + "," + DefaultLuxuryMedium + "," + DefaultLuxuryLarge;
         }
 
         private static void ResetBundles()
@@ -180,12 +256,13 @@ namespace SurvivorCommunity
             BundleOpen = true;
             BundleOpenValueShare = 0.75f;
             for (int i = 0; i < ScNames.ResourceCount; i++) BundleOpenPools[i] = DefaultBundleOpenPool((Resource)i);
-            // round BS1: every resource's bundle sizes back to 1, 2, 3
+            // round BS1: every resource's bundle sizes back to the defaults - round DF1: its own (3, 5, 7; Luxury 2, 3, 4)
             for (int i = 0; i < BundleUnitsBy.Length; i++)
             {
-                BundleUnitsBy[i][0] = DefaultBundleSmall;
-                BundleUnitsBy[i][1] = DefaultBundleMedium;
-                BundleUnitsBy[i][2] = DefaultBundleLarge;
+                var r = (Resource)i;
+                BundleUnitsBy[i][0] = DefaultBundleUnits(r, BundleSize.Small);
+                BundleUnitsBy[i][1] = DefaultBundleUnits(r, BundleSize.Medium);
+                BundleUnitsBy[i][2] = DefaultBundleUnits(r, BundleSize.Large);
             }
             // the per-world state of the feature: this world's pools are resolved again
             ScBundleOpen.Reset();
@@ -201,18 +278,18 @@ namespace SurvivorCommunity
                 string s;
                 if (p.Values.TryGetValue(BundleOpenPoolKey((Resource)i), out s)) BundleOpenPools[i] = s ?? "";
             }
-            // round BS1: each resource's bundle sizes; a bad value warns (once a world: the block is parsed once) and keeps
-            // 1, 2, 3
+            // round BS1: each resource's bundle sizes; a bad value warns (once a world: the block is parsed once) and that
+            // resource keeps its default sizes - round DF1: its own (3, 5, 7; Luxury 2, 3, 4), written here (ParseBundleUnits'
+            // outs). No property: the defaults Reset put there.
             for (int i = 0; i < ScNames.ResourceCount; i++)
             {
-                string key = BundleUnitsKey((Resource)i), s, problem;
+                var r = (Resource)i;
+                string key = BundleUnitsKey(r), s, problem;
                 int small, medium, large;
                 if (!p.Values.TryGetValue(key, out s)) continue;
-                if (!ParseBundleUnits(s, out small, out medium, out large, out problem))
-                {
-                    ScLog.Warn("config " + key + "=" + (s ?? "") + ": " + problem + " - " + (Resource)i + " bundles keep 1,2,3");
-                    continue;
-                }
+                if (!ParseBundleUnits(r, s, out small, out medium, out large, out problem))
+                    ScLog.Warn("config " + key + "=" + (s ?? "") + ": " + problem + " - " + r + " bundles keep the default " + small + ","
+                               + medium + "," + large);
                 BundleUnitsBy[i][0] = small;
                 BundleUnitsBy[i][1] = medium;
                 BundleUnitsBy[i][2] = large;

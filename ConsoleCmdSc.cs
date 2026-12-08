@@ -1349,9 +1349,10 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round BS1: for an SC bundle item, "; a medium Food bundle: 5 unit(s) (BundleUnitsFood 2,5,10), packed from 5 x 400
-        /// points before Craftsmanship; a Take hands out one small bundle, 2 unit(s), for 20 Influence" - "" for any other item.
-        /// The units are this world's settings (the server's, on every machine).
+        /// Round BS1: for an SC bundle item, "; a medium Food bundle: 5 unit(s) (BundleUnitsFood 3,5,7, the default), packed from
+        /// 5 x 400 points before Craftsmanship; a Take hands out one small bundle, 3 unit(s), for 30 Influence" - "" for any other
+        /// item. The units are this world's settings (the server's, on every machine); round DF1: ", the default" is that
+        /// resource's own default (3,5,7; Luxury 2,3,4: ScConfig.BundleUnitsDefault), no longer 1,2,3.
         /// </summary>
         internal static string BundleValueText(string itemName)
         {

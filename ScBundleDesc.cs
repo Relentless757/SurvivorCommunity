@@ -5,8 +5,11 @@ namespace SurvivorCommunity
 {
     /// <summary>
     /// Round BS1 (2026-12-05): the bundle items' descriptions name the units this world's sizes give them
-    /// (BundleUnits&lt;Resource&gt;), not only the default 1, 2, 3 written into Config/Localization.csv - and the packing
-    /// station's description stops naming the default sizes once any resource has others.
+    /// (BundleUnits&lt;Resource&gt;), not only the 1, 2, 3 written into Config/Localization.csv - and the packing station's
+    /// description stops naming 1, 2, 3 once any resource has other sizes. Round DF1 (2026-12-07): the CSV's 1, 2, 3 is the
+    /// texts' baseline (ScConfig.TextBundle*), no longer the settings' default (3, 5, 7; Luxury 2, 3, 4): every test here
+    /// compares with the baseline, so at the shipped settings every sized text (all 21 sizes differ, Luxury's included), the
+    /// old bundles' "worth one unit" and the station's sentence are rewritten; at an explicit 1,2,3 nothing is.
     ///
     /// Least invasive (the ScWatchDesc way, without a second row per text): the 42 sized and 10 old one-size description rows
     /// (52) stay as they are, and Apply (ModApi's GameStartDone, after ScConfig.EnsureParsed) rewrites only the phrase that names
@@ -19,9 +22,9 @@ namespace SurvivorCommunity
     ///   - scPackingStationDesc's "a Large bundle holds three units, a Medium two, a Small one." becomes scPackingSizesSet
     ///     while any resource has other sizes.
     /// The rows scBundleUnitsLead, scBundleWorthUnits and scPackingSizesSet: wording approved 2026-12-05.
-    /// Every rewrite starts from the text as first seen (kept here), so a later world with the default sizes shows the CSV's
-    /// text again. At the default sizes nothing is written. Should the game reload its localization mid-game (the
-    /// dictionary's arrays replaced), the texts show the defaults until the next world start, as ScWatchDesc's. Every
+    /// Every rewrite starts from the text as first seen (kept here), so a later world with sizes 1, 2, 3 shows the CSV's
+    /// text again. At 1, 2, 3 nothing is written. Should the game reload its localization mid-game (the dictionary's arrays
+    /// replaced), the texts show the CSV's units until the next world start, as ScWatchDesc's. Every
     /// machine: the sizes are the server's on every machine (the game sends the server's blocks.xml to every player).
     /// </summary>
     public static class ScBundleDesc
@@ -29,11 +32,14 @@ namespace SurvivorCommunity
         public const string LeadKey = "scBundleUnitsLead", WorthKey = "scBundleWorthUnits", StationSizesKey = "scPackingSizesSet";
         public const string StationKey = "scPackingStationDesc";
 
-        /// <summary>The CSV's leads of a Small, a Medium and a Large bundle's text (index = (int)BundleSize - 1).</summary>
-        public static readonly string[] DefaultLeads = { "One unit", "Two units", "Three units" };
-        /// <summary>The CSV's phrase in an old one-size bundle's text.</summary>
+        /// <summary>
+        /// The CSV's leads of a Small, a Medium and a Large bundle's text (index = (int)BundleSize - 1): the texts' baseline,
+        /// ScConfig.TextBundle* (round DF1: was named DefaultLeads).
+        /// </summary>
+        public static readonly string[] TextLeads = { "One unit", "Two units", "Three units" };
+        /// <summary>The CSV's phrase in an old one-size bundle's text (ScConfig.TextBundleSmall's one unit).</summary>
         public const string LegacyWorth = "worth one unit";
-        /// <summary>The CSV's sentence in the packing station's text that names the default sizes.</summary>
+        /// <summary>The CSV's sentence in the packing station's text that names the texts' sizes, 1, 2, 3.</summary>
         public const string StationSizes = "a Large bundle holds three units, a Medium two, a Small one.";
 
         private static readonly string[] Suffixes = { "Desc", "DescOpen" };
@@ -59,26 +65,27 @@ namespace SurvivorCommunity
                 for (int i = 0; i < ScNames.ResourceCount; i++)
                 {
                     var r = (Resource)i;
-                    if (ScConfig.BundleUnitsDefault(r)) continue;
+                    // round DF1: against the texts' baseline (1, 2, 3), never the settings' default (3, 5, 7; Luxury 2, 3, 4)
+                    if (ScConfig.BundleUnitsAsText(r)) continue;
                     any = true;
                     for (int s = 1; s <= 3; s++)
                     {
                         var size = (BundleSize)s;
                         int units = ScConfig.BundleUnits(r, size);
-                        if (units == s) continue;           // this size holds its default units: its text is right
+                        if (units == ScConfig.TextBundleUnits(size)) continue;     // this size holds what its text says
                         foreach (string suffix in Suffixes)
-                            Rewrite(dict, ScNames.BundleItem(r, size) + suffix, DefaultLeads[s - 1], LeadKey, units, true, ref written, ref missed);
+                            Rewrite(dict, ScNames.BundleItem(r, size) + suffix, TextLeads[s - 1], LeadKey, units, true, ref written, ref missed);
                     }
                     int small = ScConfig.BundleUnits(r, BundleSize.Small);
-                    if (small != ScConfig.DefaultBundleSmall)
+                    if (small != ScConfig.TextBundleSmall)
                         foreach (string suffix in Suffixes)         // the five classic resources (no old water or luxury bundle)
                             Rewrite(dict, ScNames.BundleItem(r) + suffix, LegacyWorth, WorthKey, small, false, ref written, ref missed);
                 }
                 if (any) Rewrite(dict, StationKey, StationSizes, StationSizesKey, 0, false, ref written, ref missed);
                 if (written > 0 || restored > 0 || missed > 0)
                     ScLog.Out("bundle sizes: " + written + " description text(s) name this world's units (" + ScConfig.BundleUnitsText() + ")"
-                              + (restored > 0 ? ", " + restored + " put back to the default text first" : "")
-                              + (missed > 0 ? " - " + missed + " text(s) without the default phrase kept as they are" : ""));
+                              + (restored > 0 ? ", " + restored + " put back to the CSV's text first" : "")
+                              + (missed > 0 ? " - " + missed + " text(s) without the CSV's phrase kept as they are" : ""));
             }
             catch (Exception e)
             {
@@ -87,7 +94,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round BS1: text with its default units phrase replaced - pure (the offline harness runs it): lead true replaces the
+        /// Round BS1: text with its CSV units phrase replaced - pure (the offline harness runs it): lead true replaces the
         /// phrase only at the start, else its first occurrence; null when the phrase is not there.
         /// </summary>
         public static string Replaced(string text, string phrase, string with, bool lead)
@@ -137,7 +144,7 @@ namespace SurvivorCommunity
                 // round BS1 (fix round 1, the review's NIT 2): never a key's name in a description - no format row, no rewrite
                 missed++;
                 ScLog.Once("bundle-desc-nofmt-" + formatKey, "bundle sizes: " + formatKey + " is missing from the localization - "
-                                                             + key + " keeps the default units");
+                                                             + key + " keeps the CSV's units");
                 return;
             }
             if (!kept.ContainsKey(key)) kept[key] = new Kept { Live = texts, Original = (string[])texts.Clone() };
@@ -160,7 +167,7 @@ namespace SurvivorCommunity
             {
                 missed++;
                 ScLog.Once("bundle-desc-miss-" + key, "bundle sizes: " + key + " does not have \"" + phrase + "\" (or " + formatKey
-                                                        + " has no {0}) - its text keeps the default units");
+                                                        + " has no {0}) - its text keeps the CSV's units");
             }
         }
     }

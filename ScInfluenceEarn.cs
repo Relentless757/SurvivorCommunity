@@ -9,8 +9,9 @@ namespace SurvivorCommunity
     // round IN2, 2026-11-29: Influence earnings - the moments a player earns Influence (or, robbing an enclave, loses it), on top of
     // round IN1's balances (ScInfluence). The Influence plan's section 3b holds the numbers and the user's IN2 decisions (its section 7)
     // are the spec:
-    // - Deposit (stock.deposit, after CreditDeposit): InfluenceDeposit (3) a unit, InfluenceDepositValuable (4) for Meds, Ammo and
-    //   Luxury, to the depositor - round IN2 (review): only while Take is charged (ScInfluence.TakeCharged, false until round IN3):
+    // - Deposit (stock.deposit, after CreditDeposit): InfluenceDeposit (2; 3 before round DF1) a unit, InfluenceDepositValuable
+    //   (4) for Meds, Ammo and Luxury, to the depositor - round IN2 (review): only while Take is charged (ScInfluence.TakeCharged,
+    //   false until round IN3):
     //   until then Take 1 / deposit it / repeat would bank free Influence with the stockpile unchanged, so a deposit pays nothing.
     //   Round IN3: Take is charged now (10 / 15 / 20 a unit), so deposits earn; a unit never earns as much as taking it costs
     //   (ScInfluenceSpend.DepositCeiling, the Leadership bonus included).
