@@ -8862,7 +8862,7 @@ the chunk up once a column (`GetChunkFromWorldPos`, then `Chunk.GetBlock`). The 
 cells a frame (whole columns), starting when the box changes and again `FloorRefreshSeconds` (2 s) after the last one
 finished; the old tiles stay until the new ones are ready, and a scan that finds the same cells keeps the mesh (no garbage,
 no upload). A box at the default caps (32 x 32 x 12: 1,024 columns of 14 cells) takes 4 frames, one at the largest settings
-(64 x 64 x 32) 34. **The cap:** `MaxTiles` 16,384 (four full storeys of a 64 x 64 box); a tile is a quad `TileInset` in from
+(64 x 64 x 32) 34. **The cap:** `MaxTiles` 16,384 (four full stories of a 64 x 64 box); a tile is a quad `TileInset` in from
 the cell's sides, `TileLift` (0.02) over the floor, `_ZTest` LessEqual (walls hide it), so the most is 65,536 vertices and the
 tile mesh gets 32-bit indices past 65,000 (`NeedsUInt32`). At the cap that is about 1.8 MB of vertex data, rebuilt only when
 the cells change. Cost: on fake grids the scan's own work is under 0.1 ms a frame; the game's chunk reads are not measured
@@ -8873,7 +8873,7 @@ over -1440..1440 degrees in 0.25 steps; every key at every compass point; the fo
 Ctrl; the push keys; no Shift in keys mode; the repeat (first repeat, pace, no burst, release, take-over, Clear, 2 s at 60
 fps = 14 pushes); `Push` = the BS1 build's on 200,000 random calls and `PushInZone`, `Push`, `Limit`, `LimitToZone` the same IL;
 `FarOutside` around the rectangle and at any int (the first version overflowed at `int.MaxValue`); the floor finder on fake
-grids (a floor, two storeys, a low ceiling, headroom above the box, the world's bottom and top, unloaded columns, stepping
+grids (a floor, two stories, a low ceiling, headroom above the box, the world's bottom and top, unloaded columns, stepping
 = all at once = a brute force, the frame counts, the cap, `NeedsUInt32`, `Same`); the outline's tests, queues, materials,
 submeshes and tile pass (IL); the wiring from ModApi's GameUpdate to `Poll`'s gates, `Publish` and `Show`; Esc keeping the
 draft; the XUi (bindings answered, names, the toolbelt group, `btnAreaLook`) and the rows; the same Harmony targets as BS1

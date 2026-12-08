@@ -18,7 +18,7 @@ namespace SurvivorCommunity
     public sealed class ScAreaFloor
     {
         /// <summary>
-        /// The most tiles drawn: 4 full storeys of a 64 x 64 box (4 vertices each: 65,536, so the mesh needs 32-bit indices).
+        /// The most tiles drawn: 4 full stories of a 64 x 64 box (4 vertices each: 65,536, so the mesh needs 32-bit indices).
         /// </summary>
         public const int MaxTiles = 16384;
         /// <summary>
