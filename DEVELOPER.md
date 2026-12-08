@@ -9212,6 +9212,58 @@ patch matches as on the AE1 tree. Earlier harnesses run clean but for expectatio
 `scSafe*`, `scStSafeArea`); README's new section and the lines that point at it; the CHANGELOG entries; CONSOLE_COMMANDS'
 `sc area` and `sc safe`; the guide's lines. The `.txt` twins are regenerated after approval.
 
+## The guide's vertex budget and the wheel on the paged lists (round UW1)
+
+<!-- AWAITING APPROVAL (round UW1): this section -->
+Round UW1 (2026-12-08): the guide's blank Facilities page, and the mouse wheel over the community window's paged lists
+(with the units wording, which changes no code path). No protocol change (23), no save change, no new Harmony target
+(292), nothing sent. Files: `XUiC_ScCommunityGuide.cs` (the guard), `XUiC_ScCommunityWheel.cs` (new: the wheel),
+`XUiC_ScCommunity.cs` (`InitWheel()` in `Init`), `Tools/guide_import.py` (the limit), `Tools/generate_community_ui.py`
+(the `on_scroll`s and the catchers).
+
+- **Why the page was blank:** NGUI draws a panel's widgets in draw calls of fewer than 65,000 vertices
+  (`UIDrawCall.UpdateGeometry`: `count < 65000`, else it logs "Too many vertices on one panel" and draws nothing). A glyph
+  is a quad, 4 vertices (`NGUIText.Print`), and a label's effect copies its quads (`UILabel.ApplyShadow`): Shadow 2 times,
+  Outline 5, Outline8 9. AshfallUI (both editions) gives every label without a style name an outline (its `styles.xml`),
+  so there a guide glyph costs 20 vertices. The body is the only label in its scroll view, a panel of its own
+  (`XUiV_ScrollView` is an `XUiV_Panel`). The Facilities body had grown to 4,526 glyphs: 4,526 x 20 = 90,520, the count
+  the log gave. The limits: 16,249 glyphs with no effect, 8,124 with a shadow, 3,249 with an outline, 1,805 with
+  Outline8. A glyph is what NGUI draws a quad for: not a space (32, 8201, 8202, 8203: `NGUIText.IsSpace`), a line break
+  or a tag `NGUIText.ParseSymbol` reads (`[RRGGBB]`, `[RRGGBBAA]`, `[AA]`, `[-]`, `[b]`, `[i]`, `[u]`, `[s]`, `[c]`,
+  `[t]`, `[sub]`, `[sup]`, `[url=...]` and their closing tags, in any case).
+- **The split:** the Facilities topic (4,526 glyphs) is three: `facilities`, "Your base's facilities" (the intro, the
+  Lounge, Recreation, Latrines, Kitchen and Infirmary: 1,860), `gym`, "The gym and range" (1,229), and `areas`,
+  "Facility, roam and safe areas" (1,435). 19 topics now, so the topic list has two pages (`GuideRows`, 16, to a page).
+- **Guard 1, the import** (`Tools/guide_import.py`): it counts every body's glyphs that way (`glyphs()`, `BBCODE_RE`,
+  `NO_QUAD`) and writes nothing (exit 2, naming the topic) when one is over `GLYPHS_SAFE`, 2,599 glyphs: 80% of the
+  outline's 3,249, room for a translation's longer words. `--check` tests the same. Both print the longest body.
+- **Guard 2, the game** (`GuideFit`, on every `{guidebody}`): `Glyphs` counts the body as NGUI would (`GuideTag`: the
+  tags above), and `GuideEffect` keeps the label's own effect (read from `guideBody` in `InitGuide`) while glyphs x
+  `VertsPerGlyph` (4, Shadow 8, Outline 20, Outline8 36) stays under `PanelVertexLimit`; else the label draws with no
+  effect, and past 16,249 glyphs `GuideCut` also cuts the text at its last line break that fits and adds "...". The
+  effect is set with the text, so both reach NGUI in the same `updateData`; the next topic that fits gets the effect
+  back. Each topic that needed it is logged once ("community guide: the topic '...' is N glyphs, ..."). It covers what
+  the import cannot see: a translation, or a UI mod with a heavier effect.
+- **Other labels** (measured, nothing changed): no other SC label comes within half the budget (the longest non-guide
+  row, 606 glyphs, is 18% of it). A window's labels share its panel, though, and a rough upper bound (every label's box
+  filled at its font size, every label a tab shows counted) puts the Members tab at 83% of 65,000 with an outline,
+  Facilities at 95%, Outposts at 108%, Enclaves at 116% and the radio window at 165%. Real texts fill far less than
+  their boxes and NGUI starts a new draw call for each material and depth, so this is a risk to watch, not a known
+  fault: TESTING asks for the log of every tab and the radio.
+- **The wheel** (`XUiC_ScCommunityWheel.cs`): XUi hands a wheel notch only to the view under the pointer, and only when
+  it has `on_scroll` (NGUI's `UICamera` sends `OnScroll` to the hovered collider and does not bubble it;
+  `XUiView.OnScroll` -> `XUiController.OnScroll`). So the generator gives `on_scroll="true"` to every member row,
+  Everyone to the safe area / All clear and the pager; to every enclave row and its pager (on the Enclaves tab and on
+  the no-community page); to every guide topic and its pager; and lays a catcher rect under each list for the gaps
+  (`memberWheel`, `encWheel`, `ncEncWheel`, `guideTopicWheel`: `on_scroll` only, `gamepad_selectable="false"`, one depth
+  under the rows, so a row's own click and tooltip still win). `InitWheel` hooks each of them to its list.
+- **The rule** (`WheelPage`, pure): a notch up (delta > 0) is the previous page, down the next, as vanilla's recipe list
+  does; clamped to the first and the last page (at an end nothing turns); and at most one turn per `WheelGap` (0.12 s of
+  `Time.unscaledTime`), counted from the last turn. A notch's delta depends on the player's input settings (`UICamera`
+  reads the "Mouse ScrollWheel" axis) and a time gap does not, so a free-spinning wheel or a touchpad's burst of small
+  deltas turns a page at a time. The member list's selection follows the member (`selectedId`), not the row; the
+  Facilities list keeps its row-at-a-time scroll and the guide's body its scroll view.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars
