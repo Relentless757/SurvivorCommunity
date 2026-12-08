@@ -47,8 +47,8 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round BS1: one Take of r - one Small bundle, so TakeCost(r) x the Small bundle's units (ScStockpile.TakeUnits; at the
-        /// default Small of 1 exactly TakeCost(r)). Capped at int.MaxValue.
+        /// Round BS1: one Take of r - one Small bundle, so TakeCost(r) x the Small bundle's units (ScStockpile.TakeUnits; at a
+        /// Small of 1 exactly TakeCost(r); round DF1: 3 x at the default sizes, 2 x for Luxury). Capped at int.MaxValue.
         /// </summary>
         internal static int TakeBundleCost(Resource r)
         {
@@ -365,7 +365,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// stock.withdraw, after the withdrawal's own checks passed (ScStockpile.WithdrawRefusal): the sender pays
-        /// TakeBundleCost(r) (round BS1: TakeCost(r) per unit of the Small bundle taken; TakeCost(r) at the default sizes). True
+        /// TakeBundleCost(r) (round BS1: TakeCost(r) per unit of the Small bundle taken; TakeCost(r) at a Small of 1). True
         /// when paid (or free: charged 0); else the refusal's words (scIn3TakeShort, with the shortfall) and nothing is taken.
         /// </summary>
         internal static bool ChargeTake(EntityPlayer sender, Resource r, out int charged, out string refusal)

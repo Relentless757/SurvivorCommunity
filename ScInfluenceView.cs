@@ -465,7 +465,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The Take of r (one Small bundle) costs this (ScInfluenceSpend.TakeBundleCost - round BS1: the Small bundle's units x
-        /// the unit's price, the unit's price at the default sizes; the server's config on every machine); 0 with Influence off.
+        /// the unit's price, the unit's price at a Small of 1; the server's config on every machine); 0 with Influence off.
         /// </summary>
         public static int TakeCost(Resource r)
         {

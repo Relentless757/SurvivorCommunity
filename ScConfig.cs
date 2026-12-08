@@ -188,8 +188,8 @@ namespace SurvivorCommunity
         public static float AmmoPerRangedDay = 0.25f;
         /// <summary>
         /// Points (the price per piece x count - round pv1: EconomicValue / EconomicBundleSize, ScCategories.MilliEach) that make
-        /// one bundle unit, per resource (a Medium bundle is two units, a Large three - round BS1: by default; BundleUnitsBy holds
-        /// each resource's sizes).
+        /// one bundle unit, per resource (round DF1: a Small bundle is 3 units, a Medium 5, a Large 7 by default, Luxury 2, 3, 4;
+        /// BundleUnitsBy holds each resource's sizes).
         /// </summary>
         public static readonly int[] PointsPerBundle = { 400, 300, 2000, 1000, 60, 200, 300 };     // round pv1: Fuel 60 = about 200 gas at 0.3 a can (was 600 = 20 cans at 30)
         /// <summary>
@@ -3192,7 +3192,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: MaxMembers=" + MaxMembers + " MaxFollowers=" + MaxFollowers + " MemberFoodPerDay=" + MemberFoodPerDay + " cook/crops=" + CookStarsPerFood + "/" + CropsPerFood
                           + " cropsPerMeds=" + CropsPerMeds + " medicinalCrops=" + string.Join("/", MedicinalCrops.ToArray()) + " otherCrops=" + string.Join("/", OtherCrops.ToArray())   // round FP1
                           + " AmmoPerRangedDay=" + AmmoPerRangedDay + " PointsPerBundle=[" + string.Join(",", Array.ConvertAll(PointsPerBundle, x => x.ToString())) + "]"
-                          + " BundleUnits=" + BundleUnitsText()        // round BS1: the sizes that differ from 1,2,3
+                          + " BundleUnits=" + BundleUnitsText()        // round BS1: the sizes unlike the defaults (DF1)
                           + " PostRadius=" + PostRadius + " AutoHomeFirstClaim=" + AutoHomeFirstClaim + " DefendBaseRadius=" + DefendBaseRadius + " LowMoraleDays=" + LowMoraleDays + " traits=" + Traits.Count
                           + " beds=" + BedBlocks.Count + " facilities=" + FacilityBlocks.Count + " favours=" + SuppliesFavours.Count
                           + " MemberWaterPerDay=" + MemberWaterPerDay + " luxuryItems=" + LuxuryItems.Count
