@@ -56,9 +56,11 @@ namespace SurvivorCommunity
         /// <summary>
         /// The partial-route rule (PartialRoute): a path whose goal is the pick (within GoalXZ across and GoalDy up or down)
         /// but whose real end stops more than ShortXZ across or ShortDy up or down from its goal is the pathfinder's partial
-        /// route. 1.2 m across is vanilla's own "unreachable side" (EntityMoveHelper.CalcIfUnreachablePos: 1.44 squared).
+        /// route. Round RA1 fix (review L1a): ShortXZ is 1.5 m, not vanilla's 1.2 ("unreachable side",
+        /// EntityMoveHelper.CalcIfUnreachablePos: 1.44 squared) - a pick cell with no node of its own ends on a diagonal
+        /// neighbor's node, 1.41 m off, and is reachable; the raised-floor trap still ends a level down (ShortDy).
         /// </summary>
-        public const float GoalXZ = 1f, GoalDy = 1.5f, ShortXZ = 1.2f, ShortDy = 1.5f;
+        public const float GoalXZ = 1f, GoalDy = 1.5f, ShortXZ = 1.5f, ShortDy = 1.5f;
 
         public static bool IsKind(string kind) { return kind == Roam || kind == Safe; }
 
@@ -358,20 +360,57 @@ namespace SurvivorCommunity
         /// <summary>
         /// The game side of the partial-route rule: the navigator's path when it is a fresh one (not seen before: seen keeps the
         /// last one looked at, as round nv1's gap check), planned (not pending) and not finished - partial (PartialRoute)?
-        /// why says where it ended. False while there is nothing new to judge.
+        /// why says where it ended. False while there is nothing new to judge. Round RA1 fix (review L1b): offGrid - no loaded
+        /// A* grid holds her, the target and the route's end GridMarginCells inside it (OnGrid): the grid is 76 m round each
+        /// player, and a target off it, or a route cut by its edge, ends at the edge whether the spot is reachable or not. Such
+        /// a route says nothing about the spot: the caller picks again (or pauses) without marking it unreachable.
         /// </summary>
-        internal static bool PathPartial(EntityAlive self, Vector3 target, ref GamePath.PathEntity seen, out string why)
+        internal static bool PathPartial(EntityAlive self, Vector3 target, ref GamePath.PathEntity seen, out string why, out bool offGrid)
         {
             why = null;
+            offGrid = false;
             GamePath.PathNavigate nav = self != null ? self.getNavigator() : null;
             GamePath.PathEntity path = nav != null ? nav.getPath() : null;
             if (path == null || path.isFinished() || ScCommunity.PathPending(self) || ReferenceEquals(seen, path)) return false;
             seen = path;
             if (!PartialRoute(target, path.toPos, path.rawEndPos)) return false;
+            offGrid = !OnGrid(self.position, target, path.rawEndPos);
             why = "its route comes back partial: it ends at " + path.rawEndPos.x.ToString("0.#") + " " + path.rawEndPos.y.ToString("0.#") + " "
                   + path.rawEndPos.z.ToString("0.#") + ", short of " + path.toPos.x.ToString("0.#") + " " + path.toPos.y.ToString("0.#") + " "
-                  + path.toPos.z.ToString("0.#") + " (rounds RA1 and SA1)";
+                  + path.toPos.z.ToString("0.#") + (offGrid ? " (off the loaded path grid or at its edge: not marked)" : "") + " (rounds RA1 and SA1)";
             return true;
+        }
+
+        /// <summary>
+        /// Round RA1 fix (review L1b): the three points (in a graph's own cells: GridGraph.transform's inverse, as
+        /// ScRoute.OnGraph) lie ScRoute.GridMarginCells inside one width x depth graph. Pure.
+        /// </summary>
+        public static bool GridHoldsAll(Vector3 a, Vector3 b, Vector3 c, int width, int depth)
+        {
+            float m = ScRoute.GridMarginCells;
+            return ScRoute.InsideGrid(a.x, a.z, width, depth, m) && ScRoute.InsideGrid(b.x, b.z, width, depth, m)
+                   && ScRoute.InsideGrid(c.x, c.z, width, depth, m);
+        }
+
+        /// <summary>
+        /// Round RA1 fix (review L1b): one loaded A* graph (AstarPath.active's GridGraphs: AstarManager's 76 m round each player
+        /// and the hordes' and runs' lines) holds from, target and end (world positions) GridMarginCells inside it. False with
+        /// no graph (nothing is judged then). A graph's own footprint off its transform: no node lookup (ScRoute.OnGraph's way).
+        /// </summary>
+        internal static bool OnGrid(Vector3 from, Vector3 target, Vector3 end)
+        {
+            AstarPath astar = AstarPath.active;
+            Pathfinding.NavGraph[] graphs = astar != null && astar.data != null ? astar.graphs : null;
+            if (graphs == null) return false;
+            Vector3 o = Origin.position;
+            for (int i = 0; i < graphs.Length; i++)
+            {
+                var g = graphs[i] as Pathfinding.GridGraph;
+                if (g == null || g.transform == null) continue;
+                if (GridHoldsAll(g.transform.InverseTransform(from - o), g.transform.InverseTransform(target - o), g.transform.InverseTransform(end - o),
+                                 g.width, g.depth)) return true;
+            }
+            return false;
         }
 
         /// <summary>

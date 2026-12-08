@@ -380,15 +380,24 @@ namespace UAI
         /// <summary>
         /// Round RA1: once per new path of a walk to a pick of the roam area, true (the spot marked unreachable, as a walk with no
         /// gain marks it) when the route comes back partial (ScBaseAreas.PathPartial: its goal is the pick, its real end short).
+        /// Round RA1 fix (review L1b): a route off the loaded path grid, or cut by its edge, is dropped all the same (the re-pick
+        /// or the pause) but the spot is not marked - the route says nothing about it.
         /// </summary>
         private bool RouteIsPartial(EntityAlive self, Vector3 target)
         {
             GamePath.PathEntity seen;
             partialChecked.TryGetValue(self.entityId, out seen);
             string why;
-            bool partial = ScBaseAreas.PathPartial(self, target, ref seen, out why);
+            bool offGrid;
+            bool partial = ScBaseAreas.PathPartial(self, target, ref seen, out why, out offGrid);
             if (seen != null) partialChecked[self.entityId] = seen;
             if (!partial) return false;
+            if (offGrid)
+            {
+                ScStuck.Count("roam walk dropped: partial route off the path grid (not marked)");
+                ScLog.Verbose(ScCommunity.DisplayName(self) + ": roam walk to " + World.worldToBlockPos(target) + " dropped - " + why);
+                return true;
+            }
             ScStuck.MarkUnreachable(self, target, Vector3.Distance(self.position, target), why, "roam walk dropped: partial route");
             return true;
         }

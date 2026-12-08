@@ -269,7 +269,8 @@ namespace UAI
                         bool threatened;
                         if (!ScRetreat.SpotHolds(self, out why, out threatened))
                         {
-                            ScRetreat.SpotFailed(self, wk.Spot, why, false, threatened);     // round SA1 fix (review M2b)
+                            if (threatened) Patches_Xnpc.Count("retreat-safe-threatened");       // round SA1 fix (review M2b)
+                            ScRetreat.SpotFailed(self, wk.Spot, why, false, threatened);
                             Pick(self, wk);
                             Go(self, wk);
                             return;
@@ -331,14 +332,18 @@ namespace UAI
                     Patches_Xnpc.Count("retreat-arrived");
                     return;
                 }
-                // round SA1: a safe area spot whose route comes back partial is not walked as if reached - failed at once
+                // round SA1: a safe area spot whose route comes back partial is not walked as if reached - failed at once.
+                // Round SA1 fix (review L1b): off the loaded path grid (or cut by its edge) the spot is not marked and the walk
+                // is not counted as failed, but the safe area is given up for GiveUpSeconds all the same
                 string partial;
-                if (wk.Safe && ScBaseAreas.PathPartial(self, wk.Spot, ref wk.PartialSeen, out partial))
+                bool offGrid;
+                if (wk.Safe && ScBaseAreas.PathPartial(self, wk.Spot, ref wk.PartialSeen, out partial, out offGrid))
                 {
-                    Patches_Xnpc.Count("retreat-safe-partial");
-                    ScStuck.MarkUnreachable(self, wk.Spot, ScRunners.XZ(self.position, wk.Spot), "a safe area spot: " + partial,
-                                            "shelter walk dropped: partial route to a safe area spot");
-                    ScRetreat.SpotFailed(self, wk.Spot, partial, true);
+                    Patches_Xnpc.Count(offGrid ? "retreat-safe-partial-off-grid" : "retreat-safe-partial");
+                    if (!offGrid)
+                        ScStuck.MarkUnreachable(self, wk.Spot, ScRunners.XZ(self.position, wk.Spot), "a safe area spot: " + partial,
+                                                "shelter walk dropped: partial route to a safe area spot");
+                    ScRetreat.SpotFailed(self, wk.Spot, partial, !offGrid, offGrid);
                     Pick(self, wk);
                     Go(self, wk);
                     return;

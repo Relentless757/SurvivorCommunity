@@ -948,10 +948,11 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The task could not reach the spot (no 1 m gain in 8 s, no path, out of time): marked, the next one is picked. Round SA1
-        /// fix (review M2b): threatened - a safe area spot she chose by herself dropped for an enemy that sees her - gives the
-        /// safe area up for ScSafeArea.GiveUpSeconds too (today's pick meanwhile), not counted as a walk that failed.
+        /// fix: giveUpSafe - a safe area spot she chose by herself dropped for an enemy that sees her (review M2b), or one whose
+        /// route ran off the loaded path grid (L1b) - gives the safe area up for ScSafeArea.GiveUpSeconds too (today's pick
+        /// meanwhile), not counted as a walk that failed.
         /// </summary>
-        internal static void SpotFailed(EntityAlive e, Vector3 spot, string why, bool unreachable, bool threatened = false)
+        internal static void SpotFailed(EntityAlive e, Vector3 spot, string why, bool unreachable, bool giveUpSafe = false)
         {
             State st;
             if (e == null || !states.TryGetValue(e.entityId, out st)) return;
@@ -971,10 +972,10 @@ namespace SurvivorCommunity
                     Patches_Xnpc.Count("retreat-safe-gave-up");
                 }
             }
-            else if (threatened && st.SpotKind == ScShelter.PickKind.Safe)
+            else if (giveUpSafe && st.SpotKind == ScShelter.PickKind.Safe)
             {
-                st.SafeGaveUpUntil = Time.time + ScSafeArea.GiveUpSeconds;              // round SA1 fix (review M2b)
-                Patches_Xnpc.Count("retreat-safe-threatened");
+                st.SafeGaveUpUntil = Time.time + ScSafeArea.GiveUpSeconds;              // round SA1 fix (review M2b, L1b)
+                Patches_Xnpc.Count("retreat-safe-gave-up");
             }
             ScLog.Verbose(Name(e) + ": " + Her(e) + " shelter spot " + Cell(spot) + " " + why + (unreachable ? " - marked, " + st.Fails + " so far this retreat" : "") + "; picking another");
         }
