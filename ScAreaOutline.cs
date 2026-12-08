@@ -17,11 +17,12 @@ namespace SurvivorCommunity
     ///    wall the solid look stops at the wall's face.
     ///  - the pane on the side changed last stays through walls (_ZTest Always, as before): a box side lies in a block face's
     ///    plane, where a depth test would flicker.
-    ///  - floor tiles: a faint tint over every standable cell's floor inside the box (ScAreaFloor), depth-tested (walls hide them)
-    ///    and lifted TileLift over the block's top. Worked out over frames (ScAreaFloor.CellsPerFrame cells a frame) whenever the
-    ///    box changes and again every FloorRefreshSeconds while it shows (a block placed or broken, a chunk loaded), capped at
-    ///    ScAreaFloor.MaxTiles; the old tiles stay until the new ones are ready. A tile mesh past 65,000 vertices gets 32-bit
-    ///    indices.
+    ///  - floor tiles: a faint tint over every standable cell's floor inside the box (ScAreaFloor: not on model shapes such as
+    ///    beds and chairs), depth-tested (walls hide them) and lifted TileLift over the floor's top (a slab's, smoothed
+    ///    terrain's: ScAreaFloor.Heights). Worked out over frames (ScAreaFloor.CellsPerFrame cells a frame) whenever the box
+    ///    changes and again every FloorRefreshSeconds while it shows (a block placed or broken, a chunk loaded), capped at
+    ///    ScAreaFloor.MaxTiles; the old tiles stay until the new ones are ready, except that a box made smaller drops the ones
+    ///    now outside it at once (fix round 1, review N4). A tile mesh past 65,000 vertices gets 32-bit indices.
     ///  - render order inside the transparent queue: tiles, pane, faint edges, solid edges (each its own renderQueue).
     /// The 3.4 player cameras render deferred (GameOptionsManager.ApplyCameraOptions sets RenderingPath.DeferredShading); Unity
     /// draws the transparent queue in a forward pass after the deferred opaque pass, against the depth that pass wrote, and
@@ -62,8 +63,11 @@ namespace SurvivorCommunity
         private static FacBox floorBox;           // the box the tiles are (being) worked out for
         private static bool floorHave;            // floorBox has a scan started
         private static float floorAt = -1f;       // when the last scan finished (the refresh counts from here)
-        private static FacBox tilesBox;           // the box and cells the tile mesh holds now (a refresh that finds the same
-        private static readonly List<Vector3i> tilesShown = new List<Vector3i>();     // ones keeps the mesh)
+        private static FacBox tilesBox;           // the box, cells and heights the tile mesh holds now (a refresh that finds the
+        private static readonly List<Vector3i> tilesShown = new List<Vector3i>();     // same ones keeps the mesh)
+        private static readonly List<float> tilesHeights = new List<float>();
+        private static readonly List<Vector3i> clipCells = new List<Vector3i>();      // N4's scratch lists
+        private static readonly List<float> clipHeights = new List<float>();
         private static bool tilesValid;
 
         private static readonly Color Edge = new Color(1f, 0.92f, 0.45f, 0.95f);
@@ -97,6 +101,7 @@ namespace SurvivorCommunity
             floorAt = -1f;
             tilesValid = false;
             tilesShown.Clear();
+            tilesHeights.Clear();
             ScAreaFloor.GameWorld.Forget();
         }
 
@@ -143,6 +148,7 @@ namespace SurvivorCommunity
             if (tileMesh != null) tileMesh.Clear();
             tilesValid = false;
             tilesShown.Clear();
+            tilesHeights.Clear();
         }
 
         /// <summary>
@@ -226,7 +232,7 @@ namespace SurvivorCommunity
                 root.SetActive(false);
                 shown = false;
                 meshSide = -2;
-                floor = new ScAreaFloor(ScAreaFloor.GameWorld.Loaded, ScAreaFloor.GameWorld.Solid);
+                floor = new ScAreaFloor(ScAreaFloor.GameWorld.Loaded, ScAreaFloor.GameWorld.Cell, ScAreaFloor.GameWorld.Top);
                 floorWanted = false;
                 floorHave = false;
                 ScLog.Out("area outline built (shader " + s.name + (depthTests
@@ -251,8 +257,10 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The floor tiles' share of a frame: a new box starts a scan, a finished one starts again after FloorRefreshSeconds; a
-        /// scan under way reads ScAreaFloor.CellsPerFrame cells, and the tiles' mesh is rebuilt when it finishes with cells other
-        /// than the mesh holds (a refresh that found the same ones keeps it: no garbage, no upload).
+        /// scan under way reads ScAreaFloor.CellsPerFrame cells, and the tiles' mesh is rebuilt when it finishes with cells or
+        /// heights other than the mesh holds (a refresh that found the same ones keeps it: no garbage, no upload). A new box
+        /// first drops the shown tiles now outside it (fix round 1, review N4: a side pulled in no longer leaves tiles beyond it
+        /// until the scan ends); a box that only grew keeps the mesh as it is.
         /// </summary>
         private static void Floor(FacBox box)
         {
@@ -264,6 +272,7 @@ namespace SurvivorCommunity
                 floorHave = true;
                 floorWanted = true;
                 floor.Start(box);
+                if (tilesValid && ScAreaFloor.Clip(box, tilesShown, tilesHeights, clipCells, clipHeights)) ShowTiles(box, clipCells, clipHeights);
             }
             else if (!floorWanted && now - floorAt >= FloorRefreshSeconds)
             {
@@ -275,13 +284,8 @@ namespace SurvivorCommunity
             floorWanted = false;
             floorAt = now;
             ScAreaFloor.GameWorld.Forget();
-            if (tilesValid && tilesBox.Equals(floor.Box) && ScAreaFloor.Same(tilesShown, floor.Tiles)) return;
-            tilesMin = new Vector3(floor.Box.X1, floor.Box.Y1, floor.Box.Z1);
-            FillTiles(tileMesh, floor.Box, floor.Tiles);
-            tilesBox = floor.Box;
-            tilesShown.Clear();
-            tilesShown.AddRange(floor.Tiles);
-            tilesValid = true;
+            if (tilesValid && tilesBox.Equals(floor.Box) && ScAreaFloor.Same(tilesShown, tilesHeights, floor.Tiles, floor.Heights)) return;
+            ShowTiles(floor.Box, floor.Tiles, floor.Heights);
             ScLog.Verbose("area outline: " + floor.Tiles.Count + " floor tiles" + (floor.Capped ? " (capped at " + ScAreaFloor.MaxTiles + ")" : "")
                           + " in " + floor.Box.SizeX + "x" + floor.Box.SizeZ + "x" + floor.Box.SizeY + ": " + floor.Cells + " cells, "
                           + floor.SkippedColumns + " columns not loaded, " + floor.Frames + " frames, "
@@ -289,11 +293,29 @@ namespace SurvivorCommunity
                           + floor.WorstMs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " ms)");
         }
 
+        /// <summary>The tile mesh shows cells (at heights) for box: rebuilt, and remembered for the next comparison.</summary>
+        private static void ShowTiles(FacBox box, List<Vector3i> cells, List<float> cellHeights)
+        {
+            tilesMin = new Vector3(box.X1, box.Y1, box.Z1);
+            FillTiles(tileMesh, box, cells, cellHeights);
+            tilesBox = box;
+            if (!ReferenceEquals(cells, tilesShown))
+            {
+                tilesShown.Clear();
+                tilesShown.AddRange(cells);
+                tilesHeights.Clear();
+                tilesHeights.AddRange(cellHeights);
+            }
+            tilesValid = true;
+            Place();
+        }
+
         /// <summary>
         /// The tiles' mesh, its origin at box's min corner: one quad per cell, TileInset in from the cell's sides, TileLift over
-        /// its floor. 32-bit indices past 65,000 vertices (ScAreaFloor.NeedsUInt32). Pure but for m.
+        /// its floor's top (the cell's bottom plus its height, ScAreaFloor.Heights; none given: 0). 32-bit indices past 65,000
+        /// vertices (ScAreaFloor.NeedsUInt32). Pure but for m.
         /// </summary>
-        internal static void FillTiles(Mesh m, FacBox box, List<Vector3i> cells)
+        internal static void FillTiles(Mesh m, FacBox box, List<Vector3i> cells, List<float> cellHeights)
         {
             int n = cells.Count;
             var v = new List<Vector3>(n * 4);
@@ -303,7 +325,8 @@ namespace SurvivorCommunity
             for (int i = 0; i < n; i++)
             {
                 Vector3i p = cells[i];
-                float x = p.x - box.X1, y = p.y - box.Y1 + TileLift, z = p.z - box.Z1;
+                float h = cellHeights != null && i < cellHeights.Count ? cellHeights[i] : 0f;
+                float x = p.x - box.X1, y = p.y - box.Y1 + h + TileLift, z = p.z - box.Z1;
                 Quad(v, c, t, new Vector3(x + lo, y, z + lo), new Vector3(x + hi, y, z + lo), new Vector3(x + hi, y, z + hi), new Vector3(x + lo, y, z + hi), Tile);
             }
             m.Clear();

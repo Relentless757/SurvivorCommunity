@@ -6,13 +6,18 @@ namespace SurvivorCommunity
 {
     /// <summary>
     /// Round AE1: the area outline's floor tiles - every standable cell inside a box, found column by column over as many frames
-    /// as it takes. A cell (x, y, z) with Y1 &lt;= y &lt;= Y2 is standable when the block under it is solid and it and the cell
-    /// above it are not (ScPatientPose's Floor and Open rule: solid = not air and Block.IsCollideMovement; the block under and the
-    /// cell above may lie outside the box; below 0 and above 255 count as not solid, so the world's bottom is no floor).
-    /// Pure but for the two delegates it is given: loaded(x, z) - is the column's chunk there (an unloaded one is skipped; the
-    /// periodic refresh picks it up later) - and solid(x, y, z), asked only after loaded said yes for that column (the game side,
-    /// ScAreaFloor.GameWorld, keeps that column's chunk between the two). Each column is read once, bottom to top (SizeY + 2
-    /// cells), so a step's cost is its cell count. At MaxTiles tiles it stops (Capped).
+    /// as it takes. Each cell is one of three kinds (cell(x, y, z)): Open (no movement collision: air, a plant, a rug), Blocks
+    /// (it collides but is no floor: a model shape - a bed, a chair, a sofa, gym equipment, a range target) or Floor (it collides
+    /// and can be stood on: a cube, terrain, a slab, a plate, a ramp). A cell (x, y, z) with Y1 &lt;= y &lt;= Y2 is standable
+    /// when the cell under it is Floor and it and the cell above it are Open (fix round 1, review M1: a model shape blocked a
+    /// tile under it before too, but also counted as a floor, so tiles hovered on beds and chairs). The cell under and the cell
+    /// above may lie outside the box; below 0 and above 255 count as Open, so the world's bottom is no floor.
+    /// Each tile has a height (Heights, the same order): where its floor's top is, from the cell's bottom (top(x, y, z), asked
+    /// once per tile: 0 on a full block, -0.5 on a bottom half slab, -0.4 to +0.4 on smoothed terrain).
+    /// Pure but for the three delegates it is given: loaded(x, z) - is the column's chunk there (an unloaded one is skipped; the
+    /// periodic refresh picks it up later) - and cell and top, asked only after loaded said yes for that column (the game side,
+    /// ScAreaFloor.GameWorld, keeps that column's chunk between them). Each column is read once, bottom to top (SizeY + 2
+    /// cells), so a step's cost is its cell count plus one top a tile. At MaxTiles tiles it stops (Capped).
     /// No facility lookups: a box in, cells out (the roam and safe areas of rounds RA1 and SA1 can use it as it is).
     /// </summary>
     public sealed class ScAreaFloor
@@ -26,18 +31,24 @@ namespace SurvivorCommunity
         /// default caps (32 x 32 x 12: 1,024 columns of 14 cells) takes 4 frames, one at the largest settings (64 x 64 x 32) 34.
         /// </summary>
         public const int CellsPerFrame = 4096;
+        /// <summary>A cell's kinds (cell(x, y, z)): no movement collision; collides but is no floor; collides and is a floor.</summary>
+        public const int Open = 0, Blocks = 1, Floor = 2;
 
         private readonly Func<int, int, bool> loaded;
-        private readonly Func<int, int, int, bool> solid;
+        private readonly Func<int, int, int, int> cell;
+        private readonly Func<int, int, int, float> top;
         private readonly List<Vector3i> tiles = new List<Vector3i>(256);
+        private readonly List<float> heights = new List<float>(256);
         private FacBox box;
         private int column, columns;
         private readonly Stopwatch watch = new Stopwatch();
 
-        public ScAreaFloor(Func<int, int, bool> loaded, Func<int, int, int, bool> solid)
+        /// <summary>top may be null: every tile at its cell's bottom (height 0).</summary>
+        public ScAreaFloor(Func<int, int, bool> loaded, Func<int, int, int, int> cell, Func<int, int, int, float> top)
         {
             this.loaded = loaded;
-            this.solid = solid;
+            this.cell = cell;
+            this.top = top;
             Done = true;
         }
 
@@ -47,6 +58,11 @@ namespace SurvivorCommunity
         /// The standable cells found so far (world block positions: the cell stood in, its floor is the block under it).
         /// </summary>
         public List<Vector3i> Tiles { get { return tiles; } }
+        /// <summary>
+        /// Each tile's floor top, from its cell's bottom (Tiles' order): 0 on a full block, -1 to 0 on a lower shape, -0.4 to
+        /// +0.4 on terrain.
+        /// </summary>
+        public List<float> Heights { get { return heights; } }
         public bool Done { get; private set; }
         public bool Capped { get; private set; }
         public int Cells { get; private set; }
@@ -61,6 +77,7 @@ namespace SurvivorCommunity
         {
             box = b;
             tiles.Clear();
+            heights.Clear();
             column = 0;
             columns = Math.Max(0, b.SizeX) * Math.Max(0, b.SizeZ);
             Done = columns == 0;
@@ -98,50 +115,84 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// One column, bottom to top: a tile for each standable cell (until MaxTiles); the number of cells read.
+        /// One column, bottom to top: a tile for each standable cell (until MaxTiles), with its height; the number of cells read.
         /// </summary>
         private int ScanColumn(int x, int z)
         {
             int y1 = box.Y1, y2 = box.Y2;
-            bool below = Solid(x, y1 - 1, z), at = Solid(x, y1, z), above = Solid(x, y1 + 1, z);
+            int below = Kind(x, y1 - 1, z), at = Kind(x, y1, z), above = Kind(x, y1 + 1, z);
             int read = 3;
             for (int y = y1; y <= y2; y++)
             {
-                if (below && !at && !above)
+                if (below == Floor && at == Open && above == Open)
                 {
                     tiles.Add(new Vector3i(x, y, z));
+                    heights.Add(Height(x, y, z));
                     if (tiles.Count >= MaxTiles) return read;
                 }
                 if (y == y2) break;
                 below = at;
                 at = above;
-                above = Solid(x, y + 2, z);
+                above = Kind(x, y + 2, z);
                 read++;
             }
             return read;
         }
 
-        private bool Solid(int x, int y, int z)
+        private int Kind(int x, int y, int z)
         {
-            return y >= ScFacilityArea.WorldMinY && y <= ScFacilityArea.WorldMaxY && solid(x, y, z);
+            return y >= ScFacilityArea.WorldMinY && y <= ScFacilityArea.WorldMaxY ? cell(x, y, z) : Open;
         }
 
-        /// <summary>The same cells in the same order (a refresh that found nothing new: the mesh is kept).</summary>
-        public static bool Same(List<Vector3i> a, List<Vector3i> b)
+        /// <summary>The floor's top for the standable cell (x, y, z), kept within -1 (the floor's own bottom) and +0.5.</summary>
+        private float Height(int x, int y, int z)
         {
-            if (a == null || b == null || a.Count != b.Count) return false;
+            if (top == null) return 0f;
+            float h = top(x, y, z);
+            if (float.IsNaN(h)) return 0f;
+            if (h < -1f) return -1f;
+            return h > 0.5f ? 0.5f : h;
+        }
+
+        /// <summary>
+        /// The same cells at the same heights in the same order (a refresh that found nothing new: the mesh is kept).
+        /// </summary>
+        public static bool Same(List<Vector3i> a, List<float> ha, List<Vector3i> b, List<float> hb)
+        {
+            if (a == null || b == null || ha == null || hb == null || a.Count != b.Count || ha.Count != a.Count || hb.Count != b.Count)
+                return false;
             for (int i = 0; i < a.Count; i++)
-                if (!a[i].Equals(b[i])) return false;
+                if (!a[i].Equals(b[i]) || ha[i] != hb[i]) return false;
             return true;
         }
 
-        /// <summary>The whole box at once (the harness's form; the outline steps it over frames).</summary>
-        public static List<Vector3i> Find(FacBox b, Func<int, int, bool> loaded, Func<int, int, int, bool> solid, out bool capped)
+        /// <summary>
+        /// Fix round 1 (review N4): of cells (and their heights), the ones inside box, in order, into keptCells / keptHeights
+        /// (cleared first); true when any was left out.
+        /// </summary>
+        public static bool Clip(FacBox box, List<Vector3i> cells, List<float> cellHeights, List<Vector3i> keptCells, List<float> keptHeights)
         {
-            var f = new ScAreaFloor(loaded, solid);
+            keptCells.Clear();
+            keptHeights.Clear();
+            for (int i = 0; i < cells.Count; i++)
+            {
+                Vector3i p = cells[i];
+                if (p.x < box.X1 || p.x > box.X2 || p.y < box.Y1 || p.y > box.Y2 || p.z < box.Z1 || p.z > box.Z2) continue;
+                keptCells.Add(p);
+                keptHeights.Add(i < cellHeights.Count ? cellHeights[i] : 0f);
+            }
+            return keptCells.Count != cells.Count;
+        }
+
+        /// <summary>The whole box at once (the harness's form; the outline steps it over frames).</summary>
+        public static List<Vector3i> Find(FacBox b, Func<int, int, bool> loaded, Func<int, int, int, int> cell, Func<int, int, int, float> top,
+                                          out List<float> heights, out bool capped)
+        {
+            var f = new ScAreaFloor(loaded, cell, top);
             f.Start(b);
             while (!f.Step(int.MaxValue)) { }
             capped = f.Capped;
+            heights = new List<float>(f.Heights);
             return new List<Vector3i>(f.Tiles);
         }
 
@@ -153,14 +204,28 @@ namespace SurvivorCommunity
             return vertexCount > 65000;
         }
 
-        /// <summary>The game's side: the world's chunks, read directly (one chunk lookup per column). Main thread only.</summary>
+        /// <summary>
+        /// The game's side: the world's chunks, read directly (one chunk lookup per column). Main thread only.
+        /// A cell's kind: air, or a block without movement collision (Block.IsCollideMovement: plants, grass, water, rugs), is
+        /// Open; a model shape (BlockShapeModelEntity, and so its DistantDeco subclasses: beds, chairs, sofas, tables, appliances,
+        /// gym equipment, range targets, trees) Blocks - it still keeps a tile from the cell under it and from its own; any other
+        /// colliding shape is a Floor (a cube, terrain, BlockShapeNew's slabs, plates, ramps, stairs, counters and poles). A
+        /// multi-block model's other cells are its child blocks, of the same block and shape.
+        /// A tile's height (fix round 1, review L3): on terrain (BlockShape.IsTerrain) vanilla's own decoration offset,
+        /// World.GetTerrainOffset's formula on the chunk's densities (MarchingCubes.GetDecorationOffsetY of the cell's and the
+        /// floor's density: -0.4 to +0.4, where vanilla sets grass and spawns); on any other shape the top of its collision box
+        /// (BlockShape.GetBounds, the boxes Block.GetCollisionAABB collides with, in the block's 0-1 space) minus 1: 0 for a
+        /// cube, -0.5 for a bottom half slab. BlockShapeNew's boxes are the mesh's, at least 0.2 thick, so a thin plate's tile
+        /// sits about 0.1 over it; a ramp's or stairs' tile sits at its top.
+        /// </summary>
         internal static class GameWorld
         {
             private static Chunk chunk;
             private static global::World world;
 
             internal static readonly Func<int, int, bool> Loaded = LoadedImpl;
-            internal static readonly Func<int, int, int, bool> Solid = SolidImpl;
+            internal static readonly Func<int, int, int, int> Cell = CellImpl;
+            internal static readonly Func<int, int, int, float> Top = TopImpl;
 
             private static bool LoadedImpl(int x, int z)
             {
@@ -170,13 +235,31 @@ namespace SurvivorCommunity
                 return chunk != null;
             }
 
-            private static bool SolidImpl(int x, int y, int z)
+            private static int CellImpl(int x, int y, int z)
             {
-                if (chunk == null) return false;
+                if (chunk == null) return Open;
                 BlockValue bv = chunk.GetBlock(global::World.toBlockXZ(x), y, global::World.toBlockXZ(z));
-                if (bv.isair) return false;
+                if (bv.isair) return Open;
                 Block b = bv.Block;
-                return b != null && b.IsCollideMovement;
+                if (b == null || !b.IsCollideMovement) return Open;
+                return b.shape is BlockShapeModelEntity ? Blocks : Floor;
+            }
+
+            /// <summary>The floor's top for the standable cell (x, y, z): the block at y - 1 is its floor.</summary>
+            private static float TopImpl(int x, int y, int z)
+            {
+                if (chunk == null) return 0f;
+                int lx = global::World.toBlockXZ(x), lz = global::World.toBlockXZ(z);
+                BlockValue bv = chunk.GetBlock(lx, y - 1, lz);
+                Block b = bv.Block;
+                if (b == null || b.shape == null) return 0f;
+                if (b.shape.IsTerrain()) return MarchingCubes.GetDecorationOffsetY(chunk.GetDensity(lx, y, lz), chunk.GetDensity(lx, y - 1, lz));
+                UnityEngine.Bounds[] boxes = b.shape.GetBounds(bv);
+                if (boxes == null || boxes.Length == 0) return 0f;
+                float max = boxes[0].max.y;
+                for (int i = 1; i < boxes.Length; i++)
+                    if (boxes[i].max.y > max) max = boxes[i].max.y;
+                return (max < 0f ? 0f : max > 1f ? 1f : max) - 1f;
             }
 
             /// <summary>No chunk kept past the scan (a world unloads its chunks).</summary>
