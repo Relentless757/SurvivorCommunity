@@ -8895,30 +8895,41 @@ Cost: on fake grids the scan's own work is under 0.1 ms a frame (fix round 1: th
 caps, a whole 64 x 64 x 32 box over flat ground about 1 ms over its frames); the game's chunk reads are not measured
 offline.
 
-**Checks** (an offline harness, `ae1h`, 157 checks): the mapping (38 named yaws and an independent nearest-angle reference
+**UI sounds** (fix round 2): the UI's refusal and answer sounds now play in the clicking player's head only
+(`PlayOneShot(name, true)`): the Community window's and the radio's answer sounds (`XUiC_ScCommunity.PlaySound`,
+`XUiC_ScRadio.Sound`; an answer carries `ui_denied` or nothing), the run refusal, the area editor's owner-orders gate, a
+dimmed facility action, the radio's offline refusal and keys mode's two (L1), and the 3.2-only mining refusal on the unbuilt
+`#else` side. The broadcasts left are world sounds, as in vanilla: a bundle opened (`ScBundleOpen.Open`, the item's
+`Sound_start`, as `ItemActionOpenBundle`), an NPC medic's item (`ScMedic.Begin`), and the member panel's take-all
+(`BroadcastPlayByLocalPlayer`, as vanilla's loot window: others hear you take). Tooltip sounds (`ScCommunity.Tell`,
+`GameManager.ShowTooltip`) were local already (`PlayInsidePlayerHead`).
+
+**Checks** (an offline harness, `ae1h`, 162 checks): the mapping (38 named yaws and an independent nearest-angle reference
 over -1440..1440 degrees in 0.25 steps; every key at every compass point; the four keys four different sides); key + Right
 Ctrl; the push keys; no Shift in keys mode; the repeat (first repeat, pace, no burst, release, take-over, Clear, 2 s at 60
-fps = 14 pushes); `Push` = the BS1 build's on 200,000 random calls and `PushInZone`, `Push`, `Limit`, `LimitToZone` the same IL;
-`FarOutside` around the rectangle and at any int (the first version overflowed at `int.MaxValue`); the floor finder on fake
-grids (a floor, two stories, a low ceiling, headroom above the box, the world's bottom and top, unloaded columns, stepping
-= all at once = a brute force, the frame counts, the cap, `NeedsUInt32`, `Same`); the outline's tests, queues, materials,
-submeshes and tile pass (IL); the wiring from ModApi's GameUpdate to `Poll`'s gates, `Publish` and `Show`; Esc keeping the
-draft; the XUi (bindings answered, names, the toolbelt group, `btnAreaLook`) and the rows; the same Harmony targets as BS1
-and protocol 22; the docs. Fix round 1 added: the three kinds on fake grids (a bed and a chair on a floor: tiles beside
-them, none on them; a two-tall model; a low shelf; a slab floor, its tiles at -0.5), the heights' clamps, stepping = all at
-once = a brute force over random three-kind grids with no tile on a model, `Same` with heights, `Clip`; the game side's IL
-(`isinst BlockShapeModelEntity`; `IsTerrain`, `GetDecorationOffsetY`, `GetDensity`, `GetBounds`), the game types'
-hierarchy, `GetDecorationOffsetY`'s range and a cube's bounds; the outline's clip before the step and `ShowTiles`; L1's
-two in-head sounds; L2's `DraftOpenFor` ahead of both zone tests, and its answers; these docs and the count. The XUi replay
-(SC's windows.xml and xui.xml on vanilla 3.4, then CATUI and both Ashfall UI editions, conditionals evaluated, `xpath(...)
-!= null` included) checks the panel's look and default place under every UI mod set and that every Ashfall UI patch matches
-as on the BS1 tree.
+fps = 14 pushes); `Push` = the BS1 build's on 200,000 random calls and `PushInZone`, `Push`, `Limit`, `LimitToZone` the same
+IL; `FarOutside` around the rectangle and at any int (the first version overflowed at `int.MaxValue`); the floor finder on
+fake grids (a floor, two stories, a low ceiling, headroom above the box, the world's bottom and top, unloaded columns,
+stepping = all at once = a brute force, the frame counts, the cap, `NeedsUInt32`, `Same`); the outline's tests, queues,
+materials, submeshes and tile pass (IL); the wiring from ModApi's GameUpdate to `Poll`'s gates, `Publish` and `Show`; Esc
+keeping the draft; the XUi (bindings answered, names, the toolbelt group, `btnAreaLook`) and the rows; the same Harmony
+targets as BS1 and protocol 22; the docs. Fix round 1 added: the three kinds on fake grids (a bed and a chair on a floor:
+tiles beside them, none on them; a two-tall model; a low shelf; a slab floor, its tiles at -0.5), the heights' clamps,
+stepping = all at once = a brute force over random three-kind grids with no tile on a model, `Same` with heights, `Clip`;
+the game side's IL (`isinst BlockShapeModelEntity`; `IsTerrain`, `GetDecorationOffsetY`, `GetDensity`, `GetBounds`), the
+game types' hierarchy, `GetDecorationOffsetY`'s range and a cube's bounds; the outline's clip before the step and
+`ShowTiles`; L1's two in-head sounds; L2's `DraftOpenFor` ahead of both zone tests, and its answers; these docs and the
+count. Fix round 2 added: every `PlayOneShot` in the DLL by its `sound_in_head` (no broadcast `ui_denied` in the DLL or the
+sources; no UI controller broadcasts but the take-all; the two world sounds left). The XUi replay (SC's windows.xml and
+xui.xml on vanilla 3.4, then CATUI and both Ashfall UI editions, conditionals evaluated, `xpath(...) != null` included)
+checks the panel's look and default place under every UI mod set and that every Ashfall UI patch matches as on the BS1 tree.
 
 **Drafts** (AWAITING APPROVAL (round AE1)): new rows `scAreaKeysHudName`, `scAreaKeysSize`, `scAreaKeysSizeCaption`,
 `scAreaKeysTop`, `scAreaKeysBottom`, `scAreaKeysMenu`, `scAreaKeysHelp`, `scAreaKeysNumLock`; changed `scFacAreaLook` ("Back
 to keys"), `scFacAreaLookTip`, `scFacAreaLeftZone`, `scUiFacEditAreaTip`; the `sc ui` lines; README's area bullets, the
-Facilities tab line and the two Move HUD panels sentences; the CHANGELOG entry; CONSOLE_COMMANDS' `sc ui` sentences; the
-guide's Edit area paragraph. The `.txt` twins are regenerated once the wording is approved.
+Facilities tab line and the two Move HUD panels sentences; the CHANGELOG entries (the keys; fix round 2's refused clicks);
+CONSOLE_COMMANDS' `sc ui` sentences; the guide's Edit area paragraph. The `.txt` twins are regenerated once the wording is
+approved.
 
 ## How it hangs together (for modders)
 

@@ -14,6 +14,10 @@
   walls to look. NumLock must be on. The panel moves with Move HUD panels, and `sc ui reset` puts it back. Nothing new is
   sent in multiplayer (protocol 22).
 
+<!-- AWAITING APPROVAL (round AE1, fix round 2): the next entry's wording -->
+- **Refused clicks sound only for you:** in multiplayer, the sound of a refused click in the Community window, the radio or
+  the area editor now plays only for the player who clicked; players nearby heard it too.
+
 - **Bundle sizes per resource:** seven new settings, `BundleUnitsFood`, `BundleUnitsWater`, `BundleUnitsMeds`,
   `BundleUnitsAmmo`, `BundleUnitsMaterials`, `BundleUnitsFuel` and `BundleUnitsLuxury`, set how many units a Small, Medium
   and Large bundle of that resource hold (`Small,Medium,Large`, default `1,2,3`: nothing changes unless you set them).
