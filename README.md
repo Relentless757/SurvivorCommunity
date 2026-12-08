@@ -887,7 +887,7 @@ The lounge, the kitchen, the infirmary, the gym and the range each count the pie
   nothing changes.
 - **Edit area:** pick one of the five on the Facilities tab and press the small **Edit area** button above its buttons. You
   must stand in your home zone. Setting an area is one of the owner's orders (section 21): for a player who may not give
-  them the button is dim and says why. <!-- AWAITING APPROVAL (round AE1): the rest of this bullet and its sub-bullets -->
+  them the button is dim and says why.
   The community window closes and you set the area with the **numpad** while you walk and look around. The area shows in
   the world as an outline, and a panel at the left of the screen shows the facility, the size ("9 x 3 x 7 blocks":
   east-west, north-south, tall), what the area would count, its warnings and which key moves which side. Only you see them.
@@ -1669,8 +1669,8 @@ It hides while a menu is open, and with the HUD (F7).
 
 **Moving it:** press **Move HUD panels** at the bottom of the community window (section 17), or type `sc ui move` in the
 console. The Home Status panel and the facility checklist both show, framed in gold, with sample values when they have
-nothing to show (also when you turned one off in the settings), <!-- AWAITING APPROVAL (round AE1): the next words, up to
-the colon --> and so does the area editor's keys panel (section 4): drag a panel where you want it, right-click a panel to
+nothing to show (also when you turned one off in the settings), and so does the area editor's keys panel (section 4): drag a panel
+where you want it, right-click a panel to
 put it back, and press **Done** or Esc. The mode's small window moves too: drag its title bar if it is in the way. They stay there
 across worlds and saves, and always fully on screen; `sc ui reset` puts them back. With MothUI (and not Ashfall UI) its Edit
 HUD moves them instead, and the button is hidden.
@@ -2691,7 +2691,7 @@ scroll bar. It is there before you have a community too. Press it again (it read
 Influence to go back.
 
 **Move HUD panels**, at the bottom of the window, closes it and lets you drag the Home Status panel and the facility checklist
-where you want them on the screen (section 9). <!-- AWAITING APPROVAL (round AE1): the next sentence --> The area editor's
+where you want them on the screen (section 9). The area editor's
 keys panel (section 4) moves there too. It is hidden with MothUI's layout, whose Edit HUD moves them.
 
 ### Members
@@ -2762,7 +2762,7 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
   works, the bouts fired today and who shoots there now (section 4, The range, Target practice and Training on assignment).
 - **Edit area** (a small button above the buttons of the Kitchen, Lounge, Infirmary, Gym and Range) sets which blocks count as
   that facility; with an area set, the notes give its size and the pieces outside it (section 4, A facility's area).
-  <!-- AWAITING APPROVAL (round AE1): the next sentence --> It closes this window: you set the area with the numpad while
+  It closes this window: you set the area with the numpad while
   you walk around, and Keypad 5 (or Edit area again) opens the editor window.
 - **Radio station:** whether it has power, relays at outposts, and when the next air drop can be called.
 - **Watch posts:** each post and its guard, who is resting, and **Assign guard** for the first empty post.

@@ -8898,6 +8898,10 @@ floor-named shapes that turn thin are fillers, slivers, destroyed pieces and the
 Limits: a corner, diagonal or junction piece (`fenceCorner`, `railingCorner`, `poleSquareFourWay`) fills the block in its
 one box and still counts as a floor, as does a thin piece set at 45 degrees (rotations 24-27); the three window panes with
 middle-face geometry only (NaN boxes) count as thin; catwalks, stairs and plates with a railing on them stay floors.
+Two known gaps (the fix round 3 re-check, left for a later round): road paint's narrow flat pieces (`roadPaintDash` and
+the like, 0.2-0.25 tall with BlockShapeNew's 0.1 minimum half-extent) count as thin, so painted cells get no tile - the
+fix is to call a piece thin only when its box is also over 0.3 tall; and a railed catwalk or plate (`catwalkV1Railing`,
+`plateRailing01`) draws its tile at the railing's top, since its one box runs from the floor to the rail.
 Each column is read once, bottom to top (`SizeY + 2` cells), unloaded columns skipped (the next refresh picks them up). The
 game side (`ScAreaFloor.GameWorld`) looks the chunk up once a column (`GetChunkFromWorldPos`, then `Chunk.GetBlock`, and
 `Chunk.GetDensity` for a tile on terrain). The outline steps a scan `CellsPerFrame` (4,096) cells a frame (whole columns),
@@ -8954,12 +8958,11 @@ lists, Unity's list overloads copying without allocating, the log line's verbose
 `xpath(...) != null` included) checks the panel's look and default place under every UI mod set and that every Ashfall UI
 patch matches as on the BS1 tree.
 
-**Drafts** (AWAITING APPROVAL (round AE1)): new rows `scAreaKeysHudName`, `scAreaKeysSize`, `scAreaKeysSizeCaption`,
+**Wording** (approved 2026-12-07): new rows `scAreaKeysHudName`, `scAreaKeysSize`, `scAreaKeysSizeCaption`,
 `scAreaKeysTop`, `scAreaKeysBottom`, `scAreaKeysMenu`, `scAreaKeysHelp`, `scAreaKeysNumLock`; changed `scFacAreaLook` ("Back
 to keys"), `scFacAreaLookTip`, `scFacAreaLeftZone`, `scUiFacEditAreaTip`; the `sc ui` lines; README's area bullets, the
 Facilities tab line and the two Move HUD panels sentences; the CHANGELOG entries (the keys; fix round 2's refused clicks);
-CONSOLE_COMMANDS' `sc ui` sentences; the guide's Edit area paragraph. The `.txt` twins are regenerated once the wording is
-approved.
+CONSOLE_COMMANDS' `sc ui` sentences; the guide's Edit area paragraph. The `.txt` twins are regenerated from them.
 
 ## How it hangs together (for modders)
 

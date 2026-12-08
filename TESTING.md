@@ -208,6 +208,9 @@ medic's item, the member panel's take-all.
 while the floors you build (cubes, slabs, plates laid flat, ramps, stairs, wedges, catwalks) keep theirs. A corner,
 diagonal or junction piece of a fence, railing or pole, and a thin piece set at 45 degrees, still count as a floor. The
 tile mesh's rebuild reuses its buffers (holding a key at large caps made garbage on every rebuild).
+**Known limits (the fix round 3 re-check, left for a later round):** road paint's narrow pieces (a center line, a parking
+stall's lines) count as thin too, so painted cells show as gaps in the tiles; a catwalk or plate with a railing draws its
+tile at the railing's top, about 0.85 m above where you walk (its one collision box reaches the rail).
 
 Built on branch `ae1` (from port-3.4 33fed427), DLL `c999153a9eb819d58c15b9a26ac274c5` (fix round 3; two clean builds,
 the same md5), **not deployed**. Protocol **22** (unchanged), **292** Harmony targets (none added). Checked offline:
@@ -228,9 +231,9 @@ lines (BS1's approved lines, now in the base, and this round's `scl ui` table ro
 project file's comments; the .txt twins' last commit, BS1's approval, not named as a regeneration; BX1's review fix 9,
 on purpose: Edit area no longer drops the draft when the window cannot open, it stays in keys mode; all 292 targets
 resolve). `guide_import.py --check` exits 0.
-**Drafts awaiting the user's approval:** every new and changed line (the `scAreaKeys*` rows, `scFacAreaLook`,
+**Approved by the user (2026-12-07):** every new and changed line (the `scAreaKeys*` rows, `scFacAreaLook`,
 `scFacAreaLookTip`, `scFacAreaLeftZone`, `scUiFacEditAreaTip`, the `sc ui` lines, the guide's Edit area paragraph, the
-CHANGELOG entry, README's and CONSOLE_COMMANDS' marked lines); the .txt twins are regenerated once they are approved.
+CHANGELOG entries, README's and CONSOLE_COMMANDS' lines); the .txt twins are regenerated.
 **What only the game can show:** the keys, the panel, the outline's two looks and the floor tiles in the game's render
 path (and where they lie on furniture, fences, slabs and terrain), the sound nobody else hears, NumLock, and the dev
 tuners: `remags tune` (Locked and Loaded) and `bwp tune` (Weapons of the Apocalypse) read the keypad too, so keep both

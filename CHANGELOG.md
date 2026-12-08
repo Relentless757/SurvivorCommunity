@@ -1,6 +1,5 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round AE1): the next entry's wording -->
 - **Edit areas with the numpad while you walk:** **Edit area** now closes the community window and you set the area with
   the numpad while you walk and look around. Keypad 8, 2, 4 and 6 move the side ahead of you, behind you, to your left and
   to your right out by 1 block, Keypad 9 raises the top and Keypad 3 lowers the bottom; Right Ctrl with the same key moves
@@ -14,7 +13,6 @@
   walls to look. NumLock must be on. The panel moves with Move HUD panels, and `sc ui reset` puts it back. Nothing new is
   sent in multiplayer (protocol 22).
 
-<!-- AWAITING APPROVAL (round AE1, fix round 2): the next entry's wording -->
 - **Refused clicks sound only for you:** in multiplayer, the sound of a refused click in the Community window, the radio or
   the area editor now plays only for the player who clicked; players nearby heard it too.
 

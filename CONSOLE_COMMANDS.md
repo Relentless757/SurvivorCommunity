@@ -915,8 +915,7 @@ window by its title bar to move it out of the way. `sc ui` also says where the p
 puts all three back as well (`homestatus=`, `facilityhud=` and `hudmove=` in the same file), and (round BX1) the facility
 area editor's window too (`facarea=`). Round AE1: the area editor's keys panel (shown while you edit an area with the
 numpad) is a third HUD panel: it shows in the mode too, `sc ui` says where it sits and `sc ui reset` puts it back
-(`areakeys=`); with MothUI's layout its Edit HUD places it ("Area editor keys"). <!-- AWAITING APPROVAL (round AE1): this
-sentence --> With MothUI's layout (MothUI
+(`areakeys=`); with MothUI's layout its Edit HUD places it ("Area editor keys"). With MothUI's layout (MothUI
 loaded, Ashfall UI not) its Edit HUD places the panels, and `sc ui move` says so. On a dedicated server's own console
 `sc ui move` and `sc ui` say there is no HUD there.
 
@@ -1011,7 +1010,7 @@ Examples: `lcbu near 3`, `lcbu set 2`, `lcbu verify`, `lcbu net`, `lcbuc`
 
 | Syntax | What it does |
 |---|---|
-| `scl ui` [READ], `scl ui reset` and `scl ui move` | As `sc ui`: where your talk card, member inventory panel and HUD panels (three since round AE1 <!-- AWAITING APPROVAL (round AE1): this parenthesis -->) sit; `reset` puts them all back to their default places; `move` opens the Move HUD panels mode in your game. |
+| `scl ui` [READ], `scl ui reset` and `scl ui move` | As `sc ui`: where your talk card, member inventory panel and HUD panels (three since round AE1) sit; `reset` puts them all back to their default places; `move` opens the Move HUD panels mode in your game. |
 | `scl portrait <id\|name\|all>` | As `sc portrait`: re-shoots portraits in your own community window. |
 | `scl portrait frame [fov dist yaw eyelift aimlift]` | As `sc portrait frame`: shows or sets your camera framing for this session. |
 | `scl voice` [READ] | Your game's voice switches, the voices found and the voice gate. |
