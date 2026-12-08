@@ -972,6 +972,54 @@ The lounge, the kitchen, the infirmary, the gym and the range each count the pie
   changed this area. Open it again.") so you don't overwrite their change.
 - Moving the community's home deletes the areas (a window open at the time can't save).
 
+The roam area and the safe area
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Two more areas are set with the same editor as a facility's area (above), each one box, from their own rows of the
+Facilities tab, right below Defense.
+
+- The roam area is where your residents walk about by day. Without one they roam the whole home zone, as before. With
+  one, every stroll goes to a floor inside it, on every level of it: the ground floor, the floors above, a basement or
+  the yard, wherever there is room to stand on a solid floor. A roof (the top of a building, or a deck over open ground)
+  is never picked, as before. A resident outside the area walks into it on her next stroll, and members who walk over to
+  chat meet inside it.
+  - Edit area on the Roam area row starts from the whole home zone, from 3 blocks below the land claim block to 12 above
+    it. The area may cover the whole zone and is at most 32 blocks tall. The faint tint marks every floor your people
+    can roam to, and the panel counts them ("412 floor blocks your people can roam to here, on 3 levels").
+  - Reset removes it: they roam the whole zone again. The row shows the area's size, or "Whole zone".
+  - A spot she can't get to (her route stops short of it) is dropped and she picks another at once, up to 3 times; then
+    she rests before the next stroll. A dropped spot isn't picked again for a while ("RoamUnreachableMinutes").
+  - It holds only the daytime strolls: posts, guards on watch, beds, work, runs and fights are not limited by it. With
+    "ResidentRoamZone" false (section 20) residents stay near their posts and the roam area isn't used.
+- The safe area is where your people take cover.
+  - By themselves: a member at home who retreats inside (When they are badly hurt, below) runs to a spot in the safe
+    area first, away from the enemy as anywhere she takes cover (never a spot near it, past it on the way or with an
+    enemy beside it), then holds there and comes out as before. If she can't get there (no way in, stuck, too long on
+    the way) or an enemy that sees her comes within 8 m of her spot, she takes cover where she would have before and
+    tries the safe area again a minute later; holding any other spot, she looks for a free one in the safe area every 10
+    seconds.
+  - Everyone to the safe area (the Members tab, under the list) sends every resident at home there: a work shift ends,
+    training at the gym or the range stops, anyone asleep wakes up, and a patient gets out of her infirmary bed (she
+    lies down again after All clear). Guards on watch stay on watch; followers, runners and members at an outpost or on
+    the road aren't at home and are left out. To the safe area, beside ORDERS in a member's panel, sends just her.
+  - They stay there, day and night, until All clear (beside Everyone to the safe area; All clear in a member's panel
+    lets just her go). At night they stay up there instead of going to bed. They hold their spot and fight only what
+    comes for them, as when they shelter; they don't stroll, work or train, and Call to work and Assign refuse them
+    ("They're in the safe area until All clear."). The Members tab counts them ("3 in the safe area"), and their status
+    reads "In the safe area".
+  - The order lasts over a save and a reload. It ends for a member who leaves home (Follow me, a run, an outpost) or is
+    put on watch.
+  - Each takes a spot of her own with room to stand, away from the enemy while such a spot is free, as far from the
+    others as the area allows (about 3 m apart), then the nearest to her. When the area is full, the rest take cover
+    where they would have before and keep looking for a free spot.
+  - Edit area on the Safe area row starts from 9 by 9 blocks around your feet, from 1 block below them to 3 above. The
+    area is at most 32 blocks across each way and 12 tall. The tint marks every spot to stand on ("38 spots to stand on
+    here, on one level"). The row shows the area's size, or "Not set", and how many are there.
+  - Reset removes it and gives All clear. Without a safe area, Everyone to the safe area is dim and says why.
+- Setting either area is one of the owner's orders, like a facility's area (section 21). Any player of the community may
+  send members to the safe area or give All clear, as with any order to a member. Moving the community's home deletes
+  both areas and gives All clear.
+
 Staying home, roaming and defending
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -979,6 +1027,7 @@ Staying home, roaming and defending
   night, or with an enemy they can see within about 15 m, they go back to their post; at bedtime, if the base has beds,
   those off duty go to bed instead (below). With 0-XNPCCore 3.4.07 they walk straight across open ground instead of
   following a planned route, and take a route again where something is in the way ("StraightWalks").
+- With a roam area set (The roam area and the safe area, above) they walk about inside it instead, on every level of it.
 - Residents defend the base: they go after any awake enemy inside the home zone within 22 m of their post (or of
   themselves while roaming) that is after a member or you, even one they cannot see from there, fight it and walk back.
   Sleepers in a base built in a POI are left asleep, and Cowardly members stay put.
@@ -1021,6 +1070,7 @@ With 0-XNPCCore's resident routine, your residents sleep in the base's beds:
   With no bed in the base, nobody goes to bed.
 - Guards on watch, members on a work shift or following you, and anyone you are talking to stay up. Nobody goes to bed
   on a blood moon night.
+- Members sent to the safe area stay up there until All clear (The roam area and the safe area, above).
 - A fight or running from danger still comes first. Members asleep in bed don't greet you or chatter, are not sent after
   intruders and don't count in their side's team strength (section 15).
 - Enclave people sleep the same way in their own building; a hostile enclave's people never do.
@@ -1074,6 +1124,8 @@ When they are badly hurt
     with a roof and walls - beside a bed, a work station, a post, not right beside a door - away from the enemy, shuts
     the doors she passed behind her, and holds there, fighting only what reaches her (not a zombie pounding on the
     door). A base with no roofed room: a walled corner, else the far side of the yard beside another member or you.
+  - With a safe area set (The roam area and the safe area, above) she runs to a spot in it first, if one away from the
+    enemy is free.
   - It ends once she is back above 45% health or no enemy has been about for 20 seconds. She never shelters for good:
     with medical bundles in the stockpile she is restocked while she shelters, and once nothing has been after her for 5
     seconds she comes out, bandages and goes back to her routine; with none, she comes out after 2 minutes once nothing
@@ -2826,6 +2878,8 @@ Members
   - Ask to leave (press twice).
   - Send on supply run, then pick Food, Water, Medical, Ammo, Materials or Fuel.
   - Work and roles: toggle the Cook, Smith, Chemist and Crafter roles, and Call to work / End work (section 7).
+  - Everyone to the safe area and All clear under the list, with how many are there, and To the safe area / All clear
+    for the selected member (section 4, The roam area and the safe area).
 - Community morale: the number and what is helping and hurting it, part by part, the beds count, the stockpile and the
   recent days.
 - Open storage opens linked storage.
@@ -2845,6 +2899,8 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
 
 - Defense: the defense rating against the next horde, the noise, the dead's attention and how fast it grows, and the
   last attack's result (with any salvage). Lights out / Lights on (section 9).
+- Roam area and Safe area: each one's size (or Whole zone, Not set) and what it does; the Safe area row also says how
+  many are there. Edit area sets them (section 4, The roam area and the safe area).
 - Beds: beds against members, the morale they give, and which beds count.
 - Water: what the wells and dew collectors make against what your people drink.
 - Farm plots: the crops you grow in the base by kind: the food crops and the food they give a day, the medicinal crops
@@ -3654,7 +3710,8 @@ Setting it up
   they join, and SC's windows stay empty for them until they update.
 - The server's settings count: the game sends the server's "Config/blocks.xml" to every player, so the limits and prices
   are the server's (section 20), and so are the bundle sizes: every player counts a bundle's units as the server does. A
-  player on a build from before the bundle sizes is told the versions differ (SC's network protocol is 22 since then).
+  player on a build from before the bundle sizes is told the versions differ (SC's network protocol is 22 since then,
+  and 23 since the roam area and the safe area).
 
 How players get communities
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -3691,9 +3748,10 @@ In a community
   the Influence held with the community are lost (its players online are told how much); storage boxes keep their items,
   and every player keeps the community's relations with the enclaves.
 - The owner's orders: in PerPlayer and PerParty only the owner and the server's admins dismiss members, disband
-  outposts, move the home, order rationing and edit a facility's area. In PerParty the leader of a party holding one of
-  the community's players may too while the owner is offline. In Shared mode every player may, unless "SharedOwnerOnly"
-  is true (then only the owner, the player who started it, and admins). Moving the home never changes the owner.
+  outposts, move the home, order rationing and edit a facility's area, the roam area or the safe area. In PerParty the
+  leader of a party holding one of the community's players may too while the owner is offline. In Shared mode every
+  player may, unless "SharedOwnerOnly" is true (then only the owner, the player who started it, and admins). Moving the
+  home never changes the owner.
 - Admins manage communities from the console: "sc community list" lists them; "sc community join <id> <player>" and
   "sc community leave <player>" move a player in or out (a player an admin moved in is never taken out by an ally or
   party change); "sc community owner <id> <player>" hands a community over; "sc community disband <id> confirm" disbands
@@ -3725,6 +3783,8 @@ There is always one community, whatever the mode. Players shows only you and you
 - Going back to an older build drops the newer life skills (Construction to Entertainment): those members are left with
   none.
 - Going back to an older build loses the facility areas set with Edit area: each facility counts its default area again.
+- Going back to an older build loses the roam area and the safe area, and ends the safe area order: residents roam the
+  whole zone again.
 - Going back to pre-release 4 after this build loses everything since. The first load in this build moves the community
   into a new save file ("survivor_communities.txt") and leaves the old one as it was, so an older build reads the old
   one: the members, stock and relations you gained since are gone there.

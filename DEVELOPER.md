@@ -9177,7 +9177,14 @@ files), `Tools/generate_community_ui.py` and its `Config/XUi_InGame/windows.xml`
   (`ScSafeArea.ConsoleCmd`), the host's, through the same `AreaOp` / `SafeOp` code paths' changes (CONSOLE_COMMANDS).
 - **Known limits:** wrecks are not in the tiles (`GoodPost` still refuses them in the picks); a safe spot may sit by a
   door; a member under the order is not walked off to revive the downed; a Stay order or a member outside the zone is not
-  noticed until she is home again (`Tick` reads the status); `ResidentRoamZone` false ignores the roam area.
+  noticed until she is home again (`Tick` reads the status); `ResidentRoamZone` false ignores the roam area. From the
+  fix round 1 re-check: `ScBaseAreas.OnGrid` accepts a route when any loaded graph holds its start, target and end, not
+  only the graph it was planned on (`ScRoute.OnGraph` uses `PlanGraph` since FX10), so in multiplayer a route cut at one
+  player's grid edge can still mark a reachable cell (5 minutes for the roam; 120 s plus 60 s off the safe area for the
+  shelter); `ScSafeArea`'s pick for a member sheltering by herself needs `PassDistance` of at least `PassClear`, so with
+  the threat within 4 m she never picks the safe area (as `BestCand`; `ScShelter.PickRoomIn`'s
+  `Mathf.Min(PassClear, meFromThreat - 0.25f)` would fix it); under a long order `ScRetreat`'s `Bad` list and `Fails`
+  count clear only when the retreat begins or ends.
 
 **Checks** (an offline harness, `ra1h`, 165 checks; fix round 1 added 38: `FreeWhy` under the order and against AE1's
 answers on 20,000 random sets of facts, `KeepWhy`, the retry and the wiring; `CellWhy`'s table, the pick's filter on a fake

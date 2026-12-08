@@ -83,8 +83,8 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc lightsout [on\|off]` | Lights out: its state and the home generators; order it now (any hour) or end it. [CHEAT for on] |
 | `sc facility tab` | The community window's Facilities tab as text. [READ] |
 | `sc facility area <id> [show\|reset]` | A facility's area (set by hand or the default) and what counts in it; reset it. [CHEAT for reset] |
-| `sc area <roam\|safe> [show\|reset]` | The roam area or the safe area: set or not, its size, the edit counter and the caps; reset removes it. [HOST] [CHEAT for reset] <!-- AWAITING APPROVAL (round RA1): this row --> |
-| `sc safe [all \| clear \| <id\|name> [off]]` | The safe area order: who is under it and why not, each member's retreat; give it to everyone or one member, or All clear. [HOST] [CHEAT unless alone] <!-- AWAITING APPROVAL (round SA1): this row --> |
+| `sc area <roam\|safe> [show\|reset]` | The roam area or the safe area: set or not, its size, the edit counter and the caps; reset removes it. [HOST] [CHEAT for reset] |
+| `sc safe [all \| clear \| <id\|name> [off]]` | The safe area order: who is under it and why not, each member's retreat; give it to everyone or one member, or All clear. [HOST] [CHEAT unless alone] |
 | `sc facility train [stop [<member>]]` | The Gym's and the Range's assignments: who trains where and how far along; stop them. [CHEAT for stop] |
 | `sc run <member> <res>` / `sc runners` | Send a supply run; list who is out. |
 | `sc run <member> mine` / `clay` | Send a mining run (Mine, Dig clay). [CHEAT] |
@@ -206,11 +206,11 @@ Example: `sc facility practice Ana`
 Example: `sc facility area lounge`, `sc facility area kitchen reset`
 
 ### `sc area <roam|safe> [show|reset]` [HOST] (rounds RA1 and SA1)
-`show` (the default) [READ]: the area set by hand (its corners and size) or `none set` (the roam area: roaming uses the whole zone), its edit counter, the kind's caps (the roam area: the zone's longer side across and 32 tall; the safe area: 32 across and 12 tall) and the zone's rectangle; for the safe area, how many members are under the safe area order. `reset` [CHEAT]: removes the area as the editor's Reset does (one more edit, so an editor open elsewhere is refused) and saves; for the safe area it also gives All clear to everyone under the order. On a client it says `host only, in a world`. <!-- AWAITING APPROVAL (round RA1): this entry -->
+`show` (the default) [READ]: the area set by hand (its corners and size) or `none set` (the roam area: roaming uses the whole zone), its edit counter, the kind's caps (the roam area: the zone's longer side across and 32 tall; the safe area: 32 across and 12 tall) and the zone's rectangle; for the safe area, how many members are under the safe area order. `reset` [CHEAT]: removes the area as the editor's Reset does (one more edit, so an editor open elsewhere is refused) and saves; for the safe area it also gives All clear to everyone under the order. On a client it says `host only, in a world`.
 Example: `sc area roam`, `sc area safe reset`
 
 ### `sc safe [all | clear | <id|name> [off]]` [HOST] (round SA1)
-Alone [READ]: the safe area (its corners and size, or `none set`), how many are under the order, and each member: `ORDERED`, `not taken (why)` (a guard on watch, anyone not at home) or `not ordered`, with her line from `sc retreat` or `not loaded`. `all` [CHEAT]: Everyone to the safe area, as the Members tab's button (refused with no safe area, or with nobody at home to send); `clear` [CHEAT]: All clear for everyone; `<id|name>` [CHEAT]: the order for that member, `off` her All clear. The listing follows. <!-- AWAITING APPROVAL (round SA1): this entry -->
+Alone [READ]: the safe area (its corners and size, or `none set`), how many are under the order, and each member: `ORDERED`, `not taken (why)` (a guard on watch, anyone not at home) or `not ordered`, with her line from `sc retreat` or `not loaded`. `all` [CHEAT]: Everyone to the safe area, as the Members tab's button (refused with no safe area, or with nobody at home to send); `clear` [CHEAT]: All clear for everyone; `<id|name>` [CHEAT]: the order for that member, `off` her All clear. The listing follows.
 Example: `sc safe`, `sc safe all`, `sc safe Ana off`, `sc safe clear`
 
 ### `sc facility train [stop [<member>]]` (round AS1)

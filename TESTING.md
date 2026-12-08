@@ -208,6 +208,13 @@ route ending on a diagonal neighbor (1.41 m off) no longer counts as partial (1.
 own 2-minute list, so it no longer keeps the roam off that spot for 5 minutes. N1 - a meet-up spot marked unreachable is
 not offered again. N2, N3 - README and DEVELOPER wording.
 
+**Re-check (Opus, 2026-12-08): DEPLOYABLE.** Known limits, left as they are: in multiplayer a route cut at the edge of one
+player's path grid still counts as partial when another player's grid holds its start, target and end (`OnGrid` checks
+every loaded grid, not the one it was planned on), so a reachable spot is skipped for 5 minutes (roam) or 2 minutes plus
+60 s off the safe area (shelter); a member sheltering by herself with the enemy within 4 m never picks the safe area
+(today's `BestCand` rule); under a long order her retreat's bad-spot list and fail count clear only when the retreat
+begins or ends.
+
 Built on branch `ra1` (from port-3.4 0a44a358, DF1 merged at 267d9af3, then fix round 1), DLL
 `0f303d42e860fdda3eb7d0b8e2a62302` (two clean builds, the same md5; the first build was c27d532b, the merge 274aa463),
 **not deployed**. Protocol **23** (was 22: `areabox=`, `safe=1`, the ops `base.area` and `base.safe`), **292** Harmony
@@ -229,9 +236,9 @@ suites (rev 12's `run_int12` against AE1's run of it; every new failure is an ex
 23, the branch and its files, line counts, BX1's editor reply branch, `btnFacArea`'s tip binding, `scfaresettip`; a copy
 of BX1's harness with those four updated passes as on AE1). `guide_import.py --check` exits 0. Fix round 1 changed no
 XUi, no Localization row and no guide line, so the XUi replay and the guide check were not run again.
-**Approved** (the user, 2026-12-08): all of RA1's and SA1's wording as drafted (the markers go after this round).
-**Awaiting approval:** fix round 1's five changed README sub-bullets and the CHANGELOG safe area entry's 2nd and 3rd
-sentences (all marked "RA1 + SA1 fix round 1"); the .txt twins are regenerated after.
+**Approved** (the user, 2026-12-08): all of RA1's and SA1's wording as drafted, the CHANGELOG lines that now say
+protocol 23, and fix round 1's six changed lines (five README sub-bullets, the CHANGELOG safe area entry's 2nd and 3rd
+sentences). The markers are dropped and the .txt twins regenerated.
 **What only the game can show:** where residents really stroll on each level, the partial-route drop in the real
 pathfinder, the safe spots and spacing, the night with the order, a patient getting up for the order and lying down
 again, a self-sheltering member steering clear of a breached safe area, the new buttons' look in every UI, and

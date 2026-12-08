@@ -18,9 +18,8 @@
   The stockpile's stock does not change. Bundles already in boxes and bags count at the new sizes when you open or
   deposit them (a Large food bundle packed before now deposits 7 units). To keep the old values, set the seven
   `BundleUnits*` to `1,2,3` and `InfluenceDeposit` to `3`. Bundle descriptions and the packing station's text name the
-  new units. Nothing new is sent in multiplayer. <!-- AWAITING APPROVAL (merge): was "(protocol 22)" -->
+  new units. Nothing new is sent in multiplayer.
 
-<!-- AWAITING APPROVAL (round RA1): the next entry's wording -->
 - **A roam area:** a new **Roam area** row on the Facilities tab, right below Defense, sets where your residents walk
   about by day. **Edit area** on it opens the area editor (as for a facility's area) over the whole home zone, from 3
   blocks below the land claim block to 12 above it: shrink it to the rooms and the yard you want, up to 32 blocks tall.
@@ -30,8 +29,6 @@
   **Reset** removes the area: they roam the whole zone again. Posts, watch, beds, work, runs and fights are not limited
   by it. Setting it is one of the owner's orders.
 
-<!-- AWAITING APPROVAL (round SA1): the next entry's wording -->
-<!-- AWAITING APPROVAL (RA1 + SA1 fix round 1): the next entry's 2nd and 3rd sentences changed -->
 - **A safe area:** a new **Safe area** row, below the Roam area, sets where your people take cover (**Edit area**: up to
   32 blocks across and 12 tall, starting 9 by 9 around you). A member who retreats inside, hurt or Cowardly, runs to a
   spot of her own in it first, about 3 m from the others and away from the enemy. **Everyone to the safe area** on the
@@ -41,7 +38,6 @@
   same for one member. The order lasts over a reload, and any player of the community may give it. Removing the safe
   area, or moving the home, gives All clear. In multiplayer every player needs this build (protocol 23).
 
-<!-- AWAITING APPROVAL (round SA1): the next entry's wording -->
 - **Console:** `sc area <roam|safe> [show|reset]` shows an area or removes it; `sc safe [all | clear | <id|name> [off]]`
   lists who is under the safe area order and gives it or All clear.
 
@@ -56,7 +52,7 @@
   them and faint where blocks hide them, and a faint tint marks every spot in the area with a floor and room to stand.
   Unsaved changes are now dropped only when you go more than 16 blocks outside the home zone, so you can step outside the
   walls to look. NumLock must be on. The panel moves with Move HUD panels, and `sc ui reset` puts it back. Nothing new is
-  sent in multiplayer. <!-- AWAITING APPROVAL (merge): was "(protocol 22)" -->
+  sent in multiplayer.
 
 - **Refused clicks sound only for you:** in multiplayer, the sound of a refused click in the Community window, the radio or
   the area editor now plays only for the player who clicked; players nearby heard it too.
@@ -75,9 +71,9 @@
   keep their size and are worth that size's units; an old one-size bundle counts as a Small one. A bundle's description
   names its units, and `sc value <bundle>` shows them. The messages that count units (a run's haul, an outpost's cache,
   the range's Ammo) now say units, not bundles. In multiplayer the server's sizes count for everyone, and every player
-  needs this build (see Multiplayer, below). <!-- AWAITING APPROVAL (merge): was "(protocol 22, below)" --> Changing them in a running game re-values the bundles already around. A value
-  that is not three growing whole numbers (Large at most 100) is a warning in the log, and that resource keeps its
-  default.
+  needs this build (see Multiplayer, below). Changing them in a running game re-values the bundles already around.
+  A value that is not three growing whole numbers (Large at most 100) is a warning in the log, and that resource
+  keeps its default.
 - **Gym sessions pay more:** a gym session now pays **20, 40 or 60 XP** at gym levels 1, 2 and 3 (`GymSessionXp`, was
   `8,12,15`).
 
@@ -430,8 +426,7 @@
   when the last went (section 4).
 - **Facilities, the lounge and the latrines give at most +20 morale together;** what they cost you is never capped.
 - **Entertainment** now also lifts the lounge's morale, a tenth more per star; its card no longer says "coming later".
-- **Multiplayer: every player needs this same build.** SC's network protocol is now 23. <!-- AWAITING APPROVAL (merge): was 22 -->
-  A player on another SC build is
+- **Multiplayer: every player needs this same build.** SC's network protocol is now 23. A player on another SC build is
   told the versions differ when they join, and SC's windows stay empty for them until they update.
 - **A new member greets you in the community's mood:** a survivor who has just joined no longer greets you with a
   gloomy line ("Everyone's running on fumes") while your community's morale is high. Her mood is set from the
