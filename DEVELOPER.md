@@ -9494,6 +9494,18 @@ for the guide `XUiC_ScCommunityGuide.cs`, `XUiC_ScCommunityWheel.cs`, `Tools/gui
 - **A pick list left open** (N3): a stopped room's pick reads `Stopped` when its `StartWhyNot` is asked, so a list opened
   before a Repair lets a start through after it.
 
+**Fix round F3** (2026-12-08, the re-check after F2: L1, L2, N-a, N-b):
+
+- **A range target's facing still counts for upkeep** (L1). `FacKind.Placed` is the part of `Counts` that no free undo
+  changes; `allOn`'s pass in `Sort` asks it in place of `Counts`. The range's is `ScRange.SquareFacing` (rotation 0 to 3,
+  which `ScRange.Counts` now asks too): a target on its side, head first or at 45 degrees never adds to `AllOn`, while
+  one facing square with its lane blocked or no spot to stand still does. Power and the switch are skipped as in F2.
+- **Water, the accepted gap** (L2). A water stop belongs to its spot: a stopped well destroyed and placed somewhere else
+  works there without a Repair, and a level-1 well kit put on the stopped spot first (the stop goes) lets the carried
+  well back on it unstopped. Both are accepted (the wells that can be moved come from a separate mod); the texts say a
+  source stays stopped when it is put back in the same spot with its level, and no longer that only one at level 1 works
+  again.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

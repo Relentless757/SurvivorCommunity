@@ -361,10 +361,11 @@
 			     and switching pieces off or losing power doesn't lower it); WaterUpkeep: the same for each well and dew collector by
 			     its level (1 to 5). The last number counts for any level above; "0" turns that upkeep off. Paid from the stockpile at
 			     the day's end right after the outposts' upkeep, the rooms first (in the tab's order), then the water sources;
-			     whatever the stock cannot pay STOPS until repaired: no effects, no actions but Repair, no water, no upkeep while
-			     stopped. A stopped room stays stopped through a power loss or a rebuild, and a stopped well or dew collector when it
-			     is put back with its level; only one that starts over at level 1 works again unrepaired. Repair on the Facilities
-			     tab costs FacilityRepairCost Materials each (0: free), no Influence. -->
+			     whatever the stock cannot pay STOPS until repaired: no effects, no water, no upkeep while stopped, and no actions but
+			     Repair, Enact rationing in a kitchen and a pick that stops a resident. A stopped room stays stopped through a power
+			     loss or a rebuild, and a stopped well or dew collector when it is put back in the same spot with its level; one
+			     that starts over at level 1 works again unrepaired. Repair on the Facilities tab costs FacilityRepairCost Materials
+			     each (0: free), no Influence. -->
 			<property name="FacilityActionInfluence" value="Default:40,Upgrade:50,DigPit:40,Lights:30,CallToWork:30,Ration:30,Clean:30,DryOut:40,Assign:35,Guard:35,Drinks:30,GameNight:30,Pool:30,CardNight:30,Sparring:35,TargetPractice:35,TreatEveryone:40,Feast:50" />
 			<property name="FacilityUpkeep" value="0,1,1" />
 			<property name="WaterUpkeep" value="0,1,1,1,1" />

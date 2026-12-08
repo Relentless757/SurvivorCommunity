@@ -486,8 +486,8 @@ to 5. The community window's **Facilities** tab lists every well and dew collect
 
 <!-- AWAITING APPROVAL (round FB1) -->
 From level 2 each one costs **1 Materials a day** in upkeep, and one the stockpile can't pay stops adding water until it
-is repaired, even if it is taken down and put back with its level. The Facilities tab's Upgrade also costs Influence;
-holding **E** costs none (Costs and upkeep, below).
+is repaired, even if it is taken down and put back in the same spot with its level. The Facilities tab's Upgrade also
+costs Influence; holding **E** costs none (Costs and upkeep, below).
 
 ### The lounge
 
@@ -941,8 +941,8 @@ says it has stopped. Two things still work: **Enact rationing** in a stopped kit
 <!-- AWAITING APPROVAL (round FB1) -->
 **A stopped room stays stopped until it is repaired**, even if it loses power or is taken down and rebuilt; its row
 shows Stopped and Repair whatever its level now. A stopped well or dew collector stays stopped too, even if it is taken
-down and put back with its level. Only one that starts over at level 1, its upgrades lost (a new well kit, or a dew
-collector put back after the base saw it gone), works again without a Repair.
+down and put back in the same spot with its level. One that starts over at level 1, its upgrades lost (a new well kit,
+or a dew collector put back after the base saw it gone), works again without a Repair.
 
 - **Repair** (on its row) takes **2 Materials** from the stockpile (`FacilityRepairCost`) and no Influence. It works again
   at once and pays its upkeep at the next day's end as before. Whoever may press Upgrade may press Repair.

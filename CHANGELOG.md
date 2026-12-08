@@ -28,8 +28,8 @@
   says **Stopped** in red, and **Repair** in Upgrade's place (2 Materials, `FacilityRepairCost`, no Influence) makes it
   work again at once; **Repair all** fixes every stopped well and dew collector, only when the stockpile can pay for
   all of them. A stopped room stays stopped until it is repaired, even if it loses power or is taken down and rebuilt;
-  a stopped well or dew collector too, even if it is taken down and put back with its level (only one that starts over
-  at level 1, its upgrades lost, works again without a Repair). The community is told when a facility stops or is
+  a stopped well or dew collector too, even if it is taken down and put back in the same spot with its level (one that
+  starts over at level 1, its upgrades lost, works again without a Repair). The community is told when a facility stops or is
   repaired, and the day's end message lists the upkeep paid. A room's level line shows its upkeep, and the Water row has
   an Upkeep line. New console commands: `sc facility upkeep` (the list, `pay`, `stop`, `repair`) and `sc facility
   prices`. In multiplayer every player needs this build (protocol 24).
