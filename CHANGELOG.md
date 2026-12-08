@@ -1,5 +1,29 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round RA1): the next entry's wording -->
+- **A roam area:** a new **Roam area** row on the Facilities tab, right below Defense, sets where your residents walk
+  about by day. **Edit area** on it opens the area editor (as for a facility's area) over the whole home zone, from 3
+  blocks below the land claim block to 12 above it: shrink it to the rooms and the yard you want, up to 32 blocks tall.
+  Every stroll then goes to a floor inside it, on every level of it (the floors above and a basement too, never a roof),
+  and members who walk over to chat meet inside it. The editor's tint shows every floor they can roam to, and its panel
+  counts them. A spot they can't get to (their route stops short of it) is dropped and another picked at once.
+  **Reset** removes the area: they roam the whole zone again. Posts, watch, beds, work, runs and fights are not limited
+  by it. Setting it is one of the owner's orders.
+
+<!-- AWAITING APPROVAL (round SA1): the next entry's wording -->
+- **A safe area:** a new **Safe area** row, below the Roam area, sets where your people take cover (**Edit area**: up to
+  32 blocks across and 12 tall, starting 9 by 9 around you). A member who retreats inside, hurt or Cowardly, runs to a
+  spot of her own in it first, about 3 m from the others. **Everyone to the safe area** on the Members tab sends every
+  resident at home there: work shifts end, training stops and sleepers wake up; guards on watch stay on watch. They stay
+  there, day and night, until **All clear**, and at night they stay up there instead of going to bed. **To the safe
+  area** and **All clear** in a member's panel do the same for one member. The order lasts over a reload, and any player
+  of the community may give it. Removing the safe area, or moving the home, gives All clear. In multiplayer every player
+  needs this build (protocol 23).
+
+<!-- AWAITING APPROVAL (round SA1): the next entry's wording -->
+- **Console:** `sc area <roam|safe> [show|reset]` shows an area or removes it; `sc safe [all | clear | <id|name> [off]]`
+  lists who is under the safe area order and gives it or All clear.
+
 - **Edit areas with the numpad while you walk:** **Edit area** now closes the community window and you set the area with
   the numpad while you walk and look around. Keypad 8, 2, 4 and 6 move the side ahead of you, behind you, to your left and
   to your right out by 1 block, Keypad 9 raises the top and Keypad 3 lowers the bottom; Right Ctrl with the same key moves
