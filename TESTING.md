@@ -165,6 +165,91 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   and why. `scl traps` on a client shows what that client decided (the electric fences it sees). The `ti1-trap-spared`
   counter is in `sc xnpc`; with `DebugLogging` on the log has a `trap: ` line per member at most every 10 s.
 
+## Round AE1 (2026-12-07): edit areas with numpad keys
+
+Why: the user's request (the area editor's keys layout). **Now:** Edit area (Facilities tab) closes the Community
+window and starts the draft in keys mode, with no window: Keypad 8, 2, 4 and 6 move the side ahead, behind, left and
+right of the way the camera faces (the nearest of north, east, south and west; a tie at 45 degrees goes clockwise) out by
+1 block, Keypad 9 raises the top, Keypad 3 lowers the bottom, and Right Ctrl with the same key moves that side in. A held
+key repeats after 0.4 s, then every 0.125 s. Shift is never used. Keypad 5 opens the editor window (the -/+ buttons,
+Done, Reset, Cancel as before); in it Keypad 5, Esc or **Back to keys** (`btnAreaLook`, was Look around) closes it with
+the draft kept, and only Cancel drops it. Edit area on the same facility while its draft is open opens the window (the
+route without a numpad). The keys act only while the input is free: the player alive, the editor's window closed, no
+modal window, no cursor window, no text input, the window manager not locked, the game not paused. A HUD panel
+(`windowScAreaKeys`, vanilla's toolbelt group) shows the facility, the size ("9 x 3 x 7 blocks": east-west,
+north-south, tall), the saved state, the server's preview, the warning line and the key legend for the way you face; the
+side moved last is amber in the legend and the outline. It moves in Move HUD panels (`sc ui` lists it as `areakeys=`,
+`sc ui reset` puts it back; with MothUI's layout its Edit HUD has "Area editor keys"). NumLock off: the keypad keys never
+arrive (Windows sends the arrows and Clear); Keypad 5 with NumLock off (Clear) shows "NumLock is off" on the panel for 8
+s. The outline: the edges are drawn twice, solid where in view (depth test LessEqual) and faint, a third of the alpha,
+where blocks hide them (Greater); the side pane stays visible through walls (Always) as before. Floor tiles: a faint tint
+on every cell of the box with a floor and room to stand, depth-tested, lifted 0.02 over the block, found 4,096 cells a
+frame (the default 32 x 32 x 12 box in 4 frames), unloaded chunks skipped, at most 16,384 tiles (32-bit indices past
+65,000 vertices); a refresh every 2 s keeps the mesh when the cells are the same. A draft now ends after 10 minutes
+without a change while the window is closed, when the player dies or leaves the world, or when she is more than 16
+blocks outside the zone's rectangle (was: on leaving the zone). Client only: no packet changed, the saved box goes
+through BS1's `facility.area` request. DEVELOPER, "Area editor keys mode (round AE1)", has the details.
+Built on branch `ae1` (from port-3.4 33fed427), DLL `52c0cace954d71d8f60337d05f39116e` (two clean builds, the same md5),
+**not deployed**. Protocol **22** (unchanged), **292** Harmony targets (none added). Checked offline: `ae1h` (133
+checks, all pass: the compass and the key mapping at every yaw, Right Ctrl, no Shift; the repeat timer; the pushes and
+their limits; the 16-block rule, at any int without overflow; the floor finder on fake grids, its cap, chunk skips and
+cost; the outline's depth tests, queues and submeshes; the wiring in IL; the XUi, its 18 bindings and element names; the
+targets and protocol against the BS1 build; the docs), an XUi replay (every UI set: vanilla, AshfallUI full and
+Minimalist, MothUI: the panel within the screen and clear of the HUD at 16:9 and 16:10; at 4:3 the Move HUD panels window
+overlaps the panel's lower right, and that window can be dragged) and the shared suites (rev 12's `run_int12` against
+BS1's run of it: 36 new FAIL lines and 24 gone, each explained by this round or its base: this section on top of
+TESTING; the branch name; this round's files in LX1's file list; the older harnesses' line rules over README's and
+CONSOLE_COMMANDS' new lines (BS1's approved lines, now in the base, and this round's `scl ui` table row), the new `sc ui`
+code lines and the project file's comments; the .txt twins' last commit, BS1's approval, not named as a regeneration;
+BX1's review fix 9, on purpose: Edit area no longer drops the draft when the window cannot open, it stays in keys mode;
+all 292 targets resolve).
+`guide_import.py --check` exits 0. **Drafts awaiting the user's approval:** every new and changed line (the
+`scAreaKeys*` rows, `scFacAreaLook`, `scFacAreaLookTip`, `scFacAreaLeftZone`, `scUiFacEditAreaTip`, the `sc ui` lines,
+the guide's Edit area paragraph, the CHANGELOG entry, README's and CONSOLE_COMMANDS' marked lines); the .txt twins are
+regenerated once they are approved. **What only the game can show:** the keys, the panel, the outline's two looks and the
+floor tiles in the game's render path, NumLock, and the dev tuners: `remags tune` (Locked and Loaded) and `bwp tune`
+(Weapons of the Apocalypse) read the keypad too, so keep both off while you test.
+
+**Single player** (a save with a home and a Lounge, Kitchen, Infirmary, Gym or Range; NumLock on; both dev tuners off):
+- [ ] Keys mode: Edit area on a facility's row closes the Community window, the outline shows and the keys panel appears
+      at the left of the screen with the facility's name, the size and the legend; no window, no cursor, and you can walk
+      and look around.
+- [ ] The legend follows the turn: face north, then east, south and west; the names beside Keypad 8, 2, 4 and 6 change
+      (facing north: 8 North, 2 South, 4 West, 6 East) and 9 Top, 3 Bottom, 5 Menu stay.
+- [ ] Each key out and in: Keypad 8, 2, 4 and 6 move the side ahead, behind, left and right out by 1 block, Keypad 9 the
+      top up and Keypad 3 the bottom down; Right Ctrl + each key moves the same side in. The size line changes, the side
+      moved last is amber in the legend and on the outline, and the limits (32 across, 12 tall, the zone) stop a side with
+      the refused sound.
+- [ ] Hold to repeat: hold Keypad 6 - one step, then after a short pause about 8 steps a second; let go and it stops.
+- [ ] Keypad 5 to the window and back: Keypad 5 opens the editor window with the draft; Keypad 5 closes it again, the
+      draft kept; so do Esc and Back to keys. While the window is open the keypad does not move sides.
+- [ ] Done, Reset and Cancel: Done saves the area (the panel and outline go, the facility counts the new area); Reset
+      deletes the saved area; Cancel drops the draft. Then Edit area again starts from the saved area.
+- [ ] Without a numpad: while a draft is open, Edit area on the same facility's row opens the window.
+- [ ] The keys wait while chat, the console (F1), the pause menu, the inventory or any other window is open, and work
+      again when it closes.
+- [ ] The outline at a wall: stand so that one side of the box is behind a wall; its edges are faint there and solid
+      where you can see them; the amber pane still shows through the wall.
+- [ ] Floor tiles on two stories: a box that spans a ground floor and an upper floor shows the faint tint on both floors
+      where there is room to stand, not on top of furniture you cannot stand on and not in mid-air; after you add or
+      remove a block inside, the tint follows within a few seconds.
+- [ ] The 16-block rule: walk out of the home zone with a draft open - it stays while you are 16 blocks or less outside,
+      and at 17 or more the draft ends with "Area edit canceled: you went too far from the home zone."
+- [ ] 10 minutes: leave a draft untouched for 10 minutes with the window closed - it ends; with the window open it stays.
+- [ ] NumLock on and off: with NumLock off the keypad moves nothing and Keypad 5 shows "NumLock is off: turn it on to use
+      the keypad." on the panel for a few seconds; turn NumLock on and the keys work, and the hint goes at the next press.
+- [ ] With AshfallUI (full): the panel sits at the left, clear of the chat and the stat gauges, readable on Ashfall's
+      look. Move HUD panels shows it (a sample when no draft is open), it can be dragged, it stays there after a restart,
+      and `sc ui reset` puts it back.
+- [ ] With AshfallUI Minimalist: the same.
+- [ ] Death and world exit: die with a draft open - it ends and the panel goes; open one and leave the world - none is
+      left after loading back in.
+
+**Multiplayer** (a host or the dedicated server, and a client):
+- [ ] A client edits with keys: on the client, Edit area, move sides with the keypad, Keypad 5 and Done - the host (and
+      `sc facility` on the server) sees the saved box, and the facility counts it there.
+- [ ] A second client sees no keys panel or outline while the first one edits.
+
 ## Round BS1 (2026-12-05): bundle sizes per resource
 
 Why: the user's request. How many stockpile units a Small, a Medium and a Large bundle hold becomes a setting per
