@@ -9370,7 +9370,8 @@ for the guide `XUiC_ScCommunityGuide.cs`, `XUiC_ScCommunityWheel.cs`, `Tools/gui
   (`ScFacilityTab*.cs` call `WorkingLevel`), the checklist HUD (`XUiC_ScFacilityHud`: `scFacHudStopped`) and the
   console's lines. `ScFacilityKinds.Working(id)` is the "is it working" helper for later rounds; `Built(id)` is the
   level the room works at when it is not stopped (its upkeep's level, and the level the Stopped row names). Not gated:
-  Game night and the pool tournament need the lounge's room (`Anchored`), not its level, and the facility area preview.
+  Game night and the pool tournament need the lounge's room (`Anchored`), not its level; the facility area preview and
+  the checklist's target level (`ScLounge.Target`: which pieces the next level needs) ask what the pieces allow.
   `ScUpkeep.Apply` turns a stopped room's row red (`scUiFacStoppedRow`, `scUiFacStoppedFact`, the about text
   `scUiFacStoppedAbout`), refuses its other actions (`scFacStoppedWhy`) and puts Repair in its Upgrade's slot (first,
   when there is no Upgrade); `WhyNotUpgrade` refuses a stopped room too.
