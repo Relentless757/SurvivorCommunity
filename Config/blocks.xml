@@ -1473,7 +1473,6 @@
 			     loses it once she is out of the driver's seat. -->
 			<property name="MemberRefuseFood" value="true" />
 			<property name="MemberDrivers" value="true" />
-			<!-- AWAITING APPROVAL (round RD1) -->
 			<!-- Round RD1. ResidentDrivers: residents may drive the community's lent cars. For now this only turns lending on: the
 			     owner of a car, truck or other ground vehicle with 4 or more wheels may hold E on it > Lend to supply runs (and
 			     Stop lending), and the Outposts tab's network status lists the lent cars. Supply runs do not use lent cars yet.

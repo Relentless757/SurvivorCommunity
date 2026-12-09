@@ -1,6 +1,21 @@
 Unreleased
 ==========
 
+- Lend a vehicle to supply runs: hold E on a car or truck of yours (4 or more wheels) and pick Lend to supply runs; the
+  entry reads Stop lending on a lent one. Only the owner sees it, and only while in a community; bikes, the gyrocopter
+  and other aircraft are refused with a line that says why. The mark stays on the vehicle through saves and when you
+  pick it up and place it again. The Outposts tab's network summary has a new Lent cars row (hover it for each vehicle,
+  loaded or not, and roughly where). Supply runs do not use lent vehicles yet: this is the first step toward residents
+  driving to their sites. Setting: "ResidentDrivers" (true); false: no lending. Multiplayer: the protocol is now 26, so
+  the server and every client need this version.
+
+- "sc drivetest" (host or server console): "sc drivetest <id|name> [meters]" seats a resident of yours at the wheel of a
+  car or truck within 30 m of her (one lent to the community first) and has her drive it that far (200 m unless given)
+  with nobody aboard, through 0-XNPCCore 3.5.00's own driving; the log's "[drivetest]" lines follow her (the arrival,
+  her getting out, a fault, the nearest player's distance). "sc drivetest" shows the last lines, "sc drivetest stop"
+  ends it. A test for the resident driving to come; a Driver role a resident still has from an earlier session comes off
+  when she loads.
+
 - For 7 Days to Die 3.5: this build needs game 3.5, 0-SCore 3.5.8.1508 or newer and 0-XNPCCore 3.5.00 with its Voice
   Control 3.5.00; the build for 3.4 is no longer updated. What 3.5 broke is fixed: buffs SC gives or blocks (the game's
   buff call changed), gifts to SC's people (0-XNPCCore's gift call changed), and the talk's hide rows for "Jobs and

@@ -198,7 +198,6 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
-<!-- AWAITING APPROVAL (round RD1) -->
 ## Round RD1 (2026-12-09): resident driving, phases 0 and 1 - the drive test and lending a vehicle
 
 Why: the resident driving study (all twelve recommendations approved by the user) has residents drive lent cars to

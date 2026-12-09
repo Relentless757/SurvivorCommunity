@@ -55,7 +55,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc perks [id\|name]` | Weapon perks from Shooting and Fighting stars: each member's ranks and the perks on her body. [READ] |
 | `sc party` | Your followers against `MaxFollowers` and 0-XNPCCore's party (paid companions too) against its cap of 8. [READ] |
 | `sc vehicle [id\|name]` | Followers and your vehicle: seated or hidden, and 0-XNPCCore's boarding gates now. [READ] |
-| `sc drivetest <id\|name> [meters]` | <!-- AWAITING APPROVAL (round RD1) --> A resident drives a car or truck near her that far, with nobody aboard; the log's `[drivetest]` lines follow her. `sc drivetest stop` ends it. [HOST] [CHEAT] |
+| `sc drivetest <id\|name> [meters]` | A resident drives a car or truck near her that far, with nobody aboard; the log's `[drivetest]` lines follow her. `sc drivetest stop` ends it. [HOST] [CHEAT] |
 | `sc traits [sim [n] \| id\|name]` | Traits: the table and the clashing pairs, a roll test, or one member's traits and what they do. [READ] |
 | `sc traits <id\|name> set <trait> [trait ...]` | Give a member these traits (`add`/`remove` one). [CHEAT] |
 | `sc traits hidden` | Every member's hidden traits: learned or not, and how close each is to showing. [READ] |
@@ -1021,7 +1021,6 @@ counts (tries, refusals, seats, hide asks, attaches, detaches) and her last `veh
 boarding diagnostic) explains the log's `vehicle: ` lines.
 Example: `sc vehicle`, `sc vehicle Ana`
 
-<!-- AWAITING APPROVAL (round RD1) -->
 ### `sc drivetest [<id|name> [meters] | stop]` [HOST] [CHEAT] (round RD1)
 A test for residents driving with 0-XNPCCore 3.5.00 (nothing in the game uses it yet). `sc drivetest <id|name> [meters]`
 seats a resident of yours at the wheel of a car or truck within 30 m of her and has her drive it `meters` (200 unless

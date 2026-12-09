@@ -523,7 +523,6 @@ activity [<gym|range|latrine> <phase> [id|name]]`
 
 ## Resident driving: the drive test and lent vehicles *(round RD1, 0-XNPCCore 3.5.00)*
 
-<!-- AWAITING APPROVAL (round RD1) -->
 - **`sc drivetest <id|name> [meters]`** [HOST] - a resident of yours (at home, loaded, not on a shift, in a talk, on watch
   or down, and not already seated) takes the wheel of a car or truck within 30 m of her (a vehicle lent to this
   community first, else the nearest that qualifies: 4+ wheels, alive, driver's seat free) and drives it the given meters

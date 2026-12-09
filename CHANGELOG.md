@@ -1,6 +1,5 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round RD1) -->
 - **Lend a vehicle to supply runs:** hold E on a car or truck of yours (4 or more wheels) and pick **Lend to supply runs**;
   the entry reads **Stop lending** on a lent one. Only the owner sees it, and only while in a community; bikes, the
   gyrocopter and other aircraft are refused with a line that says why. The mark stays on the vehicle through saves and

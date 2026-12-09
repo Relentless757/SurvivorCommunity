@@ -3419,7 +3419,7 @@ scUiFacBoostCostFree,UI,Menu,,,,free
 scDailyHarvestBoost,UI,Tooltip,,,,"- the boosted garden gave {0} food (x{1})"
 scDailyHerbalBoost,UI,Tooltip,,,,"- the boosted medicinal crops gave {0} medical (x{1})"
 scDailyBoostNothing,UI,Tooltip,,,,"- the boosted garden had nothing to give"
-# round RD1 - lending a vehicle to the community's supply runs: the E menu entries and their answers and the Outposts tab's Lent cars row <!-- AWAITING APPROVAL (round RD1) -->
+# round RD1 - lending a vehicle to the community's supply runs: the E menu entries and their answers and the Outposts tab's Lent cars row
 entitycommand_sclend,UI,Radial entitycommand,,,,Lend to supply runs
 entitycommand_scunlend,UI,Radial entitycommand,,,,Stop lending
 scUiNetLent,UI,Menu,,,,Lent cars
