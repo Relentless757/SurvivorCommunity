@@ -106,7 +106,7 @@ namespace SurvivorCommunity
                 if (rewritten)
                 {
                     rewritten = false;
-                    fullSweepFrame = Time.frameCount + SettleFrames;   // the cells' bindings follow in their next update
+                    fullSweepFrame = SweepDue(fullSweepFrame, Time.frameCount);   // the bindings follow in their next update
                 }
                 if (!Enabled || broken || !Cullable(g)) { RestoreAll(); return; }
                 if (Time.frameCount - boundFrame < SettleFrames) return;
@@ -116,7 +116,7 @@ namespace SurvivorCommunity
                 if (layout || !applied || first != onFirst || last != onLast)
                 {
                     Apply(first, last);
-                    if (layout) fullSweepFrame = Time.frameCount + SettleFrames;
+                    if (layout) fullSweepFrame = SweepDue(fullSweepFrame, Time.frameCount);
                 }
                 if (fullSweepFrame >= 0 && Time.frameCount >= fullSweepFrame)
                 {
@@ -133,6 +133,16 @@ namespace SurvivorCommunity
                 ScLog.Once("storage-cull", e);
                 if (first || partsOff) ForceRestore();
             }
+        }
+
+        /// <summary>
+        /// The frame of the full sweep after a rewrite or a layout change: SettleFrames from now, unless one is already due
+        /// (_pending >= 0) - that one stays, so changes every frame (a busy server answering each frame) cannot push the full
+        /// sweep out for ever.
+        /// </summary>
+        internal static int SweepDue(int _pending, int _now)
+        {
+            return _pending >= 0 ? _pending : _now + SettleFrames;
         }
 
         /// <summary>The cells' grid of SC's own window while it shows this view, else null.</summary>
@@ -446,9 +456,12 @@ namespace SurvivorCommunity
                     Enabled = b == "on";
                     if (Enabled && broken)
                     {
-                        // an explicit on starts it again after an error (the error is logged once a session: see the log)
+                        // an explicit on starts it again after an error (the error is logged once a session: see the log);
+                        // the binding goes too (every cell back on, the lists dropped), so the next Tick binds the grid
+                        // from scratch - a Bind the error stopped half way is done again
                         broken = false;
                         restarted = true;
+                        Release();
                     }
                     if (!Enabled) RestoreAll();
                     ScLog.Out("linked storage: culling of rows out of view " + (Enabled ? "on" : "off")
