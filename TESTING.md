@@ -249,12 +249,18 @@ run (stale expectations only: the first round section, the added-line counts, th
 
 **Fix F2 and the merge with LS1** (2026-12-08): a hidden mining run's log line says "(injured)" only when she is, and
 "(went badly, injury avoided)" after the gym's dodge. Then port-3.4 (round LS1, deployed) merged into `fb2`: DLL
-`09e54f2814ae8d5983fde7c13491d010` (two clean builds, the same md5, the 3 known warnings), **not deployed**, replacing
+`09e54f2814ae8d5983fde7c13491d010` (two clean builds, the same md5, the 3 known warnings), **deployed**, replacing
 the builds above; it holds LS1 as deployed. Protocol 24, 292 targets. `fb2h` 77 checks, all pass; `ls1h` 108 checks,
 99 pass, and the other 9 are its own expectations from before LS1's approval and deployment (the markers, the .txt
 twins, the LS1 section saying not deployed; 8 fail on port-3.4 itself) and LS1 no longer being the first round
 section. The shared suites against the same baseline: F1's differences plus LS1's own (its console lines, the order of
 the round sections), all stale expectations; 292 targets resolve, none missing.
+
+**Deployed 2026-12-08** (with LS1, merged) to the 3.4 install, which the dedicated server also loads: a server start gave
+all 292 targets patched and the config line with the range's and the gym's bonuses at their defaults, with only the known
+warnings (the save's community mode, MP6 scope) and no exception; "facility bonuses at load" waits for a player online
+(a community ticks only with one), so it does not show with none joined. The old install kept as a backup and the
+SteelUI companion folder installed again. The install's Config had no edits of the user's to carry over.
 
 Some steps need **the game's own XP** (kill and looting XP): a mod that replaces the game's XP with skills of its own
 swallows those, so run the steps marked (game XP) on a profile without such a mod. The other steps work on either. With
