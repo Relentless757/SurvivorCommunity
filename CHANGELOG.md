@@ -1,6 +1,5 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round LS1) -->
 - **Linked storage draws only the rows you can see:** without RE Inventory, linked storage opens in a window of 360
   slots, of which about 10 rows (7 with AshfallUI) show at a time, and the game drew all 360 slots every frame, so the
   frame rate fell while it was open. Now the window draws the rows in view and one row above and below them; the others

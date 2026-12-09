@@ -220,8 +220,9 @@ search order left); targets and protocol; the docs) and an XUi replay (no UI mod
 SteelshotUi and CATUI (not installed: SC's own conditionals): the scrollview's `maxboundsdepth` 2 with `boundsTop` and the
 grid, the frames reaching exactly 3 above their cell and no part further or below, the window otherwise as on 2dc10bb1,
 every AshfallUI patch matching as before, the generator writing windows.xml byte for byte). `FindFirstEmptySlot` (a
-controller dropping a held item into the grid) is as before: it asks the cells' roots, which stay on. Nothing in this
-round is tested in game.
+controller dropping a held item into the grid) is as before: it asks the cells' roots, which stay on.
+**Approved by the user (2026-12-08):** the CHANGELOG entry, the README bullet, CONSOLE_COMMANDS' `scl storage` lines and
+the console's text; the markers are dropped and the .txt twins regenerated. Nothing in this round is tested in game.
 
 **Single player** (RE Inventory off; with no UI mod and with AshfallUI, full or Minimalist; the log after each):
 - [ ] FPS, empty storage: open linked storage with the base's boxes empty. The log line ends `(cap ... rows, SC's window,

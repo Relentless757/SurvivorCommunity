@@ -1406,6 +1406,10 @@ showing every stack in every storage box you placed inside the home zone, as one
 - The strip under the grid shows the box count, stacks and free room, and has a Refresh button.
 - Without RE Inventory the window scrolls and holds up to 360 slots (10 rows in view, 7 with AshfallUI), so every stack
   and every free slot shows. With RE Inventory, its own grid shows linked storage.
+- To keep the frame rate up, that window draws only the rows in view and one row above and below them; the others appear
+  as you scroll to them. While an AshfallUI loot tab other than All is on, every row is drawn. "scl storage cull off" in
+  the console draws every row until you quit the game ("scl storage cull on" goes back); "scl storage stats" shows how
+  many slots are drawn.
 - The packing station and the land claim block's own storage are not part of it. Boxes in chunks that are not loaded are
   out of reach (the strip says how many chunks were skipped).
 - Crafting and block upgrades use these boxes too while you stand in the home ("CraftFromBaseStorage",
