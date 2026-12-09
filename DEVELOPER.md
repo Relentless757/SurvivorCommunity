@@ -420,6 +420,57 @@ walk back.
   you (a friend's password-locked crate), is left out of your view ("N box(es) in use or locked not shown"). A box someone
   opens by hand while your view is open leaves your view; residents' home jobs keep using the boxes, and your view shows
   what they put in or take out. With other players in the game, a view nothing was moved in for 5 minutes closes itself.
+- **Round LS1: SC's window draws only the rows near its view (`ScStorageCull`).** NGUI walks every enabled widget of a
+  panel each frame (`UIPanel.UpdateWidgets`), clipped out or not, and refills a whole draw call when one of its widgets
+  changes; the window's 360 cells are about 9,000 widgets while 10 (7) rows show, and the frame rate fell from 110-140 to
+  41 (empty) and 28 (233 stacks) with it open. `ScStorage.Pump` (`ScStoragePump.LateUpdate`) calls `ScStorageCull.Tick`
+  once a frame after the view's own pump. While SC's window shows the open view (not Grid Inventory's, not vanilla's
+  looting window), each cell whose laid-out row is more than `BufferRows` (1) from the scroll view's clip region has its
+  **parts** switched off: `SetActive(false)` on the GameObject of each child view of the cell's root rect (frame, icon,
+  count, durability, lock, AshfallUI's and L&L's parts). An inactive widget leaves its panel (`UIWidget.OnDisable`), so
+  those cells cost NGUI nothing. The cell's **root** is never touched: `XUiV_Grid`'s UIGrid has hide-inactive on
+  (vanilla's default), so a switched-off root would close the rows up; the root's own visibility belongs to XUi (its
+  `visible` binding: `container_slots`, `matches_search`) and to AshfallUI's loot tabs; it holds the cell's collider and
+  is the gamepad's navigation target; and `XUiC_ItemStackGrid.FindFirstEmptySlot` asks it (`IsActiveInHierarchy`), so
+  that works as before (it is only used to drop a held item into a grid with a controller). Switching a part back on
+  puts it to its own view's `IsVisible`: XUi keeps updating a view's state and bindings while its GameObject is off
+  (`XUiController.Update` goes by `IsVisible`), so a row that comes back shows its current stack, lock, durability and
+  search state; NGUI re-adds and refills its widgets (`UIWidget.OnEnable`). A binding that turns a part's view visible
+  while its cell is off switches the part back on (`XUiView.IsVisible`'s setter calls `SetActive`), so `Sweep` checks
+  one row's worth of switched-off cells each frame, and all of them two frames after the cells are rewritten.
+  - **The rows:** `ReadLayout` reads the 360 roots' `IsVisible` each frame and, when it changes (the search hides cells,
+    `container_slots` hides the ones past the container, the view's columns change), lays the rows out as UIGrid does
+    (`LayRows`: with hide-inactive the shown cells close up in order). `VisibleRows` maps the clip region's top and
+    bottom (`UIPanel.worldCorners`) into the grid's space and `RowRange` turns them into rows, plus the buffer.
+    Cells are switched only when that range or the layout changes (`Apply`); otherwise a frame costs the 360 reads, two
+    transforms and the sweep.
+  - **The bounds trap:** `UIScrollView.bounds` is `NGUIMath.CalculateRelativeWidgetBounds(mTrans, mTrans,
+    maxBoundsDepth)`, which skips inactive objects. At `maxboundsdepth="3"` it counted the cells' parts, so switching them
+    off would have shrunk the scroll range (and the bar). `Tools/generate_linked_storage_ui.py` now writes
+    `maxboundsdepth="2"`: level 1 is the grid's own widget (`XUiV_Grid` sizes it to the laid-out cells) and a
+    `boundsTop` rect, level 2 the cells' roots; no part counts. The only part that reached outside its cell was the frame
+    (`backgroundMain`, 3 above and to the left, in vanilla's template and AshfallUI's `slot_plate_pos`), so `boundsTop`
+    (3 tall, over the grid's top, no events and so no collider) keeps those 3; left and right do not matter to a
+    vertical scroll view. The range is the one the frames gave before, in both looks, whichever rows are on.
+  - **When it does not cull** (every cell on): `scl storage cull off` (`ScStorageCull.Enabled`, this game only, no
+    config), the first two frames after the window opens (its scroll view goes to the top then), a grid laid out
+    another way (AshfallUI's loot tabs sort it themselves, `UIGrid.Sorting.Custom`, until All puts it back), after an
+    exception (logged once; off for the rest of the session), and on close: every cell goes back on (the window is
+    reused). `scl storage stats` prints the cells on, off and hidden, the rows on, and the grid panel's widget and draw
+    call counts. The "linked storage opened" log line says `cull on|off` in SC's window.
+  - **Limits:** a row comes on in the `LateUpdate` after the scroll moved, so a scroll of more than a row in one frame
+    (dragging the bar fast) can show a row blank for a frame. RE Inventory's grid is not touched: it culls its own rows.
+- **Round LS1: the search puts the matches first.** `ScStorageCull.Tick` also reads the grid's `MatchesFiltersFunc` each
+  frame (vanilla's `XUiC_LootWindow` sets it from `XUiC_ContainerStandardControls`: a new delegate on every change, null
+  when cleared) - no Harmony patch - and hands a change to `ScLinkedContainer.FilterChanged`. With no change on its way
+  (as `SortCells`; otherwise the view's `Pump` does it once the batch is answered) `FilterOrder` rewrites the cells with
+  the mirror off: the stacks that match first, then the other stacks, then the empty cells (`MatchesFirst`), the map
+  behind the cells moving with them, so every stack keeps its box slot and nothing is sent. The first filter keeps each
+  stack's cell (`normalRank`); clearing it puts each stack back in that cell, empty cells between them included, and a
+  stack gained meanwhile in the first free cell (`NormalOrder`). Each order bumps `OrderGen`, and `Tick` puts the
+  window at the top. Vanilla's search already hides what does not match and the empty cells (the template's
+  `matches_search`), and the shown cells close up, so on screen the matches were already first; this makes the view's
+  own order match. Grid Inventory's view (`GridDrawn`) is left alone.
 
 ## Radio station
 

@@ -1,5 +1,19 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round LS1) -->
+- **Linked storage draws only the rows you can see:** without RE Inventory, linked storage opens in a window of 360
+  slots, of which about 10 rows (7 with AshfallUI) show at a time, and the game drew all 360 slots every frame, so the
+  frame rate fell while it was open. Now the window draws the rows in view and one row above and below them; the others
+  appear as you scroll to them. Scrolling with the wheel, the bar or a controller, dragging an item while you scroll,
+  shift-click, sorting, Take All and the search work as before, and the scroll bar is as long as before. To compare,
+  `scl storage cull off` in the console draws every row until you quit the game (`scl storage cull on` goes back), and
+  `scl storage stats` shows how many slots are drawn.
+
+<!-- AWAITING APPROVAL (round LS1) -->
+- **Linked storage's search puts the matches first:** while you search that window (the search box or a category),
+  the stacks that match, from every box, move to the first slots and the window goes back to the top; clear the search
+  and every stack goes back to the slot it was in. Nothing moves between boxes.
+
 - **The Facilities tab's buttons cost Influence:** every button on the Facilities tab now costs the player who presses
   it Influence, and its price is on the button: "Prepare a feast (50)". By default Upgrade and Prepare a feast cost 50;
   Dig a pit latrine, Dry out and Treat everyone 40; Assign, Assign guard, Sparring day and Target practice 35; every
