@@ -9686,6 +9686,73 @@ with skills of its own to apply. SC does nothing else with them.
   changes level. A player who leaves a community, or moves to another, has the new community's values within 2 seconds
   (0 and no buff when it has no gym or range).
 
+## Boost Yields, the Bag of Fertilizer and the Compost Bin (round FB3)
+
+<!-- AWAITING APPROVAL (round FB3): this section -->
+Round FB3 (2026-12-08; `FACILITY_BONUSES_PLAN.md` sections 2.7 to 2.9, the user's answers Q109 A, Q110 A, Q113 A and
+Q114 A): a Farm plots action that doubles one day's harvest for fertilizer and Influence, the item it takes and the
+station that makes it. **Protocol 25** (the op `farm.boost`), one new save key, no new Harmony target (292). New files:
+`ScFarmBoost.cs` (the action, the op, the payout) and `ScConfigFarmBoost.cs` (the settings). Changed: `ScStockpile.cs`
+(`DailyConsume`), `ScEconomy.cs` (`Harvest(day)`, `HerbalMeds(day, ...)`, tonight's views), `ScFacilityTab.cs` (`AddFarm`,
+`FacilityAction.Press`), `XUiC_ScCommunityFacilities.cs` (`OnFacilityDo`), `ScFacilityCosts.cs` (the price), `ScModels.cs`
+(`Community.FarmBoostDay`, `FarmBoostPaid`), `ScRegistry.cs` (the key), `ScConfig.cs`, `ScNet.cs`, `ConsoleCmdSc.cs`, and
+`Config/items.xml`, `blocks.xml`, `recipes.xml`, `loot.xml`, `ui_display.xml`, `XUi_InGame/xui.xml`, `Localization.csv`;
+the icons in `UIAtlases/ItemIconAtlas/`.
+
+- **The button** (`ScFarmBoost.AddAction`, from `AddFarm`, only while `BoostYieldsMult` is over 1): "Boost yields" with
+  FB1's price on the label (`PriceId` `BoostYields`, priced by `BoostYieldsInfluence`, never by `FacilityActionInfluence`).
+  `WhyNot` (`Decide`, pure): off, then already boosted today (`FarmBoostDay == Today`), then no gardener at home
+  (`ScSkills.BestSpecialist(Gardening)`: at home, not on a run), then short of fertilizer, counted only for this machine's
+  own player (`CountLocal`: bag and toolbelt; an unknown `FertilizerItem` counts 0), so the server's tab for a remote
+  player leaves that to the op. The price comes after, as FB1's `Apply` does for every action. The About text starts with
+  "Boosted today: tomorrow's harvest x2" (`AboutTop`) while the boost is pending and ends with the rule (`AboutRule`); the
+  four fact slots are full and stay as they were.
+- **A Press action:** `FacilityAction.Press` (new) runs on the presser's machine instead of `facility.do`, which carries
+  no items (`OnFacilityDo` takes it after `WhyNot` and before `Run`; `facility.do` refuses an action with no `Run`, with
+  `scActionChanged`). `Press` is the stove repair's take-then-refund: `RequestRefusal`, the count, `TakeFromLocal`,
+  `EncodeAll`, then `ScActions.Request("farm.boost", ints {Today}, strs: the bags)`; a short take, an encode failure or a
+  refused reply gives the bags back (`GiveToLocal`, the overflow dropped with `scFacKitDropped`). A client request that is
+  never answered (a disconnect between the take and the reply) is purged with no callback, so its bags are lost: the
+  stove's exposure, no worse. A host or single player runs the op inline.
+- **The op** (`Handle_Boost`, `[ScAction("farm.boost", Community)]`): off: `scUiFacBoostOff`; the day the presser saw is
+  not today (midnight in between): `scActionChanged`; then `Decide` with the server's gardener and the stacks sent (only
+  `FertilizerItem`'s are counted; the server trusts the client's list, as `stove.repair` does); then FB1's `Afford`; then
+  `FarmBoostDay = today`, unpaid, FB1's `Charged` (history: `facility: scUiFacBoostDo@scUiFacFarm`), `SaveAtomic` and a
+  `farm: <player> boosted the yields on day N ...` log line. Every refusal comes before anything changes.
+- **The payout, exactly once** (`TakeMult(day)` in `ScStockpile.DailyConsume`, before its nobody-in-the-community
+  return): the rollover into day D+1 (the one that closes day D) pays when `FarmBoostDay == D` and the boost is unpaid,
+  and marks it paid; `ScDaily.Run` saves that with the rollover. A rerun of the rollover (`sc day` ahead of the world, a
+  world day set back) finds it paid; `ScTicker.TickCommunity`'s catch-up runs one rollover per day, and only the one into
+  D+1 matches; the key survives a save and load. A paused community (`Resume`: more than one community, none of its
+  players online) skips those rollovers, and the boost with them. `Boosted(whole, mult)` multiplies `Harvest()` and
+  `HerbalMeds()` after their remainder is dropped; the medical still needs a medic at home at the rollover. With nobody in
+  the community the boost is paid out with nothing. `BoostYieldsMult` is read at the rollover: set to 1 after a press,
+  that boost pays nothing and the log says so.
+- **Tonight's views:** `ScEconomy.DailyFlow(day, ...)` (the Home Status gain; the clients' mirror), `FoodToCoverDay` and
+  `NeedsLine` (`sc status`: "(Boost Yields x2)") use `Harvest(day)` and `HerbalMeds(day)`, which apply `MultFor(day)`
+  while the boost is pending. `ScStockpile.NeedForRollover` (the Home Status panel's red need) keeps the plain ones, so on
+  a boosted night it shows the need without the boost.
+- **The save key** `[community] farmboost=<day>[:paid]` (`ParseKey`, `WriteKey`), in the clients' copy too, so "Already
+  boosted today" and the About's line read on every machine. A bad value is no boost, with a warning. An older save has
+  none; an older build drops it.
+- **The item** `scFertilizer` and its stand-in: `FertilizerItem` names the item `Press` takes and the op counts
+  (`ItemClass.GetItemName`, any case). Its name in the lines is `<name>Plural` when that Localization row exists (any
+  count but 1), else the item's localized name, else the name as written; an unknown item logs once.
+- **The Compost Bin** `scCompostBin`: vanilla's `Workstation` class with the workbench's `Modules` (`output`),
+  `CraftingAreaRecipes scCompostBin`, `WorkstationWindow workstation_scCompostBin` (the workbench's five windows, so a UI
+  mod's restyles of them apply by name) and a `crafting_category_list` for `scCompostBin` (the block name the window looks
+  up) with the workbench's Resources tab. Its model is `cntbinTrashRollingGreen`'s, kept in the block's own `Model`,
+  `Shape`, `Material`, `MultiBlockDim` and `TintColor` and read by no code: another model is a swap of those properties.
+  `TakeDelay` 2 is `BlockWorkstation`'s take, refused while anything is inside.
+- **Loot:** `groupSCFertilizer` (one pick of 1 or 2 bags) is defined first (`insertBefore lootgroup[1]`) and appended to
+  `groupFarmTruck01` (`lower`: about 4.3% a pick, and a farm truck picks it twice), `groupShamwayProduce01` and
+  `groupPigTrough01` (`veryLow`: about 4.2% and 3.3%) and `groupJunk01` (`prob 0.03`: about 1.4% with the sandbox options
+  at their defaults).
+- **Console:** `sc farmboost [on|off]` prints the setting, the boost's state, tonight's yields with the multiplier, the
+  gardener and the price; `on` boosts today for free, `off` forgets the boost.
+- **Known limits:** bags taken on a client are lost if the connection drops before the reply (as the stove's repair).
+  The Home Status panel's red need counts the plain harvest on a boosted night (above).
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars
@@ -9924,3 +9991,16 @@ mode, checks the bundle with UnityPy and copies it into `Resources/`, printing i
   the rotation can make (the round LT1 section above quotes them).
 - **Asset bundle traps** as for the other bundles: the bundle needs the `assetbundle` module and an `AssetBundle` object, and
   a CAB name another loaded bundle has makes the second one fail to load.
+
+## The Bag of Fertilizer's and the Compost Bin's icons (`Tools/fb_icons_final.py`, round FB3)
+
+`UIAtlases/ItemIconAtlas/scFertilizer.png` and `scCompostBin.png` (160 x 160 RGBA; an item's or a block's icon is its
+name) are made from generated concept pictures the user picked, by `Tools/fb_icons_final.py` (Pillow, NumPy, SciPy):
+
+    python -I Tools/fb_icons_final.py <the concepts folder>
+
+It reads `fertilizer_concept_1.png`, `compostbin_concept_1.png` and `gardentoolkit_concept_3.png` from that folder and
+writes each icon, with a check sheet at 2x over dark, slot-gray and light backgrounds, into its `final` folder: specks below
+alpha 16 cleared, the soft edge recolored from the nearest opaque pixel (no light fringe), cropped to the object and fitted
+with a 4 px margin, as the other SC icons fill about 152 of 160. Copy the two into `UIAtlases/ItemIconAtlas/`; the garden
+toolkit's icon is for a later round and is not in the mod.

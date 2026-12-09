@@ -88,6 +88,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc facility train [stop [<member>]]` | The Gym's and the Range's assignments: who trains where and how far along; stop them. [CHEAT for stop] |
 | `sc facility upkeep [list\|pay\|stop <x>\|repair <x>]` | Facility upkeep: each room's and water source's upkeep a day, or STOPPED; run it now, or stop or repair (free) one (`<x>`: kitchen, infirmary, lounge, gym, range, water, all). [HOST] [CHEAT for pay, stop and repair] |
 | `sc facility prices` | Every Facilities tab button's Influence price now, and the price table. [READ] |
+| `sc farmboost [on\|off]` | Boost Yields: the setting, the boost's state, tonight's yields with it, the gardener and the price; boost today for free, or forget the boost. [READ; on and off: CHEAT] |
 | `sc run <member> <res>` / `sc runners` | Send a supply run; list who is out. |
 | `sc run <member> mine` / `clay` | Send a mining run (Mine, Dig clay). [CHEAT] |
 | `sc radio` | Radio stations, power, handheld radio state, runner talk. [READ] |
@@ -242,6 +243,17 @@ every button on the Facilities tab now: its row, its id, the price id it pays (`
 free), the well radial's Upgrade (free), and that a pick that stops someone is free; (fix F2) and that a craft order
 given in a talk, which starts a work shift, is free.
 Example: `sc give mats -9999`, `sc facility upkeep pay`, `sc facility upkeep`, `sc facility upkeep repair all`
+
+### `sc farmboost [on | off]` [READ; `on` and `off`: CHEAT] (round FB3)
+Boost Yields on the Farm plots row. Bare: the settings (`Boost Yields x2 for 35 Influence and 5 scFertilizer, once a day
+with a gardener at home`, or `off`), the boosted day with `(never)`, `(pending)` or `(paid out)` and today's day, tonight's
+rollover with the multiplier it pays (food and medical before and after; "no medic at home" when the medical gets none),
+the gardener at home with her level, the price, and whether the button is ready for you or why not (the bags are
+counted only for a player on this machine). `on` [CHEAT]: boosts today for free (no fertilizer, no Influence), so
+tonight's rollover pays it; `off` [CHEAT]: forgets the boost (pending or paid). Both save and write a `farm: console`
+line to the log. The rollover's own log line is `farm: Boost Yields of day D pays out at the rollover into day D+1: x2 -
+food a -> b, medical c -> d`.
+Example: `sc farmboost on`, `sc status` (its garden part says "(Boost Yields x2)"), `sc day`, `sc farmboost` (paid out)
 
 ### `sc facility tab` [READ]
 The community window's Facilities tab as text: every entry in order with its status, its facts and its buttons (a dim one could not act now; "picks a resident" opens the member pick).
