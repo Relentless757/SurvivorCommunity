@@ -191,10 +191,11 @@ Cardio XP, a member escapes one injury in five (a log line each time), and a pla
 stuns and bleeding from hits come 20% less often (not infection or fatigue). The player's part is a hidden buff,
 `buffSCFacilityBonus`, kept every 2 seconds with ten cvars (0 when off); four of them (`sc_fac_xpguns`,
 `sc_fac_xpmelee`, `sc_fac_xpbody`, `sc_fac_xploot`) are for other mods. A stopped facility gives nothing. When a bonus
-changes (a level, a stop, a Repair, a setting) the members and players are stamped again at once, with a log line. The
-Gym and Range rows' text starts with the bonus lines, dim until they apply and "off while stopped" while stopped. Every
-number is a setting. The guide's The gym and range sub-tab tells the bonuses, and Upkeep and costs that a stopped gym
-or range gives none. DEVELOPER, "The Range's and the Gym's bonuses (round FB2)", has the details.
+changes (a level, a stop, a Repair, a config load) the players are kept again at once, with a log line, and the members
+within a second. In a fight at the base a member the gym spares needs no Meds. The Gym and Range rows' text starts
+with the bonus lines, dim until they apply and "off while stopped" while stopped. Every number is a setting. The
+guide's The gym and range sub-tab tells the bonuses, and Upkeep and costs that a stopped gym or range gives none.
+DEVELOPER, "The Range's and the Gym's bonuses (round FB2)", has the details.
 
 Built on branch `fb2` (from port-3.4 2dc10bb1): DLL `90e3b4ec317e02ff4435c6f490775903` (clean builds, the same md5 each
 time, the 3 known warnings), **not deployed**. Protocol 24 (unchanged: nothing new on the wire), no new save key, 292
@@ -215,6 +216,25 @@ README's 8 new settings rows (table rows), the .txt twins (regenerated after app
 `gy2h`'s rollover on two saves, which expects the gym's daily XP without the gym's own +25%: with FB2's factor added to
 its expectation it passes as before). `guide_import.py --check` exits 0. Nothing in this round is tested in game.
 
+**Fix F1** (2026-12-08, the user's decisions and the review): in a fight at the base the gym's dodge comes first, before
+Fast Healer and the Meds, so a member it spares uses no Meds, and the news counts them apart ("4 hurt (1 shook it off, 2
+treated with meds, 1 still injured)", only when there is one); a bad supply run or mining run a member escaped the injury
+of says she is back, not "came back injured" (the yield is still halved); an overrun outpost whose whole garrison the
+gym spared says "Your people fell back home." without "hurt"; the host's own cvars that are 0 stay at 0 while the buff
+is on (removing them flipped them every 2 seconds); the re-stamp compares three switches and a config counter instead
+of building a signature (no allocation each second) and leaves the members to the relink, which stamps them every
+second anyway. Built on branch `fb2`: DLL `792929682e63b56d476ed7ea1f82e1b4` (two clean builds, the same md5, the 3
+known warnings), **not deployed**, replacing the build above. Protocol 24, no new save key (the defense news gains a
+tenth field only when someone was spared; older builds read the first nine), 292 targets. `fb2h` (77 checks, all pass)
+adds: the base fight with the gym sparing everyone (the Meds untouched), with no gym (the Meds as before), seeded at 20%
+with Meds (the spared use none: Meds used equal the treated) and without; the news' words with and without a dodge, and
+FB1's news string read as before; the local player's zero cvars kept at 0 and removed only with the buff; the
+generation with the config counter; `Tick` allocating 0 bytes over 10000 unchanged ticks; the IL order (the dodge
+before Fast Healer and the Meds; the run's words after the `Injured` read; the overrun's two words; the relink's member
+stamp before the bonus tick). The shared suites against the same baseline: the same differences as the first build's
+run (stale expectations only: the first round section, the added-line counts, the .txt twins, the guide's word count,
+`gy2h`'s rollover, which passes with FB2's factor in its expectation).
+
 Some steps need **the game's own XP** (kill and looting XP): a mod that replaces the game's XP with skills of its own
 swallows those, so run the steps marked (game XP) on a profile without such a mod. The other steps work on either. With
 such a mod, check that `cvar list sc_fac` shows the four values offered to other mods (`sc_fac_xpguns`, `sc_fac_xploot`,
@@ -229,8 +249,9 @@ such a mod, check that `cvar list sc_fac` shows the four values offered to other
       you +25% ranged kill XP, +15% looting XP". They fit the text area (wrapped, not cut), and the four facts are as
       before. `cvar list sc_fac` (F1) shows nothing set.
 - [ ] Gym level 1 (one piece of Gym Equipment): the first Gym line turns green, the second stays dim. The log has
-      `facility bonuses changed, generation N: range off, gym on, gym level 2 off - stamped X loaded member(s) and 1
-      player(s)`. `cvar list sc_fac` shows `sc_fac_killmelee` 0.25, `sc_fac_php` 5 and `sc_fac_xpmelee` 0.15.
+      `facility bonuses changed, generation N: range off, gym on, gym level 2 off - kept 1 player(s); the loaded members
+      follow at the relink`. `cvar list sc_fac` shows `sc_fac_killmelee` 0.25, `sc_fac_php` 5 and `sc_fac_xpmelee` 0.15,
+      the others 0 or absent; run it again a few seconds later: the same (nothing comes and goes every 2 seconds).
 - [ ] Members' max health: pick a resident on the Members tab before and after the gym: her max health is 20 higher
       whatever her Cardio stars (21 where the game's own sum showed one less without the gym: 197 for 198 at 5 stars);
       her health does not jump, it fills as she heals.
@@ -241,14 +262,22 @@ such a mod, check that `cvar list sc_fac` shows the four values offered to other
       `sc_fac_xpbody` 0.15. `sc xp <name> cardio 100` gives her 25% more Cardio XP than without the gym (`sc members`).
 - [ ] An injury escaped: with gym level 2, `sc run <name> hurt` on a runner so she comes home hurt; about one time in five
       the log says `facility bonus: <name> avoided an injury (came home from a run hurt, health X/Y) - the Gym's level 2
-      bonus, 20% (roll 0.xx)` and she is not injured. The same line for a bad supply run, an overrun outpost or a base
-      fight with no Meds (that one counts her as treated).
+      bonus, 20% (roll 0.xx)` and she is not injured. The same line for a bad supply run (the news then says she is back
+      with the halved yield, not "came back injured"), and for an overrun outpost (`sc outpost overrun <id>`: when the
+      gym spared the whole garrison the news is "<outpost> was overrun. Your people fell back home. Clear it again to
+      take it back.", without "hurt").
+- [ ] A fight at the base (fix F1): with gym level 2 and some Meds (`sc give meds 5`), `sc siege damaged` a few times
+      (members can die: a test save). The log's `base SIEGE damaged` line says `hurt N (S spared by the gym, T treated,
+      U untreated)` when someone was spared; the spared use no Meds (the stockpile's Meds drop by T at most), and the news
+      says "N hurt (S shook it off, T treated with meds, U still injured)". With nobody spared the words are as before,
+      "N hurt (T treated with meds, U still injured)". With no gym the Meds go as before.
 - [ ] The range at level 1: its line turns green; `cvar list sc_fac` adds `sc_fac_killranged` 0.25, `sc_fac_loot` 0.15,
       `sc_fac_xpguns` 0.15 and `sc_fac_xploot` 0.15. `sc xp <name> shooting 100` and `sc xp <name> wits 100` give 25% and
       15% more (`sc members`).
 - [ ] (game XP) A kill with a gun or a bow gives a quarter more XP with the range; opening an unlooted container 15% more.
 - [ ] Stopped: `sc facility upkeep stop gym`. The Gym's lines turn gray with "(off while stopped)"; the log has
-      `facility bonuses changed ... gym off`; `cvar list sc_fac` loses the gym's cvars; the members' and your max health
+      `facility bonuses changed ... gym off`; `cvar list sc_fac` shows the gym's cvars at 0 (all of them gone once no
+      bonus is left, with the buff); the members' and your max health
       drop back, and nobody takes damage (a member or you at full health end at the new max). `sc facility upkeep repair
       gym`: all back at once.
 - [ ] A setting of 0: set `GymMemberHealth` to 0 in `blocks.xml`, restart: the Gym line has no "+20 max health", and the
@@ -261,6 +290,9 @@ such a mod, check that `cvar list sc_fac` shows the four values offered to other
 - [ ] On the client, `cvar list sc_fac` shows the same values as on the host; the client's max health is 5 higher with the
       gym, and (game XP) its melee kills give a quarter more XP.
 - [ ] Two communities (PerPlayer): each player gets their own community's bonuses only.
+- [ ] (game XP) Party XP (accepted as it is): two players in a party, the range working. When one kills a zombie, the
+      other's shared kill XP is a quarter higher while that player holds a gun or a bow; while they hold a club, a tool
+      or nothing, the gym's quarter applies instead (the shared XP carries no weapon, so the game reads the one held).
 
 
 Why: the user's facility request (2026-12-08: what the Facilities tab's actions cost, and upkeep) and the user's idea of
