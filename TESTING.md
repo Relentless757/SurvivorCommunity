@@ -180,7 +180,86 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   stop or repair by hand, free and with no message. Host only. `sc facility prices` lists every Facilities tab
   button's Influence price now.
 
-## Round FB1 (2026-12-08): the Facilities buttons cost Influence; upkeep, and a stop until repaired; guide sub-tabs
+## Round FB2 (2026-12-08): the gym's and the range's bonuses
+
+Why: the user's facility request (2026-12-08: what the Firing Range and the Fighting Gym give the whole community).
+**Now:** while the range works (level 1 or more, not stopped) every member gains 25% more Shooting XP and 15% more Wits
+XP from every source, and every player of the community 25% more XP for kills with a ranged item and 15% more looting
+XP. While the gym works every member gains 25% more Fighting XP and 20 more max health, every player 25% more XP for
+kills with a melee item, a tool or bare hands and 5 more max health; from gym level 2 the members also gain 25% more
+Cardio XP, a member escapes one injury in five (a log line each time), and a player's sprains, lacerations, abrasions,
+stuns and bleeding from hits come 20% less often (not infection or fatigue). The player's part is a hidden buff,
+`buffSCFacilityBonus`, kept every 2 seconds with ten cvars (0 when off); four of them (`sc_fac_xpguns`,
+`sc_fac_xpmelee`, `sc_fac_xpbody`, `sc_fac_xploot`) are for other mods. A stopped facility gives nothing. When a bonus
+changes (a level, a stop, a Repair, a setting) the members and players are stamped again at once, with a log line. The
+Gym and Range rows' text starts with the bonus lines, dim until they apply and "off while stopped" while stopped. Every
+number is a setting. The guide's The gym and range sub-tab tells the bonuses, and Upkeep and costs that a stopped gym
+or range gives none. DEVELOPER, "The Range's and the Gym's bonuses (round FB2)", has the details.
+
+Built on branch `fb2` (from port-3.4 2dc10bb1): DLL `90e3b4ec317e02ff4435c6f490775903` (clean builds, the same md5 each
+time, the 3 known warnings), **not deployed**. Protocol 24 (unchanged: nothing new on the wire), no new save key, 292
+Harmony targets (none added). Checked offline: `fb2h` (65 checks, all pass: the settings' defaults equal to
+`blocks.xml`, their parse with 0 and bad values; the members' XP factor per skill at range and gym levels 0 to 3,
+stopped and with each setting 0, and `AddXp` end to end (x1.25 on Shooting); the members' max health stamp for 0 to 7
+Cardio stars as the game sums it, with the rounding shown, and a sweep of 42000 setting combinations (with the 0.01
+nudge the shown max is never one below the true one; without it 4751 are); the injury dodge seeded (1956 of 10000 at
+20%, a log line each; none below level 2, stopped, at 0 or for anyone not in a roster); the player's ten cvars in every
+state, set and cleared on a fake remote and a fake local player; the injury math (exactly 0.8 of vanilla's chance while
+the resistance is 0 to 1); the re-stamp's generation; the tab's lines in every state; an XML replay of `buffs.xml` and
+`blocks.xml` on vanilla 3.4 (every xpath once; the effect names, operations, XP tags, item tags and injury buffs exist);
+the IL: `DodgeInjury` before each of the six `Injured = true` (FB1's build has the same six), the tick, `KeepBuffs`,
+`AddXp`, the stamps and the tab; protocol and targets; 12 save copies read and write as FB1's build byte for byte) and
+the shared suites (rev 12's `run_int12` against the same suites on HEAD's build: every difference a stale expectation:
+TESTING's first round section (FB2's now), the text-rule and added-line counts and a past round's file list, the
+README's 8 new settings rows (table rows), the .txt twins (regenerated after approval), the guide's word count, and
+`gy2h`'s rollover on two saves, which expects the gym's daily XP without the gym's own +25%: with FB2's factor added to
+its expectation it passes as before). `guide_import.py --check` exits 0. Nothing in this round is tested in game.
+
+Some steps need **the game's own XP** (kill and looting XP): a mod that replaces the game's XP with skills of its own
+swallows those, so run the steps marked (game XP) on a profile without such a mod. The other steps work on either.
+
+**Single player** (with no UI mod, AshfallUI full and AshfallUI Minimalist; the log after each):
+- [ ] The config line: the log has `config: facility bonuses FB2 range (level 1+): members Shooting XP +0.25, Wits XP
+      +0.15; ...` with the defaults.
+- [ ] No gym or range: the Facilities tab's Gym row text starts with two dim lines, "Bonus: members +25% Fighting XP, +20
+      max health; you +25% melee kill XP, +5 max health" and "Bonus at level 2: members +25% Cardio XP, -20% injury
+      chance; you -20% injury chance"; the Range row with one dim line, "Bonus: members +25% Shooting XP, +15% Wits XP;
+      you +25% ranged kill XP, +15% looting XP". They fit the text area (wrapped, not cut), and the four facts are as
+      before. `cvar list sc_fac` (F1) shows nothing set.
+- [ ] Gym level 1 (one piece of Gym Equipment): the first Gym line turns green, the second stays dim. The log has
+      `facility bonuses changed, generation N: range off, gym on, gym level 2 off - stamped X loaded member(s) and 1
+      player(s)`. `cvar list sc_fac` shows `sc_fac_killmelee` 0.25, `sc_fac_php` 5 and `sc_fac_xpmelee` 0.15.
+- [ ] Members' max health: pick a resident on the Members tab before and after the gym: her max health is 20 higher
+      whatever her Cardio stars (21 where the game's own sum showed one less without the gym: 197 for 198 at 5 stars);
+      her health does not jump, it fills as she heals.
+- [ ] Your max health is 5 higher (the character window); your health does not jump.
+- [ ] (game XP) Kill a zombie with a club or bare hands with and without the gym (the same kind of zombie): the XP shown
+      is a quarter higher with it. A kill with a gun gets no gym bonus.
+- [ ] Gym level 2: the second line turns green; `cvar list sc_fac` adds `sc_fac_inja` 0.25, `sc_fac_injp` -0.2 and
+      `sc_fac_xpbody` 0.15. `sc xp <name> cardio 100` gives her 25% more Cardio XP than without the gym (`sc members`).
+- [ ] An injury escaped: with gym level 2, `sc run <name> hurt` on a runner so she comes home hurt; about one time in five
+      the log says `facility bonus: <name> avoided an injury (came home from a run hurt, health X/Y) - the Gym's level 2
+      bonus, 20% (roll 0.xx)` and she is not injured. The same line for a bad supply run, an overrun outpost or a base
+      fight with no Meds (that one counts her as treated).
+- [ ] The range at level 1: its line turns green; `cvar list sc_fac` adds `sc_fac_killranged` 0.25, `sc_fac_loot` 0.15,
+      `sc_fac_xpguns` 0.15 and `sc_fac_xploot` 0.15. `sc xp <name> shooting 100` and `sc xp <name> wits 100` give 25% and
+      15% more (`sc members`).
+- [ ] (game XP) A kill with a gun or a bow gives a quarter more XP with the range; opening an unlooted container 15% more.
+- [ ] Stopped: `sc facility upkeep stop gym`. The Gym's lines turn gray with "(off while stopped)"; the log has
+      `facility bonuses changed ... gym off`; `cvar list sc_fac` loses the gym's cvars; the members' and your max health
+      drop back, and nobody takes damage (a member or you at full health end at the new max). `sc facility upkeep repair
+      gym`: all back at once.
+- [ ] A setting of 0: set `GymMemberHealth` to 0 in `blocks.xml`, restart: the Gym line has no "+20 max health", and the
+      members' max health is as without a gym.
+- [ ] Save and load with the gym and range working: the bonuses come back (the log's `at load` line), and the player's
+      max health is right after the load.
+
+**Multiplayer** (a host and a client, then a dedicated server with two clients):
+- [ ] The client's Facilities tab shows the same bonus lines and colors as the host's, stopped too.
+- [ ] On the client, `cvar list sc_fac` shows the same values as on the host; the client's max health is 5 higher with the
+      gym, and (game XP) its melee kills give a quarter more XP.
+- [ ] Two communities (PerPlayer): each player gets their own community's bonuses only.
+
 
 Why: the user's facility request (2026-12-08: what the Facilities tab's actions cost, and upkeep) and the user's idea of
 sub-tabs for the guide's larger topics. **Now:** every button on the Facilities tab costs the player who presses it
