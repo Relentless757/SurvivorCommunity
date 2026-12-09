@@ -163,7 +163,7 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>What was found, for the log and scl storage stats. DRAFT text, AWAITING APPROVAL (round LP2).</summary>
+        /// <summary>What was found, for the log and scl storage stats.</summary>
         internal static string Describe()
         {
             if (Found) return "AshfallUI's LootTabs found, ApiVersion " + apiSeen;
@@ -175,7 +175,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>One line the first time linked storage opens in a game run: whether LootTabs was found, and its
-        /// ApiVersion. DRAFT text, AWAITING APPROVAL (round LP2).</summary>
+        /// ApiVersion.</summary>
         internal static void LogOnce()
         {
             if (logged) return;

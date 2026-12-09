@@ -385,7 +385,9 @@ members, and the community window lists everything helping and hurting it. The i
 window and the Home Status dot are green from 50, amber below 50 and red below 25 (the window's bars: below
 "LowMoraleThreshold", 25 by default), the same steps as the words beside them. It starts at 50 and adds:
 
-- Food: From -10 to +20 by days of food in the stockpile (about +4 per day beyond two days); -20 while hungry
+- Food: From -8 to +20 by the days the food lasts, the days shown under the food in the community window and beside the
+  Food line: what the garden, the outposts and the allies bring in each day counts; a Boost Yields night doesn't (about
+  +4 per day beyond two days; +20 when what comes in feeds everyone); -20 while hungry
 - Water: -20 while thirsty
 - Medicine: +5 with medical units in stock; -10 with an injured member and none in stock
 - Beds: +10 when everyone has a bed; -5 per missing bed (at most -15)
@@ -1468,7 +1470,14 @@ showing every stack in every storage box you placed inside the home zone, as one
 - With RE Inventory, a page its grid still has to scroll (rotated or oddly shaped items) scrolls with the mouse wheel,
   and at the top or the bottom of that scroll the next turn of the wheel turns the page. With a controller, Prev or Next
   stays selected while you turn the pages.
-- An item you hold on the cursor stays there when the page turns. With AshfallUI, its loot tabs filter the page you see.
+- An item you hold on the cursor stays there when the page turns.
+- With AshfallUI, its loot tabs filter the whole storage, as the search does: pick a tab and the matching items from all
+  the boxes show from page 1, and Prev and Next go through them. A tab and a search together show what matches both.
+  Back on All items with no search, you return to the page you were on. The tab you pick is the same in every container,
+  so linked storage opened with a tab on shows that tab's items from the start. Take All and the buttons that fill up
+  the stacks you carry still take from everything, including what the tab hides (during a search, everything that
+  matches it). Something you put in that the tab hides, by shift-click, a stash button or a drop on an empty slot, is
+  stored as usual, and a message says so ("Stored, but this loot tab hides it. Pick All items to see it.").
 - The packing station and the land claim block's own storage are not part of it. Boxes in chunks that are not loaded are
   out of reach (the strip says how many chunks were skipped).
 - Crafting and block upgrades use these boxes too while you stand in the home ("CraftFromBaseStorage",
@@ -2989,7 +2998,9 @@ cook and tonight's rationing) and drink, and the Meds the injured need. Runs, tr
 
 Under the food and the water, the days left count what comes in too: the stock lasts as many days as it covers what is
 used beyond the outposts, allies, garden or wells (an ordinary day, without tonight's rationing). When what comes in
-covers it all, the line reads "+N a day spare" or "Covered by what comes in".
+covers it all, the line reads "+N a day spare" or "Covered by what comes in". The morale's Food line goes by the same
+days of food and shows them beside it, "Food (4 days left)". A Boost Yields night doesn't count in them: the garden's
+doubled harvest is a one-off (the strip's +N above still counts it: that is tonight's).
 
 Your Influence is in the header, left of the Players button: the star in a ring and your balance. Press it and the
 morale panel shows the Influence view (section 5): your last changes, the prices, how to earn it and tomorrow's stipend.

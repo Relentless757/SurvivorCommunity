@@ -843,7 +843,7 @@ namespace SurvivorCommunity
             catch (Exception e) { ScLog.Once("linked-notify", e); }
         }
 
-        /// <summary>Round LP2: the tell for a deposit the loot tab hides. The row is DRAFT text, AWAITING APPROVAL (round LP2):
+        /// <summary>Round LP2: the tell for a deposit the loot tab hides. The row (the user's go-ahead 2026-12-09):
         /// "Stored, but this loot tab hides it. Pick All items to see it."</summary>
         internal const string StoredHiddenKey = "scStorageStoredHidden";
 

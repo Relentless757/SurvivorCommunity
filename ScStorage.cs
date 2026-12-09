@@ -855,7 +855,7 @@ namespace SurvivorCommunity
             OpenLootWindow(player, c, CurrentTitle ?? Localization.Get("scStorageTitle"), own);
             ScStoragePages.Opened(c);
             string drawnBy = c.GridDrawn ? ", grid inventory" : (c.OwnWindow ? ", SC's window" : ", vanilla grid");
-            // round LP2: the loot tab part is DRAFT text, AWAITING APPROVAL (round LP2)
+            // round LP2: the loot tab part
             ScLog.Out("linked storage opened: " + Boxes + " box(es), " + LiveStacks() + " stack(s), " + FreeCells() + " free cell(s), page "
                       + (c.Page + 1) + " of " + c.Pages + " (" + c.GetContainerSize().x + "x" + c.GetContainerSize().y + ", "
                       + c.RowsCap + " rows a page" + drawnBy + "), " + c.HiddenCells + " free cell(s) past the last page"

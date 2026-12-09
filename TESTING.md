@@ -230,6 +230,15 @@ harness's checks under no LootTabs, an ApiVersion 2 one and the stub on All, the
 assembly and the 3.4 install's real AshfallUI.dll b644331a, read only, and the review's fixes). Needs AshfallUI with
 LootTabs (its b644331a or later) to show anything new.
 
+**Merged with round MF1** (branch mf1 21918bc0, the morale's Food days; the two rounds met only where each adds a
+section to CHANGELOG and TESTING): DLL `b7cef103086daba0fcf6feb2b3a9c099` (two clean builds, the same md5, the 3
+known warnings), **not deployed**, replacing the builds above; protocol 25, 292 targets; on it lp2h passes 405 checks
+and mf1h 23.
+**The user's go-ahead (2026-12-09, "Deploy when ready"),** after the loot tab message's wording ("Stored, but this
+loot tab hides it. Pick All items to see it.") and the decisions above were shown: the markers are dropped and the
+.txt twins regenerated. The README, CHANGELOG and CONSOLE_COMMANDS lines and the log and console text were listed to
+the user after the deploy, to change if wanted. Nothing in this round is tested in game.
+
 **Single player, AshfallUI full edition, RE Inventory off** (a storage of three pages or more, with weapons, food and
 resources in it):
 - [ ] The first open after starting the game: the log has one line `linked storage: AshfallUI's LootTabs found,
@@ -324,6 +333,14 @@ gives 1 day and -4; the panel reads "Food (4 days left)"), the real tile's days 
 feeds everyone (+20 with an empty stock, no days on the panel), no crops (the stock alone), rationing enacted (no
 change), hungry (-20, no days beside it), nobody eating (99), no world loaded, under a day ("(less than a day left)").
 Nothing in this round is tested in game.
+
+**Merged with round LP2** (branch lp2 176de6b9, AshfallUI's loot tabs across linked storage; the two rounds met only
+where each adds a section to CHANGELOG and TESTING): DLL `b7cef103086daba0fcf6feb2b3a9c099` (two clean builds, the
+same md5, the 3 known warnings), **not deployed**, replacing the builds above; protocol 25, 292 targets; on it lp2h
+passes 405 checks and mf1h 23.
+**The user's go-ahead (2026-12-09, "Deploy when ready"),** after every MF1 draft line (the guide's Food bullet,
+the panel's "Food (4 days left)" and "(less than a day left)", README's Food row and window paragraph, CHANGELOG)
+was shown: the markers are dropped and the .txt twins regenerated.
 
 **Single player** (the log after each):
 - [ ] In a save with crops, open the community window: the morale panel's Food line reads "Food (N days left)" with N

@@ -357,7 +357,7 @@ bars: below `LowMoraleThreshold`, 25 by default), the same steps as the words be
 
 | Part | Value |
 |---|---|
-| Food | From -8 to +20 by the days the food lasts, the days shown under the food in the community window and beside the Food line: what the garden, the outposts and the allies bring in each day counts; a Boost Yields night doesn't (about +4 per day beyond two days; +20 when what comes in feeds everyone); **-20 while hungry** <!-- AWAITING APPROVAL (round MF1) --> |
+| Food | From -8 to +20 by the days the food lasts, the days shown under the food in the community window and beside the Food line: what the garden, the outposts and the allies bring in each day counts; a Boost Yields night doesn't (about +4 per day beyond two days; +20 when what comes in feeds everyone); **-20 while hungry** |
 | Water | **-20 while thirsty** |
 | Medicine | +5 with medical units in stock; **-10** with an injured member and none in stock |
 | Beds | **+10** when everyone has a bed; **-5 per missing bed** (at most -15) |
@@ -1412,7 +1412,6 @@ window showing every stack in every storage box you placed inside the home zone,
   and at the top or the bottom of that scroll the next turn of the wheel turns the page. With a controller, Prev or Next
   stays selected while you turn the pages.
 - An item you hold on the cursor stays there when the page turns.
-<!-- AWAITING APPROVAL (round LP2) -->
 - With AshfallUI, its loot tabs filter the whole storage, as the search does: pick a tab and the matching items from all
   the boxes show from page 1, and Prev and Next go through them. A tab and a search together show what matches both.
   Back on All items with no search, you return to the page you were on. The tab you pick is the same in every container,
@@ -2891,7 +2890,6 @@ crafting, the activities and ammo (spent only by shooting and as watch shifts st
 Under the food and the water, the days left count what comes in too: the stock lasts as many days as it covers what
 is used beyond the outposts, allies, garden or wells (an ordinary day, without tonight's rationing). When what comes in
 covers it all, the line reads "+N a day spare" or "Covered by what comes in".
-<!-- AWAITING APPROVAL (round MF1) -->
 The morale's Food line goes by the same days of food and shows them beside it, "Food (4 days left)". A Boost Yields night
 doesn't count in them: the garden's doubled harvest is a one-off (the strip's +N above still counts it: that is tonight's).
 

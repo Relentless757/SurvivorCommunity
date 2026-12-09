@@ -687,7 +687,7 @@ namespace SurvivorCommunity
             int stacks, empty;
             c.PageCounts(out stacks, out empty);
             string drawn = c.GridDrawn ? "RE Inventory's grid" : (c.OwnWindow ? "SC's window" : "vanilla's looting window");
-            // round LP2: the loot tab part (and ScLootTabs.Describe) is DRAFT text, AWAITING APPROVAL (round LP2)
+            // round LP2: the loot tab part (and ScLootTabs.Describe)
             output("[SC] linked storage stats: page " + (c.Page + 1) + " of " + c.Pages + " (" + c.ViewCols + " x " + (c.PageCells / Math.Max(1, c.ViewCols))
                    + " cells, " + c.RowsCap + " rows a page, " + drawn + "); this page: " + stacks + " stack(s), " + empty + " empty cell(s)"
                    + (c.GridDrawn ? ", " + c.CellsNow() + " cell(s) drawn" : "") + "; " + c.Total + " cell(s) in all"

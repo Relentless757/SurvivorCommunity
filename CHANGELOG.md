@@ -1,6 +1,5 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round LP2) -->
 - **AshfallUI's loot tabs work across every page of linked storage:** with AshfallUI, picking a loot tab in linked
   storage now shows the matching items from all the boxes, from page 1, and Prev and Next go through them, as the
   search does; before, a tab only filtered the page you saw. A tab and a search together show what matches both, and
@@ -13,7 +12,6 @@
   it, a Refresh during a search now keeps the page that clearing the search goes back to. Nothing new is saved, and the
   multiplayer protocol stays 25.
 
-<!-- AWAITING APPROVAL (round MF1) -->
 - **The morale's Food line counts the crops:** it goes by the same days of food as the community window shows under
   the food, so what the garden, the outposts and the allies bring in each day counts; before, it went by the stock
   alone. The days show beside it now, "Food (4 days left)". 17 food at 10 a day, with a garden making 6 of them, lasts 4
@@ -49,7 +47,6 @@
   one off); four more are values offered to mods with skill XP of their own. Nothing new is saved, and the multiplayer
   protocol stays 24.
 
-<!-- AWAITING APPROVAL (round LP2) -->
 - **Linked storage shows pages:** linked storage now shows one page at a time, a screen's worth with nothing to
   scroll: 9 x 10 slots in its own window (8 x 7 with AshfallUI), and with RE Inventory as many rows of 9 as its grid
   shows on your screen. Before, its own window held 360 slots and the game drew them all, or with RE Inventory up to
