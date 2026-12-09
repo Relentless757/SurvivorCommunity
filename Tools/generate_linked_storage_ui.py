@@ -237,6 +237,8 @@ def content(look):
             'gamepad_selectable="false" controller="LootContainer">' % (LEFT, CONTENT_Y[look], gw, h))
     grid = ['<scrollview width="%d" height="%d" depth="%d" showcondition="%s" maxboundsdepth="%d">'
             % (gw, vmax, 2 if look == "van" else 8, "always" if look == "van" else "OnlyIfNeeded", BOUNDS_DEPTH),
+            # round LS1: boundsTop is FRAME_OUT tall over the grid's top: the cell frame's overhang above the first row,
+            # kept in the scroll range now that the frames (a cell's parts) no longer count (see the top, and FRAME_OUT)
             '\t<rect name="%s" pos="0,%d" width="%d" height="%d"/>' % (BOUNDS_TOP, FRAME_OUT, gw, FRAME_OUT),
             '\t<grid pos="3,0" depth="12" name="queue" rows="%d" cols="%d" cell_width="%d" cell_height="%d" repeat_content="true">'
             % (ROWS[look], COLS[look], CELL, CELL),
