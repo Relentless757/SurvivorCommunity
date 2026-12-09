@@ -4,12 +4,14 @@
 - **AshfallUI's loot tabs work across every page of linked storage:** with AshfallUI, picking a loot tab in linked
   storage now shows the matching items from all the boxes, from page 1, and Prev and Next go through them, as the
   search does; before, a tab only filtered the page you saw. A tab and a search together show what matches both, and
-  back on All with no search you return to the page you were on. The tab is the same in every container, so linked
-  storage opened with a tab on shows that tab's items from the start. Take All and the buttons that fill up the stacks
-  you carry still take from everything, including what the tab hides (during a search, everything that matches it), and
-  after Take All the window still closes only once the whole storage is empty. Something you put in that the tab hides
-  is stored as usual, with the message "Stored, but this loot tab hides it. Pick All to see it." `scl storage stats`
-  shows the tab. Without AshfallUI nothing changes. Nothing new is saved, and the multiplayer protocol stays 25.
+  back on All items with no search you return to the page you were on. The tab is the same in every container, so
+  linked storage opened with a tab on shows that tab's items from the start. Take All and the buttons that fill up the
+  stacks you carry still take from everything, including what the tab hides (during a search, everything that matches
+  it), and after Take All the window still closes only once the whole storage is empty. Something you put in that the
+  tab hides is stored as usual, with the message "Stored, but this loot tab hides it. Pick All items to see it."
+  `scl storage stats` shows the tab. Without AshfallUI linked storage shows every stack as before, and with or without
+  it, a Refresh during a search now keeps the page that clearing the search goes back to. Nothing new is saved, and the
+  multiplayer protocol stays 25.
 
 - **Boost Yields, the Bag of Fertilizer and the Compost Bin:** the Facilities tab's Farm plots row has a new button,
   **Boost yields (35)**. Once a day, while a resident with the Gardening specialty is at home, it takes 5 Bags of

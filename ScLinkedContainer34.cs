@@ -59,8 +59,9 @@ namespace SurvivorCommunity
     /// (AsideBase + k), never shown, which the moves still reach: Take All, Fill Stacks, Smart Stash and their second press
     /// act on every stack while only a tab is on (the tab is a view, as on every loot container with AshfallUI), and during
     /// a search on its matches, the ones the tab hides included. An aside cell is a cell like any other for the batches, the
-    /// refusals, the settle and the pushes. A deposit the tab hides is kept aside too ("Stored, but the loot tab hides it.").
-    /// The tab is AshfallUI's (ScLootTabs, by reflection); without it the view is exactly as before.
+    /// refusals, the settle and the pushes. A deposit the tab hides sits in its cell of a page, hidden there by AshfallUI, until
+    /// the next layout lays it aside; it is told ("Stored, but this loot tab hides it. Pick All items to see it."). The tab is
+    /// AshfallUI's (ScLootTabs, by reflection); without it no stack is ever laid aside.
     /// </summary>
     public class ScLinkedContainer : SCoreLootContainer
     {
@@ -116,14 +117,18 @@ namespace SurvivorCommunity
         /// <summary>Round LP2: the loot tab the layout is made for (AshfallUI's LootTabs.Current, ScLootTabs; "all" or null:
         /// none). While one is on, the pages hold only the stacks it shows, and the ones it hides lie aside.</summary>
         internal string TabKey = ScLootTabs.All;
-        /// <summary>Round LP2: the aside cells, AsideBase + k - the stacks the search passes but the loot tab hides, and the
-        /// deposits the tab hides. Never on a page (no window shows them); every move, batch, refusal and push reaches them.
-        /// Null = none (as Rebuild leaves them with no tab on).</summary>
+        /// <summary>Round LP2: the aside cells, AsideBase + k - the stacks the search passes but the loot tab hides (a deposit
+        /// the tab hides joins them at the next layout). Never on a page (no window shows them); every move, batch, refusal and
+        /// push reaches them. Null = none (as Rebuild leaves them with no tab on).</summary>
         internal const int AsideBase = 1 << 24;
         private ScStorage.Slot[] asideMap;
         private ItemStack[] asideStore;
         /// <summary>Round LP2: a deposit of this frame went where the loot tab hides it (told once, Pump).</summary>
         private bool storedAside;
+        /// <summary>Round LP2 (review LOW-1): the cells the window itself changed (a drop, a swap - OnViewSlotChanged; never SC's
+        /// own writes, which are quiet) and not sent yet: SendDirty marks a stack put in by hand that the loot tab hides
+        /// (Change.Hidden), told once a box has it (Accept).</summary>
+        private readonly HashSet<int> byHand = new HashSet<int>();
         /// <summary>The pages (1-based, in order) this frame's deposits went to other than the page shown: told once (Pump) -
         /// round LP1-F1, every page a deposit spread over, not only the last.</summary>
         private readonly List<int> storedPages = new List<int>();
@@ -177,6 +182,9 @@ namespace SurvivorCommunity
             public bool Deposit;
             public string Expect = "";
             public string New = "";
+            /// <summary>Round LP2 (review LOW-1): a stack put in by hand that the loot tab hides - told as hidden once
+            /// accepted.</summary>
+            public bool Hidden;
         }
 
         /// <summary>The batch in flight.</summary>
@@ -231,11 +239,25 @@ namespace SurvivorCommunity
         /// <summary>Round LP2: every cell of the view, pages then aside - the i-th of Total + AsideCount.</summary>
         private int CellNo(int _i) { return _i < map.Length ? _i : AsideBase + (_i - map.Length); }
 
-        /// <summary>Round LP2: the stacks the loot tab hides (aside), for the log and scl storage stats.</summary>
+        /// <summary>Round LP2: the stacks laid aside (the loot tab hides them).</summary>
         internal int AsideStacks()
         {
             int n = 0;
             for (int k = 0; k < AsideCount; k++) if (!At(AsideBase + k).IsEmpty()) n++;
+            return n;
+        }
+
+        /// <summary>Round LP2 (review NIT-5): every stack the loot tab hides - the aside ones, and the deposits it hides still in
+        /// a cell of a page until the next layout - for the open's log line and scl storage stats (never per frame).</summary>
+        internal int HiddenStacks()
+        {
+            if (!TabOn) return 0;
+            int n = AsideStacks();
+            for (int g = 0; g < map.Length; g++)
+            {
+                ItemStack s = At(g);
+                if (!s.IsEmpty() && !TabMatches(s)) n++;
+            }
             return n;
         }
 
@@ -345,6 +367,7 @@ namespace SurvivorCommunity
             }
             dirty.Clear();
             dirtySet.Clear();
+            byHand.Clear();
             laidOut = total;
             Page = Mathf.Clamp(_wanted >= 0 && _wanted < Pages ? _wanted : _page, 0, Pages - 1);
             LoadPage();
@@ -481,6 +504,17 @@ namespace SurvivorCommunity
             if (at < 0) storedPages.Insert(~at, pg);
         }
 
+        /// <summary>Round LP2 (review LOW-1): whether a cell's change is a stack put in by hand (_hand: a drop or a swap in the
+        /// window) that the loot tab hides - an item new to that cell (_was: the stack of the box slot behind it, null for a
+        /// deposit). Such a change is told as hidden once a box has it (Accept), as NoteStored tells SC's own deposits. Never for
+        /// a stack the tab shows: a stack moved within the view was picked up where the tab showed it.</summary>
+        private bool PutHidden(bool _hand, ItemStack _now, ItemStack _was)
+        {
+            if (!_hand || !TabOn || _now == null || _now.IsEmpty() || TabMatches(_now)) return false;
+            return _was == null || _was.IsEmpty() || _was.itemValue == null || _now.itemValue == null
+                   || _was.itemValue.type != _now.itemValue.type;
+        }
+
         /// <summary>
         /// Round LP1: a page turn, made by ScStorage.Turn with the window closed: the page shown goes to the store and the
         /// page asked for comes out of it (WantPage), or the view is laid out afresh (LayoutWanted). Every cell keeps its
@@ -562,11 +596,14 @@ namespace SurvivorCommunity
         /// </summary>
         private void Refilter(bool _was)
         {
-            // the page the view shows - or, with a layout still waiting for the last moves, the page that layout goes to
-            int page = FilterPage(_was, FilterOn, LayoutWanted ? layoutPage : Page, ref pageBeforeFilter);
+            int page = FilterPage(_was, FilterOn, PageAhead, ref pageBeforeFilter);
             WantPage = -1;
             AskLayout(page);
         }
+
+        /// <summary>Round LP2: the page the view shows - or, with a new layout still waiting for the last moves, the page that
+        /// layout goes to. A filter change starts from it (Refilter), and Refresh keeps it (review LOW-2).</summary>
+        internal int PageAhead { get { return LayoutWanted ? layoutPage : Page; } }
 
         /// <summary>Round LP2: the page a filter change lays out on (see Refilter); _before is the page kept for "no filter"
         /// again. Static for the harness (lp2h).</summary>
@@ -762,6 +799,7 @@ namespace SurvivorCommunity
                 int g = Off + _idx;
                 Cover(g);           // round LP1-F1: the layout always has the cell (never "changed past the layout - not sent")
                 MarkDirty(g);
+                byHand.Add(g);      // round LP2 (review LOW-1): the window's own change - a drop or a swap, never SC's write
             }
             catch (Exception e)
             {
@@ -806,7 +844,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>Round LP2: the tell for a deposit the loot tab hides. The row is DRAFT text, AWAITING APPROVAL (round LP2):
-        /// "Stored, but this loot tab hides it. Pick All to see it."</summary>
+        /// "Stored, but this loot tab hides it. Pick All items to see it."</summary>
         internal const string StoredHiddenKey = "scStorageStoredHidden";
 
         private static void TellStored(EntityPlayerLocal _p, List<int> _pages)
@@ -932,10 +970,12 @@ namespace SurvivorCommunity
             dirtySet.Clear();
             var changes = new List<Change>();
             List<int> again = null;         // round MP3 (review storage M1): swapped cells, sent again as deposits once this batch is answered
+            List<int> againByHand = null;   // round LP2 (review LOW-1): those of them the window changed (byHand again for that send)
             bool notify = false;
             for (int n = 0; n < cells.Length; n++)
             {
                 int i = cells[n];
+                bool hand = byHand.Remove(i);   // round LP2 (review LOW-1): the window's own change, not SC's deposit (NoteStored tells those)
                 if (i < 0) continue;
                 Cover(i);                       // round LP1-F1: never skipped for want of a cell
                 ItemStack now = At(i);
@@ -953,7 +993,7 @@ namespace SurvivorCommunity
                     if (dep == null) { RefuseLocal(i, "scStorageTooLarge"); notify = true; continue; }
                     var placeholder = new ScStorage.Slot { Pos = Vector3i.zero, Index = -1, Stack = ItemStack.Empty.Clone(), Code = "" };
                     SetMap(i, placeholder);
-                    changes.Add(new Change { Slot = placeholder, Deposit = true, New = dep });
+                    changes.Add(new Change { Slot = placeholder, Deposit = true, New = dep, Hidden = PutHidden(hand, now, null) });
                     continue;
                 }
                 string code = Code(now);
@@ -983,13 +1023,20 @@ namespace SurvivorCommunity
                     changes.Add(new Change { Slot = s, Expect = s.Code ?? "", New = "" });
                     if (again == null) again = new List<int>();
                     again.Add(i);
+                    if (hand)
+                    {
+                        if (againByHand == null) againByHand = new List<int>();
+                        againByHand.Add(i);
+                    }
                     continue;
                 }
-                changes.Add(new Change { Slot = s, Expect = s.Code ?? "", New = code });
+                changes.Add(new Change { Slot = s, Expect = s.Code ?? "", New = code, Hidden = PutHidden(hand, now, s.Stack) });
             }
+            byHand.Clear();                 // every cell the window changed was in this batch (dirty holds them all)
             if (notify) Notify();
             if (changes.Count == 0) return false;
             if (again != null) for (int a = 0; a < again.Count; a++) MarkDirty(again[a]);
+            if (againByHand != null) for (int a = 0; a < againByHand.Count; a++) byHand.Add(againByHand[a]);
             Transmit(changes, null);
             return true;
         }
@@ -1048,6 +1095,7 @@ namespace SurvivorCommunity
                         ScLog.Err("linked storage: the server took batch " + f.Id + " without saying where - the view closes");
                         dirty.Clear();
                         dirtySet.Clear();
+                        byHand.Clear();
                         ScStorage.CloseWindowOf(this);
                         return;
                     }
@@ -1103,8 +1151,11 @@ namespace SurvivorCommunity
                     SetMap(dc, null);
                     SetQuiet(dc, null);
                     if (dirtySet.Remove(dc)) dirty.Remove(dc);       // its pending change (if any) went back with it
+                    byHand.Remove(dc);
                     continue;
                 }
+                // round LP2 (review LOW-1): a stack put in by hand that the loot tab hides is in a box now - told once (Pump)
+                if (c.Hidden) storedAside = true;
                 if (c.Deposit)
                 {
                     s.Pos = r.Pos;
@@ -1152,6 +1203,7 @@ namespace SurvivorCommunity
             for (int i = 0; i < dirty.Count; i++) if (!cells.Contains(dirty[i])) cells.Add(dirty[i]);
             dirty.Clear();
             dirtySet.Clear();
+            byHand.Clear();
             var back = new List<ItemStack>();
             var owed = new List<ItemStack>();
             for (int n = 0; n < cells.Count; n++)
@@ -1212,6 +1264,7 @@ namespace SurvivorCommunity
             flight = null;
             dirty.Clear();
             dirtySet.Clear();
+            byHand.Clear();
             ScLog.Warn("linked storage: the server never answered batch " + (f != null ? f.Id : 0) + " (" + (f != null ? f.Changes.Count : 0)
                        + " change(s)) - the view closes");
             ScStorage.CloseWindowOf(this);

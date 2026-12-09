@@ -1415,11 +1415,11 @@ window showing every stack in every storage box you placed inside the home zone,
 <!-- AWAITING APPROVAL (round LP2) -->
 - With AshfallUI, its loot tabs filter the whole storage, as the search does: pick a tab and the matching items from all
   the boxes show from page 1, and Prev and Next go through them. A tab and a search together show what matches both.
-  Back on All with no search, you return to the page you were on. The tab you pick is the same in every container, so
-  linked storage opened with a tab on shows that tab's items from the start. Take All and the buttons that fill up the
+  Back on All items with no search, you return to the page you were on. The tab you pick is the same in every container,
+  so linked storage opened with a tab on shows that tab's items from the start. Take All and the buttons that fill up the
   stacks you carry still take from everything, including what the tab hides (during a search, everything that matches
-  it). Something you put in that the tab hides is stored as usual, and a message says so ("Stored, but this loot tab
-  hides it. Pick All to see it.").
+  it). Something you put in that the tab hides, by shift-click, a stash button or a drop on an empty slot, is stored as
+  usual, and a message says so ("Stored, but this loot tab hides it. Pick All items to see it.").
 - The packing station and the land claim block's own storage are not part of it. Boxes in chunks that are not loaded are
   out of reach (the strip says how many chunks were skipped).
 - **Crafting and block upgrades use these boxes too** while you stand in the home (`CraftFromBaseStorage`,

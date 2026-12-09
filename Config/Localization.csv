@@ -376,7 +376,7 @@ scStoragePrev,UI,Menu,,,,Previous page
 scStorageNext,UI,Menu,,,,Next page
 scStorageStoredOnPage,UI,Tooltip,,,,"Stored on page {0}."
 scStorageStoredOnPages,UI,Tooltip,,,,"Stored on pages {0} and {1}."
-scStorageStoredHidden,UI,Tooltip,,,,"Stored, but this loot tab hides it. Pick All to see it."
+scStorageStoredHidden,UI,Tooltip,,,,"Stored, but this loot tab hides it. Pick All items to see it."
 scStorageFull,UI,Menu,,,,No box has room for that.
 scRadioStation,Block,Block,,,,Radio Station
 scRadioStationDesc,Block,Block,,,,"A powered ham radio for the community. Request an air drop (the sandbox air drop frequency is its cooldown in days; with this mod drops only come when asked), call for survivors in need of a home, and hear from your own survivors on supply runs who carry a handheld radio. A handheld radio reaches this station from anywhere while it has power. Its dials light up and it hums when it has power. Craft it at a workbench, or in your backpack from a ham radio you pick up in a building, 2 electrical parts and 2 duct tape."

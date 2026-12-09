@@ -698,13 +698,14 @@ namespace SurvivorCommunity
         {
             EntityPlayerLocal p = ScCommunity.LocalPlayer;
             if (p == null || Current == null) return;
-            // round LP1: the new view opens on the page this one shows (clamped when there are fewer now), with its search
-            keepPage = Current.Page;
+            // round LP1: the new view opens on the page this one shows (clamped when there are fewer now), with its search;
+            // round LP2 (review LOW-2): with a new layout waiting for the last moves, the page that layout opens on
+            keepPage = Current.PageAhead;
             keepSession = Current.Session;
             keepFilter = Current.FilterKey;
             keepFilterTest = Current.FilterTest;
-            keepTab = Current.TabKey;                   // round LP2: the loot tab it was laid out for, and the page before
-            keepBefore = Current.PageBeforeFilter;      // the filter (back to All and no search goes there)
+            keepTab = Current.TabKey;                   // round LP2: the loot tab asked for (laid out, or waiting), and the
+            keepBefore = Current.PageBeforeFilter;      // page before the filter (back to All and no search goes there)
             keepKind = CurrentKind;
             keepAnchor = CurrentAnchorPos;
             keepArmed = true;
@@ -859,7 +860,7 @@ namespace SurvivorCommunity
                       + (c.Page + 1) + " of " + c.Pages + " (" + c.GetContainerSize().x + "x" + c.GetContainerSize().y + ", "
                       + c.RowsCap + " rows a page" + drawnBy + "), " + c.HiddenCells + " free cell(s) past the last page"
                       + (SkippedBoxes > 0 ? ", " + SkippedBoxes + " box(es) in use or locked left out" : "")
-                      + (c.TabOn ? ", loot tab " + c.TabKey + " (" + c.AsideStacks() + " stack(s) it hides)" : ""));
+                      + (c.TabOn ? ", loot tab " + c.TabKey + " (" + c.HiddenStacks() + " stack(s) it hides)" : ""));
             if (ScConfig.Verbose)
                 ScLog.Verbose("linked storage: session " + v.Session + ", view " + c.ItemGrid.Length + " cells as shown");
         }

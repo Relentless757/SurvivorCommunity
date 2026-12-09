@@ -15,8 +15,9 @@ namespace SurvivorCommunity
     ///  - MatchesKey(ItemStack, string): whether a stack shows under that tab; true for "all", for an unknown key and for
     ///    an empty stack. Main thread only; it never throws (a failure logs once there and counts as a match).
     /// Resolved once a game run, the first time it is asked (an open of linked storage: LogOnce says what was found), and the
-    /// two delegates kept. Without AshfallUI, or with a build that lacks the class or has another ApiVersion, Found is false,
-    /// Current is "all" and every stack matches: linked storage then behaves exactly as before the round.
+    /// two delegates kept. Without AshfallUI, or with a build that lacks the class, has another ApiVersion or other members,
+    /// Found is false, Current is "all" and every stack matches: linked storage then lays out every stack, with no tab, as
+    /// before the round.
     /// </summary>
     internal static class ScLootTabs
     {
@@ -34,6 +35,8 @@ namespace SurvivorCommunity
         private static Func<ItemStack, string, bool> matchesKey;
         /// <summary>The ApiVersion of the class found (-1: no class, or none readable).</summary>
         private static int apiSeen = -1;
+        /// <summary>Round LP2 (review NIT-6): a LootTabs class was found (bound or not).</summary>
+        private static bool classSeen;
 
         /// <summary>Whether AshfallUI's LootTabs was found with ApiVersion 1 (both delegates bound).</summary>
         internal static bool Found
@@ -93,6 +96,7 @@ namespace SurvivorCommunity
             current = null;
             matchesKey = null;
             apiSeen = -1;
+            classSeen = _t != null;
             if (_t == null) return;
             try
             {
@@ -163,7 +167,10 @@ namespace SurvivorCommunity
         internal static string Describe()
         {
             if (Found) return "AshfallUI's LootTabs found, ApiVersion " + apiSeen;
-            if (apiSeen >= 0) return "AshfallUI's LootTabs found with ApiVersion " + apiSeen + " (SC reads " + Api + "): not used";
+            if (apiSeen >= 0 && apiSeen != Api)
+                return "AshfallUI's LootTabs found with ApiVersion " + apiSeen + " (SC reads " + Api + "): not used";
+            // round LP2 (review NIT-6): ApiVersion 1 (or none readable) with other members than SC reads, or a bind that failed
+            if (classSeen) return "AshfallUI's LootTabs found, but its members are not the ones SC reads: not used";
             return "AshfallUI's LootTabs not found";
         }
 

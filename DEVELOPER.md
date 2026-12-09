@@ -519,6 +519,10 @@ walk back.
     turn - an open's `ApplyLockedSlotStates` never sees it).
   - **AshfallUI's loot tabs** (its `GridFilter`, which hides the other items and sorts the grid while a tab other than All
     is on): since round LP2 (below) they filter the whole storage, as the search does.
+  - **Counted offline** (the item_stack template as each look has it, from the XUi files, times the cells of the
+    window's grid): SC's window built and bound 360 cells (about 6,800 NGUI widgets in the vanilla look, 7,900 in
+    AshfallUI's; LS1 drew about 12 / 9 rows of them), a page is 90 (1,710 widgets) / 56 (1,232); RE's grid bound up to 252
+    cells (28 rows, its pool of 260), a page is 81 at an XUi screen 1080 tall (9 rows), 117 at 1440, 189 at 2160.
 - **Round LP2: AshfallUI's loot tabs across every page (`ScLootTabs`, `ScLinkedContainer`'s aside cells).** The user
   (2026-12-09): a tab works across all pages, and Take All, Fill Stacks and Smart Stash keep acting on everything.
   - **The contract** (`ScLootTabs`, by reflection, no reference to AshfallUI): `AshfallUI.LootTabs, AshfallUI` (the same in
@@ -527,9 +531,9 @@ walk back.
     choice for every container, All when a game run starts; `MatchesKey(ItemStack, string)`, true for `all`, an unknown
     key and an empty stack. Main thread only; it never throws. Resolved once a game run (`Resolve`: `Type.GetType` by that
     name, else the loaded assembly named AshfallUI), the two delegates bound once (`Bind`: `Delegate.CreateDelegate`, no
-    `Invoke` per stack); a failure, a missing class or another ApiVersion leaves nothing bound: `Current` is then `all` and
-    every stack matches, which is linked storage exactly as before LP2. A throwing delegate logs once and counts as All /
-    a match. `LogOnce` writes one line the first time linked storage opens: found or not, and the ApiVersion.
+    `Invoke` per stack); a failure, a missing class, another ApiVersion or other members leave nothing bound: `Current` is
+    then `all` and every stack matches, so no stack is laid aside (see "Without AshfallUI" below). A throwing delegate
+    logs once and counts as All / a match. `LogOnce` writes one line the first time linked storage opens: what was found.
   - **When it is read:** `ScStorage.OpenView` (every open and Refresh's) reads `Current` into `StartTab` before the first
     `Rebuild`, so a tab already picked in a crate or a vehicle lays the view out at once, with no second pass; then
     `ScStoragePages.PumpTab`, every frame with a view open, compares `Current` with the view's `TabKey` (one ordinal string
@@ -542,10 +546,12 @@ walk back.
     `SetTab` share one rule (`Refilter` -> `FilterPage`): any change lays out from page 1; back to no filter (no search,
     the tab All) the page shown before the first filter came on comes back (`pageBeforeFilter`, one for both); a page
     asked on the old layout and not turned yet goes (`WantPage = -1`); with a layout already waiting, the page it goes to
-    counts as the page shown. The layout waits for `Busy` as every layout does (`PumpTurn`), and a later change replaces
-    a waiting one (never dropped). `Refresh` keeps the tab and the page before (`keepTab`, `keepBefore`; `StartPage`: a
-    tab changed meanwhile lays out as that change would have). A page turn stays a turn (`ApplyTurn` saves and loads the
-    page; no new layout), so a page left with a hole or a hidden deposit shows it until the next layout; AshfallUI's
+    counts as the page shown (`PageAhead`). The layout waits for `Busy` as every layout does (`PumpTurn`), and a later
+    change replaces a waiting one (never dropped). `Refresh` keeps the tab asked for, the page before and `PageAhead` -
+    with a layout waiting, the page that layout goes to (review LOW-2) - (`keepTab`, `keepBefore`, `keepPage`;
+    `StartPage`: a tab changed meanwhile lays out as that change would have). A page turn stays a turn (`ApplyTurn`
+    saves and loads the page; no new layout), so a page left with a hole or a hidden deposit shows it until the next
+    layout; AshfallUI's
     `GridFilter` packs the reopened page in its next `XUiC_LootWindow.Update`, one frame after SC's turn in `LateUpdate`.
   - **The moves act on everything the search passes.** `StashOffPage` walks the aside cells after the pages and tests the
     search alone (`Passes`), never the tab: with only a tab on, Take All, Fill Stacks, Smart Stash and the second press
@@ -556,9 +562,15 @@ walk back.
     the pages) and the settle's make-good (`TakeFromView`) reach the aside cells too: the storage is one pool.
   - **Deposits** still go to any box with room through `FreeCell` (cells on the pages only; no deposit is ever an aside
     cell's). One the tab hides sits in that cell, hidden by AshfallUI's `GridFilter` (or RE Inventory's filtered view)
-    until the tab is All, and lies aside from the next layout. `NoteStored` tells it as hidden, never as a page that does
-    not show it: "Stored, but this loot tab hides it. Pick All to see it." (`scStorageStoredHidden`, once a frame from
-    `Pump`, after a page tell of the same frame - vanilla's tooltips queue). A merge onto an aside stack is told the same.
+    until the tab is All, and lies aside from the next layout. `NoteStored` tells SC's own deposits (`AddItemLinked`,
+    `TryStackItemLinked`) as hidden, never as a page that does not show it: "Stored, but this loot tab hides it. Pick All
+    items to see it." (`scStorageStoredHidden`, once a frame from `Pump`, after a page tell of the same frame - vanilla's
+    tooltips queue). A merge onto an aside stack is told the same. Review LOW-1: a stack put in by hand - dropped on an
+    empty cell, or swapped into one, in the window - is told the same: `OnViewSlotChanged` notes the cell (`byHand`, never
+    for SC's own quiet writes), `SendDirty` marks its change `Hidden` when the tab hides it and it is an item new to that
+    cell (`PutHidden`; a stack the tab shows never is, and a stack moved within the view was picked up where the tab
+    showed it), and `Accept` tells it once a box has it (a deposit no box took, a refusal or a give-up is not told; RE
+    Inventory's swap, sent as a take and then a deposit, keeps `byHand` for the deposit).
   - **Pushes:** another player's change to a stack keeps its cell where it is until the next layout (a stack whose item
     the tab would now show stays aside; one it would hide stays on its page, hidden there by AshfallUI).
   - **RE Inventory:** rows per page and the wheel are unchanged. Its `GridViewFilter` (set by AshfallUI's
@@ -568,12 +580,15 @@ walk back.
   - **Multiplayer:** no package, protocol 25; the tab and the layout are this client's alone. A client whose last move
     waits on the server keeps its old page a moment after a tab click (AshfallUI packs it at once, SC lays out once
     `Busy` is over).
-  - `scl storage stats` adds the tab and the stacks it hides, and what was found (`ScLootTabs.Describe`); the open's log
-    line names the tab.
-  - **Counted offline** (the item_stack template as each look has it, from the XUi files, times the cells of the
-    window's grid): SC's window built and bound 360 cells (about 6,800 NGUI widgets in the vanilla look, 7,900 in
-    AshfallUI's; LS1 drew about 12 / 9 rows of them), a page is 90 (1,710 widgets) / 56 (1,232); RE's grid bound up to 252
-    cells (28 rows, its pool of 260), a page is 81 at an XUi screen 1080 tall (9 rows), 117 at 1440, 189 at 2160.
+  - `scl storage stats` adds the tab and the stacks it hides (`HiddenStacks`: the aside ones and the deposits it hides
+    still on a page), and what was found (`ScLootTabs.Describe`: found with ApiVersion 1; found with another ApiVersion;
+    found but with other members than SC reads; not found); the open's log line names the tab and the same count.
+  - **Without AshfallUI** (or with no usable LootTabs) no stack is ever laid aside and the layout is LP1's, with these
+    changes to the search and Refresh that apply either way: `Refresh` keeps the page before the search (`keepBefore`;
+    LP1's fresh view forgot it, so clearing a search after a Refresh went to page 1); a search change drops a Prev / Next
+    asked while a layout waited (`WantPage = -1`; LP1 kept it for the search's layout); and with a layout waiting (Sort,
+    a search, while the last moves are answered) a search change and `Refresh` start from the page that layout goes to
+    (`PageAhead`; LP1 took the page shown).
 
 ## Radio station
 
