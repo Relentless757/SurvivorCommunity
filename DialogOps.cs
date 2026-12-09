@@ -648,6 +648,25 @@ public class DialogActionScJoin : BaseDialogAction
 }
 
 /// <summary>
+/// Round N35 (P5): the talk's "Jobs..." row on a resident (Config/dialogs.xml scJobs) - Voice Control's order wheel on her Jobs
+/// page, locked on her, once the talk has closed (ScJobs.OpenJobsPage: the ring's own Jobs entry). The machine of the player
+/// who talks (the wheel is that player's window).
+/// </summary>
+public class DialogActionScJobs : BaseDialogAction
+{
+    public override void PerformAction(EntityPlayer player)
+    {
+        try
+        {
+            EntityPlayerLocal lp = player as EntityPlayerLocal;
+            EntityAlive npc = lp != null ? ScFavours.CurrentNpc(player) : null;
+            if (npc != null) ScJobs.OpenJobsPage(npc, lp);
+        }
+        catch (Exception e) { ScLog.Once("act-jobs", e); }
+    }
+}
+
+/// <summary>
 /// Round 32a: "I could use someone like you in my community." with no usable home (scJoinNoHome) - the tooltip says how to
 /// get one: no home yet, Start a community here on a land claim's radial; the home's claim gone, Set as community home.
 /// Round MP2: a client says it from its copy of the community (which home it has).
@@ -822,19 +841,22 @@ public class DialogActionScOpenCommunity : BaseDialogAction
 /// (sc_following = 1: Following or PendingStation); false for a member who is not following - on a resident, Come here pulls
 /// her off her post and the wheel's orders end her talk or shift - and never for an outpost stand-in, one of an enclave's
 /// people or one of a band on the road. An OR the cvar requirements cannot say. Reads the body's cvars (any machine).
+/// Round N35 (P5): value="not" inverts (with ScOwnMember: a member of yours who is not following - the Jobs... row).
 /// </summary>
 public class DialogRequirementScFollowerVerb : BaseDialogRequirement
 {
     public override bool CheckRequirement(EntityPlayer player, EntityNPC talkingTo)
     {
+        bool not = (Value ?? "").Trim().Equals("not", StringComparison.OrdinalIgnoreCase);
         try
         {
             EntityAlive npc = talkingTo;
             if (npc == null && player != null && player.Buffs != null && player.Buffs.HasCustomVar("CurrentNPC"))
                 npc = ScCommunity.World != null ? ScCommunity.World.GetEntity((int)player.Buffs.GetCustomVar("CurrentNPC")) as EntityAlive : null;
-            return Allows(npc, player);
+            bool allows = Allows(npc, player);
+            return not ? !allows : allows;
         }
-        catch (Exception e) { ScLog.Once("req-followerverb", e); return true; }
+        catch (Exception e) { ScLog.Once("req-followerverb", e); return !not; }
     }
 
     /// <summary>

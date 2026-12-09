@@ -1448,7 +1448,7 @@ shoot them on the server.
 sc ui [READ], sc ui reset and sc ui move
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Where SC's two movable windows sit: the talk card (the survivor card shown while you talk) and the member inventory
-panel ("Equipment..." on a member). It shows their saved places, where the talk card is, whether the panel is switched
+panel ("Character..." on a member). It shows their saved places, where the talk card is, whether the panel is switched
 on ("MemberInventoryPanel") and, while the panel is open, whose inventory it shows and how full her pack and bag are.
 "sc ui reset" forgets both saved places, so the talk card opens left of the spoken line again and the panel left of your
 backpack (each jumps there if it is open). Right-clicking a window's title bar (the talk card's name bar) does the same

@@ -1784,5 +1784,85 @@ namespace SurvivorCommunity
             try { KitFightTick(); }
             catch (Exception e) { ScLog.Once("jobs-kit-fight", e); }
         }
+
+        // ================================================================== round N35 (P5): the talk's Jobs... row ====
+
+        private static bool ringBound;
+        private static object ringJobsEntry;
+        private static MethodInfo ringRun;
+
+        /// <summary>
+        /// Round N35 (P5; Voice Control's V1b): Voice Control 3.5.00 dropped the talk row "Jobs and orders", a resident's only
+        /// route to her home jobs (wood, plants, crops, butcher, base repair, combat repair) - the ring's own Jobs entry is for
+        /// her leader only, and the talk link ends 2 s after the talk closes. SC's "Jobs..." row (Config/dialogs.xml scJobs,
+        /// DialogActionScJobs) does what the ring's Jobs entry does: HoldERingRun.Run(the Jobs entry, her, you) on the frame
+        /// after the click, once the talk has closed - Voice Control's order wheel on her Jobs page, locked on her; the talk
+        /// link holds while it is open (ScWork). The entry is found once in HoldERingTable.Entries (a Wheel entry on
+        /// RadialOrderWheel.PageActions, else the one whose command id names jobs), and the table is logged then, so a later
+        /// Voice Control that moves it shows in the log. SC's refusals stay: the field jobs (Patch_FieldJobOrder), Orders.
+        /// </summary>
+        private static bool BindRing()
+        {
+            if (ringBound) return ringRun != null && ringJobsEntry != null;
+            ringBound = true;
+            try
+            {
+                Type table = ScTypes.Find("XNPCVoiceControl.Core.Pure.HoldERingTable");
+                Type entryT = ScTypes.Find("XNPCVoiceControl.Core.Pure.HoldERingEntry");
+                Type run = ScTypes.Find("XNPCVoiceControl.Harmony.HoldERingRun");
+                Type wheel = ScTypes.Find("XNPCVoiceControl.Core.Pure.RadialOrderWheel");
+                FieldInfo entriesF = table != null ? AccessTools.Field(table, "Entries") : null;
+                FieldInfo pageF = wheel != null ? AccessTools.Field(wheel, "PageActions") : null;
+                ringRun = run != null && entryT != null ? AccessTools.DeclaredMethod(run, "Run", new[] { entryT, typeof(EntityAlive), typeof(EntityPlayerLocal) }) : null;
+                Array entries = entriesF != null ? entriesF.GetValue(null) as Array : null;
+                if (entries == null || ringRun == null)
+                {
+                    if (Patches_VoiceControl.ChatType != null)
+                        ScLog.Err("Voice Control's hold-E ring (HoldERingTable.Entries, HoldERingRun.Run(HoldERingEntry, EntityAlive, EntityPlayerLocal)) not"
+                                  + " found - SurvivorCommunity's Jobs... talk row (round N35) does nothing (Voice Control update?)");
+                    return false;
+                }
+                int jobsPage = pageF != null ? Convert.ToInt32(pageF.GetValue(null)) : int.MinValue;
+                FieldInfo idF = AccessTools.Field(entryT, "CommandId"), actF = AccessTools.Field(entryT, "Action"), pgF = AccessTools.Field(entryT, "Page"),
+                          gateF = AccessTools.Field(entryT, "Gate");
+                var parts = new List<string>();
+                object byPage = null, byName = null;
+                foreach (object e in entries)
+                {
+                    string id = idF != null ? idF.GetValue(e) as string : null;
+                    string act = actF != null ? Convert.ToString(actF.GetValue(e)) : "?";
+                    int page = pgF != null ? Convert.ToInt32(pgF.GetValue(e)) : int.MinValue;
+                    parts.Add((id ?? "?") + " " + act + " page " + page + " gate " + (gateF != null ? Convert.ToString(gateF.GetValue(e)) : "?"));
+                    if (act != "Wheel") continue;
+                    if (byPage == null && page == jobsPage) byPage = e;
+                    if (byName == null && id != null && id.IndexOf("job", StringComparison.OrdinalIgnoreCase) >= 0) byName = e;
+                }
+                ringJobsEntry = byPage ?? byName;
+                ScLog.Out("Voice Control's hold-E ring (round N35, the Jobs... row): " + string.Join("; ", parts.ToArray()) + " - Jobs page " + jobsPage
+                          + ", the row opens " + (ringJobsEntry != null ? (idF != null ? idF.GetValue(ringJobsEntry) as string : "?") : "NOTHING (no Jobs entry found)"));
+                if (ringJobsEntry == null) ScLog.Err("Voice Control's hold-E ring has no Jobs entry SurvivorCommunity can find - the Jobs... talk row (round N35) does nothing (Voice Control update?)");
+            }
+            catch (Exception e) { ScLog.Once("jobs-ring-bind", e); }
+            return ringRun != null && ringJobsEntry != null;
+        }
+
+        /// <summary>The Jobs... row: her Jobs page on the frame after the click (the talk has closed by then). Local player only.</summary>
+        internal static void OpenJobsPage(EntityAlive npc, EntityPlayerLocal player)
+        {
+            if (npc == null || player == null || !BindRing()) return;
+            GameManager.Instance.StartCoroutine(OpenJobsPageNextFrame(npc, player));
+        }
+
+        private static System.Collections.IEnumerator OpenJobsPageNextFrame(EntityAlive npc, EntityPlayerLocal player)
+        {
+            yield return null;
+            try
+            {
+                if (npc == null || npc.IsDead() || player == null || player.IsDead()) yield break;
+                ringRun.Invoke(null, new object[] { ringJobsEntry, npc, player });
+                Count("jobs-row-opened");
+            }
+            catch (Exception e) { ScLog.Once("jobs-ring-run", e); }
+        }
     }
 }

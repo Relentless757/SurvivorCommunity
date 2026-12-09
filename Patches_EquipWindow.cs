@@ -14,8 +14,8 @@ namespace SurvivorCommunity
     /// instead (the user: "Opens SC's member inventory panel"), through SCore's own OpenInventory - the route every other
     /// "show her inventory" takes, so the host, a listen server and a dedicated server's client all behave as they already do
     /// (Patches_MemberInv.Patch_OpenContainer turns it into the panel). The panel has her armor slots and, since this round, the
-    /// gun's ammo type (ScAmmoChoice) - the one thing the equipment window had that it lacked; there is no button to the
-    /// equipment window. A hired stranger, and a member with the panel off, keep Voice Control's window. The ring's old
+    /// gun's ammo type (ScAmmoChoice) - the one thing the equipment window had that it lacked. Round N35 (P5, Q10): 0-XNPCCore
+    /// 3.5.00's window is the Character sheet, and the panel's Character button opens it for her (OpenSheet). A hired stranger, and a member with the panel off, keep Voice Control's window. The ring's old
     /// "Inventory" entry, which would open the same panel, is hidden on those members (Patches_VoiceControl, D2). A runner met
     /// on the road and a stand-in get neither window ("not now", the voice inventory's answer): the talk offers neither of
     /// them her inventory, and what is handed to a runner on the road can be lost (ScRunners.Rekey).
@@ -147,6 +147,62 @@ namespace SurvivorCommunity
             finally { bypass = false; }
         }
 
+        // ------------------------------------------------------------------ round N35 (P5): the panel's Character button ----
+
+        /// <summary>Voice Control's character sheet window group (0-XNPCCore's Config/XUi_InGame/xui.xml).</summary>
+        private const string SheetGroup = "NpcEquipGroup";
+        private static MethodInfo sheetOpen;
+        private static bool sheetLooked;
+
+        /// <summary>
+        /// Round N35 (P5, the user's Q10): 0-XNPCCore 3.5.00 made its equipment window the Character sheet (vitals, food and
+        /// water, armor, stance, trust, progress pages) and dropped the talk's Progress rows, so a member's sheet was out of reach:
+        /// the redirect above turns it into SC's panel. The panel's Character button (btnCharacter, shown while this is true)
+        /// opens the sheet for her under the bypass. SC's panel stays what the talk and the ring open. XUiC_NpcEquipWindow.Open
+        /// (EntityPlayerLocal, EntityAlive) by name, looked up once.
+        /// </summary>
+        public static bool SheetAvailable
+        {
+            get
+            {
+                if (!sheetLooked)
+                {
+                    sheetLooked = true;
+                    try { sheetOpen = OpenTarget() as MethodInfo; }
+                    catch (Exception e) { ScLog.Once("equip-sheet-bind", e); }
+                }
+                return sheetOpen != null;
+            }
+        }
+
+        /// <summary>
+        /// The Character button: the panel closes (its PanelClosed runs as for any close - should the panel have come from the
+        /// sheet's own backpack button, Voice Control brings the sheet back itself), and on the next frame the sheet opens for
+        /// her, unless it is open by then. The local player's machine.
+        /// </summary>
+        public static void OpenSheet(EntityPlayerLocal player, EntityAlive npc, GUIWindowManager wm, string panelGroup)
+        {
+            if (player == null || npc == null || wm == null || !SheetAvailable) return;
+            if (wm.IsWindowOpen(panelGroup)) wm.Close(panelGroup);
+            GameManager.Instance.StartCoroutine(OpenSheetNextFrame(player, npc, wm));
+        }
+
+        private static System.Collections.IEnumerator OpenSheetNextFrame(EntityPlayerLocal player, EntityAlive npc, GUIWindowManager wm)
+        {
+            yield return null;
+            try
+            {
+                if (npc == null || npc.IsDead() || player == null || player.IsDead()) yield break;
+                if (wm != null && wm.IsWindowOpen(SheetGroup)) yield break;     // Voice Control's own reopen brought it back
+                bypass = true;
+                try { sheetOpen.Invoke(null, new object[] { player, npc }); }
+                finally { bypass = false; }
+                Patches_Xnpc.Count("n35-character-sheet-opened");
+                ScLog.Verbose("character sheet opened for " + ScCommunity.DisplayName(npc) + " (id " + npc.entityId + ") from SC's member panel (round N35)");
+            }
+            catch (Exception e) { ScLog.Once("equip-sheet-open", e); }
+        }
+
         private static bool Bindable(MethodBase target, Type type, string label, string consequence)
         {
             if (type == null) return false;                 // this Voice Control has no such window or row: nothing to say
@@ -206,6 +262,61 @@ namespace SurvivorCommunity
                 {
                     ScLog.Once("equip-open", e);
                     return true;
+                }
+            }
+        }
+
+        /// <summary>
+        /// XUiC_NpcEquipWindow.Pick(Choice, EntityPlayerLocal, EntityAlive), private instance void (Voice Control 3.5.00): the
+        /// sheet's pick - wear, her own, a weapon, ammo, a bag. Signature only (refcheck35 --sigs); Choice is the window's nested type.
+        /// </summary>
+        public static MethodBase PickTarget()
+        {
+            Type t = WindowType;
+            Type choice = t != null ? t.GetNestedType("Choice", BindingFlags.Public | BindingFlags.NonPublic) : null;
+            MethodInfo m = choice != null ? AccessTools.DeclaredMethod(t, "Pick", new[] { choice, typeof(EntityPlayerLocal), typeof(EntityAlive) }) : null;
+            return m != null && !m.IsStatic && m.ReturnType == typeof(void) ? m : null;
+        }
+
+        /// <summary>
+        /// Round N35 (the user, 2026-12-09: "Make it view-only"): the Character sheet that the member panel's Character button
+        /// opens is view-only for a member whose gear SC's panel handles (Redirects: MemberInventoryPanel on). Every pick there
+        /// would change her gear past SC's rules - round IN3's Influence price, ScHanded's record of what a player handed her -
+        /// so it is refused with a line that points at her Survivor Inventory. A hired stranger, and a member with the panel off,
+        /// keep the sheet's picks (as on 3.4). The local player's machine (the sheet is UI).
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_SheetViewOnly
+        {
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                try
+                {
+                    return Bindable(PickTarget(), WindowType, "XUiC_NpcEquipWindow.Pick(Choice, EntityPlayerLocal, EntityAlive)",
+                                    "the Character sheet can change a member's gear past SC's rules (Influence, handed items)");
+                }
+                catch (Exception e) { ScLog.Once("equip-pick-bind", e); return false; }
+            }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return PickTarget(); }
+
+            /// <summary>__1 the local player, __2 the NPC (by position; __0 is the window's private Choice). False: refused.</summary>
+            [HarmonyPrefix]
+            public static bool Prefix(EntityPlayerLocal __1, EntityAlive __2)
+            {
+                try
+                {
+                    if (__2 == null || !Redirects(__2)) return true;
+                    Patches_Xnpc.Count("n35-character-sheet-pick-refused");
+                    if (__1 != null) ScCommunity.TellKey(__1, "scSheetViewOnly", "ui_denied", ScCommunity.DisplayName(__2));
+                    return false;
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("equip-pick", e);
+                    return false;       // view-only is the safe side: a failed test changes nothing
                 }
             }
         }

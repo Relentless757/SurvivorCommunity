@@ -5147,7 +5147,11 @@
 					<sprite depth="-1" sprite="scui_window" type="sliced" color="[white]" pos="0,0" width="556" height="740"/>
 					<sprite depth="1" sprite="scui_row_selected" type="sliced" color="[white]" pos="8,-8" width="540" height="36" name="dragBar" on_press="true" on_drag="true" gamepad_selectable="false" snap="false" tooltip_key="scInvDragTip"/>
 					<label depth="4" pos="18,-13" width="250" height="26" font_size="22" text="{invname}" color="226,219,203,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
-					<label depth="4" pos="268,-17" width="236" height="20" font_size="15" text="{invsub}" color="206,178,120,255" justify="right" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+					<label depth="4" pos="268,-17" width="202" height="20" font_size="15" text="{invsub}" color="206,178,120,255" justify="right" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+					<rect depth="2" visible="{invcharvisible}">
+						<button depth="2" name="btnCharacter" pos="478,-12" width="30" height="28" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip_key="scInvCharacterTip"/>
+						<sprite depth="4" sprite="ui_game_symbol_character" pos="493,-26" width="18" height="18" pivot="center" color="[white]"/>
+					</rect>
 					<button depth="2" name="btnClose" pos="512,-12" width="30" height="28" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip_key="scInvCloseTip"/>
 					<sprite depth="4" sprite="ui_game_symbol_x" pos="527,-26" width="16" height="16" pivot="center" color="[white]"/>
 					<rect name="card" depth="0" pos="8,-52" width="232" height="340" controller="SurvivorCommunity.ScMemberCard, SurvivorCommunity">
@@ -5328,7 +5332,12 @@
 					<sprite depth="1" sprite="menu_empty2px" type="sliced" fillcenter="false" color="64,64,64,255" pos="0,0" width="556" height="740" globalopacitymod="0"/>
 					<sprite depth="1" sprite="ui_game_panel_header" type="sliced" color="128,128,128,255" pos="8,-8" width="540" height="36" globalopacitymod="0" name="dragBar" on_press="true" on_drag="true" gamepad_selectable="false" snap="false" tooltip_key="scInvDragTip"/>
 					<label depth="4" pos="18,-13" width="250" height="26" font_size="22" text="{invname}" color="255,255,255,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
-					<label depth="4" pos="268,-17" width="236" height="20" font_size="15" text="{invsub}" color="222,206,163,255" justify="right" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+					<label depth="4" pos="268,-17" width="202" height="20" font_size="15" text="{invsub}" color="222,206,163,255" justify="right" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+					<rect depth="2" visible="{invcharvisible}">
+						<button depth="2" name="btnCharacter" pos="478,-12" width="30" height="28" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip_key="scInvCharacterTip"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="478,-12" width="30" height="28"/>
+						<sprite depth="4" sprite="ui_game_symbol_character" pos="493,-26" width="18" height="18" pivot="center" color="[white]"/>
+					</rect>
 					<button depth="2" name="btnClose" pos="512,-12" width="30" height="28" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip_key="scInvCloseTip"/>
 					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="512,-12" width="30" height="28"/>
 					<sprite depth="4" sprite="ui_game_symbol_x" pos="527,-26" width="16" height="16" pivot="center" color="[white]"/>
@@ -5516,7 +5525,12 @@
 					<sprite depth="1" sprite="menu_empty2px" type="sliced" fillcenter="false" color="64,64,64,255" pos="0,0" width="556" height="740" globalopacitymod="0"/>
 					<sprite depth="1" sprite="ui_game_panel_header" type="sliced" color="128,128,128,255" pos="8,-8" width="540" height="36" globalopacitymod="0" name="dragBar" on_press="true" on_drag="true" gamepad_selectable="false" snap="false" tooltip_key="scInvDragTip"/>
 					<label depth="4" pos="18,-13" width="250" height="26" font_size="22" text="{invname}" color="255,255,255,255" upper_case="true" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
-					<label depth="4" pos="268,-17" width="236" height="20" font_size="15" text="{invsub}" color="222,206,163,255" justify="right" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+					<label depth="4" pos="268,-17" width="202" height="20" font_size="15" text="{invsub}" color="222,206,163,255" justify="right" overflow="ClampContent" overflow_ellipsis="true" max_line_count="1"/>
+					<rect depth="2" visible="{invcharvisible}">
+						<button depth="2" name="btnCharacter" pos="478,-12" width="30" height="28" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip_key="scInvCharacterTip"/>
+						<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="478,-12" width="30" height="28"/>
+						<sprite depth="4" sprite="ui_game_symbol_character" pos="493,-26" width="18" height="18" pivot="center" color="[white]"/>
+					</rect>
 					<button depth="2" name="btnClose" pos="512,-12" width="30" height="28" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]" tooltip_key="scInvCloseTip"/>
 					<sprite depth="3" sprite="menu_empty2px" type="sliced" fillcenter="false" color="0,0,0,255" pos="512,-12" width="30" height="28"/>
 					<sprite depth="4" sprite="ui_game_symbol_x" pos="527,-26" width="16" height="16" pivot="center" color="[white]"/>

@@ -718,6 +718,10 @@ namespace SurvivorCommunity
 #if SC_V34
                 if (ScDowned.IsDown(npc)) continue;     // round U2: no greeting from a downed member
 #endif
+                // round N35 (P9, the audit's X4): nobody greets mid-trip - not while she or you sit in a vehicle (Voice Control
+                // 3.5.00 stops its own greetings for a riding hire). A walk-up and a meet alike: the day's meet simply waits for
+                // the ride to end
+                if (npc.AttachedToEntity != null || lp.AttachedToEntity != null) continue;
                 // the cheap tests first: a walk-up (close, looked at, not greeted lately) or a meet still due today
                 float at;
                 int d;

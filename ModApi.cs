@@ -654,6 +654,17 @@ namespace SurvivorCommunity
             Add(t, "AvatarSdcsNpcController::SdcsBanditAimTick", Patches_Xnpc.BanditAimTickTarget());
             // X20: no base ammo restock from the player's chests for members (SC's stockpile only)
             Add(t, "AvatarSdcsNpcController::SdcsAmmoRestockTick", Patches_Xnpc.RestockTickTarget());
+            // round N35 (0-XNPCCore 3.5.00): P1 no needs restock from the base for SC's people and no SCore needs on them
+            // (ScNpcNeeds; SCore's only where its NPCNeeds exists); X28 no bandit aim roll and X29 no flat tier armor on SC's
+            // bodies; X30 no melee footwork while she holds her ground; X31 a revived member hides inside the base, or at her post
+            Add(t, "AvatarSdcsNpcController::SdcsNeedsRestockTick", ScNpcNeeds.RestockTarget());
+            if (ScNpcNeeds.NeedsType != null) Add(t, "NPCNeeds::ShouldHaveNeeds", ScNpcNeeds.ShouldTarget());
+            Add(t, "SdcsBanditAim::TryAim", Patches_Xnpc.BanditTryAimTarget());
+            Add(t, "SdcsLookApplier::WriteFlatResistIfUndressed", Patches_Xnpc.FlatResistTarget());
+            Add(t, "SdcsMeleeFootwork::Consider", Patches_Xnpc.FootworkConsiderTarget());
+            Add(t, "SdcsTwoOnOneRoll::OnHit", Patches_Xnpc.TwoOnOneRollTarget());
+            Add(t, "UAITaskReviveHideSdcs::Start", Patches_Xnpc.ReviveHideStartTarget());
+            Add(t, "UAITaskReviveHideSdcs::Update", Patches_Xnpc.ReviveHideUpdateTarget());
             // X21: the player's Charismatic Nature on members who are not hires (residents, guards, stand-ins)
             Add(t, "AvatarSdcsNpcController::SdcsLeadershipTick", Patches_Xnpc.LeadershipTickTarget());
             // X22 (0-XNPCCore 3.4.03): SC's raiders say no bandit target line, they taunt in their own voice
@@ -916,6 +927,8 @@ namespace SurvivorCommunity
                 // round U1: 0-XNPCCore 3.4.06's equipment window opens SC's member panel for members; its debug Remove refuses
                 // SC's people (Patches_EquipWindow.cs) - each only while Voice Control has that type
                 if (ScEquipRedirect.WindowType != null) Add(t, "XUiC_NpcEquipWindow::Open", ScEquipRedirect.OpenTarget());
+                // round N35: the Character sheet is view-only for members whose gear SC's panel handles (the user's decision)
+                if (ScEquipRedirect.WindowType != null) Add(t, "XUiC_NpcEquipWindow::Pick", ScEquipRedirect.PickTarget());
                 if (ScEquipRedirect.AdminRemoveType != null) Add(t, "DialogActionAdminRemove::PerformAction", ScEquipRedirect.AdminRemoveTarget());
                 // round U1: Voice Control's own ammo pick on a member becomes her ammo choice in SC's record (ScAmmoChoice.Noted)
                 Add(t, "VCCommandRouter::MutateSetAmmo", ScEquipRedirect.SetAmmoTarget());
@@ -951,6 +964,11 @@ namespace SurvivorCommunity
                 Add(t, "VCCommandRouter::MutatePoiClear", ScJobs.MutatePoiClearTarget());
                 Add(t, "VCCommandRouter::StartPoiClear", ScJobs.StartPoiClearTarget());
                 Add(t, "PhraseTriggerHandler::PoiClear", ScJobs.VoicePoiClearTarget());
+                // round N35 (Voice Control 3.5.00): P1 no neglect warning and no quit over it for SC's people (ScNpcNeeds); P7 the
+                // Driver role only on a follower or an enlisted ally, MemberDrivers on (ScDrivers)
+                Add(t, "NPCChatComponent::CheckNeedsNeglect", ScNpcNeeds.NeglectTarget());
+                Add(t, "NPCChatComponent::QuitOverNeglect", ScNpcNeeds.QuitTarget());
+                Add(t, "VCCommandRouter::MutateDriver", ScDrivers.MutateDriverTarget());
 #endif
             }
             else ScLog.Out("Voice Control (0-XNPCCore 3.2) not loaded - the member billing guard is idle");

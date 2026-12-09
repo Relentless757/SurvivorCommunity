@@ -1,5 +1,53 @@
 # Unreleased
 
+- **For 7 Days to Die 3.5:** this build needs game 3.5, 0-SCore 3.5.8.1508 or newer and 0-XNPCCore 3.5.00 with its Voice
+  Control 3.5.00; the build for 3.4 is no longer updated. What 3.5 broke is fixed: buffs SC gives or blocks (the game's
+  buff call changed), gifts to SC's people (0-XNPCCore's gift call changed), and the talk's hide rows for "Jobs and
+  orders", a row 0-XNPCCore 3.5.00 no longer has (they logged a failed patch).
+
+- **SC's people live on the stockpile alone (with 0-XNPCCore 3.5.00):** members, outpost stand-ins and the enclave people
+  you enlisted get no hunger or thirst from SCore, no needs warning from Voice Control and never leave you over neglect,
+  and 0-XNPCCore never takes food or drink from your chests for them; the community's stockpile feeds them, as before. A
+  companion you hired and pay keeps 0-XNPCCore's needs.
+
+- **Food and drink as gifts are refused:** given to a member or a stand-in, they come back with "Dana eats from the
+  community's stockpile: pack food and drink at a packing station instead.", as coins are refused. An enclave person you
+  enlisted still takes them. Setting: `MemberRefuseFood` (true).
+
+- **Followers can drive:** a member who follows you, or an enclave person you enlisted, can take 0-XNPCCore 3.5.00's
+  Driver role (hold E > Roles) and drive or fly your vehicles. Residents, outpost stand-ins, and enclave and band people
+  refuse it ("No, I'm not driving."; a resident at home says to take them along). At the wheel with you aboard, or driving
+  on with your order, she stays at the wheel, and "Go back home." waits until she is out of the driver's seat. Setting:
+  `MemberDrivers` (true); false: none of SC's people drives, and a follower who has the role loses it once she is out of
+  the driver's seat. `sc vehicle` shows the driver's seat rule too.
+
+- **SC's raiders keep their aim and armor as before:** 0-XNPCCore 3.5.00's bandit aim roll (a shot missed on purpose) is
+  off for SC's raiders (wild, in raider bands and in raider enclaves) while their Shooting stars aim them (`ShootingSkill`),
+  and its flat tier armor bonus is off for all of SC's people: only the armor they wear protects them
+  (`RaiderArmorResist`, `SurvivorArmorResist`). Their aim delay and their tier's damage stay.
+
+- **No footwork while holding ground:** a member on watch, one told to stay, or one sheltering doesn't sidestep or roll
+  away in a melee fight (0-XNPCCore 3.5.00's footwork); she fights where she stands.
+
+- **Taking cover after a revive stays inside the base:** a member revived at home takes cover only inside the home zone
+  and its roam margin, and stays where she is when her cover would be outside it; a guard revived on watch stays at her
+  post.
+
+- **The talk's Jobs... row:** 0-XNPCCore 3.5.00 dropped "Jobs and orders", a resident's way to her home jobs. SC's own
+  **Jobs...** row on a resident of yours at home opens 0-XNPCCore's order wheel on her Jobs page once the talk closes: wood,
+  plants, crops, Butcher, Base Repair and Combat Repair. Followers keep the Jobs page on the hold-E ring.
+
+- **A Character button in the member panel:** the figure beside the panel's close button opens 0-XNPCCore 3.5.00's
+  character sheet for that member (vitals, armor, stance, trust and progress). The sheet only shows their gear: change
+  it in the panel. **Character...** in the talk still opens
+  SC's panel, and 0-XNPCCore's new **Open backpack** row doesn't show on members, stand-ins, enclave or band people (it
+  would open the same panel).
+
+- **Smaller fixes for 0-XNPCCore 3.5.00:** the Read page's magazine rows keep the read count 0-XNPCCore shows on them; a
+  member and a player no longer greet each other while either rides a vehicle (the greeting waits for the ride's end);
+  `sc xnpc` counts all of the above. The guide, the README and the console help name 0-XNPCCore 3.5.00's rows
+  (Character..., Radial menu, Jobs...). Nothing new is saved, and the multiplayer protocol stays 25.
+
 - **AshfallUI's loot tabs work across every page of linked storage:** with AshfallUI, picking a loot tab in linked
   storage now shows the matching items from all the boxes, from page 1, and Prev and Next go through them, as the
   search does; before, a tab only filtered the page you saw. A tab and a search together show what matches both, and

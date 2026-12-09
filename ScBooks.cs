@@ -159,11 +159,14 @@ namespace SurvivorCommunity
             {
                 string name, role;
                 BookUse use;
-                if (!BookRules.TryParseUseRow(rows[i], out name, out use, out role)) continue;
+                int reads;
+                // round N35 (P9, the audit's G): 0-XNPCCore 3.5.00's row carries how many reads a stack of magazines is worth
+                // (",N" on a useful row); it is read here and written back, so a row SC keeps useful still shows its count
+                if (!BookRules.TryParseUseRow(rows[i], out name, out use, out role, out reads)) continue;
                 MagInfo mi = Scan(ItemClass.GetItemClass(name));
                 if (mi == null || !mi.IsMagazine) continue;
                 bool trains = Trains(m, npc, mi);
-                rows[i] = BookRules.UseRow(name, trains ? BookUse.Useful : BookUse.NoUse, null);
+                rows[i] = BookRules.UseRow(name, trains ? BookUse.Useful : BookUse.NoUse, null, reads);
                 Patches_Craft.Count(trains ? "c1h-magazine-row-useful" : "c1h-magazine-row-wont-help");
             }
         }

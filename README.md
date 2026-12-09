@@ -1,6 +1,6 @@
 # Survivor Community
 
-**Version 0.1.0-pre.5, for 7 Days to Die 3.4.** Download it from the
+**Version 0.1.0-pre.5, for 7 Days to Die 3.5.** Download it from the
 [Releases page](https://github.com/Relentless757/SurvivorCommunity/releases). Console commands for testing are in
 [CONSOLE_COMMANDS.md](CONSOLE_COMMANDS.md).
 
@@ -46,11 +46,9 @@ This is a test build. Expect bugs, and please play it on a new save made for tes
 
 ### Requirements
 
-- 7 Days to Die **3.4** (this build is for 3.4 only).
-- **0-SCore** 3.4.31.916 or newer (3.4.25.925 still works; an older one makes residents notice enemies only half as far
-  away).
-- **0-XNPCCore** 3.4.07 with its **Voice Control** (the Voice Control DLL is included in the 0-XNPCCore folder). 3.4.06
-  (final) still runs, without what this build adds for 3.4.07.
+- 7 Days to Die **3.5** (this build is for 3.5 only).
+- **0-SCore** 3.5.8.1508 or newer.
+- **0-XNPCCore** 3.5.00 with its **Voice Control** 3.5.00 (the Voice Control DLL is included in the 0-XNPCCore folder).
 - **Easy Anti-Cheat off** (SC is a Harmony mod).
 - **Multiplayer:** the server and every player need this same build and its bundled LandClaimUpgrade 1.6.0
   (sections 19 and 21).
@@ -429,6 +427,10 @@ a whole number of units: nothing is carried over to the next day, and nothing is
 - **Medical:** one medical unit per injured member, which heals them (a good medic heals several with one). What the
   medicinal crops give (below) goes into the stockpile first.
 - **Ammo** has no daily upkeep. It is spent only when a member's gun is refilled at home or at an outpost (section 15).
+- **The stockpile is all they live on (with 0-XNPCCore 3.5.00).** Your members, your outpost stand-ins and the enclave
+  people you enlisted get no hunger or thirst from SCore, no needs warning from Voice Control, and never leave you over
+  neglect; 0-XNPCCore never takes food or drink from your chests for them. A companion you hired and pay keeps
+  0-XNPCCore's needs.
 
 If the stockpile runs out:
 
@@ -1117,6 +1119,9 @@ Facilities tab, right below Defense.
   and who gave up.
 - **A zombie inside the base within 5 m of a resident**, awake and on her floor, is fought by her whether or not it is
   after anyone (`EngageWanderersWithin`, section 20).
+- **No footwork while holding ground (with 0-XNPCCore 3.5.00).** A member on watch, one you told to stay, or one
+  sheltering (hurt with no usable gun, or Cowardly) doesn't sidestep or roll away in a melee fight: she fights where she
+  stands. Others use 0-XNPCCore's footwork as before.
 - Residents keep a leash: they will not chase an enemy far outside the base.
 - While you are within **250 m** of the base, the whole home zone stays loaded, so your people are not unloaded and rebuilt
   as you walk around the edge of your view distance.
@@ -1244,6 +1249,9 @@ A killing hit no longer kills a member outright: she goes **down** (0-XNPCCore 3
   others and says nothing.
 - If her body unloads while she's down (you walked far away), she is still down when you come back, with the seconds she
   had left - one fall, one message. After quitting and loading the game she is standing again.
+- **Taking cover after a revive (with 0-XNPCCore 3.5.00).** A revived member may run for cover while she is still weak.
+  At home she takes cover only inside the base (the home zone and its roam margin): one whose cover would be outside it
+  stays where she is. A guard revived on watch stays at her post.
 - `sc downed` in the console shows who is down, the seconds left, which medic is on the way and why each medic can or
   can't go. `sc down <name>` knocks a member down and `sc revive <name>` revives her, for testing.
 
@@ -1550,27 +1558,32 @@ are:
 
 | Member | Rows |
 |---|---|
-| **Resident at home** (you both inside the base) | Let's talk about the community. / Come with me. / I need you to go find supplies. / Equipment... / Craft... / Jobs and orders / It is time for you to leave the community. / Nevermind. |
-| **Resident, but you or they are outside the base** | Let's talk about the community. / Come with me. / I need you to go find supplies. / Equipment... / It is time for you to leave the community. / Nevermind. |
-| **Resident on a work shift** | Let's talk about the community. / Come with me. / That's all for now. / Equipment... / Craft... / Jobs and orders / Nevermind. |
+| **Resident at home** (you both inside the base) | Let's talk about the community. / Come with me. / I need you to go find supplies. / Character... / Craft... / Jobs... / It is time for you to leave the community. / Nevermind. |
+| **Resident, but you or they are outside the base** | Let's talk about the community. / Come with me. / I need you to go find supplies. / Character... / It is time for you to leave the community. / Nevermind. |
+| **Resident on a work shift** | Let's talk about the community. / Come with me. / That's all for now. / Character... / Craft... / Jobs... / Nevermind. |
 | **Guard on watch** | As a resident outside the base (orders are refused until you relieve them at their post) |
-| **Follower** | Let's talk about the community. / Go back home. / Come here / Equipment... / Craft... / Order wheel / Jobs and orders / It is time for you to leave the community. / Nevermind. |
+| **Follower** | Let's talk about the community. / Go back home. / Character... / Craft... / Radial menu / It is time for you to leave the community. / Nevermind. |
 | **Runner met on the road** | Let's talk about the community. / Head home now. / It is time for you to leave the community. / Nevermind. |
 | **Outpost stand-in** | Nevermind. |
 
-- **Jobs and orders** opens 0-XNPCCore's hold-E ring on them: Jobs, Orders, Roles, Emotes, Read and Your progress.
-  **Orders** (Crouch, Scout, Guard and return, the patrol and Clear building) is for followers: a member who is not
-  following does not get it, on this page or on the hold-E ring.
-- **Equipment...** opens the member inventory panel, where you also change their weapons, armor, job tools and the ammo
+- **Jobs...** (a resident of yours who is not following you) opens 0-XNPCCore's order wheel on their **Jobs** page,
+  locked on them, once the talk closes: wood, plants, crops, Butcher, Base Repair and Combat Repair (section 7, Home
+  jobs). 0-XNPCCore 3.5.00 has no "Jobs and orders" row any more; a follower has their Jobs, Orders, Roles and Emotes on
+  the hold-E ring. **Orders** (Crouch, Scout, Guard and return, the patrol and Clear building) is for followers: a member
+  who is not following does not get it on the hold-E ring.
+- **Character...** opens the member inventory panel, where you also change their weapons, armor, job tools and the ammo
   type of their gun (section 15). The hold-E ring's **Equipment** opens the same panel, so the ring shows no separate
-  **Inventory** on members. With 0-XNPCCore 3.4.05 the row is called "Show me your inventory".
-- A runner has no "Equipment..." row: items put in their inventory on the road could be lost.
+  **Inventory** on members, and the talk shows no **Open backpack** on members, stand-ins, enclave or band people. The
+  panel's **Character** button (the figure beside its close button) opens 0-XNPCCore's character sheet for them, to view
+  only: their gear changes in the panel. With
+  0-XNPCCore 3.4.06 and 3.4.07 the row was called "Equipment...", with 3.4.05 "Show me your inventory".
+- A runner has no "Character..." row: items put in their inventory on the road could be lost.
 
 ### The talk link
 
 When you talk to a **resident at home** (both of you inside the base, and they are not on watch), they are linked to you
 while the talk or anything you open from it is open: the craft window, their inventory, the order wheel or their hold-E
-ring. That is what lets 0-XNPCCore's **Craft...**, **Jobs and orders** and **Equipment...** work for a resident.
+ring. That is what lets 0-XNPCCore's **Craft...** and **Character...**, and SC's **Jobs...**, work for a resident.
 
 - Give them a craft order or a job, and the link becomes a **work shift** (section 7).
 - Otherwise the link ends quietly **2 seconds** after the last of those windows closes, and they walk back to their post.
@@ -1593,7 +1606,8 @@ for every dialog in the game, not only SC's.
   The subtitle shows the answer they actually give, as they say it.
 - **No debug Remove:** 0-XNPCCore's debug Admin page shows no "Remove (debug)..." on members. It deletes the body without
   a death, which would leave the community's record of them with no body.
-- **No pay:** members are never on a Voice Control contract and are never billed. They refuse coins as a gift too.
+- **No pay:** members are never on a Voice Control contract and are never billed. They refuse coins as a gift too, and
+  food and drink (below).
 
 ### Gifts
 
@@ -1605,8 +1619,10 @@ and raises their Bond (section 4).
 - **First aid kits and first aid bandages:** they use them when hurt. They count for the medical restock too, so a
   member who was given some is not restocked from the stockpile until they run out.
 - **Painkillers:** used when they have no first aid kit or bandage left, for 40 health (section 15).
-- **Drinks:** a follower uses one to put out fire on themselves. Followers at home are kept at 2 drinks from the Water
-  stockpile anyway (section 15).
+- **Food and drink are refused (with 0-XNPCCore 3.5.00):** "Dana eats from the community's stockpile: pack food and drink
+  at a packing station instead." Members and stand-ins eat and drink from the stockpile. A follower still carries drinks
+  to put out fire on themselves: followers at home are kept at 2 drinks from the Water stockpile (section 15). An enclave
+  person you enlisted takes food and drink. `MemberRefuseFood` false: they take them as gifts again.
 - **Ammo for their gun:** lands as loose rounds; with Locked & Loaded they load them into their magazines. It counts
   toward the ammo they carry, so the stockpile refill simply comes later.
 - **Coins:** refused ("I've no use for that."): members are never paid. An enclave person you enlisted refuses them too.
@@ -1631,6 +1647,12 @@ and raises their Bond (section 4).
 - **"Go back home."** (or **Go home** in the window) stations them at home. They must be inside the base or near their
   post, or you must be standing inside the base (then they are moved to their post). Otherwise you are told to bring them
   to the base first.
+- **Driving (with 0-XNPCCore 3.5.00).** A follower, or an enclave person you enlisted, can take 0-XNPCCore's **Driver** role
+  (hold E > Roles) and drive or fly your vehicles; the order wheel's switch picks who drives. Residents, outpost
+  stand-ins, and enclave and band people refuse the role ("No, I'm not driving."; a resident at home says to take them
+  along). At the wheel with you aboard, or driving on with your order, she stays at the wheel: "Go back home." waits
+  until she is out of the driver's seat. `MemberDrivers` false: none of SC's people takes the role, and a follower who
+  has it loses it once she is out of the driver's seat.
 - A follower who carries a grenade, pipe bomb or molotov can throw it in a fight.
 - Members get the bonuses of your **Charismatic Nature** perk, at home as well as while following.
 
@@ -1665,7 +1687,7 @@ specialty's roles; after that, your changes on the order wheel's Roles page, by 
 **Crafting magazines are training.** A crafting magazine for one of their specialty's skills gives **10 specialty XP per
 level** it would have granted (so 55 magazines take a member from 1 to 7 stars, before bonuses). Magazines for other
 skills, and all magazines once their specialty has 7 stars, show as "won't help her" on their Read page and are never
-used up. Reading is under **Jobs and orders**.
+used up. A member who follows you reads from **Read** on their hold-E ring.
 
 ### Work shifts (residents crafting at home)
 
@@ -1688,7 +1710,7 @@ A resident can craft at home on a **work shift**:
 
 ### Home jobs and the work kit
 
-Residents also do 0-XNPCCore's **home jobs**, picked from **Jobs and orders** (the Jobs page) during the talk:
+Residents also do 0-XNPCCore's **home jobs**, picked from **Jobs...** (the order wheel's Jobs page) during the talk:
 
 - **Allowed for residents:** harvesting wood, picking plants and crops, Butcher, Base Repair, Combat Repair, and Craft.
 - **Followers only:** Mine (and clay), Loot here, Follow + loot, and 0-XNPCCore's **Clear building**. A resident asked to
@@ -1699,7 +1721,7 @@ How home jobs work:
 
 - **The work kit.** Every member carries a stone axe, a stone shovel and a bone knife beside their weapons, so the jobs
   always find a tool. **They never fight with the kit.** If a zombie reaches them mid-job, their weapon goes back in their
-  hand. A better tool you hand over through **Equipment...** is used first. Each kit tool keeps one quality per member:
+  hand. A better tool you hand over through **Character...** is used first. Each kit tool keeps one quality per member:
   it no longer changes when you swap their weapons or load the game. The same holds for the weapons SC gave them; a
   weapon or tool you hand over keeps its own.
 - **Output into the crates.** What a resident gathers (wood, crops, meat and so on) moves into the home crates as they
@@ -1826,7 +1848,7 @@ run, but the haul is **real items in your home crates**, not stockpile units.
   - **+15% per Wits star** above the first, trait bonuses, and **x1.25** when morale is above 75. A bad roll halves it.
   - That is a small share of what you would dig yourself in the same hours: a helper, not a mining machine.
 - **Delivery.** At the edge of the base the items go **into the home crates**, onto stacks of the same item first. If the
-  crates are full, the rest stays in **their inventory** (Equipment...), and they tell you. If you are away from
+  crates are full, the rest stays in **their inventory** (Character...), and they tell you. If you are away from
   home when they get back, the haul waits until you are home and then goes in.
 - With no spot in range (or `PhysicalRuns` off) they go on a **hidden run** and come back at the next rollover with the
   home biome's stone and ore (or clay).
@@ -2423,6 +2445,9 @@ SC's **raiders** spawn in the wild in every biome, as SC's survivors do, and als
 - They are built on 0-XNPCCore's bandits: each carries one weapon rolled by tier (early, middle, late), a melee weapon
   for close range, and sometimes a throwable (a molotov early; pipe bombs and grenades later). About 1 early raider in 10
   carries a gun, 1 in 7 in the middle tier and about 2 in 5 late; the rest carry a melee weapon, a bow or a crossbow.
+- **Aim and armor (with 0-XNPCCore 3.5.00).** They don't get 0-XNPCCore's bandit aim roll (a bandit's shot that misses
+  on purpose) while their Shooting stars aim them (`ShootingSkill`); their aim delay and their tier's damage stay. Nor do
+  they get its flat tier armor bonus: only the armor they wear protects them (`RaiderArmorResist`, section 15).
 - They open unlocked doors; locked doors stop them.
 - **Your turrets shoot them:** the powered auto turret with "target zombies" on, and the junk turret and junk sledge with
   "target enemies" on. A motion sensor set to "target zombies" trips on them.
@@ -2556,7 +2581,7 @@ catalog, and real armor pieces in their equipment slots.
   rounds** while inside the base or at one of your outposts gets **30 rounds** (or 20 arrows), at most once a minute. The
   stockpile pays in packing points (one ammo unit is about 220 9 mm rounds or 830 stone arrows).
 - Out in the world nobody refills them: once dry they fight with their melee weapon until you bring them home or hand them
-  ammo through **Equipment...**.
+  ammo through **Character...**.
 - **Ammo type.** For a gun that takes more than one kind of ammo (9 mm, HP and AP rounds; shells, slugs and breaching
   slugs; stone, iron and flaming arrows), the line beside **Ranged** in their inventory panel shows the kind they use and
   how many rounds of it they have. Click it for the next kind they have rounds of; right-click for the one before. They
@@ -2577,9 +2602,11 @@ catalog, and real armor pieces in their equipment slots.
 
 ### The member inventory panel
 
-**Equipment...** on a member (the talk row, the hold-E ring's Equipment, or Jobs and orders's Equipment) opens SC's
-**Survivor Inventory** panel beside your backpack, instead of 0-XNPCCore's equipment window or the looting screen
-(strangers, recruits, raiders and enclave people still get those). It holds:
+**Character...** on a member (the talk row, or the hold-E ring's Equipment) opens SC's **Survivor Inventory** panel
+beside your backpack, instead of 0-XNPCCore's character sheet or the looting screen (strangers, recruits, raiders and
+enclave people still get those). Its **Character** button, beside the close button, opens 0-XNPCCore's
+character sheet for them (vitals, armor, stance, trust and progress); the panel closes. The sheet is view-only for
+members: change their gear here, where the Influence price for their own gear applies (section 5). It holds:
 
 - **their card,** as on the talk card;
 - **Weapons:** Ranged and Melee, the two weapons they fight with, and the ammo type of their gun (Ammo, above);
@@ -3361,7 +3388,7 @@ These are the ones you are most likely to change. The file has many more.
 | Setting | Default | What it does |
 |---|---|---|
 | `XnpcResupply` / `XnpcResupplyBelow` | true / 10 | Stockpile refills at home and outposts, below this many rounds |
-| `MemberInventoryPanel` | true | "Equipment..." on a member opens the member inventory panel (section 15); false: 0-XNPCCore's equipment window, and the looting screen for their inventory |
+| `MemberInventoryPanel` | true | "Character..." on a member opens the member inventory panel (section 15); false: 0-XNPCCore's character sheet, and the looting screen for their inventory |
 | `SurvivorWeaponModChance` / `RaiderWeaponModChance` | 0.5 / 0.5 | The chance of a rolled weapon's first attachment; each further one is half as likely, up to the slots its quality gives (0: none) |
 | `WeaponModTags` | sideAttachment, scope, ... | Which kinds of attachment can roll (keep `sideAttachment` for gun lights) |
 | `WeaponQualityByTier` | 1-2,2-4,3-5 | NPC weapons' and attachments' quality range for T1, T2 and T3; never above 5 |
@@ -3380,6 +3407,8 @@ These are the ones you are most likely to change. The file has many more.
 | `MemberDrinks` / `MemberDrinksBelow` | 2 / 1 | Followers at home are topped up to this many drinks when they carry fewer than the second (0: never) |
 | `MemberDrinkItem` / `MemberDrinksCooldownHours` | drinkJarBoiledWater / 12 | The drink they are given, and the in-game hours between two top-ups of one follower |
 | `MemberRefuseCoins` | true | Members (and enclave people you enlisted) refuse coins as a gift |
+| `MemberRefuseFood` | true | With 0-XNPCCore 3.5.00: members and stand-ins refuse food and drink as a gift (they eat from the stockpile); false: they take them |
+| `MemberDrivers` | true | With 0-XNPCCore 3.5.00: a follower, or an enclave person you enlisted, may take the Driver role and drive your vehicles (residents, stand-ins, enclave and band people never do); false: none of SC's people drives |
 | `MemberWeaponPerks` | true | Shooting and Fighting stars give 0-XNPCCore's weapon perks (section 4) |
 | `RegenOutOfCombat` | true | Members regain health slowly with no enemy near; false: only items heal |
 | `RegenRatePerSecond` / `RegenCapShare` / `RegenEnemyRadius` | 0.2 / 0.7 / 30 | Health per second, the share of her health it stops at, and how far (meters) an awake enemy that is after her or sees her holds it |

@@ -11,7 +11,7 @@ game's backpack group beside it as the looting screen does - vanilla's backpack 
 inventory columns:
 
     +--------------------------------------------------------+
-    | NAME (drag bar)              Member . At base . T2  [x]|
+    | NAME (drag bar)         Member . At base . T2  [char][x]|
     | +- card (232) ----------+ +- equipment (300) ---------+|
     | | [pic] Medic           | | WEAPONS ------------------||
     | |       + 100 / 130     | | [slot] RANGED   [ammo]    ||
@@ -164,14 +164,21 @@ DRAG_BAR_VANILLA = ('<sprite depth="1" sprite="ui_game_panel_header" type="slice
                     'globalopacitymod="0" name="dragBar" on_press="true" on_drag="true" gamepad_selectable="false" snap="false" tooltip_key="scInvDragTip"/>'
                     % (vanilla_look.LIGHT, M, -TITLE_Y, W - 2 * M, TITLE_H))
 CLOSE_X = W - M - 6 - 30
+# round N35 (P5, the user's Q10): the Character button left of the close button - 0-XNPCCore 3.5.00's character sheet for her
+# (ScEquipRedirect.OpenSheet), shown while that sheet exists ({invcharvisible}); SC's panel stays what the talk opens
+CHAR_X = CLOSE_X - 4 - 30
 
 
 def title():
-    return [DRAG_BAR,
-            label(M + 10, -(TITLE_Y + 5), 250, 26, 22, TITLE, text="{invname}", extra='upper_case="true" ' + CLAMP),
-            label(M + 260, -(TITLE_Y + 9), CLOSE_X - 8 - (M + 260), 20, 15, GOLD, text="{invsub}", extra='justify="right" ' + CLAMP),
-            button("btnClose", CLOSE_X, -(TITLE_Y + 4), 30, 28, extra='tooltip_key="scInvCloseTip"'),
-            icon("ui_game_symbol_x", CLOSE_X + 15, -(TITLE_Y + 18), 16, depth=4)]
+    character = nest('<rect depth="2" visible="{invcharvisible}">',
+                     [button("btnCharacter", CHAR_X, -(TITLE_Y + 4), 30, 28, extra='tooltip_key="scInvCharacterTip"'),
+                      icon("ui_game_symbol_character", CHAR_X + 15, -(TITLE_Y + 18), 18, depth=4)])
+    return ([DRAG_BAR,
+             label(M + 10, -(TITLE_Y + 5), 250, 26, 22, TITLE, text="{invname}", extra='upper_case="true" ' + CLAMP),
+             label(M + 260, -(TITLE_Y + 9), CHAR_X - 8 - (M + 260), 20, 15, GOLD, text="{invsub}", extra='justify="right" ' + CLAMP)]
+            + character
+            + [button("btnClose", CLOSE_X, -(TITLE_Y + 4), 30, 28, extra='tooltip_key="scInvCloseTip"'),
+               icon("ui_game_symbol_x", CLOSE_X + 15, -(TITLE_Y + 18), 16, depth=4)])
 
 
 # ---------------------------------------------------------------- the card (the snapshot's bindings)

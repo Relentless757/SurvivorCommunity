@@ -382,24 +382,48 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>D9: coins refused for SC's people (Ours), with 0-XNPCCore's own refusal (vcGiftCantUse: "I've no use for that.").</summary>
+        /// <summary>
+        /// D9: coins refused for SC's people (Ours), with 0-XNPCCore's own refusal (vcGiftCantUse: "I've no use for that.").
+        /// Round N35 (the user's decision Q2): food and drink too, for a member or a stand-in (ScConfig.MemberRefuseFood) - they
+        /// eat from the community's stockpile and have no needs of their own (ScNpcNeeds), so a gift would only sit in her bag.
+        /// The refusal (FoodRefusalKey) points at the stockpile. An enlisted enclave person is not refused (she goes home with
+        /// what she carries; the line would be wrong for her). 0-XNPCCore's own kind test decides what is food or drink
+        /// (SdcsGiftBag.KindOf: a listed medical item is medical, whatever else it is).
+        /// </summary>
         [HarmonyPatch]
         public static class Patch_GiftCoins
         {
+            /// <summary>Round N35 (Q2): the refusal for food or drink given to a member ({0}: her name).</summary>
+            public const string FoodRefusalKey = "scGiftFoodRefused";
+
             [HarmonyPrepare]
             public static bool Prepare() { return Bound(GiftAddTarget, "SdcsGiftBag.TryAddGift", false); }
 
             [HarmonyTargetMethod]
             public static MethodBase TargetMethod() { return GiftAddTarget(); }
 
+            /// <summary>ate (0-XNPCCore 3.5.00's out NeedsItemKind: what she ate of the gift at once) is None on a refusal (round N35).</summary>
             [HarmonyPrefix]
-            public static bool Prefix(EntityAlive npc, ItemValue item, int count, ref string refusalKey, ref int __result)
+            public static bool Prefix(EntityAlive npc, ItemValue item, int count, IDictionary<string, int> __3, ref string refusalKey,
+                                      ref NPCSdcsCharacters.Pure.NeedsItemKind ate, ref int __result)
             {
                 try
                 {
-                    if (!ScConfig.MemberRefuseCoins || npc == null || item == null || item.ItemClass == null) return true;
+                    if (npc == null || item == null || item.ItemClass == null) return true;
+                    // round N35 (Q2): food and drink for a member or a stand-in
+                    if (ScConfig.MemberRefuseFood && Patches_VoiceControl.IsCommunityNpc(npc) && FoodOrDrink(npc, item, __3))
+                    {
+                        refusalKey = FoodRefusalKey;
+                        ate = NPCSdcsCharacters.Pure.NeedsItemKind.None;
+                        __result = 0;
+                        Count("gift-food-refused");
+                        ScLog.Out(ScCommunity.DisplayName(npc) + " refused " + count + " " + item.ItemClass.GetItemName() + " as a gift - members eat from the community's stockpile (round N35)");
+                        return false;
+                    }
+                    if (!ScConfig.MemberRefuseCoins) return true;
                     if (!Ours(npc) || !IsCurrency(item.ItemClass)) return true;   // finding 6: an enlisted enclave person too
                     refusalKey = "vcGiftCantUse";
+                    ate = NPCSdcsCharacters.Pure.NeedsItemKind.None;
                     __result = 0;
                     Count("gift-coins-refused");
                     ScLog.Out(ScCommunity.DisplayName(npc) + " refused " + count + " " + item.ItemClass.GetItemName() + " as a gift - SC's people are never paid that way (round U4)");
@@ -410,6 +434,13 @@ namespace SurvivorCommunity
                     ScLog.Once("rel-gift-coins", e);
                     return true;
                 }
+            }
+
+            /// <summary>Round N35 (Q2): 0-XNPCCore 3.5.00's own gift kind is Food or Drink (its douse drinks are drinks).</summary>
+            private static bool FoodOrDrink(EntityAlive npc, ItemValue item, IDictionary<string, int> giftItems)
+            {
+                NPCSdcsCharacters.Pure.GiftKind k = SdcsGiftBag.KindOf(npc, item, giftItems);
+                return k == NPCSdcsCharacters.Pure.GiftKind.Food || k == NPCSdcsCharacters.Pure.GiftKind.Drink;
             }
 
             /// <summary>0-XNPCCore's currency test (SdcsGiftBag.IsCurrency): the trader's currency item.</summary>

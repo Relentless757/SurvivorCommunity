@@ -68,8 +68,9 @@
 		<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="%sc_band" operator="not" />
 	</append>
 	<!-- Round MP6 (part G): another community's member is talk-only (the user's decision 4) - her inventory (0-XNPCCore's "Show me
-	     your inventory", 3.4.06's "Equipment...") and her "Jobs and orders" page are not an outsider's. ScForeignMember is never
-	     true with one community, so nothing changes there. ShowMe exists on every 0-XNPCCore, so the xpath always matches. -->
+	     your inventory", 3.4.06's "Equipment...", 3.5.00's "Character...") and her "Jobs and orders" page (3.4 only) are not an
+	     outsider's. ScForeignMember is never true with one community, so nothing changes there. ShowMe exists on every
+	     0-XNPCCore, so the xpath always matches. -->
 	<append xpath="/dialogs/dialog/response[@id='ShowMe' or @id='Equipment Menu' or @id='JobsAndGear']">
 		<requirement type="ScForeignMember, SurvivorCommunity" requirementtype="Hide" value="not" />
 	</append>
@@ -356,8 +357,8 @@
 	     resident's work shift (ScWork): the Owner link 0-XNPCCore's craft order needs. Round 28 (X3; the user's decisions 1 and
 	     2, 2026-11-10): "I have work for you." is gone - 0-XNPCCore's own "Craft..." serves every member. Talking to a resident
 	     at home, both of you inside the base and she not on watch, links her to you while the talk or a window opened from it
-	     is open (ScWork's talk hold, the same Owner link), so 0-XNPCCore's Craft..., Jobs and orders and Show me your inventory
-	     show and work for her; a craft order or a job given meanwhile makes it a work shift, otherwise the link ends 2 s after
+	     is open (ScWork's talk hold, the same Owner link), so 0-XNPCCore's Craft..., its Character... (Show me your inventory
+	     up to 3.4.05) and SC's Jobs... (round N35, below; 0-XNPCCore's Jobs and orders up to 3.4.07) show and work for her; a craft order or a job given meanwhile makes it a work shift, otherwise the link ends 2 s after
 	     the last of those windows closed. Craft...'s station tabs list the stations within 5 m of you - or her home station
 	     (the last one she worked at) within 60 m of her when none of that kind is near you - so talk to her at the station;
 	     elsewhere she offers what she can make from her pack. On a shift "That's all for now." ends it; the supply run and
@@ -366,8 +367,8 @@
 	     SC's scShowMe for a member with no link to you - a guard on watch, a resident while no talk hold could start: SCore's
 	     OpenInventory needs no leader, only 0-XNPCCore's row asks for one. It opens her member inventory panel. Round U1 (B1):
 	     anchored on 0-XNPCCore's "Show me your inventory" row up to 3.4.05, or on 3.4.06's "Equipment..." row, which replaced
-	     it - with that row's text too (the conditional below), so every member shows one "Equipment..." row, and both open
-	     the panel (ScEquipRedirect). Not for a runner met outside: her SCore inventory is kept by entity id and is not part of
+	     it - with that row's text too (the conditional below), so every member shows one "Equipment..." row ("Character..."
+	     since 0-XNPCCore 3.5.00), and both open the panel (ScEquipRedirect). Not for a runner met outside: her SCore inventory is kept by entity id and is not part of
 	     a runner's snapshot (a runner re-created under a new id leaves it behind, ScRunners.Rekey). -->
 	<conditional>
 		<if cond="xpath('/dialogs/dialog[@id=&quot;SdcsNPC&quot;]/statement[@id=&quot;Craft Categories&quot;]') != null">
@@ -396,7 +397,8 @@
 		</if>
 	</conditional>
 	<!-- Round U1 (B1): with 0-XNPCCore 3.4.06's "Equipment..." row on the start page, SC's row for an unlinked member reads the
-	     same ("Equipment...", 0-XNPCCore's own text): one row for every member, and both open her member inventory panel. -->
+	     same ("Equipment...", 0-XNPCCore's own text; "Character..." since 3.5.00): one row for every member, and both open her
+	     member inventory panel. -->
 	<conditional>
 		<if cond="xpath('/dialogs/dialog[@id=&quot;SdcsNPC&quot;]/response[@id=&quot;Equipment Menu&quot;]') != null">
 			<set xpath="/dialogs/dialog[@id='SdcsNPC']/response[@id='scShowMe']/@text">SdcsNPC_EquipmentMenu</set>
@@ -435,11 +437,48 @@
 	     fit 0-XNPCCore 3.4.03's ten rows; with the pager and "Ask to leave" last it is back on her page.)
 	     Round P35 (game 3.5, 0-XNPCCore 3.5.00): "Jobs and orders" and its ring page are gone with no successor, so the hide
 	     rows SC appended to it went too (they matched nothing and logged a failed patch); "Come here" is gone as well, and the
-	     rule above now reaches "Order wheel" alone. -->
+	     rule above now reaches the "Order wheel" response alone (its row reads "Radial menu" since 3.5.00). A resident's
+	     route to her home jobs is SC's own Jobs... row (round N35, below). -->
 	<conditional>
 		<if cond="xpath('/dialogs/dialog[@id=&quot;SdcsNPC&quot;]/response[@id=&quot;OrderWheel&quot;]') != null">
 			<append xpath="/dialogs/dialog[@id='SdcsNPC']/response[@id='ComeHere' or @id='OrderWheel']">
 				<requirement type="ScFollowerVerb, SurvivorCommunity" requirementtype="Hide" />
+			</append>
+		</if>
+	</conditional>
+	<!-- Round N35 (P5; game 3.5, 0-XNPCCore 3.5.00): its "Open backpack" row (leader only, SCore's OpenInventory) is hidden on
+	     members, stand-ins, enclave and band people, as their ShowMe row is: on a member SCore's OpenInventory is SC's member
+	     inventory panel, which "Character..." (or SC's own row of that name) already opens - two rows to one panel. -->
+	<conditional>
+		<if cond="xpath('/dialogs/dialog[@id=&quot;SdcsNPC&quot;]/response[@id=&quot;Open Backpack&quot;]') != null">
+			<append xpath="/dialogs/dialog[@id='SdcsNPC']/response[@id='Open Backpack']">
+				<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="sc_member" operator="not" />
+				<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="sc_standin" operator="not" />
+				<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="%sc_enc" operator="not" />
+				<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="%sc_band" operator="not" />
+			</append>
+		</if>
+	</conditional>
+	<!-- Round N35 (P5; Voice Control's V1b): "Jobs and orders" is gone from 0-XNPCCore 3.5.00, and with it a resident's only
+	     route to her home jobs (the ring's own Jobs entry is her leader's, and the talk link ends 2 s after the talk closes).
+	     SC's "Jobs..." row, right after Craft..., opens 0-XNPCCore's order wheel on her Jobs page, locked on her, once the talk
+	     has closed (ScJobs, DialogActionScJobs: the ring's own Jobs entry) - wood, plants, crops, butcher, base repair, combat
+	     repair. A resident of yours (ScOwnMember, not following) on the talk link (Leader: the talk hold makes you her
+	     leader), not a runner met outside. The field jobs on that page stay refused for her (ScJobs), and a follower keeps the
+	     hold-E ring's Jobs. No next statement: the click closes the dialog. -->
+	<conditional>
+		<if cond="xpath('/dialogs/dialog[@id=&quot;SdcsNPC&quot;]/statement[@id=&quot;start&quot;]/response_entry[@id=&quot;Craft Menu&quot;]') != null">
+			<insertAfter xpath="/dialogs/dialog[@id='SdcsNPC']/statement[@id='start']/response_entry[@id='Craft Menu']">
+				<response_entry id="scJobs" />
+			</insertAfter>
+			<append xpath="/dialogs/dialog[@id='SdcsNPC']">
+				<response id="scJobs" text="scJobs">
+					<requirement type="ScOwnMember, SurvivorCommunity" requirementtype="Hide" />
+					<requirement type="ScFollowerVerb, SurvivorCommunity" requirementtype="Hide" value="not" />
+					<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="sc_onrun" operator="not" />
+					<requirement type="Leader, SCore" requirementtype="Hide" />
+					<action type="ScJobs, SurvivorCommunity" />
+				</response>
 			</append>
 		</if>
 	</conditional>

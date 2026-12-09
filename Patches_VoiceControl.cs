@@ -128,8 +128,8 @@ namespace SurvivorCommunity
             return m != null && m.ReturnType == typeof(string) ? m : null;
         }
 
-        /// <summary>The component's NPC field, which the two billing prefixes take by injection (____npcEntity).</summary>
-        private static bool HasNpcField()
+        /// <summary>The component's NPC field, which the two billing prefixes take by injection (____npcEntity). Round N35: internal (ScNpcNeeds).</summary>
+        internal static bool HasNpcField()
         {
             Type t = ChatType;
             FieldInfo f = t != null ? AccessTools.Field(t, "_npcEntity") : null;
@@ -146,7 +146,8 @@ namespace SurvivorCommunity
 #endif
         }
 
-        private static void Count(string what)
+        /// <summary>A counter on the sc xnpc report's Voice Control line. Round N35: internal (ScNpcNeeds, ScDrivers count here too).</summary>
+        internal static void Count(string what)
         {
             int n;
             counts.TryGetValue(what, out n);
@@ -178,7 +179,11 @@ namespace SurvivorCommunity
             return e != null && e.Buffs != null && (e.Buffs.GetCustomVar("sc_member") > 0f || e.Buffs.HasCustomVar(ScRadio.StandInCvar));   // round MP2 (E9): the value (0 on a client once cleared)
         }
 
-        /// <summary>Removes a Voice Control hire contract. True when there was one.</summary>
+        /// <summary>
+        /// Removes a Voice Control hire contract. True when there was one. Round N35 (P1, the user's decision Q1): with it the
+        /// marks a hire's neglect leaves (ScNpcNeeds.StripNeglect: the quit markers and the last contract's leader and week),
+        /// which never count as a contract here.
+        /// </summary>
         public static bool StripContract(EntityAlive e)
         {
             if (e == null || e.Buffs == null) return false;
@@ -189,7 +194,16 @@ namespace SurvivorCommunity
                 e.Buffs.RemoveCustomVar(ContractCvars[i]);
                 had = true;
             }
+            // round N35 (P1): Voice Control 3.5.00's own list of its contract cvars, read once - any it gained since SC's list above
+            string[] more = ScNpcNeeds.VcContractCvars;
+            for (int i = 0; i < more.Length; i++)
+            {
+                if (!e.Buffs.HasCustomVar(more[i])) continue;
+                e.Buffs.RemoveCustomVar(more[i]);
+                had = true;
+            }
             if (had) Count("contract-stripped");
+            ScNpcNeeds.StripNeglect(e);
             return had;
         }
 

@@ -954,7 +954,7 @@ of 0-XNPCCore's aiming writes were kept off SC's pose (with whether its two call
 Re-shoots portraits for the community window. `sc portrait frame [fov dist yaw eyelift aimlift]` shows or sets the camera framing for this session. On a client in multiplayer use `scl portrait ...` (section 16): `sc portrait` would shoot them on the server.
 
 ### `sc ui` [READ], `sc ui reset` and `sc ui move`
-Where SC's two movable windows sit: the talk card (the survivor card shown while you talk) and the member inventory panel ("Equipment..." on a member). It shows their saved places, where the talk card is, whether the panel is switched on (`MemberInventoryPanel`) and, while the panel is open, whose inventory it shows and how full her pack and bag are. `sc ui reset` forgets both saved places, so the talk card opens left of the spoken line again and the panel left of your backpack (each jumps there if it is open). Right-clicking a window's title bar (the talk card's name bar) does the same for that window. The places are kept in `%APPDATA%\7DaysToDie\SurvivorCommunity\ui_layout.txt`. On a client in multiplayer use `scl ui [reset]` (section 16): `sc ui` would look at the server's windows.
+Where SC's two movable windows sit: the talk card (the survivor card shown while you talk) and the member inventory panel ("Character..." on a member). It shows their saved places, where the talk card is, whether the panel is switched on (`MemberInventoryPanel`) and, while the panel is open, whose inventory it shows and how full her pack and bag are. `sc ui reset` forgets both saved places, so the talk card opens left of the spoken line again and the panel left of your backpack (each jumps there if it is open). Right-clicking a window's title bar (the talk card's name bar) does the same for that window. The places are kept in `%APPDATA%\7DaysToDie\SurvivorCommunity\ui_layout.txt`. On a client in multiplayer use `scl ui [reset]` (section 16): `sc ui` would look at the server's windows.
 
 The two HUD panels move too: `sc ui move` opens the **Move HUD panels** mode as soon as you close the console (NGUI takes no
 clicks while the console is open). If another window is open when the console closes (your backpack, a trader, the ESC
@@ -1013,7 +1013,9 @@ Then one line per member following someone (or the named member): her leader and
 what she is attached to, whether she is hidden (onMission, scale 0, enabled, model visible, renderers on under her model)
 and the Cloth still active on her, 0-XNPCCore's boarding gates as they stand now (`TryBoard`'s first that refuses her, with
 the values: the seats, her distance against the board range, her vehicle order, SCore order and loot mode, whether she
-rides gunner-first; then its 1 s ride tick: whether it tries to seat her and whether it keeps her hidden), this ride's
+rides gunner-first, and (round N35, 0-XNPCCore 3.5.00) her Driver role, whether the leader lets survivors drive and the
+drivers waiting - a `driver-seat` gate means she has no Driver role and leaves the last free seats to the Drivers
+waiting to board; then its 1 s ride tick: whether it tries to seat her and whether it keeps her hidden), this ride's
 counts (tries, refusals, seats, hide asks, attaches, detaches) and her last `vehicle: ` log line. DEVELOPER.md (Vehicle
 boarding diagnostic) explains the log's `vehicle: ` lines.
 Example: `sc vehicle`, `sc vehicle Ana`

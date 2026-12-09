@@ -758,12 +758,17 @@
 	  Round cb1 (review CB1-M1): SCore's CanSeeTarget is no longer on ScKiteWide - ScPosture action="wide" makes the same test
 	  (not inert, SCoreUtils.CanSee) to START a run, and a run at home going against that enemy is held to its end without it,
 	  so a path round a wall, a door or a truck no longer cuts it; far points need a line of fire to the threat instead.
+	  Round N35 (P9, Y5; Voice Control 3.5.00): the task's new stuck_metres="0.5" stuck_seconds="0.75" rest="4", as on
+	  0-XNPCCore's own four copies of it - a back-off that has not got 0.5 m from where it started 0.75 s in stops, and the
+	  task rests 4 s. Kept for round cb1's long runs: a run that is moving never trips it (it counts from the run's start),
+	  and one that does trip it had no way out - ScBackOff already sets such a point aside (its run ended on its own with
+	  her not 0.3 m on), and the gain test (F1) only ever judges a run 1.5 s in.
 	-->
 	<conditional>
 		<if cond="xpath('/utility_ai/ai_packages/ai_package[@name=&quot;SdcsNpcRangedAdvanced&quot;]/action[@name=&quot;BackupKeepDistance&quot;]/task[@class=&quot;BackupFromTargetPaced, 1-XNPCVoiceControl&quot;]/@class') != null">
 			<append xpath="/utility_ai/ai_packages/ai_package[@name='SCResident']">
 				<action name="ScKiteWide" weight="8.2" entity_filter="IsEnemy">
-					<task class="BackupFromTargetPaced, 1-XNPCVoiceControl" max_distance="10" pace="1" max_speed="2.4" spread="25" tries="6" />
+					<task class="BackupFromTargetPaced, 1-XNPCVoiceControl" max_distance="10" pace="1" max_speed="2.4" spread="25" tries="6" stuck_metres="0.5" stuck_seconds="0.75" rest="4" />
 					<consideration class="SdcsMayAct, NPCSdcsCharacters" />
 					<consideration class="ScIsMember, SurvivorCommunity" />
 					<consideration class="NotHasOrder, SCore" order="Stay" />

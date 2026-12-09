@@ -39,6 +39,9 @@ namespace SurvivorCommunity
         private const string DownedCvar = "SdcsDowned";
         /// <summary>SCore's dismiss buff: 0-XNPCCore's ride tick does not keep a dismissed follower hidden.</summary>
         private const string DismissBuff = "buffOrderDismiss";
+        /// <summary>Round N35 (P9): 0-XNPCCore 3.5.00's Driver role on a survivor, and her leader's "who drives" choice (1: the survivors).</summary>
+        internal const string DriverRoleCvar = "SdcsDriverRole";
+        internal const string WhoDrivesCvar = "SdcsWhoDrives";
         /// <summary>0-XNPCCore's default board range (its VehicleBoardRange setting), used when its getter is not read.</summary>
         internal const float DefaultBoardRange = 30f;
         /// <summary>Lines one ride may log (the end line aside); then one line says the budget is spent.</summary>
@@ -193,11 +196,27 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// SC's copy of TryBoard's gates in TryBoard's order: the key of the first that fails, "" when all pass (then the seat).
-        /// Keys: rides, remote, dead, buffs, attached, downed, down-pending, no-vehicle, order, range, seat.
+        /// Keys: rides, remote, dead, buffs, attached, downed, down-pending, no-vehicle, order, range, driver-seat, seat.
         /// </summary>
         internal static string FirstGate(bool rides, bool remote, bool dead, bool buffs, bool attached, bool downed,
                                          bool downPending, bool hasVehicle, int vehicleOrder, int scoreOrder, int lootMode,
                                          float distance, float range, bool[] occupied, bool gunnerFirst, out int seat)
+        {
+            return FirstGate(rides, remote, dead, buffs, attached, downed, downPending, hasVehicle, vehicleOrder, scoreOrder,
+                             lootMode, distance, range, false, false, 0, occupied, gunnerFirst, out seat);
+        }
+
+        /// <summary>
+        /// Round N35 (P9, the audit's H; 0-XNPCCore 3.5.00): FirstGate with TryBoard's Driver seat rule, between "range" and the
+        /// seat - while her leader lets the survivors drive (SdcsWhoDrives &gt;= 0.5) a survivor with no Driver role
+        /// (SdcsDriverRole &lt; 0.5) leaves the last free passenger seats to the leader's Drivers still waiting to board
+        /// (VehicleRideRules.LeavesSeatForDriver: refused while the free seats are no more than the Drivers waiting; asked, she
+        /// says "vehicle.noroom"). driversWaiting: SC's count of them (DriversWaiting, an estimate of 0-XNPCCore's own).
+        /// </summary>
+        internal static string FirstGate(bool rides, bool remote, bool dead, bool buffs, bool attached, bool downed,
+                                         bool downPending, bool hasVehicle, int vehicleOrder, int scoreOrder, int lootMode,
+                                         float distance, float range, bool driverRole, bool npcDrives, int driversWaiting,
+                                         bool[] occupied, bool gunnerFirst, out int seat)
         {
             seat = -1;
             if (!rides) return "rides";
@@ -210,9 +229,25 @@ namespace SurvivorCommunity
             if (!hasVehicle) return "no-vehicle";
             if (!WantsBoard(vehicleOrder, scoreOrder, lootMode)) return "order";
             if (!(distance <= range)) return "range";
+            if (LeavesSeatForDriver(npcDrives, driverRole, FreeSeatCount(occupied), driversWaiting)) return "driver-seat";
             seat = FreeSeat(occupied, gunnerFirst);
             if (seat < 1) return "seat";
             return "";
+        }
+
+        /// <summary>Round N35 (P9): VehicleRideRules.FreeSeatCount - the free passenger seats (seat 0, the driver's, not counted).</summary>
+        internal static int FreeSeatCount(bool[] occupied)
+        {
+            if (occupied == null) return 0;
+            int n = 0;
+            for (int i = 1; i < occupied.Length; i++) if (!occupied[i]) n++;
+            return n;
+        }
+
+        /// <summary>Round N35 (P9): VehicleRideRules.LeavesSeatForDriver - a non-Driver leaves the last free seats to the Drivers waiting.</summary>
+        internal static bool LeavesSeatForDriver(bool npcDrives, bool sheIsDriver, int freeSeats, int driversWaiting)
+        {
+            return npcDrives && !sheIsDriver && driversWaiting > 0 && freeSeats <= driversWaiting;
         }
 
         /// <summary>VehicleRideRules.WantsBoard + IsAutoBoard: not told out (2); asked (1, 3) or Follow with loot 0/1.</summary>
@@ -281,6 +316,7 @@ namespace SurvivorCommunity
                 case "no-vehicle": return "her leader is in no vehicle";
                 case "order": return "her orders do not board her (it boards on Follow with loot mode 0 or 1, or when asked)";
                 case "range": return "she is farther from the vehicle than the board range";
+                case "driver-seat": return "her leader lets the survivors drive and she has no Driver role: she leaves the last free seats to the Drivers waiting to board";
                 case "seat": return "no free passenger seat (seat 0 is the driver's)";
                 case "attach": return "every gate passed, but the attach did not seat her";
                 case "": return "every gate passes";
@@ -642,16 +678,47 @@ namespace SurvivorCommunity
             string[] riders;
             Seats(v, out occ, out riders);
             bool gun = Gunner(npc);
+            // round N35 (P9, the audit's H): the Driver seat rule's three facts
+            bool driverRole = buffs && npc.Buffs.GetCustomVar(DriverRoleCvar) >= 0.5f;
+            EntityAlive leaderNow = EntityUtilities.GetLeaderOrOwner(npc.entityId) as EntityAlive;
+            bool npcDrives = leaderNow is EntityPlayer && leaderNow.Buffs != null && leaderNow.Buffs.GetCustomVar(WhoDrivesCvar) >= 0.5f;
+            int waiting = npcDrives && !driverRole ? DriversWaiting(npc, leaderNow, v, range) : 0;
             int seat;
             p.Gate = FirstGate(rides, npc.isEntityRemote, npc.IsDead(), buffs, npc.AttachedToEntity != null, downed,
-                               DownPending(npc), v != null, vOrder, sOrder, loot, dist, range, occ, gun, out seat);
+                               DownPending(npc), v != null, vOrder, sOrder, loot, dist, range, driverRole, npcDrives, waiting, occ, gun,
+                               out seat);
             p.Seat = seat;
-            p.Values = ValuesText(SeatsText(riders), dist, range, known, vOrder, OrderName(sOrder), loot, rides, gun);
+            p.Values = ValuesText(SeatsText(riders), dist, range, known, vOrder, OrderName(sOrder), loot, rides, gun)
+                       + "; Driver role " + YesNo(driverRole) + "; survivors drive " + YesNo(npcDrives)
+                       + (npcDrives && !driverRole ? "; Drivers waiting " + waiting : "");
             if (p.Gate == "attached") p.Values += "; attached to " + Name(npc.AttachedToEntity);
             bool followOrLoot = sOrder == (int)EntityUtilities.Orders.Follow || sOrder == (int)EntityUtilities.Orders.Loot;
             p.Tick = TickText(TickGate(vOrder, sOrder, loot, v != null), KeepsHidden(followOrLoot, v != null, v != null, dismissed,
                                                                                      vOrder));
             return p;
+        }
+
+        /// <summary>
+        /// Round N35 (P9, the audit's H): SC's estimate of 0-XNPCCore's DriversWaitingToBoard (private) for the probe - the
+        /// leader's other living followers with the Driver role, on no seat and within the board range of this vehicle. 0-XNPCCore
+        /// also counts a Driver seated in another vehicle who would switch to this one, and runs her whole board gate; the log
+        /// line is a diagnosis, 0-XNPCCore's own refusal the word.
+        /// </summary>
+        private static int DriversWaiting(EntityAlive npc, EntityAlive leader, EntityVehicle v, float range)
+        {
+            if (npc == null || leader == null || v == null || npc.world == null) return 0;
+            int n = 0;
+            List<Entity> list = npc.world.Entities.list;
+            for (int i = 0; i < list.Count; i++)
+            {
+                EntityAlive e = list[i] as EntityAlive;
+                if (e == null || e.entityId == npc.entityId || e.IsDead() || e.Buffs == null || e.AttachedToEntity != null) continue;
+                if (e.Buffs.GetCustomVar(DriverRoleCvar) < 0.5f) continue;
+                EntityAlive l = EntityUtilities.GetLeaderOrOwner(e.entityId) as EntityAlive;
+                if (l == null || l.entityId != leader.entityId) continue;
+                if (Vector3.Distance(e.position, v.position) <= range) n++;
+            }
+            return n;
         }
 
         // ------------------------------------------------------------------ rides ----

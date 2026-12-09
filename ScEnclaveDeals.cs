@@ -662,6 +662,7 @@ namespace SurvivorCommunity
             {
                 ScCommunity.Detach(npc, pl);
                 npc.Buffs.RemoveCustomVar(EnlistedCvar);
+                ScDrivers.ClearRole(npc, "went home");      // round N35 (P7, Q3): an enclave's person at home never drives
                 npc.SetSpawnerSource(EnumSpawnerSource.Dynamic);
             }
             else if (bodyId >= 0)
@@ -776,6 +777,7 @@ namespace SurvivorCommunity
             enlisterGone.Remove(p.Id);
             if (w.worldTime >= p.EnlistedUntil) { SendHome(p, npc, "scEncEnlistOver", "their days with the player are up"); return true; }
             if ((int)npc.Buffs.GetCustomVar("Leader") != p.EnlistedBy) { SendHome(p, npc, "scEncHeadsHome", "dismissed through a side door (no Leader)"); return true; }
+            ScDrivers.Keep(null, npc);      // round N35: MemberDrivers turned off mid-game takes the Driver role off the enlisted too
             return false;
         }
 

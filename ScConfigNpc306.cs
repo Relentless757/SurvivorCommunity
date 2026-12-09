@@ -43,6 +43,11 @@ namespace SurvivorCommunity
 
         /// <summary>U4 (D9): coins handed to a member or a stand-in as a gift are refused ("I've no use for that."): members are never paid.</summary>
         public static bool MemberRefuseCoins = true;
+        /// <summary>
+        /// Round N35 (Q2): food and drink given to a member or a stand-in as a gift are refused too ("eats from the community's
+        /// stockpile"): she has no needs of her own (ScNpcNeeds), the community feeds her.
+        /// </summary>
+        public static bool MemberRefuseFood = true;
         /// <summary>U4 (D9): ScMedic uses painkillers when she has no first aid kit or first aid bandage left (a last resort).</summary>
         public static bool MedicPainkillers = true;
         /// <summary>Health a painkiller gives one of SC's bodies (vanilla's painkillers heal 40 once).</summary>
@@ -99,6 +104,15 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool StraightWalks = true;
 
+        // ------------------------------------------------------------------ round N35: 0-XNPCCore 3.5.00 (the user's decisions) ----
+
+        /// <summary>
+        /// Round N35 (Q3): a member who follows you, and an enclave person you enlisted, may take 0-XNPCCore 3.5.00's Driver role
+        /// (drive and fly your vehicles; ScDrivers). Residents, outpost stand-ins, enclave and band people never do. false: none
+        /// of SC's people drives (the role is refused, and taken off a follower once she is out of the driver's seat).
+        /// </summary>
+        public static bool MemberDrivers = true;
+
         private static void ResetNpc306()
         {
             MemberBond = true;
@@ -112,6 +126,7 @@ namespace SurvivorCommunity
             BondKillPerDay = 3;
             BondLoyalAt = 8;
             MemberRefuseCoins = true;
+            MemberRefuseFood = true;          // round N35 (Q2)
             MedicPainkillers = true;
             PainkillerHeal = 40;
             MemberDrinks = 2;
@@ -123,6 +138,7 @@ namespace SurvivorCommunity
             RunnerMapArrows = true;           // round nc4 (Q7)
             SurvivorAds = true;               // round nc4 (Q1)
             StraightWalks = true;             // round nc4 (Q5)
+            MemberDrivers = true;             // round N35 (Q3)
             // the per-world state of the three rounds: a new world starts with none of it
             ScBond.Reset();
             ScPerks.Reset();
@@ -147,6 +163,7 @@ namespace SurvivorCommunity
             ParseInt(p, "BondKillPerDay", ref BondKillPerDay, 0, 100);
             ParseInt(p, "BondLoyalAt", ref BondLoyalAt, 1, 100);
             ParseBoolKey(p, "MemberRefuseCoins", ref MemberRefuseCoins);
+            ParseBoolKey(p, "MemberRefuseFood", ref MemberRefuseFood);     // round N35 (Q2)
             ParseBoolKey(p, "MedicPainkillers", ref MedicPainkillers);
             ParseInt(p, "PainkillerHeal", ref PainkillerHeal, 0, 1000);
             ParseInt(p, "MemberDrinks", ref MemberDrinks, 0, 10);
@@ -159,6 +176,7 @@ namespace SurvivorCommunity
             ParseBoolKey(p, "RunnerMapArrows", ref RunnerMapArrows);     // round nc4 (Q7)
             ParseBoolKey(p, "SurvivorAds", ref SurvivorAds);             // round nc4 (Q1)
             ParseBoolKey(p, "StraightWalks", ref StraightWalks);         // round nc4 (Q5)
+            ParseBoolKey(p, "MemberDrivers", ref MemberDrivers);         // round N35 (Q3)
         }
 
         /// <summary>The config line's U4-U6 part.</summary>
@@ -168,6 +186,7 @@ namespace SurvivorCommunity
                                            + " bloodmoon " + Signed(BondBloodMoon) + " downed " + Signed(BondDowned) + " kill-on-her " + Signed(BondKillOnHer) + " (" + BondKillPerDay + "/day)"
                                            + ", loyal at " + BondLoyalAt : "off")
                    + " refuseCoins=" + MemberRefuseCoins
+                   + " refuseFood=" + MemberRefuseFood
                    + " painkillers=" + (MedicPainkillers ? "last resort, heal " + PainkillerHeal : "off")
                    + " drinks=" + (MemberDrinks > 0 ? "followers to " + MemberDrinks + " below " + MemberDrinksBelow + " (" + MemberDrinkItem + ", every "
                                                       + MemberDrinksCooldownHours.ToString("0.##", CultureInfo.InvariantCulture) + " h)" : "off")
@@ -175,7 +194,8 @@ namespace SurvivorCommunity
                    + " sharePartyCap=" + SharePartyCap
                    + " runnerArrows=" + RunnerMapArrows
                    + " survivorAds=" + SurvivorAds
-                   + " straightWalks=" + StraightWalks;
+                   + " straightWalks=" + StraightWalks
+                   + " memberDrivers=" + MemberDrivers;
         }
 
         private static string Signed(int v) { return (v >= 0 ? "+" : "") + v.ToString(CultureInfo.InvariantCulture); }

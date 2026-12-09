@@ -198,6 +198,115 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round N35 (2026-12-09): SC on 0-XNPCCore 3.5.00, Voice Control 3.5.00 and SCore 3.5.8.1508
+
+Why: game 3.5 shipped with 0-XNPCCore 3.5.00 (Voice Control 3.5.00) and SCore 3.5.8.1508; round P35 made SC build and
+load on 3.5, and the feature audit of the new NPC mods listed what reaches SC's people. The user's decisions (Q1-Q10):
+SC's people (members, outpost stand-ins, enlisted enclave people) have no SCore hunger or thirst, no Voice Control needs
+warning and never quit over neglect, and 0-XNPCCore's base needs restock skips them (P1, ScNpcNeeds); food and drink
+given to a member or a stand-in are refused with a line pointing at the stockpile (Q2, `MemberRefuseFood`); followers and
+enlisted allies may take the Driver role, never residents, stand-ins, enclave or band people (Q3, P7, ScDrivers,
+`MemberDrivers`); no bandit aim roll (P2, X28) and no flat tier armor (P3, X29) on SC's bodies; no melee footwork for a
+member on watch or in HOLD or SHELTER (P4, X30); a revived member hides only inside the base, a guard on watch stays at
+her post (P4, X31); the talk's Jobs... row for residents, the member panel's Character button (the sheet view-only for members), no Open backpack row on
+SC's people, and the wording of 0-XNPCCore's renamed rows (P5); bag markers unchanged (P6, Q7); P8 (bag truce) needed no
+fix; P9: the Read page's magazine rows keep their read count, no greeting while either rides, the wide kite's stuck
+window kept.
+
+Built on branch `p35` (from 0605a94e): DLL `c939e5ed00b486849be79abd4f265dd5` (two clean builds, the same md5, the known 13 warnings), deployed to the 3.5 install on 2026-12-09. Protocol 25 (no package
+changes). 12 new Harmony targets, each bound by name and listed in ModApi's expected targets (a missing one logs
+MISSING PATCH): NPCNeeds::ShouldHaveNeeds (only where SCore has it), AvatarSdcsNpcController::SdcsNeedsRestockTick,
+NPCChatComponent::CheckNeedsNeglect, NPCChatComponent::QuitOverNeglect, VCCommandRouter::MutateDriver,
+SdcsBanditAim::TryAim, SdcsLookApplier::WriteFlatResistIfUndressed, SdcsMeleeFootwork::Consider, SdcsTwoOnOneRoll::OnHit,
+UAITaskReviveHideSdcs::Start and ::Update, XUiC_NpcEquipWindow::Pick. New settings: `MemberRefuseFood` and `MemberDrivers` (both true). The
+player-facing lines (`scJobs`, `scInvCharacterTip`, `scGiftFoodRefused`, `scDriverRefused`, `scSheetViewOnly`, the jobs
+and gear guide texts) and the README / CHANGELOG passages are approved (2026-12-09). Opus review: DEPLOYABLE, its
+findings fixed. Nothing in this round is tested in game.
+
+**Needs (P1)**
+- [ ] Load a save with a follower on 3.5 and play 3 game days without giving her food or drink: she stays a member and
+      follows; no hunger or thirst buff from SCore on her (`sc xnpc <name>` buffs), no needs warning line from Voice
+      Control, no "quits over neglect". `sc xnpc` counts `n35-score-needs-refused` and the needs line ("restock skipped
+      N frames, neglect checks skipped N").
+- [ ] Put food and water in a chest in the base and stay home a game day with residents and a follower: the chest keeps
+      all of it (0-XNPCCore's base restock never takes it for SC's people); the community eats from the stockpile at the
+      rollover as before.
+- [ ] A companion you hired and pay (not a member) still gets hungry, eats from your chest by 0-XNPCCore's rule, and
+      warns you when neglected - unchanged.
+- [ ] An outpost stand-in and an enlisted enclave person: no hunger or thirst, no warning, over a game day.
+- [ ] An older save where a member already carried Voice Control's neglect or contract marks: after load `sc xnpc`
+      counts `n35-neglect-marks-stripped` once for her, and she never quits.
+
+**Gifts (Q2)**
+- [ ] Give a follower a can of food (Pay / Gift... > Give a gift..., or Gift on the hold-E ring): refused, "<her name>
+      eats from the community's stockpile: pack food and drink at a packing station instead."; the can stays yours.
+      Same for a jar of water. `sc bond` counts `gift-food-refused`.
+- [ ] Give the same follower a first aid bandage: taken as before. Coins: refused with 0-XNPCCore's "can't use that".
+- [ ] An enclave person you enlisted takes the food.
+- [ ] `MemberRefuseFood` false in Config/blocks.xml: the follower takes the food into her bag.
+
+**Driving (Q3, P7)**
+- [ ] A follower: hold E > Roles > Driver gives her the role; the order wheel's switch on "NPC drives"; get in a vehicle
+      with her: she takes the wheel and drives you to a map spot; she stays a follower all the way (no snap back to
+      follow mid-drive, no "Go back home" effect while she drives).
+- [ ] Parked, you get out: she gets out or stays by 0-XNPCCore's rule; she follows you again on foot.
+- [ ] "Go back home." while she is at the wheel with you aboard: she goes home once she is out of the driver's seat.
+- [ ] A resident at home on the talk link: Roles > Driver is refused, "*shakes head* That's work for out there, not at
+      home. Take me along, and I'll do it." `n35-driver-role-refused` counts it.
+- [ ] An outpost stand-in or an enclave person (if the ring shows Roles on them): refused, "*shakes head* No, I'm not
+      driving."
+- [ ] An enclave person you enlisted: takes the role and drives.
+- [ ] `MemberDrivers` false: a follower is refused ("No, I'm not driving."); a follower who had the role before loses it
+      once she is out of the driver's seat (`sc xnpc`'s driving line: "taken off N").
+- [ ] `sc vehicle <name>` with survivors driving and a non-driver follower: the gate `driver-seat` shows when she leaves
+      the last free seats to a Driver.
+
+**Raiders (P2, P3)**
+- [ ] Fight a gun raider in the open at 20-40 m: their shots land by their Shooting stars as on 3.4 (not a fixed
+      hit-or-wide roll); `x28-bandit-aim-roll-skipped` counts up. They still wait their aim delay before the first shot.
+- [ ] A raider in no armor dies to as many shots as on 3.4; `sc xnpc <raider>` shows no `SdcsArmorResist` (0);
+      `x29-flat-resist-skipped` or `x29-armor-resist-cleared` count up. One in heavy armor still takes less damage.
+
+**Footwork and the revive hide (P4)**
+- [ ] A guard on watch, a follower told to stay (posture HOLD), and a member sheltering (SHELTER: hurt with no usable
+      gun, or Cowardly): a zombie reaches her: she fights where she stands, no side step at its wind-up or after her
+      swing, no roll out from between two (`x30-footwork-held-frames`, `x30-two-on-one-roll-held`). A follower in the
+      open still uses the footwork.
+- [ ] Revive a resident at home with a zombie near: she runs for cover inside the base, never out of it; where the only
+      cover is outside she stays where she is (`x31-revive-hide-held-in-base`), and later walks back to her routine.
+- [ ] Revive a guard on watch: she stays at her post (`x31-revive-hide-held-at-post`), crouched where she is until she
+      has healed (0-XNPCCore's revive hide), and never runs off it.
+- [ ] A follower revived out in the world hides by 0-XNPCCore's rule, as before.
+
+**The talk and the panel (P5)**
+- [ ] Talk to a resident at home (both inside the base): the rows show Character... and Craft..., then Jobs..., and no
+      Open backpack. Jobs... closes the talk and opens the order wheel on her Jobs page, locked on her; pick Chop wood:
+      she goes chopping (a work shift). Loot here / Follow + loot / Mine are refused for her as before. The log names
+      the ring entry once ("Voice Control's hold-E ring (round N35, the Jobs... row): ..."); `sc craft` counts
+      `jobs-row-opened`.
+- [ ] A follower's talk: no Jobs... row (her hold-E ring has Jobs), no Open backpack; Radial menu shows.
+- [ ] A hired stranger (not a member): Open backpack shows and opens her pack, as 0-XNPCCore made it.
+- [ ] Character... on a member opens SC's panel; the figure button left of the close button (tooltip "Their character
+      sheet: vitals, armor, stance, trust and progress.") closes the panel and opens 0-XNPCCore's character sheet for her;
+      in the sheet, its backpack button opens SC's panel again, and closing that panel brings the sheet back once (no
+      second sheet). Check in all three looks: AshfallUI, vanilla, SteelUI.
+- [ ] The sheet is view-only for a member (the user's decision): pick any wear, weapon, ammo or bag entry on it - nothing
+      changes and the tooltip reads "This sheet only shows <name>'s gear: change it in their Survivor Inventory."; `sc xnpc`
+      counts `n35-character-sheet-pick-refused`. With `MemberInventoryPanel` false the sheet's picks work as before, and a
+      hired stranger's sheet is unchanged.
+- [ ] The in-game guide's Jobs and Gear pages name Jobs..., Character... and the figure button.
+- [ ] Reading: a member who follows you has Read on the hold-E ring and reads a crafting magazine of her specialty. Then
+      a resident at home: hold E on her. Does the ring show Read? Pick it and read a crafting magazine of her specialty.
+      (0-XNPCCore 3.5.00 has no talk row for it; on 3.4 residents read through "Jobs and orders".) Note what you find.
+- [ ] The start-up log has no PATCH CLASS FAILED or MISSING PATCH for Patch_SheetViewOnly / XUiC_NpcEquipWindow::Pick.
+
+**Small fixes (P9)**
+- [ ] A member's Read page: a magazine row that trains her still shows 0-XNPCCore's read count.
+- [ ] Ride in a vehicle past a stranger or a member: no greeting while either of you rides; one comes after the ride if
+      you are still near.
+- [ ] A member kiting wide at home (ScKiteWide) in a long fight: she doesn't freeze or give up on a point she is still
+      running to.
+
 ## Round LP2 (2026-12-09): AshfallUI's loot tabs across every page of linked storage
 
 Why: the user (2026-12-09): a loot tab should work across all pages, and Take All, Fill Stacks and Smart Stash keep acting

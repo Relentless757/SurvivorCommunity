@@ -77,6 +77,15 @@ namespace SurvivorCommunity
     ///   X27 UAI.UAIConsiderationSdcsNoLineOfFire.GetScore     postfix  (3.4 build, round nc4, 0-XNPCCore 3.4.07) X24's cap on
     ///                                                                  the gun walks' exit (MarkApproach, AssistApproach): a
     ///                                                                  follower walks on to where her stars let her shoot
+    ///   X28 SdcsBanditAim.TryAim                              prefix   (round N35, 0-XNPCCore 3.5.00) no bandit aim roll on SC's
+    ///                                                                  bodies while ShootingSkill is on (their stars aim them)
+    ///   X29 SdcsLookApplier.WriteFlatResistIfUndressed        prefix   (round N35) no flat tier armor resist on SC's bodies
+    ///                                                                  (ScBandits.Patch_GearOnly clears its gear-only write)
+    ///   X30 SdcsMeleeFootwork.Consider / SdcsTwoOnOneRoll.OnHit  prefix  (round N35) no melee footwork for a member on watch,
+    ///                                                                  in HOLD or in SHELTER
+    ///   X31 UAI.UAITaskReviveHideSdcs.Start / Update          postfix  (round N35) a revived member hides inside the base at
+    ///                                                                  home, and holds her post on watch
+    ///   (round N35, ScNpcNeeds) AvatarSdcsNpcController.SdcsNeedsRestockTick: no needs restock from the base for SC's people
     ///   (3.4 build) X7 also builds an adopted creator face and stands aside while the hand is holstered (D8)
     ///
     /// Every target is DECLARED on the type named (CLAUDE.md pattern #4: a base-class match would patch every player body),
@@ -172,6 +181,7 @@ namespace SurvivorCommunity
             parts.Add("x7-holster-yield-frames=" + holsterYields);
             parts.Add("x20-member-base-restock-skipped-frames=" + restockSkips);
             parts.Add("x26-write-stage-skipped=" + System.Threading.Interlocked.CompareExchange(ref magStageSkips, 0, 0));
+            parts.Add("x30-footwork-held-frames=" + footworkHeld);                 // round N35
 #endif
             return string.Join(", ", parts.ToArray());
         }
@@ -2692,6 +2702,306 @@ namespace SurvivorCommunity
                 catch (Exception ex)
                 {
                     ScLog.Once("xnpc-nolineoffire", ex);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ X28-X31: round N35 (0-XNPCCore 3.5.00) ----
+
+        /// <summary>X28: 0-XNPCCore 3.5.00's bandit aim roll (SdcsBanditAim, internal static bool TryAim(EntityAlive self, EntityAlive
+        /// target, ClearPointRules.BodyPoint resolved, int shotIdx, out Vector3 aim)).</summary>
+        public static MethodBase BanditTryAimTarget()
+        {
+            Type t = typeof(AvatarSdcsNpcController).Assembly.GetType("SdcsBanditAim");
+            MethodInfo m = t != null ? ScTypes.DeclaredLeading(t, "TryAim", typeof(EntityAlive), typeof(EntityAlive)) : null;
+            return m != null && m.IsStatic && m.ReturnType == typeof(bool) && m.GetParameters().Length == 5
+                   && m.GetParameters()[4].ParameterType == typeof(UnityEngine.Vector3).MakeByRefType() ? m : null;
+        }
+
+        /// <summary>
+        /// X28 (round N35, P2; the feature audit's K4, the NPCCore audit's B; the user's decision Q4: the roll off for SC's
+        /// raiders). 0-XNPCCore 3.5.00's chest aim (SdcsChestAimPatch, on ItemActionRanged's shot) asks SdcsBanditAim.TryAim for
+        /// every bandit class shooting at a player: a per-range-band hit roll (Settings.xml Bandits HitChances) that sends a
+        /// miss wide and a hit to a weighted body part. SC's raiders are bandit classes, and their Shooting stars aim them
+        /// (ScShooting), so while ShootingSkill is on the roll answers "no aim" for SC's bodies (as X19 keeps its spread off):
+        /// 0-XNPCCore's own chest aim then runs as for anyone else. Its aim delay (K3) and the tier damage (K5) stay.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_NoBanditAimRoll
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return Bound(BanditTryAimTarget, "SdcsBanditAim.TryAim"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return BanditTryAimTarget(); }
+
+            [HarmonyPrefix]
+            public static bool Prefix(EntityAlive __0, ref UnityEngine.Vector3 __4, ref bool __result)
+            {
+                try
+                {
+                    if (!ScConfig.ShootingSkill || __0 == null || !ScXnpc.IsBody(__0)) return true;
+                    __4 = UnityEngine.Vector3.zero;
+                    __result = false;
+                    Count("x28-bandit-aim-roll-skipped");
+                    return false;
+                }
+                catch (Exception ex)
+                {
+                    ScLog.Once("xnpc-bandit-tryaim", ex);
+                    return true;
+                }
+            }
+        }
+
+        /// <summary>0-XNPCCore's armor tier resist cvar (SdcsLookApplier: a flat PhysicalDamageResist for a body that cannot dress).</summary>
+        public const string ArmorResistCvar = "SdcsArmorResist";
+
+        /// <summary>X29: 0-XNPCCore 3.5.00's world-entry flat resist (SdcsLookApplier, internal static void WriteFlatResistIfUndressed(EntityAlive)).</summary>
+        public static MethodBase FlatResistTarget()
+        {
+            Type t = typeof(AvatarSdcsNpcController).Assembly.GetType("SdcsLookApplier");
+            return t != null ? AccessTools.DeclaredMethod(t, "WriteFlatResistIfUndressed", new[] { typeof(EntityAlive) }) : null;
+        }
+
+        /// <summary>
+        /// Takes 0-XNPCCore's flat armor resist off one of SC's bodies (host or owner: the cvar is written synced, as 0-XNPCCore
+        /// writes it). True when one was there.
+        /// </summary>
+        internal static bool ClearArmorResist(EntityAlive e)
+        {
+            if (e == null || e.Buffs == null || e.isEntityRemote || e.Buffs.GetCustomVar(ArmorResistCvar) == 0f) return false;
+            e.Buffs.SetCustomVar(ArmorResistCvar, 0f, true, CVarOperation.set, true);
+            Count("x29-armor-resist-cleared");
+            return true;
+        }
+
+        /// <summary>
+        /// X29 (round N35, P3; the feature audit's C5, the NPCCore audit's C; the user's decision Q5: no flat armor bonus on SC's
+        /// raiders). 0-XNPCCore 3.5.00 gives a body that cannot dress a flat PhysicalDamageResist by its class's SdcsArmorTier
+        /// (Settings.xml ArmorResistByTier), written to SdcsArmorResist at world entry (here) and by its gear-only look apply,
+        /// which SC's raiders get (ScBandits.Patch_GearOnly, whose After takes the cvar off again). On SC's bodies the world-entry
+        /// write is skipped and a value already there is cleared; their armor is what they wear.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_NoFlatArmorResist
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return Bound(FlatResistTarget, "SdcsLookApplier.WriteFlatResistIfUndressed"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return FlatResistTarget(); }
+
+            [HarmonyPrefix]
+            public static bool Prefix(EntityAlive __0)
+            {
+                try
+                {
+                    if (__0 == null || !ScXnpc.IsBody(__0)) return true;
+                    Count("x29-flat-resist-skipped");
+                    ClearArmorResist(__0);
+                    return false;
+                }
+                catch (Exception ex)
+                {
+                    ScLog.Once("xnpc-flat-resist", ex);
+                    return true;
+                }
+            }
+        }
+
+        /// <summary>X30: 0-XNPCCore 3.5.00's footwork start (SdcsMeleeFootwork.Consider) and two-on-one roll (SdcsTwoOnOneRoll.OnHit),
+        /// both internal static void (AvatarSdcsNpcController).</summary>
+        public static MethodBase FootworkConsiderTarget()
+        {
+            Type t = typeof(AvatarSdcsNpcController).Assembly.GetType("SdcsMeleeFootwork");
+            return t != null ? AccessTools.DeclaredMethod(t, "Consider", new[] { typeof(AvatarSdcsNpcController) }) : null;
+        }
+
+        public static MethodBase TwoOnOneRollTarget()
+        {
+            Type t = typeof(AvatarSdcsNpcController).Assembly.GetType("SdcsTwoOnOneRoll");
+            return t != null ? AccessTools.DeclaredMethod(t, "OnHit", new[] { typeof(AvatarSdcsNpcController) }) : null;
+        }
+
+        /// <summary>
+        /// Round N35 (P4, Q8): a member who holds her ground - on watch, HOLD (a Stay order or the post) or SHELTER (ScPosture) - makes
+        /// none of 0-XNPCCore's melee footwork. A pure read; false for anyone who is not a member.
+        /// </summary>
+        internal static bool HoldsGround(EntityAlive e)
+        {
+            if (e == null || !ScRegistry.Loaded) return false;
+            Member m = ScRegistry.GetMember(e.entityId);
+            if (m == null) return false;
+            if (ScWatch.OnWatch(m)) return true;
+            ScPosture.View v;
+            return ScPosture.Of(e, out v) && (v.P == Posture.Hold || v.P == Posture.Shelter);
+        }
+
+        /// <summary>
+        /// X30 (round N35, P4; the feature audit's C1, the NPCCore audit's D; the user's decision Q8). 0-XNPCCore 3.5.00's melee
+        /// footwork (Settings.xml Footwork: a side step at an enemy's wind-up or after her own swing, and the two-on-one roll out
+        /// from between two enemies in reach when hit) moves a hired survivor off her spot in a melee fight. A member on watch, in
+        /// HOLD or in SHELTER holds her spot (ScPosture: no back-off, no approach), so neither starts for her; every other member,
+        /// hire and bandit keeps 0-XNPCCore's footwork. A step already running ends on its own.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_NoFootworkHolding
+        {
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                return Bound(FootworkConsiderTarget, "SdcsMeleeFootwork.Consider") | Bound(TwoOnOneRollTarget, "SdcsTwoOnOneRoll.OnHit");
+            }
+
+            [HarmonyTargetMethods]
+            public static IEnumerable<MethodBase> TargetMethods()
+            {
+                var list = new List<MethodBase>();
+                foreach (MethodBase m in new[] { FootworkConsiderTarget(), TwoOnOneRollTarget() })
+                    if (m != null) list.Add(m);
+                return list;
+            }
+
+            [HarmonyPrefix]
+            public static bool Prefix(AvatarSdcsNpcController __0, MethodBase __originalMethod)
+            {
+                try
+                {
+                    EntityAlive e = __0 != null ? __0.entity : null;
+                    if (e == null || e.isEntityRemote || !HoldsGround(e)) return true;
+                    // Consider runs every frame (a plain counter); OnHit once per hit
+                    if (__originalMethod != null && __originalMethod.Name == "OnHit") Count("x30-two-on-one-roll-held");
+                    else footworkHeld++;
+                    return false;
+                }
+                catch (Exception ex)
+                {
+                    ScLog.Once("xnpc-footwork", ex);
+                    return true;
+                }
+            }
+        }
+
+        /// <summary>X30's frames held (Consider runs every frame for every body in a melee fight): the report's x30-footwork-held-frames.</summary>
+        private static int footworkHeld;
+
+        // X31: the revive hide's spot (UAI.UAITaskReviveHideSdcs, public; its Record is SdcsReviveHide's internal nested class)
+        private static Type reviveHideType, reviveRecordType;
+        private static MethodInfo reviveGet, reviveHoldHere;
+        private static FieldInfo recPicked, recInPlace, recArrived, recSpot;
+        private static readonly HashSet<int> reviveHeld = new HashSet<int>();
+
+        public static MethodBase ReviveHideStartTarget()
+        {
+            return AccessTools.DeclaredMethod(typeof(UAI.UAITaskReviveHideSdcs), "Start", new[] { typeof(UAI.Context) });
+        }
+
+        public static MethodBase ReviveHideUpdateTarget()
+        {
+            return AccessTools.DeclaredMethod(typeof(UAI.UAITaskReviveHideSdcs), "Update", new[] { typeof(UAI.Context) });
+        }
+
+        /// <summary>X31's reflection: SdcsReviveHide.Get, its Record's four fields and the task's own HoldHere. False when one is missing.</summary>
+        private static bool BindReviveHide()
+        {
+            if (reviveHoldHere != null) return true;
+            Assembly a = typeof(AvatarSdcsNpcController).Assembly;
+            reviveHideType = a.GetType("SdcsReviveHide");
+            reviveRecordType = reviveHideType != null ? reviveHideType.GetNestedType("Record", BindingFlags.Public | BindingFlags.NonPublic) : null;
+            if (reviveRecordType == null) return false;
+            reviveGet = AccessTools.DeclaredMethod(reviveHideType, "Get", new[] { typeof(EntityAlive) });
+            recPicked = AccessTools.Field(reviveRecordType, "Picked");
+            recInPlace = AccessTools.Field(reviveRecordType, "InPlace");
+            recArrived = AccessTools.Field(reviveRecordType, "Arrived");
+            recSpot = AccessTools.Field(reviveRecordType, "Spot");
+            MethodInfo hold = AccessTools.DeclaredMethod(typeof(UAI.UAITaskReviveHideSdcs), "HoldHere", new[] { typeof(EntityAlive), reviveRecordType, typeof(string) });
+            if (reviveGet == null || recPicked == null || recInPlace == null || recArrived == null || recSpot == null || hold == null) return false;
+            reviveHoldHere = hold;
+            return true;
+        }
+
+        /// <summary>
+        /// X31 (round N35, P4; the feature audit's C4, the NPCCore audit's D; the user's decision Q9). 0-XNPCCore 3.5.00's revive
+        /// hide (UAITaskReviveHideSdcs, ReviveHideSdcs at 6.5): a survivor just back up walks to the nearest cover hidden from
+        /// every threat within its cover area and crouches there until she has healed. For a member:
+        ///   - on watch: she holds her post - the spot is her own position (the task's own "no spot, holding" way: crouched,
+        ///     facing the threat);
+        ///   - at home (round hl1's AtHome: the home zone + ResidentRoamZoneMargin, or the defended area in a base attack): a
+        ///     spot outside that is refused the same way - she crouches where she is rather than leave the base.
+        /// The task's own walk then arrives at once. Its path to the refused spot is taken back (the path finder's queue, her
+        /// navigator), and while she holds such a spot any path that lands late is cleared each update. Everyone else, and a
+        /// member away from home, keeps 0-XNPCCore's spot. Postfixes on the task's Start and Update (Pick runs inside them).
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_ReviveHideAtHome
+        {
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                if (!(Bound(ReviveHideStartTarget, "UAITaskReviveHideSdcs.Start") & Bound(ReviveHideUpdateTarget, "UAITaskReviveHideSdcs.Update"))) return false;
+                try
+                {
+                    if (BindReviveHide()) return true;
+                    ScLog.Err("0-XNPCCore's revive hide (SdcsReviveHide.Get, its Record's Picked / InPlace / Arrived / Spot or"
+                              + " UAITaskReviveHideSdcs.HoldHere) not found - SurvivorCommunity's round N35 X31 is off: a revived member may"
+                              + " hide outside the base or leave her post (0-XNPCCore update?)");
+                }
+                catch (Exception e) { ScLog.Once("xnpc-revivehide-bind", e); }
+                return false;
+            }
+
+            [HarmonyTargetMethods]
+            public static IEnumerable<MethodBase> TargetMethods()
+            {
+                return new[] { ReviveHideStartTarget(), ReviveHideUpdateTarget() };
+            }
+
+            [HarmonyPostfix]
+            public static void Postfix(UAI.Context _context)
+            {
+                try
+                {
+                    EntityAlive self = _context != null ? _context.Self : null;
+                    if (self == null || self.isEntityRemote || !ScRegistry.Loaded) return;
+                    Member m = ScRegistry.GetMember(self.entityId);
+                    if (m == null) return;
+                    object rec = reviveGet.Invoke(null, new object[] { self });
+                    if (rec == null) { reviveHeld.Remove(self.entityId); return; }
+                    bool picked = (bool)recPicked.GetValue(rec);
+                    bool inPlace = (bool)recInPlace.GetValue(rec);
+                    if (picked && inPlace && reviveHeld.Contains(self.entityId))
+                    {
+                        // a path that landed after the refusal: cleared, she stays
+                        if ((bool)recArrived.GetValue(rec) && self.navigator != null && !self.navigator.noPathAndNotPlanningOne())
+                        {
+                            GamePath.PathFinderThread.Instance?.RemovePathsFor(self.entityId);
+                            if (self.navigator.HasPath())
+                            {
+                                self.navigator.clearPath();
+                                if (self.moveHelper != null) self.moveHelper.Stop();
+                                Count("x31-revive-hide-late-path-cleared");
+                            }
+                        }
+                        return;
+                    }
+                    if (!picked || inPlace) { reviveHeld.Remove(self.entityId); return; }
+                    string why = null;
+                    if (ScWatch.OnWatch(m)) why = "on watch: holds her post";
+                    else if (UAI.UAIConsiderationScNotHomeMember.AtHome(self.position)
+                             && !UAI.UAIConsiderationScNotHomeMember.AtHome((UnityEngine.Vector3)recSpot.GetValue(rec)))
+                        why = "at home: the hide spot is outside the base";
+                    if (why == null) return;
+                    GamePath.PathFinderThread.Instance?.RemovePathsFor(self.entityId);
+                    if (self.navigator != null) self.navigator.clearPath();
+                    reviveHoldHere.Invoke(null, new object[] { self, rec, "SC " + why });
+                    reviveHeld.Add(self.entityId);
+                    Count(ScWatch.OnWatch(m) ? "x31-revive-hide-held-at-post" : "x31-revive-hide-held-in-base");
+                    ScLog.Verbose(ScCommunity.DisplayName(self) + " revive hide: " + why + " - she crouches where she is (round N35)");
+                }
+                catch (Exception ex)
+                {
+                    ScLog.Once("xnpc-revivehide", ex);
                 }
             }
         }

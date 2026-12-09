@@ -59,7 +59,7 @@ Most commands take `<id|name>` — a member's entity id **or** their name (`sc a
 ## Movable windows: the talk card and the member inventory panel *(rounds n10, n11)*
 
 - **`sc ui`** — where SC's two movable windows sit: the talk card (the survivor card while you talk) and the member
-  inventory panel ("Equipment..." on a member). Shows their saved places ("no window moved" when both are in
+  inventory panel ("Character..." on a member). Shows their saved places ("no window moved" when both are in
   their default places), the file the places are kept in (`%APPDATA%\7DaysToDie\SurvivorCommunity\ui_layout.txt`),
   where the talk card is, and, while the panel is open, whose inventory it shows and how full her pack and bag are.
   Read-only.
@@ -489,7 +489,7 @@ activity [<gym|range|latrine> <phase> [id|name]]`
 ## Equipment window, ammo type and the work kit *(round U1, 0-XNPCCore 3.4.06)*
 
 - **`sc xnpc`** — counters `equip-window-to-panel` (0-XNPCCore's equipment window opened as SC's member inventory panel:
-  the Equipment... row, the hold-E ring's Equipment or Jobs and orders's), `admin-remove-refused` (the debug Admin page's
+  the Character... row (Equipment... before 0-XNPCCore 3.5.00) or the hold-E ring's Equipment), `admin-remove-refused` (the debug Admin page's
   Remove refused for one of SC's people), `equip-window-refused-away` (the equipment window asked for a runner on the road
   or a stand-in), `ammo-choice` (an ammo type picked in the panel), `ammo-choice-voice` (Voice Control's own ammo pick on a
   member, taken as her choice), `ammo-choice-again-try` (a switch back to the chosen type once she could load it again -
@@ -501,6 +501,25 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   "-" for none). The record keeps it as `ammopick=`.
 - The work kit's tools and the pair weapons SC rolled for a member keep one quality each per member (1-6, the same every
   session); a weapon or tool she was handed keeps its own. `sc loadout` and the panel show it.
+
+## Needs, driving and the 3.5 fight rules *(round N35, 0-XNPCCore 3.5.00)*
+
+- **`sc xnpc`** — the line "needs (round N35, ScNpcNeeds): needs: restock skipped N frames, neglect checks skipped N;
+  driving (round N35, ScDrivers): Driver role refused N, taken off N, stations deferred at the wheel N (passes), order
+  repairs kept off while driving N" (and "(MemberDrivers off)"). Counters: `n35-score-needs-refused` (SCore asked whether
+  one of SC's people has needs: no), `n35-neglect-quit-refused` (Voice Control's quit over neglect refused),
+  `n35-neglect-marks-stripped` (Voice Control's neglect or contract marks taken off a member), `n35-driver-role-refused`,
+  `n35-character-sheet-opened` (the panel's Character button), `n35-character-sheet-pick-refused` (a gear pick on
+  the sheet refused for a member: view-only),
+  `x28-bandit-aim-roll-skipped`, `x29-flat-resist-skipped`, `x29-armor-resist-cleared`,
+  `x30-two-on-one-roll-held`,
+  `x30-footwork-held-frames=N`, `x31-revive-hide-held-at-post`, `x31-revive-hide-held-in-base` and
+  `x31-revive-hide-late-path-cleared`.
+- **`sc bond`** — the hooks' counters add `gift-food-refused` (food or drink given to a member or a stand-in,
+  `MemberRefuseFood`).
+- **`sc craft`** — the jobs counters end with `jobs-row-opened=N` (the talk's Jobs... row opened her Jobs page).
+- The log names the hold-E ring entry the Jobs... row opens, once, at its first use: "Voice Control's hold-E ring (round
+  N35, the Jobs... row): ... the row opens <command id>".
 
 ---
 

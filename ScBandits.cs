@@ -772,6 +772,9 @@ namespace SurvivorCommunity
             /// </summary>
             private static void After(EntityAlive e, int before)
             {
+                // round N35 (P3, the user's decision Q5): 0-XNPCCore 3.5.00's gear-only apply writes a flat tier armor resist
+                // (SdcsArmorResist) for a body that cannot dress - not on SC's raiders: their armor is what they wear (X29)
+                Patches_Xnpc.ClearArmorResist(e);
                 string[] l = List(e.entityClass);
                 int now = Index(e);
                 if (now < 1 || now > l.Length) return;

@@ -457,6 +457,8 @@ namespace SurvivorCommunity
             Hook("btnAmmo", (s, b) => { if (b == -1) Ammo(1); });                // round U1: the gun's next ammo type
             XUiController ammoButton = GetChildById("btnAmmo");
             if (ammoButton != null) ammoButton.OnRightPress += (s, b) => Ammo(-1);   // and the one before
+            // round N35 (P5, the user's Q10): 0-XNPCCore's character sheet for her (shown while it exists, {invcharvisible})
+            Hook("btnCharacter", (s, b) => { if (b == -1) ScEquipRedirect.OpenSheet(xui.playerUI.entityPlayer, npc, xui.playerUI.windowManager, XUiC_ScMemberInvGroup.ID); });
             mover = new ScWindowMover(this, ScUiLayout.MemberInventory, DefaultPlace);
             if (!mover.Attach("dragBar")) ScLog.Err("member inventory: no dragBar in windowScMemberInv - the window cannot be moved");
             if (Pack == null) ScLog.Err("member inventory: no LootContainer grid in windowScMemberInv");
@@ -1273,6 +1275,7 @@ namespace SurvivorCommunity
                 case "invminfo": _value = mInfo; return true;
                 case "invammo": _value = ammoLine; return true;
                 case "invammovisible": _value = ammoVisible ? "true" : "false"; return true;
+                case "invcharvisible": _value = ScEquipRedirect.SheetAvailable ? "true" : "false"; return true;   // round N35 (P5)
                 // round IN4: the hers marks on the weapon and armor slots, and their legend while any shows
                 case "invhersvisible": _value = hers != 0 ? "true" : "false"; return true;
                 // the pack's item_stack cells show up to the container's length (vanilla's item_stack template reads it)

@@ -490,6 +490,7 @@ namespace SurvivorCommunity
                 if (!npc.Buffs.HasCustomVar("sc_member") || npc.Buffs.GetCustomVar("sc_owner") != owner.entityId)
                     ScCommunity.StampCvars(m, npc, owner);
                 Patches_VoiceControl.StripContract(npc);   // members are never billed (0-XNPCCore 3.2's Voice Control)
+                ScDrivers.Keep(m, npc);                    // round N35 (P7, Q3): the Driver role only on a follower, MemberDrivers on
                 ScCommunity.ApplyAiPackage(npc);
                 ScCommunity.StampFollowing(m, npc);   // keeps the dialog's order options in step with the status
 #if SC_V34
@@ -613,7 +614,9 @@ namespace SurvivorCommunity
                             }
                             else ScLog.Once("relink-wait-" + m.Id, m.Name + ": leader link lost and their leader is not online - they wait for them");
                         }
-                        else if ((!held || ownGuard) && leader != null)
+                        // round N35 (P7, D6): never while she drives on to a waypoint (0-XNPCCore's drive writes no order; a
+                        // Voice Control drive order that ever did would otherwise be "repaired" to Follow mid-trip)
+                        else if ((!held || ownGuard) && leader != null && !ScDrivers.KeepsOrder(npc))
                         {
                             ScLog.Out(m.Name + ": following but the order is " + (hasOrder ? order.ToString() : "unset") + " - re-applying Follow");
                             npc.Buffs.RemoveBuff("buffOrderGuard");
@@ -638,6 +641,7 @@ namespace SurvivorCommunity
                             && (ScOrders.WithLeader(order) || ScZone.Contains(npc.GetBlockPosition()))
 #if SC_V34
                             && !ScDowned.DefersStation(m, npc)    // round U2 (risk 2): a downed follower is stationed once she is up
+                            && !ScDrivers.DefersStation(m, npc, leader)   // round N35 (P7, D6): not out of the driver's seat mid-drive
 #endif
                             )
                         {
