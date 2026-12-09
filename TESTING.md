@@ -180,13 +180,145 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   stop or repair by hand, free and with no message. Host only. `sc facility prices` lists every Facilities tab
   button's Influence price now.
 
-**Linked storage (round LS1)**
+**Linked storage (round LP1; round LS1's `scl storage cull` is gone)**
 
-- `scl storage cull [on|off]` shows or sets whether SC's own linked storage window (the one without RE Inventory) draws
-  only the rows near its view (on, the default) or every row, until you quit the game; after an error stopped it, `on`
-  starts it again. `scl storage stats`, with the window open, prints its cells on, off and hidden, the rows laid out and
-  on, the parts switched off again, and the NGUI widgets and draw calls of the cells' panel. The "linked storage opened"
-  log line says `SC's window, cull on` (or off).
+- `scl storage stats`, with linked storage open, prints the page you see and how many there are, the page's size and
+  what draws it (SC's window, vanilla's looting window or RE Inventory's grid), the page's stacks and empty cells (with
+  RE Inventory also the cells it draws), the cells of all the pages, whether a search is on, and the NGUI widgets and
+  draw calls of the grid's panel. The "linked storage opened" log line says the page, its size and what draws it.
+
+## Round LP1 (2026-12-08): linked storage in pages
+
+Why: the user (2026-12-08, after LS1 was deployed): still a major frame-rate hit with linked storage open, worse with RE
+Inventory; pages may be the way to go. LS1 only switched off the parts of the cells out of view; every cell's controller
+and bindings (and with RE Inventory every RE cell's own work) still ran each frame. The user's decisions: a page is one
+screen with nothing to scroll; search, Sort and Take All act on every page; Prev / Next and "Page 2 of 6" in both looks
+(in SC's strip with RE Inventory) and the mouse wheel over the grid turns pages. **Now:** linked storage shows one page
+at a time: 9 x 10 in SC's own window (the window without RE Inventory), 8 x 7 in its AshfallUI look, 9 x 10 in vanilla's
+looting window, and on RE Inventory's grid 9 columns by the rows its grid shows without scrolling on this screen (RE's
+own sum by the XUi screen's height; measured after the open and laid out again if RE's grid shows fewer). A page turn
+closes the window and opens it again on the new page (muted, the same view and claims: nothing goes to the server), as
+RE Inventory needs (it releases its grid on close and binds it on open). Deposits go to any page with room and say
+"Stored on page N." when that is not the page you see; with no free cell left a page of empty cells is added while the
+boxes have room. The search (after Enter or a click away from the box; while you type, the page you see narrows as in
+any loot window) lays the matches of every page out from page 1, and clearing it goes back to the page you were on;
+Sort merges and sorts the whole storage from page 1; Take All takes the page you see, then every other page, what fits.
+An item held on the cursor stays on it across a turn. Page 1 on a fresh open, Refresh keeps the page (clamped) and the
+search. Page state is the client's own. LS1's culling, `scl storage cull`, the scroll view's `boundsTop` and
+`maxboundsdepth` 2 are gone; `scl storage stats` shows the page. DEVELOPER, "Round LP1: pages", has the details.
+
+**LP1-F1** (the Opus review's findings, fixed before any test): no change the window makes can be dropped (a cell past
+the layout grows it by a page; a cell past the page goes back to the player); Refresh's page and search never reach a
+later open after a refused or failed one; a client's refused deposit no longer leaves an empty page behind; with a
+controller, Prev or Next stays selected across a turn (LP1-F2: not with the free cursor, which already rests on the
+button and keeps its mode); SC's window keeps its claim check across a turn; with RE
+Inventory the wheel scrolls a page RE's grid still scrolls and turns the page at its top or bottom; Fill Stacks, Smart
+Stash and the fill-then-smart button act on every page; during a search every move (Take All with R or the left stick
+too) takes only the stacks that match, from every page; after Take All the window closes only once the whole storage is
+empty; a page asked while a new layout waits is no longer dropped; deposits over several pages name every page ("Stored
+on pages 3 and 5."); the unused `scStorageMore` and `scStorageViewFull` rows are gone.
+
+Built on branch `lp1` (from port-3.4 b4179ec0), with LP1-F1 and LP1-F2: DLL `ade2735c6b7780459569ff54c96608a7` (clean builds, the
+same md5 each time, the 3 known warnings), **not deployed**; protocol 24 (unchanged: page state is the client's own,
+nothing new on the wire), no new save key, 292 Harmony targets (the same set; LP1-F1 adds none: the move buttons go
+through the window's own delegates). Checked offline: `lp1h` (152 checks, all pass; LP1-F1's own 45: no change dropped
+and `TrimTo`'s whole pages, strays back to the player, a client's refused deposit's page gone, Refresh's keep tied to
+its request, the controller's pager and the strip's claim look over a turn, the wheel at RE's scroll ends, Fill / Smart
+over every page and every move by the search, Take All's close, a page asked while a layout waits, the pages told, the
+rows deleted; and before them: the
+page math for every look and RE Inventory's rows by the XUi screen's height (1080: 9, 1440: 13, 2160: 21); the view at
+run time on a real `ItemStackGrid` (pages, sizes, every stack once, turns that keep changes, changed cells marked by
+their place in the whole layout, clamping, a new layout waiting while changes are on their way); deposits on any page
+with the "Stored on page" tell, a new page, refusal with no room, RE footprints; the search from page 1 and back, Take
+All and Sort over every page; the IL wiring (the turn, the cursor hold, the strip's buttons, the wrapped handlers);
+protocol and targets; the XUi replay (138 checks: no UI mod, AshfallUI full and Minimalist, SteelshotUi, CATUI and
+MothUI: one page in both looks, the pager in every strip, the scroll view back to vanilla's, nothing else moved, every
+AshfallUI patch as before, the generators byte for byte); the docs) and the shared suites (rev 12's `run_int12`
+against the same suites on b4179ec0's build: 292 targets resolve on both, and every difference is a stale expectation:
+TESTING's first round section, the text-rule and added-line counts, the branch's name, a past round's DLL placeholder,
+and the .txt twins, regenerated after approval). Counted offline against before: SC's window builds 90 cells (1,710
+NGUI widgets) instead of 360 (6,840), 56 (1,232) instead of 360 (7,920) in the AshfallUI look; RE Inventory's grid
+binds 81 cells at an XUi screen 1080 tall instead of up to 252.
+**Approved by the user (2026-12-09):** every draft line (the five Localization rows, README, CHANGELOG,
+CONSOLE_COMMANDS and the `LinkedStorageRows` comment in `blocks.xml`) and the builder's decisions; the markers are
+dropped and the .txt twins regenerated. Nothing in this round is tested in game.
+
+**Deployed 2026-12-09** (DLL `ade2735c`, commit 20a951c6) to the 3.4 install, which the dedicated server also loads: a
+server start gave all 292 targets patched, with only the known warnings (the save's community mode, MP6 scope) and no
+exception. The old install kept as a backup and the SteelUI companion folder installed again. The install's Config had
+no edits of the user's to carry over.
+
+**Single player** (RE Inventory off; with no UI mod, then with AshfallUI, full or Minimalist; the log after each):
+- [ ] Open linked storage with 200 or more stacks. The log line says `page 1 of N (9x10, 10 rows a page, SC's window)`
+      (`8x7, 7 rows a page` with AshfallUI). The grid is one page with no scroll bar; the strip shows Prev (gray on page
+      1), "Page 1 of N" and Next.
+- [ ] Next, Prev and the wheel over the grid each turn one page; Next is gray on the last page, which shows the boxes'
+      free room after its stacks (or a page of empty cells of its own when the last page of stacks is full). A turn
+      makes no loot sound, the window stays where it was, and nothing flickers more than a frame (note what you see).
+- [ ] Take, split, swap and merge on page 3: the box on the wall changes with it. Refresh on page 3: still page 3.
+      Close and open again: page 1.
+- [ ] The cursor: pick a stack up on page 2, turn to page 4 with the wheel and with Next, drop it on an empty cell: it
+      lands there and in a box. Pick one up and press Escape: it goes back to your bag as with any loot window.
+- [ ] Deposits: with the page you see full and room on another page, shift-click an item in from the backpack, and use
+      the stash buttons: each lands, and "Stored on page N." names its page. With items in the backpack whose stacks
+      sit on two other pages, use the backpack's fill-stacks button: "Stored on pages N and M." names both. When every
+      cell of every page is used and a box still has a free slot, shift-click again: a new last page appears ("Page
+      N+1") with the item on it.
+- [ ] The search: type a word: the page you see narrows as you type. Press Enter (or click away from the box): the
+      matches of every page show from page 1 ("Page 1 of M"), and turning works through them. A category button does the
+      same at once. Clear the search: back to the page you were on.
+- [ ] Sort on page 3: page 1, the whole storage in order across the pages, stacks of the same item merged.
+- [ ] Take All on page 2: with room in your inventory every page empties into it (the window closes, as vanilla's does
+      when all went); with room for only part, what fits comes from every page, the rest stays and the window stays
+      open. R (and a controller's left stick) does the same.
+- [ ] Fill Stacks, Smart Stash and the fill-then-smart button on page 2, carrying a partial stack of an item whose stacks
+      are on pages 1 and 4: your stack fills from them; Smart Stash (or the fill-then-smart button pressed twice) also
+      takes the rest of that item from every page, and nothing you do not carry.
+- [ ] A search (a word, Enter), then R: only the matching stacks come, from every page, and the window stays open while
+      the storage holds anything else. The same with the category buttons. Clear the search: everything else is still
+      there.
+- [ ] If a Refresh is ever refused (a message instead of the window), open linked storage again from the radial: it
+      opens on page 1 with no search.
+- [ ] `scl storage stats` on page 2: `page 2 of N (9 x 10 cells, 10 rows a page, SC's window); this page: ...`.
+- [ ] A gamepad: the d-pad reaches Prev and Next and the button turns the page; after the turn the button you pressed
+      is still selected (a moment after the window's first cell), so pressing again turns on; at the last page Next is
+      gray and Prev is selected instead. Note where it lands.
+- [ ] The frame rate without RE Inventory: `zaio perf 20`, then open linked storage with 200 or more stacks within those
+      20 s and leave it open, turning a page now and then. Note the FPS against LS1's (the user's 41 empty and 28 with 233
+      stacks before LS1) and whether a turn shows a long frame in the report.
+
+**RE Inventory** (RE Inventory 2.5 and the bridge `zzzz_GridInv_SurvivorCommunity`):
+- [ ] Open linked storage with 150 or more stacks: the log line says `page 1 of N (9xR, R rows a page, grid inventory)`;
+      RE's grid shows the whole page with no scroll bar. If the log then says `RE Inventory's grid shows N rows here -
+      pages are laid out again at N rows`, note N and the screen's resolution and UI scale.
+- [ ] Prev / Next in SC's strip and the wheel turn the pages; each page shows only its own stacks (no cells left over from
+      the page before), and drag and drop, shift-click both ways and RE's own Take All work on every page.
+- [ ] A big item (a rifle) shift-clicked in while the page you see has no room for its footprint lands on another page
+      with "Stored on page N.".
+- [ ] A page RE's grid still scrolls (many rifles, rotated): the wheel scrolls it to its bottom, and the next notch turns
+      to the next page; on that page the wheel up at the top turns back. A page RE does not scroll turns at every notch.
+- [ ] The search, Sort, Take All, Refresh and the cursor across a turn, as in single player.
+- [ ] Turn twenty pages fast, then close and open five times: no exception in the log (no `GridInventory` stack).
+- [ ] The frame rate with RE Inventory: `zaio perf 20` as above, against the same storage without RE.
+
+**AshfallUI** (full or Minimalist, RE Inventory off):
+- [ ] The pager in the strip reads well, Prev and Next gray at the ends.
+- [ ] A loot tab (Weapons) on page 2: only that page's weapons show. Turn the page: note whether the tab stays on (the
+      next page shows its weapons) or goes back to All. All: the page as before.
+
+**Multiplayer** (a listen host and a client, both with SC; a dedicated server if you can):
+- [ ] The client opens linked storage and turns to page 3; the host takes from a box whose stacks are on the client's
+      page 3, and from one on page 1: page 3 shows it at once, page 1 when the client turns back.
+- [ ] The client and the host take the same stack at once (the client on page 2): the client's refused change comes back
+      to its cell on page 2, and nothing is lost or doubled.
+- [ ] Two players on different pages keep their own pages; Refresh keeps each one's.
+- [ ] The client's deposits, search, Sort and Take All across pages as in single player; the boxes on the server hold
+      what the client's view shows.
+- [ ] The client takes a stack and presses Next at once: the stack stays in the bag and leaves its box; nothing
+      comes back.
+- [ ] The client fills every page, then shift-clicks in an item no box can take after all (the host fills the last free
+      box slot first): a page is added, the item comes back to the client's bag, and the added page goes again ("Page
+      N of N" as before).
 
 **Boost Yields (round FB3)**
 
@@ -491,6 +623,10 @@ such a mod, check that `cvar list sc_fac` shows the four values offered to other
       <client>` into another community with only a range: the range's four values within 2 seconds, the gym's at 0.
 
 ## Round LS1 (2026-12-08): linked storage draws only the rows near its view
+
+**Superseded by round LP1 (not deployed yet):** linked storage shows pages now and nothing is culled; `scl storage cull`
+is gone. Once LP1 is deployed, skip the steps below that name cull, the scroll bar or the scroll range, and test LP1's
+instead; until then they still hold for the deployed build.
 
 Why: the user's report (2026-12-08): with linked storage open in SC's own window (RE Inventory off) the game fell from
 about 110-140 FPS to 41 with the storage empty and to 28 with 233 stacks. The cost was NGUI: it walks every enabled widget

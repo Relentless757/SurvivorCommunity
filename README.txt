@@ -1418,12 +1418,24 @@ showing every stack in every storage box you placed inside the home zone, as one
   no box has room it comes back to you, and a message says why: no box has room for it, or the base has no storage boxes
   at all (place one, then open linked storage again).
 - The strip under the grid shows the box count, stacks and free room, and has a Refresh button.
-- Without RE Inventory the window scrolls and holds up to 360 slots (10 rows in view, 7 with AshfallUI), so every stack
-  and every free slot shows. With RE Inventory, its own grid shows linked storage.
-- To keep the frame rate up, that window draws only the rows in view and one row above and below them; the others appear
-  as you scroll to them. While an AshfallUI loot tab other than All is on, every row is drawn. "scl storage cull off" in
-  the console draws every row until you quit the game ("scl storage cull on" goes back); "scl storage stats" shows how
-  many slots are drawn.
+- Linked storage shows one page at a time, a screen's worth with nothing to scroll: 9 x 10 slots without RE Inventory (8
+  x 7 with AshfallUI), and with RE Inventory as many rows of 9 as its grid shows on your screen. Prev and Next in the
+  strip, with "Page 2 of 6" between them, turn the page, and so does the mouse wheel over the grid. It opens on page 1;
+  Refresh stays on your page. The last page also shows the boxes' free room, or it gets a page of its own when the last
+  page is full.
+- Shift-click and the stash buttons find room on any page, not only the one you see: when items land on other pages, a
+  message says which ("Stored on page 3.", or "Stored on pages 3 and 5." when they went to more than one).
+- The search box and the categories search every page: once you press Enter or click away from the search box, the
+  matches from all the boxes show from page 1 (while you type, the page you see narrows down as in any loot window).
+  Clear the search to go back to the page you were on. Sort sorts the whole storage from page 1.
+- The take buttons work on the whole storage too: Take All takes from every page what fits in your inventory, and the
+  buttons that fill up the stacks you carry (a second click also takes more of what you already carry) take from every
+  page. During a search they take only the stacks that match, from every page, and nothing else - Take All with R or the
+  left stick too. After Take All the window closes only once the whole storage is empty.
+- With RE Inventory, a page its grid still has to scroll (rotated or oddly shaped items) scrolls with the mouse wheel,
+  and at the top or the bottom of that scroll the next turn of the wheel turns the page. With a controller, Prev or Next
+  stays selected while you turn the pages.
+- An item you hold on the cursor stays there when the page turns. With AshfallUI, its loot tabs filter the page you see.
 - The packing station and the land claim block's own storage are not part of it. Boxes in chunks that are not loaded are
   out of reach (the strip says how many chunks were skipped).
 - Crafting and block upgrades use these boxes too while you stand in the home ("CraftFromBaseStorage",

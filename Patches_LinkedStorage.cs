@@ -64,7 +64,8 @@ namespace SurvivorCommunity
         /// Update outside a menu - puts the cursor's stack into the bag, or throws it on the ground when the bag is full, past the
         /// DropCurrentItem hold below. While this machine's view has a change on its way the stack stays on the cursor instead
         /// (the player's DragAndDropItem, saved with the player): a refused take finds it there. Once the answer is in, the next
-        /// call (Update, every frame outside a menu, or the next open) does vanilla's put-back.
+        /// call (Update, every frame outside a menu, or the next open) does vanilla's put-back. Round LP1: the same hold while a
+        /// page turn closes and opens the window (ScStorage.Turning; XUiWindowGroup.OnClose puts the cursor's stack back).
         /// </summary>
         [HarmonyPatch]
         public static class Patch_LinkedHoldPlaceBack
@@ -94,7 +95,9 @@ namespace SurvivorCommunity
             {
                 try
                 {
-                    if (__instance == null || __instance.IsEmpty() || !ScStorage.Busy()) return true;
+                    // round LP1: also through a page turn (ScStorage.Turning: the window closes and opens again in one call), so
+                    // what the cursor holds stays there - never into the bag, never on the ground - and can go on the new page
+                    if (__instance == null || __instance.IsEmpty() || !(ScStorage.Busy() || ScStorage.Turning)) return true;
                     return false;                                               // kept on the cursor until the answer is in
                 }
                 catch (Exception e)

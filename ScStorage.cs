@@ -90,8 +90,9 @@ namespace SurvivorCommunity
         public const int DefaultWidgetPool = 260;
         /// <summary>
         /// Round s1: SC's own linked storage window group (Config/XUi_InGame/xui.xml, windowScLinkedStorage from
-        /// Tools/generate_linked_storage_ui.py): vanilla's looting window with 360 cells in a scrolling view, opened instead
-        /// of "looting" when RE Inventory is not loaded (OwnWindowFor).
+        /// Tools/generate_linked_storage_ui.py): vanilla's looting window with one page of cells (round LP1: 9 x 10, 8 x 7 in
+        /// its AshfallUI look; it scrolled over 360 cells before), opened instead of "looting" when RE Inventory is not loaded
+        /// (OwnWindowFor).
         /// </summary>
         public const string OwnWindowGroup = "sclinkedstorage";
 
@@ -444,14 +445,12 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Sizes the view for whoever draws it. Grid Inventory scrolls, and draws empty cells without widgets,
-        /// so every free cell can be shown (up to GridRowsMax rows) and only the STACKS are capped - by its
-        /// widget pool, less two rows kept free for what gets dropped in while the window is open (slot i needs
-        /// widget i, so nothing may enter the view at or past the pool: ShowLimit). Vanilla's grid has a widget
-        /// per slot and no scrolling: 10 rows, as before - and on 3.4, without Grid Inventory, SC's own window
-        /// (OwnWindowGroup) scrolls over its 360 widgets: 40 rows of 9 (45 of 8 in its AshfallUI look, round s1b: the view
-        /// takes the columns the window's grid declares, ViewCols), every stack and free slot up to 360. Without
-        /// the bridge's GridDraws (an older bridge) the previous 28 rows. LinkedStorageRows only lowers these.
+        /// Sizes a page of the view for whoever draws it (round LP1: one screen, no scrolling - ScLinkedContainer.RowsCap is a
+        /// page's rows). Vanilla's grid and SC's own window (OwnWindowGroup) have a widget per cell and no scroll view: a page
+        /// is the window's grid, 9 x 10 (8 x 7 in SC's window's AshfallUI look, round s1b: the view takes the columns the
+        /// window's grid declares, ViewCols). On RE Inventory's grid a page is 9 columns by the rows its grid shows without
+        /// scrolling on this screen (ScStoragePages.ReRows), and never more cells than its item widgets (a cell per slot).
+        /// Without the bridge's GridDraws (an older bridge) at most the previous 28 rows. LinkedStorageRows only lowers these.
         /// </summary>
         public static void SizeFor(ScLinkedContainer c)
         {
@@ -473,8 +472,9 @@ namespace SurvivorCommunity
             // RE Inventory 3.3+ draws one cell per container slot with an item widget per slot (its pool of 260; 3.2's Grid
             // Inventory drew widgets for stacks only and scrolled over empty cells), so its grid cannot draw a cell past its
             // pool either. So on 3.4 the view never has more cells than the window's widgets, with or without the bridge
-            // (90 on vanilla's 10 x 9 grid, 360 in SC's own window) - nor, with the bridge, than the grid's own pool. The
-            // widgets are counted in the window the view opens in (round s1: before, the first loot window found).
+            // (90 on vanilla's 10 x 9 grid and in SC's own window, 56 in its AshfallUI look) - nor, with the bridge, than the
+            // grid's own pool. The widgets are counted in the window the view opens in (round s1: before, the first loot window
+            // found).
             {
                 int widgets = LootWidgets(own ? OwnWindowGroup : XUiC_LootWindowGroup.ID);
                 if (gi && known)
@@ -485,16 +485,16 @@ namespace SurvivorCommunity
                 if (widgets > 0) rows = Math.Min(rows, Math.Max(1, widgets / cols));
                 else if (gi || own) rows = Math.Min(rows, VanillaRows);    // unknown: never past vanilla's grid
             }
+            // round LP1: a page is one screen - with RE Inventory the rows its grid shows without scrolling on this screen
+            // (ScStoragePages.ReRows: its own sum, or what its grid measured on an earlier open this session)
+            if (gi) rows = Math.Min(rows, ScStoragePages.ReRows(rows));
             if (ScConfig.LinkedStorageRows > 0) rows = Math.Min(rows, ScConfig.LinkedStorageRows);
             c.RowsCap = Math.Max(1, rows);
-            int pool = WidgetPool();
-            c.StackCap = gi && known ? Math.Max(ScLinkedContainer.Cols, pool - 2 * ScLinkedContainer.Cols) : 0;
-            c.ShowLimit = gi && known ? pool : int.MaxValue;
             c.GridDrawn = gi;
         }
 
         /// <summary>3.4: the item widgets of a loot window group's grid - "looting" (vanilla's looting window: 90, or RE
-        /// Inventory's) or OwnWindowGroup (360) - or 0 when the group is not found.</summary>
+        /// Inventory's) or OwnWindowGroup (90; 56 in its AshfallUI look) - or 0 when the group is not found.</summary>
         private static int LootWidgets(string _groupId)
         {
             try
@@ -533,11 +533,12 @@ namespace SurvivorCommunity
         /// Inventory. Vanilla's looting window has 90 item widgets, and SizeFor never gives the view more slots than its window
         /// has widgets, so there the view stopped at 90 slots: with 90 stacks the boxes' free room had no cell at all (the
         /// user's report, 2026-11-14: "90 stack(s), 102 free cell(s) ... 102 free cell(s) not shown"). This window is
-        /// vanilla's looting window - its controllers, so every move is the game's own - with 360 cells in a scrolling view
-        /// (Tools/generate_linked_storage_ui.py). Null with RE Inventory loaded (its grid draws the view in the looting window,
-        /// as before), and when the window is missing or smaller than one row (the looting window and its 90 slots, as before,
-        /// with a warning once). Round s1b: _cols is the window grid's columns (> 0 whenever a group is returned), read here
-        /// once and handed to SizeFor through ScLinkedContainer.ViewCols; 0 with null.
+        /// vanilla's looting window - its controllers, so every move is the game's own - with a page of cells and SC's pager
+        /// (Tools/generate_linked_storage_ui.py; round LP1: it scrolled over 360 cells before, now every stack is on a page).
+        /// Null with RE Inventory loaded (its grid draws the view in the looting window, as before), and when the window is
+        /// missing or smaller than one row (the looting window and its 90 slots, as before, with a warning once). Round s1b:
+        /// _cols is the window grid's columns (> 0 whenever a group is returned), read here once and handed to SizeFor through
+        /// ScLinkedContainer.ViewCols; 0 with null.
         /// </summary>
         private static XUiC_LootWindowGroup OwnWindowFor(EntityPlayerLocal player, out int _cols)
         {
@@ -646,6 +647,10 @@ namespace SurvivorCommunity
             openWanted = false;
             CurrentSession = -1;
             Slots.Clear();
+            currentOwn = null;                  // round LP1: no page or search carries over
+            ClearKeep();
+            padReselect = null;
+            ScStoragePages.Reset();
         }
 
         /// <summary>
@@ -654,15 +659,23 @@ namespace SurvivorCommunity
         /// (OnView); on the host and in single player all of it runs at once. kind = KindHome (claim unused), KindOutpost or
         /// KindHomeLink (claim = the outpost's claim the player stands at). An open asked while the last view still has
         /// changes on their way waits for their answer: the server takes requests in order, and a new view ends the old one.
+        /// Round LP1-F1: an open asked here is a fresh one - what an earlier Refresh kept (its page and search) is dropped.
         /// </summary>
         public static void RequestOpen(EntityPlayerLocal player, int kind, Vector3i claim)
+        {
+            ClearKeep();
+            AskOpen(player, kind, claim);
+        }
+
+        /// <summary>RequestOpen's work, for a fresh open and for Refresh (which keeps the page and the search).</summary>
+        private static void AskOpen(EntityPlayerLocal player, int kind, Vector3i claim)
         {
             try
             {
                 if (player == null) return;
                 string why = ScActionsWindow.RequestRefusal();
                 // round MP4 (part: tells): this file's tells go by localization key (ScCommunity.TellKey / ScPlayers.TellCommunityKey), so each player reads them in their own language
-                if (why != null) { ScCommunity.TellKey(player, why, "ui_denied"); return; }
+                if (why != null) { ClearKeep(); ScCommunity.TellKey(player, why, "ui_denied"); return; }
                 EnsurePump();
                 if (Busy())
                 {
@@ -685,13 +698,50 @@ namespace SurvivorCommunity
         {
             EntityPlayerLocal p = ScCommunity.LocalPlayer;
             if (p == null || Current == null) return;
-            RequestOpen(p, CurrentKind, CurrentAnchorPos);
+            // round LP1: the new view opens on the page this one shows (clamped when there are fewer now), with its search
+            keepPage = Current.Page;
+            keepSession = Current.Session;
+            keepFilter = Current.FilterKey;
+            keepFilterTest = Current.FilterTest;
+            keepKind = CurrentKind;
+            keepAnchor = CurrentAnchorPos;
+            keepArmed = true;
+            AskOpen(p, CurrentKind, CurrentAnchorPos);
+        }
+
+        /// <summary>Round LP1: what Refresh hands the view it asked for (the page, the search), for the same storage
+        /// only. Round LP1-F1: tied to that request - keepArmed until its SendOpen goes, then keepSeq is that request's; a
+        /// refused or failed answer to it, a view that cannot open, or a fresh open (RequestOpen) drops them, so they never
+        /// reach a later open.</summary>
+        private static int keepPage = -1, keepSession = -1, keepKind;
+        private static Vector3i keepAnchor;
+        private static string keepFilter = "";
+        private static XUiC_ContainerStandardControls.MatchesFiltersDelegate keepFilterTest;
+        private static bool keepArmed;
+        private static int keepSeq = -1, openSeq;
+
+        private static void ClearKeep()
+        {
+            keepSession = -1;
+            keepPage = -1;
+            keepFilter = "";
+            keepFilterTest = null;
+            keepArmed = false;
+            keepSeq = -1;
         }
 
         private static void SendOpen(int kind, Vector3i claim)
         {
+            int seq = ++openSeq;
+            if (keepArmed)
+            {
+                keepArmed = false;
+                keepSeq = seq;
+            }
             ScActions.Request(ScStorageServer.OpOpen, new[] { kind, claim.x, claim.y, claim.z }, null, r =>
             {
+                // round LP1-F1: refused or failed - no view comes for it, and what Refresh kept for it goes
+                if (!r.Ok && seq == keepSeq) ClearKeep();
                 if (r.Ok && string.IsNullOrEmpty(r.Message)) return;
                 EntityPlayerLocal p = ScCommunity.LocalPlayer;
                 if (p != null) ScCommunity.Tell(p, r.Text, r.Sound);
@@ -715,7 +765,7 @@ namespace SurvivorCommunity
             {
                 if (v == null) return;
                 EntityPlayerLocal p = ScCommunity.LocalPlayer;
-                if (p == null || p.PlayerUI == null || p.PlayerUI.windowManager == null) { SendClose(v.Session); return; }
+                if (p == null || p.PlayerUI == null || p.PlayerUI.windowManager == null) { ClearKeep(); SendClose(v.Session); return; }
                 EnsurePump();
                 if (pendingView != null && pendingView.Session != v.Session) SendClose(pendingView.Session);
                 pendingView = null;
@@ -736,7 +786,7 @@ namespace SurvivorCommunity
         /// <summary>
         /// Opens linked storage in vanilla's loot window: a virtual container that borrows the anchor block's chunk and
         /// position (vanilla's close path reads ToWorldPos / blockValue, and the window closes itself 32 m from it) and lays the
-        /// merged stacks out in one scrolling grid. SCore's OpenContainer is the same call its NPC inventories use.
+        /// merged stacks out in pages (round LP1; Rebuild). SCore's OpenContainer is the same call its NPC inventories use.
         /// </summary>
         private static void OpenView(EntityPlayerLocal player, ScStorageView v)
         {
@@ -745,6 +795,7 @@ namespace SurvivorCommunity
             Chunk chunk = w != null ? w.GetChunkSync(World.toChunkXZ(at.x), World.toChunkXZ(at.z)) as Chunk : null;
             if (chunk == null)
             {
+                ClearKeep();                    // round LP1-F1: the view did not open - what Refresh kept goes with it
                 ScCommunity.TellKey(player, "scNotLoaded", "ui_denied");
                 SendClose(v.Session);
                 return;
@@ -775,20 +826,163 @@ namespace SurvivorCommunity
             c.OwnWindow = own != null;
             if (own != null) c.ViewCols = ownCols;                // round s1b: its grid's columns, read once (SizeFor)
             SizeFor(c);
-            c.Rebuild();
+            // round LP1: a fresh open shows page 1 (as a crate opens at its top); Refresh's view of the same storage keeps the
+            // page and the search the last one had
+            int page = 0;
+            if (keepSession >= 0 && keepKind == v.Kind && keepAnchor == v.Anchor)
+            {
+                page = Math.Max(0, keepPage);
+                c.StartFilter(keepFilter, keepFilterTest);
+            }
+            ClearKeep();
+            c.Rebuild(page);
             Current = c;
+            currentOwn = own;
             nextKeep = Time.unscaledTime + KeepSeconds;
             lastUse = Time.unscaledTime;                // round MP3 (review storage M2): opening it is a use
             OpenLootWindow(player, c, CurrentTitle ?? Localization.Get("scStorageTitle"), own);
-            // round LS1: and in SC's window whether rows out of view are culled (scl storage cull)
-            string drawnBy = c.GridDrawn ? ", " + c.StackCap + " stacks, grid inventory"
-                             : (c.OwnWindow ? ", SC's window, cull " + (ScStorageCull.Enabled ? "on" : "off") : ", vanilla grid");
-            ScLog.Out("linked storage opened: " + Boxes + " box(es), " + LiveStacks() + " stack(s), " + FreeCells() + " free cell(s), grid " + c.GetContainerSize().x + "x" + c.GetContainerSize().y
-                      + " (cap " + c.RowsCap + " rows" + drawnBy + "), "
-                      + c.Hidden + " stack(s) and " + c.HiddenCells + " free cell(s) not shown"
+            ScStoragePages.Opened(c);
+            string drawnBy = c.GridDrawn ? ", grid inventory" : (c.OwnWindow ? ", SC's window" : ", vanilla grid");
+            ScLog.Out("linked storage opened: " + Boxes + " box(es), " + LiveStacks() + " stack(s), " + FreeCells() + " free cell(s), page "
+                      + (c.Page + 1) + " of " + c.Pages + " (" + c.GetContainerSize().x + "x" + c.GetContainerSize().y + ", "
+                      + c.RowsCap + " rows a page" + drawnBy + "), " + c.HiddenCells + " free cell(s) past the last page"
                       + (SkippedBoxes > 0 ? ", " + SkippedBoxes + " box(es) in use or locked left out" : ""));
             if (ScConfig.Verbose)
                 ScLog.Verbose("linked storage: session " + v.Session + ", view " + c.ItemGrid.Length + " cells as shown");
+        }
+
+        /// <summary>Round LP1: the window group the open view was opened in - SC's own, or null for vanilla's "looting" (a page
+        /// turn opens the view there again).</summary>
+        private static XUiC_LootWindowGroup currentOwn;
+
+        /// <summary>
+        /// Round LP1: makes the open view's waiting turn (ScLinkedContainer.TurnWanted: Prev / Next, the wheel, a search, Sort,
+        /// the page size RE Inventory measured). A page turn goes at once; a new layout waits until no change of the view's is on
+        /// its way (the cells move). The view lost its window meanwhile: the turn is dropped.
+        /// </summary>
+        private static void PumpTurn(EntityPlayerLocal p)
+        {
+            ScLinkedContainer c = Current;
+            if (c == null || !c.TurnWanted) return;
+            if (c.LayoutWanted && c.Busy) return;
+            if (!c.IsShown()) { c.WantPage = -1; c.LayoutWanted = false; return; }
+            Turn(p, c);
+        }
+
+        /// <summary>Round LP1: a page turn is closing and opening the window (the cursor's stack stays on the cursor).</summary>
+        internal static bool Turning;
+
+        /// <summary>
+        /// Round LP1: a page turn, the way SC already opens linked storage (OpenView, Refresh): the window is closed, the view's
+        /// grid takes the new page while no window shows it (ScLinkedContainer.ApplyTurn), and the same view opens again in the
+        /// same window group (OpenLootWindow). So RE Inventory sees what it sees on every open: its grid lets the old page go
+        /// when the window closes (XUiC_ContainerGrid.Release, from the window's OnClose) and binds the new one when the window
+        /// sets its slots (Bind, from XUiC_LootContainer.SetSlots) - never a re-bind of slots under an open grid (the 2026-09-15
+        /// trap that took the old pages away). The same container, session and claims: nothing is asked of the server. All in
+        /// one call, with Turning on: the cursor keeps what it holds (Patches_LinkedStorage's put-back hold - a window group's
+        /// close would put it in the bag, or on the ground with the bag full), so it can be dropped on the new page. The crate's
+        /// open and close sounds are silenced for the turn (the loot list's, read by the window's OnOpen and OnClose).
+        /// </summary>
+        private static void Turn(EntityPlayerLocal p, ScLinkedContainer c)
+        {
+            LootContainer lc = null;
+            string soundOpen = null, soundClose = null;
+            try { lc = LootContainer.GetLootContainer(ScLinkedContainer.LootListKey, false); }
+            catch (Exception) { lc = null; }
+            if (lc != null)
+            {
+                soundOpen = lc.soundOpen;
+                soundClose = lc.soundClose;
+                lc.soundOpen = null;
+                lc.soundClose = null;
+            }
+            int from = c.Page;
+            string pad = PadPager(p);
+            try
+            {
+                Turning = true;
+                p.PlayerUI.windowManager.CloseAllOpenModalWindows(null, false);
+                c.ApplyTurn();
+                OpenLootWindow(p, c, CurrentTitle ?? Localization.Get("scStorageTitle"), currentOwn);
+                ScStoragePages.Opened(c);
+                if (pad != null)
+                {
+                    padReselect = pad;
+                    padReselectAt = Time.frameCount + PadFrames;
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("storage-turn", e);
+            }
+            finally
+            {
+                Turning = false;
+                if (lc != null)
+                {
+                    lc.soundOpen = soundOpen;
+                    lc.soundClose = soundClose;
+                }
+            }
+            if (ScConfig.Verbose) ScLog.Verbose("linked storage: page " + (from + 1) + " -> " + (c.Page + 1) + " of " + c.Pages);
+        }
+
+        // ---- round LP1-F1: the controller's selection across a page turn ----
+
+        /// <summary>Frames after a turn before the pager button is selected again: the loot window's OnOpen selects its grid
+        /// with a delay (XUiC_LootContainer.SelectCursorElement(_withDelay) - SoftCursor.SetNavigationTargetWithDelay waits
+        /// three frames).</summary>
+        private const int PadFrames = 3;
+        /// <summary>Frames past PadFrames the reselect waits for that delayed selection at most.</summary>
+        private const int PadWaitFrames = 30;
+        private static string padReselect;
+        private static int padReselectAt;
+
+        /// <summary>The strip's Prev or Next the controller has selected (its id), null when none - or with a mouse and
+        /// keyboard (the pointer stays where it is).</summary>
+        private static string PadPager(EntityPlayerLocal p)
+        {
+            try
+            {
+                if (PlatformManager.NativePlatform == null || PlatformManager.NativePlatform.Input == null
+                    || PlatformManager.NativePlatform.Input.CurrentInputStyle == PlayerInputManager.InputStyle.Keyboard) return null;
+                CursorControllerAbs cc = p != null && p.PlayerUI != null ? p.PlayerUI.CursorController : null;
+                // The free cursor (the stick moves a pointer): it already rests on the button, and a reselect would put
+                // the controller back into button navigation, a mode the player did not pick.
+                if (cc != null && cc.CursorModeActive) return null;
+                return cc != null ? XUiC_ScLinkedStrip.PagerIdOf(cc.CurrentTarget) : null;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("storage-pad-read", e);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Every frame (Pump): after a turn made from the strip's Prev or Next with a controller, that button is selected again
+        /// once the window's own selection of its grid is made - the other one when it can no longer go (the first or the last
+        /// page), none when neither can. Once.
+        /// </summary>
+        private static void PumpPad(EntityPlayerLocal p)
+        {
+            if (padReselect == null || Time.frameCount < padReselectAt) return;
+            try
+            {
+                CursorControllerAbs cc = p != null && p.PlayerUI != null ? p.PlayerUI.CursorController : null;
+                if (cc == null || Current == null) { padReselect = null; return; }
+                if (cc.navigationTargetLater != null && Time.frameCount < padReselectAt + PadWaitFrames) return;
+                string id = padReselect;
+                padReselect = null;
+                XUiView v = XUiC_ScLinkedStrip.PagerView(Current, id);
+                if (v == null || !v.IsNavigatable) v = XUiC_ScLinkedStrip.PagerView(Current, XUiC_ScLinkedStrip.OtherPager(id));
+                if (v != null && v.IsNavigatable) cc.SetNavigationTarget(v);
+            }
+            catch (Exception e)
+            {
+                padReselect = null;
+                ScLog.Once("storage-pad-select", e);
+            }
         }
 
         /// <summary>A view the window let go: its last changes are sent and answered, then its claims go (Pump).</summary>
@@ -812,25 +1006,22 @@ namespace SurvivorCommunity
         /// <summary>
         /// Every frame (ScStoragePump.LateUpdate, after the window has handled its clicks): a view the window closed is retired,
         /// each view sends its changed cells as one batch (one in flight), closed views release their claims once settled, the
-        /// open view tells the server it is still open, and a waiting open or home link view goes ahead. Round LS1: SC's own
-        /// window switches off the cells' parts in rows far from its view (ScStorageCull.Tick, from a finally: an exception
-        /// of the view's never leaves rows off).
+        /// open view tells the server it is still open, and a waiting open or home link view goes ahead. Round LP1: the open
+        /// view's page turn or new layout is made here (PumpTurn), and RE Inventory's measured page size is read once after an
+        /// open (ScStoragePages.Pump). Round LS1's culling of rows out of view is gone with the scrolling grid.
         /// </summary>
         internal static void Pump()
         {
             try
             {
                 float now = Time.unscaledTime;
-                try
-                {
-                    if (Current != null && !Current.IsShown()) Retire(Current);
-                    if (Current != null) Current.Pump(now);
-                }
-                finally
-                {
-                    ScStorageCull.Tick(Current);   // round LS1: SC's own window draws the rows near its view (catches its own)
-                }
+                if (Current != null && !Current.IsShown()) Retire(Current);
+                if (Current != null) Current.Pump(now);
                 EntityPlayerLocal me = ScCommunity.LocalPlayer;
+                // round LP1: a page turn or a new layout asked this frame (after the window's clicks: never inside a press)
+                if (Current != null && me != null) ScStoragePages.Pump(Current);
+                if (Current != null && me != null) PumpTurn(me);
+                if (me != null) PumpPad(me);                // round LP1-F1: the controller's Prev / Next after a turn
                 bool deadClient = !ScCommunity.IsHost && me != null && me.IsDead();
                 for (int i = closing.Count - 1; i >= 0; i--)
                 {
@@ -914,12 +1105,13 @@ namespace SurvivorCommunity
         {
             ScStorageView v = pendingView;
             EntityPlayerLocal p = ScCommunity.LocalPlayer;
-            if (p == null || p.PlayerUI == null || p.PlayerUI.windowManager == null) { pendingView = null; SendClose(v.Session); return; }
+            if (p == null || p.PlayerUI == null || p.PlayerUI.windowManager == null) { pendingView = null; ClearKeep(); SendClose(v.Session); return; }
             Vector3 pos = p.position;
             float dx = pos.x - v.Anchor.x - 0.5f, dz = pos.z - v.Anchor.z - 0.5f;
             if (p.AttachedToEntity != null || dx * dx + dz * dz > 28f * 28f || now - pendingViewAt > PendingViewSeconds)
             {
                 pendingView = null;
+                ClearKeep();                    // round LP1-F1: the home link's view never opened
                 SendClose(v.Session);
                 ScCommunity.TellKey(p, "scOpDoorCancelled", "ui_denied");
                 return;
