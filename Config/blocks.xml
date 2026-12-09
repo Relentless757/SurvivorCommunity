@@ -369,6 +369,38 @@
 			<property name="FacilityUpkeep" value="0,1,1" />
 			<property name="WaterUpkeep" value="0,1,1,1,1" />
 			<property name="FacilityRepairCost" value="2" />
+			<!-- AWAITING APPROVAL (round FB2): the comment below -->
+			<!-- round FB2 (2026-12-08), THE RANGE'S AND THE GYM'S BONUSES, for the whole community while the facility works (a
+			     stopped one gives none; the level that works now counts, so an upkeep left unpaid or pieces taken down end them).
+			     Every value is a bonus, 0 turns it off; XP bonuses are fractions (0.25 = +25%, 0 to 10).
+			     RANGE, level 1 and up: RangeShootingXpBonus and RangeWitsXpBonus on members' Shooting and Wits XP (training,
+			     kills, runs, every day's Wits); RangeKillXpBonus on the player's XP for kills with a ranged weapon (guns, bows) and
+			     RangeLootXpBonus on their looting XP; RangeSkillXpBonus and RangeLootSkillXpBonus are the cvars sc_fac_xpguns and
+			     sc_fac_xploot on the player, for other mods' gun and looting skills.
+			     GYM, level 1 and up: GymFightingXpBonus on members' Fighting XP; GymMemberHealth more max health for every member
+			     (after her Cardio stars' bonus, 0-1000); GymKillXpBonus on the player's XP for kills with a melee weapon, a tool or
+			     bare hands; GymPlayerHealth more max health for the player (0-1000); GymSkillXpBonus is the cvar sc_fac_xpmelee.
+			     GYM, level GymBonusLevel2 and up (1-10; above the Gym's top: never): GymCardioXpBonus on members' Cardio XP;
+			     GymInjuryCut (0 to 0.9) of injuries avoided - each time a member would be marked injured (a bad run, hurt on the
+			     way home, an overrun outpost, a defense with no Meds) and on the player's injuries from hits (sprains, laceration,
+			     abrasion, concussion, bleeding; not infection or fatigue); GymBodyXpBonus is the cvar sc_fac_xpbody. A max health
+			     bonus raises the maximum only: health is not topped up, and losing the bonus lowers the maximum without damage. The
+			     player's vanilla XP bonuses add to the game's other XP bonuses, and only show where the game's own XP is given. -->
+			<property name="RangeShootingXpBonus" value="0.25" />
+			<property name="RangeWitsXpBonus" value="0.15" />
+			<property name="RangeKillXpBonus" value="0.25" />
+			<property name="RangeLootXpBonus" value="0.15" />
+			<property name="RangeSkillXpBonus" value="0.15" />
+			<property name="RangeLootSkillXpBonus" value="0.15" />
+			<property name="GymFightingXpBonus" value="0.25" />
+			<property name="GymMemberHealth" value="20" />
+			<property name="GymKillXpBonus" value="0.25" />
+			<property name="GymPlayerHealth" value="5" />
+			<property name="GymSkillXpBonus" value="0.15" />
+			<property name="GymBonusLevel2" value="2" />
+			<property name="GymCardioXpBonus" value="0.25" />
+			<property name="GymInjuryCut" value="0.2" />
+			<property name="GymBodyXpBonus" value="0.15" />
 
 			<!-- round KS1 (2026-12-02), WORKING STOVES AND THE KITCHEN. SC's stoves (the stove helper, crafted at a workbench, places
 			     any of them) are vanilla's gas ranges, electric stoves and wall ovens made into cooking stations with the campfire's

@@ -13,6 +13,10 @@
 				<passive_effect name="RunSpeed" operation="perc_add" value="@sc_speed"/>
 				<passive_effect name="WalkSpeed" operation="perc_add" value="@sc_speed"/>
 				<passive_effect name="HealthMax" operation="perc_add" value="@sc_hp"/>
+				<!-- round FB2: the Gym's max health for every member (GymMemberHealth). The game works out (base + adds) x
+				     (1 + percs), so the mod stamps sc_fachp = GymMemberHealth / (1 + sc_hp): exactly +GymMemberHealth after the
+				     Cardio stars' perc_add above. 0 without a working Gym. -->
+				<passive_effect name="HealthMax" operation="base_add" value="@sc_fachp"/>
 				<!-- round m1t: a trait's wear= (Clumsy 1.5) - items tagged "tool" she swings (chopping, mining, digging) wear this much
 				     faster (sc_toolwear = wear - 1, stamped 0 for everyone else; 0-XNPCCore's base repair wears no tool, knives are weapons) -->
 				<passive_effect name="DegradationPerUse" operation="perc_add" value="@sc_toolwear" tags="tool"/>
@@ -40,6 +44,31 @@
 			<stack_type value="ignore"/>
 			<effect_group>
 				<passive_effect name="StaminaMax" operation="base_add" value="@sc_feaststam"/>
+			</effect_group>
+		</buff>
+		<!-- round FB2: the Range's and the Gym's bonuses for the player, hidden. The mod keeps it on every player of
+		     a community while its Range or Gym works (ScActivities.KeepBuffs, every 2 seconds) and writes each value into a cvar,
+		     0 when that bonus is off (Config/blocks.xml's Range* and Gym* settings):
+		     - kill XP: +sc_fac_killranged when the killing item is ranged (guns, bows), +sc_fac_killmelee when it is melee or a
+		       tool (melee weapons, bare hands, axes, picks, shovels, the nail gun); looting XP +sc_fac_loot;
+		     - max health +sc_fac_php;
+		     - fewer injuries: the injury triggers' BuffResistance R becomes (R + sc_fac_inja) x (1 + sc_fac_injp); with 0.25 and
+		       -0.2 the chance of each injury, 1 - R, is 0.8 of what it was. Sprains, laceration, abrasion, concussion and bleeding;
+		       not infection, not fatigue.
+		     The cvars sc_fac_xpguns, sc_fac_xpmelee, sc_fac_xpbody and sc_fac_xploot sit beside these for other mods to read. -->
+		<buff name="buffSCFacilityBonus" hidden="true" remove_on_death="false">
+			<stack_type value="ignore"/>
+			<effect_group>
+				<passive_effect name="PlayerExpGain" operation="perc_add" value="@sc_fac_killranged" tags="Kill">
+					<requirement name="ItemHasTags" tags="ranged"/>
+				</passive_effect>
+				<passive_effect name="PlayerExpGain" operation="perc_add" value="@sc_fac_killmelee" tags="Kill">
+					<requirement name="ItemHasTags" tags="melee,tool"/>
+				</passive_effect>
+				<passive_effect name="PlayerExpGain" operation="perc_add" value="@sc_fac_loot" tags="Looting"/>
+				<passive_effect name="HealthMax" operation="base_add" value="@sc_fac_php"/>
+				<passive_effect name="BuffResistance" operation="base_add" value="@sc_fac_inja" tags="buffArmSprainedCHTrigger,buffLegSprainedCHTrigger,buffLaceration,buffAbrasionCatch,buffInjuryStunned01CHTrigger,buffInjuryBleedingTwo,buffInjuryBleedingBarbedWire"/>
+				<passive_effect name="BuffResistance" operation="perc_add" value="@sc_fac_injp" tags="buffArmSprainedCHTrigger,buffLegSprainedCHTrigger,buffLaceration,buffAbrasionCatch,buffInjuryStunned01CHTrigger,buffInjuryBleedingTwo,buffInjuryBleedingBarbedWire"/>
 			</effect_group>
 		</buff>
 		<!-- round fd1: rationing - less max stamina while its penalty lasts (sc_rationstam is negative) -->
