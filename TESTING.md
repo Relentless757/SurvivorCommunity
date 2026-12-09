@@ -212,16 +212,20 @@ in-game guide's morale text; the stale `FoodDays` comment; shared buffers made l
 cover counts the stock and the garden only, while the days count outposts and allies too (an edge where hunger and a
 covered day meet swings Food between -20 and +20 on one unit of food); a scavenge outpost's resource is whichever is
 shortest, so adding food can turn its yield to another resource and lower the Food line; the breakdown's water days
-still leave out outposts and allies (display only, outside this round).
+still leave out outposts and allies (display only, outside this round). Re-check (Opus 5.5, 2026-12-09): DEPLOYABLE,
+no new correctness problem (a client's tile and the server's days agree, the hunger flag is never stale against the
+mirrored parts); its wording nits fixed: "(0 days left)" reads "(less than a day left)" (new row `scMoraleFoodUnderDay`),
+the README paragraph names the strip's +N (tonight's, the boost in), the table row's comma splice.
 
-Built on branch `mf1` (from port-3.4 0c503d44): DLL `2b256113fa0086db306e9ee0ab685078` (two clean builds, the same md5, the 3 known
-warnings), **not deployed**; protocol 25 and the 292 Harmony targets unchanged, no new save key, no new Localization row
-(the guide's morale topic changes). Checked offline: `mf1h` (22 checks, all pass), the tile's days from the real
+Built on branch `mf1` (from port-3.4 0c503d44): DLL `cd81d855064d514d817559b8d794af0e` (two clean builds, the same md5, the 3 known
+warnings), **not deployed**; protocol 25 and the 292 Harmony targets unchanged, no new save key, one new Localization row
+(the guide's morale topic changes). Checked offline: `mf1h` (23 checks, all pass), the tile's days from the real
 `XUiC_ScCommunity.DaysLeft`: the user's numbers (10 eaten, the garden 6, 17 food: 4 days and +8 where the stock alone
 gives 1 day and -4; the panel reads "Food (4 days left)"), the real tile's days for every garden 0-65 crops and stock
 0-70, a Boost Yields night (tonight's harvest 12 covers 10, the days, the tile and the term unchanged), a garden that
 feeds everyone (+20 with an empty stock, no days on the panel), no crops (the stock alone), rationing enacted (no
-change), hungry (-20, no days beside it), nobody eating (99), no world loaded. Nothing in this round is tested in game.
+change), hungry (-20, no days beside it), nobody eating (99), no world loaded, under a day ("(less than a day left)").
+Nothing in this round is tested in game.
 
 **Single player** (the log after each):
 - [ ] In a save with crops, open the community window: the morale panel's Food line reads "Food (N days left)" with N

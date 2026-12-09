@@ -331,10 +331,12 @@ namespace SurvivorCommunity
             return DaysLeft(p.FoodDays);
         }
 
-        /// <summary>" (3 days left)" in whole days (round ie1; it showed one decimal), "" with no use (99).</summary>
+        /// <summary>" (3 days left)" in whole days (round ie1; it showed one decimal), "" with no use (99); round MF1: under a
+        /// day " (less than a day left)", as the window's "Less than a day left".</summary>
         private static string DaysLeft(int days)
         {
             if (days >= 99) return "";
+            if (days <= 0) return Localization.Get("scMoraleFoodUnderDay");
             return days == 1 ? Localization.Get("scMoraleFoodOneDay") : string.Format(Localization.Get("scMoraleFoodDays"), days);
         }
 

@@ -311,6 +311,7 @@ scMoraleLine,UI,Menu,,,,"Morale {0} / 100"
 scMoraleFood,UI,Menu,,,,Food
 scMoraleFoodDays,UI,Menu,,,," ({0} days left)"
 scMoraleFoodOneDay,UI,Menu,,,," (1 day left)"
+scMoraleFoodUnderDay,UI,Menu,,,," (less than a day left)"
 scMoraleMeds,UI,Menu,,,,Medicine
 scMoraleBeds,UI,Menu,,,,Beds
 scMoraleFacilities,UI,Menu,,,,Facilities
