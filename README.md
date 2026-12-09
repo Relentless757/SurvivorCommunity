@@ -749,10 +749,11 @@ Weight bars and bench presses train **Fighting**; treadmills train **Cardio**; p
   everything that gives it and have **20 more max health**, and every player in the community gains **25% more XP for
   kills** with a melee weapon, a tool or bare hands and **5 more max health**, wherever they are. From **level 2** the
   members also gain **25% more Cardio XP**, and injuries come **a fifth less often**: a member who would be injured on a
-  supply run, on a runner's way home, when her call for help goes unanswered, defending the base with no Meds or when
-  her outpost is overrun escapes it one time in five, and a hit gives a player a sprain, a laceration, an abrasion, a
-  stun or bleeding 20% less often (infection is not changed). The extra max health is not handed out at once: it fills
-  as you heal, and when the bonus ends the max goes back down without hurting anyone. A stopped gym gives none of it.
+  supply run, on a runner's way home, when her call for help goes unanswered, defending the base or when her outpost
+  is overrun escapes it one time in five (in a fight at the base before the Meds are handed out, so she needs none:
+  the news says how many shook it off), and a hit gives a player a sprain, a laceration, an abrasion, a stun or bleeding
+  20% less often (infection is not changed). The extra max health is not handed out at once: it fills as you heal, and
+  when the bonus ends the max goes back down without hurting anyone. A stopped gym gives none of it.
   These are the defaults (`GymFightingXpBonus` and the rest, section 20); the Gym row lists the bonuses, dim until
   they apply.
 

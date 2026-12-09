@@ -9512,7 +9512,8 @@ or the Gym works, the whole community gets passive bonuses, every member anywher
 new save key, nothing new on the wire (**protocol 24** as FB1), no new Harmony target (292). New files:
 `ScFacilityBonus.cs` (the bonuses) and `ScConfigFacilityBonus.cs` (the settings). Changed: `ScSkills.cs` (`AddXp`,
 `StampCvars`, `ClearCvars`), `ScActivities.cs` (`KeepBuffs`), `ScTicker.cs` (`TickCommunity`), `ScFacilityTabTraining.cs`
-(the two rows), the six injury sites (below), `ScModels.cs` (a comment on `Member.Injured`), `ModApi.cs` (the world reset),
+(the two rows), the six injury sites (below; fix F1 moved the base fight's into `ScDefence.TreatHurt` and changed the
+news and the run and overrun words), `ScModels.cs` (a comment on `Member.Injured`), `ModApi.cs` (the world reset),
 `Config/buffs.xml`, `Config/blocks.xml`, `Config/Localization.csv`.
 
 - **When a bonus applies** (`RangeOn`, `GymOn`, `Gym2On`): `ScFacilityKinds.Working` / `Effective` of the community in
@@ -9533,17 +9534,31 @@ new save key, nothing new on the wire (**protocol 24** as FB1), no new Harmony t
   line per dodge (`facility bonus: <name> avoided an injury (<why>) - the Gym's level N bonus, 20% (roll x)`). It is
   called before every `Member.Injured = true`: `ScRuns.Resolve` (a bad supply run; the halved yield stays),
   `ScRunners.EnterBack` (home hurt below `HealBelow`; she still looks hurt), `ScRunners.RollRisk` (hurt on the way home;
-  the carry still halves), `ScRunners.DistressTimedOut`, `ScDefence.Settle` (only with no Meds left; a dodge counts as
-  treated, as Fast Healer's) and `ScOutpostRisk.Overrun`. A new injury source must call it too (the comment on
-  `Member.Injured`). The roll is `World.GetGameRandom()`, or a private `Random` offline.
+  the carry still halves), `ScRunners.DistressTimedOut`, `ScDefence.TreatHurt` (from `Settle`, a fight at home without
+  the player) and `ScOutpostRisk.Overrun`. A new injury source must call it too (the comment on `Member.Injured`). The
+  roll is `World.GetGameRandom()`, or a private `Random` offline.
+  - The base fight (fix F1, the user's decision 2026-12-08): `TreatHurt` rolls the dodge first, before Fast Healer and
+    the Meds, so a member it spares uses no Meds; the rest are treated as before (Fast Healer, then a Meds bundle each,
+    else injured). The news counts the spared apart (`scDefHurtShrugged`: "4 hurt (1 shook it off, 2 treated with meds,
+    1 still injured)") only when there are any, from a tenth field of the encoded news (`...|names|shrugged`) written
+    only then; older builds read the first nine, and a news string kept from before reads as it did.
+  - The words after a dodge (fix F1): `ScRuns.Resolve` says "came back injured" (`scRunHurt`, `scDailyRunHurt`,
+    `scMineHurt`, `scDailyMineHurt`, the log's "(injured)") only when `bad && m.Injured`; `bad` still halves the yield
+    and goes to `ScMining.ResolveHidden`. The runner paths already read `m.Injured`. An overrun garrison the gym spared
+    whole hears `scRiskOverrunUnhurt` ("Your people fell back home.") instead of "..., hurt.".
 - **The player** (`KeepPlayer`, from `ScActivities.KeepBuffs` every 2 s on each community player online, beside the
   feast's buff): the hidden `buffSCFacilityBonus` and ten cvars (`PlayerValuesFor`), the buff on while any is not 0.
-  Off, a remote player's cvar is set to 0 (a removal never reaches the client) and the local player's is removed.
+  A cvar that is 0 is set to 0, not removed, while the buff stays on: on a remote player always (a removal never
+  reaches the client), and on the local player too (fix F1: the buff's lines read every cvar and a read puts a missing
+  one back as 0, so a removal flipped it every 2 s). The local player's cvars are removed only with the buff.
   - `PlayerExpGain perc_add @sc_fac_killranged tags="Kill"` with `ItemHasTags ranged`, and `@sc_fac_killmelee` with
     `ItemHasTags melee,tool`. `AddLevelExp(exp, "_xpFromKill", Kill, true, ..., item)` passes the attacking item;
     `EffectManager.GetValue` puts it in `MinEventContext.ItemValue`, which the requirement reads. Bare hands are
-    `meleeHandPlayer` (melee); the nail gun is `tool` only. Party XP (`Party`) and a kill with no item get nothing from
-    the item test (a kill with no item reads whatever item the context last held).
+    `meleeHandPlayer` (melee); the nail gun is `tool` only. Party XP: `GameManager.SharedKillClient` gives a party
+    member's share as `AddLevelExp(xp, "_xpFromParty", Kill)` with no item, so the requirement reads the item that
+    player holds (`MinEventContext.ItemValue`, refreshed each update in `EntityAlive.OnUpdateLive`): a party member
+    holding a gun or a bow gets the Range's +25% on shared kill XP, one holding a melee weapon or a tool, or bare-handed,
+    the Gym's. Accepted (the user, 2026-12-08); any other kill with no item reads the held item the same way.
   - `PlayerExpGain perc_add @sc_fac_loot tags="Looting"` (opening a container no player owns).
   - `HealthMax base_add @sc_fac_php` (the player's `HealthMax` has no `perc_add` in vanilla, so +5 is +5).
   - `BuffResistance base_add @sc_fac_inja` and `perc_add @sc_fac_injp` on the player's seven injury triggers
@@ -9555,11 +9570,14 @@ new save key, nothing new on the wire (**protocol 24** as FB1), no new Harmony t
   - Multiplayer: the server's `SetCustomVar` on a remote player sends `NetPackageModifyCVar`, `AddBuff`/`RemoveBuff`
     send `NetPackageAddRemoveBuff`. Kill XP is awarded on the client (`NetPackageEntityAddExpClient` with the item), max
     health ticks on the client, the injury roll on the server: each reads its own copy, kept equal by those packages.
-- **The re-stamp** (`Tick`, from `ScTicker.TickCommunity` once a second in each community's scope, server): a signature of
-  the three switches and every value; when it changes, a generation counter (per community, `ScHomeState`) goes up, the
-  loaded members are stamped again and the community's players kept at once, with one log line (`facility bonuses
-  changed, generation N: range on, gym off, ...`; `at load` the first time). A member loaded later gets it at her relink
-  (`StampCvars`). `Reset` (a new world) clears it.
+- **The re-stamp** (`Tick`, from `ScTicker.TickCommunity` once a second in each community's scope, server): the three
+  switches (range, gym, gym level 2) and `ScConfig.FacilityBonusConfigs` (+1 at each config reset and parse) against
+  the last second's, plain fields in a `ScHomeState` row per community, so nothing is allocated while nothing changes
+  (fix F1; the first build compared a signature string). On a change a generation counter goes up and the community's
+  players are kept at once, with one log line (`facility bonuses changed, generation N: range on, gym off, gym level 2
+  off - kept N player(s); the loaded members follow at the relink`; `at load` the first time). The members need nothing
+  here: `ScTicker.Relink`, earlier in the same tick, stamps every loaded member each second (`ScSkills.StampCvars` ->
+  `StampMember`), a member who loads later at her relink. `Reset` (a new world) clears it.
 - **The tab** (`TabLines`, from `AddGym` and `AddRange`): the bonus lines start the row's About text, `Good` while they
   apply, `Dim` below the level they need, `Off` with "(off while stopped)" while stopped; a 0 bonus is left out (a side
   with none goes, a line with none goes). The numbers come from the settings. The four fact slots are full and stay as
@@ -9568,7 +9586,10 @@ new save key, nothing new on the wire (**protocol 24** as FB1), no new Harmony t
   `GymPlayerHealth` 0 to 1000, `GymBonusLevel2` 1 to 10; text, NaN or out of range keeps the default with a warning. The
   config log line starts `config: facility bonuses FB2`.
 - **Known limits.** A stand-in body (the radio's, a garrison's) keeps the `sc_fachp` it was made with until it is made
-  again. A player who leaves every community keeps the last values until they join one (as the feast's buff). The
+  again. The exact +20 holds for SC's default member classes (`npcSdcsBase`, `npcSdcsSurvivor*`); a legacy class built
+  on 0-XNPCCore's `npcMeleeTemplate` has `HealthMax perc_add` groups of its own (by the `_difficulty` cvar: -0.5 at 0,
+  which an NPC usually reads, up to +1.5; and a random -0.15 to 0.15) that scale the stamp too, so it gains about +10
+  there. A player who leaves every community keeps the last values until they join one (as the feast's buff). The
   player's XP bonuses add to the game's other `PlayerExpGain` bonuses, and show only where the game's own XP is given
   (another mod that replaces it reads the cvars below).
 
