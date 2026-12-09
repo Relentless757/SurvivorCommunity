@@ -22,9 +22,11 @@ namespace SurvivorCommunity
     /// re-placing, and clones it. So SC stores nothing: the car is the record, and entity ids (which change on a re-place and
     /// can on a reload) never matter. The guid names this lending - phase 2's crash dedupe key (the study's 2.4).
     ///
-    /// Who and what (the server checks every request; the menu only hides): the vehicle's owner by vanilla's rule
-    /// (EntityVehicle.IsOwner: an unowned vehicle is anyone's), in a community (not a PerPlayer/PerParty personal record),
-    /// within Reach of it; 4+ wheel ground vehicles only (ScResidentDrive.KindOf: NPCCore's DriveRules.Kind with no player
+    /// Who and what (the server checks every request; the menu only hides): the vehicle's owner - a vehicle with no owner
+    /// is nobody's to lend (vanilla's IsOwner says yes to anyone for it; Roadworthy's unclaimed found vehicles have none,
+    /// Opus review finding 1) - within Reach of it; to lend, in a community (not a PerPlayer/PerParty personal record); to
+    /// stop lending, the owner always may, in a community or not, whichever community the stamp names (finding 3: an owner
+    /// who left, or a car that changed hands, is never stuck with a stamp); 4+ wheel ground vehicles only (ScResidentDrive.KindOf: NPCCore's DriveRules.Kind with no player
     /// aboard) - the gyrocopter, the other aircraft and bikes are refused with a line of their own. The ResidentDrivers switch
     /// (Config/blocks.xml, default on) turns the command and the op off.
     ///
@@ -111,7 +113,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The stamp of a car in VehicleManager's unloaded list. Its EntityCreationData holds the car's own Write
-        /// (StreamModeWrite.Persistency, sync flags 0x400F: flag 4 is the item stack, ItemValue.Write with its metadata) as
+        /// (StreamModeWrite.Persistency, sync flags 0x400E: flag 4 is the item stack, then flag 8 the storage bag, ItemValue.Write with its metadata) as
         /// bytes; walking Entity.Write's whole layout to reach it would break at the next game update, so the bytes are searched
         /// for the metadata entry itself: the key as BinaryWriter writes a string (its 7-bit length, then UTF-8), the type tag
         /// TypedMetadataValue.TypeTag.String as an Int32 (3), then the value string. "sc.lend" is SC's own key, so the pattern
@@ -138,6 +140,10 @@ namespace SurvivorCommunity
                 MemoryStream ms = ecd.entityData;
                 if (ms == null || ms.Length <= 0) return s;
                 byte[] buf = ms.ToArray();
+                // Opus review finding 2: the storage bag (flag 8) is written after the item stack and is the same bytes as
+                // bagData - a taken lent car stored in this one carries "sc.lend" too, so the scan stops where the bag starts
+                int end = buf.Length - (ecd.bagData != null ? (int)ecd.bagData.Length : 0);
+                if (end <= 0) return s;
                 if (needle == null)
                 {
                     byte[] key = Encoding.UTF8.GetBytes(StampKey);
@@ -146,20 +152,20 @@ namespace SurvivorCommunity
                     Array.Copy(key, 0, needle, 1, key.Length);
                     needle[1 + key.Length] = (byte)TypedMetadataValue.TypeTag.String;   // Int32, little-endian
                 }
-                for (int i = 0; i + needle.Length < buf.Length; i++)
+                for (int i = 0; i + needle.Length < end; i++)
                 {
                     int j = 0;
                     while (j < needle.Length && buf[i + j] == needle[j]) j++;
                     if (j < needle.Length) continue;
                     int at = i + needle.Length, len = 0, shift = 0;
-                    while (at < buf.Length && shift < 35)
+                    while (at < end && shift < 35)
                     {
                         byte b = buf[at++];
                         len |= (b & 0x7F) << shift;
                         if ((b & 0x80) == 0) break;
                         shift += 7;
                     }
-                    if (len <= 0 || len > 128 || at + len > buf.Length) continue;
+                    if (len <= 0 || len > 128 || at + len > end) continue;
                     int c;
                     string g;
                     if (Parse(Encoding.UTF8.GetString(buf, at, len), out c, out g))
@@ -219,19 +225,21 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Whether the radial offers lend (or stop lending) on this vehicle to this machine's player: ResidentDrivers on, the car
-        /// alive, theirs (vanilla's owner rule), and they are in a community; "Stop lending" while it carries their community's
-        /// stamp, "Lend to supply runs" otherwise (none, or another community's: lending it here replaces that). Every kind of
-        /// vehicle shows it - the server refuses a bike or an aircraft with a line that says why.
+        /// alive, owned and theirs (a vehicle with no owner shows neither: finding 1); "Lend to supply runs" while they are in a
+        /// community and it does not carry their community's stamp (none, or another community's: lending it here replaces
+        /// that); "Stop lending" while it carries any stamp, in a community or not (finding 3). Every kind of vehicle shows
+        /// Lend - the server refuses a bike or an aircraft with a line that says why.
         /// </summary>
         private static bool Shows(EntityVehicle v, EntityPlayerLocal player, bool lend)
         {
-            if (!ScConfig.ResidentDrivers || v == null || v.vehicle == null || v.IsDead() || !v.LocalPlayerIsOwner()) return false;
-            int cid;
-            if (!LocalCommunity(player, out cid)) return false;
+            if (!ScConfig.ResidentDrivers || v == null || v.vehicle == null || v.IsDead() || v.vehicle.OwnerId == null
+                || !v.LocalPlayerIsOwner()) return false;
             int stamped;
             string guid;
-            bool ours = TryStamp(v, out stamped, out guid) && stamped == cid;
-            return lend ? !ours : ours;
+            bool has = TryStamp(v, out stamped, out guid);
+            if (!lend) return has;
+            int cid;
+            return LocalCommunity(player, out cid) && !(has && stamped == cid);
         }
 
         /// <summary>Both commands on every vehicle's menu (built once per vehicle; Patch_Allow decides which one shows).</summary>
@@ -376,7 +384,7 @@ namespace SurvivorCommunity
         /// stamp is set (a fresh guid) or cleared, and sync flag 4 sends the car's item stack to every client. A repeat (already
         /// lent, already not) answers done without a change.
         /// </summary>
-        [ScAction(Op, ScActionAccess.Community)]
+        [ScAction(Op, ScActionAccess.Anyone)]       // finding 3: stopping needs no community; the handler checks lending's
         public static void Handle_Lend(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
         {
             if (!ScConfig.ResidentDrivers) { reply.Fail("scLendDisabled"); return; }
@@ -386,10 +394,10 @@ namespace SurvivorCommunity
             if (v == null || v.IsDead() || v.vehicle == null) { reply.Fail("scLendGone"); return; }
             if (sender == null || (sender.position - v.position).sqrMagnitude > Reach * Reach) { reply.Fail("scLendFar"); return; }
             PlatformUserIdentifierAbs uid = UserOf(sender);
-            if (uid == null || !v.IsOwner(uid)) { reply.Fail("scLendNotOwner"); return; }
+            if (uid == null || v.vehicle.OwnerId == null || !v.IsOwner(uid)) { reply.Fail("scLendNotOwner"); return; }
             int cid;
             CommunityState cs = ScPlayers.TryCommunityOf(sender, out cid) ? ScCommunities.ById(cid) : null;
-            if (cs == null || (cs.Personal && ScMembership.Separate)) { reply.Fail("scNoCommunity"); return; }
+            if (cs == null || (cs.Personal && ScMembership.Separate)) cid = -1;   // no community: only stopping is allowed
             ItemValue iv = v.vehicle.itemValue;
             int stamped;
             string guid;
@@ -397,6 +405,7 @@ namespace SurvivorCommunity
             string car = EntityClass.GetEntityClassName(v.entityClass);
             if (lend)
             {
+                if (cid < 0) { reply.Fail("scNoCommunity"); return; }
                 switch (ScResidentDrive.KindOf(v))
                 {
                     case ScResidentDrive.Kind.Gyro: reply.Fail("scLendGyro"); return;
@@ -502,7 +511,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Server, ScMirror.BuildDerivedIn (cid's scope): lent= - "count|class:loaded:x:z;..." for at most MaxListed cars, the
-        /// positions to 10 m (a car driven about changes the block once per 10 m, not every frame); "" with none (no key).
+        /// positions to 50 m (a car driven about changes the block once per 50 m, not every frame); "" with none (no key).
         /// </summary>
         internal static string MirrorValue(int cid)
         {
@@ -519,7 +528,8 @@ namespace SurvivorCommunity
             return sb.ToString();
         }
 
-        private static string Ten(int v) { return (Mathf.RoundToInt(v / 10f) * 10).ToString(CultureInfo.InvariantCulture); }
+        // Opus review finding 8: 50 m is "roughly where" enough, and a lent car being driven changes the block 5x less often
+        private static string Ten(int v) { return (Mathf.RoundToInt(v / 50f) * 50).ToString(CultureInfo.InvariantCulture); }
 
         /// <summary>A client: its copy's lent= back into cars; total: the server's count (more than listed past MaxListed).</summary>
         private static List<LentCar> FromMirror(out int total)
@@ -586,7 +596,7 @@ namespace SurvivorCommunity
             return sb.ToString();
         }
 
-        /// <summary>"4x4 Truck, 40 m north of home" / "4x4 Truck, unloaded, 1200 m southeast of home" (the map position with no home).</summary>
+        /// <summary>"4x4 Truck, 40 m north of home" / "4x4 Truck (not loaded), 1200 m southeast of home" (the map position with no home).</summary>
         private static string CarLine(LentCar c)
         {
             string name = Localization.Get(c.Class);

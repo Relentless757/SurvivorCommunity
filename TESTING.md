@@ -207,11 +207,14 @@ and the log's `[drivetest]` lines record what happens. Phase 1 lets a vehicle's 
 E menu (a mark on the vehicle's own item value; vanilla saves and syncs it) and lists the lent vehicles on the Outposts
 tab. Supply runs do not use lent vehicles yet (phase 2).
 
-Built on branch `rd1` (from 79d04245): DLL `6368df06348277051a663befd72b566b` (two clean builds, the same md5, the known
-13 warnings; refcheck against 3.5: 0 unresolved). NOT deployed. Protocol 26 (the op `vehicle.lend`, the derived block's
+Built on branch `rd1` (from 79d04245, with the N35 TryAim fix 0798a777 merged): DLL `6c8899d08a7c9875a04305e92d4c26e4` (two clean builds,
+the same md5, the known 13 warnings; refcheck against 3.5: 0 unresolved). Deployed to the 3.5 install on 2026-12-09
+together with the TryAim fix. Protocol 26 (the op `vehicle.lend`, the derived block's
 `lent=`). 3 new Harmony targets, listed in ModApi's expected targets: EntityVehicle::InitLocalActivationCommands,
 ::AllowActivationCommand and ::OnEntityActivated. New setting: `ResidentDrivers` (true). The new player-facing lines and the
-README / CHANGELOG passages await approval. Nothing in this round is tested in game.
+README / CHANGELOG passages are approved (2026-12-09). Opus review: its blocker (an unowned vehicle could
+be lent by anyone) and two should-fixes (the unloaded-car scan read the car's own storage; an owner could be left with
+a stamp they could not take off) are fixed. Nothing in this round is tested in game.
 
 **Phase 0: the drive test (single player)**
 - [ ] Start-up log: no PATCH CLASS FAILED or MISSING PATCH for the three EntityVehicle targets. `sc drivetest` (no
@@ -265,6 +268,12 @@ README / CHANGELOG passages await approval. Nothing in this round is tested in g
       vehicle. The row fits above the outpost orders (six rows, nothing overlapping), in both window looks.
 - [ ] Owner-only: a vehicle another player placed shows no Lend entry to you. With no community (or a
       PerPlayer personal record), your own vehicle shows no Lend entry.
+- [ ] A vehicle with no owner shows neither entry (Roadworthy's found vehicles before a repair claims them; or one spawned
+      with the console). Claim it: then Lend shows to its new owner only.
+- [ ] Stopping is always yours: lend your 4x4, then leave the community (or switch to another one): Stop lending still
+      shows on it and takes the mark off; the old community's Lent cars row drops it.
+- [ ] A stored car is not a lent car: lend a 4x4, take it (E > Take), put the item in a second truck's storage, walk
+      1.5 km away so that truck unloads: the Lent cars row does not list the second truck.
 - [ ] Refusals: hold E on your minibike, motorcycle or bicycle > Lend: "Bikes can't be lent: only cars and trucks with 4
       or more wheels."; on the gyrocopter: "The gyrocopter can't be lent: ..."; on a helicopter or blimp (if you have one):
       "Aircraft can't be lent: ...". Nothing is marked (the entry still reads Lend).
