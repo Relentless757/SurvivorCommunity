@@ -941,9 +941,10 @@
 			<property name="RunClearExtendHours" value="1" />
 			<property name="RunClearStallSeconds" value="180" />
 			<property name="RunClearRestarts" value="3" />
-			<!-- most rows the linked storage grid shows: 0 = automatic (up to 1000 when Grid Inventory scrolls it;
-			     without it, up to 40 in SC's own scrolling linked storage window, its 360 cells; 45 with AshfallUI, whose
-			     rows are 8 wide, so there N rows means N x 8 cells, N x 9 without it) -->
+			<!-- AWAITING APPROVAL (round LP1) -->
+			<!-- rows of a linked storage page: 0 = automatic, one screen with nothing to scroll (10 rows in SC's own
+			     linked storage window, 7 in its AshfallUI look, and with RE Inventory the rows its grid shows on your
+			     screen); a number only lowers that. Rows are 9 wide (8 with AshfallUI), so N rows means N x 9 cells. -->
 			<property name="LinkedStorageRows" value="0" />
 			<!-- radio station. RadioOnlyAirdrops: vanilla's scheduled air drops are refused; the sandbox "air drop
 			     frequency" (hours) is the radio's cooldown instead. Calls find a hireable survivor at a real POI

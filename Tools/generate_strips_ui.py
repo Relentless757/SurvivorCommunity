@@ -10,6 +10,7 @@ its GENERATED markers at the top of the file. Run from anywhere:  python Tools/g
         the last action's message                                                          (two lines)
     scLinkedStrip (XUiC_ScLinkedStrip, shown while the open box is the linked storage):
         12 boxes in the base - 340 stacks - 120 free slots (two lines)       [Refresh]
+                              <  Page 2 of 6  >                           (round LP1: the pager)
 
 Round 32b (U32, the user: "the packing station window needs a touch up"). Before it, the strip was laid out for a loot
 window 603 wide (vanilla's 8 columns of 75): its fourteen 72-wide buttons ran past the right edge of RE Inventory's
@@ -67,6 +68,8 @@ DEP_W, DEP_H = 132, 32           # Deposit, and the stock line's row
 MSG_H = 32                       # the message: two 14-point lines
 REF_W, REF_H = 100, 28           # the linked strip's Refresh
 HEAD_H = 36                      # its header: two 14-point lines
+PAGE_GAP, PAGE_H = 2, 28         # round LP1: the pager row under the header (Prev, "Page 2 of 6", Next)
+PAGE_LBL_W = 150                 # its counter, centered on the strip, the arrows beside it
 
 MOTH_W = "{% v2i_x(gridDimensions) * 70 + 38 }"   # MothUI's windowLooting width (its windows.xml)
 MOTH_TOP = 534                                    # 8 under MothUI's 526-tall loot card
@@ -177,9 +180,33 @@ def packing(look):
     return o + ["\t" + b for b in body] + ["</rect>"], h
 
 
+def arrow(look, name, where, back, tip, bind):
+    """Round LP1: a pager arrow - vanilla's pager button (its ui3_symbol_arrow, flipped for back, [paging_click], light gray
+    while it cannot go: enabled by the controller's binding), on anchors `where`. Selectable with a controller (vanilla's
+    loot windows have no page keys)."""
+    return ('<button depth="4" name="%s" sprite="ui3_symbol_arrow"%s defaultcolor="%s" hovercolor="%s" disabledcolor="[lightGrey]" '
+            'enabled="{%s}" sound="[paging_click]" tooltip_key="%s" %s/>'
+            % (name, ' flip="Horizontally"' if back else "", look["text"], look["gold"], bind, tip, where))
+
+
+def pager(look, y):
+    """Round LP1: the linked strip's pager row from y down: Prev, the counter (lblLinkedPage, {sclpage}: "Page 2 of 6")
+    and Next, centered on the strip (XUiC_ScLinkedStrip hooks btnLinkedPrev / btnLinkedNext; sclprev / sclnext: whether
+    each can go)."""
+    half = PAGE_LBL_W // 2
+    extra = ' effect="outline"' if look["effect"] else ""
+    return [arrow(look, "btnLinkedPrev", anchors("0.5", -(half + 4 + PAGE_H), "0.5", -(half + 4), y, y + PAGE_H), True,
+                  "scStoragePrev", "sclprev"),
+            '<label depth="4" name="lblLinkedPage" font_size="%d" justify="center" pivot="center" text="{sclpage}" color="%s"%s %s/>'
+            % (look["font"], look["text"], extra, anchors("0.5", -half, "0.5", half, y, y + PAGE_H)),
+            arrow(look, "btnLinkedNext", anchors("0.5", half + 4, "0.5", half + 4 + PAGE_H, y, y + PAGE_H), False,
+                  "scStorageNext", "sclnext")]
+
+
 def linked(look):
     pad, pt = look["pad_x"], look["pad_y"]
-    h = pt + HEAD_H + pt
+    py = pt + HEAD_H + PAGE_GAP                      # round LP1: the pager row under the header
+    h = py + PAGE_H + pt
     top = look["top"]
     o = ['<rect name="scLinkedStrip" depth="14" controller="%s" visible="{sclvisible}" %s>'
          % (LINK_CONTROLLER, place(look, top, h))]
@@ -189,6 +216,7 @@ def linked(look):
     ry = pt + (HEAD_H - REF_H) // 2
     body += button(look, "btnLinkedRefresh", anchors("1", -(pad + REF_W), "1", -pad, ry, ry + REF_H), "scStorageRefresh",
                    font=look["font"])
+    body += pager(look, py)
     return o + ["\t" + b for b in body] + ["</rect>"], h
 
 
@@ -244,6 +272,8 @@ def main():
         each = (width - look["pad_x"] - x0 + GAP) / float(len(CATEGORIES)) - GAP
         assert each >= 46, "%s: a category button is %.1f wide at the narrowest grid" % (name, each)
         assert width - 2 * look["pad_x"] - DEP_W - 8 >= 250, "%s: no room for the stock line beside Deposit" % name
+        # round LP1: the pager (two arrows and the counter, centered) fits the narrowest grid inside the strip's padding
+        assert 2 * (PAGE_H + 4) + PAGE_LBL_W <= width - 2 * look["pad_x"], "%s: the pager does not fit the narrowest grid" % name
     print("generate_strips_ui: wrote scPackingStrip (%d tall with AshfallUI, %d without) and scLinkedStrip (%d / %d)"
           % heights)
 

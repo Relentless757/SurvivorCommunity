@@ -371,6 +371,10 @@ scStorageHeader,UI,Menu,,,,"{0} boxes in the base - {1} stacks - {2} free slots"
 scStorageHeaderCells,UI,Menu,,,,"{0} boxes in the base - {1} stacks - {2} free cells"
 scStorageUnloaded,UI,Menu,,,,"({0} chunk(s) of the zone not loaded)"
 scStorageRefresh,UI,Menu,,,,Refresh
+scStoragePage,UI,Menu,,,,"Page {0} of {1}"
+scStoragePrev,UI,Menu,,,,Previous page
+scStorageNext,UI,Menu,,,,Next page
+scStorageStoredOnPage,UI,Tooltip,,,,"Stored on page {0}."
 scStorageFull,UI,Menu,,,,No box has room for that.
 scStorageMore,UI,Menu,,,,"{0} stack(s) more than the grid can show"
 scRadioStation,Block,Block,,,,Radio Station

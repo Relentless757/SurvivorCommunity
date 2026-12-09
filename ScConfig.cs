@@ -464,7 +464,8 @@ namespace SurvivorCommunity
         /// <summary>Share of bad outcomes that are deaths (the rest are injuries with half the yield).</summary>
         public static float RunDeathShare = 0.25f;
         public static int RunWitsXp = 8;
-        /// <summary>Most rows the linked-storage grid shows (0 = automatic: 1000 when Grid Inventory draws it, 10 on vanilla's grid, which cannot scroll).</summary>
+        /// <summary>Most rows of a linked storage page (round LP1; 0 = automatic: one screen - 10 in SC's own window, 7 in its
+        /// AshfallUI look, the rows RE Inventory's grid shows without scrolling). Only lowers the automatic rows.</summary>
         public static int LinkedStorageRows = 0;
         // ---- radio ----
         /// <summary>Vanilla's scheduled air drops are refused; the sandbox frequency is the radio's cooldown.</summary>

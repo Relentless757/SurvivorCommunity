@@ -13,15 +13,19 @@
   one off); four more are values offered to mods with skill XP of their own. Nothing new is saved, and the multiplayer
   protocol stays 24.
 
-- **The Facilities tab's buttons cost Influence:** every button on the Facilities tab now costs the player who presses
-- **Linked storage draws only the rows you can see:** without RE Inventory, linked storage opens in a window of 360
-  slots, of which about 10 rows (7 with AshfallUI) show at a time, and the game drew all 360 slots every frame, so the
-  frame rate fell while it was open. Now the window draws the rows in view and one row above and below them; the others
-  appear as you scroll to them. Scrolling with the wheel, the bar or a controller, dragging an item while you scroll,
-  shift-click, sorting, Take All and the search work as before, and the scroll bar is as long as before. While an
-  AshfallUI loot tab other than All is on, every row is drawn. To compare, `scl storage cull off` in the console draws
-  every row until you quit the game (`scl storage cull on` goes back), and `scl storage stats` shows how many slots are
-  drawn.
+<!-- AWAITING APPROVAL (round LP1) -->
+- **Linked storage shows pages:** linked storage now shows one page at a time, a screen's worth with nothing to
+  scroll: 9 x 10 slots in its own window (8 x 7 with AshfallUI), and with RE Inventory as many rows of 9 as its grid
+  shows on your screen. Before, its own window held 360 slots and the game drew them all, or with RE Inventory up to
+  252, so the frame rate fell while it was open; a page draws a quarter of that or less. **Prev** and **Next** under
+  the grid, with "Page 2 of 6" between them, turn the page, and so does the mouse wheel over the grid. It opens on page
+  1, and Refresh stays on your page. Everything else works on the whole storage: shift-click and the stash buttons find
+  room on any page and say where an item went when it is not the page you see ("Stored on page 3."); the search box and
+  the categories show the matches from every page, from page 1, once you press Enter or click away from the search box,
+  and clearing the search goes back to your page; Sort sorts the whole storage; Take All takes from every page what fits
+  in your inventory. An item held on the cursor stays there when the page turns. With AshfallUI, its loot tabs filter
+  the page you see. `scl storage stats` in the console shows the page. Nothing new is saved, and the multiplayer
+  protocol stays 24.
 
 - **The Facilities tab's buttons cost Influence:** every button on the Facilities tab now costs the player who presses
   it Influence, and its price is on the button: "Prepare a feast (50)". By default Upgrade and Prepare a feast cost 50;

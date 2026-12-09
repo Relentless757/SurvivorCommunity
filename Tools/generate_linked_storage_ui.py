@@ -14,17 +14,18 @@ the boxes' 102 free slots had no cell to drop into.
 This window is vanilla's looting window again - the same controllers (LootWindow, ContainerStandardControls,
 LootContainer) in a window group with vanilla's XUiC_LootWindowGroup (Config/XUi_InGame/xui.xml, "sclinkedstorage"), so
 drag and drop, shift-click, take-all (button and R), sort, the search filter, E to close and the 32 m auto-close are the
-game's own - but its grid has ROWS x COLS cells in a scrolling view. ScStorage opens linked storage here only when RE
+game's own - with SC's pager under its grid (round LP1: a grid of one page, ROWS x COLS cells all in view; it had 360
+cells in a scrolling view before, and every stack is on a page now). ScStorage opens linked storage here only when RE
 Inventory is not loaded (with it, its own grid draws the view in the looting window, as before), and sizes the view to
 this window's grid - its widget count and its columns, read from the window itself. Vanilla's windowLooting is not
 touched: every other container keeps its window, and nothing is added to it.
 
     vanilla's look (no AshfallUI): windowLooting exactly, at the size it has for a 9 x 10 crate - the window 691 wide
         and declared 378 tall (vanilla's own number, which its stack-panel layout uses), the header, the actions bar
-        (filters, sort, fill, take all) at -46, the content box at -83 that grows with the rows up to 10 (753) and
-        scrolls past them, and SC's linked strip 3 under the box (as generate_strips_ui.py hangs it under vanilla's grid)
+        (filters, sort, fill, take all) at -46, the content box at -83 that grows with the rows up to 10 (753, a page),
+        and SC's linked strip 3 under the box (as generate_strips_ui.py hangs it under vanilla's grid)
     AshfallUI's look: AshfallUI's own looting window without RE Inventory (its make_filters.py): the window as tall as
-        its view plus 97, the view up to 7 rows (528) and scrolling past them, the actions in the header (the search
+        its view plus 97, the view up to 7 rows (528, a page), the actions in the header (the search
         icon and its box over the title, sort, fill, take all), no gray box and frame, the narrow inset scroll bar, the
         scrollview at depth 8 over a plate 8 outside the window, and the content at -91 under a 40-unit band below the
         header, as there. 8 columns, not 9 (round s1b): the size of AshfallUI's loot window for the widest vanilla
@@ -48,7 +49,7 @@ window, INSPECT (534) and the inventory (574 without RE Inventory), padding 9 be
 columns made the left column 75 wider; XUi.layoutWindowsInPanel takes a panel's width from its windows' Size.x, and
 AshfallUI's AshfallCentre, which centers INSPECT and slides the row to keep both ends on screen, centers the whole row
 when it cannot fit, so both outer columns hung off the screen. With 8 columns the window is 616, identical to an
-8-wide crate's in every horizontal metric above, and the view keeps its 360 cells as 45 rows of 8. The columns cannot
+8-wide crate's in every horizontal metric above (round LP1: a page of 7 rows of 8). The columns cannot
 be set here alone: XUiC_LootContainer.SetSlots sets the grid's cols to the container's width on every open, so
 ScStorage.SizeFor reads this grid's cols before the view is laid out (ScLinkedContainer.ViewCols) and the container is
 built that wide.
@@ -60,14 +61,11 @@ scroll bar: x 3 is the grid's left edge less 3 (vanilla's "queue,0,-3"), the scr
 with fewer rows has nothing under its grid to show, and a clip region that never changes size cannot go stale after
 the view opens.
 
-The scroll range (round LS1: SC's code switches off the parts of the cells in rows far from the view, ScStorageCull).
-NGUI's scroll range is the bounds of the scrollview's active, enabled widgets down to maxboundsdepth levels
-(UIScrollView.bounds), so it must not depend on those parts. With maxboundsdepth 2 it counts the grid's own widget
-(XUiV_Grid sizes it to the laid-out cells), the cells' root rects (never switched off) and BOUNDS_TOP, and no part
-inside a cell. The only part that reached outside its cell before (at 3) was the cell frame, backgroundMain: 3 above
-and left of the cell, in vanilla's item_stack and in AshfallUI's (slot_plate_pos -3,3, slot_plate_grow 3). Left and
-right do not matter to a vertical scroll view; the 3 above the first row are BOUNDS_TOP, a 3-tall rect over the
-grid's top with no events (so no collider), so the range is the one the frames gave before, whichever rows are on.
+Pages (round LP1, 2026-12-08, the user's decisions: a page is one screen, no scrolling). The grid holds exactly the
+rows in view, so the scrollview (vanilla windowLooting's, maxboundsdepth 3 as there) has nothing to scroll; linked
+storage lays every stack out across pages of this size (ScLinkedContainer.Rebuild), and the strip's Prev / Next and the
+wheel over the grid open the window again on another page (ScStorage.Turn). Round LS1's scroll range work
+(maxboundsdepth 2 and a boundsTop rect, for its culling of rows out of view, ScStorageCull) went with the long grid.
 """
 
 import io
@@ -89,23 +87,24 @@ WINDOW = "windowScLinkedStorage"          # xui.xml: window group "sclinkedstora
 CELL = 75                                 # vanilla's loot cell (windowLooting's grid)
 COLS = {"van": 9, "ash": 8}               # the view's columns (ScStorage.SizeFor reads them from the grid): vanilla's
                                           # 9 x 10 grid / AshfallUI's loot window for the widest vanilla crate (8 x 10)
-ROWS = {"van": 40, "ash": 45}             # 360 cells in both: the most slots the view can have (ScStorage.SizeFor)
 BAR_W = 16                                # the defaultscrollbar template's width
 LEFT = 3                                  # the grid's left edge less 3 (the grid stands 3 into its box at x 3)
 VIEW_ROWS = {"van": 10, "ash": 7}         # rows in view: vanilla's 9 x 10 crate / AshfallUI's loot window
+ROWS = VIEW_ROWS                          # round LP1: the grid is one page, the rows in view (nothing to scroll):
+                                          # 90 cells / 56 with AshfallUI (it scrolled over 360 before)
 CONTENT_Y = {"van": 83, "ash": 91}        # the content box's top
 STRIP_GAP = {"van": 3, "ash": 4}          # the strip under the content box (generate_strips_ui: 6 under the grid);
                                           # AshfallUI's 4: the band stands 4 under the header, the content 4 under it
-ASH_STRIP_H = 40                          # AshfallUI's look: the strip (two 14-point lines, Refresh 28), the band's height
+ASH_HEAD_H = 40                           # AshfallUI's look: the strip's text row (two 14-point lines, Refresh 28)
+ASH_STRIP_H = ASH_HEAD_H + strips.PAGE_GAP + strips.PAGE_H   # round LP1: and the pager row under it
 ASH_FOOT = 6                              # AshfallUI's loot window: 6 under its last box (the view + 91 + 6)
 BAND_Y, BAND_H = 47, 40                   # AshfallUI's look: the band under the header, left to AshfallUI's filter
                                           # row (ashScLinkedFilters, appended by its make_filters.py: 0,-47, 36 tall)
 REF_W, REF_H = strips.REF_W, strips.REF_H
 ASH_LOOT_W = 8 * CELL + 16                # 616: AshfallUI's windowLooting for an 8-wide crate (v2i_x(gridDimensions) * 75 + 16)
 ASH_INSPECT_H = 787                       # mirrors (not read from) AshfallUI's INSPECT (itemInfoPanel / emptyInfoPanel): the row's tallest
-BOUNDS_DEPTH = 2                          # round LS1: the scrollview's maxboundsdepth (the grid, the cells' roots)
-FRAME_OUT = 3                             # how far a cell's frame (backgroundMain, pos -3,3) reaches above its cell
-BOUNDS_TOP = "boundsTop"                  # round LS1: the rect that holds those 3 in the scroll range (see the top)
+BOUNDS_DEPTH = 3                          # the scrollview's maxboundsdepth: vanilla windowLooting's (round LP1: round LS1's 2
+                                          # and its boundsTop went with the culling, ScStorageCull)
 
 
 def grid_w(look):
@@ -235,11 +234,10 @@ def content(look):
     gw = grid_w(look)
     rect = ('<rect name="content" pos="%d,-%d" width="%d" height="%s" on_scroll="true" on_press="true" on_hover="true" snap="false" '
             'gamepad_selectable="false" controller="LootContainer">' % (LEFT, CONTENT_Y[look], gw, h))
+    # round LP1: vanilla windowLooting's scrollview over a grid of one page (VIEW_ROWS rows): it holds its rows in view,
+    # so there is nothing to scroll (the wheel turns the page, ScStoragePages)
     grid = ['<scrollview width="%d" height="%d" depth="%d" showcondition="%s" maxboundsdepth="%d">'
             % (gw, vmax, 2 if look == "van" else 8, "always" if look == "van" else "OnlyIfNeeded", BOUNDS_DEPTH),
-            # round LS1: boundsTop is FRAME_OUT tall over the grid's top: the cell frame's overhang above the first row,
-            # kept in the scroll range now that the frames (a cell's parts) no longer count (see the top, and FRAME_OUT)
-            '\t<rect name="%s" pos="0,%d" width="%d" height="%d"/>' % (BOUNDS_TOP, FRAME_OUT, gw, FRAME_OUT),
             '\t<grid pos="3,0" depth="12" name="queue" rows="%d" cols="%d" cell_width="%d" cell_height="%d" repeat_content="true">'
             % (ROWS[look], COLS[look], CELL, CELL),
             '\t\t<item_stack name="0"/>',
@@ -276,16 +274,18 @@ def strip_vanilla():
 
 def strip_ashfall():
     """The strip's text and Refresh 4 under the content box, on the window's plate (no plate of its own), as wide as the
-    header. Round s1c: it sat in the band under the header before, which is AshfallUI's filter tab row's now."""
+    header, and (round LP1) the pager under them. Round s1c: it sat in the band under the header before, which is
+    AshfallUI's filter tab row's now."""
     look = strips.LOOKS["ash"]
     pad = 8
     head = ('<rect name="scLinkedStrip" depth="14" controller="%s" visible="{sclvisible}" pos="%s" width="%d" height="%d">'
             % (strips.LINK_CONTROLLER, under_box("ash"), strip_w("ash"), ASH_STRIP_H))
     body = ['<label depth="4" font_size="14" pivot="left" justify="left" text="{sclheader}" color="%s" %s/>'
-            % (look["text"], strips.anchors("0", pad, "1", -(pad + REF_W + 8), 2, ASH_STRIP_H - 2))]
-    ry = (ASH_STRIP_H - REF_H) // 2
+            % (look["text"], strips.anchors("0", pad, "1", -(pad + REF_W + 8), 2, ASH_HEAD_H - 2))]
+    ry = (ASH_HEAD_H - REF_H) // 2
     body += strips.button(look, "btnLinkedRefresh", strips.anchors("1", -(pad + REF_W), "1", -pad, ry, ry + REF_H),
                           "scStorageRefresh", font=look["font"])
+    body += strips.pager(look, ASH_HEAD_H + strips.PAGE_GAP)     # round LP1: the pager row under the text
     return nest(head, body)
 
 
@@ -306,15 +306,13 @@ def window(look):
 
 def build():
     o = ['\t<!-- SC\'s own linked storage window (round s1), GENERATED by Tools/generate_linked_storage_ui.py - edit that, not this.',
-         '\t     Vanilla\'s looting window with %d cells in a scrolling view (%d rows of %d; %d rows of %d with AshfallUI, the width'
+         '\t     Vanilla\'s looting window with one page of %d cells (%d rows of %d; %d rows of %d with AshfallUI, the width'
          % (ROWS["van"] * COLS["van"], ROWS["van"], COLS["van"], ROWS["ash"], COLS["ash"]),
          '\t     of its loot window for the widest vanilla crate): the window group "sclinkedstorage" (xui.xml) has vanilla\'s',
          '\t     XUiC_LootWindowGroup, the window vanilla\'s loot controllers. ScStorage opens linked storage here when RE',
-         '\t     Inventory is not loaded (vanilla\'s windowLooting has 90 cells) and sizes the view to this grid, its cells and its',
-         '\t     columns. Two looks: vanilla\'s windowLooting, and AshfallUI\'s loot window when it is loaded. Round LS1: the',
-         '\t     scroll range counts the grid, the cells\' roots and %s only (maxboundsdepth %d), so it stays the same while'
-         % (BOUNDS_TOP, BOUNDS_DEPTH),
-         '\t     SC switches off the parts of the cells in rows far from the view (ScStorageCull). -->']
+         '\t     Inventory is not loaded and sizes a page to this grid, its cells and its columns. Two looks: vanilla\'s',
+         '\t     windowLooting, and AshfallUI\'s loot window when it is loaded. Round LP1: pages instead of one scrolling grid -',
+         '\t     the strip\'s Prev / Next (and the wheel over the grid) open the window again on another page. -->']
     o += vanilla_look.conditional(window("ash"), window("van"))
     return "\n".join(o) + "\n"
 
@@ -333,23 +331,26 @@ def main():
         text = text[:-len("</configs>\n")] + block + "</configs>\n"
     with io.open(TARGET, "w", encoding="utf-8", newline="") as f:
         f.write(text)
-    print("generate_linked_storage_ui: wrote %s %d wide (%d with AshfallUI), %d cells (%d x %d of %d; %d x %d with AshfallUI), "
-          "%d rows in view (%d with AshfallUI)"
+    print("generate_linked_storage_ui: wrote %s %d wide (%d with AshfallUI), a page of %d cells (%d x %d of %d; %d x %d with "
+          "AshfallUI), all in view"
           % (WINDOW, win_w("van"), win_w("ash"), ROWS["van"] * COLS["van"], COLS["van"], ROWS["van"], CELL,
-             COLS["ash"], ROWS["ash"], VIEW_ROWS["van"], VIEW_ROWS["ash"]))
+             COLS["ash"], ROWS["ash"]))
     # every fixed size a template could halve even (a template's ${x/2} of an odd one is a half-unit position); the
     # AshfallUI look's grid box and header are vanilla's own 603 and 619 for 8 columns, as on every 8-wide crate
-    for v in (grid_w("van"), head_w("van"), strip_w("ash"), ASH_STRIP_H, REF_W, REF_H):
+    for v in (grid_w("van"), head_w("van"), strip_w("ash"), ASH_HEAD_H, ASH_STRIP_H, REF_W, REF_H):
         assert v % 2 == 0, "odd size %d" % v
+    # round LP1: a page is one screen - the grid holds exactly the rows in view, so nothing scrolls (90 / 56 cells)
     for look in COLS:
-        assert ROWS[look] * COLS[look] >= 300, "fewer cells than the sane cap the user asked for (300+)"
-    assert ROWS["ash"] * COLS["ash"] == ROWS["van"] * COLS["van"], "the two looks must hold the same cells"
+        assert ROWS[look] == VIEW_ROWS[look], "the grid must be one page: no rows out of view"
+    assert ROWS["van"] * COLS["van"] == 90, "vanilla's look must be vanilla's 9 x 10 crate"
+    assert ROWS["ash"] * COLS["ash"] == 56, "AshfallUI's look must be its loot window's 8 x 7"
     assert view_max("van") == 753, "vanilla's look must not outgrow vanilla's 9 x 10 crate (753)"
     assert win_w("ash") == ASH_LOOT_W, "AshfallUI's look must be exactly AshfallUI's loot window for an 8-wide crate (616)"
     assert head_w("ash") <= strip_w("ash") + 1, "the strip must span the header"
     assert BAND_Y + BAND_H <= CONTENT_Y["ash"] - 4, "AshfallUI's band runs into the grid"
     assert CONTENT_Y["ash"] + CELL + 3 + STRIP_GAP["ash"] >= BAND_Y + BAND_H, "the strip reaches into AshfallUI's band"
-    assert REF_H + 4 <= ASH_STRIP_H, "Refresh does not fit the strip"
+    assert REF_H + 4 <= ASH_HEAD_H, "Refresh does not fit the strip"
+    assert 2 * (strips.PAGE_H + 4) + strips.PAGE_LBL_W + 2 * 8 <= strip_w("ash"), "the pager does not fit the strip"
     assert view_max("ash") + ash_below() <= ASH_INSPECT_H, \
         "the window at its tallest outgrows INSPECT, so the looting row would grow (left panel aligned to the bottom)"
     for look in COLS:
