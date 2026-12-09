@@ -2712,10 +2712,23 @@ namespace SurvivorCommunity
         /// target, ClearPointRules.BodyPoint resolved, int shotIdx, out Vector3 aim)).</summary>
         public static MethodBase BanditTryAimTarget()
         {
+            // round N35 fix (the first 3.5 start-up: MISSING PATCH): matched on its whole shape. ScTypes.DeclaredLeading took only
+            // trailing parameters that are optional or out, and BodyPoint and shotIdx are neither, so it never found TryAim
             Type t = typeof(AvatarSdcsNpcController).Assembly.GetType("SdcsBanditAim");
-            MethodInfo m = t != null ? ScTypes.DeclaredLeading(t, "TryAim", typeof(EntityAlive), typeof(EntityAlive)) : null;
-            return m != null && m.IsStatic && m.ReturnType == typeof(bool) && m.GetParameters().Length == 5
-                   && m.GetParameters()[4].ParameterType == typeof(UnityEngine.Vector3).MakeByRefType() ? m : null;
+            if (t == null) return null;
+            MethodInfo found = null;
+            foreach (MethodInfo m in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            {
+                if (m.Name != "TryAim" || m.ReturnType != typeof(bool)) continue;
+                ParameterInfo[] ps = m.GetParameters();
+                if (ps.Length != 5 || ps[0].ParameterType != typeof(EntityAlive) || ps[1].ParameterType != typeof(EntityAlive)
+                    || ps[2].ParameterType.Name != "BodyPoint" || ps[3].ParameterType != typeof(int)
+                    || ps[4].ParameterType != typeof(UnityEngine.Vector3).MakeByRefType())
+                    continue;
+                if (found != null) return null;     // two would fit: refuse to guess
+                found = m;
+            }
+            return found;
         }
 
         /// <summary>
