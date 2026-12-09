@@ -299,7 +299,9 @@ SC's people, and the wording of 0-XNPCCore's renamed rows (P5); bag markers unch
 fix; P9: the Read page's magazine rows keep their read count, no greeting while either rides, the wide kite's stuck
 window kept.
 
-Built on branch `p35` (from 0605a94e): DLL `c939e5ed00b486849be79abd4f265dd5` (two clean builds, the same md5, the known 13 warnings), deployed to the 3.5 install on 2026-12-09. Protocol 25 (no package
+Built on branch `p35` (from 0605a94e): DLL `ad168f5eb15ca7810a051e061313078e` (two clean builds, the same md5, the known 13 warnings). The first deploy
+(c939e5ed, 2026-12-09) logged `MISSING PATCH SdcsBanditAim::TryAim` at the first 3.5 start: its lookup needed every
+parameter after the first two to be optional or out; it now matches the whole signature (re-review DEPLOYABLE). Protocol 25 (no package
 changes). 12 new Harmony targets, each bound by name and listed in ModApi's expected targets (a missing one logs
 MISSING PATCH): NPCNeeds::ShouldHaveNeeds (only where SCore has it), AvatarSdcsNpcController::SdcsNeedsRestockTick,
 NPCChatComponent::CheckNeedsNeglect, NPCChatComponent::QuitOverNeglect, VCCommandRouter::MutateDriver,
