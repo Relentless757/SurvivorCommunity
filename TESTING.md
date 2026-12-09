@@ -239,6 +239,12 @@ loot tab hides it. Pick All items to see it.") and the decisions above were show
 .txt twins regenerated. The README, CHANGELOG and CONSOLE_COMMANDS lines and the log and console text were listed to
 the user after the deploy, to change if wanted. Nothing in this round is tested in game.
 
+**Deployed 2026-12-09** (DLL `b7cef103`, commit e95dc71b, rounds LP2 and MF1 together) to the 3.4 install, which the
+dedicated server also loads: a server start gave all 292 targets patched, with only the known warnings (the save's
+community mode, MP6 scope) and no exception. The old install kept as a backup and the SteelUI companion folder
+installed again. The install's Config had no edits of the user's to carry over. Multiplayer: the server and every
+player need this version (protocol 25, unchanged).
+
 **Single player, AshfallUI full edition, RE Inventory off** (a storage of three pages or more, with weapons, food and
 resources in it):
 - [ ] The first open after starting the game: the log has one line `linked storage: AshfallUI's LootTabs found,
@@ -341,6 +347,12 @@ passes 405 checks and mf1h 23.
 **The user's go-ahead (2026-12-09, "Deploy when ready"),** after every MF1 draft line (the guide's Food bullet,
 the panel's "Food (4 days left)" and "(less than a day left)", README's Food row and window paragraph, CHANGELOG)
 was shown: the markers are dropped and the .txt twins regenerated.
+
+**Deployed 2026-12-09** (DLL `b7cef103`, commit e95dc71b, rounds LP2 and MF1 together) to the 3.4 install, which the
+dedicated server also loads: a server start gave all 292 targets patched, with only the known warnings (the save's
+community mode, MP6 scope) and no exception. The old install kept as a backup and the SteelUI companion folder
+installed again. The install's Config had no edits of the user's to carry over. Multiplayer: the server and every
+player need this version (protocol 25, unchanged).
 
 **Single player** (the log after each):
 - [ ] In a save with crops, open the community window: the morale panel's Food line reads "Food (N days left)" with N
