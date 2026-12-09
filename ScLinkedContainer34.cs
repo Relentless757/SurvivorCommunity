@@ -219,6 +219,7 @@ namespace SurvivorCommunity
             {
                 quiet = false;
             }
+            ScStorageCull.CellsRewritten();     // round LS1: SC's window sweeps its switched-off cells once they follow
         }
 
         /// <summary>The empty cells the view lays out for the boxes' free room: past MaxCells, or past HeadroomRows on Grid Inventory's grid, the footer still counts that room but no cell shows it.</summary>
@@ -291,12 +292,14 @@ namespace SurvivorCommunity
             return s != null && s.Index >= 0 && s.Stack != null && !dirtySet.Contains(_idx) && !InFlight(s);
         }
 
-        /// <summary>Writes a cell with the mirror off (nothing is sent for it).</summary>
+        /// <summary>Writes a cell with the mirror off (nothing is sent for it). Round LS1: every answer of the server's and
+        /// every other player's change reaches the cells here, so SC's window sweeps its switched-off cells after it.</summary>
         private void SetQuiet(int _idx, ItemStack _stack)
         {
             quiet = true;
             try { ItemGrid.SetItem(_idx, _stack != null && !_stack.IsEmpty() ? _stack.Clone() : null); }
             finally { quiet = false; }
+            ScStorageCull.CellsRewritten();
         }
 
         // ---- the window's changes ----
@@ -1161,6 +1164,7 @@ namespace SurvivorCommunity
                 quiet = false;
             }
             map = slots;
+            ScStorageCull.CellsRewritten();     // round LS1: SC's window sweeps its switched-off cells once they follow
         }
 
         /// <summary>Same stacking rule as vanilla's CompactSlots (never an item with quality), plus CanStackPartlyWith's own

@@ -59,6 +59,15 @@ scroll bar: x 3 is the grid's left edge less 3 (vanilla's "queue,0,-3"), the scr
 {% gridDimensions %} binding. Each scrollview is as tall as its box's largest size (vanilla's is a fixed 800): a box
 with fewer rows has nothing under its grid to show, and a clip region that never changes size cannot go stale after
 the view opens.
+
+The scroll range (round LS1: SC's code switches off the parts of the cells in rows far from the view, ScStorageCull).
+NGUI's scroll range is the bounds of the scrollview's active, enabled widgets down to maxboundsdepth levels
+(UIScrollView.bounds), so it must not depend on those parts. With maxboundsdepth 2 it counts the grid's own widget
+(XUiV_Grid sizes it to the laid-out cells), the cells' root rects (never switched off) and BOUNDS_TOP, and no part
+inside a cell. The only part that reached outside its cell before (at 3) was the cell frame, backgroundMain: 3 above
+and left of the cell, in vanilla's item_stack and in AshfallUI's (slot_plate_pos -3,3, slot_plate_grow 3). Left and
+right do not matter to a vertical scroll view; the 3 above the first row are BOUNDS_TOP, a 3-tall rect over the
+grid's top with no events (so no collider), so the range is the one the frames gave before, whichever rows are on.
 """
 
 import io
@@ -94,6 +103,9 @@ BAND_Y, BAND_H = 47, 40                   # AshfallUI's look: the band under the
 REF_W, REF_H = strips.REF_W, strips.REF_H
 ASH_LOOT_W = 8 * CELL + 16                # 616: AshfallUI's windowLooting for an 8-wide crate (v2i_x(gridDimensions) * 75 + 16)
 ASH_INSPECT_H = 787                       # mirrors (not read from) AshfallUI's INSPECT (itemInfoPanel / emptyInfoPanel): the row's tallest
+BOUNDS_DEPTH = 2                          # round LS1: the scrollview's maxboundsdepth (the grid, the cells' roots)
+FRAME_OUT = 3                             # how far a cell's frame (backgroundMain, pos -3,3) reaches above its cell
+BOUNDS_TOP = "boundsTop"                  # round LS1: the rect that holds those 3 in the scroll range (see the top)
 
 
 def grid_w(look):
@@ -223,8 +235,11 @@ def content(look):
     gw = grid_w(look)
     rect = ('<rect name="content" pos="%d,-%d" width="%d" height="%s" on_scroll="true" on_press="true" on_hover="true" snap="false" '
             'gamepad_selectable="false" controller="LootContainer">' % (LEFT, CONTENT_Y[look], gw, h))
-    grid = ['<scrollview width="%d" height="%d" depth="%d" showcondition="%s" maxboundsdepth="3">'
-            % (gw, vmax, 2 if look == "van" else 8, "always" if look == "van" else "OnlyIfNeeded"),
+    grid = ['<scrollview width="%d" height="%d" depth="%d" showcondition="%s" maxboundsdepth="%d">'
+            % (gw, vmax, 2 if look == "van" else 8, "always" if look == "van" else "OnlyIfNeeded", BOUNDS_DEPTH),
+            # round LS1: boundsTop is FRAME_OUT tall over the grid's top: the cell frame's overhang above the first row,
+            # kept in the scroll range now that the frames (a cell's parts) no longer count (see the top, and FRAME_OUT)
+            '\t<rect name="%s" pos="0,%d" width="%d" height="%d"/>' % (BOUNDS_TOP, FRAME_OUT, gw, FRAME_OUT),
             '\t<grid pos="3,0" depth="12" name="queue" rows="%d" cols="%d" cell_width="%d" cell_height="%d" repeat_content="true">'
             % (ROWS[look], COLS[look], CELL, CELL),
             '\t\t<item_stack name="0"/>',
@@ -296,7 +311,10 @@ def build():
          '\t     of its loot window for the widest vanilla crate): the window group "sclinkedstorage" (xui.xml) has vanilla\'s',
          '\t     XUiC_LootWindowGroup, the window vanilla\'s loot controllers. ScStorage opens linked storage here when RE',
          '\t     Inventory is not loaded (vanilla\'s windowLooting has 90 cells) and sizes the view to this grid, its cells and its',
-         '\t     columns. Two looks: vanilla\'s windowLooting, and AshfallUI\'s loot window when it is loaded. -->']
+         '\t     columns. Two looks: vanilla\'s windowLooting, and AshfallUI\'s loot window when it is loaded. Round LS1: the',
+         '\t     scroll range counts the grid, the cells\' roots and %s only (maxboundsdepth %d), so it stays the same while'
+         % (BOUNDS_TOP, BOUNDS_DEPTH),
+         '\t     SC switches off the parts of the cells in rows far from the view (ScStorageCull). -->']
     o += vanilla_look.conditional(window("ash"), window("van"))
     return "\n".join(o) + "\n"
 

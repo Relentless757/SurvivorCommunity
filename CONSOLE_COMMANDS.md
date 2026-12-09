@@ -1056,6 +1056,16 @@ Examples: `lcbu near 3`, `lcbu set 2`, `lcbu verify`, `lcbu net`, `lcbuc`
 | `scl value <item>` [READ] | As `sc value`: what one piece of an item is worth at the packing station, from your own game. |
 | `scl traps [id\|name]` [READ] | As `sc traps`: the trap hits on members your game decided (a client decides the fences). |
 
+`scl storage` (round LS1) has no `sc` twin: SC's own linked storage window (the one without RE Inventory) is always your
+own game's.
+
+- `scl storage cull [on|off]`: shows, or sets until you quit the game (no setting, nothing saved), whether that window
+  draws only the rows near its view (on, the default) or every row (off), to compare the frame rate. If an error stopped
+  it (every row is drawn then, and the log says why), `scl storage cull on` starts it again.
+- `scl storage stats` [READ]: while the window is open, its cells on, off (rows away from the view) and hidden (past the
+  container, or not matching the search), the rows laid out and the rows on, how many parts it had to switch off again,
+  and the NGUI widgets and draw calls of the panel the cells draw in.
+
 On a client, `sc ui`, `sc portrait` and `sc voice play|stop|rescan|where` answer "type scl ... instead" and change nothing. On a dedicated server's own console `scl` only says that it belongs in a player's game.
 
 ---

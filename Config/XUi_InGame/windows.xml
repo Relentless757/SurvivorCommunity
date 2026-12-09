@@ -5696,7 +5696,9 @@
 	     of its loot window for the widest vanilla crate): the window group "sclinkedstorage" (xui.xml) has vanilla's
 	     XUiC_LootWindowGroup, the window vanilla's loot controllers. ScStorage opens linked storage here when RE
 	     Inventory is not loaded (vanilla's windowLooting has 90 cells) and sizes the view to this grid, its cells and its
-	     columns. Two looks: vanilla's windowLooting, and AshfallUI's loot window when it is loaded. -->
+	     columns. Two looks: vanilla's windowLooting, and AshfallUI's loot window when it is loaded. Round LS1: the
+	     scroll range counts the grid, the cells' roots and boundsTop only (maxboundsdepth 2), so it stays the same while
+	     SC switches off the parts of the cells in rows far from the view (ScStorageCull). -->
 	<conditional>
 		<if cond="mod_loaded('zzzzz_AshfallUI')">
 			<append xpath="/windows">
@@ -5732,7 +5734,8 @@
 					</rect>
 					<rect name="content" pos="3,-91" width="603" height="{% Min( v2i_y(gridDimensions) * 75 + 3, 528 ) }" on_scroll="true" on_press="true" on_hover="true" snap="false" gamepad_selectable="false" controller="LootContainer">
 						<defaultscrollbar pos="603,0" barheight="{% Min( v2i_y(gridDimensions) * 75 + 3, 528 ) }" thumbheight="{% Min( v2i_y(gridDimensions) * 75 + 3, 528 ) - 8 }" ash_narrow="true" ash_inset="true" ash_track_idle="0,0,0,0"/>
-						<scrollview width="603" height="528" depth="8" showcondition="OnlyIfNeeded" maxboundsdepth="3">
+						<scrollview width="603" height="528" depth="8" showcondition="OnlyIfNeeded" maxboundsdepth="2">
+							<rect name="boundsTop" pos="0,3" width="603" height="3"/>
 							<grid pos="3,0" depth="12" name="queue" rows="45" cols="8" cell_width="75" cell_height="75" repeat_content="true">
 								<item_stack name="0"/>
 							</grid>
@@ -5773,7 +5776,8 @@
 						<sprite depth="20" name="sprBorder" fillcenter="false" sprite="menu_empty3px" color="[black]" pivot="topleft" type="sliced" globalopacitymod="0" ignoreparentpadding="true" width="678" height="{% Min( v2i_y(gridDimensions) * 75 + 3, 753 ) }"/>
 						<sprite depth="0" name="sprBackground" fillcenter="true" sprite="menu_empty" color="[darkGrey]" pivot="topleft" type="sliced" globalopacitymod="0" ignoreparentpadding="true" width="678" height="{% Min( v2i_y(gridDimensions) * 75 + 3, 753 ) }"/>
 						<defaultscrollbar pos="678,0" barheight="{% Min( v2i_y(gridDimensions) * 75 + 3, 753 ) }" thumbheight="{% Min( v2i_y(gridDimensions) * 75 + 3, 753 ) - 8 }" thumb_color_hover="[hoverColor]" thumb_color_active="[white]" thumb_color_inactive="[darkGrey]" border_color_active="[black]" border_color_inactive="[black]" background_color_active="[mediumGrey]" background_color_inactive="[mediumGrey]"/>
-						<scrollview width="678" height="753" depth="2" showcondition="always" maxboundsdepth="3">
+						<scrollview width="678" height="753" depth="2" showcondition="always" maxboundsdepth="2">
+							<rect name="boundsTop" pos="0,3" width="678" height="3"/>
 							<grid pos="3,0" depth="12" name="queue" rows="40" cols="9" cell_width="75" cell_height="75" repeat_content="true">
 								<item_stack name="0"/>
 							</grid>
