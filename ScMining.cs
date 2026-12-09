@@ -804,7 +804,9 @@ namespace SurvivorCommunity
             Count(Key(m.RunJob) + "-hidden-back");
             ScSkills.AddXp(m, Skill.Wits, ScConfig.RunWitsXp);
             string text = Describe(h);
-            ScLog.Out(m.Name + " is back from a hidden " + Key(m.RunJob) + " run with " + (text.Length > 0 ? Encode(h) : "nothing") + (bad ? " (injured)" : ""));
+            // round FB2 fix F2: "(injured)" only when she is (the Gym's dodge leaves a bad run's halved haul, not the wound)
+            ScLog.Out(m.Name + " is back from a hidden " + Key(m.RunJob) + " run with " + (text.Length > 0 ? Encode(h) : "nothing")
+                      + (bad && m.Injured ? " (injured)" : bad ? " (went badly, injury avoided)" : ""));
             return text.Length > 0 ? text : Localization.Get("scMineNothing");
         }
 

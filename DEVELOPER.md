@@ -9576,8 +9576,10 @@ news and the run and overrun words), `ScModels.cs` (a comment on `Member.Injured
   (fix F1; the first build compared a signature string). On a change a generation counter goes up and the community's
   players are kept at once, with one log line (`facility bonuses changed, generation N: range on, gym off, gym level 2
   off - kept N player(s); the loaded members follow at the relink`; `at load` the first time). The members need nothing
-  here: `ScTicker.Relink`, earlier in the same tick, stamps every loaded member each second (`ScSkills.StampCvars` ->
-  `StampMember`), a member who loads later at her relink. `Reset` (a new world) clears it.
+  here: `ScTicker.Relink`, earlier in the same tick, stamps every relinked member each second (`ScSkills.StampCvars` ->
+  `StampMember`), a member who loads later at her relink. A body `Relink` skips (an `Arriving` member, one
+  `HeldOffline`) picks up a bonus change only when she is relinked again, so her max health lags a little (fix F2:
+  accepted, no code). `Reset` (a new world) clears it.
 - **The tab** (`TabLines`, from `AddGym` and `AddRange`): the bonus lines start the row's About text, `Good` while they
   apply, `Dim` below the level they need, `Off` with "(off while stopped)" while stopped; a 0 bonus is left out (a side
   with none goes, a line with none goes). The numbers come from the settings. The four fact slots are full and stay as
@@ -9591,7 +9593,9 @@ news and the run and overrun words), `ScModels.cs` (a comment on `Member.Injured
   which an NPC usually reads, up to +1.5; and a random -0.15 to 0.15) that scale the stamp too, so it gains about +10
   there. A player who leaves every community keeps the last values until they join one (as the feast's buff). The
   player's XP bonuses add to the game's other `PlayerExpGain` bonuses, and show only where the game's own XP is given
-  (another mod that replaces it reads the cvars below).
+  (another mod that replaces it reads the cvars below). A build from before FB2 that reads a defense news with the
+  tenth field (someone spared) shows a hurt total that the treated and untreated do not add up to (a downgrade only;
+  accepted, fix F2).
 
 ### Cvars other mods may read
 
