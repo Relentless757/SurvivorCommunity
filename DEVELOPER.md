@@ -443,7 +443,8 @@ walk back.
     cells each frame, and all of them two frames after the layout changes or the view's cells are rewritten:
     `ScStorageCull.CellsRewritten` (only a flag; `Tick` turns it into the sweep's frame) is called at the end of
     `ScLinkedContainer.Rebuild`, `SortCells` and `SetQuiet`, the one cell write that every server answer, refused change,
-    other player's change and merge goes through.
+    other player's change and merge goes through. A sweep already due stays due (`SweepDue`), so changes every frame (a
+    busy server answering each frame) cannot push it out.
   - **The rows:** `ReadLayout` reads the 360 roots' `IsVisible` each frame and, when it changes (`container_slots` hides
     the cells past the container, the view's columns change, and vanilla's search hides the cells that do not match:
     the template's `matches_search`, after which the shown ones close up), lays the rows out as UIGrid does (`LayRows`:
@@ -463,7 +464,8 @@ walk back.
   - **When it does not cull** (every cell on): `scl storage cull off` (`ScStorageCull.Enabled`, this game only, no
     config), the first two frames after the window opens (its scroll view goes to the top then), a grid laid out
     another way (AshfallUI's loot tabs sort it themselves, `UIGrid.Sorting.Custom`, until All puts it back), after an
-    exception (logged once; `broken`, off until `scl storage cull on`, which says it starts again), and on close: every
+    exception (logged once; `broken`, off until `scl storage cull on`, which says it starts again and lets the binding go,
+    so the next `Tick` binds the grid from scratch and a `Bind` the error stopped half way is done again), and on close: every
     cell goes back on (the window is reused). Every way back to all on walks every cell (`ForceRestore`: each part back
     to its own view's `IsVisible`, read from the cells as they are, each cell and each part in its own try, then nothing
     is marked culled), not only the cells marked culled, so a switch an exception stopped half way leaves nothing off.

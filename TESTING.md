@@ -204,11 +204,13 @@ other than All), with `scl storage cull off` (this game only), and after an erro
 round F1 (the review): every way back to all on walks every cell, not only the ones marked off; `scl storage cull on`
 starts culling again after an error; an exception in the view's own pump no longer skips the culling's frame; every
 rewrite of the view's cells (sort, rebuild, the server's answers, other players' changes) sweeps the parts a binding
-switched back on two frames later. DEVELOPER, "Linked storage", the round LS1 bullet, has the details.
+switched back on two frames later. Fix round F2: a sweep already due is not pushed later by more rewrites; `scl storage
+cull on` after an error binds the grid again from scratch. DEVELOPER, "Linked storage", the round LS1 bullet, has the
+details.
 
-Built on branch `ls1` (from port-3.4 2dc10bb1): DLL `b1c3f8205f8128b95e06ddefed34196d` (two clean builds, the same md5, the 3 known
+Built on branch `ls1` (from port-3.4 2dc10bb1): DLL `60bbded4c69e1f38047bfb137edd8155` (two clean builds, the same md5, the 3 known
 warnings), **not deployed**. Protocol 24 (unchanged: nothing new on the wire), 292 Harmony targets (none added).
-Checked offline: `ls1h` (102 checks, all pass: the row range at the top, middle and bottom of both looks,
+Checked offline: `ls1h` (108 checks, all pass: the row range at the top, middle and bottom of both looks,
 a view shorter than the clip region, the buffer, row edges, every scroll position 1 px apart, regions it cannot read; the
 laid-out rows with and without hide-inactive, and the search's hidden cells closing up; the state after a full restore
 and the rewritten flag; the console's text, `cull on` after an error; the wiring by IL (Pump -> Tick in a finally after
