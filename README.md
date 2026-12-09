@@ -1411,7 +1411,6 @@ window showing every stack in every storage box you placed inside the home zone,
 - With RE Inventory, a page its grid still has to scroll (rotated or oddly shaped items) scrolls with the mouse wheel,
   and at the top or the bottom of that scroll the next turn of the wheel turns the page. With a controller, Prev or Next
   stays selected while you turn the pages.
-<!-- AWAITING APPROVAL (round LP2) -->
 - An item you hold on the cursor stays there when the page turns.
 <!-- AWAITING APPROVAL (round LP2) -->
 - With AshfallUI, its loot tabs filter the whole storage, as the search does: pick a tab and the matching items from all
