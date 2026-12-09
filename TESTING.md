@@ -186,6 +186,9 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   what draws it (SC's window, vanilla's looting window or RE Inventory's grid), the page's stacks and empty cells (with
   RE Inventory also the cells it draws), the cells of all the pages, whether a search is on, and the NGUI widgets and
   draw calls of the grid's panel. The "linked storage opened" log line says the page, its size and what draws it.
+  Round LP2: it also prints `; loot tab: <tab> (N stack(s) it hides)` with AshfallUI, then what was found
+  (`AshfallUI's LootTabs found, ApiVersion 1` or `AshfallUI's LootTabs not found`); the open's log line adds
+  `, loot tab <tab> (N stack(s) it hides)` while a tab is on.
 
 **Boost Yields (round FB3)**
 
@@ -193,6 +196,80 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   skipped the day's end), tonight's rollover with the multiplier it pays, the gardener at home and the price;
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
+
+## Round LP2 (2026-12-09): AshfallUI's loot tabs across every page of linked storage
+
+Why: the user (2026-12-09): a loot tab should work across all pages, and Take All, Fill Stacks and Smart Stash keep acting
+on everything. **Now:** with AshfallUI, a loot tab other than All lays linked storage out like the search: the tab's
+matches from every box, from page 1, and Prev / Next go through those pages; a tab click lays out at once (or once the
+last move is answered). A tab and a search together show what matches both. Back on All with no search, the page you
+were on comes back. The tab is AshfallUI's one choice for every container, so linked storage opened with a tab on is
+laid out for it from the first layout. Take All, Fill Stacks, Smart Stash and the fill-then-smart button act on
+everything while only a tab is on - the stacks it hides included, on every page - and during a search on the search's
+matches, the ones the tab hides included; Take All closes the window only once the whole storage is empty. A deposit
+the tab hides goes to any box with room as before and says "Stored, but this loot tab hides it. Pick All to see it."
+(never "Stored on page N." for a page that does not show it). SC reads AshfallUI's `AshfallUI.LootTabs` by reflection
+(ApiVersion 1); without AshfallUI, or with a build that lacks it, linked storage is exactly as before. DEVELOPER,
+"Round LP2: AshfallUI's loot tabs across every page", has the details.
+
+Built on branch `lp2` (from port-3.4 0c503d44): DLL `7bca7cf7761cf340dc4eb01cb4431551` (two clean builds, the same md5,
+the 3 known warnings), **not deployed**. **Protocol 25** (no package changes; the tab and the layout are each client's
+own). 292 Harmony targets, unchanged. `lp2h` (the LP1 harness's checks under no LootTabs, an ApiVersion 2 one and the
+stub on All, plus the round's own against a stub `AshfallUI` assembly and the 3.4 install's real AshfallUI.dll
+b644331a, read only) passes. Needs AshfallUI with LootTabs (its b644331a or later) to show anything new.
+
+**Single player, AshfallUI full edition, RE Inventory off** (a storage of three pages or more, with weapons, food and
+resources in it):
+- [ ] The first open after starting the game: the log has one line `linked storage: AshfallUI's LootTabs found,
+      ApiVersion 1 - ...`. `scl storage stats` ends `; loot tab: all; AshfallUI's LootTabs found, ApiVersion 1`.
+- [ ] On page 2, pick Weapons: the window opens again on page 1 with only weapons, from every box; "Page 1 of N"
+      counts the weapon pages, and Prev / Next and the wheel go through them. `scl storage stats` says
+      `loot tab: weapons (N stack(s) it hides)`.
+- [ ] Type a search (for example "pistol") and press Enter with Weapons on: only the weapons that match, from page 1.
+      Clear the search: the weapons again, from page 1. Pick All: back on page 2, every stack as before.
+- [ ] The other order: search first, then a tab, clear the search, then All: back on the page you started from.
+- [ ] Take All with only Weapons on, with room in the bag: the hidden items are taken too (wood, food), not only the
+      weapons; the window closes only when the storage is empty. With room for part of it, it stays open.
+- [ ] Take All with a search and a tab on: only what the search matches, hidden by the tab or not; the rest stays.
+- [ ] Fill Stacks with Weapons on while carrying a part stack of wood: it fills from storage although the tab hides wood.
+      Smart Stash (or a second press of the fill-then-smart button) takes more of the items you carry, hidden ones too.
+- [ ] With Weapons on, shift-click a can of food from the bag: the message "Stored, but this loot tab hides it. Pick All
+      to see it.", the can is gone from the bag and does not show; pick All: it is there. With page 1 full of weapons,
+      shift-click a weapon: "Stored on page N." with a page that shows it.
+- [ ] Pick Food in a crate, close it and open linked storage: food from page 1 at once, with no flash of every stack
+      first. Pick All there: page 1.
+- [ ] Refresh with a tab on: the same tab and page. Sort with a tab on: the tab's matches sorted, from page 1.
+- [ ] Take a stack, then click another tab at once, a few times quickly: the layout follows the last tab; nothing is
+      lost or doubled (count a stack before and after).
+- [ ] Turn a page under a tab after taking a stack there: note whether a hole shows for a moment on turning back
+      (cosmetic, expected: the page fills again on the next layout).
+
+**Single player, AshfallUI's Minimalist edition, RE Inventory off:**
+- [ ] A tab across pages, tab + search, Take All taking hidden stacks, and the hidden-deposit message, as above.
+
+**Single player with RE Inventory** (AshfallUI full edition, then Minimalist):
+- [ ] Weapons on: the tab's matches across pages; the rows a page as with All (`scl storage stats`: the same
+      `rows a page`); the wheel scrolls RE's grid where it scrolls and turns the page at its ends.
+- [ ] Every item on a tab's page shows (RE's filtered view hides none of them); rifles keep their footprints.
+- [ ] Drop an item that the tab shows on a free cell of the page: it lands on that page. Drop one the tab hides: it is
+      stored and hidden, with the message.
+- [ ] Take All, Fill Stacks and Smart Stash with a tab on take hidden stacks as above.
+- [ ] The same without RE (RE Inventory off, AshfallUI full) behaves the same apart from the grid.
+
+**Without AshfallUI:**
+- [ ] Linked storage as before LP2: every stack, no tab; the first open's log line says `AshfallUI's LootTabs not
+      found`, and `scl storage stats` ends `; AshfallUI's LootTabs not found`.
+
+**Multiplayer** (a listen host and a client with SC and AshfallUI; a dedicated server if you can):
+- [ ] The client picks Weapons: its view lays out the weapons across pages; the host's view is not changed by it.
+- [ ] The host takes a weapon from a box that shows on the client's tab page 2: page 2 shows it gone at once.
+- [ ] The host puts a can of food into a box: the client sees nothing new under Weapons, and after All (or Refresh) the
+      can is there.
+- [ ] The client takes all with Weapons on: the hidden stacks come to the client and leave the boxes on the host's view
+      too; nothing doubled. The client's Take All of a stack the host takes at the same moment comes back to its place.
+- [ ] The client clicks a tab right after moving a stack: the old page may show packed for a moment, then the tab's
+      layout.
+- [ ] A client without AshfallUI with a host that has it (and the other way round): each sees its own view.
 
 ## Round FB3 (2026-12-08): Boost Yields, the Bag of Fertilizer and the Compost Bin
 
@@ -460,8 +537,7 @@ no edits of the user's to carry over.
 
 **AshfallUI** (full or Minimalist, RE Inventory off):
 - [ ] The pager in the strip reads well, Prev and Next gray at the ends.
-- [ ] A loot tab (Weapons) on page 2: only that page's weapons show. Turn the page: note whether the tab stays on (the
-      next page shows its weapons) or goes back to All. All: the page as before.
+- [ ] A loot tab: since round LP2 a tab lays out its matches across every page - test it there (round LP2's steps).
 
 **Multiplayer** (a listen host and a client, both with SC; a dedicated server if you can):
 - [ ] The client opens linked storage and turns to page 3; the host takes from a box whose stacks are on the client's

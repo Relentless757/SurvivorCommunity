@@ -703,6 +703,8 @@ namespace SurvivorCommunity
             keepSession = Current.Session;
             keepFilter = Current.FilterKey;
             keepFilterTest = Current.FilterTest;
+            keepTab = Current.TabKey;                   // round LP2: the loot tab it was laid out for, and the page before
+            keepBefore = Current.PageBeforeFilter;      // the filter (back to All and no search goes there)
             keepKind = CurrentKind;
             keepAnchor = CurrentAnchorPos;
             keepArmed = true;
@@ -717,6 +719,9 @@ namespace SurvivorCommunity
         private static Vector3i keepAnchor;
         private static string keepFilter = "";
         private static XUiC_ContainerStandardControls.MatchesFiltersDelegate keepFilterTest;
+        /// <summary>Round LP2: Refresh's loot tab and page before the filter (ScLinkedContainer.StartPage).</summary>
+        private static string keepTab = ScLootTabs.All;
+        private static int keepBefore;
         private static bool keepArmed;
         private static int keepSeq = -1, openSeq;
 
@@ -726,6 +731,8 @@ namespace SurvivorCommunity
             keepPage = -1;
             keepFilter = "";
             keepFilterTest = null;
+            keepTab = ScLootTabs.All;
+            keepBefore = 0;
             keepArmed = false;
             keepSeq = -1;
         }
@@ -827,12 +834,16 @@ namespace SurvivorCommunity
             if (own != null) c.ViewCols = ownCols;                // round s1b: its grid's columns, read once (SizeFor)
             SizeFor(c);
             // round LP1: a fresh open shows page 1 (as a crate opens at its top); Refresh's view of the same storage keeps the
-            // page and the search the last one had
+            // page and the search the last one had. Round LP2: every view starts with AshfallUI's loot tab in use now (one
+            // choice for every container: a tab picked in a crate lays linked storage out from page 1 with that tab's matches);
+            // Refresh's keeps the page shown before the filter came on, too
+            ScLootTabs.LogOnce();
+            c.StartTab(ScLootTabs.Current());
             int page = 0;
             if (keepSession >= 0 && keepKind == v.Kind && keepAnchor == v.Anchor)
             {
-                page = Math.Max(0, keepPage);
                 c.StartFilter(keepFilter, keepFilterTest);
+                page = c.StartPage(keepPage, keepBefore, keepTab);
             }
             ClearKeep();
             c.Rebuild(page);
@@ -843,10 +854,12 @@ namespace SurvivorCommunity
             OpenLootWindow(player, c, CurrentTitle ?? Localization.Get("scStorageTitle"), own);
             ScStoragePages.Opened(c);
             string drawnBy = c.GridDrawn ? ", grid inventory" : (c.OwnWindow ? ", SC's window" : ", vanilla grid");
+            // round LP2: the loot tab part is DRAFT text, AWAITING APPROVAL (round LP2)
             ScLog.Out("linked storage opened: " + Boxes + " box(es), " + LiveStacks() + " stack(s), " + FreeCells() + " free cell(s), page "
                       + (c.Page + 1) + " of " + c.Pages + " (" + c.GetContainerSize().x + "x" + c.GetContainerSize().y + ", "
                       + c.RowsCap + " rows a page" + drawnBy + "), " + c.HiddenCells + " free cell(s) past the last page"
-                      + (SkippedBoxes > 0 ? ", " + SkippedBoxes + " box(es) in use or locked left out" : ""));
+                      + (SkippedBoxes > 0 ? ", " + SkippedBoxes + " box(es) in use or locked left out" : "")
+                      + (c.TabOn ? ", loot tab " + c.TabKey + " (" + c.AsideStacks() + " stack(s) it hides)" : ""));
             if (ScConfig.Verbose)
                 ScLog.Verbose("linked storage: session " + v.Session + ", view " + c.ItemGrid.Length + " cells as shown");
         }

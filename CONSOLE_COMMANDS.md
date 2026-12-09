@@ -1071,10 +1071,12 @@ Examples: `lcbu near 3`, `lcbu set 2`, `lcbu verify`, `lcbu net`, `lcbuc`
 
 `scl storage` has no `sc` twin: the linked storage window you have open is always your own game's.
 
+<!-- AWAITING APPROVAL (round LP2) -->
 - `scl storage stats` [READ]: while linked storage is open, the page you see and how many there are, the page's size
   (columns x rows) and what draws it (SC's window, vanilla's looting window or RE Inventory's grid), the page's stacks
-  and empty cells (and with RE Inventory the cells it draws), the cells of all the pages, whether a search is on, and the
-  NGUI widgets and draw calls of the panel the grid draws in.
+  and empty cells (and with RE Inventory the cells it draws), the cells of all the pages, whether a search is on, with
+  AshfallUI the loot tab in use and how many stacks it hides, whether AshfallUI's loot tabs were found, and the NGUI
+  widgets and draw calls of the panel the grid draws in.
 
 On a client, `sc ui`, `sc portrait` and `sc voice play|stop|rescan|where` answer "type scl ... instead" and change nothing. On a dedicated server's own console `scl` only says that it belongs in a player's game.
 

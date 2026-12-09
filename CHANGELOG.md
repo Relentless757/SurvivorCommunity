@@ -1,5 +1,16 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round LP2) -->
+- **AshfallUI's loot tabs work across every page of linked storage:** with AshfallUI, picking a loot tab in linked
+  storage now shows the matching items from all the boxes, from page 1, and Prev and Next go through them, as the
+  search does; before, a tab only filtered the page you saw. A tab and a search together show what matches both, and
+  back on All with no search you return to the page you were on. The tab is the same in every container, so linked
+  storage opened with a tab on shows that tab's items from the start. Take All and the buttons that fill up the stacks
+  you carry still take from everything, including what the tab hides (during a search, everything that matches it), and
+  after Take All the window still closes only once the whole storage is empty. Something you put in that the tab hides
+  is stored as usual, with the message "Stored, but this loot tab hides it. Pick All to see it." `scl storage stats`
+  shows the tab. Without AshfallUI nothing changes. Nothing new is saved, and the multiplayer protocol stays 25.
+
 - **Boost Yields, the Bag of Fertilizer and the Compost Bin:** the Facilities tab's Farm plots row has a new button,
   **Boost yields (35)**. Once a day, while a resident with the Gardening specialty is at home, it takes 5 Bags of
   Fertilizer from your bag or toolbelt and 35 Influence, and the harvest at the end of that day is doubled: the food
@@ -28,6 +39,7 @@
   one off); four more are values offered to mods with skill XP of their own. Nothing new is saved, and the multiplayer
   protocol stays 24.
 
+<!-- AWAITING APPROVAL (round LP2) -->
 - **Linked storage shows pages:** linked storage now shows one page at a time, a screen's worth with nothing to
   scroll: 9 x 10 slots in its own window (8 x 7 with AshfallUI), and with RE Inventory as many rows of 9 as its grid
   shows on your screen. Before, its own window held 360 slots and the game drew them all, or with RE Inventory up to
@@ -41,7 +53,7 @@
   the search box, and clearing the search goes back to your page; Sort sorts the whole storage; Take All and the
   buttons that fill up the stacks you carry take from every page, and during a search only the stacks that match (Take
   All with R or the left stick too); after Take All the window closes only once the whole storage is empty. An item
-  held on the cursor stays there when the page turns. With AshfallUI, its loot tabs filter the page you see.
+  held on the cursor stays there when the page turns. With AshfallUI, its loot tabs filter every page (above).
   `scl storage stats` in the console shows the page. Nothing new is saved, and the multiplayer protocol stays 24.
 
 - **The Facilities tab's buttons cost Influence:** every button on the Facilities tab now costs the player who presses

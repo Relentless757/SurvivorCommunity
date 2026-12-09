@@ -518,7 +518,58 @@ walk back.
     window's search passes. The noted move ends with `MoveAllDone`, the press handler, or the frame (`Pump`, before any
     turn - an open's `ApplyLockedSlotStates` never sees it).
   - **AshfallUI's loot tabs** (its `GridFilter`, which hides the other items and sorts the grid while a tab other than All
-    is on) act on the page shown, and its choice stays on across turns (it is session-wide). SC does not read the tabs.
+    is on): since round LP2 (below) they filter the whole storage, as the search does.
+- **Round LP2: AshfallUI's loot tabs across every page (`ScLootTabs`, `ScLinkedContainer`'s aside cells).** The user
+  (2026-12-09): a tab works across all pages, and Take All, Fill Stacks and Smart Stash keep acting on everything.
+  - **The contract** (`ScLootTabs`, by reflection, no reference to AshfallUI): `AshfallUI.LootTabs, AshfallUI` (the same in
+    the full and the Minimalist edition) - `ApiVersion`, a const (only 1 is used: a breaking change bumps it); `Current`,
+    the loot scope's tab (`all`, `weapons`, `tools`, `armor`, `medical`, `food`, `resources`, `mods`, `other`), one
+    choice for every container, All when a game run starts; `MatchesKey(ItemStack, string)`, true for `all`, an unknown
+    key and an empty stack. Main thread only; it never throws. Resolved once a game run (`Resolve`: `Type.GetType` by that
+    name, else the loaded assembly named AshfallUI), the two delegates bound once (`Bind`: `Delegate.CreateDelegate`, no
+    `Invoke` per stack); a failure, a missing class or another ApiVersion leaves nothing bound: `Current` is then `all` and
+    every stack matches, which is linked storage exactly as before LP2. A throwing delegate logs once and counts as All /
+    a match. `LogOnce` writes one line the first time linked storage opens: found or not, and the ApiVersion.
+  - **When it is read:** `ScStorage.OpenView` (every open and Refresh's) reads `Current` into `StartTab` before the first
+    `Rebuild`, so a tab already picked in a crate or a vehicle lays the view out at once, with no second pass; then
+    `ScStoragePages.PumpTab`, every frame with a view open, compares `Current` with the view's `TabKey` (one ordinal string
+    compare, nothing allocated) and calls `SetTab` on a change. There is no event to hear.
+  - **The layout's filter is (the search, the tab).** `Rebuild` lays out the stacks both pass, from page 1 (Prev / Next go
+    by those pages); the stacks the search passes and the tab hides go **aside**: cells of their own past every page,
+    `AsideBase + k` (`asideMap`, `asideStore`), never shown and never a page's (`Pages` and `Total` count the pages only).
+    `At`, `MapAt`, `SetMap`, `SetQuiet` and `CellOf` know them, so every batch, answer, refusal, settle and push works on
+    them as on any cell (`ApplyPush` updates a settled aside cell; `Cover` never grows a page for one). `SetFilter` and
+    `SetTab` share one rule (`Refilter` -> `FilterPage`): any change lays out from page 1; back to no filter (no search,
+    the tab All) the page shown before the first filter came on comes back (`pageBeforeFilter`, one for both); a page
+    asked on the old layout and not turned yet goes (`WantPage = -1`); with a layout already waiting, the page it goes to
+    counts as the page shown. The layout waits for `Busy` as every layout does (`PumpTurn`), and a later change replaces
+    a waiting one (never dropped). `Refresh` keeps the tab and the page before (`keepTab`, `keepBefore`; `StartPage`: a
+    tab changed meanwhile lays out as that change would have). A page turn stays a turn (`ApplyTurn` saves and loads the
+    page; no new layout), so a page left with a hole or a hidden deposit shows it until the next layout; AshfallUI's
+    `GridFilter` packs the reopened page in its next `XUiC_LootWindow.Update`, one frame after SC's turn in `LateUpdate`.
+  - **The moves act on everything the search passes.** `StashOffPage` walks the aside cells after the pages and tests the
+    search alone (`Passes`), never the tab: with only a tab on, Take All, Fill Stacks, Smart Stash and the second press
+    take the stacks it hides too (on the page shown vanilla's `StashItems` takes them: `IgnoreFor` and `LocksWrap` keep
+    only what the search leaves out, as before; AshfallUI's `GridFilter` hides, it does not lock). With a search and a tab
+    on they take the search's matches, the ones the tab hides included. `AnyLeft` counts the aside cells and their slots,
+    so Take All closes the window only when the whole storage is empty. `MergeStacks` (Sort), `TryStackItemLinked` (after
+    the pages) and the settle's make-good (`TakeFromView`) reach the aside cells too: the storage is one pool.
+  - **Deposits** still go to any box with room through `FreeCell` (cells on the pages only; no deposit is ever an aside
+    cell's). One the tab hides sits in that cell, hidden by AshfallUI's `GridFilter` (or RE Inventory's filtered view)
+    until the tab is All, and lies aside from the next layout. `NoteStored` tells it as hidden, never as a page that does
+    not show it: "Stored, but this loot tab hides it. Pick All to see it." (`scStorageStoredHidden`, once a frame from
+    `Pump`, after a page tell of the same frame - vanilla's tooltips queue). A merge onto an aside stack is told the same.
+  - **Pushes:** another player's change to a stack keeps its cell where it is until the next layout (a stack whose item
+    the tab would now show stays aside; one it would hide stays on its page, hidden there by AshfallUI).
+  - **RE Inventory:** rows per page and the wheel are unchanged. Its `GridViewFilter` (set by AshfallUI's
+    `GridInventoryLink`, the loot scope for both window groups) draws only the stacks the tab passes, packed largest first:
+    on a page laid out from the matches that is every stack, so it hides nothing extra (a drop there goes where the page
+    has room; nothing can be moved or rotated in a filtered view, as on any container).
+  - **Multiplayer:** no package, protocol 25; the tab and the layout are this client's alone. A client whose last move
+    waits on the server keeps its old page a moment after a tab click (AshfallUI packs it at once, SC lays out once
+    `Busy` is over).
+  - `scl storage stats` adds the tab and the stacks it hides, and what was found (`ScLootTabs.Describe`); the open's log
+    line names the tab.
   - **Counted offline** (the item_stack template as each look has it, from the XUi files, times the cells of the
     window's grid): SC's window built and bound 360 cells (about 6,800 NGUI widgets in the vanilla look, 7,900 in
     AshfallUI's; LS1 drew about 12 / 9 rows of them), a page is 90 (1,710 widgets) / 56 (1,232); RE's grid bound up to 252

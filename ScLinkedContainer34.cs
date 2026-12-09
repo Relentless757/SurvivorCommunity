@@ -53,6 +53,14 @@ namespace SurvivorCommunity
     /// (a search, Sort) are made with the window closed and the window opened again on the new page (ScStorage.Turn): the
     /// grid is never rewritten in place under RE Inventory. A page is ViewCols x RowsCap: the rows the window shows without
     /// scrolling (ScStorage.SizeFor). Without RE Inventory the view opens in SC's own window (round s1, OwnWindow).
+    /// Round LP2 (2026-12-09, the user's decisions): AshfallUI's loot tab filters the whole storage, as the search does. The
+    /// layout's filter is (the search, the tab): the stacks that pass both are laid out from page 1, and Prev / Next go by
+    /// those pages. The stacks the search passes but the tab hides are laid out ASIDE - cells of their own past every page
+    /// (AsideBase + k), never shown, which the moves still reach: Take All, Fill Stacks, Smart Stash and their second press
+    /// act on every stack while only a tab is on (the tab is a view, as on every loot container with AshfallUI), and during
+    /// a search on its matches, the ones the tab hides included. An aside cell is a cell like any other for the batches, the
+    /// refusals, the settle and the pushes. A deposit the tab hides is kept aside too ("Stored, but the loot tab hides it.").
+    /// The tab is AshfallUI's (ScLootTabs, by reflection); without it the view is exactly as before.
     /// </summary>
     public class ScLinkedContainer : SCoreLootContainer
     {
@@ -102,7 +110,20 @@ namespace SurvivorCommunity
         /// and the window's own test. While one is on, the layout holds only the stacks that match.</summary>
         internal string FilterKey = "";
         private XUiC_ContainerStandardControls.MatchesFiltersDelegate filter;
-        private int pageBeforeSearch;
+        /// <summary>Round LP2: the page shown before a filter came on - the search or the loot tab, one page for both: taken
+        /// when the view goes from no filter to one, given back when it goes back to none (no search, the tab All).</summary>
+        private int pageBeforeFilter;
+        /// <summary>Round LP2: the loot tab the layout is made for (AshfallUI's LootTabs.Current, ScLootTabs; "all" or null:
+        /// none). While one is on, the pages hold only the stacks it shows, and the ones it hides lie aside.</summary>
+        internal string TabKey = ScLootTabs.All;
+        /// <summary>Round LP2: the aside cells, AsideBase + k - the stacks the search passes but the loot tab hides, and the
+        /// deposits the tab hides. Never on a page (no window shows them); every move, batch, refusal and push reaches them.
+        /// Null = none (as Rebuild leaves them with no tab on).</summary>
+        internal const int AsideBase = 1 << 24;
+        private ScStorage.Slot[] asideMap;
+        private ItemStack[] asideStore;
+        /// <summary>Round LP2: a deposit of this frame went where the loot tab hides it (told once, Pump).</summary>
+        private bool storedAside;
         /// <summary>The pages (1-based, in order) this frame's deposits went to other than the page shown: told once (Pump) -
         /// round LP1-F1, every page a deposit spread over, not only the last.</summary>
         private readonly List<int> storedPages = new List<int>();
@@ -195,6 +216,35 @@ namespace SurvivorCommunity
         /// <summary>The cells of the whole layout (every page).</summary>
         internal int Total { get { return map.Length; } }
 
+        /// <summary>Round LP2: the aside cells (the stacks and deposits the loot tab hides), past every page.</summary>
+        internal int AsideCount { get { return asideMap != null ? asideMap.Length : 0; } }
+
+        /// <summary>Round LP2: whether a cell index is an aside cell (AsideBase + k).</summary>
+        internal static bool IsAside(int _g) { return _g >= AsideBase; }
+
+        /// <summary>Round LP2: whether a cell index is a cell of this view - of a page, or aside.</summary>
+        private bool IsCell(int _g)
+        {
+            return (_g >= 0 && _g < map.Length) || (IsAside(_g) && _g - AsideBase < AsideCount);
+        }
+
+        /// <summary>Round LP2: every cell of the view, pages then aside - the i-th of Total + AsideCount.</summary>
+        private int CellNo(int _i) { return _i < map.Length ? _i : AsideBase + (_i - map.Length); }
+
+        /// <summary>Round LP2: the stacks the loot tab hides (aside), for the log and scl storage stats.</summary>
+        internal int AsideStacks()
+        {
+            int n = 0;
+            for (int k = 0; k < AsideCount; k++) if (!At(AsideBase + k).IsEmpty()) n++;
+            return n;
+        }
+
+        /// <summary>Round LP2: whether a loot tab is on (the layout's TabKey is not All).</summary>
+        internal bool TabOn { get { return !ScLootTabs.IsAll(TabKey); } }
+
+        /// <summary>Round LP2: whether any filter is on - the search or the loot tab.</summary>
+        internal bool FilterOn { get { return (FilterKey ?? "").Length > 0 || TabOn; } }
+
         /// <summary>The first cell of the page shown.</summary>
         private int Off { get { return Page * pageCells; } }
 
@@ -204,9 +254,16 @@ namespace SurvivorCommunity
             return _g >= Off && _g < Off + Math.Min(pageCells, ItemGrid.Length);
         }
 
-        /// <summary>A cell of the layout: the window's grid on the page shown, the store elsewhere (never null).</summary>
+        /// <summary>A cell of the layout: the window's grid on the page shown, the store elsewhere (never null). Round LP2: an
+        /// aside cell from its own store.</summary>
         internal ItemStack At(int _g)
         {
+            if (IsAside(_g))
+            {
+                int k = _g - AsideBase;
+                ItemStack a = asideStore != null && k < asideStore.Length ? asideStore[k] : null;
+                return a ?? ItemStack.Empty.Clone();
+            }
             if (OnPage(_g)) return ItemGrid[_g - Off];
             ItemStack s = _g >= 0 && _g < store.Length ? store[_g] : null;
             return s ?? ItemStack.Empty.Clone();
@@ -227,18 +284,31 @@ namespace SurvivorCommunity
         /// mirror off and no change events, so nothing is written back to the boxes. Only with no change on its way (a fresh
         /// view, or ScStorage.Turn once Busy is over): the changed cells and the map are the layout's. Round LP1-F1: _wanted, a
         /// page asked while the layout waited (Prev / Next, the wheel), is shown when the new layout has it; else _page.
+        /// Round LP2: with a loot tab on, the pages take only the stacks it shows; the ones the search passes and the tab hides
+        /// are laid out aside, in the same order (AsideBase + k: no page, but every move reaches them).
         /// </summary>
         public void Rebuild(int _page = 0, int _wanted = -1)
         {
             var live = new List<ScStorage.Slot>();
+            var aside = new List<ScStorage.Slot>();
             for (int i = 0; i < ScStorage.Slots.Count; i++)
             {
                 ScStorage.Slot s = ScStorage.Slots[i];
                 if (s.Stack == null || s.Stack.IsEmpty() || !Matches(s.Stack)) continue;
-                live.Add(s);
+                if (TabMatches(s.Stack)) live.Add(s);
+                else aside.Add(s);
             }
-            if (sorted) live.Sort((a, b) => { int c = ItemStackGrid.CompareForSort(a.Stack, b.Stack); return c != 0 ? c : ScStorage.Compare(a, b); });
-            else live.Sort(ScStorage.Compare);
+            Comparison<ScStorage.Slot> order = ScStorage.Compare;
+            if (sorted) order = (a, b) => { int c = ItemStackGrid.CompareForSort(a.Stack, b.Stack); return c != 0 ? c : ScStorage.Compare(a, b); };
+            live.Sort(order);
+            aside.Sort(order);
+            asideMap = aside.Count > 0 ? aside.ToArray() : null;
+            asideStore = null;
+            if (aside.Count > 0)
+            {
+                asideStore = new ItemStack[aside.Count];
+                for (int k = 0; k < aside.Count; k++) asideStore[k] = aside[k].Stack.Clone();
+            }
             int cols = Math.Max(1, ViewCols);
             int rowsCap = Math.Max(1, RowsCap);
             int cap = cols * rowsCap;
@@ -389,16 +459,23 @@ namespace SurvivorCommunity
         /// cell).</summary>
         private void Cover(int _g)
         {
-            if (_g < map.Length) return;
+            if (_g < map.Length || IsAside(_g)) return;         // round LP2: an aside cell is no page's (Rebuild made it)
             int per = Math.Max(1, pageCells);
             Resize((_g / per + 1) * per);
         }
 
         /// <summary>A deposit kept in a cell of another page: told once this frame (Pump), with every other page the frame's
-        /// deposits went to.</summary>
+        /// deposits went to. Round LP2: one the loot tab hides (an aside cell, or a cell whose stack the tab does not show) is
+        /// told as hidden instead - never as a page that does not show it.</summary>
         private void NoteStored(int _g)
         {
-            if (_g < 0 || OnPage(_g)) return;
+            if (_g < 0) return;
+            if (IsAside(_g) || !TabMatches(At(_g)))
+            {
+                storedAside = true;
+                return;
+            }
+            if (OnPage(_g)) return;
             int pg = PageOf(_g) + 1;
             int at = storedPages.BinarySearch(pg);
             if (at < 0) storedPages.Insert(~at, pg);
@@ -456,15 +533,54 @@ namespace SurvivorCommunity
         {
             _key = _key ?? "";
             if (_key == FilterKey) { filter = _filter ?? filter; return; }
-            bool was = FilterKey.Length > 0;
-            if (!was) pageBeforeSearch = Page;
+            bool was = FilterOn;
             FilterKey = _key;
             filter = _key.Length > 0 ? _filter : null;
-            AskLayout(_key.Length > 0 ? 0 : (was ? pageBeforeSearch : Page));
+            Refilter(was);
+        }
+
+        /// <summary>
+        /// Round LP2: AshfallUI's loot tab changed (ScStoragePages.Pump compares LootTabs.Current with TabKey every frame): the
+        /// stacks the tab shows are laid out from page 1, across every page, the others aside. Back to All with no search on,
+        /// the view goes back to every stack on the page it showed before the filter, as clearing the search does. The same
+        /// tab again changes nothing.
+        /// </summary>
+        internal void SetTab(string _key)
+        {
+            _key = ScLootTabs.IsAll(_key) ? ScLootTabs.All : _key;
+            if (string.Equals(_key, ScLootTabs.IsAll(TabKey) ? ScLootTabs.All : TabKey, StringComparison.Ordinal)) return;
+            bool was = FilterOn;
+            TabKey = _key;
+            Refilter(was);
+        }
+
+        /// <summary>
+        /// Round LP2: the layout's filter (the search, the tab) changed: a filter on lays out from page 1; none any more, the
+        /// page shown before the first filter came on (pageBeforeFilter, shared by the search and the tab: a change from one
+        /// filter to another keeps it). Static rules for the harness: FilterPage. A page asked before the change (Prev / Next
+        /// on the old layout, not turned yet) goes: only one asked after it is the new layout's page (Rebuild's _wanted).
+        /// </summary>
+        private void Refilter(bool _was)
+        {
+            // the page the view shows - or, with a layout still waiting for the last moves, the page that layout goes to
+            int page = FilterPage(_was, FilterOn, LayoutWanted ? layoutPage : Page, ref pageBeforeFilter);
+            WantPage = -1;
+            AskLayout(page);
+        }
+
+        /// <summary>Round LP2: the page a filter change lays out on (see Refilter); _before is the page kept for "no filter"
+        /// again. Static for the harness (lp2h).</summary>
+        internal static int FilterPage(bool _was, bool _on, int _page, ref int _before)
+        {
+            if (!_was && _on) _before = _page;
+            return _on ? 0 : (_was ? _before : _page);
         }
 
         /// <summary>The window's search test in use (null: none) - Refresh hands it to the view it asks for.</summary>
         internal XUiC_ContainerStandardControls.MatchesFiltersDelegate FilterTest { get { return filter; } }
+
+        /// <summary>Round LP2: the page shown before the filter came on (Refresh hands it to the view it asks for).</summary>
+        internal int PageBeforeFilter { get { return pageBeforeFilter; } }
 
         /// <summary>A fresh view (Refresh's) starts with the last one's search, before its first Rebuild.</summary>
         internal void StartFilter(string _key, XUiC_ContainerStandardControls.MatchesFiltersDelegate _filter)
@@ -474,12 +590,42 @@ namespace SurvivorCommunity
             if (filter == null) FilterKey = "";
         }
 
+        /// <summary>Round LP2: a fresh view starts with the loot tab in use now (a tab picked in any container: one choice for
+        /// all of them), before its first Rebuild.</summary>
+        internal void StartTab(string _key)
+        {
+            TabKey = ScLootTabs.IsAll(_key) ? ScLootTabs.All : _key;
+        }
+
+        /// <summary>
+        /// Round LP2: the page Refresh's fresh view opens on, after StartFilter and StartTab: the last view's page, with the
+        /// page it kept for "no filter" again - unless the tab changed since Refresh was pressed (a tab click while Refresh
+        /// waited for the last moves), which lays out as that change would have: from page 1, or back on the page before the
+        /// filter when none is on any more.
+        /// </summary>
+        internal int StartPage(int _page, int _before, string _tab)
+        {
+            pageBeforeFilter = Math.Max(0, _before);
+            string was = ScLootTabs.IsAll(_tab) ? ScLootTabs.All : _tab;
+            string now = ScLootTabs.IsAll(TabKey) ? ScLootTabs.All : TabKey;
+            if (string.Equals(was, now, StringComparison.Ordinal)) return Math.Max(0, _page);
+            bool wasOn = (FilterKey ?? "").Length > 0 || !ScLootTabs.IsAll(was);
+            return FilterPage(wasOn, FilterOn, Math.Max(0, _page), ref pageBeforeFilter);
+        }
+
         /// <summary>Whether a stack is laid out: every stack with no search on, else what the window's search takes.</summary>
         private bool Matches(ItemStack _s)
         {
             if (filter == null) return true;
             try { return filter(_s); }
             catch (Exception e) { ScLog.Once("linked-filter", e); return true; }
+        }
+
+        /// <summary>Round LP2: whether a stack shows under the layout's loot tab (every stack with none, or without AshfallUI's
+        /// LootTabs).</summary>
+        private bool TabMatches(ItemStack _s)
+        {
+            return ScLootTabs.Matches(_s, TabKey);
         }
 
         /// <summary>
@@ -517,22 +663,35 @@ namespace SurvivorCommunity
 
         private ScStorage.Slot MapAt(int _idx)
         {
+            if (IsAside(_idx))
+            {
+                int k = _idx - AsideBase;
+                return asideMap != null && k < asideMap.Length ? asideMap[k] : null;
+            }
             return _idx >= 0 && _idx < map.Length ? map[_idx] : null;
         }
 
-        /// <summary>Sets the box slot behind a cell of the layout.</summary>
+        /// <summary>Sets the box slot behind a cell of the layout. Round LP2: an aside cell only if Rebuild made it (no deposit
+        /// ever goes aside: FreeCell finds cells on the pages).</summary>
         private void SetMap(int _idx, ScStorage.Slot _s)
         {
             if (_idx < 0) return;
+            if (IsAside(_idx))
+            {
+                int k = _idx - AsideBase;
+                if (asideMap != null && k < asideMap.Length) asideMap[k] = _s;
+                return;
+            }
             if (_idx >= map.Length) Resize(_idx + 1);
             map[_idx] = _s;
         }
 
-        /// <summary>The cell of the layout a box slot is shown in, -1 when none.</summary>
+        /// <summary>The cell of the layout a box slot is shown in, -1 when none. Round LP2: or its aside cell.</summary>
         private int CellOf(ScStorage.Slot _s)
         {
             if (_s == null) return -1;
             for (int i = 0; i < map.Length; i++) if (ReferenceEquals(map[i], _s)) return i;
+            for (int k = 0; k < AsideCount; k++) if (ReferenceEquals(asideMap[k], _s)) return AsideBase + k;
             return -1;
         }
 
@@ -562,6 +721,13 @@ namespace SurvivorCommunity
         private void SetQuiet(int _idx, ItemStack _stack)
         {
             ItemStack v = _stack != null && !_stack.IsEmpty() ? _stack.Clone() : null;
+            if (IsAside(_idx))
+            {
+                // round LP2: an aside cell (no window shows it)
+                int k = _idx - AsideBase;
+                if (asideStore != null && k < asideStore.Length) asideStore[k] = v ?? ItemStack.Empty.Clone();
+                return;
+            }
             if (OnPage(_idx))
             {
                 quiet = true;
@@ -639,6 +805,10 @@ namespace SurvivorCommunity
             catch (Exception e) { ScLog.Once("linked-notify", e); }
         }
 
+        /// <summary>Round LP2: the tell for a deposit the loot tab hides. The row is DRAFT text, AWAITING APPROVAL (round LP2):
+        /// "Stored, but this loot tab hides it. Pick All to see it."</summary>
+        internal const string StoredHiddenKey = "scStorageStoredHidden";
+
         private static void TellStored(EntityPlayerLocal _p, List<int> _pages)
         {
             string key;
@@ -709,6 +879,14 @@ namespace SurvivorCommunity
                     EntityPlayerLocal pl = ScCommunity.LocalPlayer;
                     if (pl != null && !Closed) TellStored(pl, storedPages);
                     storedPages.Clear();
+                }
+                if (storedAside)
+                {
+                    // round LP2: a deposit of this frame the loot tab hides - stored, but no page of this layout shows it (it
+                    // shows once the tab is All again); vanilla's tooltips queue, so it follows a page tell of the same frame
+                    storedAside = false;
+                    EntityPlayerLocal pl = ScCommunity.LocalPlayer;
+                    if (pl != null && !Closed) ScCommunity.TellKey(pl, StoredHiddenKey, "");
                 }
                 for (int guard = 0; guard < 8; guard++)
                 {
@@ -915,7 +1093,7 @@ namespace SurvivorCommunity
                 {
                     returned++;
                     int dc = CellOf(s);
-                    if (dc < 0 || dc >= Total) continue;
+                    if (!IsCell(dc)) continue;
                     ItemStack here = At(dc).Clone();
                     if (!here.IsEmpty())
                     {
@@ -1054,9 +1232,13 @@ namespace SurvivorCommunity
                 // for a client's view, m9) - shown as empty here, the stack stays in its box
                 bool gone = up.Code == ScStorageServer.ResGone;
                 string code = gone ? "" : (up.Code ?? "");
-                for (int i = 0; i < map.Length; i++)
+                // round LP2: the aside cells too (a stack the loot tab hides keeps its cell aside; one whose new item the tab
+                // would show stays aside until the next layout, as one the tab would hide stays on its page, where AshfallUI
+                // hides it)
+                for (int n = 0, all = Total + AsideCount; n < all; n++)
                 {
-                    ScStorage.Slot s = map[i];
+                    int i = CellNo(n);
+                    ScStorage.Slot s = MapAt(i);
                     if (s == null || s.Index != up.Index || s.Pos != up.Pos) continue;
                     if (!Settled(i)) break;
                     s.Code = code;
@@ -1238,8 +1420,9 @@ namespace SurvivorCommunity
         {
             string key = Key(want);
             bool any = false;
-            for (int i = 0; i < map.Length && i < Total && left > 0; i++)
+            for (int n = 0, all = Total + AsideCount; n < all && left > 0; n++)
             {
+                int i = CellNo(n);              // round LP2: the aside cells too
                 if (!Settled(i)) continue;
                 ItemStack here = At(i);
                 if (Key(here) != key) continue;
@@ -1409,12 +1592,13 @@ namespace SurvivorCommunity
                 if (_itemStack == null || _itemStack.IsEmpty()) return (false, false);
                 bool host = ScCommunity.IsHost;
                 // round LP1: every page - the page shown first (from _startIndex, a cell of it: vanilla passes 0), then the
-                // pages after it and the ones before; a merge on another page is told as a deposit there is
+                // pages after it and the ones before; a merge on another page is told as a deposit there is. Round LP2: then the
+                // aside cells (the stacks the loot tab hides: the storage is one pool), told as hidden (NoteStored)
                 int n0 = Total;
                 int start = n0 > 0 ? Math.Min(Off + Math.Max(0, _startIndex), n0 - 1) : 0;
-                for (int step = 0; step < n0 && _itemStack.count > 0; step++)
+                for (int step = 0, steps = n0 + AsideCount; step < steps && _itemStack.count > 0; step++)
                 {
-                    int i = (start + step) % n0;
+                    int i = step < n0 ? (start + step) % n0 : AsideBase + (step - n0);
                     if (!Settled(i)) continue;
                     ItemStack s = At(i);
                     ScStorage.Slot box = MapAt(i);
@@ -1456,6 +1640,9 @@ namespace SurvivorCommunity
         /// refusal gives it back, as for any change). Only settled cells (no change of their own on its way). With a search on
         /// (_test: the window's own, as it shows it) only the stacks that match are taken. Returns whether everything it looked
         /// at went and whether anything moved. On the host the batch is answered in the next pump, as a client's.
+        /// Round LP2: the aside cells too, after the pages - the stacks the loot tab hides (the user: the moves act on everything
+        /// while only a tab is on; with a search on, on its matches, the ones the tab hides included - the aside cells hold
+        /// only stacks the search passes, and _test is the search alone, never the tab).
         /// </summary>
         internal (bool allMoved, bool anyMoved) StashOffPage(IInventory _inv, XUiM_LootContainer.EItemMoveKind _kind,
                                                              XUiC_ContainerStandardControls.MatchesFiltersDelegate _test)
@@ -1464,8 +1651,9 @@ namespace SurvivorCommunity
             if (_inv == null) return (false, false);
             try
             {
-                for (int g = 0; g < Total; g++)
+                for (int n = 0, cells = Total + AsideCount; n < cells; n++)
                 {
+                    int g = CellNo(n);
                     if (OnPage(g)) continue;
                     ItemStack here = At(g);
                     if (here.IsEmpty() || !Passes(_test, here)) continue;
@@ -1524,13 +1712,15 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round LP1-F1: the storage still holds something after a Take All - a cell of any page (the page shown is the window's
         /// grid), or a stack a search left out of the layout. Vanilla closes the loot window when everything moved; the view's
-        /// window closes only when the whole storage is empty (ScStoragePages' MoveAllDone).
+        /// window closes only when the whole storage is empty (ScStoragePages' MoveAllDone). Round LP2: an aside cell counts
+        /// too (a stack the loot tab hides, or a deposit it hid).
         /// </summary>
         internal bool AnyLeft()
         {
-            for (int g = 0; g < Total; g++) if (!At(g).IsEmpty()) return true;
+            for (int n = 0, cells = Total + AsideCount; n < cells; n++) if (!At(CellNo(n)).IsEmpty()) return true;
             var laid = new HashSet<ScStorage.Slot>();
             for (int g = 0; g < map.Length; g++) if (map[g] != null) laid.Add(map[g]);
+            for (int k = 0; k < AsideCount; k++) if (asideMap[k] != null) laid.Add(asideMap[k]);
             for (int i = 0; i < ScStorage.Slots.Count; i++)
             {
                 ScStorage.Slot s = ScStorage.Slots[i];
@@ -1610,8 +1800,9 @@ namespace SurvivorCommunity
                 int merged = 0;
                 var groups = new Dictionary<int, List<int>>();
                 var order = new List<int>();
-                for (int i = 0; i < Total; i++)
+                for (int c = 0, cells = Total + AsideCount; c < cells; c++)
                 {
+                    int i = CellNo(c);          // round LP2: the aside cells too (the storage is one pool)
                     if (!Settled(i)) continue;
                     ItemStack a = At(i);
                     ItemClass ic = a.IsEmpty() ? null : a.itemValue.ItemClass;

@@ -146,6 +146,7 @@
     <Compile Include="ScLinkedContainer34.cs" Condition="'$(ScGame)'=='34'" />
     <Compile Include="XUiC_ScLinkedStrip.cs" />
     <Compile Include="ScStoragePages.cs" />       <!-- round LP1: linked storage's pages (the wheel, search, Take All, RE rows, stats) -->
+    <Compile Include="ScLootTabs.cs" />           <!-- round LP2: AshfallUI's loot tabs, read by reflection (AshfallUI.LootTabs) -->
     <Compile Include="ScStorageServer.cs" />      <!-- round MP3 (part L): linked storage, the server's side (sessions, claims, compare-and-set) -->
     <Compile Include="NetPackageScStorage.cs" />  <!-- round MP3 (part L) -->
     <Compile Include="Patches_LinkedStorage.cs" /> <!-- round MP3 (part L): no hand-open of a claimed box, no throw while a change is on its way -->

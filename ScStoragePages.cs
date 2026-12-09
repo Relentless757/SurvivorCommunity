@@ -96,6 +96,20 @@ namespace SurvivorCommunity
         }
 
         /// <summary>Every frame (Pump): the search typed last is laid out once its field lets go; dropped with its view.</summary>
+        /// <summary>
+        /// Round LP2: every frame with a view open, AshfallUI's loot tab (ScLootTabs.Current: one delegate call, one field read
+        /// over there) against the tab the view was laid out for - one string compare, nothing allocated. A change lays the
+        /// view out again (ScLinkedContainer.SetTab; ScStorage.PumpTurn makes it at once, or once no change of the view's is on
+        /// its way). The search and the tab are one filter: a change of either in the same frame makes one layout.
+        /// </summary>
+        private static void PumpTab(ScLinkedContainer c)
+        {
+            if (c == null) return;
+            string now = ScLootTabs.Current();
+            if (string.Equals(now, c.TabKey, StringComparison.Ordinal)) return;
+            c.SetTab(now);
+        }
+
         private static void PumpSearch(ScLinkedContainer c)
         {
             if (searchView == null) return;
@@ -268,6 +282,7 @@ namespace SurvivorCommunity
         {
             ClearMove();            // round LP1-F1: a move is made within one call; nothing of it outlives the frame
             PumpSearch(c);
+            PumpTab(c);
             SampleEdges(c);
             if (checkView == null) return;
             if (!ReferenceEquals(checkView, c)) { checkView = null; return; }
@@ -671,10 +686,13 @@ namespace SurvivorCommunity
             int stacks, empty;
             c.PageCounts(out stacks, out empty);
             string drawn = c.GridDrawn ? "RE Inventory's grid" : (c.OwnWindow ? "SC's window" : "vanilla's looting window");
+            // round LP2: the loot tab part (and ScLootTabs.Describe) is DRAFT text, AWAITING APPROVAL (round LP2)
             output("[SC] linked storage stats: page " + (c.Page + 1) + " of " + c.Pages + " (" + c.ViewCols + " x " + (c.PageCells / Math.Max(1, c.ViewCols))
                    + " cells, " + c.RowsCap + " rows a page, " + drawn + "); this page: " + stacks + " stack(s), " + empty + " empty cell(s)"
                    + (c.GridDrawn ? ", " + c.CellsNow() + " cell(s) drawn" : "") + "; " + c.Total + " cell(s) in all"
-                   + (c.FilterKey.Length > 0 ? "; a search is on" : ""));
+                   + (c.FilterKey.Length > 0 ? "; a search is on" : "")
+                   + (ScLootTabs.Found ? "; loot tab: " + c.TabKey + (c.TabOn ? " (" + c.AsideStacks() + " stack(s) it hides)" : "")
+                                       : "") + "; " + ScLootTabs.Describe());
             XUiController lc = g.lootWindow != null ? (c.GridDrawn ? (ReGridOf(g.lootWindow) ?? g.lootWindow.lootContainer) : g.lootWindow.lootContainer) : null;
             Transform tr = lc != null && lc.ViewComponent != null ? lc.ViewComponent.UiTransform : null;
             UIPanel panel = tr != null ? NGUITools.FindInParents<UIPanel>(tr.gameObject) : null;
