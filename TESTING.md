@@ -260,6 +260,10 @@ bin's `MaxDamage` against the stoves' and the land claim lines. `guide_import.py
 **Merged with round LP1** (port-3.4 20a951c6, deployed 2026-12-09; no conflicts; this section moved above LP1's):
 DLL `7306286c28ec63cbf354920bf4633767` (two clean builds, the same md5, the 3 known warnings), **not deployed**,
 replacing the builds above; protocol 25, 292 targets.
+**Approved by the user (2026-12-09):** every draft line (the 21 Localization rows, the Facilities tab's lines, the
+guide's Farm tab and its Facilities and Upkeep and costs lines, README, CHANGELOG, CONSOLE_COMMANDS, DEVELOPER and
+`blocks.xml`) and the builder's decisions; the markers are dropped and the .txt twins regenerated. Nothing in this
+round is tested in game.
 
 **Single player** (with no UI mod, AshfallUI full and AshfallUI Minimalist; the log after each):
 - [ ] The config line: the log has `config: farm boost FB3 Boost Yields x2 for 35 Influence and 5 scFertilizer, once a

@@ -9732,7 +9732,6 @@ with skills of its own to apply. SC does nothing else with them.
 
 ## Boost Yields, the Bag of Fertilizer and the Compost Bin (round FB3)
 
-<!-- AWAITING APPROVAL (round FB3): this section -->
 Round FB3 (2026-12-08; `FACILITY_BONUSES_PLAN.md` sections 2.7 to 2.9, the user's answers Q109 A, Q110 A, Q113 A and
 Q114 A): a Farm plots action that doubles one day's harvest for fertilizer and Influence, the item it takes and the
 station that makes it. **Protocol 25** (the op `farm.boost`), one new save key, no new Harmony target (292). New files:
@@ -10051,7 +10050,6 @@ mode, checks the bundle with UnityPy and copies it into `Resources/`, printing i
 
 ## The compost bin's model (`Resources/SCCompostBin.unity3d`, round FB3)
 
-<!-- AWAITING APPROVAL (round FB3): this section -->
 The `scCompostBin` block's model: a green rolling cart with air holes, its lid propped open on a stick over the compost
 inside. The source is a binary glTF generated for this mod and decimated by the user (one mesh, 60,681 triangles, 1.0 m
 tall with its lid open; base color, ORM and a baked normal map at 2048); it stays **outside the repo** (`--glb` or

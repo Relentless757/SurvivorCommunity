@@ -1,6 +1,5 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round FB3) -->
 - **Boost Yields, the Bag of Fertilizer and the Compost Bin:** the Facilities tab's Farm plots row has a new button,
   **Boost yields (35)**. Once a day, while a resident with the Gardening specialty is at home, it takes 5 Bags of
   Fertilizer from your bag or toolbelt and 35 Influence, and the harvest at the end of that day is doubled: the food

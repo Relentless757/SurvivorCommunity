@@ -503,6 +503,38 @@ SC counts what you build inside the home zone every few seconds:
 - Gym equipment and range targets count for the gym and the range (below).
 - The community window's Facilities tab lists them with what each one does (section 17).
 
+Boost Yields and the Compost Bin
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Boost Yields is a button on the Facilities tab's Farm plots row (section 17), "Boost yields (35)". Once a day, while a
+resident with the Gardening specialty is at home (not on a run), it takes 5 Bags of Fertilizer from your bag or toolbelt
+and 35 Influence, and the harvest at the end of that day is doubled: the food the food crops give, and the medical the
+medicinal crops give if a medic is at home then. Crops left over are dropped before the doubling: with 1 food per 5
+crops, 5 crops give 2 food, and so do 8.
+
+- The gardener need not still be home at the day's end, but the crops are counted then: picked or lost before it, they
+  give less, and a day the garden gives nothing, the boost gives nothing either.
+- The button is dim with "No gardener at home", "Already boosted today", "Nothing to harvest yet" (the crops would give
+  nothing tonight as they stand: too few, or only medicinal ones with no medic at home) or "Needs 5 Bags of Fertilizer",
+  and with too little Influence it says what it costs (Costs and upkeep, below). Until that day ends, the row's notes
+  start with "Boosted today: tomorrow's harvest x2", and the Home Status panel's need counts the boosted harvest.
+- If the server refuses it (another player boosted first, or the day ended as you pressed), your bags come back; any
+  that no longer fit drop at your feet. You pay only when it goes through, and the Influence history lists it.
+- It pays once: the day's end that closes the boosted day doubles that harvest, and a repeated day's end, a save and
+  load or several days passing at once never pay it twice. In multiplayer with more than one community, a community
+  whose players are all offline stands still and its days' ends do not run, so a boost whose day ends then pays nothing,
+  as that day's harvest doesn't come either.
+- The farm plots have no upkeep and never stop.
+- "BoostYieldsInfluence", "BoostYieldsFertilizer", "BoostYieldsMult" and "FertilizerItem" (section 20) set the price,
+  the bags, the multiplier and the item; with "BoostYieldsMult" 1 or less there is no button.
+
+The Bag of Fertilizer (a resource, 10 to a stack) is crafted at the Compost Bin from 2 rotting flesh and 4 plant fibers
+(5 minutes), and found in farm trucks, produce baskets and pig troughs, and now and then in the trash. The Compost Bin
+is a crafting station, a green rolling bin made into a composter with its lid propped open (its own model, two blocks
+tall): craft it at a workbench from 20 polymer scrap and 2 forged iron (no schematic), place it anywhere (its front
+faces you), and take it back (hold E) when it is empty and in your land claim. It is not part of a facility, and only
+the fertilizer is crafted there.
+
 Water facilities
 ~~~~~~~~~~~~~~~~
 
@@ -955,6 +987,7 @@ By default ("FacilityActionInfluence", section 20):
 - Upgrade (the five rooms, each well and dew collector), Prepare a feast: 50
 - Dig a pit latrine, Dry out, Treat everyone: 40
 - Assign (the gym and the range), Assign guard, Sparring day, Target practice: 35
+- Boost Yields (its own setting, BoostYieldsInfluence; it also takes 5 Bags of Fertilizer): 35
 - Lights out, Lights on, Call to work, Enact rationing, Clean the latrines, Pour a round, Game night, Pool tournament,
   Card night: 30
 - Repair, Repair all, Edit area, and any pick that stops a resident: free
@@ -3021,7 +3054,9 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
 - Water: what the wells and dew collectors make against what your people drink.
 - Farm plots: the crops you grow in the base by kind: the food crops and the food they give a day, the medicinal crops
   and the medical they give (or that they need a medic at home), the other crops, and how many crops a unit takes. Its
-  notes name the gardener and the medic who lower that, and how many more crops make the next unit.
+  notes name the gardener and the medic who lower that, and how many more crops make the next unit. Boost yields doubles
+  the harvest at the end of the day for Bags of Fertilizer (section 4, Boost Yields and the Compost Bin); its notes
+  start with "Boosted today: tomorrow's harvest x2" while a boost waits, and end with the rule.
 - Workshop: workbenches, forges, chemistry stations and cement mixers. Call to work shows your residents: pick one, and
   they come to you for a work shift (pick someone already on one to end it).
 - Kitchen: its level and how much faster it cooks, its working stoves (and the ones too far away or without power), your
@@ -3115,6 +3150,12 @@ Everything is shown from what was counted when you were last home, so the tab re
 - Range Targets (a shooting range target or one of two target posters; pick one as you place it) - What it is: The
   game's targets, placed facing you; one with a clear lane counts toward the range; How to get it: Backpack: 8 wood, 4
   paper
+- Compost Bin - What it is: A crafting station, a green rolling bin made into a composter (its own model, two blocks
+  tall); it makes Bags of Fertilizer; take it back when empty, in your land claim; How to get it: Workbench: 20 polymer
+  scrap, 2 forged iron
+- Bag of Fertilizer - What it is: What Boost Yields takes (section 4, Boost Yields and the Compost Bin); 10 to a stack;
+  How to get it: Compost Bin: 2 rotting flesh, 4 plant fibers (5 minutes); farm trucks, produce baskets, pig troughs,
+  now and then the trash
 - Guard Tower - What it is: Kit that puts up a watch tower with a Watch Post; How to get it: Backpack: 782 wood, 4 nails
 - Land Claim Block (the game's own, new look) - What it is: Your land claim, now a desk with a lamp and the claim ledger
   beside a tall steel locker (3 x 2 x 1); it starts and holds your community (section 2); How to get it: As in the game
@@ -3288,6 +3329,13 @@ Needs and morale
 - MedicinalCrops = Aloe,Goldenrod,Chrysanthemum: Crop families that give medical instead of food. A crop's family is its
   block name after "planted", without the stage ("plantedAloe3HarvestPlayer" is "Aloe"); add another mod's crops here
 - OtherCrops = Cotton,Hop,Snowberry: Crop families that give nothing yet. Every crop in neither list is food
+- BoostYieldsInfluence / BoostYieldsFertilizer = 35 / 5: Boost Yields on the Farm plots row: its Influence price (0 to
+  1000, 0: free; not part of "FacilityActionInfluence"), and the items it takes from the presser's bag and toolbelt (0
+  to 99, 0: none)
+- BoostYieldsMult = 2: What Boost Yields multiplies the harvest at the end of that day by, food and medical, after the
+  crops left over are dropped (a whole number up to 10; 1 or less: no button)
+- FertilizerItem = scFertilizer: The item Boost Yields takes (the Bag of Fertilizer); another mod's item can stand in,
+  by its name. A Localization row "<name>Plural" names several of it, else its own name does
 - PointsPerBundleFood (and ...Water, ...Meds, ...Ammo, ...Materials, ...Fuel, ...Luxury) = 400 (200, 300, 2000, 1000,
   60, 300): Trade value that makes one unit (each piece counts the game's price divided by its bundle size: one wood is
   0.5)

@@ -473,7 +473,6 @@ SC counts what you build inside the home zone every few seconds:
 
 ### Boost Yields and the Compost Bin
 
-<!-- AWAITING APPROVAL (round FB3) -->
 **Boost Yields** is a button on the Facilities tab's Farm plots row (section 17), "Boost yields (35)". Once a day, while a
 resident with the Gardening specialty is at home (not on a run), it takes **5 Bags of Fertilizer** from your bag or
 toolbelt and **35 Influence**, and the harvest at the end of that day is **doubled**: the food the food crops give, and the
@@ -496,7 +495,6 @@ per 5 crops, 5 crops give 2 food, and so do 8.
 - `BoostYieldsInfluence`, `BoostYieldsFertilizer`, `BoostYieldsMult` and `FertilizerItem` (section 20) set the price, the
   bags, the multiplier and the item; with `BoostYieldsMult` 1 or less there is no button.
 
-<!-- AWAITING APPROVAL (round FB3) -->
 **The Bag of Fertilizer** (a resource, 10 to a stack) is crafted at the **Compost Bin** from 2 rotting flesh and 4 plant
 fibers (5 minutes), and found in farm trucks, produce baskets and pig troughs, and now and then in the trash. **The Compost
 Bin** is a crafting station, a green rolling bin made into a composter with its lid propped open (its own model, two blocks
@@ -943,7 +941,7 @@ resident at home; pick one who is training (on either row) to stop her.
 | Upgrade (the five rooms, each well and dew collector), Prepare a feast | 50 |
 | Dig a pit latrine, Dry out, Treat everyone | 40 |
 | Assign (the gym and the range), Assign guard, Sparring day, Target practice | 35 |
-| Boost Yields (its own setting, `BoostYieldsInfluence`; it also takes 5 Bags of Fertilizer) <!-- AWAITING APPROVAL (round FB3) --> | 35 |
+| Boost Yields (its own setting, `BoostYieldsInfluence`; it also takes 5 Bags of Fertilizer) | 35 |
 | Lights out, Lights on, Call to work, Enact rationing, Clean the latrines, Pour a round, Game night, Pool tournament, Card night | 30 |
 | Repair, Repair all, Edit area, and any pick that stops a resident | free |
 
@@ -2945,7 +2943,6 @@ are where its activities live. The mouse wheel over the list scrolls it a row at
   how many are there. **Edit area** sets them (section 4, The roam area and the safe area).
 - **Beds:** beds against members, the morale they give, and which beds count.
 - **Water:** what the wells and dew collectors make against what your people drink.
-<!-- AWAITING APPROVAL (round FB3): the last sentence -->
 - **Farm plots:** the crops you grow in the base by kind: the food crops and the food they give a day, the medicinal
   crops and the medical they give (or that they need a medic at home), the other crops, and how many crops a unit
   takes. Its notes name the gardener and the medic who lower that, and how many more crops make the next unit.
@@ -3022,8 +3019,8 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **X-ray Viewer** | The game's X-ray light box, wired to power (5); lit (powered and switched on) it gives the infirmary its level 3 | Workbench: 4 forged iron, 6 electrical parts, 1 headlight, 1 glass block, 4 polymer scrap |
 | **Gym Equipment** (a weight bar, a bench press, a treadmill or a punching bag; pick one as you place it) | The game's gym equipment and the mod's punching bag; it counts toward the gym | Workbench: 8 forged iron, 4 metal pipes, 4 springs |
 | **Range Targets** (a shooting range target or one of two target posters; pick one as you place it) | The game's targets, placed facing you; one with a clear lane counts toward the range | Backpack: 8 wood, 4 paper |
-| **Compost Bin** | A crafting station, a green rolling bin made into a composter (its own model, two blocks tall); it makes Bags of Fertilizer; take it back when empty, in your land claim <!-- AWAITING APPROVAL (round FB3) --> | Workbench: 20 polymer scrap, 2 forged iron |
-| **Bag of Fertilizer** | What Boost Yields takes (section 4, Boost Yields and the Compost Bin); 10 to a stack <!-- AWAITING APPROVAL (round FB3) --> | Compost Bin: 2 rotting flesh, 4 plant fibers (5 minutes); farm trucks, produce baskets, pig troughs, now and then the trash |
+| **Compost Bin** | A crafting station, a green rolling bin made into a composter (its own model, two blocks tall); it makes Bags of Fertilizer; take it back when empty, in your land claim | Workbench: 20 polymer scrap, 2 forged iron |
+| **Bag of Fertilizer** | What Boost Yields takes (section 4, Boost Yields and the Compost Bin); 10 to a stack | Compost Bin: 2 rotting flesh, 4 plant fibers (5 minutes); farm trucks, produce baskets, pig troughs, now and then the trash |
 | **Guard Tower** | Kit that puts up a watch tower with a Watch Post | Backpack: 782 wood, 4 nails |
 | **Land Claim Block** (the game's own, new look) | Your land claim, now a desk with a lamp and the claim ledger beside a tall steel locker (3 x 2 x 1); it starts and holds your community (section 2) | As in the game |
 | **Outpost Claim Block** | A land claim that becomes an outpost when placed in a cleared building away from home; it looks like the land claim block | Backpack: 5 small stones, 5 cloth, 5 scrap iron |
@@ -3143,9 +3140,9 @@ These are the ones you are most likely to change. The file has many more.
 | `MedicCropsPerMeds` | 4:4,7:3 | `level:crops` pairs, as `GardenerCropsPerFood`, for the best medic at home |
 | `MedicinalCrops` | Aloe,Goldenrod,Chrysanthemum | Crop families that give medical instead of food. A crop's family is its block name after `planted`, without the stage (`plantedAloe3HarvestPlayer` is `Aloe`); add another mod's crops here |
 | `OtherCrops` | Cotton,Hop,Snowberry | Crop families that give nothing yet. Every crop in neither list is food |
-| `BoostYieldsInfluence` / `BoostYieldsFertilizer` | 35 / 5 | Boost Yields on the Farm plots row: its Influence price (0 to 1000, 0: free; not part of `FacilityActionInfluence`), and the items it takes from the presser's bag and toolbelt (0 to 99, 0: none) <!-- AWAITING APPROVAL (round FB3) --> |
-| `BoostYieldsMult` | 2 | What Boost Yields multiplies the harvest at the end of that day by, food and medical, after the crops left over are dropped (a whole number up to 10; 1 or less: no button) <!-- AWAITING APPROVAL (round FB3) --> |
-| `FertilizerItem` | scFertilizer | The item Boost Yields takes (the Bag of Fertilizer); another mod's item can stand in, by its name. A Localization row `<name>Plural` names several of it, else its own name does <!-- AWAITING APPROVAL (round FB3) --> |
+| `BoostYieldsInfluence` / `BoostYieldsFertilizer` | 35 / 5 | Boost Yields on the Farm plots row: its Influence price (0 to 1000, 0: free; not part of `FacilityActionInfluence`), and the items it takes from the presser's bag and toolbelt (0 to 99, 0: none) |
+| `BoostYieldsMult` | 2 | What Boost Yields multiplies the harvest at the end of that day by, food and medical, after the crops left over are dropped (a whole number up to 10; 1 or less: no button) |
+| `FertilizerItem` | scFertilizer | The item Boost Yields takes (the Bag of Fertilizer); another mod's item can stand in, by its name. A Localization row `<name>Plural` names several of it, else its own name does |
 | `PointsPerBundleFood` (and `...Water`, `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Luxury`) | 400 (200, 300, 2000, 1000, 60, 300) | Trade value that makes one unit (each piece counts the game's price divided by its bundle size: one wood is 0.5) |
 | `BundleUnitsFood` (and `...Meds`, `...Ammo`, `...Materials`, `...Fuel`, `...Water`, `...Luxury`) | 3,5,7 (`...Luxury` 2,3,4) | The units a Small, Medium and Large bundle of that resource hold: whole numbers, Small 1 or more, each size bigger than the one before, Large at most 100 (anything else: a warning in the log and that resource's default). Units too few for a Small bundle stay in the box when packing and in the stockpile (a Take then says how many there are); an outpost's stash sends them home to the stockpile |
 | `LuxuryItems` | beer, Grandpa's drinks | Items that pack as luxuries |
