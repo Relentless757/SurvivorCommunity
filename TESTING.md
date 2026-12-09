@@ -207,7 +207,7 @@ and the log's `[drivetest]` lines record what happens. Phase 1 lets a vehicle's 
 E menu (a mark on the vehicle's own item value; vanilla saves and syncs it) and lists the lent vehicles on the Outposts
 tab. Supply runs do not use lent vehicles yet (phase 2).
 
-Built on branch `rd1` (from 79d04245, with the N35 TryAim fix 0798a777 merged): DLL `6c8899d08a7c9875a04305e92d4c26e4` (two clean builds,
+Built on branch `rd1` (from 79d04245, with the N35 TryAim fix 0798a777 merged): DLL `b8ec964ed11f630d0acc298057cc4042` (two clean builds,
 the same md5, the known 13 warnings; refcheck against 3.5: 0 unresolved). Deployed to the 3.5 install on 2026-12-09
 together with the TryAim fix. Protocol 26 (the op `vehicle.lend`, the derived block's
 `lent=`). 3 new Harmony targets, listed in ModApi's expected targets: EntityVehicle::InitLocalActivationCommands,

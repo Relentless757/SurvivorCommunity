@@ -511,7 +511,7 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Server, ScMirror.BuildDerivedIn (cid's scope): lent= - "count|class:loaded:x:z;..." for at most MaxListed cars, the
-        /// positions to 50 m (a car driven about changes the block once per 50 m, not every frame); "" with none (no key).
+        /// positions to 10 m (a car driven about changes the block once per 10 m, not every frame); "" with none (no key).
         /// </summary>
         internal static string MirrorValue(int cid)
         {
@@ -528,8 +528,8 @@ namespace SurvivorCommunity
             return sb.ToString();
         }
 
-        // Opus review finding 8: 50 m is "roughly where" enough, and a lent car being driven changes the block 5x less often
-        private static string Ten(int v) { return (Mathf.RoundToInt(v / 50f) * 50).ToString(CultureInfo.InvariantCulture); }
+        // 10 m: the re-check showed 50 m on the map grid reads a car 5 m from home as tens of meters away on a client
+        private static string Ten(int v) { return (Mathf.RoundToInt(v / 10f) * 10).ToString(CultureInfo.InvariantCulture); }
 
         /// <summary>A client: its copy's lent= back into cars; total: the server's count (more than listed past MaxListed).</summary>
         private static List<LentCar> FromMirror(out int total)
