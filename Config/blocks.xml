@@ -382,8 +382,8 @@
 			     bare hands; GymPlayerHealth more max health for the player (0-1000); GymSkillXpBonus is the cvar sc_fac_xpmelee.
 			     GYM, level GymBonusLevel2 and up (1-10; above the Gym's top: never): GymCardioXpBonus on members' Cardio XP;
 			     GymInjuryCut (0 to 0.9) of injuries avoided - each time a member would be marked injured (a bad run, hurt on the
-			     way home, an overrun outpost, a defense with no Meds) and on the player's injuries from hits (sprains, laceration,
-			     abrasion, concussion, bleeding; not infection or fatigue); GymBodyXpBonus is the cvar sc_fac_xpbody. A max health
+			     way home, an overrun outpost, a defense with no Meds) and on the player's injuries from hits (sprains, lacerations,
+			     abrasions, stuns, bleeding; not infection or fatigue); GymBodyXpBonus is the cvar sc_fac_xpbody. A max health
 			     bonus raises the maximum only: health is not topped up, and losing the bonus lowers the maximum without damage. The
 			     player's vanilla XP bonuses add to the game's other XP bonuses, and only show where the game's own XP is given. -->
 			<property name="RangeShootingXpBonus" value="0.25" />
