@@ -206,22 +206,20 @@ namespace SurvivorCommunity
         /// ScActivities.KeepBuffs (every 2 s, each community's players in its own tick) and the re-stamp: the cvars, then the
         /// buff on while any is not 0 and off when none is. Server-side SetCustomVar and AddBuff / RemoveBuff on a remote player
         /// reach their client (NetPackageModifyCVar, NetPackageAddRemoveBuff); a remote player's cvar is set to 0 rather than
-        /// removed, as a removal never reaches the client (ScActivities.Keep's rule).
+        /// removed, as a removal never reaches the client (ScActivities.Keep's rule). Round FB2 fix F1: on the local player too a
+        /// cvar that is 0 while the buff stays on is set to 0 - the buff's lines read every cvar, and a read puts a missing one
+        /// back as 0, so removing it flipped it every 2 s; the local player's cvars go only with the buff.
         /// </summary>
         public static void KeepPlayer(EntityAlive e, float[] values)
         {
             if (e == null || e.Buffs == null || values == null) return;
             bool any = false, remote = e is EntityPlayer && !(e is EntityPlayerLocal);
+            for (int i = 0; i < PlayerCvars.Length && i < values.Length; i++) if (values[i] != 0f) any = true;
             for (int i = 0; i < PlayerCvars.Length && i < values.Length; i++)
             {
                 string cvar = PlayerCvars[i];
                 float v = values[i];
-                if (v != 0f)
-                {
-                    any = true;
-                    if (e.Buffs.GetCustomVar(cvar) != v) e.Buffs.SetCustomVar(cvar, v);
-                }
-                else if (remote) { if (e.Buffs.GetCustomVar(cvar) != 0f) e.Buffs.SetCustomVar(cvar, 0f); }
+                if (v != 0f || remote || any) { if (e.Buffs.GetCustomVar(cvar) != v) e.Buffs.SetCustomVar(cvar, v); }
                 else if (e.Buffs.HasCustomVar(cvar)) e.Buffs.RemoveCustomVar(cvar);
             }
             bool has = e.Buffs.HasBuff(PlayerBuff);
@@ -245,10 +243,14 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the re-stamp (server, each community's tick) ----
 
-        /// <summary>One community's last signature and its generation (one row per community, ScHomeState).</summary>
+        /// <summary>
+        /// One community's last switches, the config parse they were stamped with, and its generation (one row per community,
+        /// ScHomeState). Round FB2 fix F1: plain fields compared each second, nothing allocated while nothing changes.
+        /// </summary>
         private sealed class StampState
         {
-            public string Sig;
+            public bool Known, Range, Gym, Gym2;
+            public int Config;
             public int Generation;
         }
         private static readonly ScHomeState<StampState> homes = new ScHomeState<StampState>();
@@ -257,62 +259,39 @@ namespace SurvivorCommunity
         public static int Generation { get { return homes.Current.Generation; } }
 
         /// <summary>
-        /// Everything a stamp depends on but a member's own stars: which bonuses work and every value they give. A level bought
-        /// or lost, a stop, a Repair or another setting changes it.
-        /// </summary>
-        public static string SignatureFor(bool range, bool gym, bool gym2)
-        {
-            var sb = new StringBuilder();
-            sb.Append(range ? 'R' : '-').Append(gym ? 'G' : '-').Append(gym2 ? '2' : '-');
-            foreach (Skill s in new[] { Skill.Cardio, Skill.Wits, Skill.Fighting, Skill.Shooting })
-                sb.Append('|').Append(XpMultFor(s, range, gym, gym2).ToString("R", CultureInfo.InvariantCulture));
-            sb.Append('|').Append(MemberHealthFor(0f, gym).ToString("R", CultureInfo.InvariantCulture));
-            foreach (float v in PlayerValuesFor(range, gym, gym2)) sb.Append('|').Append(v.ToString("R", CultureInfo.InvariantCulture));
-            return sb.ToString();
-        }
-
-        /// <summary>
-        /// ScTicker.TickCommunity, every second in the community's scope (server): when the signature changed since the last
-        /// second, the generation goes up and the loaded members' sc_fachp and the community's players' buff are stamped again at
-        /// once (KeepBuffs keeps the players every 2 s anyway; a member who loads later is stamped at her relink). One log line.
+        /// ScTicker.TickCommunity, every second in the community's scope (server): when a switch changed since the last second
+        /// (a level bought or lost, a stop, a Repair) or the config was parsed again (ScConfig.FacilityBonusConfigs: a setting may
+        /// have changed), the generation goes up and the community's players are kept at once, with one log line (KeepBuffs keeps
+        /// them every 2 s anyway). The members need nothing here: ScTicker.Relink, earlier in the same tick, stamps every loaded
+        /// member's sc_fachp each second (ScSkills.StampCvars -> StampMember), and a member who loads later at her relink.
         /// </summary>
         public static void Tick()
         {
             try
             {
                 if (!ScRegistry.Loaded) return;
-                bool range = RangeOn(), gym = GymOn(), gym2 = Gym2On();
-                string sig = SignatureFor(range, gym, gym2);
+                int gymLevel = ScFacilityKinds.Effective(ScGym.Id);
+                bool range = RangeOn(), gym = gymLevel > 0, gym2 = gymLevel >= Math.Max(1, ScConfig.GymBonusLevel2);
+                int config = ScConfig.FacilityBonusConfigs;
                 StampState st = homes.Current;
-                if (sig == st.Sig) return;
-                bool first = st.Sig == null;
-                st.Sig = sig;
+                if (st.Known && st.Range == range && st.Gym == gym && st.Gym2 == gym2 && st.Config == config) return;
+                bool first = !st.Known;
+                st.Known = true;
+                st.Range = range;
+                st.Gym = gym;
+                st.Gym2 = gym2;
+                st.Config = config;
                 st.Generation++;
-                int members = Restamp();
                 int players = KeepPlayers(PlayerValuesFor(range, gym, gym2));
                 ScLog.Out("facility bonuses" + (ScCommunities.Count > 1 ? " (" + ScRegistry.Current.Label + ")" : "") + (first ? " at load" : " changed")
                           + ", generation " + st.Generation + ": range " + (range ? "on" : "off") + ", gym " + (gym ? "on" : "off") + ", gym level "
-                          + Math.Max(1, ScConfig.GymBonusLevel2) + " " + (gym2 ? "on" : "off") + " - stamped " + members + " loaded member(s) and "
-                          + players + " player(s)");
+                          + Math.Max(1, ScConfig.GymBonusLevel2) + " " + (gym2 ? "on" : "off") + " - kept " + players
+                          + " player(s); the loaded members follow at the relink");
             }
             catch (Exception e)
             {
                 ScLog.Once("fb2-tick", e);
             }
-        }
-
-        /// <summary>The loaded members of the community in scope: their sc_fachp again. How many.</summary>
-        private static int Restamp()
-        {
-            int n = 0;
-            foreach (Member m in ScRegistry.Members.Values)
-            {
-                EntityAlive npc = ScNpc.Find(m.Id);              // never forces a body that is still being built
-                if (npc == null || npc.IsDead()) continue;
-                StampMember(m, npc);
-                n++;
-            }
-            return n;
         }
 
         public static void Reset()

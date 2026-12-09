@@ -156,7 +156,7 @@ namespace SurvivorCommunity
         /// Injured until treated (ScStockpile's Meds at the rollover, ScMedic, the Infirmary). Round FB2: every place that marks a
         /// member injured calls ScFacilityBonus.DodgeInjury(m, why) first and leaves this as it was when it returns true (the
         /// Gym's level-2 bonus) - the six today: ScRuns (a bad supply run), ScRunners (home hurt, hurt on the way home, a
-        /// distress call that timed out), ScDefence (hurt with no Meds while the base was defended without the player),
+        /// distress call that timed out), ScDefence (hurt while the base was defended without the player, before any Meds),
         /// ScOutpostRisk (an overrun garrison). A future injury source must call it too. Not sources: the save's load and the sc
         /// console's toggle.
         /// </summary>

@@ -41,8 +41,15 @@ namespace SurvivorCommunity
         /// <summary>Gym level GymBonusLevel2 and up: this share of injuries is avoided, by members and players (0-0.9).</summary>
         public static float GymInjuryCut = 0.2f;
 
+        /// <summary>
+        /// Round FB2 fix F1: +1 at every reset and parse of these keys (a config load), so ScFacilityBonus.Tick stamps the players
+        /// again when a setting may have changed, without comparing the values every second.
+        /// </summary>
+        public static int FacilityBonusConfigs;
+
         private static void ResetFacilityBonus()
         {
+            FacilityBonusConfigs++;
             RangeShootingXpBonus = 0.25f;
             RangeWitsXpBonus = 0.15f;
             RangeKillXpBonus = 0.25f;
@@ -62,6 +69,7 @@ namespace SurvivorCommunity
 
         private static void ParseFacilityBonus(DynamicProperties p)
         {
+            FacilityBonusConfigs++;
             ParseBonus(p, "RangeShootingXpBonus", ref RangeShootingXpBonus, 10f);
             ParseBonus(p, "RangeWitsXpBonus", ref RangeWitsXpBonus, 10f);
             ParseBonus(p, "RangeKillXpBonus", ref RangeKillXpBonus, 10f);
