@@ -1056,7 +1056,6 @@ Examples: `lcbu near 3`, `lcbu set 2`, `lcbu verify`, `lcbu net`, `lcbuc`
 | `scl value <item>` [READ] | As `sc value`: what one piece of an item is worth at the packing station, from your own game. |
 | `scl traps [id\|name]` [READ] | As `sc traps`: the trap hits on members your game decided (a client decides the fences). |
 
-<!-- AWAITING APPROVAL (round LP1) -->
 `scl storage` has no `sc` twin: the linked storage window you have open is always your own game's.
 
 - `scl storage stats` [READ]: while linked storage is open, the page you see and how many there are, the page's size

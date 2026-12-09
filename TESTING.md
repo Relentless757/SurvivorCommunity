@@ -239,7 +239,9 @@ TESTING's first round section, the text-rule and added-line counts, the branch's
 and the .txt twins, regenerated after approval). Counted offline against before: SC's window builds 90 cells (1,710
 NGUI widgets) instead of 360 (6,840), 56 (1,232) instead of 360 (7,920) in the AshfallUI look; RE Inventory's grid
 binds 81 cells at an XUi screen 1080 tall instead of up to 252.
-Nothing in this round is tested in game.
+**Approved by the user (2026-12-09):** every draft line (the five Localization rows, README, CHANGELOG,
+CONSOLE_COMMANDS and the `LinkedStorageRows` comment in `blocks.xml`) and the builder's decisions; the markers are
+dropped and the .txt twins regenerated. Nothing in this round is tested in game.
 
 **Single player** (RE Inventory off; with no UI mod, then with AshfallUI, full or Minimalist; the log after each):
 - [ ] Open linked storage with 200 or more stacks. The log line says `page 1 of N (9x10, 10 rows a page, SC's window)`

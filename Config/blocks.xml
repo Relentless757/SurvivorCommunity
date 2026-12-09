@@ -941,7 +941,6 @@
 			<property name="RunClearExtendHours" value="1" />
 			<property name="RunClearStallSeconds" value="180" />
 			<property name="RunClearRestarts" value="3" />
-			<!-- AWAITING APPROVAL (round LP1) -->
 			<!-- rows of a linked storage page: 0 = automatic, one screen with nothing to scroll (10 rows in SC's own
 			     linked storage window, 7 in its AshfallUI look, and with RE Inventory the rows its grid shows on your
 			     screen); a number only lowers that. Rows are 9 wide (8 with AshfallUI), so N rows means N x 9 cells. -->

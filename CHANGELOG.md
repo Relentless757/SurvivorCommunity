@@ -13,7 +13,6 @@
   one off); four more are values offered to mods with skill XP of their own. Nothing new is saved, and the multiplayer
   protocol stays 24.
 
-<!-- AWAITING APPROVAL (round LP1) -->
 - **Linked storage shows pages:** linked storage now shows one page at a time, a screen's worth with nothing to
   scroll: 9 x 10 slots in its own window (8 x 7 with AshfallUI), and with RE Inventory as many rows of 9 as its grid
   shows on your screen. Before, its own window held 360 slots and the game drew them all, or with RE Inventory up to

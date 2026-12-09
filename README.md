@@ -1362,7 +1362,6 @@ window showing every stack in every storage box you placed inside the home zone,
   If no box has room it comes back to you, and a message says why: no box has room for it, or the base has no storage
   boxes at all (place one, then open linked storage again).
 - The strip under the grid shows the box count, stacks and free room, and has a **Refresh** button.
-<!-- AWAITING APPROVAL (round LP1) -->
 - Linked storage shows **one page at a time**, a screen's worth with nothing to scroll: 9 x 10 slots without RE
   Inventory (8 x 7 with AshfallUI), and with RE Inventory as many rows of 9 as its grid shows on your screen. **Prev**
   and **Next** in the strip, with "Page 2 of 6" between them, turn the page, and so does the mouse wheel over the grid.
