@@ -53,7 +53,7 @@
 		       tool (melee weapons, bare hands, axes, picks, shovels, the nail gun); looting XP +sc_fac_loot;
 		     - max health +sc_fac_php;
 		     - fewer injuries: the injury triggers' BuffResistance R becomes (R + sc_fac_inja) x (1 + sc_fac_injp); with 0.25 and
-		       -0.2 the chance of each injury, 1 - R, is 0.8 of what it was. Sprains, laceration, abrasion, concussion and bleeding;
+		       -0.2 the chance of each injury, 1 - R, is 0.8 of what it was. Sprains, laceration, abrasion, stun and bleeding;
 		       not infection, not fatigue.
 		     The cvars sc_fac_xpguns, sc_fac_xpmelee, sc_fac_xpbody and sc_fac_xploot sit beside these for other mods to read. -->
 		<buff name="buffSCFacilityBonus" hidden="true" remove_on_death="false">
