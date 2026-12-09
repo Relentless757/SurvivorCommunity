@@ -9504,6 +9504,91 @@ for the guide `XUiC_ScCommunityGuide.cs`, `XUiC_ScCommunityWheel.cs`, `Tools/gui
   source stays stopped when it is put back in the same spot with its level, and no longer that only one at level 1 works
   again.
 
+## The Range's and the Gym's bonuses (round FB2)
+
+<!-- AWAITING APPROVAL (round FB2): this section -->
+Round FB2 (2026-12-08; `FACILITY_BONUSES_PLAN.md` sections 2.3 to 2.6, the user's answers Q106 to Q108): while the Range
+or the Gym works, the whole community gets passive bonuses, every member anywhere and every player of the community. No
+new save key, nothing new on the wire (**protocol 24** as FB1), no new Harmony target (292). New files:
+`ScFacilityBonus.cs` (the bonuses) and `ScConfigFacilityBonus.cs` (the settings). Changed: `ScSkills.cs` (`AddXp`,
+`StampCvars`, `ClearCvars`), `ScActivities.cs` (`KeepBuffs`), `ScTicker.cs` (`TickCommunity`), `ScFacilityTabTraining.cs`
+(the two rows), the six injury sites (below), `ScModels.cs` (a comment on `Member.Injured`), `ModApi.cs` (the world reset),
+`Config/buffs.xml`, `Config/blocks.xml`, `Config/Localization.csv`.
+
+- **When a bonus applies** (`RangeOn`, `GymOn`, `Gym2On`): `ScFacilityKinds.Working` / `Effective` of the community in
+  scope, so a stopped facility (FB1) or one whose pieces are gone gives nothing. Range 1+ and Gym 1+ for the first sets,
+  Gym `GymBonusLevel2` (2) and up for the second. A client reads its mirrored levels and stopped flags (the tab only).
+- **Members' XP** (`XpMult(m, s)`, a factor in `ScSkills.AddXp` beside `ScEncAllies.XpMult`): Shooting x1.25 and Wits
+  x1.15 with the Range, Fighting x1.25 with the Gym, Cardio x1.25 from Gym level 2. It reads the member's own community
+  (`ScRegistry.Use(m)`, so a kill reported from `ModEvents` outside a scope still finds hers) and is 1 for anyone not in
+  a roster (`InRoster`: an enclave's or a band's person). It lifts every XP source, the Range's and the Gym's own
+  training included (the plan's intent).
+- **Members' max health** (`StampMember`, from `ScSkills.StampCvars`): `buffSCSkills` has `HealthMax perc_add @sc_hp`
+  (Cardio stars) and now `HealthMax base_add @sc_fachp`. The game works out `(base + base adds) x (1 + perc adds)`, so
+  `sc_fachp = GymMemberHealth / (1 + sc_hp) + 0.01` gives exactly +20 at every star count; the 0.01 (`HealthNudge`) keeps
+  `(int)` of the float sum from landing one below (without it 4751 of 42000 setting combinations show one less; with it
+  none). `Stat.Tick` never tops current health up, and a lower maximum clamps it down without a damage event.
+  `ClearCvars` removes `sc_fachp` from a member who leaves.
+- **Members' injuries** (`DodgeInjury(m, why)`, Gym level 2+): `GymInjuryCut` (0.2) chance to skip the mark, one log
+  line per dodge (`facility bonus: <name> avoided an injury (<why>) - the Gym's level N bonus, 20% (roll x)`). It is
+  called before every `Member.Injured = true`: `ScRuns.Resolve` (a bad supply run; the halved yield stays),
+  `ScRunners.EnterBack` (home hurt below `HealBelow`; she still looks hurt), `ScRunners.RollRisk` (hurt on the way home;
+  the carry still halves), `ScRunners.DistressTimedOut`, `ScDefence.Settle` (only with no Meds left; a dodge counts as
+  treated, as Fast Healer's) and `ScOutpostRisk.Overrun`. A new injury source must call it too (the comment on
+  `Member.Injured`). The roll is `World.GetGameRandom()`, or a private `Random` offline.
+- **The player** (`KeepPlayer`, from `ScActivities.KeepBuffs` every 2 s on each community player online, beside the
+  feast's buff): the hidden `buffSCFacilityBonus` and ten cvars (`PlayerValuesFor`), the buff on while any is not 0.
+  Off, a remote player's cvar is set to 0 (a removal never reaches the client) and the local player's is removed.
+  - `PlayerExpGain perc_add @sc_fac_killranged tags="Kill"` with `ItemHasTags ranged`, and `@sc_fac_killmelee` with
+    `ItemHasTags melee,tool`. `AddLevelExp(exp, "_xpFromKill", Kill, true, ..., item)` passes the attacking item;
+    `EffectManager.GetValue` puts it in `MinEventContext.ItemValue`, which the requirement reads. Bare hands are
+    `meleeHandPlayer` (melee); the nail gun is `tool` only. Party XP (`Party`) and a kill with no item get nothing from
+    the item test (a kill with no item reads whatever item the context last held).
+  - `PlayerExpGain perc_add @sc_fac_loot tags="Looting"` (opening a container no player owns).
+  - `HealthMax base_add @sc_fac_php` (the player's `HealthMax` has no `perc_add` in vanilla, so +5 is +5).
+  - `BuffResistance base_add @sc_fac_inja` and `perc_add @sc_fac_injp` on the player's seven injury triggers
+    (`entityclasses.xml` playerMale's `base_set 1` list without `buffInfectionCatch` and `buffFatiguedTrigger`). SC
+    stamps `inja = c / (1 - c)` (0.25) and `injp = -c` (-0.2), so a resistance R becomes `(R + 0.25) x 0.8 = 0.8R + 0.2`
+    and the chance `1 - R` is exactly 0.8 of vanilla's while R is 0 to 1 (vanilla's own adds, armor and perks, are all
+    `base_add`); above 1 the player stays immune; below 0 (`buffCumChanceCH` past the base) vanilla's 100% becomes 88%
+    to 96%. `EntityBuffs.AddBuff` asks `HasImmunity` on the machine that adds the buff: the server for a hit.
+  - Multiplayer: the server's `SetCustomVar` on a remote player sends `NetPackageModifyCVar`, `AddBuff`/`RemoveBuff`
+    send `NetPackageAddRemoveBuff`. Kill XP is awarded on the client (`NetPackageEntityAddExpClient` with the item), max
+    health ticks on the client, the injury roll on the server: each reads its own copy, kept equal by those packages.
+- **The re-stamp** (`Tick`, from `ScTicker.TickCommunity` once a second in each community's scope, server): a signature of
+  the three switches and every value; when it changes, a generation counter (per community, `ScHomeState`) goes up, the
+  loaded members are stamped again and the community's players kept at once, with one log line (`facility bonuses
+  changed, generation N: range on, gym off, ...`; `at load` the first time). A member loaded later gets it at her relink
+  (`StampCvars`). `Reset` (a new world) clears it.
+- **The tab** (`TabLines`, from `AddGym` and `AddRange`): the bonus lines start the row's About text, `Good` while they
+  apply, `Dim` below the level they need, `Off` with "(off while stopped)" while stopped; a 0 bonus is left out (a side
+  with none goes, a line with none goes). The numbers come from the settings. The four fact slots are full and stay as
+  they were.
+- **Config** (`ScConfigFacilityBonus.cs`): the XP bonuses 0 to 10, `GymInjuryCut` 0 to 0.9, `GymMemberHealth` and
+  `GymPlayerHealth` 0 to 1000, `GymBonusLevel2` 1 to 10; text, NaN or out of range keeps the default with a warning. The
+  config log line starts `config: facility bonuses FB2`.
+- **Known limits.** A stand-in body (the radio's, a garrison's) keeps the `sc_fachp` it was made with until it is made
+  again. A player who leaves every community keeps the last values until they join one (as the feast's buff). The
+  player's XP bonuses add to the game's other `PlayerExpGain` bonuses, and show only where the game's own XP is given
+  (another mod that replaces it reads the cvars below).
+
+### Cvars other mods may read
+
+Four fractions on every player of a community (on the local player of each client), 0 when the bonus is off, for a mod
+with skills of its own to apply. SC does nothing else with them.
+
+| Cvar | Default | Set while | Meant for |
+|---|---|---|---|
+| `sc_fac_xpguns` | 0.15 (`RangeSkillXpBonus`) | the Range works | gun and bow skill XP |
+| `sc_fac_xploot` | 0.15 (`RangeLootSkillXpBonus`) | the Range works | looting skill XP |
+| `sc_fac_xpmelee` | 0.15 (`GymSkillXpBonus`) | the Gym works | melee and unarmed skill XP |
+| `sc_fac_xpbody` | 0.15 (`GymBodyXpBonus`) | the Gym works at level 2+ | athletics and toughness skill XP |
+
+- Multiply the skill's XP by `1 + value`. Read them only while the player has the buff `buffSCFacilityBonus`: the cvars
+  stay in the player's save when SC is removed, and the buff does not.
+- The values come from the server every 2 seconds at most, and change at once when a facility stops, is repaired, or
+  changes level.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars

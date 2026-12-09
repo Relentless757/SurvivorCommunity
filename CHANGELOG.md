@@ -1,5 +1,18 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round FB2) -->
+- **The gym and the range give bonuses:** while the range works (level 1 or more, not stopped) your members gain 25%
+  more Shooting XP and 15% more Wits XP, and every player in the community 25% more XP for kills with a gun, a bow or a
+  crossbow and 15% more for looting. While the gym works the members gain 25% more Fighting XP and 20 more max health,
+  and every player 25% more XP for kills with a melee weapon, a tool or bare hands and 5 more max health. From gym
+  level 2 the members also gain 25% more Cardio XP, and injuries come a fifth less often: a member escapes one in five
+  on supply runs, at outposts and in base fights, and a hit gives a player a sprain, a laceration, an abrasion, a stun or
+  bleeding 20% less often. Extra max health fills as you heal, and goes again without hurting anyone. A stopped gym or
+  range gives none of it. The Gym and Range rows on the Facilities tab list the bonuses, dim until they apply, and the
+  guide's The gym and range tab tells them. Each number is a setting (`RangeShootingXpBonus`, `GymMemberHealth`,
+  `GymInjuryCut` and the rest, 0 turns one off); four more are values offered to mods with skill XP of their own.
+  Nothing new is saved, and the multiplayer protocol stays 24.
+
 - **The Facilities tab's buttons cost Influence:** every button on the Facilities tab now costs the player who presses
   it Influence, and its price is on the button: "Prepare a feast (50)". By default Upgrade and Prepare a feast cost 50;
   Dig a pit latrine, Dry out and Treat everyone 40; Assign, Assign guard, Sparring day and Target practice 35; every
