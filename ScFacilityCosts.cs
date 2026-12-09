@@ -97,6 +97,7 @@ namespace SurvivorCommunity
             { "scUiActFeastDo", "Feast" },
             { ScUpkeep.RepairId, null },                // round FB1 part B: Materials only
             { ScUpkeep.RepairWaterId, null },
+            { ScFarmBoost.ActionId, ScFarmBoost.PriceId },  // round FB3: the Farm's Boost Yields - its own setting, not the table
         };
 
         // ------------------------------------------------------------------ the table (pure) ----
@@ -184,6 +185,7 @@ namespace SurvivorCommunity
             if (!ScInfluence.On) return 0;
             string p = PriceIdOf(actionId);
             if (p == null) return 0;
+            if (p == ScFarmBoost.PriceId) return Math.Max(0, ScConfig.BoostYieldsInfluence);     // round FB3: BoostYieldsInfluence
             return p == DefaultId ? Math.Max(0, ScConfig.FacilityActionDefault) : PriceIn(p, ScConfig.FacilityActionDefault, ScConfig.FacilityActionPrices);
         }
 
@@ -383,6 +385,10 @@ namespace SurvivorCommunity
             o.Add("  watch post radial / Assign guard (member.watch) -> " + PriceIdOf(GuardActionId) + " " + PriceOf(GuardActionId) + "; Relieve free");
             o.Add("  well radial / Upgrade (facility.upgrade) -> free; any pick that stops someone -> free");
             o.Add("  a talk's craft order (it starts a work shift) -> free");     // round FB1 fix F2 (user decision D6)
+            // round FB3: Boost Yields is priced by its own setting (the table never names it) and pays through farm.boost
+            o.Add("  farm row / Boost Yields (farm.boost) -> " + ScFarmBoost.PriceId + " " + PriceOf(ScFarmBoost.ActionId)
+                  + " (BoostYieldsInfluence " + ScConfig.BoostYieldsInfluence + (ScFarmBoost.On ? "" : "; the action is off: BoostYieldsMult "
+                  + ScConfig.BoostYieldsMult) + ")");
             return o;
         }
     }

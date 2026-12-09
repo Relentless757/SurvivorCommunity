@@ -67,6 +67,13 @@ namespace SurvivorCommunity
         /// start only.
         /// </summary>
         public Func<string> StartWhyNot;
+        /// <summary>
+        /// Round FB3: an action this machine presses itself, in place of facility.do (the Farm's Boost Yields: the fertilizer
+        /// out of this player's own bag and toolbelt, then its own op, farm.boost - facility.do carries no items). Called
+        /// with this machine's player once WhyNot passed; done gets the outcome (a refusal here, or the server's reply). Its
+        /// Run and Pick stay null, so a facility.do for it is refused (scActionChanged). Null: facility.do, as before.
+        /// </summary>
+        public Action<EntityPlayerLocal, Action<ScActionReply>> Press;
 
         /// <summary>Round MP2: what facility.do matches the action by (Id, else the Label).</summary>
         public string MatchKey { get { return !string.IsNullOrEmpty(Id) ? Id : Label ?? ""; } }
@@ -630,6 +637,8 @@ namespace SurvivorCommunity
         /// Round FP1 (the user 2026-12-01): only crops grown from a seed, by kind - the four fact rows (FacilityFactSlots) are the
         /// food crops and their food a day, the medicinal crops and their medical a day (ScEconomy.HerbalMeds: only with a medic
         /// at home), the other crops, and the crops a unit takes; the gardener, the medic and the next unit are in the About text.
+        /// Round FB3: one action, Boost Yields (ScFarmBoost: its own op, farm.boost), and the boost's line first in the About text
+        /// (the four fact rows are full).
         /// </summary>
         private static void AddFarm(List<FacilityEntry> into, EntityPlayer viewer)
         {
@@ -668,6 +677,8 @@ namespace SurvivorCommunity
             e.Fact("scUiFacFarmPerKinds", Fmt("scUiFacFarmPerKindsVal", per > 0 ? N(per) : "-", medPer > 0 ? N(medPer) : "-"), lowered ? Good : Body);
             // the About text: who lowers what, what the next unit takes, then the rules with this game's numbers
             var about = new StringBuilder();
+            string boosted = ScFarmBoost.AboutTop();     // round FB3: "Boosted today: tomorrow's harvest x2" first, in the facts' green
+            if (boosted.Length > 0) about.Append(boosted).Append('\n');
             if (per > 0)
             {
                 about.Append(gardener != null ? Fmt("scUiFacFarmAboutGardener", gardener.Name, ScSkills.BestSpecialist(Specialty.Gardening, out _), per)
@@ -684,7 +695,10 @@ namespace SurvivorCommunity
             about.Append(Fmt("scUiFacFarmAbout", ScConfig.CropsPerFood, GardenerSteps()));
             about.Append('\n').Append(Fmt("scUiFacFarmAboutKinds", ScConfig.CropsPerMeds, Steps(ScConfig.MedicCropLevels, ScConfig.MedicCrops, ScConfig.CropsPerMeds, "scUiFacFarmNoMedicStep"),
                                           FamilyList(ScConfig.MedicinalCrops), FamilyList(ScConfig.OtherCrops)));
+            string rule = ScFarmBoost.AboutRule();       // round FB3: Boost Yields' rule with this game's numbers
+            if (rule.Length > 0) about.Append('\n').Append(rule);
             e.About = about.ToString();
+            ScFarmBoost.AddAction(e, viewer);            // round FB3: Boost Yields (no button while BoostYieldsMult is 1 or less)
             into.Add(e);
         }
 
@@ -1118,7 +1132,8 @@ namespace SurvivorCommunity
                 sb.Append('\n').Append(e.Key).Append(": ").Append(e.Name).Append(" - ").Append(e.Status).Append(e.Sub.Length > 0 ? " (" + e.Sub + ")" : "");
                 foreach (FacilityFact f in e.Facts) sb.Append("\n    ").Append(f.Label).Append(": ").Append(f.Value);
                 foreach (FacilityAction a in e.Actions)
-                    sb.Append("\n    [").Append(a.Label).Append(a.Ready ? "" : " (dim)").Append(a.Pick != null ? ", picks a resident" : "").Append(']');
+                    sb.Append("\n    [").Append(a.Label).Append(a.Ready ? "" : " (dim)").Append(a.Pick != null ? ", picks a resident" : "")
+                      .Append(a.Press != null ? ", pressed on the player's machine" : "").Append(']');      // round FB3: Boost Yields
             }
             return sb.ToString();
         }

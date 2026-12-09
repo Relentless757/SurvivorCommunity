@@ -235,6 +235,22 @@ namespace SurvivorCommunity
                 ApplyFilter();
                 return;
             }
+            if (a.Press != null)
+            {
+                // round FB3: an action this machine presses itself (Boost Yields: the bags out of this player's own bag, then
+                // its own op); the outcome shows as facility.do's does
+                try
+                {
+                    a.Press(p, r =>
+                    {
+                        facMessage = r.Text;
+                        PlaySound(r.Sound);
+                        AfterReply();
+                    });
+                }
+                catch (Exception ex) { ScLog.Once("community-facility-press", ex); facMessage = Localization.Get("scInternal"); Refresh(); }
+                return;
+            }
             if (a.Run == null) return;
             ScActions.Request("facility.do", new[] { slot, -1 }, new[] { e.Key, a.MatchKey }, r =>
             {

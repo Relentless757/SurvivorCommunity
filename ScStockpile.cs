@@ -629,6 +629,9 @@ namespace SurvivorCommunity
             // water facilities in the home zone (the last scan's count): they run with or without anyone to drink
             int drawn = Math.Max(0, c.HomeWater);
             if (drawn > 0) c.Add(Resource.Water, drawn);
+            // round FB3: Boost Yields pressed on the day this rollover closes pays out here, once - TakeMult marks it paid (and
+            // logs it) even when there is nothing to multiply, so a rerun of this rollover never pays it again
+            int boost = ScFarmBoost.TakeMult(day);
             if (members == 0)
             {
                 c.Hungry = false; c.Thirsty = false; c.HungryDay = c.ThirstyDay = -1; c.AmmoOpened = 0; c.AmmoShort = false; c.MedsRestocked = 0;
@@ -639,7 +642,7 @@ namespace SurvivorCommunity
             // Gardening (round fd1): living crops in the zone (last scan) feed the stockpile - 1 food per CropsPerFood crops,
             // lowered by the best gardener at home (ScEconomy.Harvest), the remainder dropped, never carried; no gardener needed.
             // Every gardener at home still learns from tending them.
-            int harvested = ScEconomy.Harvest();
+            int harvested = ScFarmBoost.Boosted(ScEconomy.Harvest(), boost);     // round FB3: x BoostYieldsMult on a boosted day
             if (harvested > 0) c.Add(Resource.Food, harvested);
             // round FP1: every crop grown in the base teaches the gardeners at home (food, medicinal or other; wild crops never count)
             if (c.Crops > 0 || c.MedCrops > 0 || c.OtherCrops > 0)
@@ -654,7 +657,7 @@ namespace SurvivorCommunity
             // the medic who makes it learns from it.
             Member herbalist;
             int herbPer;
-            int herbal = ScEconomy.HerbalMeds(out herbalist, out herbPer);
+            int herbal = ScFarmBoost.Boosted(ScEconomy.HerbalMeds(out herbalist, out herbPer), boost);   // round FB3: still needs the medic
             if (herbal > 0)
             {
                 c.Add(Resource.Meds, herbal);
@@ -755,8 +758,10 @@ namespace SurvivorCommunity
             if (summary.Length > 0) summary.Append(' ');     // runs and outposts report first
             summary.Append(string.Format(Localization.Get("scDailyUse"), foodUsed, medsUsed, ammoUsed, waterUsed));
             if (restocked > 0) summary.Append(' ').Append(string.Format(Localization.Get("scDailyMedsRestock"), restocked));
-            if (harvested > 0) summary.Append(' ').Append(string.Format(Localization.Get("scDailyHarvest"), harvested));
-            if (herbal > 0) summary.Append(' ').Append(string.Format(Localization.Get("scDailyHerbal"), herbal));   // round FP1
+            // round FB3: a boosted day says so on its lines ("x2"), and says when the boost had nothing to multiply
+            if (harvested > 0) summary.Append(' ').Append(string.Format(Localization.Get(boost > 1 ? "scDailyHarvestBoost" : "scDailyHarvest"), harvested, boost));
+            if (herbal > 0) summary.Append(' ').Append(string.Format(Localization.Get(boost > 1 ? "scDailyHerbalBoost" : "scDailyHerbal"), herbal, boost));   // round FP1
+            if (boost > 1 && harvested + herbal == 0) summary.Append(' ').Append(Localization.Get("scDailyBoostNothing"));
             if (rationCut > 0) summary.Append(' ').Append(string.Format(Localization.Get("scDailyRationed"), rationCut));   // round fd1
             if (drawn > 0) summary.Append(' ').Append(string.Format(Localization.Get("scDailyWells"), drawn));
             if (hungry) summary.Append(' ').Append(Localization.Get("scDailyHungry"));

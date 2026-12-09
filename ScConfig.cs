@@ -1769,6 +1769,7 @@ namespace SurvivorCommunity
             ResetAssign();                         // round AS1 (ScConfigAssign.cs): assigning members to the Gym and the Range
             ResetUpkeep();                         // round FB1 (ScConfigUpkeep.cs): facility action prices, upkeep, repair
             ResetFacilityBonus();                  // round FB2 (ScConfigFacilityBonus.cs): the Range's and the Gym's bonuses
+            ResetFarmBoost();                      // round FB3 (ScConfigFarmBoost.cs): the Farm's Boost Yields
             ResetGear();                           // round GE1 (ScConfigGear.cs): gear by tier, the Q6 cap, day spawns by gamestage
             ResetNames();                          // round 30 (ScConfigNames.cs): streamer names
             ResetSkins();                          // round 31 (ScConfigSkins.cs): skin-matched voices and hair colors
@@ -3021,6 +3022,7 @@ namespace SurvivorCommunity
                 ParseAssign(p);                    // round AS1 (ScConfigAssign.cs): assigning members to the Gym and the Range
                 ParseUpkeep(p);                    // round FB1 (ScConfigUpkeep.cs): facility action prices, upkeep, repair
                 ParseFacilityBonus(p);             // round FB2 (ScConfigFacilityBonus.cs): the Range's and the Gym's bonuses
+                ParseFarmBoost(p);                 // round FB3 (ScConfigFarmBoost.cs): the Farm's Boost Yields
                 ParseGear(p);                      // round GE1 (ScConfigGear.cs): gear by tier, the Q6 cap, day spawns by gamestage
                 ParseNames(p);                     // round 30 (ScConfigNames.cs): streamer names
                 ParseSkins(p);                     // round 31 (ScConfigSkins.cs): skin-matched voices and hair colors
@@ -3355,6 +3357,7 @@ namespace SurvivorCommunity
                 ScLog.Out("config: assign AS1 " + AssignLine());   // round AS1 (ScConfigAssign.cs): assigning members to the Gym and the Range
                 ScLog.Out("config: upkeep FB1 " + UpkeepLine());   // round FB1 (ScConfigUpkeep.cs): prices, upkeep, repair
                 ScLog.Out("config: facility bonuses FB2 " + FacilityBonusLine());   // round FB2 (ScConfigFacilityBonus.cs)
+                ScLog.Out("config: farm boost FB3 " + FarmBoostLine());   // round FB3 (ScConfigFarmBoost.cs)
                 ScLog.Out("config: gear by tier GE1 " + GearLine());   // round GE1 (ScConfigGear.cs): gear by tier, the Q6 cap, day spawns by gamestage
                 ScLog.Out("config: life skills " + LifeSkillsLine());   // round m1t (ScConfigTraits.cs); ms/m1all
                 ScLog.Out("config: medical restock " + MedsLine());   // round md1 (ScMedic.Restock)

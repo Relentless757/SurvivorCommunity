@@ -108,6 +108,17 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Round FB3: the garden's food at the rollover into rolloverDay - Harvest(), times BoostYieldsMult when Boost Yields was
+        /// pressed on the day that rollover closes and not paid out yet (ScFarmBoost.MultFor; after the remainder is dropped). The
+        /// rollover itself (ScStockpile.DailyConsume) and tonight's views (DailyFlow, FoodToCoverDay, NeedsLine) read it, as they
+        /// read tonight's rationing; the ordinary-day projections keep Harvest().
+        /// </summary>
+        public static int Harvest(int rolloverDay)
+        {
+            return ScFarmBoost.Boosted(Harvest(), ScFarmBoost.MultFor(rolloverDay));
+        }
+
+        /// <summary>
         /// Round fd1: the crops one food takes today - CropsPerFood, lowered by the best gardener at home (BestSpecialist) to
         /// GardenerCropsPerFood's figure for its level; only that gardener counts. gardener = that one when it lowers it.
         /// 0 = the garden makes nothing.
@@ -146,6 +157,20 @@ namespace SurvivorCommunity
             Member medic;
             int per;
             return HerbalMeds(out medic, out per);
+        }
+
+        /// <summary>Round FB3: HerbalMeds at the rollover into rolloverDay - times the boost as Harvest(rolloverDay); still
+        /// only with a medic at home (0 stays 0).</summary>
+        public static int HerbalMeds(int rolloverDay, out Member medic, out int per)
+        {
+            return ScFarmBoost.Boosted(HerbalMeds(out medic, out per), ScFarmBoost.MultFor(rolloverDay));
+        }
+
+        public static int HerbalMeds(int rolloverDay)
+        {
+            Member medic;
+            int per;
+            return HerbalMeds(rolloverDay, out medic, out per);
         }
 
         /// <summary>
@@ -191,7 +216,8 @@ namespace SurvivorCommunity
         {
             int raw, saved;
             Member cook;
-            return Math.Max(0, FoodEaten(ScCommunity.Today + 1, out raw, out saved, out cook, out cut) - Harvest());
+            // round FB3: tonight's harvest, boosted when Boost Yields was pressed today (as tonight's rationing counts)
+            return Math.Max(0, FoodEaten(ScCommunity.Today + 1, out raw, out saved, out cook, out cut) - Harvest(ScCommunity.Today + 1));
         }
 
         public static int FoodToCoverDay()
@@ -507,8 +533,8 @@ namespace SurvivorCommunity
             ScEncAllies.ProjectedBundles(gain);
             // ScStockpile.DailyConsume
             gain[(int)Resource.Water] += Math.Max(0, c.HomeWater);
-            gain[(int)Resource.Food] += Harvest();
-            gain[(int)Resource.Meds] += HerbalMeds();          // round FP1: the medicinal crops, with a medic at home
+            gain[(int)Resource.Food] += Harvest(day);         // round FB3: boosted when that rollover pays Boost Yields
+            gain[(int)Resource.Meds] += HerbalMeds(day);       // round FP1: the medicinal crops, with a medic at home
             int raw, saved, cut;
             Member cook;
             use[(int)Resource.Food] += FoodEaten(day, out raw, out saved, out cook, out cut);
@@ -530,12 +556,13 @@ namespace SurvivorCommunity
             int per = CropsPerFood(out gardener);
             Member medic;
             int medPer;
-            int herbs = HerbalMeds(out medic, out medPer);       // round FP1
+            int herbs = HerbalMeds(day, out medic, out medPer);  // round FP1; round FB3: boosted tonight
+            int boost = ScFarmBoost.MultFor(day);                // round FB3
             int delivered = ScOutposts.ProjectedDelivery(day);
             int arriving = ScRegistry.Members.Count - Eaters();
             return "next rollover: food " + food + " (" + raw + " eaten" + (saved > 0 ? ", cook " + (cook != null ? cook.Name : "?") + " -" + saved : "")
                    + (cut > 0 ? ", rationed -" + cut : "") + ")"
-                   + ", garden +" + Harvest() + " (" + ScRegistry.Community.Crops + " food crops, "
+                   + ", garden +" + Harvest(day) + (boost > 1 ? " (Boost Yields x" + boost + ")" : "") + " (" + ScRegistry.Community.Crops + " food crops, "
                    + (per > 0 ? "1 food per " + per + (gardener != null ? " with " + gardener.Name : "") : "garden off (CropsPerFood 0)") + ")"
                    + ", medicinal +" + herbs + " meds (" + ScRegistry.Community.MedCrops + " medicinal crops, "
                    + (medPer <= 0 ? "off (CropsPerMeds 0)" : medic == null ? "no medic at home" : "1 per " + medPer + " with " + medic.Name + " level " + medic.SpecLevel) + ")"

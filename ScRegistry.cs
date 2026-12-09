@@ -1848,6 +1848,7 @@ namespace SurvivorCommunity
                 case "feaststamina": c.FeastStamina = I(val); break;
                 case "ration": { float f; if (float.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out f)) c.RationLeft = Math.Max(0f, f); break; }
                 case "rationday": c.RationDay = I(val); break;
+                case ScFarmBoost.Key: ScFarmBoost.ParseKey(c, val); break;      // round FB3: farmboost=day[:paid] (an older build ignores it)
                 // round m1f: the Facilities tab's sites, Lights out, the last attack, the Guard Towers (keys an older build ignores)
                 case "scansites": case "lightsout": case "lastattack": case "towers": ScFacilityTab.ParseKey(c, key, val); break;
                 // round FA1: the new facilities' pieces (server only), bought levels, pits and the latrines' clean clock (keys an older build ignores)
@@ -2534,6 +2535,7 @@ namespace SurvivorCommunity
             if (c.FeastStamina != 0) sb.AppendLine("feaststamina=" + c.FeastStamina);
             if (c.RationLeft > 0f) sb.AppendLine("ration=" + c.RationLeft.ToString("0.#", CultureInfo.InvariantCulture));
             if (c.RationDay >= 0) sb.AppendLine("rationday=" + c.RationDay);
+            ScFarmBoost.WriteKey(c, sb);          // round FB3: farmboost= (clients too: the tab's "Already boosted today")
             ScFacilityTab.WriteKeys(c, sb);       // round m1f: scansites=, lightsout=, lastattack=, towers=
             ScFacilityKinds.WriteKeys(c, sb, forClients);   // round FA1: facpieces= (never to a client), faclevels=, latrinepits=, latrineclean=; round BX1: facbox=
             ScUpkeep.WriteKeys(c, sb);                       // round FB1: facstop=, facstopw= (clients too)

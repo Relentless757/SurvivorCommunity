@@ -609,6 +609,13 @@ namespace SurvivorCommunity
         public float RationLeft;
         public int RationDay = -1;
         /// <summary>
+        /// Round FB3 (ScFarmBoost): the world day the Farm's Boost Yields was pressed (-1: never), and whether the rollover that
+        /// closes that day has paid it out (the one payout: a rerun of that rollover - "sc day", a world day going back - pays
+        /// nothing again). Saved as farmboost=day[:paid], to clients too (the tab's "Already boosted today").
+        /// </summary>
+        public int FarmBoostDay = -1;
+        public bool FarmBoostPaid;
+        /// <summary>
         /// Ammo (decision D3: no daily upkeep, only resupplies spend it). AmmoOpenPoints: packing points left in the ammo
         /// bundle ScAmmo last opened to hand out rounds, so a bundle is used up round by round instead of being lost to
         /// one resupply. AmmoOpened / AmmoShort: bundles opened, and whether a resupply found the stockpile empty, since

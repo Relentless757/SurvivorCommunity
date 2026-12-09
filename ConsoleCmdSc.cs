@@ -489,6 +489,7 @@ namespace SurvivorCommunity
                     case "recreation": RecreationCmd(_params); break;      // round LG1
                     case "feast": FeastCmd(_params); break;            // round fd1
                     case "ration": case "rationing": RationCmd(_params); break;
+                    case "farmboost": FarmBoostCmd(_params); break;    // round FB3
                     case "xp": Xp(_params); break;
                     case "injure": Injure(_params); break;
 #if SC_V34
@@ -1424,6 +1425,19 @@ namespace SurvivorCommunity
                    + ", last held day " + c.FeastDay + " (today " + ScCommunity.Today + "); cook " + (cook != null ? cook.Name + " level " + level : "none at home")
                    + ", campfires " + ScFacilityTab.CampfireCount() + ", working stoves " + ScKitchen.WorkingStoves() + ", cost " + ScConfig.FeastFood + " food (stock " + c.Get(Resource.Food) + "); "
                    + (why == null ? "can hold one now" : "cannot: " + why) + "; morale " + c.Morale);
+        }
+
+        /// <summary>
+        /// Round FB3: sc farmboost [on|off] - Boost Yields' state, tonight's yields with it, and why the console's player cannot
+        /// press it; on = boost today (free: no fertilizer, no Influence), off = forget the boost (it can be pressed again today).
+        /// </summary>
+        private static void FarmBoostCmd(List<string> p)
+        {
+            if (!ScRegistry.Loaded) { Output("[SC] no registry"); return; }
+            string sub = p.Count > 1 ? p[1].ToLowerInvariant() : "";
+            if (sub == "on" || sub == "off") ScFarmBoost.ConsoleSet(sub == "on");
+            else if (sub.Length > 0) { Output("[SC] usage: " + cmdName + " farmboost [on|off]"); return; }
+            foreach (string line in ScFarmBoost.ConsoleLines(Me)) Output("[SC] " + line);
         }
 
         /// <summary>Round fd1: sc ration [on|off] - rationing's state; on = enact it for today (free), off = lift it.</summary>
