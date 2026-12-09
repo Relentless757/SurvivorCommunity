@@ -457,7 +457,8 @@ walk back.
     `onSelfCloseLootContainer` and `QuestEventManager.OpenedContainer`, its recentering, and a gamepad's focus goes back
     to the window's default - round LP1-F1: a Prev or Next the controller had selected is selected again
     (`ScStorage.PadPager` before the turn, `PumpPad` after the loot window's own delayed selection of its grid, three frames
-    by `SoftCursor.SetNavigationTargetWithDelay`; the other button when that one can no longer go). The strip keeps its
+    by `SoftCursor.SetNavigationTargetWithDelay`; the other button when that one can no longer go; round LP1-F2: not
+    while the free cursor is on, `CursorModeActive`, as a reselect would switch it to button navigation). The strip keeps its
     first look at SC's window's claim across a turn (`anchorSession`: only a new view looks again). A turn asked while
     changes are on their way goes at once; a new layout (search, Sort, RE's measured rows) waits until `Busy` is over,
     since its cells move.

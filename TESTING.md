@@ -210,14 +210,15 @@ search. Page state is the client's own. LS1's culling, `scl storage cull`, the s
 **LP1-F1** (the Opus review's findings, fixed before any test): no change the window makes can be dropped (a cell past
 the layout grows it by a page; a cell past the page goes back to the player); Refresh's page and search never reach a
 later open after a refused or failed one; a client's refused deposit no longer leaves an empty page behind; with a
-controller, Prev or Next stays selected across a turn; SC's window keeps its claim check across a turn; with RE
+controller, Prev or Next stays selected across a turn (LP1-F2: not with the free cursor, which already rests on the
+button and keeps its mode); SC's window keeps its claim check across a turn; with RE
 Inventory the wheel scrolls a page RE's grid still scrolls and turns the page at its top or bottom; Fill Stacks, Smart
 Stash and the fill-then-smart button act on every page; during a search every move (Take All with R or the left stick
 too) takes only the stacks that match, from every page; after Take All the window closes only once the whole storage is
 empty; a page asked while a new layout waits is no longer dropped; deposits over several pages name every page ("Stored
 on pages 3 and 5."); the unused `scStorageMore` and `scStorageViewFull` rows are gone.
 
-Built on branch `lp1` (from port-3.4 b4179ec0), with LP1-F1: DLL `3f4b56ce0da60b44b99a27783ccff537` (clean builds, the
+Built on branch `lp1` (from port-3.4 b4179ec0), with LP1-F1 and LP1-F2: DLL `ade2735c6b7780459569ff54c96608a7` (clean builds, the
 same md5 each time, the 3 known warnings), **not deployed**; protocol 24 (unchanged: page state is the client's own,
 nothing new on the wire), no new save key, 292 Harmony targets (the same set; LP1-F1 adds none: the move buttons go
 through the window's own delegates). Checked offline: `lp1h` (152 checks, all pass; LP1-F1's own 45: no change dropped

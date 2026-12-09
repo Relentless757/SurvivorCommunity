@@ -947,6 +947,9 @@ namespace SurvivorCommunity
                 if (PlatformManager.NativePlatform == null || PlatformManager.NativePlatform.Input == null
                     || PlatformManager.NativePlatform.Input.CurrentInputStyle == PlayerInputManager.InputStyle.Keyboard) return null;
                 CursorControllerAbs cc = p != null && p.PlayerUI != null ? p.PlayerUI.CursorController : null;
+                // The free cursor (the stick moves a pointer): it already rests on the button, and a reselect would put
+                // the controller back into button navigation, a mode the player did not pick.
+                if (cc != null && cc.CursorModeActive) return null;
                 return cc != null ? XUiC_ScLinkedStrip.PagerIdOf(cc.CurrentTarget) : null;
             }
             catch (Exception e)
