@@ -369,7 +369,6 @@
 			<property name="FacilityUpkeep" value="0,1,1" />
 			<property name="WaterUpkeep" value="0,1,1,1,1" />
 			<property name="FacilityRepairCost" value="2" />
-			<!-- AWAITING APPROVAL (round FB2): the comment below -->
 			<!-- round FB2 (2026-12-08), THE RANGE'S AND THE GYM'S BONUSES, for the whole community while the facility works (a
 			     stopped one gives none; the level that works now counts, so an upkeep left unpaid or pieces taken down end them).
 			     Every value is a bonus, 0 turns it off; XP bonuses are fractions (0.25 = +25%, 0 to 10).
@@ -382,7 +381,7 @@
 			     bare hands; GymPlayerHealth more max health for the player (0-1000); GymSkillXpBonus is the cvar sc_fac_xpmelee.
 			     GYM, level GymBonusLevel2 and up (1-10; above the Gym's top: never): GymCardioXpBonus on members' Cardio XP;
 			     GymInjuryCut (0 to 0.9) of injuries avoided - each time a member would be marked injured (a bad run, hurt on the
-			     way home, an overrun outpost, a fight at the base: there before the Meds, so she uses none) and on the player's
+			     way home, an overrun outpost, a fight at the base: there before the Meds, so she needs none) and on the player's
 			     injuries from hits (sprains, lacerations, abrasions, stuns, bleeding; not infection or fatigue); GymBodyXpBonus is
 			     the cvar sc_fac_xpbody. A max health bonus raises the maximum only: health is not topped up, and losing the bonus
 			     lowers the maximum without damage. The player's vanilla XP bonuses add to the game's other XP bonuses, and only

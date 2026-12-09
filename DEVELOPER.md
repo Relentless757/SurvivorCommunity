@@ -9565,7 +9565,6 @@ for the guide `XUiC_ScCommunityGuide.cs`, `XUiC_ScCommunityWheel.cs`, `Tools/gui
 
 ## The Range's and the Gym's bonuses (round FB2)
 
-<!-- AWAITING APPROVAL (round FB2): this section -->
 Round FB2 (2026-12-08; `FACILITY_BONUSES_PLAN.md` sections 2.3 to 2.6, the user's answers Q106 to Q108): while the Range
 or the Gym works, the whole community gets passive bonuses, every member anywhere and every player of the community. No
 new save key, nothing new on the wire (**protocol 24** as FB1), no new Harmony target (292). New files:

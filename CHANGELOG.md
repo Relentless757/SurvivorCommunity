@@ -1,6 +1,5 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round FB2) -->
 - **The gym and the range give bonuses:** while the range works (level 1 or more, not stopped) your members gain 25%
   more Shooting XP and 15% more Wits XP, and every player in the community 25% more XP for kills with a gun, a bow or a
   crossbow and 15% more for looting. While the gym works the members gain 25% more Fighting XP and 20 more max health,

@@ -222,7 +222,11 @@ the shared suites (rev 12's `run_int12` against the same suites on HEAD's build:
 TESTING's first round section (FB2's now), the text-rule and added-line counts and a past round's file list, the
 README's 8 new settings rows (table rows), the .txt twins (regenerated after approval), the guide's word count, and
 `gy2h`'s rollover on two saves, which expects the gym's daily XP without the gym's own +25%: with FB2's factor added to
-its expectation it passes as before). `guide_import.py --check` exits 0. Nothing in this round is tested in game.
+its expectation it passes as before). `guide_import.py --check` exits 0.
+**Approved by the user (2026-12-08):** every draft line (the 15 Localization rows, the Facilities tab's bonus lines, the
+guide's The gym and range and Upkeep and costs lines, README, CHANGELOG, DEVELOPER and `blocks.xml`), with "so she
+needs none" in all four places; the markers are dropped and the .txt twins regenerated. Nothing in this round is
+tested in game.
 
 **Fix F1** (2026-12-08, the user's decisions and the review): in a fight at the base the gym's dodge comes first, before
 Fast Healer and the Meds, so a member it spares uses no Meds, and the news counts them apart ("4 hurt (1 shook it off, 2

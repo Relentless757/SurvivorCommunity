@@ -786,6 +786,16 @@ Weight bars and bench presses train Fighting; treadmills train Cardio; punching 
   what each gained.
 - The checklist: standing at the gym shows the checklist panel, as in the lounge: the equipment the next level needs,
   buying it, the pieces too far away, and what each piece trains.
+- Bonuses: while the gym works (level 1 or more, not stopped), your members gain 25% more Fighting XP from everything
+  that gives it and have 20 more max health, and every player in the community gains 25% more XP for kills with a melee
+  weapon, a tool or bare hands and 5 more max health, wherever they are. From level 2 the members also gain 25% more
+  Cardio XP, and injuries come a fifth less often: a member who would be injured on a supply run, on a runner's way
+  home, when her call for help goes unanswered, defending the base or when her outpost is overrun escapes it one time in
+  five (in a fight at the base before the Meds are handed out, so she needs none: the news says how many shook it off),
+  and a hit gives a player a sprain, a laceration, an abrasion, a stun or bleeding 20% less often (infection is not
+  changed). The extra max health is not handed out at once: it fills as you heal, and when the bonus ends the max goes
+  back down without hurting anyone. A stopped gym gives none of it. These are the defaults ("GymFightingXpBonus" and the
+  rest, section 20); the Gym row lists the bonuses, dim until they apply.
 
 Sparring day
 ~~~~~~~~~~~~
@@ -821,6 +831,10 @@ Shooting range targets and target posters in the base make a range, the Range ro
   "RangeXpNeedsBout" false every resident at home trains there every day, like at the gym.
 - The checklist: standing at the range shows the checklist panel: the targets with a lane the next level needs, buying
   it, the targets without a clear lane with what a lane needs, and the ones too far away.
+- Bonuses: while the range works (level 1 or more, not stopped), your members gain 25% more Shooting XP and 15% more
+  Wits XP from everything that gives it, and every player in the community gains 25% more XP for kills with a gun, a bow
+  or a crossbow and 15% more XP for looting, wherever they are. A stopped range gives none of it. These are the defaults
+  ("RangeShootingXpBonus" and the rest, section 20); the Range row lists the bonuses, dim until they apply.
 - The lanes are read with the rest of the base; a part of the base that is not loaded keeps its last count.
 
 Target practice
@@ -3039,6 +3053,10 @@ upkeep); one that picks a resident still opens the list, to stop someone for fre
 ("2 of 3, upkeep 1 Materials a day"), the Water row and each well's row have an Upkeep line, and a facility stopped for
 want of upkeep says Stopped in red, with Repair in Upgrade's place (Repair all for the wells and dew collectors).
 
+The Gym's and the Range's text starts with their bonuses (section 4, The gym and The range): bright green while they
+apply, dim while they don't yet (no gym, or below the level a bonus needs), and gray and marked "off while stopped"
+while the facility is stopped. A bonus set to 0 is not listed.
+
 Everything is shown from what was counted when you were last home, so the tab reads the same from anywhere.
 
 
@@ -3438,6 +3456,21 @@ Needs and morale
   given up)
 - TrainingPlaceWaitSeconds = 60: How long she waits for that while someone looks, before she gives the spot up (0 to
   600)
+- RangeShootingXpBonus / RangeWitsXpBonus = 0.25 / 0.15: While the range works (level 1 or more, not stopped): the share
+  more Shooting and Wits XP the members gain (0 to 10, 0 none)
+- RangeKillXpBonus / RangeLootXpBonus = 0.25 / 0.15: While the range works: the share more XP every player in the
+  community gains for kills with a gun, a bow or a crossbow, and for looting (0 to 10)
+- RangeSkillXpBonus / RangeLootSkillXpBonus = 0.15 / 0.15: While the range works: values offered to other mods that give
+  skill XP of their own, for guns and for looting, as cvars; SC does nothing else with them (0 to 10)
+- GymFightingXpBonus / GymMemberHealth = 0.25 / 20: While the gym works (level 1 or more, not stopped): the share more
+  Fighting XP the members gain (0 to 10), and the max health they gain (0 to 1000)
+- GymKillXpBonus / GymPlayerHealth = 0.25 / 5: While the gym works: the share more XP every player in the community
+  gains for kills with a melee weapon, a tool or bare hands (0 to 10), and the max health they gain (0 to 1000)
+- GymSkillXpBonus = 0.15: While the gym works: a value offered to other mods, for melee (0 to 10)
+- GymBonusLevel2 = 2: The gym level from which the next three apply (1 to 10; above the top level, never)
+- GymCardioXpBonus / GymInjuryCut / GymBodyXpBonus = 0.25 / 0.2 / 0.15: From that level, while the gym works: the share
+  more Cardio XP the members gain (0 to 10), the share of injuries the members and the players escape (0 to 0.9), and a
+  value offered to other mods, for the body (0 to 10)
 
 Traits and life skills
 ~~~~~~~~~~~~~~~~~~~~~~
