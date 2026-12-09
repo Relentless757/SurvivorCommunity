@@ -1,24 +1,27 @@
 <Project Sdk="Microsoft.NET.Sdk" InitialTargets="ScGameCheck">
 
-  <!-- SurvivorCommunity is 3.4-ONLY (since 2026-11-14: the old default build, for game 3.2, no longer compiles).
+  <!-- SurvivorCommunity follows the NEWEST game only: 3.5 since 2026-12-09 (3.4 from 2026-11-14 to 2026-12-09; the old
+       default build, for game 3.2, no longer compiles). Each game update moves it on; the older game keeps its last build.
        The one build:
-           dotnet build -c Release (plus the no-dependencies flag) -p:ScGame=34 -p:OutputPath=<folder outside Mods>
-       ScGame=34: game 3.4 (with 0-SCore and 0-XNPCCore) and the SC_V34 define, against the 3.4 install that GameDir
-       names (below), intermediates in obj34\. ScGameCheck (below) refuses a build without ScGame=34, an output inside
-       any folder named Mods (a DLL that a game loads is deployed by hand, on the usual routine) and this folder itself.
-       The #if SC_V34 / #else blocks and the ScGame conditions left in the sources and below are history from the two-build
-       days (2026-10-29 to 2026-11-14): the #else and ScGame!='34' sides are no longer built.
+           dotnet build -c Release (plus the no-dependencies flag) -p:ScGame=35 -p:OutputPath=<folder outside Mods>
+       ScGame=35: game 3.5 (with its 0-SCore and 0-XNPCCore), against the 3.5 install that GameDir names (below), with the
+       SC_V34 define (every code path written for 3.4 and later) and SC_V35, intermediates in obj35\. The current game's
+       number is ScGameCurrent in Directory.Build.props, which sets ScCurrent for the conditions below: a game update
+       changes that one number. ScGameCheck (below) refuses any other ScGame, an output inside any folder named Mods (a DLL
+       that a game loads is deployed by hand, on the usual routine) and this folder itself.
+       The #if SC_V34 / #else blocks left in the sources are history from the two-build days (2026-10-29 to 2026-11-14):
+       the #else sides are no longer built.
        Files are listed explicitly (EnableDefaultCompileItems=false): a new .cs file that is not added below is silently
        NOT compiled; always ilspy the built DLL after a build. -->
 
-  <!-- GameDir: the 7 Days To Die 3.4 install the references below resolve against. This repo is public, so no
+  <!-- GameDir: the 7 Days To Die install (the newest game, 3.5) the references below resolve against. This repo is public, so no
        machine-specific default is kept here; the first of these that gives one wins:
          1. -p:GameDir=<the 3.4 install> on the command line;
          2. a GameDir environment variable;
          3. SurvivorCommunity.local.props, the first one found in this folder or any folder above it (gitignored,
             never shipped). One file above all of a machine's checkouts and worktrees serves every one of them:
               <Project><PropertyGroup>
-                <GameDir Condition="'$(GameDir)'==''">(the 3.4 install)</GameDir>
+                <GameDir Condition="'$(GameDir)'==''">(the 3.5 install)</GameDir>
               </PropertyGroup></Project>
          4. the install this folder sits in, when it is checked out as <game>\Mods\SurvivorCommunity.
        ScGameCheck stops the build with this list when none of them leads to Assembly-CSharp.dll. -->
@@ -34,7 +37,7 @@
     <LangVersion>latest</LangVersion>
     <OutputPath>.</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <BaseIntermediateOutputPath Condition="'$(ScGame)'!='34'">obj\</BaseIntermediateOutputPath>
+    <BaseIntermediateOutputPath Condition="'$(ScCurrent)'!='true'">obj\</BaseIntermediateOutputPath>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <AssemblySearchPaths>$(AssemblySearchPaths);{RawFileName}</AssemblySearchPaths>
     <DebugType>none</DebugType>
@@ -46,12 +49,13 @@
     <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
   </PropertyGroup>
 
-  <!-- 3.4: the define every 3.4-only code path sits behind (its intermediates go to obj34\: Directory.Build.props) -->
-  <PropertyGroup Condition="'$(ScGame)'=='34'">
-    <DefineConstants>$(DefineConstants);SC_V34</DefineConstants>
+  <!-- the current game: SC_V34, the define every code path for 3.4 and later sits behind, and SC_V35 for 3.5 (its
+       intermediates go to obj35\: Directory.Build.props) -->
+  <PropertyGroup Condition="'$(ScCurrent)'=='true'">
+    <DefineConstants>$(DefineConstants);SC_V34;SC_V35</DefineConstants>
   </PropertyGroup>
 
-  <!-- Before anything is built: a known ScGame, and a 3.4 build that lands neither in a Mods folder nor on
+  <!-- Before anything is built: the current game's ScGame, and a build that lands neither in a Mods folder nor on
        top of the 3.2 DLL in this folder. -->
   <Target Name="ScGameCheck">
     <PropertyGroup>
@@ -61,14 +65,14 @@
     <!-- 2026-11-14, the user's decision: SurvivorCommunity is 3.4-ONLY. The old in-place 3.2 build is retired and no
          longer compiles - round n05 uses 3.4-only game API (ItemValue.modifications, Inventory.SlotCount) and 3.4-only
          0-XNPCCore types. Refuse it here with a reason, rather than letting it fail later as a wall of CS errors. -->
-    <Error Condition="'$(ScGame)'!='34'"
-           Text="SurvivorCommunity is 3.4-only since 2026-11-14: build with -p:ScGame=34 -p:OutputPath=&lt;folder outside Mods&gt;. The old 3.2 build (no ScGame) is retired and no longer compiles." />
-    <Error Condition="'$(ScGame)'=='34' AND $(_ScOutDir.Contains(`\mods\`))"
-           Text="A 3.4 build (ScGame=34) never lands in a Mods folder: '$(_ScOutDir)'. Build to a folder outside Mods with -p:OutputPath=... and deploy by hand." />
-    <Error Condition="'$(ScGame)'=='34' AND '$(_ScOutDir)'=='$(_ScProjectDir)'"
-           Text="A 3.4 build (ScGame=34) needs -p:OutputPath=... : in place it would overwrite this folder's SurvivorCommunity.dll, the 3.2 build." />
-    <Error Condition="'$(ScGame)'=='34' AND !Exists('$(GameDir)\7DaysToDie_Data\Managed\Assembly-CSharp.dll')"
-           Text="No 7 Days To Die install at GameDir '$(GameDir)'. Name the 3.4 install with -p:GameDir=..., a GameDir environment variable, or a SurvivorCommunity.local.props in this folder or a folder above it (the comment at the top of SurvivorCommunity.csproj shows one)." />
+    <Error Condition="'$(ScCurrent)'!='true'"
+           Text="SurvivorCommunity follows the newest game only (3.5 since 2026-12-09): build with -p:ScGame=$(ScGameCurrent) -p:OutputPath=&lt;folder outside Mods&gt;. The 3.4 build (ScGame=34) and the old 3.2 build (no ScGame) are retired." />
+    <Error Condition="'$(ScCurrent)'=='true' AND $(_ScOutDir.Contains(`\mods\`))"
+           Text="A build never lands in a Mods folder: '$(_ScOutDir)'. Build to a folder outside Mods with -p:OutputPath=... and deploy by hand." />
+    <Error Condition="'$(ScCurrent)'=='true' AND '$(_ScOutDir)'=='$(_ScProjectDir)'"
+           Text="A build needs -p:OutputPath=... : in place it would overwrite this folder's SurvivorCommunity.dll, the 3.2 build." />
+    <Error Condition="'$(ScCurrent)'=='true' AND !Exists('$(GameDir)\7DaysToDie_Data\Managed\Assembly-CSharp.dll')"
+           Text="No 7 Days To Die install at GameDir '$(GameDir)'. Name the 3.5 install with -p:GameDir=..., a GameDir environment variable, or a SurvivorCommunity.local.props in this folder or a folder above it (the comment at the top of SurvivorCommunity.csproj shows one)." />
   </Target>
 
   <ItemGroup>
@@ -142,8 +146,8 @@
     <Compile Include="ScRuns.cs" />
     <Compile Include="ScStorage.cs" />
     <!-- linked storage: 3.4 has no ITileEntityLootable, so the 3.4 build compiles its own edition of the class -->
-    <Compile Include="ScLinkedContainer.cs" Condition="'$(ScGame)'!='34'" />
-    <Compile Include="ScLinkedContainer34.cs" Condition="'$(ScGame)'=='34'" />
+    <Compile Include="ScLinkedContainer.cs" Condition="'$(ScCurrent)'!='true'" />
+    <Compile Include="ScLinkedContainer34.cs" Condition="'$(ScCurrent)'=='true'" />
     <Compile Include="XUiC_ScLinkedStrip.cs" />
     <Compile Include="ScStoragePages.cs" />       <!-- round LP1: linked storage's pages (the wheel, search, Take All, RE rows, stats) -->
     <Compile Include="ScLootTabs.cs" />           <!-- round LP2: AshfallUI's loot tabs, read by reflection (AshfallUI.LootTabs) -->
@@ -246,11 +250,11 @@
     <Compile Include="ScProfile.cs" />
     <Compile Include="ScVanity.cs" />
     <!-- round n05: the Wardrobe (0-XNPCCore 3.4.05) honored through SC's own look -->
-    <Compile Include="ScWardrobe.cs" Condition="'$(ScGame)'=='34'" />
+    <Compile Include="ScWardrobe.cs" Condition="'$(ScCurrent)'=='true'" />
     <!-- round n06: the night lease - sleeping through 0-XNPCCore's resident routine -->
-    <Compile Include="ScSleep.cs" Condition="'$(ScGame)'=='34'" />
+    <Compile Include="ScSleep.cs" Condition="'$(ScCurrent)'=='true'" />
     <!-- round n08: the melee-unreachable readout (measurement only) -->
-    <Compile Include="ScReach.cs" Condition="'$(ScGame)'=='34'" />
+    <Compile Include="ScReach.cs" Condition="'$(ScCurrent)'=='true'" />
     <!-- round tm1: team strength decides melee - the verdict (F against T) and its config keys -->
     <Compile Include="ScTeam.cs" />
     <Compile Include="ScConfigTeam.cs" />
@@ -435,7 +439,7 @@
   </ItemGroup>
 
   <!-- C1 (round 22): community crafting on 0-XNPCCore 3.4.02 - 3.4 only (the 3.2 build compiles none of it) -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScConfigCraft.cs" />
     <Compile Include="ScCraft.cs" />
     <Compile Include="ScWork.cs" />
@@ -452,12 +456,12 @@
   </ItemGroup>
 
   <!-- W2 (round 23): SC's wild raiders when another mod turns the game's enemy biome spawns off - 3.4 only -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScWildRaiders.cs" />
   </ItemGroup>
 
   <!-- R2 (round 27): the handheld radio - the Radio tab, runners' talk on the radio, distress needing a radio, recall by radio - 3.4 only -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScConfigRadio.cs" />
     <Compile Include="ScHandheld.cs" />
     <Compile Include="ScRadioTalk.cs" />
@@ -473,7 +477,7 @@
 
   <!-- round U3: the community's social life - small talk between residents (in their own voices, captions until recorded),
        walking over to chat, the evening campfire, the same in an enclave's building - and its config keys and UAI classes -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScConfigSocial.cs" />
     <Compile Include="ScSocial.cs" />
     <Compile Include="ScSocialVoice.cs" />
@@ -484,27 +488,27 @@
   <!-- round GS1: members gesture - homecoming waves by morale and silent wavers, greetings, the talk window's gestures
        (the op member.gesture), residents' idle moments, chatter and the all clear; 0-XNPCCore's hire salute kept off a talk
        hold - 3.4 only -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScConfigGestures.cs" />
     <Compile Include="ScGestures.cs" />
   </ItemGroup>
 
   <!-- round TI1 (2026-12-04): members immune to traps (MemberTrapImmunity) - spikes, barbed wire, blade traps, electric
        fences, dart traps, turrets and land mines leave community members alone - 3.4 only -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScConfigTraps.cs" />
     <Compile Include="ScTrapImmunity.cs" />
   </ItemGroup>
 
   <!-- M33 (round 33c): mining runs - Mine and Dig clay sent like a supply run, real items into the home crates - 3.4 only -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScConfigMining.cs" />
     <Compile Include="ScMining.cs" />
   </ItemGroup>
 
   <!-- round n10: the member inventory panel - a member's card, equipment, pack and bag in one window instead of the looting
        screen (the window group, its window and parts, the equipment logic, the two SCore hooks) - 3.4 only -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="XUiC_ScMemberInv.cs" />
     <Compile Include="XUiC_ScMemberInvParts.cs" />
     <Compile Include="ScMemberGear.cs" />
@@ -527,7 +531,7 @@
   </ItemGroup>
   <!-- rounds U4-U6 (2026-11-16): 0-XNPCCore 3.4.06 on the community - the Bond (its relationships owned by SC), gift coins
        refused, followers' drinks, weapon perks from the stars, the shared party cap - 3.4 only -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScConfigNpc306.cs" />
     <Compile Include="ScBond.cs" />
     <Compile Include="Patches_Relationship.cs" />
@@ -538,14 +542,14 @@
 
   <!-- round U1 (0-XNPCCore 3.4.06): its equipment window opens the member panel, its debug Remove refused for SC's people;
        the ammo type chosen for a member's gun in the panel - 3.4 only -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="Patches_EquipWindow.cs" />
     <Compile Include="ScAmmoChoice.cs" />
   </ItemGroup>
 
   <!-- round U2: 0-XNPCCore 3.4.06's downed state on the community's people - the state and the resident medics (ScDowned), the
        five re-pointed 0-XNPCCore calls (Patches_Downed), the revive action's UAI classes and the config keys - 3.4 only -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScDowned.cs" />
     <Compile Include="Patches_Downed.cs" />
     <Compile Include="UaiDowned.cs" />
@@ -554,7 +558,7 @@
 
   <!-- round m1p (the M1 polish bundle): sc mags and its opt-in trim, the member panel closing on a hit to her, the Watch
        Post's description from the config - 3.4 only -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScMagsTrim.cs" />
     <Compile Include="ScPanelHurt.cs" />
     <Compile Include="Patches_TraderArea.cs" />   <!-- round tl1 -->
@@ -562,14 +566,14 @@
   </ItemGroup>
 
   <!-- round nc4 (Q5, 0-XNPCCore 3.4.07): SC's own walks straight across open ground, 0-XNPCCore's line check - 3.4 only -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScStraightWalk.cs" />
     <!-- round nc4 (Q8): new survivors' first names free of the names in use -->
     <Compile Include="ScUniqueNames.cs" />
   </ItemGroup>
   <!-- round m1f (2026-11-17): the community window's Facilities tab (it replaced the Activities tab) and base defense BD1 -
        Lights out, Watch fatigue, Salvage and their config keys - 3.4 only -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScFacilityTab.cs" />
     <Compile Include="XUiC_ScCommunityFacilities.cs" />
     <Compile Include="XUiC_ScCommunityEnclaves.cs" />   <!-- round en1: the ENCLAVES tab and the no-community page's enclave rows -->
@@ -611,7 +615,7 @@
   </ItemGroup>
   <!-- round FA2a (2026-12-02): the Infirmary (cabinet, beds, equipment, Treat everyone, Dry out) and latrine sickness - 3.4
        only (Treat everyone's day is kept by round FA3a's ScFacDay.cs) -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScConfigInfirmary.cs" />
     <Compile Include="ScInfirmary.cs" />
     <Compile Include="ScSickness.cs" />
@@ -619,14 +623,14 @@
   </ItemGroup>
   <!-- round FA2b (2026-12-02): patients in the Infirmary's beds (0-XNPCCore's sleep posture behind ScPatientPose), the medic's
        rounds, the curtain's comfort; ScPatient and ScRounds' UAI classes - 3.4 only -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScPatientPose.cs" />
     <Compile Include="ScPatients.cs" />
     <Compile Include="UaiPatients.cs" />
   </ItemGroup>
   <!-- round FA3a (2026-12-02): the Gym and the Range (target lanes in the scan), daily training XP, the Sparring day, the
        community's once-a-day facility actions (facday=) and their Facilities tab rows -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScConfigTraining.cs" />
     <Compile Include="ScFacDay.cs" />
     <Compile Include="ScGym.cs" />
@@ -654,14 +658,14 @@
   </ItemGroup>
   <!-- round RC1 (2026-12-04): a loaded runner clears (0-XNPCCore's building clear, her own anchor) or loots her site POI;
        her real loot comes home (the ledger, the cap); her idle spots at a POI are outside it and reachable -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScConfigSiteClear.cs" />
     <Compile Include="ScSiteClear.cs" />
     <Compile Include="ScRunLoot.cs" />
     <Compile Include="Patches_SiteClear.cs" />
   </ItemGroup>
   <!-- round MP2 (part W): the server's side of the community window, the Facilities tab, the Watch post and well radials -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScActionsWindow.cs" />
   </ItemGroup>
   <!-- round MP5 (part W): the world's requests (a missing survivor's remains searched by any player) -->
@@ -674,7 +678,7 @@
   </ItemGroup>
   <!-- round VB1 (2026-12-04): why a follower is hidden instead of seated in her leader's vehicle - a diagnostic of
        0-XNPCCore's TryBoard, vanilla's seat attach and SCore's hide (sc vehicle); the Cloth module counts cloth on a hide -->
-  <ItemGroup Condition="'$(ScGame)'=='34'">
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
     <Compile Include="ScRideWatch.cs" />
     <Reference Include="UnityEngine.ClothModule">
       <HintPath>$(GameDir)\7DaysToDie_Data\Managed\UnityEngine.ClothModule.dll</HintPath>

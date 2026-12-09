@@ -34,5 +34,34 @@ namespace SurvivorCommunity
             }
             return null;
         }
+
+        /// <summary>
+        /// The one method that type declares by that name whose parameters START with these types, every parameter after
+        /// them optional (a default value) or out. Game 3.5 appended `string _instigatorItemName = null` to EntityBuffs.AddBuff
+        /// and 0-XNPCCore 3.5.00 an `out NeedsItemKind ate` to SdcsGiftBag.TryAddGift: an exact type list then finds nothing
+        /// and the patch on it silently goes (round P35). A prefix and postfix that name only the leading parameters keep
+        /// working through such an append; a transpiler's call swap does not (the wrapper must take every argument), so it
+        /// checks the parameter count itself. Null when none, or more than one, matches.
+        /// </summary>
+        public static MethodInfo DeclaredLeading(Type type, string name, params Type[] leading)
+        {
+            if (type == null || string.IsNullOrEmpty(name)) return null;
+            MethodInfo found = null;
+            const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static
+                                     | BindingFlags.DeclaredOnly;
+            foreach (MethodInfo m in type.GetMethods(all))
+            {
+                if (m.Name != name || m.IsGenericMethodDefinition) continue;
+                ParameterInfo[] ps = m.GetParameters();
+                if (ps.Length < leading.Length) continue;
+                bool ok = true;
+                for (int i = 0; i < ps.Length && ok; i++)
+                    ok = i < leading.Length ? ps[i].ParameterType == leading[i] : ps[i].IsOptional || ps[i].IsOut;
+                if (!ok) continue;
+                if (found != null) return null;         // two would fit: refuse to guess
+                found = m;
+            }
+            return found;
+        }
     }
 }

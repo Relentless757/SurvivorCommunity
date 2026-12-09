@@ -38,7 +38,7 @@ namespace SurvivorCommunity
     /// the spoken "trade" is refused by a hostile enclave's people, raiders and survivors with a grudge (the section at the end);
     /// round 28 (3.4): by every member and stand-in too, with their own friendly line (MemberTrade).
     /// Round 28 (B1, 3.4): no "Pick me up" from Voice Control 3.4.04's hold-E ring on members, stand-ins, enclave or band people
-    /// (SCore's Collect, Voice Control's TryPickup, the ring's entry and "Jobs and orders"'s page).
+    /// (SCore's Collect, Voice Control's TryPickup, the ring's entry and, on Voice Control 3.4, "Jobs and orders"'s page).
     /// E13a: one of a band on the road (the %sc_band cvar) is refused the spoken hire, pick-up and dismiss as an enclave's people
     /// are, and fights at will (Patch_MayEngage).
     ///
@@ -804,7 +804,8 @@ namespace SurvivorCommunity
         // the entity: a member, a stand-in or an enlisted enclave person would vanish while SC's registry still lists them.
         // Three layers: SCore's Collect refuses them first of all (any caller, any machine, Priority.First); Voice Control's
         // TryPickup answers Refused for them with SC's line (its ring then says nothing of its own); the ring and the page never
-        // offer the entry for them (UpdateActivationCommands after Voice Control's own postfix; HerRingPage.Open's list).
+        // offer the entry for them (UpdateActivationCommands after Voice Control's own postfix; HerRingPage.Open's list, on a
+        // Voice Control 3.4 only - 3.5.00 removed "Jobs and orders" and its page, round P35).
 
         /// <summary>
         /// Round 28 (B1): who is never picked up as an item - a member or a stand-in (IsCommunityNpc), one of an enclave's people
@@ -1064,7 +1065,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// B1: "Jobs and orders"'s page (HerRingPage, the order wheel locked on her) lists no "Pick me up" for SC's people; round
-        /// U1 (D2): and no "Inventory" for a member whose "Equipment" opens SC's member panel (HiddenRingEntry).
+        /// U1 (D2): and no "Inventory" for a member whose "Equipment" opens SC's member panel (HiddenRingEntry). Voice Control
+        /// 3.4 only: 3.5.00 removed the page (round P35), so Prepare skips this class quietly there.
         /// </summary>
         [HarmonyPatch]
         public static class Patch_HerRingNoPickup
@@ -1077,6 +1079,9 @@ namespace SurvivorCommunity
                 try
                 {
                     Type t = HerRingType;
+                    // round P35: Voice Control 3.5.00 removed the page ("Jobs and orders") with no successor; "Pick me up" is
+                    // left on the hold-E ring only, which the other layers cover - nothing to guard, nothing to report
+                    if (t == null) return false;
                     if (HerRingOpenTarget() == null)
                     {
                         if (ChatType != null && HasHoldERing) ScLog.Err("pick-up guard: Voice Control's HerRingPage.Open(int, int) not found (Voice Control update?) - Jobs and orders lists Pick me up on SC's people (picking it is refused)");

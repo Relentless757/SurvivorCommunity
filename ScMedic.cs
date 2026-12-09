@@ -2712,16 +2712,36 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// EntityBuffs.AddBuff(string, Vector3i, int, bool, bool, float[, string]): the overload every AddBuff ends in. Game 3.5
+        /// appended `string _instigatorItemName = null`, so it is found by its leading parameters (round P35).
+        /// </summary>
+        internal static MethodInfo NoFreeHealTarget()
+        {
+            return ScTypes.DeclaredLeading(typeof(EntityBuffs), "AddBuff", typeof(string), typeof(Vector3i), typeof(int),
+                                           typeof(bool), typeof(bool), typeof(float));
+        }
+
+        /// <summary>
         /// Refuses the frameworks' own heals for our bodies (see the class summary): the NPC framework's free IsHealing,
         /// and 0-XNPCCore's SdcsIsHealing. Both are added through this AddBuff by a buff's triggered effect. XNPC's attack
         /// actions gate on SdcsIsHealing, so refusing it also keeps them from standing down for a heal that never comes.
         /// </summary>
-        [HarmonyPatch(typeof(EntityBuffs), nameof(EntityBuffs.AddBuff),
-            new[] { typeof(string), typeof(Vector3i), typeof(int), typeof(bool), typeof(bool), typeof(float) })]
+        [HarmonyPatch]
         public static class Patch_NoFreeHeal
         {
             /// <summary>Times the XNPC heal was refused (sc xnpc). Main thread only.</summary>
             internal static int SdcsRefused;
+
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                if (NoFreeHealTarget() != null) return true;
+                ScLog.Err("EntityBuffs.AddBuff(string, Vector3i, ...) not found (a game update?) - the frameworks' free heals reach members");
+                return false;
+            }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return NoFreeHealTarget(); }
 
             [HarmonyPrefix]
             public static bool Prefix(EntityBuffs __instance, string _name, ref EntityBuffs.BuffStatus __result)

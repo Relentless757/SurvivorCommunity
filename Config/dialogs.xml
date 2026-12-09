@@ -432,16 +432,14 @@
 	     Roles, Emotes, Read, Progress) and goes from stand-ins, enclave and band people as the hire rows do. Round nc4: its
 	     Orders entry (and the hold-E ring's) is hidden by the same follower rule in the DLL (Patches_VoiceControl
 	     HiddenRingEntry: "vcorders"), and Clear building is refused for a resident (ScJobs). (Round 25b's X2c hid "Ask to leave" from a follower to
-	     fit 0-XNPCCore 3.4.03's ten rows; with the pager and "Ask to leave" last it is back on her page.) -->
+	     fit 0-XNPCCore 3.4.03's ten rows; with the pager and "Ask to leave" last it is back on her page.)
+	     Round P35 (game 3.5, 0-XNPCCore 3.5.00): "Jobs and orders" and its ring page are gone with no successor, so the hide
+	     rows SC appended to it went too (they matched nothing and logged a failed patch); "Come here" is gone as well, and the
+	     rule above now reaches "Order wheel" alone. -->
 	<conditional>
 		<if cond="xpath('/dialogs/dialog[@id=&quot;SdcsNPC&quot;]/response[@id=&quot;OrderWheel&quot;]') != null">
 			<append xpath="/dialogs/dialog[@id='SdcsNPC']/response[@id='ComeHere' or @id='OrderWheel']">
 				<requirement type="ScFollowerVerb, SurvivorCommunity" requirementtype="Hide" />
-			</append>
-			<append xpath="/dialogs/dialog[@id='SdcsNPC']/response[@id='JobsAndGear']">
-				<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="sc_standin" operator="not" />
-				<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="%sc_enc" operator="not" />
-				<requirement type="NPCHasCVarSDX, SCore" requirementtype="Hide" id="%sc_band" operator="not" />
 			</append>
 		</if>
 	</conditional>

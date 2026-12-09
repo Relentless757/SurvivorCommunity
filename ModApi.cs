@@ -614,7 +614,7 @@ namespace SurvivorCommunity
             Add(t, "EModelBase::StartRagdoll", AccessTools.Method(typeof(EModelBase), "StartRagdoll", new[] { typeof(float) }));
             Add(t, "EModelBase::FrameUpdateRagdoll", AccessTools.Method(typeof(EModelBase), "FrameUpdateRagdoll", new Type[0]));
             Add(t, "EntityAlive::OnUpdateLive", AccessTools.Method(typeof(EntityAlive), "OnUpdateLive", new Type[0]));
-            Add(t, "EntityBuffs::AddBuff", AccessTools.Method(typeof(EntityBuffs), "AddBuff", new[] { typeof(string), typeof(Vector3i), typeof(int), typeof(bool), typeof(bool), typeof(float) }));
+            Add(t, "EntityBuffs::AddBuff", ScMedic.NoFreeHealTarget());
             Add(t, "EntityAlive::UseHoldingItem", AccessTools.Method(typeof(EntityAlive), "UseHoldingItem", new[] { typeof(int), typeof(bool) }));
             Add(t, "EntityAliveSDX::ExecuteAction", AccessTools.Method(typeof(EntityAliveSDX), "ExecuteAction", new[] { typeof(bool), typeof(int) }));
 #if SC_V34
@@ -929,7 +929,9 @@ namespace SurvivorCommunity
                 {
                     Add(t, "NpcPickup::TryPickup", Patches_VoiceControl.TryPickupTarget());
                     Add(t, "Entity::UpdateActivationCommands", Patches_VoiceControl.ActivationTarget());
-                    Add(t, "HerRingPage::Open", Patches_VoiceControl.HerRingOpenTarget());
+                    // round P35: Voice Control 3.5.00 removed the page ("Jobs and orders"); listed only where it exists
+                    if (Patches_VoiceControl.HerRingType != null)
+                        Add(t, "HerRingPage::Open", Patches_VoiceControl.HerRingOpenTarget());
                 }
                 Add(t, "PhraseTriggerHandler::OpenInventoryRouted", Patches_VoiceControl.InventoryRoutedTarget());
                 // round 29a (J29): field jobs refused for residents (the job order, the spoken "loot"); squad orders and the order

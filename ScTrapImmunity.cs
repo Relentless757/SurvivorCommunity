@@ -504,10 +504,18 @@ namespace SurvivorCommunity
                         typeof(string) });
         }
 
+        /// <summary>
+        /// EntityBuffs.AddBuff(string, int, bool, bool, float, string), the overload AttackEntites calls. Game 3.5 appended the
+        /// `string _instigatorItemName = null`; BlastBuff takes every argument of the call it replaces, so any other parameter
+        /// count is refused here (the swap would unbalance the stack) rather than found by its leading parameters alone.
+        /// </summary>
         internal static MethodInfo AddBuff()
         {
-            return AccessTools.DeclaredMethod(typeof(EntityBuffs), "AddBuff",
-                new[] { typeof(string), typeof(int), typeof(bool), typeof(bool), typeof(float) });
+            MethodInfo m = ScTypes.DeclaredLeading(typeof(EntityBuffs), "AddBuff", typeof(string), typeof(int), typeof(bool),
+                                                   typeof(bool), typeof(float));
+            if (m == null) return null;
+            ParameterInfo[] ps = m.GetParameters();
+            return ps.Length == 6 && ps[5].ParameterType == typeof(string) ? m : null;
         }
 
         private static bool Ready(MethodBase target, string label, string effect)
@@ -962,7 +970,8 @@ namespace SurvivorCommunity
 
         /// <summary>AttackEntites' AddBuff (the blast's buff actions): none on a member in a marked mine's blast.</summary>
         public static EntityBuffs.BuffStatus BlastBuff(EntityBuffs buffs, string name, int instigatorId, bool netSync,
-                                                       bool fromElectrical, float duration, Explosion blast)
+                                                       bool fromElectrical, float duration, string instigatorItemName,
+                                                       Explosion blast)
         {
             try
             {
@@ -972,7 +981,7 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("ti1-blast-buff", ex);
             }
-            return buffs.AddBuff(name, instigatorId, netSync, fromElectrical, duration);
+            return buffs.AddBuff(name, instigatorId, netSync, fromElectrical, duration, instigatorItemName);
         }
 
         /// <summary>The electric fence: no shock on a member, no ETrapHit, no wear on the post.</summary>

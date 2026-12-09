@@ -137,12 +137,17 @@ namespace SurvivorCommunity
             return t != null ? Returning(AccessTools.DeclaredMethod(t, "RunStandingCommand", Type.EmptyTypes), typeof(void), false) : null;
         }
 
-        /// <summary>SdcsGiftBag.TryAddGift(EntityAlive npc, ItemValue item, int count, IDictionary&lt;string, int&gt; giftItems, out string refusalKey).</summary>
+        /// <summary>
+        /// SdcsGiftBag.TryAddGift(EntityAlive npc, ItemValue item, int count, IDictionary&lt;string, int&gt; giftItems, out string
+        /// refusalKey[, out NeedsItemKind ate]): 0-XNPCCore 3.5.00 appended `ate` (the food or drink she ate at once), so it is
+        /// found by its leading parameters (round P35). Patch_GiftCoins' prefix names only those; when it refuses the coins the
+        /// original never runs and `ate` stays the caller's None.
+        /// </summary>
         public static MethodBase GiftAddTarget()
         {
             Type t = GiftBagType;
-            return t != null ? Returning(AccessTools.DeclaredMethod(t, "TryAddGift", new[] { typeof(EntityAlive), typeof(ItemValue), typeof(int),
-                typeof(IDictionary<string, int>), typeof(string).MakeByRefType() }), typeof(int), true) : null;
+            return t != null ? Returning(ScTypes.DeclaredLeading(t, "TryAddGift", typeof(EntityAlive), typeof(ItemValue), typeof(int),
+                typeof(IDictionary<string, int>), typeof(string).MakeByRefType()), typeof(int), true) : null;
         }
 
         private static MethodBase Returning(MethodInfo m, Type ret, bool isStatic)
