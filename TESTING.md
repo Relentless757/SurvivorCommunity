@@ -209,7 +209,8 @@ cull on` after an error binds the grid again from scratch. DEVELOPER, "Linked st
 details.
 
 Built on branch `ls1` (from port-3.4 2dc10bb1): DLL `60bbded4c69e1f38047bfb137edd8155` (two clean builds, the same md5, the 3 known
-warnings), **not deployed**. Protocol 24 (unchanged: nothing new on the wire), 292 Harmony targets (none added).
+warnings), **deployed 2026-12-08** (see below). Protocol 24 (unchanged: nothing new on the wire), 292 Harmony targets
+(none added).
 Checked offline: `ls1h` (108 checks, all pass: the row range at the top, middle and bottom of both looks,
 a view shorter than the clip region, the buffer, row edges, every scroll position 1 px apart, regions it cannot read; the
 laid-out rows with and without hide-inactive, and the search's hidden cells closing up; the state after a full restore
@@ -222,7 +223,11 @@ grid, the frames reaching exactly 3 above their cell and no part further or belo
 every AshfallUI patch matching as before, the generator writing windows.xml byte for byte). `FindFirstEmptySlot` (a
 controller dropping a held item into the grid) is as before: it asks the cells' roots, which stay on.
 **Approved by the user (2026-12-08):** the CHANGELOG entry, the README bullet, CONSOLE_COMMANDS' `scl storage` lines and
-the console's text; the markers are dropped and the .txt twins regenerated. Nothing in this round is tested in game.
+the console's text; the markers are dropped and the .txt twins regenerated.
+**Deployed 2026-12-08** to the 3.4 install, which the dedicated server also loads: a server start gave all 292 targets
+patched with only the known warnings (the save's community mode, MP6 scope) and no exception; the old install kept as a
+backup and the SteelUI companion folder installed again. The install's Config had no edits of the user's to carry over.
+Nothing in this round is tested in game.
 
 **Single player** (RE Inventory off; with no UI mod and with AshfallUI, full or Minimalist; the log after each):
 - [ ] FPS, empty storage: open linked storage with the base's boxes empty. The log line ends `(cap ... rows, SC's window,
