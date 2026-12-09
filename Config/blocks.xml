@@ -4283,9 +4283,12 @@
 	     workstation_scCompostBin (Config/XUi_InGame/xui.xml, the workbench's windows), its category tab Config/ui_display.xml's.
 	     Placed by the player and taken back up when empty, in your land claim, as the stoves are (TakeDelay). Crafted at a
 	     workbench, no schematic. Not a Farm piece: it counts for no facility.
-	     THE MODEL is vanilla's green rolling trash bin's (cntbinTrashRollingGreen: its prefab and tint), set here and nowhere
-	     else - Material, Shape, Model, TintColor and MultiBlockDim below; no code reads them, so another model is a swap of
-	     these lines. No CustomIcon: the block's name is its icon, UIAtlases/ItemIconAtlas/scCompostBin.png (160 x 160). -->
+	     THE MODEL is SC's own (Resources/SCCompostBin.unity3d, prefab SC_CompostBin, built by Tools/build_compostbin_bundle.py;
+	     DEVELOPER.md, "The compost bin's model"): a green rolling cart with air holes, its lid propped open, 0.78 x 1.35 x
+	     0.92 m, standing on its origin (ModelOffset 0,0,0) in the bottom one of its 1 x 2 x 1 cells, its front toward the
+	     player who places it. Set here and nowhere else - Material, Shape, Model, ModelOffset and MultiBlockDim below; no code
+	     reads them. No TintColor: the game would set it as the material's color and darken the green texture. No
+	     CustomIcon: the block's name is its icon, UIAtlases/ItemIconAtlas/scCompostBin.png (160 x 160). -->
 	<append xpath="/blocks">
 		<block name="scCompostBin">
 			<property name="Class" value="Workstation" />
@@ -4298,11 +4301,11 @@
 			<property name="CreativeMode" value="Player" />
 			<property name="DescriptionKey" value="scCompostBinDesc" />
 			<property name="DisplayType" value="blockMulti" />
-			<!-- the model (one place): vanilla's green rolling trash bin -->
+			<!-- the model (one place): SC's own compost bin -->
 			<property name="Material" value="Mplastics" />
 			<property name="Shape" value="ModelEntity" />
-			<property name="Model" value="@:Entities/LootContainers/binTrashRollingPrerfab.prefab" />
-			<property name="TintColor" value="586056" />
+			<property name="Model" value="#@modfolder:Resources/SCCompostBin.unity3d?SC_CompostBin" />
+			<property name="ModelOffset" value="0,0,0" />
 			<property name="MultiBlockDim" value="1,2,1" />
 			<property name="WaterFlow" value="permitted" />
 			<property name="Place" value="TowardsPlacerInverted" />
