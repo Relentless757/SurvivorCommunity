@@ -134,6 +134,21 @@
 	     enemy. -->
 	<append xpath="/lootcontainers/lootgroup[@name='groupElectricalDevices']"><item name="scHandheldRadio" loot_prob_template="veryLow"/></append>
 
+	<!-- Round FB3 (2026-12-08): the Bag of Fertilizer in farm loot. groupSCFertilizer (one or two bags) is defined at the top
+	     of the file, before any group that references it (groups must be defined before first use). It goes into vanilla's
+	     weighted pick groups (no count: one entry picked by weight, LootContainer.SpawnLootItemsFromList) of the farm truck
+	     (lower: about 4% of each of its two picks), Shamway's produce baskets and the pig troughs (veryLow: about 4% and 3%
+	     of a pick), and, rarer, of the trash (groupJunk01, prob 0.03: about 1.4% of a pick). -->
+	<insertBefore xpath="/lootcontainers/lootgroup[1]">
+		<lootgroup name="groupSCFertilizer" count="1">
+			<item name="scFertilizer" count="1,2"/>
+		</lootgroup>
+	</insertBefore>
+	<append xpath="/lootcontainers/lootgroup[@name='groupFarmTruck01']"><item group="groupSCFertilizer" loot_prob_template="lower"/></append>
+	<append xpath="/lootcontainers/lootgroup[@name='groupShamwayProduce01']"><item group="groupSCFertilizer" loot_prob_template="veryLow"/></append>
+	<append xpath="/lootcontainers/lootgroup[@name='groupPigTrough01']"><item group="groupSCFertilizer" loot_prob_template="veryLow"/></append>
+	<append xpath="/lootcontainers/lootgroup[@name='groupJunk01']"><item group="groupSCFertilizer" prob="0.03"/></append>
+
 	<!-- air drops (the radio calls them in): each of the five classic resources rolls on its own, a Medium at 26%
 	     (it was 1-2 bundles at 35%); lb1: plus one Medium of the five for sure (about 1 in 5 drops had none) -->
 	<append xpath="/lootcontainers/lootgroup[@name='groupAirDrop']">

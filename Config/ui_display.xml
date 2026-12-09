@@ -52,4 +52,11 @@
 			<crafting_category name="CFChemicals" icon="ui_game_symbol_chemistry" display_name="lblCategoryChemicals" />
 		</crafting_category_list>
 	</append>
+	<!-- Round FB3 (2026-12-08): the Compost Bin's one category tab (its block's name keys it): Resources, the Bag of
+	     Fertilizer's group. -->
+	<append xpath="/ui_display_info/crafting_category_display">
+		<crafting_category_list display_type="scCompostBin">
+			<crafting_category name="Resources" icon="ui_game_symbol_resource" display_name="lblCategoryResources" />
+		</crafting_category_list>
+	</append>
 </configs>

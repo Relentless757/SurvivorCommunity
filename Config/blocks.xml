@@ -401,6 +401,18 @@
 			<property name="GymCardioXpBonus" value="0.25" />
 			<property name="GymInjuryCut" value="0.2" />
 			<property name="GymBodyXpBonus" value="0.15" />
+			<!-- round FB3 (2026-12-08), BOOST YIELDS, an action of the Facilities tab's Farm plots row: once a day, while a resident
+			     with the Gardening specialty is at home, it takes BoostYieldsFertilizer of FertilizerItem from the presser's own bag
+			     and toolbelt (0: none needed, 0-99) and BoostYieldsInfluence (0-1000, 0 free; its own price, not one of
+			     FacilityActionInfluence's), and the rollover that ends that day multiplies the garden's food and the medicinal
+			     crops' medical by BoostYieldsMult (a whole number, 0-10), after the remainder is dropped; the medical still needs a
+			     medic at home. 1 or less turns the action off (no button). FertilizerItem: the item it takes, scFertilizer (the Bag
+			     of Fertilizer, crafted at SC's Compost Bin and found in farm loot); another mod's item can stand in (its name; a
+			     localization "<item>Plural" names several of it, else its own name does). -->
+			<property name="BoostYieldsInfluence" value="35" />
+			<property name="BoostYieldsFertilizer" value="5" />
+			<property name="BoostYieldsMult" value="2" />
+			<property name="FertilizerItem" value="scFertilizer" />
 
 			<!-- round KS1 (2026-12-02), WORKING STOVES AND THE KITCHEN. SC's stoves (the stove helper, crafted at a workbench, places
 			     any of them) are vanilla's gas ranges, electric stoves and wall ovens made into cooking stations with the campfire's
@@ -4262,6 +4274,55 @@
 			<property name="SortOrder1" value="B432" />
 			<property name="SortOrder2" value="0004" />
 			<property name="Group" value="Decor/Miscellaneous" />
+			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
+		</block>
+	</append>
+	<!-- Round FB3 (2026-12-08): the Compost Bin - a crafting station (vanilla's Workstation class: an output, no fuel, no
+	     tools) whose recipes are those with craft_area scCompostBin: the Bag of Fertilizer (recipes.xml). Its window group is
+	     workstation_scCompostBin (Config/XUi_InGame/xui.xml, the workbench's windows), its category tab Config/ui_display.xml's.
+	     Placed by the player and taken back up when empty, in your land claim, as the stoves are (TakeDelay). Crafted at a
+	     workbench, no schematic. Not a Farm piece: it counts for no facility.
+	     THE MODEL is vanilla's green rolling trash bin's (cntbinTrashRollingGreen: its prefab and tint), set here and nowhere
+	     else - Material, Shape, Model, TintColor and MultiBlockDim below; no code reads them, so another model is a swap of
+	     these lines. No CustomIcon: the block's name is its icon, UIAtlases/ItemIconAtlas/scCompostBin.png (160 x 160). -->
+	<append xpath="/blocks">
+		<block name="scCompostBin">
+			<property name="Class" value="Workstation" />
+			<property class="Workstation">
+				<property name="Modules" value="output" />
+				<property name="CraftingAreaRecipes" value="scCompostBin" />
+			</property>
+			<property name="WorkstationWindow" value="workstation_scCompostBin" />
+			<property name="WorkstationIcon" value="ui_game_symbol_crops" />
+			<property name="CreativeMode" value="Player" />
+			<property name="DescriptionKey" value="scCompostBinDesc" />
+			<property name="DisplayType" value="blockMulti" />
+			<!-- the model (one place): vanilla's green rolling trash bin -->
+			<property name="Material" value="Mplastics" />
+			<property name="Shape" value="ModelEntity" />
+			<property name="Model" value="@:Entities/LootContainers/binTrashRollingPrerfab.prefab" />
+			<property name="TintColor" value="586056" />
+			<property name="MultiBlockDim" value="1,2,1" />
+			<property name="WaterFlow" value="permitted" />
+			<property name="Place" value="TowardsPlacerInverted" />
+			<property name="OnlySimpleRotations" value="true" />
+			<property name="Path" value="solid" />
+			<property name="IsTerrainDecoration" value="true" />
+			<property name="StabilitySupport" value="false" />
+			<property name="Stacknumber" value="1" />
+			<property name="EconomicValue" value="100" />
+			<property name="TakeDelay" value="2" />
+			<property class="RepairItems">
+				<property name="resourceScrapPolymers" value="10" />
+			</property>
+			<drop event="Harvest" name="resourceScrapPolymers" count="1,3" tag="allHarvest,perkJunkMiner" />
+			<drop event="Destroy" name="resourceScrapPolymers" count="1,3" tag="allHarvest,perkJunkMiner" />
+			<property name="DestroyFX" value="blockdestroy_cloth,plasticdestroy" />
+			<property name="SoundPickup" value="polymers_grab" />
+			<property name="SoundPlace" value="polymers_place" />
+			<property name="SortOrder1" value="B281" />
+			<property name="SortOrder2" value="0610" />
+			<property name="Group" value="Building,advBuilding" />
 			<property name="FilterTags" value="MC_playerBlocks,SC_decor" />
 		</block>
 	</append>

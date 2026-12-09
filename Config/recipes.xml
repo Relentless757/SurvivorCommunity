@@ -111,6 +111,19 @@
 			<ingredient name="resourcePaper" count="4"/>
 		</recipe>
 	</append>
+	<!-- Round FB3 (2026-12-08): the Compost Bin at a workbench, no schematic (a rolling bin's plastic and a forged axle); the
+	     Bag of Fertilizer at the Compost Bin (its craft area; the bin's only recipe): rotting flesh and plant fibers left to
+	     break down for 5 minutes. -->
+	<append xpath="/recipes">
+		<recipe name="scCompostBin" count="1" craft_time="60" craft_area="workbench" tags="workbenchCrafting">
+			<ingredient name="resourceScrapPolymers" count="20"/>
+			<ingredient name="resourceForgedIron" count="2"/>
+		</recipe>
+		<recipe name="scFertilizer" count="1" craft_time="300" craft_area="scCompostBin">
+			<ingredient name="foodRottingFlesh" count="2"/>
+			<ingredient name="resourceYuccaFibers" count="4"/>
+		</recipe>
+	</append>
 	<!-- The Watch post (base defence D3): cheap, crafted in the backpack. Since 2026-10-07 it is the shape family's helper
 	     (any shape from the shape menu); the old cube scWatchPost is no longer crafted. -->
 	<append xpath="/recipes">

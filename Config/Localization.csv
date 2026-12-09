@@ -3386,3 +3386,23 @@ scUiFacBonusKillMelee,UI,Menu,,,,+{0}% melee kill XP
 scUiFacBonusLoot,UI,Menu,,,,+{0}% looting XP
 scUiFacBonusHealth,UI,Menu,,,,+{0} max health
 scUiFacBonusInjury,UI,Menu,,,,-{0}% injury chance
+scFertilizer,Item,Item,,,,Bag of Fertilizer
+scFertilizerPlural,Item,Item,,,,Bags of Fertilizer
+scFertilizerDesc,Item,Item,,,,"A sack of compost made from rotting flesh and plant fibers. Your community's gardener works it into the farm plots: Boost Yields, on the Farm plots row of the Facilities tab, takes a few bags. Craft it at a Compost Bin, or find it in farm trucks, produce baskets, pig troughs and now and then in the trash."
+scCompostBin,Block,Block,,,,Compost Bin
+scCompostBinDesc,Block,Block,,,,"A rolling bin made into a composter. Put in rotting flesh and plant fibers and it makes Bags of Fertilizer, for Boost Yields on the Facilities tab's Farm plots row. It works anywhere and is not part of a facility. Pick it up again when it is empty."
+scUiFacBoostDo,UI,Menu,,,,Boost yields
+scUiFacBoostToday,UI,Menu,,,,Already boosted today
+scUiFacBoostNoGardener,UI,Menu,,,,No gardener at home
+scUiFacBoostNeeds,UI,Menu,,,,Needs {0}
+scUiFacBoostItems,UI,Menu,,,,{0} {1}
+scUiFacBoostOff,UI,Menu,,,,Boost Yields is off (BoostYieldsMult in the settings).
+scUiFacBoostDone,UI,Menu,,,,Boosted: tomorrow's harvest x{0}.
+scUiFacBoosted,UI,Menu,,,,Boosted today: tomorrow's harvest x{0}
+scUiFacBoostAbout,UI,Menu,,,,"Boost Yields: once a day, while a gardener is at home, {1} make the harvest at the end of the day x{0} - the food crops, and the medicinal crops while a medic is at home."
+scUiFacBoostCostBoth,UI,Menu,,,,{0} and {1} Influence
+scUiFacBoostCostInf,UI,Menu,,,,{0} Influence
+scUiFacBoostCostFree,UI,Menu,,,,nothing
+scDailyHarvestBoost,UI,Tooltip,,,,"- the boosted garden gave {0} food (x{1})"
+scDailyHerbalBoost,UI,Tooltip,,,,"- the boosted medicinal crops gave {0} medical (x{1})"
+scDailyBoostNothing,UI,Tooltip,,,,"- the boosted garden had nothing to give"

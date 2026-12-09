@@ -40,6 +40,17 @@
 			<window name="windowNonPagingHeader" />
 		</window_group>
 	</append>
+	<!-- Round FB3 (2026-12-08): the Compost Bin's window group (its block's WorkstationWindow): the workbench's windows - the
+	     recipe list, the recipe, the queue and the output, no fuel and no tools. Its category tab is Config/ui_display.xml's. -->
+	<append xpath="/xui">
+		<window_group name="workstation_scCompostBin" controller="XUiC_WorkstationWindowGroup" open_backpack_on_open="true" close_compass_on_open="true" defaultselected="bp.content">
+			<window name="windowCraftingList"/>
+			<window name="craftingInfoPanel"/>
+			<window name="windowCraftingQueue"/>
+			<window name="windowOutput" />
+			<window name="windowNonPagingHeader" />
+		</window_group>
+	</append>
 	<!-- The Home Status panel rides the HUD's toolbelt group, which is open whenever the HUD is. -->
 	<append xpath="/xui/window_group[@name='toolbelt']">
 		<window name="windowScHomeStatus"/>
