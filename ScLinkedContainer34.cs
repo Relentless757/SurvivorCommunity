@@ -103,8 +103,15 @@ namespace SurvivorCommunity
         internal string FilterKey = "";
         private XUiC_ContainerStandardControls.MatchesFiltersDelegate filter;
         private int pageBeforeSearch;
-        /// <summary>A deposit went to a cell on another page this frame: told once (Pump), with the page (1-based).</summary>
-        private int storedOnPage;
+        /// <summary>The pages (1-based, in order) this frame's deposits went to other than the page shown: told once (Pump) -
+        /// round LP1-F1, every page a deposit spread over, not only the last.</summary>
+        private readonly List<int> storedPages = new List<int>();
+        /// <summary>Round LP1-F1: the cells the last Rebuild laid out. A page added for a deposit (AddPage) goes again once it
+        /// is empty after a refusal (TrimTo), never below this.</summary>
+        private int laidOut;
+        /// <summary>Round LP1-F1: cells of the window's grid past the page (only a grid resized by something else has them):
+        /// what lands there goes back to the player (Pump, ReturnStrays) - never dropped.</summary>
+        private readonly List<int> stray = new List<int>();
 
         /// <summary>Round MP3: the server's session this view belongs to (every batch names it).</summary>
         public int Session = -1;
@@ -218,9 +225,10 @@ namespace SurvivorCommunity
         /// drop into while the boxes have any. With one page the grid has only the rows that takes, as the one grid had
         /// before; with more, every page has RowsCap rows (the window keeps its size from page to page). Written with the
         /// mirror off and no change events, so nothing is written back to the boxes. Only with no change on its way (a fresh
-        /// view, or ScStorage.Turn once Busy is over): the changed cells and the map are the layout's.
+        /// view, or ScStorage.Turn once Busy is over): the changed cells and the map are the layout's. Round LP1-F1: _wanted, a
+        /// page asked while the layout waited (Prev / Next, the wheel), is shown when the new layout has it; else _page.
         /// </summary>
-        public void Rebuild(int _page = 0)
+        public void Rebuild(int _page = 0, int _wanted = -1)
         {
             var live = new List<ScStorage.Slot>();
             for (int i = 0; i < ScStorage.Slots.Count; i++)
@@ -267,7 +275,8 @@ namespace SurvivorCommunity
             }
             dirty.Clear();
             dirtySet.Clear();
-            Page = Mathf.Clamp(_page, 0, Pages - 1);
+            laidOut = total;
+            Page = Mathf.Clamp(_wanted >= 0 && _wanted < Pages ? _wanted : _page, 0, Pages - 1);
             LoadPage();
         }
 
@@ -352,35 +361,64 @@ namespace SurvivorCommunity
             for (int g = old; g < _n; g++) store[g] = ItemStack.Empty.Clone();
         }
 
-        /// <summary>Drops the cells past _n again (a page AddPage added for a deposit the host's server refused), when none of
-        /// them holds anything, is mapped or is changed, and the page shown is not among them.</summary>
+        /// <summary>
+        /// Drops the empty pages past _n again - pages AddPage added for deposits that were refused (the host's at once, a
+        /// client's in Refuse or Accept). Round LP1-F1: only whole pages from the end, only past the last cell that holds
+        /// anything, is mapped or is changed, and never the page shown or a cell its window draws - so the window can never
+        /// show a cell past the layout (a change there would have had no cell to go to).
+        /// </summary>
         private void TrimTo(int _n)
         {
-            if (_n <= 0 || _n >= map.Length || Off >= _n) return;
-            for (int g = _n; g < map.Length; g++)
-                if (map[g] != null || dirtySet.Contains(g) || (store[g] != null && !store[g].IsEmpty())) return;
-            Array.Resize(ref map, _n);
-            Array.Resize(ref store, _n);
+            int per = Math.Max(1, pageCells);
+            int keep = Math.Max(_n, Off + Math.Max(per, ItemGrid.Length));
+            for (int g = map.Length - 1; g >= keep; g--)
+            {
+                if (map[g] != null || dirtySet.Contains(g) || (store[g] != null && !store[g].IsEmpty()))
+                {
+                    keep = g + 1;
+                    break;
+                }
+            }
+            keep = (keep + per - 1) / per * per;
+            if (keep <= 0 || keep >= map.Length) return;
+            Array.Resize(ref map, keep);
+            Array.Resize(ref store, keep);
         }
 
-        /// <summary>A deposit kept in a cell of another page: told once this frame (Pump).</summary>
+        /// <summary>Round LP1-F1: the layout grows by whole pages to hold cell _g (a change is never dropped for want of a
+        /// cell).</summary>
+        private void Cover(int _g)
+        {
+            if (_g < map.Length) return;
+            int per = Math.Max(1, pageCells);
+            Resize((_g / per + 1) * per);
+        }
+
+        /// <summary>A deposit kept in a cell of another page: told once this frame (Pump), with every other page the frame's
+        /// deposits went to.</summary>
         private void NoteStored(int _g)
         {
-            if (_g >= 0 && !OnPage(_g)) storedOnPage = PageOf(_g) + 1;
+            if (_g < 0 || OnPage(_g)) return;
+            int pg = PageOf(_g) + 1;
+            int at = storedPages.BinarySearch(pg);
+            if (at < 0) storedPages.Insert(~at, pg);
         }
 
         /// <summary>
         /// Round LP1: a page turn, made by ScStorage.Turn with the window closed: the page shown goes to the store and the
         /// page asked for comes out of it (WantPage), or the view is laid out afresh (LayoutWanted). Every cell keeps its
-        /// index in the layout, so changes on their way land where they belong whichever page shows.
+        /// index in the layout, so changes on their way land where they belong whichever page shows. Round LP1-F1: a page asked
+        /// while the layout waited is the new layout's page when it has that page (Rebuild's _wanted).
         /// </summary>
         internal void ApplyTurn()
         {
+            ReturnStrays();
             if (LayoutWanted)
             {
+                int wanted = WantPage;
                 LayoutWanted = false;
                 WantPage = -1;
-                Rebuild(layoutPage);
+                Rebuild(layoutPage, wanted);
                 return;
             }
             int to = WantPage;
@@ -394,10 +432,12 @@ namespace SurvivorCommunity
         /// <summary>A turn is waiting: a page other than the one shown, or a new layout.</summary>
         internal bool TurnWanted { get { return LayoutWanted || (WantPage >= 0 && WantPage != Page); } }
 
-        /// <summary>Asks for page _page (clamped; ScStorage.Turn makes it).</summary>
+        /// <summary>Asks for page _page (clamped; ScStorage.Turn makes it). Round LP1-F1: the page shown is no page asked (a
+        /// Prev and a Next before the turn cancel out, and a later layout does not take it as a page asked).</summary>
         internal void AskPage(int _page)
         {
-            WantPage = Mathf.Clamp(_page, 0, Pages - 1);
+            int to = Mathf.Clamp(_page, 0, Pages - 1);
+            WantPage = to == Page ? -1 : to;
         }
 
         /// <summary>Asks for a new layout on page _page (ScStorage.Turn makes it once no change is on its way).</summary>
@@ -545,8 +585,17 @@ namespace SurvivorCommunity
             try
             {
                 // round LP1: the grid holds the page shown - its cell _idx is the layout's Off + _idx
-                if (_idx < 0 || _idx >= Math.Min(pageCells, ItemGrid.Length)) { ScLog.Once("linked-slot-past-page", "linked storage: cell " + _idx + " changed past the page (" + pageCells + " cells) - not sent"); return; }
-                MarkDirty(Off + _idx);
+                if (_idx < 0) return;
+                if (_idx >= pageCells)
+                {
+                    // round LP1-F1: a cell past the page (a grid something else made longer): what landed there goes back to
+                    // the player once the window is done (Pump) - never dropped, never sent as another page's cell
+                    if (!stray.Contains(_idx)) stray.Add(_idx);
+                    return;
+                }
+                int g = Off + _idx;
+                Cover(g);           // round LP1-F1: the layout always has the cell (never "changed past the layout - not sent")
+                MarkDirty(g);
             }
             catch (Exception e)
             {
@@ -559,10 +608,58 @@ namespace SurvivorCommunity
             if (dirtySet.Add(_idx)) dirty.Add(_idx);
         }
 
+        /// <summary>Round LP1-F1: what landed in the window's grid past the page goes back to the player
+        /// (ScItemTx.GiveToLocal through Settle: the bag, else at their feet) and the cell is emptied with the mirror off -
+        /// nothing reaches a box.</summary>
+        private void ReturnStrays()
+        {
+            if (stray.Count == 0) return;
+            var back = new List<ItemStack>();
+            for (int n = 0; n < stray.Count; n++)
+            {
+                int k = stray[n];
+                if (k < pageCells || k >= ItemGrid.Length) continue;
+                ItemStack here = ItemGrid[k];
+                if (here == null || here.IsEmpty()) continue;
+                back.Add(here.Clone());
+                quiet = true;
+                try { ItemGrid.SetItem(k, null); }
+                finally { quiet = false; }
+            }
+            stray.Clear();
+            if (back.Count == 0) return;
+            ScLog.Warn("linked storage: " + back.Count + " stack(s) put past the page's " + pageCells + " cells went back to the player");
+            Settle(back, new List<ItemStack>());
+            Notify();
+        }
+
         private void Notify()
         {
             try { if (Parent != null) Parent.NotifyListeners(); }
             catch (Exception e) { ScLog.Once("linked-notify", e); }
+        }
+
+        private static void TellStored(EntityPlayerLocal _p, List<int> _pages)
+        {
+            string key;
+            object[] args = StoredTell(_pages, out key);
+            if (args != null) ScCommunity.TellKey(_p, key, "", args);
+        }
+
+        /// <summary>Round LP1-F1: the tell for the pages a frame's deposits went to (1-based, in order): "Stored on page 3."
+        /// (scStorageStoredOnPage), or "Stored on pages 3 and 5." / "Stored on pages 2, 3 and 5." (scStorageStoredOnPages: {0}
+        /// every page but the last, joined by ", "; {1} the last). Null when none. Static for the harness (lp1h).</summary>
+        internal static object[] StoredTell(List<int> _pages, out string _key)
+        {
+            _key = null;
+            if (_pages == null || _pages.Count == 0) return null;
+            if (_pages.Count == 1)
+            {
+                _key = "scStorageStoredOnPage";
+                return new object[] { _pages[0] };
+            }
+            _key = "scStorageStoredOnPages";
+            return new object[] { string.Join(", ", _pages.GetRange(0, _pages.Count - 1).ConvertAll(x => x.ToString()).ToArray()), _pages[_pages.Count - 1] };
         }
 
         private static void Tell(string key, string sound = "ui_denied")
@@ -604,13 +701,14 @@ namespace SurvivorCommunity
         {
             try
             {
-                if (storedOnPage > 0)
+                ReturnStrays();
+                if (storedPages.Count > 0)
                 {
-                    // round LP1: where the frame's deposits went when it is not the page shown (the last one's page)
-                    int pg = storedOnPage;
-                    storedOnPage = 0;
+                    // round LP1: where the frame's deposits went when it is not the page shown; round LP1-F1: every page they
+                    // went to ("Stored on pages 3 and 5.")
                     EntityPlayerLocal pl = ScCommunity.LocalPlayer;
-                    if (pl != null && !Closed) ScCommunity.TellKey(pl, "scStorageStoredOnPage", "", pg);
+                    if (pl != null && !Closed) TellStored(pl, storedPages);
+                    storedPages.Clear();
                 }
                 for (int guard = 0; guard < 8; guard++)
                 {
@@ -660,7 +758,8 @@ namespace SurvivorCommunity
             for (int n = 0; n < cells.Length; n++)
             {
                 int i = cells[n];
-                if (i < 0 || i >= Total) continue;
+                if (i < 0) continue;
+                Cover(i);                       // round LP1-F1: never skipped for want of a cell
                 ItemStack now = At(i);
                 ScStorage.Slot s = MapAt(i);
                 bool backed = s != null && s.Index >= 0 && s.Stack != null && !s.Stack.IsEmpty();
@@ -671,7 +770,7 @@ namespace SurvivorCommunity
                     if (s != null) SetMap(i, null);
                     if (now.IsEmpty()) continue;
                     // round LP1: no cap past which a cell cannot be drawn any more - every cell is on a page (the old
-                    // ShowLimit refusal, scStorageViewFull, went with the one long grid)
+                    // ShowLimit refusal went with the one long grid; round LP1-F1: its tell's row is gone too)
                     string dep = Code(now);         // round MP3 (review storage m9): never null on the host
                     if (dep == null) { RefuseLocal(i, "scStorageTooLarge"); notify = true; continue; }
                     var placeholder = new ScStorage.Slot { Pos = Vector3i.zero, Index = -1, Stack = ItemStack.Empty.Clone(), Code = "" };
@@ -850,6 +949,7 @@ namespace SurvivorCommunity
                 Settle(back, new List<ItemStack>());
                 Notify();
             }
+            if (returned > 0) TrimTo(laidOut);          // round LP1-F1: a page added for a deposit no box took goes again
             return returned;
         }
 
@@ -879,7 +979,8 @@ namespace SurvivorCommunity
             for (int n = 0; n < cells.Count; n++)
             {
                 int i = cells[n];
-                if (i < 0 || i >= Total) continue;
+                if (i < 0) continue;
+                Cover(i);                       // round LP1-F1: never skipped for want of a cell
                 ScStorage.Slot s = MapAt(i);
                 ItemStack here = At(i).Clone();
                 bool real = s != null && s.Index >= 0;
@@ -909,6 +1010,7 @@ namespace SurvivorCommunity
             }
             if (ScConfig.Verbose) ScLog.Verbose("linked storage: batch " + f.Id + " refused - " + cells.Count + " cell(s) put back");
             Settle(back, owed);
+            TrimTo(laidOut);            // round LP1-F1: a page a refused deposit added (a client's AddItemLinked) goes again
             Notify();
         }
 
@@ -1239,7 +1341,6 @@ namespace SurvivorCommunity
             {
                 if (_itemStack == null || _itemStack.IsEmpty()) return false;
                 int at = FreeCell(GridDrawn ? ScStorage.AreaOf(_itemStack) : 1);
-                int before = Total;
                 if (at < 0 && ScStorage.FreeFor(GridDrawn) <= 0) { Tell(ScStorage.ViewFullKey()); return false; }   // round m1p
                 if (!ScCommunity.IsHost)
                 {
@@ -1273,13 +1374,14 @@ namespace SurvivorCommunity
                 {
                     ScStorage.Slot[] res;
                     if (r.HasHint("fs") && ReferenceEquals(ScStorage.Current, this)) ScStorage.SetFree(r.HintInt("fs"), r.HintInt("fc", -1));
-                    if (r.Ok && ScStorageServer.ParseResults(r.HintStr("res", null), 1, out res)) { Accept(f, res); ok = true; NoteStored(at); return; }
+                    // round LP1-F1: a deposit no box took (Accept gives it back) is not told as stored
+                    if (r.Ok && ScStorageServer.ParseResults(r.HintStr("res", null), 1, out res)) { if (Accept(f, res) == 0) NoteStored(at); ok = true; return; }
                     // 3.4: say so, as a drop on a cell does. With RE Inventory each box takes an item only where its own grid fits
                     // the footprint, so a free cell in the view no longer means a box will take a rifle, and a shift-click that
                     // silently did nothing read as broken. Nothing moved: the backpack keeps it.
                     SetMap(at, null);
                     SetQuiet(at, null);
-                    if (Total > before) TrimTo(before);         // round LP1: the page added for it goes again
+                    TrimTo(laidOut);            // round LP1: the page added for it goes again (round LP1-F1: whole pages only)
                     Tell(string.IsNullOrEmpty(r.Message) ? ScStorage.ViewFullKey() : r.Message, r.Sound);
                 });
                 if (flight != null) flight = null;           // a host answers inline; never leave this one in flight
@@ -1346,14 +1448,17 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round LP1: Take All takes from every page. Vanilla's Take All (XUiM_LootContainer.StashItems over the window's grid)
-        /// takes from the page shown; this goes on over every other page the same way - into the player's inventory, what fits
-        /// (TryStackItem, then AddItem: vanilla's EItemMoveKind.All) - with each cell it emptied or lessened marked, so the next
-        /// batch takes it from its box (a refusal gives it back, as for any change). Only settled cells (no change of their own
-        /// on its way). Returns whether everything off the page went (vanilla closes the window when all of it did) and whether
-        /// anything moved. On the host the batch is answered in the next pump, as a client's.
+        /// Round LP1: Take All takes from every page; round LP1-F1: so do Fill Stacks, Smart Stash and their button that does
+        /// one then the other (the storage is one pool). Vanilla's move (XUiM_LootContainer.StashItems over the window's grid)
+        /// takes from the page shown; this goes on over every other page the same way, with the same kind - into the player's
+        /// inventory, onto stacks they carry (TryStackItem), then (All; FillAndCreate when they carry that item already: HasItem)
+        /// into a free slot (AddItem) - with each cell it emptied or lessened marked, so the next batch takes it from its box (a
+        /// refusal gives it back, as for any change). Only settled cells (no change of their own on its way). With a search on
+        /// (_test: the window's own, as it shows it) only the stacks that match are taken. Returns whether everything it looked
+        /// at went and whether anything moved. On the host the batch is answered in the next pump, as a client's.
         /// </summary>
-        internal (bool allMoved, bool anyMoved) TakeAllOffPage(IInventory _inv)
+        internal (bool allMoved, bool anyMoved) StashOffPage(IInventory _inv, XUiM_LootContainer.EItemMoveKind _kind,
+                                                             XUiC_ContainerStandardControls.MatchesFiltersDelegate _test)
         {
             bool all = true, any = false;
             if (_inv == null) return (false, false);
@@ -1363,12 +1468,14 @@ namespace SurvivorCommunity
                 {
                     if (OnPage(g)) continue;
                     ItemStack here = At(g);
-                    if (here.IsEmpty()) continue;
+                    if (here.IsEmpty() || !Passes(_test, here)) continue;
                     if (!Settled(g)) { all = false; continue; }
                     ItemStack s = here.Clone();
                     int count = s.count;
                     _inv.TryStackItem(0, s);
-                    if (s.count > 0 && _inv.AddItem(s)) s = ItemStack.Empty.Clone();
+                    if (s.count > 0 && (_kind == XUiM_LootContainer.EItemMoveKind.All
+                                        || (_kind == XUiM_LootContainer.EItemMoveKind.FillAndCreate && _inv.HasItem(s.itemValue)))
+                        && _inv.AddItem(s)) s = ItemStack.Empty.Clone();
                     if (s.count <= 0) s = ItemStack.Empty.Clone();
                     else all = false;
                     if (s.count == count) continue;
@@ -1383,6 +1490,53 @@ namespace SurvivorCommunity
                 all = false;
             }
             return (all, any);
+        }
+
+        /// <summary>Round LP1-F1: whether a stack passes the window's search (none: every stack).</summary>
+        private static bool Passes(XUiC_ContainerStandardControls.MatchesFiltersDelegate _test, ItemStack _s)
+        {
+            if (_test == null) return true;
+            try { return _test(_s); }
+            catch (Exception e) { ScLog.Once("linked-move-filter", e); return true; }
+        }
+
+        /// <summary>
+        /// Round LP1-F1: the page shown's cells a move must leave alone during a search - the stacks the window's search does not
+        /// take (vanilla's move would take every stack the grid holds). Handed to vanilla's StashItems as its ignored slots
+        /// (ScStoragePages: the window's GetLockedSlotsFromStorage, for that one move); cell k is the grid's slot k, as the
+        /// window's (and RE Inventory's) widgets are. Null when the move may take every stack.
+        /// </summary>
+        internal PackedBoolArray IgnoreFor(XUiC_ContainerStandardControls.MatchesFiltersDelegate _test)
+        {
+            if (_test == null) return null;
+            int n = ItemGrid.Length;
+            PackedBoolArray a = null;
+            for (int k = 0; k < n; k++)
+            {
+                ItemStack s = ItemGrid[k];
+                if (s == null || s.IsEmpty() || Passes(_test, s)) continue;
+                if (a == null) a = new PackedBoolArray(n);
+                a[k] = true;
+            }
+            return a;
+        }
+
+        /// <summary>
+        /// Round LP1-F1: the storage still holds something after a Take All - a cell of any page (the page shown is the window's
+        /// grid), or a stack a search left out of the layout. Vanilla closes the loot window when everything moved; the view's
+        /// window closes only when the whole storage is empty (ScStoragePages' MoveAllDone).
+        /// </summary>
+        internal bool AnyLeft()
+        {
+            for (int g = 0; g < Total; g++) if (!At(g).IsEmpty()) return true;
+            var laid = new HashSet<ScStorage.Slot>();
+            for (int g = 0; g < map.Length; g++) if (map[g] != null) laid.Add(map[g]);
+            for (int i = 0; i < ScStorage.Slots.Count; i++)
+            {
+                ScStorage.Slot s = ScStorage.Slots[i];
+                if (s.Stack != null && !s.Stack.IsEmpty() && !laid.Contains(s)) return true;
+            }
+            return false;
         }
 
         /// <summary>A compare-and-set for the host's ask-first paths; New is null when the stack is too large to send (AskNow

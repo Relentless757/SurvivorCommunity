@@ -12,8 +12,9 @@ namespace SurvivorCommunity
     ///  - The wheel over the grid turns a page (UW1's rule, XUiC_ScCommunity.WheelPage: up = the previous page, one turn a
     ///    WheelGap, nothing past an end). NGUI sends OnScroll to the hovered collider only, so every view under the grid gets
     ///    EventOnScroll and this handler (as RE Inventory's own grid does for its scrolling: XUiC_ContainerGrid.hookScroll).
-    ///    On RE Inventory's grid the wheel is its own while its grid can scroll (a page RE draws taller than its band): then it
-    ///    scrolls and no page turns.
+    ///    On RE Inventory's grid a page can still be taller than RE's band (rotated or fragmented footprints): then the wheel
+    ///    scrolls RE's grid, and once RE is at its top (the wheel up) or its bottom (the wheel down) the next notch turns the
+    ///    page (round LP1-F1: RE's scroll row is read every frame, Pump - read only, by reflection).
     ///  - The window's search (vanilla's text and category filter) is heard where the window hears it: its
     ///    XUiC_ContainerStandardControls.SearchFiltersChanged, which the loot window sets in its Init, is wrapped - the window's
     ///    own handler runs first, then the view lays out the stacks that match across every page (ScLinkedContainer.SetFilter).
@@ -21,8 +22,13 @@ namespace SurvivorCommunity
     ///    page shown, and the layout follows once the field lets go (Enter, a click elsewhere: PumpSearch) - a page turn
     ///    reopens the window, which would take the caret out of the field mid-word. The category buttons lay out at once.
     ///  - Take All: MoveAllDone (the loot window's: the take-all sound, and the window closes when everything went) is wrapped -
-    ///    after vanilla's Take All of the page shown, the other pages are taken from (TakeAllOffPage), and the window's own
-    ///    handler is told about all of them.
+    ///    after vanilla's Take All of the page shown, the other pages are taken from (StashOffPage), and the window's own
+    ///    handler is told about all of them: the window closes only when the whole storage is empty (round LP1-F1,
+    ///    ScLinkedContainer.AnyLeft). Round LP1-F1: Fill Stacks, Smart Stash and the button that does one then the other act
+    ///    on every page too (a press handler after vanilla's on each, with the move kind vanilla used); and during a search
+    ///    every move takes only the stacks that match - on the other pages by the window's search, on the page shown by
+    ///    handing vanilla's move the cells that do not match as ignored slots (the window's MoveAllowed and
+    ///    GetLockedSlotsFromStorage are wrapped for that one move). No Harmony patch: the window's own delegates.
     ///  - RE Inventory's page size: its grid shows rows by the screen's height (viewRowsFor). ReRows sums it as RE does, and
     ///    two frames after the view opens Pump reads what RE's grid really shows (its public WindowDimensions, and its viewport's
     ///    CanScroll by reflection - read only); a page taller than that is laid out again at RE's rows, and remembered for this
@@ -51,6 +57,12 @@ namespace SurvivorCommunity
         private static ScLinkedContainer checkView;
         private static int checkLeft;
         private static float wheelNext;
+        /// <summary>Round LP1-F1: RE Inventory's grid showing the view (read on each open), and where its scroll stood at the
+        /// last frame's end (Pump) - the wheel's notch is judged against where RE stood before it.</summary>
+        private static XUiController reGrid;
+        private static ScLinkedContainer reGridView, edgeView;
+        private static int edgeFrame = -1;
+        private static bool edgeScrolls, edgeTop, edgeBottom;
 
         internal static void Reset()
         {
@@ -61,6 +73,11 @@ namespace SurvivorCommunity
             searchView = null;
             searchControls = null;
             searchFilter = null;
+            reGrid = null;
+            reGridView = null;
+            edgeView = null;
+            edgeFrame = -1;
+            ClearMove();
         }
 
         // ---------------------------------------------------------------- the search, once typed
@@ -171,12 +188,75 @@ namespace SurvivorCommunity
             PropertyInfo wd = _grid.GetType().GetProperty("WindowDimensions", BindingFlags.Public | BindingFlags.Instance);
             if (wd == null || wd.PropertyType != typeof(Vector2i)) return false;
             _rows = ((Vector2i)wd.GetValue(_grid)).y;
-            FieldInfo vf = _grid.GetType().GetField("view", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance);
-            object view = vf != null ? vf.GetValue(_grid) : null;
-            PropertyInfo cs = view != null ? view.GetType().GetProperty("CanScroll", BindingFlags.Public | BindingFlags.Instance) : null;
-            if (cs == null || cs.PropertyType != typeof(bool)) return false;
-            _scrolls = (bool)cs.GetValue(view);
+            object view = ReViewport(_grid);
+            if (view == null || reCanScroll == null) return false;
+            _scrolls = (bool)reCanScroll.GetValue(view);
             return true;
+        }
+
+        // RE's grid's viewport (its private `view`, a GridViewport) and the members read off it, looked up once a type
+        private static Type reGridType, reViewportType;
+        private static FieldInfo reViewField;
+        private static PropertyInfo reCanScroll, reScrollRow, reMaxScroll;
+
+        private static object ReViewport(XUiController _grid)
+        {
+            Type t = _grid.GetType();
+            if (t != reGridType)
+            {
+                reGridType = t;
+                reViewField = t.GetField("view", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance);
+            }
+            object v = reViewField != null ? reViewField.GetValue(_grid) : null;
+            if (v == null) return null;
+            Type vt = v.GetType();
+            if (vt != reViewportType)
+            {
+                reViewportType = vt;
+                reCanScroll = Prop(vt, "CanScroll", typeof(bool));
+                reScrollRow = Prop(vt, "ScrollRow", typeof(int));
+                reMaxScroll = Prop(vt, "MaxScroll", typeof(int));
+            }
+            return v;
+        }
+
+        private static PropertyInfo Prop(Type _t, string _name, Type _type)
+        {
+            PropertyInfo p = _t.GetProperty(_name, BindingFlags.Public | BindingFlags.Instance);
+            return p != null && p.PropertyType == _type ? p : null;
+        }
+
+        /// <summary>Round LP1-F1: whether RE's grid can scroll and whether it is at its top / bottom (its viewport's ScrollRow
+        /// against 0 and MaxScroll); false when it cannot tell.</summary>
+        private static bool ReEdges(XUiController _grid, out bool _scrolls, out bool _top, out bool _bottom)
+        {
+            _scrolls = false;
+            _top = _bottom = true;
+            object view = _grid != null ? ReViewport(_grid) : null;
+            if (view == null || reCanScroll == null || reScrollRow == null || reMaxScroll == null) return false;
+            _scrolls = (bool)reCanScroll.GetValue(view);
+            int row = (int)reScrollRow.GetValue(view);
+            _top = row <= 0;
+            _bottom = row >= (int)reMaxScroll.GetValue(view);
+            return true;
+        }
+
+        /// <summary>Round LP1-F1: where RE's grid's scroll stands at this frame's end, for the next frame's wheel (only with two
+        /// pages or more on RE's grid).</summary>
+        private static void SampleEdges(ScLinkedContainer c)
+        {
+            edgeFrame = -1;
+            if (!c.GridDrawn || c.Pages < 2 || reGrid == null || !ReferenceEquals(reGridView, c)) return;
+            try
+            {
+                if (!ReEdges(reGrid, out edgeScrolls, out edgeTop, out edgeBottom)) return;
+                edgeView = c;
+                edgeFrame = Time.frameCount;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("storage-re-edges", e);
+            }
         }
 
         /// <summary>
@@ -186,7 +266,9 @@ namespace SurvivorCommunity
         /// </summary>
         internal static void Pump(ScLinkedContainer c)
         {
+            ClearMove();            // round LP1-F1: a move is made within one call; nothing of it outlives the frame
             PumpSearch(c);
+            SampleEdges(c);
             if (checkView == null) return;
             if (!ReferenceEquals(checkView, c)) { checkView = null; return; }
             if (--checkLeft > 0) return;
@@ -247,6 +329,9 @@ namespace SurvivorCommunity
                 XUiC_ContainerStandardControls sc = lw.GetChildByType<XUiC_ContainerStandardControls>();
                 if (sc != null) Wrap(sc);
                 XUiController re = c.GridDrawn ? ReGridOf(lw) : null;
+                reGrid = re;
+                reGridView = c;
+                edgeFrame = -1;     // round LP1-F1: a page just opened - RE's scroll is read again at this frame's end
                 HookWheel(re ?? lw.lootContainer);
                 if (c.GridDrawn)
                 {
@@ -272,8 +357,9 @@ namespace SurvivorCommunity
             for (int i = 0; i < _c.Children.Count; i++) HookWheel(_c.Children[i]);
         }
 
-        /// <summary>The wheel over the grid: a page a notch (UW1's WheelPage); RE Inventory's own while its grid
-        /// scrolls.</summary>
+        /// <summary>The wheel over the grid: a page a notch (UW1's WheelPage); on RE Inventory's grid RE's own while its grid
+        /// scrolls and is not at that end yet (round LP1-F1: at its top the wheel up turns back a page, at its bottom the wheel
+        /// down turns on one).</summary>
         private static void OnWheel(XUiController _sender, float _delta)
         {
             try
@@ -282,10 +368,24 @@ namespace SurvivorCommunity
                 if (c == null || c.Pages < 2 || !c.IsShown()) return;
                 if (c.GridDrawn)
                 {
-                    XUiC_LootWindowGroup g = GroupShowing(c);
-                    int rows;
-                    bool scrolls;
-                    if (g != null && ReView(ReGridOf(g.lootWindow), out rows, out scrolls) && scrolls) return;
+                    bool scrolls, top, bottom;
+                    if (ReferenceEquals(edgeView, c) && edgeFrame >= Time.frameCount - 1)
+                    {
+                        // where RE stood before this notch (its own handler may have scrolled it already)
+                        scrolls = edgeScrolls;
+                        top = edgeTop;
+                        bottom = edgeBottom;
+                    }
+                    else
+                    {
+                        // not read since the page opened: while RE's grid can scroll, the notch is RE's
+                        XUiC_LootWindowGroup g = GroupShowing(c);
+                        int rows;
+                        if (g != null && ReView(ReGridOf(g.lootWindow), out rows, out scrolls) && scrolls) return;
+                        scrolls = false;
+                        top = bottom = true;
+                    }
+                    if (WheelIsRe(scrolls, top, bottom, _delta)) return;
                 }
                 int from = c.WantPage >= 0 ? c.WantPage : c.Page;
                 int to = XUiC_ScCommunity.WheelPage(from, _delta, c.Pages, 1, Time.unscaledTime, ref wheelNext);
@@ -295,6 +395,22 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("storage-wheel", e);
             }
+        }
+
+        /// <summary>Round LP1-F1: the notch is RE Inventory's own (it scrolls its grid) - its grid scrolls and is not at that
+        /// end yet (the wheel up: its top; down: its bottom). Static for the harness (lp1h).</summary>
+        internal static bool WheelIsRe(bool _scrolls, bool _top, bool _bottom, float _delta)
+        {
+            return _scrolls && !(_delta > 0f ? _top : _bottom);
+        }
+
+        /// <summary>Round LP1-F1: the move kind vanilla used for a button's kind - the fill-then-smart button fills
+        /// (FillOnly), or on a second press within 2 s of the last stash also takes more of what the player carries
+        /// (FillAndCreate), as XUiM_LootContainer.StashItems decides from its lastStashTime. Static for the harness.</summary>
+        internal static XUiM_LootContainer.EItemMoveKind KindFor(XUiM_LootContainer.EItemMoveKind _kind, float _now, float _lastStash)
+        {
+            if (_kind != XUiM_LootContainer.EItemMoveKind.FillOnlyFirstCreateSecond) return _kind;
+            return _now - _lastStash < SecondPressSeconds ? XUiM_LootContainer.EItemMoveKind.FillAndCreate : XUiM_LootContainer.EItemMoveKind.FillOnly;
         }
 
         /// <summary>Prev (-1) / Next (+1): the strip's buttons.</summary>
@@ -341,7 +457,116 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>The view's Take All of the other pages, then the window's handler with all of it.</summary>
+        // ---------------------------------------------------------------- the move buttons (round LP1-F1)
+
+        /// <summary>The move vanilla is making on the view's window right now: asked by MoveAllowed, made by StashItems, ended
+        /// by MoveAllDone (Take All) or the button's press handler (the others) - or at the frame's end (Pump).</summary>
+        private static XUiC_ContainerStandardControls moveControls;
+        private static int moveFrame = -1;
+        private static IInventory moveInv;
+        private static XUiC_ContainerStandardControls.MatchesFiltersDelegate moveTest;
+        private static PackedBoolArray moveIgnore;
+        /// <summary>Vanilla's last stash time before this move (XUiM_LootContainer.lastStashTime): its fill-then-smart button
+        /// fills on a first press and smart-stashes on a second within 2 s.</summary>
+        private static float stashBefore;
+        private const float SecondPressSeconds = 2f;
+
+        private static void ClearMove()
+        {
+            moveControls = null;
+            moveFrame = -1;
+            moveInv = null;
+            moveTest = null;
+            moveIgnore = null;
+        }
+
+        /// <summary>The move this window is making now (MoveAllowed asked it in this frame).</summary>
+        private static bool Moving(XUiC_ContainerStandardControls _sc)
+        {
+            return moveControls != null && ReferenceEquals(moveControls, _sc) && moveFrame == Time.frameCount;
+        }
+
+        /// <summary>The window's MoveAllowed (asked by every move button and the R / LeftStick Take All right before vanilla's
+        /// StashItems): the window's own answer; for the view, the move is noted - its inventory, the window's search and the
+        /// page shown's cells the search leaves out.</summary>
+        private sealed class MoveAllowedWrap
+        {
+            public XUiC_ContainerStandardControls Controls;
+            public XUiC_ContainerStandardControls.MoveAllowedDelegate Orig;
+
+            public bool Call(out XUiController _parentWindow, out XUiC_ItemStackGrid _grid, out IInventory _inventory)
+            {
+                _parentWindow = null;
+                _grid = null;
+                _inventory = null;
+                bool ok = Orig != null && Orig(out _parentWindow, out _grid, out _inventory);
+                ClearMove();
+                if (!ok) return false;
+                try
+                {
+                    ScLinkedContainer c = ViewIn(Controls);
+                    if (c != null)
+                    {
+                        moveControls = Controls;
+                        moveFrame = Time.frameCount;
+                        moveInv = _inventory;
+                        stashBefore = XUiM_LootContainer.lastStashTime;
+                        moveTest = _grid != null ? _grid.MatchesFiltersFunc : null;
+                        moveIgnore = c.IgnoreFor(moveTest);
+                    }
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("storage-move-allowed", e);
+                    ClearMove();
+                }
+                return true;
+            }
+        }
+
+        /// <summary>The window's GetLockedSlotsFromStorage: during the view's move with a search on, the cells it must leave
+        /// (vanilla's StashItems skips ignored slots); else the window's own (the view has no slot locks).</summary>
+        private sealed class LocksWrap
+        {
+            public XUiC_ContainerStandardControls Controls;
+            public Func<PackedBoolArray> Orig;
+
+            public PackedBoolArray Call()
+            {
+                if (moveIgnore != null && Moving(Controls)) return moveIgnore;
+                return Orig != null ? Orig() : null;
+            }
+        }
+
+        /// <summary>Fill Stacks, Smart Stash and the fill-then-smart button: after vanilla's own press handler (which moved the
+        /// page shown), the same move over every other page.</summary>
+        private sealed class MovePress
+        {
+            public XUiC_ContainerStandardControls Controls;
+            public XUiM_LootContainer.EItemMoveKind Kind;
+
+            public void Call(XUiController _sender, int _button)
+            {
+                try
+                {
+                    if (!Moving(Controls)) return;              // vanilla made no move (not the view, or not allowed)
+                    ScLinkedContainer c = ViewIn(Controls);
+                    if (c == null) return;
+                    c.StashOffPage(moveInv, KindFor(Kind, Time.unscaledTime, stashBefore), moveTest);
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("storage-move-press", e);
+                }
+                finally
+                {
+                    ClearMove();
+                }
+            }
+        }
+
+        /// <summary>The view's Take All of the other pages, then the window's handler with all of it: the window closes only
+        /// when the whole storage is empty (round LP1-F1, AnyLeft: every page, and the stacks a search leaves out).</summary>
         private sealed class MoveAllWrap
         {
             public XUiC_ContainerStandardControls Controls;
@@ -352,28 +577,52 @@ namespace SurvivorCommunity
                 try
                 {
                     ScLinkedContainer c = ViewIn(Controls);
-                    if (c != null && c.Pages > 1)
+                    if (c != null)
                     {
-                        var r = c.TakeAllOffPage(Controls.xui != null ? Controls.xui.PlayerInventory : null);
-                        _allMoved = _allMoved && r.allMoved;
+                        bool moving = Moving(Controls);
+                        IInventory inv = moving ? moveInv : (Controls.xui != null ? Controls.xui.PlayerInventory : null);
+                        var r = c.StashOffPage(inv, XUiM_LootContainer.EItemMoveKind.All, moving ? moveTest : null);
                         _anyMoved = _anyMoved || r.anyMoved;
+                        _allMoved = _allMoved && !c.AnyLeft();
                     }
                 }
                 catch (Exception e)
                 {
                     ScLog.Once("storage-takeall", e);
+                    _allMoved = false;
+                }
+                finally
+                {
+                    ClearMove();
                 }
                 Orig?.Invoke(_allMoved, _anyMoved);
             }
         }
 
-        /// <summary>Wraps a window's search and Take All handlers once (the loot window sets them in its Init).</summary>
+        /// <summary>Wraps a window's search, Take All, move and slot-lock handlers once (the loot window sets them in its
+        /// Init), and adds the press handlers of its fill / smart buttons with the MoveAllowed wrap (once: the wrap stays on
+        /// the window's controls, as vanilla's handlers stay on its buttons).</summary>
         private static void Wrap(XUiC_ContainerStandardControls sc)
         {
             if (!Has<SearchWrap>(sc.SearchFiltersChanged))
                 sc.SearchFiltersChanged = new SearchWrap { Controls = sc, Orig = sc.SearchFiltersChanged }.Call;
             if (!Has<MoveAllWrap>(sc.MoveAllDone))
                 sc.MoveAllDone = new MoveAllWrap { Controls = sc, Orig = sc.MoveAllDone }.Call;
+            if (!Has<LocksWrap>(sc.GetLockedSlotsFromStorage))
+                sc.GetLockedSlotsFromStorage = new LocksWrap { Controls = sc, Orig = sc.GetLockedSlotsFromStorage }.Call;
+            if (!Has<MoveAllowedWrap>(sc.MoveAllowed))
+            {
+                sc.MoveAllowed = new MoveAllowedWrap { Controls = sc, Orig = sc.MoveAllowed }.Call;
+                HookMove(sc, "btnMoveFillAndSmart", XUiM_LootContainer.EItemMoveKind.FillOnlyFirstCreateSecond);
+                HookMove(sc, "btnMoveFillStacks", XUiM_LootContainer.EItemMoveKind.FillOnly);
+                HookMove(sc, "btnMoveSmart", XUiM_LootContainer.EItemMoveKind.FillAndCreate);
+            }
+        }
+
+        private static void HookMove(XUiC_ContainerStandardControls sc, string _id, XUiM_LootContainer.EItemMoveKind _kind)
+        {
+            XUiController b = sc.GetChildById(_id);
+            if (b != null) b.OnPress += new MovePress { Controls = sc, Kind = _kind }.Call;
         }
 
         private static bool Has<TW>(Delegate d)

@@ -648,10 +648,8 @@ namespace SurvivorCommunity
             CurrentSession = -1;
             Slots.Clear();
             currentOwn = null;                  // round LP1: no page or search carries over
-            keepSession = -1;
-            keepPage = -1;
-            keepFilter = "";
-            keepFilterTest = null;
+            ClearKeep();
+            padReselect = null;
             ScStoragePages.Reset();
         }
 
@@ -661,15 +659,23 @@ namespace SurvivorCommunity
         /// (OnView); on the host and in single player all of it runs at once. kind = KindHome (claim unused), KindOutpost or
         /// KindHomeLink (claim = the outpost's claim the player stands at). An open asked while the last view still has
         /// changes on their way waits for their answer: the server takes requests in order, and a new view ends the old one.
+        /// Round LP1-F1: an open asked here is a fresh one - what an earlier Refresh kept (its page and search) is dropped.
         /// </summary>
         public static void RequestOpen(EntityPlayerLocal player, int kind, Vector3i claim)
+        {
+            ClearKeep();
+            AskOpen(player, kind, claim);
+        }
+
+        /// <summary>RequestOpen's work, for a fresh open and for Refresh (which keeps the page and the search).</summary>
+        private static void AskOpen(EntityPlayerLocal player, int kind, Vector3i claim)
         {
             try
             {
                 if (player == null) return;
                 string why = ScActionsWindow.RequestRefusal();
                 // round MP4 (part: tells): this file's tells go by localization key (ScCommunity.TellKey / ScPlayers.TellCommunityKey), so each player reads them in their own language
-                if (why != null) { ScCommunity.TellKey(player, why, "ui_denied"); return; }
+                if (why != null) { ClearKeep(); ScCommunity.TellKey(player, why, "ui_denied"); return; }
                 EnsurePump();
                 if (Busy())
                 {
@@ -699,20 +705,43 @@ namespace SurvivorCommunity
             keepFilterTest = Current.FilterTest;
             keepKind = CurrentKind;
             keepAnchor = CurrentAnchorPos;
-            RequestOpen(p, CurrentKind, CurrentAnchorPos);
+            keepArmed = true;
+            AskOpen(p, CurrentKind, CurrentAnchorPos);
         }
 
         /// <summary>Round LP1: what Refresh hands the view it asked for (the page, the search), for the same storage
-        /// only.</summary>
+        /// only. Round LP1-F1: tied to that request - keepArmed until its SendOpen goes, then keepSeq is that request's; a
+        /// refused or failed answer to it, a view that cannot open, or a fresh open (RequestOpen) drops them, so they never
+        /// reach a later open.</summary>
         private static int keepPage = -1, keepSession = -1, keepKind;
         private static Vector3i keepAnchor;
         private static string keepFilter = "";
         private static XUiC_ContainerStandardControls.MatchesFiltersDelegate keepFilterTest;
+        private static bool keepArmed;
+        private static int keepSeq = -1, openSeq;
+
+        private static void ClearKeep()
+        {
+            keepSession = -1;
+            keepPage = -1;
+            keepFilter = "";
+            keepFilterTest = null;
+            keepArmed = false;
+            keepSeq = -1;
+        }
 
         private static void SendOpen(int kind, Vector3i claim)
         {
+            int seq = ++openSeq;
+            if (keepArmed)
+            {
+                keepArmed = false;
+                keepSeq = seq;
+            }
             ScActions.Request(ScStorageServer.OpOpen, new[] { kind, claim.x, claim.y, claim.z }, null, r =>
             {
+                // round LP1-F1: refused or failed - no view comes for it, and what Refresh kept for it goes
+                if (!r.Ok && seq == keepSeq) ClearKeep();
                 if (r.Ok && string.IsNullOrEmpty(r.Message)) return;
                 EntityPlayerLocal p = ScCommunity.LocalPlayer;
                 if (p != null) ScCommunity.Tell(p, r.Text, r.Sound);
@@ -736,7 +765,7 @@ namespace SurvivorCommunity
             {
                 if (v == null) return;
                 EntityPlayerLocal p = ScCommunity.LocalPlayer;
-                if (p == null || p.PlayerUI == null || p.PlayerUI.windowManager == null) { SendClose(v.Session); return; }
+                if (p == null || p.PlayerUI == null || p.PlayerUI.windowManager == null) { ClearKeep(); SendClose(v.Session); return; }
                 EnsurePump();
                 if (pendingView != null && pendingView.Session != v.Session) SendClose(pendingView.Session);
                 pendingView = null;
@@ -766,6 +795,7 @@ namespace SurvivorCommunity
             Chunk chunk = w != null ? w.GetChunkSync(World.toChunkXZ(at.x), World.toChunkXZ(at.z)) as Chunk : null;
             if (chunk == null)
             {
+                ClearKeep();                    // round LP1-F1: the view did not open - what Refresh kept goes with it
                 ScCommunity.TellKey(player, "scNotLoaded", "ui_denied");
                 SendClose(v.Session);
                 return;
@@ -804,9 +834,7 @@ namespace SurvivorCommunity
                 page = Math.Max(0, keepPage);
                 c.StartFilter(keepFilter, keepFilterTest);
             }
-            keepSession = -1;
-            keepPage = -1;
-            keepFilterTest = null;
+            ClearKeep();
             c.Rebuild(page);
             Current = c;
             currentOwn = own;
@@ -869,6 +897,7 @@ namespace SurvivorCommunity
                 lc.soundClose = null;
             }
             int from = c.Page;
+            string pad = PadPager(p);
             try
             {
                 Turning = true;
@@ -876,6 +905,11 @@ namespace SurvivorCommunity
                 c.ApplyTurn();
                 OpenLootWindow(p, c, CurrentTitle ?? Localization.Get("scStorageTitle"), currentOwn);
                 ScStoragePages.Opened(c);
+                if (pad != null)
+                {
+                    padReselect = pad;
+                    padReselectAt = Time.frameCount + PadFrames;
+                }
             }
             catch (Exception e)
             {
@@ -891,6 +925,61 @@ namespace SurvivorCommunity
                 }
             }
             if (ScConfig.Verbose) ScLog.Verbose("linked storage: page " + (from + 1) + " -> " + (c.Page + 1) + " of " + c.Pages);
+        }
+
+        // ---- round LP1-F1: the controller's selection across a page turn ----
+
+        /// <summary>Frames after a turn before the pager button is selected again: the loot window's OnOpen selects its grid
+        /// with a delay (XUiC_LootContainer.SelectCursorElement(_withDelay) - SoftCursor.SetNavigationTargetWithDelay waits
+        /// three frames).</summary>
+        private const int PadFrames = 3;
+        /// <summary>Frames past PadFrames the reselect waits for that delayed selection at most.</summary>
+        private const int PadWaitFrames = 30;
+        private static string padReselect;
+        private static int padReselectAt;
+
+        /// <summary>The strip's Prev or Next the controller has selected (its id), null when none - or with a mouse and
+        /// keyboard (the pointer stays where it is).</summary>
+        private static string PadPager(EntityPlayerLocal p)
+        {
+            try
+            {
+                if (PlatformManager.NativePlatform == null || PlatformManager.NativePlatform.Input == null
+                    || PlatformManager.NativePlatform.Input.CurrentInputStyle == PlayerInputManager.InputStyle.Keyboard) return null;
+                CursorControllerAbs cc = p != null && p.PlayerUI != null ? p.PlayerUI.CursorController : null;
+                return cc != null ? XUiC_ScLinkedStrip.PagerIdOf(cc.CurrentTarget) : null;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("storage-pad-read", e);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Every frame (Pump): after a turn made from the strip's Prev or Next with a controller, that button is selected again
+        /// once the window's own selection of its grid is made - the other one when it can no longer go (the first or the last
+        /// page), none when neither can. Once.
+        /// </summary>
+        private static void PumpPad(EntityPlayerLocal p)
+        {
+            if (padReselect == null || Time.frameCount < padReselectAt) return;
+            try
+            {
+                CursorControllerAbs cc = p != null && p.PlayerUI != null ? p.PlayerUI.CursorController : null;
+                if (cc == null || Current == null) { padReselect = null; return; }
+                if (cc.navigationTargetLater != null && Time.frameCount < padReselectAt + PadWaitFrames) return;
+                string id = padReselect;
+                padReselect = null;
+                XUiView v = XUiC_ScLinkedStrip.PagerView(Current, id);
+                if (v == null || !v.IsNavigatable) v = XUiC_ScLinkedStrip.PagerView(Current, XUiC_ScLinkedStrip.OtherPager(id));
+                if (v != null && v.IsNavigatable) cc.SetNavigationTarget(v);
+            }
+            catch (Exception e)
+            {
+                padReselect = null;
+                ScLog.Once("storage-pad-select", e);
+            }
         }
 
         /// <summary>A view the window let go: its last changes are sent and answered, then its claims go (Pump).</summary>
@@ -929,6 +1018,7 @@ namespace SurvivorCommunity
                 // round LP1: a page turn or a new layout asked this frame (after the window's clicks: never inside a press)
                 if (Current != null && me != null) ScStoragePages.Pump(Current);
                 if (Current != null && me != null) PumpTurn(me);
+                if (me != null) PumpPad(me);                // round LP1-F1: the controller's Prev / Next after a turn
                 bool deadClient = !ScCommunity.IsHost && me != null && me.IsDead();
                 for (int i = closing.Count - 1; i >= 0; i--)
                 {
@@ -1012,12 +1102,13 @@ namespace SurvivorCommunity
         {
             ScStorageView v = pendingView;
             EntityPlayerLocal p = ScCommunity.LocalPlayer;
-            if (p == null || p.PlayerUI == null || p.PlayerUI.windowManager == null) { pendingView = null; SendClose(v.Session); return; }
+            if (p == null || p.PlayerUI == null || p.PlayerUI.windowManager == null) { pendingView = null; ClearKeep(); SendClose(v.Session); return; }
             Vector3 pos = p.position;
             float dx = pos.x - v.Anchor.x - 0.5f, dz = pos.z - v.Anchor.z - 0.5f;
             if (p.AttachedToEntity != null || dx * dx + dz * dz > 28f * 28f || now - pendingViewAt > PendingViewSeconds)
             {
                 pendingView = null;
+                ClearKeep();                    // round LP1-F1: the home link's view never opened
                 SendClose(v.Session);
                 ScCommunity.TellKey(p, "scOpDoorCancelled", "ui_denied");
                 return;

@@ -455,30 +455,67 @@ walk back.
     bag (`XUiWindowGroup.OnClose` -> `PlaceItemBackInInventory`); `Patch_LinkedHoldPlaceBack` holds it while `Turning`,
     so a held item stays on the cursor across the turn. Each turn fires what a reopen fires: the loot window's
     `onSelfCloseLootContainer` and `QuestEventManager.OpenedContainer`, its recentering, and a gamepad's focus goes back
-    to the window's default. A turn asked while changes are on their way goes at once; a new layout (search, Sort, RE's
-    measured rows) waits until `Busy` is over, since its cells move.
+    to the window's default - round LP1-F1: a Prev or Next the controller had selected is selected again
+    (`ScStorage.PadPager` before the turn, `PumpPad` after the loot window's own delayed selection of its grid, three frames
+    by `SoftCursor.SetNavigationTargetWithDelay`; the other button when that one can no longer go). The strip keeps its
+    first look at SC's window's claim across a turn (`anchorSession`: only a new view looks again). A turn asked while
+    changes are on their way goes at once; a new layout (search, Sort, RE's measured rows) waits until `Busy` is over,
+    since its cells move.
   - **Turning:** Prev / Next in the strip (`btnLinkedPrev` / `btnLinkedNext`, `lblLinkedPage` showing `{sclpage}`,
     enabled by `{sclprev}` / `{sclnext}`; `Tools/generate_strips_ui.py`, in SC's window and in the strip on vanilla's
     looting window that RE's grid draws in) and the wheel (`ScStoragePages.HookWheel` sets `EventOnScroll` on every view
-    under the grid; UW1's `WheelPage`, a page a notch, `WheelGap`; on RE's grid the wheel stays RE's while its grid can
-    scroll). Page 1 on a fresh open; `Refresh` hands its page and search to the view it asks for (same kind and anchor).
-    Page state is this client's alone: no packet, protocol 24.
+    under the grid; UW1's `WheelPage`, a page a notch, `WheelGap`; on RE's grid the wheel scrolls RE's grid while it can
+    scroll and turns the page from its top (up) or its bottom (down) - round LP1-F1: `SampleEdges` reads RE's viewport's
+    `ScrollRow` and `MaxScroll` at each frame's end, because RE's own `OnScroll` handler may already have scrolled for the
+    notch being judged; not read since the open, the notch is RE's). Page 1 on a fresh open; `Refresh` hands its page and
+    search to the view it asks for (same kind and anchor) - round LP1-F1: tied to that request (`keepArmed`, then
+    `keepSeq` once its `SendOpen` goes): a refused or failed answer to it, a view that cannot open, a home link view that
+    never opens, or a fresh `RequestOpen` drops them (`ClearKeep`). A page asked while a new layout waits (`WantPage`) is
+    the new layout's page when it has that page (`Rebuild(page, wanted)`); asking the page shown asks nothing. Page state
+    is this client's alone: no packet, protocol 24.
   - **Deposits** (`AddItemLinked`, `TryStackItemLinked`; vanilla's stash buttons and other mods' quick stack reach them
     through the `TEFeatureStorage` AddItem / TryStackItem prefixes): any page - the page shown first, then the pages after
     and before it (`FreeCell`; on RE's grid only a page whose stacks leave room for the footprint); with no free cell on any
     page and room in the boxes, `AddPage` adds a page of empty cells (a one-page grid shorter than a page becomes a full
-    page; its cells past the drawn grid are skipped until the next open); a host's refused deposit drops that page again
-    (`TrimTo`). A deposit kept on another page is told once a frame ("Stored on page N.", `scStorageStoredOnPage`).
+    page; its cells past the drawn grid are skipped until the next open); a refused deposit drops that page again, the
+    host's at once and (round LP1-F1) a client's in `Refuse` or in `Accept` for a deposit no box took: `TrimTo(laidOut)`
+    drops only whole empty pages from the end, past the last cell that holds anything, is mapped or is changed, never
+    below what `Rebuild` laid out and never the page shown or a cell its window draws. Deposits kept on other pages are
+    told once a frame with every page they went to (`StoredTell`: "Stored on page N." `scStorageStoredOnPage`, "Stored on
+    pages N and M." / "Stored on pages N, M and P." `scStorageStoredOnPages`); a deposit `Accept` gives back is not told.
+  - **No change is dropped (round LP1-F1).** Every cell the window changes has a cell of the layout: `OnViewSlotChanged`
+    grows the layout by whole pages to hold `Off + i` (`Cover`), and `SendDirty` and `Refuse` do the same instead of
+    skipping a cell past `Total`; a cell of the window's grid past the page (only a grid something else made longer) is
+    no layout cell - what lands there goes back to the player (`ReturnStrays`, from `Pump` and before every turn, through
+    `Settle`: the bag, else at their feet) and the cell is emptied with the mirror off. With `TrimTo` never cutting into
+    the page shown, the window cannot show a cell past the layout.
   - **Search, Sort, Take All** (`ScStoragePages.Opened` wraps the window's own handlers once a window,
-    `XUiC_ContainerStandardControls.SearchFiltersChanged` and `MoveAllDone`, which the loot window sets with `=` in its
-    `Init`): the search (vanilla's filter test, its text and category as the key, `SearchKey`) lays out the matches from
-    page 1 (`SetFilter`); the same key again (every reopen fires it) changes nothing; cleared, the page before the search
+    `XUiC_ContainerStandardControls.SearchFiltersChanged`, `MoveAllDone`, `MoveAllowed` and `GetLockedSlotsFromStorage`,
+    which the loot window sets with `=` in its `Init`): the search (vanilla's filter test, its text and category as the
+    key, `SearchKey`) lays out the matches from page 1 (`SetFilter`); the same key again (every reopen fires it) changes
+    nothing; cleared, the page before the search
     comes back. Vanilla fires the search on every key typed; while the text field has the caret (`Typing`:
     `txtFilterText.IsSelected`) only the window's own filter narrows the page shown, and `PumpSearch` lays the search out
     once the field lets go (a reopen would take the caret out of the field mid-word). Sort (`SortView`): `MergeStacks` over
     every cell (grouped by item), then a sorted layout from page 1. Take All: vanilla's `MoveAll` takes the page shown,
-    then `TakeAllOffPage` takes every settled cell off it into the player's inventory (TryStackItem, then AddItem), marking
-    each so the next batch takes it from its box, and `MoveAllDone` hears whether all of it went (the window closes then).
+    then `StashOffPage(All)` takes every settled cell off it into the player's inventory (TryStackItem, then AddItem),
+    marking each so the next batch takes it from its box, and `MoveAllDone` is told everything went only when nothing is
+    left anywhere (round LP1-F1, `AnyLeft`: no cell of any page holds anything and no stack a search left out of the
+    layout is left) - so the window closes only on an empty storage.
+  - **The move buttons over every page (round LP1-F1, the user's rule: the storage is one pool).** No Harmony patch: the
+    window's own delegates. `MoveAllowedWrap` (`MoveAllowed`, asked by every move - the four buttons and the R / LeftStick
+    Take All in `XUiC_LootWindow.Update` - right before vanilla's `StashItems`) notes the move for the view: the inventory,
+    vanilla's `XUiM_LootContainer.lastStashTime` before it, the window's search test (`MatchesFiltersFunc` of the grid it
+    hands over) and `IgnoreFor(test)`, the page shown's cells the search does not take. `LocksWrap`
+    (`GetLockedSlotsFromStorage`, read by the move for `StashItems`' ignored slots right after) hands those cells over for
+    that one move - so vanilla's move skips what the search leaves out (vanilla's own move ignores the search); the
+    view has no slot locks otherwise. Fill Stacks, Smart Stash and the fill-then-smart button (`btnMoveFillStacks`,
+    `btnMoveSmart`, `btnMoveFillAndSmart`) get a press handler after vanilla's (`MovePress`, added once with the
+    `MoveAllowed` wrap) that runs `StashOffPage` with vanilla's kind: FillOnly; FillAndCreate (AddItem only for an item the
+    player carries, `HasItem`); fill-then-smart is FillOnly, or FillAndCreate on a second press within 2 s of the last
+    stash, as vanilla decides from the time noted before its own move. Every off-page move takes only the stacks the
+    window's search passes. The noted move ends with `MoveAllDone`, the press handler, or the frame (`Pump`, before any
+    turn - an open's `ApplyLockedSlotStates` never sees it).
   - **AshfallUI's loot tabs** (its `GridFilter`, which hides the other items and sorts the grid while a tab other than All
     is on) act on the page shown, and its choice stays on across turns (it is session-wide). SC does not read the tabs.
   - **Counted offline** (the item_stack template as each look has it, from the XUi files, times the cells of the

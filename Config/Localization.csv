@@ -375,8 +375,8 @@ scStoragePage,UI,Menu,,,,"Page {0} of {1}"
 scStoragePrev,UI,Menu,,,,Previous page
 scStorageNext,UI,Menu,,,,Next page
 scStorageStoredOnPage,UI,Tooltip,,,,"Stored on page {0}."
+scStorageStoredOnPages,UI,Tooltip,,,,"Stored on pages {0} and {1}."
 scStorageFull,UI,Menu,,,,No box has room for that.
-scStorageMore,UI,Menu,,,,"{0} stack(s) more than the grid can show"
 scRadioStation,Block,Block,,,,Radio Station
 scRadioStationDesc,Block,Block,,,,"A powered ham radio for the community. Request an air drop (the sandbox air drop frequency is its cooldown in days; with this mod drops only come when asked), call for survivors in need of a home, and hear from your own survivors on supply runs who carry a handheld radio. A handheld radio reaches this station from anywhere while it has power. Its dials light up and it hums when it has power. Craft it at a workbench, or in your backpack from a ham radio you pick up in a building, 2 electrical parts and 2 duct tape."
 scStoveGasWhite,Block,Block,,,,White Gas Stove
@@ -460,7 +460,6 @@ scBedsNoMembers,UI,Menu,,,,"Beds {0}"
 scBedsPartial,UI,Menu,,,,"part of the claim has not been loaded yet"
 scBedsTip,UI,Menu,,,,"Every bedroll, bed and bunk bed inside the land claim counts, recounted as you build. One per survivor: +10 morale when everyone has a bed, -5 for each one missing (at most -15)."
 scMoraleBedsDetail,UI,Menu,,,,"({0} beds for {1} survivors)"
-scStorageViewFull,UI,Menu,,,,"Linked storage is showing all the stacks it can - press Refresh, or put it straight into a box."
 scStorageNoBoxes,UI,Menu,,,,"The base has no storage boxes to put it in. Place one inside your community's land, then open linked storage again."
 scStorageNoBoxesOutpost,UI,Menu,,,,"This outpost has no storage boxes to put it in. Place one inside its building, then open Outpost storage again."
 scStorageNoBoxesUnloaded,UI,Menu,,,,"No storage box was found where the land is loaded: part of it is too far away. Come closer, then open the storage again."

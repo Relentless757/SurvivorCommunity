@@ -19,13 +19,16 @@
   shows on your screen. Before, its own window held 360 slots and the game drew them all, or with RE Inventory up to
   252, so the frame rate fell while it was open; now only a page is drawn (a quarter of that or less in its own
   window). **Prev** and **Next** under the grid, with "Page 2 of 6" between them, turn the page, and so does the mouse
-  wheel over the grid. It opens on page 1, and Refresh stays on your page. Everything else works on the whole storage:
-  shift-click and the stash buttons find room on any page and say where an item went when it is not the page you see
-  ("Stored on page 3."); the search box and the categories show the matches from every page, from page 1, once you
-  press Enter or click away from the search box, and clearing the search goes back to your page; Sort sorts the whole
-  storage; Take All takes from every page what fits in your inventory. An item held on the cursor stays there when the
-  page turns. With AshfallUI, its loot tabs filter the page you see. `scl storage stats` in the console shows the page.
-  Nothing new is saved, and the multiplayer protocol stays 24.
+  wheel over the grid (with RE Inventory, a page its grid still has to scroll scrolls first, and the wheel turns the
+  page at the top or the bottom of it). With a controller, Prev or Next stays selected as the pages turn. It opens on
+  page 1, and Refresh stays on your page. Everything else works on the whole storage: shift-click and the stash buttons
+  find room on any page and say where items went when it is not the page you see ("Stored on pages 3 and 5."); the
+  search box and the categories show the matches from every page, from page 1, once you press Enter or click away from
+  the search box, and clearing the search goes back to your page; Sort sorts the whole storage; Take All and the
+  buttons that fill up the stacks you carry take from every page, and during a search only the stacks that match (Take
+  All with R or the left stick too); after Take All the window closes only once the whole storage is empty. An item
+  held on the cursor stays there when the page turns. With AshfallUI, its loot tabs filter the page you see.
+  `scl storage stats` in the console shows the page. Nothing new is saved, and the multiplayer protocol stays 24.
 
 - **The Facilities tab's buttons cost Influence:** every button on the Facilities tab now costs the player who presses
   it Influence, and its price is on the button: "Prepare a feast (50)". By default Upgrade and Prepare a feast cost 50;
