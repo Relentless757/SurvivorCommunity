@@ -1063,7 +1063,11 @@ namespace SurvivorCommunity
             if (m.RunHurt && !m.Injured)
             {
                 EntityAlive body = m.Offline ? null : ScCommunity.FindNpc(m.Id);
-                if (body == null || body.IsDead() || body.Health <= body.GetMaxHealth() * ScMedic.HealBelow) m.Injured = true;
+                // round FB2: the Gym's level-2 bonus may spare her the mark, though she came home visibly hurt (the log says so)
+                if ((body == null || body.IsDead() || body.Health <= body.GetMaxHealth() * ScMedic.HealBelow)
+                    && !ScFacilityBonus.DodgeInjury(m, body != null && !body.IsDead() ? "came home from a run hurt, health "
+                                                       + body.Health + "/" + body.GetMaxHealth() : "came home from a run hurt"))
+                    m.Injured = true;
             }
             bool visited = m.RunSite != Vector3i.zero;                                          // recalled before reaching the site: nothing found, nothing learnt
 #if SC_V34
@@ -1196,7 +1200,8 @@ namespace SurvivorCommunity
                 DieOffline(player, m, "scRunDied");
                 return;
             }
-            m.Injured = true;
+            // round FB2: the Gym's level-2 bonus may spare her the injury; the carry still halves
+            if (!ScFacilityBonus.DodgeInjury(m, "hurt on the way home")) m.Injured = true;
             m.RunCarry = Math.Max(0, m.RunCarry / 2);
 #if SC_V34
             ScMining.Halve(m);                                                                  // round 33c: half the items too
@@ -1209,7 +1214,8 @@ namespace SurvivorCommunity
         {
             ScRadio.EndDistress(w, player, m);                                                // the rescue quest closes as failed - every player's copy (round MP5, part N: the real player; MP4's ScQuestNet closes them all)
             if (w.GetGameRandom().RandomFloat < ScConfig.RunDeathShare) { DieOffline(player, m, "scRescueDied"); return; }
-            m.Injured = true;
+            // round FB2: the Gym's level-2 bonus may spare her the injury
+            if (!ScFacilityBonus.DodgeInjury(m, "her call for help timed out")) m.Injured = true;
             LeaveSite(player, m, C(m.RunSite), now, false, 1f);
             m.RunCarry = Math.Max(0, m.RunCarry / 2);
 #if SC_V34

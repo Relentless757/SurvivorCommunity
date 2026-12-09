@@ -152,6 +152,7 @@ namespace SurvivorCommunity
                 ScRange.Reset();                       // round FA3a: the practice bouts noted this session, the lane counts
                 ScRangePractice.Reset();               // round FA3b: the live bouts, the day's automatic count, the counters
                 ScTraining.Reset();                    // round AS1: the sessions' counters and the clip binding's log-once
+                ScFacilityBonus.Reset();               // round FB2: each community's bonus signature and generation, dodges
 #if SC_V34
                 ScRoute.ResetForNewWorld();            // round PF1: the short-route hooks, waits and counters
                 ScRideWatch.Reset();                   // round VB1: the watched rides, last lines and markers

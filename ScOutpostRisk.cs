@@ -883,7 +883,8 @@ namespace SurvivorCommunity
                 foreach (SleeperVolume v in pi.sleeperVolumes) if (v != null && !v.isQuestExclude && !ScSleeperCap.IsTriggerRoom(v)) v.DespawnAndReset(w);
             foreach (Member m in ScGarrison.Staff(o))
             {
-                m.Injured = true;
+                // round FB2: the Gym's level-2 bonus may spare her the injury
+                if (!ScFacilityBonus.DodgeInjury(m, "the outpost " + o.Name + " was overrun")) m.Injured = true;
                 ScGarrison.Recall(m, player, null);                                       // round op1: they walk home, hurt
             }
             ScGarrison.TurnBack(o, player, null);                                         // round op1: and anyone on the way there turns round

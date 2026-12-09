@@ -242,6 +242,8 @@ namespace SurvivorCommunity
                 if (ScTraitEffects.HealsUnaided(m, rnd)) { treated++; continue; }   // round m1t: Fast Healer, no Meds bundle
 #endif
                 if (c.Get(Resource.Meds) > 0) { c.Add(Resource.Meds, -1); treated++; }
+                // round FB2: with no Meds, the Gym's level-2 bonus may spare her (counted as treated, as Fast Healer's)
+                else if (ScFacilityBonus.DodgeInjury(m, "hurt defending the base, no Meds")) treated++;
                 else { m.Injured = true; untreated++; }
             }
 

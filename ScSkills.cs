@@ -53,6 +53,7 @@ namespace SurvivorCommunity
             float mult = ScTraits.XpMult(m) * (ScRegistry.Community.Morale > ScConfig.HighMoraleThreshold ? 1.5f : 1f)
                          * ScLeadership.XpMult()                                        // SurvivorOrigins' Leadership (1 without it)
                          * ScEncAllies.XpMult(s);                                       // E6: an ally's club, Training and Advice (1 without)
+            mult *= ScFacilityBonus.XpMult(m, s);           // round FB2: her community's Range and Gym (1 without)
             st.Xp += Math.Max(1, (int)Math.Round(amount * mult));
             bool gained = false;
             while (st.Level < Member.MaxStars && st.Xp >= NeededFor(s, st.Level + 1))
@@ -234,6 +235,7 @@ namespace SurvivorCommunity
             npc.Buffs.SetCustomVar("sc_dmgranged", RangedBonus(m));
             npc.Buffs.SetCustomVar("sc_speed", SpeedBonus(m));
             npc.Buffs.SetCustomVar("sc_hp", HealthBonus(m));
+            ScFacilityBonus.StampMember(m, npc);     // round FB2: sc_fachp, the Gym's max health (0 without; after sc_hp's scale)
             if (BuffManager.GetBuff(BuffName) != null && !npc.Buffs.HasBuff(BuffName)) npc.Buffs.AddBuff(BuffName);
 #if SC_V34
             ScCraft.Apply(m, npc);   // C1: crafting skills from the specialty stars, 0-XNPCCore's roles stamped once
@@ -275,6 +277,7 @@ namespace SurvivorCommunity
             npc.Buffs.RemoveCustomVar("sc_dmgranged");
             npc.Buffs.RemoveCustomVar("sc_speed");
             npc.Buffs.RemoveCustomVar("sc_hp");
+            npc.Buffs.RemoveCustomVar(ScFacilityBonus.MemberHealthCvar);    // round FB2
             if (npc.Buffs.HasBuff(BuffName)) npc.Buffs.RemoveBuff(BuffName);
             if (npc.Buffs.HasBuff(HungryBuff)) npc.Buffs.RemoveBuff(HungryBuff);
             if (npc.Buffs.HasBuff(ThirstyBuff)) npc.Buffs.RemoveBuff(ThirstyBuff);

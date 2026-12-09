@@ -600,6 +600,9 @@
     <Compile Include="ScConfigUpkeep.cs" />
     <Compile Include="ScFacilityCosts.cs" />
     <Compile Include="ScUpkeep.cs" />
+    <!-- round FB2 (2026-12-08): the Range's and the Gym's passive bonuses (member XP and health, injuries, the player's buff) -->
+    <Compile Include="ScConfigFacilityBonus.cs" />
+    <Compile Include="ScFacilityBonus.cs" />
   </ItemGroup>
   <!-- round FA2a (2026-12-02): the Infirmary (cabinet, beds, equipment, Treat everyone, Dry out) and latrine sickness - 3.4
        only (Treat everyone's day is kept by round FA3a's ScFacDay.cs) -->

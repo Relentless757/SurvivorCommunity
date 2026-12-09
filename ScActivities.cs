@@ -220,7 +220,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// The feast's and rationing's max stamina on the player and every loaded member while each lasts, and off when it
-        /// does not (a member loaded later gets it then; a buff left on one from before is taken off).
+        /// does not (a member loaded later gets it then; a buff left on one from before is taken off). Round FB2: and on every
+        /// community player the Range's and the Gym's hidden bonus buff with its cvars (ScFacilityBonus.KeepPlayer), 0 when off.
         /// </summary>
         public static void KeepBuffs(EntityPlayer player)
         {
@@ -232,11 +233,13 @@ namespace SurvivorCommunity
             // anchor): an anchor that changes on a dedicated server would keep the buff for good. EntityBuffs sends a server-side
             // AddBuff / RemoveBuff and SetCustomVar on a remote player to the clients
             List<EntityPlayer> all = ScPlayers.All;
+            float[] bonus = ScFacilityBonus.PlayerValues();      // round FB2: the Range's and the Gym's bonuses, the hidden buff
             for (int i = 0; i < all.Count; i++)
             {
                 if (all[i] == null || !ScPlayers.InCommunity(all[i])) continue;
                 Keep(all[i], FeastBuff, FeastCvar, feast);
                 Keep(all[i], RationBuff, RationCvar, ration);
+                ScFacilityBonus.KeepPlayer(all[i], bonus);
             }
             foreach (Member m in ScRegistry.Members.Values)
             {

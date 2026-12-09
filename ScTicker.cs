@@ -280,6 +280,7 @@ namespace SurvivorCommunity
                 ScLightsOut.Tick(w, player);           // round m1f (BD1): Lights out ends at dawn - the generators it switched off back on
                 ScWatchFatigue.Tick(w);                // round m1f (BD1): a guard's watch term changed (hours, dusk, dawn, rest) - moods now
                 ScActivities.Tick(player);             // the round of drinks: its real-time countdown (round wl)
+                ScFacilityBonus.Tick();                // round FB2: a changed bonus (a level, a stop, a Repair) stamped at once
                 ScRecreation.Tick(w, player);          // round LG1: recreation (round FT2: real time, as drinks); the game boxes
 #if SC_V34
                 ScBond.Tick(w, player);               // round U4: queued Bond events into the records, the blood moon survived together

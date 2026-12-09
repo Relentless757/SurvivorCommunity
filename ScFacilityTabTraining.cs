@@ -48,6 +48,8 @@ namespace SurvivorCommunity
                    trainer != null ? Body : Off);
 
             var about = new StringBuilder();
+            string bonus = ScFacilityBonus.TabLines(id);                   // round FB2: the Gym's bonuses first, as facts' colors
+            if (bonus.Length > 0) about.Append(bonus).Append('\n');
             int[] steps = ScConfig.GymLevelPieces, gx = ScConfig.GymFightingXp;
             about.Append(Fmt("scUiFacGymAbout", ScConfig.GymRadius, ScConfig.FacilitySpan, At(steps, 0), At(steps, 1), At(steps, 2)));
             about.Append('\n').Append(L(ScGym.Slot(s.In, ScGym.SlotBag) > 0 || ScGym.Slot(s.Out, ScGym.SlotBag) > 0 ? "scUiFacGymTrainsBag" : "scUiFacGymTrains"));   // round GY2
@@ -170,6 +172,8 @@ namespace SurvivorCommunity
                    instructor != null ? Body : Off);
 
             var about = new StringBuilder();
+            string bonus = ScFacilityBonus.TabLines(id);                   // round FB2: the bonuses first, in facts' colors
+            if (bonus.Length > 0) about.Append(bonus).Append('\n');
             int[] steps = ScConfig.RangeLevelTargets, rx = ScConfig.RangeShootingXp;
             about.Append(Fmt("scUiFacRangeAbout", ScConfig.RangeLaneMin, ScConfig.RangeLaneMax, ScConfig.RangeStandMin, ScConfig.RangeRadius, ScConfig.FacilitySpan,
                              At(steps, 0), At(steps, 1), At(steps, 2)));

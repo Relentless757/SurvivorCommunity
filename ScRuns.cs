@@ -384,7 +384,12 @@ namespace SurvivorCommunity
                         Die(m, player);
                         continue;
                     }
-                    if (bad) { m.Injured = true; yield = Math.Max(0, yield / 2); }
+                    if (bad)
+                    {
+                        // round FB2: the Gym's level-2 bonus may spare her the injury; the halved yield stays
+                        if (!ScFacilityBonus.DodgeInjury(m, "a supply run went badly")) m.Injured = true;
+                        yield = Math.Max(0, yield / 2);
+                    }
                     string got = null;
 #if SC_V34
                     // round 33c (M33): a hidden mining run brings real items - onto the record, put away by ScMining.Tick
