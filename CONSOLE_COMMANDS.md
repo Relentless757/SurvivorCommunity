@@ -1061,7 +1061,8 @@ Examples: `lcbu near 3`, `lcbu set 2`, `lcbu verify`, `lcbu net`, `lcbuc`
 own game's.
 
 - `scl storage cull [on|off]`: shows, or sets until you quit the game (no setting, nothing saved), whether that window
-  draws only the rows near its view (on, the default) or every row (off), to compare the frame rate.
+  draws only the rows near its view (on, the default) or every row (off), to compare the frame rate. If an error stopped
+  it (every row is drawn then, and the log says why), `scl storage cull on` starts it again.
 - `scl storage stats` [READ]: while the window is open, its cells on, off (rows away from the view) and hidden (past the
   container, or not matching the search), the rows laid out and the rows on, how many parts it had to switch off again,
   and the NGUI widgets and draw calls of the panel the cells draw in.
