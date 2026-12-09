@@ -9628,6 +9628,19 @@ news and the run and overrun words), `ScModels.cs` (a comment on `Member.Injured
   - Multiplayer: the server's `SetCustomVar` on a remote player sends `NetPackageModifyCVar`, `AddBuff`/`RemoveBuff`
     send `NetPackageAddRemoveBuff`. Kill XP is awarded on the client (`NetPackageEntityAddExpClient` with the item), max
     health ticks on the client, the injury roll on the server: each reads its own copy, kept equal by those packages.
+  - Leaving (round FB2 L1, a review's question, checked in code and `fb2h` section 11; no code needed): an online
+    player is never in no community. Every way out goes through `ScMembership.Move` or the disband: in Shared mode back
+    to community 0 (leaving community 0 itself is refused); in PerPlayer/PerParty a personal record made at once
+    (`EnsurePersonal`), for Leave, an admin's leave, a party left or kicked from (`ScParties.Left`), an ally link removed
+    (`ScAllies.LoseAccess`) and a disband. That community ticks while they are online (`ScTicker.OnlineCommunities`
+    reads `TryCommunityOf`), and its next `KeepBuffs` (at most 2 s; one that was not ticking runs it at its first
+    tick) gives them its own state: a personal record has no facilities, so a remote player's ten cvars go to 0 and
+    the buff goes, the local player's cvars go with the buff, and the +5 max health drops without damage, as at a stop.
+    The old community's pass no longer reads them (`InCommunity`). A move from A to B gets B's state at B's pass, and
+    in Shared mode a leaver gets community 0's own bonuses if it has a gym or range. The one player no pass keeps is one
+    SC cannot place (no platform id: before a login, or the moment a connection is gone, `TryCommunityOf` false); they
+    keep what they had until it resolves. That is never a leave. The feast's and rationing's buffs follow the same
+    pass.
 - **The re-stamp** (`Tick`, from `ScTicker.TickCommunity` once a second in each community's scope, server): the three
   switches (range, gym, gym level 2) and `ScConfig.FacilityBonusConfigs` (+1 at each config reset and parse) against
   the last second's, plain fields in a `ScHomeState` row per community, so nothing is allocated while nothing changes
@@ -9649,11 +9662,11 @@ news and the run and overrun words), `ScModels.cs` (a comment on `Member.Injured
   again. The exact +20 holds for SC's default member classes (`npcSdcsBase`, `npcSdcsSurvivor*`); a legacy class built
   on 0-XNPCCore's `npcMeleeTemplate` has `HealthMax perc_add` groups of its own (by the `_difficulty` cvar: -0.5 at 0,
   which an NPC usually reads, up to +1.5; and a random -0.15 to 0.15) that scale the stamp too, so it gains about +10
-  there. A player who leaves every community keeps the last values until they join one (as the feast's buff). The
-  player's XP bonuses add to the game's other `PlayerExpGain` bonuses, and show only where the game's own XP is given
-  (another mod that replaces it reads the cvars below). A build from before FB2 that reads a defense news with the
-  tenth field (someone spared) shows a hurt total that the treated and untreated do not add up to (a downgrade only;
-  accepted, fix F2).
+  there. (Round FB2 L1: this list used to say a player who leaves every community keeps the last values; that was
+  wrong, see Leaving under The player.) The player's XP bonuses add to the game's other `PlayerExpGain` bonuses, and
+  show only where the game's own XP is given (another mod that replaces it reads the cvars below). A build from before
+  FB2 that reads a defense news with the tenth field (someone spared) shows a hurt total that the treated and untreated
+  do not add up to (a downgrade only; accepted, fix F2).
 
 ### Cvars other mods may read
 
@@ -9670,7 +9683,8 @@ with skills of its own to apply. SC does nothing else with them.
 - Multiply the skill's XP by `1 + value`. Read them only while the player has the buff `buffSCFacilityBonus`: the cvars
   stay in the player's save when SC is removed, and the buff does not.
 - The values come from the server every 2 seconds at most, and change at once when a facility stops, is repaired, or
-  changes level.
+  changes level. A player who leaves a community, or moves to another, has the new community's values within 2 seconds
+  (0 and no buff when it has no gym or range).
 
 ## How it hangs together (for modders)
 

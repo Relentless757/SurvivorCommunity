@@ -262,6 +262,20 @@ warnings (the save's community mode, MP6 scope) and no exception; "facility bonu
 (a community ticks only with one), so it does not show with none joined. The old install kept as a backup and the
 SteelUI companion folder installed again. The install's Config had no edits of the user's to carry over.
 
+**Round FB2 L1** (2026-12-08, a review's question): does a player who leaves keep the bonuses? Checked in code and
+with `fb2h` (its new section 11, on the deployed build: fake players in a fake world's list, the real `Move` and disband,
+then the ticker's pass in each community's scope): no. Whatever the way out (Leave, an admin's leave, a party left or
+kicked from, an ally link removed, a disband) the player lands in a community that ticks while they are online -
+community 0 in Shared mode, a personal record made at once in PerPlayer/PerParty - and its next pass (at most 2
+seconds) gives its own state: none at a personal record (every cvar 0 and the buff gone), community 0's own in Shared
+mode. A move from A to B gets B's state at B's pass; the old community's pass no longer reads them. The one player no
+pass keeps is one SC cannot place (no platform id: before a login, or the moment a connection is gone), never a leave.
+So no code changed: DEVELOPER's limit was wrong and is replaced by what happens. The build from this branch is
+`09e54f2814ae8d5983fde7c13491d010` (two clean builds, the 3 known warnings), the deployed DLL byte for byte, so
+nothing needs deploying. `fb2h` 97 checks, all pass (20 new); the shared suites against a run on a5faff95 (the same
+DLL): the same results but for the added-line counts of checks that already failed (this round's doc lines); 292
+targets resolve, none missing. `ls1h` the same 9 stale failures as at the merge.
+
 Some steps need **the game's own XP** (kill and looting XP): a mod that replaces the game's XP with skills of its own
 swallows those, so run the steps marked (game XP) on a profile without such a mod. The other steps work on either. With
 such a mod, check that `cvar list sc_fac` shows the four values offered to other mods (`sc_fac_xpguns`, `sc_fac_xploot`,
@@ -314,6 +328,10 @@ such a mod, check that `cvar list sc_fac` shows the four values offered to other
       members' max health is as without a gym.
 - [ ] Save and load with the gym and range working: the bonuses come back (the log's `at load` line), and the player's
       max health is right after the load.
+- [ ] (round FB2 L1) Leaving, on a test save in Shared mode, with the gym and range working: `sc community new Test`,
+      then `sc community join <its id>`. Within 2 seconds `cvar list sc_fac` shows none of the cvars (the new community
+      has no gym or range), and your max health is 5 lower with no damage. `sc community leave`: back in community 0,
+      its bonuses back within 2 seconds. `sc community disband <its id> confirm` removes the test community.
 
 **Multiplayer** (a host and a client, then a dedicated server with two clients):
 - [ ] The client's Facilities tab shows the same bonus lines and colors as the host's, stopped too.
@@ -323,6 +341,12 @@ such a mod, check that `cvar list sc_fac` shows the four values offered to other
 - [ ] (game XP) Party XP (accepted as it is): two players in a party, the range working. When one kills a zombie, the
       other's shared kill XP is a quarter higher while that player holds a gun or a bow; while they hold a club, a tool
       or nothing, the gym's quarter applies instead (the shared XP carries no weapon, so the game reads the one held).
+- [ ] (round FB2 L1) A client leaves (PerPlayer or PerParty, on a dedicated server and on a listen host): a client in a
+      community with the gym and range working leaves it ("Leave community" on the Players tab, pressed twice; in
+      PerParty, a client who joined by the party leaving it or kicked from it; or `sc community leave <client>`). The
+      log has the move to their own relations; within 2 seconds the client's `cvar list sc_fac` shows every value 0,
+      and its max health is 5 lower with no damage. The players who stayed keep theirs. `sc community join <id>
+      <client>` into another community with only a range: the range's four values within 2 seconds, the gym's at 0.
 
 ## Round LS1 (2026-12-08): linked storage draws only the rows near its view
 
