@@ -17,8 +17,9 @@ namespace SurvivorCommunity
     ///  - the grid's layout: XUiV_Grid's UIGrid has hideInactive (vanilla's default), so a switched-off root would close up
     ///    the rows (UIGrid.GetChildList skips it) - with the root on, rows never shift;
     ///  - the root's own visibility is XUi's: its visible binding (container_slots, matches_search: vanilla's search hides
-    ///    what does not match and the matches close up) and AshfallUI's loot tabs (its GridFilter) set it, and
-    ///    XUiC_ItemStackGrid.FindFirstEmptySlot (a controller entering the grid with an item) asks it (IsActiveInHierarchy);
+    ///    what does not match and the matches close up; ReadLayout follows that) and AshfallUI's loot tabs (its GridFilter)
+    ///    set it, and XUiC_ItemStackGrid.FindFirstEmptySlot (a controller entering the grid with an item) asks it
+    ///    (IsActiveInHierarchy);
     ///  - the root rect holds the cell's collider and is the gamepad's navigation target: a cell selected out of view is
     ///    scrolled to (XUiController.OnCursorSelected, MakeVisible) and its row comes on.
     /// A part keeps its XUiView state while it is off (XUiController.Update keeps updating a view whose IsVisible is set,
@@ -26,23 +27,23 @@ namespace SurvivorCommunity
     /// NGUI adds the re-enabled widgets to the panel (UIWidget.OnEnable) and fills them anew.
     ///
     /// The scroll range does not move: the window's scrollview counts the grid's widget, the cells' roots and a 3-tall
-    /// "boundsTop" rect only (maxboundsdepth 2, generate_linked_storage_ui.py), never a part.
+    /// "boundsTop" rect only (maxboundsdepth 2; generate_linked_storage_ui.py: BOUNDS_DEPTH, BOUNDS_TOP, FRAME_OUT), never a
+    /// part.
     ///
-    /// When it runs: ScStorage.Pump (ScStoragePump.LateUpdate) calls Tick once a frame. It reads the cells' root visibility
-    /// (360 managed reads) and the clip region's edges in the grid's space (two transforms), and switches parts only when
-    /// the rows to keep on or the laid-out rows change. A binding that turns a part's view visible while its cell is off
-    /// switches that part back on (XUiView.IsVisible's setter), so each frame one row's worth of switched-off cells is
-    /// checked again (Sweep), and all of them two frames after the cells are rewritten.
+    /// When it runs: ScStorage.Pump (ScStoragePump.LateUpdate) calls Tick once a frame, from a finally (a view's exception
+    /// never skips it). It reads the cells' root visibility (360 managed reads) and the clip region's edges in the grid's
+    /// space (two transforms), and switches parts only when the rows to keep on or the laid-out rows change. A binding that
+    /// turns a part's view visible while its cell is off switches that part back on (XUiView.IsVisible's setter), so each
+    /// frame one row's worth of switched-off cells is checked again (Sweep), and all of them two frames after the view's
+    /// cells are rewritten (CellsRewritten: Rebuild, SortCells, every quiet cell write, which is how the server's answers and
+    /// other players' changes reach the cells) or the layout changes.
     ///
     /// Not culled (every cell on): culling off (scl storage cull off), a view drawn by Grid Inventory or in vanilla's looting
     /// window, the window closed (on close every cell goes back on: the window is reused), the first SettleFrames frames
-    /// after the window opens (its scroll view goes to the top then), and a grid laid out in a way this does not follow -
-    /// AshfallUI's loot tabs order it themselves (UIGrid.Sorting.Custom) while a tab other than All is on.
-    ///
-    /// The search (round LS1 part 3): the filter of the window's search (XUiC_ItemStackGrid.MatchesFiltersFunc, a new
-    /// delegate on every change, set by XUiC_LootWindow from ContainerStandardControls) is read here once a frame - no hook -
-    /// and handed to the view (ScLinkedContainer.FilterChanged), which orders the matching stacks first; the window then goes
-    /// to the top (OrderGen).
+    /// after the window opens (its scroll view goes to the top then), a grid laid out in a way this does not follow -
+    /// AshfallUI's loot tabs order it themselves (UIGrid.Sorting.Custom) while a tab other than All is on - and after an
+    /// exception (logged once; off until scl storage cull on). Every way back to "all on" (RestoreAll, an exception) walks
+    /// every cell (ForceRestore), not only the ones marked culled.
     /// </summary>
     public static class ScStorageCull
     {
@@ -51,7 +52,7 @@ namespace SurvivorCommunity
         /// <summary>Rows kept on above and below the rows the clip region shows (a wheel step, a frame's lag).</summary>
         internal const int BufferRows = 1;
         /// <summary>Frames after the window opens before rows are switched off: XUiV_ScrollView puts its view at the top in
-        /// its first two (ResetPositionOnOpen).</summary>
+        /// its first two (ResetPositionOnOpen); also the frames a rewritten cell's bindings take to follow.</summary>
         private const int SettleFrames = 2;
 
         private static XUi boundXui;
@@ -59,6 +60,10 @@ namespace SurvivorCommunity
         private static XUiC_LootContainer grid;
         private static ScLinkedContainer view;
         private static XUiC_ItemStack[] cells = new XUiC_ItemStack[0];
+        /// <summary>Each cell's parts (the child views of its root) and their GameObjects, read once in Bind; a GameObject
+        /// that was not there then (or was destroyed since) is read again from its view (PartObject).</summary>
+        private static XUiView[][] partViews = new XUiView[0][];
+        private static GameObject[][] partObjects = new GameObject[0][];
         /// <summary>The cell's parts are off (switched by this class).</summary>
         private static bool[] culled = new bool[0];
         /// <summary>The cell's root view is visible (as last read).</summary>
@@ -67,48 +72,42 @@ namespace SurvivorCommunity
         private static int[] rowOf = new int[0];
         private static int rows, cols, culledCount;
         private static bool hideInactive, layoutRead, applied, broken;
+        /// <summary>A part may be off by this class's hand since the last walk over every cell (ForceRestore).</summary>
+        private static bool partsOff;
+        /// <summary>The view's cells were rewritten (CellsRewritten): a sweep over every switched-off cell is due once their
+        /// bindings have followed.</summary>
+        private static bool rewritten;
         private static int onFirst, onLast = -1;
         private static int boundFrame, sweepAt, fullSweepFrame = -1;
-        private static XUiC_ContainerStandardControls.MatchesFiltersDelegate filterSeen;
-        private static int orderSeen;
         /// <summary>Parts a binding switched back on in a switched-off cell, switched off again since the view opened.</summary>
         private static int escapes;
 
         /// <summary>
-        /// Once a frame (ScStorage.Pump): the open view in SC's own window - its search order, then its rows. Any other state
-        /// lets the cells go (every one back on).
+        /// The open view's cells were rewritten (ScLinkedContainer: Rebuild, SortCells, every quiet cell write): their bindings
+        /// may switch parts of switched-off cells back on in their next update, so every switched-off cell is swept
+        /// SettleFrames later (Tick) rather than one row's worth a frame. Only a flag: callable from any view, any time.
+        /// </summary>
+        internal static void CellsRewritten()
+        {
+            rewritten = true;
+        }
+
+        /// <summary>
+        /// Once a frame (ScStorage.Pump): the open view in SC's own window. Any other state lets the cells go (every one
+        /// back on).
         /// </summary>
         internal static void Tick(ScLinkedContainer c)
         {
-            XUiC_LootContainer g;
             try
             {
-                g = Showing(c);
+                XUiC_LootContainer g = Showing(c);
                 if (g == null) { Release(); return; }
                 if (!ReferenceEquals(g, grid) || !ReferenceEquals(c, view)) Bind(g, c);
-                XUiC_ContainerStandardControls.MatchesFiltersDelegate f = g.MatchesFiltersFunc;
-                if (!ReferenceEquals(f, filterSeen))
+                if (rewritten)
                 {
-                    filterSeen = f;
-                    c.FilterChanged(f);
-                }
-                if (c.OrderGen != orderSeen)
-                {
-                    // the view put the matching stacks first (or back): the window shows the top of it
-                    orderSeen = c.OrderGen;
-                    if (g.scrollView != null) g.scrollView.ResetPosition();
+                    rewritten = false;
                     fullSweepFrame = Time.frameCount + SettleFrames;   // the cells' bindings follow in their next update
                 }
-            }
-            catch (Exception e)
-            {
-                // the view's state could not be read this frame: every cell on until it can
-                ScLog.Once("storage-cull-view", e);
-                try { RestoreAll(); } catch (Exception) { }
-                return;
-            }
-            try
-            {
                 if (!Enabled || broken || !Cullable(g)) { RestoreAll(); return; }
                 if (Time.frameCount - boundFrame < SettleFrames) return;
                 bool layout = ReadLayout(g);
@@ -118,7 +117,6 @@ namespace SurvivorCommunity
                 {
                     Apply(first, last);
                     if (layout) fullSweepFrame = Time.frameCount + SettleFrames;
-                    return;
                 }
                 if (fullSweepFrame >= 0 && Time.frameCount >= fullSweepFrame)
                 {
@@ -129,10 +127,11 @@ namespace SurvivorCommunity
             }
             catch (Exception e)
             {
-                // never leave a cell half drawn: every cell back on, and no culling for the rest of the session
+                // never leave a cell half drawn: every cell back on, and no culling until scl storage cull on
+                bool first = !broken;
                 broken = true;
                 ScLog.Once("storage-cull", e);
-                try { RestoreAll(); } catch (Exception) { }
+                if (first || partsOff) ForceRestore();
             }
         }
 
@@ -176,6 +175,7 @@ namespace SurvivorCommunity
             shown = new bool[n];
             rowOf = new int[n];
             culledCount = 0;
+            partsOff = false;
             rows = 0;
             cols = 0;
             layoutRead = false;
@@ -186,34 +186,116 @@ namespace SurvivorCommunity
             sweepAt = 0;
             fullSweepFrame = -1;
             escapes = 0;
-            filterSeen = null;
-            orderSeen = c.OrderGen;
+            partViews = new XUiView[n][];
+            partObjects = new GameObject[n][];
+            for (int i = 0; i < n; i++) ReadParts(i);
         }
 
-        /// <summary>Every cell back on and the window let go (closed, another view, culling off for good).</summary>
+        /// <summary>A cell's parts: the views of its root's child controllers, and their GameObjects (the parts are made
+        /// with the window and never change; a cell's root is all a cell controller adds to its children).</summary>
+        private static void ReadParts(int i)
+        {
+            List<XUiController> kids = cells[i] != null ? cells[i].Children : null;
+            int m = kids != null ? kids.Count : 0;
+            var pv = new XUiView[m];
+            var po = new GameObject[m];
+            for (int k = 0; k < m; k++)
+            {
+                pv[k] = kids[k] != null ? kids[k].ViewComponent : null;
+                Transform t = pv[k] != null ? pv[k].UiTransform : null;
+                po[k] = t != null ? t.gameObject : null;
+            }
+            partViews[i] = pv;
+            partObjects[i] = po;
+        }
+
+        /// <summary>A part's GameObject from Bind's list; one missing there (or destroyed since: Unity's null) is read again
+        /// from its view.</summary>
+        private static GameObject PartObject(GameObject[] po, XUiView[] pv, int k)
+        {
+            GameObject go = po[k];
+            if (go != null) return go;
+            Transform t = pv[k] != null ? pv[k].UiTransform : null;
+            go = t != null ? t.gameObject : null;
+            po[k] = go;
+            return go;
+        }
+
+        /// <summary>Every cell back on and the window let go (closed, another view).</summary>
         private static void Release()
         {
-            if (grid == null && culledCount == 0) return;
+            if (grid == null && !partsOff && culledCount == 0) return;
             RestoreAll();
             grid = null;
             view = null;
             cells = new XUiC_ItemStack[0];
+            partViews = new XUiView[0][];
+            partObjects = new GameObject[0][];
             culled = new bool[0];
             shown = new bool[0];
             rowOf = new int[0];
-            filterSeen = null;
         }
 
-        /// <summary>Every switched-off cell back on.</summary>
+        /// <summary>Every cell on: a walk over every cell (ForceRestore) when any part may be off by this class's hand
+        /// since the last one; nothing to do otherwise (culling off or paused costs nothing a frame).</summary>
         private static void RestoreAll()
         {
             applied = false;
-            if (culledCount == 0) return;
-            for (int i = 0; i < cells.Length; i++) if (culled[i]) Switch(i, false);
-            culledCount = 0;
+            if (!partsOff && culledCount == 0) return;
+            ForceRestore();
         }
 
-        /// <summary>Reads the cells' root visibility and the grid's line length; true when the laid-out rows changed.</summary>
+        /// <summary>
+        /// Every cell's every part back to its own view's IsVisible (ShowPart), whatever culled[] says (a Switch or Sweep an
+        /// exception stopped half way leaves parts off in a cell that is not marked), read from the cells as they are (not
+        /// Bind's list), each cell and each part in its own try: one that throws is logged once and the walk goes on. Then
+        /// nothing is marked culled.
+        /// </summary>
+        private static void ForceRestore()
+        {
+            applied = false;
+            for (int i = 0; i < cells.Length; i++)
+            {
+                try
+                {
+                    List<XUiController> kids = cells[i] != null ? cells[i].Children : null;
+                    if (kids == null) continue;
+                    for (int k = 0; k < kids.Count; k++)
+                    {
+                        try
+                        {
+                            XUiView kv = kids[k] != null ? kids[k].ViewComponent : null;
+                            if (kv != null) ShowPart(kv);
+                        }
+                        catch (Exception e)
+                        {
+                            ScLog.Once("storage-cull-restore", e);
+                        }
+                    }
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("storage-cull-restore", e);
+                }
+            }
+            Array.Clear(culled, 0, culled.Length);
+            culledCount = 0;
+            partsOff = false;
+        }
+
+        /// <summary>A part's GameObject back to its view's IsVisible (ForceRestore; Unity's calls kept out of the walk).</summary>
+        private static void ShowPart(XUiView kv)
+        {
+            Transform kt = kv.UiTransform;
+            if (kt == null) return;
+            bool want = kv.IsVisible;
+            GameObject go = kt.gameObject;
+            if (go.activeSelf != want) go.SetActive(want);
+        }
+
+        /// <summary>Reads the cells' root visibility and the grid's line length; true when the laid-out rows changed. The
+        /// roots' visibility carries vanilla's search too (the template's matches_search): the matches close up, and the rows
+        /// follow them.</summary>
         private static bool ReadLayout(XUiC_LootContainer g)
         {
             UIGrid u = g.grid.grid;
@@ -305,19 +387,15 @@ namespace SurvivorCommunity
         /// <summary>A cell's parts off, or back on each to its own view's IsVisible (XUi's state; nothing else is kept).</summary>
         private static void Switch(int i, bool cull)
         {
-            XUiC_ItemStack cell = cells[i];
-            List<XUiController> kids = cell != null ? cell.Children : null;
-            if (kids != null)
+            if (cull) partsOff = true;                  // before the first part goes: ForceRestore walks every cell then
+            XUiView[] pv = partViews[i];
+            GameObject[] po = partObjects[i];
+            for (int k = 0; k < pv.Length; k++)
             {
-                for (int k = 0; k < kids.Count; k++)
-                {
-                    XUiView kv = kids[k] != null ? kids[k].ViewComponent : null;
-                    Transform kt = kv != null ? kv.UiTransform : null;
-                    if (kt == null) continue;
-                    bool want = !cull && kv.IsVisible;
-                    GameObject go = kt.gameObject;
-                    if (go.activeSelf != want) go.SetActive(want);
-                }
+                GameObject go = PartObject(po, pv, k);
+                if (go == null) continue;
+                bool want = !cull && pv[k].IsVisible;
+                if (go.activeSelf != want) go.SetActive(want);
             }
             if (culled[i] != cull) culledCount += cull ? 1 : -1;
             culled[i] = cull;
@@ -334,20 +412,26 @@ namespace SurvivorCommunity
                 sweepAt = (sweepAt + 1) % n;
                 if (!culled[i]) continue;
                 _budget--;
-                List<XUiController> kids = cells[i] != null ? cells[i].Children : null;
-                if (kids == null) continue;
-                for (int k = 0; k < kids.Count; k++)
+                XUiView[] pv = partViews[i];
+                GameObject[] po = partObjects[i];
+                for (int k = 0; k < pv.Length; k++)
                 {
-                    XUiView kv = kids[k] != null ? kids[k].ViewComponent : null;
-                    Transform kt = kv != null ? kv.UiTransform : null;
-                    if (kt == null || !kt.gameObject.activeSelf) continue;
-                    kt.gameObject.SetActive(false);
+                    GameObject go = PartObject(po, pv, k);
+                    if (go == null || !go.activeSelf) continue;
+                    go.SetActive(false);
                     escapes++;
                 }
             }
         }
 
         // ------------------------------------------------------------------ scl storage
+
+        /// <summary>The state as the console says it.</summary>
+        private static string StateText()
+        {
+            if (!Enabled) return "off";
+            return broken ? "on, but stopped after an error (see the log; scl storage cull on starts it again)" : "on";
+        }
 
         /// <summary>scl storage cull [on|off] | scl storage stats (ConsoleCmdSc.ExecuteClientLocal): this game only.</summary>
         internal static void ConsoleCmd(List<string> p, Action<string> output)
@@ -356,28 +440,36 @@ namespace SurvivorCommunity
             if (a == "cull")
             {
                 string b = p.Count > 2 ? p[2].ToLowerInvariant() : "";
+                bool restarted = false;
                 if (b == "on" || b == "off")
                 {
                     Enabled = b == "on";
+                    if (Enabled && broken)
+                    {
+                        // an explicit on starts it again after an error (the error is logged once a session: see the log)
+                        broken = false;
+                        restarted = true;
+                    }
                     if (!Enabled) RestoreAll();
-                    ScLog.Out("linked storage: culling of rows out of view " + (Enabled ? "on" : "off") + " (scl storage cull)");
+                    ScLog.Out("linked storage: culling of rows out of view " + (Enabled ? "on" : "off")
+                              + (restarted ? " again after an error" : "") + " (scl storage cull)");
                 }
                 else if (b.Length > 0)
                 {
                     output("[SC] usage: scl storage cull [on|off] | scl storage stats");
                     return;
                 }
-                output("[SC] linked storage culling: " + (Enabled ? "on" : "off")
-                       + (broken ? " (stopped after an error, see the log)" : "")
-                       + " - SC's own linked storage window " + (Enabled ? "draws only the rows near its view" : "draws every row")
+                bool drawsNear = Enabled && !broken;
+                output("[SC] linked storage culling: " + (restarted ? "on again after an error (see the log)" : StateText())
+                       + " - SC's own linked storage window "
+                       + (drawsNear ? "draws only the rows near its view" : "draws every row")
                        + " (this game, this session; scl storage cull on|off)");
                 return;
             }
             if (a == "stats")
             {
                 if (grid == null || view == null)
-                    output("[SC] linked storage stats: no linked storage view is open in SC's own window (culling "
-                           + (Enabled ? "on" : "off") + ")");
+                    output("[SC] linked storage stats: no linked storage view is open in SC's own window; culling " + StateText());
                 else Stats(output);
                 return;
             }
@@ -395,8 +487,8 @@ namespace SurvivorCommunity
                 else if (culled[i]) off++;
                 else on++;
             }
-            string state = !Enabled ? "off" : broken ? "stopped after an error"
-                           : !Cullable(grid) ? "on, paused (the grid is sorted by AshfallUI's loot tab)" : "on";
+            string state = Enabled && !broken && !Cullable(grid)
+                           ? "on, paused (the grid is sorted by AshfallUI's loot tab)" : StateText();
             output("[SC] linked storage stats: culling " + state + "; " + cells.Length + " cells: " + on + " on, " + off + " off, "
                    + hidden + " hidden; " + rows + " row(s) laid out" + (applied ? ", rows " + onFirst + "-" + onLast + " on" : "")
                    + "; " + escapes + " part(s) switched off again");

@@ -813,16 +813,23 @@ namespace SurvivorCommunity
         /// Every frame (ScStoragePump.LateUpdate, after the window has handled its clicks): a view the window closed is retired,
         /// each view sends its changed cells as one batch (one in flight), closed views release their claims once settled, the
         /// open view tells the server it is still open, and a waiting open or home link view goes ahead. Round LS1: SC's own
-        /// window switches off the cells' parts in rows far from its view, and orders the view for its search (ScStorageCull).
+        /// window switches off the cells' parts in rows far from its view (ScStorageCull.Tick, from a finally: an exception
+        /// of the view's never leaves rows off).
         /// </summary>
         internal static void Pump()
         {
             try
             {
                 float now = Time.unscaledTime;
-                if (Current != null && !Current.IsShown()) Retire(Current);
-                if (Current != null) Current.Pump(now);
-                ScStorageCull.Tick(Current);       // round LS1: SC's own window draws the rows near its view; the search's order
+                try
+                {
+                    if (Current != null && !Current.IsShown()) Retire(Current);
+                    if (Current != null) Current.Pump(now);
+                }
+                finally
+                {
+                    ScStorageCull.Tick(Current);   // round LS1: SC's own window draws the rows near its view (catches its own)
+                }
                 EntityPlayerLocal me = ScCommunity.LocalPlayer;
                 bool deadClient = !ScCommunity.IsHost && me != null && me.IsDead();
                 for (int i = closing.Count - 1; i >= 0; i--)

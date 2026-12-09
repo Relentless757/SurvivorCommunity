@@ -113,14 +113,6 @@ namespace SurvivorCommunity
         private Flight held;
         private float heldSince;
         private bool sortWanted;
-        /// <summary>Round LS1: the search's filter as SC's window last set it (ScStorageCull reads the grid's
-        /// MatchesFiltersFunc), the one the cells were last ordered for (FilterOrder), and an order waiting for the view's
-        /// changes to be answered.</summary>
-        private XUiC_ContainerStandardControls.MatchesFiltersDelegate filterNow, filterDone;
-        private bool filterWanted;
-        /// <summary>Round LS1: the normal order while a filter is on - each stack's box slot and its cell when the filter
-        /// came on.</summary>
-        private Dictionary<ScStorage.Slot, int> normalRank;
         private int makeGood;
         private static int nextBatch;
 
@@ -227,6 +219,7 @@ namespace SurvivorCommunity
             {
                 quiet = false;
             }
+            ScStorageCull.CellsRewritten();     // round LS1: SC's window sweeps its switched-off cells once they follow
         }
 
         /// <summary>The empty cells the view lays out for the boxes' free room: past MaxCells, or past HeadroomRows on Grid Inventory's grid, the footer still counts that room but no cell shows it.</summary>
@@ -299,12 +292,14 @@ namespace SurvivorCommunity
             return s != null && s.Index >= 0 && s.Stack != null && !dirtySet.Contains(_idx) && !InFlight(s);
         }
 
-        /// <summary>Writes a cell with the mirror off (nothing is sent for it).</summary>
+        /// <summary>Writes a cell with the mirror off (nothing is sent for it). Round LS1: every answer of the server's and
+        /// every other player's change reaches the cells here, so SC's window sweeps its switched-off cells after it.</summary>
         private void SetQuiet(int _idx, ItemStack _stack)
         {
             quiet = true;
             try { ItemGrid.SetItem(_idx, _stack != null && !_stack.IsEmpty() ? _stack.Clone() : null); }
             finally { quiet = false; }
+            ScStorageCull.CellsRewritten();
         }
 
         // ---- the window's changes ----
@@ -409,11 +404,6 @@ namespace SurvivorCommunity
                         {
                             sortWanted = false;
                             if (!GridDrawn && !Closed) { SortCells(); Notify(); }
-                        }
-                        if (filterWanted)
-                        {
-                            filterWanted = false;                    // round LS1: the search's order, now nothing is on its way
-                            if (!GridDrawn && !Closed) FilterOrder();
                         }
                         return;
                     }
@@ -1174,177 +1164,7 @@ namespace SurvivorCommunity
                 quiet = false;
             }
             map = slots;
-        }
-
-        // ---- round LS1: the search shows the matching stacks first ----
-
-        /// <summary>Round LS1: counts the search orders made (FilterOrder); SC's window goes to the top after each
-        /// (ScStorageCull).</summary>
-        internal int OrderGen { get; private set; }
-
-        /// <summary>
-        /// Round LS1: the text or category filter of SC's own window changed (ScStorageCull reads the grid's MatchesFiltersFunc
-        /// once a frame: XUiC_LootWindow sets it from ContainerStandardControls, a new delegate on every change, null when the
-        /// search is cleared). The view orders its cells for it (FilterOrder) - once no change is on its way, as SortCells.
-        /// Not on Grid Inventory's grid (its own window and order), nor after the window let the view go.
-        /// </summary>
-        internal void FilterChanged(XUiC_ContainerStandardControls.MatchesFiltersDelegate _filter)
-        {
-            filterNow = _filter;
-            if (GridDrawn || Closed) return;
-            if (Busy) filterWanted = true;
-            else FilterOrder();
-        }
-
-        /// <summary>
-        /// Round LS1 (the user's pick, "Matches first"): while the search is on, the stacks that match (from every box) come
-        /// first, then the other stacks, then the empty cells; cleared, each stack goes back to the cell it had when the
-        /// search came on (normalRank: its box slot and that cell), empty cells between stacks included, and a stack the view
-        /// gained meanwhile to the first free cell (NormalOrder). As SortCells: the cells and the map behind them move
-        /// together with the mirror off, so each stack keeps its box slot, no box is written and nothing is sent; only with no
-        /// change on its way (FilterChanged). Vanilla's search also hides what does not match and the empty cells (the cells'
-        /// visible binding, matches_search), and the shown cells close up, so the matches show from the top either way; this
-        /// order keeps them first in the view itself, and the window goes to the top (OrderGen).
-        /// </summary>
-        private void FilterOrder()
-        {
-            try
-            {
-                XUiC_ContainerStandardControls.MatchesFiltersDelegate f = filterNow;
-                if (f == null && filterDone == null) return;          // no search, and none to undo
-                int n = ItemGrid.Length;
-                if (f != null && normalRank == null)
-                {
-                    normalRank = new Dictionary<ScStorage.Slot, int>();
-                    for (int i = 0; i < n; i++)
-                    {
-                        ScStorage.Slot s = MapAt(i);
-                        if (s != null && !ItemGrid[i].IsEmpty() && !normalRank.ContainsKey(s)) normalRank[s] = i;
-                    }
-                }
-                var empty = new bool[n];
-                var match = new bool[n];
-                var rank = new int[n];
-                int hits = 0;
-                for (int i = 0; i < n; i++)
-                {
-                    ItemStack st = ItemGrid[i];
-                    empty[i] = st == null || st.IsEmpty();
-                    match[i] = !empty[i] && f != null && Matches(f, st);
-                    if (match[i]) hits++;
-                    ScStorage.Slot s = MapAt(i);
-                    int r;
-                    rank[i] = s != null && normalRank != null && normalRank.TryGetValue(s, out r) ? r : n + i;
-                }
-                int[] order = f != null ? MatchesFirst(empty, match, rank) : NormalOrder(empty, rank);
-                bool moved = false;
-                for (int i = 0; i < n && !moved; i++) moved = order[i] != i;
-                if (moved)
-                {
-                    var stacks = new ItemStack[n];
-                    var slots = new ScStorage.Slot[n];
-                    for (int i = 0; i < n; i++)
-                    {
-                        stacks[i] = ItemGrid[order[i]].Clone();
-                        slots[i] = MapAt(order[i]);
-                    }
-                    quiet = true;
-                    try
-                    {
-                        ItemGrid.SetItems(stacks, false);
-                    }
-                    finally
-                    {
-                        quiet = false;
-                    }
-                    map = slots;
-                }
-                filterDone = f;
-                if (f == null) normalRank = null;
-                OrderGen++;
-                if (moved) Notify();
-                if (ScConfig.Verbose)
-                    ScLog.Verbose("linked storage: search " + (f != null ? hits + " matching stack(s) first"
-                                  : "cleared, the stacks back in their cells") + (moved ? "" : " (no cell moved)"));
-            }
-            catch (Exception e)
-            {
-                ScLog.Once("linked-filter-order", e);
-            }
-        }
-
-        /// <summary>A filter's answer; one that throws (an item it cannot read) does not match.</summary>
-        private static bool Matches(XUiC_ContainerStandardControls.MatchesFiltersDelegate _f, ItemStack _s)
-        {
-            try { return _f(_s); }
-            catch (Exception) { return false; }
-        }
-
-        /// <summary>
-        /// Round LS1: the cells' order for the search - the order[i]-th cell goes to cell i: the matching stacks by _rank, then
-        /// the other stacks by _rank, then the empty cells in their order (an empty cell never matches: vanilla's filters
-        /// answer false for one). Equal ranks keep the cells' order. No filter: every _match false (the stacks by _rank).
-        /// </summary>
-        internal static int[] MatchesFirst(bool[] _empty, bool[] _match, int[] _rank)
-        {
-            int n = _empty.Length;
-            var hit = new List<int>();
-            var rest = new List<int>();
-            var none = new List<int>();
-            for (int i = 0; i < n; i++)
-            {
-                if (_empty[i]) none.Add(i);
-                else if (_match[i]) hit.Add(i);
-                else rest.Add(i);
-            }
-            Comparison<int> byRank = (a, b) => _rank[a] != _rank[b] ? _rank[a].CompareTo(_rank[b]) : a.CompareTo(b);
-            hit.Sort(byRank);
-            rest.Sort(byRank);
-            var order = new int[n];
-            int k = 0;
-            foreach (int i in hit) order[k++] = i;
-            foreach (int i in rest) order[k++] = i;
-            foreach (int i in none) order[k++] = i;
-            return order;
-        }
-
-        /// <summary>
-        /// Round LS1: the cells' order when the search is cleared - the order[i]-th cell goes to cell i: each stack back to
-        /// its cell _rank (where it was when the search came on); a stack with no such cell (_rank n or more: the view gained
-        /// it meanwhile) to the first free cell, by _rank; the empty cells fill the rest in their order.
-        /// </summary>
-        internal static int[] NormalOrder(bool[] _empty, int[] _rank)
-        {
-            int n = _empty.Length;
-            var order = new int[n];
-            for (int i = 0; i < n; i++) order[i] = -1;
-            var stacks = new List<int>();
-            var none = new List<int>();
-            for (int i = 0; i < n; i++)
-            {
-                if (_empty[i]) none.Add(i);
-                else stacks.Add(i);
-            }
-            stacks.Sort((a, b) => _rank[a] != _rank[b] ? _rank[a].CompareTo(_rank[b]) : a.CompareTo(b));
-            var later = new List<int>();
-            foreach (int i in stacks)
-            {
-                int r = _rank[i];
-                if (r >= 0 && r < n && order[r] < 0) order[r] = i;
-                else later.Add(i);
-            }
-            int k = 0;
-            foreach (int i in later)
-            {
-                while (order[k] >= 0) k++;
-                order[k] = i;
-            }
-            foreach (int i in none)
-            {
-                while (order[k] >= 0) k++;
-                order[k] = i;
-            }
-            return order;
+            ScStorageCull.CellsRewritten();     // round LS1: SC's window sweeps its switched-off cells once they follow
         }
 
         /// <summary>Same stacking rule as vanilla's CompactSlots (never an item with quality), plus CanStackPartlyWith's own
