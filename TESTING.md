@@ -183,47 +183,53 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 **Linked storage (round LS1)**
 
 - `scl storage cull [on|off]` shows or sets whether SC's own linked storage window (the one without RE Inventory) draws
-  only the rows near its view (on, the default) or every row, until you quit the game. `scl storage stats`, with the
-  window open, prints its cells on, off and hidden, the rows laid out and on, the parts switched off again, and the NGUI
-  widgets and draw calls of the cells' panel. The "linked storage opened" log line says `SC's window, cull on` (or off).
+  only the rows near its view (on, the default) or every row, until you quit the game; after an error stopped it, `on`
+  starts it again. `scl storage stats`, with the window open, prints its cells on, off and hidden, the rows laid out and
+  on, the parts switched off again, and the NGUI widgets and draw calls of the cells' panel. The "linked storage opened"
+  log line says `SC's window, cull on` (or off).
 
-## Round LS1 (2026-12-08): linked storage draws only the rows near its view; its search puts the matches first
+## Round LS1 (2026-12-08): linked storage draws only the rows near its view
 
 Why: the user's report (2026-12-08): with linked storage open in SC's own window (RE Inventory off) the game fell from
 about 110-140 FPS to 41 with the storage empty and to 28 with 233 stacks. The cost was NGUI: it walks every enabled widget
 of a panel each frame, clipped out or not, and the window's 360 cells are about 9,000 widgets while 10 rows (7 with
-AshfallUI) show. The user chose option B, switch off the rows out of view, and "Matches first" for the search. **Now:**
-in SC's own window (both looks), the parts of each cell (frame, icon, count, durability, lock, ...) are switched off while
-its row is more than one row from the view, and back on as it comes near; the cells themselves stay, so the layout, the
-scroll bar and its range, the search, drag and drop and the gamepad's navigation are as before. The scroll range now
-counts the grid and the cells' roots plus a 3-tall `boundsTop` rect for the frames' 3 above the first row
-(`maxboundsdepth` 2, was 3), the same range in both looks whichever rows are on. Every cell goes back on at close, while
-AshfallUI's loot tab sorts the grid (a tab other than All), and with `scl storage cull off` (this game only). While the
-search box or a category filter is on, the view puts the matching stacks first, then the other stacks, then the empty
-slots (vanilla's search already hides the rest and the empty slots), and the window goes to the top; cleared, every
-stack goes back to the slot it was in (a stack gained meanwhile in the first free slot). Nothing moves between boxes and
-nothing is sent. DEVELOPER, "Linked storage", the two round LS1 bullets, has the details.
+AshfallUI) show. The user chose option B, switch off the rows out of view. ("Matches first" for the search was dropped in
+fix round F1: vanilla's search already shows only the matches, closed up from the top.) **Now:** in SC's own window (both
+looks), the parts of each cell (frame, icon, count, durability, lock, ...) are switched off while its row is more than one
+row from the view, and back on as it comes near; the cells themselves stay, so the layout, the scroll bar and its range,
+the search, drag and drop and the gamepad's navigation are as before. The scroll range now counts the grid and the cells'
+roots plus a 3-tall `boundsTop` rect for the frames' 3 above the first row (`maxboundsdepth` 2, was 3), the same range
+in both looks whichever rows are on. Every cell goes back on at close, while AshfallUI's loot tab sorts the grid (a tab
+other than All), with `scl storage cull off` (this game only), and after an error (until `scl storage cull on`). Fix
+round F1 (the review): every way back to all on walks every cell, not only the ones marked off; `scl storage cull on`
+starts culling again after an error; an exception in the view's own pump no longer skips the culling's frame; every
+rewrite of the view's cells (sort, rebuild, the server's answers, other players' changes) sweeps the parts a binding
+switched back on two frames later. DEVELOPER, "Linked storage", the round LS1 bullet, has the details.
 
-Built on branch `ls1` (from port-3.4 2dc10bb1): DLL `939e0368e2a22b2ba97a3e13058e6960` (two clean builds, the same md5, the 3 known
-warnings), **not deployed**. Protocol 24 (unchanged: nothing new on the wire), 292 Harmony targets (none added: the
-search's filter is read each frame, not patched). Checked offline: `ls1h` (108 checks, all pass: the row
-range at the top, middle and bottom of both looks, a view shorter than the clip region, the buffer, row edges, every
-scroll position 1 px apart, regions it cannot read; the laid-out rows with and without hide-inactive; the matches-first
-order and the cleared order (holes kept, a stack gained meanwhile, 200 random views each); the order on a fake view (the
-cells and the map move together, nothing marked to send, a busy view waits for the pump, Grid Inventory's and a let-go
-view untouched, a filter that throws); the console's text; the wiring by IL (Pump -> Tick after the view's pump, the
-filter read, the reset to the top, SetActive only in Switch and Sweep, ExecuteClientLocal's `storage`, the opened line);
-targets and protocol; the docs) and an XUi replay (no UI mod, AshfallUI full and Minimalist, SteelshotUi and CATUI (not
-installed: SC's own conditionals): the scrollview's `maxboundsdepth` 2 with `boundsTop` and the grid, the frames reaching
-exactly 3 above their cell and no part further or below, the window otherwise as on 2dc10bb1, every AshfallUI patch
-matching as before, the generator writing windows.xml byte for byte). `FindFirstEmptySlot` (a controller dropping a held
-item into the grid) is as before: it asks the cells' roots, which stay on. Nothing in this round is tested in game.
+Built on branch `ls1` (from port-3.4 2dc10bb1): DLL `b1c3f8205f8128b95e06ddefed34196d` (two clean builds, the same md5, the 3 known
+warnings), **not deployed**. Protocol 24 (unchanged: nothing new on the wire), 292 Harmony targets (none added).
+Checked offline: `ls1h` (102 checks, all pass: the row range at the top, middle and bottom of both looks,
+a view shorter than the clip region, the buffer, row edges, every scroll position 1 px apart, regions it cannot read; the
+laid-out rows with and without hide-inactive, and the search's hidden cells closing up; the state after a full restore
+and the rewritten flag; the console's text, `cull on` after an error; the wiring by IL (Pump -> Tick in a finally after
+the view's pump, the full restore on every way back and in the error path, the rewritten flag from Rebuild, SortCells
+and SetQuiet, SetActive only in Switch, Sweep and the full restore, ExecuteClientLocal's `storage`, the opened line, no
+search order left); targets and protocol; the docs) and an XUi replay (no UI mod, AshfallUI full and Minimalist,
+SteelshotUi and CATUI (not installed: SC's own conditionals): the scrollview's `maxboundsdepth` 2 with `boundsTop` and the
+grid, the frames reaching exactly 3 above their cell and no part further or below, the window otherwise as on 2dc10bb1,
+every AshfallUI patch matching as before, the generator writing windows.xml byte for byte). `FindFirstEmptySlot` (a
+controller dropping a held item into the grid) is as before: it asks the cells' roots, which stay on. Nothing in this
+round is tested in game.
 
 **Single player** (RE Inventory off; with no UI mod and with AshfallUI, full or Minimalist; the log after each):
 - [ ] FPS, empty storage: open linked storage with the base's boxes empty. The log line ends `(cap ... rows, SC's window,
       cull on), ...`. Note the FPS, `scl storage cull off`, note it, `scl storage cull on`, note it. In both looks: the
       FPS is higher with cull on than off.
 - [ ] FPS, full storage: the same with 200 or more stacks.
+- [ ] The hitch at the open: `zaio perf 20`, then open linked storage with 200 or more stacks within those 20 s and
+      scroll a little. In the report, look for one long frame at the open: the first cull switches the parts of about
+      250 cells off at once (the review estimates tens of ms, once). If it shows, a later round can spread the first
+      cull over a few frames.
 - [ ] `scl storage stats` at the top of the window: rows 0-11 on in vanilla's look (rows 0-8 in AshfallUI's), the
       other cells off, and the panel's widget count far below what `scl storage cull off` then `stats` shows. With the
       window closed: "no linked storage view is open".
@@ -241,23 +247,29 @@ item into the grid) is as before: it asks the cells' roots, which stay on. Nothi
 - [ ] Shift-click from the backpack into the window, and from the window into the backpack, scrolled to the middle.
 - [ ] The tooltip: hover a cell after scrolling: its tooltip shows.
 - [ ] Take All, the button and R, scrolled down: every stack moves to the backpack, the rows out of view too.
-- [ ] Sort, scrolled down: the stacks reorder by name; scrolling shows every row filled.
+- [ ] Sort, scrolled down: the stacks reorder by name; scrolling shows every row filled, with its count and durability.
 - [ ] Fill and smart fill (the buttons beside the grid): as before.
-- [ ] The search, matches first: type part of an item's name: only the matching stacks show, from the top, the window
-      at the top. Type more; pick a category; `scl storage stats` counts the rest as hidden. Then clear it: every stack is
-      back in the slot it was in, the empty slots between them too.
-- [ ] The search and a change: while searching, take a matching stack and shift-click another item in from the
-      backpack; clear the search: the rest are back in their slots, the taken one's slot is empty, and the new one sits in
-      the first free slot.
+- [ ] The search, scrolled deep: scroll to the bottom, then type part of an item's name: only the matching stacks show,
+      closed up as vanilla does it; SC no longer puts the window at the top (vanilla may still move it when too few rows
+      are left for the place it was scrolled to), and at most one frame shows blank rows. Pick a category; `scl storage
+      stats` counts the rest as hidden. Clear it: every stack shows in its slot again, and every row is drawn as you
+      scroll.
 - [ ] AshfallUI's loot tabs: pick a tab other than All: `scl storage stats` says "paused" and every cell is on; All:
       culling again.
 - [ ] Close the window scrolled down and open it again: at the top, every row drawn as you scroll.
-- [ ] `scl storage cull off` with the window open: every row on at once; `on`: the rows out of view off again.
+- [ ] `scl storage cull off` with the window open: every row on at once, scroll it all; `on`: the rows out of view off
+      again, and scrolling it all shows every row with its stack.
+- [ ] After an error (only if the log has a `storage-cull` exception): every row shows, and `scl storage cull` says
+      "stopped after an error"; `scl storage cull on` says "on again after an error", and the rows out of view go off
+      again (if the error comes back, every row shows again).
+- [ ] Another player's change or a refused change (with a second player, or a full base): a cell out of view that
+      changes shows its new stack as you scroll to it.
 
 **Multiplayer** (a client on the dedicated server or a listen host; RE Inventory off on that client):
-- [ ] On a client: open linked storage, scroll, drag while scrolling, shift-click, search and clear the search: the
-      items move as before (the server's log shows only the moves, nothing for the search's order); `scl storage cull
-      off|on` and `scl storage stats` work there and change nothing on the server or for another player.
+- [ ] On a client: open linked storage, scroll, drag while scrolling, shift-click, search: the items move as before;
+      `scl storage cull off|on` and `scl storage stats` work there and change nothing on the server or for another
+      player. With a second player moving items in the same base while the client's window is scrolled away: the
+      changed rows show the new stacks as they come into view.
 
 ## Round FB1 (2026-12-08): the Facilities buttons cost Influence; upkeep, and a stop until repaired; guide sub-tabs
 
