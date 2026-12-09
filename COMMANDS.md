@@ -521,6 +521,32 @@ activity [<gym|range|latrine> <phase> [id|name]]`
 - The log names the hold-E ring entry the Jobs... row opens, once, at its first use: "Voice Control's hold-E ring (round
   N35, the Jobs... row): ... the row opens <command id>".
 
+## Resident driving: the drive test and lent vehicles *(round RD1, 0-XNPCCore 3.5.00)*
+
+<!-- AWAITING APPROVAL (round RD1) -->
+- **`sc drivetest <id|name> [meters]`** [HOST] - a resident of yours (at home, loaded, not on a shift, in a talk, on watch
+  or down, and not already seated) takes the wheel of a car or truck within 30 m of her (a vehicle lent to this
+  community first, else the nearest that qualifies: 4+ wheels, alive, driver's seat free) and drives it the given meters
+  (200 unless given; 20 to 1000) along its nose, with nobody aboard, through 0-XNPCCore 3.5.00's own `DriveTo`. The
+  console says which vehicle it picked and why, and notes an empty tank or low health (0-XNPCCore refuels or repairs first
+  only with gas cans or repair kits in her bag). The log's `[drivetest]` lines then follow her: STARTED or REFUSED (with
+  0-XNPCCore's own words and key), the trip state as it changes, a pre-trip service, ARRIVED (the vehicle's arrival count
+  went up), her getting out (by herself, or a FAULT with no arrival), RISK 7 (arrived but still seated after 0-XNPCCore's
+  hold: SC puts her out), the vehicle or her body gone, a timeout after 10 minutes, and a progress line every 10 s. Each
+  line carries her position and distance to the goal, the nearest player and how far, her seat, the trip, the arrival
+  count, whether her model is visible and her avatar enabled (the 90 m question), her AI action and task, and the
+  vehicle's speed, fuel and health. At the end an `OVER` line sums it up, and her Driver role comes off.
+- **`sc drivetest`** [READ] - whether the 0-XNPCCore members the test uses are bound, the roles given and swept this
+  session, the tests, arrivals and faults, the running test's line, and its last lines.
+- **`sc drivetest stop`** [HOST] - ends the running test: the trip stopped, she is put out of the vehicle and her Driver
+  role comes off.
+- The log: "... is a Driver for sc drivetest (round RD1)" and "... is no longer a Driver (...) - round N35" bracket every
+  test; "... is no longer a Driver (left over from an earlier session ... (round RD1 load sweep)) - round N35" when a
+  resident loads with a role an earlier session left on her (a quit mid-test). "round RD1: every 0-XNPCCore drive member
+  bound (...)" at the first use; a missing one is an error naming it.
+- **Lent vehicles** - no command: "<player> lent <vehicle class> (entity N) to community C - round RD1" and "<player>
+  stopped lending ..." in the server's log. The Outposts tab's Lent cars row shows them.
+
 ---
 
 ## Not SC, but useful alongside it

@@ -1875,6 +1875,22 @@ Put a **Handheld Radio** (section 10) in a member's inventory before a run, and:
   with **Recall home** in the community window. Both need the runner to carry a radio (or you to be with them). Called
   over the radio, they answer "Copy that." A runner turned around mid-search brings home a share of what they found.
 
+<!-- AWAITING APPROVAL (round RD1) -->
+### Lending a vehicle
+
+You can lend a vehicle of yours to your community's supply runs. **Runs do not use lent vehicles yet:** for now this
+only marks the vehicle, so it is ready when residents start driving to their sites.
+
+- **Hold E on the vehicle > Lend to supply runs.** Only its owner sees the entry, and only while in a community. On a
+  lent vehicle the entry reads **Stop lending**.
+- **Only cars and trucks with 4 or more wheels** can be lent (the 4x4 and modded cars). Bikes need a rider, and the
+  gyrocopter and other aircraft are left out; you are told why.
+- **The vehicle stays yours.** You can still drive it, lock it, or pick it up; the mark stays on it when you pick it up
+  and place it again, and across saves.
+- The **Outposts** tab's network summary lists the lent vehicles (**Lent cars**): hover it for each one, whether it is
+  loaded, and roughly where it is.
+- `ResidentDrivers` false turns lending off (section 20).
+
 ---
 
 ## 9. Defending the base
@@ -2964,7 +2980,7 @@ keys panel (section 4) moves there too. It is hidden with MothUI's layout, whose
 ### Outposts
 
 Your outposts with their status, what each sends home, distance and what is waiting there; the network summary (slots,
-radio, deliveries, costs); perks in force; and the buttons **Track on map**, **Assign** (post a member: they walk
+radio, deliveries, costs, and the vehicles lent to supply runs (section 8) <!-- AWAITING APPROVAL (round RD1) -->); perks in force; and the buttons **Track on map**, **Assign** (post a member: they walk
 there), **Upgrade**, **Mode** and **Disband**. The garrison lists the staff and anyone on the way, each with an **x** to
 recall them.
 
@@ -3409,6 +3425,7 @@ These are the ones you are most likely to change. The file has many more.
 | `MemberRefuseCoins` | true | Members (and enclave people you enlisted) refuse coins as a gift |
 | `MemberRefuseFood` | true | With 0-XNPCCore 3.5.00: members and stand-ins refuse food and drink as a gift (they eat from the stockpile); false: they take them |
 | `MemberDrivers` | true | With 0-XNPCCore 3.5.00: a follower, or an enclave person you enlisted, may take the Driver role and drive your vehicles (residents, stand-ins, enclave and band people never do); false: none of SC's people drives |
+| `ResidentDrivers` | true | <!-- AWAITING APPROVAL (round RD1) --> A vehicle's owner may lend a car or truck with 4 or more wheels to the community's supply runs (section 8; runs do not use lent vehicles yet); false: no lending |
 | `MemberWeaponPerks` | true | Shooting and Fighting stars give 0-XNPCCore's weapon perks (section 4) |
 | `RegenOutOfCombat` | true | Members regain health slowly with no enemy near; false: only items heal |
 | `RegenRatePerSecond` / `RegenCapShare` / `RegenEnemyRadius` | 0.2 / 0.7 / 30 | Health per second, the share of her health it stops at, and how far (meters) an awake enemy that is after her or sees her holds it |

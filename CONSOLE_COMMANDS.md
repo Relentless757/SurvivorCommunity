@@ -55,6 +55,7 @@ The console commands of Survivor Community (SC) for 7 Days to Die 3.4 and of the
 | `sc perks [id\|name]` | Weapon perks from Shooting and Fighting stars: each member's ranks and the perks on her body. [READ] |
 | `sc party` | Your followers against `MaxFollowers` and 0-XNPCCore's party (paid companions too) against its cap of 8. [READ] |
 | `sc vehicle [id\|name]` | Followers and your vehicle: seated or hidden, and 0-XNPCCore's boarding gates now. [READ] |
+| `sc drivetest <id\|name> [meters]` | <!-- AWAITING APPROVAL (round RD1) --> A resident drives a car or truck near her that far, with nobody aboard; the log's `[drivetest]` lines follow her. `sc drivetest stop` ends it. [HOST] [CHEAT] |
 | `sc traits [sim [n] \| id\|name]` | Traits: the table and the clashing pairs, a roll test, or one member's traits and what they do. [READ] |
 | `sc traits <id\|name> set <trait> [trait ...]` | Give a member these traits (`add`/`remove` one). [CHEAT] |
 | `sc traits hidden` | Every member's hidden traits: learned or not, and how close each is to showing. [READ] |
@@ -1019,6 +1020,23 @@ waiting to board; then its 1 s ride tick: whether it tries to seat her and wheth
 counts (tries, refusals, seats, hide asks, attaches, detaches) and her last `vehicle: ` log line. DEVELOPER.md (Vehicle
 boarding diagnostic) explains the log's `vehicle: ` lines.
 Example: `sc vehicle`, `sc vehicle Ana`
+
+<!-- AWAITING APPROVAL (round RD1) -->
+### `sc drivetest [<id|name> [meters] | stop]` [HOST] [CHEAT] (round RD1)
+A test for residents driving with 0-XNPCCore 3.5.00 (nothing in the game uses it yet). `sc drivetest <id|name> [meters]`
+seats a resident of yours at the wheel of a car or truck within 30 m of her and has her drive it `meters` (200 unless
+given, 20 to 1000) straight ahead along the vehicle's nose, with nobody aboard. She must be at home and loaded, and not on
+a work shift, in a talk, on watch, down or already seated. A vehicle lent to your community (hold E > Lend to supply runs)
+is picked first, else the nearest one with 4 or more wheels, alive and with the driver's seat free; the console says which
+one and why, and warns about an empty tank or low health (0-XNPCCore refuels or repairs first only if she carries gas cans
+or repair kits). Then the log's `[drivetest]` lines follow her: the start or 0-XNPCCore's refusal (its words and key), the
+trip's state, the arrival, her getting out by herself or a fault, the vehicle or her body gone, and a progress line every
+10 seconds, each with the nearest player's distance. If she arrives but is still seated after 0-XNPCCore's hold, SC puts
+her out and says so (`RISK 7`). The test ends after 10 minutes at most, with an `OVER` line, and her Driver role comes off.
+`sc drivetest` alone shows whether the 0-XNPCCore members it uses were found, this session's counts and the last lines;
+`sc drivetest stop` ends the running test. One test at a time. Test by day with an idle resident: a shift, a meal or
+bedtime can call her away.
+Example: `sc drivetest Ana`, `sc drivetest 4127 300`, `sc drivetest stop`
 
 ## 15. LandClaimUpgrade (`lcbu`, long name `landclaimupgrade`)
 

@@ -198,6 +198,92 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+<!-- AWAITING APPROVAL (round RD1) -->
+## Round RD1 (2026-12-09): resident driving, phases 0 and 1 - the drive test and lending a vehicle
+
+Why: the resident driving study (all twelve recommendations approved by the user) has residents drive lent cars to
+supply-run sites with 0-XNPCCore 3.5.00's own leaderless driving. Phase 0 is the spike that proves the engine side in
+game before anything is built on it: `sc drivetest` seats a resident at the wheel and sends her off with nobody aboard,
+and the log's `[drivetest]` lines record what happens. Phase 1 lets a vehicle's owner lend it to the community from its
+E menu (a mark on the vehicle's own item value; vanilla saves and syncs it) and lists the lent vehicles on the Outposts
+tab. Supply runs do not use lent vehicles yet (phase 2).
+
+Built on branch `rd1` (from 79d04245): DLL `6368df06348277051a663befd72b566b` (two clean builds, the same md5, the known
+13 warnings; refcheck against 3.5: 0 unresolved). NOT deployed. Protocol 26 (the op `vehicle.lend`, the derived block's
+`lent=`). 3 new Harmony targets, listed in ModApi's expected targets: EntityVehicle::InitLocalActivationCommands,
+::AllowActivationCommand and ::OnEntityActivated. New setting: `ResidentDrivers` (true). The new player-facing lines and the
+README / CHANGELOG passages await approval. Nothing in this round is tested in game.
+
+**Phase 0: the drive test (single player)**
+- [ ] Start-up log: no PATCH CLASS FAILED or MISSING PATCH for the three EntityVehicle targets. `sc drivetest` (no
+      arguments) says "0-XNPCCore drive members all bound"; if it lists MISSING members, note which.
+- [ ] By day, with an idle resident at home (no shift, talk or watch), park a 4x4 within 30 m of her, on open flat ground
+      with 200 m clear ahead of its nose. `sc drivetest <her name>`: the console names the vehicle, why it was picked
+      ("not lent - the nearest one that qualifies") and the vehicles near; then "<name> drives 4x4 Truck 200 m to x,y,z".
+      She is seated at the wheel at once and the truck drives off with nobody else aboard. The log has "[drivetest]
+      STARTED" and "trip state: driving".
+- [ ] Follow her at a distance (stay within 90 m): progress lines every 10 s with "nearest player <you> N m", "visible T",
+      "avatar enabled". At the goal: "[drivetest] ARRIVED: ArrivalCount a -> a+1", then (after 0-XNPCCore's hold of about
+      15 s) "she GOT OUT BY HERSELF ... s after the arrival" and an `OVER - ARRIVED, out by herself` line. Her Driver role
+      is off ("... is no longer a Driver (drive test over: ...)"), and she walks back to her post (or is moved back by the
+      usual watchdog).
+- [ ] The 90 m check (risk 7): repeat, but stay at the base and let her drive 300 m away (`sc drivetest <name> 300`).
+      Read the lines: does "visible" turn F and "avatar" turn DISABLED past 90 m? Does the truck keep moving (its position
+      and m/s in the lines)? Does she arrive and get out by herself, or does the log say "RISK 7: arrived ... and STILL
+      SEATED - ... SC puts her out (ExitNow)"? Note exactly what happened: this decides phase 2's design.
+- [ ] A refusal: park a vehicle whose driver's seat a player sits in, or none near: the console says why (the vehicles
+      near and their reasons). Lend a bike near her only: "fewer than 4 wheels". Note any "REFUSED by 0-XNPCCore" line
+      with its words and key.
+- [ ] Fuel: empty the tank (or use a truck with no fuel) and run the test: the console notes the empty tank. Does
+      0-XNPCCore refuse (the REFUSED line) or, with gas cans in her bag, does the log show "servicing the car before the
+      trip ... - not a fault", "out of the seat for the service", "seated again ... after the service", then the drive?
+- [ ] `sc drivetest stop` mid-drive: the trip stops, she is put out, "OVER - STOPPED from the console", her role is off.
+- [ ] `sc drivetest` during and after a test: the running line and the last lines; the counts of tests, arrivals and
+      faults.
+- [ ] While she drives, nothing of SC's pulls her out: no "re-applying the resident station", no watchdog teleport, no
+      "is no longer a Driver" before the OVER line. Afterwards `sc members` shows her as a resident at her post.
+- [ ] Role cleanup and save/reload with a mid-drive quit: start a test, and while she is driving, save and quit to the menu
+      (the log: "the world is shutting down with <name>'s drive test running - her Driver role stays in the save"). Load
+      again and go near her: the log has "<name> is no longer a Driver (left over from an earlier session, Resident ...
+      (round RD1 load sweep))". `sc xnpc <name>`: no SdcsDriverRole. If she loaded still sitting in the truck, she gets out
+      (or is put out by the re-station) and walks home.
+- [ ] A follower who has the Driver role (MemberDrivers, round N35) keeps it across a save and reload: the load sweep
+      leaves followers alone.
+
+**Phase 0 on a dedicated server**
+- [ ] On a dedicated server with one client: `sc drivetest <name>` typed by the client (an admin) runs on the server, says
+      "started by <you>", and the server's log has the [drivetest] lines. The client sees her drive off and arrive. A
+      non-admin's `sc drivetest` is refused as other `sc` commands are.
+- [ ] The 90 m check on the dedicated server: the client stays at the base while she drives 300 m away. Same questions
+      as above (visible, avatar, moving, arrival, out by herself or RISK 7).
+
+**Phase 1: lending a vehicle**
+- [ ] In a community, hold E on your own 4x4: the radial shows **Lend to supply runs**. Pick it: "4x4 Truck is lent to
+      your community's supply runs.". Hold E again: now **Stop lending** (no Lend). Pick it: "4x4 Truck is no longer lent to
+      your community.", and the entry is Lend again.
+- [ ] The Outposts tab's network summary: **Lent cars** shows "none" with nothing lent (hover: how to lend), the one
+      vehicle and where ("4x4 Truck, 40 m north of home") with one, "2 lent (2 loaded)" with two; hover for one line per
+      vehicle. The row fits above the outpost orders (six rows, nothing overlapping), in both window looks.
+- [ ] Owner-only: a vehicle another player placed shows no Lend entry to you. With no community (or a
+      PerPlayer personal record), your own vehicle shows no Lend entry.
+- [ ] Refusals: hold E on your minibike, motorcycle or bicycle > Lend: "Bikes can't be lent: only cars and trucks with 4
+      or more wheels."; on the gyrocopter: "The gyrocopter can't be lent: ..."; on a helicopter or blimp (if you have one):
+      "Aircraft can't be lent: ...". Nothing is marked (the entry still reads Lend).
+- [ ] The mark across save/reload: lend the 4x4, save and quit, load: Stop lending shows on it and the Lent cars row lists
+      it.
+- [ ] Pick up and re-place: lend the 4x4, take it (E > Take) into your inventory, place it again: it still shows Stop
+      lending, and the Lent cars row lists it again (at its new spot) once placed.
+- [ ] Unload and reload far away: lend the 4x4, drive or walk 1.5 km away so it unloads: the row still lists it, "(not
+      loaded)", with roughly where it is. Come back: it shows as loaded again.
+- [ ] `sc drivetest` with a lent vehicle and a closer unlent one both near her: it picks the lent one ("lent to this
+      community").
+- [ ] `ResidentDrivers` false in Config/blocks.xml: no Lend or Stop lending entry, and the row says "off" (hover: lending is
+      turned off). A vehicle lent before shows Stop lending again once it is true again.
+- [ ] Multiplayer: on a dedicated server, a client lends their own 4x4: the server log has "<player> lent ... to community
+      N - round RD1"; a second client in the same community sees the Lent cars row list it (within a few seconds), and
+      does not see Lend or Stop lending on the first client's vehicle. The owner client's own label flips to Stop
+      lending. A client of another community sees no change in its row.
+
 ## Round N35 (2026-12-09): SC on 0-XNPCCore 3.5.00, Voice Control 3.5.00 and SCore 3.5.8.1508
 
 Why: game 3.5 shipped with 0-XNPCCore 3.5.00 (Voice Control 3.5.00) and SCore 3.5.8.1508; round P35 made SC build and

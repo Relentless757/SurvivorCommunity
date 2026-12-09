@@ -113,6 +113,15 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool MemberDrivers = true;
 
+        /// <summary>
+        /// Round RD1 (the resident driving study's decision 11, approved: on by default): residents drive the community's lent
+        /// cars. Phase 1 (this round): a player may lend a 4+ wheel ground vehicle of theirs to the community's supply runs (its
+        /// E menu; ScVehicleLend) and the Outposts tab lists the lent cars. Phase 2 (not built yet): vehicle runs drive them.
+        /// false: no Lend or Stop lending entry on the E menu, the server refuses vehicle.lend, and (later) no vehicle runs; a
+        /// car already lent keeps its stamp for when this is turned back on. "sc drivetest" is a console test and runs either way.
+        /// </summary>
+        public static bool ResidentDrivers = true;
+
         private static void ResetNpc306()
         {
             MemberBond = true;
@@ -139,6 +148,7 @@ namespace SurvivorCommunity
             SurvivorAds = true;               // round nc4 (Q1)
             StraightWalks = true;             // round nc4 (Q5)
             MemberDrivers = true;             // round N35 (Q3)
+            ResidentDrivers = true;           // round RD1
             // the per-world state of the three rounds: a new world starts with none of it
             ScBond.Reset();
             ScPerks.Reset();
@@ -177,6 +187,7 @@ namespace SurvivorCommunity
             ParseBoolKey(p, "SurvivorAds", ref SurvivorAds);             // round nc4 (Q1)
             ParseBoolKey(p, "StraightWalks", ref StraightWalks);         // round nc4 (Q5)
             ParseBoolKey(p, "MemberDrivers", ref MemberDrivers);         // round N35 (Q3)
+            ParseBoolKey(p, "ResidentDrivers", ref ResidentDrivers);     // round RD1
         }
 
         /// <summary>The config line's U4-U6 part.</summary>
@@ -195,7 +206,8 @@ namespace SurvivorCommunity
                    + " runnerArrows=" + RunnerMapArrows
                    + " survivorAds=" + SurvivorAds
                    + " straightWalks=" + StraightWalks
-                   + " memberDrivers=" + MemberDrivers;
+                   + " memberDrivers=" + MemberDrivers
+                   + " residentDrivers=" + ResidentDrivers;
         }
 
         private static string Signed(int v) { return (v >= 0 ? "+" : "") + v.ToString(CultureInfo.InvariantCulture); }

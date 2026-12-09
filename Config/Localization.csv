@@ -3419,3 +3419,26 @@ scUiFacBoostCostFree,UI,Menu,,,,free
 scDailyHarvestBoost,UI,Tooltip,,,,"- the boosted garden gave {0} food (x{1})"
 scDailyHerbalBoost,UI,Tooltip,,,,"- the boosted medicinal crops gave {0} medical (x{1})"
 scDailyBoostNothing,UI,Tooltip,,,,"- the boosted garden had nothing to give"
+# round RD1 - lending a vehicle to the community's supply runs: the E menu entries and their answers and the Outposts tab's Lent cars row <!-- AWAITING APPROVAL (round RD1) -->
+entitycommand_sclend,UI,Radial entitycommand,,,,Lend to supply runs
+entitycommand_scunlend,UI,Radial entitycommand,,,,Stop lending
+scUiNetLent,UI,Menu,,,,Lent cars
+scUiLentNone,UI,Menu,,,,none
+scUiLentOff,UI,Menu,,,,off
+scUiLentOffTip,UI,Menu,,,,Lending vehicles is turned off on this server.
+scUiLentMany,UI,Menu,,,,{0} lent ({1} loaded)
+scUiLentCar,UI,Menu,,,,"{0}, {1}"
+scUiLentCarUnloaded,UI,Menu,,,,"{0} (not loaded), {1}"
+scUiLentTip,UI,Menu,,,,Vehicles lent to the community's supply runs. Runs do not use them yet.
+scUiLentTipNone,UI,Menu,,,,No vehicles lent. Hold E on a car or truck you own and pick Lend to supply runs. Runs do not use lent vehicles yet.
+scUiLentMore,UI,Menu,,,,...and {0} more
+scLendOn,UI,Tooltip,,,,{0} is lent to your community's supply runs.
+scLendOff,UI,Tooltip,,,,{0} is no longer lent to your community.
+scLendDisabled,UI,Tooltip,,,,Lending vehicles is turned off on this server.
+scLendGone,UI,Tooltip,,,,That vehicle is gone.
+scLendFar,UI,Tooltip,,,,You are too far from that vehicle.
+scLendNotOwner,UI,Tooltip,,,,Only the vehicle's owner can lend it.
+scLendGyro,UI,Tooltip,,,,The gyrocopter can't be lent: only cars and trucks with 4 or more wheels.
+scLendAircraft,UI,Tooltip,,,,Aircraft can't be lent: only cars and trucks with 4 or more wheels.
+scLendBike,UI,Tooltip,,,,Bikes can't be lent: only cars and trucks with 4 or more wheels.
+scLendCannot,UI,Tooltip,,,,This vehicle can't be lent.

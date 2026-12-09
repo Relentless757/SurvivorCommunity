@@ -979,26 +979,30 @@
 							</rect>
 							<label depth="4" pos="24,-390" width="240" height="24" font_size="22" text_key="scUiNetwork" color="226,219,203,255" upper_case="true"/>
 							<sprite depth="1" sprite="scui_divider" type="sliced" color="[white]" pos="24,-415" width="512" height="3"/>
-							<sprite depth="1" sprite="scui_row_thin" type="sliced" color="[white]" pos="24,-420" width="512" height="28"/>
-							<sprite depth="3" sprite="ui_game_symbol_map_town" pos="44,-434" width="20" height="20" pivot="center" color="[white]"/>
-							<label depth="4" pos="62,-424" width="130" height="22" font_size="17" text_key="scUiNetSlots" color="226,220,208,255"/>
-							<label depth="4" pos="196,-425" width="332" height="20" font_size="16" text="{netslots}" color="226,220,208,255" justify="right"/>
-							<sprite depth="1" sprite="scui_row_thin" type="sliced" color="[white]" pos="24,-450" width="512" height="28"/>
-							<sprite depth="3" sprite="ui_game_symbol_talk" pos="44,-464" width="20" height="20" pivot="center" color="[white]"/>
-							<label depth="4" pos="62,-454" width="130" height="22" font_size="17" text_key="scUiNetRadio" color="226,220,208,255"/>
-							<label depth="4" pos="196,-455" width="332" height="20" font_size="16" text="{netradio}" color="{netradiocolor}" justify="right"/>
-							<sprite depth="1" sprite="scui_row_thin" type="sliced" color="[white]" pos="24,-480" width="512" height="28"/>
-							<sprite depth="3" sprite="ui_game_symbol_loot_sack" pos="44,-494" width="20" height="20" pivot="center" color="[white]"/>
-							<label depth="4" pos="62,-484" width="130" height="22" font_size="17" text_key="scUiNetDeliveries" color="226,220,208,255"/>
-							<label depth="4" pos="196,-485" width="332" height="20" font_size="16" text="{netyield}" color="226,220,208,255" justify="right"/>
-							<sprite depth="1" sprite="scui_row_thin" type="sliced" color="[white]" pos="24,-510" width="512" height="28"/>
-							<sprite depth="3" sprite="ui_game_symbol_brick" pos="44,-524" width="20" height="20" pivot="center" color="[white]"/>
-							<label depth="4" pos="62,-514" width="130" height="22" font_size="17" text_key="scUiNetCosts" color="226,220,208,255"/>
-							<label depth="4" pos="196,-515" width="332" height="20" font_size="16" text="{netcosts}" color="226,220,208,255" justify="right"/>
-							<sprite depth="1" sprite="scui_row_thin" type="sliced" color="[white]" pos="24,-540" width="512" height="28"/>
-							<sprite depth="3" sprite="ui_game_symbol_wrench" pos="44,-554" width="20" height="20" pivot="center" color="[white]"/>
-							<label depth="4" pos="62,-544" width="130" height="22" font_size="17" text_key="scUiNetStatus" color="226,220,208,255"/>
-							<label depth="4" pos="196,-545" width="332" height="20" font_size="16" text="{netstate}" color="{netstatecolor}" justify="right"/>
+							<sprite depth="1" sprite="scui_row_thin" type="sliced" color="[white]" pos="24,-420" width="512" height="24"/>
+							<sprite depth="3" sprite="ui_game_symbol_map_town" pos="44,-432" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="62,-422" width="130" height="22" font_size="17" text_key="scUiNetSlots" color="226,220,208,255"/>
+							<label depth="4" pos="196,-423" width="332" height="20" font_size="16" text="{netslots}" color="226,220,208,255" justify="right"/>
+							<sprite depth="1" sprite="scui_row_thin" type="sliced" color="[white]" pos="24,-446" width="512" height="24"/>
+							<sprite depth="3" sprite="ui_game_symbol_talk" pos="44,-458" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="62,-448" width="130" height="22" font_size="17" text_key="scUiNetRadio" color="226,220,208,255"/>
+							<label depth="4" pos="196,-449" width="332" height="20" font_size="16" text="{netradio}" color="{netradiocolor}" justify="right"/>
+							<sprite depth="1" sprite="scui_row_thin" type="sliced" color="[white]" pos="24,-472" width="512" height="24"/>
+							<sprite depth="3" sprite="ui_game_symbol_loot_sack" pos="44,-484" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="62,-474" width="130" height="22" font_size="17" text_key="scUiNetDeliveries" color="226,220,208,255"/>
+							<label depth="4" pos="196,-475" width="332" height="20" font_size="16" text="{netyield}" color="226,220,208,255" justify="right"/>
+							<sprite depth="1" sprite="scui_row_thin" type="sliced" color="[white]" pos="24,-498" width="512" height="24"/>
+							<sprite depth="3" sprite="ui_game_symbol_brick" pos="44,-510" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="62,-500" width="130" height="22" font_size="17" text_key="scUiNetCosts" color="226,220,208,255"/>
+							<label depth="4" pos="196,-501" width="332" height="20" font_size="16" text="{netcosts}" color="226,220,208,255" justify="right"/>
+							<sprite depth="1" sprite="scui_row_thin" type="sliced" color="[white]" pos="24,-524" width="512" height="24"/>
+							<sprite depth="3" sprite="ui_game_symbol_wrench" pos="44,-536" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="62,-526" width="130" height="22" font_size="17" text_key="scUiNetStatus" color="226,220,208,255"/>
+							<label depth="4" pos="196,-527" width="332" height="20" font_size="16" text="{netstate}" color="{netstatecolor}" justify="right"/>
+							<sprite depth="1" sprite="scui_row_thin" type="sliced" color="[white]" pos="24,-550" width="512" height="24" on_hover="true" tooltip="{netlenttip}"/>
+							<sprite depth="3" sprite="ui_game_symbol_4x4" pos="44,-562" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="62,-552" width="130" height="22" font_size="17" text_key="scUiNetLent" color="226,220,208,255"/>
+							<label depth="4" pos="196,-553" width="332" height="20" font_size="16" text="{netlent}" color="226,220,208,255" justify="right"/>
 							<rect depth="1" visible="{opselvisible}">
 								<label depth="4" pos="24,-580" width="240" height="24" font_size="22" text_key="scUiOrders" color="226,219,203,255" upper_case="true"/>
 								<button depth="2" name="btnOpTrack" pos="24,-606" width="122" height="40" sprite="scui_btn" hoversprite="scui_btn_hover" defaultcolor="[white]" hovercolor="[white]" type="sliced" hoverscale="1.0" sound="[paging_click]"/>
@@ -2745,26 +2749,30 @@
 							</rect>
 							<label depth="4" pos="24,-390" width="240" height="24" font_size="22" text_key="scUiNetwork" color="255,255,255,255" upper_case="true"/>
 							<sprite depth="1" sprite="menu_empty" type="sliced" color="128,128,128,255" pos="24,-415" width="512" height="3"/>
-							<sprite depth="1" sprite="menu_empty" type="sliced" color="32,32,32,255" pos="24,-420" width="512" height="28"/>
-							<sprite depth="3" sprite="ui_game_symbol_map_town" pos="44,-434" width="20" height="20" pivot="center" color="[white]"/>
-							<label depth="4" pos="62,-424" width="130" height="22" font_size="17" text_key="scUiNetSlots" color="255,255,255,255"/>
-							<label depth="4" pos="196,-425" width="332" height="20" font_size="16" text="{netslots}" color="255,255,255,255" justify="right"/>
-							<sprite depth="1" sprite="menu_empty" type="sliced" color="32,32,32,255" pos="24,-450" width="512" height="28"/>
-							<sprite depth="3" sprite="ui_game_symbol_talk" pos="44,-464" width="20" height="20" pivot="center" color="[white]"/>
-							<label depth="4" pos="62,-454" width="130" height="22" font_size="17" text_key="scUiNetRadio" color="255,255,255,255"/>
-							<label depth="4" pos="196,-455" width="332" height="20" font_size="16" text="{netradio}" color="{netradiocolor}" justify="right"/>
-							<sprite depth="1" sprite="menu_empty" type="sliced" color="32,32,32,255" pos="24,-480" width="512" height="28"/>
-							<sprite depth="3" sprite="ui_game_symbol_loot_sack" pos="44,-494" width="20" height="20" pivot="center" color="[white]"/>
-							<label depth="4" pos="62,-484" width="130" height="22" font_size="17" text_key="scUiNetDeliveries" color="255,255,255,255"/>
-							<label depth="4" pos="196,-485" width="332" height="20" font_size="16" text="{netyield}" color="255,255,255,255" justify="right"/>
-							<sprite depth="1" sprite="menu_empty" type="sliced" color="32,32,32,255" pos="24,-510" width="512" height="28"/>
-							<sprite depth="3" sprite="ui_game_symbol_brick" pos="44,-524" width="20" height="20" pivot="center" color="[white]"/>
-							<label depth="4" pos="62,-514" width="130" height="22" font_size="17" text_key="scUiNetCosts" color="255,255,255,255"/>
-							<label depth="4" pos="196,-515" width="332" height="20" font_size="16" text="{netcosts}" color="255,255,255,255" justify="right"/>
-							<sprite depth="1" sprite="menu_empty" type="sliced" color="32,32,32,255" pos="24,-540" width="512" height="28"/>
-							<sprite depth="3" sprite="ui_game_symbol_wrench" pos="44,-554" width="20" height="20" pivot="center" color="[white]"/>
-							<label depth="4" pos="62,-544" width="130" height="22" font_size="17" text_key="scUiNetStatus" color="255,255,255,255"/>
-							<label depth="4" pos="196,-545" width="332" height="20" font_size="16" text="{netstate}" color="{netstatecolor}" justify="right"/>
+							<sprite depth="1" sprite="menu_empty" type="sliced" color="32,32,32,255" pos="24,-420" width="512" height="24"/>
+							<sprite depth="3" sprite="ui_game_symbol_map_town" pos="44,-432" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="62,-422" width="130" height="22" font_size="17" text_key="scUiNetSlots" color="255,255,255,255"/>
+							<label depth="4" pos="196,-423" width="332" height="20" font_size="16" text="{netslots}" color="255,255,255,255" justify="right"/>
+							<sprite depth="1" sprite="menu_empty" type="sliced" color="32,32,32,255" pos="24,-446" width="512" height="24"/>
+							<sprite depth="3" sprite="ui_game_symbol_talk" pos="44,-458" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="62,-448" width="130" height="22" font_size="17" text_key="scUiNetRadio" color="255,255,255,255"/>
+							<label depth="4" pos="196,-449" width="332" height="20" font_size="16" text="{netradio}" color="{netradiocolor}" justify="right"/>
+							<sprite depth="1" sprite="menu_empty" type="sliced" color="32,32,32,255" pos="24,-472" width="512" height="24"/>
+							<sprite depth="3" sprite="ui_game_symbol_loot_sack" pos="44,-484" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="62,-474" width="130" height="22" font_size="17" text_key="scUiNetDeliveries" color="255,255,255,255"/>
+							<label depth="4" pos="196,-475" width="332" height="20" font_size="16" text="{netyield}" color="255,255,255,255" justify="right"/>
+							<sprite depth="1" sprite="menu_empty" type="sliced" color="32,32,32,255" pos="24,-498" width="512" height="24"/>
+							<sprite depth="3" sprite="ui_game_symbol_brick" pos="44,-510" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="62,-500" width="130" height="22" font_size="17" text_key="scUiNetCosts" color="255,255,255,255"/>
+							<label depth="4" pos="196,-501" width="332" height="20" font_size="16" text="{netcosts}" color="255,255,255,255" justify="right"/>
+							<sprite depth="1" sprite="menu_empty" type="sliced" color="32,32,32,255" pos="24,-524" width="512" height="24"/>
+							<sprite depth="3" sprite="ui_game_symbol_wrench" pos="44,-536" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="62,-526" width="130" height="22" font_size="17" text_key="scUiNetStatus" color="255,255,255,255"/>
+							<label depth="4" pos="196,-527" width="332" height="20" font_size="16" text="{netstate}" color="{netstatecolor}" justify="right"/>
+							<sprite depth="1" sprite="menu_empty" type="sliced" color="32,32,32,255" pos="24,-550" width="512" height="24" on_hover="true" tooltip="{netlenttip}"/>
+							<sprite depth="3" sprite="ui_game_symbol_4x4" pos="44,-562" width="20" height="20" pivot="center" color="[white]"/>
+							<label depth="4" pos="62,-552" width="130" height="22" font_size="17" text_key="scUiNetLent" color="255,255,255,255"/>
+							<label depth="4" pos="196,-553" width="332" height="20" font_size="16" text="{netlent}" color="255,255,255,255" justify="right"/>
 							<rect depth="1" visible="{opselvisible}">
 								<label depth="4" pos="24,-580" width="240" height="24" font_size="22" text_key="scUiOrders" color="255,255,255,255" upper_case="true"/>
 								<button depth="2" name="btnOpTrack" pos="24,-606" width="122" height="40" sprite="menu_empty" hoversprite="ui_game_select_row" defaultcolor="96,96,96,255" hovercolor="255,255,255,255" type="sliced" hoverscale="1.0" sound="[paging_click]"/>

@@ -156,6 +156,8 @@ namespace SurvivorCommunity
 #if SC_V34
                 ScRoute.ResetForNewWorld();            // round PF1: the short-route hooks, waits and counters
                 ScRideWatch.Reset();                   // round VB1: the watched rides, last lines and markers
+                ScResidentDrive.Reset();               // round RD1: the Driver roles given, held and swept this session; the drive test's watch
+                ScVehicleLend.Reset();                 // round RD1: the lent cars' lists
 #endif
                 ScLatrine.Reset();                     // round LT1: the latrine job's counters
                 ScOwnClips.Reset();                    // round LT1: SC's own clips' cache and counters
@@ -218,6 +220,9 @@ namespace SurvivorCommunity
                     try { XUiC_ScFacilityArea.DropDraft(); } catch (Exception e) { ScLog.Once("area-editor-drop", e); }   // round BX1: no draft or outline into the next world
                     // round AR1: practice arrows still out go without an item drop (the world's projectiles go with it)
                     try { ScRangePractice.DespawnAllArrows(); } catch (Exception e) { ScLog.Once("practice-arrows-shutdown", e); }
+                    // round RD1: the drive test's watch and the session's role bookkeeping end with the world - NOT the Driver role
+                    // itself: a resident saved mid-drive keeps it, and the next session's load sweep (ScResidentDrive.Sweep) takes it off
+                    try { ScResidentDrive.Reset(); ScVehicleLend.Reset(); } catch (Exception e) { ScLog.Once("rd1-shutdown", e); }
 #endif
                     // round 30 review M2: streamer names on bodies the save will not keep go back to the list, before the last save
                     ScStreamerNames.OnWorldShuttingDown();
@@ -792,6 +797,12 @@ namespace SurvivorCommunity
             // ScAmmo.cs - a remote player's open NPC inventory window holds off the ammo move and medical use out of it
             Add(t, "NetPackageHarvestInventoryRequest::ProcessPackage", ScAmmo.RemoteOpenTarget());
             Add(t, "NetPackageHarvestInventoryUpdate::ProcessPackage", ScAmmo.RemoteCloseTarget());
+#if SC_V34
+            // ScVehicleLend.cs (round RD1) - a vehicle's E menu: Lend to supply runs / Stop lending (two commands, one shown)
+            Add(t, "EntityVehicle::InitLocalActivationCommands", ScVehicleLend.CommandsTarget());
+            Add(t, "EntityVehicle::AllowActivationCommand", ScVehicleLend.AllowTarget());
+            Add(t, "EntityVehicle::OnEntityActivated", ScVehicleLend.ActivateTarget());
+#endif
 #if SC_V34
             // Patches_MemberInv.cs (round n10) - a member's inventory on SC's member panel; the panel counts as the host's open
             // loot window for SCore's one-copy-out rule

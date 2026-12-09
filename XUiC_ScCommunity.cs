@@ -1115,6 +1115,10 @@ namespace SurvivorCommunity
                 case "netstatecolor":
                     value = loaded && (c.OutpostRunDown || c.OutpostOnFoot) ? "220,170,70,255" : "142,208,108,255";
                     return true;
+                // round RD1: the Lent cars row - the community's cars lent to its supply runs (ScVehicleLend: the host's own list, a
+                // client's lent= copy) and, on hover, one line per car (loaded or not, roughly where)
+                case "netlent": value = loaded ? ScVehicleLend.RowText() : ""; return true;
+                case "netlenttip": value = loaded ? ScVehicleLend.TipText() : ""; return true;
             }
             return false;
         }

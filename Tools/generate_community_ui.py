@@ -105,6 +105,9 @@ RULES THAT MATTER:
   indented GUIDE_SUB_IN, a smaller title). The row shown is lit (scui_row_selected, {guidetopic<k>selected}); a topic one of whose
   sub-tabs shows is marked with the hover plate ({guidetopic<k>marked}). Both buttons of a row carry on_scroll; one shows at a time,
   so a row is one stop for the gamepad, and the arrow is a sprite (no stop). XUiC_ScCommunityGuide.cs keeps the rows and pages.
+- Round RD1 (2026-12-09, lending a vehicle to supply runs): a sixth network row, Lent cars ({netlent}), its plate's tooltip
+  ({netlenttip}) one line per lent car: loaded or not and roughly where (ScVehicleLend). The six rows are 24 tall (were 28) so
+  they still end above the outpost orders' heading (main()'s assert).
 """
 
 import io
@@ -158,7 +161,7 @@ RUN_Y, RUN_H = 654, 34
 FACTOR_H, FACTOR_GAP = 36, 2
 OP_ROWS = 6
 STAFF_TOP, STAFF_H, STAFF_GAP = 292, 28, 2      # the garrison: two posts and the level line
-NET_TOP, NET_H, NET_GAP = 420, 28, 2
+NET_TOP, NET_H, NET_GAP = 420, 24, 2      # round RD1: 24 tall (was 28) - six rows since the Lent cars row
 
 # ---------------------------------------------------------------- palette (static attributes)
 TITLE = "226,219,203,255"
@@ -189,12 +192,14 @@ RUNS = (("btnRunFood", "scRunFood", 6), ("btnRunWater", "scRunWater", 7), ("btnR
         # round 33c (M33, 3.4): mining runs - Mine and Dig clay (XUiC_ScCommunity.OnRunJob)
         ("btnRunMine", "scUiRunMine", 6), ("btnRunClay", "scUiRunClay", 10))
 RUN_GAP = 4
-# the outposts network summary: icon, label key, value binding, colour binding (None = body text)
-NETS = (("ui_game_symbol_map_town", "scUiNetSlots", "netslots", None),
-        ("ui_game_symbol_talk", "scUiNetRadio", "netradio", "netradiocolor"),
-        ("ui_game_symbol_loot_sack", "scUiNetDeliveries", "netyield", None),
-        ("ui_game_symbol_brick", "scUiNetCosts", "netcosts", None),
-        ("ui_game_symbol_wrench", "scUiNetStatus", "netstate", "netstatecolor"))
+# the outposts network summary: icon, label key, value binding, color binding (None = body text), tooltip binding (None = none)
+NETS = (("ui_game_symbol_map_town", "scUiNetSlots", "netslots", None, None),
+        ("ui_game_symbol_talk", "scUiNetRadio", "netradio", "netradiocolor", None),
+        ("ui_game_symbol_loot_sack", "scUiNetDeliveries", "netyield", None, None),
+        ("ui_game_symbol_brick", "scUiNetCosts", "netcosts", None, None),
+        ("ui_game_symbol_wrench", "scUiNetStatus", "netstate", "netstatecolor", None),
+        # round RD1: the community's lent cars (ScVehicleLend) - the count or the one car, each car in the tooltip
+        ("ui_game_symbol_4x4", "scUiNetLent", "netlent", None, "netlenttip"))
 HOW = ("scUiOpHow1", "scUiOpHow2", "scUiOpHow3")
 # C1 (round 22): the work-and-roles row - 0-XNPCCore's four crafting roles (button, label key, colour binding: lit when on)
 # and the shift's Call to work / End work; a small button on the ORDERS heading (btnWorkMenu) opens it in the run picker's place
@@ -786,12 +791,15 @@ def outpost_detail():
     # the network: every outpost together, shown with or without a selection
     o += [label(24, -(NET_TOP - 30), 240, 24, 22, TITLE, key="scUiNetwork", extra='upper_case="true"'),
           plate("scui_divider", 24, -(NET_TOP - 5), tw, 3, depth=1)]
-    for i, (sprite, key, binding, color) in enumerate(NETS):
+    # round RD1: the label and value lines sit centered in the row whatever NET_H is (at 28 they were at +4 and +5, as before)
+    name_dy, value_dy = (NET_H - 22) // 2 + 1, (NET_H - 20) // 2 + 1
+    for i, (sprite, key, binding, color, tip) in enumerate(NETS):
         y = NET_TOP + i * (NET_H + NET_GAP)
-        o += [plate("scui_row_thin", 24, -y, tw, NET_H, depth=1),
+        # round RD1: a row with a tooltip binding takes the pointer on its plate (as the specialty row's, round m1t)
+        o += [plate("scui_row_thin", 24, -y, tw, NET_H, depth=1, extra=('on_hover="true" tooltip="{%s}"' % tip) if tip else ""),
               icon(sprite, 44, -(y + NET_H // 2), 20),
-              label(62, -(y + 4), 130, 22, 17, BODY, key=key),
-              label(196, -(y + 5), tw - 180, 20, 16, ("{%s}" % color) if color else BODY, text="{%s}" % binding,
+              label(62, -(y + name_dy), 130, 22, 17, BODY, key=key),
+              label(196, -(y + value_dy), tw - 180, 20, 16, ("{%s}" % color) if color else BODY, text="{%s}" % binding,
                     extra='justify="right"')]
     bw = (tw - 3 * 8) // 4
     o += ['<rect depth="1" visible="{opselvisible}">',

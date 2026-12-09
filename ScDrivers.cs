@@ -80,12 +80,16 @@ namespace SurvivorCommunity
         /// <summary>
         /// Every ticker pass for a loaded member (host): a Driver role she may not have comes off (stationed, sent home, a
         /// stand-in, MemberDrivers off), except while she is still at the wheel of a moving trip (it comes off once she is out).
+        /// Round RD1: and except a role one of SC's own drives gave her and still holds (ScResidentDrive.Holds - phase 0's
+        /// sc drivetest now, phase 2's vehicle runs later): AtTheWheel alone would take it during NPCCore's pre-trip service, when
+        /// she is out of the seat but still on the trip. The drive takes it off itself when it ends.
         /// </summary>
         public static void Keep(Member m, EntityAlive npc)
         {
             try
             {
                 if (npc == null || npc.Buffs == null || npc.Buffs.GetCustomVar(ScRideWatch.DriverRoleCvar) < 0.5f) return;
+                if (ScResidentDrive.Holds(npc.entityId)) return;                // round RD1: SC's own drive holds it
                 if (Allows(npc, null) || AtTheWheel(npc, null)) return;
                 ClearRole(npc, m != null ? m.Status.ToString() : "not one who drives");
             }

@@ -688,5 +688,13 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
+  <!-- round RD1 (2026-12-09): resident driving, phases 0 and 1 - the Driver role SC gives for its own drives and the load
+       sweep (ScResidentDrive), the console's drive test (ScDriveTest: sc drivetest), lending a vehicle from its E menu and the
+       Outposts tab's lent cars (ScVehicleLend) -->
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
+    <Compile Include="ScResidentDrive.cs" />
+    <Compile Include="ScDriveTest.cs" />
+    <Compile Include="ScVehicleLend.cs" />
+  </ItemGroup>
 
 </Project>

@@ -859,6 +859,17 @@ namespace SurvivorCommunity
                 try { ScEnclaveList.WriteDerived((k, v) => Kv(sb, k, v)); }
                 catch (Exception e) { ScLog.Once("mirror-derived-enclaves", e); }
             }
+            // round RD1: the community's lent cars (lent=: count|class:loaded:x:z;...) for the Outposts tab's Lent cars row - a client
+            // has no unloaded vehicles of its own, and its loaded ones say nothing of the server's far ones
+            if (ScConfig.ResidentDrivers)
+            {
+                try
+                {
+                    string lent = ScVehicleLend.MirrorValue(cid);
+                    if (lent.Length > 0) Kv(sb, ScVehicleLend.MirrorKey, lent);
+                }
+                catch (Exception e) { ScLog.Once("mirror-derived-lent", e); }
+            }
             // round MP7 (part U): the mode (mode=, PerPlayer/PerParty only) and the community's players with their roles and online flags
             // (cpl=) - PerPlayer/PerParty, or two or more communities (ScCommunityView.KeysOn; the protocol is 9 from the merge). The
             // receiver's own role (role=, ownops=) follows the block per client (Send)

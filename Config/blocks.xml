@@ -1473,6 +1473,13 @@
 			     loses it once she is out of the driver's seat. -->
 			<property name="MemberRefuseFood" value="true" />
 			<property name="MemberDrivers" value="true" />
+			<!-- AWAITING APPROVAL (round RD1) -->
+			<!-- Round RD1. ResidentDrivers: residents may drive the community's lent cars. For now this only turns lending on: the
+			     owner of a car, truck or other ground vehicle with 4 or more wheels may hold E on it > Lend to supply runs (and
+			     Stop lending), and the Outposts tab's network status lists the lent cars. Supply runs do not use lent cars yet.
+			     Bikes, the gyrocopter and other aircraft cannot be lent. false: no Lend or Stop lending entry and no lending; a
+			     car already lent stays marked for when this is turned back on. -->
+			<property name="ResidentDrivers" value="true" />
 			<!-- Overwhelmed: 0-XNPCCore's survivors swap the gun for their melee weapon when the enemy is within 3 m. With
 			     at least X enemies targeting them within OverwhelmedRadius metres they keep the gun instead (and go back
 			     to it from melee), backing off as they shoot, while it has ammo. X for a member =

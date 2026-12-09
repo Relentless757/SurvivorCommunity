@@ -124,6 +124,10 @@ namespace SurvivorCommunity
                 // round lk1: the looks of the bodies the world saves with no record of SC's, kept with the save (its own try; with
                 // nobody online too - a chunk that unloads as the last player leaves is noted, and saved here)
                 ScLookKeep.Tick(w);
+                // round RD1 (phase 0): the running sc drivetest's watch - its events, its arrival and its faults (its own try; before
+                // the online check, so a test keeps its log lines and ends cleanly whoever is online)
+                try { ScDriveTest.Tick(w); }
+                catch (Exception e) { ScLog.Once("rd1-drivetest-tick", e); }
                 // round MP0: no longer the local player - a dedicated server has none. With nobody online there is nothing
                 // to tick (a dedicated server's world time stands still with no players). Round MP6 (core): each community with a
                 // player online ticks, inside its own scope, with its own anchor; the world steps run in the first one's pass
@@ -490,6 +494,7 @@ namespace SurvivorCommunity
                 if (!npc.Buffs.HasCustomVar("sc_member") || npc.Buffs.GetCustomVar("sc_owner") != owner.entityId)
                     ScCommunity.StampCvars(m, npc, owner);
                 Patches_VoiceControl.StripContract(npc);   // members are never billed (0-XNPCCore 3.2's Voice Control)
+                ScResidentDrive.Sweep(m, npc);             // round RD1: a Driver role left over from an earlier session comes off (once a body)
                 ScDrivers.Keep(m, npc);                    // round N35 (P7, Q3): the Driver role only on a follower, MemberDrivers on
                 ScCommunity.ApplyAiPackage(npc);
                 ScCommunity.StampFollowing(m, npc);   // keeps the dialog's order options in step with the status
@@ -516,6 +521,11 @@ namespace SurvivorCommunity
                         // link), no post self-heal, watchdog, stuck rescue or watch placing (each can move a ragdoll)
                         if (ScDowned.IsDown(npc)) break;
 #endif
+                        // round RD1: at the wheel of one of SC's own drives (sc drivetest; phase 2's runs) she is left as she is until the
+                        // drive ends - no re-station (Station detaches her from the seat), no shift tick, no post self-heal or watchdog (its
+                        // teleport after 90 s away from her post), no stuck rescue. The drive's end takes the role off; the next pass
+                        // takes her back to her post
+                        if (ScResidentDrive.Holds(m.Id)) break;
 #if SC_V34
                         // C1: on a work shift she has an owner and a craft spot on purpose - ScWork ticks her instead of the rules below;
                         // round 29b: the stuck rescue still runs where her job allows it (ScStuck.OnShift)
