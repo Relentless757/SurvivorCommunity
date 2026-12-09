@@ -957,9 +957,10 @@ namespace SurvivorCommunity
         /// <summary>
         /// Whole bundles of each resource the next rollover will want (the Home Status panel shows a stock below it in red).
         /// Round ie1: every figure is the rollover's own function (ScEconomy), so the panel and the rollover agree:
-        ///   food      - ScEconomy.FoodEaten (the members who have arrived, their traits, the cook), less ScEconomy.Harvest;
-        ///   meds      - one bundle per healsPerBundle injured members the outpost clinic does not cover, less ScEconomy.HerbalMeds
-        ///               (round FP1: the medicinal crops' medical lands first);
+        ///   food      - ScEconomy.FoodEaten (the members who have arrived, their traits, the cook), less ScEconomy.Harvest(day)
+        ///               (round FB3 fix F1: the next rollover's, so Boost Yields pressed today counts, as in DailyFlow);
+        ///   meds      - one bundle per healsPerBundle injured members the outpost clinic does not cover, less
+        ///               ScEconomy.HerbalMeds(day) (round FP1: the medicinal crops' medical lands first; FB3 F1: boosted too);
         ///   ammo      - no upkeep (D3): 1 while any member at home fights with a gun, so an empty stockpile (no resupply)
         ///               shows red;
         ///   materials - ScEconomy.Upkeep, the producing outposts' upkeep by level;
@@ -976,21 +977,23 @@ namespace SurvivorCommunity
                 if (mn != null) return mn;
             }
             var need = new int[ScNames.ResourceCount];
+            int day = ScCommunity.Today + 1;       // the next rollover's day
             // the review of ie1 (L3): the outposts' upkeep and hauling are due with or without members
             if (ScRegistry.Outposts.Count > 0)
             {
-                int day = ScCommunity.Today + 1;
                 need[(int)Resource.Materials] = ScEconomy.Upkeep(day);
                 need[(int)Resource.Fuel] = ScEconomy.Haulage(ScOutposts.ProjectedDelivery(day));
             }
             if (ScRegistry.Members.Count == 0) return need;
             need[(int)Resource.Water] = ScEconomy.WaterShortfall();
-            need[(int)Resource.Food] = Math.Max(0, ScEconomy.FoodEaten() - ScEconomy.Harvest());
+            // round FB3 fix F1: tonight's harvest and medicinal crops as the rollover will give them (Boost Yields pressed today
+            // counts, as in DailyFlow), so the Home Status need agrees with the rollover
+            need[(int)Resource.Food] = Math.Max(0, ScEconomy.FoodEaten() - ScEconomy.Harvest(day));
 
             bool gunner = false;
             foreach (var m in ScRegistry.Members.Values)
                 if (m.Ranged && m.Status == MemberStatus.Resident) gunner = true;
-            need[(int)Resource.Meds] = Math.Max(0, MedsForRollover() - ScEconomy.HerbalMeds());   // round FP1: less what the medicinal crops give first
+            need[(int)Resource.Meds] = Math.Max(0, MedsForRollover() - ScEconomy.HerbalMeds(day));   // round FP1: less what the medicinal crops give first
             need[(int)Resource.Ammo] = gunner ? 1 : 0;
             return need;
         }

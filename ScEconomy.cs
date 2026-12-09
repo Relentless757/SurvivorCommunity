@@ -110,8 +110,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round FB3: the garden's food at the rollover into rolloverDay - Harvest(), times BoostYieldsMult when Boost Yields was
         /// pressed on the day that rollover closes and not paid out yet (ScFarmBoost.MultFor; after the remainder is dropped). The
-        /// rollover itself (ScStockpile.DailyConsume) and tonight's views (DailyFlow, FoodToCoverDay, NeedsLine) read it, as they
-        /// read tonight's rationing; the ordinary-day projections keep Harvest().
+        /// rollover itself (ScStockpile.DailyConsume) and tonight's views (DailyFlow, FoodToCoverDay, NeedsLine and, since fix
+        /// F1, the Home Status need, ScStockpile.NeedForRollover) read it, as they read tonight's rationing; the ordinary-day
+        /// projections keep Harvest().
         /// </summary>
         public static int Harvest(int rolloverDay)
         {
@@ -210,7 +211,8 @@ namespace SurvivorCommunity
         /// end and return (ScStockpile.SettleCover) and sc status read it: the projections - the days left, the daily net's
         /// ordinary day, the morale's food days and the Home Status panel's need (NeedForRollover) - keep the ordinary day, so
         /// without rationing this is NeedForRollover's food term and with it never more. Host only: a client's FoodEaten() is the
-        /// server's mirrored figure, so this calls the computing overload.
+        /// server's mirrored figure, so this calls the computing overload. Round FB3 (fix F1): both count tonight's Boost Yields
+        /// (Harvest(Today + 1)), so that still holds on a boosted night.
         /// </summary>
         public static int FoodToCoverDay(out int cut)
         {

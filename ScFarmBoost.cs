@@ -9,18 +9,21 @@ namespace SurvivorCommunity
     /// Round FB3 (2026-12-08, FACILITY_BONUSES_PLAN.md 2.9; the user's answers Q109 A and Q110 A): Boost Yields, an action of
     /// the Farm plots row.
     ///  - Ready when: BoostYieldsMult is above 1 (else the button is not shown), the Farm was not boosted today, a Gardening
-    ///    specialist is at home (ScSkills.BestSpecialist), the presser carries BoostYieldsFertilizer of FertilizerItem in their
-    ///    own bag and toolbelt (this machine's player only: a viewer elsewhere is not judged on it), and can pay
-    ///    BoostYieldsInfluence (ScFacilityCosts.Apply adds that last, as for every button). The Farm pays no upkeep
-    ///    (ScUpkeep's rooms and water sources only), so it is never stopped and this has no stopped refusal.
+    ///    specialist is at home (ScSkills.BestSpecialist), the garden would give something tonight as it stands now (fix F1:
+    ///    YieldNow, Harvest() + HerbalMeds(), the medic rule included; it can still change before the day ends), the presser
+    ///    carries BoostYieldsFertilizer of FertilizerItem in their own bag and toolbelt (this machine's player only: a viewer
+    ///    elsewhere is not judged on it), and can pay BoostYieldsInfluence (ScFacilityCosts.Apply adds that last, as for every
+    ///    button). The Farm pays no upkeep (ScUpkeep's rooms and water sources only), so it is never stopped and this has no
+    ///    stopped refusal.
     ///  - The press (this machine, FacilityAction.Press): the bags out of the presser's own bag and toolbelt; short, nothing is
     ///    taken and the need line says so. Then farm.boost with them; refused, they come back (into the bag, else at the feet).
     ///    The take-then-refund is ScStoveRepair's (stove.repair): a client request the server never answers is dropped without
     ///    a callback (ScActions.Purge), so the bags are lost then, as a stove repair's parts are; on a host and in single player
     ///    the op runs inline and always answers. Influence is charged on the server only when the boost goes through.
-    ///  - The server (farm.boost): the day the client saw is today, the same refusals in the same order (the fertilizer: what
-    ///    was sent), then FB1's Afford, the boost saved (Community.FarmBoostDay, farmboost=), FB1's Charged (the Influence
-    ///    history: "Facility: Boost yields (Farm plots)") and an atomic save.
+    ///  - The server (farm.boost): the day the client saw is today, the rollover into today has run (fix F1: else a press in
+    ///    the second after midnight would overwrite yesterday's unpaid boost before it pays), the same refusals in the same
+    ///    order (the fertilizer: what was sent), then FB1's Afford, the boost saved (Community.FarmBoostDay, farmboost=), FB1's
+    ///    Charged (the Influence history: "Facility: Boost yields (Farm plots)") and an atomic save.
     ///  - The effect: the rollover into day D + 1 (it closes day D) multiplies Harvest() and HerbalMeds() by BoostYieldsMult,
     ///    after the remainder is dropped (5 crops at 1 per 5 = 1 food = 2 boosted); the medical still needs a medic at home;
     ///    nobody to harvest for = nothing extra. Exactly one payout per boosted day: TakeMult marks it paid in the rollover that
@@ -42,9 +45,10 @@ namespace SurvivorCommunity
         public const string Key = "farmboost";
 
         public const string KeyToday = "scUiFacBoostToday", KeyNoGardener = "scUiFacBoostNoGardener", KeyNeeds = "scUiFacBoostNeeds",
-                            KeyOff = "scUiFacBoostOff", KeyDone = "scUiFacBoostDone", KeyBoosted = "scUiFacBoosted";
+                            KeyOff = "scUiFacBoostOff", KeyDone = "scUiFacBoostDone", KeyBoosted = "scUiFacBoosted",
+                            KeyNothing = "scUiFacBoostNothing";
 
-        public enum Why { Ok, Off, Today, NoGardener, NoFertilizer }
+        public enum Why { Ok, Off, Today, NoGardener, NothingToHarvest, NoFertilizer }
 
         /// <summary>Is the action on (BoostYieldsMult above 1)? Off: no button, and farm.boost refuses.</summary>
         public static bool On { get { return ScConfig.BoostYieldsMult > 1; } }
@@ -52,17 +56,29 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ pure ----
 
         /// <summary>
-        /// Pure: why the boost cannot be pressed now, in the tab's order - off, already boosted today, no gardener at home, short
-        /// of fertilizer (need 0: none needed; have less than 0: not known here, not judged). The Influence price comes after
+        /// Pure: why the boost cannot be pressed now, in the tab's order - off, already boosted today, no gardener at home,
+        /// nothing to harvest (fix F1: yield, tonight's unboosted food and medical as the garden stands now, is 0), short of
+        /// fertilizer (need 0: none needed; have less than 0: not known here, not judged). The Influence price comes after
         /// (ScFacilityCosts.Apply on the tab, Afford on the server).
         /// </summary>
-        public static Why Decide(int mult, bool boostedToday, bool gardenerHome, int need, int have)
+        public static Why Decide(int mult, bool boostedToday, bool gardenerHome, int yield, int need, int have)
         {
             if (mult <= 1) return Why.Off;
             if (boostedToday) return Why.Today;
             if (!gardenerHome) return Why.NoGardener;
+            if (yield <= 0) return Why.NothingToHarvest;
             if (need > 0 && have >= 0 && have < need) return Why.NoFertilizer;
             return Why.Ok;
+        }
+
+        /// <summary>
+        /// Pure (fix F1): the rollover into today has not run yet - the community's last rollover day is before today (lastDay
+        /// -1: no rollover yet, nothing to wait for). In the second after midnight, before ScTicker's rollover runs, a boost
+        /// for the new day would overwrite yesterday's unpaid one and its price would be lost; farm.boost refuses then.
+        /// </summary>
+        public static bool RolloverPending(int lastDay, int today)
+        {
+            return lastDay >= 0 && lastDay < today;
         }
 
         /// <summary>
@@ -114,6 +130,18 @@ namespace SurvivorCommunity
             if (!ScRegistry.Ready) return 1;
             Community c = ScRegistry.Community;
             return c != null ? MultFor(c.FarmBoostDay, c.FarmBoostPaid, rolloverDay, ScConfig.BoostYieldsMult) : 1;
+        }
+
+        /// <summary>
+        /// Fix F1: what the garden would give at tonight's rollover as it stands now, unboosted - Harvest() + HerbalMeds() (the
+        /// medicinal crops only with a medic at home; 0 with nobody in the community). Any machine: the crops, the medicinal
+        /// crops and the members are in the clients' copy. It can still change before the day ends (crops planted or picked, the
+        /// medic leaving).
+        /// </summary>
+        public static int YieldNow()
+        {
+            if (!ScRegistry.Ready || ScRegistry.Community == null) return 0;
+            return Math.Max(0, ScEconomy.Harvest()) + Math.Max(0, ScEconomy.HerbalMeds());
         }
 
         /// <summary>Was the Farm boosted today (paid out or not: once a day)?</summary>
@@ -233,7 +261,7 @@ namespace SurvivorCommunity
             int have = -1;
             var lp = viewer as EntityPlayerLocal;
             if (need > 0 && lp != null) have = Math.Max(0, CountLocal(lp));
-            return Text(Decide(ScConfig.BoostYieldsMult, BoostedToday, g != null, need, have), need);
+            return Text(Decide(ScConfig.BoostYieldsMult, BoostedToday, g != null, YieldNow(), need, have), need);
         }
 
         /// <summary>A refusal's line (null for Ok).</summary>
@@ -244,6 +272,7 @@ namespace SurvivorCommunity
                 case Why.Off: return L(KeyOff);
                 case Why.Today: return L(KeyToday);
                 case Why.NoGardener: return L(KeyNoGardener);
+                case Why.NothingToHarvest: return L(KeyNothing);
                 case Why.NoFertilizer: return NeedsText(need);
             }
             return null;
@@ -323,12 +352,10 @@ namespace SurvivorCommunity
             }
             ScActions.Request(Op, new[] { ScCommunity.Today }, strs, r =>
             {
+                // fix F1: refused, the bags come back first (the rest at the feet), as the stove's repair does, then the text
+                int dropped = !r.Ok && taken.Count > 0 ? ScItemTx.GiveToLocal(lp, taken) : 0;
                 string text = ReplyText(r, need);
-                if (!r.Ok && taken.Count > 0)
-                {
-                    int dropped = ScItemTx.GiveToLocal(lp, taken);       // refused: the bags come back, the rest at the feet
-                    if (dropped > 0) text += " " + Fmt("scFacKitDropped", dropped);
-                }
+                if (dropped > 0) text += " " + Fmt("scFacKitDropped", dropped);
                 var shown = r.Ok ? new ScActionReply().Done(text, r.Sound) : new ScActionReply().Fail(text, r.Sound);
                 shown.Hint = r.Hint;
                 done(shown);
@@ -359,6 +386,9 @@ namespace SurvivorCommunity
             int seen = args.Int(0, -1);
             if (!On) { reply.Fail(KeyOff); return; }
             if (seen >= 0 && seen != today) { reply.Fail("scActionChanged"); return; }      // midnight came between the press and here
+            // fix F1: the rollover into today has not run yet (the second after midnight): a boost now would overwrite yesterday's
+            // unpaid one before it pays. Refused; the presser's bags come back (Press)
+            if (RolloverPending(c.LastDay, today)) { reply.Fail("scActionChanged"); return; }
             int need = Math.Max(0, ScConfig.BoostYieldsFertilizer);
             int paid = 0;
             string item = ScConfig.FertilizerItem ?? "";
@@ -367,10 +397,11 @@ namespace SurvivorCommunity
                     && string.Equals(s.itemValue.ItemClass.GetItemName(), item, StringComparison.OrdinalIgnoreCase)) paid += s.count;
             Member g;
             ScSkills.BestSpecialist(Specialty.Gardening, out g);
-            Why w = Decide(ScConfig.BoostYieldsMult, c.FarmBoostDay >= 0 && c.FarmBoostDay == today, g != null, need, paid);
+            Why w = Decide(ScConfig.BoostYieldsMult, c.FarmBoostDay >= 0 && c.FarmBoostDay == today, g != null, YieldNow(), need, paid);
             if (w != Why.Ok)
             {
-                reply.Fail(w == Why.Today ? KeyToday : w == Why.NoGardener ? KeyNoGardener : w == Why.NoFertilizer ? KeyNeeds : KeyOff);
+                reply.Fail(w == Why.Today ? KeyToday : w == Why.NoGardener ? KeyNoGardener : w == Why.NothingToHarvest ? KeyNothing
+                           : w == Why.NoFertilizer ? KeyNeeds : KeyOff);
                 return;
             }
             // FB1's charge path: the price as the tab shows it, Afford before, Charged after (the history names the Farm)
@@ -402,6 +433,17 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Pure: the boost's state for sc farmboost - never; paid out; missed (fix F1: unpaid, and the community's rollovers are
+        /// already past the one that would have paid it - a paused community skipped it, ScTicker.Resume); else pending.
+        /// </summary>
+        public static string StateWord(int boostDay, bool paid, int lastDay)
+        {
+            if (boostDay < 0) return "never";
+            if (paid) return "paid out";
+            return lastDay > boostDay ? "missed" : "pending";
+        }
+
+        /// <summary>
         /// sc farmboost: the setting, the boost's state, tonight's yields and why the console's player cannot press it.
         /// </summary>
         public static List<string> ConsoleLines(EntityPlayer viewer)
@@ -414,7 +456,7 @@ namespace SurvivorCommunity
             ScSkills.BestSpecialist(Specialty.Gardening, out g);
             int food = ScEconomy.Harvest(), meds = ScEconomy.HerbalMeds(out medic, out medPer);
             o.Add("farm boost: " + ScConfig.FarmBoostLine());
-            o.Add("  boosted day " + c.FarmBoostDay + (c.FarmBoostDay < 0 ? " (never)" : c.FarmBoostPaid ? " (paid out)" : " (pending)") + ", today " + ScCommunity.Today
+            o.Add("  boosted day " + c.FarmBoostDay + " (" + StateWord(c.FarmBoostDay, c.FarmBoostPaid, c.LastDay) + "), today " + ScCommunity.Today
                   + "; tonight's rollover (into day " + day + ") x" + mult + ": food " + food + " -> " + Boosted(food, mult) + ", medical " + meds + " -> "
                   + Boosted(meds, mult) + (medic == null ? " (no medic at home)" : ""));
             string why = viewer != null ? WhyNot(viewer) : null;
