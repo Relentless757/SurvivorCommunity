@@ -246,12 +246,13 @@ Example: `sc give mats -9999`, `sc facility upkeep pay`, `sc facility upkeep`, `
 
 ### `sc farmboost [on | off]` [READ; `on` and `off`: CHEAT] (round FB3)
 Boost Yields on the Farm plots row. Bare: the settings (`Boost Yields x2 for 35 Influence and 5 scFertilizer, once a day
-with a gardener at home`, or `off`), the boosted day with `(never)`, `(pending)` or `(paid out)` and today's day, tonight's
-rollover with the multiplier it pays (food and medical before and after; "no medic at home" when the medical gets none),
-the gardener at home with her level, the price, and whether the button is ready for you or why not (the bags are
-counted only for a player on this machine). `on` [CHEAT]: boosts today for free (no fertilizer, no Influence), so
-tonight's rollover pays it; `off` [CHEAT]: forgets the boost (pending or paid). Both save and write a `farm: console`
-line to the log. The rollover's own log line is `farm: Boost Yields of day D pays out at the rollover into day D+1: x2 -
+with a gardener at home`, or `off`), the boosted day with `(never)`, `(pending)`, `(paid out)` or `(missed)` (a paused
+community skipped the day's end that would have paid it) and today's day, tonight's rollover with the multiplier it pays
+(food and medical before and after; "no medic at home" when the medical gets none), the gardener at home with her level,
+the price, and whether the button is ready for you or why not (the bags are counted only for a player on this machine).
+`on` [CHEAT]: boosts today for free (no fertilizer, no Influence, even with nothing to harvest), so tonight's rollover
+pays it; `off` [CHEAT]: forgets the boost (pending, paid or missed). Both save and write a `farm: console` line to the
+log. The rollover's own log line is `farm: Boost Yields of day D pays out at the rollover into day D+1: x2 -
 food a -> b, medical c -> d`.
 Example: `sc farmboost on`, `sc status` (its garden part says "(Boost Yields x2)"), `sc day`, `sc farmboost` (paid out)
 

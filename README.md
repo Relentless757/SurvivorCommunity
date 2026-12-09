@@ -480,10 +480,12 @@ toolbelt and **35 Influence**, and the harvest at the end of that day is **doubl
 medical the medicinal crops give if a medic is at home then. Crops left over are dropped before the doubling: with 1 food
 per 5 crops, 5 crops give 2 food, and so do 8.
 
-- The gardener need not still be home at the day's end. A day the garden gives nothing, the boost gives nothing either.
-- The button is dim with "No gardener at home", "Already boosted today" or "Needs 5 Bags of Fertilizer", and with too
-  little Influence it says what it costs (Costs and upkeep, below). Until that day ends, the row's notes start with
-  "Boosted today: tomorrow's harvest x2".
+- The gardener need not still be home at the day's end, but the crops are counted then: picked or lost before it, they
+  give less, and a day the garden gives nothing, the boost gives nothing either.
+- The button is dim with "No gardener at home", "Already boosted today", "Nothing to harvest yet" (the crops would give
+  nothing tonight as they stand: too few, or only medicinal ones with no medic at home) or "Needs 5 Bags of Fertilizer",
+  and with too little Influence it says what it costs (Costs and upkeep, below). Until that day ends, the row's notes
+  start with "Boosted today: tomorrow's harvest x2", and the Home Status panel's need counts the boosted harvest.
 - If the server refuses it (another player boosted first, or the day ended as you pressed), your bags come back; any that
   no longer fit drop at your feet. You pay only when it goes through, and the Influence history lists it.
 - It pays once: the day's end that closes the boosted day doubles that harvest, and a repeated day's end, a save and load
@@ -499,8 +501,8 @@ per 5 crops, 5 crops give 2 food, and so do 8.
 fibers (5 minutes), and found in farm trucks, produce baskets and pig troughs, and now and then in the trash. **The Compost
 Bin** is a crafting station, a green rolling bin made into a composter with its lid propped open (its own model, two blocks
 tall): craft it at a workbench from 20 polymer scrap and 2 forged iron (no schematic), place it anywhere (its front faces
-you), and take it back (hold **E**) when it is empty. It is not part of a facility, and only the fertilizer is crafted
-there.
+you), and take it back (hold **E**) when it is empty and in your land claim. It is not part of a facility, and only the
+fertilizer is crafted there.
 
 ### Water facilities
 
@@ -3008,7 +3010,7 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **X-ray Viewer** | The game's X-ray light box, wired to power (5); lit (powered and switched on) it gives the infirmary its level 3 | Workbench: 4 forged iron, 6 electrical parts, 1 headlight, 1 glass block, 4 polymer scrap |
 | **Gym Equipment** (a weight bar, a bench press, a treadmill or a punching bag; pick one as you place it) | The game's gym equipment and the mod's punching bag; it counts toward the gym | Workbench: 8 forged iron, 4 metal pipes, 4 springs |
 | **Range Targets** (a shooting range target or one of two target posters; pick one as you place it) | The game's targets, placed facing you; one with a clear lane counts toward the range | Backpack: 8 wood, 4 paper |
-| **Compost Bin** | A crafting station, a green rolling bin made into a composter (its own model, two blocks tall); it makes Bags of Fertilizer; take it back when empty <!-- AWAITING APPROVAL (round FB3) --> | Workbench: 20 polymer scrap, 2 forged iron |
+| **Compost Bin** | A crafting station, a green rolling bin made into a composter (its own model, two blocks tall); it makes Bags of Fertilizer; take it back when empty, in your land claim <!-- AWAITING APPROVAL (round FB3) --> | Workbench: 20 polymer scrap, 2 forged iron |
 | **Bag of Fertilizer** | What Boost Yields takes (section 4, Boost Yields and the Compost Bin); 10 to a stack <!-- AWAITING APPROVAL (round FB3) --> | Compost Bin: 2 rotting flesh, 4 plant fibers (5 minutes); farm trucks, produce baskets, pig troughs, now and then the trash |
 | **Guard Tower** | Kit that puts up a watch tower with a Watch Post | Backpack: 782 wood, 4 nails |
 | **Land Claim Block** (the game's own, new look) | Your land claim, now a desk with a lamp and the claim ledger beside a tall steel locker (3 x 2 x 1); it starts and holds your community (section 2) | As in the game |

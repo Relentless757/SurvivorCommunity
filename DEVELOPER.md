@@ -9702,23 +9702,32 @@ the icons in `UIAtlases/ItemIconAtlas/`; the bin's model in `Resources/SCCompost
 - **The button** (`ScFarmBoost.AddAction`, from `AddFarm`, only while `BoostYieldsMult` is over 1): "Boost yields" with
   FB1's price on the label (`PriceId` `BoostYields`, priced by `BoostYieldsInfluence`, never by `FacilityActionInfluence`).
   `WhyNot` (`Decide`, pure): off, then already boosted today (`FarmBoostDay == Today`), then no gardener at home
-  (`ScSkills.BestSpecialist(Gardening)`: at home, not on a run), then short of fertilizer, counted only for this machine's
-  own player (`CountLocal`: bag and toolbelt; an unknown `FertilizerItem` counts 0), so the server's tab for a remote
-  player leaves that to the op. The price comes after, as FB1's `Apply` does for every action. The About text starts with
-  "Boosted today: tomorrow's harvest x2" (`AboutTop`) while the boost is pending and ends with the rule (`AboutRule`); the
-  four fact slots are full and stay as they were.
+  (`ScSkills.BestSpecialist(Gardening)`: at home, not on a run), then (fix F1) nothing to harvest, "Nothing to harvest
+  yet": `YieldNow()`, the unboosted `Harvest() + HerbalMeds()` as the garden stands now (the medicinal crops only with a
+  medic at home; the crops, the medicinal crops and the members are in the clients' copy, so every machine judges it the
+  same), is 0 - the garden can still change before the day ends, so a boost can still pay nothing; then short of
+  fertilizer, counted only for this machine's own player (`CountLocal`: bag and toolbelt; an unknown `FertilizerItem`
+  counts 0), so the server's tab for a remote player leaves that to the op. The price comes after, as FB1's `Apply` does
+  for every action. The About text starts with "Boosted today: tomorrow's harvest x2" (`AboutTop`) while the boost is
+  pending and ends with the rule (`AboutRule`: "Boost Yields (<cost>): once a day, ...", the cost "5 Bags of Fertilizer
+  and 35 Influence", "1 Bag of Fertilizer", "35 Influence" or "free"); the four fact slots are full and stay as they were.
 - **A Press action:** `FacilityAction.Press` (new) runs on the presser's machine instead of `facility.do`, which carries
   no items (`OnFacilityDo` takes it after `WhyNot` and before `Run`; `facility.do` refuses an action with no `Run`, with
   `scActionChanged`). `Press` is the stove repair's take-then-refund: `RequestRefusal`, the count, `TakeFromLocal`,
   `EncodeAll`, then `ScActions.Request("farm.boost", ints {Today}, strs: the bags)`; a short take, an encode failure or a
-  refused reply gives the bags back (`GiveToLocal`, the overflow dropped with `scFacKitDropped`). A client request that is
+  refused reply gives the bags back (`GiveToLocal`, the overflow dropped with `scFacKitDropped`; fix F1: in the reply's
+  callback the bags come back before its text is built, as the stove's repair does). A client request that is
   never answered (a disconnect between the take and the reply) is purged with no callback, so its bags are lost: the
   stove's exposure, no worse. A host or single player runs the op inline.
 - **The op** (`Handle_Boost`, `[ScAction("farm.boost", Community)]`): off: `scUiFacBoostOff`; the day the presser saw is
-  not today (midnight in between): `scActionChanged`; then `Decide` with the server's gardener and the stacks sent (only
-  `FertilizerItem`'s are counted; the server trusts the client's list, as `stove.repair` does); then FB1's `Afford`; then
-  `FarmBoostDay = today`, unpaid, FB1's `Charged` (history: `facility: scUiFacBoostDo@scUiFacFarm`), `SaveAtomic` and a
-  `farm: <player> boosted the yields on day N ...` log line. Every refusal comes before anything changes.
+  not today (midnight in between): `scActionChanged`; (fix F1) the rollover into today has not run yet
+  (`RolloverPending`: `LastDay` 0 or more and before today, the second after midnight before `ScTicker` runs it):
+  `scActionChanged` too, else the press would overwrite yesterday's unpaid boost before it pays and its price would be
+  lost (the bags come back through `Press`'s refund); then `Decide` with the server's gardener, `YieldNow()` and the
+  stacks sent (only `FertilizerItem`'s are counted; the server trusts the client's list, as `stove.repair` does); then
+  FB1's `Afford`; then `FarmBoostDay = today`, unpaid, FB1's `Charged` (history: `facility: scUiFacBoostDo@scUiFacFarm`),
+  `SaveAtomic` and a `farm: <player> boosted the yields on day N ...` log line. Every refusal comes before anything
+  changes.
 - **The payout, exactly once** (`TakeMult(day)` in `ScStockpile.DailyConsume`, before its nobody-in-the-community
   return): the rollover into day D+1 (the one that closes day D) pays when `FarmBoostDay == D` and the boost is unpaid,
   and marks it paid; `ScDaily.Run` saves that with the rollover. A rerun of the rollover (`sc day` ahead of the world, a
@@ -9728,10 +9737,10 @@ the icons in `UIAtlases/ItemIconAtlas/`; the bin's model in `Resources/SCCompost
   `HerbalMeds()` after their remainder is dropped; the medical still needs a medic at home at the rollover. With nobody in
   the community the boost is paid out with nothing. `BoostYieldsMult` is read at the rollover: set to 1 after a press,
   that boost pays nothing and the log says so.
-- **Tonight's views:** `ScEconomy.DailyFlow(day, ...)` (the Home Status gain; the clients' mirror), `FoodToCoverDay` and
-  `NeedsLine` (`sc status`: "(Boost Yields x2)") use `Harvest(day)` and `HerbalMeds(day)`, which apply `MultFor(day)`
-  while the boost is pending. `ScStockpile.NeedForRollover` (the Home Status panel's red need) keeps the plain ones, so on
-  a boosted night it shows the need without the boost.
+- **Tonight's views:** `ScEconomy.DailyFlow(day, ...)` (the Home Status gain; the clients' mirror), `FoodToCoverDay`,
+  `NeedsLine` (`sc status`: "(Boost Yields x2)") and, since fix F1, `ScStockpile.NeedForRollover` (the Home Status
+  panel's red need, mirrored to clients) use `Harvest(day)` and `HerbalMeds(day)` for the next rollover's day, which
+  apply `MultFor(day)` while the boost is pending, so the panel's need agrees with the rollover on a boosted night.
 - **The save key** `[community] farmboost=<day>[:paid]` (`ParseKey`, `WriteKey`), in the clients' copy too, so "Already
   boosted today" and the About's line read on every machine. A bad value is no boost, with a warning. An older save has
   none; an older build drops it.
@@ -9744,15 +9753,18 @@ the icons in `UIAtlases/ItemIconAtlas/`; the bin's model in `Resources/SCCompost
   up) with the workbench's Resources tab. Its model is SC's own, `Resources/SCCompostBin.unity3d` ("The compost bin's
   model", below), set in the block's own `Model`, `ModelOffset` and `MultiBlockDim` and read by no code; `Shape`,
   `Material`, `Place` and the rest are vanilla's green rolling trash bin's (`cntbinTrashRollingGreen`), without its
-  `TintColor`. `TakeDelay` 2 is `BlockWorkstation`'s take, refused while anything is inside.
+  `TintColor`. `TakeDelay` 2 is `BlockWorkstation`'s take, offered only inside your land claim
+  (`IsMyLandProtectedBlock`) and refused while anything is inside. `MaxDamage` 300 (fix F1): SC's gas stoves and wall
+  ovens resolve to vanilla's `Mmetal` 300 (the electric stoves to `Mmetal_weak` 100); `Mplastics` alone gives 100.
 - **Loot:** `groupSCFertilizer` (one pick of 1 or 2 bags) is defined first (`insertBefore lootgroup[1]`) and appended to
   `groupFarmTruck01` (`lower`: about 4.3% a pick, and a farm truck picks it twice), `groupShamwayProduce01` and
   `groupPigTrough01` (`veryLow`: about 4.2% and 3.3%) and `groupJunk01` (`prob 0.03`: about 1.4% with the sandbox options
   at their defaults).
-- **Console:** `sc farmboost [on|off]` prints the setting, the boost's state, tonight's yields with the multiplier, the
-  gardener and the price; `on` boosts today for free, `off` forgets the boost.
+- **Console:** `sc farmboost [on|off]` prints the setting, the boost's state (`StateWord`: never, pending, paid out, or
+  since fix F1 missed - unpaid with `LastDay` past the boosted day, so a paused community skipped the rollover that would
+  have paid it), tonight's yields with the multiplier, the gardener and the price; `on` boosts today for free, `off`
+  forgets the boost.
 - **Known limits:** bags taken on a client are lost if the connection drops before the reply (as the stove's repair).
-  The Home Status panel's red need counts the plain harvest on a boosted night (above).
 
 ## How it hangs together (for modders)
 
