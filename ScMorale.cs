@@ -94,7 +94,7 @@ namespace SurvivorCommunity
             Community c = ScRegistry.Community;
             var p = new Parts();
             int members = ScRegistry.Members.Count;
-            p.FoodDays = ScEconomy.DaysOf(c.Get(Resource.Food), ScEconomy.FoodEaten());
+            p.FoodDays = ScEconomy.FoodDaysLeft();      // round MF1: the Food tile's days - what comes in each day counts
             if (c.Hungry) p.Food = ScOutpostPerks.PerkActive(Resource.Food) ? Math.Max(-20, ScConfig.OutpostCanteenFloor) : -20;   // a food outpost's canteen
             else p.Food = Mathf.Clamp((Math.Min(p.FoodDays, 30) - 2) * 4, -10, 20);          // whole days: -8, -4, 0, +4 ... +20
 

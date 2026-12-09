@@ -194,6 +194,32 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round MF1 (2026-12-09): the morale's Food line counts what comes in
+
+Why: the user (2026-12-09, in their save): the Food tile said "4 days remaining" (17 food, -4 a day: the garden made
+most of what 10 members eat) while the morale's Food line stayed at -3 (the stock alone, 17 / 10 = 1 whole day, -4,
+less 1 from Leadership). The tile has counted what comes in since round fd2; the morale term still read the stock.
+Now `ScEconomy.FoodDaysLeft` gives both the same days: DailyFlow's food gain (the outposts' deliveries, the allies'
+bundles, the garden) against an ordinary day's `FoodEaten()` (never tonight's rationing); 99, so +20, when what
+comes in covers the day or nobody eats. Hunger is -20 as before, and the hungry day's "fed" total uses the same days.
+
+Built on branch `mf1` (from port-3.4 0c503d44): DLL `5ed5d4f0afd23c4de0fb066293168530` (two clean builds, the same md5, the 3 known
+warnings), **not deployed**; protocol 25 and the 292 Harmony targets unchanged, no new save key, no new Localization
+row. Checked offline: `mf1h` (17 checks, all pass): the user's numbers (10 eaten, the garden 6, 17 food: 4 days and
++8, where the stock alone gives 1 day and -4), the tile's days for every garden 0-65 crops and stock 0-70, a garden
+that feeds everyone (+20 with an empty stock), no crops (the stock alone), rationing enacted (no change), hungry
+(-20), nobody eating (99), no world loaded. Nothing in this round is tested in game.
+
+**Single player** (the log after each):
+- [ ] In a save with crops, open the community window: the morale panel's Food value matches the Food tile's days:
+      (days - 2) x 4 from -10 to +20 (4 days: +8; 1 day: -4; with Leadership a negative value is 1 or more smaller).
+- [ ] Pick or lose crops: the tile's days and the morale's Food line drop together (the base scan runs every 15 s).
+- [ ] A garden that feeds everyone ("Covered by what comes in" or "+N a day spare" under the food): Food +20.
+- [ ] Enact rationing: the Food line doesn't change (Rationing shows as its own line).
+
+**Multiplayer:**
+- [ ] A client's morale panel shows the host's Food value.
+
 ## Round FB3 (2026-12-08): Boost Yields, the Bag of Fertilizer and the Compost Bin
 
 Why: the user's facility request (2026-12-08: a Farm action that doubles a day's harvest for fertilizer, and the

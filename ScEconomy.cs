@@ -199,6 +199,30 @@ namespace SurvivorCommunity
         /// <summary>Whole days a stock lasts at a day's use (99 with no use): what the morale terms and the windows show.</summary>
         public static int DaysOf(int stock, int perDay) { return perDay > 0 ? Math.Max(0, stock) / perDay : 99; }
 
+        private static readonly int[] flowGain = new int[ScNames.ResourceCount], flowUse = new int[ScNames.ResourceCount];
+
+        /// <summary>
+        /// Round MF1 (the user 2026-12-09: the morale's Food line ignored the crops while the window's Food tile counted them):
+        /// whole days the food lasts as that tile counts them (XUiC_ScCommunity.DaysLeft, round fd2) - the stock against an
+        /// ordinary day's eating (FoodEaten: the cook in, never tonight's rationing) less what comes in each day (DailyFlow's
+        /// food gain for the next rollover: the outposts' deliveries, the allies' bundles, the garden). 99 with nobody to feed or
+        /// when what comes in covers the day. The scope's community; main thread (shared buffers).
+        /// </summary>
+        public static int FoodDaysLeft()
+        {
+            int use = FoodEaten();
+            if (use <= 0) return 99;
+            int gain = 0;
+            try
+            {
+                DailyFlow(ScCommunity.Today + 1, flowGain, flowUse);
+                gain = Math.Max(0, flowGain[(int)Resource.Food]);
+            }
+            catch (Exception e) { ScLog.Once("food-days", "food days: the daily flow threw " + e.GetType().Name + ": " + e.Message + " - the stock alone counts"); }
+            if (gain >= use) return 99;
+            return DaysOf(ScRegistry.Community.Get(Resource.Food), use - gain);
+        }
+
         // ------------------------------------------------------------------ a day covered (round HC1) ----
 
         /// <summary>

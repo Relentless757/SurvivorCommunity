@@ -1584,7 +1584,7 @@ namespace SurvivorCommunity
         /// deliveries, the allies' bundles, the garden (food), the wells and dew collectors (water): dayGain, from
         /// ScEconomy.DailyFlow - against an ordinary day's use (FoodEaten / WaterDrunk, never tonight's rationing, a one-day
         /// cut). Using no more than comes in: "+N a day spare" / "Covered by what comes in"; nobody to feed: "+N a day coming
-        /// in" or nothing. The morale Food term still goes by the stock alone (ScMorale).
+        /// in" or nothing. Round MF1: the morale Food term counts the same days (ScEconomy.FoodDaysLeft).
         /// </summary>
         private string DaysLeft(Community c, Resource r, int use)
         {

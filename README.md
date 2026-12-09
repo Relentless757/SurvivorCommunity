@@ -357,7 +357,7 @@ bars: below `LowMoraleThreshold`, 25 by default), the same steps as the words be
 
 | Part | Value |
 |---|---|
-| Food | From -10 to +20 by days of food in the stockpile (about +4 per day beyond two days); **-20 while hungry** |
+| Food | From -10 to +20 by the days the food lasts, counted as the window's Food tile counts them: what the garden, the outposts and the allies bring in each day counts (about +4 per day beyond two days; +20 when what comes in feeds everyone); **-20 while hungry** <!-- AWAITING APPROVAL (round MF1) --> |
 | Water | **-20 while thirsty** |
 | Medicine | +5 with medical units in stock; **-10** with an injured member and none in stock |
 | Beds | **+10** when everyone has a bed; **-5 per missing bed** (at most -15) |
