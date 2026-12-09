@@ -302,7 +302,10 @@ such a mod, check that `cvar list sc_fac` shows the four values offered to other
       `sc_fac_xpguns` 0.15 and `sc_fac_xploot` 0.15. `sc xp <name> shooting 100` and `sc xp <name> wits 100` give 25% and
       15% more (`sc members`).
 - [ ] (game XP) A kill with a gun or a bow gives a quarter more XP with the range; opening an unlooted container 15% more.
-- [ ] Stopped: `sc facility upkeep stop gym`. The Gym's lines turn gray with "(off while stopped)"; the log has
+- [ ] Stopped (the gym at level 2 or more: with the default `FacilityUpkeep` 0,1,1 a level-1 facility owes nothing, and
+      the command answers "owes no upkeep ... not stopped"; if needed, place a second gym piece and `sc facility setlevel
+      gym 2`, as the level is the lower of the bought one and the pieces'): `sc facility upkeep stop gym`. The Gym's lines
+      turn gray with "(off while stopped)"; the log has
       `facility bonuses changed ... gym off`; `cvar list sc_fac` shows the gym's cvars at 0 (all of them gone once no
       bonus is left, with the buff); the members' and your max health
       drop back, and nobody takes damage (a member or you at full health end at the new max). `sc facility upkeep repair
