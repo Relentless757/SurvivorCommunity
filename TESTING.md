@@ -265,6 +265,13 @@ guide's Farm tab and its Facilities and Upkeep and costs lines, README, CHANGELO
 `blocks.xml`) and the builder's decisions; the markers are dropped and the .txt twins regenerated. Nothing in this
 round is tested in game.
 
+**Deployed 2026-12-09** (DLL `7306286c`, commit 01286280, with round LP1 merged) to the 3.4 install, which the dedicated
+server also loads: a server start gave all 292 targets patched and the config line `farm boost FB3 Boost Yields x2 for
+35 Influence and 5 scFertilizer, once a day with a gardener at home`, with only the known warnings (the save's community
+mode, MP6 scope) and no exception. The install carries `Resources/SCCompostBin.unity3d` (md5 8544f8ec) and both icons.
+The old install kept as a backup and the SteelUI companion folder installed again. The install's Config had no edits of
+the user's to carry over. Multiplayer: the server and every player need this version (protocol 25).
+
 **Single player** (with no UI mod, AshfallUI full and AshfallUI Minimalist; the log after each):
 - [ ] The config line: the log has `config: farm boost FB3 Boost Yields x2 for 35 Influence and 5 scFertilizer, once a
       day with a gardener at home`.
