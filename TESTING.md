@@ -216,7 +216,9 @@ README's 8 new settings rows (table rows), the .txt twins (regenerated after app
 its expectation it passes as before). `guide_import.py --check` exits 0. Nothing in this round is tested in game.
 
 Some steps need **the game's own XP** (kill and looting XP): a mod that replaces the game's XP with skills of its own
-swallows those, so run the steps marked (game XP) on a profile without such a mod. The other steps work on either.
+swallows those, so run the steps marked (game XP) on a profile without such a mod. The other steps work on either. With
+such a mod, check that `cvar list sc_fac` shows the four values offered to other mods (`sc_fac_xpguns`, `sc_fac_xploot`,
+`sc_fac_xpmelee`, `sc_fac_xpbody`) as the steps below say; what that mod does with them is its own side.
 
 **Single player** (with no UI mod, AshfallUI full and AshfallUI Minimalist; the log after each):
 - [ ] The config line: the log has `config: facility bonuses FB2 range (level 1+): members Shooting XP +0.25, Wits XP
