@@ -5,7 +5,7 @@
   the entry reads **Stop lending** on a lent one. Only the owner sees it, and only while in a community; bikes, the
   gyrocopter and other aircraft are refused with a line that says why. The mark stays on the vehicle through saves and
   when you pick it up and place it again. The Outposts tab's network summary has a new **Lent cars** row (hover it for each
-  vehicle, loaded or not, and roughly where). Supply runs do not use lent vehicles yet: this is the first step towards
+  vehicle, loaded or not, and roughly where). Supply runs do not use lent vehicles yet: this is the first step toward
   residents driving to their sites. Setting: `ResidentDrivers` (true); false: no lending. Multiplayer: the protocol is now
   26, so the server and every client need this version.
 
