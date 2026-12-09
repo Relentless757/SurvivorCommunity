@@ -232,20 +232,11 @@ namespace SurvivorCommunity
                 if (r < p) { dead.Add(home[i]); risk.Append(" DIED"); }
             }
 
-            // the hurt who live: a meds bundle each at once, else they stay injured
-            int treated = 0, untreated = 0;
-            for (int i = 0; i < hurt; i++)
-            {
-                Member m = home[i];
-                if (dead.Contains(m)) continue;
-#if SC_V34
-                if (ScTraitEffects.HealsUnaided(m, rnd)) { treated++; continue; }   // round m1t: Fast Healer, no Meds bundle
-#endif
-                if (c.Get(Resource.Meds) > 0) { c.Add(Resource.Meds, -1); treated++; }
-                // round FB2: with no Meds, the Gym's level-2 bonus may spare her (counted as treated, as Fast Healer's)
-                else if (ScFacilityBonus.DodgeInjury(m, "hurt defending the base, no Meds")) treated++;
-                else { m.Injured = true; untreated++; }
-            }
+            // the hurt who live: the Gym's level-2 bonus first, then a meds bundle each at once, else they stay injured
+            var hurtAlive = new List<Member>();
+            for (int i = 0; i < hurt; i++) if (!dead.Contains(home[i])) hurtAlive.Add(home[i]);
+            int treated, untreated;
+            int shrugged = TreatHurt(c, hurtAlive, rnd, out treated, out untreated);
 
             var names = new StringBuilder();
             foreach (Member m in dead)
@@ -263,7 +254,7 @@ namespace SurvivorCommunity
             }
             ScMorale.Recompute();
 
-            string news = Encode(siege, result, horde, took, want, treated + untreated, treated, untreated, names.ToString());
+            string news = Encode(siege, result, horde, took, want, shrugged + treated + untreated, treated, untreated, names.ToString(), shrugged);
             ScOutposts.NoteLedger(Text(news));
             ScSalvage.Settled(siege, result, horde);   // round m1f (BD1): a held fight's salvage (a ledger line); the last attack's record
             bool radio = Radio();
@@ -304,7 +295,8 @@ namespace SurvivorCommunity
             }
             ScLog.Out((siege ? "base SIEGE" : "base attack without the player") + " " + ResultName(result) + " (" + why + "): " + horde + " zombie(s), rating "
                       + rating + (penalty > 0 ? " - " + penalty : "") + ", roll " + (forced >= 0 ? "forced" : roll.ToString()) + "; ammo " + took + "/" + want
-                      + " unit(s); hurt " + hurt + " (" + treated + " treated, " + untreated + " untreated); deaths " + dead.Count
+                      + " unit(s); hurt " + hurt + " (" + (shrugged > 0 ? shrugged + " spared by the gym, " : "") + treated + " treated, " + untreated
+                      + " untreated); deaths " + dead.Count
                       + (dead.Count > 0 ? " (" + names + ")" : "") + "; risk: " + risk + "; " + (radio ? "told over the radio" : toldHome ? "told at home" : "news kept for the return"));
             return result;
         }
@@ -346,13 +338,38 @@ namespace SurvivorCommunity
             catch (Exception e) { ScLog.Once("defence-radio", e); return false; }
         }
 
+        /// <summary>
+        /// The hurt who live through a fight at home (Settle): round FB2 fix F1 (the user's decision, 2026-12-08) - the Gym's
+        /// level-2 bonus first (ScFacilityBonus.DodgeInjury): a member it spares needs no Meds and is counted apart; then
+        /// Fast Healer, then a Meds bundle from the stockpile each, else she stays injured. Returns how many the gym spared.
+        /// </summary>
+        internal static int TreatHurt(Community c, List<Member> hurt, GameRandom rnd, out int treated, out int untreated)
+        {
+            int shrugged = 0;
+            treated = 0;
+            untreated = 0;
+            foreach (Member m in hurt)
+            {
+                if (ScFacilityBonus.DodgeInjury(m, "hurt defending the base")) { shrugged++; continue; }
+#if SC_V34
+                if (ScTraitEffects.HealsUnaided(m, rnd)) { treated++; continue; }   // round m1t: Fast Healer, no Meds bundle
+#endif
+                if (c.Get(Resource.Meds) > 0) { c.Add(Resource.Meds, -1); treated++; }
+                else { m.Injured = true; untreated++; }
+            }
+            return shrugged;
+        }
+
         // ------------------------------------------------------------------ the news ----
 
-        // siege|result|horde|took|want|hurt|treated|untreated|names (names: ", "-joined, no separators of the file in them)
-        private static string Encode(bool siege, int result, int horde, int took, int want, int hurt, int treated, int untreated, string names)
+        // siege|result|horde|took|want|hurt|treated|untreated|names[|shrugged] (names: ", "-joined, no separators of the file in
+        // them; round FB2 fix F1: the members the gym spared, only when there are any - older builds read the first nine)
+        private static string Encode(bool siege, int result, int horde, int took, int want, int hurt, int treated, int untreated, string names,
+                                     int shrugged)
         {
             string n = (names ?? "").Replace("|", " ").Replace(";", " ").Replace("=", " ").Replace("\n", " ");
-            return (siege ? 1 : 0) + "|" + result + "|" + horde + "|" + took + "|" + want + "|" + Math.Max(0, hurt) + "|" + treated + "|" + untreated + "|" + n;
+            return (siege ? 1 : 0) + "|" + result + "|" + horde + "|" + took + "|" + want + "|" + Math.Max(0, hurt) + "|" + treated
+                   + "|" + untreated + "|" + n + (shrugged > 0 ? "|" + shrugged : "");
         }
 
         private static int Num(string s)
@@ -371,7 +388,10 @@ namespace SurvivorCommunity
             string[] keys = siege ? new[] { "scDefSiegeHeld", "scDefSiegeDamaged", "scDefSiegeOverrun" } : new[] { "scDefHeld", "scDefDamaged", "scDefOverrun" };
             var sb = new StringBuilder(string.Format(Localization.Get(keys[result]), horde));
             sb.Append("; ").Append(string.Format(Localization.Get(took < want ? "scDefAmmoShort" : "scDefAmmo"), took));
-            if (hurt > 0) sb.Append("; ").Append(string.Format(Localization.Get("scDefHurt"), hurt, treated, untreated));
+            int shrugged = f.Length > 9 ? Num(f[9]) : 0;      // round FB2 fix F1: the gym's dodges, said only when there are any
+            if (hurt > 0 && shrugged > 0)
+                sb.Append("; ").Append(string.Format(Localization.Get("scDefHurtShrugged"), hurt, shrugged, treated, untreated));
+            else if (hurt > 0) sb.Append("; ").Append(string.Format(Localization.Get("scDefHurt"), hurt, treated, untreated));
             if (f[8].Trim().Length > 0) sb.Append("; ").Append(string.Format(Localization.Get("scDefDied"), f[8].Trim()));
             return sb.ToString();
         }

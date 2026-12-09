@@ -390,6 +390,9 @@ namespace SurvivorCommunity
                         if (!ScFacilityBonus.DodgeInjury(m, "a supply run went badly")) m.Injured = true;
                         yield = Math.Max(0, yield / 2);
                     }
+                    // round FB2 fix F1: the words say "injured" only when she is (a dodge leaves the halved yield, not the wound);
+                    // bad still halves the yield and goes to ScMining.ResolveHidden
+                    bool hurt = bad && m.Injured;
                     string got = null;
 #if SC_V34
                     // round 33c (M33): a hidden mining run brings real items - onto the record, put away by ScMining.Tick
@@ -421,15 +424,24 @@ namespace SurvivorCommunity
                     if (got != null)
                     {
                         // round 33c: the haul by name; the crates line follows from ScMining.Tick
-                        summary.Append(' ').Append(string.Format(Localization.Get(bad ? "scDailyMineHurt" : "scDailyMineBack"), m.Name, got));
-                        if (player != null) ScPlayers.TellCommunityKey(bad ? "scMineHurt" : "scMineBack", bad ? "ui_denied" : "", m.Name, got);   // round MP0: community news
+                        string line = Localization.Get(hurt ? "scDailyMineHurt" : "scDailyMineBack");
+                        summary.Append(' ').Append(string.Format(line, m.Name, got));
+                        // round MP0: community news
+                        if (player != null)
+                            ScPlayers.TellCommunityKey(hurt ? "scMineHurt" : "scMineBack", hurt ? "ui_denied" : "", m.Name, got);
                         ScLog.Out(m.Name + " is back from the hidden mining run (risk " + risk.ToString("0.00") + ")");
                     }
                     else
                     {
-                        summary.Append(' ').Append(string.Format(Localization.Get(bad ? "scDailyRunHurt" : "scDailyRunBack"), m.Name, yield, Localization.Get(ScNames.LocKey(kind))));
-                        if (player != null) ScPlayers.TellCommunityKey(bad ? "scRunHurt" : "scRunBack", bad ? "ui_denied" : "", m.Name, yield, ScCommunity.LocArg(ScNames.LocKey(kind)));   // round MP0: community news
-                        ScLog.Out(m.Name + " is back from the supply run: " + yield + " " + kind + (bad ? " (injured)" : "") + " (risk " + risk.ToString("0.00") + ")");
+                        string line = Localization.Get(hurt ? "scDailyRunHurt" : "scDailyRunBack");
+                        summary.Append(' ').Append(string.Format(line, m.Name, yield, Localization.Get(ScNames.LocKey(kind))));
+                        // round MP0: community news
+                        if (player != null)
+                            ScPlayers.TellCommunityKey(hurt ? "scRunHurt" : "scRunBack", hurt ? "ui_denied" : "", m.Name, yield,
+                                                       ScCommunity.LocArg(ScNames.LocKey(kind)));
+                        ScLog.Out(m.Name + " is back from the supply run: " + yield + " " + kind
+                                  + (hurt ? " (injured)" : bad ? " (went badly, injury avoided)" : "")
+                                  + " (risk " + risk.ToString("0.00") + ")");
                     }
                 }
                 catch (Exception e)

@@ -881,10 +881,13 @@ namespace SurvivorCommunity
                 // round oc1 (the review's F1): trigger rooms are left as they are - only their door or switch wakes them, it fires
                 // once, and a re-armed one would keep the outpost contested for good (ScInfestations.Rearm skips them too)
                 foreach (SleeperVolume v in pi.sleeperVolumes) if (v != null && !v.isQuestExclude && !ScSleeperCap.IsTriggerRoom(v)) v.DespawnAndReset(w);
+            bool spared = false, injured = false;      // round FB2 fix F1: the news says "hurt" unless the gym spared all of them
             foreach (Member m in ScGarrison.Staff(o))
             {
                 // round FB2: the Gym's level-2 bonus may spare her the injury
                 if (!ScFacilityBonus.DodgeInjury(m, "the outpost " + o.Name + " was overrun")) m.Injured = true;
+                else spared = true;
+                if (m.Injured) injured = true;
                 ScGarrison.Recall(m, player, null);                                       // round op1: they walk home, hurt
             }
             ScGarrison.TurnBack(o, player, null);                                         // round op1: and anyone on the way there turns round
@@ -892,7 +895,8 @@ namespace SurvivorCommunity
             for (int i = 0; i < ScNames.ResourceCount; i++) { o.Pending[i] = 0; o.Stash[i] = 0; }
             ScRegistry.Community.OutpostLoss += ScConfig.OutpostLostPenalty * 0.5f;
             ScOutposts.Rebuild();
-            if (player != null) ScPlayers.TellCommunityKey("scRiskOverrun", "ui_denied", o.Name);   // round MP0: community news
+            // round MP0: community news
+            if (player != null) ScPlayers.TellCommunityKey(spared && !injured ? "scRiskOverrunUnhurt" : "scRiskOverrun", "ui_denied", o.Name);
             ScOutposts.NoteLedger(string.Format(Localization.Get("scRiskLedgerOverrun"), o.Name));
         }
 
