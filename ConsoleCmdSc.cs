@@ -645,6 +645,7 @@ namespace SurvivorCommunity
 #if SC_V34
                     case "ui": UiCmd(p); return true;
                     case "traps": ScTrapImmunity.ConsoleCmd(p, Output); return true;   // round TI1: this machine's counts
+                    case "storage": ScStorageCull.ConsoleCmd(p, Output); return true;  // round LS1: cull [on|off] | stats
 #endif
                     case "portrait": PortraitCmd(p); return true;
                     case "voice": return VoiceLocalCmd(p, true);

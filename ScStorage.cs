@@ -780,7 +780,9 @@ namespace SurvivorCommunity
             nextKeep = Time.unscaledTime + KeepSeconds;
             lastUse = Time.unscaledTime;                // round MP3 (review storage M2): opening it is a use
             OpenLootWindow(player, c, CurrentTitle ?? Localization.Get("scStorageTitle"), own);
-            string drawnBy = c.GridDrawn ? ", " + c.StackCap + " stacks, grid inventory" : (c.OwnWindow ? ", SC's window" : ", vanilla grid");
+            // round LS1: and in SC's window whether rows out of view are culled (scl storage cull)
+            string drawnBy = c.GridDrawn ? ", " + c.StackCap + " stacks, grid inventory"
+                             : (c.OwnWindow ? ", SC's window, cull " + (ScStorageCull.Enabled ? "on" : "off") : ", vanilla grid");
             ScLog.Out("linked storage opened: " + Boxes + " box(es), " + LiveStacks() + " stack(s), " + FreeCells() + " free cell(s), grid " + c.GetContainerSize().x + "x" + c.GetContainerSize().y
                       + " (cap " + c.RowsCap + " rows" + drawnBy + "), "
                       + c.Hidden + " stack(s) and " + c.HiddenCells + " free cell(s) not shown"
@@ -810,7 +812,8 @@ namespace SurvivorCommunity
         /// <summary>
         /// Every frame (ScStoragePump.LateUpdate, after the window has handled its clicks): a view the window closed is retired,
         /// each view sends its changed cells as one batch (one in flight), closed views release their claims once settled, the
-        /// open view tells the server it is still open, and a waiting open or home link view goes ahead.
+        /// open view tells the server it is still open, and a waiting open or home link view goes ahead. Round LS1: SC's own
+        /// window switches off the cells' parts in rows far from its view, and orders the view for its search (ScStorageCull).
         /// </summary>
         internal static void Pump()
         {
@@ -819,6 +822,7 @@ namespace SurvivorCommunity
                 float now = Time.unscaledTime;
                 if (Current != null && !Current.IsShown()) Retire(Current);
                 if (Current != null) Current.Pump(now);
+                ScStorageCull.Tick(Current);       // round LS1: SC's own window draws the rows near its view; the search's order
                 EntityPlayerLocal me = ScCommunity.LocalPlayer;
                 bool deadClient = !ScCommunity.IsHost && me != null && me.IsDead();
                 for (int i = closing.Count - 1; i >= 0; i--)
