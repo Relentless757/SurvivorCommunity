@@ -199,6 +199,43 @@ namespace SurvivorCommunity
         /// <summary>Whole days a stock lasts at a day's use (99 with no use): what the morale terms and the windows show.</summary>
         public static int DaysOf(int stock, int perDay) { return perDay > 0 ? Math.Max(0, stock) / perDay : 99; }
 
+        /// <summary>
+        /// Round MF1: the food an ordinary day brings in, from DailyFlow's food gain for the next rollover (flowFoodGain) - less
+        /// Boost Yields' one-night extra on that rollover's harvest (Harvest(day) - Harvest(); the review: a boosted night is a
+        /// one-off, like tonight's rationing, so the days never count it - fd1's rule). Any machine: on a client the gain is the
+        /// server's (ScMirror "gain") and the boost day, the crops and the members are in the clients' copy.
+        /// </summary>
+        public static int OrdinaryFoodGain(int flowFoodGain)
+        {
+            int day = ScCommunity.Today + 1;
+            int extra = Math.Max(0, Harvest(day) - Harvest());
+            return Math.Max(0, Math.Max(0, flowFoodGain) - extra);
+        }
+
+        /// <summary>
+        /// Round MF1 (the user 2026-12-09: the morale's Food line ignored the crops while the window's Food tile counted them):
+        /// whole days the food lasts as that tile counts them (XUiC_ScCommunity.DaysLeft, round fd2) - the stock against an
+        /// ordinary day's eating (FoodEaten: the cook in, never tonight's rationing) less what an ordinary day brings in
+        /// (OrdinaryFoodGain: the outposts' deliveries, the allies' bundles, the garden, never a Boost Yields night). 99 with
+        /// nobody to feed or when what comes in covers the day. The scope's community.
+        /// </summary>
+        public static int FoodDaysLeft()
+        {
+            int use = FoodEaten();
+            if (use <= 0) return 99;
+            int gain = 0;
+            try
+            {
+                var flowGain = new int[ScNames.ResourceCount];
+                var flowUse = new int[ScNames.ResourceCount];
+                DailyFlow(ScCommunity.Today + 1, flowGain, flowUse);
+                gain = OrdinaryFoodGain(flowGain[(int)Resource.Food]);
+            }
+            catch (Exception e) { ScLog.Once("food-days", "food days: the daily flow threw " + e.GetType().Name + ": " + e.Message + " - the stock alone counts"); }
+            if (gain >= use) return 99;
+            return DaysOf(ScRegistry.Community.Get(Resource.Food), use - gain);
+        }
+
         // ------------------------------------------------------------------ a day covered (round HC1) ----
 
         /// <summary>

@@ -243,7 +243,15 @@ build (`ScNet.Protocol`, 19 since round LT1, merged in round INT10); see "Multip
   `WaterDrunk`, `ScStockpile.MedsForRollover`. The window fills it once per refresh and the strip's `{opX}` /
   `{opXcolor}` show gain - use. Anything new that changes the stockpile at the rollover belongs in it too. The
   days left under food and water (`XUiC_ScCommunity.DaysLeft`) use the same gain against an ordinary day's
-  `FoodEaten()` / `WaterDrunk()` (no rationing); the morale Food term (`ScMorale`, `FoodDays`) still reads the stock alone.
+  `FoodEaten()` / `WaterDrunk()` (no rationing); since round MF1 the morale Food term (`ScMorale`, `FoodDays`) counts
+  the same days: `ScEconomy.FoodDaysLeft` (`OrdinaryFoodGain`, DailyFlow's food gain for the next rollover less Boost
+  Yields' one-night extra `Harvest(day) - Harvest()`, against `FoodEaten()`; 99, so +20, when the gain covers the day or
+  nobody eats). The tile's food days use `OrdinaryFoodGain` too (the strip's `{opX}` stays tonight's net, boost and
+  rationing in), so a boosted night never inflates either. Before MF1 the term read the stock alone, so a garden that fed
+  most of the community left the morale at 1 day while the tile said 4. `ScMorale.FoodDaysText` puts the days beside the
+  Food line (the breakdown and the window's morale panel), none while `Hungry` (HC1's cover counts the stock and the
+  garden only, so the days can read 2 while the community is still hungry) or at 99. `OrdinaryFoodGain` runs on any
+  machine: a client's gain is the server's mirrored one, and the boost day, the crops and the members are in its copy.
 - **Window and HUD:** the resources strip shows all seven (water with its days left; since round fd2 food and water
   count income and read "+N a day spare" when it covers them);
   the Home Status panel shows water between food and meds; morale lists Water and the round of drinks.
@@ -287,7 +295,8 @@ build (`ScNet.Protocol`, 19 since round LT1, merged in round INT10); see "Multip
 
 ## Milestone 4 - morale and the community window
 
-- **Morale** (0-100) is recomputed from the registry: 50, plus days of food in the stockpile (or -20 when
+- **Morale** (0-100) is recomputed from the registry: 50, plus days of food (since round MF1 counted as the window's
+  Food tile counts them, what comes in each day included; or -20 when
   hungry), medicine (+5, or -10 with an untreated injury and no bundles), beds against members (+10, or
   -5 per missing bed), facilities (+3 each, campfire / workbench / forge / chemistry station / cement
   mixer, up to +15), +2 each for ammo, materials and fuel in stock, trait offsets, and recent deaths
