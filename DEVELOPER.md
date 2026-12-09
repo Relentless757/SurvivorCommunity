@@ -244,9 +244,14 @@ build (`ScNet.Protocol`, 19 since round LT1, merged in round INT10); see "Multip
   `{opXcolor}` show gain - use. Anything new that changes the stockpile at the rollover belongs in it too. The
   days left under food and water (`XUiC_ScCommunity.DaysLeft`) use the same gain against an ordinary day's
   `FoodEaten()` / `WaterDrunk()` (no rationing); since round MF1 the morale Food term (`ScMorale`, `FoodDays`) counts
-  the same days: `ScEconomy.FoodDaysLeft` (DailyFlow's food gain for the next rollover against `FoodEaten()`; 99, so
-  +20, when the gain covers the day or nobody eats). Before MF1 it read the stock alone, so a garden that fed most of
-  the community left the morale at 1 day while the tile said 4.
+  the same days: `ScEconomy.FoodDaysLeft` (`OrdinaryFoodGain`, DailyFlow's food gain for the next rollover less Boost
+  Yields' one-night extra `Harvest(day) - Harvest()`, against `FoodEaten()`; 99, so +20, when the gain covers the day or
+  nobody eats). The tile's food days use `OrdinaryFoodGain` too (the strip's `{opX}` stays tonight's net, boost and
+  rationing in), so a boosted night never inflates either. Before MF1 the term read the stock alone, so a garden that fed
+  most of the community left the morale at 1 day while the tile said 4. `ScMorale.FoodDaysText` puts the days beside the
+  Food line (the breakdown and the window's morale panel), none while `Hungry` (HC1's cover counts the stock and the
+  garden only, so the days can read 2 while the community is still hungry) or at 99. `OrdinaryFoodGain` runs on any
+  machine: a client's gain is the server's mirrored one, and the boost day, the crops and the members are in its copy.
 - **Window and HUD:** the resources strip shows all seven (water with its days left; since round fd2 food and water
   count income and read "+N a day spare" when it covers them);
   the Home Status panel shows water between food and meds; morale lists Water and the round of drinks.

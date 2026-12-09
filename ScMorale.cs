@@ -65,7 +65,9 @@ namespace SurvivorCommunity
             public int Recreation;
             /// <summary>
             /// Whole days the food lasts at the next rollover's use, the cook's saving included (round ie1: ScEconomy.FoodEaten,
-            /// the figure the rollover takes; it ignored the cook and showed a fraction before). 99 = nobody eats.
+            /// the figure the rollover takes; it ignored the cook and showed a fraction before), less what an ordinary day brings
+            /// in (round MF1: ScEconomy.FoodDaysLeft, the window's days under the food). 99 = nobody eats, or what comes in covers
+            /// the day.
             /// </summary>
             public int FoodDays;
             /// <summary>Whole days the water lasts at today's use less what the wells and dew collectors add (99 = no need / more made than drunk).</summary>
@@ -283,7 +285,7 @@ namespace SurvivorCommunity
             Parts p = Compute();
             var sb = new StringBuilder();
             sb.Append(string.Format(Localization.Get("scMoraleLine"), p.Total));
-            sb.Append('\n').Append(Term("scMoraleFood", p.Food)).Append(DaysLeft(p.FoodDays));
+            sb.Append('\n').Append(Term("scMoraleFood", p.Food)).Append(FoodDaysText(p));
             if (ScRegistry.Members.Count > 0 || ScRegistry.Community.HomeWater > 0)
                 sb.Append('\n').Append(Term("scMoraleWater", p.Water)).Append(DaysLeft(p.WaterDays))
                   .Append(' ').Append(string.Format(Localization.Get("scMoraleWaterMade"), ScRegistry.Community.HomeWater));
@@ -317,7 +319,19 @@ namespace SurvivorCommunity
             return sb.ToString();
         }
 
-        /// <summary>" (3 days left)" in whole days (round ie1; it showed one decimal), "" with no use.</summary>
+        /// <summary>
+        /// Round MF1: the days beside the Food line (the breakdown and the window's morale panel) - "" while the community is
+        /// hungry (the -20 is the hunger's: the days count what comes in, so they can read 2 while the stockpile and the garden
+        /// still fall short of a day, HC1's rule) and when what comes in covers the day (99). Any machine (the clients' copy has
+        /// the hunger flag; the parts are the server's).
+        /// </summary>
+        public static string FoodDaysText(Parts p)
+        {
+            if (!ScRegistry.Ready || ScRegistry.Community.Hungry) return "";
+            return DaysLeft(p.FoodDays);
+        }
+
+        /// <summary>" (3 days left)" in whole days (round ie1; it showed one decimal), "" with no use (99).</summary>
         private static string DaysLeft(int days)
         {
             if (days >= 99) return "";

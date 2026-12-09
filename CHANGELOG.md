@@ -1,10 +1,12 @@
 # Unreleased
 
 <!-- AWAITING APPROVAL (round MF1) -->
-- **The morale's Food line counts the crops:** it goes by the same days of food as the Food tile in the community
-  window, so what the garden, the outposts and the allies bring in each day counts; before, it went by the stock
-  alone. 17 food that lasts 4 days on the tile now gives +8, where it gave -4 (1 day of 10 eaten). When what comes in
-  feeds everyone, the Food line is +20. Rationing still doesn't make it look better, and hunger is -20 as before.
+- **The morale's Food line counts the crops:** it goes by the same days of food as the community window shows under
+  the food, so what the garden, the outposts and the allies bring in each day counts; before, it went by the stock
+  alone. The days show beside it now, "Food (4 days left)". 17 food at 10 a day, with a garden making 6 of them, lasts 4
+  days: +8, where it was 1 day and -4. When what comes in feeds everyone, Food is +20. Neither rationing nor a Boost
+  Yields night makes the days look better (the window's days under the food leave a boosted harvest out too), and
+  hunger is -20 as before, with no days beside it.
 
 - **Boost Yields, the Bag of Fertilizer and the Compost Bin:** the Facilities tab's Farm plots row has a new button,
   **Boost yields (35)**. Once a day, while a resident with the Gardening specialty is at home, it takes 5 Bags of

@@ -196,29 +196,47 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## Round MF1 (2026-12-09): the morale's Food line counts what comes in
 
-Why: the user (2026-12-09, in their save): the Food tile said "4 days remaining" (17 food, -4 a day: the garden made
-most of what 10 members eat) while the morale's Food line stayed at -3 (the stock alone, 17 / 10 = 1 whole day, -4,
-less 1 from Leadership). The tile has counted what comes in since round fd2; the morale term still read the stock.
-Now `ScEconomy.FoodDaysLeft` gives both the same days: DailyFlow's food gain (the outposts' deliveries, the allies'
-bundles, the garden) against an ordinary day's `FoodEaten()` (never tonight's rationing); 99, so +20, when what
-comes in covers the day or nobody eats. Hunger is -20 as before, and the hungry day's "fed" total uses the same days.
+Why: the user (2026-12-09, in their save): the window said "4 days remaining" under the food (17 food, -4 a day: the
+garden made most of what 10 members eat) while the morale's Food line stayed at -3 (the stock alone, 17 / 10 = 1 whole
+day, -4, less 1 from Leadership), and the panel's Food line showed no days. The tile has counted what comes in since
+round fd2; the morale term still read the stock. Now `ScEconomy.FoodDaysLeft` gives both the same days: an ordinary
+day's food gain (`OrdinaryFoodGain`: DailyFlow's - the outposts' deliveries, the allies' bundles, the garden - less a
+Boost Yields night's extra, in the tile too) against an ordinary day's `FoodEaten()` (never tonight's rationing); 99, so
++20, when what comes in covers the day or nobody eats. The panel's and the breakdown's Food line show the days, "Food (4
+days left)", none while hungry or covered. Hunger is -20 as before.
 
-Built on branch `mf1` (from port-3.4 0c503d44): DLL `5ed5d4f0afd23c4de0fb066293168530` (two clean builds, the same md5, the 3 known
-warnings), **not deployed**; protocol 25 and the 292 Harmony targets unchanged, no new save key, no new Localization
-row. Checked offline: `mf1h` (17 checks, all pass): the user's numbers (10 eaten, the garden 6, 17 food: 4 days and
-+8, where the stock alone gives 1 day and -4), the tile's days for every garden 0-65 crops and stock 0-70, a garden
-that feeds everyone (+20 with an empty stock), no crops (the stock alone), rationing enacted (no change), hungry
-(-20), nobody eating (99), no world loaded. Nothing in this round is tested in game.
+Review (Opus 5.5, 2026-12-09): DEPLOYABLE AFTER FIXES, no critical or high finding. Fixed: a Boost Yields night counted
+as daily income (MEDIUM: morale and the tile could read +20 for the boosted day and cancel a threat to leave); the
+in-game guide's morale text; the stale `FoodDays` comment; shared buffers made local; the README row's floor (-8, not
+-10: days are never below 0) and its wording; the TESTING steps. Left as designed and told to the user: HC1's hunger
+cover counts the stock and the garden only, while the days count outposts and allies too (an edge where hunger and a
+covered day meet swings Food between -20 and +20 on one unit of food); a scavenge outpost's resource is whichever is
+shortest, so adding food can turn its yield to another resource and lower the Food line; the breakdown's water days
+still leave out outposts and allies (display only, outside this round).
+
+Built on branch `mf1` (from port-3.4 0c503d44): DLL `2b256113fa0086db306e9ee0ab685078` (two clean builds, the same md5, the 3 known
+warnings), **not deployed**; protocol 25 and the 292 Harmony targets unchanged, no new save key, no new Localization row
+(the guide's morale topic changes). Checked offline: `mf1h` (22 checks, all pass), the tile's days from the real
+`XUiC_ScCommunity.DaysLeft`: the user's numbers (10 eaten, the garden 6, 17 food: 4 days and +8 where the stock alone
+gives 1 day and -4; the panel reads "Food (4 days left)"), the real tile's days for every garden 0-65 crops and stock
+0-70, a Boost Yields night (tonight's harvest 12 covers 10, the days, the tile and the term unchanged), a garden that
+feeds everyone (+20 with an empty stock, no days on the panel), no crops (the stock alone), rationing enacted (no
+change), hungry (-20, no days beside it), nobody eating (99), no world loaded. Nothing in this round is tested in game.
 
 **Single player** (the log after each):
-- [ ] In a save with crops, open the community window: the morale panel's Food value matches the Food tile's days:
-      (days - 2) x 4 from -10 to +20 (4 days: +8; 1 day: -4; with Leadership a negative value is 1 or more smaller).
-- [ ] Pick or lose crops: the tile's days and the morale's Food line drop together (the base scan runs every 15 s).
-- [ ] A garden that feeds everyone ("Covered by what comes in" or "+N a day spare" under the food): Food +20.
+- [ ] In a save with crops, open the community window: the morale panel's Food line reads "Food (N days left)" with N
+      the days under the food, and its value is (N - 2) x 4 from -8 to +20 (4 days: +8; 1 day: -4); with Leadership a
+      negative value is closer to 0.
+- [ ] Pick or lose crops: the days under the food and the Food line change together (the base scan runs every 15 s).
+- [ ] A garden that feeds everyone ("Covered by what comes in" or "+N a day spare" under the food): Food +20, no days.
+- [ ] An outpost bringing food home, or an ally's bundles: the days and the Food line count them too.
+- [ ] Press Boost Yields: the days under the food and the Food line don't change (the strip's daily net does: tonight's).
 - [ ] Enact rationing: the Food line doesn't change (Rationing shows as its own line).
+- [ ] Hungry (empty the stockpile before a rollover): Food -20 with no days beside it.
+- [ ] Community Guide, Morale topic: the Food bullet reads as approved.
 
 **Multiplayer:**
-- [ ] A client's morale panel shows the host's Food value.
+- [ ] A client's morale panel shows the host's Food value and the same days, and a boosted night changes neither there.
 
 ## Round FB3 (2026-12-08): Boost Yields, the Bag of Fertilizer and the Compost Bin
 

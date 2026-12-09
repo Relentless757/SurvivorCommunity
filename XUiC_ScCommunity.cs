@@ -1254,7 +1254,7 @@ namespace SurvivorCommunity
             ScMorale.Parts p = ScMorale.Compute();
             Community c = ScRegistry.Community;
             int members = ScRegistry.Members.Count;
-            AddPart(p.Food, Localization.Get("scMoraleFood"), "ui_game_symbol_fork");
+            AddPart(p.Food, Localization.Get("scMoraleFood") + ScMorale.FoodDaysText(p), "ui_game_symbol_fork");   // round MF1: " (4 days left)"
             AddPart(p.Water, Localization.Get("scMoraleWater"), "ui_game_symbol_thirst");
             AddPart(p.Activity, string.Format(Localization.Get("scMoraleActivityLeft"), ScActivities.TimeLeft()), "ui_game_symbol_beer");
             AddPart(p.Feast, string.Format(Localization.Get("scMoraleFeastLeft"), ScActivities.FeastTimeLeft()), "ui_game_symbol_fork");          // round fd1
@@ -1584,12 +1584,13 @@ namespace SurvivorCommunity
         /// deliveries, the allies' bundles, the garden (food), the wells and dew collectors (water): dayGain, from
         /// ScEconomy.DailyFlow - against an ordinary day's use (FoodEaten / WaterDrunk, never tonight's rationing, a one-day
         /// cut). Using no more than comes in: "+N a day spare" / "Covered by what comes in"; nobody to feed: "+N a day coming
-        /// in" or nothing. Round MF1: the morale Food term counts the same days (ScEconomy.FoodDaysLeft).
+        /// in" or nothing. Round MF1: the morale Food term counts the same days (ScEconomy.FoodDaysLeft), and the food's gain is
+        /// an ordinary day's (ScEconomy.OrdinaryFoodGain: a Boost Yields night is left out; the strip's net stays tonight's).
         /// </summary>
         private string DaysLeft(Community c, Resource r, int use)
         {
             if (!ScRegistry.Ready) return "";          // round MP1: Ready
-            int gain = Math.Max(0, dayGain[(int)r]);
+            int gain = r == Resource.Food ? ScEconomy.OrdinaryFoodGain(dayGain[(int)r]) : Math.Max(0, dayGain[(int)r]);
             use = Math.Max(0, use);
             if (use == 0) return gain > 0 ? string.Format(Localization.Get("scWinComingIn"), gain) : "";
             if (gain >= use)
