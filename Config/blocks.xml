@@ -401,6 +401,7 @@
 			<property name="GymCardioXpBonus" value="0.25" />
 			<property name="GymInjuryCut" value="0.2" />
 			<property name="GymBodyXpBonus" value="0.15" />
+			<!-- AWAITING APPROVAL (round FB3): the comment below -->
 			<!-- round FB3 (2026-12-08), BOOST YIELDS, an action of the Facilities tab's Farm plots row: once a day, while a resident
 			     with the Gardening specialty is at home, it takes BoostYieldsFertilizer of FertilizerItem from the presser's own bag
 			     and toolbelt (0: none needed, 0-99) and BoostYieldsInfluence (0-1000, 0 free; its own price, not one of

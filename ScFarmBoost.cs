@@ -34,7 +34,9 @@ namespace SurvivorCommunity
         public const string Op = "farm.boost";
         /// <summary>The button's id: its label's localization key (FacilityAction.Id), and the history's name.</summary>
         public const string ActionId = "scUiFacBoostDo";
-        /// <summary>The price id it pays (ScFacilityCosts.PriceOf: BoostYieldsInfluence; FacilityActionInfluence never names it).</summary>
+        /// <summary>
+        /// The price id it pays (ScFacilityCosts.PriceOf: BoostYieldsInfluence; FacilityActionInfluence never names it).
+        /// </summary>
         public const string PriceId = "BoostYields";
         /// <summary>The [community] key: farmboost=day, or day:paid once the rollover paid it.</summary>
         public const string Key = "farmboost";
@@ -73,7 +75,9 @@ namespace SurvivorCommunity
             return mult;
         }
 
-        /// <summary>Pure: a whole yield times the multiplier (after the remainder was dropped); 0 stays 0, never overflows.</summary>
+        /// <summary>
+        /// Pure: a whole yield times the multiplier (after the remainder was dropped); 0 stays 0, never overflows.
+        /// </summary>
         public static int Boosted(int whole, int mult)
         {
             if (whole <= 0) return 0;
@@ -344,8 +348,8 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ the server ----
 
         /// <summary>
-        /// farm.boost: ints [0] the day the presser saw (today on their machine); strs the fertilizer they sent (ScItemTx). Community
-        /// access (as facility.do). Refused before anything changes; done, the boost is saved and the price charged.
+        /// farm.boost: ints [0] the day the presser saw (today on their machine); strs the fertilizer they sent (ScItemTx).
+        /// Community access (as facility.do). Refused before anything changes; done, the boost is saved and the price charged.
         /// </summary>
         [ScAction(Op, ScActionAccess.Community)]
         public static void Handle_Boost(EntityPlayer sender, ScActionArgs args, ScActionReply reply)
@@ -369,7 +373,7 @@ namespace SurvivorCommunity
                 reply.Fail(w == Why.Today ? KeyToday : w == Why.NoGardener ? KeyNoGardener : w == Why.NoFertilizer ? KeyNeeds : KeyOff);
                 return;
             }
-            // FB1's charge path: the price as the tab shows it, Afford before, Charged after (the Influence history names the Farm)
+            // FB1's charge path: the price as the tab shows it, Afford before, Charged after (the history names the Farm)
             var a = new FacilityAction { Label = L(ActionId), Id = ActionId };
             a.PriceId = ScFacilityCosts.PriceIdOf(ActionId);
             a.Price = ScFacilityCosts.PriceOf(ActionId);
@@ -385,7 +389,9 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the console ----
 
-        /// <summary>sc farmboost [on|off]: on boosts today for free (no fertilizer, no Influence), off forgets the boost.</summary>
+        /// <summary>
+        /// sc farmboost [on|off]: on boosts today for free (no fertilizer, no Influence), off forgets the boost.
+        /// </summary>
         public static void ConsoleSet(bool on)
         {
             Community c = ScRegistry.Community;
@@ -395,7 +401,9 @@ namespace SurvivorCommunity
             ScLog.Out("farm: console " + (on ? "boosted today (day " + ScCommunity.Today + ", free)" : "cleared the boost"));
         }
 
-        /// <summary>sc farmboost: the setting, the boost's state, tonight's yields and why the console's player cannot press it.</summary>
+        /// <summary>
+        /// sc farmboost: the setting, the boost's state, tonight's yields and why the console's player cannot press it.
+        /// </summary>
         public static List<string> ConsoleLines(EntityPlayer viewer)
         {
             var o = new List<string>();
