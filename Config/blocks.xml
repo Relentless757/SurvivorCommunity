@@ -4282,7 +4282,8 @@
 	     tools) whose recipes are those with craft_area scCompostBin: the Bag of Fertilizer (recipes.xml). Its window group is
 	     workstation_scCompostBin (Config/XUi_InGame/xui.xml, the workbench's windows), its category tab Config/ui_display.xml's.
 	     Placed by the player and taken back up when empty, in your land claim, as the stoves are (TakeDelay). Crafted at a
-	     workbench, no schematic. Not a Farm piece: it counts for no facility.
+	     workbench, no schematic. Not a Farm piece: it counts for no facility. MaxDamage 300 (fix F1): the gas stoves' and
+	     wall ovens' (vanilla's Mmetal); its material, Mplastics, alone would give 100.
 	     THE MODEL is SC's own (Resources/SCCompostBin.unity3d, prefab SC_CompostBin, built by Tools/build_compostbin_bundle.py;
 	     DEVELOPER.md, "The compost bin's model"): a green rolling cart with air holes, its lid propped open, 0.78 x 1.35 x
 	     0.92 m, standing on its origin (ModelOffset 0,0,0) in the bottom one of its 1 x 2 x 1 cells, its front toward the
@@ -4303,6 +4304,8 @@
 			<property name="DisplayType" value="blockMulti" />
 			<!-- the model (one place): SC's own compost bin -->
 			<property name="Material" value="Mplastics" />
+			<!-- fix F1: as tough as SC's gas stoves and wall ovens (their vanilla Mmetal's 300), not Mplastics' 100 -->
+			<property name="MaxDamage" value="300" />
 			<property name="Shape" value="ModelEntity" />
 			<property name="Model" value="#@modfolder:Resources/SCCompostBin.unity3d?SC_CompostBin" />
 			<property name="ModelOffset" value="0,0,0" />
