@@ -188,6 +188,89 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   on, the parts switched off again, and the NGUI widgets and draw calls of the cells' panel. The "linked storage opened"
   log line says `SC's window, cull on` (or off).
 
+**Boost Yields (round FB3)**
+
+- `sc farmboost` shows the setting, the boosted day (`never`, `pending` or `paid out`), tonight's rollover with the
+  multiplier it pays, the gardener at home and the price; `sc farmboost on` boosts today for free (no bags, no Influence),
+  `sc farmboost off` forgets it. `sc status`'s garden part says `(Boost Yields x2)` while a boost is pending.
+  `giveself scFertilizer 10` gives bags.
+
+## Round FB3 (2026-12-08): Boost Yields, the Bag of Fertilizer and the Compost Bin
+
+Why: the user's facility request (2026-12-08: a Farm action that doubles a day's harvest for fertilizer, and the
+fertilizer and its station; `FACILITY_BONUSES_PLAN.md` sections 2.7 to 2.9, answers Q109, Q110, Q113 and Q114).
+**Now:** the Farm plots row has **Boost yields (35)**: once a day, while a Gardening specialist is at home, it takes 5 Bags
+of Fertilizer from the presser's bag and toolbelt and 35 Influence (FB1's charge path and history), and the rollover that
+ends that day multiplies the garden's food and the medicinal crops' medical (with a medic at home) by 2, after the
+remainder is dropped, exactly once. Dim with "No gardener at home", "Already boosted today" or "Needs 5 Bags of
+Fertilizer"; the row's About starts with "Boosted today: tomorrow's harvest x2" while it waits and ends with the rule.
+The press is a new op, `farm.boost` (the stove repair's take-then-refund: the client takes the bags and sends them; a
+refusal gives them back). The Bag of Fertilizer (`scFertilizer`) is crafted at the Compost Bin (`scCompostBin`, a
+workstation on vanilla's green rolling trash bin, crafted at a workbench) from 2 rotting flesh and 4 plant fibers in 5
+minutes, and found in farm trucks, produce baskets, pig troughs and the trash. The Farm pays no upkeep, so it never
+stops (no stopped refusal). The guide's Facilities topic has a Farm tab. DEVELOPER, "Boost Yields, the Bag of Fertilizer
+and the Compost Bin (round FB3)", has the details.
+
+Built on branch `fb3` (from port-3.4 b4179ec0): DLL `a26ae7852748c07a715a06c99b0d4618` (two clean builds, the same md5,
+the 3 known warnings), **not deployed**. **Protocol 25** (the new op; nothing else new on the wire: the boost rides the
+registry text to the clients), the new save key `[community] farmboost=<day>[:paid]`, 292 Harmony targets (none added).
+Checked offline: `fb3h` (85 checks, all pass: the settings' defaults equal to `blocks.xml`, their parse with 0, the tops,
+bad values and a stand-in item; the WhyNot order over 504 states and its lines; the Farm row on a real save (the button,
+its price, each refusal, the About lines, no button at `BoostYieldsMult` 1; `facility.do` refuses the slot); `farm.boost`
+on the server: each refusal before any change, the charge and its history line, the save key, a stand-in item; the x2
+math for 0 to 12 crops with no staff, a gardener, a medic and both; exactly once over reruns, catch-ups of 6 to 9 days and
+a save and load before and after the payout, the key's parse, the base build reading a save with the key; `DailyConsume`
+end to end (the boosted lines, a rerun, nothing to multiply, nobody in the community) and tonight's views; the client's
+reply lines and every Localization key; the IL: the op's order, the press's take and refund, the rollover hook; protocol
+25, the targets, 12 save copies read and written as FB2 L1's build byte for byte); `xml_fb3.py` (66 checks, all pass:
+SC's patches replayed on vanilla 3.4 alone and under AshfallUI full and Minimalist, the base's and FB3's ops matched
+one to one, the 10 new ones once each, the only other change AshfallUI's `stack_panel_padding` reaching the new group;
+the item's mesh, sounds and material, the bin's model equal to `cntbinTrashRollingGreen`'s, the window group equal to the
+workbench's under each UI, the category tab, the recipes and their ingredients, the loot group before its users and the
+odds, the settings, the two icons 160 x 160 RGBA with alpha). `guide_import.py --check` exits 0.
+
+**Single player** (with no UI mod, AshfallUI full and AshfallUI Minimalist; the log after each):
+- [ ] The config line: the log has `config: farm boost FB3 Boost Yields x2 for 35 Influence and 5 scFertilizer, once a
+      day with a gardener at home`.
+- [ ] The Compost Bin: craft it at a workbench (20 polymer scrap, 2 forged iron, no schematic); its icon shows in the
+      recipe list and the bag. Placed, it is the green rolling trash bin. Open it: the workbench's windows with one tab,
+      Resources, holding only the Bag of Fertilizer (with AshfallUI they look like its workbench's). Take it back (hold
+      E) with the output empty: it returns to the bag; with something in the output the game refuses.
+- [ ] The Bag of Fertilizer: 2 rotting flesh and 4 plant fibers make one in 5 minutes, also with the bin closed; its
+      icon, name, plural ("Bags of Fertilizer" in the lines below) and description read right; 10 stack.
+- [ ] Loot: farm trucks, produce baskets and pig troughs sometimes hold 1 or 2 bags (a few percent a container), the
+      trash rarely. No console command picks a loot group; looting a dozen farm trucks should show one or two.
+- [ ] The Farm plots row: **Boost yields (35)**; its About ends with "Boost Yields: once a day, while a gardener is at
+      home, 5 Bags of Fertilizer and 35 Influence make the harvest at the end of the day x2 - ..."; the four facts as
+      before.
+- [ ] Each refusal, nothing taken: no Gardening specialist at home (none, or yours on a run) "No gardener at home"; 4
+      bags in bag and toolbelt (a fifth in a box does not count) "Needs 5 Bags of Fertilizer"; short of Influence (`sc
+      influence <you> set 20`) "Boost yields costs 35 Influence, you have 20."
+- [ ] A boost (a gardener home, 5 bags split between bag and toolbelt, 35+ Influence): "Boosted: tomorrow's harvest x2.";
+      the 5 bags and 35 Influence go; the Influence history lists "Facility: Boost yields (Farm plots)"; the log has
+      `farm: <you> boosted the yields on day N (5 scFertilizer, 35 Influence; gardener <name>) - the rollover into day N+1
+      pays x2`; the button dims "Already boosted today"; the About starts with the green "Boosted today: tomorrow's
+      harvest x2"; `sc status`'s garden part says `(Boost Yields x2)`.
+- [ ] The rollover: the day's end message says "- the boosted garden gave N food (x2)", N twice the row's food a day
+      (5 food crops and no gardener: 2), and with a medic at home and medicinal crops "- the boosted medicinal crops gave
+      N medical (x2)"; with the medic away, no medical line, and the food still doubled. The log has `farm: Boost Yields of
+      day N pays out at the rollover into day N+1: x2 - food a -> b, medical c -> d`. The next day the button is ready
+      again and the green line gone.
+- [ ] Nothing to multiply (3 food crops, no medicinal): "- the boosted garden had nothing to give".
+- [ ] Once only: boost, save and quit before the day ends, load and let it end: one payout (one log line). Boost, `sc
+      day` (pays), then let the world's day end: the plain lines, nothing boosted.
+- [ ] `BoostYieldsMult` 1 in `blocks.xml`, restart: no button and no rule line. `FertilizerItem` set to
+      `resourceYuccaFibers`: the button needs 5 Plant Fibers (named by the item's own name) and takes them.
+
+**Multiplayer** (a host and a client, then a dedicated server with two clients):
+- [ ] A client boosts: its bags and Influence go, and on the host and the other client the row shows "Already boosted
+      today" and the green line; the rollover pays on the server and every player's day's end message has the boosted
+      line.
+- [ ] A refusal on the server gives the bags back: two players press within a second (or one presses while the other's
+      boost has not reached their tab): the second gets "Already boosted today" and their 5 bags back; with a full bag
+      the rest drops at their feet ("Your bag was full: N at your feet.").
+- [ ] A client on an older build is refused by the protocol check (25).
+
 ## Round FB2 (2026-12-08): the gym's and the range's bonuses
 
 Why: the user's facility request (2026-12-08: what the Firing Range and the Fighting Gym give the whole community).
