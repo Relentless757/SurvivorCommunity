@@ -250,7 +250,7 @@ previews (front, side, back, top, into the open lid) were looked at. It has not 
       - **Facing:** its front, the panel with the door outline and the air holes, faces you as you place it; the wheels
         and the lid's hinge are at the back.
       - **Collision:** you cannot walk through it; you stand against a box round the whole bin, lid included, on every
-        side; a hit or a shot lands on it (the plastic's sounds); it is no taller to stand on than its two cells.
+        side; a hit or a shot lands on it (the plastic's sounds); standing on it, you stand on its lid's top (1.35 m).
       - **No see-through faces:** walk round it and look into the open lid from above and from the side: the walls, the
         lid and the compost inside are solid from every side, with no holes or faces missing; no pink (a missing shader)
         in DirectX, and on Vulkan or Linux if you can.
