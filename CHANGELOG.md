@@ -9,11 +9,11 @@
   row's notes say "Boosted today: tomorrow's harvest x2" until the day ends. A refusal gives the bags back, and the
   Influence history lists the payment. The **Bag of Fertilizer** is crafted at the new **Compost Bin** from 2 rotting
   flesh and 4 plant fibers (5 minutes), and found in farm trucks, produce baskets, pig troughs and now and then in the
-  trash. The Compost Bin is a crafting station on the game's green rolling trash bin, crafted at a workbench from 20
-  polymer scrap and 2 forged iron and taken back when empty. Settings: `BoostYieldsInfluence` 35,
-  `BoostYieldsFertilizer` 5, `BoostYieldsMult` 2 (1 or less: no button) and `FertilizerItem` (another mod's item can
-  stand in). The guide's Facilities topic has a Farm tab. A boost is saved with the community, and the multiplayer
-  protocol is 25: the server and every player need this version.
+  trash. The Compost Bin is a crafting station with its own model, a green rolling bin made into a composter, two
+  blocks tall, crafted at a workbench from 20 polymer scrap and 2 forged iron and taken back when empty. Settings:
+  `BoostYieldsInfluence` 35, `BoostYieldsFertilizer` 5, `BoostYieldsMult` 2 (1 or less: no button) and `FertilizerItem`
+  (another mod's item can stand in). The guide's Facilities topic has a Farm tab. A boost is saved with the community,
+  and the multiplayer protocol is 25: the server and every player need this version.
 
 - **The gym and the range give bonuses:** while the range works (level 1 or more, not stopped) your members gain 25%
   more Shooting XP and 15% more Wits XP, and every player in the community 25% more XP for kills with a gun, a bow or a

@@ -9697,7 +9697,7 @@ station that makes it. **Protocol 25** (the op `farm.boost`), one new save key, 
 `FacilityAction.Press`), `XUiC_ScCommunityFacilities.cs` (`OnFacilityDo`), `ScFacilityCosts.cs` (the price), `ScModels.cs`
 (`Community.FarmBoostDay`, `FarmBoostPaid`), `ScRegistry.cs` (the key), `ScConfig.cs`, `ScNet.cs`, `ConsoleCmdSc.cs`, and
 `Config/items.xml`, `blocks.xml`, `recipes.xml`, `loot.xml`, `ui_display.xml`, `XUi_InGame/xui.xml`, `Localization.csv`;
-the icons in `UIAtlases/ItemIconAtlas/`.
+the icons in `UIAtlases/ItemIconAtlas/`; the bin's model in `Resources/SCCompostBin.unity3d`.
 
 - **The button** (`ScFarmBoost.AddAction`, from `AddFarm`, only while `BoostYieldsMult` is over 1): "Boost yields" with
   FB1's price on the label (`PriceId` `BoostYields`, priced by `BoostYieldsInfluence`, never by `FacilityActionInfluence`).
@@ -9741,9 +9741,10 @@ the icons in `UIAtlases/ItemIconAtlas/`.
 - **The Compost Bin** `scCompostBin`: vanilla's `Workstation` class with the workbench's `Modules` (`output`),
   `CraftingAreaRecipes scCompostBin`, `WorkstationWindow workstation_scCompostBin` (the workbench's five windows, so a UI
   mod's restyles of them apply by name) and a `crafting_category_list` for `scCompostBin` (the block name the window looks
-  up) with the workbench's Resources tab. Its model is `cntbinTrashRollingGreen`'s, kept in the block's own `Model`,
-  `Shape`, `Material`, `MultiBlockDim` and `TintColor` and read by no code: another model is a swap of those properties.
-  `TakeDelay` 2 is `BlockWorkstation`'s take, refused while anything is inside.
+  up) with the workbench's Resources tab. Its model is SC's own, `Resources/SCCompostBin.unity3d` ("The compost bin's
+  model", below), set in the block's own `Model`, `ModelOffset` and `MultiBlockDim` and read by no code; `Shape`,
+  `Material`, `Place` and the rest are vanilla's green rolling trash bin's (`cntbinTrashRollingGreen`), without its
+  `TintColor`. `TakeDelay` 2 is `BlockWorkstation`'s take, refused while anything is inside.
 - **Loot:** `groupSCFertilizer` (one pick of 1 or 2 bags) is defined first (`insertBefore lootgroup[1]`) and appended to
   `groupFarmTruck01` (`lower`: about 4.3% a pick, and a farm truck picks it twice), `groupShamwayProduce01` and
   `groupPigTrough01` (`veryLow`: about 4.2% and 3.3%) and `groupJunk01` (`prob 0.03`: about 1.4% with the sandbox options
@@ -9991,6 +9992,57 @@ mode, checks the bundle with UnityPy and copies it into `Resources/`, printing i
   the rotation can make (the round LT1 section above quotes them).
 - **Asset bundle traps** as for the other bundles: the bundle needs the `assetbundle` module and an `AssetBundle` object, and
   a CAB name another loaded bundle has makes the second one fail to load.
+
+## The compost bin's model (`Resources/SCCompostBin.unity3d`, round FB3)
+
+<!-- AWAITING APPROVAL (round FB3): this section -->
+The `scCompostBin` block's model: a green rolling cart with air holes, its lid propped open on a stick over the compost
+inside. The source is a binary glTF generated for this mod and decimated by the user (one mesh, 60,681 triangles, 1.0 m
+tall with its lid open; base color, ORM and a baked normal map at 2048); it stays **outside the repo** (`--glb` or
+`SC_COMPOSTBIN_GLB`), and the built bundle **is committed**. What is here: `Tools/build_compostbin_bundle.py` (the driver;
+it imports the console driver's glTF reader, tag list, mesh checks and icon cut-out) and
+`art/compostbin/BuildScCompostBin.cs` (the Unity editor script).
+
+    python -I Tools/build_compostbin_bundle.py --glb <CompostBin.glb> --project <Unity project>    # build, check, copy
+    python -I Tools/build_compostbin_bundle.py --glb <CompostBin.glb> --project <Unity project> --no-copy   # no copy
+
+It runs as the console's does (check no Unity has the project open first), with these differences:
+
+- **The turn:** the source's front (the panel with the door outline and the air holes, and the lid's propped edge) faces
+  glTF's +X; the wheels and the lid's hinge are at -X. The OBJ holds (z, y, -x) of the source (a quarter turn, then the
+  console's half turn) and Unity's OBJ importer flips z, so Unity sees (z, y, x): the front on +Z, toward the player who
+  places the block (`TowardsPlacerInverted`). The driver (on the source and on the built mesh) and the editor script refuse
+  a model whose highest point (the lid's edge) is not at the front or whose wheels (the low vertices out at the sides) are
+  not at the back.
+- **Scale 1.35:** 0.778 x 1.35 x 0.919 m (side to side; tall, with the lid open; front to back). That is about 1.1 m to
+  the top of a shut lid, as a real 96-gallon cart, inside one cell's footprint (4 cm to spare front to back), two cells
+  tall (`MultiBlockDim 1,2,1`, as vanilla's rolling bin). Vanilla's `binTrashRollingPrerfab` measures 0.75 x 1.50 x 0.86 m
+  in its 3.4 bundle, its mesh sunk half a block (hence its default `ModelOffset`); at that height this model would be
+  1.24 m deep, past its cell.
+- **Block side:** `ModelOffset 0,0,0` (the model stands on its origin, the middle of the bottom cell's floor); no
+  `TintColor` (`BlockShapeModelEntity.CloneModel` sets it as the material's `_Color`, which would darken the green
+  texture); no `MeshDamage`, so no DMG0 / DMG1 groups. The driver checks `Model`, `Shape`, `ModelOffset`, `MultiBlockDim`
+  and the missing `TintColor` in this tree's `blocks.xml`.
+- **Maps at 1024:** the driver resizes the 2048 maps itself (the normal map resampled as vectors and made unit length
+  again) and repacks the ORM map for Standard (R metallic from its blue, A smoothness = 1 - its green roughness); its red,
+  occlusion, is all but white in this source and is not used.
+- **Pictures:** `preview_front34`, `_front`, `_side`, `_back34` and `_top` (each with the bottom cell's 1 x 1 m floor and a
+  1.8 m post a block to the bin's left, for the scale), `preview_inside` (into the open lid from a player's eye height)
+  and `icon_candidate_160.png`, a candidate only (the block's icon is `UIAtlases/ItemIconAtlas/scCompostBin.png`, from a
+  picture the user picked: the next section).
+- **The checks** add the mesh inside its 1 x 2 x 1 cells and its front on +Z to the console's. Round FB3's build (bundle
+  md5 `8544f8ece216390942cc7ae2705a2cdc`, 4,344,746 bytes): 60,681 triangles, 62,738 vertices after the import (the Mikk
+  tangents split some; 16-bit indices, 96% of their 65,535), bounds (-0.389, 0, -0.459) to (0.389, 1.35, 0.459), the
+  winding agreeing with the normals on 99.4% of the triangles, 1 open edge of 90,988 (welded by position: the shell is
+  closed, so no wall is see-through from behind), three 1024 textures with 11 mips (DXT1 color, DXT5 normal and mask), the
+  Standard shader for Direct3D 11, Vulkan and OpenGL Core. A rebuild is not byte for byte the same (the round's two builds
+  differed in size by 491 bytes), so the md5 changes with every build.
+- **Its cost:** 60,681 triangles is 58 times vanilla's rolling bin (1,046 at its first level of detail, 766 at its second)
+  and 17 times the punching bag, with one level of detail; the mesh is 3.4 MB uncompressed (the console's is 54 KB), most
+  of the 4.3 MB bundle. Nothing measured here fails, and the model was not decimated further: a bin or two in a base costs
+  little, and a second, lower level of detail is the step if many of them ever show in the frame rate.
+- **Known limits** (the console's): the Standard shader has none of the game's world-light dimming, so the bin may look
+  a little bright in the dark, and it draws front faces only (the source is single-sided, and its shell is closed).
 
 ## The Bag of Fertilizer's and the Compost Bin's icons (`Tools/fb_icons_final.py`, round FB3)
 

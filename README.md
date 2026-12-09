@@ -497,9 +497,10 @@ per 5 crops, 5 crops give 2 food, and so do 8.
 <!-- AWAITING APPROVAL (round FB3) -->
 **The Bag of Fertilizer** (a resource, 10 to a stack) is crafted at the **Compost Bin** from 2 rotting flesh and 4 plant
 fibers (5 minutes), and found in farm trucks, produce baskets and pig troughs, and now and then in the trash. **The Compost
-Bin** is a crafting station that looks like the game's green rolling trash bin: craft it at a workbench from 20 polymer
-scrap and 2 forged iron (no schematic), place it anywhere, and take it back (hold **E**) when it is empty. It is not part
-of a facility, and only the fertilizer is crafted there.
+Bin** is a crafting station, a green rolling bin made into a composter with its lid propped open (its own model, two blocks
+tall): craft it at a workbench from 20 polymer scrap and 2 forged iron (no schematic), place it anywhere (its front faces
+you), and take it back (hold **E**) when it is empty. It is not part of a facility, and only the fertilizer is crafted
+there.
 
 ### Water facilities
 
@@ -3007,7 +3008,7 @@ Everything is shown from what was counted when you were last home, so the tab re
 | **X-ray Viewer** | The game's X-ray light box, wired to power (5); lit (powered and switched on) it gives the infirmary its level 3 | Workbench: 4 forged iron, 6 electrical parts, 1 headlight, 1 glass block, 4 polymer scrap |
 | **Gym Equipment** (a weight bar, a bench press, a treadmill or a punching bag; pick one as you place it) | The game's gym equipment and the mod's punching bag; it counts toward the gym | Workbench: 8 forged iron, 4 metal pipes, 4 springs |
 | **Range Targets** (a shooting range target or one of two target posters; pick one as you place it) | The game's targets, placed facing you; one with a clear lane counts toward the range | Backpack: 8 wood, 4 paper |
-| **Compost Bin** | A crafting station on the game's green rolling trash bin; it makes Bags of Fertilizer; take it back when empty <!-- AWAITING APPROVAL (round FB3) --> | Workbench: 20 polymer scrap, 2 forged iron |
+| **Compost Bin** | A crafting station, a green rolling bin made into a composter (its own model, two blocks tall); it makes Bags of Fertilizer; take it back when empty <!-- AWAITING APPROVAL (round FB3) --> | Workbench: 20 polymer scrap, 2 forged iron |
 | **Bag of Fertilizer** | What Boost Yields takes (section 4, Boost Yields and the Compost Bin); 10 to a stack <!-- AWAITING APPROVAL (round FB3) --> | Compost Bin: 2 rotting flesh, 4 plant fibers (5 minutes); farm trucks, produce baskets, pig troughs, now and then the trash |
 | **Guard Tower** | Kit that puts up a watch tower with a Watch Post | Backpack: 782 wood, 4 nails |
 | **Land Claim Block** (the game's own, new look) | Your land claim, now a desk with a lamp and the claim ledger beside a tall steel locker (3 x 2 x 1); it starts and holds your community (section 2) | As in the game |

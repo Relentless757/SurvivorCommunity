@@ -206,10 +206,10 @@ remainder is dropped, exactly once. Dim with "No gardener at home", "Already boo
 Fertilizer"; the row's About starts with "Boosted today: tomorrow's harvest x2" while it waits and ends with the rule.
 The press is a new op, `farm.boost` (the stove repair's take-then-refund: the client takes the bags and sends them; a
 refusal gives them back). The Bag of Fertilizer (`scFertilizer`) is crafted at the Compost Bin (`scCompostBin`, a
-workstation on vanilla's green rolling trash bin, crafted at a workbench) from 2 rotting flesh and 4 plant fibers in 5
-minutes, and found in farm trucks, produce baskets, pig troughs and the trash. The Farm pays no upkeep, so it never
-stops (no stopped refusal). The guide's Facilities topic has a Farm tab. DEVELOPER, "Boost Yields, the Bag of Fertilizer
-and the Compost Bin (round FB3)", has the details.
+workstation crafted at a workbench, on SC's own model of a green rolling bin made into a composter, two blocks tall) from 2
+rotting flesh and 4 plant fibers in 5 minutes, and found in farm trucks, produce baskets, pig troughs and the trash. The
+Farm pays no upkeep, so it never stops (no stopped refusal). The guide's Facilities topic has a Farm tab. DEVELOPER,
+"Boost Yields, the Bag of Fertilizer and the Compost Bin (round FB3)", has the details.
 
 Built on branch `fb3` (from port-3.4 b4179ec0): DLL `a26ae7852748c07a715a06c99b0d4618` (two clean builds, the same md5,
 the 3 known warnings), **not deployed**. **Protocol 25** (the new op; nothing else new on the wire: the boost rides the
@@ -222,20 +222,42 @@ math for 0 to 12 crops with no staff, a gardener, a medic and both; exactly once
 a save and load before and after the payout, the key's parse, the base build reading a save with the key; `DailyConsume`
 end to end (the boosted lines, a rerun, nothing to multiply, nobody in the community) and tonight's views; the client's
 reply lines and every Localization key; the IL: the op's order, the press's take and refund, the rollover hook; protocol
-25, the targets, 12 save copies read and written as FB2 L1's build byte for byte); `xml_fb3.py` (66 checks, all pass:
+25, the targets, 12 save copies read and written as FB2 L1's build byte for byte); `xml_fb3.py` (67 checks, all pass:
 SC's patches replayed on vanilla 3.4 alone and under AshfallUI full and Minimalist, the base's and FB3's ops matched
 one to one, the 10 new ones once each, the only other change AshfallUI's `stack_panel_padding` reaching the new group;
-the item's mesh, sounds and material, the bin's model equal to `cntbinTrashRollingGreen`'s, the window group equal to the
-workbench's under each UI, the category tab, the recipes and their ingredients, the loot group before its users and the
-odds, the settings, the two icons 160 x 160 RGBA with alpha). `guide_import.py --check` exits 0.
+the item's mesh, sounds and material, the bin's shape, material and placement equal to `cntbinTrashRollingGreen`'s, its
+model SC's bundle (present) with `ModelOffset 0,0,0` and no `TintColor`, the window group equal to the workbench's under
+each UI, the category tab, the recipes and their ingredients, the loot group before its users and the odds, the
+settings, the two icons 160 x 160 RGBA with alpha). `guide_import.py --check` exits 0.
+The bin's model, `Resources/SCCompostBin.unity3d` (md5 `8544f8ece216390942cc7ae2705a2cdc`, 4,344,746 bytes, built by
+`Tools/build_compostbin_bundle.py` from the user's decimated model): 60,681 triangles, 0.778 x 1.35 x 0.919 m (two cells
+tall, inside one cell's footprint), its front (the air-hole panel) on +Z and the wheels at the back, the winding agreeing
+with the normals on 99.4% of the triangles, 1 open edge in 90,988, the prefab's tags, layers, collider and
+`RootTransformRefParent` as the console's, three 1024 textures, Standard for Direct3D 11, Vulkan and OpenGL Core; its
+previews (front, side, back, top, into the open lid) were looked at. It has not been seen in the game.
 
 **Single player** (with no UI mod, AshfallUI full and AshfallUI Minimalist; the log after each):
 - [ ] The config line: the log has `config: farm boost FB3 Boost Yields x2 for 35 Influence and 5 scFertilizer, once a
       day with a gardener at home`.
 - [ ] The Compost Bin: craft it at a workbench (20 polymer scrap, 2 forged iron, no schematic); its icon shows in the
-      recipe list and the bag. Placed, it is the green rolling trash bin. Open it: the workbench's windows with one tab,
-      Resources, holding only the Bag of Fertilizer (with AshfallUI they look like its workbench's). Take it back (hold
-      E) with the output empty: it returns to the bag; with something in the output the game refuses.
+      recipe list and the bag. Open it: the workbench's windows with one tab, Resources, holding only the Bag of
+      Fertilizer (with AshfallUI they look like its workbench's). Take it back (hold E) with the output empty: it returns
+      to the bag; with something in the output the game refuses.
+- [ ] The placed bin's model (SC's own; place it on flat ground, then against a wall, in each of the four turns):
+      - **Scale:** the green rolling bin with its lid propped open stands about 1.35 m tall, its rim at about a player's
+        waist (about 1.07 m), two blocks high; nothing of it pokes into the block above its two cells or into the wall
+        behind or beside it.
+      - **Facing:** its front, the panel with the door outline and the air holes, faces you as you place it; the wheels
+        and the lid's hinge are at the back.
+      - **Collision:** you cannot walk through it; you stand against a box round the whole bin, lid included, on every
+        side; a hit or a shot lands on it (the plastic's sounds); it is no taller to stand on than its two cells.
+      - **No see-through faces:** walk round it and look into the open lid from above and from the side: the walls, the
+        lid and the compost inside are solid from every side, with no holes or faces missing; no pink (a missing shader)
+        in DirectX, and on Vulkan or Linux if you can.
+      - It looks right by day and at night (it may look a little bright in the dark: Standard has none of the game's
+        world-light dimming), and from 30 to 50 m away it does not pop or vanish early.
+      - The log has no error for the block or `SCCompostBin.unity3d` (a wrong prefab name logs "Model has a wrong
+        name").
 - [ ] The Bag of Fertilizer: 2 rotting flesh and 4 plant fibers make one in 5 minutes, also with the bin closed; its
       icon, name, plural ("Bags of Fertilizer" in the lines below) and description read right; 10 stack.
 - [ ] Loot: farm trucks, produce baskets and pig troughs sometimes hold 1 or 2 bags (a few percent a container), the
@@ -270,6 +292,8 @@ odds, the settings, the two icons 160 x 160 RGBA with alpha). `guide_import.py -
       boost has not reached their tab): the second gets "Already boosted today" and their 5 bags back; with a full bag
       the rest drops at their feet ("Your bag was full: N at your feet.").
 - [ ] A client on an older build is refused by the protocol check (25).
+- [ ] A Compost Bin a client places shows SC's model to the host and the other client (and on a dedicated server's
+      clients), facing its placer, and a client can open it and take it back.
 
 ## Round FB2 (2026-12-08): the gym's and the range's bonuses
 
