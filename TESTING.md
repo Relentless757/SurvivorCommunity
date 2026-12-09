@@ -243,6 +243,11 @@ binds 81 cells at an XUi screen 1080 tall instead of up to 252.
 CONSOLE_COMMANDS and the `LinkedStorageRows` comment in `blocks.xml`) and the builder's decisions; the markers are
 dropped and the .txt twins regenerated. Nothing in this round is tested in game.
 
+**Deployed 2026-12-09** (DLL `ade2735c`, commit 20a951c6) to the 3.4 install, which the dedicated server also loads: a
+server start gave all 292 targets patched, with only the known warnings (the save's community mode, MP6 scope) and no
+exception. The old install kept as a backup and the SteelUI companion folder installed again. The install's Config had
+no edits of the user's to carry over.
+
 **Single player** (RE Inventory off; with no UI mod, then with AshfallUI, full or Minimalist; the log after each):
 - [ ] Open linked storage with 200 or more stacks. The log line says `page 1 of N (9x10, 10 rows a page, SC's window)`
       (`8x7, 7 rows a page` with AshfallUI). The grid is one page with no scroll bar; the strip shows Prev (gray on page
