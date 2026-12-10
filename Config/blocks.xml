@@ -1473,7 +1473,6 @@
 			     loses it once she is out of the driver's seat. -->
 			<property name="MemberRefuseFood" value="true" />
 			<property name="MemberDrivers" value="true" />
-			<!-- AWAITING APPROVAL (round RD2) -->
 			<!-- Rounds RD1 and RD2. ResidentDrivers: residents drive the community's lent cars on supply runs. The owner of a
 			     car, truck or other ground vehicle with 4 or more wheels may hold E on it > Lend to supply runs (and Stop
 			     lending), and the Outposts tab's network status lists the lent cars. A runner takes a lent car parked near home
@@ -1482,7 +1481,6 @@
 			     cannot be lent. false: no Lend or Stop lending entry, no lending, and no new run takes a car; a car already lent
 			     stays marked for when this is turned back on. -->
 			<property name="ResidentDrivers" value="true" />
-			<!-- AWAITING APPROVAL (round RD2) -->
 			<!-- Round RD2. RunCarMaxDist: how far from home (meters) a run with a car may go. RunMaxDist still applies on foot.
 			     RunCarMps: how fast a runner with a car moves while nobody is near to see them, in meters per second, as RunWalkMps
 			     on foot. A test drive measured about 7 m/s; 6 leaves room for roads and detours. RunCarHaulMult: a run with a car

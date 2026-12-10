@@ -3429,7 +3429,7 @@ scUiLentOffTip,UI,Menu,,,,Lending vehicles is turned off on this server.
 scUiLentMany,UI,Menu,,,,{0} lent ({1} loaded)
 scUiLentCar,UI,Menu,,,,"{0}, {1}"
 scUiLentCarUnloaded,UI,Menu,,,,"{0} (not loaded), {1}"
-# round RD2 - the two rows below changed: supply runs use lent vehicles now <!-- AWAITING APPROVAL (round RD2) -->
+# round RD2 - the two rows below changed: supply runs use lent vehicles now
 scUiLentTip,UI,Menu,,,,Vehicles lent to the community's supply runs. A runner drives one parked near home that has at least half its health. The stockpile's fuel tops up its tank.
 scUiLentTipNone,UI,Menu,,,,No vehicles lent. Hold E on a car or truck you own and pick Lend to supply runs.
 scUiLentMore,UI,Menu,,,,...and {0} more
@@ -3443,7 +3443,7 @@ scLendGyro,UI,Tooltip,,,,The gyrocopter can't be lent: only cars and trucks with
 scLendAircraft,UI,Tooltip,,,,Aircraft can't be lent: only cars and trucks with 4 or more wheels.
 scLendBike,UI,Tooltip,,,,Bikes can't be lent: only cars and trucks with 4 or more wheels.
 scLendCannot,UI,Tooltip,,,,This vehicle can't be lent.
-# round RD2 - supply runs drive lent vehicles: the departure, the owner's news and the Outposts tab's car on a run <!-- AWAITING APPROVAL (round RD2) -->
+# round RD2 - supply runs drive lent vehicles: the departure, the owner's news and the Outposts tab's car on a run
 scRunDrives,UI,Tooltip,,,,{0} drives {1} to {2} ({3} m) to look for {4} - back around day {5}.
 scRunCarLeft,UI,Tooltip,,,,{0} left your {1} about {2} m {3} of home - {4}.
 scRunCarWhyStuck,UI,Tooltip,,,,it got stuck

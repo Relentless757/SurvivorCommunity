@@ -548,7 +548,6 @@ activity [<gym|range|latrine> <phase> [id|name]]`
 
 ## Resident driving: supply runs in lent vehicles *(round RD2, 0-XNPCCore 3.5.00)*
 
-<!-- AWAITING APPROVAL (round RD2) -->
 - **`sc runners`** [READ] - a runner with a car adds `car <phase> (<guid start>)`: the phase (`ToCar` walking to it,
   `Driving`, `Parked` by the site, `Out` with the runner off the world, `Placing` being put back beside them, `None` on its
   way home), the vehicle's name, block position, fuel and health while it is in the world, `SC holds it (N chars, F fuel

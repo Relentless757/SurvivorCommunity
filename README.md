@@ -1755,7 +1755,7 @@ walk back.
 
 - **The destination** is **150 to 700 m** from home: a site the radio scouted for that resource first, then a building
   whose type produces it, then any scavenging site. Never an outpost, an enclave's building, or a building another task
-  already uses. A runner in a lent vehicle may go up to **1500 m** (see "Runs in a lent vehicle" below). <!-- AWAITING APPROVAL (round RD2) -->
+  already uses. A runner in a lent vehicle may go up to **1500 m** (see "Runs in a lent vehicle" below).
 - **The trip:** they run there, spend **6 game hours** searching the site, run home and walk the last stretch to their
   post. The community window shows each leg ("Walking to...", "Searching...", "On the way home...", "At the gate").
 - **Near you** they are a real NPC: you can follow them, escort them, talk to them (**"Head home now."**) or watch them
@@ -1875,7 +1875,6 @@ Put a **Handheld Radio** (section 10) in a member's inventory before a run, and:
   with **Recall home** in the community window. Both need the runner to carry a radio (or you to be with them). Called
   over the radio, they answer "Copy that." A runner turned around mid-search brings home a share of what they found.
 
-<!-- AWAITING APPROVAL (round RD2) -->
 ### Lending a vehicle
 
 You can lend a vehicle of yours to your community's supply runs. A runner sent out while it is parked near home drives
@@ -1891,7 +1890,6 @@ it to the site and back (next section).
   loaded, roughly where it is, and whose supply run it is on.
 - `ResidentDrivers` false turns lending and driving off (section 20).
 
-<!-- AWAITING APPROVAL (round RD2) -->
 ### Runs in a lent vehicle
 
 A supply or mining runner whose run gets a lent vehicle drives instead of walking (with 0-XNPCCore 3.5.00).
@@ -3004,7 +3002,7 @@ keys panel (section 4) moves there too. It is hidden with MothUI's layout, whose
 ### Outposts
 
 Your outposts with their status, what each sends home, distance and what is waiting there; the network summary (slots,
-radio, deliveries, costs, and the vehicles lent to supply runs with whose run each one is on (section 8) <!-- AWAITING APPROVAL (round RD2) -->); perks in force; and the buttons **Track on map**, **Assign** (post a member: they walk
+radio, deliveries, costs, and the vehicles lent to supply runs with whose run each one is on (section 8)); perks in force; and the buttons **Track on map**, **Assign** (post a member: they walk
 there), **Upgrade**, **Mode** and **Disband**. The garrison lists the staff and anyone on the way, each with an **x** to
 recall them.
 
@@ -3349,9 +3347,9 @@ These are the ones you are most likely to change. The file has many more.
 | `RunnerMapArrows` | true | With 0-XNPCCore 3.4.07: a runner (or a member walking to an outpost) shows on your map and compass while near you |
 | `MaxRunners` | 3 | Most runners out at once |
 | `RunMinDist` / `RunMaxDist` | 150 / 700 | How far runners go (meters) |
-| `RunCarMaxDist` | 1500 | <!-- AWAITING APPROVAL (round RD2) --> How far a runner in a lent vehicle may go (meters; never less than `RunMaxDist`) |
-| `RunCarMps` | 6 | <!-- AWAITING APPROVAL (round RD2) --> A runner's pace in a lent vehicle while far from you (meters per second, in a straight line) |
-| `RunCarHaulMult` | 2 | <!-- AWAITING APPROVAL (round RD2) --> A runner in a lent vehicle may bring back this many times `RunLootCapPoints` in loot |
+| `RunCarMaxDist` | 1500 | How far a runner in a lent vehicle may go (meters; never less than `RunMaxDist`) |
+| `RunCarMps` | 6 | A runner's pace in a lent vehicle while far from you (meters per second, in a straight line) |
+| `RunCarHaulMult` | 2 | A runner in a lent vehicle may bring back this many times `RunLootCapPoints` in loot |
 | `RunSiteHours` | 6 | Game hours spent searching the site |
 | `RunHomeBelowHealth` | 0.35 | A runner this hurt (share of her max health) with nothing to heal with gives the job up and comes home (0: never) |
 | `RunYieldBase` / `RunRiskBase` | 2 / 0.15 | Base haul in units, and base risk |
@@ -3452,7 +3450,7 @@ These are the ones you are most likely to change. The file has many more.
 | `MemberRefuseCoins` | true | Members (and enclave people you enlisted) refuse coins as a gift |
 | `MemberRefuseFood` | true | With 0-XNPCCore 3.5.00: members and stand-ins refuse food and drink as a gift (they eat from the stockpile); false: they take them |
 | `MemberDrivers` | true | With 0-XNPCCore 3.5.00: a follower, or an enclave person you enlisted, may take the Driver role and drive your vehicles (residents, stand-ins, enclave and band people never do); false: none of SC's people drives |
-| `ResidentDrivers` | true | <!-- AWAITING APPROVAL (round RD2) --> A vehicle's owner may lend a car or truck with 4 or more wheels to the community's supply runs, and runners drive the lent vehicles (section 8); false: no lending, and runners walk |
+| `ResidentDrivers` | true | A vehicle's owner may lend a car or truck with 4 or more wheels to the community's supply runs, and runners drive the lent vehicles (section 8); false: no lending, and runners walk |
 | `MemberWeaponPerks` | true | Shooting and Fighting stars give 0-XNPCCore's weapon perks (section 4) |
 | `RegenOutOfCombat` | true | Members regain health slowly with no enemy near; false: only items heal |
 | `RegenRatePerSecond` / `RegenCapShare` / `RegenEnemyRadius` | 0.2 / 0.7 / 30 | Health per second, the share of her health it stops at, and how far (meters) an awake enemy that is after her or sees her holds it |
