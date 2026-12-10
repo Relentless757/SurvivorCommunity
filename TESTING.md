@@ -210,7 +210,8 @@ between SC's save and the vehicle save never leaves two cars. Any fault leaves t
 role off, and she walks. Also: a resident whose body unloaded away from her post is not counted missing (commit 36b1db99).
 
 Built on branch `rd2` (from 8ea5c114, the RD1 build deployed on 3.5): DLL `ff8a5812bf602b7b8de21f57172ab273` (two clean
-builds, the same md5, the known 13 warnings; refcheck against 3.5: 0 unresolved). **Not deployed.** Protocol 27 (`lent=`
+builds, the same md5, the known 13 warnings; refcheck against 3.5: 0 unresolved). Deployed to the 3.5 install on
+2026-12-09 with the review fixes below (DLL `22d1313d36456bfc8814e0bd523daed2`; the re-check: deployable). Protocol 27 (`lent=`
 gains the runner's name and lists the cars out on a run; `vehicle.lend` refuses while someone sits in the driver's seat and
 stamps the lender's platform id; old 2-part stamps still read). No new Harmony target and no new reflection (the 0-XNPCCore
 drive members are RD1's binds). New settings: `RunCarMaxDist` (1500), `RunCarMps` (6), `RunCarHaulMult` (2);
