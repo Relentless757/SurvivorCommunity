@@ -1979,7 +1979,6 @@ A supply or mining runner whose run gets a lent vehicle drives instead of walkin
 - Near you the runner walks to the vehicle, gets in and drives off. At the site they park, search on foot, then walk
   back to the vehicle and drive home. The vehicle takes real damage and burns real fuel.
 
-<!-- AWAITING APPROVAL (round RD2b) -->
 - Far from you the vehicle travels with the runner out of the world, at a car's pace ("RunCarMps"). The fuel for the
   rest of the run is taken from the tank then. When the runner comes back into the world near you, the vehicle appears
   beside them (or goes home, if there is no clear spot), and the fuel for the part not driven is put back. A runner who

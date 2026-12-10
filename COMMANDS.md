@@ -567,6 +567,12 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   `ADOPTED the unloaded car`, `DEDUPE ...`, `FAULT: <why> ... stays at x,y,z; she walks`, `WRECK: ...`, `told the owner
   <name> (<key>)` / `the owner is not online`, and `no car for this run - <why> - she walks` when lent cars are near but
   none fits. A send's own line says `set off to drive <vehicle> to <site>` instead of `set off on foot for`.
+  Round RD2b adds: `back in the world already driving <vehicle> (N m from the nearest player, ...)` when a runner
+  caught up with mid-drive comes back at the wheel, or `comes back on foot, not driving: <why>` when they can't;
+  `her re-create did not follow the car put ahead of it in N s - the car goes back onto paper with her`;
+  `gets in from N m (...)`; `no closer to <vehicle> for N s (...)` when a runner walking to the car makes no
+  progress; and the `CHECKOUT` line says `she was at the wheel until the capture put her out` or
+  `she was OUT of the seat for N s`.
 
 ---
 

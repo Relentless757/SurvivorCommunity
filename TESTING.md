@@ -241,9 +241,9 @@ What changed:
   not drive it any farther"), an existing key that fills `scRunCarLeft`'s `{4}`. No change.
 - N2 and N5: see "Known, left as is" under Round RD2.
 - Wording (approved by the user on 2026-12-09): the CHANGELOG's unloaded-body entry and the `sc drivetest` passages
-  (COMMANDS, CONSOLE_COMMANDS, the console reply) say "not counted missing for up to two in-game days". New and awaiting
-  approval: the README's "Far from you" bullet and the CHANGELOG's car-run entry (a runner who was driving comes back
-  already driving), each marked `<!-- AWAITING APPROVAL (round RD2b) -->`.
+  (COMMANDS, CONSOLE_COMMANDS, the console reply) say "not counted missing for up to two in-game days". Also approved the
+  same day: the README's "Far from you" bullet and the CHANGELOG's car-run entry (a runner who was driving comes back
+  already driving), the CHANGELOG heading "... is not counted missing right away" and this round's log lines in COMMANDS.
 
 **Back in the world already driving**
 - [ ] By day, with a lent truck near home, send a run and watch her drive off. While she drives near you, `sc run <name>
