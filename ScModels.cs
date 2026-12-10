@@ -367,6 +367,12 @@ namespace SurvivorCommunity
         /// builds ignore).
         /// </summary>
         public Vector3i BodyAt;
+        /// <summary>
+        /// Round RD2: a resident's body last seen leaving the world with its chunk here, outside the 3x3 chunks round her post
+        /// (ScMissing: not missing until those chunks are loaded again); zero = none. Saved as unloadedat=x,y,z, server only (a key
+        /// older builds ignore).
+        /// </summary>
+        public Vector3i UnloadedAt;
         /// <summary>Physical supply run (ScRunners). Saved only while OnRun with a leg other than None.</summary>
         public RunLeg RunLeg = RunLeg.None;
         /// <summary>The destination POI (its boundingBoxPosition key) and its name.</summary>

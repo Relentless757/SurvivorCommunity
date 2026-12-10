@@ -2034,6 +2034,7 @@ namespace SurvivorCommunity
                 case "posted": m.OutpostId = I(val); break;                            // round op1: posted, the body is the snapshot
                 case "postsnap": m.Snap = val; break;                                   // round op1: that snapshot, or a traveler's
                 case "bodyat": { Vector3i v; if (TryVec(val, out v)) m.BodyAt = v; break; }   // round op1 review: where their body last stood
+                case "unloadedat": { Vector3i v; if (TryVec(val, out v)) m.UnloadedAt = v; break; }   // round RD2: her body unloaded away from home (ScMissing)
                 case "watch":
                 {
                     // post x,y,z : start : prepaid points : home post x,y,z (base defence D3)
@@ -3051,6 +3052,7 @@ namespace SurvivorCommunity
             if ((heldPost || m.Status == MemberStatus.Transit) && !string.IsNullOrEmpty(m.Snap))
                 sb.AppendLine("postsnap=" + (forClients ? SnapStub : m.Snap));         // round op1: base64url (gzip'd: "2:"), never Clean()ed (as snap=)
             if (m.BodyAt != Vector3i.zero) sb.AppendLine("bodyat=" + Vec(m.BodyAt));    // round op1 review (a key older builds ignore)
+            if (!forClients && m.UnloadedAt != Vector3i.zero) sb.AppendLine("unloadedat=" + Vec(m.UnloadedAt));   // round RD2 (a key older builds ignore)
             if (m.Status == MemberStatus.OnRun && m.RunLeg != RunLeg.None)
             {
                 sb.AppendLine("leg=" + m.RunLeg);

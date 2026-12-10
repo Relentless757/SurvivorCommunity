@@ -207,6 +207,7 @@ namespace SurvivorCommunity
             Event("STARTED: \"" + (say ?? "") + "\" - seated by " + how + ", " + Meters(meters) + " m to " + Pos(goal) + ", ArrivalCount " + before
                   + (ScResidentDrive.Servicing(npc.entityId) ? ", servicing the car first" : "") + (player != null ? ", started by " + player.PlayerDisplayName : ""), npc, v);
             output("[SC] " + m.Name + " drives " + car + " " + Meters(meters) + " m to " + Pos(goal) + " - the log's [drivetest] lines follow her; sc drivetest shows them, sc drivetest stop ends it");
+            output("[SC] " + WalkHomeNote);         // round RD2 (the phase 0 finding)
         }
 
         /// <summary>Why this resident may not take the test now (null: she may). Her shift, talk, watch, a downed body, a seat already.</summary>
@@ -423,6 +424,13 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>
+        /// Round RD2 (the phase 0 run, 2026-12-09): the car stays where the test ended and she walks home from there. Should the
+        /// player leave first, her chunk can unload with her in it - her body waits in that chunk's save (ScMissing no longer
+        /// counts her missing for it).
+        /// </summary>
+        private const string WalkHomeNote = "the car stays at the goal and she walks home; if you leave before she is back, her chunk can unload with her in it - she is not missing, her body waits there until that area loads again";
+
         /// <summary>The test is over: the role comes off (ScResidentDrive.ReleaseRole), the summary line, the watch goes.</summary>
         private static void Finish(EntityAlive npc, EntityVehicle v, string outcome)
         {
@@ -433,7 +441,8 @@ namespace SurvivorCommunity
             int count = ScResidentDrive.Arrivals(t.VehicleId);
             string line = "[drivetest] OVER - " + outcome + ": " + t.Name + " in " + t.Car + ", " + Secs(Time.unscaledTime - t.StartedAt) + " s, ArrivalCount "
                           + t.ArrivalsBefore + " -> " + count + ", farthest from the nearest player " + Meters(t.FarthestFromPlayer) + " m"
-                          + (t.ServiceSeen ? ", serviced first" : "") + (npc != null ? ", now " + (npc.AttachedToEntity != null ? "still seated" : "out of the car") + " at " + Pos(npc.position) : "");
+                          + (t.ServiceSeen ? ", serviced first" : "") + (npc != null ? ", now " + (npc.AttachedToEntity != null ? "still seated" : "out of the car") + " at " + Pos(npc.position) : "")
+                          + " - " + WalkHomeNote;           // round RD2 (the phase 0 finding)
             Keep(line);
             ScLog.Out(line);
         }
