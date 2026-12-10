@@ -3429,8 +3429,9 @@ scUiLentOffTip,UI,Menu,,,,Lending vehicles is turned off on this server.
 scUiLentMany,UI,Menu,,,,{0} lent ({1} loaded)
 scUiLentCar,UI,Menu,,,,"{0}, {1}"
 scUiLentCarUnloaded,UI,Menu,,,,"{0} (not loaded), {1}"
-scUiLentTip,UI,Menu,,,,Vehicles lent to the community's supply runs. Runs do not use them yet.
-scUiLentTipNone,UI,Menu,,,,No vehicles lent. Hold E on a car or truck you own and pick Lend to supply runs. Runs do not use lent vehicles yet.
+# round RD2 - the two rows below changed: supply runs use lent vehicles now <!-- AWAITING APPROVAL (round RD2) -->
+scUiLentTip,UI,Menu,,,,Vehicles lent to the community's supply runs. A runner drives one parked near home that has at least half its health. The stockpile's fuel tops up its tank.
+scUiLentTipNone,UI,Menu,,,,No vehicles lent. Hold E on a car or truck you own and pick Lend to supply runs.
 scUiLentMore,UI,Menu,,,,...and {0} more
 scLendOn,UI,Tooltip,,,,{0} is lent to your community's supply runs.
 scLendOff,UI,Tooltip,,,,{0} is no longer lent to your community.
@@ -3442,3 +3443,15 @@ scLendGyro,UI,Tooltip,,,,The gyrocopter can't be lent: only cars and trucks with
 scLendAircraft,UI,Tooltip,,,,Aircraft can't be lent: only cars and trucks with 4 or more wheels.
 scLendBike,UI,Tooltip,,,,Bikes can't be lent: only cars and trucks with 4 or more wheels.
 scLendCannot,UI,Tooltip,,,,This vehicle can't be lent.
+# round RD2 - supply runs drive lent vehicles: the departure, the owner's news and the Outposts tab's car on a run <!-- AWAITING APPROVAL (round RD2) -->
+scRunDrives,UI,Tooltip,,,,{0} drives {1} to {2} ({3} m) to look for {4} - back around day {5}.
+scRunCarLeft,UI,Tooltip,,,,{0} left your {1} about {2} m {3} of home - {4}.
+scRunCarWhyStuck,UI,Tooltip,,,,it got stuck
+scRunCarWhyFault,UI,Tooltip,,,,they could not drive it any farther
+scRunCarWhyDamaged,UI,Tooltip,,,,it is too damaged to drive
+scRunCarWhyFuel,UI,Tooltip,,,,it is too low on fuel to get home
+scRunCarWrecked,UI,Tooltip,,,,Your {1} was wrecked on {0}'s supply run about {2} m {3} of home.
+scRunCarDied,UI,Tooltip,,,,{0} did not make it. Your {1} is about {2} m {3} of home.
+scRunCarBack,UI,Tooltip,,,,"{0} did not make it home, but your {1} is back at home."
+scUiLentCarRun,UI,Menu,,,,"{0} (on {2}'s supply run), {1}"
+scLendInUse,UI,Tooltip,,,,Not while someone is in the driver's seat.

@@ -78,10 +78,24 @@ namespace SurvivorCommunity
             // Stubborn's gate below
             bool physical = ScConfig.PhysicalRuns && player != null && player.ChunkObserver != null;
             PrefabInstance dest = null;
+            ScRunCars.Offer car = null;
             if (physical)
             {
                 World pw = ScCommunity.World;
-                dest = PickDestination(kind, pw != null ? pw.GetGameRandom() : null);
+                GameRandom rnd = pw != null ? pw.GetGameRandom() : null;
+                // round RD2: a lent car on offer widens the pick to RunCarMaxDist; its fuel (tank plus stockpile) must cover the
+                // site's round trip, else no car - and a site only a car reaches is picked again at the walking distance
+                car = ScRunCars.Find(m, npc);
+                dest = PickDestination(kind, rnd, ScRunCars.MaxDist(car));
+                if (car != null && dest != null)
+                {
+                    float d = ScOutposts.DistanceToHome(dest.boundingBoxPosition, dest.boundingBoxSize);
+                    if (!ScRunCars.FuelFits(m, car, d))
+                    {
+                        car = null;
+                        if (d > ScConfig.RunMaxDist) dest = PickDestination(kind, rnd);
+                    }
+                }
             }
 #if SC_V34
             // round H2: Stubborn - here, where the run is ordered, as its last gate (the review), never in CanSend (the window reads it
@@ -97,7 +111,7 @@ namespace SurvivorCommunity
 #endif
             if (physical)
             {
-                if (dest != null) return SendPhysical(m, npc, kind, player, dest, out error);
+                if (dest != null) return SendPhysical(m, npc, kind, player, dest, car, out error);
                 ScLog.Out("no POI " + ScConfig.RunMinDist + "-" + ScConfig.RunMaxDist + " m from home for a " + kind + " run - " + m.Name + " goes on a hidden run instead");
             }
             return SendHidden(m, npc, kind, player, out error);
@@ -156,11 +170,11 @@ namespace SurvivorCommunity
         }
 
         /// <summary>A physical run: the runner walks out of the base toward the destination POI right now.</summary>
-        private static bool SendPhysical(Member m, EntityAlive npc, Resource kind, EntityPlayer player, PrefabInstance dest, out string error)
+        private static bool SendPhysical(Member m, EntityAlive npc, Resource kind, EntityPlayer player, PrefabInstance dest, ScRunCars.Offer car, out string error)
         {
             Vector3 arrive = ScRunners.EdgeNearest(ScCommunity.World, dest, npc.position);
             int dist = Mathf.RoundToInt(ScOutposts.DistanceToHome(dest.boundingBoxPosition, dest.boundingBoxSize));
-            return SendPhysicalTo(m, npc, kind, player, dest.boundingBoxPosition, ScSecurity.DisplayName(dest), arrive, dist, out error);
+            return SendPhysicalTo(m, npc, kind, player, dest.boundingBoxPosition, ScSecurity.DisplayName(dest), arrive, dist, out error, car);
         }
 
         /// <summary>The log's name for what the run is for: the resource, or (round 33c) mine / clay.</summary>
@@ -174,9 +188,10 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// A physical run to a destination: destKey (a POI's boundingBoxPosition, or round 33c's natural spot), its name, the point
-        /// the runner walks to and the distance the lines name. A mining run's job fields are set before the call.
+        /// the runner walks to and the distance the lines name. A mining run's job fields are set before the call. Round RD2: car -
+        /// a lent car on offer (ScRunCars.Find, its fuel checked for dist): she takes it (ScRunCars.Take) and drives, or walks.
         /// </summary>
-        internal static bool SendPhysicalTo(Member m, EntityAlive npc, Resource kind, EntityPlayer player, Vector3i destKey, string destName, Vector3 arrive, int dist, out string error)
+        internal static bool SendPhysicalTo(Member m, EntityAlive npc, Resource kind, EntityPlayer player, Vector3i destKey, string destName, Vector3 arrive, int dist, out string error, ScRunCars.Offer car = null)
         {
             error = null;
             World w = ScCommunity.World;
@@ -212,12 +227,19 @@ namespace SurvivorCommunity
                 ScNpc.RestoreSpeed(npc);
                 if (npc.getNavigator() != null) npc.getNavigator().clearPath();
                 if (npc.moveHelper != null) npc.moveHelper.Stop();
+                // round RD2: the car first - BeginLeg times the legs at its pace (ScRunCars.Mps); refused, she walks
+                bool drives = car != null && ScRunCars.Take(m, npc, car, dist);
                 ScRunners.BeginLeg(m, RunLeg.Outbound, npc.position, arrive, now);
                 m.Snap = snap;
                 ScRunners.OnSent(m, npc);
                 ScRegistry.SaveAtomic();
-                if (player != null) ScCommunity.TellKey(player, "scRunDeparts", "", m.Name, m.RunDestName, dist, What(m), m.RunEndDay);
-                ScLog.Out(m.Name + " set off on foot for " + m.RunDestName + " " + m.RunDest + " (" + dist + " m) to look for " + WhatLog(m) + ", back around day " + m.RunEndDay);
+                if (player != null)
+                {
+                    if (drives) ScCommunity.TellKey(player, "scRunDrives", "", m.Name, ScCommunity.LocArg(car.ClassName), m.RunDestName, dist, What(m), m.RunEndDay);
+                    else ScCommunity.TellKey(player, "scRunDeparts", "", m.Name, m.RunDestName, dist, What(m), m.RunEndDay);
+                }
+                ScLog.Out(m.Name + (drives ? " set off to drive " + car.Name + " to " : " set off on foot for ") + m.RunDestName + " " + m.RunDest + " (" + dist + " m) to look for "
+                          + WhatLog(m) + ", back around day " + m.RunEndDay);
                 return true;
             }
             catch (Exception e)
@@ -245,12 +267,18 @@ namespace SurvivorCommunity
         /// </summary>
         public static PrefabInstance PickDestination(Resource kind, GameRandom rnd)
         {
+            return PickDestination(kind, rnd, ScConfig.RunMaxDist);
+        }
+
+        /// <summary>Round RD2: PickDestination out to maxDist (a car run's RunCarMaxDist; a walk's RunMaxDist).</summary>
+        public static PrefabInstance PickDestination(Resource kind, GameRandom rnd, int maxDist)
+        {
             try
             {
                 DynamicPrefabDecorator dec = GameManager.Instance != null ? GameManager.Instance.GetDynamicPrefabDecorator() : null;
                 if (dec == null || !ScZone.HasHome) return null;
                 Vector3i home = ScZone.Home;
-                int min = ScConfig.RunMinDist, max = Math.Max(ScConfig.RunMinDist + 50, ScConfig.RunMaxDist);
+                int min = ScConfig.RunMinDist, max = Math.Max(ScConfig.RunMinDist + 50, maxDist);
                 var taken = new HashSet<Vector3i>();
                 foreach (CommunityState cs in ScCommunities.All)      // round MP6 (part G): anyone's runner, contact or POI favour
                 {

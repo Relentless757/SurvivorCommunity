@@ -115,12 +115,29 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round RD1 (the resident driving study's decision 11, approved: on by default): residents drive the community's lent
-        /// cars. Phase 1 (this round): a player may lend a 4+ wheel ground vehicle of theirs to the community's supply runs (its
-        /// E menu; ScVehicleLend) and the Outposts tab lists the lent cars. Phase 2 (not built yet): vehicle runs drive them.
-        /// false: no Lend or Stop lending entry on the E menu, the server refuses vehicle.lend, and (later) no vehicle runs; a
-        /// car already lent keeps its stamp for when this is turned back on. "sc drivetest" is a console test and runs either way.
+        /// cars. Phase 1: a player may lend a 4+ wheel ground vehicle of theirs to the community's supply runs (its E menu;
+        /// ScVehicleLend) and the Outposts tab lists the lent cars. Phase 2 (round RD2, ScRunCars): a supply run takes a lent car
+        /// near home and drives it. false: no Lend or Stop lending entry on the E menu, the server refuses vehicle.lend, and no
+        /// new run takes a car (a run already out with one finishes as it is); a car already lent keeps its stamp for when this is
+        /// turned back on. "sc drivetest" is a console test and runs either way.
         /// </summary>
         public static bool ResidentDrivers = true;
+
+        /// <summary>
+        /// Round RD2: a supply run that takes a lent car picks its site up to this far from home (meters; RunMaxDist on foot, the
+        /// larger of the two counts). The user's decision: about 1500 m.
+        /// </summary>
+        public static int RunCarMaxDist = 1500;
+
+        /// <summary>
+        /// Round RD2: an offline runner's pace with her car - straight-line meters per real second, as RunWalkMps on foot. Phase 0
+        /// measured about 7.4 m/s on a 200 m test drive (start-up included, 11 m/s at the top); 6 leaves room for roads and
+        /// detours, as RunWalkMps sits under what a runner really covers.
+        /// </summary>
+        public static float RunCarMps = 6f;
+
+        /// <summary>Round RD2: a run with a car brings home up to RunLootCapPoints x this in site loot (the user's decision: a bigger haul cap).</summary>
+        public static float RunCarHaulMult = 2f;
 
         private static void ResetNpc306()
         {
@@ -149,6 +166,9 @@ namespace SurvivorCommunity
             StraightWalks = true;             // round nc4 (Q5)
             MemberDrivers = true;             // round N35 (Q3)
             ResidentDrivers = true;           // round RD1
+            RunCarMaxDist = 1500;             // round RD2
+            RunCarMps = 6f;
+            RunCarHaulMult = 2f;
             // the per-world state of the three rounds: a new world starts with none of it
             ScBond.Reset();
             ScPerks.Reset();
@@ -188,6 +208,9 @@ namespace SurvivorCommunity
             ParseBoolKey(p, "StraightWalks", ref StraightWalks);         // round nc4 (Q5)
             ParseBoolKey(p, "MemberDrivers", ref MemberDrivers);         // round N35 (Q3)
             ParseBoolKey(p, "ResidentDrivers", ref ResidentDrivers);     // round RD1
+            ParseInt(p, "RunCarMaxDist", ref RunCarMaxDist, 100, 10000);  // round RD2
+            ParseFloat(p, "RunCarMps", ref RunCarMps, 0.5f, 30f);
+            ParseFloat(p, "RunCarHaulMult", ref RunCarHaulMult, 1f, 10f);
         }
 
         /// <summary>The config line's U4-U6 part.</summary>
@@ -207,7 +230,9 @@ namespace SurvivorCommunity
                    + " survivorAds=" + SurvivorAds
                    + " straightWalks=" + StraightWalks
                    + " memberDrivers=" + MemberDrivers
-                   + " residentDrivers=" + ResidentDrivers;
+                   + " residentDrivers=" + ResidentDrivers
+                   + " runCars=" + RunCarMaxDist + " m, " + RunCarMps.ToString("0.##", CultureInfo.InvariantCulture) + " m/s, haul x"
+                   + RunCarHaulMult.ToString("0.##", CultureInfo.InvariantCulture);
         }
 
         private static string Signed(int v) { return (v >= 0 ? "+" : "") + v.ToString(CultureInfo.InvariantCulture); }

@@ -254,14 +254,14 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ clock & route ----
 
-        /// <summary>Walking pace in world ticks (TimeOfDayIncPerSec ticks pass per real second).</summary>
-        private static float MetresPerTick
+        /// <summary>
+        /// Her pace in world ticks (TimeOfDayIncPerSec ticks pass per real second): RunWalkMps, or (round RD2) RunCarMps while a
+        /// car goes with her (ScRunCars.Mps).
+        /// </summary>
+        private static float MetresPerTick(Member m)
         {
-            get
-            {
-                int inc = Math.Max(1, GameStats.GetInt(EnumGameStats.TimeOfDayIncPerSec));
-                return Mathf.Max(0.1f, ScConfig.RunWalkMps) / inc;
-            }
+            int inc = Math.Max(1, GameStats.GetInt(EnumGameStats.TimeOfDayIncPerSec));
+            return ScRunCars.Mps(m) / inc;
         }
 
         public static Vector3 C(Vector3i v) { return new Vector3(v.x + 0.5f, v.y, v.z + 0.5f); }
@@ -275,7 +275,7 @@ namespace SurvivorCommunity
             m.LegTo = World.worldToBlockPos(to);
             m.LegStart = now;
             if (leg == RunLeg.Outbound || leg == RunLeg.Inbound)
-                m.LegEnd = now + (ulong)Mathf.CeilToInt(XZ(from, to) / MetresPerTick);
+                m.LegEnd = now + (ulong)Mathf.CeilToInt(XZ(from, to) / MetresPerTick(m));
             else if (leg == RunLeg.AtSite)
                 m.LegEnd = now + (ulong)Mathf.RoundToInt((m.RunDistress && !m.RunSafe ? ScConfig.RunDistressHours : SiteHours(m)) * TicksPerHour);
             else m.LegEnd = now;
@@ -319,7 +319,7 @@ namespace SurvivorCommunity
             ulong leg = m.LegEnd > m.LegStart ? m.LegEnd - m.LegStart : 0UL;
             if (m.Status == MemberStatus.Transit) return leg;                                  // round op1: no site, and out there they stay
             Vector3 site = C(m.RunSite == Vector3i.zero ? m.LegTo : m.RunSite);
-            ulong home = (ulong)(XZ(site, ScCommunity.PostCenter(m)) / MetresPerTick);
+            ulong home = (ulong)(XZ(site, ScCommunity.PostCenter(m)) / MetresPerTick(m));
             switch (m.RunLeg)
             {
                 case RunLeg.Outbound: return leg + (ulong)(SiteHours(m) * TicksPerHour) + home;
@@ -357,7 +357,16 @@ namespace SurvivorCommunity
             return VirtualPos(m, w != null ? w.worldTime : 0UL);
         }
 
+        /// <summary>Where she walks now: the leg's goal, or (round RD2) her car while she walks to it (ScRunCars.GoalOverride).</summary>
         public static Vector3 LegGoal(Member m)
+        {
+            Vector3 car;
+            if (ScRunCars.GoalOverride(m, out car)) return car;
+            return PlanGoal(m);
+        }
+
+        /// <summary>The leg's own goal (the plan's: the site's edge, the gate, the site, the post).</summary>
+        private static Vector3 PlanGoal(Member m)
         {
             switch (m.RunLeg)
             {
@@ -380,7 +389,7 @@ namespace SurvivorCommunity
             if (!m.Offline && w != null && IsPhysical(m))
             {
                 EntityAlive npc = ScNpc.As(ScNpc.Loaded(w, m.Id));
-                if (npc != null) return XZ(npc.position, LegGoal(m)) / MetresPerTick / TicksPerHour;
+                if (npc != null) return XZ(npc.position, PlanGoal(m)) / MetresPerTick(m) / TicksPerHour;
             }
             return m.LegEnd > now ? (m.LegEnd - now) / (float)TicksPerHour : 0f;
         }
@@ -726,6 +735,8 @@ namespace SurvivorCommunity
             Hook(w);
             float t = Time.unscaledTime;
             ulong now = w.worldTime;
+            try { ScRunCars.Tick(w, t); }                       // round RD2: the run cars' sweep (the load's dedupe, saves, check-ins)
+            catch (Exception e) { ScLog.Once("rd2-tick", e); }
 
             if (StaleIds.Count > 0)
             {
@@ -789,8 +800,11 @@ namespace SurvivorCommunity
             Session s = S(m.Id);
             if (npc.onGround && npc.position.y > 1f) { s.LastGoodPos = npc.position; s.HasGoodPos = true; }
 
+            // round RD2: in a vehicle (her run's car, or one she sits in for any reason) - no pace to measure, no A* line, no
+            // watchdog and no periodic snapshot (ScRunCars drives the legs; the capture still runs below)
+            bool seated = npc.AttachedToEntity != null || m.RunCarPhase == RunCarPhase.Driving;
             // measured walking pace (sc runners), so RunWalkMps can be matched to what the AI really does
-            if (s.LastTickTime > 0f && (m.RunLeg == RunLeg.Outbound || m.RunLeg == RunLeg.Inbound))
+            if (!seated && s.LastTickTime > 0f && (m.RunLeg == RunLeg.Outbound || m.RunLeg == RunLeg.Inbound))
             {
                 float dt = t - s.LastTickTime;
                 float v = dt > 0.2f ? XZ(npc.position, s.LastTickPos) / dt : 0f;
@@ -808,7 +822,14 @@ namespace SurvivorCommunity
             }
 #endif
             HurtCheck(w, player, m, npc, s, now, t);                                            // round r2: too hurt to go on, nothing to heal with
+            if (ScRegistry.GetMember(m.Id) != m || m.Offline) return;
 
+            // round RD2: her run's car - to it, in it, parked by the site. True holds the leg switch (she is not walking the leg)
+            bool carHolds = ScRunCars.OnlineStep(w, player, m, npc, now, t);
+            if (ScRegistry.GetMember(m.Id) != m || m.Offline) return;
+            seated = npc.AttachedToEntity != null || m.RunCarPhase == RunCarPhase.Driving;
+
+            if (!carHolds)
             switch (m.RunLeg)
             {
                 case RunLeg.Outbound when m.Status == MemberStatus.Transit:
@@ -851,14 +872,19 @@ namespace SurvivorCommunity
 
             // an A* grid around a runner the player's own grid does not cover (locations expire after 4 s). Round MP5 (part N): no
             // player's - vanilla lays one round every player in the world, a client's included
-            if (s.HasWaypoint && NearestAnyPlayer(npc.position) > ScConfig.RunGridFarFromPlayer && AstarManager.Instance != null)
+            if (!seated && s.HasWaypoint && NearestAnyPlayer(npc.position) > ScConfig.RunGridFarFromPlayer && AstarManager.Instance != null)
                 AstarManager.Instance.AddLocationLine(npc.position, s.Waypoint, ScConfig.RunGridSize);
 
-            Watchdog(w, player, m, npc, s, t);
-            if (ScRegistry.GetMember(m.Id) != m || m.Offline) return;           // the watchdog handed them off
+            if (!seated)
+            {
+                Watchdog(w, player, m, npc, s, t);
+                if (ScRegistry.GetMember(m.Id) != m || m.Offline) return;       // the watchdog handed them off
+            }
+            else { s.ProgressPos = npc.position; s.ProgressSince = t; s.HasWaypoint = false; }   // round RD2: a fresh clock when she is out
 
-            // periodic snapshot: the crash fallback (never mid medical use - a Write(false) finishes the use)
-            if (t >= s.NextSnap && !ScMedic.IsUsing(m.Id))
+            // periodic snapshot: the crash fallback (never mid medical use - a Write(false) finishes the use; round RD2: never
+            // in a vehicle - the snapshot is taken out of it at the capture)
+            if (!seated && t >= s.NextSnap && !ScMedic.IsUsing(m.Id))
             {
                 string snap;
                 if (TryCapture(npc, out snap, Zip(m))) { m.Snap = snap; ReplanFrom(m, npc.position, now); ScRegistry.SaveAtomic(); }
@@ -1120,6 +1146,7 @@ namespace SurvivorCommunity
         /// <summary>The run's fields back to none. keepSnap (round op1): an arrived posting traveler keeps the snapshot - it is them.</summary>
         public static void ClearRun(Member m, bool keepSnap)
         {
+            ScRunCars.OnRunCleared(m);                          // round RD2: first, while the run's fields still say where she was
             m.RunLeg = RunLeg.None;
             m.Offline = false;
             if (!keepSnap) m.Snap = null;
@@ -1954,6 +1981,7 @@ namespace SurvivorCommunity
             s.LastTickTime = -1f;
             s.NextSnap = t + Math.Max(10f, ScConfig.RunSnapRefreshSeconds);
             s.LastCreateMs = sw.ElapsedMilliseconds;
+            ScRunCars.OnMaterialized(w, m, e, spot);                                            // round RD2: her car on paper back beside her (or home)
             RebuildRunnerSet();
             ScRegistry.SaveAtomic();                                                            // Snap is kept: it is the crash fallback
             EntityPlayer by = near ?? player;                                                   // round MP5 (part N): who she came back near
@@ -2114,6 +2142,7 @@ namespace SurvivorCommunity
 #if SC_V34
             ScSiteClear.BeforeCapture(m, npc);                  // round RC1: no clear in the snapshot
 #endif
+            ScRunCars.BeforeCapture(m, npc);                    // round RD2: out of her car, no trip, the Driver role off - never in the snapshot
             int id = npc.entityId;
             string snap;
             if (TryCapture(npc, out snap, Zip(m))) m.Snap = snap;
@@ -2121,6 +2150,9 @@ namespace SurvivorCommunity
 #if SC_V34
             if (IsRun(m)) ScHandheld.NoteCarried(m, npc, "went offline");                     // R2: the record answers until the body is back (round op1: runs only)
 #endif
+            // round RD2: her car onto paper with her (model B) - its snapshot saved with the registry below, BEFORE it leaves the
+            // world; before ReplanFrom, which times the leg at the car's pace
+            int carId = ScRunCars.Checkout(m, npc.position, why);
             ReplanFrom(m, npc.position, w.worldTime);
             m.Offline = true;
             Session s = S(id);
@@ -2133,6 +2165,7 @@ namespace SurvivorCommunity
             capturingId = id;
             try { w.RemoveEntity(id, EnumRemoveEntityReason.Unloaded); }
             finally { capturingId = -1; }
+            ScRunCars.AfterCapture(carId);                      // round RD2: the checked-out car leaves the world (and a vehicle save)
             ScLog.Out(m.Name + " went offline (" + why + ") at " + World.worldToBlockPos(npc.position) + ", " + m.RunLeg + ", snapshot " + SnapBytes(m) + " bytes");
             return true;
         }
@@ -2242,6 +2275,7 @@ namespace SurvivorCommunity
 #if SC_V34
                 ScSiteClear.BeforeCapture(m, npc);              // round RC1: no clear in the snapshot
 #endif
+                ScRunCars.AtUnload(m, npc);                     // round RD2: the Driver role off before the snapshot (the car: ScRunCars.Tick)
                 Session s = S(m.Id);
                 string snap;
                 if (TryCapture(npc, out snap, Zip(m))) m.Snap = snap;
@@ -2307,6 +2341,7 @@ namespace SurvivorCommunity
             StaleIds.Clear();
             foreach (var m in ScCommunities.AllMembers())      // round MP6 (part G): every community's runners (the load's world step)
             {
+                ScRunCars.OnLoaded(m);                          // round RD2: her car link as the save left it (before Offline below)
                 if (!IsPhysical(m) || m.Offline) continue;
                 m.Offline = true;
                 ScLog.Warn(m.Name + ": the runner was in the world when the game stopped (crash?) - resuming from the last snapshot");
@@ -2497,6 +2532,7 @@ namespace SurvivorCommunity
                    + ", snapshot " + SnapBytes(m) + " b"
                    + (s.MeasuredMps > 0f ? ", moves at " + s.MeasuredMps.ToString("0.00") + " m/s (offline pace " + ScConfig.RunWalkMps.ToString("0.00") + ")" : "")
                    + (s.LastCreateMs >= 0 ? ", last build " + s.LastCreateMs + " ms" : "")
+                   + ScRunCars.Describe(m)                                                       // round RD2: her car
                    + HurtState(m, s);
         }
 

@@ -158,6 +158,7 @@ namespace SurvivorCommunity
                 ScRideWatch.Reset();                   // round VB1: the watched rides, last lines and markers
                 ScResidentDrive.Reset();               // round RD1: the Driver roles given, held and swept this session; the drive test's watch
                 ScVehicleLend.Reset();                 // round RD1: the lent cars' lists
+                ScRunCars.Reset();                     // round RD2: the run cars' counters and latest steps
 #endif
                 ScLatrine.Reset();                     // round LT1: the latrine job's counters
                 ScOwnClips.Reset();                    // round LT1: SC's own clips' cache and counters
@@ -222,7 +223,7 @@ namespace SurvivorCommunity
                     try { ScRangePractice.DespawnAllArrows(); } catch (Exception e) { ScLog.Once("practice-arrows-shutdown", e); }
                     // round RD1: the drive test's watch and the session's role bookkeeping end with the world - NOT the Driver role
                     // itself: a resident saved mid-drive keeps it, and the next session's load sweep (ScResidentDrive.Sweep) takes it off
-                    try { ScResidentDrive.Reset(); ScVehicleLend.Reset(); } catch (Exception e) { ScLog.Once("rd1-shutdown", e); }
+                    try { ScResidentDrive.Reset(); ScVehicleLend.Reset(); ScRunCars.Reset(); } catch (Exception e) { ScLog.Once("rd1-shutdown", e); }
 #endif
                     // round 30 review M2: streamer names on bodies the save will not keep go back to the list, before the last save
                     ScStreamerNames.OnWorldShuttingDown();

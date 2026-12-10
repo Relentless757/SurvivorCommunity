@@ -696,5 +696,10 @@
     <Compile Include="ScDriveTest.cs" />
     <Compile Include="ScVehicleLend.cs" />
   </ItemGroup>
+  <!-- round RD2 (2026-12-09): resident driving, phase 2 - a supply runner drives a car lent to her community (ScRunCars: the
+       pick, the fuel, the legs, the checkout onto paper and back, the crash dedupe) -->
+  <ItemGroup Condition="'$(ScCurrent)'=='true'">
+    <Compile Include="ScRunCars.cs" />
+  </ItemGroup>
 
 </Project>

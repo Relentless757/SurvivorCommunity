@@ -405,7 +405,9 @@ namespace SurvivorCommunity
                 m.RunLedger = null;
                 if (loot.Count == 0) { ScLog.Out(m.Name + " brings no loot from " + m.RunDestName + " (nothing new in her inventory window)"); return; }
                 long value = Value(loot, PieceMilli);
-                long cap = ScConfig.RunLootCapPoints > 0 ? ScConfig.RunLootCapPoints * MilliPerPoint : -1;
+                // round RD2: a runner with a car hauls RunCarHaulMult times the cap (ScRunCars.HaulMult; 1 on foot)
+                long capPoints = ScConfig.RunLootCapPoints > 0 ? (long)Math.Round(ScConfig.RunLootCapPoints * (double)ScRunCars.HaulMult(m)) : 0L;
+                long cap = capPoints > 0 ? capPoints * MilliPerPoint : -1;
                 List<KeyValuePair<string, int>> over;
                 List<KeyValuePair<string, int>> kept = Trim(loot, PieceMilli, cap, out over);
                 string capped = "";
@@ -414,13 +416,13 @@ namespace SurvivorCommunity
                     if (ScMining.WindowOpen(m.Id))
                     {
                         // a player has her window open (beside her): left in it, hers - not haul (they can take it now anyway)
-                        capped = "; over the cap (" + ScConfig.RunLootCapPoints + " points): [" + ScMining.Encode(over) + "] left in her window, not haul (it was open)";
+                        capped = "; over the cap (" + capPoints + " points): [" + ScMining.Encode(over) + "] left in her window, not haul (it was open)";
                     }
                     else
                     {
                         EntityAlive body = npc != null && !npc.IsDead() ? npc : null;
                         int n = Take(m, over, ledger, body);
-                        capped = "; over the cap (" + ScConfig.RunLootCapPoints + " points): " + n + " piece(s) [" + ScMining.Encode(over) + "] "
+                        capped = "; over the cap (" + capPoints + " points): " + n + " piece(s) [" + ScMining.Encode(over) + "] "
                                  + (body != null ? "dropped in a bag at her feet at the site" : "left at the site (she was offline: gone)");
                     }
                 }

@@ -2473,6 +2473,7 @@ namespace SurvivorCommunity
             }
             Output("[SC] " + n + " runner(s) out; physical runs " + (ScConfig.PhysicalRuns ? "on" : "OFF") + ", offline pace " + ScConfig.RunWalkMps + " m/s, "
                    + ScConfig.RunMinDist + "-" + ScConfig.RunMaxDist + " m, " + ScConfig.RunSiteHours + " h at the site");
+            ScRunCars.Report(line => Output(line));          // round RD2: the run cars' settings, counters and latest steps
 #if SC_V34
             // round 33c (M33): hauls still to be put away, and the mining counters
             foreach (var m in ScRegistry.Members.Values)

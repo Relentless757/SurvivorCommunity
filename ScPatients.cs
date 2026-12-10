@@ -311,6 +311,8 @@ namespace SurvivorCommunity
             public bool Training;
             /// <summary>Round SA1 fix (review M1): under the safe area order (ScSafeArea.Holds).</summary>
             public bool Safe;
+            /// <summary>Round RD2 (the RD1 follow-up): seated in a vehicle (sc drivetest; a run's car) - no bed pulls her off the seat.</summary>
+            public bool Seated;
         }
 
         /// <summary>
@@ -330,6 +332,7 @@ namespace SurvivorCommunity
             if (!f.Body || f.Dead) return "not in the world";
             if (f.Remote) return "not a local body";
             if (f.Down) return "down";
+            if (f.Seated) return "seated in a vehicle (driving)";                 // round RD2
             if (f.Reviving) return "on the way to revive a downed member";
             if (f.OnWatch) return "on watch";
             if (f.OnShift) return f.InTalk ? "in a talk with you" : "on a work shift";
@@ -705,6 +708,7 @@ namespace SurvivorCommunity
             f.Remote = npc.isEntityRemote;
             if (f.Dead || f.Remote || npc.Buffs == null) { f.Body = npc.Buffs != null; return f; }
             f.Down = ScDowned.IsDown(npc);
+            f.Seated = npc.AttachedToEntity != null || ScResidentDrive.Holds(npc.entityId);   // round RD2
             f.Reviving = ScDowned.IsReviving(npc.entityId);
             f.OnWatch = ScWatch.OnWatch(m);
             f.OnShift = ScWork.OnShift(m.Id);

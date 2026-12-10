@@ -529,7 +529,10 @@ namespace SurvivorCommunity
         public static bool RemoveMember(int entityId)
         {
             CommunityState cs = ScCommunities.ById(ScCommunities.CommunityOfMember(entityId));
-            return cs != null && cs.Members.Remove(entityId);
+            if (cs == null) return false;
+            Member gone;
+            if (cs.Members.TryGetValue(entityId, out gone)) ScRunCars.OnMemberGone(gone, "was taken off the roster", false);   // round RD2: her car home first
+            return cs.Members.Remove(entityId);
         }
 
         /// <summary>
@@ -2035,6 +2038,8 @@ namespace SurvivorCommunity
                 case "postsnap": m.Snap = val; break;                                   // round op1: that snapshot, or a traveler's
                 case "bodyat": { Vector3i v; if (TryVec(val, out v)) m.BodyAt = v; break; }   // round op1 review: where their body last stood
                 case "unloadedat": { Vector3i v; if (TryVec(val, out v)) m.UnloadedAt = v; break; }   // round RD2: her body unloaded away from home (ScMissing)
+                case "runcar": ScRunCars.ReadKey(m, val); break;                       // round RD2: a supply run's lent car (phase:guid:home:yaw:prepaid)
+                case "carsnap": m.RunCarSnap = val; break;                              // round RD2: the checked-out car (PackZ's "2:" blob, never Clean()ed)
                 case "watch":
                 {
                     // post x,y,z : start : prepaid points : home post x,y,z (base defence D3)
@@ -3053,6 +3058,13 @@ namespace SurvivorCommunity
                 sb.AppendLine("postsnap=" + (forClients ? SnapStub : m.Snap));         // round op1: base64url (gzip'd: "2:"), never Clean()ed (as snap=)
             if (m.BodyAt != Vector3i.zero) sb.AppendLine("bodyat=" + Vec(m.BodyAt));    // round op1 review (a key older builds ignore)
             if (!forClients && m.UnloadedAt != Vector3i.zero) sb.AppendLine("unloadedat=" + Vec(m.UnloadedAt));   // round RD2 (a key older builds ignore)
+            // round RD2 (keys older builds ignore): a run's lent car, whatever her status - a car SC holds is never dropped with a status.
+            // Server only: a client has no use for it (the Lent cars row reads lent=)
+            if (!forClients && (!string.IsNullOrEmpty(m.RunCar) || !string.IsNullOrEmpty(m.RunCarSnap)))
+            {
+                sb.AppendLine("runcar=" + ScRunCars.WriteKey(m));
+                if (!string.IsNullOrEmpty(m.RunCarSnap)) sb.AppendLine("carsnap=" + m.RunCarSnap);
+            }
             if (m.Status == MemberStatus.OnRun && m.RunLeg != RunLeg.None)
             {
                 sb.AppendLine("leg=" + m.RunLeg);

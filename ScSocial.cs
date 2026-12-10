@@ -479,6 +479,9 @@ namespace SurvivorCommunity
             if (npc.isEntityRemote) return "not a local body";
             if (!ScXnpc.IsSurvivorBody(npc)) return "not a survivor body";
             if (npc.Buffs == null) return "no buffs";
+            // round RD2 (the RD1 follow-up): seated in a vehicle - one of SC's drives (a run's car, sc drivetest) or any seat; nothing
+            // social takes her out of it (Station and a walk would pull her off the seat mid-drive)
+            if (ScResidentDrive.Holds(npc.entityId) || npc.AttachedToEntity != null) return "seated in a vehicle (driving)";
             if (Downed(npc)) return "downed";
             if (ScDowned.IsReviving(npc.entityId)) return "reviving a downed member";   // the combined review, finding 1
             if (ScPatients.Held(npc)) return "a patient in the Infirmary";                  // round FA2b

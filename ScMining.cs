@@ -756,7 +756,9 @@ namespace SurvivorCommunity
                 {
                     m.RunBiome = s.Biome;
                     m.RunSub = s.Sub;
-                    if (ScRuns.SendPhysicalTo(m, npc, Resource.Materials, player, s.Pos, s.Name, ScRunners.C(s.Pos), Mathf.RoundToInt(s.Dist), out error))
+                    // round RD2: a lent car near home takes her when its fuel covers the trip (the spot is picked at the walking distance)
+                    if (ScRuns.SendPhysicalTo(m, npc, Resource.Materials, player, s.Pos, s.Name, ScRunners.C(s.Pos), Mathf.RoundToInt(s.Dist), out error,
+                                              ScRunCars.FindFor(m, npc, s.Dist)))
                     {
                         Count(Key(job) + "-sent-physical");
                         ScLog.Out(m.Name + " takes their " + how + " to " + s.Name + " " + s.Pos + " (" + s.Biome + ", sub-biome " + s.Sub + (s.Vein ? ", a vein" : "") + ")");

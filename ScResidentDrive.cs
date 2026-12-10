@@ -8,7 +8,7 @@ namespace SurvivorCommunity
 {
     /// <summary>
     /// Round RD1 (2026-12-09; the resident driving study, its twelve recommendations approved by the user): what SC's own drives
-    /// share - phase 0's drive test (ScDriveTest) now, the vehicle supply runs of phase 2 later.
+    /// share - phase 0's drive test (ScDriveTest) and (round RD2) phase 2's vehicle supply runs (ScRunCars).
     ///
     /// The Driver role on a resident. 0-XNPCCore 3.5.00 drives a vehicle with no leader only for an NPC whose SdcsDriverRole is
     /// set (a trip whose driver has no role ends the moment her leader is gone, and its ride tick puts a seated NPC without the
@@ -28,7 +28,9 @@ namespace SurvivorCommunity
     /// as a Driver whenever she sits in a car). Once per body per session, at the first ticker pass that sees her loaded, a
     /// member's role that SC did not give this session comes off - unless she is a follower (Following, PendingStation: P7's
     /// own role, kept or taken by ScDrivers.Keep) or ScDrivers.Allows her (MemberDrivers on and following, belt and braces).
-    /// Enlisted enclave people are no members, so the sweep never sees them. Phase 2 will add "and not on a vehicle run".
+    /// Enlisted enclave people are no members, so the sweep never sees them. Round RD2 (phase 2): nor a runner at the wheel of a
+    /// run's car - a role SC holds for a drive running now (Holds; given this session anyway). A runner's snapshot never carries
+    /// the role (ScRunCars takes it off before every capture), so a body re-created from one has none to sweep.
     ///
     /// 0-XNPCCore is bound by name (Bind, once, every member with its exact signature against NPCCore 3.5.00's
     /// NPCSdcsCharacters.dll), each miss an ScLog.Err naming it: the public ones too (SdcsDriveOrders.DriveTo, ArrivalCount,
@@ -80,7 +82,7 @@ namespace SurvivorCommunity
             {
                 if (m == null || npc == null || npc.Buffs == null || !swept.Add(npc.entityId)) return;
                 if (npc.Buffs.GetCustomVar(ScRideWatch.DriverRoleCvar) < 0.5f) return;
-                if (given.Contains(npc.entityId)) return;
+                if (given.Contains(npc.entityId) || Holds(npc.entityId)) return;      // round RD2: a run's drive holds it too
                 if (m.Status == MemberStatus.Following || m.Status == MemberStatus.PendingStation) return;
                 if (ScDrivers.Allows(npc, null)) return;
                 bool seated = npc.AttachedToEntity is EntityVehicle;

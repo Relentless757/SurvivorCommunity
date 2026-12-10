@@ -44,6 +44,25 @@ namespace SurvivorCommunity
         Back = 4
     }
 
+    /// <summary>
+    /// Round RD2: where a supply run's lent car is (ScRunCars). Saved as its number (runcar=), so never renumber one.
+    /// </summary>
+    public enum RunCarPhase
+    {
+        /// <summary>No car with her (she walks), or (with RunCar still set) the car's check-in at home waits for the vehicle save.</summary>
+        None = 0,
+        /// <summary>She walks to the car (at home to set off, at the site to come home); it is in the world.</summary>
+        ToCar = 1,
+        /// <summary>She drives it (0-XNPCCore's trip, her Driver role held).</summary>
+        Driving = 2,
+        /// <summary>It stands by the site while she searches it.</summary>
+        Parked = 3,
+        /// <summary>Checked out: no car in the world - RunCarSnap is the car, and it goes where her virtual walk goes.</summary>
+        Out = 4,
+        /// <summary>Put back into the world beside her re-created body (VehicleManager's list); it is not there yet.</summary>
+        Placing = 5
+    }
+
     public enum Skill
     {
         Cardio = 0,
@@ -393,6 +412,25 @@ namespace SurvivorCommunity
         public string Snap;
         /// <summary>What they found at the site, deposited at the gate.</summary>
         public int RunCarry;
+        /// <summary>
+        /// Round RD2 (ScRunCars): the lent car of this run - its stamp's guid (the crash dedupe key, ScVehicleLend), "" with none.
+        /// Saved with the phase, where it stood at home and the prepaid fuel as runcar= (server only), whatever her status: a car is
+        /// never dropped with a status.
+        /// </summary>
+        public string RunCar = "";
+        public RunCarPhase RunCarPhase = RunCarPhase.None;
+        /// <summary>
+        /// Round RD2: the car's own EntityCreationData while SC holds it (checked out, or put back and waiting for the vehicle save) -
+        /// ScRunners.PackZ's "2:" blob; "" while the car is in the world. Saved as carsnap= (server only).
+        /// </summary>
+        public string RunCarSnap = "";
+        /// <summary>Round RD2: where the car stood when she took it, and its heading: where it goes back at the end.</summary>
+        public UnityEngine.Vector3 RunCarHome;
+        public float RunCarYaw;
+        /// <summary>Round RD2: the vehicle fuel taken off the tank at the checkout for the drive on paper (refunded in part at the re-create).</summary>
+        public float RunCarPrepaid;
+        /// <summary>Round RD2: the straight-line meters still to drive at the checkout (the re-create settles the fuel for what was driven of it).</summary>
+        public float RunCarPlanned;
         /// <summary>The run's dice are still to be rolled (only ever while offline).</summary>
         public bool RollPending;
         /// <summary>

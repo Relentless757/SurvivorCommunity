@@ -195,6 +195,8 @@ namespace SurvivorCommunity
             if (ScDowned.IsReviving(npc.entityId)) return "on the way to revive a downed member";
             // round FA2b: a patient in an Infirmary bed is the day's (ScPatients lets her go at dusk, before the lease can open)
             if (ScPatients.Held(npc)) return "a patient in an Infirmary bed";
+            // round RD2 (the RD1 follow-up): seated in a vehicle (a run's car, sc drivetest): no lease - a bed would pull her out of the seat
+            if (ScResidentDrive.Holds(npc.entityId) || npc.AttachedToEntity != null) return "seated in a vehicle (driving)";
             if (nightWhy != null) return nightWhy;
             // Mirrors 0-XNPCCore's own gate (SdcsNpcRelation.HiredOrOwnedByCvar): it refuses to mark, and clears, anyone
             // who is hired or being talked to. SC writes Owner for a work shift and for the length of a conversation.

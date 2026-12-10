@@ -1472,6 +1472,7 @@ namespace SurvivorCommunity
 #if SC_V34
                 ScHanded.OnRecordGone(m, npc, "left the community");   // round n12 review: her handed items into her pack (or logged lost)
 #endif
+                ScRunCars.OnMemberGone(m, "left the community", false);   // round RD2: a car SC holds for her goes home first
                 ScRegistry.Members.Remove(m.Id);
                 ScRunners.RebuildRunnerSet();
                 ScLog.Out(m.Name + " left the community (" + (reasonKey ?? "dismissed") + ")");
@@ -1596,6 +1597,7 @@ namespace SurvivorCommunity
             try { ScTraining.OnGone(m, "died"); }     // round AS1: her session ends, its unhanded rounds back to the open bundle
             catch (Exception e) { ScLog.Once("train-death", e); }
 #endif
+            ScRunCars.OnMemberGone(m, "died", true);  // round RD2: a car SC holds for her goes home first (the owner told)
             ScRegistry.Members.Remove(m.Id);
             ScRunners.RebuildRunnerSet();
             Community c = ScRegistry.Community;

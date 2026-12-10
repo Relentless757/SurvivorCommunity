@@ -16,7 +16,9 @@ namespace SurvivorCommunity
     /// of theirs to their community's supply runs from its E menu. Nothing drives a lent car yet - phase 2's vehicle runs will
     /// pick one; this round is the whitelist, its sync and its panel line.
     ///
-    /// The stamp. A lent car carries "sc.lend" = "&lt;community id&gt;:&lt;guid&gt;" in its own ItemValue's metadata
+    /// The stamp. A lent car carries "sc.lend" = "&lt;community id&gt;:&lt;guid&gt;" (round RD2: ":&lt;the lender's platform id&gt;" after it,
+    /// vanilla's PlatformUserIdentifierAbs.CombinedString - a car that changed hands since no longer qualifies for a run; RD1's
+    /// two-part stamps still read, with no lender to compare) in its own ItemValue's metadata
     /// (Vehicle.itemValue): vanilla saves it with the vehicle (vehicles.dat, an unloaded car's EntityCreationData), sends it to
     /// clients (EntityVehicle sync flag 4, the item stack; 0xC007 relays it), keeps it through "take" (the vehicle item) and a
     /// re-placing, and clones it. So SC stores nothing: the car is the record, and entity ids (which change on a re-place and
@@ -66,37 +68,74 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the stamp ----
 
-        /// <summary>A new stamp for community cid: its id and a fresh guid.</summary>
-        internal static string NewStamp(int cid)
+        /// <summary>
+        /// A new stamp for community cid: its id, a fresh guid and (round RD2) the lender's platform id (CombinedString: no ':' in
+        /// it - "Steam_..." or "EOS_..."), "" for none.
+        /// </summary>
+        internal static string NewStamp(int cid, string lender)
         {
-            return cid.ToString(CultureInfo.InvariantCulture) + ":" + Guid.NewGuid().ToString("N");
+            string s = cid.ToString(CultureInfo.InvariantCulture) + ":" + Guid.NewGuid().ToString("N");
+            return !string.IsNullOrEmpty(lender) && lender.IndexOf(':') < 0 ? s + ":" + lender : s;
         }
 
         /// <summary>The stamp on an item value (a placed car's, or the vehicle item in a bag): its community and guid.</summary>
         public static bool TryStamp(ItemValue iv, out int community, out string guid)
         {
+            string lender;
+            return TryStamp(iv, out community, out guid, out lender);
+        }
+
+        /// <summary>Round RD2: the stamp with its lender ("" on an RD1 two-part stamp).</summary>
+        public static bool TryStamp(ItemValue iv, out int community, out string guid, out string lender)
+        {
             community = -1;
-            guid = "";
+            guid = lender = "";
             string s;
-            return iv != null && iv.Metadata != null && iv.TryGetMetadata(StampKey, out s) && Parse(s, out community, out guid);
+            return iv != null && iv.Metadata != null && iv.TryGetMetadata(StampKey, out s) && Parse(s, out community, out guid, out lender);
         }
 
         /// <summary>The stamp on a vehicle in the world (any machine: a client's copy is synced by flag 4).</summary>
         public static bool TryStamp(EntityVehicle v, out int community, out string guid)
         {
-            community = -1;
-            guid = "";
-            return v != null && v.vehicle != null && TryStamp(v.vehicle.itemValue, out community, out guid);
+            string lender;
+            return TryStamp(v, out community, out guid, out lender);
         }
 
-        private static bool Parse(string s, out int community, out string guid)
+        /// <summary>Round RD2: the stamp on a vehicle in the world, with its lender ("" on an RD1 two-part stamp).</summary>
+        public static bool TryStamp(EntityVehicle v, out int community, out string guid, out string lender)
         {
             community = -1;
-            guid = "";
+            guid = lender = "";
+            return v != null && v.vehicle != null && TryStamp(v.vehicle.itemValue, out community, out guid, out lender);
+        }
+
+        /// <summary>
+        /// Round RD2: the stamp's lender still owns the car - true when the stamp names no lender (RD1's two parts) or names the
+        /// owner (vanilla's Vehicle.OwnerId.CombinedString); false for a car that changed hands, or has no owner, since.
+        /// </summary>
+        public static bool LenderOwns(EntityVehicle v, string lender)
+        {
+            if (string.IsNullOrEmpty(lender)) return true;
+            PlatformUserIdentifierAbs owner = v != null && v.vehicle != null ? v.vehicle.OwnerId : null;
+            return owner != null && string.Equals(owner.CombinedString, lender, StringComparison.Ordinal);
+        }
+
+        /// <summary>"cid:guid" (RD1) or "cid:guid:lender" (round RD2): split on the first two colons.</summary>
+        private static bool Parse(string s, out int community, out string guid, out string lender)
+        {
+            community = -1;
+            guid = lender = "";
             if (string.IsNullOrEmpty(s)) return false;
             int i = s.IndexOf(':');
             if (i <= 0 || !int.TryParse(s.Substring(0, i), NumberStyles.Integer, CultureInfo.InvariantCulture, out community)) { community = -1; return false; }
             guid = s.Substring(i + 1);
+            int j = guid.IndexOf(':');
+            if (j >= 0)
+            {
+                lender = guid.Substring(j + 1);
+                guid = guid.Substring(0, j);
+            }
+            if (guid.Length == 0) { community = -1; lender = ""; return false; }
             return true;
         }
 
@@ -106,6 +145,7 @@ namespace SurvivorCommunity
             public bool Has;
             public int Community = -1;
             public string Guid = "";
+            public string Lender = "";          // round RD2
         }
 
         private static readonly ConditionalWeakTable<EntityCreationData, UnloadedStamp> unloaded = new ConditionalWeakTable<EntityCreationData, UnloadedStamp>();
@@ -122,13 +162,21 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool TryStamp(EntityCreationData ecd, out int community, out string guid)
         {
+            string lender;
+            return TryStamp(ecd, out community, out guid, out lender);
+        }
+
+        /// <summary>Round RD2: a saved car's stamp with its lender ("" on an RD1 two-part stamp) - ScRunCars' checked-out cars too.</summary>
+        public static bool TryStamp(EntityCreationData ecd, out int community, out string guid, out string lender)
+        {
             community = -1;
-            guid = "";
+            guid = lender = "";
             if (ecd == null) return false;
             UnloadedStamp s = unloaded.GetValue(ecd, Scan);
             if (!s.Has) return false;
             community = s.Community;
             guid = s.Guid;
+            lender = s.Lender;
             return true;
         }
 
@@ -167,12 +215,13 @@ namespace SurvivorCommunity
                     }
                     if (len <= 0 || len > 128 || at + len > end) continue;
                     int c;
-                    string g;
-                    if (Parse(Encoding.UTF8.GetString(buf, at, len), out c, out g))
+                    string g, lender;
+                    if (Parse(Encoding.UTF8.GetString(buf, at, len), out c, out g, out lender))
                     {
                         s.Has = true;
                         s.Community = c;
                         s.Guid = g;
+                        s.Lender = lender;
                         break;
                     }
                 }
@@ -235,11 +284,12 @@ namespace SurvivorCommunity
             if (!ScConfig.ResidentDrivers || v == null || v.vehicle == null || v.IsDead() || v.vehicle.OwnerId == null
                 || !v.LocalPlayerIsOwner()) return false;
             int stamped;
-            string guid;
-            bool has = TryStamp(v, out stamped, out guid);
+            string guid, lender;
+            bool has = TryStamp(v, out stamped, out guid, out lender);
             if (!lend) return has;
             int cid;
-            return LocalCommunity(player, out cid) && !(has && stamped == cid);
+            // round RD2: a stamp of this community from an earlier owner (the car changed hands) is no lending of theirs - Lend shows
+            return LocalCommunity(player, out cid) && !(has && stamped == cid && LenderOwns(v, lender));
         }
 
         /// <summary>Both commands on every vehicle's menu (built once per vehicle; Patch_Allow decides which one shows).</summary>
@@ -398,10 +448,14 @@ namespace SurvivorCommunity
             int cid;
             CommunityState cs = ScPlayers.TryCommunityOf(sender, out cid) ? ScCommunities.ById(cid) : null;
             if (cs == null || (cs.Personal && ScMembership.Separate)) cid = -1;   // no community: only stopping is allowed
+            // round RD2 (the RD1 follow-up): never while someone sits in the driver's seat - a player driving it has the car's fuel
+            // and health on their own machine, and the sync below (flag 4, the item stack) would reset them there; a resident at the
+            // wheel of a run's car is mid-drive
+            if (v.GetAttached(0) != null) { reply.Fail("scLendInUse"); return; }
             ItemValue iv = v.vehicle.itemValue;
             int stamped;
-            string guid;
-            bool has = TryStamp(v, out stamped, out guid);
+            string guid, lender;
+            bool has = TryStamp(v, out stamped, out guid, out lender);
             string car = EntityClass.GetEntityClassName(v.entityClass);
             if (lend)
             {
@@ -415,8 +469,9 @@ namespace SurvivorCommunity
                 // a vehicle with no placeable item (a modded one, Vehicle.MakeItemValue found none) writes an empty item value:
                 // its stamp would never be saved
                 if (iv == null || iv.IsEmpty()) { reply.Fail("scLendCannot"); ScLog.Out(car + " (" + v.entityId + ") cannot be lent: it has no vehicle item to carry the stamp (round RD1)"); return; }
-                if (has && stamped == cid) { reply.Done("scLendOn"); return; }
-                iv.SetMetadata(StampKey, NewStamp(cid));
+                if (has && stamped == cid && LenderOwns(v, lender) && !string.IsNullOrEmpty(lender)) { reply.Done("scLendOn"); return; }
+                // round RD2: the stamp names its lender (a two-part RD1 stamp, or one from an earlier owner, is replaced)
+                iv.SetMetadata(StampKey, NewStamp(cid, uid.CombinedString));
             }
             else
             {
@@ -432,7 +487,7 @@ namespace SurvivorCommunity
         }
 
         /// <summary>The sender's platform id as vanilla's vehicle owner is: this machine's own player's, else the client's (ClientInfo.InternalId).</summary>
-        private static PlatformUserIdentifierAbs UserOf(EntityPlayer p)
+        internal static PlatformUserIdentifierAbs UserOf(EntityPlayer p)
         {
             if (p == null) return null;
             if (p is EntityPlayerLocal) return PlatformManager.InternalLocalUserIdentifier;
@@ -443,12 +498,17 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the panel ----
 
-        /// <summary>One lent car as the panel shows it: its entity class (localized where shown), loaded or not, and where (x, z).</summary>
+        /// <summary>
+        /// One lent car as the panel shows it: its entity class (localized where shown), loaded or not, and where (x, z). Round RD2:
+        /// Runner - the name of the runner whose supply run has it ("" for none); a checked-out car (ScRunCars: no car in the world)
+        /// is listed not loaded, where her walk on paper is.
+        /// </summary>
         public struct LentCar
         {
             public string Class;
             public bool Loaded;
             public int X, Z;
+            public string Runner;
         }
 
         private static readonly Dictionary<int, List<LentCar>> lists = new Dictionary<int, List<LentCar>>();
@@ -486,18 +546,22 @@ namespace SurvivorCommunity
                 {
                     int c;
                     string g;
+                    var seen = new HashSet<string>(StringComparer.Ordinal);       // round RD2: what the vehicle lists hold
                     for (int i = 0; i < vm.vehiclesActive.Count; i++)
                     {
                         EntityVehicle v = vm.vehiclesActive[i];
                         if (v == null || !TryStamp(v, out c, out g) || c != cid) continue;
-                        l.Add(new LentCar { Class = EntityClass.GetEntityClassName(v.entityClass), Loaded = true, X = Mathf.RoundToInt(v.position.x), Z = Mathf.RoundToInt(v.position.z) });
+                        seen.Add(g);
+                        l.Add(new LentCar { Class = EntityClass.GetEntityClassName(v.entityClass), Loaded = true, X = Mathf.RoundToInt(v.position.x), Z = Mathf.RoundToInt(v.position.z), Runner = ScRunCars.RunnerOf(cid, g) });
                     }
                     for (int i = 0; i < vm.vehiclesUnloaded.Count; i++)
                     {
                         EntityCreationData e = vm.vehiclesUnloaded[i];
                         if (e == null || !TryStamp(e, out c, out g) || c != cid) continue;
-                        l.Add(new LentCar { Class = EntityClass.GetEntityClassName(e.entityClass), Loaded = false, X = Mathf.RoundToInt(e.pos.x), Z = Mathf.RoundToInt(e.pos.z) });
+                        seen.Add(g);
+                        l.Add(new LentCar { Class = EntityClass.GetEntityClassName(e.entityClass), Loaded = false, X = Mathf.RoundToInt(e.pos.x), Z = Mathf.RoundToInt(e.pos.z), Runner = ScRunCars.RunnerOf(cid, g) });
                     }
+                    ScRunCars.AddCheckedOut(cid, seen, l);          // round RD2: the cars out with a runner, in no vehicle list
                 }
             }
             catch (Exception e)
@@ -511,7 +575,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Server, ScMirror.BuildDerivedIn (cid's scope): lent= - "count|class:loaded:x:z;..." for at most MaxListed cars, the
-        /// positions to 10 m (a car driven about changes the block once per 10 m, not every frame); "" with none (no key).
+        /// positions to 10 m (a car driven about changes the block once per 10 m, not every frame); "" with none (no key). Round
+        /// RD2 (protocol 27): a car on a supply run adds ":runner" (her name, escaped).
         /// </summary>
         internal static string MirrorValue(int cid)
         {
@@ -524,6 +589,7 @@ namespace SurvivorCommunity
                 if (i > 0) sb.Append(';');
                 sb.Append(ScCommunityView.Escape(l[i].Class)).Append(':').Append(l[i].Loaded ? '1' : '0').Append(':')
                   .Append(Ten(l[i].X)).Append(':').Append(Ten(l[i].Z));
+                if (!string.IsNullOrEmpty(l[i].Runner)) sb.Append(':').Append(ScCommunityView.Escape(l[i].Runner));   // round RD2
             }
             return sb.ToString();
         }
@@ -544,10 +610,10 @@ namespace SurvivorCommunity
             {
                 string[] f = part.Split(':');
                 int x, z;
-                if (f.Length != 4 || (f[1] != "0" && f[1] != "1")
+                if ((f.Length != 4 && f.Length != 5) || (f[1] != "0" && f[1] != "1")       // round RD2: a fifth, the runner
                     || !int.TryParse(f[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out x)
                     || !int.TryParse(f[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out z)) continue;
-                l.Add(new LentCar { Class = ScCommunityView.Unescape(f[0]), Loaded = f[1] == "1", X = x, Z = z });
+                l.Add(new LentCar { Class = ScCommunityView.Unescape(f[0]), Loaded = f[1] == "1", X = x, Z = z, Runner = f.Length == 5 ? ScCommunityView.Unescape(f[4]) : "" });
             }
             return l;
         }
@@ -596,10 +662,14 @@ namespace SurvivorCommunity
             return sb.ToString();
         }
 
-        /// <summary>"4x4 Truck, 40 m north of home" / "4x4 Truck (not loaded), 1200 m southeast of home" (the map position with no home).</summary>
+        /// <summary>
+        /// "4x4 Truck, 40 m north of home" / "4x4 Truck (not loaded), 1200 m southeast of home" (the map position with no home).
+        /// Round RD2: a car on a supply run says whose ("4x4 Truck (on Wes's supply run), 600 m east of home").
+        /// </summary>
         private static string CarLine(LentCar c)
         {
             string name = Localization.Get(c.Class);
+            if (!string.IsNullOrEmpty(c.Runner)) return string.Format(Localization.Get("scUiLentCarRun"), name, Where(c.X, c.Z), c.Runner);
             return string.Format(Localization.Get(c.Loaded ? "scUiLentCar" : "scUiLentCarUnloaded"), name, Where(c.X, c.Z));
         }
 

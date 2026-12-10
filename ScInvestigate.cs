@@ -601,6 +601,8 @@ namespace SurvivorCommunity
         private static string NotFree(Member m, EntityAlive npc, EntityAlive t, bool fresh)
         {
             if (m == null || npc == null || npc.IsDead()) return "not in the world";
+            // round RD2 (the RD1 follow-up): seated in a vehicle (a run's car, sc drivetest) - never sent to an intruder from the seat
+            if (ScResidentDrive.Holds(npc.entityId) || npc.AttachedToEntity != null) return "seated in a vehicle (driving)";
 #if SC_V34
             if (ScDowned.IsDown(npc)) return "down";                                              // round U2: down, or a medic on her way to one
             if (ScDowned.IsReviving(npc.entityId)) return "on the way to revive a downed member";

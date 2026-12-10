@@ -63,6 +63,12 @@ namespace SurvivorCommunity
         private static readonly List<string> recent = new List<string>();
         private static int runs, arrivals, faults;
 
+        /// <summary>Round RD2: this body is the running drive test's (ScRunCars leaves its role to the test).</summary>
+        internal static bool Watching(int npcId)
+        {
+            return watch != null && watch.NpcId == npcId;
+        }
+
         /// <summary>World start and shutdown (ScResidentDrive.Reset): the watch ends with the world (the role stays in the save: the sweep's).</summary>
         internal static void Reset()
         {
@@ -429,7 +435,7 @@ namespace SurvivorCommunity
         /// player leave first, her chunk can unload with her in it - her body waits in that chunk's save (ScMissing no longer
         /// counts her missing for it).
         /// </summary>
-        private const string WalkHomeNote = "the car stays at the goal and she walks home; if you leave before she is back, her chunk can unload with her in it - she is not missing, her body waits there until that area loads again";
+        private const string WalkHomeNote = "the car stays at the goal and they walk home; if you leave before they are back, their chunk can unload with them in it - they are not missing, their body waits there until that area loads again";
 
         /// <summary>The test is over: the role comes off (ScResidentDrive.ReleaseRole), the summary line, the watch goes.</summary>
         private static void Finish(EntityAlive npc, EntityVehicle v, string outcome)
@@ -508,7 +514,7 @@ namespace SurvivorCommunity
         // ------------------------------------------------------------------ helpers ----
 
         /// <summary>Her 0-XNPCCore avatar (the model's avatar controller, as SC reads it elsewhere), null when she has none.</summary>
-        private static AvatarSdcsNpcController Avatar(EntityAlive npc)
+        internal static AvatarSdcsNpcController Avatar(EntityAlive npc)
         {
             return npc != null && npc.emodel != null ? npc.emodel.avatarController as AvatarSdcsNpcController : null;
         }

@@ -1586,13 +1586,16 @@ namespace UAI
         }
     }
 
-    /// <summary>1 while the entity is a physical runner that is in the world (Outbound / AtSite / Inbound / Back).</summary>
+    /// <summary>
+    /// 1 while the entity is a physical runner that is in the world (Outbound / AtSite / Inbound / Back). Round RD2: 0 while she sits
+    /// in a vehicle - ScTravel stands down and 0-XNPCCore drives (a run's car; ScRunCars), so no walk pulls at her in the seat.
+    /// </summary>
     public class UAIConsiderationScTravelling : UAIConsiderationBase
     {
         public override float GetScore(Context _context, object target)
         {
             Member m = ScRegistry.GetMember(_context.Self.entityId);
-            return ScRunners.IsPhysical(m) && !m.Offline ? 1f : 0f;
+            return ScRunners.IsPhysical(m) && !m.Offline && _context.Self.AttachedToEntity == null ? 1f : 0f;
         }
     }
 
