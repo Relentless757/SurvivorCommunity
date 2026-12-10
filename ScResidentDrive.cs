@@ -17,7 +17,8 @@ namespace SurvivorCommunity
     /// drive only, and two things must not fight it:
     ///   - ScDrivers.Keep would take it off the next second (a resident is never Allows'). Keep asks Holds first: a role SC
     ///     gave for a drive still running is left alone. Its own AtTheWheel test would not be enough - NPCCore's pre-trip service
-    ///     (gas cans or repair kits in her bag and a car under 30% fuel or 50% health) has her OUT of the seat, still on the
+    ///     (gas cans or repair kits in her bag and a car under Settings.xml's ServiceFuelBelowPercent of fuel - 50% since the
+    ///     public 3.5.00, 30% before it - or ServiceHealthBelowPercent, 50%, of health) has her OUT of the seat, still on the
     ///     trip, and a role taken then ends the trip.
     ///   - ScTicker's resident rules (re-station: Station detaches her from the seat; the post self-heal; the watchdog's
     ///     teleport after 90 s away from her post; the shift tick) skip a resident Holds names (ScTicker.Relink).
@@ -34,8 +35,10 @@ namespace SurvivorCommunity
     ///
     /// 0-XNPCCore is bound by name (Bind, once, every member with its exact signature against NPCCore 3.5.00's
     /// NPCSdcsCharacters.dll), each miss an ScLog.Err naming it: the public ones too (SdcsDriveOrders.DriveTo, ArrivalCount,
-    /// AtTheWheel, DriveRules.Kind), so an NPCCore update that renames one turns the drive test off with a line instead of a
-    /// MissingMethodException that would take ScTicker's or the console's whole method with it.
+    /// AtTheWheel), so an NPCCore update that renames one turns the drive test off with a line instead of a
+    /// MissingMethodException that would take ScTicker's or the console's whole method with it. Round N35p (NPCCore's public
+    /// 3.5.00): the vehicle kind is SdcsDriveRunner.KindOf's, NPCCore's own answer - DriveRules.Kind, bound until then, took
+    /// four parameters in the pre-release and six in the public build (its Gyro kind renamed Air), and its bind missed.
     /// </summary>
     public static class ScResidentDrive
     {
@@ -113,43 +116,58 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ which vehicles ----
 
-        /// <summary>What a vehicle is to a drive with no player aboard: NPCCore's own rule (DriveRules.Kind), else the vanilla wheel count.</summary>
+        /// <summary>What a vehicle is to a drive with no player aboard: NPCCore's own answer (SdcsDriveRunner.KindOf), else the vanilla wheel count.</summary>
         public enum Kind
         {
             /// <summary>4+ wheels on the ground: she can drive it alone (the 4x4, modded cars).</summary>
             Ground,
             /// <summary>The gyrocopter: NPCCore can fly it, SC leaves it out (the user's decision 3).</summary>
             Gyro,
-            /// <summary>The helicopter and the blimp: NPCCore flies neither.</summary>
+            /// <summary>Every other aircraft (the helicopter, the blimp, a modded one NPCCore flies or not): SC leaves them out.</summary>
             OtherAircraft,
             /// <summary>Fewer than 4 wheels: a bike needs a player aboard.</summary>
             Bike
         }
 
         /// <summary>
-        /// The vehicle's kind for a drive with no player aboard. NPCCore's SdcsDriveRunner.Start asks DriveRules.Kind(wheels,
-        /// veh is EntityVGyroCopter, veh is EntityVHelicopter || veh is EntityVBlimp, a player aboard) - asked the same way here
-        /// with no player aboard (a run's car carries none). Without the bind: the same test on vanilla's types and wheel count.
+        /// The vehicle's kind for a drive with no player aboard. Round N35p: NPCCore's own answer, the one its SdcsDriveRunner.Start
+        /// asks - SdcsDriveRunner.KindOf(veh, out why): DriveRules.DriveKind None, Ground or Air, from the wheels, its aircraft
+        /// test (SdcsAircraftModel.IsAircraft: a gyrocopter, helicopter or blimp entity), the aircraft's style, the helicopter
+        /// switch and a player aboard. Mapped by the kind's name: Air is Gyro for the gyrocopter, else OtherAircraft; None is
+        /// Gyro or OtherAircraft for an aircraft (one NPCCore will not fly) and for 4+ wheels (only an aircraft is None with that
+        /// many), else Bike; Ground is Ground - but Bike with fewer than 4 wheels, which NPCCore calls Ground only with a player
+        /// aboard (SC asks for a drive with nobody aboard: a run's car carries none). Without the bind: the same test on
+        /// vanilla's types and the wheel count.
         /// </summary>
         public static Kind KindOf(EntityVehicle v)
         {
-            if (v is EntityVGyroCopter) return Kind.Gyro;
-            if (v is EntityVHelicopter || v is EntityVBlimp) return Kind.OtherAircraft;
             int wheels = v != null && v.wheels != null ? v.wheels.Length : 0;
             Bind();
-            if (kindRule != null)
+            if (kindRule != null && v != null)
             {
                 try
                 {
-                    // DriveRules.DriveKind: None 0, Ground 1, Gyro 2 (NPCCore 3.5.00)
-                    int k = Convert.ToInt32(kindRule.Invoke(null, new object[] { wheels, false, false, false }));
-                    return k == 1 ? Kind.Ground : Kind.Bike;
+                    object[] args = { v, null };
+                    object k = kindRule.Invoke(null, args);
+                    string name = k != null ? Enum.GetName(k.GetType(), k) : null;
+                    switch (name)
+                    {
+                        case "Ground": return wheels >= 4 ? Kind.Ground : Kind.Bike;
+                        case "Air": return v is EntityVGyroCopter ? Kind.Gyro : Kind.OtherAircraft;
+                        case "None":
+                            if (v is EntityVGyroCopter) return Kind.Gyro;
+                            return wheels >= 4 || v is EntityVHelicopter || v is EntityVBlimp ? Kind.OtherAircraft : Kind.Bike;
+                    }
+                    // AWAITING APPROVAL (round N35p): a log line
+                    ScLog.OnceOut("rd1-kind-name", "0-XNPCCore's SdcsDriveRunner.KindOf answered '" + (name ?? "null") + "', a kind SurvivorCommunity's round N35p does not know - vehicles are judged by vanilla's types and wheel count (0-XNPCCore update?)");
                 }
                 catch (Exception e)
                 {
                     ScLog.Once("rd1-kind", e);
                 }
             }
+            if (v is EntityVGyroCopter) return Kind.Gyro;
+            if (v is EntityVHelicopter || v is EntityVBlimp) return Kind.OtherAircraft;
             return wheels >= 4 ? Kind.Ground : Kind.Bike;
         }
 
@@ -182,7 +200,8 @@ namespace SurvivorCommunity
         ///   internal static void NPCSdcsCharacters.SdcsDriveRunner.Stop(int, string)
         ///   internal static bool NPCSdcsCharacters.SdcsDriveRunner.TryTripInfo(int, out int, out Vector3, out string)
         ///   internal static float AvatarSdcsNpcController.DriveHoldReleaseSeconds { get; }
-        ///   public  static DriveRules.DriveKind NPCSdcsCharacters.Pure.DriveRules.Kind(int, bool, bool, bool)
+        ///   internal static DriveRules.DriveKind NPCSdcsCharacters.SdcsDriveRunner.KindOf(EntityVehicle, out string)   (round N35p:
+        ///            NPCCore's public 3.5.00; an enum return, read by its name)
         /// SdcsDriveRunner.IsDriving is ScDrivers.Driving's (round N35). Each one missing is an ScLog.Err with what it costs.
         /// </summary>
         private static void Bind()
@@ -195,7 +214,6 @@ namespace SurvivorCommunity
                 Type orders = a.GetType("NPCSdcsCharacters.SdcsDriveOrders", false);
                 Type runner = a.GetType("NPCSdcsCharacters.SdcsDriveRunner", false);
                 Type ride = a.GetType("SdcsVehicleRide", false);
-                Type rules = a.GetType("NPCSdcsCharacters.Pure.DriveRules", false);
                 Type outStr = typeof(string).MakeByRefType();
 
                 driveTo = Make<DriveToFn>(orders, "DriveTo", new[] { typeof(EntityAlive), typeof(Vector3), outStr, outStr }, typeof(bool),
@@ -217,10 +235,12 @@ namespace SurvivorCommunity
                 MethodInfo g = AccessTools.DeclaredPropertyGetter(typeof(AvatarSdcsNpcController), "DriveHoldReleaseSeconds");
                 if (g != null && g.IsStatic && g.ReturnType == typeof(float)) holdRelease = (Func<float>)Delegate.CreateDelegate(typeof(Func<float>), g, false);
                 if (holdRelease == null) Miss("AvatarSdcsNpcController.DriveHoldReleaseSeconds", "the arrival hold is taken as 15 s");
-                MethodInfo k = rules != null ? AccessTools.DeclaredMethod(rules, "Kind", new[] { typeof(int), typeof(bool), typeof(bool), typeof(bool) }) : null;
-                if (k != null && k.IsStatic && k.ReturnType.IsEnum) kindRule = k;
-                else Miss("NPCSdcsCharacters.Pure.DriveRules.Kind(int, bool, bool, bool)", "vehicles are judged by vanilla's wheel count");
-                if (missing.Count == 0) ScLog.Out("round RD1: every 0-XNPCCore drive member bound (DriveTo, ArrivalCount, AtTheWheel, SeatIn, ExitNow, ServicePilot, Stop, TryTripInfo, DriveHoldReleaseSeconds, DriveRules.Kind)");
+                // round N35p: NPCCore's own vehicle kind (its public 3.5.00 changed DriveRules.Kind's parameters, so that bind missed)
+                // AWAITING APPROVAL (round N35p): the Miss text and the "every ... bound" log line below
+                MethodInfo k = runner != null ? AccessTools.DeclaredMethod(runner, "KindOf", new[] { typeof(EntityVehicle), outStr }) : null;
+                if (k != null && k.IsStatic && k.ReturnType.IsEnum && Enum.IsDefined(k.ReturnType, "Ground")) kindRule = k;
+                else Miss("NPCSdcsCharacters.SdcsDriveRunner.KindOf(EntityVehicle, out string)", "vehicles are judged by vanilla's types and wheel count");
+                if (missing.Count == 0) ScLog.Out("round RD1: every 0-XNPCCore drive member bound (DriveTo, ArrivalCount, AtTheWheel, SeatIn, ExitNow, ServicePilot, Stop, TryTripInfo, DriveHoldReleaseSeconds, SdcsDriveRunner.KindOf)");
             }
             catch (Exception e)
             {

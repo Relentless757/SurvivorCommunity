@@ -28,8 +28,8 @@ namespace SurvivorCommunity
     /// is nobody's to lend (vanilla's IsOwner says yes to anyone for it; Roadworthy's unclaimed found vehicles have none,
     /// Opus review finding 1) - within Reach of it; to lend, in a community (not a PerPlayer/PerParty personal record); to
     /// stop lending, the owner always may, in a community or not, whichever community the stamp names (finding 3: an owner
-    /// who left, or a car that changed hands, is never stuck with a stamp); 4+ wheel ground vehicles only (ScResidentDrive.KindOf: NPCCore's DriveRules.Kind with no player
-    /// aboard) - the gyrocopter, the other aircraft and bikes are refused with a line of their own. The ResidentDrivers switch
+    /// who left, or a car that changed hands, is never stuck with a stamp); 4+ wheel ground vehicles only (ScResidentDrive.KindOf: NPCCore's SdcsDriveRunner.KindOf, read
+    /// for a drive with nobody aboard; round N35p) - the gyrocopter, the other aircraft and bikes are refused with a line of their own. The ResidentDrivers switch
     /// (Config/blocks.xml, default on) turns the command and the op off.
     ///
     /// The E menu (Patch_Commands, Patch_Allow, Patch_Activate). Vanilla builds an entity's commands once per instance

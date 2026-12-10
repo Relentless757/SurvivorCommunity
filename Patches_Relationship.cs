@@ -387,8 +387,11 @@ namespace SurvivorCommunity
         /// Round N35 (the user's decision Q2): food and drink too, for a member or a stand-in (ScConfig.MemberRefuseFood) - they
         /// eat from the community's stockpile and have no needs of their own (ScNpcNeeds), so a gift would only sit in her bag.
         /// The refusal (FoodRefusalKey) points at the stockpile. An enlisted enclave person is not refused (she goes home with
-        /// what she carries; the line would be wrong for her). 0-XNPCCore's own kind test decides what is food or drink
-        /// (SdcsGiftBag.KindOf: a listed medical item is medical, whatever else it is).
+        /// what she carries; the line would be wrong for her). 0-XNPCCore's own tests decide what is food or drink (FoodOrDrink).
+        /// Round N35p: 0-XNPCCore's public 3.5.00 no longer takes food or drink as a gift from anyone (its SdcsGiftBag.KindOf
+        /// passes isFood and isDrink false), so its own refusal ("can't use that") answers them for everyone; SC's prefix runs
+        /// first, so a member or a stand-in still hears the stockpile line, and MemberRefuseFood false now only means 0-XNPCCore's
+        /// line instead (an enlisted enclave person gets that one too).
         /// </summary>
         [HarmonyPatch]
         public static class Patch_GiftCoins
@@ -436,11 +439,17 @@ namespace SurvivorCommunity
                 }
             }
 
-            /// <summary>Round N35 (Q2): 0-XNPCCore 3.5.00's own gift kind is Food or Drink (its douse drinks are drinks).</summary>
+            /// <summary>
+            /// Round N35 (Q2): food or drink by 0-XNPCCore 3.5.00's own tests. Round N35p: its public build's gift kind no longer
+            /// names food or drink (SdcsGiftBag.KindOf: isFood and isDrink false), so the pre-release's test is rebuilt from the
+            /// parts it used, in its order: a listed medical item is medical, whatever else it is (the gift kind's first answer);
+            /// then a drink (SdcsGiftBag.IsAnyDrink: a douse drink, or water from its use - SdcsNeedsItems.KindOf Drink) or food
+            /// (SdcsNeedsItems.KindOf Food: food from its use).
+            /// </summary>
             private static bool FoodOrDrink(EntityAlive npc, ItemValue item, IDictionary<string, int> giftItems)
             {
-                NPCSdcsCharacters.Pure.GiftKind k = SdcsGiftBag.KindOf(npc, item, giftItems);
-                return k == NPCSdcsCharacters.Pure.GiftKind.Food || k == NPCSdcsCharacters.Pure.GiftKind.Drink;
+                if (SdcsGiftBag.KindOf(npc, item, giftItems) == NPCSdcsCharacters.Pure.GiftKind.Medical) return false;
+                return SdcsGiftBag.IsAnyDrink(item.ItemClass) || SdcsNeedsItems.KindOf(item.ItemClass) == NPCSdcsCharacters.Pure.NeedsItemKind.Food;
             }
 
             /// <summary>0-XNPCCore's currency test (SdcsGiftBag.IsCurrency): the trader's currency item.</summary>

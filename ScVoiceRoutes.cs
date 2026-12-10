@@ -469,7 +469,7 @@ namespace SurvivorCommunity
                     // it; a recall that did not run (a full party, nothing to recall) leaves the label to Voice Control
                     silence = o.ComeHere;
                     return null;
-                case "SetEngage": return a == "4" ? null : "ack.setengage." + Param(a);   // round nc1: 4, hunting - see below
+                case "SetEngage": return "ack.setengage." + Param(a);   // round N35p: 4, hunting, too (ack.setengage.4, "Hunting mode.")
                 case "SetCrouch": return "ack.setcrouch." + Param(a);
                 case "Wander": return "ack.wander";
                 case "SetPatrolPoint": return "ack.setpatrolpoint";
@@ -479,7 +479,18 @@ namespace SurvivorCommunity
                 case "SetFormation": return "ack.setformation";                             // Point ("point,1") too
                 case "MoveToPosition": return "vc.gothere";
                 case "JumpDown": return "ack.jumpdown";
-                case "Vehicle": return "ack.vehicle." + Param(a);
+                // round N35p (0-XNPCCore's public 3.5.00 driving orders; Voice Control's DriveToRows / RadialSocketTable argument
+                // constants): the Vehicle page's drive, illdrive, hover, land and refuel are the spoken orders' families
+                // (ack.vehicle.<arg>, as in and out); comegetme and a "to:<waypoint>" are spoken orders of their own (ComeGetMe,
+                // DriveTo); the Driver role on and off (DriverOn, DriverOff) and WhoDrives npc / me ("NPC drives", "I drive") say
+                // what the spoken role and drive orders say
+                case "Vehicle":
+                    if (a == "comegetme") return "ack.comegetme";
+                    if (a.StartsWith("to:", StringComparison.Ordinal)) return "ack.driveto";
+                    return "ack.vehicle." + Param(a);
+                case "DriverOn": return "ack.driveron";
+                case "DriverOff": return "ack.driveroff";
+                case "WhoDrives": return a == "npc" ? "ack.vehicle.drive" : a == "me" ? "ack.vehicle.illdrive" : null;
                 case "Loot": return LootFamily(a);
                 case "RememberBase": return "ack.rememberbase";
                 case "MedicOn": return "ack.medicon";
@@ -488,9 +499,10 @@ namespace SurvivorCommunity
                 case "RoleOff": return "ack.roleoff." + Param(a);
                 // round nc1 (Voice Control 3.4.06 final's new wheel orders): the weapon toggle's label ("Melee -> Ranged", "Ranged ->
                 // Melee") is a change of weapon - SC's recorded weapon-swap replies ("Switching." ...); its usual answer is a sentence
-                // ("Going ranged."), which SC's word matching decides like any other. The quiet kill and the hunting stance have no
-                // recording of SC's yet: Voice Control says its own line ("On it.", "Going quiet.", "Hunting"), as for any order SC
-                // has not recorded
+                // ("Going ranged."), which SC's word matching decides like any other. The quiet kill stays Voice Control's label:
+                // its family (ack.stealthkill, round N35p) holds a yes and a refusal ("Going quiet.", "Aim at someone first."), and
+                // a reply picked from it could be the wrong one. Any family SC has not recorded yet is Voice Control's own line, as
+                // before (ScBarks finds no clip)
                 case "SetWeaponPref": return "ack.swapweapon";
                 case "StealthKill": return null;
                 case "Emote": return EmoteFamily(a, out silence);

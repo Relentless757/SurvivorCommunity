@@ -255,7 +255,9 @@ namespace SurvivorCommunity
                 switch (ScResidentDrive.KindOf(v))
                 {
                     case ScResidentDrive.Kind.Gyro: why = "the gyrocopter is left out"; break;
-                    case ScResidentDrive.Kind.OtherAircraft: why = "an aircraft NPCCore does not fly"; break;
+                    // round N35p: NPCCore's public 3.5.00 flies some aircraft (SdcsDriveRunner.KindOf's Air); runs leave them all out
+                    // AWAITING APPROVAL (round N35p): was "an aircraft NPCCore does not fly"
+                    case ScResidentDrive.Kind.OtherAircraft: why = "an aircraft (runs leave aircraft out)"; break;
                     case ScResidentDrive.Kind.Bike: why = "fewer than 4 wheels (a bike needs a player aboard)"; break;
                 }
                 if (why == null && v.GetAttached(0) != null) why = "someone sits in the driver's seat";
@@ -277,7 +279,8 @@ namespace SurvivorCommunity
                 float fuel = veh.GetFuelPercent();
                 if (veh.GetFuelLevel() <= 0f && EntityVehicle.VehicleFuelUsageModifier != 0f)
                     output("[SC] note: the tank is empty - NPCCore will not start the engine unless she carries gas cans to refuel it first");
-                else if (fuel < 0.3f) output("[SC] note: fuel " + Pct(fuel) + " - with gas cans in her bag NPCCore refuels it before the trip (she gets out, then back in)");
+                // round N35p: Settings.xml's ServiceFuelBelowPercent, 50 since NPCCore's public 3.5.00 (30 before it)
+                else if (fuel < 0.5f) output("[SC] note: fuel " + Pct(fuel) + " - with gas cans in her bag NPCCore refuels it before the trip (she gets out, then back in)");
                 float hp = veh.GetHealthPercent();
                 if (hp < 0.5f) output("[SC] note: health " + Pct(hp) + " - with repair kits in her bag NPCCore repairs it before the trip");
             }

@@ -172,6 +172,7 @@ namespace SurvivorCommunity
                 if (header != null) header.SetHeader(Localization.Get("scInvHeader"));
                 xui.RecenterWindowGroup(windowGroup);
                 panel.PlaceNow();
+                AckOpen(npc);                    // round N35p (Q2): 0-XNPCCore's backpack acknowledgment, the host's panel
                 ScLog.Verbose("member inventory: opened for " + ScCommunity.DisplayName(npc) + " (id " + npc.entityId + ")");
                 return true;
             }
@@ -217,6 +218,9 @@ namespace SurvivorCommunity
         {
             TEFeatureStorage te = Te;
             int id = NpcId;
+            bool ack = ackPlayerId >= 0 && !abandoning;      // round N35p (Q2): the open was told 0-XNPCCore
+            int ackPlayer = ackPlayerId;
+            ackPlayerId = -1;
             try { ReArm(); }                 // SCore's Harmony.Dialog prefix ran before vanilla's close; so here
             catch (Exception e) { ScLog.Once("memberinv-close-weapon", e); }
             base.OnClose();
@@ -241,8 +245,64 @@ namespace SurvivorCommunity
                 ShownNpcId = -1;             // round mt1 (part G, H1): Voice Control's hold on her ends with the panel
             }
             if (id >= 0) ScLog.Verbose("member inventory: closed for id " + id);
+            if (ack && id >= 0) AckClose(id, ackPlayer);     // round N35p (Q2): her pack counted again, her line if she has one
             ScEquipRedirect.PanelClosed();   // round U1 (B4): Voice Control's equipment window reopen, armed only by its Show backpack
         }
+
+        // ------------------------------------------------------------------ round N35p: 0-XNPCCore's backpack acknowledgment ----
+
+        /// <summary>The local player the open told 0-XNPCCore about (AckOpen), -1 when it told nothing.</summary>
+        private int ackPlayerId = -1;
+
+        /// <summary>
+        /// Round N35p (the user's decision Q2, 2026-12-10: members give it). 0-XNPCCore's public 3.5.00 has her say one line when
+        /// her leader closes her inventory after moving things in or out of her pack ("inv.gave.N" / "inv.took.N": SdcsInventoryAck
+        /// counts her pack - SdcsStores.WindowStacks, SCore's container - at the open and again at the close; leader only, a
+        /// cooldown, Settings.xml's InventoryAckEnabled). It hears vanilla's looting window (XUiC_LootWindowGroup.openContainer
+        /// and OnClose) and, on the server, SCore's remote sessions (HarvestManager.BeginRemoteSession / EndRemoteSession).
+        /// This panel takes the looting window's place, so on the host - single player, a listen server's own player - she said
+        /// nothing: Show tells 0-XNPCCore of the open (SdcsInventoryAck.Open) and OnClose of the close (Close), as the looting
+        /// window's postfixes do; a Show that failed (SCore's screen opens instead, and 0-XNPCCore hears that) never told it.
+        /// A multiplayer client's panel is left alone: its open and close are SCore's remote session on the server, whose own
+        /// postfixes count her pack there (a call on the client would count the client's copy and say the line a second time).
+        /// ScBarks voices the line by its id (xn.inv.gave / xn.inv.took, once recorded). The calls sit in their own NoInlining
+        /// methods: an 0-XNPCCore without SdcsInventoryAck (the pre-release 3.5.00) costs one logged error, not the panel.
+        /// </summary>
+        private void AckOpen(EntityAlive npc)
+        {
+            if (!ScCommunity.IsHost || npc == null) return;
+            EntityPlayerLocal p = xui != null && xui.playerUI != null ? xui.playerUI.entityPlayer : null;
+            if (p == null) return;
+            try
+            {
+                AckOpenCore(npc, p.entityId);
+                ackPlayerId = p.entityId;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("memberinv-ack-open", e);
+            }
+        }
+
+        private static void AckClose(int npcId, int playerId)
+        {
+            try
+            {
+                World w = ScCommunity.World;
+                EntityAlive npc = w != null ? w.GetEntity(npcId) as EntityAlive : null;
+                if (npc != null) AckCloseCore(npc, playerId);
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("memberinv-ack-close", e);
+            }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void AckOpenCore(EntityAlive npc, int playerId) { SdcsInventoryAck.Open(npc, playerId); }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void AckCloseCore(EntityAlive npc, int playerId) { SdcsInventoryAck.Close(npc, playerId); }
 
         /// <summary>
         /// SCore's close hook for its talk NPC: the NPC re-reads its weapons from what it now carries (a client sends it).

@@ -198,6 +198,110 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round N35p (2026-12-10): SC's fixes for 0-XNPCCore's public 3.5.00
+
+Built on branch `n35p` (from 38804704, the build deployed on 3.5 as DLL `f32f6487`): DLL
+`bee9d1c082dc0bbe35f39ef11ad5c0e0` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
+install with the public 0-XNPCCore 3.5.00, `NPCSdcsCharacters.dll` 68bc56f4: 0 unresolved). **NOT deployed.** No new
+Harmony target (a second prefix on `SdcsSayLine::Say`, already listed: still "all 306 targets patched"), no net change
+(protocol stays 27), no save change. Nothing in this round is tested in game. The wording marked `AWAITING APPROVAL
+(round N35p)` (blocks.xml's MemberRefuseFood note, the README's food gift item, two CHANGELOG entries, COMMANDS'
+round N35p section, the log lines and one `sc drivetest` note) waits for the user.
+
+What changed:
+- **E1, the vehicle kind (audit A1, A3).** RD1's bind of `DriveRules.Kind(int, bool, bool, bool)` missed on the public
+  build (six parameters, its `Gyro` kind renamed `Air`): one error every session and no "every ... bound" line. SC now
+  binds 0-XNPCCore's own answer, `SdcsDriveRunner.KindOf(EntityVehicle, out string)`, read by the kind's name: Ground
+  is Ground (Bike under 4 wheels: NPCCore says Ground for a bike only with a player aboard), Air is Gyro for the
+  gyrocopter and OtherAircraft for the others, None is Gyro/OtherAircraft for an aircraft NPCCore will not fly and Bike
+  otherwise. A miss is still an error, and vanilla's types and the wheel count stay the fallback. Stale comments fixed
+  (the 50% service threshold, the four-parameter call); `sc drivetest`'s low-fuel note now shows under 50% (was 30%),
+  and its aircraft note says "an aircraft (runs leave aircraft out)" (NPCCore flies some aircraft now).
+- **E2, food and drink gifts (audit A2).** The public build's gift kind no longer names food or drink, so SC's member
+  refusal never fired (members got 0-XNPCCore's "can't use that." instead of SC's stockpile line). SC now tests them as
+  the pre-release did: a listed medical item is medical first; then a drink (`SdcsGiftBag.IsAnyDrink`) or food
+  (`SdcsNeedsItems.KindOf` Food). `MemberRefuseFood` false now only means 0-XNPCCore's own refusal line (nobody takes
+  food or drink as a gift on the public build).
+- **E3, runners' service line (Q1: silence).** 0-XNPCCore services a car on its own under 50% fuel before a trip and
+  after parking, and with no gas cans or repair kits says "I've got no gas cans or repair kits." once per stop. SC
+  fills a run's tank only to the round trip, so runners said it on most runs. A prefix on `SdcsSayLine.Say`
+  (`ScRunCars.Patch_RunnerServiceLine`) drops exactly `drive.servicenone` for a body whose member is on an SC run (or
+  still holds a run's car), with an `[rd2]` log line. The service itself runs as before; followers and enlisted enclave
+  people still say it.
+- **E4, the backpack acknowledgment (Q2: members give it).** 0-XNPCCore says `inv.gave.N` / `inv.took.N` when her leader
+  closes her inventory after moving things; it listens to vanilla's looting window, which SC's member panel replaces,
+  so on the host (single player, a listen server's own player) members said nothing. The panel now calls
+  `SdcsInventoryAck.Open` when it opens and `Close` when it closes, host only (a client's open and close are SCore's
+  remote session on the server, which 0-XNPCCore already hears). ScBarks reads a say-line id's trailing `.N` as a
+  variant (`inv.gave.2` -> family `xn.inv.gave`), so recorded clips can play once the words are known.
+- **E5, the order wheel's driving rows and the voice capture log.** `ScVoiceRoutes.FamilyFor` maps DriverOn ->
+  `ack.driveron`, DriverOff -> `ack.driveroff`, WhoDrives npc / me -> `ack.vehicle.drive` / `ack.vehicle.illdrive`,
+  Vehicle comegetme -> `ack.comegetme`, Vehicle `to:<waypoint>` -> `ack.driveto`, the Vehicle page's other rows ->
+  `ack.vehicle.<arg>` (hover, land, refuel, drive, illdrive), and SetEngage 4 (hunting) -> `ack.setengage.4`; until those
+  families are recorded Voice Control keeps saying the label. ScBarks logs every line Voice Control is about to speak for
+  one of SC's people with no SC clip, once per distinct words per game session (at most 400): `[SC] voice capture:
+  ack|speech "<words>" | id <line id> | as <family or wheel label> | subtitle "..." | <why> | <name> (<id>)`.
+- **Voice list.** `Tools/voice_lines.py` gains the 58 lines whose exact words are known (5 `xn`, 53 `ack`; ScVoiceLines.cs
+  regenerated): `check` lists them as not recorded yet in all 16 voices (exit 0); `cost`: 58 lines, 1,169 characters per
+  voice, 18,704 for the 16 voices. Nothing is recorded.
+
+**Load and the bind (host)**
+- [ ] Start a world on the 3.5 install with the public 0-XNPCCore. The log has no error naming
+      `DriveRules.Kind`. The first `sc drivetest` (or a run's car check) logs "round RD1: every 0-XNPCCore drive member
+      bound (..., SdcsDriveRunner.KindOf)", and `sc drivetest` lists the binds with none missing. "patch verification: all
+      306 targets patched".
+- [ ] `sc drivetest` near a car, a bike, the gyrocopter and a helicopter: the car `qualifies`, the bike `fewer than 4
+      wheels`, the gyrocopter `the gyrocopter is left out`, the helicopter `an aircraft (runs leave aircraft out)`. E on a
+      bike, the gyrocopter and a helicopter of yours > Lend to supply runs: refused with their own lines; a car is lent.
+
+**Food and drink gifts**
+- [ ] Give a member (talk: Pay / Gift... > Give a gift..., or Gift on the hold-E ring) canned food, then a jar of boiled
+      water: both are refused with "<name> eats from the community's stockpile: pack food and drink at a packing station
+      instead." and stay in your inventory. A first aid bandage is taken. `sc bond` counts `gift-food-refused`.
+- [ ] The same food given to an enclave person you enlisted: refused with 0-XNPCCore's own line (it takes food from nobody).
+- [ ] `MemberRefuseFood` false (blocks.xml), restart: a member refuses food with 0-XNPCCore's line instead of SC's.
+
+**Runners' service line**
+- [ ] Lend a car with about 30-45% fuel (enough for a short run) and send a runner who carries no gas cans, while you
+      stand near home. She drives off without saying "I've got no gas cans or repair kits."; the log has `[rd2] <name>
+      [id]: 0-XNPCCore's "no gas cans or repair kits" line silenced - a run's tank holds the trip's fuel (round N35p)`.
+      Follow her to the site: none when she parks either. `sc runners` lists the line among the latest.
+- [ ] Control: a follower with the Driver role, no gas cans, in a car under 50% fuel: she still says the line.
+
+**Backpack acknowledgment**
+- [ ] Single player (or as the host), a member following you: open her inventory (the member panel), move an item from
+      your backpack into her bag, close the panel. She says one line (Voice Control's voice: SC has no clip yet) and the
+      log has a `voice capture: ack "<words>" | id inv.gave.N ...` line. Open again, take an item out, close: an
+      `inv.took.N` line. Within 20 s of the last line she says nothing (0-XNPCCore's cooldown). Open and close with
+      nothing moved: nothing.
+- [ ] A resident at home whom you do not lead: nothing (0-XNPCCore's leader-only rule).
+- [ ] Multiplayer, a client opens a following member's panel and moves an item: exactly one line, never two.
+
+**Order wheel: the driving rows**
+- [ ] A follower: on the wheel, Driver and Stop driver; the vehicle rows NPC drives, I drive, Hover, Land here, Come get
+      me, Refuel / repair, and Drive to... a waypoint; the hunting stance (SetEngage 4). Each still
+      sounds as before (Voice Control's label: not recorded yet), and the log's `voice capture:` line says `as wheel label
+      "<label>" as ack.<family>` with `SC's ack.<family> has no recording in her voice yet` - the family is the one
+      listed under E5. A row that logs `a wheel label SC leaves to Voice Control` instead is a mapping that did not take
+      (send the line).
+
+**Voice capture session (Q4: capture first)**
+- [ ] One play session with SC's people, `ScBarks` on (the default), and as many of these lines as you can make them
+      say. Afterwards send every `voice capture:` line from the log (`Select-String "voice capture:" Player.log`).
+      Lines whose words are still unknown, so they are not in `voice_lines.py` yet:
+      - say-lines new in the public build: `drive.nofuel` (order a drive in a car with an empty tank), `drive.lowfuel`
+        (the gyrocopter under 15% fuel), `inv.gave.1-3` and `inv.took.1-3` (the backpack steps above), and from 3.5.00:
+        `craft.queuefull` (queue more crafting at a station than it holds);
+      - `mine.done.coal`, `mine.done.lead`, `mine.done.shale`, `mine.done.nitrate` (Mine page on each ore until none is
+        left near her);
+      - lines whose words only Voice Control knows: `comehere.ack` (Come here), `home.none`, `job.refused`,
+        `weapon.noammo`, `poiclear.done`, `poiclear.timeup`, `poiclear.leash`, `poiclear.reload` (the POI clear order),
+        `wardrobe.back`, `wardrobe.fixedoutfit`, `wardrobe.notdrawable`, `wardrobe.notinpack`, `wardrobe.wear`,
+        `wardrobe.wrongsex`, `wardrobe.wrongslot` (the wardrobe orders), `pickpocket.caught`, `bandit.target`.
+- [ ] The same session checks the 58 lines added with known words: each one heard logs its `voice capture:` line with
+      `SC's <family> has no recording in her voice yet`. Its words should be the ones in `voice_lines.py`; send any that
+      differ (`drive.handturn`'s "Sit tight while I turn the gyro round." is assumed from 0-XNPCCore's Localization).
+
 ## Round RD2b (2026-12-09): back in the world already driving; the 30 s wait for the car; review nits
 
 Built on branch `rd2` (from e99b586d, the RD2 build with the review fixes, deployed on 3.5 as `22d1313d`): DLL

@@ -600,7 +600,11 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round m1w (P1): a say-line id's family, xn.&lt;id&gt; - an argument line's (book.recipe:forgedIron) without its
-        /// argument, argLine then true; null without an id.
+        /// argument, argLine then true; null without an id. Round N35p: and without a trailing ".&lt;number&gt;" (FamilyOf, as
+        /// every key's family is read) - 0-XNPCCore's public 3.5.00 names its variant in the id ("inv.gave.2", "inv.took.3":
+        /// InventoryAckRules.LineId), which as xn.inv.gave.2 matched no key; it is family xn.inv.gave, whose keys
+        /// xn.inv.gave.1-N are its variants. A family never ends in a number (FamilyOf strips it from every key), so no id that
+        /// matched before can lose its keys.
         /// </summary>
         private static string LineFamily(string lineId, out bool argLine)
         {
@@ -612,7 +616,7 @@ namespace SurvivorCommunity
                 argLine = true;
                 lineId = lineId.Substring(0, colon);
             }
-            return lineId.Length > 0 ? "xn." + lineId : null;
+            return lineId.Length > 0 ? FamilyOf("xn." + lineId) : null;
         }
 
         // ------------------------------------------------------------------ picking ----
@@ -846,6 +850,59 @@ namespace SurvivorCommunity
             return sb.ToString();
         }
 
+        // ------------------------------------------------------------------ round N35p: Voice Control's words SC has no clip for ----
+
+        /// <summary>Round N35p: the words Unvoiced logged this game session (Norm's form), at most UnvoicedCap.</summary>
+        private static readonly HashSet<string> unvoiced = new HashSet<string>(StringComparer.Ordinal);
+        private const int UnvoicedCap = 400;
+        /// <summary>The NPC, frame and line of the last ack Unvoiced saw: its speech (SpeakStreaming, next) is named by it.</summary>
+        private static int unvoicedFrame = -1, unvoicedNpc = -1;
+        private static string unvoicedWhat, unvoicedId;
+
+        /// <summary>
+        /// Round N35p (the user's E5, 2026-12-10): a line Voice Control is about to speak for one of SC's people with no clip of
+        /// SC's - an ack (AcknowledgeCommand: its words, say-line id or order, subtitle) or a speech (SpeakStreaming: the exact
+        /// words it speaks, named by the ack it answers when that came in this frame or the last) - is logged once per distinct
+        /// words (Norm) this game session, at most UnvoicedCap: "[SC] voice capture: ...". Before, ScBarks let them pass
+        /// without a word (only "sc voice barks" counted them as kept), so one play session now collects Voice Control's exact words
+        /// for every line SC has not recorded yet - Tools/voice_lines.py takes known words only. why: SC has no line with those
+        /// words or that id, or has the line and no recording of it in her voices yet. A log line, never a reply.
+        /// </summary>
+        private static void Unvoiced(EntityAlive npc, bool ack, string words, string what, string lineId, string subtitle, string why)
+        {
+            try
+            {
+                if (npc == null || string.IsNullOrWhiteSpace(words)) return;
+                if (ack)
+                {
+                    unvoicedFrame = Time.frameCount;
+                    unvoicedNpc = npc.entityId;
+                    unvoicedWhat = what;
+                    unvoicedId = lineId;
+                }
+                else if (unvoicedNpc == npc.entityId && Time.frameCount - unvoicedFrame <= 1)
+                {
+                    what = unvoicedWhat;
+                    lineId = unvoicedId;
+                }
+                string n = Norm(words);
+                if (n.Length == 0 || unvoiced.Count >= UnvoicedCap || !unvoiced.Add(n)) return;
+                // AWAITING APPROVAL (round N35p): the two log lines below (and the why texts the callers pass)
+                var sb = new StringBuilder("voice capture: ");
+                sb.Append(ack ? "ack" : "speech").Append(" \"").Append(words.Trim()).Append('"');
+                if (!string.IsNullOrEmpty(lineId)) sb.Append(" | id ").Append(lineId);
+                if (!string.IsNullOrEmpty(what)) sb.Append(" | as ").Append(what);
+                if (!string.IsNullOrWhiteSpace(subtitle) && Norm(subtitle) != n) sb.Append(" | subtitle \"").Append(subtitle.Trim()).Append('"');
+                sb.Append(" | ").Append(why).Append(" | ").Append(ScCommunity.DisplayName(npc)).Append(" (").Append(npc.entityId).Append(')');
+                ScLog.Out(sb.ToString());
+                if (unvoiced.Count == UnvoicedCap) ScLog.Out("voice capture: " + UnvoicedCap + " distinct lines logged this session - no more until the game restarts");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("voice-capture", e);
+            }
+        }
+
         // ------------------------------------------------------------------ Voice Control's lines in SC's voices ----
 
         /// <summary>
@@ -885,7 +942,11 @@ namespace SurvivorCommunity
             if (trigger != null)
             {
                 string type, param;
-                if (!TriggerOf(trigger, out type, out param)) return false;
+                if (!TriggerOf(trigger, out type, out param))
+                {
+                    Unvoiced(npc, true, fallbackText, "an order reply", lineId, localizedSubtitle, "its order was not read");
+                    return false;
+                }
                 string fam = IsGeneric(type) ? "ack." + type : "ack." + type + (string.IsNullOrEmpty(param) ? "" : "." + NonAlnum.Replace(param, "_"));
                 keys = KeysOf(fam);
                 what = "ack " + fam;
@@ -927,6 +988,8 @@ namespace SurvivorCommunity
                     if (w == ScVoiceRoutes.Wheel.Leave)
                     {
                         Count("vc wheel left");
+                        Unvoiced(npc, true, fallbackText, "a wheel label" + (wfam != null ? " (" + wfam + ")" : ""), lineId, localizedSubtitle,
+                                 "a wheel label SC leaves to Voice Control");
                         return false;
                     }
                     if (w == ScVoiceRoutes.Wheel.Reply)
@@ -943,7 +1006,11 @@ namespace SurvivorCommunity
                     what = "line \"" + fallbackText + "\"";
                 }
             }
-            if (keys.Count == 0) return false;
+            if (keys.Count == 0)
+            {
+                Unvoiced(npc, true, fallbackText, what, lineId, localizedSubtitle, "SC has no line with this id or these words");
+                return false;
+            }
             Pick p = Resolve(npc, keys);
             if (p == null || p.Path == null)
             {
@@ -952,6 +1019,7 @@ namespace SurvivorCommunity
                 keptNpc = npc.entityId;
                 ScLog.Verbose("voice barks: " + ScCommunity.DisplayName(npc) + " (" + npc.entityId + ") " + what + " -> " + keys[0]
                               + (keys.Count > 1 ? " (+" + (keys.Count - 1) + ")" : "") + ": no recording - Voice Control says it");
+                Unvoiced(npc, true, fallbackText, what, lineId, localizedSubtitle, "SC's " + FamilyOf(keys[0]) + " has no recording in her voice yet");
                 return false;
             }
             if (ScVoice.VcBusy(npc))
@@ -1034,19 +1102,25 @@ namespace SurvivorCommunity
             bool generic = false;
             if (keys.Count == 0)
             {
-                if (!isAck) return false;
                 // a weapon or side named in the words: the generic family, but only for one of that order's own replies
                 // (a refusal or an action's own answer in other words stays Voice Control's)
-                string last = LastTrigger();
-                if (!IsGeneric(last) || !IsLastTriggersReply(text)) return false;
-                keys = KeysOf("ack." + last);
-                generic = true;
-                if (keys.Count == 0) return false;
+                string last = isAck ? LastTrigger() : null;
+                if (isAck && IsGeneric(last) && IsLastTriggersReply(text))
+                {
+                    keys = KeysOf("ack." + last);
+                    generic = true;
+                }
+                if (keys.Count == 0)
+                {
+                    Unvoiced(npc, false, text, null, null, null, "SC has no line with these words");
+                    return false;
+                }
             }
             Pick p = Resolve(npc, keys);
             if (p == null || p.Path == null)
             {
                 if (keptFrame != Time.frameCount || keptNpc != npc.entityId) Count("vc kept " + Group(keys[0]));
+                Unvoiced(npc, false, text, null, null, null, "SC's " + FamilyOf(keys[0]) + " has no recording in her voice yet");
                 return false;
             }
             if (ScVoice.VcBusy(npc))

@@ -1460,13 +1460,15 @@
 			     to be loaded. false: no arrow for runners. Residents never get one during a work shift or a talk. -->
 			<property name="RunnerMapArrows" value="true" />
 			<property name="SharePartyCap" value="true" />
+			<!-- AWAITING APPROVAL (round N35p) -->
 			<!-- Round N35 (0-XNPCCore 3.5.00; the 3.2 build reads none of these). SC's people have no needs of 0-XNPCCore's or SCore's
 			     own: members, outpost stand-ins and enclave people you enlisted get no SCore hunger or thirst, no needs warning and
 			     never quit over neglect, and 0-XNPCCore never restocks their food or drink from your base chests (the community's
 			     stockpile feeds them). Hired strangers keep 0-XNPCCore's needs. "sc xnpc" shows the counts.
 			     MemberRefuseFood (the user's Q2): food and drink given to a member or a stand-in are refused with a line that points
-			     at the stockpile, as coins are (MemberRefuseCoins). An enclave person you enlisted still takes them. false: they take
-			     food and drink as gifts again (into their bag; they still eat from the stockpile).
+			     at the stockpile, as coins are (MemberRefuseCoins). 0-XNPCCore's public 3.5.00 takes food and drink as a gift from
+			     nobody, so an enclave person you enlisted refuses them with 0-XNPCCore's own line. false: members and stand-ins
+			     refuse them with 0-XNPCCore's line too.
 			     MemberDrivers (the user's Q3): a member who follows you, and an enclave person you enlisted, may take 0-XNPCCore's
 			     Driver role (hold E > Roles) and drive or fly your vehicles. Residents, outpost stand-ins, enclave and band people
 			     never do: the role is refused with a line. false: none of SC's people takes the role, and a follower who has it

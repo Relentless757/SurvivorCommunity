@@ -1672,6 +1672,8 @@ What members will not do
 - No pay: members are never on a Voice Control contract and are never billed. They refuse coins as a gift too, and food
   and drink (below).
 
+<!-- AWAITING APPROVAL (round N35p): the "Food and drink are refused" item below -->
+
 Gifts
 ~~~~~
 
@@ -1685,8 +1687,9 @@ raises their Bond (section 4).
 - Painkillers: used when they have no first aid kit or bandage left, for 40 health (section 15).
 - Food and drink are refused (with 0-XNPCCore 3.5.00): "Dana eats from the community's stockpile: pack food and drink at
   a packing station instead." Members and stand-ins eat and drink from the stockpile. A follower still carries drinks to
-  put out fire on themselves: followers at home are kept at 2 drinks from the Water stockpile (section 15). An enclave
-  person you enlisted takes food and drink. "MemberRefuseFood" false: they take them as gifts again.
+  put out fire on themselves: followers at home are kept at 2 drinks from the Water stockpile (section 15). 0-XNPCCore
+  takes food and drink as gifts from nobody, so an enclave person you enlisted refuses them with its own line ("I've no
+  use for that."). "MemberRefuseFood" false: members and stand-ins answer with that line too.
 - Ammo for their gun: lands as loose rounds; with Locked & Loaded they load them into their magazines. It counts toward
   the ammo they carry, so the stockpile refill simply comes later.
 - Coins: refused ("I've no use for that."): members are never paid. An enclave person you enlisted refuses them too.

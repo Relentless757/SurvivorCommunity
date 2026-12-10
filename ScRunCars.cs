@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Runtime.CompilerServices;
+using HarmonyLib;
 using UnityEngine;
 
 namespace SurvivorCommunity
@@ -2290,6 +2292,67 @@ namespace SurvivorCommunity
                    + ", " + ScResidentDrive.BindReport() + "; this session: offered " + offers + ", fuel refusals " + refused + ", drives " + drives + ", arrivals " + arrivals
                    + ", faults " + faults + ", wrecks " + wrecks + ", checkouts " + checkouts + ", placed " + placed + ", saved " + saved + ", deduped " + deduped + ", adopted " + adopted);
             for (int i = 0; i < recent.Count; i++) output("[SC]   " + recent[i]);
+        }
+
+        // ------------------------------------------------------------------ round N35p: 0-XNPCCore's service line ----
+
+        /// <summary>
+        /// Round N35p (the user's decision Q1, 2026-12-10: silence it for runners). 0-XNPCCore's public 3.5.00 services a car on
+        /// its own before a trip and after parking once its fuel is under Settings.xml's ServiceFuelBelowPercent (50; 30 in the
+        /// pre-release), and when nobody aboard has gas cans or repair kits it says so once per stop
+        /// (SdcsDriveRunner.NothingToUse: SdcsSayLine.Say(pilot, "drive.servicenone"), "I've got no gas cans or repair kits.").
+        /// A run's tank is filled only to what the round trip needs (FuelFor), so on most short runs she would say it before
+        /// she set off and again after parking. The narrowest hook: a prefix on 0-XNPCCore's one say-line seam (SdcsSayLine.Say,
+        /// Patches_Craft.SayLineTarget - Patch_BookSay's target too) that drops exactly that line id for a body on one of SC's
+        /// runs (her record OnRun with a leg: ScRunners.IsRun; or a run's car still hers: HasCar). 0-XNPCCore's service itself
+        /// runs as before (she still refuels from cans she carries), and anyone else - a follower, an enlisted enclave person,
+        /// a hired stranger - still says the line. Host / server (where 0-XNPCCore drives); a client has no registry and lets
+        /// every line through.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_RunnerServiceLine
+        {
+            /// <summary>0-XNPCCore's SdcsDriveRunner.ServiceNoneLine.</summary>
+            public const string LineId = "drive.servicenone";
+
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                try
+                {
+                    if (Patches_Craft.SayLineTarget() != null) return true;
+                    // AWAITING APPROVAL (round N35p): a log line
+                    ScLog.Err("SdcsSayLine.Say(EntityAlive, string) not found (0-XNPCCore update?) - SurvivorCommunity's round N35p: a runner on a supply run says 0-XNPCCore's \"no gas cans or repair kits\" line");
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("rd2-servicenone-bind", e);
+                }
+                return false;
+            }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return Patches_Craft.SayLineTarget(); }
+
+            /// <summary>__0 the speaker, __1 the line id (by position, as Patch_BookSay).</summary>
+            [HarmonyPrefix]
+            public static bool Prefix(EntityAlive __0, string __1)
+            {
+                try
+                {
+                    if (__0 == null || !string.Equals(__1, LineId, StringComparison.Ordinal) || !ScRegistry.Loaded) return true;
+                    Member m = ScRegistry.GetMember(__0.entityId);
+                    if (m == null || (!ScRunners.IsRun(m) && !HasCar(m))) return true;
+                    // AWAITING APPROVAL (round N35p): a log line, also among sc runners' latest [rd2] lines
+                    Note(m, "0-XNPCCore's \"no gas cans or repair kits\" line silenced - a run's tank holds the trip's fuel (round N35p)");
+                    return false;
+                }
+                catch (Exception e)
+                {
+                    ScLog.Once("rd2-servicenone", e);
+                    return true;
+                }
+            }
         }
     }
 }
