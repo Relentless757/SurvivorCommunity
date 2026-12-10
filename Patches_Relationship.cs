@@ -391,7 +391,13 @@ namespace SurvivorCommunity
         /// Round N35p: 0-XNPCCore's public 3.5.00 no longer takes food or drink as a gift from anyone (its SdcsGiftBag.KindOf
         /// passes isFood and isDrink false), so its own refusal ("can't use that") answers them for everyone; SC's prefix runs
         /// first, so a member or a stand-in still hears the stockpile line, and MemberRefuseFood false now only means 0-XNPCCore's
-        /// line instead (an enlisted enclave person gets that one too).
+        /// line instead (an enlisted enclave person gets that one too). The review's SF3 (static, inferred from Voice Control's
+        /// signatures and 0-XNPCCore's CHANGELOG): on the public build the gift window's rows are SdcsGiftBag.RoomRows' (GiftItems'
+        /// medical items, lockpicks, ammo for her gun, coins) and the hold-E ring's Gift shows only for what 0-XNPCCore takes
+        /// (its IsGiftKind: never food or drink), so food can reach TryAddGift only through Voice Control's spoken gift order
+        /// ("a gift for you": VCCommandRouter.MutateGiftItem -> GiftCore, the held stack) - whether that one asks IsGiftKind
+        /// first is not visible (Voice Control's bodies are off-limits). This prefix stays either way: harmless if nothing
+        /// reaches it.
         /// </summary>
         [HarmonyPatch]
         public static class Patch_GiftCoins

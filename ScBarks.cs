@@ -603,8 +603,9 @@ namespace SurvivorCommunity
         /// argument, argLine then true; null without an id. Round N35p: and without a trailing ".&lt;number&gt;" (FamilyOf, as
         /// every key's family is read) - 0-XNPCCore's public 3.5.00 names its variant in the id ("inv.gave.2", "inv.took.3":
         /// InventoryAckRules.LineId), which as xn.inv.gave.2 matched no key; it is family xn.inv.gave, whose keys
-        /// xn.inv.gave.1-N are its variants. A family never ends in a number (FamilyOf strips it from every key), so no id that
-        /// matched before can lose its keys.
+        /// xn.inv.gave.1-N are its variants. No xn.* family ends in a number (no 0-XNPCCore line id SC voices does, so FamilyOf
+        /// strips a trailing number from every xn key), so no id that matched before can lose its keys. (Other families can:
+        /// ack.setengage.4, ack.setfollowdistance.5 - they are never reached through a say-line id.)
         /// </summary>
         private static string LineFamily(string lineId, out bool argLine)
         {
@@ -866,7 +867,7 @@ namespace SurvivorCommunity
         /// words (Norm) this game session, at most UnvoicedCap: "[SC] voice capture: ...". Before, ScBarks let them pass
         /// without a word (only "sc voice barks" counted them as kept), so one play session now collects Voice Control's exact words
         /// for every line SC has not recorded yet - Tools/voice_lines.py takes known words only. why: SC has no line with those
-        /// words or that id, or has the line and no recording of it in her voices yet. A log line, never a reply.
+        /// words or that id, or has the line and no recording of it in this voice yet. A log line, never a reply.
         /// </summary>
         private static void Unvoiced(EntityAlive npc, bool ack, string words, string what, string lineId, string subtitle, string why)
         {
@@ -887,7 +888,6 @@ namespace SurvivorCommunity
                 }
                 string n = Norm(words);
                 if (n.Length == 0 || unvoiced.Count >= UnvoicedCap || !unvoiced.Add(n)) return;
-                // AWAITING APPROVAL (round N35p): the two log lines below (and the why texts the callers pass)
                 var sb = new StringBuilder("voice capture: ");
                 sb.Append(ack ? "ack" : "speech").Append(" \"").Append(words.Trim()).Append('"');
                 if (!string.IsNullOrEmpty(lineId)) sb.Append(" | id ").Append(lineId);
@@ -1019,7 +1019,7 @@ namespace SurvivorCommunity
                 keptNpc = npc.entityId;
                 ScLog.Verbose("voice barks: " + ScCommunity.DisplayName(npc) + " (" + npc.entityId + ") " + what + " -> " + keys[0]
                               + (keys.Count > 1 ? " (+" + (keys.Count - 1) + ")" : "") + ": no recording - Voice Control says it");
-                Unvoiced(npc, true, fallbackText, what, lineId, localizedSubtitle, "SC's " + FamilyOf(keys[0]) + " has no recording in her voice yet");
+                Unvoiced(npc, true, fallbackText, what, lineId, localizedSubtitle, "SC's " + FamilyOf(keys[0]) + " has no recording in this voice yet");
                 return false;
             }
             if (ScVoice.VcBusy(npc))
@@ -1120,7 +1120,7 @@ namespace SurvivorCommunity
             if (p == null || p.Path == null)
             {
                 if (keptFrame != Time.frameCount || keptNpc != npc.entityId) Count("vc kept " + Group(keys[0]));
-                Unvoiced(npc, false, text, null, null, null, "SC's " + FamilyOf(keys[0]) + " has no recording in her voice yet");
+                Unvoiced(npc, false, text, null, null, null, "SC's " + FamilyOf(keys[0]) + " has no recording in this voice yet");
                 return false;
             }
             if (ScVoice.VcBusy(npc))

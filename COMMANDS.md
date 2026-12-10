@@ -574,14 +574,13 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   progress; and the `CHECKOUT` line says `she was at the wheel until the capture put her out` or
   `she was OUT of the seat for N s`.
 
-<!-- AWAITING APPROVAL (round N35p) -->
 ## Voice capture and the public 0-XNPCCore 3.5.00 *(round N35p)*
 
 - The log's `voice capture:` lines name each line Voice Control speaks for one of SC's people that has no recording in
   SC's voices, once per distinct words per game session (at most 400): `ack` or `speech`, the exact words, then
   `| id <line id>` (0-XNPCCore's say-line id), `| as <what SC took it for>` (`ack ack.<family>`, `wheel label ...`),
   `| subtitle "<its subtitle>"` when that differs, why (`SC has no line with this id or these words`, or `SC's <family>
-  has no recording in her voice yet`), and who said it. A play session with `ScBarks` on collects Voice Control's exact
+  has no recording in this voice yet`), and who said it. A play session with `ScBarks` on collects Voice Control's exact
   words for the lines SC has not recorded.
 - The `[rd2]` line `0-XNPCCore's "no gas cans or repair kits" line silenced - a run's tank holds the trip's fuel (round
   N35p)` when a runner on a supply run would have said it (`sc runners` lists it among the latest lines).

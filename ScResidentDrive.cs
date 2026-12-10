@@ -158,7 +158,6 @@ namespace SurvivorCommunity
                             if (v is EntityVGyroCopter) return Kind.Gyro;
                             return wheels >= 4 || v is EntityVHelicopter || v is EntityVBlimp ? Kind.OtherAircraft : Kind.Bike;
                     }
-                    // AWAITING APPROVAL (round N35p): a log line
                     ScLog.OnceOut("rd1-kind-name", "0-XNPCCore's SdcsDriveRunner.KindOf answered '" + (name ?? "null") + "', a kind SurvivorCommunity's round N35p does not know - vehicles are judged by vanilla's types and wheel count (0-XNPCCore update?)");
                 }
                 catch (Exception e)
@@ -187,6 +186,50 @@ namespace SurvivorCommunity
         private static TripInfoFn tripInfo;
         private static Func<float> holdRelease;
         private static MethodInfo kindRule;
+        private static Func<float> serviceFuel, serviceHealth;
+
+        /// <summary>
+        /// Round N35p (the review's nit): 0-XNPCCore's pre-trip service thresholds as fractions of a full tank and of full
+        /// health - Settings.xml's Drive ServiceFuelBelowPercent and ServiceHealthBelowPercent (0-100; 50 and 50 in the public
+        /// 3.5.00, the fuel one 30 before it), read through AvatarSdcsNpcController's internal getters. sc drivetest's notes
+        /// use them; 0.5 when a getter is not bound or answers outside 0-100.
+        /// </summary>
+        public static float ServiceFuelBelow()
+        {
+            Bind();
+            return Fraction(serviceFuel);
+        }
+
+        /// <summary>See ServiceFuelBelow.</summary>
+        public static float ServiceHealthBelow()
+        {
+            Bind();
+            return Fraction(serviceHealth);
+        }
+
+        private static float Fraction(Func<float> percent)
+        {
+            try
+            {
+                if (percent != null)
+                {
+                    float p = percent();
+                    if (p >= 0f && p <= 100f) return p / 100f;
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("rd1-service-threshold", e);
+            }
+            return 0.5f;
+        }
+
+        /// <summary>A static float property getter of AvatarSdcsNpcController, or null.</summary>
+        private static Func<float> FloatGetter(string name)
+        {
+            MethodInfo g = AccessTools.DeclaredPropertyGetter(typeof(AvatarSdcsNpcController), name);
+            return g != null && g.IsStatic && g.ReturnType == typeof(float) ? (Func<float>)Delegate.CreateDelegate(typeof(Func<float>), g, false) : null;
+        }
         private static readonly List<string> missing = new List<string>();
 
         /// <summary>
@@ -202,6 +245,8 @@ namespace SurvivorCommunity
         ///   internal static float AvatarSdcsNpcController.DriveHoldReleaseSeconds { get; }
         ///   internal static DriveRules.DriveKind NPCSdcsCharacters.SdcsDriveRunner.KindOf(EntityVehicle, out string)   (round N35p:
         ///            NPCCore's public 3.5.00; an enum return, read by its name)
+        ///   internal static float AvatarSdcsNpcController.DriveServiceFuelBelowPercent / DriveServiceHealthBelowPercent { get; }
+        ///            (round N35p; optional: sc drivetest's notes, 50% without them, never a miss)
         /// SdcsDriveRunner.IsDriving is ScDrivers.Driving's (round N35). Each one missing is an ScLog.Err with what it costs.
         /// </summary>
         private static void Bind()
@@ -236,10 +281,13 @@ namespace SurvivorCommunity
                 if (g != null && g.IsStatic && g.ReturnType == typeof(float)) holdRelease = (Func<float>)Delegate.CreateDelegate(typeof(Func<float>), g, false);
                 if (holdRelease == null) Miss("AvatarSdcsNpcController.DriveHoldReleaseSeconds", "the arrival hold is taken as 15 s");
                 // round N35p: NPCCore's own vehicle kind (its public 3.5.00 changed DriveRules.Kind's parameters, so that bind missed)
-                // AWAITING APPROVAL (round N35p): the Miss text and the "every ... bound" log line below
                 MethodInfo k = runner != null ? AccessTools.DeclaredMethod(runner, "KindOf", new[] { typeof(EntityVehicle), outStr }) : null;
                 if (k != null && k.IsStatic && k.ReturnType.IsEnum && Enum.IsDefined(k.ReturnType, "Ground")) kindRule = k;
                 else Miss("NPCSdcsCharacters.SdcsDriveRunner.KindOf(EntityVehicle, out string)", "vehicles are judged by vanilla's types and wheel count");
+                // round N35p (the review's nit): the pre-trip service thresholds, for sc drivetest's notes only - not counted
+                // as missing (ServiceFuelBelow / ServiceHealthBelow fall back to 50%)
+                serviceFuel = FloatGetter("DriveServiceFuelBelowPercent");
+                serviceHealth = FloatGetter("DriveServiceHealthBelowPercent");
                 if (missing.Count == 0) ScLog.Out("round RD1: every 0-XNPCCore drive member bound (DriveTo, ArrivalCount, AtTheWheel, SeatIn, ExitNow, ServicePilot, Stop, TryTripInfo, DriveHoldReleaseSeconds, SdcsDriveRunner.KindOf)");
             }
             catch (Exception e)

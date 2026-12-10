@@ -1609,7 +1609,6 @@ for every dialog in the game, not only SC's.
 - **No pay:** members are never on a Voice Control contract and are never billed. They refuse coins as a gift too, and
   food and drink (below).
 
-<!-- AWAITING APPROVAL (round N35p): the "Food and drink are refused" item below -->
 ### Gifts
 
 With 0-XNPCCore 3.4.06 you can give a follower, or a resident while you talk to them at home, a gift: **Pay / Gift... >

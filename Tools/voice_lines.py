@@ -615,7 +615,6 @@ ACK = [
     ("ack.driveto.1", "I'll take us there."),
     ("ack.driveto.2", "Hold on, we're rolling."),
     ("ack.stealthkill.1", "Going quiet."),
-    ("ack.stealthkill.2", "Aim at someone first."),
     ("ack.poiclear.1", "I'll clear it, room by room."),
     ("ack.poiclear.2", "On it - I'll show you the way."),
     ("ack.setammo.kind_ap.1", "Armor piercing."),
@@ -696,6 +695,10 @@ VC = [
     ("vc.gothere.noline", "I can't get a clear line to that."),
     ("vc.gothere.cantreach", "I can't get to that."),
     ("vc.gothere.cantclimb", "I can't get up there."),
+    # Round N35p (the review's SF1): the quiet-kill order's refusal. Its reply pool is ordered, not random
+    # (phrasetriggers.xml: stalk "Going quiet.", aware target "On it.", refusal), so the refusal is a vc line: ScBarks'
+    # exact-words override says it instead of a yes from ack.stealthkill (which keeps the stalk line).
+    ("vc.stealthkill.noaim", "Aim at someone first."),
 ]
 
 # Round m1w (2026-11-17, the v9 voice inventory, P3 and P7): SC's own lines that Voice Control speaks for it - an order's answer

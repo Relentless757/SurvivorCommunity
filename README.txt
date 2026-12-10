@@ -1672,8 +1672,6 @@ What members will not do
 - No pay: members are never on a Voice Control contract and are never billed. They refuse coins as a gift too, and food
   and drink (below).
 
-<!-- AWAITING APPROVAL (round N35p): the "Food and drink are refused" item below -->
-
 Gifts
 ~~~~~
 

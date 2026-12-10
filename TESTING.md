@@ -200,13 +200,33 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## Round N35p (2026-12-10): SC's fixes for 0-XNPCCore's public 3.5.00
 
-Built on branch `n35p` (from 38804704, the build deployed on 3.5 as DLL `f32f6487`): DLL
-`bee9d1c082dc0bbe35f39ef11ad5c0e0` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
-install with the public 0-XNPCCore 3.5.00, `NPCSdcsCharacters.dll` 68bc56f4: 0 unresolved). **NOT deployed.** No new
-Harmony target (a second prefix on `SdcsSayLine::Say`, already listed: still "all 306 targets patched"), no net change
-(protocol stays 27), no save change. Nothing in this round is tested in game. The wording marked `AWAITING APPROVAL
-(round N35p)` (blocks.xml's MemberRefuseFood note, the README's food gift item, two CHANGELOG entries, COMMANDS'
-round N35p section, the log lines and one `sc drivetest` note) waits for the user.
+Built on branch `n35p` (from 38804704, the build deployed on 3.5 as DLL `f32f6487`), with the review follow-up
+(below): DLL `478e1b908ae658d625b1d74499be3b38` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
+install with the public 0-XNPCCore 3.5.00, `NPCSdcsCharacters.dll` 68bc56f4: 0 unresolved). The first N35p commit's DLL
+was `bee9d1c082dc0bbe35f39ef11ad5c0e0`. **NOT deployed.** No new Harmony target (a second prefix on `SdcsSayLine::Say`,
+already listed: still "all 306 targets patched"), no net change (protocol stays 27), no save change. Nothing in this
+round is tested in game. Wording: approved by the user on 2026-12-10 with one change (the capture log's "has no
+recording in her voice yet" reads "... in this voice yet"); the markers are out, except on the CHANGELOG's "For
+0-XNPCCore's public 3.5.00" entry, changed after the approval ("pack", not "bag": the review's SF2), which waits for the
+user again (`AWAITING APPROVAL (round N35p)`).
+
+The Opus review (deployable) and its follow-up:
+- **SF1, the quiet-kill replies.** Voice Control's StealthKill pool is ordered, not random: "Going quiet." (stalk), "On
+  it." (the target is already aware), "Aim at someone first." (refusal). The refusal is now its own line,
+  `vc.stealthkill.noaim`, so ScBarks' exact-words override says it instead of a yes; `ack.stealthkill` keeps "Going
+  quiet." only. Known limit: when Voice Control answers "On it." (an aware target), SC says "Going quiet." once that is
+  recorded (SC's family pick does not follow the words Voice Control chose).
+- **SF2, pack, not bag.** 0-XNPCCore counts her pack (SCore's container, the panel's Pack grid), never her bag; TESTING
+  and the CHANGELOG entry say pack now.
+- **SF3, can food reach the gift at all?** Checked statically: the gift window's rows come from 0-XNPCCore's RoomRows
+  (medical items listed in GiftItems, lockpicks, ammo for her gun, coins) and the hold-E ring's Gift shows only for what
+  0-XNPCCore takes, so neither offers food or drink. The spoken gift order ("a gift for you", the held stack) is the one
+  way left; whether Voice Control asks 0-XNPCCore before it reaches `SdcsGiftBag.TryAddGift` (and SC's refusal) is not
+  visible from its signatures. SC's refusal stays as a guard; the food test below goes through the spoken order.
+- Nits: the say-line family comment (only `xn.*` families never end in a number); the wheel's argument values come from
+  Voice Control's literal fields, but that the wheel hands exactly those to its router is unverified (the WhoDrives step
+  below checks it); `sc drivetest`'s fuel and health notes read 0-XNPCCore's ServiceFuelBelowPercent and
+  ServiceHealthBelowPercent (50% each when not bound).
 
 What changed:
 - **E1, the vehicle kind (audit A1, A3).** RD1's bind of `DriveRules.Kind(int, bool, bool, bool)` missed on the public
@@ -221,7 +241,7 @@ What changed:
   refusal never fired (members got 0-XNPCCore's "can't use that." instead of SC's stockpile line). SC now tests them as
   the pre-release did: a listed medical item is medical first; then a drink (`SdcsGiftBag.IsAnyDrink`) or food
   (`SdcsNeedsItems.KindOf` Food). `MemberRefuseFood` false now only means 0-XNPCCore's own refusal line (nobody takes
-  food or drink as a gift on the public build).
+  food or drink as a gift on the public build). Only the spoken gift order may still reach it (SF3 above).
 - **E3, runners' service line (Q1: silence).** 0-XNPCCore services a car on its own under 50% fuel before a trip and
   after parking, and with no gas cans or repair kits says "I've got no gas cans or repair kits." once per stop. SC
   fills a run's tank only to the round trip, so runners said it on most runs. A prefix on `SdcsSayLine.Say`
@@ -229,7 +249,8 @@ What changed:
   still holds a run's car), with an `[rd2]` log line. The service itself runs as before; followers and enlisted enclave
   people still say it.
 - **E4, the backpack acknowledgment (Q2: members give it).** 0-XNPCCore says `inv.gave.N` / `inv.took.N` when her leader
-  closes her inventory after moving things; it listens to vanilla's looting window, which SC's member panel replaces,
+  closes her inventory after moving things into or out of her pack (it counts the pack, never the bag); it listens to
+  vanilla's looting window, which SC's member panel replaces,
   so on the host (single player, a listen server's own player) members said nothing. The panel now calls
   `SdcsInventoryAck.Open` when it opens and `Close` when it closes, host only (a client's open and close are SCore's
   remote session on the server, which 0-XNPCCore already hears). ScBarks reads a say-line id's trailing `.N` as a
@@ -241,7 +262,7 @@ What changed:
   families are recorded Voice Control keeps saying the label. ScBarks logs every line Voice Control is about to speak for
   one of SC's people with no SC clip, once per distinct words per game session (at most 400): `[SC] voice capture:
   ack|speech "<words>" | id <line id> | as <family or wheel label> | subtitle "..." | <why> | <name> (<id>)`.
-- **Voice list.** `Tools/voice_lines.py` gains the 58 lines whose exact words are known (5 `xn`, 53 `ack`; ScVoiceLines.cs
+- **Voice list.** `Tools/voice_lines.py` gains the 58 lines whose exact words are known (5 `xn`, 52 `ack`, 1 `vc`; ScVoiceLines.cs
   regenerated): `check` lists them as not recorded yet in all 16 voices (exit 0); `cost`: 58 lines, 1,169 characters per
   voice, 18,704 for the 16 voices. Nothing is recorded.
 
@@ -255,11 +276,19 @@ What changed:
       bike, the gyrocopter and a helicopter of yours > Lend to supply runs: refused with their own lines; a car is lent.
 
 **Food and drink gifts**
-- [ ] Give a member (talk: Pay / Gift... > Give a gift..., or Gift on the hold-E ring) canned food, then a jar of boiled
-      water: both are refused with "<name> eats from the community's stockpile: pack food and drink at a packing station
-      instead." and stay in your inventory. A first aid bandage is taken. `sc bond` counts `gift-food-refused`.
-- [ ] The same food given to an enclave person you enlisted: refused with 0-XNPCCore's own line (it takes food from nobody).
-- [ ] `MemberRefuseFood` false (blocks.xml), restart: a member refuses food with 0-XNPCCore's line instead of SC's.
+- [ ] With canned food and a jar of boiled water in your backpack, open a member's gift window (talk: Pay / Gift... >
+      Give a gift...) and hold the food with the hold-E ring open on her: neither offers food or drink (the window lists
+      medical items, lockpicks, ammo for her gun and coins; the ring has no Gift entry for food). A first aid bandage
+      through the window is taken. (SF3: so far only seen in 0-XNPCCore's code and CHANGELOG.)
+- [ ] The spoken gift order: single player or the host, a member following you, canned food in your hand, say "a gift
+      for you". If it reaches SC's refusal: "<name> eats from the community's stockpile: pack food and drink at a packing
+      station instead.", the food stays in your hand, `sc bond` counts `gift-food-refused`, and the log has "<name>
+      refused N <food> as a gift - members eat from the community's stockpile (round N35)". If Voice Control refuses on its
+      own instead (no counter, no such log line), send what she said and the log lines around it: then food never
+      reaches SC's refusal and the food passages (blocks.xml, README, CHANGELOG) get reworded. The same with the water.
+- [ ] The same spoken order with food to an enclave person you enlisted: refused with 0-XNPCCore's line ("<name> can't use
+      that."; she says "I've no use for that.").
+- [ ] `MemberRefuseFood` false (blocks.xml), restart: the spoken order to a member gets 0-XNPCCore's line instead of SC's.
 
 **Runners' service line**
 - [ ] Lend a car with about 30-45% fuel (enough for a short run) and send a runner who carries no gas cans, while you
@@ -270,10 +299,14 @@ What changed:
 
 **Backpack acknowledgment**
 - [ ] Single player (or as the host), a member following you: open her inventory (the member panel), move an item from
-      your backpack into her bag, close the panel. She says one line (Voice Control's voice: SC has no clip yet) and the
-      log has a `voice capture: ack "<words>" | id inv.gave.N ...` line. Open again, take an item out, close: an
-      `inv.took.N` line. Within 20 s of the last line she says nothing (0-XNPCCore's cooldown). Open and close with
-      nothing moved: nothing.
+      your backpack into her **pack** (0-XNPCCore counts her pack, never her bag), close the panel. She says one line
+      (Voice Control's voice: SC has no clip yet) and the log has a `voice capture: ack "<words>" | id inv.gave.N ...`
+      line. Open again, take an item out of her pack, close: an `inv.took.N` line. Within 20 s of the last line she says
+      nothing (0-XNPCCore's cooldown). Open and close with nothing moved: nothing.
+- [ ] Moves inside the panel (wait 20 s between them): drag rounds or a magazine from her pack into her **bag**, close:
+      an `inv.took.N` line (it left her pack; the bag is not counted). Equip her from her own pack (a weapon from her
+      pack onto Ranged or Melee, an armor piece from her pack onto its slot), close: also `inv.took.N`. A job tool
+      dropped from your backpack on a job slot lands in her pack: `inv.gave.N`.
 - [ ] A resident at home whom you do not lead: nothing (0-XNPCCore's leader-only rule).
 - [ ] Multiplayer, a client opens a following member's panel and moves an item: exactly one line, never two.
 
@@ -281,9 +314,15 @@ What changed:
 - [ ] A follower: on the wheel, Driver and Stop driver; the vehicle rows NPC drives, I drive, Hover, Land here, Come get
       me, Refuel / repair, and Drive to... a waypoint; the hunting stance (SetEngage 4). Each still
       sounds as before (Voice Control's label: not recorded yet), and the log's `voice capture:` line says `as wheel label
-      "<label>" as ack.<family>` with `SC's ack.<family> has no recording in her voice yet` - the family is the one
+      "<label>" as ack.<family>` with `SC's ack.<family> has no recording in this voice yet` - the family is the one
       listed under E5. A row that logs `a wheel label SC leaves to Voice Control` instead is a mapping that did not take
       (send the line).
+- [ ] WhoDrives (its "npc" / "me" arguments are unverified): "NPC drives" logs `as wheel label "NPC drives" as
+      ack.vehicle.drive`, and "I drive" logs `as wheel label "I drive" as ack.vehicle.illdrive`. Anything else (another
+      family, or `a wheel label SC leaves to Voice Control`): send the line.
+- [ ] The quiet-kill order spoken with nothing under the crosshair ("quiet kill"): the log's `voice capture:` line for
+      "Aim at someone first." says `as ack ack.stealthkill answered "Aim at someone first."` and `SC's
+      vc.stealthkill.noaim has no recording in this voice yet` (SF1: the refusal, never a yes).
 
 **Voice capture session (Q4: capture first)**
 - [ ] One play session with SC's people, `ScBarks` on (the default), and as many of these lines as you can make them
@@ -299,7 +338,7 @@ What changed:
         `wardrobe.back`, `wardrobe.fixedoutfit`, `wardrobe.notdrawable`, `wardrobe.notinpack`, `wardrobe.wear`,
         `wardrobe.wrongsex`, `wardrobe.wrongslot` (the wardrobe orders), `pickpocket.caught`, `bandit.target`.
 - [ ] The same session checks the 58 lines added with known words: each one heard logs its `voice capture:` line with
-      `SC's <family> has no recording in her voice yet`. Its words should be the ones in `voice_lines.py`; send any that
+      `SC's <family> has no recording in this voice yet`. Its words should be the ones in `voice_lines.py`; send any that
       differ (`drive.handturn`'s "Sit tight while I turn the gyro round." is assumed from 0-XNPCCore's Localization).
 
 ## Round RD2b (2026-12-09): back in the world already driving; the 30 s wait for the car; review nits

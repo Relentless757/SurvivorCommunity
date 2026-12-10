@@ -479,11 +479,14 @@ namespace SurvivorCommunity
                 case "SetFormation": return "ack.setformation";                             // Point ("point,1") too
                 case "MoveToPosition": return "vc.gothere";
                 case "JumpDown": return "ack.jumpdown";
-                // round N35p (0-XNPCCore's public 3.5.00 driving orders; Voice Control's DriveToRows / RadialSocketTable argument
-                // constants): the Vehicle page's drive, illdrive, hover, land and refuel are the spoken orders' families
-                // (ack.vehicle.<arg>, as in and out); comegetme and a "to:<waypoint>" are spoken orders of their own (ComeGetMe,
-                // DriveTo); the Driver role on and off (DriverOn, DriverOff) and WhoDrives npc / me ("NPC drives", "I drive") say
-                // what the spoken role and drive orders say
+                // round N35p (0-XNPCCore's public 3.5.00 driving orders): the Vehicle page's drive, illdrive, hover, land and
+                // refuel are the spoken orders' families (ack.vehicle.<arg>, as in and out); comegetme and a "to:<waypoint>" are
+                // spoken orders of their own (ComeGetMe, DriveTo); the Driver role on and off (DriverOn, DriverOff) and WhoDrives
+                // npc / me ("NPC drives", "I drive") say what the spoken role and drive orders say. The argument values are Voice
+                // Control's public literal fields (its signatures: DriveToRows' DriveArg "drive" ... ToPrefix "to:",
+                // RadialSocketTable's WhoDrivesNpcArg "npc" and WhoDrivesMeArg "me"); that the wheel hands exactly those to
+                // VCCommandRouter.Execute is not visible without its bodies - UNVERIFIED, the WhoDrives pair above all (TESTING
+                // round N35p checks the log: "NPC drives" as ack.vehicle.drive, "I drive" as ack.vehicle.illdrive)
                 case "Vehicle":
                     if (a == "comegetme") return "ack.comegetme";
                     if (a.StartsWith("to:", StringComparison.Ordinal)) return "ack.driveto";
@@ -500,9 +503,10 @@ namespace SurvivorCommunity
                 // round nc1 (Voice Control 3.4.06 final's new wheel orders): the weapon toggle's label ("Melee -> Ranged", "Ranged ->
                 // Melee") is a change of weapon - SC's recorded weapon-swap replies ("Switching." ...); its usual answer is a sentence
                 // ("Going ranged."), which SC's word matching decides like any other. The quiet kill stays Voice Control's label:
-                // its family (ack.stealthkill, round N35p) holds a yes and a refusal ("Going quiet.", "Aim at someone first."), and
-                // a reply picked from it could be the wrong one. Any family SC has not recorded yet is Voice Control's own line, as
-                // before (ScBarks finds no clip)
+                // its order answers from an ordered pool (stalk "Going quiet.", aware target "On it.", refusal "Aim at someone
+                // first.", phrasetriggers.xml), and a label is no sign of which one applies - SC's ack.stealthkill holds the stalk
+                // line only and the refusal is vc.stealthkill.noaim (round N35p, the review's SF1). Any family SC has not recorded
+                // yet is Voice Control's own line, as before (ScBarks finds no clip)
                 case "SetWeaponPref": return "ack.swapweapon";
                 case "StealthKill": return null;
                 case "Emote": return EmoteFamily(a, out silence);

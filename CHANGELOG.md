@@ -42,7 +42,6 @@
   and 0-XNPCCore never takes food or drink from your chests for them; the community's stockpile feeds them, as before. A
   companion you hired and pay keeps 0-XNPCCore's needs.
 
-<!-- AWAITING APPROVAL (round N35p) -->
 - **Food and drink as gifts are refused:** given to a member or a stand-in, they come back with "Dana eats from the
   community's stockpile: pack food and drink at a packing station instead.", as coins are refused. 0-XNPCCore 3.5.00
   takes food and drink as gifts from nobody, so an enclave person you enlisted refuses them with its own line. Setting:
@@ -50,7 +49,7 @@
 
 <!-- AWAITING APPROVAL (round N35p) -->
 - **For 0-XNPCCore's public 3.5.00:** a member you lead says a line when you put things into or take things out of
-  their bag in the member panel (0-XNPCCore's backpack reply), on the host too; a supply runner no longer says "I've got
+  their pack in the member panel (0-XNPCCore's backpack reply), on the host too; a supply runner no longer says "I've got
   no gas cans or repair kits." before setting off and after parking; and the log's `voice capture:` lines name each line
   Voice Control speaks for SC's people that has no recording in SC's voices yet (once per line).
 

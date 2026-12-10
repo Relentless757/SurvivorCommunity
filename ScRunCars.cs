@@ -2321,7 +2321,6 @@ namespace SurvivorCommunity
                 try
                 {
                     if (Patches_Craft.SayLineTarget() != null) return true;
-                    // AWAITING APPROVAL (round N35p): a log line
                     ScLog.Err("SdcsSayLine.Say(EntityAlive, string) not found (0-XNPCCore update?) - SurvivorCommunity's round N35p: a runner on a supply run says 0-XNPCCore's \"no gas cans or repair kits\" line");
                 }
                 catch (Exception e)
@@ -2343,7 +2342,7 @@ namespace SurvivorCommunity
                     if (__0 == null || !string.Equals(__1, LineId, StringComparison.Ordinal) || !ScRegistry.Loaded) return true;
                     Member m = ScRegistry.GetMember(__0.entityId);
                     if (m == null || (!ScRunners.IsRun(m) && !HasCar(m))) return true;
-                    // AWAITING APPROVAL (round N35p): a log line, also among sc runners' latest [rd2] lines
+                    // a log line, also among sc runners' latest [rd2] lines
                     Note(m, "0-XNPCCore's \"no gas cans or repair kits\" line silenced - a run's tank holds the trip's fuel (round N35p)");
                     return false;
                 }

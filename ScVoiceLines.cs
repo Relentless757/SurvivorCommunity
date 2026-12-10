@@ -399,7 +399,7 @@ namespace SurvivorCommunity
             "xn.drive.servicenothing", "It's full and in good shape.",
             "xn.drive.servicenone", "I've got no gas cans or repair kits.",
             "xn.mine.done.iron", "No more iron here.",
-            // ack (252)
+            // ack (251)
             "ack.followplayer.1", "On it. I'll stick close.",
             "ack.followplayer.2", "Alright, let's move together.",
             "ack.followplayer.3", "Right behind you.",
@@ -622,7 +622,6 @@ namespace SurvivorCommunity
             "ack.driveto.1", "I'll take us there.",
             "ack.driveto.2", "Hold on, we're rolling.",
             "ack.stealthkill.1", "Going quiet.",
-            "ack.stealthkill.2", "Aim at someone first.",
             "ack.poiclear.1", "I'll clear it, room by room.",
             "ack.poiclear.2", "On it - I'll show you the way.",
             "ack.setammo.kind_ap.1", "Armor piercing.",
@@ -652,7 +651,7 @@ namespace SurvivorCommunity
             "ack.setweaponpref.melee.3", "Switching to melee.",
             "ack.giftitem.1", "Really? That's too kind.",
             "ack.giftitem.2", "You didn't have to, but I'll take it.",
-            // vc (45)
+            // vc (46)
             "vc.leaderless.1", "I don't take orders from just anyone. Hire me first.",
             "vc.leaderless.2", "We're not on those terms yet. Make me an offer.",
             "vc.leaderless.3", "I work for myself until someone proves they're worth following.",
@@ -698,6 +697,7 @@ namespace SurvivorCommunity
             "vc.gothere.noline", "I can't get a clear line to that.",
             "vc.gothere.cantreach", "I can't get to that.",
             "vc.gothere.cantclimb", "I can't get up there.",
+            "vc.stealthkill.noaim", "Aim at someone first.",
         };
     }
 }

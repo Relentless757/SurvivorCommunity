@@ -1460,7 +1460,6 @@
 			     to be loaded. false: no arrow for runners. Residents never get one during a work shift or a talk. -->
 			<property name="RunnerMapArrows" value="true" />
 			<property name="SharePartyCap" value="true" />
-			<!-- AWAITING APPROVAL (round N35p) -->
 			<!-- Round N35 (0-XNPCCore 3.5.00; the 3.2 build reads none of these). SC's people have no needs of 0-XNPCCore's or SCore's
 			     own: members, outpost stand-ins and enclave people you enlisted get no SCore hunger or thirst, no needs warning and
 			     never quit over neglect, and 0-XNPCCore never restocks their food or drink from your base chests (the community's
