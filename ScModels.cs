@@ -392,6 +392,11 @@ namespace SurvivorCommunity
         /// older builds ignore).
         /// </summary>
         public Vector3i UnloadedAt;
+        /// <summary>
+        /// Round RD2 (review B): the world time UnloadedAt was noted - ScMissing hides her for UnloadedGraceTicks (about two days)
+        /// at most from it. Saved as unloadedtime= with it (server only).
+        /// </summary>
+        public ulong UnloadedTime;
         /// <summary>Physical supply run (ScRunners). Saved only while OnRun with a leg other than None.</summary>
         public RunLeg RunLeg = RunLeg.None;
         /// <summary>The destination POI (its boundingBoxPosition key) and its name.</summary>
@@ -431,6 +436,13 @@ namespace SurvivorCommunity
         public float RunCarPrepaid;
         /// <summary>Round RD2: the straight-line meters still to drive at the checkout (the re-create settles the fuel for what was driven of it).</summary>
         public float RunCarPlanned;
+        /// <summary>
+        /// Round RD2 (review 7): a fuel settlement still owed to a car put back without her (at home, or beside her before it
+        /// appeared): its guid, the fuel prepaid and the meters of the plan driven on paper. Applied to the car the first time it
+        /// is in the world (ScRunCars.ApplyFuelDue), whatever her link does meanwhile. Saved as carfuel= (server only).
+        /// </summary>
+        public string RunCarFuelGuid = "";
+        public float RunCarFuelPrepaid, RunCarFuelDriven;
         /// <summary>The run's dice are still to be rolled (only ever while offline).</summary>
         public bool RollPending;
         /// <summary>

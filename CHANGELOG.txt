@@ -11,7 +11,8 @@ Unreleased
   its owner is told where it is. No vehicle sets off during a blood moon. The Lent cars row shows whose run a vehicle is
   on, and a vehicle can't be lent or unlent while someone sits in the driver's seat. Settings: "RunCarMaxDist" (1500),
   "RunCarMps" (6), "RunCarHaulMult" (2); "ResidentDrivers" false turns lending and driving off. Multiplayer: the
-  protocol is now 27, so the server and every client need this version.
+  protocol is now 27, so the server and every client need this version. Before going back to an older version, let every
+  run in a lent vehicle finish ("sc runners" shows no "car Out").
 
 - A resident whose body unloaded away from home is not missing: a resident whose chunk unloaded with them in it away
   from their post (after "sc drivetest", or walking home from somewhere) is no longer counted missing while that area is

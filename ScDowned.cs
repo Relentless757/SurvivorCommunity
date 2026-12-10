@@ -851,7 +851,7 @@ namespace SurvivorCommunity
             if (me == null || me.IsDead()) { why = Why.NoMedic; return "not in the world"; }
             if (IsDown(me)) { why = Why.Hurt; return "down herself"; }
             // round RD2 (the RD1 follow-up): seated in a vehicle (sc drivetest; a run's car) - never sent to revive from the seat
-            if (me.AttachedToEntity != null || ScResidentDrive.Holds(me.entityId)) return "seated in a vehicle (driving)";
+            if (me.AttachedToEntity != null || ScResidentDrive.Holds(me.entityId)) { why = Why.Busy; return "seated in a vehicle (driving)"; }   // review 12: said, not left to the default
             // the Fable review (F3): one already on her way is not let go for a path that runs past the zone's edge (no flapping)
             if (!current && !UAI.UAIConsiderationScNotHomeMember.AtHome(me.position)) { why = Why.NoMedic; return "not at home"; }
             if (ScWatch.OnWatch(mm)) return "on watch";

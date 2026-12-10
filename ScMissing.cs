@@ -22,10 +22,15 @@ namespace SurvivorCommunity
     /// her chunk unloaded behind them. Member.UnloadedAt keeps that spot (saved: a reload does not forget it); the absence clock
     /// waits until those chunks are loaded and settled too - then her body is back (HasBody clears the spot) or she is really
     /// gone (GraceSeconds more, as before, and the spot is cleared). A body that vanished any other way keeps the old rule.
+    /// Review B: the hiding lasts UnloadedGraceTicks (about two in-game days) at most from the unload (Member.UnloadedTime), and
+    /// never past MissingDaysToPurge - then she is listed missing exactly as before (the tell, Call back, the old body doomed),
+    /// so ScTicker's purge (unchanged: MissingDays counts on through the grace) never takes one who was never listed.
     /// </summary>
     public static class ScMissing
     {
         public const float GraceSeconds = 45f;
+        /// <summary>Review B: the longest a body that unloaded away from home hides her from the missing list (two in-game days).</summary>
+        public const ulong UnloadedGraceTicks = 2UL * 24000UL;
 
         /// <summary>Round RD2: the world whose EntityUnloadedDelegates this listens to.</summary>
         private static World hooked;
@@ -80,10 +85,11 @@ namespace SurvivorCommunity
                 Vector3i at = World.worldToBlockPos(e.position);
                 if (reason != EnumRemoveEntityReason.Unloaded || npc == null || npc.IsDead() || NearPost(m.Post, at))
                 {
-                    m.UnloadedAt = Vector3i.zero;
+                    ForgetSpot(m);
                     return;
                 }
                 m.UnloadedAt = at;
+                m.UnloadedTime = GameManager.Instance != null && GameManager.Instance.World != null ? GameManager.Instance.World.worldTime : 0UL;
                 ScLog.Out(m.Name + " (id " + m.Id + ", a resident) left the world with her chunk at " + at + ", "
                           + Mathf.RoundToInt(Vector2.Distance(new Vector2(at.x, at.z), new Vector2(m.Post.x, m.Post.z))) + " m from her post - "
                           + "not counted missing until those chunks are loaded again (round RD2)");
@@ -92,6 +98,13 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("missing-unload", ex);
             }
+        }
+
+        /// <summary>Round RD2: no unload spot (and no grace clock) any more.</summary>
+        private static void ForgetSpot(Member m)
+        {
+            m.UnloadedAt = Vector3i.zero;
+            m.UnloadedTime = 0UL;
         }
 
         /// <summary>Round RD2: the spot's chunk is one of the 3x3 round the post's (PostSettled there covers it already).</summary>
@@ -122,22 +135,35 @@ namespace SurvivorCommunity
                 foreach (var m in ScRegistry.Members.Values)
                 {
                     // followers, runners and posted members are hidden or away by design (E12: and one still on the way, Arriving)
-                    if (m.Status != MemberStatus.Resident) { Clear(m.Id); m.UnloadedAt = Vector3i.zero; continue; }
-                    if (ScNpc.HasBody(w, m.Id)) { Clear(m.Id); told.Remove(m.Id); m.UnloadedAt = Vector3i.zero; continue; }    // being built counts, unforced
+                    if (m.Status != MemberStatus.Resident) { Clear(m.Id); ForgetSpot(m); continue; }
+                    if (ScNpc.HasBody(w, m.Id)) { Clear(m.Id); told.Remove(m.Id); ForgetSpot(m); continue; }    // being built counts, unforced
                     // round RD2: her body unloaded away from home - in that chunk's save, not gone, until those chunks are in again
                     // (whoever loads them: no one need be home). In and settled for GraceSeconds with no body of hers: she is not
                     // there either - the spot is cleared (a reload does not hide her again) and the old rule below answers.
                     float since;
                     if (m.UnloadedAt != Vector3i.zero)
                     {
-                        absentSince.Remove(m.Id);
-                        if (!PostSettled(w, m.UnloadedAt)) { spotSince.Remove(m.Id); continue; }
-                        if (!spotSince.TryGetValue(m.Id, out since)) { spotSince[m.Id] = now; continue; }
-                        if (now - since < GraceSeconds) continue;
-                        ScLog.Warn(m.Name + " (id " + m.Id + "): the chunks where her body unloaded (" + m.UnloadedAt + ") were loaded for "
-                                   + GraceSeconds + " s and her body is not there - the missing check goes by her post again (round RD2)");
-                        m.UnloadedAt = Vector3i.zero;
-                        spotSince.Remove(m.Id);
+                        // review B: the grace's clock - a spot saved with no time (or a world time set back) starts it now
+                        if (m.UnloadedTime == 0UL || m.UnloadedTime > w.worldTime) m.UnloadedTime = w.worldTime;
+                        bool graceOver = w.worldTime - m.UnloadedTime >= UnloadedGraceTicks || m.MissingDays >= ScConfig.MissingDaysToPurge;
+                        if (graceOver)
+                        {
+                            ScLog.Warn(m.Name + " (id " + m.Id + "): her body unloaded at " + m.UnloadedAt + " " + ((w.worldTime - m.UnloadedTime) / 1000UL)
+                                       + " game hours ago and is not back (missing days " + m.MissingDays + ") - the missing check goes by her post again (round RD2, review B)");
+                            ForgetSpot(m);
+                            spotSince.Remove(m.Id);
+                        }
+                        else
+                        {
+                            absentSince.Remove(m.Id);
+                            if (!PostSettled(w, m.UnloadedAt)) { spotSince.Remove(m.Id); continue; }
+                            if (!spotSince.TryGetValue(m.Id, out since)) { spotSince[m.Id] = now; continue; }
+                            if (now - since < GraceSeconds) continue;
+                            ScLog.Warn(m.Name + " (id " + m.Id + "): the chunks where her body unloaded (" + m.UnloadedAt + ") were loaded for "
+                                       + GraceSeconds + " s and her body is not there - the missing check goes by her post again (round RD2)");
+                            ForgetSpot(m);
+                            spotSince.Remove(m.Id);
+                        }
                     }
                     if (!atHome || !PostSettled(w, m.Post)) { absentSince.Remove(m.Id); continue; }
                     if (!absentSince.TryGetValue(m.Id, out since)) { absentSince[m.Id] = now; continue; }
@@ -211,7 +237,7 @@ namespace SurvivorCommunity
                 ScRunners.Rekey(w, player, m, npc, oldId, true);
                 m.MissingDays = 0;
                 m.StandInId = -1;
-                m.UnloadedAt = Vector3i.zero;       // round RD2
+                ForgetSpot(m);                      // round RD2
                 Clear(oldId);
                 told.Remove(oldId);
 

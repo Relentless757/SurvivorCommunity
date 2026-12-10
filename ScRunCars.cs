@@ -110,6 +110,12 @@ namespace SurvivorCommunity
             public bool Home;
             /// <summary>The fuel settles once the car is back in the world (Placing -> found).</summary>
             public bool Settle;
+            /// <summary>Review 7: the meters of the plan the drive on paper covered, fixed when the car was placed beside her.</summary>
+            public float SettleDriven;
+            /// <summary>Review 4: the placed copy was seen in the world (vanilla made it) - its going later is the world's business.</summary>
+            public bool Appeared;
+            /// <summary>Review 4: the placed copy left VehicleManager's lists without ever appearing - put back again; capped.</summary>
+            public int Lost;
             /// <summary>The load's dedupe has looked at this member's snapshot.</summary>
             public bool Checked;
             public bool BloodMoonSaid;
@@ -132,6 +138,50 @@ namespace SurvivorCommunity
             nextTick = 0f;
             cansPerUnit = -1f;
             offers = drives = arrivals = faults = wrecks = checkouts = placed = saved = deduped = adopted = refused = 0;
+            Unhook();
+        }
+
+        // ------------------------------------------------------------------ review 4: a placed car that leaves the world ----
+
+        /// <summary>The world whose EntityUnloadedDelegates this listens to (Tick hooks it, Reset lets go).</summary>
+        private static World hooked;
+
+        private static void Hook(World w)
+        {
+            if (hooked == w) return;
+            Unhook();
+            w.EntityUnloadedDelegates += OnEntityUnloaded;          // fired BEFORE OnEntityUnload: the car and its stamp intact
+            hooked = w;
+        }
+
+        private static void Unhook()
+        {
+            if (hooked != null) { try { hooked.EntityUnloadedDelegates -= OnEntityUnloaded; } catch (Exception) { } }
+            hooked = null;
+        }
+
+        /// <summary>
+        /// Any reason a car SC placed (and still holds a copy of) leaves the world - picked up, destroyed, its chunk unloaded: it was
+        /// in the world, so it is the world's now (Appeared). Confirm then lets go of SC's copy instead of putting it back again.
+        /// </summary>
+        private static void OnEntityUnloaded(Entity e, EnumRemoveEntityReason reason)
+        {
+            try
+            {
+                EntityVehicle v = e as EntityVehicle;
+                int c;
+                string g;
+                if (v == null || !ScCommunity.IsHost || !ScVehicleLend.TryStamp(v, out c, out g)) return;
+                foreach (Member m in ScCommunities.AllMembers())
+                {
+                    Live l;
+                    if (string.Equals(m.RunCar, g, StringComparison.Ordinal) && lives.TryGetValue(m, out l) && l.Placed != null) l.Appeared = true;
+                }
+            }
+            catch (Exception ex)
+            {
+                ScLog.Once("rd2-vehicle-unload", ex);
+            }
         }
 
         private static void Note(Member m, string line)
@@ -152,13 +202,16 @@ namespace SurvivorCommunity
                    + F(m.RunCarPrepaid) + ":" + F(m.RunCarPlanned);
         }
 
-        /// <summary>runcar= back (ScRegistry's member read); a value that does not parse leaves the fields as they were.</summary>
+        /// <summary>
+        /// runcar= back (ScRegistry's member read): phase:guid:x,y,z:yaw:prepaid:planned (WriteKey's six fields; five, with no
+        /// planned meters, read as 0). A value that does not parse leaves the fields as they were.
+        /// </summary>
         internal static void ReadKey(Member m, string val)
         {
             if (m == null || string.IsNullOrEmpty(val)) return;
             string[] f = val.Split(':');
             int ph;
-            if (f.Length < 6 || !int.TryParse(f[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out ph) || ph < 0 || ph > (int)RunCarPhase.Placing) return;
+            if (f.Length < 5 || !int.TryParse(f[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out ph) || ph < 0 || ph > (int)RunCarPhase.Placing) return;
             string[] h = f[2].Split(',');
             float x, y, z, yaw, pre, plan = 0f;
             if (h.Length != 3 || !P(h[0], out x) || !P(h[1], out y) || !P(h[2], out z) || !P(f[3], out yaw) || !P(f[4], out pre)) return;
@@ -169,6 +222,24 @@ namespace SurvivorCommunity
             m.RunCarYaw = yaw;
             m.RunCarPrepaid = Mathf.Max(0f, pre);
             m.RunCarPlanned = Mathf.Max(0f, plan);
+        }
+
+        /// <summary>Review 7: carfuel= - guid:prepaid:driven (Member.RunCarFuelGuid ...).</summary>
+        internal static string WriteFuelDue(Member m)
+        {
+            return (m.RunCarFuelGuid ?? "") + ":" + F(m.RunCarFuelPrepaid) + ":" + F(m.RunCarFuelDriven);
+        }
+
+        /// <summary>Review 7: carfuel= back; a value that does not parse leaves no settlement.</summary>
+        internal static void ReadFuelDue(Member m, string val)
+        {
+            if (m == null || string.IsNullOrEmpty(val)) return;
+            string[] f = val.Split(':');
+            float pre, driven;
+            if (f.Length != 3 || string.IsNullOrEmpty(f[0]) || !P(f[1], out pre) || !P(f[2], out driven)) return;
+            m.RunCarFuelGuid = f[0];
+            m.RunCarFuelPrepaid = Mathf.Max(0f, pre);
+            m.RunCarFuelDriven = Mathf.Max(0f, driven);
         }
 
         private static string F(float v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
@@ -283,6 +354,8 @@ namespace SurvivorCommunity
                 if (w == null || vm == null) return null;
                 string why = null;
                 if (!ScResidentDrive.CanDrive) why = "0-XNPCCore's drive is not bound (" + ScResidentDrive.BindReport() + ")";
+                // review A: a car goes onto paper only through a registry write that lands - none can now, so no car at all
+                else if (!ScRegistry.CanWriteNow) why = "the registry cannot be written now (blocked this session, no save directory, a save hold or shutting down)";
                 else if (ScSiege.BloodMoonActive(w)) why = "a blood moon: no car leaves";
                 else if (ScDriveTest.Avatar(npc) == null) why = "her body is not one of 0-XNPCCore's (it only seats and drives its own)";
                 else if (npc.AttachedToEntity != null) why = "she sits in a vehicle already";
@@ -449,7 +522,9 @@ namespace SurvivorCommunity
             try
             {
                 if (m == null || o == null || o.V == null || o.V.IsDead() || o.V.vehicle == null) return false;
+                if (!ScRegistry.CanWriteNow) { Note(m, "the registry cannot be written now - no car for this run, she walks"); return false; }   // review A
                 if (Unfit(o.V, Lender(o.V), o.Guid, ScCommunity.PostCenter(m), TakenGuids(m)) != null) return false;
+                ApplyFuelDue(o.V, o.Guid);                                       // review 7: a refund still owed to this car, first
                 int stock;
                 float need;
                 string why;
@@ -457,6 +532,9 @@ namespace SurvivorCommunity
                 using (ScRegistry.Use(m))
                 {
                     if (!FuelFor(o, dist, out stock, out need, out why)) { Note(m, "fuel short at the send: " + why + " - she walks"); refused++; return false; }
+                    // review 11: never more stockpile units than the tank has room for (the last one may still fill it part way)
+                    int room = Mathf.Max(0, Mathf.CeilToInt((veh.GetMaxFuelLevel() - veh.GetFuelLevel()) / UnitsPerStock() - 1e-4f));
+                    if (stock > room) stock = room;
                     if (stock > 0)
                     {
                         float before = veh.GetFuelLevel();
@@ -489,6 +567,24 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("rd2-take", e);
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// Review 10: ScRuns.SendPhysicalTo threw after Take - the run is undone (ClearRun drops the link); the fuel the stockpile put
+        /// in the tank stays there (the owner's), logged with what the tank holds now.
+        /// </summary>
+        internal static void NoteSendFailed(Member m, Offer o)
+        {
+            try
+            {
+                if (m == null || o == null || o.V == null || o.V.vehicle == null || !string.Equals(m.RunCar, o.Guid, StringComparison.Ordinal)) return;
+                Note(m, "the send failed after she took " + o.Name + " - the run is undone; its tank keeps " + F1(o.V.vehicle.GetFuelLevel()) + " of "
+                        + F1(o.V.vehicle.GetMaxFuelLevel()) + " fuel (a top-up from the stockpile stays in it)");
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("rd2-send-failed", e);
             }
         }
 
@@ -759,7 +855,11 @@ namespace SurvivorCommunity
                 {
                     Note(m, "the car put back beside her did not appear in " + AppearSeconds.ToString("0", CultureInfo.InvariantCulture)
                             + " s - it stays in VehicleManager's list (it appears when its chunk's colliders are in); she walks");
-                    if (l.Placed != null) { l.Home = true; l.Settle = false; m.RunCarPhase = RunCarPhase.None; }   // the confirm still runs, then the link goes
+                    if (l.Placed != null)
+                    {
+                        if (l.Settle) OweFuel(m, l.SettleDriven);                                   // review 7
+                        l.Home = true; l.Settle = false; m.RunCarPhase = RunCarPhase.None;          // the confirm still runs, then the link goes
+                    }
                     else ClearLink(m);
                     ScRegistry.SaveAtomic();
                 }
@@ -784,29 +884,84 @@ namespace SurvivorCommunity
         {
             if (!l.Settle || v == null || v.vehicle == null) return;
             l.Settle = false;
+            SettleFuel(m, v, m.RunCarPrepaid, l.SettleDriven, "");     // review 7: the meters fixed at the placement
+            m.RunCarPrepaid = 0f;
+            m.RunCarPlanned = 0f;
+        }
+
+        /// <summary>Settle's arithmetic on a car in the world: the prepaid fuel less the cost of the meters driven on paper, clamped to the tank.</summary>
+        private static void SettleFuel(Member m, EntityVehicle v, float prepaid, float driven, string what)
+        {
             try
             {
                 float mpu = MetersPerUnit(v);
-                float driven = Mathf.Max(0f, m.RunCarPlanned - Remaining(m, v.position));
                 float cost = mpu == float.MaxValue ? 0f : driven * RoadFactor / mpu;
-                float adjust = m.RunCarPrepaid - cost;
+                float adjust = prepaid - cost;
                 Vehicle veh = v.vehicle;
                 float before = veh.GetFuelLevel();
                 float after = Mathf.Clamp(before + adjust, 0f, veh.GetMaxFuelLevel());
                 if (Mathf.Abs(after - before) > 0.01f)
                 {
                     veh.SetFuelLevel(after);
-                    v.SendSyncData(4);                                       // nobody sits in it yet
+                    v.SendSyncData(4);                                       // nobody sits in it (the callers check)
                 }
-                Note(m, "fuel settled on " + Name(v) + ": drove about " + Mathf.RoundToInt(driven) + " m on paper (" + F1(cost) + " fuel), prepaid " + F1(m.RunCarPrepaid)
+                Note(m, "fuel settled on " + Name(v) + what + ": drove about " + Mathf.RoundToInt(driven) + " m on paper (" + F1(cost) + " fuel), prepaid " + F1(prepaid)
                         + " -> " + F1(before) + " to " + F1(after));
-                m.RunCarPrepaid = 0f;
-                m.RunCarPlanned = 0f;
             }
             catch (Exception e)
             {
                 ScLog.Once("rd2-settle", e);
             }
+        }
+
+        /// <summary>
+        /// Review 7: the car goes back without her (at home, or beside her before it appeared) - the fuel settlement it is owed (the
+        /// prepaid less what the drive on paper cost, as Settle) waits on her record until the car is next in the world.
+        /// </summary>
+        private static void OweFuel(Member m, float driven)
+        {
+            // nothing owed: nothing prepaid and nothing driven, or the whole plan driven on what was prepaid for it (a run home in full)
+            bool none = string.IsNullOrEmpty(m.RunCar) || (m.RunCarPrepaid <= 0f && driven <= 0f)
+                        || (m.RunCarPrepaid > 0f && driven >= m.RunCarPlanned - 1f);
+            if (none) { m.RunCarPrepaid = 0f; m.RunCarPlanned = 0f; return; }
+            if (string.Equals(m.RunCarFuelGuid, m.RunCar, StringComparison.Ordinal))
+            {
+                m.RunCarFuelPrepaid += m.RunCarPrepaid;
+                m.RunCarFuelDriven += driven;
+            }
+            else
+            {
+                if (!string.IsNullOrEmpty(m.RunCarFuelGuid))
+                    Note(m, "an older fuel settlement for another car (" + m.RunCarFuelGuid.Substring(0, Math.Min(8, m.RunCarFuelGuid.Length)) + ") is dropped");
+                m.RunCarFuelGuid = m.RunCar;
+                m.RunCarFuelPrepaid = m.RunCarPrepaid;
+                m.RunCarFuelDriven = driven;
+            }
+            Note(m, "her car's fuel settles when it is next in the world: prepaid " + F1(m.RunCarFuelPrepaid) + ", about " + Mathf.RoundToInt(m.RunCarFuelDriven) + " m driven on paper");
+            m.RunCarPrepaid = 0f;
+            m.RunCarPlanned = 0f;
+        }
+
+        /// <summary>
+        /// Review 7: a car in the world (Sweep, Take): every settlement owed to it applied, once nobody sits in it (the sync would
+        /// reset a driver's own copy). True when none is owed any more.
+        /// </summary>
+        private static bool ApplyFuelDue(EntityVehicle v, string guid)
+        {
+            if (v == null || v.vehicle == null || v.IsDead() || string.IsNullOrEmpty(guid)) return false;
+            for (int i = 0; i < v.GetAttachMaxCount(); i++) if (v.GetAttached(i) != null) return false;
+            bool any = false;
+            foreach (Member o in ScCommunities.AllMembers())
+            {
+                if (!string.Equals(o.RunCarFuelGuid, guid, StringComparison.Ordinal)) continue;
+                SettleFuel(o, v, o.RunCarFuelPrepaid, o.RunCarFuelDriven, " (owed since it went back)");
+                o.RunCarFuelGuid = "";
+                o.RunCarFuelPrepaid = 0f;
+                o.RunCarFuelDriven = 0f;
+                any = true;
+            }
+            if (any) ScRegistry.SaveAtomic();
+            return true;
         }
 
         // ------------------------------------------------------------------ faults ----
@@ -932,6 +1087,14 @@ namespace SurvivorCommunity
                         break;
                 }
                 EntityVehicle v = Car(m);
+                if (!ScRegistry.CanWriteNow)
+                {
+                    // review A: only the registry would carry the car off the world, and no write can land now - it stays, she walks
+                    string no = "no checkout at the capture (" + why + "): the registry cannot be written now";
+                    if (v != null) Drop(m, null, v, no, "scRunCarWhyFault");
+                    else { Note(m, no + " - the car stays where it is; she walks"); ClearLink(m); }
+                    return -1;
+                }
                 if (v == null)
                 {
                     // not in the world: in VehicleManager's unloaded list (its chunk went first) - adopted, or the link drops
@@ -996,16 +1159,34 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// ScRunners.GoOffline, after the registry save and her removal: the checked-out car leaves the world (Despawned:
-        /// VehicleManager drops it, never to its unloaded list), and a vehicle save is asked for.
+        /// ScRunners.GoOffline (and Sweep's capture after an unload), after the registry save and her removal: the checked-out car
+        /// leaves the world (Despawned: VehicleManager drops it, never to its unloaded list), and a vehicle save is asked for.
+        /// Review A: saved false (ScRegistry.SaveAtomicChecked did not replace the file) - the checkout is undone instead: the car
+        /// stays in the world with its prepaid fuel back, the link drops (the owner told when it is away from home), she walks.
+        /// True: undone - the caller re-plans her leg on foot and saves again.
         /// </summary>
-        public static void AfterCapture(int carId)
+        public static bool AfterCapture(Member m, int carId, bool saved)
         {
-            if (carId < 0) return;
+            if (carId < 0) return false;
             try
             {
                 World w = ScCommunity.World;
-                if (w == null || !(w.GetEntity(carId) is EntityVehicle)) return;
+                EntityVehicle v = w != null ? w.GetEntity(carId) as EntityVehicle : null;
+                if (!saved)
+                {
+                    if (m == null) return false;
+                    float paid = m.RunCarPrepaid;
+                    if (v != null && v.vehicle != null && paid > 0f)
+                    {
+                        v.vehicle.SetFuelLevel(Mathf.Min(v.vehicle.GetFuelLevel() + paid, v.vehicle.GetMaxFuelLevel()));
+                        v.SendSyncData(4);
+                    }
+                    m.RunCarSnap = "";
+                    Drop(m, null, v, "the registry save after the checkout did not land - the checkout is undone (" + F1(paid) + " prepaid fuel back)",
+                         "scRunCarWhyFault");
+                    return true;
+                }
+                if (v == null) return false;
                 w.RemoveEntity(carId, EnumRemoveEntityReason.Despawned);
                 VehicleManager vm = VehicleManager.Instance;
                 if (vm != null && (vm.saveThread == null || vm.saveThread.HasTerminated())) vm.Save();
@@ -1014,6 +1195,7 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("rd2-after-capture", e);
             }
+            return false;
         }
 
         /// <summary>A car SC put back beside her that has not appeared: taken back out of VehicleManager's list (SC still holds it). False: it is gone from the list.</summary>
@@ -1026,6 +1208,8 @@ namespace SurvivorCommunity
             l.SaveThread = null;
             l.SaveStarted = false;
             SetPhase(m, l, RunCarPhase.Out, Time.unscaledTime);
+            SaveVehiclesSoon(vm);                // review 9: a vehicle save that ran since the add may hold it - the next one drops it
+            Waypoints(vm);                       // review 5
             Note(m, "the car put back beside her had not appeared - taken back onto paper with her");
             return true;
         }
@@ -1044,14 +1228,21 @@ namespace SurvivorCommunity
             if (d > CheckoutReach) { Note(m, "the car is unloaded " + Mathf.RoundToInt(d) + " m from her (" + why + ") - it stays there, she walks"); ClearLink(m); return; }
             string snap = PackEcd(ecd, m.RunCar);
             if (snap == null) { Note(m, "the unloaded car's copy did not pack (" + why + ") - it stays, she walks"); ClearLink(m); return; }
+            if (l.Settle) { OweFuel(m, l.SettleDriven); l.Settle = false; }          // review 7: put back beside her, never in the world since
             m.RunCarSnap = snap;
             m.RunCarPrepaid = 0f;
             m.RunCarPlanned = Remaining(m, at);
             l.Placed = null;
             SetPhase(m, l, RunCarPhase.Out, Time.unscaledTime);
-            ScRegistry.SaveAtomic();                                             // SC holds it before the list lets go
+            if (!ScRegistry.SaveAtomicChecked())                                  // SC holds it before the list lets go (review A: only if it landed)
+            {
+                Note(m, "the registry save for the adopted car did not land (" + why + ") - it stays in VehicleManager's list, she walks");
+                ClearLink(m);
+                return;
+            }
             vm.vehiclesUnloaded.Remove(ecd);
             if (vm.saveThread == null || vm.saveThread.HasTerminated()) vm.Save();
+            Waypoints(vm);                                                       // review 5: the owner's map marker
             adopted++;
             Note(m, "ADOPTED the unloaded car (" + why + ", " + Mathf.RoundToInt(d) + " m from her) onto paper with her - its fuel settles when it is back in the world");
         }
@@ -1118,7 +1309,13 @@ namespace SurvivorCommunity
         private static bool CheckIn(World w, Member m, Live l, bool home, string why)
         {
             if (string.IsNullOrEmpty(m.RunCarSnap)) { ClearLink(m); return true; }
-            if (l.Placed != null) { l.Home = true; m.RunCarPhase = RunCarPhase.None; return true; }
+            if (l.Placed != null)
+            {
+                if (l.Settle) { OweFuel(m, l.SettleDriven); l.Settle = false; }      // review 7: it may appear without her
+                l.Home = true;
+                m.RunCarPhase = RunCarPhase.None;
+                return true;
+            }
             float t = Time.unscaledTime;
             if (t < l.NextPlaceTry) return false;
             l.NextPlaceTry = t + 15f;
@@ -1135,7 +1332,9 @@ namespace SurvivorCommunity
                 }
                 pos = near;
             }
+            float driven = Mathf.Max(0f, m.RunCarPlanned - Remaining(m, ScRunners.Where(m)));   // review 7: before Place (the leg as it is)
             if (!Place(w, m, l, pos, yaw, true, why)) return false;
+            OweFuel(m, driven);                                                   // review 7: the undriven part back when it is next in the world
             m.RunCarPhase = RunCarPhase.None;                                     // she walks from here; the link goes with the confirm
             ScRegistry.SaveAtomic();
             return true;
@@ -1168,6 +1367,9 @@ namespace SurvivorCommunity
             }
             ecd.pos = pos;
             ecd.rot = new Vector3(0f, yaw, 0f);
+            // review 4: an id a live vehicle holds now (a crash rewound the entity ids) - VehicleManager.Update would drop the copy as
+            // "already loaded"; -1 lets EntityFactory give it a new one (as Update does itself for an id a non-vehicle holds)
+            if (ecd.id != -1 && w.GetEntity(ecd.id) is EntityVehicle) ecd.id = -1;
             vm.vehiclesUnloaded.Add(ecd);
             l.Placed = ecd;
             l.PlacedAt = Time.unscaledTime;
@@ -1175,6 +1377,9 @@ namespace SurvivorCommunity
             l.SaveStarted = false;
             l.Home = home;
             l.Settle = !home;
+            l.SettleDriven = home ? 0f : Mathf.Max(0f, m.RunCarPlanned - Remaining(m, pos));
+            l.Appeared = false;
+            Waypoints(vm);                                                       // review 5: the owner's map marker
             placed++;
             Note(m, "PLACED " + EntityClass.GetEntityClassName(ecd.entityClass) + " into VehicleManager's list at " + World.worldToBlockPos(pos) + " (" + why + (home ? ", back home" : "")
                     + ") - SC keeps its copy until a vehicle save holds it");
@@ -1186,6 +1391,8 @@ namespace SurvivorCommunity
         {
             VehicleManager vm = VehicleManager.Instance;
             if (vm == null) return;
+            bool inUnloaded = vm.vehiclesUnloaded.Contains(l.Placed);
+            if (!inUnloaded && FindLive(m.RunCar) != null) l.Appeared = true;
             if (!l.SaveStarted)
             {
                 ThreadManager.ThreadInfo before = vm.saveThread;
@@ -1195,6 +1402,28 @@ namespace SurvivorCommunity
                 return;
             }
             if (l.SaveThread != null && !l.SaveThread.HasTerminated()) return;
+            // review 4: the save is over (a save thread that threw counts as over too) - SC lets go only of a car the world has: in
+            // the unloaded list, in the world, or seen in the world since the add (taken, picked up or unlent later: the world's).
+            // In none of them, never seen (VehicleManager dropped it: a failed create, an id clash) - SC keeps its copy and puts it
+            // back again (three tries a session).
+            if (!inUnloaded && !l.Appeared && FindLive(m.RunCar) == null)
+            {
+                l.Placed = null;
+                l.SaveThread = null;
+                l.SaveStarted = false;
+                l.Settle = false;
+                l.Lost++;
+                if (!l.Home) SetPhase(m, l, RunCarPhase.Out, Time.unscaledTime);      // beside her no more: onto paper, back home later
+                if (l.Lost >= 3)
+                {
+                    l.NextPlaceTry = float.MaxValue;
+                    ScLog.Warn(m.Name + ": [rd2] her car left VehicleManager's list " + l.Lost + " times without appearing - SC keeps its copy and tries no more this session");
+                }
+                else l.NextPlaceTry = 0f;
+                Note(m, "the vehicle save is over but the car is in no vehicle list and never appeared - SC keeps its copy and puts it back again");
+                ScRegistry.SaveAtomic();
+                return;
+            }
             saved++;
             bool home = l.Home;
             l.Placed = null;
@@ -1217,10 +1446,11 @@ namespace SurvivorCommunity
         {
             if (w == null || !ScCommunity.IsHost || !ScRegistry.Loaded || t < nextTick) return;
             nextTick = t + 1f;
+            Hook(w);                                                             // review 4
             if (VehicleManager.Instance == null) return;
             scratch.Clear();
             foreach (Member m in ScCommunities.AllMembers())
-                if (!string.IsNullOrEmpty(m.RunCar) || !string.IsNullOrEmpty(m.RunCarSnap)) scratch.Add(m);
+                if (!string.IsNullOrEmpty(m.RunCar) || !string.IsNullOrEmpty(m.RunCarSnap) || !string.IsNullOrEmpty(m.RunCarFuelGuid)) scratch.Add(m);
             foreach (Member m in scratch)
             {
                 using (ScRegistry.Use(m))
@@ -1234,6 +1464,7 @@ namespace SurvivorCommunity
 
         private static void Sweep(World w, Member m, float t)
         {
+            if (!string.IsNullOrEmpty(m.RunCarFuelGuid)) ApplyFuelDue(FindLive(m.RunCarFuelGuid), m.RunCarFuelGuid);   // review 7
             Live l = L(m);
             if (!l.Checked)
             {
@@ -1278,11 +1509,14 @@ namespace SurvivorCommunity
                 {
                     try { ScResidentDrive.StopTrip(v.entityId, "SC runner unloaded"); } catch (Exception e) { ScLog.Once("rd2-unload-stop", e); }
                 }
-                int carId = v != null ? CheckoutLive(m, l, v, at, "after an unload") : -1;
-                if (v == null) Adopt(m, l, at, "after an unload");
+                int carId = Checkout(m, at, "after an unload");                 // review A: the same gate as GoOffline's
                 ScRunners.ReplanFrom(m, at, w.worldTime);
-                ScRegistry.SaveAtomic();
-                AfterCapture(carId);
+                bool saved = ScRegistry.SaveAtomicChecked();
+                if (AfterCapture(m, carId, saved))
+                {
+                    ScRunners.ReplanFrom(m, at, w.worldTime);                    // undone: on foot from there
+                    ScRegistry.SaveAtomic();
+                }
                 return;
             }
             if (!m.Offline && m.RunCarPhase != RunCarPhase.Driving)
@@ -1335,6 +1569,17 @@ namespace SurvivorCommunity
         /// </summary>
         public static void OnMemberGone(Member m, string why, bool died)
         {
+            CarAtGone(m, why, died);
+            // review 7: a fuel settlement her record still owes a car - now if the car is in the world, else it goes with her
+            if (m == null || string.IsNullOrEmpty(m.RunCarFuelGuid)) return;
+            try { ApplyFuelDue(FindLive(m.RunCarFuelGuid), m.RunCarFuelGuid); }
+            catch (Exception e) { ScLog.Once("rd2-gone-fuel", e); }
+            if (!string.IsNullOrEmpty(m.RunCarFuelGuid)) Note(m, "she " + why + " - the fuel settlement her car was owed goes with her record (the car is not in the world)");
+            m.RunCarFuelGuid = "";
+        }
+
+        private static void CarAtGone(Member m, string why, bool died)
+        {
             if (m == null || (string.IsNullOrEmpty(m.RunCar) && string.IsNullOrEmpty(m.RunCarSnap))) return;
             try
             {
@@ -1375,8 +1620,10 @@ namespace SurvivorCommunity
                 }
                 EntityAlive body = ScCommunity.FindNpc(m.Id);
                 EntityVehicle v = Car(m);
-                if (m.RunCarPhase == RunCarPhase.Driving && v != null) ScResidentDrive.StopTrip(v.entityId, "SC runner gone");
-                if (body != null) ScResidentDrive.ReleaseRole(body.entityId, body, "run car: she " + why + " (round RD2)");
+                // review 6: as at a capture - the trip stopped, out of the seat, the role off (a dismissed member never drives on)
+                if (body != null) BeforeCapture(m, body);
+                else if (m.RunCarPhase == RunCarPhase.Driving && v != null) ScResidentDrive.StopTrip(v.entityId, "SC runner gone");
+                if (body != null && ScResidentDrive.Holds(body.entityId)) ScResidentDrive.ReleaseRole(body.entityId, body, "run car: she " + why + " (round RD2)");
                 Note(m, "she " + why + " - the car link drops" + (v != null ? " (" + Name(v) + " stays at " + World.worldToBlockPos(v.position) + ")" : ""));
                 if (died && v != null && !v.IsDead() && !NearHome(m, v.position))
                 {
@@ -1481,6 +1728,47 @@ namespace SurvivorCommunity
             EntityVehicle found = FindLive(m.RunCar);
             l.VehicleId = found != null ? found.entityId : -1;
             return found;
+        }
+
+        /// <summary>Review 5: the owners' map markers after SC changed VehicleManager's lists (vanilla does it in RemoveTrackedVehicle).</summary>
+        private static void Waypoints(VehicleManager vm)
+        {
+            try { if (vm != null && ScCommunity.World != null) vm.UpdateVehicleWaypoints(); }
+            catch (Exception e) { ScLog.Once("rd2-waypoints", e); }
+        }
+
+        /// <summary>Review 9: a vehicle save now when none runs, else the next one soon (TriggerSave: within 10 s).</summary>
+        private static void SaveVehiclesSoon(VehicleManager vm)
+        {
+            if (vm == null) return;
+            if (vm.saveThread == null || vm.saveThread.HasTerminated()) vm.Save();
+            else vm.TriggerSave();
+        }
+
+        /// <summary>
+        /// Review 9: ScVehicleLend, a car that stops being lent (its stamp goes). A copy SC placed and still holds: the car is in the
+        /// world now and the world's (Appeared), and a vehicle save is asked for at once, so SC lets go of its stamped copy as soon as
+        /// possible (a crash before that could bring back a second, stamped car).
+        /// </summary>
+        internal static void OnUnlent(string guid)
+        {
+            if (string.IsNullOrEmpty(guid)) return;
+            try
+            {
+                foreach (Member m in ScCommunities.AllMembers())
+                {
+                    if (!string.Equals(m.RunCar, guid, StringComparison.Ordinal)) continue;
+                    Live l;
+                    if (!lives.TryGetValue(m, out l) || l.Placed == null) continue;
+                    l.Appeared = true;
+                    SaveVehiclesSoon(VehicleManager.Instance);
+                    Note(m, "her car stopped being lent while SC still held a copy - a vehicle save now, then SC lets go of it");
+                }
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("rd2-unlent", e);
+            }
         }
 
         private static EntityVehicle FindLive(string guid)

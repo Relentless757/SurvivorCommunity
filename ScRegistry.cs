@@ -2038,7 +2038,9 @@ namespace SurvivorCommunity
                 case "postsnap": m.Snap = val; break;                                   // round op1: that snapshot, or a traveler's
                 case "bodyat": { Vector3i v; if (TryVec(val, out v)) m.BodyAt = v; break; }   // round op1 review: where their body last stood
                 case "unloadedat": { Vector3i v; if (TryVec(val, out v)) m.UnloadedAt = v; break; }   // round RD2: her body unloaded away from home (ScMissing)
-                case "runcar": ScRunCars.ReadKey(m, val); break;                       // round RD2: a supply run's lent car (phase:guid:home:yaw:prepaid)
+                case "unloadedtime": { ulong u; if (ulong.TryParse(val.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out u)) m.UnloadedTime = u; break; }   // round RD2 (review B)
+                case "runcar": ScRunCars.ReadKey(m, val); break;                       // round RD2: a supply run's lent car (phase:guid:home:yaw:prepaid:planned)
+                case "carfuel": ScRunCars.ReadFuelDue(m, val); break;                  // round RD2 (review 7): a fuel settlement owed to a car (guid:prepaid:driven)
                 case "carsnap": m.RunCarSnap = val; break;                              // round RD2: the checked-out car (PackZ's "2:" blob, never Clean()ed)
                 case "watch":
                 {
@@ -2196,18 +2198,49 @@ namespace SurvivorCommunity
         /// <summary>Atomic write. Host only. Never throws. Round MP6 (core): survivor_communities.txt - never the old file.</summary>
         public static void SaveAtomic()
         {
+            WriteFile();
+        }
+
+        /// <summary>
+        /// Round RD2 (review A): SaveAtomic that says whether the file was really replaced - false when it was skipped (a client,
+        /// shutting down, no save directory, the session's save block, a hold that owes it, off the main thread: deferred) or the
+        /// write threw. A caller that lets go of something only the registry will carry (ScRunCars: a car leaving the world)
+        /// goes on only on true.
+        /// </summary>
+        internal static bool SaveAtomicChecked()
+        {
+            return WriteFile();
+        }
+
+        /// <summary>
+        /// Round RD2 (review A): whether a SaveAtomic now would write the file (it can still fail on the disk). The server, a save
+        /// directory, no save block, not shutting down, no hold, the main thread.
+        /// </summary>
+        internal static bool CanWriteNow
+        {
+            get
+            {
+                var cm = SingletonMonoBehaviour<ConnectionManager>.Instance;
+                return !shuttingDown && cm != null && cm.IsServer && !string.IsNullOrEmpty(saveDir) && !saveBlocked && saveHold <= 0
+                       && ThreadManager.IsMainThread();
+            }
+        }
+
+        /// <summary>SaveAtomic's body (round RD2: the result for SaveAtomicChecked). True only once the file was replaced.</summary>
+        private static bool WriteFile()
+        {
             try
             {
-                if (shuttingDown) return;
+                if (shuttingDown) return false;
                 var cm = SingletonMonoBehaviour<ConnectionManager>.Instance;
-                if (cm == null || !cm.IsServer) return;
+                if (cm == null || !cm.IsServer) return false;
                 dirty = true;          // round MP1: every mutation that matters saves - the clients' copy follows (ScMirror)
                 // round db1 (review): m3 - held: owed, written once when the hold ends
-                if (saveHold > 0 && ThreadManager.IsMainThread()) { saveOwed = true; return; }
-                if (string.IsNullOrEmpty(saveDir)) { ScLog.Once("save-nodir", "registry save skipped: no save directory yet"); return; }
+                if (saveHold > 0 && ThreadManager.IsMainThread()) { saveOwed = true; return false; }
+                if (string.IsNullOrEmpty(saveDir)) { ScLog.Once("save-nodir", "registry save skipped: no save directory yet"); return false; }
                 // round MP6 (core fix): the file this save would replace could not be read at load - not replaced (review C-m1)
-                if (saveBlocked) { ScLog.Once("save-blocked", "registry save skipped for this session: the save file could not be read at load (see the error at load)"); return; }
-                if (!ThreadManager.IsMainThread()) { OnMain(SaveAtomic); return; }
+                if (saveBlocked) { ScLog.Once("save-blocked", "registry save skipped for this session: the save file could not be read at load (see the error at load)"); return false; }
+                if (!ThreadManager.IsMainThread()) { OnMain(SaveAtomic); return false; }
 
                 // round MP1: the text is BuildText's, shared with the clients' snapshot
                 string text = BuildText(false);
@@ -2225,11 +2258,13 @@ namespace SurvivorCommunity
                     ScLog.Verbose("registry saved: " + members + " member(s), " + prospects + " prospect(s)"
                                   + (ScCommunities.Count > 1 ? " in " + ScCommunities.Count + " communities" : ""));
                 }
+                return true;
             }
             catch (Exception e)
             {
                 ScLog.Err("registry save failed: " + e.Message);
                 Log.Exception(e);
+                return false;
             }
         }
 
@@ -3057,7 +3092,11 @@ namespace SurvivorCommunity
             if ((heldPost || m.Status == MemberStatus.Transit) && !string.IsNullOrEmpty(m.Snap))
                 sb.AppendLine("postsnap=" + (forClients ? SnapStub : m.Snap));         // round op1: base64url (gzip'd: "2:"), never Clean()ed (as snap=)
             if (m.BodyAt != Vector3i.zero) sb.AppendLine("bodyat=" + Vec(m.BodyAt));    // round op1 review (a key older builds ignore)
-            if (!forClients && m.UnloadedAt != Vector3i.zero) sb.AppendLine("unloadedat=" + Vec(m.UnloadedAt));   // round RD2 (a key older builds ignore)
+            if (!forClients && m.UnloadedAt != Vector3i.zero)
+            {
+                sb.AppendLine("unloadedat=" + Vec(m.UnloadedAt));   // round RD2 (keys older builds ignore)
+                sb.AppendLine("unloadedtime=" + m.UnloadedTime.ToString(CultureInfo.InvariantCulture));   // review B: the grace's start
+            }
             // round RD2 (keys older builds ignore): a run's lent car, whatever her status - a car SC holds is never dropped with a status.
             // Server only: a client has no use for it (the Lent cars row reads lent=)
             if (!forClients && (!string.IsNullOrEmpty(m.RunCar) || !string.IsNullOrEmpty(m.RunCarSnap)))
@@ -3065,6 +3104,7 @@ namespace SurvivorCommunity
                 sb.AppendLine("runcar=" + ScRunCars.WriteKey(m));
                 if (!string.IsNullOrEmpty(m.RunCarSnap)) sb.AppendLine("carsnap=" + m.RunCarSnap);
             }
+            if (!forClients && !string.IsNullOrEmpty(m.RunCarFuelGuid)) sb.AppendLine("carfuel=" + ScRunCars.WriteFuelDue(m));   // round RD2 (review 7)
             if (m.Status == MemberStatus.OnRun && m.RunLeg != RunLeg.None)
             {
                 sb.AppendLine("leg=" + m.RunLeg);

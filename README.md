@@ -1897,7 +1897,7 @@ A supply or mining runner whose run gets a lent vehicle drives instead of walkin
 - **Which vehicle:** a lent car or truck parked within **80 m** of home, with at least **half its health**, an engine and
   nobody in it. The runner takes the nearest one. None sets off during a blood moon.
 - **Fuel:** the tank first. If the round trip needs more, the stockpile's Fuel tops the tank up (one Fuel unit is about
-  200 gas). If the tank and the stockpile together are short, the runner walks.
+  200 gas cans). If the tank and the stockpile together are short, the runner walks.
 - **Farther, and more loot:** a runner in a vehicle may go up to **1500 m** from home (`RunCarMaxDist`) and brings back up
   to **twice** the loot (`RunCarHaulMult`).
 - **Near you** the runner walks to the vehicle, gets in and drives off. At the site they park, search on foot, then walk

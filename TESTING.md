@@ -215,7 +215,35 @@ gains the runner's name and lists the cars out on a run; `vehicle.lend` refuses 
 stamps the lender's platform id; old 2-part stamps still read). No new Harmony target and no new reflection (the 0-XNPCCore
 drive members are RD1's binds). New settings: `RunCarMaxDist` (1500), `RunCarMps` (6), `RunCarHaulMult` (2);
 `ResidentDrivers` now also turns the driving off. The new player-facing lines and the README / CHANGELOG / COMMANDS
-passages await the user's approval. Not reviewed yet. Nothing in this round is tested in game.
+passages were approved by the user on 2026-12-09 (two more approved lines came with the review fixes: the CHANGELOG's
+"let every run in a lent vehicle finish" before going back to an older version, and "200 gas cans" in the README).
+Nothing in this round is tested in game.
+
+Review fixes (the Opus review of 8ea5c114..ddd3643d: deployable, no blocker; fixed before deploy), DLL
+`22d1313d36456bfc8814e0bd523daed2` (two clean builds, the same md5, the known 13 warnings; refcheck: 0 unresolved):
+- A: a car goes onto paper only through a registry write that lands. `ScRegistry.SaveAtomicChecked` says whether the file
+  was replaced; `CanWriteNow` (server, a save directory, no save block, no hold, not shutting down) gates the offer, the take
+  and the checkout. A save that does not land undoes the checkout: the car stays in the world with its prepaid fuel back,
+  she walks, the owner is told when it is away from home. Adopt lets go of VehicleManager's copy only after a save that landed.
+- B: a body that unloaded away from home hides her from the missing list for two in-game days at most (or until those chunks
+  are loaded and settled, as before; never past `MissingDaysToPurge`), then she is listed missing exactly as before (the tell,
+  Call back). The purge is unchanged (missing days count on through the grace), so it never comes sooner than before.
+- SC lets go of a car it put back only when the world has it (in VehicleManager's unloaded list, in the world, or seen in the
+  world since: picked up, destroyed or unloaded later). A copy VehicleManager dropped without making it (a failed create, an
+  id clash after a crash) is put back again (three tries a session; the copy is never dropped). A placed copy whose id a live
+  vehicle holds gets a fresh id.
+- The owners' map markers are refreshed when SC changes VehicleManager's lists (UpdateVehicleWaypoints).
+- A member who leaves, dies or is removed while driving is put out of the seat and the trip is stopped.
+- A car put back without her (at home, or beside her before it appeared) is owed its fuel settlement (the undriven part of
+  what was prepaid back, as at the re-create); it is applied the first time the car is in the world with nobody in it, and
+  saved as `carfuel=` until then.
+- Unplace and Stop lending (or a re-lend) of a car SC still holds a copy of ask for a vehicle save at once.
+- A send that fails after the take logs the fuel left in the tank; the stockpile top-up never pays for more whole units than
+  the tank has room for; ScDowned's driving refusal says its reason; `runcar=` reads five parts too.
+
+Known, left as is: a placed car picked up within about a second of appearing, before SC's next tick sees it, and a crash
+before the next vehicle save could still bring it back once (SC would put its copy back). Vanilla saves vehicles within
+10 s of a removal.
 
 **Before you start**
 - [ ] Start-up log: no PATCH CLASS FAILED or MISSING PATCH. `sc runners` ends with `run cars (round RD2): on, up to 1500 m,
@@ -297,6 +325,23 @@ passages await the user's approval. Not reviewed yet. Nothing in this round is t
       with her chunk at x,y,z, M m from her post - not counted missing until those chunks are loaded again (round RD2)".
       Wait at home for a few minutes: no "... marked missing (Community window: Call back)" warning, and the window offers
       no Call back. Go back to that spot: her body is there and walks home.
+- [ ] Review B, the grace: the same, but stay home and let two in-game days pass (sleep, or `settime` forward - not bare
+      `settime day`). The log: "<name> (id N): her body unloaded at x,y,z H game hours ago and is not back (missing days D) -
+      the missing check goes by her post again (round RD2, review B)", then about 45 s later "... marked missing (Community
+      window: Call back)" and the community's missing tell. `sc members` shows her missing days counting from the unload,
+      not from the end of the grace. Call back respawns her at her post; going back to the spot, the old body is removed
+      (the doomed list), not doubled.
+
+**Review A: the registry cannot be written**
+- [ ] Load a world, then make the world's `survivor_communities.txt` read-only (file properties). Send a run with a lent car
+      near home: she drives (the offer only checks that a write could run). Walk away until she leaves the world (or `sc run
+      <name> offline` while she drives): the log has "registry save failed: ..." and `[rd2] ... the registry save after the
+      checkout did not land - the checkout is undone (F prepaid fuel back) - 4x4 Truck stays at x,y,z; she walks`. The truck
+      is still in the world where she left it, with its fuel; nothing is doubled after a quit and reload (make the file
+      writable again before quitting). `sc runners` shows no `car Out` for her.
+- [ ] Not testable from the game: a session whose save file could not be read at load (saves blocked for the session), a
+      save hold, or shutting down: `no car for this run - the registry cannot be written now (...) - she walks`, and a capture
+      with a car logs `no checkout at the capture (...): the registry cannot be written now` with the car left in the world.
 
 **Dedicated server**
 - [ ] On the dedicated server with one client: lend the truck, send a run, and repeat the watched run and the unwatched run.

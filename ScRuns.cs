@@ -248,6 +248,7 @@ namespace SurvivorCommunity
                 // back to how they were: a resident at their post
                 try
                 {
+                    ScRunCars.NoteSendFailed(m, car);                       // round RD2 (review 10): the owner's tank as it is left
                     ScCommunity.ClearSynced(npc, ScRunners.OnRunCvar);      // round MP2 (E9)
                     ScRunners.ClearRun(m);
                     ScCommunity.Station(m, npc);

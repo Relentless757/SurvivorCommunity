@@ -2160,12 +2160,20 @@ namespace SurvivorCommunity
             s.HasWaypoint = false;
             s.SettledSince = -1f;
             ScRadio.OnRunnerOffline(w, m);                                                    // a live distress event resets
-            ScRegistry.SaveAtomic();                                                          // BEFORE the removal: a crash now finds Offline + a fresh snapshot
+            // BEFORE the removal: a crash now finds Offline + a fresh snapshot. Round RD2 (review A): whether the file was really
+            // written (SaveAtomic's own behavior otherwise) - a checked-out car leaves the world only then
+            bool saved = ScRegistry.SaveAtomicChecked();
             ClearScoreCaches(id);
             capturingId = id;
             try { w.RemoveEntity(id, EnumRemoveEntityReason.Unloaded); }
             finally { capturingId = -1; }
-            ScRunCars.AfterCapture(carId);                      // round RD2: the checked-out car leaves the world (and a vehicle save)
+            // round RD2: the checked-out car leaves the world (and a vehicle save); the save did not land: the checkout is undone
+            // (the car stays, she walks) and her leg is re-planned on foot
+            if (ScRunCars.AfterCapture(m, carId, saved))
+            {
+                ReplanFrom(m, npc.position, w.worldTime);
+                ScRegistry.SaveAtomic();
+            }
             ScLog.Out(m.Name + " went offline (" + why + ") at " + World.worldToBlockPos(npc.position) + ", " + m.RunLeg + ", snapshot " + SnapBytes(m) + " bytes");
             return true;
         }

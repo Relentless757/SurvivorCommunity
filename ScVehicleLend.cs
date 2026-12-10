@@ -471,11 +471,13 @@ namespace SurvivorCommunity
                 if (iv == null || iv.IsEmpty()) { reply.Fail("scLendCannot"); ScLog.Out(car + " (" + v.entityId + ") cannot be lent: it has no vehicle item to carry the stamp (round RD1)"); return; }
                 if (has && stamped == cid && LenderOwns(v, lender) && !string.IsNullOrEmpty(lender)) { reply.Done("scLendOn"); return; }
                 // round RD2: the stamp names its lender (a two-part RD1 stamp, or one from an earlier owner, is replaced)
+                if (has) ScRunCars.OnUnlent(guid);              // round RD2 (review 9): its old guid goes - a copy SC still holds is let go
                 iv.SetMetadata(StampKey, NewStamp(cid, uid.CombinedString));
             }
             else
             {
                 if (!has) { reply.Done("scLendOff"); return; }
+                ScRunCars.OnUnlent(guid);                      // round RD2 (review 9): as above
                 iv.Metadata.Remove(StampKey);
             }
             v.SendSyncData(4);
