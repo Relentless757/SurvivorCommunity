@@ -203,7 +203,8 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 Built on branch `n35p` (from 38804704, the build deployed on 3.5 as DLL `f32f6487`), with the review follow-up
 (below): DLL `478e1b908ae658d625b1d74499be3b38` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
 install with the public 0-XNPCCore 3.5.00, `NPCSdcsCharacters.dll` 68bc56f4: 0 unresolved). The first N35p commit's DLL
-was `bee9d1c082dc0bbe35f39ef11ad5c0e0`. **NOT deployed.** No new Harmony target (a second prefix on `SdcsSayLine::Say`,
+was `bee9d1c082dc0bbe35f39ef11ad5c0e0`. **Deployed to the 3.5 install on 2026-12-10** (Opus review and the follow-up's
+review: deployable). No new Harmony target (a second prefix on `SdcsSayLine::Say`,
 already listed: still "all 306 targets patched"), no net change (protocol stays 27), no save change. Nothing in this
 round is tested in game. Wording: approved by the user on 2026-12-10 with one change (the capture log's "has no
 recording in her voice yet" reads "... in this voice yet"); the markers are out, except on the CHANGELOG's "For
