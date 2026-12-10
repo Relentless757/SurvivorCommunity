@@ -204,7 +204,8 @@ Built on branch `rv1`, rebased onto 16528776 (N35p's deployed head; the rebase w
 review follow-up and the second review's three nits (below): DLL `9179f68c3c85c715f138ff03114cae81` (two clean builds,
 the same md5, the known 13 warnings; refcheck against the 3.5 install with the public 0-XNPCCore 3.5.00,
 `NPCSdcsCharacters.dll` 68bc56f4: 0 unresolved). The first RV1 commit's DLL was `86b56aa39ef05dbdd08a86a6d4b7b637`, the
-follow-up's `448a40bac2a10db133b622b7043cb76c`. **NOT deployed.** Four new Harmony targets, all in the expected list: the
+follow-up's `448a40bac2a10db133b622b7043cb76c`. **Deployed to 3.5 on 2026-12-10** (after three reviews, all deployable:
+a Sonnet review of the first commit, Opus reviews of the follow-up and of the nits), untested in game. Four new Harmony targets, all in the expected list: the
 start-up log should say "patch verification: all 310 targets patched" (306 before; the first RV1 commit had 311, with a
 fifth target on 0-XNPCCore's `SdcsBanditStaggerPatch.Postfix` that the follow-up dropped). No net change (protocol stays
 27), no save change. Nothing in this round is tested in game.
