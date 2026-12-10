@@ -207,8 +207,8 @@ was `bee9d1c082dc0bbe35f39ef11ad5c0e0`. **NOT deployed.** No new Harmony target 
 already listed: still "all 306 targets patched"), no net change (protocol stays 27), no save change. Nothing in this
 round is tested in game. Wording: approved by the user on 2026-12-10 with one change (the capture log's "has no
 recording in her voice yet" reads "... in this voice yet"); the markers are out, except on the CHANGELOG's "For
-0-XNPCCore's public 3.5.00" entry, changed after the approval ("pack", not "bag": the review's SF2), which waits for the
-user again (`AWAITING APPROVAL (round N35p)`).
+0-XNPCCore's public 3.5.00" entry, changed after the approval ("pack", not "bag": the review's SF2), which the
+user approved too (2026-12-10); no marker is left.
 
 The Opus review (deployable) and its follow-up:
 - **SF1, the quiet-kill replies.** Voice Control's StealthKill pool is ordered, not random: "Going quiet." (stalk), "On

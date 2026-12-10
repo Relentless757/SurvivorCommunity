@@ -48,7 +48,6 @@ Unreleased
   takes food and drink as gifts from nobody, so an enclave person you enlisted refuses them with its own line. Setting:
   "MemberRefuseFood" (true); false: members and stand-ins answer with 0-XNPCCore's line too.
 
-<!-- AWAITING APPROVAL (round N35p) -->
 - For 0-XNPCCore's public 3.5.00: a member you lead says a line when you put things into or take things out of their
   pack in the member panel (0-XNPCCore's backpack reply), on the host too; a supply runner no longer says "I've got no
   gas cans or repair kits." before setting off and after parking; and the log's "voice capture:" lines name each line
