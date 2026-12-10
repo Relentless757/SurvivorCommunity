@@ -218,6 +218,7 @@ namespace SurvivorCommunity
             }
             if (npAlive)
             {
+                if (ScCommunity.IsHost) NoteFight(np, t);               // RV1 review: their health as the fight starts, at any distance
                 bool fresh = t - s.LastHadPlayer > SpotForgetSeconds;    // L1: no player target for 20 s, lost line or not
                 s.Engaged = true;
                 s.LastHadPlayer = t;
@@ -372,10 +373,13 @@ namespace SurvivorCommunity
                 for (int i = 0; i < list.Count; i++)
                 {
                     EntityAlive e = list[i] as EntityAliveSDXV4;
-                    if (e == null || !PlayerNear(e.position, true) || e.IsDead() || !ScXnpc.IsRaider(e)) continue;
-                    State s = Get(e);
+                    if (e == null || e.IsDead() || !ScXnpc.IsRaider(e)) continue;
                     EntityAlive t = e.GetAttackTarget();
-                    if (t is EntityPlayer && !t.IsDead())
+                    bool onPlayer = t is EntityPlayer && !t.IsDead();
+                    if (onPlayer) NoteFight(t, now);    // RV1 review: at any distance - a drop from afar still counts for hurt
+                    if (!PlayerNear(e.position, true)) continue;
+                    State s = Get(e);
+                    if (onPlayer)
                     {
                         s.Engaged = true;               // the hook saw it, or it was set before you came near (then no spot)
                         s.LastHadPlayer = now;
@@ -499,18 +503,30 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round RV1, the tick: this raider fights player t - a new fight when no raider has had them as its target for
-        /// SpotForgetSeconds; under RaiderTauntHurtHealth of their health, hurt, once this fight. RV1 follow-up: only once they
-        /// have dropped under it during the fight - a check found them at or above it earlier in this fight (WasAbove).
+        /// RV1 review: player t is a raider's target now, at any distance (the tick, and SetAttackTarget's hook) - their fight
+        /// goes on (a new one when no raider has had them as its target for SpotForgetSeconds), and whether they are at or above
+        /// RaiderTauntHurtHealth of their health is noted (WasAbove). So a gun raider that shoots them low from 30-60 m, or one
+        /// burst right after it spots them, still makes a drop the hurt line can call out once it is near.
         /// </summary>
-        private static void HurtCheck(EntityAlive raider, State s, EntityAlive t, float now)
+        private static Fight NoteFight(EntityAlive t, float now)
         {
             Fight f;
             if (!fights.TryGetValue(t.entityId, out f)) fights[t.entityId] = f = new Fight();
             if (now - f.LastTargeted > SpotForgetSeconds) { f.HurtSaid = false; f.WasAbove = false; }   // a new fight
             f.LastTargeted = now;
+            if (t.Health > 0 && HealthShare(t) >= ScConfig.RaiderTauntHurtHealth) f.WasAbove = true;
+            return f;
+        }
+
+        /// <summary>
+        /// Round RV1, the tick: this raider (near a player) fights player t - under RaiderTauntHurtHealth of their health, hurt,
+        /// once this fight. RV1 follow-up: only once they have dropped under it during the fight (WasAbove, NoteFight).
+        /// </summary>
+        private static void HurtCheck(EntityAlive raider, State s, EntityAlive t, float now)
+        {
+            Fight f = NoteFight(t, now);
             if (f.HurtSaid || t.Health <= 0) return;
-            if (HealthShare(t) >= ScConfig.RaiderTauntHurtHealth) { f.WasAbove = true; return; }
+            if (HealthShare(t) >= ScConfig.RaiderTauntHurtHealth) return;
             if (!f.WasAbove) return;                             // the fight started with them already that low: no drop to call out
             if (Fire(raider, Hurt, s, false, false)) f.HurtSaid = true;
         }

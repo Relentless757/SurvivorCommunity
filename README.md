@@ -2820,7 +2820,6 @@ When you talk to a survivor, **their line shows in a panel above your responses*
   resume, and the gaps between greetings and chatter don't run down while paused. A multiplayer game with a player
   connected never pauses.
 
-<!-- AWAITING APPROVAL (round RV1): the hurt moment's words in the "Raider taunts" item below ("when the player they fight drops under 30% health"), changed after the approval -->
 ### Greetings, chatter and taunts
 
 - **Greetings:** survivors greet you in a line that fits who they are to you (a stranger, a recruit, a member at home, a

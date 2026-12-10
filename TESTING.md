@@ -201,17 +201,17 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 ## Round RV1 (2026-12-10): raider-only voices and the reworked taunts
 
 Built on branch `rv1`, rebased onto 16528776 (N35p's deployed head; the rebase was clean and gave the same DLL), with the
-review follow-up (below): DLL `448a40bac2a10db133b622b7043cb76c` (two clean builds, the same md5, the known 13
-warnings; refcheck against the 3.5 install with the public 0-XNPCCore 3.5.00, `NPCSdcsCharacters.dll` 68bc56f4: 0
-unresolved). The first RV1 commit's
-DLL was `86b56aa39ef05dbdd08a86a6d4b7b637`. **NOT deployed.** Four new Harmony targets, all in the expected list: the
+review follow-up and the second review's three nits (below): DLL `9179f68c3c85c715f138ff03114cae81` (two clean builds,
+the same md5, the known 13 warnings; refcheck against the 3.5 install with the public 0-XNPCCore 3.5.00,
+`NPCSdcsCharacters.dll` 68bc56f4: 0 unresolved). The first RV1 commit's DLL was `86b56aa39ef05dbdd08a86a6d4b7b637`, the
+follow-up's `448a40bac2a10db133b622b7043cb76c`. **NOT deployed.** Four new Harmony targets, all in the expected list: the
 start-up log should say "patch verification: all 310 targets patched" (306 before; the first RV1 commit had 311, with a
 fifth target on 0-XNPCCore's `SdcsBanditStaggerPatch.Postfix` that the follow-up dropped). No net change (protocol stays
 27), no save change. Nothing in this round is tested in game.
 **Wording approved by the user on 2026-12-10** (`RV1_WORDING.md` as listed), and with it that a raider enclave's radio
-lines keep the survivor voices for now (the exception below). The approval markers are gone except where the follow-up
-changed approved words (the hurt moment's words in README and CHANGELOG: marked `AWAITING APPROVAL (round RV1)` again,
-listed under "Changed after approval" in `RV1_WORDING.md`). The 112 taunt lines themselves were approved before.
+lines keep the survivor voices for now (the exception below). The follow-up's changed hurt words in README and CHANGELOG
+("drops under 30% health", listed under "Changed after approval" in `RV1_WORDING.md`) were approved too, the same day:
+no approval markers are left. The 112 taunt lines themselves were approved before.
 
 The review follow-up (same branch, one commit):
 - **Allydown over the dying line, fixed.** Where the server does not play a line itself (a dedicated server, or a line
@@ -233,6 +233,17 @@ The review follow-up (same branch, one commit):
 - **allydown** with no player near the death (the taunt gate, 30 m): the wait is dropped at once (it used to be tried
   twice a second for 12 s). **hurt** only when the player drops under `RaiderTauntHurtHealth` during the fight (they
   were at or above it earlier in that fight); a fight that starts with them already that low says none.
+
+The second review's nits (one more commit; the second review found the follow-up deployable):
+- **A clip's length read from its file is believed only up to 60 s** (`MaxClipSeconds`; SC's longest line is about 10 s).
+  A longer one is a damaged or re-cut file's, which would have kept its speaker busy for up to an hour on a dedicated
+  server: the words' estimate stands in.
+- **A line that fails as it starts** (an exception before the clip plays) no longer leaves its speaker counted busy for
+  the clip's length plus 10 s: the loading mark is cleared (not started) or set to the clip's length (started).
+- **hurt from afar:** the fight and whether the player was at or above `RaiderTauntHurtHealth` are now noted for every
+  raider targeting a player, at any distance (the once-a-second tick, and the moment a raider takes the player as its
+  target), not only for raiders within the taunt gate's 30 m. So gun raiders that shoot you low from 30 to 60 m and
+  then close in, or one burst right after they spot you, still make a drop the hurt line calls out once one is near.
 
 What changed:
 - **Raider voices.** Eight new voices in `Resources/RaiderVoices/<male|female>_<Race>_<Name>/`, one per race and sex
@@ -309,7 +320,9 @@ menu has SC's raider classes (`scRaiderMaleT1` ...). A raider's taunt shows as a
 - [ ] **hurt:** start a fight healthy and let raiders shoot you below 30% health: one raider fighting you says a hurt
       line, once. Heal and drop under 30% again in the same fight: nothing. Break off for more than 20 s (no raider
       targeting you), heal, start a new fight and drop under 30% again: a hurt line again. Start a fight already under
-      30% (do not heal after breaking off): no hurt line in that fight unless you heal above 30% and drop again.
+      30% (do not heal after breaking off): no hurt line in that fight unless you heal above 30% and drop again. From
+      afar: let gun raiders shoot you from 30 to 60 m while healthy until you are under 30%, then let one come within
+      30 m: it says a hurt line (the drop happened while none was near).
 - [ ] **truce:** die to a raider band with 0-XNPCCore's bag truce on: the killer's killed line, then one raider of the band
       says a truce line as they walk away from your body (only one per band); a second band near you says its own. With
       0-XNPCCore's verbose logging the `[SDCS-TRUCE] ... leaves ...` lines show the leaves.

@@ -134,6 +134,8 @@ namespace SurvivorCommunity
         /// starts, and a load that fails clears it. A cap, so a load that never returns cannot leave anyone busy for good.
         /// </summary>
         private const float LoadGraceSeconds = 10f;
+        /// <summary>RV1 review: the longest length FileSeconds believes from a file (longer: -1, the words' estimate instead).</summary>
+        private const double MaxClipSeconds = 60d;
         /// <summary>Round m1w (P6): the clip a bark of SC's last put on Voice Control's player, by entity id (VcBusy leaves it out).</summary>
         private static readonly Dictionary<int, AudioClip> barkOnVc = new Dictionary<int, AudioClip>();
         /// <summary>
@@ -2493,6 +2495,10 @@ namespace SurvivorCommunity
                 catch (Exception e)
                 {
                     ScLog.Once("voice-bark-play", e);
+                    // RV1 review: the loading mark (the clip's length and LoadGraceSeconds) must not outlive a line that failed -
+                    // not started: not speaking; started: speaking for the clip's length
+                    if (!played) barkUntil.Remove(id);
+                    else if (clip != null) barkUntil[id] = Time.unscaledTime + clip.length;
                 }
                 finally
                 {
@@ -2699,7 +2705,9 @@ namespace SurvivorCommunity
                     long granule = (long)Le32(buf, i + 6) | ((long)Le32(buf, i + 10) << 32);
                     if (granule <= 0) continue;              // -1: no packet ends on this page
                     double seconds = granule / (double)rate;
-                    return seconds > 0d && seconds < 3600d ? (float)seconds : -1f;
+                    // RV1 review: no SC line is near a minute (the longest is about 10 s) - a longer length is a damaged or
+                    // re-cut file's, and would keep the speaker busy that long: the words' estimate stands in
+                    return seconds > 0d && seconds <= MaxClipSeconds ? (float)seconds : -1f;
                 }
                 return -1f;
             }

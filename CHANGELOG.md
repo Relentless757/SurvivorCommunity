@@ -1,6 +1,5 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round RV1): the hurt moment's words in this entry ("the player they fight dropping under 30% health"), changed after the approval -->
 - **Raiders have voices of their own, and more to say:** eight new raider voices, one for each race and sex, say every
   raider taunt; raiders no longer speak in the survivors' voices, and survivors never speak in a raider's. The taunts
   are all new (112 lines per voice), with seven new moments: a raider swinging wide to flank you, getting into cover,

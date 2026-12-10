@@ -2930,9 +2930,6 @@ Recorded voices
   resume, and the gaps between greetings and chatter don't run down while paused. A multiplayer game with a player
   connected never pauses.
 
-<!-- AWAITING APPROVAL (round RV1): the hurt moment's words in the "Raider taunts" item below ("when the player they
-fight drops under 30% health"), changed after the approval -->
-
 Greetings, chatter and taunts
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
