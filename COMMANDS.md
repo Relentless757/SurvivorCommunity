@@ -546,6 +546,28 @@ activity [<gym|range|latrine> <phase> [id|name]]`
 - **Lent vehicles** - no command: "<player> lent <vehicle class> (entity N) to community C - round RD1" and "<player>
   stopped lending ..." in the server's log. The Outposts tab's Lent cars row shows them.
 
+## Resident driving: supply runs in lent vehicles *(round RD2, 0-XNPCCore 3.5.00)*
+
+<!-- AWAITING APPROVAL (round RD2) -->
+- **`sc runners`** [READ] - a runner with a car adds `car <phase> (<guid start>)`: the phase (`ToCar` walking to it,
+  `Driving`, `Parked` by the site, `Out` with the runner off the world, `Placing` being put back beside them, `None` on its
+  way home), the vehicle's name, block position, fuel and health while it is in the world, `SC holds it (N chars, F fuel
+  prepaid)` while it is off the world with them, `placed, waiting for a vehicle save` / `the vehicle save is running`, its
+  home spot and the runner's pace on paper. After the runners: `run cars (round RD2): on|OFF (ResidentDrivers), up to
+  1500 m, 6 m/s on paper, haul x2, <0-XNPCCore bind>; this session: offered, fuel refusals, drives, arrivals, faults,
+  wrecks, checkouts, placed, saved, deduped, adopted`, then the latest 12 `[rd2]` lines with their times.
+- **`sc run <id|name> offline`** - takes a runner off the world as the range check would; with a car, its checkout
+  (the `CHECKOUT` line) comes with it.
+- **`sc drivetest`** - the start reply and the `OVER` line add that the vehicle stays at the goal and the resident walks
+  home (their chunk may unload with them in it if you leave; they are not missing).
+- The log's `[rd2]` lines follow every car step: `takes <vehicle> ... - walking to it`, `topped up ... from the
+  stockpile: N Fuel`, `drives <vehicle> N m to <site|home>`, `ARRIVED: ArrivalCount a -> b`, `got out by herself` /
+  `still seated ... - put out`, `is parked by <site>`, `heads back to <vehicle>`, `is back near home`, `CHECKOUT (<why>)`,
+  `PLACED ... into VehicleManager's list`, `a vehicle save holds the car - SC's copy goes`, `fuel settled on ...`,
+  `ADOPTED the unloaded car`, `DEDUPE ...`, `FAULT: <why> ... stays at x,y,z; she walks`, `WRECK: ...`, `told the owner
+  <name> (<key>)` / `the owner is not online`, and `no car for this run - <why> - she walks` when lent cars are near but
+  none fits. A send's own line says `set off to drive <vehicle> to <site>` instead of `set off on foot for`.
+
 ---
 
 ## Not SC, but useful alongside it

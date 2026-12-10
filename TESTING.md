@@ -198,6 +198,120 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round RD2 (2026-12-09): resident driving, phase 2 - supply runs in lent vehicles
+
+Why: phase 0 proved in game that a resident drives a car with nobody aboard (about 7.4 m/s on average). Phase 2 has a supply
+or mining runner drive a car a player lent to the community (round RD1's mark) to the site and back instead of walking.
+Near a player the legs are real: she walks to the car, is seated, drives, parks by the site, searches on foot, walks back
+and drives home (real damage, real fuel). Far from every player the car goes onto paper with her (model B: SC keeps a copy
+of the car's save data, the car leaves the world) and travels at `RunCarMps`; it is put back beside her when she comes back
+into the world near a player, or at its home spot when her run ends on paper. The stamp's id is the dedupe key: a crash
+between SC's save and the vehicle save never leaves two cars. Any fault leaves the car where it stopped, takes her Driver
+role off, and she walks. Also: a resident whose body unloaded away from her post is not counted missing (commit 36b1db99).
+
+Built on branch `rd2` (from 8ea5c114, the RD1 build deployed on 3.5): DLL `ff8a5812bf602b7b8de21f57172ab273` (two clean
+builds, the same md5, the known 13 warnings; refcheck against 3.5: 0 unresolved). **Not deployed.** Protocol 27 (`lent=`
+gains the runner's name and lists the cars out on a run; `vehicle.lend` refuses while someone sits in the driver's seat and
+stamps the lender's platform id; old 2-part stamps still read). No new Harmony target and no new reflection (the 0-XNPCCore
+drive members are RD1's binds). New settings: `RunCarMaxDist` (1500), `RunCarMps` (6), `RunCarHaulMult` (2);
+`ResidentDrivers` now also turns the driving off. The new player-facing lines and the README / CHANGELOG / COMMANDS
+passages await the user's approval. Not reviewed yet. Nothing in this round is tested in game.
+
+**Before you start**
+- [ ] Start-up log: no PATCH CLASS FAILED or MISSING PATCH. `sc runners` ends with `run cars (round RD2): on, up to 1500 m,
+      6 m/s on paper, haul x2, ...` and the 0-XNPCCore bind report says every drive member is bound.
+- [ ] Park a 4x4 of yours within 80 m of the community's home, on open ground with a clear way out, full health, a few
+      liters in the tank. Hold E > **Lend to supply runs**. `sc give fuel 5` so the stockpile has Fuel.
+- [ ] While a resident sits at the wheel (`sc drivetest`), hold E on the truck > Lend to supply runs or Stop lending: refused
+      with "Not while someone is in the driver's seat."
+
+**A watched run, home and back (single player)**
+- [ ] By day, send a resident on a supply run (the community window, or `sc run <name> <res>`). The send says "<name> drives
+      4x4 Truck to <site> (N m) to look for <resource> - back around day D." The log: `[rd2] <name> [id]: takes 4x4 Truck
+      (entity N, M m from her, fuel ...) - walking to it`, and `topped up 4x4 Truck from the stockpile: N Fuel, a -> b` if
+      the tank was short (the stockpile's Fuel goes down by N).
+- [ ] She walks to the truck, is seated at the wheel and drives off with nobody else aboard: `[rd2] ... drives 4x4 Truck N
+      m to <site> x,y,z`. `sc runners` shows `car Driving (...)` with the truck's position, fuel and health. Other SC jobs
+      (a talk, sleep, a patrol, a downed check) leave her alone while she sits in it.
+- [ ] Follow her (stay close). At the site: `ARRIVED: ArrivalCount a -> b, ...`, then `got out by herself N s after the
+      arrival - 4x4 Truck is parked by <site>, N m from the site's edge; she walks the rest` (or `still seated N s after the
+      arrival - put out - ...`). She walks in and searches. The Outposts tab's Lent cars row hover says the truck is "on
+      <name>'s supply run".
+- [ ] When her search ends: `heads back to 4x4 Truck (N m) to drive home`, she drives home and parks near home: `... is back
+      near home at x,y,z (fuel ...)`. Her Driver role comes off ("... is no longer a Driver (...) - round N35"). The truck's
+      fuel went down and it may have taken damage. The Lent cars row no longer names her. Her haul is put away as usual (it
+      may be up to twice `RunLootCapPoints`).
+- [ ] A mining run (`sc run <name> mine`) with the lent truck parked near home drives too.
+
+**An unwatched run (the car on paper)**
+- [ ] Send a run, watch her drive off, then go the other way until she leaves the world (or `sc run <name> offline` while
+      she drives). The log: `CHECKOUT (<why>): 4x4 Truck (entity N, M m from her) goes onto paper with her - C characters,
+      fuel a - b prepaid for about D m (Outbound)`. The truck is gone from the world (not left behind, not doubled). `sc
+      runners` shows `car Out (...)`, `SC holds it (...)`. The Lent cars row still lists it, "on <name>'s supply run".
+- [ ] Let her finish on paper (`sc run <name> skip` moves her on a leg). Back home: `PLACED vehicleTruck4x4 into
+      VehicleManager's list at x,y,z (..., back home)`, then within seconds `a vehicle save holds the car - SC's copy goes,
+      the link ends`. Go home: the truck stands where it stood when she took it (or beside that spot if something else is
+      there), with less fuel.
+- [ ] Send another run, let her go out of the world, then walk to where `sc runners` says she is (or to her site) so she
+      comes back into the world near you: the truck appears beside her within a few seconds (`PLACED ...`, then `4x4 Truck is
+      back in the world beside her (entity N, M m) - ...`, then `fuel settled on 4x4 Truck: drove about N m on paper ...`).
+      No second truck anywhere. If she is on the way out, she gets back in and drives on; at the site she searches.
+
+**Quitting mid-drive**
+- [ ] While she drives near you, save and quit to the menu. The log: she is put out of the seat, her Driver role comes off,
+      `CHECKOUT (quit)`. Load the save: `loaded with her car on paper (Out, C characters) ...`. The truck is not where she
+      was when you quit, and not at home. Walk to her: the truck appears beside her and the run goes on. Count the trucks:
+      exactly one.
+- [ ] The same with the truck parked at the site while she searches (she is not in it): after the load, the truck comes back
+      beside her when you get near, or at home after her run.
+
+**When something goes wrong (she walks, the car stays)**
+- [ ] A stuck truck: block its way (a wall of blocks across the road ahead of it, or a send to a site across water). After
+      about 90 s with no progress: `FAULT: no 5 m of progress in 90 s - 4x4 Truck stays at x,y,z; she walks` (or, if
+      0-XNPCCore ends the trip itself, `FAULT: the trip ended without an arrival ...`). She gets out,
+      her Driver role comes off, and she walks on. The owner gets "<name> left your 4x4 Truck about N m <direction> of home
+      - it got stuck." The truck stays there; the Lent cars row no longer names her.
+- [ ] Short fuel: `sc give fuel -100` (the stockpile to 0) with a nearly empty tank. A send: `[rd2] ... fuel short for N m
+      out with 4x4 Truck: ... - she walks`, and the send says "<name> sets off on foot for ..." `sc give fuel 10` and send again: she drives, and the
+      stockpile's Fuel goes down.
+- [ ] A damaged truck: under half health (shoot it or crash it). A send: `no car for this run - none fits: 4x4 Truck (health
+      N%, under 50%) - she walks`. Repair it over half: the next run drives.
+- [ ] Damaged at the site: while she searches, damage the parked truck under half. When she comes back to it: `... health
+      N%, under 50%: it does not set off`, she walks home, and the owner is told "... - it is too damaged to drive."
+- [ ] A player takes the car at the site: while she searches, pick the truck up. When she comes back: `the parked car is
+      gone (taken or picked up); she walks`, and she walks home. Nobody is told; nothing is duplicated. Again, but drive the
+      truck more than 150 m away and leave it: `the car is N m from her (moved?) - 4x4 Truck stays at x,y,z; she walks`.
+      Again, but sit in it when she comes back: `someone else sits in the driver's seat`, she walks.
+- [ ] Wrecked: destroy the truck while she drives it. `WRECK: 4x4 Truck is destroyed at x,y,z - she walks on`; the owner
+      gets "Your 4x4 Truck was wrecked on <name>'s supply run about N m <direction> of home." She walks on.
+- [ ] Blood moon: no run sets off in a car during a blood moon (`no car for this run - ...` in the log, and the on-foot
+      send line); a runner whose car is parked at a site waits by it until the blood moon is over (`waits by 4x4 Truck at the site until the blood moon is over`).
+- [ ] `ResidentDrivers` false (blocks.xml): no Lend entry, and runs walk.
+- [ ] A runner who dies on the way: with her car in the world away from home, the owner gets "<name> did not make it. Your
+      4x4 Truck is about N m <direction> of home."; with the car on paper, it is put back at home and the owner gets "<name>
+      did not make it home, but your 4x4 Truck is back at home."
+
+**A resident whose body unloaded away from home (commit 36b1db99)**
+- [ ] `sc drivetest <name> 300`; the console's start reply says the car stays at the goal and she walks home. As soon as she
+      arrives, run home ahead of her, far enough that her chunk unloads. The log: "<name> (id N, a resident) left the world
+      with her chunk at x,y,z, M m from her post - not counted missing until those chunks are loaded again (round RD2)".
+      Wait at home for a few minutes: no "... marked missing (Community window: Call back)" warning, and the window offers
+      no Call back. Go back to that spot: her body is there and walks home.
+
+**Dedicated server**
+- [ ] On the dedicated server with one client: lend the truck, send a run, and repeat the watched run and the unwatched run.
+      The client's Lent cars row shows the truck "on <name>'s supply run" (protocol 27: a client on an older build cannot
+      join). The owner's lines reach the owner's client. Quit the client while she drives near them: the checkout runs on
+      the server as she leaves the client's range, and the truck comes back beside her when the client returns.
+- [ ] Restart the server while the truck is on paper: after the restart `loaded with her car on paper ...`; no truck at home
+      and none at her last spot until she is back in the world or home.
+
+**The log**
+- [ ] Every `[rd2]` line names the runner and her id; `sc runners` shows the session's counts (offered, fuel refusals,
+      drives, arrivals, faults, wrecks, checkouts, placed, saved, deduped, adopted) and the last 12 `[rd2]` lines. No
+      exception lines naming ScRunCars in the log. No "... is a Driver" without a matching "... is no longer a
+      Driver".
+
 ## Round RD1 (2026-12-09): resident driving, phases 0 and 1 - the drive test and lending a vehicle
 
 Why: the resident driving study (all twelve recommendations approved by the user) has residents drive lent cars to

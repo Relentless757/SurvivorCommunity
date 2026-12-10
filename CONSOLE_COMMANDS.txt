@@ -838,7 +838,12 @@ from. Then: every haul still waiting to be put away (whose, and what), and the m
 no tool, hauls to the crates and to inventories). Round RC1: a supply runner at her site also shows her site state
 ("site: CLEARING (route A, rooms 2/5, kills 3, looted 40 points ...)", "LOOTING (route B ...)",
 "not clearing (a trader area)", ...) and the loot she carries; then every member's site loot still to put away, and the
-site clear's settings, Route A's patch state and its counters.
+site clear's settings, Route A's patch state and its counters. <!-- AWAITING APPROVAL (round RD2) --> Round RD2: a
+runner with a lent car adds the car's state ("car Driving (...)": walking to it, driving, parked by the site, off the
+world with the runner, being put back beside them, or on its way home), where it is with its fuel and health, and what
+SC holds while it is off the world. Then a "run cars" line: the settings, whether 0-XNPCCore's drive is bound, this
+session's counts (offered, fuel refusals, drives, arrivals, faults, wrecks, checkouts, placed, saved, deduped, adopted)
+and the latest "[rd2]" lines.
 
 sc distress <id|name> [CHEAT]
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1578,22 +1583,26 @@ See section 1.
 sc vehicle [id|name] [READ] (round VB1)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+<!-- AWAITING APPROVAL (round RD2) -->
+
 sc drivetest [<id|name> [meters] | stop] [HOST] [CHEAT] (round RD1)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-A test for residents driving with 0-XNPCCore 3.5.00 (nothing in the game uses it yet). "sc drivetest <id|name> [meters]"
-seats a resident of yours at the wheel of a car or truck within 30 m of her and has her drive it "meters" (200 unless
-given, 20 to 1000) straight ahead along the vehicle's nose, with nobody aboard. She must be at home and loaded, and not
-on a work shift, in a talk, on watch, down or already seated. A vehicle lent to your community (hold E > Lend to supply
-runs) is picked first, else the nearest one with 4 or more wheels, alive and with the driver's seat free; the console
-says which one and why, and warns about an empty tank or low health (0-XNPCCore refuels or repairs first only if she
-carries gas cans or repair kits). Then the log's "[drivetest]" lines follow her: the start or 0-XNPCCore's refusal (its
-words and key), the trip's state, the arrival, her getting out by herself or a fault, the vehicle or her body gone, and
-a progress line every 10 seconds, each with the nearest player's distance. If she arrives but is still seated after
-0-XNPCCore's hold, SC puts her out and says so ("RISK 7"). The test ends after 10 minutes at most, with an "OVER" line,
-and her Driver role comes off. "sc drivetest" alone shows whether the 0-XNPCCore members it uses were found, this
-session's counts and the last lines; "sc drivetest stop" ends the running test. One test at a time. Test by day with an
-idle resident: a shift, a meal or bedtime can call her away. Example: "sc drivetest Ana", "sc drivetest 4127 300",
-"sc drivetest stop"
+A test for residents driving with 0-XNPCCore 3.5.00 (supply runs drive lent vehicles the same way).
+"sc drivetest <id|name> [meters]" seats a resident of yours at the wheel of a car or truck within 30 m of her and has
+her drive it "meters" (200 unless given, 20 to 1000) straight ahead along the vehicle's nose, with nobody aboard. She
+must be at home and loaded, and not on a work shift, in a talk, on watch, down or already seated. A vehicle lent to your
+community (hold E > Lend to supply runs) is picked first, else the nearest one with 4 or more wheels, alive and with the
+driver's seat free; the console says which one and why, and warns about an empty tank or low health (0-XNPCCore refuels
+or repairs first only if she carries gas cans or repair kits). Then the log's "[drivetest]" lines follow her: the start
+or 0-XNPCCore's refusal (its words and key), the trip's state, the arrival, her getting out by herself or a fault, the
+vehicle or her body gone, and a progress line every 10 seconds, each with the nearest player's distance. If she arrives
+but is still seated after 0-XNPCCore's hold, SC puts her out and says so ("RISK 7"). The test ends after 10 minutes at
+most, with an "OVER" line, and her Driver role comes off. "sc drivetest" alone shows whether the 0-XNPCCore members it
+uses were found, this session's counts and the last lines; "sc drivetest stop" ends the running test. One test at a
+time. Test by day with an idle resident: a shift, a meal or bedtime can call her away. The vehicle stays at the goal and
+the resident walks home; if you leave before they are back, their chunk can unload with them in it - they are not
+counted missing, and their body waits there until that area loads again. Example: "sc drivetest Ana",
+"sc drivetest 4127 300", "sc drivetest stop"
 
 
 15. LandClaimUpgrade (lcbu, long name landclaimupgrade)

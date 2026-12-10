@@ -1824,7 +1824,8 @@ walk back.
 
 - The destination is 150 to 700 m from home: a site the radio scouted for that resource first, then a building whose
   type produces it, then any scavenging site. Never an outpost, an enclave's building, or a building another task
-  already uses.
+  already uses. A runner in a lent vehicle may go up to 1500 m (see "Runs in a lent vehicle" below). <!-- AWAITING
+  APPROVAL (round RD2) -->
 - The trip: they run there, spend 6 game hours searching the site, run home and walk the last stretch to their post. The
   community window shows each leg ("Walking to...", "Searching...", "On the way home...", "At the gate").
 - Near you they are a real NPC: you can follow them, escort them, talk to them ("Head home now.") or watch them fight.
@@ -1949,21 +1950,49 @@ Put a Handheld Radio (section 10) in a member's inventory before a run, and:
   Recall home in the community window. Both need the runner to carry a radio (or you to be with them). Called over the
   radio, they answer "Copy that." A runner turned around mid-search brings home a share of what they found.
 
+<!-- AWAITING APPROVAL (round RD2) -->
+
 Lending a vehicle
 ~~~~~~~~~~~~~~~~~
 
-You can lend a vehicle of yours to your community's supply runs. Runs do not use lent vehicles yet: for now this only
-marks the vehicle, so it is ready when residents start driving to their sites.
+You can lend a vehicle of yours to your community's supply runs. A runner sent out while it is parked near home drives
+it to the site and back (next section).
 
 - Hold E on the vehicle > Lend to supply runs. Only its owner sees the entry, and only while in a community. On a lent
-  vehicle the entry reads Stop lending.
+  vehicle the entry reads Stop lending. Neither works while someone sits in the driver's seat.
 - Only cars and trucks with 4 or more wheels can be lent (the 4x4 and modded cars). Bikes need a rider, and the
   gyrocopter and other aircraft are left out; you are told why.
 - The vehicle stays yours. You can still drive it, lock it, or pick it up; the mark stays on it when you pick it up and
   place it again, and across saves.
 - The Outposts tab's network summary lists the lent vehicles (Lent cars): hover it for each one, whether it is loaded,
-  and roughly where it is.
-- "ResidentDrivers" false turns lending off (section 20).
+  roughly where it is, and whose supply run it is on.
+- "ResidentDrivers" false turns lending and driving off (section 20).
+
+<!-- AWAITING APPROVAL (round RD2) -->
+
+Runs in a lent vehicle
+~~~~~~~~~~~~~~~~~~~~~~
+
+A supply or mining runner whose run gets a lent vehicle drives instead of walking (with 0-XNPCCore 3.5.00).
+
+- Which vehicle: a lent car or truck parked within 80 m of home, with at least half its health, an engine and nobody in
+  it. The runner takes the nearest one. None sets off during a blood moon.
+- Fuel: the tank first. If the round trip needs more, the stockpile's Fuel tops the tank up (one Fuel unit is about 200
+  gas). If the tank and the stockpile together are short, the runner walks.
+- Farther, and more loot: a runner in a vehicle may go up to 1500 m from home ("RunCarMaxDist") and brings back up to
+  twice the loot ("RunCarHaulMult").
+- Near you the runner walks to the vehicle, gets in and drives off. At the site they park, search on foot, then walk
+  back to the vehicle and drive home. The vehicle takes real damage and burns real fuel.
+- Far from you the vehicle travels with the runner out of the world, at a car's pace ("RunCarMps"). The fuel for the
+  rest of the run is taken from the tank then. When the runner comes back into the world near you, the vehicle appears
+  beside them (or goes home, if there is no clear spot), and the fuel for the part not driven is put back. After the run
+  it is put back where it stood at home.
+- When something goes wrong (it gets stuck, the runner can't get in, it is too damaged to set off, or it is too low on
+  fuel to get home), the runner leaves it where it stopped and walks. If that is away from home, its owner is told where
+  (when online).
+- You can still take it. Drive it away or pick it up, even while it is parked at a site: the runner walks instead. If
+  the runner dies on the way, its owner (when online) is told where the vehicle is.
+- "ResidentDrivers" false: runners always walk.
 
 
 9. Defending the base
@@ -3091,9 +3120,9 @@ Outposts
 ~~~~~~~~
 
 Your outposts with their status, what each sends home, distance and what is waiting there; the network summary (slots,
-radio, deliveries, costs, and the vehicles lent to supply runs (section 8)); perks in force; and the buttons Track on
-map, Assign (post a member: they walk there), Upgrade, Mode and Disband. The garrison lists the staff and anyone on the
-way, each with an x to recall them.
+radio, deliveries, costs, and the vehicles lent to supply runs with whose run each one is on (section 8) <!-- AWAITING
+APPROVAL (round RD2) -->); perks in force; and the buttons Track on map, Assign (post a member: they walk there),
+Upgrade, Mode and Disband. The garrison lists the staff and anyone on the way, each with an x to recall them.
 
 Facilities
 ~~~~~~~~~~
@@ -3621,6 +3650,12 @@ Supply runs and radio
   compass while near you
 - MaxRunners = 3: Most runners out at once
 - RunMinDist / RunMaxDist = 150 / 700: How far runners go (meters)
+- RunCarMaxDist = 1500: <!-- AWAITING APPROVAL (round RD2) --> How far a runner in a lent vehicle may go (meters; never
+  less than "RunMaxDist")
+- RunCarMps = 6: <!-- AWAITING APPROVAL (round RD2) --> A runner's pace in a lent vehicle while far from you (meters per
+  second, in a straight line)
+- RunCarHaulMult = 2: <!-- AWAITING APPROVAL (round RD2) --> A runner in a lent vehicle may bring back this many times
+  "RunLootCapPoints" in loot
 - RunSiteHours = 6: Game hours spent searching the site
 - RunHomeBelowHealth = 0.35: A runner this hurt (share of her max health) with nothing to heal with gives the job up and
   comes home (0: never)
@@ -3748,8 +3783,9 @@ NPCs and voices
   the stockpile); false: they take them
 - MemberDrivers = true: With 0-XNPCCore 3.5.00: a follower, or an enclave person you enlisted, may take the Driver role
   and drive your vehicles (residents, stand-ins, enclave and band people never do); false: none of SC's people drives
-- ResidentDrivers = true: A vehicle's owner may lend a car or truck with 4 or more wheels to the community's supply runs
-  (section 8; runs do not use lent vehicles yet); false: no lending
+- ResidentDrivers = true: <!-- AWAITING APPROVAL (round RD2) --> A vehicle's owner may lend a car or truck with 4 or
+  more wheels to the community's supply runs, and runners drive the lent vehicles (section 8); false: no lending, and
+  runners walk
 - MemberWeaponPerks = true: Shooting and Fighting stars give 0-XNPCCore's weapon perks (section 4)
 - RegenOutOfCombat = true: Members regain health slowly with no enemy near; false: only items heal
 - RegenRatePerSecond / RegenCapShare / RegenEnemyRadius = 0.2 / 0.7 / 30: Health per second, the share of her health it

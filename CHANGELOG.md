@@ -1,18 +1,38 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round RD2) -->
+- **Supply runs drive lent vehicles (with 0-XNPCCore 3.5.00):** a supply or mining runner sent out while a lent car or
+  truck is parked within 80 m of home (at least half its health, nobody in it) drives it to the site and back. The tank
+  comes first; the stockpile's Fuel tops it up for the round trip, and with too little fuel the runner walks. A run in a
+  vehicle may go up to 1500 m and brings back up to twice the loot. Near you the runner really drives (real damage, real
+  fuel), parks by the site and searches on foot; far from you the vehicle travels with the runner out of the world and
+  appears beside them when they come back near you, and goes back to where it stood at home after the run. A vehicle that
+  gets stuck, can't be entered, is too damaged or too low on fuel is left where it stopped, the runner walks, and its owner
+  is told where it is. No vehicle sets off during a blood moon. The Lent cars row shows whose run a vehicle is on, and a
+  vehicle can't be lent or unlent while someone sits in the driver's seat. Settings: `RunCarMaxDist` (1500), `RunCarMps`
+  (6), `RunCarHaulMult` (2); `ResidentDrivers` false turns lending and driving off. Multiplayer: the protocol is now 27,
+  so the server and every client need this version.
+
+<!-- AWAITING APPROVAL (round RD2) -->
+- **A resident whose body unloaded away from home is not missing:** a resident whose chunk unloaded with them in it away
+  from their post (after `sc drivetest`, or walking home from somewhere) is no longer counted missing while that area is
+  not loaded; once it is loaded again and they are not there, the usual missing check goes on.
+
+<!-- AWAITING APPROVAL (round RD2) -->
 - **Lend a vehicle to supply runs:** hold E on a car or truck of yours (4 or more wheels) and pick **Lend to supply runs**;
   the entry reads **Stop lending** on a lent one. Only the owner sees it, and only while in a community; bikes, the
   gyrocopter and other aircraft are refused with a line that says why. The mark stays on the vehicle through saves and
   when you pick it up and place it again. The Outposts tab's network summary has a new **Lent cars** row (hover it for each
-  vehicle, loaded or not, and roughly where). Supply runs do not use lent vehicles yet: this is the first step toward
-  residents driving to their sites. Setting: `ResidentDrivers` (true); false: no lending. Multiplayer: the protocol is now
-  26, so the server and every client need this version.
+  vehicle, loaded or not, and roughly where). Supply runs drive the lent vehicles (above). Setting: `ResidentDrivers`
+  (true); false: no lending.
 
+<!-- AWAITING APPROVAL (round RD2) -->
 - **`sc drivetest` (host or server console):** `sc drivetest <id|name> [meters]` seats a resident of yours at the wheel of a
   car or truck within 30 m of her (one lent to the community first) and has her drive it that far (200 m unless given) with
   nobody aboard, through 0-XNPCCore 3.5.00's own driving; the log's `[drivetest]` lines follow her (the arrival, her getting
-  out, a fault, the nearest player's distance). `sc drivetest` shows the last lines, `sc drivetest stop` ends it. A test
-  for the resident driving to come; a Driver role a resident still has from an earlier session comes off when she loads.
+  out, a fault, the nearest player's distance). `sc drivetest` shows the last lines, `sc drivetest stop` ends it. The
+  vehicle stays at the goal and they walk home; the console says so. Supply runs drive the same way. A Driver role a
+  resident still has from an earlier session comes off when she loads.
 
 - **For 7 Days to Die 3.5:** this build needs game 3.5, 0-SCore 3.5.8.1508 or newer and 0-XNPCCore 3.5.00 with its Voice
   Control 3.5.00; the build for 3.4 is no longer updated. What 3.5 broke is fixed: buffs SC gives or blocks (the game's
