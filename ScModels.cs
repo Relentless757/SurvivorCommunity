@@ -437,6 +437,11 @@ namespace SurvivorCommunity
         /// <summary>Round RD2: the straight-line meters still to drive at the checkout (the re-create settles the fuel for what was driven of it).</summary>
         public float RunCarPlanned;
         /// <summary>
+        /// Round RD2b: she was at the wheel when the car went onto paper with her (a capture while Driving) - coming back into the
+        /// world on her way out or home, she comes back already driving (ScRunCars.HoldMaterialize). The 7th part of runcar=.
+        /// </summary>
+        public bool RunCarDrove;
+        /// <summary>
         /// Round RD2 (review 7): a fuel settlement still owed to a car put back without her (at home, or beside her before it
         /// appeared): its guid, the fuel prepaid and the meters of the plan driven on paper. Applied to the car the first time it
         /// is in the world (ScRunCars.ApplyFuelDue), whatever her link does meanwhile. Saved as carfuel= (server only).

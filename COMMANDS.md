@@ -558,7 +558,8 @@ activity [<gym|range|latrine> <phase> [id|name]]`
 - **`sc run <id|name> offline`** - takes a runner off the world as the range check would; with a car, its checkout
   (the `CHECKOUT` line) comes with it.
 - **`sc drivetest`** - the start reply and the `OVER` line add that the vehicle stays at the goal and the resident walks
-  home (their chunk may unload with them in it if you leave; they are not missing).
+  home (their chunk may unload with them in it if you leave; they are not counted missing for up to two in-game days;
+  their body waits there until that area loads again).
 - The log's `[rd2]` lines follow every car step: `takes <vehicle> ... - walking to it`, `topped up ... from the
   stockpile: N Fuel`, `drives <vehicle> N m to <site|home>`, `ARRIVED: ArrivalCount a -> b`, `got out by herself` /
   `still seated ... - put out`, `is parked by <site>`, `heads back to <vehicle>`, `is back near home`, `CHECKOUT (<why>)`,

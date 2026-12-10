@@ -435,7 +435,7 @@ namespace SurvivorCommunity
         /// player leave first, her chunk can unload with her in it - her body waits in that chunk's save (ScMissing no longer
         /// counts her missing for it).
         /// </summary>
-        private const string WalkHomeNote = "the car stays at the goal and they walk home; if you leave before they are back, their chunk can unload with them in it - they are not missing, their body waits there until that area loads again";
+        private const string WalkHomeNote = "the car stays at the goal and they walk home; if you leave before they are back, their chunk can unload with them in it - they are not counted missing for up to two in-game days; their body waits there until that area loads again";
 
         /// <summary>The test is over: the role comes off (ScResidentDrive.ReleaseRole), the summary line, the watch goes.</summary>
         private static void Finish(EntityAlive npc, EntityVehicle v, string outcome)

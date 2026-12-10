@@ -1040,8 +1040,8 @@ them out and says so (`RISK 7`). The test ends after 10 minutes at most, with an
 `sc drivetest` alone shows whether the 0-XNPCCore members it uses were found, this session's counts and the last lines;
 `sc drivetest stop` ends the running test. One test at a time. Test by day with an idle resident: a shift, a meal or
 bedtime can call them away. The vehicle stays at the goal and the resident walks home; if you leave before they are
-back, their chunk can unload with them in it - they are not counted missing, and their body waits there until that area
-loads again.
+back, their chunk can unload with them in it - they are not counted missing for up to two in-game days; their body waits
+there until that area loads again.
 Example: `sc drivetest Ana`, `sc drivetest 4127 300`, `sc drivetest stop`
 
 ## 15. LandClaimUpgrade (`lcbu`, long name `landclaimupgrade`)

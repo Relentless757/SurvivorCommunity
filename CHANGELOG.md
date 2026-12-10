@@ -1,21 +1,23 @@
 # Unreleased
 
+<!-- AWAITING APPROVAL (round RD2b) -->
 - **Supply runs drive lent vehicles (with 0-XNPCCore 3.5.00):** a supply or mining runner sent out while a lent car or
   truck is parked within 80 m of home (at least half its health, nobody in it) drives it to the site and back. The tank
   comes first; the stockpile's Fuel tops it up for the round trip, and with too little fuel the runner walks. A run in a
   vehicle may go up to 1500 m and brings back up to twice the loot. Near you the runner really drives (real damage, real
   fuel), parks by the site and searches on foot; far from you the vehicle travels with the runner out of the world and
-  appears beside them when they come back near you, and goes back to where it stood at home after the run. A vehicle that
-  gets stuck, can't be entered, is too damaged or too low on fuel is left where it stopped, the runner walks, and its owner
-  is told where it is. No vehicle sets off during a blood moon. The Lent cars row shows whose run a vehicle is on, and a
-  vehicle can't be lent or unlent while someone sits in the driver's seat. Settings: `RunCarMaxDist` (1500), `RunCarMps`
-  (6), `RunCarHaulMult` (2); `ResidentDrivers` false turns lending and driving off. Multiplayer: the protocol is now 27,
-  so the server and every client need this version. Before going back to an older version, let every run in a lent
-  vehicle finish (`sc runners` shows no `car Out`).
+  appears beside them when they come back near you (a runner who was driving comes back already driving), and goes back
+  to where it stood at home after the run. A vehicle that gets stuck, can't be entered, is too damaged or too low on
+  fuel is left where it stopped, the runner walks, and its owner is told where it is. No vehicle sets off during a blood
+  moon. The Lent cars row shows whose run a vehicle is on, and a vehicle can't be lent or unlent while someone sits in
+  the driver's seat. Settings: `RunCarMaxDist` (1500), `RunCarMps` (6), `RunCarHaulMult` (2); `ResidentDrivers` false
+  turns lending and driving off. Multiplayer: the protocol is now 27, so the server and every client need this version.
+  Before going back to an older version, let every run in a lent vehicle finish (`sc runners` shows no `car Out`).
 
 - **A resident whose body unloaded away from home is not missing:** a resident whose chunk unloaded with them in it away
-  from their post (after `sc drivetest`, or walking home from somewhere) is no longer counted missing while that area is
-  not loaded; once it is loaded again and they are not there, the usual missing check goes on.
+  from their post (after `sc drivetest`, or walking home from somewhere) is no longer counted missing for up to two
+  in-game days while that area is not loaded; after that, or once it is loaded again and they are not there, the usual
+  missing check goes on.
 
 - **Lend a vehicle to supply runs:** hold E on a car or truck of yours (4 or more wheels) and pick **Lend to supply runs**;
   the entry reads **Stop lending** on a lent one. Only the owner sees it, and only while in a community; bikes, the

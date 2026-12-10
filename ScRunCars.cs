@@ -43,7 +43,11 @@ namespace SurvivorCommunity
     /// On paper she moves at RunCarMps (ScRunners' clock asks Mps). Re-created (ScRunners.Materialize -> OnMaterialized): the
     /// car goes into VehicleManager's unloaded list on a clear spot beside her (CarSpot; vanilla spawns it once the colliders
     /// are in), the fuel settled when it appears (the part of the route she did not drive is given back, a shortfall burnt),
-    /// and she boards again. On the Back leg, a run that ended, a member who left or died: the car goes back to where it stood
+    /// and she boards again (round RD2b: from where she stands, ReachLate). Round RD2b (the user's decision): captured at the
+    /// wheel (RunCarDrove) and caught up with on her way out or home, she comes back already driving - the car is put first
+    /// (ScRunners.TryMaterialize -> HoldMaterialize), her body is made once VehicleManager has made the car, and she is seated
+    /// and sent on in that same tick (AppearDriving); anything short of that: as above, beside it on foot.
+    /// On the Back leg, a run that ended, a member who left or died: the car goes back to where it stood
     /// at home (CheckIn; a clear spot near it when taken). SC lets go of its copy only after a vehicle save that holds the car
     /// has finished (VehicleManager.saveThread done), so no crash can lose it.
     ///
@@ -62,6 +66,8 @@ namespace SurvivorCommunity
         public const float PickRadius = 80f;
         /// <summary>She boards within this many meters of the car, BoardReachLate after BoardLateSeconds (a car on a slope or a ledge).</summary>
         private const float BoardReach = 4f, BoardReachLate = 12f, BoardLateSeconds = 30f;
+        /// <summary>Round RD2b: ToCar logs what she waits for when she has come no closer to the car for this long.</summary>
+        private const float WaitNoteSeconds = 10f;
         /// <summary>Not in reach of the car in this long: she walks.</summary>
         private const float BoardGiveUpSeconds = 120f;
         /// <summary>The road's length over the straight line, for fuel (a car goes round more than a walker).</summary>
@@ -120,6 +126,26 @@ namespace SurvivorCommunity
             public bool Checked;
             public bool BloodMoonSaid;
             public float NextPlaceTry;
+            /// <summary>Round RD2b: SC put the car beside her (CarSpot's 6-12 m) - she boards at BoardReachLate from the first tick.</summary>
+            public bool ReachLate;
+            /// <summary>Round RD2b: ToCar's "no closer" line said for this phase; the nearest she came to the car, and when (-1: not yet).</summary>
+            public bool WaitSaid;
+            public float Nearest, NearestAt = -1f;
+            /// <summary>Round RD2b: BeforeCapture's word on her seat, for the CHECKOUT line of the same frame (AtCaptureFrame).</summary>
+            public string AtCapture;
+            public int AtCaptureFrame = -1;
+            /// <summary>
+            /// Round RD2b: the car was put ahead of her re-create (HoldMaterialize) - her body waits for it (ArriveSince, at most
+            /// ArriveWaitSeconds), then comes back at ArriveAt and is seated in the same tick (OnMaterialized). Only with Placing.
+            /// </summary>
+            public bool Arriving;
+            public float ArriveSince = -1f;
+            public Vector3 ArriveAt;
+            /// <summary>Round RD2b: the last reason she could not come back driving (logged when it changes), and the next try after a failed one.</summary>
+            public string ArriveWhy;
+            public float NextArriveTry;
+            /// <summary>Round RD2b: why a soft Board (AppearDriving) did not seat her, null when it did.</summary>
+            public string SoftWhy;
         }
 
         private static readonly ConditionalWeakTable<Member, Live> lives = new ConditionalWeakTable<Member, Live>();
@@ -194,17 +220,18 @@ namespace SurvivorCommunity
 
         // ------------------------------------------------------------------ the saved fields ----
 
-        /// <summary>ScRegistry's runcar= value: phase:guid:x,y,z:yaw:prepaid:planned (floats invariant).</summary>
+        /// <summary>ScRegistry's runcar= value: phase:guid:x,y,z:yaw:prepaid:planned:drove (floats invariant; drove 1/0, round RD2b).</summary>
         internal static string WriteKey(Member m)
         {
             return ((int)m.RunCarPhase).ToString(CultureInfo.InvariantCulture) + ":" + (m.RunCar ?? "") + ":"
                    + F(m.RunCarHome.x) + "," + F(m.RunCarHome.y) + "," + F(m.RunCarHome.z) + ":" + F(m.RunCarYaw) + ":"
-                   + F(m.RunCarPrepaid) + ":" + F(m.RunCarPlanned);
+                   + F(m.RunCarPrepaid) + ":" + F(m.RunCarPlanned) + ":" + (m.RunCarDrove ? "1" : "0");
         }
 
         /// <summary>
-        /// runcar= back (ScRegistry's member read): phase:guid:x,y,z:yaw:prepaid:planned (WriteKey's six fields; five, with no
-        /// planned meters, read as 0). A value that does not parse leaves the fields as they were.
+        /// runcar= back (ScRegistry's member read): phase:guid:x,y,z:yaw:prepaid:planned:drove (WriteKey's seven fields; five, with
+        /// no planned meters, read as 0; six, from before round RD2b, read drove as false). A value that does not parse leaves the
+        /// fields as they were.
         /// </summary>
         internal static void ReadKey(Member m, string val)
         {
@@ -222,6 +249,7 @@ namespace SurvivorCommunity
             m.RunCarYaw = yaw;
             m.RunCarPrepaid = Mathf.Max(0f, pre);
             m.RunCarPlanned = Mathf.Max(0f, plan);
+            m.RunCarDrove = f.Length > 6 && f[6] == "1";
         }
 
         /// <summary>Review 7: carfuel= - guid:prepaid:driven (Member.RunCarFuelGuid ...).</summary>
@@ -255,6 +283,7 @@ namespace SurvivorCommunity
             m.RunCarYaw = 0f;
             m.RunCarPrepaid = 0f;
             m.RunCarPlanned = 0f;
+            m.RunCarDrove = false;
             Live l;
             if (lives.TryGetValue(m, out l))
             {
@@ -263,6 +292,7 @@ namespace SurvivorCommunity
                 l.SaveThread = null;
                 l.SaveStarted = false;
                 l.Settle = false;
+                l.Arriving = false;
             }
         }
 
@@ -552,10 +582,11 @@ namespace SurvivorCommunity
                 m.RunCarYaw = o.V.rotation.y;
                 m.RunCarPrepaid = 0f;
                 m.RunCarPlanned = 0f;
+                m.RunCarDrove = false;
                 Live l = L(m);
                 l.VehicleId = o.V.entityId;
                 l.CarPos = o.V.position;
-                l.PhaseSince = Time.unscaledTime;
+                SetPhase(m, l, RunCarPhase.ToCar, Time.unscaledTime);          // round RD2b: the per-phase flags reset too
                 l.Placed = null;
                 l.Checked = true;
                 l.BloodMoonSaid = false;
@@ -647,8 +678,27 @@ namespace SurvivorCommunity
                 l.PhaseSince = t;                                        // the give-up clock waits with her
                 return true;
             }
-            float reach = t - l.PhaseSince >= BoardLateSeconds ? BoardReachLate : BoardReach;
-            if (d <= reach) { Board(w, m, npc, v, l, t); return m.RunCarPhase == RunCarPhase.Driving; }
+            // round RD2b: a car SC put beside her (ReachLate) is in reach from the first tick - before, she had to walk the 6-12 m
+            // to BoardReach, and a step planned toward the site while it was being put back could keep her away for the 30 s
+            bool late = l.ReachLate || t - l.PhaseSince >= BoardLateSeconds;
+            float reach = late ? BoardReachLate : BoardReach;
+            if (d <= reach)
+            {
+                if (d > BoardReach)
+                    Note(m, "gets in from " + Mathf.RoundToInt(d) + " m (" + (l.ReachLate ? "the car was put beside her" : "not within " + BoardReach.ToString("0", CultureInfo.InvariantCulture)
+                            + " m after " + BoardLateSeconds.ToString("0", CultureInfo.InvariantCulture) + " s") + ")");
+                Board(w, m, npc, v, l, t);
+                return m.RunCarPhase == RunCarPhase.Driving;
+            }
+            // round RD2b: what she waits for, once a phase, when she has come no closer to the car (by a meter) for WaitNoteSeconds -
+            // its own clock: the runners' watchdog restarts its progress clock while she fights
+            if (l.NearestAt < 0f || d < l.Nearest - 1f) { l.Nearest = d; l.NearestAt = t; }
+            if (!l.WaitSaid && t - l.NearestAt >= WaitNoteSeconds)
+            {
+                l.WaitSaid = true;
+                Note(m, "no closer to " + Name(v) + " for " + Mathf.RoundToInt(t - l.NearestAt) + " s (" + Mathf.RoundToInt(d) + " m, reach "
+                        + reach.ToString("0", CultureInfo.InvariantCulture) + " m, " + Mathf.RoundToInt(t - l.PhaseSince) + " s on the way to it): " + ScRunners.WalkState(m, npc));
+            }
             if (t - l.PhaseSince > BoardGiveUpSeconds)
             {
                 Drop(m, npc, v, "could not reach the car in " + BoardGiveUpSeconds.ToString("0", CultureInfo.InvariantCulture) + " s (" + Mathf.RoundToInt(d) + " m off)",
@@ -658,9 +708,14 @@ namespace SurvivorCommunity
             return true;
         }
 
-        /// <summary>The board, in one tick: the checks, the role, seat 0, the trip. Any refusal: she walks, the car stays.</summary>
-        private static void Board(World w, Member m, EntityAlive npc, EntityVehicle v, Live l, float t)
+        /// <summary>
+        /// The board, in one tick: the checks, the role, seat 0, the trip. Any refusal: she walks, the car stays. Round RD2b, soft
+        /// (her body made this tick, AppearDriving): a seat or a trip refused leaves her in ToCar instead (SoftWhy says why) - the
+        /// next tick's board decides as after any re-create.
+        /// </summary>
+        private static void Board(World w, Member m, EntityAlive npc, EntityVehicle v, Live l, float t, bool soft = false)
         {
+            l.SoftWhy = null;
             bool fromSite = m.RunLeg == RunLeg.Inbound;
             string tellWhy = fromSite ? "scRunCarWhyFault" : null;
             float hp = v.vehicle.GetHealthPercent();
@@ -687,6 +742,7 @@ namespace SurvivorCommunity
                 {
                     if (npc.AttachedToEntity != null) ScResidentDrive.Exit(npc, "sc-run-seat");
                     ScResidentDrive.ReleaseRole(npc.entityId, npc, "run car: not seated (round RD2)");
+                    if (soft) { l.SoftWhy = "could not be seated in the driver's seat at once (" + how + ")"; return; }
                     Drop(m, npc, v, "could not be seated in the driver's seat (" + how + ")", tellWhy);
                     return;
                 }
@@ -697,6 +753,7 @@ namespace SurvivorCommunity
                 ScLog.Once("rd2-board", e);
                 try { if (npc.AttachedToEntity != null) ScResidentDrive.Exit(npc, "sc-run-error"); } catch (Exception) { }
                 ScResidentDrive.ReleaseRole(npc.entityId, npc, "run car: the board failed (round RD2)");
+                if (soft) { l.SoftWhy = "the board failed at once: " + e.GetType().Name; return; }
                 Drop(m, npc, v, "the board failed: " + e.GetType().Name, tellWhy);
                 return;
             }
@@ -704,6 +761,7 @@ namespace SurvivorCommunity
             {
                 ScResidentDrive.Exit(npc, "sc-run-refused");
                 ScResidentDrive.ReleaseRole(npc.entityId, npc, "run car: the drive was refused (round RD2)");
+                if (soft) { l.SoftWhy = "0-XNPCCore refused the drive at once: \"" + (say ?? "") + "\" (" + (sayKey ?? "no key") + ")"; return; }
                 Drop(m, npc, v, "0-XNPCCore refused the drive: \"" + (say ?? "") + "\" (" + (sayKey ?? "no key") + ")", tellWhy);
                 return;
             }
@@ -835,6 +893,7 @@ namespace SurvivorCommunity
                 SetPhase(m, l, RunCarPhase.ToCar, t);
                 l.CarPos = v.position;
                 l.BloodMoonSaid = false;
+                ScRunners.FreshWalk(m, npc, t);                                          // round RD2b: no step left from the site's wander
                 Note(m, "heads back to " + Name(v) + " (" + Mathf.RoundToInt(ScRunners.XZ(npc.position, v.position)) + " m) to drive home");
                 return;
             }
@@ -860,7 +919,11 @@ namespace SurvivorCommunity
                         if (l.Settle) OweFuel(m, l.SettleDriven);                                   // review 7
                         l.Home = true; l.Settle = false; m.RunCarPhase = RunCarPhase.None;          // the confirm still runs, then the link goes
                     }
-                    else ClearLink(m);
+                    else
+                    {
+                        if (l.Settle) OweFuel(m, l.SettleDriven);                                   // round RD2b (N2): a vehicle save holds it, still unsettled
+                        ClearLink(m);
+                    }
                     ScRegistry.SaveAtomic();
                 }
                 return;
@@ -871,6 +934,13 @@ namespace SurvivorCommunity
             RunCarPhase next = m.RunLeg == RunLeg.AtSite ? RunCarPhase.Parked : m.RunLeg == RunLeg.Outbound || m.RunLeg == RunLeg.Inbound ? RunCarPhase.ToCar : RunCarPhase.None;
             if (next == RunCarPhase.None) { Drop(m, npc, v, "her run is past the drive (" + m.RunLeg + ")", null); return; }
             SetPhase(m, l, next, t);
+            if (next == RunCarPhase.ToCar)
+            {
+                // round RD2b: SC put it within CarSpot's 6-12 m of her - in reach from the next tick, and her walk heads for it now
+                // (a step planned toward the site while it was being put back walked her away from it for the 30 s of BoardLateSeconds)
+                l.ReachLate = true;
+                ScRunners.FreshWalk(m, npc, t);
+            }
             ScRegistry.SaveAtomic();
             Note(m, Name(v) + " is back in the world beside her (entity " + v.entityId + ", " + Mathf.RoundToInt(ScRunners.XZ(npc.position, v.position)) + " m) - "
                     + (next == RunCarPhase.Parked ? "parked by the site" : "she gets in"));
@@ -1056,7 +1126,18 @@ namespace SurvivorCommunity
             try
             {
                 Live l;
-                if (m.RunCarPhase == RunCarPhase.Driving && lives.TryGetValue(m, out l) && l.VehicleId >= 0) ScResidentDrive.StopTrip(l.VehicleId, "SC run captured");
+                if (m.RunCarPhase == RunCarPhase.Driving && lives.TryGetValue(m, out l))
+                {
+                    // round RD2b: where she was, for the CHECKOUT line - the distance there is measured after the exit below, which
+                    // puts her clear of the car's colliders (0-XNPCCore's ExitNow), so 2-5 m is a normal reading for a seated driver
+                    EntityVehicle car = Car(m);
+                    bool inSeat = car != null && npc.AttachedToEntity == car;
+                    l.AtCapture = inSeat ? "she was at the wheel until the capture put her out"
+                                : "she was OUT of the seat" + (l.OutSince >= 0f ? " for " + Mathf.RoundToInt(Time.unscaledTime - l.OutSince) + " s" : "")
+                                  + (npc.AttachedToEntity != null ? " (in another vehicle)" : "");
+                    l.AtCaptureFrame = Time.frameCount;
+                    if (l.VehicleId >= 0) ScResidentDrive.StopTrip(l.VehicleId, "SC run captured");
+                }
                 if (npc.AttachedToEntity != null) ScResidentDrive.Exit(npc, "sc-run-capture");
             }
             catch (Exception e)
@@ -1084,6 +1165,14 @@ namespace SurvivorCommunity
                         return -1;
                     case RunCarPhase.Placing:
                         if (Unplace(m, l)) return -1;
+                        // review N3: SC's placed copy left VehicleManager's list without ever appearing (a failed create) and the car
+                        // is in no list now - SC's snapshot is the only car: it stays on paper with her (as Confirm keeps it), never
+                        // dropped with the link
+                        if (!l.Appeared && !string.IsNullOrEmpty(m.RunCarSnap) && Car(m) == null && FindUnloaded(m.RunCar) == null)
+                        {
+                            KeepLost(m, l, "at the capture (" + why + ")");
+                            return -1;
+                        }
                         break;
                 }
                 EntityVehicle v = Car(m);
@@ -1149,11 +1238,14 @@ namespace SurvivorCommunity
             m.RunCarSnap = snap;
             m.RunCarPrepaid = paid;
             m.RunCarPlanned = planned;
+            if (m.RunCarPhase != RunCarPhase.Placing) m.RunCarDrove = m.RunCarPhase == RunCarPhase.Driving;   // round RD2b (Placing: as it was)
             l.Placed = null;
             l.Settle = false;
+            string seat = l.AtCaptureFrame == Time.frameCount && l.AtCapture != null ? "; " + l.AtCapture : "";
+            l.AtCapture = null;
             SetPhase(m, l, RunCarPhase.Out, Time.unscaledTime);
             checkouts++;
-            Note(m, "CHECKOUT (" + why + "): " + Name(v) + " (entity " + v.entityId + ", " + Mathf.RoundToInt(d) + " m from her) goes onto paper with her - "
+            Note(m, "CHECKOUT (" + why + "): " + Name(v) + " (entity " + v.entityId + ", " + Mathf.RoundToInt(d) + " m from her" + seat + ") goes onto paper with her - "
                     + snap.Length + " characters, fuel " + F1(before) + " - " + F1(paid) + " prepaid for about " + Mathf.RoundToInt(planned) + " m (" + m.RunLeg + ")");
             return v.entityId;
         }
@@ -1215,6 +1307,23 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
+        /// Review N3: SC's placed copy is in no vehicle list and never appeared (VehicleManager dropped it) - SC's snapshot is kept:
+        /// onto paper with her (phase Out), put back again later (Confirm's rule: three tries a session). The caller saves.
+        /// </summary>
+        private static void KeepLost(Member m, Live l, string where)
+        {
+            l.Placed = null;
+            l.SaveThread = null;
+            l.SaveStarted = false;
+            l.Settle = false;
+            l.Lost++;
+            SetPhase(m, l, RunCarPhase.Out, Time.unscaledTime);
+            l.NextPlaceTry = l.Lost >= 3 ? float.MaxValue : 0f;
+            Note(m, "the car put back beside her is in no vehicle list and never appeared (" + where + ") - SC keeps its copy, onto paper with her"
+                    + (l.Lost >= 3 ? " (" + l.Lost + " times: no more tries this session)" : ""));
+        }
+
+        /// <summary>
         /// Her car is in VehicleManager's unloaded list (its chunk unloaded under it): adopted when it stands within CheckoutReach
         /// of her (its saved copy into RunCarSnap - the registry first, then out of the list; no fuel prepaid: its tank cannot be
         /// set unloaded, so the drive on paper is settled when it is back in the world), else the link drops.
@@ -1232,6 +1341,7 @@ namespace SurvivorCommunity
             m.RunCarSnap = snap;
             m.RunCarPrepaid = 0f;
             m.RunCarPlanned = Remaining(m, at);
+            if (m.RunCarPhase != RunCarPhase.Placing) m.RunCarDrove = m.RunCarPhase == RunCarPhase.Driving;   // round RD2b
             l.Placed = null;
             SetPhase(m, l, RunCarPhase.Out, Time.unscaledTime);
             if (!ScRegistry.SaveAtomicChecked())                                  // SC holds it before the list lets go (review A: only if it landed)
@@ -1273,7 +1383,14 @@ namespace SurvivorCommunity
         /// </summary>
         public static void OnMaterialized(World w, Member m, EntityAlive e, Vector3 spot)
         {
-            if (m == null || m.RunCarPhase != RunCarPhase.Out || string.IsNullOrEmpty(m.RunCarSnap)) return;
+            if (m == null) return;
+            Live arriving;
+            if (lives.TryGetValue(m, out arriving))
+            {
+                if (arriving.Arriving) { AppearDriving(w, m, e, arriving); return; }   // round RD2b: the car came first
+                arriving.ArriveWhy = null;                                            // round RD2b: the next re-create logs its reason again
+            }
+            if (m.RunCarPhase != RunCarPhase.Out || string.IsNullOrEmpty(m.RunCarSnap)) return;
             try
             {
                 Live l = L(m);
@@ -1302,6 +1419,152 @@ namespace SurvivorCommunity
             }
         }
 
+        // ------------------------------------------------------------------ round RD2b: back in the world already driving ----
+
+        /// <summary>Round RD2b: how long her re-create waits for the car put ahead of it to be made (VehicleManager: normally the next frame).</summary>
+        private const float ArriveWaitSeconds = 10f;
+        /// <summary>Round RD2b: after a try that could not put the car ahead of her (no spot, no placement, not made in time), the next one waits this long.</summary>
+        private const float ArriveRetrySeconds = 60f;
+
+        /// <summary>
+        /// Round RD2b (the user's decision, 2026-12-09), ScRunners.TryMaterialize just before her body is made: a runner whose car
+        /// went onto paper while she was at the wheel (RunCarDrove), caught up with on her way out or home, comes back already
+        /// driving - the car first (CarSpot beside the spot she comes back at, facing the leg's goal; Place's dedupe and chunk
+        /// rules, Confirm), her body once VehicleManager has made it, seated and sent on in the same tick (OnMaterialized ->
+        /// AppearDriving). True: wait (the car is not made yet; at most ArriveWaitSeconds). False: make her now - at 'at' (the spot
+        /// the car was put beside), or the usual re-create when she cannot come back driving (the reason logged when it changes).
+        /// Not at the site, not on a run ending on paper, not when she was on foot at the capture: as before.
+        /// </summary>
+        public static bool HoldMaterialize(World w, Member m, ref Vector3 at, float t)
+        {
+            if (m == null || string.IsNullOrEmpty(m.RunCar)) return false;
+            Live l = L(m);
+            try
+            {
+                if (l.Arriving)
+                {
+                    if (m.RunCarPhase != RunCarPhase.Placing) { l.Arriving = false; return false; }
+                    at = l.ArriveAt;
+                    if (FindLive(m.RunCar) != null) return false;                    // made: she comes back beside it and is seated at once
+                    if (t - l.ArriveSince <= ArriveWaitSeconds) return true;
+                    l.Arriving = false;                                              // the placement stays (Placing): she gets in as after a re-create
+                    l.NextArriveTry = t + ArriveRetrySeconds;
+                    Note(m, "comes back on foot, not driving: the car put ahead of her was not made in " + ArriveWaitSeconds.ToString("0", CultureInfo.InvariantCulture)
+                            + " s - it stays where it was put, she gets in as after a re-create");
+                    return false;
+                }
+                if (m.RunCarPhase != RunCarPhase.Out || string.IsNullOrEmpty(m.RunCarSnap) || l.Placed != null) return false;
+                if (m.RunLeg != RunLeg.Outbound && m.RunLeg != RunLeg.Inbound) return false;
+                if (t < l.NextArriveTry) return false;
+                string no = ArriveNo(w, m, l);
+                Vector3 pos = at;
+                bool retry = false;
+                if (no == null && !CarSpot(w, at, out pos)) { no = "no clear spot for the car beside " + World.worldToBlockPos(at); retry = true; }
+                if (no == null)
+                {
+                    Vector3 goal = m.RunLeg == RunLeg.Outbound ? ScRunners.C(m.LegTo) : m.RunCarHome;
+                    Vector3 face = goal - pos;
+                    face.y = 0f;
+                    float yaw = face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face).eulerAngles.y : m.RunCarYaw;
+                    if (!Place(w, m, l, pos, yaw, false, "ahead of her re-create: she comes back driving"))
+                    {
+                        if (string.IsNullOrEmpty(m.RunCar)) return false;            // Place's dedupe dropped the link (its line says so)
+                        no = "the car could not be put at " + World.worldToBlockPos(pos);
+                        retry = true;
+                    }
+                }
+                if (no != null)
+                {
+                    if (!string.Equals(no, l.ArriveWhy, StringComparison.Ordinal)) { l.ArriveWhy = no; Note(m, "comes back on foot, not driving: " + no); }
+                    if (retry) l.NextArriveTry = t + ArriveRetrySeconds;
+                    return false;
+                }
+                SetPhase(m, l, RunCarPhase.Placing, t);
+                l.Arriving = true;
+                l.ArriveSince = t;
+                l.ArriveAt = at;
+                l.ArriveWhy = null;
+                ScRegistry.SaveAtomic();
+                return true;
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("rd2-hold-materialize", e);
+                l.Arriving = false;                                                  // never a re-create held by a fault: she comes back
+                l.NextArriveTry = t + ArriveRetrySeconds;
+                return false;
+            }
+        }
+
+        /// <summary>Round RD2b: why she cannot come back driving before the car is put out (null: she can). The car's own gates follow once it is made.</summary>
+        private static string ArriveNo(World w, Member m, Live l)
+        {
+            if (!m.RunCarDrove) return "she was on foot when the car went onto paper with her";
+            if (Time.unscaledTime < l.NextPlaceTry) return "her car's placement waits (an earlier one failed)";
+            if (ScSiege.BloodMoonActive(w)) return "a blood moon";
+            if (!ScConfig.ResidentDrivers) return "ResidentDrivers is off (blocks.xml)";
+            if (!ScResidentDrive.CanDrive) return "0-XNPCCore's drive is not bound (" + ScResidentDrive.BindReport() + ")";
+            if (!ScRegistry.CanWriteNow) return "the registry cannot be written now";
+            return null;
+        }
+
+        /// <summary>
+        /// Round RD2b, OnMaterialized for a re-create HoldMaterialize put the car ahead of: the car is settled (fuel) as at any
+        /// re-create; then its gates (health, the driver's seat, fuel for the rest of the leg) and, in the same tick as her body,
+        /// Board's role, seat 0, ArrivalCount and DriveTo. Anything short: she is beside it on foot and gets in on the next tick as
+        /// after a re-create (ToCar from BoardReachLate) - Board's own checks decide there, as before.
+        /// </summary>
+        private static void AppearDriving(World w, Member m, EntityAlive e, Live l)
+        {
+            float t = Time.unscaledTime;
+            l.Arriving = false;
+            try
+            {
+                EntityVehicle v = FindLive(m.RunCar);
+                if (v == null || m.RunCarPhase != RunCarPhase.Placing || e == null || (m.RunLeg != RunLeg.Outbound && m.RunLeg != RunLeg.Inbound))
+                {
+                    Note(m, "comes back on foot, not driving: " + (v == null ? "the car put ahead of her is not in the world now" : "her leg is " + m.RunLeg + " now")
+                            + " - the car is taken on as after a re-create");
+                    return;                                                          // Placing goes on as after a re-create (ToCar, Parked or the link's end)
+                }
+                l.VehicleId = v.entityId;
+                l.CarPos = v.position;
+                Settle(m, v, l);
+                SetPhase(m, l, RunCarPhase.ToCar, t);
+                l.ReachLate = true;                                                  // the fallback: in reach from beside it on the next tick
+                string no = null;
+                if (v.IsDead() || v.vehicle == null) no = "the car is wrecked";
+                else if (v.vehicle.GetHealthPercent() < MinHealth) no = "the car's health is " + Pct(v.vehicle.GetHealthPercent()) + ", under " + Pct(MinHealth);
+                else if (v.GetAttached(0) != null) no = "someone sits in the driver's seat";
+                else
+                {
+                    Vector3 goal = m.RunLeg == RunLeg.Inbound ? m.RunCarHome : ScRunners.C(m.LegTo);
+                    float mpu = MetersPerUnit(v);
+                    float need = mpu == float.MaxValue ? 0f : ScRunners.XZ(v.position, goal) * RoadFactor / mpu;
+                    if (need > v.vehicle.GetFuelLevel()) no = "fuel " + F1(v.vehicle.GetFuelLevel()) + ", the rest of the leg needs about " + F1(need);
+                }
+                if (no == null)
+                {
+                    Board(w, m, e, v, l, t, true);
+                    if (m.RunCarPhase == RunCarPhase.Driving)
+                    {
+                        Note(m, "back in the world already driving " + Name(v) + " (" + Mathf.RoundToInt(ScRunners.NearestAnyPlayer(e.position)) + " m from the nearest player, "
+                                + Mathf.RoundToInt(ScRunners.XZ(e.position, l.ArriveAt)) + " m from where she came back)");
+                        return;
+                    }
+                    if (string.IsNullOrEmpty(m.RunCar)) return;                      // Board dropped the link (its line says why)
+                    no = l.SoftWhy ?? "the board did not seat her";
+                }
+                ScRunners.FreshWalk(m, e, t);
+                Note(m, "comes back on foot beside " + Name(v) + " (" + Mathf.RoundToInt(ScRunners.XZ(e.position, v.position)) + " m), not driving: " + no
+                        + " - she gets in as after a re-create");
+            }
+            catch (Exception ex)
+            {
+                ScLog.Once("rd2-appear-driving", ex);
+            }
+        }
+
         /// <summary>
         /// A car on paper back where it stood at home (a clear spot near it when that is taken and the chunk is loaded). The link
         /// goes once a vehicle save holds it (Confirm). False: not now (the chunk is not ready) - the next Tick tries again.
@@ -1313,6 +1576,7 @@ namespace SurvivorCommunity
             {
                 if (l.Settle) { OweFuel(m, l.SettleDriven); l.Settle = false; }      // review 7: it may appear without her
                 l.Home = true;
+                l.Arriving = false;                                                // round RD2b: no longer for her re-create
                 m.RunCarPhase = RunCarPhase.None;
                 return true;
             }
@@ -1367,9 +1631,11 @@ namespace SurvivorCommunity
             }
             ecd.pos = pos;
             ecd.rot = new Vector3(0f, yaw, 0f);
-            // review 4: an id a live vehicle holds now (a crash rewound the entity ids) - VehicleManager.Update would drop the copy as
-            // "already loaded"; -1 lets EntityFactory give it a new one (as Update does itself for an id a non-vehicle holds)
-            if (ecd.id != -1 && w.GetEntity(ecd.id) is EntityVehicle) ecd.id = -1;
+            // review 4 / N3: always a fresh id - the snapshot's may be held by a live vehicle now (a crash rewound the entity ids:
+            // VehicleManager.Update would drop the copy as "already loaded") or be handed to another entity before the copy is made;
+            // -1 lets EntityFactory give it a new one (as Update does itself for an id a non-vehicle holds). The owner's map marker
+            // follows the new id (World's add refreshes it, Waypoints drops the old one)
+            ecd.id = -1;
             vm.vehiclesUnloaded.Add(ecd);
             l.Placed = ecd;
             l.PlacedAt = Time.unscaledTime;
@@ -1499,8 +1765,16 @@ namespace SurvivorCommunity
                 }
                 return;
             }
+            // round RD2b: a car put ahead of a re-create that did not follow (nobody near any more, the spot in a player's view, her
+            // body not made): she is no longer waited for - the capture below takes it back onto paper with her once SC let go of it
+            if (l.Arriving && m.Offline && t - l.ArriveSince > ArriveWaitSeconds + 5f)
+            {
+                l.Arriving = false;
+                l.NextArriveTry = t + ArriveRetrySeconds;
+                Note(m, "her re-create did not follow the car put ahead of it in " + Mathf.RoundToInt(t - l.ArriveSince) + " s - the car goes back onto paper with her");
+            }
             if (m.Offline && (m.RunCarPhase == RunCarPhase.ToCar || m.RunCarPhase == RunCarPhase.Driving || m.RunCarPhase == RunCarPhase.Parked
-                              || (m.RunCarPhase == RunCarPhase.Placing && l.Placed == null)))
+                              || (m.RunCarPhase == RunCarPhase.Placing && l.Placed == null && !l.Arriving)))
             {
                 // her body left without GoOffline's checkout (a chunk unload, the watchdog's hand-off): the car follows her onto paper
                 Vector3 at = ScRunners.VirtualPos(m, w.worldTime);
@@ -1748,13 +2022,30 @@ namespace SurvivorCommunity
         /// <summary>
         /// Review 9: ScVehicleLend, a car that stops being lent (its stamp goes). A copy SC placed and still holds: the car is in the
         /// world now and the world's (Appeared), and a vehicle save is asked for at once, so SC lets go of its stamped copy as soon as
-        /// possible (a crash before that could bring back a second, stamped car).
+        /// possible (a crash before that could bring back a second, stamped car). Review N1: a fuel settlement still owed to this
+        /// car (carfuel=) is applied now, the car being in the world - nothing finds it by this guid once the stamp goes; one that
+        /// cannot be applied now (someone sits in it) is dropped.
         /// </summary>
-        internal static void OnUnlent(string guid)
+        internal static void OnUnlent(EntityVehicle v, string guid)
         {
             if (string.IsNullOrEmpty(guid)) return;
             try
             {
+                bool owed = false;
+                foreach (Member o in ScCommunities.AllMembers()) if (string.Equals(o.RunCarFuelGuid, guid, StringComparison.Ordinal)) { owed = true; break; }
+                if (owed && !ApplyFuelDue(v, guid))
+                {
+                    foreach (Member o in ScCommunities.AllMembers())
+                    {
+                        if (!string.Equals(o.RunCarFuelGuid, guid, StringComparison.Ordinal)) continue;
+                        Note(o, "her old car stopped being lent with a fuel settlement still owed to it that cannot be applied now (someone sits in it) - it is dropped (prepaid "
+                                + F1(o.RunCarFuelPrepaid) + ", about " + Mathf.RoundToInt(o.RunCarFuelDriven) + " m driven on paper)");
+                        o.RunCarFuelGuid = "";
+                        o.RunCarFuelPrepaid = 0f;
+                        o.RunCarFuelDriven = 0f;
+                    }
+                    ScRegistry.SaveAtomic();
+                }
                 foreach (Member m in ScCommunities.AllMembers())
                 {
                     if (!string.Equals(m.RunCar, guid, StringComparison.Ordinal)) continue;
@@ -1965,6 +2256,10 @@ namespace SurvivorCommunity
         {
             m.RunCarPhase = p;
             l.PhaseSince = t;
+            l.ReachLate = false;                 // round RD2b: per phase
+            l.WaitSaid = false;
+            l.NearestAt = -1f;
+            l.Arriving = false;
         }
 
         private static string Name(EntityVehicle v) { return ScDriveTest.CarName(v); }

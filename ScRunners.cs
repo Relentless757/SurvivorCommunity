@@ -365,6 +365,44 @@ namespace SurvivorCommunity
             return PlanGoal(m);
         }
 
+        /// <summary>
+        /// Round RD2b: her goal changed under the walk (ScRunCars: she now walks to her car) - the step she was walking to, a
+        /// sidestep and the progress clock go, so TravelSC plans the next step toward LegGoal at once (before, the step planned
+        /// toward the site while the car was being put back kept her walking away from it).
+        /// </summary>
+        internal static void FreshWalk(Member m, EntityAlive npc, float t)
+        {
+            if (m == null || npc == null) return;
+            Session s = S(m.Id);
+            s.HasWaypoint = false;
+            s.Sidestep = 0;
+            s.SidestepSince = t;
+            s.ProgressPos = npc.position;
+            s.ProgressSince = t;
+#if SC_V34
+            ScStraightWalk.End(npc);
+#endif
+            if (npc.getNavigator() != null) npc.getNavigator().clearPath();
+        }
+
+        /// <summary>Round RD2b: what her walk is doing now, for an [rd2] line (read only).</summary>
+        internal static string WalkState(Member m, EntityAlive npc)
+        {
+            if (m == null || npc == null) return "?";
+            Session s = S(m.Id);
+            List<string> parts = new List<string>();
+            EntityAlive foe = npc.GetAttackTarget();
+            if (foe != null) parts.Add("fighting " + ScCommunity.ClassName(foe) + " #" + foe.entityId);
+            if (s.RouteHeldNow && RouteMemoFresh(s)) parts.Add("her walk is held by " + ThreatName(npc.world, s.RouteThreat));
+            if (s.HasWaypoint)
+                parts.Add("walking to a step " + XZ(npc.position, s.Waypoint).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " m off, "
+                          + XZ(s.Waypoint, LegGoal(m)).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " m from the goal" + (s.Sidestep != 0 ? ", sidestep " + s.Sidestep : ""));
+            else parts.Add("no step planned");
+            if (npc.getNavigator() != null && npc.getNavigator().noPathAndNotPlanningOne()) parts.Add("no path");
+            if (npc.moveHelper != null && npc.moveHelper.BlockedTime > 1.5f) parts.Add("blocked " + npc.moveHelper.BlockedTime.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s");
+            return string.Join(", ", parts);
+        }
+
         /// <summary>The leg's own goal (the plan's: the site's edge, the gate, the site, the post).</summary>
         private static Vector3 PlanGoal(Member m)
         {
@@ -691,7 +729,7 @@ namespace SurvivorCommunity
         /// Round MP5 (part N): the flat distance from pos to the nearest player in the world (any player, dead or alive: vanilla's
         /// AstarManager lays a grid round every one of them), float.MaxValue with none.
         /// </summary>
-        private static float NearestAnyPlayer(Vector3 pos)
+        internal static float NearestAnyPlayer(Vector3 pos)
         {
             float best = float.MaxValue;
             List<EntityPlayer> all = ScPlayers.All;
@@ -1848,6 +1886,9 @@ namespace SurvivorCommunity
             }
             else if (w.entityAsyncManager != null && w.entityAsyncManager.IsEntityPending(m.Id)) return false;
             if (ScRegistry.Doomed.Contains(m.Id) || ScRegistry.Cleanup.Contains(m.Id)) rekey = true;
+            // round RD2b: her car first when she comes back already driving - her body waits until VehicleManager has made it, then
+            // comes back beside it (v: the spot the car was put by) and is seated in the same tick (ScRunCars.OnMaterialized)
+            if (ScRunCars.HoldMaterialize(w, m, ref v, t)) return false;
             return Materialize(w, player, near, m, v, now, t, rekey);
         }
 

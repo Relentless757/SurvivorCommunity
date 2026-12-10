@@ -198,6 +198,96 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round RD2b (2026-12-09): back in the world already driving; the 30 s wait for the car; review nits
+
+Built on branch `rd2` (from e99b586d, the RD2 build with the review fixes, deployed on 3.5 as `22d1313d`): DLL
+`f32f648744cc96810f707b3126e880ac` (two clean builds, the same md5, the known 13 warnings; refcheck against 3.5: 0
+unresolved). **Not deployed.** No new Harmony target, no new reflection, no net change (protocol stays 27). The
+registry's `runcar=` gains a seventh part (whether she was at the wheel when the car went onto paper; older builds
+ignore it, and an older save reads it as "not driving"). Nothing in this round is tested in game.
+
+What changed:
+- **Back in the world already driving (the user's decision, 2026-12-09).** A runner captured at the wheel (`CHECKOUT`
+  from Driving) and caught up with on her way out or home no longer comes back on foot beside the car: the car is put
+  first (`PLACED ... (ahead of her re-create: she comes back driving)`, a clear spot beside the spot she comes back at,
+  facing the leg's goal), her body waits until VehicleManager has made it (normally the next second, at most 10 s), then
+  her body is made and, in the same tick, she is given the Driver role, seated, and sent on (`back in the world already
+  driving ...`). Not at the site, not on a run ending on paper, not when she was on foot at the capture, not during a
+  blood moon, not with ResidentDrivers off, 0-XNPCCore unbound or the registry unwritable (`comes back on foot, not
+  driving: <why>`, then the RD2 behavior). The car's own gates once it is made (health, the driver's seat, fuel for the
+  rest of the leg) and a refused seat or trip leave her on foot beside it, getting in on the next tick as below. A car
+  put ahead whose re-create does not follow (nobody near any more, the spot in view) goes back onto paper with her after
+  15 s.
+- **The 30 s wait after "she gets in" (the user's test, 21:36:56 -> 21:37:26).** The board waited for her to come within
+  4 m of the car (BoardReach); 12 m only after 30 s (BoardReachLate) - the gap is exactly that plus the 1 s tick. Why
+  she did not walk the 7 m is not in the log; from the code: the car is put 6-12 m from her (CarSpot), and the step her
+  walk had planned toward the site while the car was being put back (Placing) most likely walked her away from it (the
+  car was north of her, the site west-southwest; the second re-create put it on her way home, and she got in a second
+  later), and the stuck watchdog then sidesteps 8 m off a goal she makes no progress toward. Nothing else in ToCar waits
+  (no fight or path gate). Now a car SC put beside her is in reach at 12 m from the first tick, and her walk is started
+  afresh toward the car whenever it becomes her goal (also leaving the site for a parked car). If she still does not get
+  closer for 10 s: `no closer to <car> for N s (...): <fighting / her walk is held by / walking to a step / no path /
+  blocked>`. A board from beyond 4 m logs `gets in from N m (...)`.
+- **The first CHECKOUT's "5 m from her".** That distance is measured after the capture puts her out of the seat
+  (0-XNPCCore's ExitNow places her clear of the car's colliders), so 2-5 m is normal for a seated driver. The CHECKOUT
+  line now says which: `she was at the wheel until the capture put her out`, or `she was OUT of the seat for N s`. A
+  capture while Driving with her out of the seat was already handled: the car goes onto paper with her if it is within
+  150 m (the leg's fault check would otherwise have put her on foot after 5 s), and she gets back in at the re-create.
+- N1: Stop lending (or a re-lend) of a car with a fuel settlement still owed to it applies the settlement at once (the
+  car is in the world), or drops it when someone sits in it - nothing finds the car by that id once the stamp goes.
+- N3: a car SC puts back always gets a fresh entity id. A capture while her placed copy is in no vehicle list and never
+  appeared (VehicleManager dropped it) keeps SC's copy on paper with her instead of dropping the link with it.
+- N4: already in place since the review fixes - the undone checkout tells the owner with `scRunCarWhyFault` ("they could
+  not drive it any farther"), an existing key that fills `scRunCarLeft`'s `{4}`. No change.
+- N2 and N5: see "Known, left as is" under Round RD2.
+- Wording (approved by the user on 2026-12-09): the CHANGELOG's unloaded-body entry and the `sc drivetest` passages
+  (COMMANDS, CONSOLE_COMMANDS, the console reply) say "not counted missing for up to two in-game days". New and awaiting
+  approval: the README's "Far from you" bullet and the CHANGELOG's car-run entry (a runner who was driving comes back
+  already driving), each marked `<!-- AWAITING APPROVAL (round RD2b) -->`.
+
+**Back in the world already driving**
+- [ ] By day, with a lent truck near home, send a run and watch her drive off. While she drives near you, `sc run <name>
+      offline`, then look away from her. The CHECKOUT line ends its first part with `she was at the wheel until the
+      capture put her out`. Within seconds: `PLACED vehicleTruck4x4 into VehicleManager's list at x,y,z (ahead of her
+      re-create: she comes back driving)`, about a second later `fuel settled on 4x4 Truck ...`, `drives 4x4 Truck N m
+      to <site> ...`, `back in the world already driving 4x4 Truck (N m from the nearest player, M m from where she came
+      back)`, then `... is back in the world at ...`. Turn round: she is at the wheel and drives on. She is never seen
+      on foot beside it. Exactly one truck.
+- [ ] The same unwatched: let her drive out of your range (the CHECKOUT line), then go ahead of her along her route (`sc
+      runners` says where she is) until she comes back into the world near you: she comes back driving, as above.
+- [ ] On the way home: after her search she drives home; let her leave the world while driving, then catch up. She comes
+      back driving toward home; she parks near home as usual.
+- [ ] On foot at the capture: send a run and `sc run <name> offline` while she walks to the truck at home (before she
+      gets in). When she comes back: `comes back on foot, not driving: she was on foot when the car went onto paper with
+      her`, then `PLACED ... (beside her at the re-create)`, `4x4 Truck is back in the world beside her (entity N, M m)
+      - she gets in`, and about a second later `gets in from M m (the car was put beside her)` and `drives ...` - no 30
+      s wait.
+- [ ] At the site: `sc run <name> offline` while she searches (the truck parked). When she comes back at the site: the
+      truck appears parked beside her as before (`parked by the site`), no "already driving".
+- [ ] Blood moon (`settime` to the blood moon's evening) with a runner whose car is on paper mid-drive: `comes back on
+      foot, not driving: a blood moon`, then the RD2 behavior.
+- [ ] If the seat or the trip is refused on the body made that tick: `comes back on foot beside 4x4 Truck (N m), not
+      driving: could not be seated in the driver's seat at once (...)` or `0-XNPCCore refused the drive at once: ...`,
+      then she gets in on the next tick (`gets in from N m ...`, `drives ...`). Note which line you see: this is the
+      step that needs proof (0-XNPCCore seating a body made in the same tick).
+- [ ] If it happens: `her re-create did not follow the car put ahead of it in N s - the car goes back onto paper with
+      her` (you came near, the truck was put, then you went away or looked at the spot), followed by a CHECKOUT. One
+      truck.
+- [ ] An older save with a car on paper (`runcar=` with six parts in `survivor_communities.txt`): she comes back on foot
+      beside it, as in RD2.
+
+**The wait for the car**
+- [ ] Every `... is back in the world beside her ... - she gets in` is followed within about a second by `gets in from N
+      m (the car was put beside her)` and `drives ...`. Leaving the site: `heads back to 4x4 Truck (N m) to drive home`
+      is followed by her walking straight to it. If she is ever slow to reach it, the `no closer to ...` line says what
+      holds her - report it with the line.
+
+**Review nits**
+- [ ] N1 (if it can be set up): a runner's car goes back home on paper while she is away (`her car's fuel settles when
+      it is next in the world ...`); before the car is next driven, Stop lending it: `fuel settled on 4x4 Truck (owed
+      since it went back) ...` at once. Lend it again and send a run: no second settlement.
+- [ ] N3: not testable from the game (VehicleManager failing to make a placed copy).
+
 ## Round RD2 (2026-12-09): resident driving, phase 2 - supply runs in lent vehicles
 
 Why: phase 0 proved in game that a resident drives a car with nobody aboard (about 7.4 m/s on average). Phase 2 has a supply
@@ -242,9 +332,18 @@ Review fixes (the Opus review of 8ea5c114..ddd3643d: deployable, no blocker; fix
 - A send that fails after the take logs the fuel left in the tank; the stockpile top-up never pays for more whole units than
   the tank has room for; ScDowned's driving refusal says its reason; `runcar=` reads five parts too.
 
-Known, left as is: a placed car picked up within about a second of appearing, before SC's next tick sees it, and a crash
-before the next vehicle save could still bring it back once (SC would put its copy back). Vanilla saves vehicles within
-10 s of a removal.
+Known, left as is (reworded in round RD2b, N5): a placed car picked up at any point between its placement and the
+registry write in Confirm (where SC lets go of its copy once a vehicle save holds the car), then a crash after the
+player's inventory (with the picked-up car in it) was saved and before that registry write, brings it back once: the
+registry on disk still holds SC's copy, the load's dedupe looks only at VehicleManager's lists, and SC puts its copy
+back beside the item in the inventory. The window is normally about two seconds (Confirm asks for a vehicle save at
+once). Also known (N2, round RD2b): the fuel settlement of a car put back beside her runs when SC first sees the car in
+the world (Placing; session state). A crash or quit after the vehicle save that holds the placed copy (SC has let go)
+and before that moment keeps the fuel prepaid at the checkout off the tank - the undriven part is not given back. The
+window is normally under a second (the car is made the frame after the placement). Settling the fuel into SC's copy
+before it is placed would close it, but the tank lives inside the copy's serialized entity data (only EntityVehicle.Read
+parses it): not simple, so left as is. In the same session a car that did not appear in 30 s after SC let go now keeps
+its settlement as an owed one (`carfuel=`), as the other put-back paths already did.
 
 **Before you start**
 - [ ] Start-up log: no PATCH CLASS FAILED or MISSING PATCH. `sc runners` ends with `run cars (round RD2): on, up to 1500 m,
