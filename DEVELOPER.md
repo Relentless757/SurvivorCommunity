@@ -2717,10 +2717,18 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   `allydown` (`ScTaunts.OnDied`: the nearest raider within 20 m once the dying line has ended, `ScVoice.BarkEnd`; dropped
   at once with no player near the death) and `hurt` (the taunt tick: the player a raider fights drops under
   `RaiderTauntHurtHealth` during the fight, once a fight; a fight that starts with them already that low says none).
+  A fight and whether the player was at or above the threshold (`ScTaunts.NoteFight`) are noted for every raider
+  targeting a player at any distance, by the tick and by `OnTargetChanged` (SetAttackTarget's hook), so a drop from
+  30 to 60 m or in one burst still counts; the hurt line itself needs a raider within the taunt gate.
   The RV1 follow-up: where a line is said on other machines only (a dedicated server), `ScVoice.NoteBusy` counts the
   speaker busy for the clip's real length, read from its Ogg file (`ScVoice.FileSeconds`: the last page's granule
-  position over the identification header's sample rate, no audio loaded, cached per path), and while a clip loads
-  `PlayBark` counts them busy for that length plus 10 s (`LoadGraceSeconds`) until the clip's real end replaces it.
+  position over the identification header's sample rate, no audio loaded, cached per path; a length over 60 s,
+  `MaxClipSeconds`, is a damaged file's and the words' estimate stands in), and while a clip loads `PlayBark` counts
+  them busy for that length plus 10 s (`LoadGraceSeconds`) until the clip's real end replaces it. A line that fails as
+  it starts clears that mark (or sets it to the clip's length if the clip had started). Known gap, left for later: a
+  bark's load callback that finds its NPC dead clears the NPC's mark, so a raider's taunt still loading as it dies can
+  wipe its dying line's loading mark until that clip starts (an allydown could start a moment early; a per-bark serial
+  checked before each `barkUntil` write would close it).
 - **Test aid (`VoiceBarkDebug`).** With it on, a greeting, chatter line or taunt that has no recording yet still shows
   its words and logs `voice bark (silent, no recording): ...`, so the triggers can be watched before the recordings
   exist (Voice Control still greets where SC has no recording).
