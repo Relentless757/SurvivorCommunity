@@ -1479,8 +1479,6 @@ Voice switches, player in use, voices found, and the voice gate. Round vo13: als
 the pauses this session and how long, SC's lines paused and resumed, its lines on Voice Control's player stopped, the
 lines not started while paused, and Voice Control's answers to you held for the resume (and how many were made then).
 
-<!-- AWAITING APPROVAL (round RV1): this paragraph and the RV1 notes in the list below -->
-
 Round RV1: the raider voices ("Resources/RaiderVoices", one for each race and sex) are listed apart, after the
 survivors' voices: "raider voices: female_Asian_Sneer (112 lines), ...", or
 "none (Resources/RaiderVoices has no voice folder) - raiders do not taunt".

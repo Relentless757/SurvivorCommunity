@@ -587,7 +587,6 @@ activity [<gym|range|latrine> <phase> [id|name]]`
 - "round RD1: every 0-XNPCCore drive member bound (..., SdcsDriveRunner.KindOf)" at the first use: the vehicle kind
   comes from 0-XNPCCore's own check now.
 
-<!-- AWAITING APPROVAL (round RV1): this section -->
 ## Raider voices and taunts *(round RV1)*
 
 - **`sc voice`** and **`sc voice rescan`** list the raider voices (`Resources/RaiderVoices`, one for each race and sex)

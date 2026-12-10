@@ -2709,11 +2709,18 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   (`Tools/voice_lines.py` TAUNT; `check` wants it in the raider voices only, complete) with seven new moments, each with
   its own hook in `Patches_Voices.cs` (all in the expected targets): `flank` (0-XNPCCore's
   `UAI.UAITaskSlotFlankSdcs.Start`), `cover` (`UAI.UAITaskTakeCoverSdcs.Start`, a new cover state in its `s_states`),
-  `stagger` (around 0-XNPCCore's own postfix `SdcsBanditStaggerPatch.Postfix`: no stun before, Kneel or Prone after;
-  said instead of the hit line, the two decided a frame later), `reload` (`EntityAlive.OnReloadStart`), `truce`
+  `stagger` (a prefix and a `Priority.Last` postfix on vanilla `EntityAlive.ProcessDamageResponseLocal`, so after
+  0-XNPCCore's own stagger postfix there, `SdcsBanditStaggerPatch`, which applies it at once: no stun before, Kneel or
+  Prone after, 0-XNPCCore's stagger or vanilla's own knockdown; said instead of the hit line, the two decided a frame
+  later), `reload` (`EntityAlive.OnReloadStart`), `truce`
   (`SdcsBagTruce.BanditTick`, a new leave by `TryGetLeaveStart`, one raider per band), and two with no hook of their own:
-  `allydown` (`ScTaunts.OnDied`: the nearest raider within 20 m once the dying line has ended, `ScVoice.BarkEnd`) and
-  `hurt` (the taunt tick: the player a raider fights under `RaiderTauntHurtHealth`, once a fight).
+  `allydown` (`ScTaunts.OnDied`: the nearest raider within 20 m once the dying line has ended, `ScVoice.BarkEnd`; dropped
+  at once with no player near the death) and `hurt` (the taunt tick: the player a raider fights drops under
+  `RaiderTauntHurtHealth` during the fight, once a fight; a fight that starts with them already that low says none).
+  The RV1 follow-up: where a line is said on other machines only (a dedicated server), `ScVoice.NoteBusy` counts the
+  speaker busy for the clip's real length, read from its Ogg file (`ScVoice.FileSeconds`: the last page's granule
+  position over the identification header's sample rate, no audio loaded, cached per path), and while a clip loads
+  `PlayBark` counts them busy for that length plus 10 s (`LoadGraceSeconds`) until the clip's real end replaces it.
 - **Test aid (`VoiceBarkDebug`).** With it on, a greeting, chatter line or taunt that has no recording yet still shows
   its words and logs `voice bark (silent, no recording): ...`, so the triggers can be watched before the recordings
   exist (Voice Control still greets where SC has no recording).

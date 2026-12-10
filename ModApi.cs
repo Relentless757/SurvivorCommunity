@@ -993,11 +993,12 @@ namespace SurvivorCommunity
             Add(t, "EntityAlive::AwardKill", Patches_Voices.AwardKillTarget());
             Add(t, "EntityAlive::PlayGiveUpSound", Patches_Voices.GiveUpTarget());
             Add(t, "UAITaskMoveToInvestigate::Start", Patches_Voices.InvestigateTarget());
-            // round RV1 (Patches_Voices): the new taunt moments - 0-XNPCCore's flank and take-cover starts, its bandit stagger, its
-            // bag truce's leave, and a gun's reload start (allydown and hurt ride the SetDead entries above and the taunt tick)
+            // round RV1 (Patches_Voices): the new taunt moments - 0-XNPCCore's flank and take-cover starts, its bag truce's leave,
+            // and a gun's reload start (allydown and hurt ride the SetDead entries above and the taunt tick). The stagger rides
+            // the EntityAlive::ProcessDamageResponseLocal entry above (the RV1 follow-up: SC's own prefix and Priority.Last
+            // postfix there, no longer a patch on 0-XNPCCore's SdcsBanditStaggerPatch.Postfix)
             Add(t, "UAITaskSlotFlankSdcs::Start", Patches_Voices.FlankTarget());
             Add(t, "UAITaskTakeCoverSdcs::Start", Patches_Voices.CoverTarget());
-            Add(t, "SdcsBanditStaggerPatch::Postfix", Patches_Voices.StaggerTarget());
             Add(t, "SdcsBagTruce::BanditTick", Patches_Voices.TruceTarget());
             Add(t, "EntityAlive::OnReloadStart", Patches_Voices.ReloadTarget());
             // Patches_Outposts.cs - outpost protection and the claim limit

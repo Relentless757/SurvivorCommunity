@@ -123,6 +123,17 @@ namespace SurvivorCommunity
         private static readonly Dictionary<int, KeyValuePair<string, List<Voice>>> chains = new Dictionary<int, KeyValuePair<string, List<Voice>>>();
         /// <summary>V2: when each NPC's bark ends (Time.unscaledTime), by entity id.</summary>
         private static readonly Dictionary<int, float> barkUntil = new Dictionary<int, float>();
+        /// <summary>
+        /// Round RV1 follow-up: each clip file's real length in seconds (FileSeconds; -1: the file could not be read), by path,
+        /// case-insensitive. Cleared at world load and by sc voice rescan.
+        /// </summary>
+        private static readonly Dictionary<string, float> fileSeconds = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>
+        /// Round RV1 follow-up: while a bark's clip loads, its NPC counts as speaking for the clip's length and this long more
+        /// (PlayBark), so a slow load cannot let another line start before this one ends; the clip's real end replaces it as it
+        /// starts, and a load that fails clears it. A cap, so a load that never returns cannot leave anyone busy for good.
+        /// </summary>
+        private const float LoadGraceSeconds = 10f;
         /// <summary>Round m1w (P6): the clip a bark of SC's last put on Voice Control's player, by entity id (VcBusy leaves it out).</summary>
         private static readonly Dictionary<int, AudioClip> barkOnVc = new Dictionary<int, AudioClip>();
         /// <summary>
@@ -490,7 +501,6 @@ namespace SurvivorCommunity
         }
 
         /// <summary>Round RV1: the raider voices found (Resources/RaiderVoices), with their lines, for the log and the console.</summary>
-        // AWAITING APPROVAL (round RV1): this list's words show in "sc voice", "sc voice rescan" and the log
         public static string DescribeRaiders()
         {
             List<Voice> all = raiderVoices;
@@ -1166,6 +1176,7 @@ namespace SurvivorCommunity
             chains.Clear();
             unmappedSkins.Clear();   // round 31: the new world's config may map them
             barkUntil.Clear();
+            fileSeconds.Clear();             // round RV1 follow-up
             barkOnVc.Clear();                // round m1w
             ReleaseAllVcSources();           // round vo12: Voice Control's own settings back on every source still held
             ownSourceLogged = vcSourceLogged = false;
@@ -2430,7 +2441,10 @@ namespace SurvivorCommunity
             // Round nc4: a cut (Voice Control's onDropped, FinishPending before the clip's end) or no play runs its dropped branch
             OnceCallback done = onComplete != null || onDropped != null ? new OnceCallback(id, onComplete, onDropped, sink) : null;
             FinishPending(id);                               // the one waiting on an earlier clip: this bark replaces it
-            barkUntil[id] = Time.unscaledTime + 1f;          // while it loads: a second bark on them waits
+            // while it loads: a second bark on them waits. Round RV1 follow-up: for the clip's real length (read from its file)
+            // and LoadGraceSeconds more, not a second - a slow load let another line (an allydown) start before this one ended;
+            // the clip's real end replaces it below as it starts, and a load that fails clears it
+            barkUntil[id] = Time.unscaledTime + Mathf.Max(1f, FileSeconds(path)) + LoadGraceSeconds;
             bool forVc = lipSync && VcPlayer(npc) != null;   // decompressed for Voice Control's lip sync, else compressed
             ScClipCache.Get(path, !forVc, clip =>
             {
@@ -2509,6 +2523,8 @@ namespace SurvivorCommunity
         // would pick - and shows the caption in its own language where the caption is a key. The host's own player is never
         // sent one: the host plays its lines exactly as before. A dedicated server plays nothing itself (PlaysHere): it sends,
         // and counts the speaker busy for about the line's length (NoteBusy), so the next bark on them waits as on the host.
+        // Round RV1 follow-up: for the clip's real length, read from its file (ClipSecondsOr: every machine has the mod's files,
+        // a dedicated server too); about the words' length only when the file cannot be read.
 
         /// <summary>
         /// Round MP4: a remote player within this many meters (3D) of the speaker hears SC's line - where its 3D voice fades out.
@@ -2589,7 +2605,10 @@ namespace SurvivorCommunity
             return n;
         }
 
-        /// <summary>Round MP4, server: a line said on other machines only - this NPC counts as speaking that long here too (Busy), as after a bark played here.</summary>
+        /// <summary>
+        /// Round MP4, server: a line said on other machines only - this NPC counts as speaking that long here too (Busy), as after
+        /// a bark played here. Round RV1 follow-up: the callers pass the clip's real length (ClipSecondsOr).
+        /// </summary>
         internal static void NoteBusy(EntityAlive npc, float seconds)
         {
             if ((object)npc == null) return;
@@ -2600,7 +2619,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round RV1 (ScTaunts' allydown): when SC's bark on this entity ends (Time.unscaledTime; 0 with none) - by its id alone,
-        /// so it can be asked of a dead raider whose body may be gone. While the clip loads it is a second ahead (PlayBark).
+        /// so it can be asked of a dead raider whose body may be gone. Round RV1 follow-up: while the clip loads, the clip's real
+        /// length and LoadGraceSeconds ahead (PlayBark); where it is said on other machines only, its real length (NoteBusy).
         /// </summary>
         internal static float BarkEnd(int entityId)
         {
@@ -2608,10 +2628,105 @@ namespace SurvivorCommunity
             return barkUntil.TryGetValue(entityId, out until) ? until : 0f;
         }
 
-        /// <summary>Round MP4: about how long these words take to say (where the clip is not played, its length is not known).</summary>
+        /// <summary>
+        /// Round MP4: about how long these words take to say. Round RV1 follow-up: only where the clip's file cannot be read
+        /// (ClipSecondsOr) - it was well short of a slow line (a dying raider's halting last words: about 2 s for clips of 3 to 4 s).
+        /// </summary>
         internal static float WordsSeconds(string words)
         {
             return Mathf.Clamp(1f + 0.07f * (words ?? "").Length, 1.5f, 10f);
+        }
+
+        /// <summary>
+        /// Round RV1 follow-up: how long the clip at path lasts - its real length read from the file (FileSeconds), else
+        /// fallback (the caller's estimate from the words). For NoteBusy where the line is said on other machines only.
+        /// </summary>
+        internal static float ClipSecondsOr(string path, float fallback)
+        {
+            float s = FileSeconds(path);
+            return s > 0f ? s : fallback;
+        }
+
+        /// <summary>
+        /// Round RV1 follow-up: a clip's real length in seconds, read from its Ogg Vorbis file with no audio loaded and no Unity
+        /// audio call (a dedicated server too): the last page's granule position (the stream's samples) over the sample rate in
+        /// Vorbis's identification header. Cached per path; -1 when the file cannot be read or is not a plain Ogg Vorbis stream.
+        /// </summary>
+        internal static float FileSeconds(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return -1f;
+            float s;
+            if (fileSeconds.TryGetValue(path, out s)) return s;
+            try { s = ReadOggSeconds(path); }
+            catch (Exception e)
+            {
+                s = -1f;
+                ScLog.Verbose("voice: could not read the length of " + Path.GetFileName(path) + " (" + e.GetType().Name + ") - its words' length stands in");
+            }
+            if (fileSeconds.Count > 8192) fileSeconds.Clear();
+            fileSeconds[path] = s;
+            return s;
+        }
+
+        /// <summary>
+        /// Round RV1 follow-up: FileSeconds' reader. An Ogg page: "OggS", version 0, header type, granule position (int64 LE at
+        /// 6), serial (uint32 LE at 14), sequence, CRC, segment count (at 26), the segment table, then its data. The first
+        /// page's data is Vorbis's identification header: packet type 1, "vorbis", version, channels, sample rate (uint32 LE at
+        /// 12). The last page is within the file's last 65,307 bytes (a page's most); scanned back from the end, the first page
+        /// of the same stream with a granule position (not -1: no packet ends on it) holds the stream's length in samples.
+        /// </summary>
+        private static float ReadOggSeconds(string path)
+        {
+            using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                long size = fs.Length;
+                byte[] head = new byte[27 + 255 + 16];
+                int n = ReadFully(fs, head, head.Length);
+                if (n < 28 || !OggPageAt(head, 0, n)) return -1f;
+                int idAt = 27 + head[26];                    // the first page's data: the identification header
+                if (n < idAt + 16 || head[idAt] != 1 || head[idAt + 1] != (byte)'v' || head[idAt + 2] != (byte)'o' || head[idAt + 3] != (byte)'r'
+                    || head[idAt + 4] != (byte)'b' || head[idAt + 5] != (byte)'i' || head[idAt + 6] != (byte)'s') return -1f;
+                uint rate = Le32(head, idAt + 12);
+                uint serial = Le32(head, 14);
+                if (rate == 0) return -1f;
+                int tail = (int)Math.Min(size, 65307L + 27L);
+                byte[] buf = new byte[tail];
+                fs.Position = size - tail;
+                int got = ReadFully(fs, buf, tail);
+                for (int i = got - 27; i >= 0; i--)
+                {
+                    if (!OggPageAt(buf, i, got) || Le32(buf, i + 14) != serial) continue;
+                    long granule = (long)Le32(buf, i + 6) | ((long)Le32(buf, i + 10) << 32);
+                    if (granule <= 0) continue;              // -1: no packet ends on this page
+                    double seconds = granule / (double)rate;
+                    return seconds > 0d && seconds < 3600d ? (float)seconds : -1f;
+                }
+                return -1f;
+            }
+        }
+
+        /// <summary>Round RV1 follow-up: an Ogg page header starts at i ("OggS", stream structure version 0, its 27 bytes within n).</summary>
+        private static bool OggPageAt(byte[] b, int i, int n)
+        {
+            return i + 27 <= n && b[i] == (byte)'O' && b[i + 1] == (byte)'g' && b[i + 2] == (byte)'g' && b[i + 3] == (byte)'S' && b[i + 4] == 0;
+        }
+
+        private static uint Le32(byte[] b, int i)
+        {
+            return (uint)(b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24));
+        }
+
+        /// <summary>Round RV1 follow-up: up to count bytes from the stream's position (fewer only at its end).</summary>
+        private static int ReadFully(Stream s, byte[] buf, int count)
+        {
+            int total = 0;
+            while (total < count)
+            {
+                int r = s.Read(buf, total, count - total);
+                if (r <= 0) break;
+                total += r;
+            }
+            return total;
         }
 
         /// <summary>
@@ -2774,7 +2889,6 @@ namespace SurvivorCommunity
             Voices();
             RaiderVoices();                  // round RV1
             bool vc = BindVc();
-            // AWAITING APPROVAL (round RV1): "; raider voices: " - the raider voices listed apart from the residents'
             return "DialogLine=" + ScConfig.DialogLine + " VoiceLines=" + ScConfig.VoiceLines + " VoiceByRace=" + ScConfig.VoiceByRace + "; player: "
                    + (vc ? "Voice Control's where it has one (lip sync), else SC's own" : "SC's own (no lip sync)") + "; voices: " + Describe()
                    + "; raider voices: " + DescribeRaiders()                         // round RV1
@@ -2792,6 +2906,7 @@ namespace SurvivorCommunity
             voices = null;
             raiderVoices = null;             // round RV1
             chains.Clear();
+            fileSeconds.Clear();             // round RV1 follow-up: a replaced file's length is read again
             int cleared = ScClipCache.Clear();
             recent.Clear();
             int dropped = 0;
@@ -2813,7 +2928,6 @@ namespace SurvivorCommunity
             }
             Voices();
             RaiderVoices();                  // round RV1
-            // AWAITING APPROVAL (round RV1): "; raider voices: " in sc voice rescan's reply
             return Describe() + "; raider voices: " + DescribeRaiders() + "; " + cleared + " loaded clip(s) forgotten"
                    + (dropped > 0 ? "; " + dropped + " cached clip(s) dropped from Voice Control" : "");
         }
@@ -2887,7 +3001,6 @@ namespace SurvivorCommunity
             o.Add(who + ", " + (raider ? "raider" : "survivor") + ": " + (race ?? "race unknown") + " " + (male ? "male" : "female") + " (from the "
                   + (from == "model" ? "body's archetype" : from == "look" ? "saved look" : "class name") + SkinNote(skin, variant, male, race, rule) + "), VoiceByRace "
                   + (ScConfig.VoiceByRace ? "on" : "off") + (raider ? ", dealt by name and id" : ", dealt by name"));
-            // AWAITING APPROVAL (round RV1): a raider's "no raider voice of their sex ..." and "raider voice: " (sc voice who)
             if (chain == null || chain.Count == 0)
             {
                 o.Add(raider ? "  no raider voice of their sex in Resources/" + RaiderFolder + " - silent" : "  no voice of their sex in the table or on disk");

@@ -721,7 +721,8 @@ namespace SurvivorCommunity
         /// Round MP4: SayFrom for one player - to: the player a greeting is for (the host's own hears it here, as always; a remote
         /// one on their own machine only) - or, to null, for everyone: played here and sent to every remote player in earshot
         /// (Relay). The line and the voice are picked here, once. A dedicated server plays nothing itself (ScVoice.PlaysHere) and
-        /// counts the NPC busy for about the line instead (ScVoice.NoteBusy).
+        /// counts the NPC busy for about the line instead (ScVoice.NoteBusy; round RV1 follow-up: for the clip's real length, read
+        /// from its file, ScVoice.ClipSecondsOr).
         /// </summary>
         internal static bool SayFrom(EntityAlive npc, string family, IList<string> keys, string why, bool lipSync, bool allowDead, Entity faceTo, EntityPlayer to)
         {
@@ -759,7 +760,7 @@ namespace SurvivorCommunity
             bool taunt = KindOf(family) == NetPackageScVoice.KindTaunt;  // round vo12: a taunt carries to TauntMaxMeters (vo13)
             // round vo12 (review): the caption only where the line can be heard here (ScVoice.InEarshot: the 3D voice's range)
             if (here) ScVoice.PlayBark(npc, p.Path, lipSync, allowDead, clip => { if (ScVoice.InEarshot(npc, taunt)) Caption(npc, name, words, clip.length + 1f); }, null, taunt);
-            else ScVoice.NoteBusy(npc, ScVoice.WordsSeconds(words));    // round MP4: said on another machine only - she is speaking all the same
+            else ScVoice.NoteBusy(npc, ScVoice.ClipSecondsOr(p.Path, ScVoice.WordsSeconds(words)));   // round MP4: said on another machine only - she is speaking all the same (RV1 follow-up: for the clip's real length)
             Relay(npc, family, p, lipSync, allowDead, to);              // round MP4: the players in earshot, or the one it is for
             return true;
         }
@@ -789,7 +790,7 @@ namespace SurvivorCommunity
             if (faceTo != null) Face(npc, faceTo);
             string name = ScCommunity.DisplayName(npc), words = p.Words;
             if (ScVoice.PlaysHere) ScVoice.PlayBark(npc, p.Path, true, false, clip => { if (ScVoice.InEarshot(npc, false)) Caption(npc, name, words, clip.length + 1f); }, null);   // round vo12 (review): heard here
-            else ScVoice.NoteBusy(npc, ScVoice.WordsSeconds(words));    // round MP4: a dedicated server only sends it
+            else ScVoice.NoteBusy(npc, ScVoice.ClipSecondsOr(p.Path, ScVoice.WordsSeconds(words)));   // round MP4: a dedicated server only sends it (RV1 follow-up: the clip's real length)
             lastKey[FamilyOf(p.Key)] = p.Key;
             MarkSaid(npc, name, ScConfig.VoiceBarkSubtitles ? words : null);
             Relay(npc, FamilyOf(p.Key), p, true, false, null);          // round MP4: SC's refusal is heard by everyone in earshot

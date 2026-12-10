@@ -207,7 +207,7 @@ namespace SurvivorCommunity
             {
                 // round vo12 (review): the caption only where the line can be heard here (ScVoice.InEarshot: the 3D voice's range)
                 if (here) ScVoice.PlayBark(npc, path, true, false, clip => { if (ScVoice.InEarshot(npc, false)) Caption(npc, name, words, clip.length + 1f); }, null);
-                else ScVoice.NoteBusy(npc, secs);
+                else ScVoice.NoteBusy(npc, ScVoice.ClipSecondsOr(path, secs));   // round RV1 follow-up: the clip's real length, read from its file
                 how = "recorded, " + voice;
                 Count("clip");
             }

@@ -31,8 +31,10 @@ namespace SurvivorCommunity
     ///  - cover: 0-XNPCCore's take-cover move starts on a raider fighting a player (UAI.UAITaskTakeCoverSdcs.Start postfix: a
     ///    cover state of its own that was not there before the call - a new spot, its own cell's cover or shelter; the call
     ///    that only resumes the state it holds says nothing), with RaiderTauntCoverChance;
-    ///  - stagger: 0-XNPCCore's bandit stagger puts the raider on a knee or flat (a postfix on SdcsBanditStaggerPatch.Postfix,
-    ///    the one place it does: its stun before and after). It plays instead of the hit line for that same hit (the hit and
+    ///  - stagger: a hit puts the raider on a knee or flat from no stun - 0-XNPCCore's bandit stagger, or vanilla's own
+    ///    knockdown (the RV1 follow-up: SC's prefix and Priority.Last postfix on EntityAlive.ProcessDamageResponseLocal, its
+    ///    stun before and after, after 0-XNPCCore's stagger postfix there; RV1 wrapped that postfix itself). It plays instead
+    ///    of the hit line for that same hit (the hit and
     ///    the stagger wait a frame for each other, OnHitBy / OnStaggered, then Resolve says one line: the retreat first, else
     ///    the stagger, else the hit by its chance); a stagger with no player's hit (a zombie's) says it too;
     ///  - reload: a raider's gun starts a reload while it has a living attack target (EntityAlive.OnReloadStart postfix -
@@ -42,8 +44,11 @@ namespace SurvivorCommunity
     ///    AllyDownDelay when no dying line was said), the nearest other living raider within AllyDownMeters of where it died
     ///    says it (the next nearest when that one can't); it answers the dying line, so it passes the gap between any two
     ///    taunts as the dying line does, and a second death within RaiderTauntCooldown of the last allydown line says none;
+    ///    with no player near where it died (TauntGateMeters) the wait is dropped at once (the RV1 follow-up);
     ///  - hurt: the player a raider is fighting falls under RaiderTauntHurtHealth of their health - once a fight per player
     ///    (a fight ends when no raider has had that player as its target for SpotForgetSeconds, the spot line's own rule);
+    ///    the RV1 follow-up: only a drop under it during the fight (they were at or above it earlier in that fight) - a fight
+    ///    that starts with them already that low says none;
     ///  - truce: 0-XNPCCore's bag truce sends a raider away from a dead player's spot (a postfix on SdcsBagTruce.BanditTick,
     ///    which starts the leave: SdcsBagTruce.TryGetLeaveStart names a new one) - one raider of their band says it, once
     ///    in TruceOnceSeconds per band (an enclave's or band's people one band each, raiders of neither one together); tried
@@ -112,6 +117,8 @@ namespace SurvivorCommunity
         {
             public float LastTargeted = -999f;
             public bool HurtSaid;
+            /// <summary>RV1 follow-up: they were at or above RaiderTauntHurtHealth at a check this fight (hurt needs the drop).</summary>
+            public bool WasAbove;
         }
 
         /// <summary>Round RV1: a raider's death whose allydown line is still to be said.</summary>
@@ -257,7 +264,10 @@ namespace SurvivorCommunity
             Mark(self).HitPending = true;
         }
 
-        /// <summary>Round RV1: 0-XNPCCore's bandit stagger put this raider on a knee or flat (Patches_Voices): stagger, a frame later (Resolve).</summary>
+        /// <summary>
+        /// Round RV1: a hit put this raider on a knee or flat from no stun - 0-XNPCCore's bandit stagger or vanilla's knockdown
+        /// (Patches_Voices; the RV1 follow-up's own hook): stagger, a frame later (Resolve).
+        /// </summary>
         public static void OnStaggered(EntityAlive self)
         {
             if (!Ready(self)) return;
@@ -446,7 +456,7 @@ namespace SurvivorCommunity
                     if (now < allyNext) { allyWaits.RemoveAt(i); continue; }   // an allydown line not long ago: this death says none
                     a.From = now + 0.5f;                         // a try twice a second while nobody can say it
                     int said = SayAllyDown(w, a);
-                    if (said != 0) allyWaits.RemoveAt(i);        // said (1), or nobody near to say it (-1)
+                    if (said != 0) allyWaits.RemoveAt(i);        // said (1), or nobody near to say it or no player near to hear it (-1)
                 }
             }
             catch (Exception e)
@@ -459,11 +469,12 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round RV1: allydown for a raider's death - the living raiders within AllyDownMeters of where it died, nearest first;
-        /// the first that can says it. 1: said; -1: nobody there (done); 0: nobody could yet (tried again).
+        /// the first that can says it. 1: said; -1: nobody there (done); 0: nobody could yet (tried again). RV1 follow-up: -1
+        /// too with no player near where it died (PlayerNear, as Fire asks of the speaker) - no retries for nobody to hear.
         /// </summary>
         private static int SayAllyDown(World w, AllyWait a)
         {
-            if (w == null) return -1;
+            if (w == null || !PlayerNear(a.At, true)) return -1;
             allies.Clear();
             float r2 = AllyDownMeters * AllyDownMeters;
             List<Entity> list = w.Entities.list;
@@ -489,15 +500,18 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// Round RV1, the tick: this raider fights player t - a new fight when no raider has had them as its target for
-        /// SpotForgetSeconds; under RaiderTauntHurtHealth of their health, hurt, once this fight.
+        /// SpotForgetSeconds; under RaiderTauntHurtHealth of their health, hurt, once this fight. RV1 follow-up: only once they
+        /// have dropped under it during the fight - a check found them at or above it earlier in this fight (WasAbove).
         /// </summary>
         private static void HurtCheck(EntityAlive raider, State s, EntityAlive t, float now)
         {
             Fight f;
             if (!fights.TryGetValue(t.entityId, out f)) fights[t.entityId] = f = new Fight();
-            if (now - f.LastTargeted > SpotForgetSeconds) f.HurtSaid = false;   // a new fight
+            if (now - f.LastTargeted > SpotForgetSeconds) { f.HurtSaid = false; f.WasAbove = false; }   // a new fight
             f.LastTargeted = now;
-            if (f.HurtSaid || t.Health <= 0 || HealthShare(t) >= ScConfig.RaiderTauntHurtHealth) return;
+            if (f.HurtSaid || t.Health <= 0) return;
+            if (HealthShare(t) >= ScConfig.RaiderTauntHurtHealth) { f.WasAbove = true; return; }
+            if (!f.WasAbove) return;                             // the fight started with them already that low: no drop to call out
             if (Fire(raider, Hurt, s, false, false)) f.HurtSaid = true;
         }
 

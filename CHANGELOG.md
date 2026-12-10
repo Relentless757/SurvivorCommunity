@@ -1,11 +1,11 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round RV1) -->
+<!-- AWAITING APPROVAL (round RV1): the hurt moment's words in this entry ("the player they fight dropping under 30% health"), changed after the approval -->
 - **Raiders have voices of their own, and more to say:** eight new raider voices, one for each race and sex, say every
   raider taunt; raiders no longer speak in the survivors' voices, and survivors never speak in a raider's. The taunts
   are all new (112 lines per voice), with seven new moments: a raider swinging wide to flank you, getting into cover,
   knocked to a knee or flat by a big hit (said instead of the hit line), reloading in a fight, seeing another raider near
-  them die (once that raider's last words are over), the player they fight badly hurt (under 30% health, once a fight),
+  them die (once that raider's last words are over), the player they fight dropping under 30% health (once a fight),
   and the bag truce sending them away from where you died (one raider of the band says it). New settings:
   `RaiderTauntFlankChance` (0.6), `RaiderTauntCoverChance` (0.4), `RaiderTauntReloadChance` (0.5) and
   `RaiderTauntHurtHealth` (0.3). `sc voice` and `sc voice rescan` list the raider voices apart from the survivors', and

@@ -2892,8 +2892,6 @@ The NPC's line
 
 When you talk to a survivor, their line shows in a panel above your responses, so you always see what they said.
 
-<!-- AWAITING APPROVAL (round RV1): the "Raiders have voices of their own" item below -->
-
 Recorded voices
 ~~~~~~~~~~~~~~~
 
@@ -2932,7 +2930,8 @@ Recorded voices
   resume, and the gaps between greetings and chatter don't run down while paused. A multiplayer game with a player
   connected never pauses.
 
-<!-- AWAITING APPROVAL (round RV1): the "Raider taunts" item below -->
+<!-- AWAITING APPROVAL (round RV1): the hurt moment's words in the "Raider taunts" item below ("when the player they
+fight drops under 30% health"), changed after the approval -->
 
 Greetings, chatter and taunts
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -3003,11 +3002,11 @@ Greetings, chatter and taunts
 - Raider taunts: raiders call out when they spot you, hunt you, lose you, are hit, kill you, die, or fall back, and now
   and then mutter when nobody is about. They also call out when they swing wide to flank you or get into cover, when a
   big hit knocks them to a knee or flat (instead of the hit line), when they reload in a fight, when another raider near
-  them dies (once that raider's last words are over), when the player they fight is badly hurt (under 30% health, once a
-  fight), and when the bag truce sends them away from where you died (one raider of the band says it). In the raiders'
-  own voices (above). One raider at most every 15 seconds, so a band does not all shout at once. Only with a player
-  within 30 m: three quarters of the taunt's range, where the voice starts to fade out ("RaiderTauntRange", 40, can only
-  lower it). Settings: "RaiderTauntFlankChance" (0.6), "RaiderTauntCoverChance" (0.4), "RaiderTauntReloadChance" (0.5),
+  them dies (once that raider's last words are over), when the player they fight drops under 30% health (once a fight),
+  and when the bag truce sends them away from where you died (one raider of the band says it). In the raiders' own
+  voices (above). One raider at most every 15 seconds, so a band does not all shout at once. Only with a player within
+  30 m: three quarters of the taunt's range, where the voice starts to fade out ("RaiderTauntRange", 40, can only lower
+  it). Settings: "RaiderTauntFlankChance" (0.6), "RaiderTauntCoverChance" (0.4), "RaiderTauntReloadChance" (0.5),
   "RaiderTauntHurtHealth" (0.3).
 - Runners on the radio speak through a radio filter (section 8).
 

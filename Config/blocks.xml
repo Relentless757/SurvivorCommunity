@@ -2025,7 +2025,6 @@
 			     every RaiderTauntCooldown seconds, any two taunts RaiderTauntGlobalCooldown seconds apart (a death passes both,
 			     a kill or the retreat their own), so a band doesn't all shout at once. "sc voice taunt <event>" makes the
 			     nearest raider taunt now. -->
-			<!-- AWAITING APPROVAL (round RV1) -->
 			<!-- Round RV1: raiders speak in voices of their own (Resources/RaiderVoices, one for each race and sex), never in a
 			     survivor's, and they also call out when they swing wide to flank you (RaiderTauntFlankChance), get into cover
 			     (RaiderTauntCoverChance), are knocked to a knee or flat (said instead of the hit line), reload in a fight

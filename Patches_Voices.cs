@@ -19,8 +19,8 @@ namespace SurvivorCommunity
     ///  - SCore's UAI.UAITaskMoveToInvestigate.Start(Context _context) (SC's ScRaiderInvestigate, Config/utilityai.xml).
     /// Round RV1, five more (each in the expected targets; a missing one logs an error and leaves its moment off):
     ///  - 0-XNPCCore's UAI.UAITaskSlotFlankSdcs.Start(Context) (flank) and UAI.UAITaskTakeCoverSdcs.Start(Context) (cover);
-    ///  - 0-XNPCCore's SdcsBanditStaggerPatch.Postfix(EntityAlive, DamageResponse) (stagger: its own Harmony postfix, where the
-    ///    stagger is applied);
+    ///  - EntityAlive.ProcessDamageResponseLocal(DamageResponse) (stagger: a prefix and a Priority.Last postfix, after
+    ///    0-XNPCCore's own stagger postfix there; the RV1 follow-up's - RV1 wrapped that postfix, SdcsBanditStaggerPatch.Postfix);
     ///  - 0-XNPCCore's SdcsBagTruce.BanditTick(EntityAlive, float) (truce: where a leave starts; TryGetLeaveStart is the query);
     ///  - EntityAlive.OnReloadStart() (reload). allydown and hurt need no hook of their own (ScTaunts.OnDied, the tick).
     /// </summary>
@@ -188,15 +188,17 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Round RV1: 0-XNPCCore's bandit stagger - SdcsBanditStaggerPatch.Postfix(EntityAlive __instance, DamageResponse
-        /// _dmResponse), private static, its own Harmony postfix on EntityAlive.ProcessDamageResponseLocal(DamageResponse): the
-        /// only place it puts a bandit on a knee (SetStun Kneel) or flat (SdcsDownProbe.ApplyKnockdown: Prone), and only from
-        /// no stun at all.
+        /// Round RV1 follow-up: vanilla EntityAlive.ProcessDamageResponseLocal(DamageResponse) (public virtual; SCore's NPCs'
+        /// override calls it), where a hit's stun lands - vanilla's own (a response that stuns: SetStun Kneel or Prone in its
+        /// body) and 0-XNPCCore's bandit stagger: SdcsBanditStaggerPatch, its own Harmony postfix on this method (no priority
+        /// of its own: Priority.Normal), the only place it puts a bandit on a knee (SetStun Kneel) or flat
+        /// (SdcsDownProbe.ApplyKnockdown: SetStun Prone), both at once inside that postfix, and only from no stun at all. The
+        /// method is already in the expected targets (ScTeam, ScPanelHurt and ScInfluenceKills patch it too). Round RV1 had
+        /// hooked 0-XNPCCore's private postfix itself.
         /// </summary>
         public static MethodBase StaggerTarget()
         {
-            Type t = XnpcType("SdcsBanditStaggerPatch");
-            return t != null ? AccessTools.DeclaredMethod(t, "Postfix", new[] { typeof(EntityAlive), typeof(DamageResponse) }) : null;
+            return AccessTools.DeclaredMethod(typeof(EntityAlive), "ProcessDamageResponseLocal", new[] { typeof(DamageResponse) });
         }
 
         /// <summary>Round RV1: 0-XNPCCore's SdcsBagTruce.BanditTick(EntityAlive bandit, float now) (internal static), where a truce's leave starts.</summary>
@@ -288,34 +290,38 @@ namespace SurvivorCommunity
         }
 
         /// <summary>
-        /// Stagger (round RV1): around 0-XNPCCore's stagger postfix (a static method: its EntityAlive is the first argument) - its
-        /// stun before, and a bandit it left on a knee (Kneel) or flat (Prone) from no stun was staggered by it.
+        /// Stagger (round RV1; follow-up: SC's own hook): a raider's stun (vanilla's BodyDamage.CurrentStun) read before the hit
+        /// is processed (a prefix, the last to run) and after it (a postfix at Priority.Last, so after 0-XNPCCore's stagger
+        /// postfix): from no stun to a knee (Kneel) or flat (Prone) is a stagger - 0-XNPCCore's, or vanilla's own knockdown.
+        /// Nothing of 0-XNPCCore's is patched for it any more (round RV1 wrapped its private SdcsBanditStaggerPatch.Postfix).
         /// </summary>
         [HarmonyPatch]
         public static class Patch_TauntStagger
         {
             [HarmonyPrepare]
-            public static bool Prepare() { return FoundLoud(StaggerTarget, "SdcsBanditStaggerPatch.Postfix(EntityAlive, DamageResponse)", "the raiders' stagger taunt is off"); }
+            public static bool Prepare() { return FoundLoud(StaggerTarget, "EntityAlive.ProcessDamageResponseLocal(DamageResponse)", "the raiders' stagger taunt is off"); }
 
             [HarmonyTargetMethod]
             public static MethodBase TargetMethod() { return StaggerTarget(); }
 
             [HarmonyPrefix]
-            public static void Prefix(EntityAlive __0, out EnumEntityStunType __state)
+            [HarmonyPriority(Priority.Last)]
+            public static void Prefix(EntityAlive __instance, out EnumEntityStunType __state)
             {
                 __state = EnumEntityStunType.None;
-                try { if (__0 is EntityAliveSDXV4) __state = __0.bodyDamage.CurrentStun; }
+                try { if (ScConfig.RaiderTaunts && __instance is EntityAliveSDXV4) __state = __instance.bodyDamage.CurrentStun; }
                 catch (Exception e) { ScLog.Once("voice-taunt-stagger-pre", e); }
             }
 
             [HarmonyPostfix]
-            public static void Postfix(EntityAlive __0, EnumEntityStunType __state)
+            [HarmonyPriority(Priority.Last)]
+            public static void Postfix(EntityAlive __instance, EnumEntityStunType __state)
             {
-                if (__state != EnumEntityStunType.None || !(__0 is EntityAliveSDXV4) || !ScConfig.RaiderTaunts) return;
+                if (__state != EnumEntityStunType.None || !(__instance is EntityAliveSDXV4) || !ScConfig.RaiderTaunts) return;
                 try
                 {
-                    EnumEntityStunType now = __0.bodyDamage.CurrentStun;
-                    if (now == EnumEntityStunType.Kneel || now == EnumEntityStunType.Prone) ScTaunts.OnStaggered(__0);
+                    EnumEntityStunType now = __instance.bodyDamage.CurrentStun;
+                    if (now == EnumEntityStunType.Kneel || now == EnumEntityStunType.Prone) ScTaunts.OnStaggered(__instance);
                 }
                 catch (Exception e) { ScLog.Once("voice-taunt-stagger", e); }
             }

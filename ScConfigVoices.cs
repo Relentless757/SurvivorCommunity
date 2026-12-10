@@ -355,7 +355,7 @@ namespace SurvivorCommunity
                    + " barks=" + ScBarks
                    + " taunts=" + (RaiderTaunts ? "cooldown " + f(RaiderTauntCooldown) + "s/" + f(RaiderTauntGlobalCooldown) + "s, idle ~" + f(RaiderTauntIdleSeconds)
                                                   + "s, hit " + f(RaiderTauntHitChance) + ", retreat below " + f(RaiderTauntRetreatHealth)
-                                                  // round RV1: the new moments' settings (AWAITING APPROVAL (round RV1): the console's words)
+                                                  // round RV1: the new moments' settings
                                                   + ", flank " + f(RaiderTauntFlankChance) + ", cover " + f(RaiderTauntCoverChance) + ", reload "
                                                   + f(RaiderTauntReloadChance) + ", hurt below " + f(RaiderTauntHurtHealth) + ", within "
                                                   + f(TauntGateMeters) + "m" + (TauntGateMeters < RaiderTauntRange ? " (RaiderTauntRange " + f(RaiderTauntRange)

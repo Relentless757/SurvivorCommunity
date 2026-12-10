@@ -200,12 +200,39 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## Round RV1 (2026-12-10): raider-only voices and the reworked taunts
 
-Built on branch `rv1` (from d3d2ef03, the N35p follow-up): DLL `86b56aa39ef05dbdd08a86a6d4b7b637` (two clean builds, the
-same md5, the known 13 warnings; refcheck against the 3.5 install with the public 0-XNPCCore 3.5.00, `NPCSdcsCharacters.dll`
-68bc56f4: 0 unresolved). **NOT deployed.** Five new Harmony targets, all in the expected list: the start-up log should
-say "patch verification: all 311 targets patched" (306 before). No net change (protocol stays 27), no save change.
-Nothing in this round is tested in game. Wording marked `AWAITING APPROVAL (round RV1)` (README, CHANGELOG, blocks.xml,
-CONSOLE_COMMANDS, the console's voice replies) waits for the user; the 112 taunt lines themselves are approved.
+Built on branch `rv1`, rebased onto 16528776 (N35p's deployed head; the rebase was clean and gave the same DLL), with the
+review follow-up (below): DLL `448a40bac2a10db133b622b7043cb76c` (two clean builds, the same md5, the known 13
+warnings; refcheck against the 3.5 install with the public 0-XNPCCore 3.5.00, `NPCSdcsCharacters.dll` 68bc56f4: 0
+unresolved). The first RV1 commit's
+DLL was `86b56aa39ef05dbdd08a86a6d4b7b637`. **NOT deployed.** Four new Harmony targets, all in the expected list: the
+start-up log should say "patch verification: all 310 targets patched" (306 before; the first RV1 commit had 311, with a
+fifth target on 0-XNPCCore's `SdcsBanditStaggerPatch.Postfix` that the follow-up dropped). No net change (protocol stays
+27), no save change. Nothing in this round is tested in game.
+**Wording approved by the user on 2026-12-10** (`RV1_WORDING.md` as listed), and with it that a raider enclave's radio
+lines keep the survivor voices for now (the exception below). The approval markers are gone except where the follow-up
+changed approved words (the hurt moment's words in README and CHANGELOG: marked `AWAITING APPROVAL (round RV1)` again,
+listed under "Changed after approval" in `RV1_WORDING.md`). The 112 taunt lines themselves were approved before.
+
+The review follow-up (same branch, one commit):
+- **Allydown over the dying line, fixed.** Where the server does not play a line itself (a dedicated server, or a line
+  meant for another player), it counted the speaker busy for an estimate from the words, well short of a slow line (a
+  dying line of 3 to 4 s estimated at about 2 s), so the allydown line could start over the dying line on the client.
+  Now it counts the clip's real length, read from its Ogg file (no audio loaded; cached per path); the estimate only
+  when the file cannot be read. Checked offline: the reader, run on all 14,272 clips (survivor and raider voices), gives
+  exactly the length a full page-by-page walk of each file gives (CRC-checked for the 896 raider clips); the dying lines
+  are 1.6 to 4.1 s. And on any machine, while a clip loads its speaker counts as busy for the clip's length
+  plus 10 s (was 1 s), until the clip's real end replaces it as it starts (a load that fails clears it). This is
+  general, not taunt-only: every SC line through these paths (greetings, chatter, morale lines, talk openers, spoken
+  refusals, small talk, taunts) now keeps its speaker busy until the clip really ends, so the next line on them, or a
+  small-talk reply, waits for that.
+- **Stagger hook, SC's own.** No longer a patch on 0-XNPCCore's private `SdcsBanditStaggerPatch.Postfix`: SC's own prefix
+  and `Priority.Last` postfix on vanilla `EntityAlive.ProcessDamageResponseLocal` (verified in the public 0-XNPCCore
+  build: its stagger is its own postfix on that method at the default priority and applies the stun at once inside it,
+  so SC's postfix runs after it; `bodyDamage.CurrentStun` is vanilla). From no stun to Kneel or Prone is a stagger: 0-XNPCCore's,
+  or now also vanilla's own knockdown of a raider. The method was already in the expected list, so the count is 310.
+- **allydown** with no player near the death (the taunt gate, 30 m): the wait is dropped at once (it used to be tried
+  twice a second for 12 s). **hurt** only when the player drops under `RaiderTauntHurtHealth` during the fight (they
+  were at or above it earlier in that fight); a fight that starts with them already that low says none.
 
 What changed:
 - **Raider voices.** Eight new voices in `Resources/RaiderVoices/<male|female>_<Race>_<Name>/`, one per race and sex
@@ -223,12 +250,13 @@ What changed:
   failure; exit 0 now.
 - **Seven new moments** (`ScTaunts`, hooks in `Patches_Voices.cs`): flank (0-XNPCCore's `UAITaskSlotFlankSdcs.Start`,
   the move under way; `RaiderTauntFlankChance` 0.6), cover (`UAITaskTakeCoverSdcs.Start` taking a new cover state;
-  `RaiderTauntCoverChance` 0.4), stagger (around 0-XNPCCore's `SdcsBanditStaggerPatch.Postfix`: from no stun to Kneel or
-  Prone; said instead of the hit line for that hit), reload (`EntityAlive.OnReloadStart` with a living attack target;
+  `RaiderTauntCoverChance` 0.4), stagger (`EntityAlive.ProcessDamageResponseLocal`, SC's prefix and `Priority.Last`
+  postfix, after 0-XNPCCore's stagger postfix: from no stun to Kneel or Prone; said instead of the hit line for that
+  hit), reload (`EntityAlive.OnReloadStart` with a living attack target;
   `RaiderTauntReloadChance` 0.5), allydown (a raider's death: the nearest other raider within 20 m, once the dying line
   has ended, or 1.5 s after the death without one; none for a second death within `RaiderTauntCooldown` of the last
-  one), hurt (the player a raider fights under `RaiderTauntHurtHealth` 0.3 of their health, once a fight; a fight ends
-  after 20 s with no raider targeting them), truce (0-XNPCCore's bag truce starting a raider's leave, found after
+  one, none with no player near the death), hurt (the player a raider fights drops under `RaiderTauntHurtHealth` 0.3 of
+  their health during the fight, once a fight; a fight ends after 20 s with no raider targeting them), truce (0-XNPCCore's bag truce starting a raider's leave, found after
   `SdcsBagTruce.BanditTick` by `TryGetLeaveStart`; one raider per band, once in 60 s, tried for 10 s). Same rules as the
   old moments: server only, a player within the taunt gate (30 m), one raider every 15 s, any two taunts 3 s apart
   (dying, killed, retreat and truce pass a raider's own wait; dying and allydown the 3 s gap).
@@ -238,7 +266,7 @@ Useful: `sc voice barks` counts the taunts said this session by moment (`taunts 
 menu has SC's raider classes (`scRaiderMaleT1` ...). A raider's taunt shows as a caption with `VoiceBarkSubtitles`.
 
 **Load and the voices (host)**
-- [ ] Start a world on the 3.5 install. The log says "patch verification: all 311 targets patched", has no `MISSING
+- [ ] Start a world on the 3.5 install. The log says "patch verification: all 310 targets patched", has no `MISSING
       PATCH` line and no "... not found (0-XNPCCore or game update?) - the raiders' ... taunt is off" or "... could not be
       bound" line. The first time a raider voice is needed (a raider's first taunt, or `sc voice`) the log has `voice:
       raider voices: female_Asian_Sneer (112 lines), female_Black_Zoe (112 lines), ...` (all eight).
@@ -258,19 +286,30 @@ menu has SC's raider classes (`scRaiderMaleT1` ...). A raider's taunt shows as a
       round you: now and then one says a flank line ("Circling around!", "Flank 'em! Go, go!") as it sets off. `sc voice
       barks` counts `flank=`.
 - [ ] **cover:** raiders with guns near walls, cars or rocks: when one runs to cover it sometimes says a cover line;
-      settling back into the same cover says nothing.
-- [ ] **stagger:** hit a raider hard enough to drop it to a knee or flat (a shotgun up close, a sledgehammer power attack):
-      it says a stagger line and **no** hit line for that hit (`sc voice barks`: `stagger=` goes up, `hit=` doesn't for
-      that hit). A hit that leaves it under 30% health calls the retreat instead, once, as before.
+      settling back into the same cover says nothing. **Watch the rate in a big firefight** (six or more raiders with
+      guns): a cover start whose pick 0-XNPCCore puts off to a later frame (its per-frame scan budget used up) and then
+      makes from its Update never taunts, so in a big fight cover lines may come much less often than 40% of the moves
+      to cover. Note roughly how many you hear against how often raiders run to cover.
+- [ ] **stagger (mandatory: the hook changed in the follow-up):** hit a raider hard enough to drop it to a knee or flat
+      (a shotgun up close, a sledgehammer power attack): it says a stagger line and **no** hit line for that hit
+      (`sc voice barks`: `stagger=` **must go up**, `hit=` doesn't for that hit). If `stagger=` never appears however
+      often raiders go down, the new hook does not see the stun: report it. A hit that leaves it under 30% health calls
+      the retreat instead, once, as before.
 - [ ] **reload:** a raider with a gun empties its magazine while fighting you: about half its reloads come with a reload
       line. A raider reloading with nobody to fight says nothing.
 - [ ] **allydown:** kill a raider with another raider within 20 m: once the dying line has finished (about half a second
       after), the nearest raider says an allydown line; kill one with no dying line heard (`sc voice barks` shows no new
       `dying=`): the line comes about 1.5 s after the death. Kill a second raider right after the first: no second
-      allydown line within 15 s. A raider dying with no other raider within 20 m: none.
-- [ ] **hurt:** let raiders shoot you below 30% health: one raider fighting you says a hurt line, once. Heal and drop
-      under 30% again in the same fight: nothing. Break off for more than 20 s (no raider targeting you), heal, start a new
-      fight and drop under 30% again: a hurt line again.
+      allydown line within 15 s. A raider dying with no other raider within 20 m: none. The allydown line never starts
+      over the dying line, whatever the dying line's length (the slow `taunt.dying.2` and `taunt.dying.5` are 3 to 4 s).
+- [ ] **allydown on a dedicated server (the follow-up's fix):** a client on the 3.5 dedicated server kills a raider with
+      another raider within 20 m: the allydown line starts after the dying line has ended on the client, never over it
+      (most telling when the dying line is a slow one, `taunt.dying.2` or `taunt.dying.5`; kill several raiders to hear
+      a few). Also on a listen host standing far from the death (a client near it): the same.
+- [ ] **hurt:** start a fight healthy and let raiders shoot you below 30% health: one raider fighting you says a hurt
+      line, once. Heal and drop under 30% again in the same fight: nothing. Break off for more than 20 s (no raider
+      targeting you), heal, start a new fight and drop under 30% again: a hurt line again. Start a fight already under
+      30% (do not heal after breaking off): no hurt line in that fight unless you heal above 30% and drop again.
 - [ ] **truce:** die to a raider band with 0-XNPCCore's bag truce on: the killer's killed line, then one raider of the band
       says a truce line as they walk away from your body (only one per band); a second band near you says its own. With
       0-XNPCCore's verbose logging the `[SDCS-TRUCE] ... leaves ...` lines show the leaves.
@@ -15313,9 +15352,12 @@ until you have one of each race.
      refusal, or SC's `vc.leaderless.<n>` clip if you gave it one. The cut reply (the review's M1): push-to-talk "follow
      me" and open their talk within a second, so the talk's first line cuts SC's reply; close the talk: the follower
      follows and greets as usual (not stuck in Voice Control's chat pause), and push-to-talk still answers.
-198. **Raider taunts with recordings (stand-in or real).** Give a male voice `taunt.spot.1.ogg`, `taunt.hit.1.ogg` and
+198. ~~**Raider taunts with recordings (stand-in or real).** Give a male voice `taunt.spot.1.ogg`, `taunt.hit.1.ogg` and
      `taunt.dying.1.ogg`, rescan, spawn male raiders until `sc voice who` shows one in that voice (or its borrowed one):
-     the taunts play from the raider (no lip sync), audible to about 40 m, with their words in the subtitle bar.
+     the taunts play from the raider (no lip sync), audible to about 40 m, with their words in the subtitle bar.~~
+     **Superseded by round RV1** (2026-12-10): raiders speak only in the raider voices (`Resources/RaiderVoices`) and
+     residents never use taunt clips now, so a taunt clip given to a survivor voice is never played (and
+     `voice_lines.py check` fails on it). The raider taunts are tested in the Round RV1 section instead.
 199. **The recorded voices (needs the ElevenLabs round).** With the new recordings installed: `python -I
      Tools/voice_lines.py check` shows every voice complete; `sc voice who` by survivors of each race shows their own voice
      first with all its clips (no borrowing); listen to a greeting, a chatter line, an order reply and a taunt in each of the
