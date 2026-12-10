@@ -202,7 +202,7 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 Built on branch `rd2` (from e99b586d, the RD2 build with the review fixes, deployed on 3.5 as `22d1313d`): DLL
 `f32f648744cc96810f707b3126e880ac` (two clean builds, the same md5, the known 13 warnings; refcheck against 3.5: 0
-unresolved). **Not deployed.** No new Harmony target, no new reflection, no net change (protocol stays 27). The
+unresolved). Deployed to the 3.5 install on 2026-12-09 (Opus review: deployable). No new Harmony target, no new reflection, no net change (protocol stays 27). The
 registry's `runcar=` gains a seventh part (whether she was at the wheel when the car went onto paper; older builds
 ignore it, and an older save reads it as "not driving"). Nothing in this round is tested in game.
 
@@ -240,6 +240,15 @@ What changed:
 - N4: already in place since the review fixes - the undone checkout tells the owner with `scRunCarWhyFault` ("they could
   not drive it any farther"), an existing key that fills `scRunCarLeft`'s `{4}`. No change.
 - N2 and N5: see "Known, left as is" under Round RD2.
+- Known, left for a later round (the RD2b review: deployable, one low should-fix and five nits):
+  - A quit while a runner is held for "already driving" (normally 1-2 s, up to about 15 s if her gates fail): the quit
+    does not resolve a held runner, so on reload the link drops and the car stays where it was put along her route
+    (its map marker shows it); she walks home and the owner is not told. If the car was also picked up in those
+    1-2 s before the quit, the reload can make a second car (the "pickup + crash" window below, reachable by a quit).
+  - While she is held, her position on paper keeps moving at `RunCarMps`; at the default 6 m/s this is harmless, but
+    with `RunCarMps` above about 8.5 an abandoned hold can leave the car by the road.
+  - The `gets in from N m` line appears only when she is more than 4 m from the car; the fuel gate's "comes back on
+    foot, not driving: fuel" line on an Outbound leg overstates (she boards a second later anyway).
 - Wording (approved by the user on 2026-12-09): the CHANGELOG's unloaded-body entry and the `sc drivetest` passages
   (COMMANDS, CONSOLE_COMMANDS, the console reply) say "not counted missing for up to two in-game days". Also approved the
   same day: the README's "Far from you" bullet and the CHANGELOG's car-run entry (a runner who was driving comes back
