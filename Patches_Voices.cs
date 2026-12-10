@@ -17,6 +17,12 @@ namespace SurvivorCommunity
     ///    remote, :5451; players don't override it, EntityTrader's and SCore's overrides call base): the local player's death.
     ///  - EntityAlive.PlayGiveUpSound() (:5482, virtual, no override in vanilla or SCore): SCore's MoveToInvestigate gives up.
     ///  - SCore's UAI.UAITaskMoveToInvestigate.Start(Context _context) (SC's ScRaiderInvestigate, Config/utilityai.xml).
+    /// Round RV1, five more (each in the expected targets; a missing one logs an error and leaves its moment off):
+    ///  - 0-XNPCCore's UAI.UAITaskSlotFlankSdcs.Start(Context) (flank) and UAI.UAITaskTakeCoverSdcs.Start(Context) (cover);
+    ///  - 0-XNPCCore's SdcsBanditStaggerPatch.Postfix(EntityAlive, DamageResponse) (stagger: its own Harmony postfix, where the
+    ///    stagger is applied);
+    ///  - 0-XNPCCore's SdcsBagTruce.BanditTick(EntityAlive, float) (truce: where a leave starts; TryGetLeaveStart is the query);
+    ///  - EntityAlive.OnReloadStart() (reload). allydown and hurt need no hook of their own (ScTaunts.OnDied, the tick).
     /// </summary>
     public static class Patches_Voices
     {
@@ -133,6 +139,246 @@ namespace SurvivorCommunity
                 if (!(self is EntityAliveSDXV4) || !ScConfig.RaiderTaunts) return;
                 try { ScTaunts.OnInvestigate(self); }
                 catch (Exception e) { ScLog.Once("voice-taunt-investigate", e); }
+            }
+        }
+
+        // ------------------------------------------------------------------ round RV1: the new taunt moments ----
+        //
+        // 0-XNPCCore's (NPCSdcsCharacters.dll, its public 3.5.00 build) types are found by name in its assembly, so a renamed or
+        // missing one is a null target here - an error line and that moment off (Prepare), a MISSING PATCH line from ModApi's
+        // verification - never a throw inside PatchAll. The reload's target is the game's own.
+
+        /// <summary>Round RV1: a type of 0-XNPCCore's by its full name, or null (never throws).</summary>
+        private static Type XnpcType(string name)
+        {
+            try { return typeof(AvatarSdcsNpcController).Assembly.GetType(name, false); }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>
+        /// Round RV1: a target lookup for a Prepare, fail-loud: an error line when it is missing (or the lookup threw), and the
+        /// moment is off. effect: what stays off.
+        /// </summary>
+        private static bool FoundLoud(Func<MethodBase> target, string label, string effect)
+        {
+            try
+            {
+                if (target() != null) return true;
+                ScLog.Err(label + " not found (0-XNPCCore or game update?) - " + effect);
+            }
+            catch (Exception e)
+            {
+                ScLog.Err(label + " could not be bound (" + e.GetType().Name + ": " + e.Message + ") - " + effect);
+            }
+            return false;
+        }
+
+        /// <summary>Round RV1: 0-XNPCCore's UAI.UAITaskSlotFlankSdcs.Start(Context) (public override): the flank move starting.</summary>
+        public static MethodBase FlankTarget()
+        {
+            Type t = XnpcType("UAI.UAITaskSlotFlankSdcs");
+            return t != null ? AccessTools.DeclaredMethod(t, "Start", new[] { typeof(UAI.Context) }) : null;
+        }
+
+        /// <summary>Round RV1: 0-XNPCCore's UAI.UAITaskTakeCoverSdcs.Start(Context) (public override): the take-cover move starting.</summary>
+        public static MethodBase CoverTarget()
+        {
+            Type t = XnpcType("UAI.UAITaskTakeCoverSdcs");
+            return t != null ? AccessTools.DeclaredMethod(t, "Start", new[] { typeof(UAI.Context) }) : null;
+        }
+
+        /// <summary>
+        /// Round RV1: 0-XNPCCore's bandit stagger - SdcsBanditStaggerPatch.Postfix(EntityAlive __instance, DamageResponse
+        /// _dmResponse), private static, its own Harmony postfix on EntityAlive.ProcessDamageResponseLocal(DamageResponse): the
+        /// only place it puts a bandit on a knee (SetStun Kneel) or flat (SdcsDownProbe.ApplyKnockdown: Prone), and only from
+        /// no stun at all.
+        /// </summary>
+        public static MethodBase StaggerTarget()
+        {
+            Type t = XnpcType("SdcsBanditStaggerPatch");
+            return t != null ? AccessTools.DeclaredMethod(t, "Postfix", new[] { typeof(EntityAlive), typeof(DamageResponse) }) : null;
+        }
+
+        /// <summary>Round RV1: 0-XNPCCore's SdcsBagTruce.BanditTick(EntityAlive bandit, float now) (internal static), where a truce's leave starts.</summary>
+        public static MethodBase TruceTarget()
+        {
+            Type t = XnpcType("SdcsBagTruce");
+            return t != null ? AccessTools.DeclaredMethod(t, "BanditTick", new[] { typeof(EntityAlive), typeof(float) }) : null;
+        }
+
+        /// <summary>
+        /// Round RV1: EntityAlive.OnReloadStart() (public virtual; no override in vanilla, SCore or 0-XNPCCore): every gun's
+        /// reload start - ItemActionRanged, ItemActionLauncher and ItemActionCatapult.ReloadGun call it on the owner (for a
+        /// raider the server) - 0-XNPCCore's requestReload reaches it through GameManager.ItemReloadServer.
+        /// </summary>
+        public static MethodBase ReloadTarget()
+        {
+            return AccessTools.DeclaredMethod(typeof(EntityAlive), "OnReloadStart", Type.EmptyTypes);
+        }
+
+        /// <summary>Flank (round RV1): 0-XNPCCore's flank move is under way on a raider (Start left it Executing: every way it gives up calls Stop).</summary>
+        [HarmonyPatch]
+        public static class Patch_TauntFlank
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return FoundLoud(FlankTarget, "UAI.UAITaskSlotFlankSdcs.Start(Context)", "the raiders' flank taunt is off"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return FlankTarget(); }
+
+            [HarmonyPostfix]
+            public static void Postfix(UAI.Context _context)
+            {
+                EntityAlive self = _context != null ? _context.Self : null;
+                if (!(self is EntityAliveSDXV4) || !ScConfig.RaiderTaunts || !_context.ActionData.Executing) return;
+                try { ScTaunts.OnFlank(self); }
+                catch (Exception e) { ScLog.Once("voice-taunt-flank", e); }
+            }
+        }
+
+        /// <summary>
+        /// Cover (round RV1): 0-XNPCCore's take-cover move starts on a raider - after Start it holds a cover state (its private
+        /// static s_states: a spot claimed, its own cell's cover, or shelter) it did not hold before. A Start that only resumes
+        /// the state it holds, a pick put off to a later frame, a charge for want of cover or a Stop say nothing. The state is
+        /// read through IDictionary.Contains (its value type is private); a field that is gone turns the moment off.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_TauntCover
+        {
+            private static System.Collections.IDictionary coverStates;
+
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                if (!FoundLoud(CoverTarget, "UAI.UAITaskTakeCoverSdcs.Start(Context)", "the raiders' cover taunt is off")) return false;
+                try
+                {
+                    FieldInfo f = AccessTools.DeclaredField(XnpcType("UAI.UAITaskTakeCoverSdcs"), "s_states");
+                    coverStates = f != null && f.IsStatic ? f.GetValue(null) as System.Collections.IDictionary : null;
+                }
+                catch (Exception) { coverStates = null; }
+                if (coverStates != null) return true;
+                ScLog.Err("UAI.UAITaskTakeCoverSdcs.s_states (its cover states) not found (0-XNPCCore update?) - the raiders' cover taunt is off");
+                return false;
+            }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return CoverTarget(); }
+
+            [HarmonyPrefix]
+            public static void Prefix(UAI.Context _context, out bool __state)
+            {
+                __state = false;
+                try
+                {
+                    EntityAlive self = _context != null ? _context.Self : null;
+                    __state = self is EntityAliveSDXV4 && coverStates.Contains(self.entityId);
+                }
+                catch (Exception e) { ScLog.Once("voice-taunt-cover-pre", e); }
+            }
+
+            [HarmonyPostfix]
+            public static void Postfix(UAI.Context _context, bool __state)
+            {
+                EntityAlive self = _context != null ? _context.Self : null;
+                if (__state || !(self is EntityAliveSDXV4) || !ScConfig.RaiderTaunts) return;
+                try { if (coverStates.Contains(self.entityId)) ScTaunts.OnCover(self); }
+                catch (Exception e) { ScLog.Once("voice-taunt-cover", e); }
+            }
+        }
+
+        /// <summary>
+        /// Stagger (round RV1): around 0-XNPCCore's stagger postfix (a static method: its EntityAlive is the first argument) - its
+        /// stun before, and a bandit it left on a knee (Kneel) or flat (Prone) from no stun was staggered by it.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_TauntStagger
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return FoundLoud(StaggerTarget, "SdcsBanditStaggerPatch.Postfix(EntityAlive, DamageResponse)", "the raiders' stagger taunt is off"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return StaggerTarget(); }
+
+            [HarmonyPrefix]
+            public static void Prefix(EntityAlive __0, out EnumEntityStunType __state)
+            {
+                __state = EnumEntityStunType.None;
+                try { if (__0 is EntityAliveSDXV4) __state = __0.bodyDamage.CurrentStun; }
+                catch (Exception e) { ScLog.Once("voice-taunt-stagger-pre", e); }
+            }
+
+            [HarmonyPostfix]
+            public static void Postfix(EntityAlive __0, EnumEntityStunType __state)
+            {
+                if (__state != EnumEntityStunType.None || !(__0 is EntityAliveSDXV4) || !ScConfig.RaiderTaunts) return;
+                try
+                {
+                    EnumEntityStunType now = __0.bodyDamage.CurrentStun;
+                    if (now == EnumEntityStunType.Kneel || now == EnumEntityStunType.Prone) ScTaunts.OnStaggered(__0);
+                }
+                catch (Exception e) { ScLog.Once("voice-taunt-stagger", e); }
+            }
+        }
+
+        /// <summary>
+        /// Truce (round RV1): after 0-XNPCCore's SdcsBagTruce.BanditTick (once a second for each bandit, on the server), the leave
+        /// it holds for this raider - SdcsBagTruce.TryGetLeaveStart(int, out float), internal static, a query - names when it
+        /// started; ScTaunts.OnLeave tells a new one by that time.
+        /// </summary>
+        [HarmonyPatch]
+        public static class Patch_TauntTruce
+        {
+            private delegate bool LeaveStartFn(int banditId, out float startedAt);
+            private static LeaveStartFn leaveStart;
+
+            [HarmonyPrepare]
+            public static bool Prepare()
+            {
+                if (!FoundLoud(TruceTarget, "SdcsBagTruce.BanditTick(EntityAlive, float)", "the raiders' truce taunt is off")) return false;
+                try
+                {
+                    MethodInfo m = AccessTools.DeclaredMethod(XnpcType("SdcsBagTruce"), "TryGetLeaveStart", new[] { typeof(int), typeof(float).MakeByRefType() });
+                    leaveStart = m != null && m.ReturnType == typeof(bool) ? Delegate.CreateDelegate(typeof(LeaveStartFn), m, false) as LeaveStartFn : null;
+                }
+                catch (Exception) { leaveStart = null; }
+                if (leaveStart != null) return true;
+                ScLog.Err("SdcsBagTruce.TryGetLeaveStart(int, out float) not found (0-XNPCCore update?) - the raiders' truce taunt is off");
+                return false;
+            }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return TruceTarget(); }
+
+            [HarmonyPostfix]
+            public static void Postfix(EntityAlive __0)
+            {
+                if (!(__0 is EntityAliveSDXV4) || !ScConfig.RaiderTaunts) return;
+                try
+                {
+                    float started;
+                    if (leaveStart(__0.entityId, out started)) ScTaunts.OnLeave(__0, started);
+                }
+                catch (Exception e) { ScLog.Once("voice-taunt-truce", e); }
+            }
+        }
+
+        /// <summary>Reload (round RV1): a gun's reload starts on its owner (EntityAlive.OnReloadStart; once per reload, so not hot).</summary>
+        [HarmonyPatch]
+        public static class Patch_TauntReload
+        {
+            [HarmonyPrepare]
+            public static bool Prepare() { return FoundLoud(ReloadTarget, "EntityAlive.OnReloadStart()", "the raiders' reload taunt is off"); }
+
+            [HarmonyTargetMethod]
+            public static MethodBase TargetMethod() { return ReloadTarget(); }
+
+            [HarmonyPostfix]
+            public static void Postfix(EntityAlive __instance)
+            {
+                if (!(__instance is EntityAliveSDXV4) || !ScConfig.RaiderTaunts) return;
+                try { ScTaunts.OnReload(__instance); }
+                catch (Exception e) { ScLog.Once("voice-taunt-reload", e); }
             }
         }
     }

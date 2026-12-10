@@ -198,6 +198,105 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round RV1 (2026-12-10): raider-only voices and the reworked taunts
+
+Built on branch `rv1` (from d3d2ef03, the N35p follow-up): DLL `86b56aa39ef05dbdd08a86a6d4b7b637` (two clean builds, the
+same md5, the known 13 warnings; refcheck against the 3.5 install with the public 0-XNPCCore 3.5.00, `NPCSdcsCharacters.dll`
+68bc56f4: 0 unresolved). **NOT deployed.** Five new Harmony targets, all in the expected list: the start-up log should
+say "patch verification: all 311 targets patched" (306 before). No net change (protocol stays 27), no save change.
+Nothing in this round is tested in game. Wording marked `AWAITING APPROVAL (round RV1)` (README, CHANGELOG, blocks.xml,
+CONSOLE_COMMANDS, the console's voice replies) waits for the user; the 112 taunt lines themselves are approved.
+
+What changed:
+- **Raider voices.** Eight new voices in `Resources/RaiderVoices/<male|female>_<Race>_<Name>/`, one per race and sex
+  (male_White_Jacob, female_White_Emma, male_Black_Gravel, female_Black_Zoe, male_Asian_Rasp, female_Asian_Sneer,
+  male_Native_Baritone, female_Native_Smoke), 112 taunt clips each (896, with their `.txt` sidecars). `ScVoice.RaiderVoices`
+  scans them apart from `Resources/Voices`; a raider's chain is dealt from them alone (its race and sex exactly as before,
+  then the other raider voices of its sex), a survivor's from the 16 survivor voices alone. One exception: a raider
+  enclave's radio lines (recorded only in the survivor voices) keep the voice they had (`ScVoice.RecordChain`). The server
+  sends the voice's folder name as before; a client finds it in either set (`ScVoice.PathIn`).
+- **The old taunts are gone** from the 16 survivor voices (576 clips and 576 sidecars removed): each survivor voice now
+  has 836 of its 894 lines (the 58 not recorded yet are N35p's).
+- **The taunt family** is the 112 approved lines (spot 12, search 8, lost 6, hit 10, killed 10, idle 14, dying 6,
+  retreat 6, flank 6, cover 6, stagger 6, reload 5, allydown 6, hurt 6, truce 5). `voice_lines.py check` wants them in
+  the raider voices only, complete, and any taunt clip in a survivor voice (or any other line in a raider voice) is a
+  failure; exit 0 now.
+- **Seven new moments** (`ScTaunts`, hooks in `Patches_Voices.cs`): flank (0-XNPCCore's `UAITaskSlotFlankSdcs.Start`,
+  the move under way; `RaiderTauntFlankChance` 0.6), cover (`UAITaskTakeCoverSdcs.Start` taking a new cover state;
+  `RaiderTauntCoverChance` 0.4), stagger (around 0-XNPCCore's `SdcsBanditStaggerPatch.Postfix`: from no stun to Kneel or
+  Prone; said instead of the hit line for that hit), reload (`EntityAlive.OnReloadStart` with a living attack target;
+  `RaiderTauntReloadChance` 0.5), allydown (a raider's death: the nearest other raider within 20 m, once the dying line
+  has ended, or 1.5 s after the death without one; none for a second death within `RaiderTauntCooldown` of the last
+  one), hurt (the player a raider fights under `RaiderTauntHurtHealth` 0.3 of their health, once a fight; a fight ends
+  after 20 s with no raider targeting them), truce (0-XNPCCore's bag truce starting a raider's leave, found after
+  `SdcsBagTruce.BanditTick` by `TryGetLeaveStart`; one raider per band, once in 60 s, tried for 10 s). Same rules as the
+  old moments: server only, a player within the taunt gate (30 m), one raider every 15 s, any two taunts 3 s apart
+  (dying, killed, retreat and truce pass a raider's own wait; dying and allydown the 3 s gap).
+
+Useful: `sc voice barks` counts the taunts said this session by moment (`taunts on (spot=2, flank=1, ...)`); `sc voice who
+<raider>` shows its raider voice; `sc band spawn raiders` puts a raider band on the road walking at you; the creative
+menu has SC's raider classes (`scRaiderMaleT1` ...). A raider's taunt shows as a caption with `VoiceBarkSubtitles`.
+
+**Load and the voices (host)**
+- [ ] Start a world on the 3.5 install. The log says "patch verification: all 311 targets patched", has no `MISSING
+      PATCH` line and no "... not found (0-XNPCCore or game update?) - the raiders' ... taunt is off" or "... could not be
+      bound" line. The first time a raider voice is needed (a raider's first taunt, or `sc voice`) the log has `voice:
+      raider voices: female_Asian_Sneer (112 lines), female_Black_Zoe (112 lines), ...` (all eight).
+- [ ] `sc voice`: the survivor voices are listed as before (no taunts among their lines), then `raider voices:` with the
+      eight. `sc voice rescan` lists both again.
+- [ ] Near a raider, `sc voice who`: `raider voice: <one of the eight>` of their race and sex, then the other raider voices
+      of that sex; the taunt families are all fifteen moments. Near a survivor: only survivor voices, never a raider voice.
+- [ ] Raiders of each race and sex you meet sound like their raider voice, never like a survivor's voice.
+- [ ] A raider enclave's radio lines (its demand or a raid's call): the leader sounds as before this round.
+
+**The old moments, new lines**
+- [ ] Spot, search, lost, hit, killed, idle, dying and retreat still come at the same moments as before, now with the
+      new lines (e.g. spot "Fresh meat! Light 'em up!", dying lines gasping or fading).
+
+**The new moments**
+- [ ] **flank:** fight three or more raiders with guns in the open, so some are refused an attack slot and swing wide
+      round you: now and then one says a flank line ("Circling around!", "Flank 'em! Go, go!") as it sets off. `sc voice
+      barks` counts `flank=`.
+- [ ] **cover:** raiders with guns near walls, cars or rocks: when one runs to cover it sometimes says a cover line;
+      settling back into the same cover says nothing.
+- [ ] **stagger:** hit a raider hard enough to drop it to a knee or flat (a shotgun up close, a sledgehammer power attack):
+      it says a stagger line and **no** hit line for that hit (`sc voice barks`: `stagger=` goes up, `hit=` doesn't for
+      that hit). A hit that leaves it under 30% health calls the retreat instead, once, as before.
+- [ ] **reload:** a raider with a gun empties its magazine while fighting you: about half its reloads come with a reload
+      line. A raider reloading with nobody to fight says nothing.
+- [ ] **allydown:** kill a raider with another raider within 20 m: once the dying line has finished (about half a second
+      after), the nearest raider says an allydown line; kill one with no dying line heard (`sc voice barks` shows no new
+      `dying=`): the line comes about 1.5 s after the death. Kill a second raider right after the first: no second
+      allydown line within 15 s. A raider dying with no other raider within 20 m: none.
+- [ ] **hurt:** let raiders shoot you below 30% health: one raider fighting you says a hurt line, once. Heal and drop
+      under 30% again in the same fight: nothing. Break off for more than 20 s (no raider targeting you), heal, start a new
+      fight and drop under 30% again: a hurt line again.
+- [ ] **truce:** die to a raider band with 0-XNPCCore's bag truce on: the killer's killed line, then one raider of the band
+      says a truce line as they walk away from your body (only one per band); a second band near you says its own. With
+      0-XNPCCore's verbose logging the `[SDCS-TRUCE] ... leaves ...` lines show the leaves.
+- [ ] `sc voice taunt <flank|cover|stagger|reload|allydown|hurt|truce>` near a raider: it says a line of that moment now;
+      `sc voice taunt nonsense` lists all fifteen moments.
+- [ ] Settings: `RaiderTauntFlankChance`, `RaiderTauntCoverChance`, `RaiderTauntReloadChance` at 0 (blocks.xml, restart):
+      no flank, cover or reload lines; `RaiderTauntHurtHealth` 0: no hurt lines. The log's `config: voices ...` line at
+      start-up shows `flank 0, cover 0, reload 0, hurt below 0`.
+
+**Multiplayer**
+- [ ] A client (this version) near raiders hears the taunts in the same raider voices the host hears (the voice
+      `sc voice who <raider>` names on the host), and `scl voice` on the client lists the raider voices. A client on an
+      older copy hears no taunt (at most its caption).
+
+**Ear check (delivery notes read aloud?)** Play these files from `Resources/RaiderVoices/<voice>/` in a few voices each
+(at least male_White_Jacob, female_Black_Zoe, male_Asian_Rasp and female_Native_Smoke), and note any where the voice says
+the note's words instead of acting them:
+- [ ] `taunt.search.1` [sing-song][menacing]
+- [ ] `taunt.lost.4`, `taunt.killed.3`, `taunt.killed.8` [spits]
+- [ ] `taunt.spot.10`, `taunt.hit.9`, `taunt.killed.6` [laughs]
+- [ ] `taunt.idle.7` [sighs]
+- [ ] `taunt.dying.1` to `taunt.dying.6` [gasping] / [fading]
+- [ ] `taunt.stagger.4` [winded]
+- [ ] `taunt.stagger.5` [to themself][urgent]
+- [ ] `female_Black_Zoe/taunt.idle.13`: a short late sound after the line (keep, trim or re-record).
+
 ## Round N35p (2026-12-10): SC's fixes for 0-XNPCCore's public 3.5.00
 
 Built on branch `n35p` (from 38804704, the build deployed on 3.5 as DLL `f32f6487`), with the review follow-up

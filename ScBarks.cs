@@ -1396,8 +1396,9 @@ namespace SurvivorCommunity
         internal static string FamilyReport(EntityAlive npc, List<ScVoice.Voice> chain, bool raider)
         {
             Build();
+            // round RV1: every taunt moment, the seven new ones too (ScTaunts.Events)
             string[] fams = raider
-                ? new[] { "taunt.spot", "taunt.search", "taunt.lost", "taunt.hit", "taunt.killed", "taunt.idle", "taunt.dying", "taunt.retreat" }
+                ? Array.ConvertAll(ScTaunts.Events, ev => "taunt." + ev)
                 : new[] { "greet.stranger", "greet.recruit", "greet.member", "greet.follower", "greet.enclave", "chatter",
                           ScMoraleVoice.Uneasy, ScMoraleVoice.Breaking,       // round vo10: the low-morale lines
                           ScOpeners.MemberFamily };                            // round vo11: the members' talk openers

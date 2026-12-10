@@ -1,4 +1,5 @@
-"""SurvivorCommunity's voiced lines, and a check of the voice folders (Resources/Voices).
+"""SurvivorCommunity's voiced lines, and a check of the voice folders (Resources/Voices, and round RV1's raider voices in
+Resources/RaiderVoices: the taunt family lives there, and only there).
 
 Two sets of lines, each clip Resources/Voices/<male|female>_<Race>_<Name>/<key>.ogg, mono Ogg Vorbis, with a <key>.txt
 beside it holding the words it says (for whoever records it):
@@ -45,7 +46,9 @@ beside it holding the words it says (for whoever records it):
 2. The V2 lines ("new"), grouped in families so a recording round can run one family at a time (NEW, in this order):
    - greet    SC's own greetings, greet.<stranger|recruit|member|follower|enclave>.<n> (ScGreetings);
    - chatter  members at home talking to nobody in particular, chatter.<n> (ScGreetings);
-   - taunt    raiders, taunt.<spot|search|lost|hit|killed|idle|dying|retreat>.<n> (ScTaunts);
+   - taunt    raiders, taunt.<spot|search|lost|hit|killed|idle|dying|retreat>.<n> (ScTaunts); round RV1 (2026-12-10): the
+              112 lines the user approved (RAIDER_TAUNTS), with seven new moments, taunt.<flank|cover|stagger|reload|
+              allydown|hurt|truce>.<n>, recorded in the raider voices alone (RAIDER_TABLE);
    - xn       0-XNPCCore's say-lines, xn.<lineId> (xn.basekeep.need stands in for "I need <item> for that.");
    - ack      Voice Control's order acknowledgements, ack.<actiontype>[.<param>].<n>, the reduced set: the weapon-swap and
               formation replies are one generic family each (ack.swapweapon.<n>, ack.setformation.<n>);
@@ -54,22 +57,27 @@ beside it holding the words it says (for whoever records it):
    is about to speak by its words. ScVoiceLines.cs is this list for the game (gencs writes it; check says when it is
    stale).
 
-The voices are Config/blocks.xml's Voices list (two per race and sex), plus any other folder on disk.
+The voices are Config/blocks.xml's Voices list (two per race and sex), plus any other folder on disk. They say every
+family but the raiders' (RAIDER_FAMILIES: taunt). Round RV1: the raider voices are Resources/RaiderVoices'
+<male|female>_<Race>_<Name> folders (RAIDER_TABLE: one per race and sex), plus any other folder there; they say the
+raiders' families alone. The game never mixes the two sets (ScVoice.RaiderVoices).
 
     python -I Tools/voice_lines.py list [--new] [--family F[,F]] [--voice FOLDER] [--tsv]
         every line's key and the words it says; --new only the V2 lines; --family only those families (dialog, radio,
         horde, smalltalk, own, morale, hello, activity, greet, chatter, taunt, xn, ack, vc); --voice only the lines that voice
-        has no clip for yet; --tsv key<TAB>words
+        has no clip for yet (a raider voice: of the raiders' families); --tsv key<TAB>words
     python -I Tools/voice_lines.py check [--keys]
-        the lines (a token with no spoken part, a key used twice), ScVoiceLines.cs, then per voice: the lines not
-        recorded yet, family by family, and clips no line uses (--keys also lists the keys of a voice with no folder yet).
+        the lines (a token with no spoken part, a key used twice), ScVoiceLines.cs, then per voice (the residents', then
+        the raiders'): the lines not recorded yet, family by family, and clips no line of that set uses - a raider line in
+        a resident's voice is one, and the other way round (--keys also lists the keys of a voice with no folder yet).
         A line not recorded yet is no failure (it plays once its clip is there); a problem, a stale table or a stray clip
-        is (exit code 1)
+        is (exit code 1), and so is a raider voice of RAIDER_TABLE missing a line (round RV1: those are recorded in full)
     python -I Tools/voice_lines.py cost
         characters per voice (about one ElevenLabs credit each): per family, the new lines, the full set, and what each
-        voice still lacks
+        voice still lacks (a resident's of the residents' families, a raider voice's of the raiders')
     python -I Tools/voice_lines.py sidecars [--new] [--family F[,F]] [--voice FOLDER]
-        write <key>.txt (the words it says) into every voice folder that exists (--voice: that one, made if missing)
+        write <key>.txt (the words it says) into every voice folder that exists (--voice: that one, made if missing) -
+        the raiders' families into the raider voices only, every other family into the residents' only
     python -I Tools/voice_lines.py gencs
         write ScVoiceLines.cs from NEW, OWN, MORALE, HELLO, GREET_TAGS, ALIASES and ACTIVITY
 """
@@ -81,6 +89,8 @@ import sys
 
 MOD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VOICES = os.path.join(MOD, "Resources", "Voices")
+# Round RV1: the raiders' own voices (ScVoice.RaiderFolder), apart from the residents'
+RAIDER_VOICES = os.path.join(MOD, "Resources", "RaiderVoices")
 CS_TABLE = os.path.join(MOD, "ScVoiceLines.cs")
 
 # The voice table when Config/blocks.xml has no Voices property (ScConfig's default is the same list).
@@ -91,6 +101,13 @@ DEFAULT_VOICES = [
     "male_Native_NativeM1", "male_Native_NativeM2", "female_Native_NativeF1", "female_Native_NativeF2",
 ]
 RACES = ("White", "Black", "Asian", "Native")
+# Round RV1 (the casting, 2026-12-10): the raider voices, one per race and sex, Resources/RaiderVoices/<folder>; and the
+# families only they say (a resident's voice never has a clip of these, a raider voice never has one of the others).
+RAIDER_TABLE = [
+    "male_White_Jacob", "female_White_Emma", "male_Black_Gravel", "female_Black_Zoe",
+    "male_Asian_Rasp", "female_Asian_Sneer", "male_Native_Baritone", "female_Native_Smoke",
+]
+RAIDER_FAMILIES = ("taunt",)
 
 # Lines of other mods that SC voices, keyed "<dialog>.<statement>": 0-XNPCCore's greeting, at the root of every talk
 # (SdcsNPC_start in its Localization.csv).
@@ -263,49 +280,132 @@ CHATTER = [
 
 TAUNT = [
     # spots you / starts attacking you
-    ("taunt.spot.1", "Well, look what crawled out!"),
-    ("taunt.spot.2", "Fresh meat!"),
-    ("taunt.spot.3", "Drop your gear and walk away!"),
-    ("taunt.spot.4", "This is our turf!"),
-    ("taunt.spot.5", "Get 'em!"),
-    ("taunt.spot.6", "Nowhere to run!"),
-    ("taunt.spot.7", "Everything you've got is ours now!"),
-    ("taunt.spot.8", "Wrong road, pal!"),
+    ("taunt.spot.1", "Well, well. Look what crawled out of its hole."),
+    ("taunt.spot.2", "Fresh meat! Light 'em up!"),
+    ("taunt.spot.3", "Drop your shit and walk away. Last chance."),
+    ("taunt.spot.4", "Wrong fucking road, friend."),
+    ("taunt.spot.5", "There you are, you little shit."),
+    ("taunt.spot.6", "Everything you've got is ours now."),
+    ("taunt.spot.7", "Get 'em! Get that fucker!"),
+    ("taunt.spot.8", "Nowhere to run, asshole!"),
+    ("taunt.spot.9", "This is our turf, and you're trespassing."),
+    ("taunt.spot.10", "Oh, you just made my fucking day."),
+    ("taunt.spot.11", "Light 'em up!"),
+    ("taunt.spot.12", "I'm gonna wear your boots home."),
     # goes to look at a noise
-    ("taunt.search.1", "Come out, come out!"),
-    ("taunt.search.2", "I know you're here."),
-    ("taunt.search.3", "Check the corners!"),
-    ("taunt.search.4", "You can't hide forever!"),
+    ("taunt.search.1", "Come out, come out, you little fuck."),
+    ("taunt.search.2", "I can smell you, asshole."),
+    ("taunt.search.3", "Check the corners. They're close."),
+    ("taunt.search.4", "You can't hide forever, shithead."),
+    ("taunt.search.5", "Make it easy on yourself. Come on out."),
+    ("taunt.search.6", "Heard something over there. Go look."),
+    ("taunt.search.7", "I know you're in here."),
+    ("taunt.search.8", "Quit hiding. It's only gonna hurt more."),
     # loses you
-    ("taunt.lost.1", "Where'd they go?"),
-    ("taunt.lost.2", "Lost 'em."),
-    ("taunt.lost.3", "Next time."),
-    ("taunt.lost.4", "Coward ran off."),
+    ("taunt.lost.1", "Where the fuck did they go?"),
+    ("taunt.lost.2", "Lost 'em. Shit."),
+    ("taunt.lost.3", "Run, then. We'll find you."),
+    ("taunt.lost.4", "Fucking coward ran off."),
+    ("taunt.lost.5", "Next time, asshole. Next time."),
+    ("taunt.lost.6", "Keep your eyes open. They'll be back."),
     # hit by you
-    ("taunt.hit.1", "Ah! You'll pay for that!"),
-    ("taunt.hit.2", "Lucky shot!"),
+    ("taunt.hit.1", "Ah, fuck! You'll pay for that!"),
+    ("taunt.hit.2", "Lucky shot, asshole!"),
     ("taunt.hit.3", "That all you got?"),
-    ("taunt.hit.4", "I'm gonna make you hurt!"),
-    ("taunt.hit.5", "Damn it!"),
+    ("taunt.hit.4", "Oh, now you're fucking dead!"),
+    ("taunt.hit.5", "Shit! Shit!"),
+    ("taunt.hit.6", "You're gonna regret that."),
+    ("taunt.hit.7", "Is that a fucking joke?"),
+    ("taunt.hit.8", "Bastard! I'm gonna gut you!"),
+    ("taunt.hit.9", "That tickled, you prick."),
+    ("taunt.hit.10", "Big mistake. Big fucking mistake."),
     # killed you
-    ("taunt.killed.1", "Stay down!"),
-    ("taunt.killed.2", "Strip 'em."),
-    ("taunt.killed.3", "Told you. Our turf."),
+    ("taunt.killed.1", "Stay down."),
+    ("taunt.killed.2", "Strip 'em. Take everything."),
+    ("taunt.killed.3", "Told you. Our fucking turf."),
     ("taunt.killed.4", "Another one for the pile."),
+    ("taunt.killed.5", "Shoulda walked away."),
+    ("taunt.killed.6", "Dumb shit never stood a chance."),
+    ("taunt.killed.7", "Check the pockets. Boots too."),
+    ("taunt.killed.8", "That's what you get."),
+    ("taunt.killed.9", "Somebody drag this piece of shit off the road."),
+    ("taunt.killed.10", "Rest easy, asshole. We'll take it from here."),
     # nobody to fight
-    ("taunt.idle.1", "Quiet out here."),
-    ("taunt.idle.2", "Who's on watch?"),
-    ("taunt.idle.3", "Should've hit that trader."),
+    ("taunt.idle.1", "Quiet out here. Too fucking quiet."),
+    ("taunt.idle.2", "Who's on watch? Christ."),
+    ("taunt.idle.3", "Should've hit that trader when we had the chance."),
     ("taunt.idle.4", "My boots are falling apart."),
-    ("taunt.idle.5", "Boss better split it fair this time."),
+    ("taunt.idle.5", "Boss better split it fair this time, or I swear to God."),
     ("taunt.idle.6", "Heard engines last night."),
+    ("taunt.idle.7", "I'd kill for a real cigarette."),
+    ("taunt.idle.8", "One more can of beans and I'm gonna shoot myself."),
+    ("taunt.idle.9", "Stop looking at my share."),
+    ("taunt.idle.10", "Those settlers are sitting fat behind their walls."),
+    ("taunt.idle.11", "Smells like rain. And shit."),
+    ("taunt.idle.12", "Keep it down. Dead heads hear everything."),
+    ("taunt.idle.13", "Next place we hit, I get first pick."),
+    ("taunt.idle.14", "Fuck this cold."),
     # dies
     ("taunt.dying.1", "No... not like this..."),
-    ("taunt.dying.2", "Help me..."),
-    ("taunt.dying.3", "Damn you..."),
+    ("taunt.dying.2", "Fuck... you..."),
+    ("taunt.dying.3", "Somebody... help me..."),
+    ("taunt.dying.4", "Shit... I can't feel my..."),
+    ("taunt.dying.5", "You... motherfucker..."),
+    ("taunt.dying.6", "Goddamn it..."),
     # badly hurt
-    ("taunt.retreat.1", "Fall back!"),
-    ("taunt.retreat.2", "Pull out!"),
+    ("taunt.retreat.1", "Fall back! Fall back!"),
+    ("taunt.retreat.2", "Pull out! This is fucked!"),
+    ("taunt.retreat.3", "Not worth it! Move!"),
+    ("taunt.retreat.4", "Screw this, I'm out!"),
+    ("taunt.retreat.5", "Back off! Regroup!"),
+    ("taunt.retreat.6", "They're chewing us up! Go!"),
+    # round RV1: swings wide to come at your side (0-XNPCCore's flank move)
+    ("taunt.flank.1", "Going wide! Keep 'em busy!"),
+    ("taunt.flank.2", "I'll take the side. Pin 'em down!"),
+    ("taunt.flank.3", "Circling around!"),
+    ("taunt.flank.4", "Flank 'em! Go, go!"),
+    ("taunt.flank.5", "Keep 'em looking at you. I've got the side."),
+    ("taunt.flank.6", "Coming around behind you, asshole."),
+    # round RV1: gets into cover and shoots (0-XNPCCore's take-cover move)
+    ("taunt.cover.1", "Keep their heads down!"),
+    ("taunt.cover.2", "Suppressing! Move up!"),
+    ("taunt.cover.3", "Pin that fucker down!"),
+    ("taunt.cover.4", "I've got cover! Push!"),
+    ("taunt.cover.5", "Eat lead, asshole!"),
+    ("taunt.cover.6", "Don't let 'em breathe!"),
+    # round RV1: a big hit drops it to a knee or flat (0-XNPCCore's bandit stagger)
+    ("taunt.stagger.1", "Fuck! Get off me!"),
+    ("taunt.stagger.2", "Agh! Shit, shit!"),
+    ("taunt.stagger.3", "That fucking hurt!"),
+    ("taunt.stagger.4", "Ugh... bastard..."),
+    ("taunt.stagger.5", "Get up, get up, get up!"),
+    ("taunt.stagger.6", "Oh, you're dead for that."),
+    # round RV1: its gun reloads in a fight
+    ("taunt.reload.1", "Reloading!"),
+    ("taunt.reload.2", "Cover me, I'm dry!"),
+    ("taunt.reload.3", "Changing mags!"),
+    ("taunt.reload.4", "Out! Fucking out!"),
+    ("taunt.reload.5", "Gimme a second!"),
+    # round RV1: another raider near it died
+    ("taunt.allydown.1", "They got one of ours!"),
+    ("taunt.allydown.2", "We've got one down! Kill that fucker!"),
+    ("taunt.allydown.3", "You're gonna pay for that!"),
+    ("taunt.allydown.4", "Shit! We lost one!"),
+    ("taunt.allydown.5", "That was my friend, you piece of shit!"),
+    ("taunt.allydown.6", "Somebody grab their gear!"),
+    # round RV1: the player it fights is badly hurt
+    ("taunt.hurt.1", "You're bleeding out, asshole!"),
+    ("taunt.hurt.2", "Look at you. You're done."),
+    ("taunt.hurt.3", "Finish 'em!"),
+    ("taunt.hurt.4", "Crawl, you little shit. Crawl."),
+    ("taunt.hurt.5", "One more and they're done!"),
+    ("taunt.hurt.6", "Almost over now. Hold still."),
+    # round RV1: walks off from where you died (0-XNPCCore's bag truce)
+    ("taunt.truce.1", "Take your shit and get lost."),
+    ("taunt.truce.2", "We're done here. Move out."),
+    ("taunt.truce.3", "Lesson learned? Good."),
+    ("taunt.truce.4", "Grab it and run. We won't ask twice."),
+    ("taunt.truce.5", "Leave the body. Let the dead heads have it."),
 ]
 
 # 0-XNPCCore's say-lines (Voice Control 3.4.01 SayLineTexts.Lines; the last one a stand-in for "I need <item> for that.")
@@ -1267,10 +1367,10 @@ def voice_table():
     return list(DEFAULT_VOICES)
 
 
-def voices_on_disk():
-    if not os.path.isdir(VOICES):
+def voices_on_disk(root=VOICES):
+    if not os.path.isdir(root):
         return []
-    return sorted(d for d in os.listdir(VOICES) if os.path.isdir(os.path.join(VOICES, d)))
+    return sorted(d for d in os.listdir(root) if os.path.isdir(os.path.join(root, d)))
 
 
 def every_voice():
@@ -1278,6 +1378,27 @@ def every_voice():
     table = voice_table()
     seen = {v.lower() for v in table}
     return table + [d for d in voices_on_disk() if d.lower() not in seen]
+
+
+def every_raider_voice():
+    """Round RV1: the raider voices - RAIDER_TABLE in its order, then any other folder in Resources/RaiderVoices."""
+    seen = {v.lower() for v in RAIDER_TABLE}
+    return list(RAIDER_TABLE) + [d for d in voices_on_disk(RAIDER_VOICES) if d.lower() not in seen]
+
+
+def is_raider_voice(d):
+    """Round RV1: a raider voice's folder name (RAIDER_TABLE, or a folder in Resources/RaiderVoices)."""
+    return d.lower() in {v.lower() for v in RAIDER_TABLE} or os.path.isdir(os.path.join(RAIDER_VOICES, d))
+
+
+def root_of(d):
+    """Round RV1: the folder a voice lives in - Resources/RaiderVoices for a raider voice, else Resources/Voices."""
+    return RAIDER_VOICES if is_raider_voice(d) else VOICES
+
+
+def says(d, fam):
+    """Round RV1: whether voice d records family fam - a raider voice the raiders' families, a resident's every other."""
+    return (fam in RAIDER_FAMILIES) == is_raider_voice(d)
 
 
 def name_ok(d):
@@ -1289,7 +1410,7 @@ def name_ok(d):
 
 
 def clips(d):
-    path = os.path.join(VOICES, d)
+    path = os.path.join(root_of(d), d)
     if not os.path.isdir(path):
         return None
     return {os.path.splitext(f)[0] for f in os.listdir(path) if f.lower().endswith(".ogg")}
@@ -1463,7 +1584,7 @@ def pick(every, args):
             continue
         if fams and fam not in fams:
             continue
-        if have is not None and k in have:
+        if have is not None and (k in have or not says(voice, fam)):   # round RV1: the families that voice says
             continue
         out.append((k, fam, t))
     return out, fams
@@ -1510,42 +1631,79 @@ def cmd_check(every, problems, args):
     by_fam = {}
     for k, (fam, _) in every.items():
         by_fam.setdefault(fam, []).append(k)
-    total = len(every)
     for d in every_voice():
-        listed = "" if d in table else " (not in the table)"
-        if not name_ok(d):
-            print("%s%s: not named <male|female>_<Race>_<Name> with Race one of %s - the game skips it" % (d, listed, "/".join(RACES)))
-            bad += 1
-            continue
+        bad += check_voice(d, "" if d in table else " (not in the table)", every, by_fam, keys)
+    # round RV1: the raider voices - the raiders' families only, one voice per race and sex
+    raider_fams = [f for f in FAMILIES if f in RAIDER_FAMILIES]
+    raider_total = sum(len(by_fam.get(f, [])) for f in raider_fams)
+    print("raider voices (Resources/RaiderVoices): %d in the table, %s; they say %s (%d lines), the residents' voices none of it"
+          % (len(RAIDER_TABLE), "%d folders on disk" % len(voices_on_disk(RAIDER_VOICES)), "/".join(raider_fams), raider_total))
+    for r in RACES:
+        for sex in ("male", "female"):
+            n = sum(1 for v in RAIDER_TABLE if v.lower().startswith(sex + "_" + r.lower() + "_"))
+            if n != 1:
+                print("  %s %s: %d raider voices in the table (the plan is one)" % (r, sex, n))
+    complete = 0
+    for d in every_raider_voice():
+        listed = "" if d in RAIDER_TABLE else " (not in the raider table)"
+        bad += check_voice(d, listed, every, by_fam, keys)
         have = clips(d)
-        if have is None:
-            print("%s%s: no folder yet - all %d lines not recorded yet" % (d, listed, total))
-            if keys:
-                for fam in FAMILIES:
-                    for line in wrap("  %s: " % fam, by_fam.get(fam, [])):
-                        print(line)
-            continue
-        missing = [k for k in every if k not in have]
-        unknown = sorted(k for k in have if k not in every)
-        parts = []
-        for fam in FAMILIES:
-            ks = by_fam.get(fam, [])
-            parts.append("%s %d/%d" % (fam, sum(1 for k in ks if k in have), len(ks)))
-        print("%s%s: %d of %d lines (%s)" % (d, listed, total - len(missing), total, ", ".join(parts)))
-        for fam in FAMILIES:
-            ks = [k for k in by_fam.get(fam, []) if k not in have]
-            if ks:
-                for line in wrap("  not recorded yet, %s: " % fam, ks):
-                    print(line)
-        if unknown:
-            for line in wrap("  no such line: ", unknown):
-                print(line)
-            # round vo10: a copy of an alias's clip - ScVoice already plays the line it names
-            for k in unknown:
-                if k in ALIASES:
-                    print("  %s is an alias of %s (ALIASES): it plays that clip - remove %s.ogg" % (k, ALIASES[k], k))
-            bad += len(unknown)
+        if have is not None and all(k in have for f in raider_fams for k in by_fam.get(f, [])):
+            complete += 1
+        elif d in RAIDER_TABLE:
+            # round RV1: the raider table is recorded in full - a raider voice of it missing a line (or its folder) fails
+            print("  %s: the raider table's voices are complete (round RV1) - a missing line here is a failure" % d)
+            bad += 1
+    print("raider voices complete: %d of %d (%d x %d taunt clips)" % (complete, len(every_raider_voice()), complete, raider_total))
     sys.exit(1 if bad else 0)
+
+
+def check_voice(d, listed, every, by_fam, keys):
+    """check, one voice: its lines (the families it says: says) recorded and not yet, and its stray clips; how many failures."""
+    if not name_ok(d):
+        print("%s%s: not named <male|female>_<Race>_<Name> with Race one of %s - the game skips it" % (d, listed, "/".join(RACES)))
+        return 1
+    fams = [f for f in FAMILIES if says(d, f)]
+    mine = [k for k, (fam, _) in every.items() if fam in fams]
+    total = len(mine)
+    have = clips(d)
+    if have is None:
+        print("%s%s: no folder yet - all %d lines not recorded yet" % (d, listed, total))
+        if keys:
+            for fam in fams:
+                for line in wrap("  %s: " % fam, by_fam.get(fam, [])):
+                    print(line)
+        return 0
+    missing = [k for k in mine if k not in have]
+    unknown = sorted(k for k in have if k not in every)
+    # round RV1: a line of the other set's families (a taunt in a resident's voice, a talk line in a raider voice) is stray
+    other = sorted(k for k in have if k in every and every[k][0] not in fams)
+    parts = []
+    for fam in fams:
+        ks = by_fam.get(fam, [])
+        parts.append("%s %d/%d" % (fam, sum(1 for k in ks if k in have), len(ks)))
+    print("%s%s: %d of %d lines (%s)" % (d, listed, total - len(missing), total, ", ".join(parts)))
+    for fam in fams:
+        ks = [k for k in by_fam.get(fam, []) if k not in have]
+        if ks:
+            for line in wrap("  not recorded yet, %s: " % fam, ks):
+                print(line)
+    bad = 0
+    if unknown:
+        for line in wrap("  no such line: ", unknown):
+            print(line)
+        # round vo10: a copy of an alias's clip - ScVoice already plays the line it names
+        for k in unknown:
+            if k in ALIASES:
+                print("  %s is an alias of %s (ALIASES): it plays that clip - remove %s.ogg" % (k, ALIASES[k], k))
+        bad += len(unknown)
+    if other:
+        what = "a raider voice says only %s" % "/".join(RAIDER_FAMILIES) if is_raider_voice(d) else \
+            "%s is the raider voices' (Resources/RaiderVoices) alone" % "/".join(RAIDER_FAMILIES)
+        for line in wrap("  not this voice's (%s): " % what, other):
+            print(line)
+        bad += len(other)
+    return bad
 
 
 def cmd_cost(every, problems):
@@ -1565,11 +1723,12 @@ def cmd_cost(every, problems):
     new_c = sum(r[2] for r in rows if r[0] not in NOT_V2)
     print("  %-10s %6d %7d" % ("new (V2)", new_n, new_c))
     print("  %-10s %6d %7d" % ("full set", sum(r[1] for r in rows), sum(r[2] for r in rows)))
-    print("Still to record, per voice (from the folders):")
+    print("Still to record, per voice (from the folders; round RV1: the raider voices the raiders' families only, the residents'"
+          " every other):")
     all_c = 0
-    for d in every_voice():
+    for d in every_voice() + every_raider_voice():
         have = clips(d) or set()
-        miss = [(k, f, t) for k, (f, t) in every.items() if k not in have]
+        miss = [(k, f, t) for k, (f, t) in every.items() if k not in have and says(d, f)]
         mn = sum(1 for _, f, _ in miss if f not in NOT_V2)
         mc = sum(len(t) for _, f, t in miss if f not in NOT_V2)
         dn = sum(1 for _, f, _ in miss if f in NOT_V2)
@@ -1583,18 +1742,20 @@ def cmd_cost(every, problems):
 def cmd_sidecars(every, problems, args):
     voice = option(args, "--voice")
     rows, _ = pick(every, args)          # --new / --family only: every key, clip or not
-    targets = [voice] if voice else [d for d in voices_on_disk()]
+    # round RV1: the raider voices too, each set given only the families it says
+    targets = [voice] if voice else voices_on_disk() + voices_on_disk(RAIDER_VOICES)
     for d in targets:
         if not name_ok(d):
             print("%s: not a voice folder name - skipped" % d)
             continue
-        path = os.path.join(VOICES, d)
+        path = os.path.join(root_of(d), d)
         if not os.path.isdir(path):
             os.makedirs(path)
-        for k, _, t in rows:
+        mine = [(k, t) for k, fam, t in rows if says(d, fam)]
+        for k, t in mine:
             with io.open(os.path.join(path, k + ".txt"), "w", encoding="utf-8", newline="\n") as f:
                 f.write(t + "\n")
-        print("%s: %d sidecars" % (d, len(rows)))
+        print("%s: %d sidecars" % (d, len(mine)))
     for p in problems:
         print("PROBLEM " + p)
 

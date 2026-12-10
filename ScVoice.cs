@@ -71,10 +71,21 @@ namespace SurvivorCommunity
     /// from where the speaker is, on every machine - SC's own source with SC's 3D voice, and Voice Control's player set to the
     /// same 3D voice while SC's clip plays on it, its own settings given back after ("round vo12: a voice comes from where the
     /// speaker is" below). The radio (ScRadioTalk) stays 2D.
+    ///
+    /// Round RV1: raiders have their own voices, Resources/RaiderVoices/&lt;male|female&gt;_&lt;Race&gt;_&lt;Name&gt;/ (one per race and
+    /// sex; they hold the taunts), scanned apart from the residents' (RaiderVoices). A raider's chain is dealt from them alone
+    /// - the raider voice of their race and sex (decided as above), then the other recorded raider voices of their sex - and a
+    /// resident's from Resources/Voices alone, so neither ever speaks in the other's voice. The one exception is a raider
+    /// enclave's radio line (RecordChain): recorded in the residents' voices only, it keeps the voice it had before RV1.
     /// </summary>
     public static class ScVoice
     {
         public const string Folder = "Voices";
+        /// <summary>
+        /// Round RV1: the raiders' own voices, Resources/RaiderVoices/&lt;male|female&gt;_&lt;Race&gt;_&lt;Name&gt;/ (one per race and sex),
+        /// apart from the residents' Resources/Voices so neither set ever speaks for the other (RaiderVoices, Chain).
+        /// </summary>
+        public const string RaiderFolder = "RaiderVoices";
         /// <summary>The same line from the same survivor is not spoken again within this many seconds.</summary>
         public const float RepeatSeconds = 30f;
         private const int RecentMax = 256;
@@ -97,11 +108,15 @@ namespace SurvivorCommunity
             /// <summary>In the config's voice table (else a folder found on disk only).</summary>
             public bool Listed;
             public bool OnDisk;
+            /// <summary>Round RV1: one of the raiders' voices (Resources/RaiderVoices), never a resident's.</summary>
+            public bool Raider;
             public readonly Dictionary<string, string> Lines = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             public bool Recorded { get { return Lines.Count > 0; } }
         }
 
         private static List<Voice> voices;               // null until scanned
+        /// <summary>Round RV1: the raider voices (Resources/RaiderVoices), null until scanned (RaiderVoices).</summary>
+        private static List<Voice> raiderVoices;
         /// <summary>Round 31: the skin tones logged as missing from VoiceRaceBySkin this world (RaceAndSex), case-insensitive.</summary>
         private static readonly HashSet<string> unmappedSkins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         /// <summary>V2: each NPC's voice chain, by entity id, with the (sex|race|seed) it was built for.</summary>
@@ -378,6 +393,52 @@ namespace SurvivorCommunity
             return voices;
         }
 
+        /// <summary>
+        /// Round RV1: the raider voices - every folder in Resources/RaiderVoices named &lt;male|female&gt;_&lt;Race&gt;_&lt;Name&gt;, by name.
+        /// A separate set: the residents' scan (Voices) never reads this folder, and a raider's chain is built from this set
+        /// alone (Chain), so a raider never speaks in a resident's voice nor a resident in a raider's. Every one counts as listed
+        /// (its race and sex deal it). Scanned once per world (and by sc voice rescan), after the residents' (which reads the
+        /// config first).
+        /// </summary>
+        private static List<Voice> RaiderVoices()
+        {
+            if (raiderVoices != null) return raiderVoices;
+            Voices();                       // first: it parses the config when nothing has yet
+            var list = new List<Voice>();
+            try
+            {
+                Mod mod = ModManager.GetMod("SurvivorCommunity");
+                string root = mod != null ? Path.Combine(Path.Combine(mod.Path, "Resources"), RaiderFolder) : null;
+                if (root != null && Directory.Exists(root))
+                {
+                    foreach (string dir in Directory.GetDirectories(root))
+                    {
+                        string name = Path.GetFileName(dir);
+                        Voice v = ParseName(name);
+                        if (v == null || v.Race == "")
+                        {
+                            ScLog.Once("voice-raider-folder-" + name, "voice: Resources/" + RaiderFolder + "/" + name + " is not named <male|female>_<Race>_<Name> - skipped");
+                            continue;
+                        }
+                        v.Listed = true;
+                        v.OnDisk = true;
+                        v.Raider = true;
+                        foreach (string f in Directory.GetFiles(dir, "*.ogg")) v.Lines[Path.GetFileNameWithoutExtension(f)] = f;
+                        list.Add(v);
+                    }
+                }
+                list.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+            }
+            catch (Exception e)
+            {
+                ScLog.Once("voice-raider-scan", e);
+            }
+            raiderVoices = list;
+            chains.Clear();
+            ScLog.Out("voice: raider voices: " + DescribeRaiders());
+            return raiderVoices;
+        }
+
         /// <summary>A voice from its folder name: &lt;male|female&gt;_&lt;Race&gt;_&lt;Name&gt;, or the old &lt;male|female&gt;_&lt;Name&gt; (raceless); null when it is neither.</summary>
         private static Voice ParseName(string name)
         {
@@ -425,6 +486,22 @@ namespace SurvivorCommunity
             }
             if (sb.Length == 0) sb.Append("none recorded");
             if (silent > 0) sb.Append("; ").Append(silent).Append(silent == 1 ? " voice" : " voices").Append(" of the table with no recordings yet");
+            return sb.ToString();
+        }
+
+        /// <summary>Round RV1: the raider voices found (Resources/RaiderVoices), with their lines, for the log and the console.</summary>
+        // AWAITING APPROVAL (round RV1): this list's words show in "sc voice", "sc voice rescan" and the log
+        public static string DescribeRaiders()
+        {
+            List<Voice> all = raiderVoices;
+            if (all == null) return "not scanned yet";
+            if (all.Count == 0) return "none (Resources/" + RaiderFolder + " has no voice folder) - raiders do not taunt";
+            var sb = new StringBuilder();
+            foreach (Voice v in all)
+            {
+                if (sb.Length > 0) sb.Append(", ");
+                sb.Append(v.Name).Append(" (").Append(v.Lines.Count).Append(v.Lines.Count == 1 ? " line)" : " lines)");
+            }
             return sb.ToString();
         }
 
@@ -547,23 +624,39 @@ namespace SurvivorCommunity
         /// their name picks first; then every other recorded voice of their sex, in an order their name sets (so one person
         /// borrows the same voice for every line). Otherwise every recorded voice of their sex, the one their name picks
         /// first (the pre-V2 deal). Cached per entity while their sex, race and name stay the same.
+        /// Round RV1: a raider's chain is dealt the same way from the raider voices alone (RaiderVoices: one per race and sex) -
+        /// the raider voice of their race and sex, then the other recorded raider voices of their sex - never a resident's.
         /// </summary>
         internal static List<Voice> Chain(EntityAlive npc)
+        {
+            return Chain(npc, false);
+        }
+
+        /// <summary>
+        /// Round RV1: Chain; residentVoices: a raider's chain in the residents' voices as before RV1 (RecordChain only: a raider
+        /// enclave's radio lines are recorded in the residents' voices alone), built afresh each time - never cached, so the
+        /// raider's own chain stays in the cache.
+        /// </summary>
+        private static List<Voice> Chain(EntityAlive npc, bool residentVoices)
         {
             if (npc == null) return null;
             bool raider = ScXnpc.IsRaider(npc);
             if (!raider && !ScXnpc.IsSurvivorBody(npc)) return null;
+            bool raiderSet = raider && !residentVoices;
             string race, from, skin, rule;
             bool male;
             int variant;
-            List<Voice> all = Voices();     // first: it parses the config when nothing has yet (round 31: VoiceRaceBySkin is read next)
+            // first: it parses the config when nothing has yet (round 31: VoiceRaceBySkin is read next); round RV1: a raider's
+            // from the raider voices (RaiderVoices reads the residents' first, for the config)
+            List<Voice> all = raiderSet ? RaiderVoices() : Voices();
             string seed = Seed(npc, raider);
             RaceAndSex(npc, RaceSeed(npc, raider, seed), out race, out male, out from, out skin, out variant, out rule);
+            if (raider && residentVoices) return ChainFor(all, male, race, seed);
             // round 31: race is the voice race after VoiceRaceBySkin, so a body whose tone now maps to a race (an NPC met before
             // the map) gets a new signature and its chain is built again. Round 32c: RaceAndSex runs on every call and race is
             // its outcome - decided now by the face (the variant), the tone, the sex and the settings - so whatever changes the
             // race changes the signature; ChainFor reads nothing else but the sex, the race, the seed and VoiceByRace
-            string sig = (male ? "M" : "F") + "|" + (race ?? "") + "|" + seed + "|" + ScConfig.VoiceByRace;
+            string sig = (raiderSet ? "R|" : "") + (male ? "M" : "F") + "|" + (race ?? "") + "|" + seed + "|" + ScConfig.VoiceByRace;
             KeyValuePair<string, List<Voice>> cached;
             if (chains.TryGetValue(npc.entityId, out cached) && cached.Key == sig) return cached.Value;
             List<Voice> chain = ChainFor(all, male, race, seed);
@@ -703,10 +796,14 @@ namespace SurvivorCommunity
         /// or a raider's body: Chain, as their talk, greetings and taunts), else one built from the record as Chain deals it:
         /// the look's sex and race (round 31: a skin tone too; round 32c: its face first) and their name as the seed (Chain's
         /// RaceSeed for a member - review L4). body: theirs, checked by the caller (a recycled id is not theirs).
+        /// Round RV1: a raider's body speaks here in the residents' voices of its race and sex, as before RV1 (Chain's
+        /// residentVoices) - the raider voices hold the taunts only, and a raider enclave's radio lines are recorded in the
+        /// residents' voices, so its leader sounds on the radio as before whether or not their body is out.
         /// </summary>
         internal static List<Voice> RecordChain(Member who, EntityAlive body)
         {
-            if (body != null && (ScXnpc.IsSurvivorBody(body) || ScXnpc.IsRaider(body))) return Chain(body);
+            if (body != null && ScXnpc.IsRaider(body)) return Chain(body, true);
+            if (body != null && ScXnpc.IsSurvivorBody(body)) return Chain(body);
             if (who == null) return null;
             List<Voice> all = Voices();     // first: it parses the config when nothing has yet
             bool male = who.Look != null ? who.Look.Male : ScLooks.ClassIsMale(who.Class);
@@ -1065,6 +1162,7 @@ namespace SurvivorCommunity
             callSerial = 0;
             // V2: the voice table is read again for the new world's config; barks, greetings and taunts start over
             voices = null;
+            raiderVoices = null;             // round RV1
             chains.Clear();
             unmappedSkins.Clear();   // round 31: the new world's config may map them
             barkUntil.Clear();
@@ -2500,22 +2598,35 @@ namespace SurvivorCommunity
             if (!barkUntil.TryGetValue(npc.entityId, out cur) || cur < until) barkUntil[npc.entityId] = until;
         }
 
+        /// <summary>
+        /// Round RV1 (ScTaunts' allydown): when SC's bark on this entity ends (Time.unscaledTime; 0 with none) - by its id alone,
+        /// so it can be asked of a dead raider whose body may be gone. While the clip loads it is a second ahead (PlayBark).
+        /// </summary>
+        internal static float BarkEnd(int entityId)
+        {
+            float until;
+            return barkUntil.TryGetValue(entityId, out until) ? until : 0f;
+        }
+
         /// <summary>Round MP4: about how long these words take to say (where the clip is not played, its length is not known).</summary>
         internal static float WordsSeconds(string words)
         {
             return Mathf.Clamp(1f + 0.07f * (words ?? "").Length, 1.5f, 10f);
         }
 
-        /// <summary>Round MP4: this machine's clip of key in the voice named voice (its folder); null when this copy of the mod has none.</summary>
+        /// <summary>
+        /// Round MP4: this machine's clip of key in the voice named voice (its folder); null when this copy of the mod has none.
+        /// Round RV1: a raider voice's folder too (a raider's taunt names it): the client plays the voice the server picked, from
+        /// whichever set holds that folder - the residents' first, then the raiders' (no two folders share a name).
+        /// </summary>
         internal static string PathIn(string voice, string key)
         {
             if (string.IsNullOrEmpty(voice) || string.IsNullOrEmpty(key)) return null;
+            string path;
             foreach (Voice v in Voices())
-            {
-                if (!string.Equals(v.Name, voice, StringComparison.OrdinalIgnoreCase)) continue;
-                string path;
-                return v.Lines.TryGetValue(key, out path) ? path : null;
-            }
+                if (string.Equals(v.Name, voice, StringComparison.OrdinalIgnoreCase) && v.Lines.TryGetValue(key, out path)) return path;
+            foreach (Voice v in RaiderVoices())
+                if (string.Equals(v.Name, voice, StringComparison.OrdinalIgnoreCase) && v.Lines.TryGetValue(key, out path)) return path;
             return null;
         }
 
@@ -2661,18 +2772,25 @@ namespace SurvivorCommunity
         public static string Status()
         {
             Voices();
+            RaiderVoices();                  // round RV1
             bool vc = BindVc();
+            // AWAITING APPROVAL (round RV1): "; raider voices: " - the raider voices listed apart from the residents'
             return "DialogLine=" + ScConfig.DialogLine + " VoiceLines=" + ScConfig.VoiceLines + " VoiceByRace=" + ScConfig.VoiceByRace + "; player: "
                    + (vc ? "Voice Control's where it has one (lip sync), else SC's own" : "SC's own (no lip sync)") + "; voices: " + Describe()
+                   + "; raider voices: " + DescribeRaiders()                         // round RV1
                    + "; clips: " + ScClipCache.Describe() + "; " + Status3D()   // round vo12
                    + "; " + ScVoicePause.Status();                                   // round vo13
         }
 
-        /// <summary>sc voice rescan: read Resources/Voices again and forget loaded clips, so new or replaced files play without a restart.</summary>
+        /// <summary>
+        /// sc voice rescan: read Resources/Voices again and forget loaded clips, so new or replaced files play without a restart.
+        /// Round RV1: and Resources/RaiderVoices.
+        /// </summary>
         public static string Rescan()
         {
             Stop();
             voices = null;
+            raiderVoices = null;             // round RV1
             chains.Clear();
             int cleared = ScClipCache.Clear();
             recent.Clear();
@@ -2694,7 +2812,10 @@ namespace SurvivorCommunity
                 ScLog.Once("voice-rescan", e);
             }
             Voices();
-            return Describe() + "; " + cleared + " loaded clip(s) forgotten" + (dropped > 0 ? "; " + dropped + " cached clip(s) dropped from Voice Control" : "");
+            RaiderVoices();                  // round RV1
+            // AWAITING APPROVAL (round RV1): "; raider voices: " in sc voice rescan's reply
+            return Describe() + "; raider voices: " + DescribeRaiders() + "; " + cleared + " loaded clip(s) forgotten"
+                   + (dropped > 0 ? "; " + dropped + " cached clip(s) dropped from Voice Control" : "");
         }
 
         /// <summary>sc voice play: this survivor says this line now, repeat rule or not (the key is a clip's name), in the first voice of their chain that has it.</summary>
@@ -2766,8 +2887,13 @@ namespace SurvivorCommunity
             o.Add(who + ", " + (raider ? "raider" : "survivor") + ": " + (race ?? "race unknown") + " " + (male ? "male" : "female") + " (from the "
                   + (from == "model" ? "body's archetype" : from == "look" ? "saved look" : "class name") + SkinNote(skin, variant, male, race, rule) + "), VoiceByRace "
                   + (ScConfig.VoiceByRace ? "on" : "off") + (raider ? ", dealt by name and id" : ", dealt by name"));
-            if (chain == null || chain.Count == 0) { o.Add("  no voice of their sex in the table or on disk"); return o; }
-            var sb = new StringBuilder("  voice: ");
+            // AWAITING APPROVAL (round RV1): a raider's "no raider voice of their sex ..." and "raider voice: " (sc voice who)
+            if (chain == null || chain.Count == 0)
+            {
+                o.Add(raider ? "  no raider voice of their sex in Resources/" + RaiderFolder + " - silent" : "  no voice of their sex in the table or on disk");
+                return o;
+            }
+            var sb = new StringBuilder(raider ? "  raider voice: " : "  voice: ");
             for (int i = 0; i < chain.Count; i++)
             {
                 Voice v = chain[i];

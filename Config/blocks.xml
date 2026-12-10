@@ -2025,6 +2025,13 @@
 			     every RaiderTauntCooldown seconds, any two taunts RaiderTauntGlobalCooldown seconds apart (a death passes both,
 			     a kill or the retreat their own), so a band doesn't all shout at once. "sc voice taunt <event>" makes the
 			     nearest raider taunt now. -->
+			<!-- AWAITING APPROVAL (round RV1) -->
+			<!-- Round RV1: raiders speak in voices of their own (Resources/RaiderVoices, one for each race and sex), never in a
+			     survivor's, and they also call out when they swing wide to flank you (RaiderTauntFlankChance), get into cover
+			     (RaiderTauntCoverChance), are knocked to a knee or flat (said instead of the hit line), reload in a fight
+			     (RaiderTauntReloadChance), see another raider near them die (once that raider's last words are over), when the
+			     player they fight drops under RaiderTauntHurtHealth of their health (once a fight), and when the bag truce sends
+			     them away from where you died (one raider of the band). The chances are shares of the time, 0 to 1. -->
 			<property name="RaiderTaunts" value="true" />
 			<property name="RaiderTauntCooldown" value="15" />
 			<property name="RaiderTauntGlobalCooldown" value="3" />
@@ -2032,6 +2039,10 @@
 			<property name="RaiderTauntHitChance" value="0.4" />
 			<property name="RaiderTauntRange" value="40" />
 			<property name="RaiderTauntRetreatHealth" value="0.3" />
+			<property name="RaiderTauntFlankChance" value="0.6" />
+			<property name="RaiderTauntCoverChance" value="0.4" />
+			<property name="RaiderTauntReloadChance" value="0.5" />
+			<property name="RaiderTauntHurtHealth" value="0.3" />
 			<!-- Round vo12: every survivor, member, enclave, band and raider line comes from where the speaker is, on every
 			     machine, whether SC plays it itself or through Voice Control's player (lip sync); the radio stays a radio.
 			     VoiceMinDistance: full volume within this many meters of the speaker (0.5 to 15), then quieter with distance.

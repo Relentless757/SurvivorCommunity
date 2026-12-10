@@ -1621,9 +1621,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// sc voice - the dialog line and voice switches, the player in use and the voices found. sc voice play &lt;line&gt;
         /// [id|name] - a survivor (that one, or the nearest with a voice within 20 m) says a line now; the line is a clip's
-        /// name (scFavourPoi, SdcsNPC.start). sc voice stop. sc voice rescan - read Resources/Voices again, so new or replaced
-        /// clips play without a restart. V1: sc voice gate - whom the voice gate holds Voice Control on, the answer pass,
-        /// and how many of Voice Control's lines it kept quiet this session (also the second line of plain sc voice); sc voice
+        /// name (scFavourPoi, SdcsNPC.start). sc voice stop. sc voice rescan - read Resources/Voices (round RV1: and
+        /// Resources/RaiderVoices) again, so new or replaced clips play without a restart. V1: sc voice gate - whom the voice
+        /// gate holds Voice Control on, the answer pass, and how many of Voice Control's lines it kept quiet this session (also the second line of plain sc voice); sc voice
         /// sayline [line] [seconds] - the nearest survivor (20 m) is given 0-XNPCCore's say-line (ammo.dry, 5 s by default)
         /// through Voice Control after that delay, to watch the gate with a talk open. E8: sc voice context [id|name] - the
         /// paragraph Voice Control's chat is given for one of an enclave's people (that one, or the nearest within 20 m).
@@ -1631,7 +1631,8 @@ namespace SurvivorCommunity
         /// and sex, the borrowed ones) and which greeting / chatter / taunt families and XNPCCore lines they can say (the
         /// nearest survivor within 20 m or raider within 40 m); sc voice greet [id|name] - the nearest survivor greets you now;
         /// sc voice chatter [id|name] - a resident at home says a chatter line now; sc voice taunt &lt;event&gt; [id|name] - the
-        /// nearest raider (40 m) taunts now (spot, search, lost, hit, killed, idle, dying, retreat), pacing aside; sc voice
+        /// nearest raider (40 m) taunts now (spot, search, lost, hit, killed, idle, dying, retreat; round RV1: flank, cover,
+        /// stagger, reload, allydown, hurt, truce), pacing aside; sc voice
         /// barks - the V2 switches and this session's counters; sc voice line &lt;words&gt; - the key Voice Control's words map to
         /// and whether the nearest survivor has its clip. Round vo10: sc voice morale - the low-morale lines' counts, community
         /// morale's band and drop tracker, the chatter gap and each member's band; sc voice morale &lt;uneasy|breaking|drop|threat&gt;

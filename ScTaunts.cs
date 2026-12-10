@@ -8,8 +8,8 @@ namespace SurvivorCommunity
     /// V2: raider taunts (the voice research report and the ideas-and-voices plan). SC's raiders carry Voice
     /// Control's no_voice tag, so nothing of Voice Control's runs on them: SC has its own triggers and plays the clip from
     /// its own AudioSource on a child of the raider (ScVoice.PlayBark, no lip sync), in the raider's voice (ScVoice.Chain:
-    /// their race and sex, dealt by name and id). Clip-only (VoiceBarkDebug: a silent one is shown and logged). Single
-    /// player, so no network relay. Keys taunt.&lt;event&gt;.&lt;n&gt;:
+    /// their race and sex, dealt by name and id; round RV1: the raiders' own voices, Resources/RaiderVoices, never a
+    /// resident's). Clip-only (VoiceBarkDebug: a silent one is shown and logged). Keys taunt.&lt;event&gt;.&lt;n&gt;:
     ///  - spot: a raider takes a living player as its attack target and hadn't had one for SpotForgetSeconds (postfix on
     ///    EntityAlive.SetAttackTarget, the previous target kept by its prefix - Patches_Voices; LastHadPlayer, refreshed
     ///    every second while it holds a player, decides it - a lost line in between doesn't shorten the 20 s);
@@ -24,8 +24,32 @@ namespace SurvivorCommunity
     ///    once in KillRepeatSeconds - only the killer (the V2 review's L2: the other raiders whose target was you stay quiet);
     ///  - idle: every RaiderTauntIdleSeconds or so (randomised) one raider near you with nobody to fight mutters;
     ///  - dying: the raider's death (Patches_Npc's SetDead postfix), once.
-    /// Only within RaiderTauntRange of the local player. Pacing: one raider at most every RaiderTauntCooldown (dying,
-    /// killed and retreat pass it), any two taunts RaiderTauntGlobalCooldown apart (dying passes it), never over a line of
+    /// Round RV1, seven more (Patches_Voices):
+    ///  - flank: 0-XNPCCore's flank move starts on a raider fighting a player (UAI.UAITaskSlotFlankSdcs.Start postfix, the
+    ///    move under way: its ActionData still Executing - every way it gives up calls Stop, which clears it), with
+    ///    RaiderTauntFlankChance;
+    ///  - cover: 0-XNPCCore's take-cover move starts on a raider fighting a player (UAI.UAITaskTakeCoverSdcs.Start postfix: a
+    ///    cover state of its own that was not there before the call - a new spot, its own cell's cover or shelter; the call
+    ///    that only resumes the state it holds says nothing), with RaiderTauntCoverChance;
+    ///  - stagger: 0-XNPCCore's bandit stagger puts the raider on a knee or flat (a postfix on SdcsBanditStaggerPatch.Postfix,
+    ///    the one place it does: its stun before and after). It plays instead of the hit line for that same hit (the hit and
+    ///    the stagger wait a frame for each other, OnHitBy / OnStaggered, then Resolve says one line: the retreat first, else
+    ///    the stagger, else the hit by its chance); a stagger with no player's hit (a zombie's) says it too;
+    ///  - reload: a raider's gun starts a reload while it has a living attack target (EntityAlive.OnReloadStart postfix -
+    ///    ItemActionRanged / ItemActionLauncher / ItemActionCatapult.ReloadGun call it on the owner, the server, for every
+    ///    reload: 0-XNPCCore's requestReload reaches it through GameManager.ItemReloadServer), with RaiderTauntReloadChance;
+    ///  - allydown: a raider's death - once its dying line has finished (ScVoice.BarkEnd and AllyDownGap after it, or
+    ///    AllyDownDelay when no dying line was said), the nearest other living raider within AllyDownMeters of where it died
+    ///    says it (the next nearest when that one can't); it answers the dying line, so it passes the gap between any two
+    ///    taunts as the dying line does, and a second death within RaiderTauntCooldown of the last allydown line says none;
+    ///  - hurt: the player a raider is fighting falls under RaiderTauntHurtHealth of their health - once a fight per player
+    ///    (a fight ends when no raider has had that player as its target for SpotForgetSeconds, the spot line's own rule);
+    ///  - truce: 0-XNPCCore's bag truce sends a raider away from a dead player's spot (a postfix on SdcsBagTruce.BanditTick,
+    ///    which starts the leave: SdcsBagTruce.TryGetLeaveStart names a new one) - one raider of their band says it, once
+    ///    in TruceOnceSeconds per band (an enclave's or band's people one band each, raiders of neither one together); tried
+    ///    each second for TruceRetrySeconds, after the kill line, passing its own cooldown as the kill line does.
+    /// Only within RaiderTauntRange of a player. Pacing: one raider at most every RaiderTauntCooldown (dying, killed, retreat
+    /// and truce pass it), any two taunts RaiderTauntGlobalCooldown apart (dying and allydown pass it), never over a line of
     /// theirs still playing (dying aside), so a band doesn't all shout at once. Main thread, host.
     /// Round MP4 (multiplayer): only the server taunts (a client's own hooks - its player's death, a body dying on its screen -
     /// say nothing: the server's line reaches it), within RaiderTauntRange of any player, and every remote player in earshot
@@ -43,7 +67,9 @@ namespace SurvivorCommunity
     public static class ScTaunts
     {
         public const string Spot = "spot", Search = "search", Lost = "lost", Hit = "hit", Killed = "killed", Idle = "idle", Dying = "dying", Retreat = "retreat";
-        public static readonly string[] Events = { Spot, Search, Lost, Hit, Killed, Idle, Dying, Retreat };
+        /// <summary>Round RV1: the seven new moments.</summary>
+        public const string Flank = "flank", Cover = "cover", Stagger = "stagger", Reload = "reload", AllyDown = "allydown", Hurt = "hurt", Truce = "truce";
+        public static readonly string[] Events = { Spot, Search, Lost, Hit, Killed, Idle, Dying, Retreat, Flank, Cover, Stagger, Reload, AllyDown, Hurt, Truce };
 
         private const float Interval = 1f;
         /// <summary>A raider that had no player target for this long spots you afresh.</summary>
@@ -51,6 +77,20 @@ namespace SurvivorCommunity
         /// <summary>A raider with no player target for this long, after having one, has lost you.</summary>
         private const float LostAfterSeconds = 8f;
         private const float KillRepeatSeconds = 30f;
+        /// <summary>Round RV1: a hit or a stagger older than this (real seconds) is dropped unsaid (the game was paused in between).</summary>
+        private const float HitStaleSeconds = 1f;
+        /// <summary>Round RV1: the other raider who says allydown is within this many meters of where the raider died.</summary>
+        private const float AllyDownMeters = 20f;
+        /// <summary>Round RV1: allydown this long after the dying line has finished (real seconds).</summary>
+        private const float AllyDownGap = 0.5f;
+        /// <summary>Round RV1: ... or this long after the death when no dying line was said.</summary>
+        private const float AllyDownDelay = 1.5f;
+        /// <summary>Round RV1: an allydown nobody could say within this long of the death is dropped.</summary>
+        private const float AllyDownWaitMax = 12f;
+        /// <summary>Round RV1: one truce line per band in this many real seconds (one truce).</summary>
+        private const float TruceOnceSeconds = 60f;
+        /// <summary>Round RV1: a truce line not said at once (the kill line still playing, the gap between taunts) is tried each second this long.</summary>
+        private const float TruceRetrySeconds = 10f;
 
         private sealed class State
         {
@@ -59,6 +99,36 @@ namespace SurvivorCommunity
             public float LastHadPlayer = -999f;
             public float KilledAt = -999f;
             public bool Retreated, Died;
+            // round RV1: a player's hit and 0-XNPCCore's stagger, waiting a frame for each other (Resolve)
+            public bool HitPending, StaggerPending;
+            public int MarkFrame = -1;
+            public float MarkAt;
+            /// <summary>Round RV1: the bag truce leave last seen on it (SdcsBagTruce's start time; -1 none).</summary>
+            public float LeaveSeen = -1f;
+        }
+
+        /// <summary>Round RV1: a player being fought - when a raider last had them as its target, and whether hurt was said this fight.</summary>
+        private sealed class Fight
+        {
+            public float LastTargeted = -999f;
+            public bool HurtSaid;
+        }
+
+        /// <summary>Round RV1: a raider's death whose allydown line is still to be said.</summary>
+        private sealed class AllyWait
+        {
+            public int Dead;
+            public Vector3 At;
+            public float From, Until;
+            public bool AfterLine;                 // its dying line was said: wait for its end
+        }
+
+        /// <summary>Round RV1: a raider sent away by the bag truce whose band has not said the truce line yet.</summary>
+        private sealed class TruceWait
+        {
+            public EntityAlive Raider;
+            public string Band;
+            public float Until;
         }
 
         private static readonly Dictionary<int, State> states = new Dictionary<int, State>();
@@ -67,6 +137,15 @@ namespace SurvivorCommunity
         private static readonly List<int> gone = new List<int>();
         private static float nextTick, globalNext, nextIdle = -1f, nextPrune;
         private static readonly Dictionary<string, int> fired = new Dictionary<string, int>(StringComparer.Ordinal);
+        // round RV1
+        private static readonly List<int> pendingHits = new List<int>();
+        private static readonly Dictionary<int, Fight> fights = new Dictionary<int, Fight>();
+        private static readonly List<AllyWait> allyWaits = new List<AllyWait>();
+        private static readonly List<EntityAlive> allies = new List<EntityAlive>();
+        private static float allyNext;
+        private static readonly List<TruceWait> truceWaits = new List<TruceWait>();
+        private static readonly Dictionary<string, float> truceSaid = new Dictionary<string, float>(StringComparer.Ordinal);
+        private static readonly List<string> goneKeys = new List<string>();
 
         public static void Reset()
         {
@@ -76,6 +155,12 @@ namespace SurvivorCommunity
             globalNext = 0f;
             nextIdle = -1f;
             nextPrune = 0f;
+            pendingHits.Clear();       // round RV1
+            fights.Clear();
+            allyWaits.Clear();
+            allyNext = 0f;
+            truceWaits.Clear();
+            truceSaid.Clear();
         }
 
         private static State Get(EntityAlive raider)
@@ -83,6 +168,25 @@ namespace SurvivorCommunity
             State s;
             if (!states.TryGetValue(raider.entityId, out s)) states[raider.entityId] = s = new State();
             return s;
+        }
+
+        /// <summary>Round RV1: a hook's first test - taunts on, the server, one of SC's living raiders.</summary>
+        private static bool Ready(EntityAlive self)
+        {
+            return ScConfig.RaiderTaunts && ScCommunity.IsHost && self != null && ScXnpc.IsRaider(self) && !self.IsDead();
+        }
+
+        private static float HealthShare(EntityAlive e)
+        {
+            int max = e.GetMaxHealth();
+            return max > 0 ? e.Health / (float)max : 1f;
+        }
+
+        /// <summary>Round RV1: its attack target, when that is a living player.</summary>
+        private static EntityPlayer PlayerTarget(EntityAlive self)
+        {
+            EntityPlayer p = self.GetAttackTarget() as EntityPlayer;
+            return p != null && !p.IsDead() ? p : null;
         }
 
         // ------------------------------------------------------------------ hooks (Patches_Voices, Patches_Trust, Patches_Npc) ----
@@ -143,20 +247,80 @@ namespace SurvivorCommunity
             Fire(self, Search, Get(self), false, false);
         }
 
-        /// <summary>A player's landed, non-fatal hit (Patches_Trust): retreat once under RaiderTauntRetreatHealth, else hit with RaiderTauntHitChance.</summary>
+        /// <summary>
+        /// A player's landed, non-fatal hit (Patches_Trust): retreat once under RaiderTauntRetreatHealth, else hit with
+        /// RaiderTauntHitChance. Round RV1: decided a frame later (Resolve), when 0-XNPCCore's stagger of the same hit is known.
+        /// </summary>
         public static void OnHitBy(EntityAlive self, EntityPlayer player)
         {
             if (!ScConfig.RaiderTaunts || self == null || player == null || !ScXnpc.IsRaider(self) || self.IsDead()) return;
+            Mark(self).HitPending = true;
+        }
+
+        /// <summary>Round RV1: 0-XNPCCore's bandit stagger put this raider on a knee or flat (Patches_Voices): stagger, a frame later (Resolve).</summary>
+        public static void OnStaggered(EntityAlive self)
+        {
+            if (!Ready(self)) return;
+            Mark(self).StaggerPending = true;
+        }
+
+        /// <summary>Round RV1: a hit or a stagger noted on this raider, to be decided once the frame is over.</summary>
+        private static State Mark(EntityAlive self)
+        {
             State s = Get(self);
-            int max = self.GetMaxHealth();
-            float share = max > 0 ? self.Health / (float)max : 1f;
-            if (!s.Retreated && share < ScConfig.RaiderTauntRetreatHealth)
-            {
-                s.Retreated = true;
-                Fire(self, Retreat, s, true, false);
-                return;
-            }
-            if (rnd.NextDouble() < ScConfig.RaiderTauntHitChance) Fire(self, Hit, s, false, false);
+            if (!s.HitPending && !s.StaggerPending) pendingHits.Add(self.entityId);
+            s.MarkFrame = Time.frameCount;
+            s.MarkAt = Time.unscaledTime;
+            return s;
+        }
+
+        /// <summary>Round RV1: 0-XNPCCore's flank move is under way on this raider (Patches_Voices): flank, by its chance.</summary>
+        public static void OnFlank(EntityAlive self)
+        {
+            if (!Ready(self) || PlayerTarget(self) == null) return;
+            if (rnd.NextDouble() < ScConfig.RaiderTauntFlankChance) Fire(self, Flank, Get(self), false, false);
+        }
+
+        /// <summary>Round RV1: 0-XNPCCore's take-cover move took a new spot on this raider (Patches_Voices): cover, by its chance.</summary>
+        public static void OnCover(EntityAlive self)
+        {
+            if (!Ready(self) || PlayerTarget(self) == null) return;
+            if (rnd.NextDouble() < ScConfig.RaiderTauntCoverChance) Fire(self, Cover, Get(self), false, false);
+        }
+
+        /// <summary>Round RV1: this raider's gun starts a reload (EntityAlive.OnReloadStart, Patches_Voices): reload, in a fight, by its chance.</summary>
+        public static void OnReload(EntityAlive self)
+        {
+            if (!Ready(self)) return;
+            EntityAlive t = self.GetAttackTarget();
+            if (t == null || t.IsDead()) return;
+            if (rnd.NextDouble() < ScConfig.RaiderTauntReloadChance) Fire(self, Reload, Get(self), false, false);
+        }
+
+        /// <summary>
+        /// Round RV1: 0-XNPCCore's bag truce gave this raider a leave that started at startedAt (SdcsBagTruce's clock;
+        /// Patches_Voices asks after each BanditTick): a new one waits for its band's truce line (TruceTick).
+        /// </summary>
+        public static void OnLeave(EntityAlive bandit, float startedAt)
+        {
+            if (!Ready(bandit)) return;
+            State s = Get(bandit);
+            if (s.LeaveSeen == startedAt) return;
+            s.LeaveSeen = startedAt;
+            string band = BandKey(bandit);
+            float said;
+            if (truceSaid.TryGetValue(band, out said) && Time.unscaledTime - said < TruceOnceSeconds) return;
+            truceWaits.Add(new TruceWait { Raider = bandit, Band = band, Until = Time.unscaledTime + TruceRetrySeconds });
+        }
+
+        /// <summary>Round RV1: the band a raider belongs to for the truce line - a band's (b), an enclave's (e), or the raiders of neither together.</summary>
+        private static string BandKey(EntityAlive raider)
+        {
+            BandPerson bp = ScBands.PersonOf(raider);
+            if (bp != null) return "b" + bp.BandId;
+            EncPerson ep = ScEnclavePeople.PersonOf(raider);
+            if (ep != null) return "e" + ep.EnclaveId;
+            return "-";
         }
 
         /// <summary>The raider's death (Patches_Npc's SetDead postfix, which runs again for every hit on the body): dying, once.</summary>
@@ -166,16 +330,24 @@ namespace SurvivorCommunity
             State s = Get(self);
             if (s.Died) return;
             s.Died = true;
-            Fire(self, Dying, s, true, true);
+            bool said = Fire(self, Dying, s, true, true);
+            // round RV1: another raider near says allydown once the dying line is over (PendingTick)
+            if (!ScCommunity.IsHost) return;
+            float now = Time.unscaledTime;
+            allyWaits.Add(new AllyWait { Dead = self.entityId, At = self.position, From = now + (said ? 0.3f : AllyDownDelay), Until = now + AllyDownWaitMax, AfterLine = said });
         }
 
         // ------------------------------------------------------------------ the tick ----
 
-        /// <summary>Once a second: lost (no player target for a while), the idle mutter, the state of raiders gone.</summary>
+        /// <summary>
+        /// Once a second: lost (no player target for a while), the idle mutter, round RV1's hurt and truce, the state of raiders
+        /// gone. Round RV1: every frame first, the hits and staggers to decide and the allydown lines due (PendingTick).
+        /// </summary>
         public static void Tick()
         {
             if (!ScConfig.RaiderTaunts) return;
             float now = Time.unscaledTime;
+            if (pendingHits.Count > 0 || allyWaits.Count > 0) PendingTick(now);
             if (now < nextTick) return;
             nextTick = now + Interval;
             try
@@ -197,6 +369,7 @@ namespace SurvivorCommunity
                     {
                         s.Engaged = true;               // the hook saw it, or it was set before you came near (then no spot)
                         s.LastHadPlayer = now;
+                        HurtCheck(e, s, t, now);        // round RV1
                         continue;
                     }
                     if (s.Engaged && now - s.LastHadPlayer >= LostAfterSeconds)
@@ -219,10 +392,133 @@ namespace SurvivorCommunity
                         Fire(e, Idle, Get(e), false, false);
                     }
                 }
+                if (truceWaits.Count > 0) TruceTick(now);   // round RV1
             }
             catch (Exception e)
             {
                 ScLog.Once("voice-taunts", e);
+            }
+        }
+
+        /// <summary>
+        /// Round RV1, every frame while something waits: each hit or stagger noted in an earlier frame is decided - the retreat
+        /// (a player's hit leaving it under RaiderTauntRetreatHealth, once), else the stagger, else the hit by its chance - and
+        /// each allydown whose dying line is over is said.
+        /// </summary>
+        private static void PendingTick(float now)
+        {
+            try
+            {
+                if (!ScCommunity.IsHost) { pendingHits.Clear(); allyWaits.Clear(); return; }
+                World w = ScCommunity.World;
+                int frame = Time.frameCount;
+                for (int i = pendingHits.Count - 1; i >= 0; i--)
+                {
+                    State s;
+                    if (!states.TryGetValue(pendingHits[i], out s)) { pendingHits.RemoveAt(i); continue; }
+                    if (frame <= s.MarkFrame) continue;          // the same frame: the other hook may still come
+                    int id = pendingHits[i];
+                    pendingHits.RemoveAt(i);
+                    bool hit = s.HitPending, stagger = s.StaggerPending;
+                    s.HitPending = s.StaggerPending = false;
+                    if (now - s.MarkAt > HitStaleSeconds) continue;
+                    EntityAlive e = w != null ? w.GetEntity(id) as EntityAlive : null;
+                    if (e == null || e.IsDead() || !ScXnpc.IsRaider(e)) continue;
+                    if (hit && !s.Retreated && HealthShare(e) < ScConfig.RaiderTauntRetreatHealth)
+                    {
+                        s.Retreated = true;
+                        Fire(e, Retreat, s, true, false);
+                        continue;
+                    }
+                    if (stagger)
+                    {
+                        Fire(e, Stagger, s, false, false);       // instead of the hit line, said or not
+                        continue;
+                    }
+                    if (hit && rnd.NextDouble() < ScConfig.RaiderTauntHitChance) Fire(e, Hit, s, false, false);
+                }
+                for (int i = allyWaits.Count - 1; i >= 0; i--)
+                {
+                    AllyWait a = allyWaits[i];
+                    if (now > a.Until) { allyWaits.RemoveAt(i); continue; }
+                    if (now < a.From) continue;
+                    if (a.AfterLine && now < ScVoice.BarkEnd(a.Dead) + AllyDownGap) continue;   // its dying line still plays
+                    if (now < allyNext) { allyWaits.RemoveAt(i); continue; }   // an allydown line not long ago: this death says none
+                    a.From = now + 0.5f;                         // a try twice a second while nobody can say it
+                    int said = SayAllyDown(w, a);
+                    if (said != 0) allyWaits.RemoveAt(i);        // said (1), or nobody near to say it (-1)
+                }
+            }
+            catch (Exception e)
+            {
+                pendingHits.Clear();
+                allyWaits.Clear();
+                ScLog.Once("voice-taunts-pending", e);
+            }
+        }
+
+        /// <summary>
+        /// Round RV1: allydown for a raider's death - the living raiders within AllyDownMeters of where it died, nearest first;
+        /// the first that can says it. 1: said; -1: nobody there (done); 0: nobody could yet (tried again).
+        /// </summary>
+        private static int SayAllyDown(World w, AllyWait a)
+        {
+            if (w == null) return -1;
+            allies.Clear();
+            float r2 = AllyDownMeters * AllyDownMeters;
+            List<Entity> list = w.Entities.list;
+            for (int i = 0; i < list.Count; i++)
+            {
+                EntityAlive e = list[i] as EntityAliveSDXV4;
+                if (e == null || e.entityId == a.Dead || (e.position - a.At).sqrMagnitude > r2 || e.IsDead() || !ScXnpc.IsRaider(e)) continue;
+                allies.Add(e);
+            }
+            if (allies.Count == 0) return -1;
+            Vector3 at = a.At;
+            allies.Sort((x, y) => (x.position - at).sqrMagnitude.CompareTo((y.position - at).sqrMagnitude));
+            for (int i = 0; i < allies.Count; i++)
+            {
+                if (!Fire(allies[i], AllyDown, Get(allies[i]), false, true)) continue;
+                allyNext = Time.unscaledTime + ScConfig.RaiderTauntCooldown;
+                allies.Clear();
+                return 1;
+            }
+            allies.Clear();
+            return 0;
+        }
+
+        /// <summary>
+        /// Round RV1, the tick: this raider fights player t - a new fight when no raider has had them as its target for
+        /// SpotForgetSeconds; under RaiderTauntHurtHealth of their health, hurt, once this fight.
+        /// </summary>
+        private static void HurtCheck(EntityAlive raider, State s, EntityAlive t, float now)
+        {
+            Fight f;
+            if (!fights.TryGetValue(t.entityId, out f)) fights[t.entityId] = f = new Fight();
+            if (now - f.LastTargeted > SpotForgetSeconds) f.HurtSaid = false;   // a new fight
+            f.LastTargeted = now;
+            if (f.HurtSaid || t.Health <= 0 || HealthShare(t) >= ScConfig.RaiderTauntHurtHealth) return;
+            if (Fire(raider, Hurt, s, false, false)) f.HurtSaid = true;
+        }
+
+        /// <summary>Round RV1, the tick: the truce lines due - one raider of each band says it; a band that has, or a wait run out, is dropped.</summary>
+        private static void TruceTick(float now)
+        {
+            for (int i = truceWaits.Count - 1; i >= 0; i--)
+            {
+                TruceWait t = truceWaits[i];
+                float said;
+                if (now > t.Until || (truceSaid.TryGetValue(t.Band, out said) && now - said < TruceOnceSeconds)
+                    || t.Raider == null || t.Raider.IsDead() || !ScXnpc.IsRaider(t.Raider))
+                {
+                    truceWaits.RemoveAt(i);
+                    continue;
+                }
+                if (!Fire(t.Raider, Truce, Get(t.Raider), true, false)) continue;
+                truceSaid[t.Band] = now;
+                string band = t.Band;
+                truceWaits.RemoveAll(x => x.Band == band);
+                break;                                           // the gap between taunts holds every other band to a later second
             }
         }
 
@@ -272,6 +568,13 @@ namespace SurvivorCommunity
                 if (e == null || !ScXnpc.IsRaider(e)) gone.Add(id);
             }
             foreach (int id in gone) states.Remove(id);
+            // round RV1: fights over, truces past
+            gone.Clear();
+            foreach (KeyValuePair<int, Fight> kv in fights) if (now - kv.Value.LastTargeted > SpotForgetSeconds) gone.Add(kv.Key);
+            foreach (int id in gone) fights.Remove(id);
+            goneKeys.Clear();
+            foreach (KeyValuePair<string, float> kv in truceSaid) if (now - kv.Value >= TruceOnceSeconds) goneKeys.Add(kv.Key);
+            foreach (string k in goneKeys) truceSaid.Remove(k);
         }
 
         // ------------------------------------------------------------------ saying ----

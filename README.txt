@@ -2892,12 +2892,17 @@ The NPC's line
 
 When you talk to a survivor, their line shows in a panel above your responses, so you always see what they said.
 
+<!-- AWAITING APPROVAL (round RV1): the "Raiders have voices of their own" item below -->
+
 Recorded voices
 ~~~~~~~~~~~~~~~
 
 - Survivors speak their talk lines in recorded voices (generated with ElevenLabs). There are 16 voices, two for each
   race (White, Black, Asian, Native) and sex. Each survivor keeps one voice of their race and sex.
 - All 16 voices are recorded.
+- Raiders have voices of their own: eight raider voices, one for each race and sex, say the raiders' taunts. A raider
+  speaks only in a raider voice, the one of their race and sex (another raider voice of their sex if that one is
+  missing), and survivors never speak in a raider voice.
 - With Vanity Vault, voices follow the face. Vanity Vault replaces the four races with skin tones, and the features a
   player reads as White, Native, Black or Asian come from the face (section 15). So each survivor speaks with the voices
   of their face's race, with one exception: a White or Asian face with a dark skin tone (for men Bronze, Umber and
@@ -2926,6 +2931,8 @@ Recorded voices
   stops instead of pausing. The radio's next line, a horde warning said in person and a small-talk answer wait for the
   resume, and the gaps between greetings and chatter don't run down while paused. A multiplayer game with a player
   connected never pauses.
+
+<!-- AWAITING APPROVAL (round RV1): the "Raider taunts" item below -->
 
 Greetings, chatter and taunts
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2993,9 +3000,15 @@ Greetings, chatter and taunts
 - Refusals said aloud: a resident refusing a field job, a member refusing to fight with her work kit, and "Come with
   me." when your party has no room are spoken too, not only shown, when she is within 30 m of you and awake, not down
   and not already speaking. A spoken "follow me" with no room in the party gets the same answer.
-- Raider taunts: raiders call out when they spot you, hunt you, lose you, are hit, kill you, die, or fall back. One
-  raider at most every 15 seconds, so a band does not all shout at once. Only with a player within 30 m: three quarters
-  of the taunt's range, where the voice starts to fade out ("RaiderTauntRange", 40, can only lower it).
+- Raider taunts: raiders call out when they spot you, hunt you, lose you, are hit, kill you, die, or fall back, and now
+  and then mutter when nobody is about. They also call out when they swing wide to flank you or get into cover, when a
+  big hit knocks them to a knee or flat (instead of the hit line), when they reload in a fight, when another raider near
+  them dies (once that raider's last words are over), when the player they fight is badly hurt (under 30% health, once a
+  fight), and when the bag truce sends them away from where you died (one raider of the band says it). In the raiders'
+  own voices (above). One raider at most every 15 seconds, so a band does not all shout at once. Only with a player
+  within 30 m: three quarters of the taunt's range, where the voice starts to fade out ("RaiderTauntRange", 40, can only
+  lower it). Settings: "RaiderTauntFlankChance" (0.6), "RaiderTauntCoverChance" (0.4), "RaiderTauntReloadChance" (0.5),
+  "RaiderTauntHurtHealth" (0.3).
 - Runners on the radio speak through a radio filter (section 8).
 
 Gestures

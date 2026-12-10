@@ -587,6 +587,19 @@ activity [<gym|range|latrine> <phase> [id|name]]`
 - "round RD1: every 0-XNPCCore drive member bound (..., SdcsDriveRunner.KindOf)" at the first use: the vehicle kind
   comes from 0-XNPCCore's own check now.
 
+<!-- AWAITING APPROVAL (round RV1): this section -->
+## Raider voices and taunts *(round RV1)*
+
+- **`sc voice`** and **`sc voice rescan`** list the raider voices (`Resources/RaiderVoices`, one for each race and sex)
+  apart from the survivors': `raider voices: female_Asian_Sneer (112 lines), ...`; the log says the same the first time a
+  raider voice is needed in a world (`voice: raider voices: ...`). `scl voice` does the same in your own game.
+- **`sc voice who [id|name]`** on a raider names its `raider voice:` and the other raider voices of its sex (or `no raider
+  voice of their sex in Resources/RaiderVoices - silent`), and lists all fifteen taunt moments.
+- **`sc voice taunt <event> [id|name]`** takes the new moments `flank`, `cover`, `stagger`, `reload`, `allydown`, `hurt`
+  and `truce` besides `spot`, `search`, `lost`, `hit`, `killed`, `idle`, `dying` and `retreat`; **`sc voice barks`**
+  counts them too.
+- The log's `config: voices ...` line shows the new settings: `flank 0.6, cover 0.4, reload 0.5, hurt below 0.3`.
+
 ---
 
 ## Not SC, but useful alongside it

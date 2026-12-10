@@ -2703,6 +2703,17 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   about. SC plays them from the raider itself (no lip sync), recorded lines only, within 40 m of you
   (`RaiderTauntRange`); one raider at most every 15 s and any two taunts 3 s apart (`RaiderTauntCooldown`,
   `RaiderTauntGlobalCooldown`), so a band doesn't all shout at once.
+  Round RV1: raiders speak in their own voices, `Resources/RaiderVoices/<male|female>_<Race>_<Name>/` (one per race and
+  sex; `ScVoice.RaiderVoices`, scanned apart from `Resources/Voices`), dealt as a survivor's chain is but from that set
+  alone; a raider enclave's radio lines keep the residents' voices (`ScVoice.RecordChain`). The taunt family is 112 lines
+  (`Tools/voice_lines.py` TAUNT; `check` wants it in the raider voices only, complete) with seven new moments, each with
+  its own hook in `Patches_Voices.cs` (all in the expected targets): `flank` (0-XNPCCore's
+  `UAI.UAITaskSlotFlankSdcs.Start`), `cover` (`UAI.UAITaskTakeCoverSdcs.Start`, a new cover state in its `s_states`),
+  `stagger` (around 0-XNPCCore's own postfix `SdcsBanditStaggerPatch.Postfix`: no stun before, Kneel or Prone after;
+  said instead of the hit line, the two decided a frame later), `reload` (`EntityAlive.OnReloadStart`), `truce`
+  (`SdcsBagTruce.BanditTick`, a new leave by `TryGetLeaveStart`, one raider per band), and two with no hook of their own:
+  `allydown` (`ScTaunts.OnDied`: the nearest raider within 20 m once the dying line has ended, `ScVoice.BarkEnd`) and
+  `hurt` (the taunt tick: the player a raider fights under `RaiderTauntHurtHealth`, once a fight).
 - **Test aid (`VoiceBarkDebug`).** With it on, a greeting, chatter line or taunt that has no recording yet still shows
   its words and logs `voice bark (silent, no recording): ...`, so the triggers can be watched before the recordings
   exist (Voice Control still greets where SC has no recording).
@@ -2710,7 +2721,8 @@ Part 2 is the user's decisions on the round's eleven questions ("go with your re
   `sc voice play <line> [id|name]`, `sc voice stop`, `sc voice rescan`, which picks up new or replaced clips without a
   restart, `sc voice gate` and `sc voice sayline [line] [seconds]`. V2: `sc voice who [id|name]` (race and sex, the
   chosen voice and its fallbacks, which greetings, taunts and XNPCCore lines they can say), `sc voice greet [id|name]`,
-  `sc voice chatter [id|name]`, `sc voice taunt <spot|search|lost|hit|killed|idle|dying|retreat> [id|name]`,
+  `sc voice chatter [id|name]`, `sc voice taunt <spot|search|lost|hit|killed|idle|dying|retreat> [id|name]` (round RV1:
+  and `flank|cover|stagger|reload|allydown|hurt|truce`),
   `sc voice barks` (the switches and this session's counts) and `sc voice line <words>` (which of SC's lines Voice
   Control's words are, and whether the nearest survivor has it recorded).
 
@@ -2761,7 +2773,8 @@ stored look with an excluded hair is given another, a creator face excepted), an
 line and voices `DialogLine`, `VoiceLines`, `MuteVcInTalk`, `VoiceEnclaveContext`, V2's `VoiceByRace`, `Voices`, `ScGreetings`,
 `ScGreetMeetRange`, `ScGreetWalkUpRange`, `ScGreetWalkUpSeconds`, `ScGreetGapSeconds`, `ScChatter`, `ScChatterSeconds`,
 `ScChatterChance`, `ScChatterRange`, `ScBarks`, `RaiderTaunts`, `RaiderTauntCooldown`, `RaiderTauntGlobalCooldown`,
-`RaiderTauntIdleSeconds`, `RaiderTauntHitChance`, `RaiderTauntRange`, `RaiderTauntRetreatHealth`, round vo12's
+`RaiderTauntIdleSeconds`, `RaiderTauntHitChance`, `RaiderTauntRange`, `RaiderTauntRetreatHealth`, round RV1's
+`RaiderTauntFlankChance`, `RaiderTauntCoverChance`, `RaiderTauntReloadChance` and `RaiderTauntHurtHealth`, round vo12's
 `VoiceMinDistance`, `VoiceMaxDistance`, `TauntMinDistance`, `TauntMaxDistance` (round vo13: 0 = the voice's own) and
 `VoiceGameMixer`, round vo13's `ActivityVoice`, `ActivityVoiceGapSeconds`, `ActivityVoiceChance`, `VoiceBarkSubtitles`,
 `VoiceBarkDebug`, `VoiceClipCache`, round m1p's `VoiceClipCacheMB` and `VoiceClipIdleMinutes` (`AmmoPerRangedDay` is no

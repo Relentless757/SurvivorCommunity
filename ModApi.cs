@@ -993,6 +993,13 @@ namespace SurvivorCommunity
             Add(t, "EntityAlive::AwardKill", Patches_Voices.AwardKillTarget());
             Add(t, "EntityAlive::PlayGiveUpSound", Patches_Voices.GiveUpTarget());
             Add(t, "UAITaskMoveToInvestigate::Start", Patches_Voices.InvestigateTarget());
+            // round RV1 (Patches_Voices): the new taunt moments - 0-XNPCCore's flank and take-cover starts, its bandit stagger, its
+            // bag truce's leave, and a gun's reload start (allydown and hurt ride the SetDead entries above and the taunt tick)
+            Add(t, "UAITaskSlotFlankSdcs::Start", Patches_Voices.FlankTarget());
+            Add(t, "UAITaskTakeCoverSdcs::Start", Patches_Voices.CoverTarget());
+            Add(t, "SdcsBanditStaggerPatch::Postfix", Patches_Voices.StaggerTarget());
+            Add(t, "SdcsBagTruce::BanditTick", Patches_Voices.TruceTarget());
+            Add(t, "EntityAlive::OnReloadStart", Patches_Voices.ReloadTarget());
             // Patches_Outposts.cs - outpost protection and the claim limit
             Add(t, "GameUtils::CheckForAnyPlayerHome", AccessTools.Method(typeof(GameUtils), "CheckForAnyPlayerHome", new[] { typeof(World), typeof(Vector3i), typeof(Vector3i) }));
             Add(t, "PersistentPlayerList::RemoveExtraLandClaims", AccessTools.Method(typeof(PersistentPlayerList), "RemoveExtraLandClaims", new[] { typeof(PersistentPlayerData) }));

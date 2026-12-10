@@ -106,7 +106,11 @@ namespace SurvivorCommunity
         /// <summary>0-XNPCCore's say-lines, Voice Control's order acks and its fixed lines play SC's recording in the survivor's voice when SC has one.</summary>
         public static bool ScBarks = true;
 
-        /// <summary>Raiders taunt (ScTaunts): spotting you, searching, losing you, hit, killing you, idle, dying, badly hurt - only lines with a recording.</summary>
+        /// <summary>
+        /// Raiders taunt (ScTaunts): spotting you, searching, losing you, hit, killing you, idle, dying, badly hurt - only lines
+        /// with a recording. Round RV1: flanking, taking cover, knocked down, reloading, another raider dying, you badly hurt, the
+        /// truce after your death; in the raiders' own voices (Resources/RaiderVoices).
+        /// </summary>
         public static bool RaiderTaunts = true;
         /// <summary>One raider taunts at most this often (real seconds; dying and a kill are let through).</summary>
         public static float RaiderTauntCooldown = 15f;
@@ -120,6 +124,14 @@ namespace SurvivorCommunity
         public static float RaiderTauntRange = 40f;
         /// <summary>Below this share of its health a hit makes a raider call the retreat (once).</summary>
         public static float RaiderTauntRetreatHealth = 0.3f;
+        /// <summary>Round RV1: the chance a raider's flank move (0-XNPCCore's) draws a taunt.</summary>
+        public static float RaiderTauntFlankChance = 0.6f;
+        /// <summary>Round RV1: the chance a raider taking cover (0-XNPCCore's) draws a taunt.</summary>
+        public static float RaiderTauntCoverChance = 0.4f;
+        /// <summary>Round RV1: the chance a raider's reload in a fight draws a taunt.</summary>
+        public static float RaiderTauntReloadChance = 0.5f;
+        /// <summary>Round RV1: below this share of their health, the player a raider is fighting hears it (once a fight).</summary>
+        public static float RaiderTauntHurtHealth = 0.3f;
 
         // round vo12: a voice comes from where the speaker is (ScVoice's 3D voice, "round vo12: a voice comes from where the speaker is")
         /// <summary>Round vo12: SC's voice lines are at full volume within this many meters of the speaker, then fall off with distance.</summary>
@@ -212,6 +224,10 @@ namespace SurvivorCommunity
             RaiderTauntHitChance = 0.4f;
             RaiderTauntRange = 40f;
             RaiderTauntRetreatHealth = 0.3f;
+            RaiderTauntFlankChance = 0.6f;  // round RV1
+            RaiderTauntCoverChance = 0.4f;
+            RaiderTauntReloadChance = 0.5f;
+            RaiderTauntHurtHealth = 0.3f;
             VoiceMinDistance = 3f;          // round vo12
             VoiceMaxDistance = 40f;
             TauntMinDistance = 0f;          // round vo13: 0 = the voice's own (a raider carries as a survivor does)
@@ -280,6 +296,10 @@ namespace SurvivorCommunity
             ParseFloat(p, "RaiderTauntHitChance", ref RaiderTauntHitChance, 0f, 1f);
             ParseFloat(p, "RaiderTauntRange", ref RaiderTauntRange, 5f, 100f);
             ParseFloat(p, "RaiderTauntRetreatHealth", ref RaiderTauntRetreatHealth, 0f, 0.9f);
+            ParseFloat(p, "RaiderTauntFlankChance", ref RaiderTauntFlankChance, 0f, 1f);     // round RV1
+            ParseFloat(p, "RaiderTauntCoverChance", ref RaiderTauntCoverChance, 0f, 1f);
+            ParseFloat(p, "RaiderTauntReloadChance", ref RaiderTauntReloadChance, 0f, 1f);
+            ParseFloat(p, "RaiderTauntHurtHealth", ref RaiderTauntHurtHealth, 0f, 0.9f);
             // round vo12: the 3D voice. VoiceMaxDistance at least 40, well above ScRadioTalk.InPersonRange (30 m): a line handed to
             // the voice in person within that range must be heard (the review); each min is kept under half its max where it is
             // used (ScVoice.Range3D)
@@ -334,7 +354,10 @@ namespace SurvivorCommunity
                    + " activity=" + (ActivityVoice ? "gap " + f(ActivityVoiceGapSeconds) + "s at " + f(ActivityVoiceChance) : "off")
                    + " barks=" + ScBarks
                    + " taunts=" + (RaiderTaunts ? "cooldown " + f(RaiderTauntCooldown) + "s/" + f(RaiderTauntGlobalCooldown) + "s, idle ~" + f(RaiderTauntIdleSeconds)
-                                                  + "s, hit " + f(RaiderTauntHitChance) + ", retreat below " + f(RaiderTauntRetreatHealth) + ", within "
+                                                  + "s, hit " + f(RaiderTauntHitChance) + ", retreat below " + f(RaiderTauntRetreatHealth)
+                                                  // round RV1: the new moments' settings (AWAITING APPROVAL (round RV1): the console's words)
+                                                  + ", flank " + f(RaiderTauntFlankChance) + ", cover " + f(RaiderTauntCoverChance) + ", reload "
+                                                  + f(RaiderTauntReloadChance) + ", hurt below " + f(RaiderTauntHurtHealth) + ", within "
                                                   + f(TauntGateMeters) + "m" + (TauntGateMeters < RaiderTauntRange ? " (RaiderTauntRange " + f(RaiderTauntRange)
                                                   + "m, at most 3/4 of the taunt's range)" : "") : "off")   // round VO13 review
                    // round vo12: the 3D voice

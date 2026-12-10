@@ -1,6 +1,19 @@
 Unreleased
 ==========
 
+<!-- AWAITING APPROVAL (round RV1) -->
+- Raiders have voices of their own, and more to say: eight new raider voices, one for each race and sex, say every
+  raider taunt; raiders no longer speak in the survivors' voices, and survivors never speak in a raider's. The taunts
+  are all new (112 lines per voice), with seven new moments: a raider swinging wide to flank you, getting into cover,
+  knocked to a knee or flat by a big hit (said instead of the hit line), reloading in a fight, seeing another raider
+  near them die (once that raider's last words are over), the player they fight badly hurt (under 30% health, once a
+  fight), and the bag truce sending them away from where you died (one raider of the band says it). New settings:
+  "RaiderTauntFlankChance" (0.6), "RaiderTauntCoverChance" (0.4), "RaiderTauntReloadChance" (0.5) and
+  "RaiderTauntHurtHealth" (0.3). "sc voice" and "sc voice rescan" list the raider voices apart from the survivors', and
+  "sc voice taunt" takes the new moments ("flank", "cover", "stagger", "reload", "allydown", "hurt", "truce").
+  Multiplayer: the server and every client need this version for the raider voices (a client with an older copy has no
+  raider voice folder: it hears no taunts, at most their caption); the protocol is unchanged.
+
 - Supply runs drive lent vehicles (with 0-XNPCCore 3.5.00): a supply or mining runner sent out while a lent car or truck
   is parked within 80 m of home (at least half its health, nobody in it) drives it to the site and back. The tank comes
   first; the stockpile's Fuel tops it up for the round trip, and with too little fuel the runner walks. A run in a
