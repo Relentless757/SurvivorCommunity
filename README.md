@@ -68,6 +68,8 @@ This is a test build. Expect bugs, and please play it on a new save made for tes
   voices and hair colors (sections 15 and 16).
 - **WalkerSim2:** wild raiders still spawn while WalkerSim2 handles the zombies.
 - **IZY Classic** (with its Combat Sandbox): its guns show up in NPC weapon rolls.
+- **Weapons of the Apocalypse:** with it installed, survivors also spawn with its melee weapons, about 4 in 10 of them,
+  from scrap clubs to military machetes. Its one-of-a-kind weapons stay yours to find.
 - **UI mods** (one at a time; none of them runs alongside another UI overhaul):
   - **Ashfall UI:** SC's windows, tabs and Home Status panel take its look.
   - **CATUI:** the Home Status panel sits below CATUI's compass clock and alert bar.

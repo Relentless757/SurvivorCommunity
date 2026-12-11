@@ -198,6 +198,76 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round W1 (2026-12-11): Weapons of the Apocalypse's melee weapons for survivors
+
+Built on branch `w1` (from 6d1240ed, the RD3 follow-up): DLL `a3c1728f301a3d96f0cf8895cf9a9b08` (two clean builds, the
+same md5, the known 13 warnings; refcheck 0 unresolved against the 3.5 install's game DLLs and against a copy of the
+vanilla ones). **Not deployed.** The weapons themselves are data only: a second conditional block at the end of
+`Config/blocks.xml`, written by `Tools/gen_arsenal.py` (`WOTA_WEAPONS`). The DLL change (round W1b) only adds a count to
+`sc loadout sim`. No new Harmony target, no new reflection, no net change (protocol stays 27), no save change. Nothing in
+this round is tested in game. The README line is the user's approved wording; the CHANGELOG entry, the two notes in
+CONSOLE_COMMANDS, the comment above the block in `Config/blocks.xml` and the new `sc loadout sim` text are marked
+`AWAITING APPROVAL (round W1)`.
+
+What it does, with Weapons of the Apocalypse (WotA) 0.5.14 installed: 79 of its 95 items join the survivors' melee roll
+(`XnpcWeapons`), each at WotA's own tier on the tier rule every weapon follows (its T3 on the T4 rule), its rare ones a
+quarter as likely as its common ones, and together 40% of the melee weight at every class tier. Left out: its five job
+tools (`bwp1hsAxe08` Ice Axe, `bwp1hbStkU` Voltaic Wrench, `bwp1hbHamT` Handyman's Claw Hammer, `bwp15hs10` Miner's
+Pickaxe, `bwp2hbU` Shovel) and its eleven one-of-a-kind weapons (`bwp15hsExp`, `bwp1hbStkZ`, `bwp2hbX`, `bwp15hs01`,
+`bwp1hsMachZFt`, `bwp1hsMachCFt`, `bwp15hs06`, `bwp15hsS`, `bwp1hsKnifeP`, `bwp15hs07`, `bwp2hsJ`). Raiders are unchanged
+(on 3.5 they roll from the bandit classes' own lists). The odds (`Tools/verify_arsenal.py`'s replay of `Config/blocks.xml`):
+
+| Class | WotA weapons that can roll | WotA share of melee | one WotA weapon, common / rare | a vanilla weight-1 melee weapon |
+|---|---|---|---|---|
+| T1 | 31 (its T0 2, T1 29) | 40% | T0 2.29%, T1 1.49% / T1 0.37% | 6.1% (10.1% without WotA) |
+| T2 | 63 (its T1 29, T2 34) | 40% | T1 1.09%, T2 0.71% / T1 0.27%, T2 0.18% | 8.2% (13.7%) |
+| T3 | 48 (its T2 34, T3 14) | 40% | T2 1.81%, T3 0.73% / T2 0.45%, T3 0.18% | 8.6% (14.3%) |
+
+The vanilla weapons' odds among themselves are unchanged. Without WotA the roll list is exactly as before.
+
+- [ ] **Without WotA first** (or before installing it): the start-up log's config line has `xnpcWeapons=41` (93 with IZY
+      Classic). `sc weapons` lists no `bwp...` item. `sc loadout sim 1000 T1`, `T2`, `T3`: the line has no `Weapons of
+      the Apocalypse` part; note the melee-only and firearm shares.
+- [ ] **With WotA installed:** load the save. The config line has `xnpcWeapons=120` (172 with IZY Classic). No `[SC]`
+      `config XnpcWeapons: cannot parse ...`, `... has an unreadable ...`, `XnpcWeapons: no item bwp... - left out` or
+      `... share a loadout hash ...` line.
+- [ ] **Weapon warm:** about 20 s in, `weapon warm: loading N NPC weapon model(s) in the background (gamestage tier T, M
+      weapon(s) an NPC can carry now)`: M is 31 more than without WotA at gamestage tier 0 (gamestage below 50), 65 more
+      at tier 1, 79 more at tier 2. Then `weapon warm: N model(s) loaded in S s, memory (RSS) +X MB (...)` with no
+      `failed`: note X against the run without WotA.
+- [ ] **`sc weapons`:** the WotA weapons come first (after IZY Classic's, with it): `bwp15hb01 (WSkullCracker), ...`, 79
+      of them, each with a short name starting with `W`; none of the 16 left out above.
+- [ ] **`sc loadout sim 1000 T1`, then `T2`, then `T3`:** the line ends with `; Weapons of the Apocalypse melee N (x% of
+      the melee weapons), by its own tier T0/T1/T2/T3: a/b/c/d`. x is between 36 and 44 (`sc loadout sim 10000 T2`: within
+      1.5 points of 40). a/b/c/d per 1000: about 46/354/0/0 (T1), 0/260/140/0 (T2), 0/0/358/42 (T3); never a T3 before
+      `T3`, never a T0 after `T1`. The melee-only and firearm shares as without WotA. The name-tier melee counts before it
+      are about 60% of those without WotA. `sc loadout sim 1000 hostile`: as without WotA (the bandit classes' lists, no
+      `bwp...`).
+- [ ] **Spawned with one, by hand:** `sc spawn T2 WCrowbar` (`[SC] spawned ... (<ranged> + bwpCrowbar, tier 1) ...`),
+      `sc spawn T2 WSteelBat` (hold 65), `sc spawn T3 WReaper` (17), `sc spawn T2 WCombatKnife` (36), `sc spawn T1
+      WConstructionSledgehammer` (33), `sc spawn T2 WPoliceBaton` (80), `sc spawn T1 WIronSickle` (47), `sc spawn T3
+      WKukri` (47). For each: the weapon is in her right hand, the right way round, at a sensible size, with its own
+      material (not pink, black or green). Lead a zombie to her: she swings, connects and the hit sounds; now and then a
+      heavy swing (power attack). `sc xnpc <id>` names the weapon among her weapons; `sc xnpc` (no id) shows the melee
+      counters going up. No exception in the log.
+- [ ] **Knuckles:** `sc spawn T1 WSmashers` (knuckle-dusters, hold 61): a knuckle on each hand; no `[Weapons of the
+      Apocalypse]` error in the log around the spawn.
+- [ ] **Rolled:** `sc spawn T2` ten times (no weapon word), then `sc loadout near 40`: about 4 of the 10 carry a `bwp...`
+      melee weapon (the share by eye; `sc loadout sim` above counts it).
+- [ ] **A member keeps her weapon:** on a save made without WotA, with a member: `sc loadout <name>` before, then install
+      WotA and load: the same melee and ranged weapon (`[record]`), and in her hand the same one as before.
+- [ ] **Recruited with one:** recruit a stranger carrying a WotA weapon: she keeps it. Hand her a vanilla club on her
+      Melee slot: the WotA weapon comes back to you, and she fights with the club.
+- [ ] **Handing over:** drop WotA's Fireman Axe (`bwp15hs08`, tagged a tool) on a member's Melee slot: taken (before this
+      round it was refused as a tool; vanilla's fire axe is taken the same way). Its Shovel (`bwp2hbU`) or Miner's Pickaxe
+      (`bwp15hs10`): refused as a tool. A one-of-a-kind that is not a tool (`bwp15hsS`, Michonne's Katana): taken, as
+      before this round.
+- [ ] **Removal (on a copy of the save):** with a member and a stranger holding WotA weapons, save, quit, remove WotA and
+      load: `xnpcWeapons=41`; `sc loadout <name>` shows a vanilla melee weapon of her tier (`[record+rolled]` for the
+      member); both hold it in game; no exception spam.
+- [ ] **Multiplayer (later, a client on the dedicated server, WotA on both):** the client sees the NPC's WotA model and its
+      third-person grip.
+
 ## Round FV1 (2026-12-11): residents on the map and compass; runners' arrows for multiplayer clients
 
 Built on branch `fv1`, rebased onto 6d1240ed (RD3's follow-up) with the review's fixes and RD3b's nits (below): DLL

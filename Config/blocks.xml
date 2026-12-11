@@ -4443,4 +4443,99 @@
 		</if>
 	</conditional>
 	<!-- END GENERATED: XnpcWeapons IZY Classic -->
+	<!-- BEGIN GENERATED: XnpcWeapons Weapons of the Apocalypse (Tools/gen_arsenal.py) -->
+	<!-- AWAITING APPROVAL (round W1) -->
+	<!-- Weapons of the Apocalypse's melee weapons for survivors, only while that mod is installed. Together they are
+	     40% of the melee weight at every tier, so about 4 in 10 survivors carry one; the vanilla weapons keep their odds
+	     among themselves. By the mod's own tiers and the same tier rule as every weapon (XnpcWeapons): T1 survivors carry
+	     its T0/T1 weapons, T2 survivors its T1/T2, T3 survivors its T2 and, rarer, its T3. Its rare weapons turn up a
+	     quarter as often as its common ones. Left out: its job tools (the pickaxes, the shovel, the wrench and the claw
+	     hammer) and its one-of-a-kind weapons. Raiders do not carry them.
+	     Written by Tools/gen_arsenal.py (WOTA_WEAPONS): edit it there. -->
+	<conditional>
+		<if cond="mod_loaded('WeaponsOfTheApocalypse')">
+			<append xpath="/blocks/block[@name='ConfigSurvivorCommunity']/property[@class='XnpcWeapons']">
+				<property name="bwp1hbStkW" value="melee,0,WLongStick,bands=0.3785/0/0" />
+				<property name="bwpRustyPipe" value="melee,0,WRustyPipe,bands=0.3785/0/0" />
+				<property name="bwp1hsKnifeR" value="melee,0,WCarvingKnife,bands=0.246/0.133/0" />
+				<property name="bwp15hbP" value="melee,0,WCoiledBar,bands=0.246/0.133/0" />
+				<property name="bwp2hbV" value="melee,0,WConstructionSledgehammer,bands=0.246/0.133/0" />
+				<property name="bwpCrowbar" value="melee,0,WCrowbar,bands=0.246/0.133/0" />
+				<property name="bwp2hb02" value="melee,0,WCrumbler,bands=0.246/0.133/0" />
+				<property name="bwp15hs08" value="melee,0,WFiremanAxe,bands=0.246/0.133/0" />
+				<property name="bwp15hbT" value="melee,0,WGarageHammer,bands=0.246/0.133/0" />
+				<property name="bwp15hb05" value="melee,0,WHandler,bands=0.246/0.133/0" />
+				<property name="bwp1hbStkS" value="melee,0,WHockeyStick,bands=0.246/0.133/0" />
+				<property name="bwpImprovisedAxe" value="melee,0,WImprovisedAxe,bands=0.246/0.133/0" />
+				<property name="bwpFrontierMachete" value="melee,0,WIronSickle,bands=0.246/0.133/0" />
+				<property name="bwp2hsV" value="melee,0,WJawline,bands=0.246/0.133/0" />
+				<property name="bwp1hbMaceP" value="melee,0,WKillingPan,bands=0.246/0.133/0" />
+				<property name="bwp1hbHamC" value="melee,0,WPipe,bands=0.246/0.133/0" />
+				<property name="bwp1hsAxe03" value="melee,0,WReinforcedCampAxe,bands=0.246/0.133/0" />
+				<property name="bwp1hbStkO" value="melee,0,WReinforcedStick,bands=0.246/0.133/0" />
+				<property name="bwp1hbStkK" value="melee,0,WScooterHandle,bands=0.246/0.133/0" />
+				<property name="bwp2hsF" value="melee,0,WSlitter,bands=0.246/0.133/0" />
+				<property name="bwp1hbKnuckleDusterD" value="melee,0,WSmashers,bands=0.246/0.133/0" />
+				<property name="bwp2hb01" value="melee,0,WUntestedBasher,bands=0.246/0.133/0" />
+				<property name="bwp1hbMaceN" value="melee,0,WUrbanMorgenstern,bands=0.246/0.133/0" />
+				<property name="bwp15hs09" value="melee,0,WWoodmansAxe,bands=0.246/0.133/0" />
+				<property name="bwp1hsAxe03Opportunity" value="melee,0,WCampAxe,bands=0.06151/0.03325/0" />
+				<property name="bwp1hbMaceH" value="melee,0,WExtinguisher,bands=0.06151/0.03325/0" />
+				<property name="bwp1hsAxe02Baron" value="melee,0,WOldHatchet,bands=0.06151/0.03325/0" />
+				<property name="bwp1hsMachBBaron" value="melee,0,WOldMilitaryMachete,bands=0.06151/0.03325/0" />
+				<property name="bwp1hsAxeZ" value="melee,0,WSanctuary,bands=0.06151/0.03325/0" />
+				<property name="bwp1hbStkEBaron" value="melee,0,WTonfa,bands=0.06151/0.03325/0" />
+				<property name="bwp1hbMaceLBaron" value="melee,0,WWeldedMace,bands=0.06151/0.03325/0" />
+				<property name="bwpCombatKnife" value="melee,1,WCombatKnife,bands=0/0.08646/0.2116" />
+				<property name="bwp2hbR" value="melee,1,WDemolisher,bands=0/0.08646/0.2116" />
+				<property name="bwp2hsE" value="melee,1,WFireStationGreataxe,bands=0/0.08646/0.2116" />
+				<property name="bwp1hbHamS" value="melee,1,WForger,bands=0/0.08646/0.2116" />
+				<property name="bwp15hbZ" value="melee,1,WMouthpiece,bands=0/0.08646/0.2116" />
+				<property name="bwp15hsT" value="melee,1,WRangersAxe,bands=0/0.08646/0.2116" />
+				<property name="bwp2hsW" value="melee,1,WReaper,bands=0/0.08646/0.2116" />
+				<property name="bwpReforgedGreataxe" value="melee,1,WReforgedGreataxe,bands=0/0.08646/0.2116" />
+				<property name="bwp1hbHamO" value="melee,1,WRivet,bands=0/0.08646/0.2116" />
+				<property name="bwpSimpleMachete" value="melee,1,WSimpleMachete,bands=0/0.08646/0.2116" />
+				<property name="bwp15hb01" value="melee,1,WSkullCracker,bands=0/0.08646/0.2116" />
+				<property name="bwp15hbU" value="melee,1,WSteelBat,bands=0/0.08646/0.2116" />
+				<property name="bwp15hsA" value="melee,1,WStreetCleaver,bands=0/0.08646/0.2116" />
+				<property name="bwp2hbG" value="melee,1,WTheGoose,bands=0/0.08646/0.2116" />
+				<property name="bwp1hsKnifeK" value="melee,1,WWilliamsKnife,bands=0/0.08646/0.2116" />
+				<property name="bwp1hbKnuckleDusterA" value="melee,1,WBreakKnuckles,bands=0/0.02161/0.05291" />
+				<property name="bwp1hsAxe09" value="melee,1,WCiupaga,bands=0/0.02161/0.05291" />
+				<property name="bwp1hsAxeCMilitary" value="melee,1,WHackerAxe,bands=0/0.02161/0.05291" />
+				<property name="bwp1hsKnifeN" value="melee,1,WHuntingKnife,bands=0/0.02161/0.05291" />
+				<property name="bwp2hbCBaron" value="melee,1,WLeatherHammer,bands=0/0.02161/0.05291" />
+				<property name="bwp1hbHamH" value="melee,1,WMedievalHammer,bands=0/0.02161/0.05291" />
+				<property name="bwp1hsAxe04Baron" value="melee,1,WMilitaryAxe,bands=0/0.02161/0.05291" />
+				<property name="bwp15hs05Military" value="melee,1,WModernSaber,bands=0/0.02161/0.05291" />
+				<property name="bwp1hbHamGBaron" value="melee,1,WMohawkHammer,bands=0/0.02161/0.05291" />
+				<property name="bwp1hbStkRMilitary" value="melee,1,WPoliceBaton,bands=0/0.02161/0.05291" />
+				<property name="bwp1hsMach16" value="melee,1,WReforgedKhanjar,bands=0/0.02161/0.05291" />
+				<property name="bwp1hsKnuckleDusterF" value="melee,1,WSlashers,bands=0/0.02161/0.05291" />
+				<property name="bwp1hsMachXMilitary" value="melee,1,WTacticalTapanga,bands=0/0.02161/0.05291" />
+				<property name="bwp1hbMaceR" value="melee,1,WTennisRacket,bands=0/0.02161/0.05291" />
+				<property name="bwp1hsMach11" value="melee,1,WTheDuelist,bands=0/0.02161/0.05291" />
+				<property name="bwp15hsR" value="melee,1,WTheRust,bands=0/0.02161/0.05291" />
+				<property name="bwp1hbHamR" value="melee,1,WWindowBreaker,bands=0/0.02161/0.05291" />
+				<property name="bwp2hbS" value="melee,1,WWorkout,bands=0/0.02161/0.05291" />
+				<property name="bwp15hbV" value="melee,1,WZen,bands=0/0.02161/0.05291" />
+				<property name="bwp2hsEBaron" value="melee,2,WGrandAxe,bands=0/0/0.08466" />
+				<property name="bwp1hsMach13" value="melee,2,WKukri,bands=0/0/0.08466" />
+				<property name="bwp1hsMach15" value="melee,2,WReinforcedKopis,bands=0/0/0.08466" />
+				<property name="bwp15hbEventskillet" value="melee,2,WBattleRoyaleBat,bands=0/0/0.02116" />
+				<property name="bwp2hsX" value="melee,2,WBurningWolfAxe,bands=0/0/0.02116" />
+				<property name="bwp2hbT" value="melee,2,WFiredevilHammer,bands=0/0/0.02116" />
+				<property name="bwp15hb04" value="melee,2,WGoodNight,bands=0/0/0.02116" />
+				<property name="bwp1hsMach15Opportunity" value="melee,2,WKopis,bands=0/0/0.02116" />
+				<property name="bwp1hbMaceK" value="melee,2,WMedievalMace,bands=0/0/0.02116" />
+				<property name="bwp1hsMachJMilitary" value="melee,2,WMilitaryCutlass,bands=0/0/0.02116" />
+				<property name="bwp1hsMachBMilitary" value="melee,2,WMilitaryMachete,bands=0/0/0.02116" />
+				<property name="bwp1hsKnuckleDusterC" value="melee,2,WSaberClaws,bands=0/0/0.02116" />
+				<property name="bwp1hsKnifeH" value="melee,2,WStiletto,bands=0/0/0.02116" />
+				<property name="bwp2hsK" value="melee,2,WTheSeparator,bands=0/0/0.02116" />
+			</append>
+		</if>
+	</conditional>
+	<!-- END GENERATED: XnpcWeapons Weapons of the Apocalypse -->
 </configs>

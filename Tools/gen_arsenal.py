@@ -23,6 +23,8 @@
 #                                             (meleeNPCSC*/gunNPCSC*, for scRaider<Sex><Weapon>) went in M10 round 2; a
 #                                             run removes their old marked block if a file still has it
 #   Config/blocks.xml          (marked block) XnpcWeapons: the vanilla weapons the DLL arms survivors and raiders with
+#                                             + two marked conditionals at the end: IZY Classic's guns and (round W1)
+#                                             Weapons of the Apocalypse's melee weapons, each while that mod is installed
 #   Config/Localization.csv    (managed rows) the raider class names (the old scSurvivor, scRaider<Sex><Weapon> and
 #                                             NPCSC item rows are dropped)
 #   Tools/raider_weapon_lists.txt  (R1)       the raider weapon lists as generated: a list may only grow at its end
@@ -1028,6 +1030,285 @@ src = src.replace("</configs>", "".join(iz) + "</configs>")
 io.open(bp, "w", encoding="utf-8", newline="\n").write(src)
 
 # ------------------------------------------------------------------------------------------------------------
+# blocks.xml, optional (round W1; research wota_melee/STUDY.md, the user's decisions D1-D8 of 2026-12-11): Weapons of the
+# Apocalypse's melee weapons for SC's survivors while that mod is installed. Every WotA weapon is a vanilla-style melee item
+# (it Extends a vanilla club, bat, machete, sledge, knife, knuckles, baton or axe) on a hold type SC's survivors already
+# swing with vanilla weapons, so this is data only: a top-level conditional appends WotA rows to XnpcWeapons, as the IZY
+# block above does. Without WotA none of it exists and nothing is logged.
+#  * The set (WOTA_WEAPONS, 79 rows): every WotA item but its five job tools (D1: new holds on a body, the claw hammer's RMB
+#    is Repair) and its eleven one-of-a-kind weapons (D4: find-once rewards, up to 3x vanilla T3 damage; on a member they
+#    would reach the player through the weapon swap). Its axes are in (D2: weapons in WotA's design, on weapon holds;
+#    rows skip the tool check as vanilla's fire axe and steel axe do; 17 of its 18, the 18th, Double Trouble, being one of
+#    the uniques), and so are its novelty items at its own rarity (D3).
+#    WOTA_LEFT_OUT names the sixteen left out, so a WotA update that adds an item shows up here.
+#  * The tier is WotA's own (its loot group, groupWeaponsT<n>_Melee / groupWeaponsT3_MeleeWotA / groupToolsT<n>; for a
+#    craftable item also its first crafting level), on the same tier rule as every weapon (TIER_BANDS), except that WotA's
+#    T3 takes the T4 rule (D7, WOTA_T3_RULE: 0/0/0.4): its T3 hits about 1.6x as hard as vanilla's.
+#  * Rarity (D6): common 1, rare 0.25 (WOTA_RARITY). An item is common when its weight in its WotA loot group is at least
+#    WOTA_RARE_BELOW of that group's heaviest WotA item.
+#  * The share (D5): one scale factor per band brings the WotA rows together to WOTA_SHARE of all melee weight at that band:
+#    K = share / (1 - share) x the vanilla melee rows' weight / the WotA rows' weight. The vanilla rows are not touched, so
+#    their odds among themselves stay exactly as they are, and a vanilla row added or removed later moves K with it. IZY
+#    Classic adds no melee, so the share holds with or without it.
+#  * Weights are written with four significant digits (fmt_w's two decimals would round the smallest, about 0.02, badly);
+#    the DLL reads any float (ScConfig.ParseWeights).
+#  * Aliases: W plus WotA's own name, unique across every row (the console matches item, then alias, then a part), so
+#    WotA's Hunting Knife never takes vanilla's Knife.
+#  * Raiders carry none of them (D8: a later round). On 3.5 a raider is a child of 0-XNPCCore's bandits and rolls from its
+#    class's SdcsWeapons list (R1, below), never from XnpcWeapons.
+# Checked against the pack only when it is installed (SC_GEN_GAME\Mods\WeaponsOfTheApocalypse), so the output is the same on
+# any machine: the item, Action0 and Action1 DynamicMelee (the power attack), a hold type in WOTA_NPC_HOLDS, no light-tool
+# property or trigger, the tier, the rarity, and no unique's loot weight.
+# ------------------------------------------------------------------------------------------------------------
+WO_BEGIN = "<!-- BEGIN GENERATED: XnpcWeapons Weapons of the Apocalypse (Tools/gen_arsenal.py) -->"
+WO_END = "<!-- END GENERATED: XnpcWeapons Weapons of the Apocalypse -->"
+WOTA_COND = "mod_loaded('WeaponsOfTheApocalypse')"              # its ModInfo Name
+WOTA_SHARE = 0.4                                                 # D5: WotA's share of the melee rolls at every band
+WOTA_RARITY = {"common": 1.0, "rare": 0.25}                      # D6
+WOTA_RARE_BELOW = 0.3                                            # D6: rare = under 30% of its loot group's heaviest
+WOTA_UNIQUE_BELOW = 0.0079                                       # D4: WotA's one-of-a-kind weapons weigh less in its loot
+WOTA_T3_RULE = 4                                                 # D7: WotA T3 on the T4 rule (TIER_BANDS[4], 0/0/0.4)
+WOTA_NPC_HOLDS = {2, 17, 33, 36, 47, 61, 65, 80}                 # the holds SC's vanilla melee rows already put on a body
+# round W1: until the user approves the wording of the comment written into blocks.xml; "" once approved
+WOTA_WORDING_MARKER = "<!-- AWAITING APPROVAL (round W1) -->"
+WOTA_WEAPONS = [   # (item, alias, WotA tier, rarity, WotA's name)
+    ("bwp1hbStkW", "WLongStick", 0, "common", "Long Stick"),
+    ("bwpRustyPipe", "WRustyPipe", 0, "common", "Rusty Pipe"),
+    ("bwp1hsKnifeR", "WCarvingKnife", 1, "common", "Carving Knife"),
+    ("bwp15hbP", "WCoiledBar", 1, "common", "Coiled Bar"),
+    ("bwp2hbV", "WConstructionSledgehammer", 1, "common", "Construction Sledgehammer"),
+    ("bwpCrowbar", "WCrowbar", 1, "common", "Crowbar"),
+    ("bwp2hb02", "WCrumbler", 1, "common", "Crumbler"),
+    ("bwp15hs08", "WFiremanAxe", 1, "common", "Fireman Axe"),
+    ("bwp15hbT", "WGarageHammer", 1, "common", "Garage Hammer"),
+    ("bwp15hb05", "WHandler", 1, "common", "Handler"),
+    ("bwp1hbStkS", "WHockeyStick", 1, "common", "Hockey Stick"),
+    ("bwpImprovisedAxe", "WImprovisedAxe", 1, "common", "Improvised Axe"),
+    ("bwpFrontierMachete", "WIronSickle", 1, "common", "Iron Sickle"),
+    ("bwp2hsV", "WJawline", 1, "common", "Jawline"),
+    ("bwp1hbMaceP", "WKillingPan", 1, "common", "Killing Pan"),
+    ("bwp1hbHamC", "WPipe", 1, "common", "Pipe"),
+    ("bwp1hsAxe03", "WReinforcedCampAxe", 1, "common", "Reinforced Camp Axe"),
+    ("bwp1hbStkO", "WReinforcedStick", 1, "common", "Reinforced Stick"),
+    ("bwp1hbStkK", "WScooterHandle", 1, "common", "Scooter Handle"),
+    ("bwp2hsF", "WSlitter", 1, "common", "Slitter"),
+    ("bwp1hbKnuckleDusterD", "WSmashers", 1, "common", "Smashers"),
+    ("bwp2hb01", "WUntestedBasher", 1, "common", "Untested Basher"),
+    ("bwp1hbMaceN", "WUrbanMorgenstern", 1, "common", "Urban Morgenstern"),
+    ("bwp15hs09", "WWoodmansAxe", 1, "common", "Woodman's Axe"),
+    ("bwp1hsAxe03Opportunity", "WCampAxe", 1, "rare", "Camp Axe"),
+    ("bwp1hbMaceH", "WExtinguisher", 1, "rare", "Extinguisher"),
+    ("bwp1hsAxe02Baron", "WOldHatchet", 1, "rare", "Old Hatchet"),
+    ("bwp1hsMachBBaron", "WOldMilitaryMachete", 1, "rare", "Old Military Machete"),
+    ("bwp1hsAxeZ", "WSanctuary", 1, "rare", "Sanctuary"),
+    ("bwp1hbStkEBaron", "WTonfa", 1, "rare", "Tonfa"),
+    ("bwp1hbMaceLBaron", "WWeldedMace", 1, "rare", "Welded Mace"),
+    ("bwpCombatKnife", "WCombatKnife", 2, "common", "Combat Knife"),
+    ("bwp2hbR", "WDemolisher", 2, "common", "Demolisher"),
+    ("bwp2hsE", "WFireStationGreataxe", 2, "common", "Fire Station Greataxe"),
+    ("bwp1hbHamS", "WForger", 2, "common", "Forger"),
+    ("bwp15hbZ", "WMouthpiece", 2, "common", "Mouthpiece"),
+    ("bwp15hsT", "WRangersAxe", 2, "common", "Ranger's Axe"),
+    ("bwp2hsW", "WReaper", 2, "common", "Reaper"),
+    ("bwpReforgedGreataxe", "WReforgedGreataxe", 2, "common", "Reforged Greataxe"),
+    ("bwp1hbHamO", "WRivet", 2, "common", "Rivet"),
+    ("bwpSimpleMachete", "WSimpleMachete", 2, "common", "Simple Machete"),
+    ("bwp15hb01", "WSkullCracker", 2, "common", "Skull Cracker"),
+    ("bwp15hbU", "WSteelBat", 2, "common", "Steel Bat"),
+    ("bwp15hsA", "WStreetCleaver", 2, "common", "Street Cleaver"),
+    ("bwp2hbG", "WTheGoose", 2, "common", "The Goose"),
+    ("bwp1hsKnifeK", "WWilliamsKnife", 2, "common", "William's Knife"),
+    ("bwp1hbKnuckleDusterA", "WBreakKnuckles", 2, "rare", "Break Knuckles"),
+    ("bwp1hsAxe09", "WCiupaga", 2, "rare", "Ciupaga"),
+    ("bwp1hsAxeCMilitary", "WHackerAxe", 2, "rare", "Hacker Axe"),
+    ("bwp1hsKnifeN", "WHuntingKnife", 2, "rare", "Hunting Knife"),
+    ("bwp2hbCBaron", "WLeatherHammer", 2, "rare", "Leather Hammer"),
+    ("bwp1hbHamH", "WMedievalHammer", 2, "rare", "Medieval Hammer"),
+    ("bwp1hsAxe04Baron", "WMilitaryAxe", 2, "rare", "Military Axe"),
+    ("bwp15hs05Military", "WModernSaber", 2, "rare", "Modern Saber"),
+    ("bwp1hbHamGBaron", "WMohawkHammer", 2, "rare", "Mohawk Hammer"),
+    ("bwp1hbStkRMilitary", "WPoliceBaton", 2, "rare", "Police Baton"),
+    ("bwp1hsMach16", "WReforgedKhanjar", 2, "rare", "Reforged Khanjar"),
+    ("bwp1hsKnuckleDusterF", "WSlashers", 2, "rare", "Slashers"),
+    ("bwp1hsMachXMilitary", "WTacticalTapanga", 2, "rare", "Tactical Tapanga"),
+    ("bwp1hbMaceR", "WTennisRacket", 2, "rare", "Tennis Racket"),
+    ("bwp1hsMach11", "WTheDuelist", 2, "rare", "The Duelist"),
+    ("bwp15hsR", "WTheRust", 2, "rare", "The Rust"),
+    ("bwp1hbHamR", "WWindowBreaker", 2, "rare", "Window Breaker"),
+    ("bwp2hbS", "WWorkout", 2, "rare", "Workout"),
+    ("bwp15hbV", "WZen", 2, "rare", "Zen"),
+    ("bwp2hsEBaron", "WGrandAxe", 3, "common", "Grand Axe"),
+    ("bwp1hsMach13", "WKukri", 3, "common", "Kukri"),
+    ("bwp1hsMach15", "WReinforcedKopis", 3, "common", "Reinforced Kopis"),
+    ("bwp15hbEventskillet", "WBattleRoyaleBat", 3, "rare", "Battle Royale Bat"),
+    ("bwp2hsX", "WBurningWolfAxe", 3, "rare", "Burning Wolf Axe"),
+    ("bwp2hbT", "WFiredevilHammer", 3, "rare", "Firedevil Hammer"),
+    ("bwp15hb04", "WGoodNight", 3, "rare", "Good Night"),
+    ("bwp1hsMach15Opportunity", "WKopis", 3, "rare", "Kopis"),
+    ("bwp1hbMaceK", "WMedievalMace", 3, "rare", "Medieval Mace"),
+    ("bwp1hsMachJMilitary", "WMilitaryCutlass", 3, "rare", "Military Cutlass"),
+    ("bwp1hsMachBMilitary", "WMilitaryMachete", 3, "rare", "Military Machete"),
+    ("bwp1hsKnuckleDusterC", "WSaberClaws", 3, "rare", "Saber Claws"),
+    ("bwp1hsKnifeH", "WStiletto", 3, "rare", "Stiletto"),
+    ("bwp2hsK", "WTheSeparator", 3, "rare", "The Separator"),
+]
+WOTA_LEFT_OUT = {   # item: why (WotA's name) - never on the roll list
+    "bwp1hsAxe08": "job tool (Ice Axe)",
+    "bwp1hbStkU": "job tool (Voltaic Wrench)",
+    "bwp1hbHamT": "job tool (Handyman's Claw Hammer)",
+    "bwp15hs10": "job tool (Miner's Pickaxe)",
+    "bwp2hbU": "job tool (Shovel)",
+    "bwp15hsExp": "unique (EXPcalibur II)",
+    "bwp1hbStkZ": "unique (Kyle's Cane)",
+    "bwp2hbX": "unique (The Maimer)",
+    "bwp15hs01": "unique (Chainsword)",
+    "bwp1hsMachZFt": "unique (Strauss&Broda Machete)",
+    "bwp1hsMachCFt": "unique (The Breslau Blade)",
+    "bwp15hs06": "unique (Steel Savior)",
+    "bwp15hsS": "unique (Michonne's Katana)",
+    "bwp1hsKnifeP": "unique (Harran Combat Knife)",
+    "bwp15hs07": "unique (The Legacy)",
+    "bwp2hsJ": "unique (Double Trouble)",
+}
+WOTA_RULE = {0: 0, 1: 1, 2: 2, 3: WOTA_T3_RULE}                 # WotA tier -> the TIER_BANDS row it weighs by
+
+def fmt_w4(x):
+    """A WotA row weight: four significant digits, never an exponent."""
+    if x <= 0: return "0"
+    s = "%.4g" % x
+    if "e" in s or "E" in s: raise SystemExit("WOTA_WEAPONS: weight %r would be written with an exponent" % x)
+    return s
+
+def wota_tier_of_level(level, tool):
+    """WotA's tier from an item's first crafting level: weapons 1/11/36/60, tools (axes) 1/11/26/61 = T0/T1/T2/T3."""
+    steps = (11, 26, 61) if tool else (11, 36, 60)
+    return sum(1 for s in steps if level >= s)
+
+WOTA_CFG = os.path.join(GAME, r"Mods\WeaponsOfTheApocalypse\Config")
+wota_items, wota_loot, wota_levels = {}, {}, {}
+if os.path.isfile(os.path.join(WOTA_CFG, "items.xml")):
+    for it in ET.parse(os.path.join(WOTA_CFG, "items.xml")).getroot().iter("item"):
+        wota_items[it.get("name")] = it
+    lroot = ET.parse(os.path.join(WOTA_CFG, "loot.xml")).getroot()
+    def _wota_loot_add(group, it):
+        n = it.get("name") or ""
+        if n in wota_items and "Quest" not in group:            # its container pools; quest rewards weigh differently
+            wota_loot.setdefault(n, []).append((group, float(it.get("prob") or 1)))
+    for ap in lroot.iter("append"):
+        m = re.search(r"@name='([^']+)'", ap.get("xpath") or "")
+        if m:
+            for it in ap.findall("item"): _wota_loot_add(m.group(1), it)
+    for lg in lroot.iter("lootgroup"):
+        for it in lg.findall("item"): _wota_loot_add(lg.get("name"), it)
+    if os.path.isfile(os.path.join(WOTA_CFG, "progression.xml")):
+        for de in ET.parse(os.path.join(WOTA_CFG, "progression.xml")).getroot().iter("display_entry"):
+            if de.get("item") in wota_items: wota_levels[de.get("item")] = int(de.get("unlock_level").split(",")[0])
+wota_group_top = {}
+for n, pools in wota_loot.items():
+    for grp, p in pools: wota_group_top[grp] = max(wota_group_top.get(grp, 0.0), p)
+
+def wota_prop(name, prop, klass=None):
+    """A WotA item property, following Extends into WotA's items, then vanilla's."""
+    it = wota_items.get(name)
+    if it is None: it = vitem(name)
+    for _ in range(12):
+        if it is None: return None
+        base = it if klass is None else one(it, "property[@class=$c]", c=klass)
+        if base is not None:
+            p = one(base, "property[@name=$n]", n=prop)
+            if p is not None: return p.get("value")
+        ext = one(it, "property[@name='Extends']")
+        nm = ext.get("value") if ext is not None else None
+        it = (wota_items.get(nm) if nm in wota_items else vitem(nm)) if nm else None
+    return None
+
+def wota_check(item, tier, rarity):
+    """Round W1: one WOTA_WEAPONS row against the installed pack; stops on anything that would put a wrong item on a body."""
+    it = wota_items.get(item)
+    if it is None: raise SystemExit("WOTA_WEAPONS: %s is not in Weapons of the Apocalypse" % item)
+    for act in ("Action0", "Action1"):
+        if wota_prop(item, "Class", act) != "DynamicMelee":
+            raise SystemExit("WOTA_WEAPONS: %s's %s is %s, not DynamicMelee (an NPC swings action 0 and power-attacks with 1)" % (item, act, wota_prop(item, "Class", act)))
+    hold = wota_prop(item, "HoldType")
+    if not hold or int(hold) not in WOTA_NPC_HOLDS: raise SystemExit("WOTA_WEAPONS: %s has hold type %s, which no SC survivor swings (WOTA_NPC_HOLDS)" % (item, hold))
+    if (wota_prop(item, "AlwaysActive") or "").strip().lower() == "true" or (wota_prop(item, "ActivateObject") or "").strip() \
+            or "onSelfItemActivate" in ET.tostring(it, encoding="unicode"):
+        raise SystemExit("WOTA_WEAPONS: %s has a light-tool property or trigger - 0-XNPCCore would not fight with it" % item)
+    tags = [t.strip() for t in (wota_prop(item, "Tags") or "").split(",")]
+    if "melee" not in tags: raise SystemExit("WOTA_WEAPONS: %s has no melee tag" % item)
+    pools = wota_loot.get(item, [])
+    tiers = set()
+    for grp, p in pools:
+        m = re.match(r"^group(?:Weapons|Tools)T(\d)", grp)
+        if m: tiers.add(int(m.group(1)))
+    if tiers != {tier}: raise SystemExit("WOTA_WEAPONS: %s is WotA T%d in the table, its loot groups say %s (%s)" % (item, tier, sorted(tiers), [g for g, _ in pools]))
+    if item in wota_levels and wota_tier_of_level(wota_levels[item], "tool" in tags) != tier:
+        raise SystemExit("WOTA_WEAPONS: %s is WotA T%d in the table, its first crafting level %d says T%d"
+                         % (item, tier, wota_levels[item], wota_tier_of_level(wota_levels[item], "tool" in tags)))
+    best = max(p for _, p in pools)
+    if best < WOTA_UNIQUE_BELOW: raise SystemExit("WOTA_WEAPONS: %s weighs %g in WotA's loot, a one-of-a-kind weapon's weight (D4)" % (item, best))
+    ratio = max(p / wota_group_top[grp] for grp, p in pools)
+    if ("common" if ratio >= WOTA_RARE_BELOW else "rare") != rarity:
+        raise SystemExit("WOTA_WEAPONS: %s is %s in the table, but weighs %.3f of its loot group's heaviest (%s below %g)"
+                         % (item, rarity, ratio, "rare", WOTA_RARE_BELOW))
+
+wota_seen = set()
+for item, alias, t, rarity, disp in WOTA_WEAPONS:
+    if item in wota_seen: raise SystemExit("WOTA_WEAPONS: %s twice" % item)
+    wota_seen.add(item)
+    if item in WOTA_LEFT_OUT: raise SystemExit("WOTA_WEAPONS: %s is also in WOTA_LEFT_OUT (%s)" % (item, WOTA_LEFT_OUT[item]))
+    if t not in WOTA_RULE: raise SystemExit("WOTA_WEAPONS: %s is WotA T%d, which no band takes" % (item, t))
+    if rarity not in WOTA_RARITY: raise SystemExit("WOTA_WEAPONS: %s has rarity %r" % (item, rarity))
+    if not re.match(r"^W[A-Za-z0-9]+$", alias): raise SystemExit("WOTA_WEAPONS: alias %r is not W and letters" % alias)
+    if alias.lower() in tokens: raise SystemExit("WOTA_WEAPONS: alias %s is taken" % alias)
+    tokens.add(alias.lower())
+    if wota_items: wota_check(item, t, rarity)
+wota_names = {x[0].lower() for x in XNPC_WEAPONS} | {x[0].lower() for x in IZY_WEAPONS}
+for item, alias, t, rarity, disp in WOTA_WEAPONS:     # the console matches an item name before an alias
+    if alias.lower() in wota_names or item.lower() in wota_names: raise SystemExit("WOTA_WEAPONS: %s / %s is another row's item name" % (item, alias))
+wota_new = sorted(n for n in wota_items if n not in wota_seen and n not in WOTA_LEFT_OUT)
+wota_gone = sorted(n for n in WOTA_LEFT_OUT if wota_items and n not in wota_items)
+# the weights: the rule's bands x rarity, then K per band brings the WotA rows to WOTA_SHARE of the melee weight there
+van_melee = [0.0, 0.0, 0.0]
+for item, fam, tier, token in XNPC_WEAPONS:
+    if fam != "melee": continue
+    bands = tier_value(item, fam, token)[0].split("bands=")[1].split("/")
+    for b in range(3): van_melee[b] += float(bands[b])
+wota_raw = [(item, alias, t, rarity, [TIER_BANDS[WOTA_RULE[t]][b] * WOTA_RARITY[rarity] for b in range(3)]) for item, alias, t, rarity, disp in WOTA_WEAPONS]
+wota_tot = [sum(r[4][b] for r in wota_raw) for b in range(3)]
+WOTA_K = [WOTA_SHARE / (1.0 - WOTA_SHARE) * van_melee[b] / wota_tot[b] if wota_tot[b] > 0 else 0.0 for b in range(3)]
+wota_rows = []
+for item, alias, t, rarity, raw in wota_raw:
+    w = [fmt_w4(raw[b] * WOTA_K[b]) for b in range(3)]
+    first = next(b for b in range(3) if float(w[b]) > 0)
+    wota_rows.append((item, "melee,%d,%s,bands=%s" % (first, alias, "/".join(w)), t, rarity, [float(x) for x in w]))
+wota_share = [sum(r[4][b] for r in wota_rows) / (van_melee[b] + sum(r[4][b] for r in wota_rows)) for b in range(3)]
+for b in range(3):
+    if wota_tot[b] > 0 and abs(wota_share[b] - WOTA_SHARE) > 0.005: raise SystemExit("WOTA_WEAPONS: the written weights give %.2f%% at band %d, not %g%%" % (100 * wota_share[b], b, 100 * WOTA_SHARE))
+bp = os.path.join(MOD, "blocks.xml")
+src = io.open(bp, encoding="utf-8").read()
+if src.count(WO_BEGIN) > 1 or src.count(WO_END) > 1: raise SystemExit("blocks.xml holds the Weapons of the Apocalypse markers more than once - fix it by hand")
+if WO_BEGIN in src:
+    src = re.sub(r"\t*" + re.escape(WO_BEGIN) + r".*?" + re.escape(WO_END) + r"\n", "", src, flags=re.S)
+if src.count("</configs>") != 1: raise SystemExit("blocks.xml: expected one </configs>")
+wo = ["\t" + WO_BEGIN + "\n"]
+if WOTA_WORDING_MARKER: wo.append("\t" + WOTA_WORDING_MARKER + "\n")
+wo += ["\t<!-- Weapons of the Apocalypse's melee weapons for survivors, only while that mod is installed. Together they are\n"
+       "\t     %d%% of the melee weight at every tier, so about %d in 10 survivors carry one; the vanilla weapons keep their odds\n"
+       "\t     among themselves. By the mod's own tiers and the same tier rule as every weapon (XnpcWeapons): T1 survivors carry\n"
+       "\t     its T0/T1 weapons, T2 survivors its T1/T2, T3 survivors its T2 and, rarer, its T3. Its rare weapons turn up a\n"
+       "\t     quarter as often as its common ones. Left out: its job tools (the pickaxes, the shovel, the wrench and the claw\n"
+       "\t     hammer) and its one-of-a-kind weapons. Raiders do not carry them.\n"
+       "\t     Written by Tools/gen_arsenal.py (WOTA_WEAPONS): edit it there. -->\n" % (round(100 * WOTA_SHARE), round(10 * WOTA_SHARE)),
+       "\t<conditional>\n", '\t\t<if cond="%s">\n' % WOTA_COND,
+       "\t\t\t<append xpath=\"/blocks/block[@name='ConfigSurvivorCommunity']/property[@class='XnpcWeapons']\">\n"]
+for item, value, t, rarity, w in wota_rows:
+    wo.append('\t\t\t\t<property name="%s" value="%s" />\n' % (item, value))
+wo += ["\t\t\t</append>\n", "\t\t</if>\n", "\t</conditional>\n", "\t" + WO_END + "\n"]
+src = src.replace("</configs>", "".join(wo) + "</configs>")
+io.open(bp, "w", encoding="utf-8", newline="\n").write(src)
+
+# ------------------------------------------------------------------------------------------------------------
 # Round R1 (0-XNPCCore 3.4.02; research DESIGN_R1_BANDITS.md, the user's answers: every recommendation): SC's raiders as
 # thin children of 0-XNPCCore's bandits, inside a conditional on those bandits, so the 3.2 game and an 0-XNPCCore without
 # them keep the old raiders above. Per sex a template on the bandit of that sex (npcSdcsBanditMelee is male,
@@ -1417,5 +1698,14 @@ print("survivor weapons (XnpcWeapons): %d (%s)" % (len(XNPC_WEAPONS), ", ".join(
     "%s %d" % (f, sum(1 for x in XNPC_WEAPONS if x[1] == f)) for f in ("melee", "bow", "firearm"))))
 print("IZY Classic weapons (optional block): %d (%s)%s" % (len(izy_rows), ", ".join("T%d %d" % (k, sum(1 for r in izy_rows if r[2] == k)) for k in sorted(IZY_BANDS)),
       "" if izy_items else " - IGP_Classic not found, not checked against the pack"))
+print("Weapons of the Apocalypse melee weapons (optional block, round W1): %d (%s; %s); its share of the melee weight T1/T2/T3 NPCs %s "
+      "(K %s; vanilla melee %s)%s" % (
+      len(wota_rows), ", ".join("T%d %d" % (k, sum(1 for r in wota_rows if r[2] == k)) for k in sorted(WOTA_RULE)),
+      ", ".join("%s %d" % (k, sum(1 for r in wota_rows if r[3] == k)) for k in sorted(WOTA_RARITY)),
+      "/".join("%.1f%%" % (100 * x) for x in wota_share), "/".join("%.4f" % k for k in WOTA_K), "/".join("%g" % x for x in van_melee),
+      (" - checked against the pack (%d items: %d rows, %d left out)" % (len(wota_items), len(wota_seen), len(WOTA_LEFT_OUT))) if wota_items
+      else " - WeaponsOfTheApocalypse not found, not checked against the pack"))
+if wota_new: print("  note: Weapons of the Apocalypse items in neither WOTA_WEAPONS nor WOTA_LEFT_OUT (not rolled): %s" % ", ".join(wota_new))
+if wota_gone: print("  note: WOTA_LEFT_OUT names items the pack no longer has: %s" % ", ".join(wota_gone))
 print("W0: %d groups swapped, %d trimmed, %d framework spawn groups removed" % (len(w0_swap), len(w0_drop), len(w0_spawns)))
 print("items.xml: %s" % ("the old raiders' NPC weapon block removed (M10 round 2)" if old_items_block else "no generated block (none since M10 round 2)"))

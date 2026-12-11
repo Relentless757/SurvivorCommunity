@@ -1788,6 +1788,47 @@ vanilla's.
   `T1,weapon,ranged` back while IZY replaces it (your own rifle's ranged perks and mods count it again too). A raider's
   kill XP follows the new tiers too: one carrying vanilla's AK-47, Pistol, Hunting Rifle or Double Barrel (now T1) is
   worth +100% instead of +133%. Without the pack none of this exists. A separate military faction carrying military weapons only is planned, not built.
+- **Weapons of the Apocalypse's melee weapons** (round W1, with `WeaponsOfTheApocalypse` installed): 79 of its 95 items
+  for the survivors, appended to `XnpcWeapons` by a second conditional block at the end of `Config/blocks.xml`, written
+  by `gen_arsenal.py` (`WOTA_WEAPONS`, `WOTA_LEFT_OUT`) and checked by `verify_arsenal.py`. Data only: every one is a
+  vanilla-style melee item (it `Extends` a vanilla club, bat, machete, sledge, knife, knuckles, baton or axe) on a hold
+  type the vanilla rows already put on a body (2, 17, 33, 36, 47, 61, 65, 80).
+  - **The set** (the user's decisions, 2026-12-11): its axes are in (on weapon holds, weapons in its design: 17 of its
+    18, the 18th, Double Trouble, being one of the uniques); its
+    novelty items at its own rarity; its five job tools are out (Ice Axe, Voltaic Wrench, Handyman's Claw Hammer -
+    Action1 is Repair -, Miner's Pickaxe, Shovel: new hold types on a body) and so are its eleven one-of-a-kind weapons
+    (a find-once reward; on a member it would reach the player through the weapon swap). `WOTA_LEFT_OUT` names the 16,
+    so an item a WotA update adds prints a note instead of slipping in or out unseen. WotA 0.5.14's `bwp15hs01` is the
+    "Chainsword" in its Localization (older notes call it "The Legacy"; `bwp15hs07` is The Legacy).
+  - **Tier, rarity, share:** the tier is WotA's own, from its loot group (`groupWeaponsT<n>_Melee`,
+    `groupWeaponsT3_MeleeWotA`, `groupToolsT<n>`) and, for the 33 of the 79 that can be crafted, its first crafting
+    level as well (weapons 11/36/60, axes 11/26/61), on `TIER_BANDS`, except that its T3 takes the T4 rule (0/0/0.4: its T3 hits about
+    1.6x as hard as vanilla's). Rare (under 30% of its loot group's heaviest WotA item) weighs 0.25 of common. One factor
+    per band (`WOTA_K`: 0.3785 / 0.1330 / 0.2116 for 9.9 / 7.3 / 7.0 of vanilla melee weight) brings the 79 to
+    `WOTA_SHARE` (40%) of the melee weight at every band, so vanilla's odds among themselves are untouched and a vanilla
+    row added or removed later moves K with it. Weights are written with four significant digits (`fmt_w4`, never an
+    exponent; `ScConfig.ParseWeights` reads any float). IZY Classic adds no melee, so the share holds with it too.
+  - **The roll** is the existing one (`ScLoadout.Pick` over `Catalogue()`): no DLL change is needed for it. Round W1b's
+    only DLL change is the count in `sc loadout sim` (`ScLoadout.WotaTier`): WotA's item names carry no tier
+    (`NameTier` is -1 for every `bwp` name), so its rows are told apart by their band pattern (x/0/0 its T0, x/y/0 T1,
+    0/x/y T2, 0/0/x T3). Weapons of the Apocalypse items outside the list handed to a member (`Extra`) still get tier 0
+    from `NameTier`: their tier only feeds `Weapon.Level`, which only guns use (`LevelOf`, `ScEncRequests.TierOf`) and
+    raider XP (a raider's ranged weapon), so a WotA tier for extras was left out.
+  - **Its axes can be handed over:** `Find` looks in `Catalogue()` before `Extra` (which refuses the `tool` tag), so WotA's 17
+    axes on the list, all tagged `tool`, can be handed to a member while the pack is installed, as vanilla's fire axe and
+    steel axe already can. Its job tools and Double Trouble are `tool`-tagged and stay refused.
+  - **Raiders carry none of them** (a later round). On 3.5 every SC raider is a child of 0-XNPCCore's bandits and
+    rolls from its class's `SdcsWeapons` list (round R1), never from `XnpcWeapons`. Only the old raider classes'
+    fallback (no bandit classes loaded, not a 3.5 case) would roll them too.
+  - **Pack checks** (when `SC_GEN_GAME\Mods\WeaponsOfTheApocalypse` exists; the generated XML is the same either way):
+    the item, `Action0` and `Action1` both `DynamicMelee`, the hold type, no light-tool property or trigger (0-XNPCCore
+    would not fight with it), the `melee` tag, the tier by loot group and crafting level, the rarity, and no unique's
+    loot weight (under 0.0079). `verify_arsenal.py` repeats them and replays `Config/blocks.xml` on vanilla's with and
+    without the pack (and IZY Classic): without it the roll list is exactly the vanilla rows, with it WotA is 40.0% of
+    each band's melee odds and the vanilla rows' odds among themselves drift by 0.
+  - **Generator quirk, older than W1:** a run of `gen_arsenal.py` on the 3.5 install moves the six `scRaider*` rows of
+    `Config/Localization.csv` to its end (the same rows, another order). Round W1 reverted that so the diff is only
+    `Config/blocks.xml`; leave it reverted unless a round means to change the file.
 - **Two weapons each, or a melee weapon alone.** Every survivor and every raider carries one melee and one ranged
   weapon (a raider's `RaiderRangedShare` only decides which of the two it leads with), except the 15% who carry only
   the melee weapon (`SurvivorMeleeOnlyChance`, `RaiderMeleeOnlyChance`; such a raider always leads with it). Hand a

@@ -516,6 +516,218 @@ else:
         if "gunRifleT1HuntingRifle']/property[@name='Tags']/@value\" delim=\",\" op=\"add\">T1,weapon,ranged</csv>" not in itx:
             errors.append("items.xml: the IZY Hunting Rifle tag fix is missing")
 
+# Round W1: Weapons of the Apocalypse's melee weapons for the survivors (gen_arsenal.py WOTA_WEAPONS; research
+# wota_melee/STUDY.md, the user's D1-D8). A top-level conditional at the end of blocks.xml appends melee rows by WotA's own
+# tier (its T3 on WOTA_T3_RULE), common or rare, scaled per band to WOTA_SHARE of the melee weight. Checked here: the block's
+# shape; every row melee, in the generator's table, never one of WOTA_LEFT_OUT (job tools and uniques), with a unique alias;
+# the weights' structure (one K per band times the tier rule times the rarity); with the pack installed the same item checks
+# as the generator; and blocks.xml replayed on vanilla's with and without WotA (and IZY Classic): without WotA the roll list
+# is exactly the one without the block, with it WotA's share per band is within a point of WOTA_SHARE and the vanilla
+# weapons' odds among themselves are unchanged.
+print("Weapons of the Apocalypse melee weapons (blocks.xml, conditional; round W1)")
+WOTA_MOD = "WeaponsOfTheApocalypse"
+wota_cond = _gen_const("WOTA_COND")
+wota_table = _gen_const("WOTA_WEAPONS") or []
+wota_left = _gen_const("WOTA_LEFT_OUT") or {}
+wota_share_want = _gen_const("WOTA_SHARE")
+wota_rarity = _gen_const("WOTA_RARITY") or {}
+wota_rare_below = _gen_const("WOTA_RARE_BELOW")
+wota_unique_below = _gen_const("WOTA_UNIQUE_BELOW")
+wota_holds = _gen_const("WOTA_NPC_HOLDS") or set()
+wota_t3 = _gen_const("WOTA_T3_RULE")
+_tr = re.search(r"^TIER_RARE, TIER_RARER = ([\d.]+), ([\d.]+)", _gen_src, re.M)
+if not (wota_cond and wota_table and wota_left and wota_share_want and wota_rarity and wota_holds and wota_t3 is not None and _tr):
+    errors.append("gen_arsenal.py: a WOTA_* table or TIER_RARE / TIER_RARER is missing - cannot check the WotA block")
+else:
+    _R, _RR = float(_tr.group(1)), float(_tr.group(2))
+    tier_bands = {0: (1.0, 0.0, 0.0), 1: (_R, 1.0, 0.0), 2: (0.0, _R, 1.0), 3: (0.0, 0.0, 1.0), 4: (0.0, 0.0, _RR)}   # gen_arsenal.py TIER_BANDS
+    wota_by_item = dict((x[0], x) for x in wota_table)
+    if len(wota_by_item) != len(wota_table): errors.append("WOTA_WEAPONS: an item twice")
+    both = set(wota_by_item) & set(wota_left)
+    if both: errors.append("WOTA_WEAPONS and WOTA_LEFT_OUT share %s" % sorted(both))
+    mw = re.search(r"<!-- BEGIN GENERATED: XnpcWeapons Weapons of the Apocalypse.*?<!-- END GENERATED: XnpcWeapons Weapons of the Apocalypse -->", btxt, re.S)
+    wrows = []
+    if not mw: errors.append("blocks.xml: no Weapons of the Apocalypse weapon block")
+    else:
+        if btxt.find("</configs>") < mw.end(): errors.append("blocks.xml: the WotA block is not before </configs>")
+        wconds = [c for c in blocks.xpath("/configs/conditional") if c.xpath("if[@cond=$c]", c=wota_cond)]
+        if len(wconds) != 1 or len(wconds[0].xpath("*")) != 1:
+            errors.append("blocks.xml: want one top-level conditional with one if on %s, found %d" % (wota_cond, len(wconds)))
+        else:
+            wif = wconds[0].xpath("if")[0]
+            aps = wif.xpath("append[@xpath=\"/blocks/block[@name='ConfigSurvivorCommunity']/property[@class='XnpcWeapons']\"]")
+            if len(aps) != 1: errors.append("blocks.xml: the WotA block needs one append into XnpcWeapons, found %d" % len(aps))
+            if [c for c in wif if isinstance(c.tag, str) and c.tag != "append"]: errors.append("blocks.xml: the WotA block holds more than its append")
+            for pp in (aps[0].xpath("*") if aps else []):
+                item, value = pp.get("name"), pp.get("value") or ""
+                v = value.split(",")
+                b = [x.strip()[6:] for x in v[3:] if x.strip().startswith("bands=")]
+                try: w = [float(x) for x in b[0].split("/")] if len(b) == 1 else []
+                except ValueError: w = []
+                if pp.tag != "property" or len(v) < 4 or v[0] != "melee" or not v[1].strip().isdigit() or len(w) != 3 or any(x < 0 for x in w) \
+                        or not any(x > 0 for x in w) or [x for x in v[3:] if not x.strip().startswith("bands=")]:
+                    errors.append("WotA row %s: value %r, want melee,tier,alias,bands=a/b/c and nothing else" % (item, value)); continue
+                if "e" in b[0].lower(): errors.append("WotA row %s: a weight with an exponent (%s)" % (item, b[0]))
+                if int(v[1]) != next(i for i, x in enumerate(w) if x > 0): errors.append("WotA row %s: tier %s is not its first band (%s)" % (item, v[1], b[0]))
+                wrows.append((item, v[2].strip(), w))
+    _izy_rows = (globals().get("rows") or []) if mb else []    # the IZY section's rows (unset when its block is malformed)
+    seen_alias = Counter(r[3].lower() for r in base_rows) + Counter(r[3].lower() for r in _izy_rows)
+    item_names = set(r[0].lower() for r in base_rows) | set(r[0].lower() for r in _izy_rows)
+    for item, alias, w in wrows:
+        seen_alias[alias.lower()] += 1
+        if item.lower() in item_names: errors.append("WotA row %s: an item another row already names" % item)
+        if alias.lower() in item_names: errors.append("WotA row %s: alias %s is another row's item name (the console matches the item first)" % (item, alias))
+        if item in wota_left: errors.append("WotA row %s: on the roll list, but %s (D1/D4: never on an NPC)" % (item, wota_left[item]))
+        if item not in wota_by_item: errors.append("WotA row %s: not in gen_arsenal.py's WOTA_WEAPONS" % item)
+        elif wota_by_item[item][1] != alias: errors.append("WotA row %s: alias %s, the table's is %s" % (item, alias, wota_by_item[item][1]))
+    for a_, c in seen_alias.items():
+        if c > 1: errors.append("XnpcWeapons: alias %s is not unique across the vanilla, IZY and WotA rows" % a_)
+    if mw and sorted(r[0] for r in wrows) != sorted(wota_by_item): errors.append("blocks.xml: the WotA rows are not gen_arsenal.py's WOTA_WEAPONS (%d rows, %d in the table) - regenerate" % (len(wrows), len(wota_by_item)))
+    # the weights' structure: bands = K[band] x the tier rule's bands x the rarity, one K per band for every row
+    wota_k = [None, None, None]
+    for item, alias, w in wrows:
+        if item not in wota_by_item: continue
+        _, _, t, rarity, _ = wota_by_item[item]
+        rule = tier_bands[{0: 0, 1: 1, 2: 2, 3: wota_t3}[t]]
+        for band in range(3):
+            unit = rule[band] * wota_rarity.get(rarity, 0)
+            if unit == 0:
+                if w[band] != 0: errors.append("WotA row %s (WotA T%d) weighs %g at band %d, which its tier rule leaves out" % (item, t, w[band], band))
+                continue
+            if w[band] <= 0: errors.append("WotA row %s (WotA T%d) weighs 0 at band %d, which its tier rule takes" % (item, t, band)); continue
+            k = w[band] / unit
+            if wota_k[band] is None: wota_k[band] = k
+            elif abs(k / wota_k[band] - 1) > 0.002: errors.append("WotA row %s: weight %g at band %d is not K x rule x rarity (K %.5f, this row %.5f)" % (item, w[band], band, wota_k[band], k))
+    # with the pack installed: the generator's item checks (gen_arsenal.py wota_check), from its own files
+    WCFG = os.path.join(G, "Mods", WOTA_MOD, "Config")
+    witems, wloot, wlevels = {}, {}, {}
+    if os.path.isfile(os.path.join(WCFG, "items.xml")):
+        for it_ in ET.parse(os.path.join(WCFG, "items.xml")).getroot().iter("item"): witems[it_.get("name")] = it_
+        lroot = ET.parse(os.path.join(WCFG, "loot.xml")).getroot()
+        def _wl(group, it_):
+            n = it_.get("name") or ""
+            if n in witems and "Quest" not in group: wloot.setdefault(n, []).append((group, float(it_.get("prob") or 1)))
+        for ap in lroot.iter("append"):
+            m_ = re.search(r"@name='([^']+)'", ap.get("xpath") or "")
+            if m_:
+                for it_ in ap.findall("item"): _wl(m_.group(1), it_)
+        for lg in lroot.iter("lootgroup"):
+            for it_ in lg.findall("item"): _wl(lg.get("name"), it_)
+        pth = os.path.join(WCFG, "progression.xml")
+        if os.path.isfile(pth):
+            for de in ET.parse(pth).getroot().iter("display_entry"):
+                if de.get("item") in witems: wlevels[de.get("item")] = int(de.get("unlock_level").split(",")[0])
+    wtop = {}
+    for n_, pools in wloot.items():
+        for grp, p in pools: wtop[grp] = max(wtop.get(grp, 0.0), p)
+    def wprop(name, prop, klass=None):
+        it_ = witems.get(name)
+        if it_ is None: it_ = vitem(name)
+        for _ in range(12):
+            if it_ is None: return None
+            base = it_ if klass is None else (it_.xpath("property[@class=$c]", c=klass) or [None])[0]
+            if base is not None:
+                pp = base.xpath("property[@name=$n]", n=prop)
+                if pp: return pp[0].get("value")
+            ext = it_.xpath("property[@name='Extends']")
+            nm = ext[0].get("value") if ext else None
+            it_ = (witems.get(nm) if nm in witems else vitem(nm)) if nm else None
+        return None
+    if witems:
+        for item, alias, t, rarity, disp in wota_table:
+            it_ = witems.get(item)
+            if it_ is None: errors.append("WotA %s: not in %s" % (item, WOTA_MOD)); continue
+            for act in ("Action0", "Action1"):
+                if wprop(item, "Class", act) != "DynamicMelee": errors.append("WotA %s: %s is %s, not DynamicMelee" % (item, act, wprop(item, "Class", act)))
+            hold = wprop(item, "HoldType")
+            if not hold or int(hold) not in wota_holds: errors.append("WotA %s: hold type %s is not one SC's survivors swing (WOTA_NPC_HOLDS)" % (item, hold))
+            if (wprop(item, "AlwaysActive") or "").strip().lower() == "true" or (wprop(item, "ActivateObject") or "").strip() \
+                    or "onSelfItemActivate" in ET.tostring(it_, encoding="unicode"):
+                errors.append("WotA %s: a light-tool property or trigger" % item)
+            tg = [x.strip() for x in (wprop(item, "Tags") or "").split(",")]
+            if "melee" not in tg: errors.append("WotA %s: no melee tag" % item)
+            pools = wloot.get(item, [])
+            tiers = set(int(m_.group(1)) for m_ in (re.match(r"^group(?:Weapons|Tools)T(\d)", g_) for g_, _ in pools) if m_)
+            if tiers != {t}: errors.append("WotA %s: WotA T%d in the table, its loot groups say %s" % (item, t, sorted(tiers)))
+            if item in wlevels:
+                lt = sum(1 for s in ((11, 26, 61) if "tool" in tg else (11, 36, 60)) if wlevels[item] >= s)
+                if lt != t: errors.append("WotA %s: WotA T%d in the table, its first crafting level %d says T%d" % (item, t, wlevels[item], lt))
+            if pools:
+                if max(p for _, p in pools) < wota_unique_below: errors.append("WotA %s: weighs a one-of-a-kind weapon's loot weight (D4)" % item)
+                ratio = max(p / wtop[g_] for g_, p in pools)
+                if ("common" if ratio >= wota_rare_below else "rare") != rarity: errors.append("WotA %s: %s in the table, %.3f of its loot group's heaviest" % (item, rarity, ratio))
+        new = sorted(n_ for n_ in witems if n_ not in wota_by_item and n_ not in wota_left)
+        if new: print("  note: %s items in neither WOTA_WEAPONS nor WOTA_LEFT_OUT (not rolled): %s" % (WOTA_MOD, ", ".join(new)))
+        for n_ in sorted(wota_left):
+            if n_ not in witems: print("  note: WOTA_LEFT_OUT's %s is not in %s any more" % (n_, WOTA_MOD))
+    print("  SC_VERIFY_MODS %s %s; the replays below load blocks.xml both ways" % ("loads" if WOTA_MOD in LOADED_MODS else "does not load", WOTA_MOD))
+    print("  %d WotA rows, %d left out (%d job tools, %d uniques)%s" % (len(wrows), len(wota_left), sum(1 for v in wota_left.values() if v.startswith("job tool")),
+          sum(1 for v in wota_left.values() if v.startswith("unique")), " - %s installed: checked against it (%d items)" % (WOTA_MOD, len(witems)) if witems
+          else " (%s not installed: not checked against it)" % WOTA_MOD))
+    # blocks.xml replayed on vanilla's as the game loads it, by which mods are loaded: the roll list ScConfig reads
+    # (XnpcWeapons' properties, a dictionary: a name twice would keep one), and each band's melee odds (ScLoadout.Pick:
+    # each weapon's own band weight over the family's)
+    def _loadout_hash(token):                   # ScLoadout.Hash: FNV-1a of the lower-cased token, 23 bits plus one
+        h_ = 2166136261
+        for ch in token.lower(): h_ = ((h_ ^ ord(ch)) * 16777619) & 0xFFFFFFFF
+        return (h_ & 0x7FFFFF) + 1
+    def replay_xnpc(mods):
+        global LOADED_MODS
+        keep = LOADED_MODS
+        LOADED_MODS = set(mods) | {"0-SCore", "0-XNPCCore", "SurvivorCommunity"}
+        try:
+            doc = load(G + r"\Data\Config\blocks.xml")
+            apply(doc, os.path.join(SC, "blocks.xml"), "SurvivorCommunity blocks (%s)" % (", ".join(sorted(mods)) or "no optional mods"))
+        finally:
+            LOADED_MODS = keep
+        out = []
+        for pp in doc.xpath("/blocks/block[@name='ConfigSurvivorCommunity']/property[@class='XnpcWeapons']/property"):
+            v = (pp.get("value") or "").split(",")
+            b = [x.strip()[6:] for x in v[3:] if x.strip().startswith("bands=")]
+            out.append((pp.get("name"), v[0], [float(x) for x in b[0].split("/")] if b else None))
+        return out
+    IZY_MODS = ("IGP_Classic", "Combat_Sandbox_FLTR")
+    scen = {}
+    for label, mods in (("vanilla", ()), ("IZY", IZY_MODS), ("WotA", (WOTA_MOD,)), ("IZY+WotA", IZY_MODS + (WOTA_MOD,))):
+        scen[label] = replay_xnpc(mods)
+    for label, lst in scen.items():
+        names_ = [x[0] for x in lst]
+        d_ = [k for k, c in Counter(names_).items() if c > 1]
+        if d_: errors.append("replay %s: XnpcWeapons names %s twice (ScConfig would keep one)" % (label, d_[:5]))
+        hs = Counter(_loadout_hash(n_) for n_ in names_)
+        clash = [n_ for n_ in names_ if hs[_loadout_hash(n_)] > 1]
+        if clash: errors.append("replay %s: weapons sharing a loadout hash (the cvar cannot tell them apart): %s" % (label, clash[:6]))
+        bad = [n_ for n_ in names_ if n_ in wota_left]
+        if bad: errors.append("replay %s: job tools or uniques on the roll list: %s" % (label, bad))
+        has_w = [n_ for n_ in names_ if n_ in wota_by_item or n_.startswith("bwp")]
+        if ("WotA" in label) != bool(has_w): errors.append("replay %s: %d WotA rows" % (label, len(has_w)))
+    if [x[0] for x in scen["vanilla"]] != [r[0] for r in base_rows]: errors.append("replay vanilla: the roll list is not the generated vanilla rows")
+    if [x for x in scen["WotA"] if not x[0].startswith("bwp")] != scen["vanilla"]: errors.append("replay WotA: the vanilla rows are not exactly the ones without WotA")
+    if [x for x in scen["IZY+WotA"] if not x[0].startswith("bwp")] != scen["IZY"]: errors.append("replay IZY+WotA: the other rows are not exactly the ones without WotA")
+    def melee_odds(lst, band):
+        tot = sum(x[2][band] for x in lst if x[1] == "melee" and x[2])
+        return dict((x[0], x[2][band] / tot) for x in lst if x[1] == "melee" and x[2] and x[2][band] > 0) if tot > 0 else {}
+    for without, with_ in (("vanilla", "WotA"), ("IZY", "IZY+WotA")):
+        for band in range(3):
+            p0, p1 = melee_odds(scen[without], band), melee_odds(scen[with_], band)
+            wsh = sum(p for n_, p in p1.items() if n_.startswith("bwp"))
+            vsh = 1.0 - wsh
+            drift = max(abs(p1[n_] / vsh - p0[n_]) for n_ in p0) if p0 and vsh > 0 else 1.0
+            if abs(wsh - wota_share_want) > 0.01: errors.append("replay %s band %d: WotA is %.2f%% of the melee odds, want %g%% within a point" % (with_, band, 100 * wsh, 100 * wota_share_want))
+            if drift > 1e-9: errors.append("replay %s band %d: the vanilla melee odds among themselves moved by %.2g" % (with_, band, drift))
+            wp = dict((n_, p) for n_, p in p1.items() if n_.startswith("bwp"))
+            com = [p for n_, p in wp.items() if wota_by_item.get(n_, (0, 0, 0, ""))[3] == "common"]
+            rar = [p for n_, p in wp.items() if wota_by_item.get(n_, (0, 0, 0, ""))[3] == "rare"]
+            byt = Counter(wota_by_item[n_][2] for n_ in wp if n_ in wota_by_item)
+            w0 = sum(x[2][band] for x in scen[without] if x[1] == "melee" and x[2])
+            w1 = sum(x[2][band] for x in scen[with_] if x[1] == "melee" and x[2])
+            print("  %-8s band %d (T%d NPCs): WotA %.1f%% of melee (%d items: %d common %.2f-%.2f%% each, %d rare %.2f-%.2f%% each; by WotA tier %s);"
+                  " vanilla %.1f%% (%d items; a weight-1 one %.1f%%, %.1f%% without WotA; their odds among themselves unchanged: drift %.1g)" % (
+                  with_, band, band + 1, 100 * wsh, len(wp), len(com), 100 * min(com or [0]), 100 * max(com or [0]), len(rar), 100 * min(rar or [0]),
+                  100 * max(rar or [0]), " ".join("T%d %d" % kv for kv in sorted(byt.items())), 100 * vsh, len(p0), 100 / w1, 100 / w0, drift))
+    print("  K per band (from the rows): %s; left out and never on the roll list in any replay: %s" % (
+          "/".join("%.4f" % k if k else "-" for k in wota_k), ", ".join(sorted(wota_left))))
+
 
 # Round R1: the bandit raiders' weapon lists (0-XNPCCore rolls one entry, uniformly; duplicates are the weights). Each must be
 # the generated list in Tools/raider_weapon_lists.txt (a saved raider keeps its entry's index: lists only grow at the end,

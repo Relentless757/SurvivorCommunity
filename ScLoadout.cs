@@ -2561,7 +2561,8 @@ namespace SurvivorCommunity
         /// as a T3 class spawned now (the gamestage picks the class: Patch_ClassByGamestage), raiders spread evenly over
         /// T1..T3 and each brought down to the gamestage tier the same way; anyStage ignores the gamestage. classTier 0..2
         /// (T1..T3) rolls that class as it is (a console spawn of it). Prints the melee-only share, the firearm share of
-        /// the ranged weapons, a raider's lead, and each family's weapons by the tier in their item name (T0..T4).
+        /// the ranged weapons, a raider's lead, and each family's weapons by the tier in their item name (T0..T4); with
+        /// Weapons of the Apocalypse's rows on the list, also its melee weapons by its own tier (round W1b, WotaTier).
         /// </summary>
         public static string Simulate(int n, bool raider, int classTier = -1, bool anyStage = false)
         {
@@ -2570,6 +2571,7 @@ namespace SurvivorCommunity
             var byName = new Dictionary<string, int[]> { { "melee", new int[5] }, { "bow", new int[5] }, { "firearm", new int[5] } };
             var rangedLead = new int[3];
             var perTier = new int[3];
+            var wota = new int[4];          // round W1b: the melee weapons rolled from Weapons of the Apocalypse, by its own tier
             if (Catalogue().Count == 0) return "[SC] no weapons in XnpcWeapons (Config/blocks.xml)";
 #if SC_V34
             if (raider && ScXnpc.BanditRaidersLoaded()) return ScBandits.Simulate();   // round R1: their class lists, counted
@@ -2591,6 +2593,8 @@ namespace SurvivorCommunity
                     if (!noGun && rnd.NextDouble() < ScConfig.RaiderRangedShareFor(band)) rangedLead[band]++;
                 }
                 Count(byName, mw);
+                int wt = WotaTier(mw);
+                if (wt >= 0) wota[wt]++;
                 if (noGun) { meleeOnly++; continue; }
                 ranged++;
                 Count(byName, rw);
@@ -2623,6 +2627,15 @@ namespace SurvivorCommunity
                 sb.Append(';');
             }
             sb.Append(" IZY's own ").Append(izy);
+            // round W1b: Weapons of the Apocalypse's names carry no tier (bwp...), so its weapons are counted here by its own,
+            // only while its rows are on the roll list (the conditional block in Config/blocks.xml)
+            if (Catalogue().Exists(c => WotaTier(c) >= 0))
+            {
+                int all = wota[0] + wota[1] + wota[2] + wota[3];
+                sb.Append("; Weapons of the Apocalypse melee ").Append(all).Append(" (").Append((100.0 * all / Math.Max(1, armed)).ToString("0.0"))
+                  .Append("% of the melee weapons), by its own tier T0/T1/T2/T3: ");
+                for (int k = 0; k < 4; k++) sb.Append(k > 0 ? "/" : "").Append(wota[k]);
+            }
             if (noPair > 0) sb.Append(", ").Append(noPair).Append(" without a pair");
             if (ClassDowngrades > 0) sb.Append(". This session ").Append(ClassDowngrades).Append(" spawn(s) came in at the gamestage tier");
             // round GE1: the day spawns raised to their floor tier, and the 6s made 5s
@@ -2636,6 +2649,21 @@ namespace SurvivorCommunity
             int[] row;
             int nt = NameTier(w.Token);
             if (nt >= 0 && byName.TryGetValue(w.Family, out row)) row[Math.Min(4, nt)]++;
+        }
+
+        /// <summary>
+        /// Round W1b: a Weapons of the Apocalypse roll-list weapon's tier in that mod, or -1 for any other weapon. Its item
+        /// names (bwp...) carry no tier, and the generator (Tools/gen_arsenal.py, WOTA_WEAPONS) gives each of its tiers its
+        /// own band pattern: its T0 weighs at band 0 only, its T1 at bands 0 and 1, its T2 at bands 1 and 2, its T3 at band 2 only.
+        /// </summary>
+        private static int WotaTier(Weapon w)
+        {
+            if (w == null || w.Family != "melee" || w.Bands == null || w.Bands.Length < 3
+                || !w.Token.StartsWith("bwp", StringComparison.OrdinalIgnoreCase)) return -1;
+            bool b0 = w.Bands[0] > 0f, b1 = w.Bands[1] > 0f, b2 = w.Bands[2] > 0f;
+            if (b0) return b2 ? -1 : b1 ? 1 : 0;
+            if (b1) return b2 ? 2 : -1;
+            return b2 ? 3 : -1;
         }
 
         /// <summary>The tier in a weapon's item name - "IZYgunT3ARAKM" 3, "gunMGT1AK47" 1, "IZYgunTminus1..." 0 - or -1.</summary>

@@ -876,6 +876,9 @@ Example: `sc spawn hostile male T2 Rifle`
 ### `sc weapons` [READ]
 Weapon words, the firearm chances, ammo amounts and the magazine state.
 
+<!-- AWAITING APPROVAL (round W1) -->
+With Weapons of the Apocalypse installed, its melee weapons are on the list too, each with a short name starting with `W` (`bwpCrowbar (WCrowbar)`).
+
 ### `sc loadout <id|name>` [READ] and `sc loadout <id|name> [weapon] [weapon|meleeonly] [ranged-lead|melee-lead]` [CHEAT]
 Shows an NPC's two weapons, or gives it new ones (one weapon replaces the one of its kind). For a community member it also lists the items she was handed exactly (the member inventory panel's slots, or 0-XNPCCore 3.4.05's weapon menu, round n12): her weapons and armor pieces with their quality, wear and attachments, each marked STALE when her pair or her clothes have since moved on (it then goes into her pack on the next panel change of that slot). Its last two lines list her item list and her toolbelt with each item's quality (`stoneAxe(q3)`): a work-kit tool's quality, and a weapon's SC gave her, stays the same for her through weapon swaps and loads.
 
@@ -886,6 +889,12 @@ Pairs of survivors and raiders within `r` m (default 40).
 Rolls `n` loadouts (default 1000) without creating anyone. Round GE1: a survivor sim ends with this session's Town/Wild Day
 picks raised to a higher tier by the gamestage (picks, not spawns: the game can pick up to 3 times for one) and the quality
 6 items capped at 5 (with 0-XNPCCore's bandits, `hostile` counts the raider classes' weapon lists instead).
+
+<!-- AWAITING APPROVAL (round W1) -->
+With Weapons of the Apocalypse installed, the line also counts the melee weapons rolled from it, their share of all melee
+weapons and how many of each of that mod's own tiers (`sc loadout sim 1000 T3`: `Weapons of the Apocalypse melee 402 (40.2%
+of the melee weapons), by its own tier T0/T1/T2/T3: 0/0/359/43`). Its item names carry no tier, so the name-tier counts
+before it leave them out.
 
 ### `sc arms <id|name> [melee|ranged]` [CHEAT when a word is given]
 Shows the NPC's weapons; with the word, puts that one in its hand.

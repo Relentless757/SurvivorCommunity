@@ -23,6 +23,15 @@ Unreleased
   Multiplayer: the server and every client need this version for the raider voices (a client with an older copy has no
   raider voice folder: it hears no taunts, at most their caption); the protocol is unchanged.
 
+<!-- AWAITING APPROVAL (round W1) -->
+- Weapons of the Apocalypse: with it installed, survivors also spawn with its melee weapons: about 4 in 10 of their
+  melee weapons at every tier come from it, each at that mod's own tier (its strongest only on late-game survivors, and
+  rarely), its rarer weapons a quarter as often as its common ones. Its job tools (the pickaxes, the shovel, the wrench
+  and the claw hammer) and its one-of-a-kind weapons are never on an NPC. The vanilla weapons keep their odds among
+  themselves, raiders don't carry its weapons yet, and members you already have keep theirs. The axes among them can now
+  be handed to a member, as the fire axe can. "sc weapons" lists its weapons (short names starting with "W", such as
+  "WCrowbar"), and "sc loadout sim" counts them by that mod's tier. Without the mod nothing changes.
+
 - Supply runs drive lent vehicles (with 0-XNPCCore 3.5.00): a supply or mining runner sent out while a lent car or truck
   is parked within 80 m of home (at least half its health, nobody in it) drives it to the site and back. The tank comes
   first; the stockpile's Fuel tops it up for the round trip, and with too little fuel the runner walks. A run in a
