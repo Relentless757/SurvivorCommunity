@@ -761,16 +761,19 @@ namespace SurvivorCommunity
                 if (nextAt.TryGetValue(id, out at) && now < at) return;
                 if (nextAt.Count > 512) nextAt.Clear();
                 nextAt[id] = now + FrameSeconds;
-                NavObjectManager nav = NavObjectManager.Instance;
                 World w = ScCommunity.World;
-                EntityPlayerLocal me = w != null ? w.GetPrimaryPlayer() : null;
-                if (nav == null || me == null) return;
+                if (w == null || !NavObjectManager.HasInstance) return;       // the FV1 review (N2): never the lazy Instance without a world
+                NavObjectManager nav = NavObjectManager.Instance;
+                EntityPlayerLocal me = w.GetPrimaryPlayer();
+                if (me == null) return;
                 if (Wants(e, me) && NavClassReady())
                 {
                     NavObject obj = nav.RegisterNavObject(NavClass, e.position, "", false, id);
                     if (obj != null)
                     {
                         obj.TrackedPosition = e.position;
+                        // the FV1 review (N1): a pooled nav object keeps hiddenOnMap (a waypoint's; NavObject.Reset leaves it)
+                        if (obj.hiddenOnMap) obj.hiddenOnMap = false;
                         string name = ScCommunity.DisplayName(e);
                         if (obj.name != name) obj.name = name;
                         if (shown.Add(id))
@@ -800,12 +803,15 @@ namespace SurvivorCommunity
             try
             {
                 if (GameManager.IsDedicatedServer || shown.Count == 0) return;
+                World w = ScCommunity.World;
+                // the FV1 review (N2): no world (or its manager gone - NavObjectManager.Cleanup dropped the objects): forget them
+                // without touching the lazily creating Instance
+                if (w == null || !NavObjectManager.HasInstance) { shown.Clear(); return; }
                 float now = Time.time;
                 if (now < nextSweep) return;
                 NavObjectManager nav = NavObjectManager.Instance;
-                World w = ScCommunity.World;
-                EntityPlayerLocal me = w != null ? w.GetPrimaryPlayer() : null;
-                if (nav == null || me == null) return;
+                EntityPlayerLocal me = w.GetPrimaryPlayer();
+                if (me == null) return;
                 Sweep(now, nav, w, me);
             }
             catch (Exception ex)
@@ -937,26 +943,31 @@ namespace SurvivorCommunity
     /// <summary>
     /// Round FV1 (2026-12-11; the user's request "icons on compass/map for all residents (the same icon the runners get)", the
     /// favors design study's section 1 with its defaults D1-D6): the runners' pale-blue arrow with the name, for residents.
-    ///  - Who (Wants): alive and not downed (D6: 0-XNPCCore's red downed marker shows instead), a member of the local player's
-    ///    community (D5: ScGates.IsOwnMember - the synced sc_member cvar's community against the player's; a client's own is
-    ///    its mirrored one), following nobody (sc_following, synced: a follower keeps 0-XNPCCore's own arrow rule, so a body
-    ///    never shows two), not an outpost stand-in (sc_standin), not hidden (SCore's onMission, a disabled entity), and her
-    ///    record (the registry, or a client's copy: ScRegistry.Ready) says Resident or Arriving. That last test is what the
-    ///    cvars cannot say: a physical runner (OnRun, or Transit on the legs) has ScHireArrows' arrow instead, and a member on
-    ///    a hidden run, posted to an outpost or parked on a journey has a body hidden at home (whether SCore's onMission
-    ///    reaches a client is not known: SCore's bodies are not read). A client's copy carries the status (ScRegistry.Commit
-    ///    restores Arriving, Transit and Garrison), so host and client agree. Without a copy (a client in no community, or
-    ///    before the server's first snapshot) nobody is shown.
+    ///  - Who (WantedClass): alive, a member of the local player's community (D5: ScGates.IsOwnMember - the synced sc_member
+    ///    cvar's community against the player's; a client's own is its mirrored one), following nobody (sc_following, synced:
+    ///    a follower keeps 0-XNPCCore's own arrow rule, so a body never shows two), not an outpost stand-in (sc_standin), not
+    ///    hidden (SCore's onMission, a disabled entity), and her record (the registry, or a client's copy: ScRegistry.Ready)
+    ///    says Resident. That last test is what the cvars cannot say: a physical runner (OnRun, or Transit on the legs) has
+    ///    ScHireArrows' arrow instead, and a member on a hidden run, posted to an outpost or parked on a journey has a body
+    ///    hidden at home (whether SCore's onMission reaches a client is not known: SCore's bodies are not read). A client's
+    ///    copy carries the status (ScRegistry.Commit restores Transit and Garrison), so host and client agree. Without a copy
+    ///    (a client in no community, or before the server's first snapshot) nobody is shown. One on the way from an enclave
+    ///    (Arriving) has no body under her member id, so she never shows.
     ///  - Where: SC's own nav classes (Config/nav_objects.xml), 0-XNPCCore's sdcs_hire_marker sprite and color, owner-only as
     ///    all of SC's: sc_resident (Both: the map at any distance, the compass within 150 m, one icon size at any distance as
     ///    the runners') and sc_resident_map (Map: no compass_settings; registered not hidden on the compass, so the map icon
-    ///    is not grayed). ResidentMapArrows picks one; Off shows none. A class the game lacks (an older Config) is said once
-    ///    a world and shows nothing.
+    ///    is not grayed). ResidentMapArrows picks one; Off shows none. A downed resident (D6) has sc_resident_map whatever the
+    ///    mode (but Off): 0-XNPCCore's red sdcs_downed marker is on the compass and on screen only, so the map keeps her arrow
+    ///    and the compass shows the red one alone (the FV1 review, S2). A class the game lacks (an older Config) is said once a
+    ///    world and shows nothing.
     ///  - When (D4): only while her body is loaded here. Frame (X7's Update postfix, each SC body, every machine but a
     ///    dedicated server) every 0.25 s per body: placed (RegisterNavObject by position with her entity id, owner = the local
     ///    player), moved and named, or taken off; a class change takes the old class's object off first. Tick (ScTicker, once
     ///    a second, every machine): each shown arrow checked again from its body - gone (unloaded), dead or no longer wanted:
-    ///    off; still wanted: moved - so no arrow outlives its body once no SC body is loaded here (you walked away from home).
+    ///    off; still wanted: moved - so no arrow outlives its body once no SC body is loaded here (you walked away from home);
+    ///    and (the FV1 review, S1) every Resident of the local player's community whose body is loaded here, which places the
+    ///    arrow of a member whose class X7's postfix does not reach (a hired character-pack companion who joined), moved once
+    ///    a second.
     ///  - Unplace takes off only the object of that class with that entity id, never anything else of the body's.
     /// </summary>
     public static class ScResidentArrows
@@ -986,9 +997,10 @@ namespace SurvivorCommunity
         {
             string cls = ClassName();
             int state = cls == NavClass ? stateBoth : cls == NavClassMap ? stateMap : 0;
-            // AWAITING APPROVAL (round FV1): the sc xnpc line
+            // AWAITING APPROVAL (round FV1, changed after approval): the note on a missing sc_resident_map with Both
             return "resident arrows (round FV1): " + ScConfig.ResidentArrowsText()
                    + (cls == null ? "" : " (" + cls + (state < 0 ? ": missing from Config/nav_objects.xml, none shown" : "") + ")")
+                   + (cls == NavClass && stateMap < 0 ? " (" + NavClassMap + " missing: no map arrow for a downed resident)" : "")
                    + ", shown now " + shown.Count + ", placed " + placed + ", removed " + removed + ", class changes " + classChanges;
         }
 
@@ -999,10 +1011,9 @@ namespace SurvivorCommunity
                  : ScConfig.ResidentMapArrows == ScConfig.ResidentArrowsMap ? NavClassMap : null;
         }
 
-        /// <summary>That class when the game has it (looked up once a world; a missing one is said once), else null.</summary>
-        private static string WantedClass()
+        /// <summary>This class when the game has it (looked up once a world; a missing one is said once), else null.</summary>
+        private static string Loaded(string cls)
         {
-            string cls = ClassName();
             if (cls == null) return null;
             bool both = cls == NavClass;
             int state = both ? stateBoth : stateMap;
@@ -1015,14 +1026,18 @@ namespace SurvivorCommunity
             return state > 0 ? cls : null;
         }
 
-        /// <summary>A resident of the local player's community, alive, up and at large here (the class header's list). Any machine.</summary>
-        internal static bool Wants(EntityAlive e, EntityPlayerLocal me)
+        /// <summary>
+        /// The class this body's arrow should have now (the class header's list), or null for none. Any machine. A downed resident
+        /// (D6) has the map-only class whatever the mode (the FV1 review, S2).
+        /// </summary>
+        internal static string WantedClass(EntityAlive e, EntityPlayerLocal me)
         {
-            if (ScConfig.ResidentMapArrows == ScConfig.ResidentArrowsOff || e == null || me == null || e.Buffs == null || e.IsDead()) return false;
-            if (!ScRegistry.Ready || e.Buffs.GetCustomVar("sc_following") > 0f || e.Buffs.HasCustomVar(ScRadio.StandInCvar)) return false;
-            if (!ScGates.IsOwnMember(e, me) || !e.enabled || ScNpc.IsOnMission(e) || ScDowned.IsDown(e)) return false;
+            if (ScConfig.ResidentMapArrows == ScConfig.ResidentArrowsOff || e == null || me == null || e.Buffs == null || e.IsDead()) return null;
+            if (!ScRegistry.Ready || e.Buffs.GetCustomVar("sc_following") > 0f || e.Buffs.HasCustomVar(ScRadio.StandInCvar)) return null;
+            if (!ScGates.IsOwnMember(e, me) || !e.enabled || ScNpc.IsOnMission(e)) return null;
             Member m = ScRegistry.GetMember(e.entityId);
-            return m != null && (m.Status == MemberStatus.Resident || m.Status == MemberStatus.Arriving);
+            if (m == null || m.Status != MemberStatus.Resident) return null;
+            return Loaded(ScDowned.IsDown(e) ? NavClassMap : ClassName());
         }
 
         /// <summary>X7's Update postfix, each SC body on this machine: her arrow placed, moved or taken off (every 0.25 s).</summary>
@@ -1037,11 +1052,11 @@ namespace SurvivorCommunity
                 if (nextAt.TryGetValue(id, out at) && now < at) return;
                 if (nextAt.Count > 512) nextAt.Clear();
                 nextAt[id] = now + FrameSeconds;
-                NavObjectManager nav = NavObjectManager.Instance;
                 World w = ScCommunity.World;
-                EntityPlayerLocal me = w != null ? w.GetPrimaryPlayer() : null;
-                if (nav == null || me == null) return;
-                Apply(e, nav, me);
+                if (w == null || !NavObjectManager.HasInstance) return;       // the FV1 review (N2): never the lazy Instance without a world
+                EntityPlayerLocal me = w.GetPrimaryPlayer();
+                if (me == null) return;
+                Apply(e, NavObjectManager.Instance, me);
             }
             catch (Exception ex)
             {
@@ -1049,23 +1064,38 @@ namespace SurvivorCommunity
             }
         }
 
-        /// <summary>ScTicker, once a second on every machine: each shown arrow checked again from its body (the class header).</summary>
+        /// <summary>
+        /// ScTicker, once a second on every machine: each shown arrow checked again from its body, and (the FV1 review, S1) every
+        /// Resident of the local player's community whose body is loaded here (the class header). At most the shown arrows plus
+        /// the community's residents, one entity lookup each.
+        /// </summary>
         public static void Tick()
         {
             try
             {
-                if (GameManager.IsDedicatedServer || shown.Count == 0) return;
-                NavObjectManager nav = NavObjectManager.Instance;
+                if (GameManager.IsDedicatedServer) return;
                 World w = ScCommunity.World;
-                EntityPlayerLocal me = w != null ? w.GetPrimaryPlayer() : null;
-                if (nav == null || me == null) return;
+                // the FV1 review (N2): no world (or its manager gone - NavObjectManager.Cleanup dropped the objects): forget them
+                // without touching the lazily creating Instance
+                if (w == null || !NavObjectManager.HasInstance) { shown.Clear(); nextAt.Clear(); return; }
+                bool on = ScConfig.ResidentMapArrows != ScConfig.ResidentArrowsOff;
+                if (!on && shown.Count == 0) return;
+                EntityPlayerLocal me = w.GetPrimaryPlayer();
+                if (me == null) return;
+                NavObjectManager nav = NavObjectManager.Instance;
                 scratch.Clear();
                 scratch.AddRange(shown.Keys);
+                int cid;
+                CommunityState cs = on && ScRegistry.Ready && ScPlayers.TryCommunityOf(me, out cid) ? ScCommunities.ById(cid) : null;
+                if (cs != null)
+                    foreach (Member m in cs.Members.Values)
+                        if (m != null && m.Status == MemberStatus.Resident && !shown.ContainsKey(m.Id)) scratch.Add(m.Id);
                 for (int i = 0; i < scratch.Count; i++)
                 {
-                    EntityAlive e = w.GetEntity(scratch[i]) as EntityAlive;
-                    if (e == null) Unplace(scratch[i], nav);
-                    else Apply(e, nav, me);
+                    int id = scratch[i];
+                    EntityAlive e = w.GetEntity(id) as EntityAlive;
+                    if (e != null) Apply(e, nav, me);
+                    else if (shown.ContainsKey(id)) Unplace(id, nav);
                 }
                 scratch.Clear();
             }
@@ -1079,12 +1109,12 @@ namespace SurvivorCommunity
         private static void Apply(EntityAlive e, NavObjectManager nav, EntityPlayerLocal me)
         {
             int id = e.entityId;
-            string cls = Wants(e, me) ? WantedClass() : null;
+            string cls = WantedClass(e, me);
             string had;
             if (shown.TryGetValue(id, out had) && had != cls)
             {
                 if (cls != null) classChanges++;
-                Unplace(id, nav);                          // a class change: the old class's object off first
+                Unplace(id, nav);                          // a class change (downed and up again too): the old class's object off first
             }
             if (cls == null) return;
             NavObject obj = nav.RegisterNavObject(cls, e.position, "", false, id, me);
@@ -1092,6 +1122,8 @@ namespace SurvivorCommunity
             // body's (two at one float position) is never taken over - she waits for her next frame
             if (obj == null || obj.EntityID != id) return;
             obj.TrackedPosition = e.position;
+            // the FV1 review (N1): a pooled nav object keeps hiddenOnMap (a waypoint's; NavObject.Reset leaves it)
+            if (obj.hiddenOnMap) obj.hiddenOnMap = false;
             string name = ScCommunity.DisplayName(e);
             if (obj.name != name) obj.name = name;
             if (!shown.ContainsKey(id))

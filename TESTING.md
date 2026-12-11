@@ -200,12 +200,39 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## Round FV1 (2026-12-11): residents on the map and compass; runners' arrows for multiplayer clients
 
-Built on branch `fv1` (from b3e4b049, round RD3, under review; RD3's DLL was `947ea371...`): DLL
-`e0ee8564408ca1202e6655da501802d9` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
-install and against the vanilla 3.5 game DLL: 0 unresolved each). **Not deployed.** No new Harmony target (the start-up
-log still says 310), no new reflection, no net change (protocol stays 27), no save change. Config: a new setting
-`ResidentMapArrows` (blocks.xml) and two nav classes (nav_objects.xml), so deploy the Config folder with the DLL.
-Nothing in this round is tested in game.
+Built on branch `fv1`, rebased onto 6d1240ed (RD3's follow-up) with the review's fixes and RD3b's nits (below): DLL
+`fe04ce956d5beda3bb18abaa1e117263` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
+install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). The first FV1 build,
+`e0ee8564...` on b3e4b049, is superseded. **Not deployed.** No new Harmony target (the start-up log still says 310),
+no new reflection, no net change (protocol stays 27), no save change. Config: a new setting `ResidentMapArrows`
+(blocks.xml) and two nav classes (nav_objects.xml), so deploy the Config folder with the DLL. Nothing in this round is
+tested in game.
+
+The user approved the round's eight wording passages (2026-12-11); the fixes changed five of them, which await approval
+again (`AWAITING APPROVAL (round FV1, changed after approval)`: the downed resident, the multiplayer note in the
+settings row, "within a second or two", the `sc xnpc` note).
+
+The review's fixes (an Opus review: deployable, with fixes):
+- **S1:** a member whose class SC does not drive on 0-XNPCCore's body (a hired character-pack companion who joined) got
+  no arrow at all: SC's ticker now also walks your community's residents once a second and places theirs.
+- **S2:** a downed resident vanished from the map (0-XNPCCore's red marker is on the compass and on screen only). She
+  keeps a map-only arrow now (`sc_resident_map`), so the compass shows the red marker alone.
+- **N1:** an arrow given a recycled nav object that was a hidden waypoint's is shown on the map (both kinds).
+- **N2:** the once-a-second sweeps no longer make a nav object manager with no world.
+- **N3:** the dead `Arriving` test is gone. **N6:** `ResidentMapArrows` takes `true` (Both) and `false` (Off).
+- Docs: the CHANGELOG's "within a second or two" (N4), the settings row's multiplayer note (N7), and a DEVELOPER note
+  on the compass's 50 icons (N5).
+
+**RD3b** (RD3's delta review nits, folded in; ScRunCars.cs): a hold is kept across a gap only up to 25 s (it used to
+keep minutes-old clocks, so a player catching up released the runner at once); the given-up view rule is cleared when
+she leaves the world and expires after 65 s without a search (a later encounter could pop the car in in view at once);
+COMMANDS lists `BackOnPaper`'s `ADOPTED ...` line first; and a README sentence awaiting approval (`AWAITING APPROVAL
+(round RD3b)`): a dedicated server's runner who was driving mostly comes back on foot.
+- [ ] RD3b: a driving runner held (`HOLD:` in the log); go more than 50 m from her paper spot for over 25 s, then come
+      back: a new `HOLD:` line (the hold started over), and the release takes the full 15 s within 24 m (or 30 s within
+      50 m) again.
+- [ ] RD3b: a runner whose car was put out with the view rule given up (`a player may see it (the view rule given up
+      ...)`): after she has been offline and comes back near you, her car is not put where you see it in the first 20 s.
 
 The user's request (2026-12-11): "Icons on compass/map for all residents (the same icon the runners get)." The design
 study's defaults D1-D6 apply (the favors design study, section 1).
@@ -215,9 +242,10 @@ What changed:
   the runners' pale-blue arrow (`ui_game_symbol_map_player_arrow`, 128,200,255) labeled with their name: on the map at
   any distance and on the compass within 150 m (`ResidentMapArrows` `Both`, class `sc_resident`), on the map only
   (`Map`, `sc_resident_map`), or not at all (`Off`). Not for a member following any player (0-XNPCCore's own arrow rule
-  stays), a physical runner (the runner arrow), an outpost stand-in, a downed resident (0-XNPCCore's red marker shows
-  instead), a hidden body (a hidden run, a posted member, a parked traveler), or another community's members. Refreshed
-  every 0.25 s from the body's update; swept once a second from SC's ticker.
+  stays), a physical runner (the runner arrow), an outpost stand-in, a hidden body (a hidden run, a posted member, a
+  parked traveler), or another community's members. A downed resident keeps the map arrow only (0-XNPCCore's red marker
+  is on the compass). Refreshed every 0.25 s from the body's update; swept once a second from SC's ticker, which also
+  places the arrows of members of other classes.
 - **The runners' arrows for clients (the bug).** The runner arrow's test read the server-only registry flag, so a
   multiplayer client never placed one. It reads the client's copy now; the copy carries the run's leg (checked in the
   code: `leg=` and `transit=`/`postsnap=` are sent to clients), so the client decides as the server does.
@@ -241,8 +269,15 @@ Single player:
 - [ ] **Followers:** "Follow me." to a resident: SC's blue arrow goes within a second; while she follows, only what
       0-XNPCCore shows for a follower of yours (never two arrows on her). "Go home": once she no longer follows, SC's
       arrow is back.
-- [ ] **Downed:** `sc down <name>`: the blue arrow goes while the red downed marker shows; `sc revive <name>`: it comes
-      back.
+- [ ] **Downed (S2):** at home, `sc down <name>`: on the map her blue arrow stays (with `Both`, `sc xnpc`'s `class
+      changes` goes up by 1); on the compass only 0-XNPCCore's red downed marker shows, no blue arrow. `sc revive
+      <name>`: the compass arrow comes back (`class changes` up by 1 again). With `Map`: the map arrow stays throughout.
+- [ ] **A member of another class (S1):** hire a character-pack companion (an NPC of a pack that is not one of SC's
+      survivor classes, hirable through 0-XNPCCore) and let her join the community; at home she shows the blue arrow
+      with her name on the map and compass (it moves once a second, not four times), and `sc xnpc`'s `placed` counts
+      her. Walk out of range: it goes; back: it returns.
+- [ ] **`true`/`false`:** `ResidentMapArrows` `true` acts as `Both` and `false` as `Off` (`residentArrows=` in the
+      config line).
 - [ ] **Stand-ins:** at an outpost with a stand-in: no arrow on the stand-in.
 - [ ] **Runners:** `sc run <name> food`: her resident arrow turns into the runner arrow (one arrow throughout; `sc xnpc`:
       hire arrows' `runners shown now 1`); back home, the resident arrow again. With `RunnerMapArrows` false a runner

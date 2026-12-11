@@ -10014,6 +10014,24 @@ Changed: `ScRunCars.cs`, `ScRunners.cs` (`GroundSpotFirm`, `SpotNear`).
   dedicated server's runner who was driving mostly comes back on foot: the colliders around her paper spot are rarely in
   there, so the car follows her on paper and is put near her once her body has brought them.
 
+**RD3b, the delta review's nits** (2026-12-11, committed on branch `fv1` with round FV1's follow-up, on top of 6d1240ed):
+- **N-a, stale hold clocks.** N3 kept the hold across any gap while a player was within `HoldNearMeters` *now*, but
+  `HoldClose` is not called in a gap, so after a long one `CloseSince`/`NearSince` were minutes old and a player who
+  caught up released her at once. `HoldMaterialize` keeps the hold (and its clocks) across a gap only up to
+  `RunPopInMaxWait + HoldGapSeconds` (25 s: the longest a player's view of her spot holds the re-create back, with the
+  gap's own 5 s); a longer gap starts the hold over, clocks and all.
+- **N-b, the view rule given up for good.** `Live.SeenSince` was cleared only in `SetPhase`, and `Checkout` leaves an
+  `Out` car's phase as it is, so a later encounter started as `BesideSeen` and could pop the car in in view at once. Now
+  `Checkout` clears it (she leaves the world: every `GoOffline` and the after-an-unload capture), and `BesideUse` expires
+  it when no search ran for `SeenGapSeconds` (`ArriveRetrySeconds + HoldGapSeconds`, 65 s: longer than any wait between
+  two searches of one encounter) - `SeenClock` stamps `Live.SeenLast`. The latter covers a body gone another way (lost
+  while online, a crash resume).
+- **N-c:** COMMANDS lists `BackOnPaper`'s lines with the usual one first: `ADOPTED the unloaded car (the car put out
+  beside her was not made in 30 s, N m from her) ...` (VehicleManager's list still holds the car), then `Unplace`'s pair
+  and `KeepLost`'s line as the less likely paths.
+- **N-d:** the README's "Far from you" bullet says a dedicated server's runner who was driving mostly comes back on foot
+  (awaiting the user's approval, `AWAITING APPROVAL (round RD3b)`).
+
 ## Resident arrows, and the runners' arrows for clients (round FV1)
 
 Round FV1 (2026-12-11; the user's request "icons on compass/map for all residents (the same icon the runners get)", the
@@ -10034,17 +10052,19 @@ classes' `Tick`), `ConsoleCmdSc.cs` (`sc xnpc`'s line), `Config/nav_objects.xml`
 - **The sweep.** `Frame` (and its 1 s sweep) only ran from a loaded SC body's Update, so an arrow outlived its body when it
   was the last SC body loaded here (you walked away). `ScHireArrows.Tick` and `ScResidentArrows.Tick` run from
   `ScTicker.OnGameUpdate` once a second on every machine, before its host-only part (each returns at once on a dedicated
-  server or with nothing shown).
-- **`ScResidentArrows.Wants`**, any machine: `ResidentMapArrows` not Off; alive; `ScRegistry.Ready` (no copy, no arrows:
-  a client in no community gets no snapshot, and its `MirroredCommunity` default 0 must not show community 0's residents);
-  `sc_following` 0 (a member following any player keeps 0-XNPCCore's own rule, never two arrows on one body);
-  no `sc_standin`; `ScGates.IsOwnMember` (the synced `sc_member` = community id + 1, against `ScPlayers.CommunityOf` of
-  the local player: a client's `MirroredCommunity`); `enabled`, not `ScNpc.IsOnMission`; not `ScDowned.IsDown`
-  (`SdcsDowned`, a force-sent cvar: 0-XNPCCore's red marker shows instead, D6); and her record says `Resident` or
-  `Arriving`. The record test is the one the cvars cannot make: a physical runner has the runner arrow, and a member on a
-  hidden run (`OnRun`, no leg), posted (`Garrison`) or parked on a journey (`Transit`, no snapshot) has a body hidden at
-  home - SCore's onMission is not known to reach a client (SCore's bodies are not read). A stand-in's entity id is no
-  member's, so it has no record either.
+  server, `ScHireArrows.Tick` also with nothing shown; since the follow-up S1 below `ScResidentArrows.Tick` walks the
+  community's residents too).
+- **`ScResidentArrows.WantedClass`** (was `Wants` before the review's follow-up), any machine: `ResidentMapArrows` not
+  Off; alive; `ScRegistry.Ready` (no copy, no arrows: a client in no community gets no snapshot, and its
+  `MirroredCommunity` default 0 must not show community 0's residents); `sc_following` 0 (a member following any player
+  keeps 0-XNPCCore's own rule, never two arrows on one body); no `sc_standin`; `ScGates.IsOwnMember` (the synced
+  `sc_member` = community id + 1, against `ScPlayers.CommunityOf` of the local player: a client's `MirroredCommunity`);
+  `enabled`, not `ScNpc.IsOnMission`; and her record says `Resident`. Then the class: `sc_resident_map` while
+  `ScDowned.IsDown` (`SdcsDowned`, a force-sent cvar), else the mode's. The record test is the one the cvars cannot make:
+  a physical runner has the runner arrow, and a member on a hidden run (`OnRun`, no leg), posted (`Garrison`) or parked on
+  a journey (`Transit`, no snapshot) has a body hidden at home - SCore's onMission is not known to reach a client (SCore's
+  bodies are not read). A stand-in's entity id is no member's, so it has no record either; nor has a body for one still
+  on the way from an enclave (`Arriving`: no body under her member id, `ScCommunity` line ~84 and ~1463).
 - **The classes.** `sc_resident` (map any distance; compass `max_distance` 150 and `max_scale_distance` -1, so the icon
   stays the runners' size at any distance - with the vanilla default it would shrink from 1.25 to 0.5 across the 150 m)
   and `sc_resident_map` (no `compass_settings`). Both `IsOwner`, as all of SC's classes: registered with the local player
@@ -10055,7 +10075,8 @@ classes' `Tick`), `ConsoleCmdSc.cs` (`sc xnpc`'s line), `Config/nav_objects.xml`
 - **Place, move, unplace.** `Apply`: `RegisterNavObject(cls, position, "", false, id, me)` hands back the object of that
   class and owner with her id (or one at the very same position: never taken over, `EntityID != id`), then
   `TrackedPosition` and the name (`ScCommunity.DisplayName`). `shown` maps id -> class; a different wanted class
-  (`ResidentMapArrows` is read at the config parse only, so in practice never mid-world) unplaces the old first.
+  (a resident downed or up again, since the follow-up S2 below; `ResidentMapArrows` itself is read at the config parse
+  only) unplaces the old first.
   `Unplace` removes only the object of that class with that entity id (`ClassOf`: the active class, else the first of
   `NavObjectClassList`). `Tick` re-applies every shown id from its entity (moved, or off when it is gone, dead or no longer
   wanted). `Reset` (`ResetNpc306`, each world) forgets the set; `NavObjectManager.Cleanup` drops the objects at a world's end.
@@ -10066,6 +10087,31 @@ classes' `Tick`), `ConsoleCmdSc.cs` (`sc xnpc`'s line), `Config/nav_objects.xml`
   nobody"). A client's arrows follow its copy of the registry, as its community window does: a community change shows the
   new community's residents once its snapshot arrives. The compass's 150 m is measured on the ground plane
   (`XUiC_CompassWindow`).
+
+**The review's follow-up** (same day, rebased onto RD3's follow-up 6d1240ed; the review: deployable, with fixes; the user
+approved the eight wording passages, five changed again below):
+- **S1, members of other classes.** `Frame` runs only from X7's Update postfix (`ScXnpc.IsBody`: SC's managed classes on
+  0-XNPCCore's body) and `Tick`
+  only revisited ids already shown, so a member of another class (a hired character-pack companion who joined:
+  `CanRecruit` takes hirable framework NPCs) never got an arrow - and while she is at home `Patch_NoResidentArrow` still
+  keeps 0-XNPCCore's off her, so she had none. `Tick` now also walks the local player's community's records with status
+  `Resident` (`ScPlayers.TryCommunityOf(me)` -> `ScCommunities.ById`: the host's community on a host, the mirrored one on
+  a client - explicit, so no unscoped read is counted) and `Apply`s each one whose body is loaded here (`w.GetEntity`): at
+  most `MaxMembers` lookups a second. Such a member's arrow moves once a second (an X7 body's every 0.25 s).
+- **S2, a downed resident.** 0-XNPCCore's `sdcs_downed` has compass and on-screen settings only, no map settings, so a
+  downed resident with no arrow vanished from the map. She has `sc_resident_map` now (the map only) in Both and Map: the
+  compass shows the red marker alone (D6's point). The swap is `Apply`'s class change (counted in `class changes`). With
+  Both and `sc_resident_map` missing from the game, a downed resident has none (`sc xnpc` says so).
+- **N1.** `RegisterNavObject` may hand out a pooled object, and `NavObject.Reset` leaves `hiddenOnMap` (a waypoint's
+  flag): both classes clear it when it is set.
+- **N2.** `NavObjectManager.Instance` creates a manager when there is none. Both `Tick`s (and `Frame`s) check
+  `ScCommunity.World` and `NavObjectManager.HasInstance` first; with either gone the `Tick`s forget their shown set
+  (`NavObjectManager.Cleanup` dropped the objects).
+- **N3.** The `Arriving` test is gone (see `WantedClass` above).
+- **N6.** `ResidentMapArrows` also takes `true` (Both) and `false` (Off).
+- **N5, known.** The compass draws at most 50 icons (`XUiC_CompassWindow`: 50 sprites, filled in `NavObjectList` order,
+  the rest dropped). Each resident within 150 m takes one, so a large `MaxMembers` at home can crowd out markers registered
+  after them (a quest marker, a backpack). `Map` keeps them off the compass.
 
 ## How it hangs together (for modders)
 

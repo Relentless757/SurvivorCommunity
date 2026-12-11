@@ -589,8 +589,13 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   `the car waits on paper with her: the colliders around her re-create at x, z are not in yet - put near her once they
   are`, and `her car waits on paper with her: the colliders around her at x, z are not in yet` (a server); `comes back on
   foot, not driving: the colliders around her spot are not in yet (...)`; `HOLD released ...: a player within 50 m of her
-  for N s ...` (the second release); `the car put out beside her was not made in 30 s (its spot's colliders not in?) - on
-  paper with her again, ...` after `the car put back beside her had not appeared - taken back onto paper with her`;
+  for N s ...` (the second release); a car put out beside her that is not made in 30 s goes back onto paper with her,
+  most often (VehicleManager's list still holds it) as `ADOPTED the unloaded car (the car put out beside her was not made
+  in 30 s, N m from her) onto paper with her - its fuel settles when it is back in the world`; less likely `the car put
+  back beside her had not appeared - taken back onto paper with her` then `the car put out beside her was not made in 30
+  s (its spot's colliders not in?) - on paper with her again, ...` (SC's copy taken back out of the list), or `the car
+  put back beside her is in no vehicle list and never appeared (the car put out beside her was not made in 30 s) - SC
+  keeps its copy, onto paper with her` (round RD3b: these were listed the other way round);
   `an error (<type>) with her car <phase> - SC keeps its copy and the link, tried again later`; and `could not reach the
   car in 120 s (N m off, SC put it there for her)`, after which the owner is told.
 
@@ -631,6 +636,11 @@ activity [<gym|range|latrine> <phase> [id|name]]`
 - The log's config line has `residentArrows=Both|Map|Off`; a wrong value warns `config: ResidentMapArrows '<value>' is not
   Both, Map or Off - Both kept`. A missing nav class warns once a world: `resident arrows (round FV1): the nav class
   sc_resident is not loaded (an older Config/nav_objects.xml?) - no resident arrows`.
+- The review's follow-up: a downed resident's arrow turns into the map-only class and back when she is up (each swap
+  counts in `class changes`); with `Both` and `sc_resident_map` missing, the line adds `(sc_resident_map missing: no map
+  arrow for a downed resident)` (and the warning names `sc_resident_map` the first time one is downed). `placed` also
+  counts members of other classes (a hired character-pack companion who joined), placed by the once-a-second walk over
+  the community's residents. `ResidentMapArrows` takes `true` (Both) and `false` (Off) too.
 
 ---
 

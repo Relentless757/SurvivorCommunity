@@ -1005,8 +1005,6 @@ Other voice subcommands:
 ## 14. Diagnostics
 
 ### `sc xnpc` [READ]
-<!-- AWAITING APPROVAL (round FV1): the resident arrows sentence at the end of this paragraph -->
-
 Counters for the NPC hooks (voice control, body hooks, stuck rescue, ammo, weapons, team strength, back-offs, melee, shooting skill, get-ups, relaxed pose) and a count of loaded members, hire contracts, raiders and other NPCs. The team strength rule's counters start `x5-team-` (melee-first swaps, bouts kept on melee, gun first held back, swaps held, fights turned outmatched). The back-off counters (round k1) start `backoff-`: `bounded` (a member at home backed off to a point inside the base), `shortened` (a shorter step than the longest), `wide` (more than 25 degrees off straight back), `no-point` (no point: she shot instead), `unreached` (a point the path could not reach), `unapplied` (should stay 0). With 0-XNPCCore 3.4.07 (round nc4) also: the hire arrows (runners shown now, or "runners' OFF" without 0-XNPCCore's nav class; placed, removed; residents' arrows kept off, counted once per hide, and how many are now), the straight walks (`StraightWalks`; started per walk - roam, gather, walk-back, runner - walking now, arrived, line blocked, stalled, routes asked, lines refused across a remembered gap or through water, interrupted lines dropped), the shooting line's guards on watch (`WatchEngageMax`, reach past the stars asked, far targets added), and the counters `x18-aim-spread-ads-held` and `x17-creator-name-taken-kept-own`. Round FV1 adds the resident arrows (`ResidentMapArrows` and its nav class, with a note if the class is missing; shown now, placed, removed, class changes).
 
 ### `sc xnpc <id|name>` [READ]

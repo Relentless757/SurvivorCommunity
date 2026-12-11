@@ -1,16 +1,16 @@
 Unreleased
 ==========
 
-<!-- AWAITING APPROVAL (round FV1): the two items below -->
+<!-- AWAITING APPROVAL (round FV1, changed after approval): the two items below -->
 - Residents on your map and compass: each resident of your community shows as a pale-blue arrow with their name (the
   runners' arrow) while near enough to be loaded: on your map at any distance, and on your compass within 150 m. Members
-  following a player, runners (who keep their own), outpost stand-ins and a downed resident get none. In multiplayer
-  each player sees only their own community's residents. New setting: "ResidentMapArrows" ("Both"; "Map" for the map
-  only, "Off" for none).
+  following a player, runners (who keep their own) and outpost stand-ins get none; a downed resident keeps only the map
+  arrow (0-XNPCCore's red marker shows on the compass). In multiplayer each player sees only their own community's
+  residents. New setting: "ResidentMapArrows" ("Both"; "Map" for the map only, "Off" for none).
 
 - Fixed: runners' arrows for multiplayer clients. A runner's arrow on the map and compass showed only for the host (or a
   single player); every player of the runner's community now sees it. Also, a runner's arrow could stay on the map where
-  they went out of range until another survivor or raider came near you; it now goes within a second.
+  they went out of range until another survivor or raider came near you; it now goes within a second or two.
 
 - Raiders have voices of their own, and more to say: eight new raider voices, one for each race and sex, say every
   raider taunt; raiders no longer speak in the survivors' voices, and survivors never speak in a raider's. The taunts

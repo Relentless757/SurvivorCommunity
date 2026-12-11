@@ -180,6 +180,11 @@ namespace SurvivorCommunity
             /// lately) - after RunPopInMaxWait the view rule is dropped, as vanilla's pop-in rule is.
             /// </summary>
             public float SeenSince = -1f;
+            /// <summary>
+            /// Round RD3b (review N-b): when the last search beside her ran (SeenClock) - SeenSince expires after SeenGapSeconds
+            /// without one, so a later encounter never starts with the view rule already given up.
+            /// </summary>
+            public float SeenLast = -1f;
         }
 
         private static readonly ConditionalWeakTable<Member, Live> lives = new ConditionalWeakTable<Member, Live>();
@@ -1246,6 +1251,7 @@ namespace SurvivorCommunity
             try
             {
                 Live l = L(m);
+                l.SeenSince = -1f;                   // round RD3b (review N-b): she leaves the world - the next encounter starts with the view rule
                 switch (m.RunCarPhase)
                 {
                     case RunCarPhase.None:
@@ -1621,12 +1627,22 @@ namespace SurvivorCommunity
         private static SpotUse BesideUse(Live l, float t)
         {
             spotViewRefusals = 0;
+            // round RD3b (review N-b): no search for SeenGapSeconds - a new encounter (she went offline and came back, or her car
+            // waited without one): the view clock starts over. SetPhase alone left it, and an Out car keeps its phase at Checkout
+            if (l.SeenSince >= 0f && (l.SeenLast < 0f || t - l.SeenLast > SeenGapSeconds)) l.SeenSince = -1f;
             return l.SeenSince >= 0f && t - l.SeenSince >= ScConfig.RunPopInMaxWait ? SpotUse.BesideSeen : SpotUse.Beside;
         }
+
+        /// <summary>
+        /// Round RD3b (review N-b): longer than any wait between two searches of one encounter (BesideAgain's BesideMaxWait, the
+        /// hold's HoldRetrySeconds, a retry's ArriveRetrySeconds), with HoldGapSeconds to spare.
+        /// </summary>
+        private const float SeenGapSeconds = ArriveRetrySeconds + HoldGapSeconds;
 
         /// <summary>Round RD3 (review S3): after the searches BesideUse began - spots refused for being seen start the view clock, none stop it (with the rule given up it runs on).</summary>
         private static void SeenClock(Live l, float t, SpotUse use)
         {
+            l.SeenLast = t;                      // round RD3b (review N-b)
             if (use == SpotUse.BesideSeen) { }
             else if (spotViewRefusals > 0) { if (l.SeenSince < 0f) l.SeenSince = t; }
             else l.SeenSince = -1f;
@@ -1710,7 +1726,11 @@ namespace SurvivorCommunity
                 // player's view, the chunks not settled, nobody in reach): it starts over - review N3: unless a player is within
                 // HoldNearMeters, whose clocks go on (a player looking at her spot held the re-create up to RunPopInMaxWait, past
                 // HoldGapSeconds, and the restart reset the 15 s)
-                if (l.Holding && t - l.HoldLast > HoldGapSeconds && ScRunners.NearestAnyPlayer(at) > HoldNearMeters) l.Holding = false;
+                // round RD3b (review N-a): only across a gap of at most RunPopInMaxWait + HoldGapSeconds - HoldClose is not called in
+                // a gap, so after a longer one the clocks are stale (a player who caught up 10 minutes later released her at once)
+                float gap = l.Holding ? t - l.HoldLast : 0f;
+                if (l.Holding && gap > HoldGapSeconds
+                    && (gap > ScConfig.RunPopInMaxWait + HoldGapSeconds || ScRunners.NearestAnyPlayer(at) > HoldNearMeters)) l.Holding = false;
                 if (l.Holding)
                 {
                     l.HoldLast = t;

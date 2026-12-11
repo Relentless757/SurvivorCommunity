@@ -1563,8 +1563,6 @@ Other voice subcommands:
 
 sc xnpc [READ]
 ~~~~~~~~~~~~~~
-<!-- AWAITING APPROVAL (round FV1): the resident arrows sentence at the end of this paragraph -->
-
 Counters for the NPC hooks (voice control, body hooks, stuck rescue, ammo, weapons, team strength, back-offs, melee,
 shooting skill, get-ups, relaxed pose) and a count of loaded members, hire contracts, raiders and other NPCs. The team
 strength rule's counters start "x5-team-" (melee-first swaps, bouts kept on melee, gun first held back, swaps held,

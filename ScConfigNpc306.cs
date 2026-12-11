@@ -100,14 +100,17 @@ namespace SurvivorCommunity
         /// </summary>
         public static int ResidentMapArrows = ResidentArrowsBoth;
 
-        /// <summary>Round FV1: Both / Map / Off (any case) as ResidentMapArrows' value, or -1.</summary>
+        /// <summary>
+        /// Round FV1: Both / Map / Off (any case) as ResidentMapArrows' value, or -1. The FV1 review (N6): true reads as Both and
+        /// false as Off, as SC's other switches are spelled.
+        /// </summary>
         public static int ResidentArrowsWord(string s)
         {
             switch ((s ?? "").Trim().ToLowerInvariant())
             {
-                case "both": return ResidentArrowsBoth;
+                case "both": case "true": return ResidentArrowsBoth;
                 case "map": return ResidentArrowsMap;
-                case "off": return ResidentArrowsOff;
+                case "off": case "false": return ResidentArrowsOff;
                 default: return -1;
             }
         }
