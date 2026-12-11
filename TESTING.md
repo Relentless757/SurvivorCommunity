@@ -198,6 +198,89 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round RD3 (2026-12-11): a runner's car never goes home mid-run for want of room
+
+Built on branch `rd3` (from 4c1b02b5, the RV1 build deployed on 3.5 as `9179f68c`): DLL
+`947ea3714da2db700183b034045aca73` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
+install: 0 unresolved). **Not deployed.** No new Harmony target (the start-up log still says 310), no new reflection, no
+net change (protocol stays 27), no save change. Nothing in this round is tested in game.
+Build note: the 3.5 install's `Assembly-CSharp.dll` changed on 2026-12-10 at 16:47, after RV1 was built. Against it the
+project stops with CS0012 in `Patches_QuestTitle.cs` (`XmlNode` is defined in `System.Xml`, which is not referenced):
+the new game DLL must bring an overload that C# has to look at for that LINQ call. This round's DLL was built with the
+game's own `System.Xml.dll` added as a reference for the build only (an MSBuild `CustomAfterMicrosoftCommonTargets` file
+outside the repo); the project is unchanged. The deployed `9179f68c` still resolves against the new game DLL (refcheck:
+0 unresolved).
+
+The user's report (2026-12-11): a runner drove off in the truck; the user caught up with her once she was far away and
+out of the world, and the truck appeared back where she had first got into it. The log: `comes back on foot, not
+driving: no clear spot for the car beside 1028, 40, 86`, then `no clear spot for the car beside her at 1028, 58, 86 - it
+goes back home, she walks on`, and the truck was `PLACED ... (no room beside her, back home)`. The cause:
+- CarSpot tried 24 spots, 6, 9 and 12 m from her on 8 bearings, each a 5x5 footprint whose 25 columns had to stand
+  within a block of the center's - with every column stood on by `GroundSpot`'s rule, where a grass tuft, a flower or a
+  small rock is a floor one block up. On a pine forest hillside (about half a block of rise a meter, tall grass on most
+  cells) the grass alone turns a 1-block step into a 2-block one, and trees fill the rest. Read back offline from the
+  user's save after the game closed: her column (1028, 86) is forest ground at 56 with tall grass at 57; the old rule
+  finds none of its 24 spots there; the new one finds a spot 9 m from her (22 degrees left of ahead, the 12th spot it
+  tries), and 43 of its 144 spots within 30 m pass.
+- With no spot, both the "already driving" re-create and the plain one sent the car home, and a runner online with her
+  car still on paper sent it home at once too.
+- The y 58: a position on paper has no real height (its y is a straight line between the leg's two ends, 40 there);
+  the re-create stood her with `GroundSpot`, on top of the tall grass at 57 (ground at 56): one block up, not a roof or a
+  rock. But the same rule can stand a runner on a 4 m juniper's trunk top (5 blocks over the terrain is allowed): the
+  re-create now looks for a firm spot first.
+
+What changed:
+- **CarSpot (ScRunCars).** 16 bearings a ring, rings every 3 m from 6 m out to 30 m (beside her) or 60 m (the wider
+  search), ahead along the leg toward its goal first (a spot behind her counts as twice as far), nearest first. A column
+  stands a car on terrain or a solid block (never on a plant, a rock, a tree or in water), with three cells over the
+  floor a car drives through (air, grass, flowers, shrubs, bushes, the small rocks: the plants that do not stop
+  movement), and open sky (no roof or bridge over it). The 25 columns within a block of the center's; no tree, boulder or
+  wall one block round the footprint; no vehicle within 6 m, no player within 3 m; where the colliders are in round her,
+  the spot's must be in too. A failed search logs a tally of why each spot was refused (see COMMANDS); at most 4000
+  block columns are read a search, each once.
+- **The ladder, before a car goes home.** (1) Caught up with mid-drive (the RD2b "already driving" case): no spot within
+  30 m of her position on paper - her re-create is held: she stays out of the world and drives on, and the spot is
+  looked for again every 2 s from where she is then (`HOLD: ...`, then `HOLD over ...` and she comes back driving).
+  A player within 24 m of her for 15 s with still no spot ends the hold (`HOLD released ...`): she comes back on foot,
+  and (2) applies. (2) Any re-create with the car on paper on the way out, at the site or on the way home: a spot within
+  30 m of her, else 33-60 m (she walks to it and gets in as before). (3) No spot within 60 m: the car stays on paper
+  with her while she walks on (`NO SPOT ...`), and a spot near her is looked for every 3 s (`PLACED ... (near her again
+  after it waited on paper, ...)`). If she leaves the world again, the car travels with her on paper as before. The car
+  goes home only when the run ends, on the way back through the gate, or when she leaves or dies - as before.
+- **Her re-create spot (ScRunners.SpotNear).** A firm spot first (`GroundSpotFirm`: on the ground among the plants,
+  never on a plant, a rock model, a tree's trunk or in water); the old rule only when no column within 18 m has one.
+  Only the re-create changed: the gate point, the waypoints, wander spots, bands, enclave joins and site clears still use
+  `GroundSpot` as before.
+- Her body, when she comes back driving, is made 5 m from the car on her side of it (the car may now be up to 30 m from
+  her position on paper).
+- Known, left as is: the meters she walks while her car waits on paper are settled as if the car drove them (the
+  settlement counts what is left of the route from where the car is put, as for a car put back beside her before).
+  A held re-create keeps her out of sight while you are near her paper position, at most about 15 s once you are within
+  24 m.
+
+**In game** (by day, a lent truck near home, `sc runners` for where she is; the `[rd2]` lines in the log)
+- [ ] **Forest (the user's case):** send a run whose route crosses forest (pine forest at best), let her drive out of
+      your range (`CHECKOUT`), then catch up with her where the trees are thick. Either `PLACED vehicleTruck4x4 ...
+      (ahead of her re-create: she comes back driving, N m from her, ...)` and she comes back at the wheel, or `HOLD:
+      her re-create waits, no spot for the car within 30 m of x, z (...)` followed within a few seconds by `HOLD over
+      after N s ...` and the same. Note the tally line if you see one. The truck never appears back at home.
+- [ ] **Grassland:** the same in open grassland (plains, tall grass): the truck appears beside her (a small N m in the
+      `PLACED` line), no `HOLD`.
+- [ ] **Near a town:** the same where her route passes a town (streets, parking lots, buildings): the truck is put on a
+      street or a lot, never inside a building or on a roof (look at it); a `roofed` count in a tally is the buildings.
+- [ ] **The y of the re-create:** the `... is back in the world at x, y, z` line: y is the cell she stands in, on the
+      ground (in tall grass: the ground's cell, not one higher). She never stands on a rock, a bush or a tree top.
+- [ ] **The car never goes home mid-run:** over all of the above, no `PLACED ... back home` line (and no `it goes back
+      home`) while her run goes on; the truck goes home only after the run (`is back near home`, or the run's end).
+- [ ] **Hold released (if you can):** stand where she is on paper (`sc runners`) in a spot too thick for the truck and
+      stay within 24 m for 15 s: `HOLD released after N s ... - she comes back on foot ...`, then either `PLACED ...
+      (beside her at the re-create, N m from her, ..., none within 30 m)` and she walks to it and drives on, or `NO SPOT
+      for the car near her re-create ...` and she walks on; then, once in the open, `PLACED ... (near her again after
+      it waited on paper, ...)` and she walks to it. One truck throughout.
+- [ ] **On paper while she walks, then out of range again:** with the car still on paper (the `NO SPOT` line), leave
+      her: `sc runners` shows `car Out`; catch up with her later: she comes back with the truck as above.
+- [ ] **Multiplayer (dedicated server):** one of the above on the server; the same lines in the server's log.
+
 ## Round RV1 (2026-12-10): raider-only voices and the reworked taunts
 
 Built on branch `rv1`, rebased onto 16528776 (N35p's deployed head; the rebase was clean and gave the same DLL), with the

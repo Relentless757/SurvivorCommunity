@@ -573,6 +573,16 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   `gets in from N m (...)`; `no closer to <vehicle> for N s (...)` when a runner walking to the car makes no
   progress; and the `CHECKOUT` line says `she was at the wheel until the capture put her out` or
   `she was OUT of the seat for N s`.
+  Round RD3 (no car goes home mid-run for want of room) adds: a failed spot search's tally, `no spot for the car within
+  30 m of x, z (N spots, slope a, blocked b, roofed c, water d, no ground e, no chunk f, vehicle near g, player near h,
+  no colliders i, budget j, K columns read)` (only the reasons that refused a spot; `33-60 m from x, z` for the wider
+  search); a found spot in the `PLACED` line, `(... , N m from her, D degrees right|left of ahead, spot K tried)`;
+  `HOLD: her re-create waits, <tally> - she stays on paper and drives on ...`, then `HOLD over after N s (K searches): a
+  spot for the car ... - she comes back driving` or `HOLD released after N s (K searches): a player within 24 m of her for
+  N s and still <tally> - she comes back on foot ...` (or `HOLD ends - comes back on foot, not driving: <why>`);
+  `NO SPOT for the car near her re-create at x, z: <tally>; <tally> - it stays on paper with her while she walks on ...`,
+  then every 30 s at most `her car stays on paper with her: <tally> - looked for again every 3 s`, and `PLACED ... (near
+  her again after it waited on paper, ...)` once a spot is found.
 
 ## Voice capture and the public 0-XNPCCore 3.5.00 *(round N35p)*
 

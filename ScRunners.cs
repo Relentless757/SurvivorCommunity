@@ -520,6 +520,24 @@ namespace SurvivorCommunity
             return y <= terrain + 5;
         }
 
+        /// <summary>
+        /// Round RD3: GroundSpot for a runner's re-create (SpotNear's first pass). GroundSpot stands a body ON whatever is not air
+        /// - a grass tuft or a flower puts her a block over the ground, and a column holding a 4 m juniper's trunk puts her on top
+        /// of it (5 over the terrain): the user's runner came back at y 58 over ground at 56-57. Here the plants are room
+        /// (ScCommunity.FindStandableWalk) and the floor must be terrain or a solid block (ScCommunity.SolidFloor: never a plant,
+        /// a model such as a rock or a bush, a tree or its trunk cells), with no water in her two cells; still never more than 5
+        /// blocks over the terrain.
+        /// </summary>
+        public static bool GroundSpotFirm(World w, int x, int z, out int y)
+        {
+            y = 0;
+            if (w == null || w.GetChunkFromWorldPos(x, 0, z) == null) return false;
+            int terrain = w.GetTerrainHeight(x, z);
+            if (!ScCommunity.FindStandableWalk(w, x, z, terrain + 1, out y) || y > terrain + 5) return false;
+            if (!ScCommunity.SolidFloor(w.GetBlock(new Vector3i(x, y - 1, z)))) return false;
+            return !w.IsWater(x, y, z) && !w.IsWater(x, y + 1, z);
+        }
+
         /// <summary>Next waypoint toward a goal: RunWaypointSpacing ahead on standable ground, sidestepping up to 24 m.</summary>
         public static bool NextWaypoint(World w, Vector3 from, int bias, Vector3 goal, out Vector3 wp)
         {
@@ -2063,22 +2081,30 @@ namespace SurvivorCommunity
             ScLog.Warn(m.Name + ": entity id " + oldId + " -> " + m.Id + (fresh ? " (fresh body)" : " (the old id is taken by another entity)"));
         }
 
-        /// <summary>A standable ground spot near the virtual position (rings 3 blocks apart, up to 18 m out).</summary>
+        /// <summary>
+        /// A standable ground spot near the virtual position (rings 3 blocks apart, up to 18 m out). Round RD3: a firm one first
+        /// (GroundSpotFirm: on the ground among the plants, never on a plant, a rock, a trunk or in water), GroundSpot's rule only
+        /// when no column out to 18 m has one. The virtual position's own height is never used: on paper it is a straight line
+        /// between the leg's ends.
+        /// </summary>
         private static bool SpotNear(World w, Vector3 v, out Vector3 spot)
         {
             spot = v;
             int bx = Mathf.FloorToInt(v.x), bz = Mathf.FloorToInt(v.z);
-            for (int k = 0; k <= 6; k++)
+            for (int pass = 0; pass < 2; pass++)
             {
-                for (int dx = -k; dx <= k; dx++)
+                for (int k = 0; k <= 6; k++)
                 {
-                    for (int dz = -k; dz <= k; dz++)
+                    for (int dx = -k; dx <= k; dx++)
                     {
-                        if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != k) continue;
-                        int x = bx + dx * 3, z = bz + dz * 3, y;
-                        if (!GroundSpot(w, x, z, out y)) continue;
-                        spot = new Vector3(x + 0.5f, y, z + 0.5f);
-                        return true;
+                        for (int dz = -k; dz <= k; dz++)
+                        {
+                            if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != k) continue;
+                            int x = bx + dx * 3, z = bz + dz * 3, y;
+                            if (!(pass == 0 ? GroundSpotFirm(w, x, z, out y) : GroundSpot(w, x, z, out y))) continue;
+                            spot = new Vector3(x + 0.5f, y, z + 0.5f);
+                            return true;
+                        }
                     }
                 }
             }

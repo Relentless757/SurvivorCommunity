@@ -1904,11 +1904,16 @@ A supply or mining runner whose run gets a lent vehicle drives instead of walkin
 - **Near you** the runner walks to the vehicle, gets in and drives off. At the site they park, search on foot, then walk
   back to the vehicle and drive home. The vehicle takes real damage and burns real fuel.
 
+<!-- AWAITING APPROVAL (round RD3) -->
 - **Far from you** the vehicle travels with the runner out of the world, at a car's pace (`RunCarMps`). The fuel for the
   rest of the run is taken from the tank then. When the runner comes back into the world near you, the vehicle appears
-  beside them (or goes home, if there is no clear spot), and the fuel for the part not driven is put back. A runner who
-  was driving when they left comes back already at the wheel and drives on. After the run the vehicle is put back where
-  it stood at home.
+  beside them, or up to about 60 m away (on their way, where it can) when there is no room for it beside them, and they
+  walk to it; the fuel for the part not driven is put back. With no room for it anywhere near (thick forest, water,
+  buildings), it stays out of the world while the runner walks on, and appears near them as soon as there is room: it
+  never goes home before the run is over. A runner who was driving when they left comes back already at the wheel and
+  drives on. With no room for the vehicle near them yet, they stay out of the world a little longer and drive on; if you
+  stay close by for about 15 seconds, they come back on foot instead and walk to the vehicle. After the run the vehicle is
+  put back where it stood at home.
 - **When something goes wrong** (it gets stuck, the runner can't get in, it is too damaged to set off, or it is too low on
   fuel to get home), the runner leaves it where it stopped and walks. If that is away from home, its owner is told where
   (when online).

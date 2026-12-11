@@ -49,6 +49,13 @@ namespace SurvivorCommunity
     /// wheel (RunCarDrove) and caught up with on her way out or home, she comes back already driving - the car is put first
     /// (ScRunners.TryMaterialize -> HoldMaterialize), her body is made once VehicleManager has made the car, and she is seated
     /// and sent on in that same tick (AppearDriving); anything short of that: as above, beside it on foot.
+    /// Round RD3 (2026-12-11, the user's report: a car caught up with on a forested hillside went home mid-run): a car never goes
+    /// home for want of room while the run goes on. CarSpot looks on 16 bearings out to SpotNarrow (then SpotWide), ahead along
+    /// the leg first, with the plants a car drives through as room (CarColumn, CarRoom), and logs a tally of why it found none.
+    /// The ladder: HoldMaterialize holds her re-create while there is no spot near her (she drives on, on paper; looked for
+    /// again every HoldRetrySeconds; a player within HoldCloseMeters of her for HoldCloseSeconds: she comes back on foot);
+    /// OnMaterialized puts it beside her, else out to SpotWide, and she walks to it; no spot at all: it stays on paper with her
+    /// (phase Out, as while she is offline) and OnlineStep looks near her again every OutRetrySeconds (BesideAgain).
     /// On the Back leg, a run that ended, a member who left or died: the car goes back to where it stood
     /// at home (CheckIn; a clear spot near it when taken). SC lets go of its copy only after a vehicle save that holds the car
     /// has finished (VehicleManager.saveThread done), so no crash can lose it.
@@ -128,7 +135,7 @@ namespace SurvivorCommunity
             public bool Checked;
             public bool BloodMoonSaid;
             public float NextPlaceTry;
-            /// <summary>Round RD2b: SC put the car beside her (CarSpot's 6-12 m) - she boards at BoardReachLate from the first tick.</summary>
+            /// <summary>Round RD2b: SC put the car beside her (CarSpot; round RD3: up to SpotWide away) - she boards at BoardReachLate from the first tick.</summary>
             public bool ReachLate;
             /// <summary>Round RD2b: ToCar's "no closer" line said for this phase; the nearest she came to the car, and when (-1: not yet).</summary>
             public bool WaitSaid;
@@ -148,6 +155,17 @@ namespace SurvivorCommunity
             public float NextArriveTry;
             /// <summary>Round RD2b: why a soft Board (AppearDriving) did not seat her, null when it did.</summary>
             public string SoftWhy;
+            /// <summary>
+            /// Round RD3: HoldMaterialize holds her re-create (no spot for the car near her yet; she stays on paper): since when, its
+            /// last call (HoldGapSeconds without one: the hold starts over), the spots searched, the last search's tally, and since
+            /// when a player has been within HoldCloseMeters of her (-1: nobody).
+            /// </summary>
+            public bool Holding;
+            public float HoldSince = -1f, HoldLast = -1f, CloseSince = -1f;
+            public int HoldTries;
+            public string HoldWhy;
+            /// <summary>Round RD3: online with the car on paper (BesideAgain) - the next look for a spot near her, and when its line was last said.</summary>
+            public float NextBesideTry, BesideSaidAt = -1f;
         }
 
         private static readonly ConditionalWeakTable<Member, Live> lives = new ConditionalWeakTable<Member, Live>();
@@ -640,13 +658,11 @@ namespace SurvivorCommunity
                     case RunCarPhase.Parked: Parked(m, npc, l, t); return m.RunCarPhase == RunCarPhase.ToCar;
                     case RunCarPhase.Placing: Placing(w, m, npc, l, t); return false;
                     case RunCarPhase.Out:
-                        // online with the car still on paper (the re-create could not put it beside her): it goes home, she walks
+                        // online with the car still on paper (the re-create found no spot for it near her). Round RD3: it stays on
+                        // paper with her while she walks, and a spot near her is looked for again (BesideAgain) - before, it went
+                        // home here at once, mid-run
                         if (string.IsNullOrEmpty(m.RunCarSnap)) { Note(m, "a checked-out car with no snapshot - the link drops"); ClearLink(m); }
-                        else if (l.Placed == null && t >= l.NextPlaceTry)
-                        {
-                            Note(m, "her car is still on paper while she is in the world - it goes back home, she walks");
-                            CheckIn(w, m, l, true, "on paper while she walks");
-                        }
+                        else if (l.Placed == null) BesideAgain(w, m, npc, l, t);
                         return false;
                 }
             }
@@ -938,8 +954,9 @@ namespace SurvivorCommunity
             SetPhase(m, l, next, t);
             if (next == RunCarPhase.ToCar)
             {
-                // round RD2b: SC put it within CarSpot's 6-12 m of her - in reach from the next tick, and her walk heads for it now
-                // (a step planned toward the site while it was being put back walked her away from it for the 30 s of BoardLateSeconds)
+                // round RD2b: SC put it near her (CarSpot; round RD3: up to SpotWide away) - in reach from BoardReachLate, and her walk
+                // heads for it now (a step planned toward the site while it was being put back walked her away from it for the 30 s
+                // of BoardLateSeconds)
                 l.ReachLate = true;
                 ScRunners.FreshWalk(m, npc, t);
             }
@@ -1381,7 +1398,8 @@ namespace SurvivorCommunity
 
         /// <summary>
         /// ScRunners.Materialize, after her body is back, before the registry save: a car on paper goes beside her (on the Back
-        /// leg, or with no clear spot near her, back home).
+        /// leg back home). Round RD3: no spot within SpotNarrow, one out to SpotWide (she walks to it); none there either, it stays
+        /// on paper with her and BesideAgain looks near her again - never home for want of room while the run goes on.
         /// </summary>
         public static void OnMaterialized(World w, Member m, EntityAlive e, Vector3 spot)
         {
@@ -1401,19 +1419,36 @@ namespace SurvivorCommunity
                     CheckIn(w, m, l, true, "she is back at the gate (" + m.RunLeg + ")");
                     return;
                 }
-                Vector3 goal = m.RunLeg == RunLeg.Outbound ? ScRunners.C(m.LegTo) : m.RunCarHome;
+                Vector3 goal = CarGoal(m);
                 Vector3 pos;
-                if (!CarSpot(w, spot, out pos))
+                float t = Time.unscaledTime;
+                // round RD3: beside her first, then wider (she walks to it); before, no spot within 12 m sent the car home mid-run
+                string narrow = null;
+                bool found = CarSpot(w, spot, goal, SpotNarrow, out pos);
+                if (!found)
                 {
-                    Note(m, "no clear spot for the car beside her at " + World.worldToBlockPos(spot) + " - it goes back home, she walks on");
-                    CheckIn(w, m, l, true, "no room beside her");
+                    narrow = spotWhy;
+                    found = CarSpot(w, spot, goal, SpotWide, out pos, SpotNarrow + SpotStep);
+                }
+                if (!found)
+                {
+                    l.NextBesideTry = t + OutRetrySeconds;
+                    l.BesideSaidAt = t;
+                    Note(m, "NO SPOT for the car near her re-create at " + XZs(spot) + ": " + narrow + "; " + spotWhy + " - it stays on paper with her while she walks"
+                            + " on, looked for near her again every " + OutRetrySeconds.ToString("0", CultureInfo.InvariantCulture) + " s (home only when her run ends)");
                     return;
                 }
-                Vector3 face = goal - pos;
-                face.y = 0f;
-                float yaw = face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face).eulerAngles.y : m.RunCarYaw;
-                if (Place(w, m, l, pos, yaw, false, "beside her at the re-create")) SetPhase(m, l, RunCarPhase.Placing, Time.unscaledTime);
-                else CheckIn(w, m, l, true, "the spot beside her did not take it");
+                string where = spotWhy;
+                if (Place(w, m, l, pos, Yaw(goal, pos, m.RunCarYaw), false, "beside her at the re-create, " + where + (narrow != null ? ", none within "
+                          + SpotNarrow.ToString("0", CultureInfo.InvariantCulture) + " m" : "")))
+                    SetPhase(m, l, RunCarPhase.Placing, t);
+                else if (!string.IsNullOrEmpty(m.RunCar))
+                {
+                    // round RD3: the chunk refused it (Place's line says why) - on paper with her, tried again near her
+                    l.NextBesideTry = t + OutRetrySeconds;
+                    l.BesideSaidAt = t;
+                    Note(m, "the spot near her did not take the car - it stays on paper with her, looked for near her again");
+                }
             }
             catch (Exception ex)
             {
@@ -1421,12 +1456,59 @@ namespace SurvivorCommunity
             }
         }
 
+        /// <summary>
+        /// Round RD3, OnlineStep with her car on paper while she is in the world (no spot for it near her re-create): every
+        /// OutRetrySeconds a spot near her, out to SpotWide - found, the car is put there (Place's rules) and she walks to it
+        /// (Placing, then ToCar, or Parked at the site). On the Back leg it goes home. Gone offline again, it rides on paper with
+        /// her as before (Checkout leaves an Out car where it is). Never home for want of room while the run goes on.
+        /// </summary>
+        private static void BesideAgain(World w, Member m, EntityAlive npc, Live l, float t)
+        {
+            if (t < l.NextPlaceTry || t < l.NextBesideTry) return;
+            l.NextBesideTry = t + OutRetrySeconds;
+            if (m.RunLeg != RunLeg.Outbound && m.RunLeg != RunLeg.AtSite && m.RunLeg != RunLeg.Inbound)
+            {
+                CheckIn(w, m, l, true, "she is back at the gate (" + m.RunLeg + ") with her car still on paper");
+                return;
+            }
+            Vector3 goal = CarGoal(m);
+            Vector3 pos;
+            if (!CarSpot(w, npc.position, goal, SpotWide, out pos))
+            {
+                if (l.BesideSaidAt < 0f || t - l.BesideSaidAt >= OutSaySeconds)
+                {
+                    l.BesideSaidAt = t;
+                    Note(m, "her car stays on paper with her: " + spotWhy + " - looked for again every " + OutRetrySeconds.ToString("0", CultureInfo.InvariantCulture) + " s");
+                }
+                return;
+            }
+            string where = spotWhy;
+            if (Place(w, m, l, pos, Yaw(goal, pos, m.RunCarYaw), false, "near her again after it waited on paper, " + where))
+            {
+                SetPhase(m, l, RunCarPhase.Placing, t);
+                ScRegistry.SaveAtomic();
+            }
+        }
+
         // ------------------------------------------------------------------ round RD2b: back in the world already driving ----
 
         /// <summary>Round RD2b: how long her re-create waits for the car put ahead of it to be made (VehicleManager: normally the next frame).</summary>
         private const float ArriveWaitSeconds = 10f;
-        /// <summary>Round RD2b: after a try that could not put the car ahead of her (no spot, no placement, not made in time), the next one waits this long.</summary>
+        /// <summary>Round RD2b: after a try that could not put the car ahead of her (no placement, not made in time), the next one waits this long.</summary>
         private const float ArriveRetrySeconds = 60f;
+        /// <summary>Round RD3: no spot for the car near her paper position: her re-create is held and the spot looked for again this often.</summary>
+        private const float HoldRetrySeconds = 2f;
+        /// <summary>
+        /// Round RD3: a player within HoldCloseMeters (flat) of her paper position for HoldCloseSeconds with still no spot: the hold
+        /// ends and she comes back on foot (OnMaterialized's wider search). Further than HoldFarMeters: the clock starts over.
+        /// </summary>
+        private const float HoldCloseMeters = 24f, HoldFarMeters = 32f, HoldCloseSeconds = 15f;
+        /// <summary>Round RD3: HoldMaterialize not asked for this long (nobody in reach, her spot in a player's view): the hold starts over.</summary>
+        private const float HoldGapSeconds = 5f;
+        /// <summary>Round RD3: the car put ahead of her, her body comes back this many meters from it (flat), on her side of it.</summary>
+        private const float ArriveBeside = 5f;
+        /// <summary>Round RD3: online with the car on paper, a spot near her is looked for this often; its line is said at most every OutSaySeconds.</summary>
+        private const float OutRetrySeconds = 3f, OutSaySeconds = 30f;
 
         /// <summary>
         /// Round RD2b (the user's decision, 2026-12-09), ScRunners.TryMaterialize just before her body is made: a runner whose car
@@ -1436,6 +1518,10 @@ namespace SurvivorCommunity
         /// AppearDriving). True: wait (the car is not made yet; at most ArriveWaitSeconds). False: make her now - at 'at' (the spot
         /// the car was put beside), or the usual re-create when she cannot come back driving (the reason logged when it changes).
         /// Not at the site, not on a run ending on paper, not when she was on foot at the capture: as before.
+        /// Round RD3: no spot for the car within SpotNarrow of her paper position - she is held (true): she stays on paper and
+        /// drives on, the spot is looked for again every HoldRetrySeconds from where she is then. A player within HoldCloseMeters
+        /// of her for HoldCloseSeconds with still no spot ends the hold: she comes back on foot (false), and OnMaterialized looks
+        /// out to SpotWide for the car. Before, no spot sent her back on foot at once and the car home.
         /// </summary>
         public static bool HoldMaterialize(World w, Member m, ref Vector3 at, float t)
         {
@@ -1455,36 +1541,87 @@ namespace SurvivorCommunity
                             + " s - it stays where it was put, she gets in as after a re-create");
                     return false;
                 }
-                if (m.RunCarPhase != RunCarPhase.Out || string.IsNullOrEmpty(m.RunCarSnap) || l.Placed != null) return false;
-                if (m.RunLeg != RunLeg.Outbound && m.RunLeg != RunLeg.Inbound) return false;
-                if (t < l.NextArriveTry) return false;
-                string no = ArriveNo(w, m, l);
-                Vector3 pos = at;
-                bool retry = false;
-                if (no == null && !CarSpot(w, at, out pos)) { no = "no clear spot for the car beside " + World.worldToBlockPos(at); retry = true; }
-                if (no == null)
+                if (m.RunCarPhase != RunCarPhase.Out || string.IsNullOrEmpty(m.RunCarSnap) || l.Placed != null
+                    || (m.RunLeg != RunLeg.Outbound && m.RunLeg != RunLeg.Inbound))
                 {
-                    Vector3 goal = m.RunLeg == RunLeg.Outbound ? ScRunners.C(m.LegTo) : m.RunCarHome;
-                    Vector3 face = goal - pos;
-                    face.y = 0f;
-                    float yaw = face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face).eulerAngles.y : m.RunCarYaw;
-                    if (!Place(w, m, l, pos, yaw, false, "ahead of her re-create: she comes back driving"))
-                    {
-                        if (string.IsNullOrEmpty(m.RunCar)) return false;            // Place's dedupe dropped the link (its line says so)
-                        no = "the car could not be put at " + World.worldToBlockPos(pos);
-                        retry = true;
-                    }
-                }
-                if (no != null)
-                {
-                    if (!string.Equals(no, l.ArriveWhy, StringComparison.Ordinal)) { l.ArriveWhy = no; Note(m, "comes back on foot, not driving: " + no); }
-                    if (retry) l.NextArriveTry = t + ArriveRetrySeconds;
+                    l.Holding = false;
                     return false;
                 }
+                // round RD3: the hold - how close a player is to her, and the bound on it
+                if (l.Holding && t - l.HoldLast > HoldGapSeconds) l.Holding = false;           // not asked for a while: it starts over
+                if (l.Holding)
+                {
+                    l.HoldLast = t;
+                    HoldClose(l, at, t);
+                    if (l.CloseSince >= 0f && t - l.CloseSince >= HoldCloseSeconds)
+                    {
+                        l.Holding = false;
+                        l.NextArriveTry = t + ArriveRetrySeconds;
+                        l.ArriveWhy = null;
+                        Note(m, "HOLD released after " + Mathf.RoundToInt(t - l.HoldSince) + " s (" + l.HoldTries + " searches): a player within "
+                                + HoldCloseMeters.ToString("0", CultureInfo.InvariantCulture) + " m of her for " + Mathf.RoundToInt(t - l.CloseSince)
+                                + " s and still " + l.HoldWhy + " - she comes back on foot, the car is looked for out to "
+                                + SpotWide.ToString("0", CultureInfo.InvariantCulture) + " m beside her");
+                        return false;
+                    }
+                    if (t < l.NextArriveTry) return true;                            // on paper, driving on, until the next search
+                }
+                else if (t < l.NextArriveTry) return false;
+                string no = ArriveNo(w, m, l);
+                if (no != null)
+                {
+                    if (l.Holding || !string.Equals(no, l.ArriveWhy, StringComparison.Ordinal))
+                    {
+                        l.ArriveWhy = no;
+                        Note(m, (l.Holding ? "HOLD ends - " : "") + "comes back on foot, not driving: " + no);
+                    }
+                    l.Holding = false;
+                    return false;
+                }
+                Vector3 goal = CarGoal(m);
+                Vector3 pos;
+                if (!CarSpot(w, at, goal, SpotNarrow, out pos))
+                {
+                    // round RD3: no room near her yet - she stays on paper (driving on) and the next search is from where she is then
+                    if (!l.Holding)
+                    {
+                        l.Holding = true;
+                        l.HoldSince = t;
+                        l.HoldTries = 0;
+                        l.CloseSince = -1f;
+                        HoldClose(l, at, t);
+                        Note(m, "HOLD: her re-create waits, " + spotWhy + " - she stays on paper and drives on, looked for again every "
+                                + HoldRetrySeconds.ToString("0", CultureInfo.InvariantCulture) + " s (a player within " + HoldCloseMeters.ToString("0", CultureInfo.InvariantCulture)
+                                + " m of her for " + HoldCloseSeconds.ToString("0", CultureInfo.InvariantCulture) + " s: she comes back on foot)");
+                    }
+                    l.HoldLast = t;
+                    l.HoldTries++;
+                    l.HoldWhy = spotWhy;
+                    l.NextArriveTry = t + HoldRetrySeconds;
+                    return true;
+                }
+                string where = spotWhy;
+                if (!Place(w, m, l, pos, Yaw(goal, pos, m.RunCarYaw), false, "ahead of her re-create: she comes back driving, " + where))
+                {
+                    l.Holding = false;
+                    if (string.IsNullOrEmpty(m.RunCar)) return false;                // Place's dedupe dropped the link (its line says so)
+                    no = "the car could not be put at " + World.worldToBlockPos(pos);
+                    if (!string.Equals(no, l.ArriveWhy, StringComparison.Ordinal)) { l.ArriveWhy = no; Note(m, "comes back on foot, not driving: " + no); }
+                    l.NextArriveTry = t + ArriveRetrySeconds;
+                    return false;
+                }
+                if (l.Holding)
+                    Note(m, "HOLD over after " + Mathf.RoundToInt(t - l.HoldSince) + " s (" + (l.HoldTries + 1) + " searches): a spot for the car " + where + " - she comes back driving");
+                l.Holding = false;
                 SetPhase(m, l, RunCarPhase.Placing, t);
                 l.Arriving = true;
                 l.ArriveSince = t;
-                l.ArriveAt = at;
+                // round RD3: her body comes back ArriveBeside m from the car on her side of it (the car may be up to SpotNarrow from
+                // her paper position now, was 6-12 m), so a board that does not seat her at once still leaves her within reach
+                Vector3 back = at - pos;
+                back.y = 0f;
+                l.ArriveAt = back.sqrMagnitude > ArriveBeside * ArriveBeside ? pos + back.normalized * ArriveBeside : at;
+                at = l.ArriveAt;
                 l.ArriveWhy = null;
                 ScRegistry.SaveAtomic();
                 return true;
@@ -1493,9 +1630,18 @@ namespace SurvivorCommunity
             {
                 ScLog.Once("rd2-hold-materialize", e);
                 l.Arriving = false;                                                  // never a re-create held by a fault: she comes back
+                l.Holding = false;
                 l.NextArriveTry = t + ArriveRetrySeconds;
                 return false;
             }
+        }
+
+        /// <summary>Round RD3: the hold's player clock - started when a player is within HoldCloseMeters of her, reset past HoldFarMeters.</summary>
+        private static void HoldClose(Live l, Vector3 at, float t)
+        {
+            float d = ScRunners.NearestAnyPlayer(at);
+            if (d <= HoldCloseMeters) { if (l.CloseSince < 0f) l.CloseSince = t; }
+            else if (d > HoldFarMeters) l.CloseSince = -1f;
         }
 
         /// <summary>Round RD2b: why she cannot come back driving before the car is put out (null: she can). The car's own gates follow once it is made.</summary>
@@ -1591,9 +1737,10 @@ namespace SurvivorCommunity
             if (Occupied(pos, 3f))
             {
                 Vector3 near;
-                if (w == null || w.GetChunkFromWorldPos(World.worldToBlockPos(pos)) == null || !CarSpot(w, pos, out near))
+                if (w == null || w.GetChunkFromWorldPos(World.worldToBlockPos(pos)) == null || !CarSpot(w, pos, null, SpotNarrow, out near))
                 {
-                    Note(m, "her car's home spot " + World.worldToBlockPos(pos) + " is taken by another vehicle and no clear spot is loaded near it - tried again later");
+                    Note(m, "her car's home spot " + World.worldToBlockPos(pos) + " is taken by another vehicle and no clear spot is loaded near it ("
+                            + (w == null || w.GetChunkFromWorldPos(World.worldToBlockPos(pos)) == null ? "its chunk is not loaded" : spotWhy) + ") - tried again later");
                     return false;
                 }
                 pos = near;
@@ -1979,7 +2126,7 @@ namespace SurvivorCommunity
             for (int i = 0; i < all.Count; i++)
             {
                 Vector3 pos;
-                if (all[i] == null || !CarSpot(w, all[i].position, out pos)) continue;
+                if (all[i] == null || !CarSpot(w, all[i].position, null, SpotNarrow, out pos)) continue;
                 l.NextPlaceTry = 0f;
                 if (Place(w, m, l, pos, m.RunCarYaw, true, "she " + why + ", home not ready - beside " + (all[i].PlayerDisplayName ?? "a player"))) return true;
             }
@@ -2185,47 +2332,332 @@ namespace SurvivorCommunity
             return false;
         }
 
+        // ------------------------------------------------------------------ round RD3: a spot for the car ----
+
         /// <summary>
-        /// A clear spot for a car 6-12 m from 'near' in a loaded chunk: a 5x5 block footprint on ground within a block of level
-        /// (ScRunners.GroundSpot: the terrain's floor, never a roof), three blocks of air over it, no vehicle within 6 m and no
-        /// player within 3 m. pos: 0.4 m over the floor (vanilla's own placement lifts a car about as much).
+        /// Round RD3: CarSpot's rings - SpotStep apart from SpotFirst, out to SpotNarrow (beside her, a check-in near home) or
+        /// SpotWide (before a car stays on paper with her); SpotBearings bearings a ring (22.5 degrees apart).
         /// </summary>
-        private static bool CarSpot(World w, Vector3 near, out Vector3 pos)
+        private const float SpotFirst = 6f, SpotStep = 3f, SpotNarrow = 30f, SpotWide = 60f;
+        private const int SpotBearings = 16;
+        /// <summary>Round RD3: a car is put no nearer to another vehicle (meters) or a player.</summary>
+        private const float SpotVehicleClear = 6f, SpotPlayerClear = 3f;
+        /// <summary>Round RD3: one search reads at most this many block columns (main thread); spots past it are not tried ("budget").</summary>
+        private const int SpotColumnBudget = 4000;
+        /// <summary>Round RD3: the per-search column cache, a square SpotGridHalf blocks each way round 'near' (SpotWide and the margin).</summary>
+        private const int SpotGridHalf = 66, SpotGridSide = SpotGridHalf * 2 + 1;
+        private static readonly int[] spotColStamp = new int[SpotGridSide * SpotGridSide];
+        private static readonly int[] spotColVal = new int[SpotGridSide * SpotGridSide];
+        private static int spotGen, spotCols;
+        private static Chunk spotChunk;
+        private static long spotChunkKey = long.MinValue;
+        /// <summary>Round RD3: the last search for the log - on a failure its tally, on a success how far and which way the spot is.</summary>
+        private static string spotWhy = "";
+        /// <summary>Round RD3: CarColumn's answers under 0 (a stand height is 0 or more).</summary>
+        private const int ColNoChunk = -1, ColNoGround = -2, ColBlocked = -3, ColRoofed = -4, ColWater = -5;
+        /// <summary>Round RD3: the tally's slots, in the order its line lists them.</summary>
+        private const int TSlope = 0, TBlocked = 1, TRoofed = 2, TWater = 3, TNoGround = 4, TNoChunk = 5, TVehicle = 6, TPlayer = 7, TColliders = 8, TBudget = 9;
+        private static readonly string[] tallyNames = { "slope", "blocked", "roofed", "water", "no ground", "no chunk", "vehicle near", "player near", "no colliders", "budget" };
+        private static readonly int[] tally = new int[10];
+        /// <summary>Round RD3: the footprint's 25 columns, the center first, then the corners (a slope shows there first), then the rest.</summary>
+        private static readonly int[] footX, footZ;
+        /// <summary>Round RD3: a column's stand heights, nearest the terrain's height first (t+1 is the cell on the terrain).</summary>
+        private static readonly int[] colSteps = { 1, 0, 2, -1, -2, -3 };
+
+        private struct SpotTry
+        {
+            public float R, Off;                                                 // the ring's radius; degrees off the bearing ahead (+ right)
+        }
+
+        private static SpotTry[] spotAhead, spotRound;
+
+        static ScRunCars()
+        {
+            var cells = new List<int[]>();
+            cells.Add(new[] { 0, 0 });
+            cells.Add(new[] { -2, -2 }); cells.Add(new[] { 2, -2 }); cells.Add(new[] { -2, 2 }); cells.Add(new[] { 2, 2 });
+            for (int dx = -2; dx <= 2; dx++)
+                for (int dz = -2; dz <= 2; dz++)
+                    if (!(dx == 0 && dz == 0) && !(Math.Abs(dx) == 2 && Math.Abs(dz) == 2)) cells.Add(new[] { dx, dz });
+            footX = new int[cells.Count];
+            footZ = new int[cells.Count];
+            for (int i = 0; i < cells.Count; i++) { footX[i] = cells[i][0]; footZ[i] = cells[i][1]; }
+        }
+
+        /// <summary>
+        /// Round RD3: the spots in the order they are tried, every ring out to SpotWide. Ahead (the search has a goal): by
+        /// R x (1 + (1 - cos Off) / 2) - the nearest first, a spot behind her counting as twice as far as one ahead - then the
+        /// nearer, then the smaller turn, right before left. Round (no goal): ring by ring, the smaller turn off north first.
+        /// </summary>
+        private static SpotTry[] SpotOrder(bool ahead)
+        {
+            SpotTry[] have = ahead ? spotAhead : spotRound;
+            if (have != null) return have;
+            var list = new List<SpotTry>();
+            for (int ri = 0; SpotFirst + ri * SpotStep <= SpotWide + 0.01f; ri++)
+            {
+                for (int k = 0; k < SpotBearings; k++)
+                {
+                    int s = k <= SpotBearings / 2 ? k : k - SpotBearings;          // 0, 1 .. 8, -7 .. -1
+                    list.Add(new SpotTry { R = SpotFirst + ri * SpotStep, Off = s * (360f / SpotBearings) });
+                }
+            }
+            Comparison<SpotTry> byRing = (a, b) =>
+            {
+                int c = a.R.CompareTo(b.R);
+                if (c == 0) c = Math.Abs(a.Off).CompareTo(Math.Abs(b.Off));
+                return c != 0 ? c : b.Off.CompareTo(a.Off);
+            };
+            if (ahead) list.Sort((a, b) => { int c = SpotCost(a).CompareTo(SpotCost(b)); return c != 0 ? c : byRing(a, b); });
+            else list.Sort(byRing);
+            have = list.ToArray();
+            if (ahead) spotAhead = have; else spotRound = have;
+            return have;
+        }
+
+        private static float SpotCost(SpotTry s)
+        {
+            return s.R * (1f + 0.5f * (1f - Mathf.Cos(s.Off * Mathf.Deg2Rad)));
+        }
+
+        /// <summary>
+        /// Round RD3 (was: 24 spots 6-12 m away on 8 bearings, every column of the footprint stood on by GroundSpot's rule - a
+        /// grass tuft or a small rock was a floor a block up, so one on a slope failed the footprint): a spot for a car between
+        /// rMin and rMax from 'near' on SpotBearings bearings a ring, ahead toward 'goal' first (SpotOrder; no goal: ring by ring).
+        /// A 5x5 footprint whose columns (CarColumn: a solid floor, three cells a car drives through - grass, flowers, shrubs and
+        /// small rocks count as room, trees, solid blocks and water never - and open sky) stand within a block of its center's,
+        /// no tree, wall or rock it collides with one block round it (Hard), no vehicle within SpotVehicleClear, no player within
+        /// SpotPlayerClear, and when the colliders are in round 'near', in round the spot too (else the car may not appear soon).
+        /// pos: 0.4 m over the footprint's highest floor (at most 2.4 m over its lowest: under a vehicle's fall damage). spotWhy
+        /// says how far and which way, or on a failure the tally of why each spot was refused. Main thread; at most
+        /// SpotColumnBudget columns a search, each read once (a per-search cache).
+        /// </summary>
+        private static bool CarSpot(World w, Vector3 near, Vector3? goal, float rMax, out Vector3 pos, float rMin = 0f)
         {
             pos = near;
-            if (w == null) return false;
-            float[] radii = { 6f, 9f, 12f };
-            for (int ri = 0; ri < radii.Length; ri++)
+            Array.Clear(tally, 0, tally.Length);
+            if (w == null) { spotWhy = "no world"; return false; }
+            if (++spotGen == int.MaxValue) { spotGen = 1; Array.Clear(spotColStamp, 0, spotColStamp.Length); }
+            spotCols = 0;
+            spotChunk = null;
+            spotChunkKey = long.MinValue;
+            int cx = Mathf.FloorToInt(near.x), cz = Mathf.FloorToInt(near.z);
+            float baseYaw = 0f;                                                  // degrees clockwise from north (+z), x = sin
+            bool ahead = false;
+            if (goal.HasValue)
             {
-                for (int k = 0; k < 8; k++)
+                Vector3 d = goal.Value - near;
+                d.y = 0f;
+                if (d.sqrMagnitude > 1f) { baseYaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; ahead = true; }
+            }
+            bool colliders = w.IsChunkAreaCollidersLoaded(near);
+            SpotTry[] order = SpotOrder(ahead);
+            int tried = 0;
+            try
+            {
+                for (int i = 0; i < order.Length; i++)
                 {
-                    float a = k * 45f * Mathf.Deg2Rad;
-                    int bx = Mathf.FloorToInt(near.x + Mathf.Sin(a) * radii[ri]), bz = Mathf.FloorToInt(near.z + Mathf.Cos(a) * radii[ri]);
-                    int y;
-                    if (!ScRunners.GroundSpot(w, bx, bz, out y)) continue;
-                    bool ok = true;
-                    for (int dx = -2; dx <= 2 && ok; dx++)
-                    {
-                        for (int dz = -2; dz <= 2 && ok; dz++)
-                        {
-                            int yy;
-                            if (!ScRunners.GroundSpot(w, bx + dx, bz + dz, out yy) || Math.Abs(yy - y) > 1) { ok = false; break; }
-                            for (int h = 0; h < 3 && ok; h++)
-                                if (!w.GetBlock(new Vector3i(bx + dx, Math.Max(y, yy) + h, bz + dz)).isair) ok = false;
-                        }
-                    }
-                    if (!ok) continue;
-                    Vector3 p = new Vector3(bx + 0.5f, y + 0.4f, bz + 0.5f);
-                    if (Occupied(p, 6f)) continue;
-                    bool player = false;
-                    List<EntityPlayer> all = ScPlayers.All;
-                    for (int i = 0; i < all.Count && !player; i++) if (all[i] != null && (all[i].position - p).sqrMagnitude < 9f) player = true;
-                    if (player) continue;
+                    SpotTry s = order[i];
+                    if (s.R > rMax + 0.01f || s.R < rMin - 0.01f) continue;
+                    if (spotCols >= SpotColumnBudget) { tally[TBudget]++; continue; }
+                    tried++;
+                    float a = (baseYaw + s.Off) * Mathf.Deg2Rad;
+                    int bx = Mathf.FloorToInt(near.x + Mathf.Sin(a) * s.R), bz = Mathf.FloorToInt(near.z + Mathf.Cos(a) * s.R);
+                    int top;
+                    int no = Footprint(w, cx, cz, bx, bz, out top);
+                    if (no >= 0) { tally[no]++; continue; }
+                    Vector3 p = new Vector3(bx + 0.5f, top + 0.4f, bz + 0.5f);
+                    if (Occupied(p, SpotVehicleClear)) { tally[TVehicle]++; continue; }
+                    if (PlayerWithin(p, SpotPlayerClear)) { tally[TPlayer]++; continue; }
+                    if (colliders && !w.IsChunkAreaCollidersLoaded(p)) { tally[TColliders]++; continue; }
                     pos = p;
+                    spotWhy = Mathf.RoundToInt(ScRunners.XZ(near, p)) + " m from her" + (ahead ? Way(s.Off) : "") + ", spot " + tried + " tried";
                     return true;
                 }
             }
+            finally
+            {
+                spotChunk = null;
+            }
+            var sb = new System.Text.StringBuilder();
+            sb.Append("no spot for the car ").Append(rMin > 0f ? Mathf.RoundToInt(rMin) + "-" : "within ").Append(Mathf.RoundToInt(rMax)).Append(rMin > 0f ? " m from " : " m of ").Append(XZs(near))
+              .Append(" (").Append(tried).Append(" spots");
+            for (int k = 0; k < tally.Length; k++) if (tally[k] > 0) sb.Append(", ").Append(tallyNames[k]).Append(' ').Append(tally[k]);
+            sb.Append(", ").Append(spotCols).Append(" columns read)");
+            spotWhy = sb.ToString();
             return false;
+        }
+
+        /// <summary>Round RD3: which way a spot lies from the bearing ahead, for the log.</summary>
+        private static string Way(float off)
+        {
+            int d = Mathf.RoundToInt(Mathf.Abs(off));
+            return d == 0 ? ", straight ahead" : d >= 180 ? ", behind" : ", " + d + " degrees " + (off > 0f ? "right" : "left") + " of ahead";
+        }
+
+        /// <summary>
+        /// Round RD3: the 5x5 footprint centered on (bx, bz): its highest floor (top), or the tally slot that refused it. Every
+        /// column a car's stand (CarColumn) within a block of the center's; the ring one block round it free of anything Hard
+        /// from the lowest floor to two cells over the highest.
+        /// </summary>
+        private static int Footprint(World w, int cx, int cz, int bx, int bz, out int top)
+        {
+            top = 0;
+            int c = Col(w, cx, cz, bx, bz);
+            if (c < 0) return ColTally(c);
+            int lo = c, hi = c;
+            for (int i = 1; i < footX.Length; i++)
+            {
+                int y = Col(w, cx, cz, bx + footX[i], bz + footZ[i]);
+                if (y < 0) return ColTally(y);
+                if (Math.Abs(y - c) > 1) return TSlope;
+                if (y < lo) lo = y;
+                if (y > hi) hi = y;
+            }
+            for (int dx = -3; dx <= 3; dx++)
+            {
+                for (int dz = -3; dz <= 3; dz++)
+                {
+                    if (Math.Abs(dx) != 3 && Math.Abs(dz) != 3) continue;
+                    Chunk ch = SpotChunk(w, bx + dx, bz + dz);
+                    if (ch == null) return TNoChunk;
+                    int lx = World.toBlockXZ(bx + dx), lz = World.toBlockXZ(bz + dz);
+                    for (int y = Math.Max(1, lo); y <= Math.Min(253, hi + 2); y++)
+                        if (Hard(ch.GetBlock(lx, y, lz), y > hi)) return TBlocked;
+                }
+            }
+            top = hi;
+            return -1;
+        }
+
+        private static int ColTally(int col)
+        {
+            switch (col)
+            {
+                case ColNoChunk: return TNoChunk;
+                case ColBlocked: return TBlocked;
+                case ColRoofed: return TRoofed;
+                case ColWater: return TWater;
+                default: return TNoGround;
+            }
+        }
+
+        /// <summary>Round RD3: CarColumn through the per-search cache (columns outside its square are read each time).</summary>
+        private static int Col(World w, int cx, int cz, int x, int z)
+        {
+            int gx = x - cx + SpotGridHalf, gz = z - cz + SpotGridHalf;
+            int idx = -1;
+            if (gx >= 0 && gx < SpotGridSide && gz >= 0 && gz < SpotGridSide)
+            {
+                idx = gx * SpotGridSide + gz;
+                if (spotColStamp[idx] == spotGen) return spotColVal[idx];
+            }
+            spotCols++;
+            int v = CarColumn(w, x, z);
+            if (idx >= 0) { spotColStamp[idx] = spotGen; spotColVal[idx] = v; }
+            return v;
+        }
+
+        /// <summary>
+        /// Round RD3: the height a car stands at in one column (the cell over its floor), or why none (ColNoChunk ...): a floor of
+        /// terrain or a solid block (ScCommunity.SolidFloor - never a plant, a model, a tree, a rock or water), the three cells
+        /// over it room for a car (CarRoom, no water), and open sky over them (the chunk's heightmap, the highest block that is
+        /// not air: never under a roof or a bridge). The heights nearest the chunk's terrain height first (colSteps). Reads the
+        /// chunk's own arrays only.
+        /// </summary>
+        private static int CarColumn(World w, int x, int z)
+        {
+            Chunk ch = SpotChunk(w, x, z);
+            if (ch == null) return ColNoChunk;
+            int lx = World.toBlockXZ(x), lz = World.toBlockXZ(z);
+            int t = ch.GetTerrainHeight(lx, lz);
+            int sky = ch.GetHeight(lx, lz);
+            int worst = ColNoGround;
+            for (int i = 0; i < colSteps.Length; i++)
+            {
+                int y = t + colSteps[i];
+                if (y < 2 || y > 250) continue;
+                if (!ScCommunity.SolidFloor(ch.GetBlock(lx, y - 1, lz)) || ch.IsWater(lx, y - 1, lz)) continue;
+                int bad = 0;
+                for (int h = 0; h < 3 && bad == 0; h++)
+                {
+                    if (ch.IsWater(lx, y + h, lz)) bad = ColWater;
+                    else if (!CarRoom(ch.GetBlock(lx, y + h, lz))) bad = ColBlocked;
+                }
+                if (bad == 0 && sky > y + 2) bad = ColRoofed;
+                if (bad == 0) return y;
+                if (worst == ColNoGround || bad == ColWater) worst = bad;
+            }
+            return worst;
+        }
+
+        /// <summary>
+        /// Round RD3: a cell a car may be put into and drives through: air, or a plant or small decoration that does not stop
+        /// movement - grass, flowers (the two-cell wild flowers too: a child cell reads as its parent), shrubs, bushes and the
+        /// small rocks the biomes scatter (the grass and billboard plant shapes, Block.IsTerrainDecoration). Never a block that
+        /// stops movement (a tree, a boulder, a wall), a tree's model, a container or other tile entity, a trap or water. In the
+        /// user's pine forest (2026-12-11) most cells over the ground round the spot were tall and short grass.
+        /// </summary>
+        private static bool CarRoom(BlockValue b)
+        {
+            if (b.isair) return true;
+            if (b.isWater) return false;
+            Block bl = b.Block;
+            if (bl == null || bl.shape == null || bl.IsCollideMovement || bl.HasTileEntity || bl is BlockModelTree || bl.shape is BlockShapeDistantDeco
+                || bl is BlockDamage || bl is BlockMine) return false;
+            return bl.shape is BlockShapeGrass || bl.shape is BlockShapeBillboardPlant || bl.IsTerrainDecoration;
+        }
+
+        /// <summary>
+        /// Round RD3: a block beside the footprint the car's body may not be put against: a tree or a boulder (a multi-block,
+        /// or its cells, that stops movement) at any height; over the footprint's floor (above), anything else that stops
+        /// movement but terrain (a wall, a fence, a stump). Plants and the small rocks never.
+        /// </summary>
+        private static bool Hard(BlockValue b, bool above)
+        {
+            if (b.isair) return false;
+            Block bl = b.Block;
+            if (bl == null || !bl.IsCollideMovement) return false;
+            if (bl.isMultiBlock || b.ischild || bl is BlockModelTree || bl.shape is BlockShapeDistantDeco) return true;
+            return above && (bl.shape == null || !bl.shape.IsTerrain());
+        }
+
+        /// <summary>Round RD3: the loaded chunk holding block column (x, z), the last one kept for the search.</summary>
+        private static Chunk SpotChunk(World w, int x, int z)
+        {
+            int ccx = World.toChunkXZ(x), ccz = World.toChunkXZ(z);
+            long key = WorldChunkCache.MakeChunkKey(ccx, ccz);
+            if (key == spotChunkKey) return spotChunk;
+            spotChunk = w.GetChunkSync(ccx, ccz) as Chunk;
+            spotChunkKey = key;
+            return spotChunk;
+        }
+
+        private static bool PlayerWithin(Vector3 p, float r)
+        {
+            List<EntityPlayer> all = ScPlayers.All;
+            for (int i = 0; i < all.Count; i++) if (all[i] != null && (all[i].position - p).sqrMagnitude < r * r) return true;
+            return false;
+        }
+
+        /// <summary>Round RD3: where her car heads on this leg - the site on the way out, home after it.</summary>
+        private static Vector3 CarGoal(Member m)
+        {
+            return m.RunLeg == RunLeg.Outbound ? ScRunners.C(m.LegTo) : m.RunCarHome;
+        }
+
+        /// <summary>The yaw that faces 'goal' from pos (flat), 'fallback' when they are one spot.</summary>
+        private static float Yaw(Vector3 goal, Vector3 pos, float fallback)
+        {
+            Vector3 face = goal - pos;
+            face.y = 0f;
+            return face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face).eulerAngles.y : fallback;
+        }
+
+        /// <summary>Round RD3: a spot's block x and z for the log (a position on paper has no meaningful height: its y is a straight line between the leg's ends).</summary>
+        private static string XZs(Vector3 p)
+        {
+            return Mathf.FloorToInt(p.x).ToString(CultureInfo.InvariantCulture) + ", " + Mathf.FloorToInt(p.z).ToString(CultureInfo.InvariantCulture);
         }
 
         // ------------------------------------------------------------------ the route ----
@@ -2262,6 +2694,7 @@ namespace SurvivorCommunity
             l.WaitSaid = false;
             l.NearestAt = -1f;
             l.Arriving = false;
+            l.Holding = false;                   // round RD3
         }
 
         private static string Name(EntityVehicle v) { return ScDriveTest.CarName(v); }

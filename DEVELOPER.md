@@ -9912,6 +9912,62 @@ the icons in `UIAtlases/ItemIconAtlas/`; the bin's model in `Resources/SCCompost
   forgets the boost.
 - **Known limits:** bags taken on a client are lost if the connection drops before the reply (as the stove's repair).
 
+## A runner's car finds room, and never goes home mid-run for want of it (round RD3)
+
+Round RD3 (2026-12-11; the user's report: a truck caught up with on a forested hillside went back home). The run-car
+model (rounds RD2, RD2b) is documented at the top of `ScRunCars.cs`; this round changes where a car on paper is put back
+and what happens when there is no room. No new Harmony target (310), no reflection, no net or save change (protocol 27).
+Changed: `ScRunCars.cs`, `ScRunners.cs` (`GroundSpotFirm`, `SpotNear`).
+
+- **`CarSpot(w, near, goal, rMax, out pos, rMin)`** replaces the 24-spot search (6, 9, 12 m on 8 bearings, every
+  footprint column stood on by `ScRunners.GroundSpot`, where a grass tuft or a small rock is a floor one block up: on a
+  slope with grass most footprints failed the one-block rule). Spots: rings `SpotStep` (3 m) apart from `SpotFirst` (6
+  m) to `rMax` (`SpotNarrow` 30 or `SpotWide` 60), `SpotBearings` (16) a ring. `SpotOrder(ahead)` sorts them once: with
+  a goal by `R x (1 + (1 - cos off) / 2)` (a spot behind counts double), then R, then the smaller turn, right first;
+  without one (a check-in near home, `PlaceAnywhere`) ring by ring. Bearing 0 faces the goal (x = sin, z = cos, degrees
+  clockwise from north).
+- **A column** (`CarColumn`, through `Col`'s per-search cache: a 133 x 133 square of generation-stamped ints round
+  `near`): the chunk's own arrays only (`SpotChunk` keeps the last chunk). Stand heights tried nearest the chunk's
+  terrain height first (`t+1, t, t+2, t-1, t-2, t-3`): the floor `ScCommunity.SolidFloor` (terrain or a full-topped
+  solid block; never a model, a multi-block, a child cell or water), cells y..y+2 `CarRoom` and not water
+  (`Chunk.IsWater`: 3.x water is its own layer, `BlockValue.isWater` only knows the legacy blocks), and the heightmap
+  (`Chunk.GetHeight`, the highest block that is not air) no higher than y+2 (else `roofed`). `CarRoom`: air, or a block
+  that does not stop movement, is no tile entity, no `BlockModelTree`, no `BlockShapeDistantDeco`, no `BlockDamage` or
+  `BlockMine`, and is a grass or billboard plant shape or `IsTerrainDecoration` (tall and short grass, flowers - the
+  two-cell wild flowers too, a child cell reads as its parent's block -, shrubs, bushes, `rock01`/`rock02`; trees and
+  `resourceRock01`/`02` stop movement). Answers under 0 are the refusal (`ColNoChunk` ... `ColWater`).
+- **A footprint** (`Footprint`): the 25 columns of a 5x5 (center, corners first) within a block of the center's stand
+  (`slope`), then the ring one block round it from the lowest stand to two over the highest: nothing `Hard` (a
+  multi-block or child cell, a tree, a distant-deco shape that stops movement, at any height; over the highest stand,
+  anything else but terrain that stops movement). Then no vehicle within `SpotVehicleClear` (6 m, the active and unloaded
+  lists), no player within `SpotPlayerClear` (3 m), and if `IsChunkAreaCollidersLoaded(near)` the spot's area too (`no
+  colliders`; VehicleManager makes the car only once they are in). pos = (bx + 0.5, highest stand + 0.4, bz + 0.5): at
+  most 2.4 m over the lowest floor, under `EntityVehicle`'s 8 m/s fall-damage speed.
+- **The tally** (`spotWhy`, set by every call): on a failure `no spot for the car within R m of x, z (N spots, <reason>
+  <count> ..., K columns read)`, one reason per refused spot (the first it failed on); on a success `N m from her, D
+  degrees right|left of ahead, spot K tried`, carried into the `PLACED` line. `SpotColumnBudget` (4000 columns a search)
+  bounds the main-thread work; spots past it count as `budget`.
+- **The ladder.** `HoldMaterialize` (RD2b's "already driving"): no spot within `SpotNarrow` of her paper position -
+  `Holding`, return true (her re-create waits; she stays on paper and her position moves on), `NextArriveTry` =
+  `HoldRetrySeconds` (2 s). `HoldClose` runs the player clock (`CloseSince`: within `HoldCloseMeters` 24 m, reset past
+  `HoldFarMeters` 32 m); `HoldCloseSeconds` (15 s) close with still no spot releases her (false, `NextArriveTry` 60 s:
+  the re-create goes on, on foot). A hold not asked about for `HoldGapSeconds` (5 s: nobody in reach, her spot in view)
+  starts over. On success her body comes back `ArriveBeside` (5 m) from the car on her side of it (`ArriveAt`), not at
+  her paper position. `OnMaterialized`: `SpotNarrow` round her body's spot, then 33-60 m, then (no spot, or `Place`
+  refused short of a dedupe) the car stays `Out` with `NextBesideTry`. `OnlineStep`'s `Out` case (was: `CheckIn` home at
+  once) calls `BesideAgain`: every `OutRetrySeconds` (3 s, honoring `NextPlaceTry`) a `SpotWide` search round her body,
+  then `Place` and `Placing` (ToCar or Parked as for any re-create); on the Back leg (or none) `CheckIn`. Its line is
+  said at most every `OutSaySeconds` (30 s). Nothing else was needed for an online runner with an `Out` car: `Checkout`
+  returns -1 for `Out` (the car rides on paper if she goes offline again), and `Sweep` already left `onRun && !Offline &&
+  Out` alone; `Mps` keeps her car pace on paper.
+- **The re-create spot.** `ScRunners.SpotNear` tries `GroundSpotFirm` on all its rings first (`FindStandableWalk`: the
+  plants are room, a plant is no floor; then `SolidFloor` under her and no water in her two cells; at most 5 over the
+  terrain), then `GroundSpot` as before. `GroundSpot` itself is unchanged: its other callers (`GatePoint`, `EdgeNearest`,
+  `NextWaypoint`, `WanderSpot`, `EnterSite`, `ScBands`, `ScEncJoin`, `ScSiteClear`) still stand on plants.
+- **Known:** the meters she walks while her car waits on paper are settled as driven (`Place`'s `SettleDriven` counts
+  the plan less what is left from where the car is put). `HoldMaterialize`'s hold places nothing, so a quit during it
+  leaves the car on paper with her, as any offline runner's.
+
 ## How it hangs together (for modders)
 
 - NPCs are 0-XNPCCore's `EntityAliveSDXV4` survivors (SCore's legacy `EntityAliveSDX` still works for pack NPCs). A resident is SCore's *FarmHere* shape: `Leader`/`Owner` cvars
