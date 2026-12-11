@@ -1100,7 +1100,6 @@ Facilities tab, right below Defense.
 - With a **roam area** set (The roam area and the safe area, above) they walk about inside it instead, on every level of
   it.
 
-<!-- AWAITING APPROVAL (round FV1, changed after approval): the downed resident -->
 - **On your map and compass:** each resident shows as a pale-blue **arrow with their name** (the runners' arrow) while
   they are near enough to be loaded: on your map at any distance, and on your compass within **150 m**
   (`ResidentMapArrows`: `Both`, `Map` for the map only, or `Off`). Members following a player, runners (who have their
@@ -1911,16 +1910,16 @@ A supply or mining runner whose run gets a lent vehicle drives instead of walkin
 - **Near you** the runner walks to the vehicle, gets in and drives off. At the site they park, search on foot, then walk
   back to the vehicle and drive home. The vehicle takes real damage and burns real fuel.
 
-<!-- AWAITING APPROVAL (round RD3b): the sentence "On a dedicated server ..." in this bullet -->
 - **Far from you** the vehicle travels with the runner out of the world, at a car's pace (`RunCarMps`). The fuel for the
   rest of the run is taken from the tank then. When the runner comes back into the world near you, the vehicle appears
   beside them, or up to about 60 m away (on their way, where it can) when there is no room for it beside them, and they
   walk to it; the fuel for the part not driven is put back. With no room for it anywhere near (thick forest, water,
   buildings), it stays out of the world while the runner walks on, and appears near them as soon as there is room: it
   never goes home before the run is over. A runner who was driving when they left comes back already at the wheel and
-  drives on. On a dedicated server they mostly come back on foot and walk to it instead, because the server only
-  readies the ground right around players. With no room for the vehicle near them yet, they stay out of the world a
-  little longer and drive on; if you stay close by for about 15 seconds, they come back on foot instead and walk to the
+  drives on. In multiplayer, away from the host (always on a dedicated server), they mostly come back on foot and walk
+  to it instead, because the server only readies the ground close to players and creatures. With no room for the
+  vehicle near them yet, they stay out of the world a little longer and drive on; if you stay close by for about 15
+  seconds, they come back on foot instead and walk to the
   vehicle. After the run the vehicle is put back where it stood at home.
 - **When something goes wrong** (it gets stuck, the runner can't get in, it is too damaged to set off, or it is too low on
   fuel to get home), the runner leaves it where it stopped and walks. If that is away from home, its owner is told where
@@ -3182,7 +3181,7 @@ These are the ones you are most likely to change. The file has many more.
 | `SharePartyCap` | true | "Come with me." also respects 0-XNPCCore's party cap (8, paid companions included); false: only `MaxFollowers` |
 | `PostRadius` | 8 | Residents' posts are within this many blocks of the land claim block |
 | `ResidentRoamZone` | true | Residents walk about the whole base by day (false: they stay near their post) |
-| `ResidentMapArrows` | Both | <!-- AWAITING APPROVAL (round FV1, changed after approval): the multiplayer sentence --> Your residents show as a pale-blue arrow with their name while near enough to be loaded: `Both` on your map and on your compass within 150 m, `Map` on your map only, `Off` none. In multiplayer the server's value applies to every player |
+| `ResidentMapArrows` | Both | Your residents show as a pale-blue arrow with their name while near enough to be loaded: `Both` on your map and on your compass within 150 m, `Map` on your map only, `Off` none. In multiplayer the server's value applies to every player |
 | `StraightWalks` | true | With 0-XNPCCore 3.4.07: residents, enclave people and runners walk straight across open ground (their roam, the walk to the campfire, the walk back to their post, a run's legs); false: every walk takes a planned route. Fights always take routes |
 | `HomeKeepLoaded` / `HomeKeepLoadedRange` | true / 250 | Keep the home zone loaded while you are within this many meters |
 | `AutoHomeFirstClaim` | false | true: your first land claim becomes the home by itself, as before (false: you start a community from a claim's radial) |

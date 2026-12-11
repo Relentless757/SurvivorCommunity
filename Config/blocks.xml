@@ -1459,7 +1459,6 @@
 			     outpost, shows 0-XNPCCore's pale-blue hire arrow with her name on your map and compass while she is near enough
 			     to be loaded. false: no arrow for runners. Residents get their own arrow (ResidentMapArrows, below). -->
 			<property name="RunnerMapArrows" value="true" />
-			<!-- AWAITING APPROVAL (round FV1, changed after approval): the downed resident in the ResidentMapArrows comment -->
 			<!-- ResidentMapArrows (round FV1): your community's residents show the same pale-blue arrow with their name while they
 			     are near enough to be loaded. Both: on your map, and on your compass within 150 m. Map: on your map only. Off:
 			     none. Members following a player (they keep 0-XNPCCore's own arrow rule), runners (RunnerMapArrows) and outpost

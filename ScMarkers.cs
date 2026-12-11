@@ -997,7 +997,6 @@ namespace SurvivorCommunity
         {
             string cls = ClassName();
             int state = cls == NavClass ? stateBoth : cls == NavClassMap ? stateMap : 0;
-            // AWAITING APPROVAL (round FV1, changed after approval): the note on a missing sc_resident_map with Both
             return "resident arrows (round FV1): " + ScConfig.ResidentArrowsText()
                    + (cls == null ? "" : " (" + cls + (state < 0 ? ": missing from Config/nav_objects.xml, none shown" : "") + ")")
                    + (cls == NavClass && stateMap < 0 ? " (" + NavClassMap + " missing: no map arrow for a downed resident)" : "")
@@ -1020,7 +1019,8 @@ namespace SurvivorCommunity
             if (state == 0)
             {
                 state = NavObjectClass.GetNavObjectClass(cls) != null ? 1 : -1;
-                if (state < 0) ScLog.Warn("resident arrows (round FV1): the nav class " + cls + " is not loaded (an older Config/nav_objects.xml?) - no resident arrows");
+                if (state < 0) ScLog.Warn("resident arrows (round FV1): the nav class " + cls + " is not loaded (an older Config/nav_objects.xml?) - "
+                                         + (both ? "no resident arrows" : "no map-only arrows (with Map none at all, with Both none for a downed resident)"));
                 if (both) stateBoth = state; else stateMap = state;
             }
             return state > 0 ? cls : null;

@@ -10110,8 +10110,9 @@ approved the eight wording passages, five changed again below):
 - **N3.** The `Arriving` test is gone (see `WantedClass` above).
 - **N6.** `ResidentMapArrows` also takes `true` (Both) and `false` (Off).
 - **N5, known.** The compass draws at most 50 icons (`XUiC_CompassWindow`: 50 sprites, filled in `NavObjectList` order,
-  the rest dropped). Each resident within 150 m takes one, so a large `MaxMembers` at home can crowd out markers registered
-  after them (a quest marker, a backpack). `Map` keeps them off the compass.
+  the rest dropped). Each resident within 150 m takes one, and the compass draws every nav object before the bedroll,
+  land-claim and map-marker icons, so a large `MaxMembers` at home can crowd those out whenever they were placed, and
+  nav objects registered after the residents too (a quest marker, a backpack). `Map` keeps them off the compass.
 
 ## How it hangs together (for modders)
 

@@ -201,16 +201,17 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 ## Round FV1 (2026-12-11): residents on the map and compass; runners' arrows for multiplayer clients
 
 Built on branch `fv1`, rebased onto 6d1240ed (RD3's follow-up) with the review's fixes and RD3b's nits (below): DLL
-`fe04ce956d5beda3bb18abaa1e117263` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
-install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes). The first FV1 build,
-`e0ee8564...` on b3e4b049, is superseded. **Not deployed.** No new Harmony target (the start-up log still says 310),
+`831dc0de8e5a525cc63b53246aa7b89a` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
+install and against the vanilla 3.5 game DLL: 0 unresolved each; the voice check passes; the approved wording with
+its markers gone and one log warning reworded since the delta reviews, both deployable). The first FV1 build,
+`e0ee8564...` on b3e4b049, and `fe04ce95...` (the follow-up before the approvals) are superseded. **Not deployed.** No new Harmony target (the start-up log still says 310),
 no new reflection, no net change (protocol stays 27), no save change. Config: a new setting `ResidentMapArrows`
 (blocks.xml) and two nav classes (nav_objects.xml), so deploy the Config folder with the DLL. Nothing in this round is
 tested in game.
 
-The user approved the round's eight wording passages (2026-12-11); the fixes changed five of them, which await approval
-again (`AWAITING APPROVAL (round FV1, changed after approval)`: the downed resident, the multiplayer note in the
-settings row, "within a second or two", the `sc xnpc` note).
+The user approved the round's eight wording passages (2026-12-11); the fixes changed five of them (the downed
+resident, the multiplayer note in the settings row, "within a second or two", the `sc xnpc` note), which the user
+approved again the same day: no FV1 marker is left.
 
 The review's fixes (an Opus review: deployable, with fixes):
 - **S1:** a member whose class SC does not drive on 0-XNPCCore's body (a hired character-pack companion who joined) got
@@ -226,13 +227,15 @@ The review's fixes (an Opus review: deployable, with fixes):
 **RD3b** (RD3's delta review nits, folded in; ScRunCars.cs): a hold is kept across a gap only up to 25 s (it used to
 keep minutes-old clocks, so a player catching up released the runner at once); the given-up view rule is cleared when
 she leaves the world and expires after 65 s without a search (a later encounter could pop the car in in view at once);
-COMMANDS lists `BackOnPaper`'s `ADOPTED ...` line first; and a README sentence awaiting approval (`AWAITING APPROVAL
-(round RD3b)`): a dedicated server's runner who was driving mostly comes back on foot.
-- [ ] RD3b: a driving runner held (`HOLD:` in the log); go more than 50 m from her paper spot for over 25 s, then come
-      back: a new `HOLD:` line (the hold started over), and the release takes the full 15 s within 24 m (or 30 s within
+COMMANDS lists `BackOnPaper`'s `ADOPTED ...` line first; and a README sentence (approved 2026-12-11): in multiplayer,
+away from the host (always on a dedicated server), a runner who was driving mostly comes back on foot. An Opus delta
+review of these: deployable.
+- [ ] RD3b: a driving runner held (`HOLD:` in the log); leave her reach entirely (200 m or more, so she is not made
+      while you are away) for over 25 s, then come back within 50 m: a new `HOLD:` line (the hold started over), and the release takes the full 15 s within 24 m (or 30 s within
       50 m) again.
 - [ ] RD3b: a runner whose car was put out with the view rule given up (`a player may see it (the view rule given up
-      ...)`): after she has been offline and comes back near you, her car is not put where you see it in the first 20 s.
+      ...)`): after she has been offline and comes back near you, her car is not put where you see it in the first 20 s. (A sanity check: the exact state the fix covers - the view
+      rule given up while every search failed, then her leaving the world - has no log line of its own.)
 
 The user's request (2026-12-11): "Icons on compass/map for all residents (the same icon the runners get)." The design
 study's defaults D1-D6 apply (the favors design study, section 1).

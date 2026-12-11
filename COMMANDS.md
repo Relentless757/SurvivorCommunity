@@ -635,7 +635,8 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   - <name> (<id>), from this client's copy of the registry` (`from the registry` on the host or in single player).
 - The log's config line has `residentArrows=Both|Map|Off`; a wrong value warns `config: ResidentMapArrows '<value>' is not
   Both, Map or Off - Both kept`. A missing nav class warns once a world: `resident arrows (round FV1): the nav class
-  sc_resident is not loaded (an older Config/nav_objects.xml?) - no resident arrows`.
+  sc_resident is not loaded (an older Config/nav_objects.xml?) - no resident arrows`; for `sc_resident_map` it ends `- no
+  map-only arrows (with Map none at all, with Both none for a downed resident)`.
 - The review's follow-up: a downed resident's arrow turns into the map-only class and back when she is up (each swap
   counts in `class changes`); with `Both` and `sc_resident_map` missing, the line adds `(sc_resident_map missing: no map
   arrow for a downed resident)` (and the warning names `sc_resident_map` the first time one is downed). `placed` also

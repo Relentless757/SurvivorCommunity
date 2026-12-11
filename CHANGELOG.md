@@ -1,6 +1,5 @@
 # Unreleased
 
-<!-- AWAITING APPROVAL (round FV1, changed after approval): the two items below -->
 - **Residents on your map and compass:** each resident of your community shows as a pale-blue arrow with their name (the
   runners' arrow) while near enough to be loaded: on your map at any distance, and on your compass within 150 m. Members
   following a player, runners (who keep their own) and outpost stand-ins get none; a downed resident keeps only the map
