@@ -313,9 +313,12 @@ Dedicated server:
 Built on branch `rd3` (from 4c1b02b5, the RV1 build deployed on 3.5 as `9179f68c`): the round's first commit
 (dc38053a, DLL `947ea371`), then the review's follow-up (below), DLL `6483ba760c8b6fcafbbc37b5741bf629` (two clean
 builds, the same md5, the known 13 warnings; refcheck 0 unresolved against the 3.5 install's game DLLs and against a copy
-of the vanilla ones). **Not deployed.** No new Harmony target (the start-up log still says 310), no new reflection, no
-net change (protocol stays 27), no save change. Nothing in this round is tested in game. The user approved the README
-wording ("Far from you") on 2026-12-11; its `AWAITING APPROVAL` marker is gone, the words are as approved.
+of the vanilla ones). **Deployed to 3.5 on 2026-12-11 at 16:22** (6d1240ed, DLL `6483ba760c8b6fcafbbc37b5741bf629`, with
+the user's go-ahead; Opus delta review: deployable), pushed as origin/port-3.5. The delta review's nits (RD3b, on branch
+`fv1` with round FV1's follow-up, see Round FV1 above) and RD3b's README sentence are not deployed yet. No new Harmony
+target (the start-up log still says 310), no new reflection, no net change (protocol stays 27), no save change. Nothing
+in this round is tested in game. The user approved the README wording ("Far from you") on 2026-12-11; its `AWAITING
+APPROVAL` marker is gone, the words are as approved.
 Build note: the 3.5 install's `Assembly-CSharp.dll` changed on 2026-12-10 at 16:47, after RV1 was built (a mod's
 assembly patcher rewrites it; the vanilla one differs). Against it the project stopped with CS0012 in
 `Patches_QuestTitle.cs` (`XmlNode` is defined in `System.Xml`, which was not referenced): the rewritten game DLL brings
