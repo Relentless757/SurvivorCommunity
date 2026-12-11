@@ -581,8 +581,18 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   spot for the car ... - she comes back driving` or `HOLD released after N s (K searches): a player within 24 m of her for
   N s and still <tally> - she comes back on foot ...` (or `HOLD ends - comes back on foot, not driving: <why>`);
   `NO SPOT for the car near her re-create at x, z: <tally>; <tally> - it stays on paper with her while she walks on ...`,
-  then every 30 s at most `her car stays on paper with her: <tally> - looked for again every 3 s`, and `PLACED ... (near
-  her again after it waited on paper, ...)` once a spot is found.
+  then every 30 s at most `her car stays on paper with her: <tally> - looked for again in N s, or once she has walked
+  10 m (K searches in a row found none)`, and `PLACED ... (near her again after it waited on paper, ...)` once a spot is
+  found. The review's follow-up adds: the tally's `in view` (a spot a player sees, skipped for up to 20 s; after that
+  the `PLACED` line says `a player may see it (the view rule given up ...)`) and `way not clear` (33-60 m: a steep step or
+  water on the straight line; such a spot is taken only when none has a clear way, `..., its way not clear (...)`);
+  `the car waits on paper with her: the colliders around her re-create at x, z are not in yet - put near her once they
+  are`, and `her car waits on paper with her: the colliders around her at x, z are not in yet` (a server); `comes back on
+  foot, not driving: the colliders around her spot are not in yet (...)`; `HOLD released ...: a player within 50 m of her
+  for N s ...` (the second release); `the car put out beside her was not made in 30 s (its spot's colliders not in?) - on
+  paper with her again, ...` after `the car put back beside her had not appeared - taken back onto paper with her`;
+  `an error (<type>) with her car <phase> - SC keeps its copy and the link, tried again later`; and `could not reach the
+  car in 120 s (N m off, SC put it there for her)`, after which the owner is told.
 
 ## Voice capture and the public 0-XNPCCore 3.5.00 *(round N35p)*
 

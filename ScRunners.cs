@@ -710,8 +710,9 @@ namespace SurvivorCommunity
         /// <summary>
         /// Round MP5 (part N), vanilla's pop-in rule for every living observer: one within RunNoPopInRange has pos in their view
         /// cone (the server has each remote player's look: their synced rotation). Single player: the player's old test.
+        /// Round RD3 (review S3): ScRunCars' spot search skips a spot for her car that a player sees, the same rule.
         /// </summary>
-        private static bool PopInSeen(Vector3 pos)
+        internal static bool PopInSeen(Vector3 pos)
         {
             List<EntityPlayer> all = ScPlayers.All;
             for (int i = 0; i < all.Count; i++)
@@ -1918,7 +1919,13 @@ namespace SurvivorCommunity
         {
             Session s = S(m.Id);
             Vector3 spot;
-            if (!SpotNear(w, v, out spot))
+            // round RD3 (review N5): her body comes back beside the car put ahead of her - never on a column within
+            // ArriveCarClear of it (her body in its body); (review N7) a body taking a stand-in's place (SwapIn) stands where the
+            // stand-in stood, by GroundSpot's rule first as before RD3 - never moved off it for a firmer column nearby
+            Vector3 car;
+            bool avoid = ScRunCars.ArriveCar(m, out car);
+            bool firmFirst = !s.SwapIn;
+            if (!SpotNear(w, v, out spot, firmFirst, avoid, car) && !(avoid && SpotNear(w, v, out spot, firmFirst, false, car)))
             {
                 if (!(m.RunLeg == RunLeg.Back && SpotNear(w, ScCommunity.PostCenter(m), out spot)))
                 {
@@ -2085,14 +2092,16 @@ namespace SurvivorCommunity
         /// A standable ground spot near the virtual position (rings 3 blocks apart, up to 18 m out). Round RD3: a firm one first
         /// (GroundSpotFirm: on the ground among the plants, never on a plant, a rock, a trunk or in water), GroundSpot's rule only
         /// when no column out to 18 m has one. The virtual position's own height is never used: on paper it is a straight line
-        /// between the leg's ends.
+        /// between the leg's ends. Round RD3 (review N7): firmFirst false (a body taking a stand-in's place) - GroundSpot's rule
+        /// first, as before RD3. (Review N5): avoid - no column whose center is within ArriveCarClear (flat) of 'car'.
         /// </summary>
-        private static bool SpotNear(World w, Vector3 v, out Vector3 spot)
+        private static bool SpotNear(World w, Vector3 v, out Vector3 spot, bool firmFirst = true, bool avoid = false, Vector3 car = default(Vector3))
         {
             spot = v;
             int bx = Mathf.FloorToInt(v.x), bz = Mathf.FloorToInt(v.z);
             for (int pass = 0; pass < 2; pass++)
             {
+                bool firm = (pass == 0) == firmFirst;
                 for (int k = 0; k <= 6; k++)
                 {
                     for (int dx = -k; dx <= k; dx++)
@@ -2101,7 +2110,12 @@ namespace SurvivorCommunity
                         {
                             if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != k) continue;
                             int x = bx + dx * 3, z = bz + dz * 3, y;
-                            if (!(pass == 0 ? GroundSpotFirm(w, x, z, out y) : GroundSpot(w, x, z, out y))) continue;
+                            if (avoid)
+                            {
+                                float ax = x + 0.5f - car.x, az = z + 0.5f - car.z;
+                                if (ax * ax + az * az < ArriveCarClear * ArriveCarClear) continue;
+                            }
+                            if (!(firm ? GroundSpotFirm(w, x, z, out y) : GroundSpot(w, x, z, out y))) continue;
                             spot = new Vector3(x + 0.5f, y, z + 0.5f);
                             return true;
                         }
@@ -2110,6 +2124,9 @@ namespace SurvivorCommunity
             }
             return false;
         }
+
+        /// <summary>Round RD3 (review N5): her body comes back no nearer than this (flat, meters) to the car put ahead of her.</summary>
+        private const float ArriveCarClear = 3.5f;
 
         /// <summary>The VehicleManager gate plus the 3x3 settled checks: loaded, decorated, lit, colliders built, not brand new (E2's enclave bodies too).</summary>
         internal static bool Settled(World w, Vector3 v)

@@ -9938,10 +9938,11 @@ Changed: `ScRunCars.cs`, `ScRunners.cs` (`GroundSpotFirm`, `SpotNear`).
   `resourceRock01`/`02` stop movement). Answers under 0 are the refusal (`ColNoChunk` ... `ColWater`).
 - **A footprint** (`Footprint`): the 25 columns of a 5x5 (center, corners first) within a block of the center's stand
   (`slope`), then the ring one block round it from the lowest stand to two over the highest: nothing `Hard` (a
-  multi-block or child cell, a tree, a distant-deco shape that stops movement, at any height; over the highest stand,
-  anything else but terrain that stops movement). Then no vehicle within `SpotVehicleClear` (6 m, the active and unloaded
-  lists), no player within `SpotPlayerClear` (3 m), and if `IsChunkAreaCollidersLoaded(near)` the spot's area too (`no
-  colliders`; VehicleManager makes the car only once they are in). pos = (bx + 0.5, highest stand + 0.4, bz + 0.5): at
+  multi-block or child cell, a tree, a distant-deco shape that stops movement, at any height; at or over the highest
+  stand - the follow-up's N6, was only over it - anything else but terrain that stops movement). Then no vehicle within
+  `SpotVehicleClear` (6 m, the active and unloaded lists), no player within `SpotPlayerClear` (3 m), and the spot's area's
+  colliders (`no colliders`; VehicleManager makes the car only once they are in): for her car beside her always, for a
+  check-in (`SpotUse.Home`) only if `IsChunkAreaCollidersLoaded(near)`. pos = (bx + 0.5, highest stand + 0.4, bz + 0.5): at
   most 2.4 m over the lowest floor, under `EntityVehicle`'s 8 m/s fall-damage speed.
 - **The tally** (`spotWhy`, set by every call): on a failure `no spot for the car within R m of x, z (N spots, <reason>
   <count> ..., K columns read)`, one reason per refused spot (the first it failed on); on a success `N m from her, D
@@ -9952,8 +9953,9 @@ Changed: `ScRunCars.cs`, `ScRunners.cs` (`GroundSpotFirm`, `SpotNear`).
   `HoldRetrySeconds` (2 s). `HoldClose` runs the player clock (`CloseSince`: within `HoldCloseMeters` 24 m, reset past
   `HoldFarMeters` 32 m); `HoldCloseSeconds` (15 s) close with still no spot releases her (false, `NextArriveTry` 60 s:
   the re-create goes on, on foot). A hold not asked about for `HoldGapSeconds` (5 s: nobody in reach, her spot in view)
-  starts over. On success her body comes back `ArriveBeside` (5 m) from the car on her side of it (`ArriveAt`), not at
-  her paper position. `OnMaterialized`: `SpotNarrow` round her body's spot, then 33-60 m, then (no spot, or `Place`
+  with no player within `HoldNearMeters` starts over (see the follow-up). On success her body comes back `ArriveBeside`
+  (5 m) from the car on her side of it (`ArriveAt`), not at her paper position. `OnMaterialized`: `SpotNarrow` around
+  her body's spot, then 33-60 m, then (no spot, or `Place`
   refused short of a dedupe) the car stays `Out` with `NextBesideTry`. `OnlineStep`'s `Out` case (was: `CheckIn` home at
   once) calls `BesideAgain`: every `OutRetrySeconds` (3 s, honoring `NextPlaceTry`) a `SpotWide` search round her body,
   then `Place` and `Placing` (ToCar or Parked as for any re-create); on the Back leg (or none) `CheckIn`. Its line is
@@ -9967,6 +9969,49 @@ Changed: `ScRunCars.cs`, `ScRunners.cs` (`GroundSpotFirm`, `SpotNear`).
 - **Known:** the meters she walks while her car waits on paper are settled as driven (`Place`'s `SettleDriven` counts
   the plan less what is left from where the car is put). `HoldMaterialize`'s hold places nothing, so a quit during it
   leaves the car on paper with her, as any offline runner's.
+
+**The review's follow-up** (same day; the review: deployable for single player, fixes needed before multiplayer):
+- **S1, colliders (multiplayer).** Near a remote player `ScRunners.SettledWhy` does not require colliders (a server builds
+  them only around entities, `ChunkManager.GenerateCollidersOnlyAroundEntites`), so a re-create there can find none around
+  her spot, and a car put where there are none is never made by `VehicleManager.Update`. Now: `CarSpot`'s `SpotUse`
+  (`Home`: the old colliders rule; `Beside`/`BesideSeen`: the spot's colliders always required). `OnMaterialized` with no
+  colliders at her spot leaves the car `Out` (`BesideAgain` tries again; her body brings the colliders of its chunk and
+  the eight around it); `BesideAgain` waits while `IsChunkAreaCollidersLoaded(npc.position)` is false; `HoldMaterialize`
+  with none at her paper spot sends her back on foot (a hold cannot bring them). The safety net: `Placing`'s
+  `AppearSeconds` timeout for a car put beside her (`!l.Home`) while the run goes on calls `BackOnPaper` - `Unplace` (SC's
+  own copy out of the list), else `Adopt(..., keep: true)` (a vehicle save already holds it; adopted however far she
+  is), else `KeepLost` - and the car is `Out` again; before, `Home` was set and the link dropped with the car out there.
+- **S2, a fault keeps the copy.** `OnlineStep`'s catch no longer calls `Fault` while `RunCarSnap` is set (an `Out` car,
+  or a placement no vehicle save holds yet): `Fault` -> `Drop` -> `ClearLink` emptied the only copy. Logged, the link
+  kept, `NextBesideTry` = `BesideMaxWait`. `BesideAgain` has its own catch (logs, waits `BesideMaxWait`).
+- **S3, no pop-in in view.** `ScRunners.PopInSeen` is internal; a `Beside` search skips a spot a player sees (`in view`,
+  counted in `spotViewRefusals`). `BesideUse` picks the rule, `SeenClock` runs `Live.SeenSince` (searches refusing seen
+  spots); after `RunPopInMaxWait` (20 s) the rule is dropped (`BesideSeen`) as vanilla's pop-in rule is. `SetPhase`
+  clears it. Used by `HoldMaterialize`, `OnMaterialized` (both passes) and `BesideAgain`; not by `CheckIn` or
+  `PlaceAnywhere`.
+- **N1:** the lend panel (`AddCheckedOut`) shows an online runner's car on paper at her body (`ScCommunity.FindNpc`), not
+  its home spot.
+- **N3, the hold always ends.** A gap (`HoldGapSeconds`) no longer restarts the hold while a player is within
+  `HoldNearMeters` (50 m): its clocks go on (a player looking at her paper spot keeps `TryMaterialize` from asking for up
+  to `RunPopInMaxWait`, 20 s, which restarted the 15 s). A second clock, `NearSince` (within 50 m, reset past
+  `HoldNearFarMeters` 60 m), releases her after `HoldNearSeconds` (30 s): a player hovering at 25-31 m never started
+  `CloseSince` and was never past `HoldFarMeters` either.
+- **N4:** `ToCar`'s give-ups (120 s, or the car past `CheckoutReach`) tell the owner when SC put the car there mid-run
+  (`ReachLate`), the way out too. Past `SpotNarrow` a `Beside` search prefers a spot with a clear way (`WayClear`: the
+  terrain height along the straight line every `WayStep` 2 blocks, no step over `WayRise` 2 blocks between readings, no
+  water over it); the first spot without one is kept and taken only when none has one (`way not clear`).
+- **N5:** `ScRunners.Materialize` skips columns within `ArriveCarClear` (3.5 m flat) of the car put ahead of her
+  (`ScRunCars.ArriveCar`), and searches again without that only when nothing else stands.
+- **N6:** `Footprint`'s ring counts a non-terrain movement blocker from the highest stand cell up (`y >= hi`, was
+  `y > hi`): a curb or a sandbag on the ground by the footprint, which the corners of a car put diagonally reach. The
+  user's forest spot (the save replay) is unchanged by it: the same 9 m spot, 43 of 144 within 30 m.
+- **N7:** `SpotNear(..., firmFirst)`: a body taking a stand-in's place (`Session.SwapIn`, a posting traveler) tries
+  `GroundSpot` first, as before RD3, so it stands where the stand-in stood.
+- **N9:** `BesideAgain` waits `BesideWait(fails)` (3, 6, 12, 24, then 30 s) after searches in a row that found nothing,
+  or less once she has walked `BesideMoveMeters` (10 m) from the last search's spot (`BesideFrom`, at most every 3 s).
+- Known, left as is: `WayClear` reads the terrain only (a building, a wall or a fence on the way is not read), and a
+  dedicated server's runner who was driving mostly comes back on foot: the colliders around her paper spot are rarely in
+  there, so the car follows her on paper and is put near her once her body has brought them.
 
 ## How it hangs together (for modders)
 

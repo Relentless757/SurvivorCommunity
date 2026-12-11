@@ -200,16 +200,18 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
 
 ## Round RD3 (2026-12-11): a runner's car never goes home mid-run for want of room
 
-Built on branch `rd3` (from 4c1b02b5, the RV1 build deployed on 3.5 as `9179f68c`): DLL
-`947ea3714da2db700183b034045aca73` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
-install: 0 unresolved). **Not deployed.** No new Harmony target (the start-up log still says 310), no new reflection, no
-net change (protocol stays 27), no save change. Nothing in this round is tested in game.
-Build note: the 3.5 install's `Assembly-CSharp.dll` changed on 2026-12-10 at 16:47, after RV1 was built. Against it the
-project stops with CS0012 in `Patches_QuestTitle.cs` (`XmlNode` is defined in `System.Xml`, which is not referenced):
-the new game DLL must bring an overload that C# has to look at for that LINQ call. This round's DLL was built with the
-game's own `System.Xml.dll` added as a reference for the build only (an MSBuild `CustomAfterMicrosoftCommonTargets` file
-outside the repo); the project is unchanged. The deployed `9179f68c` still resolves against the new game DLL (refcheck:
-0 unresolved).
+Built on branch `rd3` (from 4c1b02b5, the RV1 build deployed on 3.5 as `9179f68c`): the round's first commit
+(dc38053a, DLL `947ea371`), then the review's follow-up (below), DLL `6483ba760c8b6fcafbbc37b5741bf629` (two clean
+builds, the same md5, the known 13 warnings; refcheck 0 unresolved against the 3.5 install's game DLLs and against a copy
+of the vanilla ones). **Not deployed.** No new Harmony target (the start-up log still says 310), no new reflection, no
+net change (protocol stays 27), no save change. Nothing in this round is tested in game. The user approved the README
+wording ("Far from you") on 2026-12-11; its `AWAITING APPROVAL` marker is gone, the words are as approved.
+Build note: the 3.5 install's `Assembly-CSharp.dll` changed on 2026-12-10 at 16:47, after RV1 was built (a mod's
+assembly patcher rewrites it; the vanilla one differs). Against it the project stopped with CS0012 in
+`Patches_QuestTitle.cs` (`XmlNode` is defined in `System.Xml`, which was not referenced): the rewritten game DLL brings
+an overload that C# has to look at for that LINQ call. Since b3e4b049 `SurvivorCommunity.csproj` references the game's
+own `System.Xml.dll` (not copied to the output); the build needs nothing outside the repo. The deployed `9179f68c` still
+resolves against the new game DLL (refcheck: 0 unresolved).
 
 The user's report (2026-12-11): a runner drove off in the truck; the user caught up with her once she was far away and
 out of the world, and the truck appeared back where she had first got into it. The log: `comes back on foot, not
@@ -255,8 +257,31 @@ What changed:
   her position on paper).
 - Known, left as is: the meters she walks while her car waits on paper are settled as if the car drove them (the
   settlement counts what is left of the route from where the car is put, as for a car put back beside her before).
-  A held re-create keeps her out of sight while you are near her paper position, at most about 15 s once you are within
-  24 m.
+  A held re-create keeps her out of sight while you are near her paper position: at most about 15 s once you are within
+  24 m (up to 20 s while you look at her spot: the runners' pop-in rule), or 30 s within 50 m.
+
+The review's follow-up (same day; the review: deployable for single player, fixes needed before multiplayer):
+- **Colliders (multiplayer).** A car is put beside her only where the colliders are in: a dedicated server builds them
+  only around entities, and VehicleManager makes a car only where they are. With none around her yet, the car waits on
+  paper with her and is put near her once her body has brought them; a held "already driving" runner comes back on foot
+  instead. A car put out beside her that still does not appear in 30 s comes back onto paper with her and is put near her
+  again (was: it stayed out there, the link dropped and the owner was not told).
+- **An error keeps the car.** An error while SC holds the car's copy (on paper with her) is logged and the link stays
+  (was: the link dropped, and the copy with it).
+- **Not in view.** A spot a player sees is skipped (`in view` in a tally), for up to 20 s (the runners' own pop-in rule),
+  then taken (`a player may see it (the view rule given up ...)` in the `PLACED` line).
+- **The lend panel** shows a car on paper with a runner who is in the world where she is (was: at its home spot).
+- **The hold always ends:** within 24 m for 15 s, or within 50 m for 30 s; a pause (you looking at her spot holds her
+  re-create back) no longer starts the 15 s over.
+- **A spot 33-60 m away** with a clear way (no steep step or water on the straight line) first; one without only when
+  none has one (`its way not clear`). If she still cannot reach a car SC put out for her in 120 s, its owner is told where
+  it is, on the way out too.
+- Her body, when she comes back driving, never stands within 3.5 m of the car.
+- The truck's footprint now counts a curb, a sandbag or a fence on the ground around it (the corners of a truck put
+  diagonally reach there). The user's forest spot is unchanged by it (the same 9 m spot; 43 of 144 within 30 m pass).
+- A stand-in's real body (a posting traveler) comes back where the stand-in stood: the old ground rule first, as before
+  RD3.
+- With no spot, the next look waits longer each time (3, 6, 12, 24, then 30 s) unless she has walked 10 m.
 
 **In game** (by day, a lent truck near home, `sc runners` for where she is; the `[rd2]` lines in the log)
 - [ ] **Forest (the user's case):** send a run whose route crosses forest (pine forest at best), let her drive out of
@@ -279,7 +304,25 @@ What changed:
       it waited on paper, ...)` and she walks to it. One truck throughout.
 - [ ] **On paper while she walks, then out of range again:** with the car still on paper (the `NO SPOT` line), leave
       her: `sc runners` shows `car Out`; catch up with her later: she comes back with the truck as above.
-- [ ] **Multiplayer (dedicated server):** one of the above on the server; the same lines in the server's log.
+- [ ] **Multiplayer (dedicated server):** one of the above on the server; the same lines in the server's log. The truck
+      actually appears (`... is back in the world beside her`), never `the car put back beside her did not appear in 30
+      s`. Expect `the car waits on paper with her: the colliders around her re-create at x, z are not in yet` (or `her car
+      waits on paper with her: the colliders around her ...`, or a runner who was driving coming back on foot with `the
+      colliders around her spot are not in yet`) first, then `PLACED ... (near her again ...)` within a few seconds.
+- [ ] **Save and quit while the car waits on paper with her online:** with `NO SPOT ...` or `her car stays on paper with
+      her` in the log and her in the world (`sc runners`: `car Out`, SC holds it), save and quit to the menu, then load:
+      `sc runners` still shows her car (`car Out`, SC holds it, or once she is caught up with, as above); then one truck
+      near her, never two (no `DEDUPE`) and never none.
+- [ ] **The run ends while the car is on paper and she is online:** with the car on paper with her in the world, let her
+      walk back through the gate, or recall her (end the run): `PLACED ... (..., back home)` and the truck stands at its
+      home spot.
+- [ ] **A car put 33-60 m away is reached:** a `PLACED` line with `none within 30 m` (or `near her again ...` with N over
+      30): she walks to it and gets in (`gets in from N m`, then the drive), no `could not reach the car in 120 s`.
+- [ ] **Not in your view:** stand within 50 m of her, looking at her, when she comes back on foot with the car on paper
+      (`HOLD released` above): the truck does not appear in front of you (an `in view` count in the tally) until you look
+      away or 20 s pass.
+- [ ] **The lend panel:** with the car on paper and her in the world, the Outposts tab's **Lent cars** hover shows the
+      truck where she is, not at home.
 
 ## Round RV1 (2026-12-10): raider-only voices and the reworked taunts
 
