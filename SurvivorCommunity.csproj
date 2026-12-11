@@ -335,6 +335,12 @@
       <HintPath>$(GameDir)\7DaysToDie_Data\Managed\System.Core.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- RD3: the 3.5 Assembly-CSharp.dll of 2026-12-10 exposes System.Xml types where SC's LINQ calls resolve their
+         overloads (CS0012 without it); the game's own copy, never shipped with SC. -->
+    <Reference Include="System.Xml">
+      <HintPath>$(GameDir)\7DaysToDie_Data\Managed\System.Xml.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="netstandard">
       <HintPath>$(GameDir)\7DaysToDie_Data\Managed\netstandard.dll</HintPath>
       <Private>false</Private>
