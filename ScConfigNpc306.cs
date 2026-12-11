@@ -88,6 +88,36 @@ namespace SurvivorCommunity
         /// </summary>
         public static bool RunnerMapArrows = true;
 
+        /// <summary>Round FV1: ResidentMapArrows' three values (ResidentArrowsWord reads the config's words).</summary>
+        public const int ResidentArrowsOff = 0, ResidentArrowsMap = 1, ResidentArrowsBoth = 2;
+
+        /// <summary>
+        /// Round FV1 (the user's request, 2026-12-11: "icons on compass/map for all residents (the same icon the runners get)";
+        /// the favors design study's defaults D1-D6): a resident of this machine's player's community whose body is loaded
+        /// here shows the runners' pale-blue arrow with her name (ScResidentArrows). Both: on the map at any distance and on the
+        /// compass within 150 m (nav class sc_resident); Map: on the map only (sc_resident_map); Off: none. Runners keep
+        /// RunnerMapArrows' arrow, followers 0-XNPCCore's own rule.
+        /// </summary>
+        public static int ResidentMapArrows = ResidentArrowsBoth;
+
+        /// <summary>Round FV1: Both / Map / Off (any case) as ResidentMapArrows' value, or -1.</summary>
+        public static int ResidentArrowsWord(string s)
+        {
+            switch ((s ?? "").Trim().ToLowerInvariant())
+            {
+                case "both": return ResidentArrowsBoth;
+                case "map": return ResidentArrowsMap;
+                case "off": return ResidentArrowsOff;
+                default: return -1;
+            }
+        }
+
+        /// <summary>Round FV1: ResidentMapArrows as the config spells it.</summary>
+        public static string ResidentArrowsText()
+        {
+            return ResidentMapArrows == ResidentArrowsBoth ? "Both" : ResidentMapArrows == ResidentArrowsMap ? "Map" : "Off";
+        }
+
         /// <summary>
         /// Round nc4 (Q1): the game's aiming flag (EntityAlive.AimingGun) on SC's bodies - members, strangers, raiders - follows
         /// 0-XNPCCore 3.4.07's aim-down-sights decision (from 10 m, a coin flip to 15 m, zombies only by its settings): the aimed
@@ -162,6 +192,7 @@ namespace SurvivorCommunity
             MemberWeaponPerks = true;
             SharePartyCap = true;
             RunnerMapArrows = true;           // round nc4 (Q7)
+            ResidentMapArrows = ResidentArrowsBoth;   // round FV1
             SurvivorAds = true;               // round nc4 (Q1)
             StraightWalks = true;             // round nc4 (Q5)
             MemberDrivers = true;             // round N35 (Q3)
@@ -176,6 +207,7 @@ namespace SurvivorCommunity
             ScPartyCap.Reset();
             Patches_Relationship.Reset();
             ScHireArrows.Reset();             // round nc4
+            ScResidentArrows.Reset();         // round FV1
             ScStraightWalk.Reset();           // round nc4 (Q5)
             ScUniqueNames.Reset();            // round nc4 (Q8)
         }
@@ -211,6 +243,13 @@ namespace SurvivorCommunity
             ParseInt(p, "RunCarMaxDist", ref RunCarMaxDist, 100, 10000);  // round RD2
             ParseFloat(p, "RunCarMps", ref RunCarMps, 0.5f, 30f);
             ParseFloat(p, "RunCarHaulMult", ref RunCarHaulMult, 1f, 10f);
+            // round FV1
+            if (p.Values.TryGetValue("ResidentMapArrows", out v) && !string.IsNullOrEmpty(v))
+            {
+                int mode = ResidentArrowsWord(v);
+                if (mode < 0) ScLog.Warn("config: ResidentMapArrows '" + v + "' is not Both, Map or Off - " + ResidentArrowsText() + " kept");
+                else ResidentMapArrows = mode;
+            }
         }
 
         /// <summary>The config line's U4-U6 part.</summary>
@@ -227,6 +266,7 @@ namespace SurvivorCommunity
                    + " weaponPerks=" + MemberWeaponPerks
                    + " sharePartyCap=" + SharePartyCap
                    + " runnerArrows=" + RunnerMapArrows
+                   + " residentArrows=" + ResidentArrowsText()
                    + " survivorAds=" + SurvivorAds
                    + " straightWalks=" + StraightWalks
                    + " memberDrivers=" + MemberDrivers

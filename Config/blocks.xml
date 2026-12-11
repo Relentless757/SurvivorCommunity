@@ -1455,10 +1455,17 @@
 			<property name="MemberDrinkItem" value="drinkJarBoiledWater" />
 			<property name="MemberDrinksCooldownHours" value="12" />
 			<property name="MemberWeaponPerks" value="true" />
+			<!-- AWAITING APPROVAL (round FV1): the last sentence of the RunnerMapArrows comment, and the ResidentMapArrows comment -->
 			<!-- RunnerMapArrows (round nc4, 0-XNPCCore 3.4.07): a member on a physical supply or mining run, or walking to an
 			     outpost, shows 0-XNPCCore's pale-blue hire arrow with her name on your map and compass while she is near enough
-			     to be loaded. false: no arrow for runners. Residents never get one during a work shift or a talk. -->
+			     to be loaded. false: no arrow for runners. Residents get their own arrow (ResidentMapArrows, below). -->
 			<property name="RunnerMapArrows" value="true" />
+			<!-- ResidentMapArrows (round FV1): your community's residents show the same pale-blue arrow with their name while they
+			     are near enough to be loaded. Both: on your map, and on your compass within 150 m. Map: on your map only. Off:
+			     none. Members following a player (they keep 0-XNPCCore's own arrow rule), runners (RunnerMapArrows), outpost
+			     stand-ins and a downed resident (0-XNPCCore's red marker shows instead) get none from this. In multiplayer each
+			     player sees only their own community's residents. -->
+			<property name="ResidentMapArrows" value="Both" />
 			<property name="SharePartyCap" value="true" />
 			<!-- Round N35 (0-XNPCCore 3.5.00; the 3.2 build reads none of these). SC's people have no needs of 0-XNPCCore's or SCore's
 			     own: members, outpost stand-ins and enclave people you enlisted get no SCore hunger or thirst, no needs warning and

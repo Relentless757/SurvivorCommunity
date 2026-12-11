@@ -97,6 +97,12 @@ namespace SurvivorCommunity
                 nextTick = now + Interval;
 
                 ScMarkers.ClientTick();               // round MP4 (part K): a client's map squared with the server's markers (nothing elsewhere)
+#if SC_V34
+                // round FV1: the runners' and residents' arrows swept on every machine (each its own try), not only from a loaded
+                // SC body's Update - an arrow must not outlive its body when no SC body is loaded here any more
+                ScHireArrows.Tick();
+                ScResidentArrows.Tick();
+#endif
                 if (!ScCommunity.IsHost) return;
                 // round MP3 (review storage m7): linked storage's sessions are swept first and in their own try - it used to run
                 // late in this tick (ScHomeLink.Tick), after the "nobody online" return, so a fault in any earlier step stopped it

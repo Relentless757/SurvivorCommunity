@@ -198,6 +198,81 @@ Steps not yet tested in game. Tick a step, or remove it, once it has been confir
   `sc farmboost on` boosts today for free (no bags, no Influence), `sc farmboost off` forgets it. `sc status`'s garden
   part says `(Boost Yields x2)` while a boost is pending. `giveself scFertilizer 10` gives bags.
 
+## Round FV1 (2026-12-11): residents on the map and compass; runners' arrows for multiplayer clients
+
+Built on branch `fv1` (from b3e4b049, round RD3, under review; RD3's DLL was `947ea371...`): DLL
+`e0ee8564408ca1202e6655da501802d9` (two clean builds, the same md5, the known 13 warnings; refcheck against the 3.5
+install and against the vanilla 3.5 game DLL: 0 unresolved each). **Not deployed.** No new Harmony target (the start-up
+log still says 310), no new reflection, no net change (protocol stays 27), no save change. Config: a new setting
+`ResidentMapArrows` (blocks.xml) and two nav classes (nav_objects.xml), so deploy the Config folder with the DLL.
+Nothing in this round is tested in game.
+
+The user's request (2026-12-11): "Icons on compass/map for all residents (the same icon the runners get)." The design
+study's defaults D1-D6 apply (the favors design study, section 1).
+
+What changed:
+- **Resident arrows (`ScResidentArrows`).** Every resident of your community whose body is loaded on your machine shows
+  the runners' pale-blue arrow (`ui_game_symbol_map_player_arrow`, 128,200,255) labeled with their name: on the map at
+  any distance and on the compass within 150 m (`ResidentMapArrows` `Both`, class `sc_resident`), on the map only
+  (`Map`, `sc_resident_map`), or not at all (`Off`). Not for a member following any player (0-XNPCCore's own arrow rule
+  stays), a physical runner (the runner arrow), an outpost stand-in, a downed resident (0-XNPCCore's red marker shows
+  instead), a hidden body (a hidden run, a posted member, a parked traveler), or another community's members. Refreshed
+  every 0.25 s from the body's update; swept once a second from SC's ticker.
+- **The runners' arrows for clients (the bug).** The runner arrow's test read the server-only registry flag, so a
+  multiplayer client never placed one. It reads the client's copy now; the copy carries the run's leg (checked in the
+  code: `leg=` and `transit=`/`postsnap=` are sent to clients), so the client decides as the server does.
+- **The sweep.** Both kinds of arrows are now also swept once a second on every machine, not only while some survivor or
+  raider is loaded near you: an arrow no longer stays on the map after its body leaves your loaded area.
+- New log lines (see COMMANDS): the first resident arrow and the first runner arrow placed on a machine, once a world
+  (a client's proof lives in the client's own log: `sc` runs on the server); `residentArrows=` in the config line.
+
+**In game** (`sc members` for names; the setting is in `Config/blocks.xml`, restart after a change; in multiplayer the
+server's value applies, since clients get the server's blocks)
+
+Single player:
+- [ ] **Both (default):** at home, open the map: each resident has a pale-blue arrow with their name, the same look as a
+      runner's; the compass shows the residents within 150 m (one icon size, near or far), none beyond. The log: `the
+      first one here - <name> (<id>), sc_resident, from the registry` and `residentArrows=Both`. `sc xnpc`: `resident
+      arrows (round FV1): Both (sc_resident), shown now N, ...` with N the loaded residents.
+- [ ] **Map:** `ResidentMapArrows` `Map`, restart: the arrows on the map (bright, not grayed), none on the compass; `sc
+      xnpc` says `Map (sc_resident_map)`.
+- [ ] **Off:** `Off`, restart: no resident arrows; `sc xnpc` says `Off, shown now 0`. Runners still get theirs.
+- [ ] **A wrong value** (`Maybe`): the warning `config: ResidentMapArrows 'Maybe' is not Both, Map or Off - Both kept`.
+- [ ] **Followers:** "Follow me." to a resident: SC's blue arrow goes within a second; while she follows, only what
+      0-XNPCCore shows for a follower of yours (never two arrows on her). "Go home": once she no longer follows, SC's
+      arrow is back.
+- [ ] **Downed:** `sc down <name>`: the blue arrow goes while the red downed marker shows; `sc revive <name>`: it comes
+      back.
+- [ ] **Stand-ins:** at an outpost with a stand-in: no arrow on the stand-in.
+- [ ] **Runners:** `sc run <name> food`: her resident arrow turns into the runner arrow (one arrow throughout; `sc xnpc`:
+      hire arrows' `runners shown now 1`); back home, the resident arrow again. With `RunnerMapArrows` false a runner
+      shows none (never the resident arrow).
+- [ ] **Hidden bodies:** a member on a hidden run (`PhysicalRuns` false) or posted to an outpost (body walked there or
+      parked at home): no arrow at home.
+- [ ] **Shifts and talks:** a resident on a work shift, and one you are talking to: SC's arrow only (0-XNPCCore's is still
+      kept off, as in round nc4).
+- [ ] **Out of load range:** with no other survivor or raider near you, walk away from the base until the home zone
+      unloads (past `HomeKeepLoadedRange` 250 m plus your view distance): every resident arrow leaves the map within a
+      second or two of their bodies unloading (`sc xnpc`: `shown now 0`); walk back: they return. The same for a runner
+      who goes out of range.
+- [ ] **Death:** a resident who dies: the arrow goes.
+
+Listen host and a client (the same community):
+- [ ] **The client sees the residents:** a second or two after joining (the server's first snapshot), the client's map and
+      compass show the residents as on the host. The client's own log: `the first one here - <name> (<id>),
+      sc_resident, from this client's copy of the registry`.
+- [ ] **The runner fix:** send a run; when the runner is loaded near the client, the client sees her runner arrow (the
+      client's log: `hire arrows (round FV1): the first runner arrow here - <name> (<id>), from this client's copy of the
+      registry`). Before this round the client saw none.
+- [ ] **Followers in multiplayer:** a resident following the client: no SC arrow on either machine (the host sees none
+      for her; known, D1); only what 0-XNPCCore shows her leader.
+- [ ] **Two communities** (`CommunityMode` PerPlayer, one community each): each player sees only their own community's
+      residents and runners.
+
+Dedicated server:
+- [ ] **A client of the dedicated server:** the residents' arrows and the runner fix as above, on the client; the
+      server's log has no arrow lines (a dedicated server draws none; `sc xnpc` there says `shown now 0`).
+
 ## Round RD3 (2026-12-11): a runner's car never goes home mid-run for want of room
 
 Built on branch `rd3` (from 4c1b02b5, the RV1 build deployed on 3.5 as `9179f68c`): the round's first commit

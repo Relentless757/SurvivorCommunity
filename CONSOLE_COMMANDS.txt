@@ -1563,6 +1563,8 @@ Other voice subcommands:
 
 sc xnpc [READ]
 ~~~~~~~~~~~~~~
+<!-- AWAITING APPROVAL (round FV1): the resident arrows sentence at the end of this paragraph -->
+
 Counters for the NPC hooks (voice control, body hooks, stuck rescue, ammo, weapons, team strength, back-offs, melee,
 shooting skill, get-ups, relaxed pose) and a count of loaded members, hire contracts, raiders and other NPCs. The team
 strength rule's counters start "x5-team-" (melee-first swaps, bouts kept on melee, gun first held back, swaps held,
@@ -1574,7 +1576,8 @@ nav class; placed, removed; residents' arrows kept off, counted once per hide, a
 ("StraightWalks"; started per walk - roam, gather, walk-back, runner - walking now, arrived, line blocked, stalled,
 routes asked, lines refused across a remembered gap or through water, interrupted lines dropped), the shooting line's
 guards on watch ("WatchEngageMax", reach past the stars asked, far targets added), and the counters
-"x18-aim-spread-ads-held" and "x17-creator-name-taken-kept-own".
+"x18-aim-spread-ads-held" and "x17-creator-name-taken-kept-own". Round FV1 adds the resident arrows ("ResidentMapArrows"
+and its nav class, with a note if the class is missing; shown now, placed, removed, class changes).
 
 sc xnpc <id|name> [READ]
 ~~~~~~~~~~~~~~~~~~~~~~~~

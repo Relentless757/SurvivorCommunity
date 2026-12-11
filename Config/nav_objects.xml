@@ -290,5 +290,40 @@
 				<property name="offset" value="0,0,0" />
 			</compass_settings>
 		</nav_object_class>
+		<!-- Residents (round FV1, ScResidentArrows): owner-only, a pale-blue arrow labeled with the resident's name while her
+		     body is loaded - the sprite and color of 0-XNPCCore's sdcs_hire_marker, which runners get, with no rotation.
+		     ResidentMapArrows picks the class: sc_resident (Both) on the map and on the compass within 150 m, the compass icon
+		     one size at any distance as the runners' (max_scale_distance -1); sc_resident_map (Map) on the map only (no
+		     compass_settings: it is registered not hidden on the compass, so the map icon is not grayed). -->
+		<nav_object_class name="sc_resident">
+			<property name="requirement_type" value="IsOwner" />
+			<map_settings>
+				<property name="sprite_name" value="ui_game_symbol_map_player_arrow"/>
+				<property name="min_distance" value="0"/>
+				<property name="max_distance" value="-1"/>
+				<property name="color" value="128,200,255,255"/>
+				<property name="has_pulse" value="false"/>
+				<property name="use_rotation" value="false"/>
+			</map_settings>
+			<compass_settings>
+				<property name="sprite_name" value="ui_game_symbol_map_player_arrow"/>
+				<property name="min_distance" value="0"/>
+				<property name="max_distance" value="150"/>
+				<property name="max_scale_distance" value="-1"/>
+				<property name="color" value="128,200,255,255"/>
+				<property name="has_pulse" value="false"/>
+			</compass_settings>
+		</nav_object_class>
+		<nav_object_class name="sc_resident_map">
+			<property name="requirement_type" value="IsOwner" />
+			<map_settings>
+				<property name="sprite_name" value="ui_game_symbol_map_player_arrow"/>
+				<property name="min_distance" value="0"/>
+				<property name="max_distance" value="-1"/>
+				<property name="color" value="128,200,255,255"/>
+				<property name="has_pulse" value="false"/>
+				<property name="use_rotation" value="false"/>
+			</map_settings>
+		</nav_object_class>
 	</append>
 </configs>

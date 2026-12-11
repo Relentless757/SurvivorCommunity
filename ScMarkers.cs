@@ -685,7 +685,10 @@ namespace SurvivorCommunity
     ///    nav object of 0-XNPCCore's class with the runner's id and position (refreshed every 0.25 s), for the local player of the
     ///    runner's community, and unregisters exactly that object (by class and id, never all of the body's) when the run ends,
     ///    the body unloads or dies. Without 0-XNPCCore's class (before 3.4.07) the game registers nothing.
-    /// RunnerMapArrows switches the runners' arrows off; the residents' are always kept off.
+    /// RunnerMapArrows switches the runners' arrows off; 0-XNPCCore's are always kept off residents (round FV1 gives them SC's own
+    /// arrow, ScResidentArrows below, of SC's own classes).
+    /// Round FV1: Wants and Patch_NoResidentArrow read the registry or a client's copy (Ready; it was Loaded, the server's alone,
+    /// so no multiplayer client ever saw a runner arrow), and Tick sweeps once a second from ScTicker as well.
     /// </summary>
     public static class ScHireArrows
     {
@@ -732,10 +735,16 @@ namespace SurvivorCommunity
                    + ", placed " + placed + ", removed " + removed + "; residents' kept off " + residentsHidden + " time(s), " + hiddenUntil.Count + " now";
         }
 
-        /// <summary>A member of the local player's community on the runner legs, alive, here (the registry or its client copy).</summary>
+        /// <summary>
+        /// A member of the local player's community on the runner legs, alive, here (the registry or its client copy).
+        /// Round FV1 (the bug fix): Ready, not Loaded. Loaded is the server's alone, so a multiplayer client never showed a runner
+        /// arrow. A client's copy (ScMirror, BuildText(true)) carries what IsPhysical reads: status=OnRun with leg= on a run, and
+        /// for a journey to or from an outpost transit= (the leg) with postsnap= (the stub "-": a snapshot is there), which
+        /// ScRegistry.Commit turns back into Transit - so it answers there as on the server.
+        /// </summary>
         private static bool Wants(EntityAlive e, EntityPlayerLocal me)
         {
-            if (!ScConfig.RunnerMapArrows || e == null || me == null || e.IsDead() || !ScRegistry.Loaded) return false;
+            if (!ScConfig.RunnerMapArrows || e == null || me == null || e.IsDead() || !ScRegistry.Ready) return false;
             Member m = ScRegistry.GetMember(e.entityId);
             return m != null && ScRunners.IsPhysical(m) && !ScGates.IsForeignMember(e, me);
         }
@@ -764,7 +773,13 @@ namespace SurvivorCommunity
                         obj.TrackedPosition = e.position;
                         string name = ScCommunity.DisplayName(e);
                         if (obj.name != name) obj.name = name;
-                        if (shown.Add(id)) placed++;
+                        if (shown.Add(id))
+                        {
+                            placed++;
+                            // round FV1: the client fix's proof in this machine's own log, once a world
+                            ScLog.OnceOut("hire-arrows-first", "hire arrows (round FV1): the first runner arrow here - " + name + " (" + id + "), from "
+                                          + (ScRegistry.Loaded ? "the registry" : "this client's copy of the registry"));
+                        }
                     }
                 }
                 else if (shown.Contains(id)) Unplace(id, nav);
@@ -773,6 +788,29 @@ namespace SurvivorCommunity
             catch (Exception ex)
             {
                 ScLog.Once("hire-arrows", ex);
+            }
+        }
+
+        /// <summary>
+        /// Round FV1: ScTicker, once a second on every machine - the sweep without a body's Update. Frame only runs from a loaded SC
+        /// body, so a runner who was the last one loaded here kept her arrow where she unloaded until another SC body updated.
+        /// </summary>
+        public static void Tick()
+        {
+            try
+            {
+                if (GameManager.IsDedicatedServer || shown.Count == 0) return;
+                float now = Time.time;
+                if (now < nextSweep) return;
+                NavObjectManager nav = NavObjectManager.Instance;
+                World w = ScCommunity.World;
+                EntityPlayerLocal me = w != null ? w.GetPrimaryPlayer() : null;
+                if (nav == null || me == null) return;
+                Sweep(now, nav, w, me);
+            }
+            catch (Exception ex)
+            {
+                ScLog.Once("hire-arrows-tick", ex);
             }
         }
 
@@ -884,12 +922,213 @@ namespace SurvivorCommunity
                 }
             }
 
-            /// <summary>A runner on the legs is SC's arrow (Frame): 0-XNPCCore's frame runs as it would (no leader: no arrow of its own).</summary>
+            /// <summary>
+            /// A runner on the legs is SC's arrow (Frame): 0-XNPCCore's frame runs as it would (no leader: no arrow of its own).
+            /// Round FV1: the registry or a client's copy (Ready), as Wants - host and client decide alike.
+            /// </summary>
             private static bool ScRunnerOnLegs(EntityAlive e)
             {
-                Member m = ScRegistry.Loaded ? ScRegistry.GetMember(e.entityId) : null;
+                Member m = ScRegistry.Ready ? ScRegistry.GetMember(e.entityId) : null;
                 return m != null && ScRunners.IsPhysical(m);
             }
+        }
+    }
+
+    /// <summary>
+    /// Round FV1 (2026-12-11; the user's request "icons on compass/map for all residents (the same icon the runners get)", the
+    /// favors design study's section 1 with its defaults D1-D6): the runners' pale-blue arrow with the name, for residents.
+    ///  - Who (Wants): alive and not downed (D6: 0-XNPCCore's red downed marker shows instead), a member of the local player's
+    ///    community (D5: ScGates.IsOwnMember - the synced sc_member cvar's community against the player's; a client's own is
+    ///    its mirrored one), following nobody (sc_following, synced: a follower keeps 0-XNPCCore's own arrow rule, so a body
+    ///    never shows two), not an outpost stand-in (sc_standin), not hidden (SCore's onMission, a disabled entity), and her
+    ///    record (the registry, or a client's copy: ScRegistry.Ready) says Resident or Arriving. That last test is what the
+    ///    cvars cannot say: a physical runner (OnRun, or Transit on the legs) has ScHireArrows' arrow instead, and a member on
+    ///    a hidden run, posted to an outpost or parked on a journey has a body hidden at home (whether SCore's onMission
+    ///    reaches a client is not known: SCore's bodies are not read). A client's copy carries the status (ScRegistry.Commit
+    ///    restores Arriving, Transit and Garrison), so host and client agree. Without a copy (a client in no community, or
+    ///    before the server's first snapshot) nobody is shown.
+    ///  - Where: SC's own nav classes (Config/nav_objects.xml), 0-XNPCCore's sdcs_hire_marker sprite and color, owner-only as
+    ///    all of SC's: sc_resident (Both: the map at any distance, the compass within 150 m, one icon size at any distance as
+    ///    the runners') and sc_resident_map (Map: no compass_settings; registered not hidden on the compass, so the map icon
+    ///    is not grayed). ResidentMapArrows picks one; Off shows none. A class the game lacks (an older Config) is said once
+    ///    a world and shows nothing.
+    ///  - When (D4): only while her body is loaded here. Frame (X7's Update postfix, each SC body, every machine but a
+    ///    dedicated server) every 0.25 s per body: placed (RegisterNavObject by position with her entity id, owner = the local
+    ///    player), moved and named, or taken off; a class change takes the old class's object off first. Tick (ScTicker, once
+    ///    a second, every machine): each shown arrow checked again from its body - gone (unloaded), dead or no longer wanted:
+    ///    off; still wanted: moved - so no arrow outlives its body once no SC body is loaded here (you walked away from home).
+    ///  - Unplace takes off only the object of that class with that entity id, never anything else of the body's.
+    /// </summary>
+    public static class ScResidentArrows
+    {
+        public const string NavClass = "sc_resident", NavClassMap = "sc_resident_map";
+        private const float FrameSeconds = 0.25f;
+
+        /// <summary>The bodies with an arrow here: entity id -> the class it is registered with.</summary>
+        private static readonly Dictionary<int, string> shown = new Dictionary<int, string>();
+        private static readonly Dictionary<int, float> nextAt = new Dictionary<int, float>();
+        private static readonly List<int> scratch = new List<int>();
+        private static int placed, removed, classChanges;
+        /// <summary>Per class: 0 not looked up yet, 1 loaded, -1 missing (said once a world).</summary>
+        private static int stateBoth, stateMap;
+
+        public static void Reset()
+        {
+            shown.Clear();
+            nextAt.Clear();
+            scratch.Clear();
+            placed = removed = classChanges = 0;
+            stateBoth = stateMap = 0;
+        }
+
+        /// <summary>sc xnpc: the setting, the arrows shown now and the counters.</summary>
+        public static string Report()
+        {
+            string cls = ClassName();
+            int state = cls == NavClass ? stateBoth : cls == NavClassMap ? stateMap : 0;
+            // AWAITING APPROVAL (round FV1): the sc xnpc line
+            return "resident arrows (round FV1): " + ScConfig.ResidentArrowsText()
+                   + (cls == null ? "" : " (" + cls + (state < 0 ? ": missing from Config/nav_objects.xml, none shown" : "") + ")")
+                   + ", shown now " + shown.Count + ", placed " + placed + ", removed " + removed + ", class changes " + classChanges;
+        }
+
+        /// <summary>The class ResidentMapArrows names (null: Off).</summary>
+        private static string ClassName()
+        {
+            return ScConfig.ResidentMapArrows == ScConfig.ResidentArrowsBoth ? NavClass
+                 : ScConfig.ResidentMapArrows == ScConfig.ResidentArrowsMap ? NavClassMap : null;
+        }
+
+        /// <summary>That class when the game has it (looked up once a world; a missing one is said once), else null.</summary>
+        private static string WantedClass()
+        {
+            string cls = ClassName();
+            if (cls == null) return null;
+            bool both = cls == NavClass;
+            int state = both ? stateBoth : stateMap;
+            if (state == 0)
+            {
+                state = NavObjectClass.GetNavObjectClass(cls) != null ? 1 : -1;
+                if (state < 0) ScLog.Warn("resident arrows (round FV1): the nav class " + cls + " is not loaded (an older Config/nav_objects.xml?) - no resident arrows");
+                if (both) stateBoth = state; else stateMap = state;
+            }
+            return state > 0 ? cls : null;
+        }
+
+        /// <summary>A resident of the local player's community, alive, up and at large here (the class header's list). Any machine.</summary>
+        internal static bool Wants(EntityAlive e, EntityPlayerLocal me)
+        {
+            if (ScConfig.ResidentMapArrows == ScConfig.ResidentArrowsOff || e == null || me == null || e.Buffs == null || e.IsDead()) return false;
+            if (!ScRegistry.Ready || e.Buffs.GetCustomVar("sc_following") > 0f || e.Buffs.HasCustomVar(ScRadio.StandInCvar)) return false;
+            if (!ScGates.IsOwnMember(e, me) || !e.enabled || ScNpc.IsOnMission(e) || ScDowned.IsDown(e)) return false;
+            Member m = ScRegistry.GetMember(e.entityId);
+            return m != null && (m.Status == MemberStatus.Resident || m.Status == MemberStatus.Arriving);
+        }
+
+        /// <summary>X7's Update postfix, each SC body on this machine: her arrow placed, moved or taken off (every 0.25 s).</summary>
+        public static void Frame(EntityAlive e)
+        {
+            try
+            {
+                if (e == null || GameManager.IsDedicatedServer) return;
+                float now = Time.time;
+                int id = e.entityId;
+                float at;
+                if (nextAt.TryGetValue(id, out at) && now < at) return;
+                if (nextAt.Count > 512) nextAt.Clear();
+                nextAt[id] = now + FrameSeconds;
+                NavObjectManager nav = NavObjectManager.Instance;
+                World w = ScCommunity.World;
+                EntityPlayerLocal me = w != null ? w.GetPrimaryPlayer() : null;
+                if (nav == null || me == null) return;
+                Apply(e, nav, me);
+            }
+            catch (Exception ex)
+            {
+                ScLog.Once("resident-arrows", ex);
+            }
+        }
+
+        /// <summary>ScTicker, once a second on every machine: each shown arrow checked again from its body (the class header).</summary>
+        public static void Tick()
+        {
+            try
+            {
+                if (GameManager.IsDedicatedServer || shown.Count == 0) return;
+                NavObjectManager nav = NavObjectManager.Instance;
+                World w = ScCommunity.World;
+                EntityPlayerLocal me = w != null ? w.GetPrimaryPlayer() : null;
+                if (nav == null || me == null) return;
+                scratch.Clear();
+                scratch.AddRange(shown.Keys);
+                for (int i = 0; i < scratch.Count; i++)
+                {
+                    EntityAlive e = w.GetEntity(scratch[i]) as EntityAlive;
+                    if (e == null) Unplace(scratch[i], nav);
+                    else Apply(e, nav, me);
+                }
+                scratch.Clear();
+            }
+            catch (Exception ex)
+            {
+                ScLog.Once("resident-arrows-tick", ex);
+            }
+        }
+
+        /// <summary>The arrow this body should have now: placed or moved under the wanted class, or taken off.</summary>
+        private static void Apply(EntityAlive e, NavObjectManager nav, EntityPlayerLocal me)
+        {
+            int id = e.entityId;
+            string cls = Wants(e, me) ? WantedClass() : null;
+            string had;
+            if (shown.TryGetValue(id, out had) && had != cls)
+            {
+                if (cls != null) classChanges++;
+                Unplace(id, nav);                          // a class change: the old class's object off first
+            }
+            if (cls == null) return;
+            NavObject obj = nav.RegisterNavObject(cls, e.position, "", false, id, me);
+            // the manager hands back the object of this class and owner with her id, else one at the very same spot: another
+            // body's (two at one float position) is never taken over - she waits for her next frame
+            if (obj == null || obj.EntityID != id) return;
+            obj.TrackedPosition = e.position;
+            string name = ScCommunity.DisplayName(e);
+            if (obj.name != name) obj.name = name;
+            if (!shown.ContainsKey(id))
+            {
+                placed++;
+                // this machine's own log, once a world (a client's arrows are its own: sc xnpc runs on the server)
+                ScLog.OnceOut("resident-arrows-first", "resident arrows (round FV1): the first one here - " + name + " (" + id + "), " + cls + ", from "
+                              + (ScRegistry.Loaded ? "the registry" : "this client's copy of the registry"));
+            }
+            shown[id] = cls;
+        }
+
+        /// <summary>Takes off this body's arrow: the object of the class it was shown with and her entity id, nothing else of hers.</summary>
+        private static void Unplace(int id, NavObjectManager nav)
+        {
+            string cls;
+            if (!shown.TryGetValue(id, out cls)) return;
+            shown.Remove(id);
+            removed++;
+            List<NavObject> list = nav.NavObjectList;
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                NavObject o = list[i];
+                if (o != null && o.EntityID == id && ClassOf(o) == cls)
+                {
+                    nav.UnRegisterNavObject(o);
+                    break;
+                }
+            }
+        }
+
+        /// <summary>The object's class: its active one, else the first it was made with (an owner-only class not valid for this player has none active).</summary>
+        private static string ClassOf(NavObject o)
+        {
+            if (o.NavObjectClass != null) return o.NavObjectClass.NavObjectClassName;
+            List<NavObjectClass> l = o.NavObjectClassList;
+            return l != null && l.Count > 0 && l[0] != null ? l[0].NavObjectClassName : null;
         }
     }
 #endif

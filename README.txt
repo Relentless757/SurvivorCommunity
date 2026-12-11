@@ -1147,6 +1147,13 @@ Staying home, roaming and defending
   those off duty go to bed instead (below). With 0-XNPCCore 3.4.07 they walk straight across open ground instead of
   following a planned route, and take a route again where something is in the way ("StraightWalks").
 - With a roam area set (The roam area and the safe area, above) they walk about inside it instead, on every level of it.
+
+<!-- AWAITING APPROVAL (round FV1) -->
+- On your map and compass: each resident shows as a pale-blue arrow with their name (the runners' arrow) while they are
+  near enough to be loaded: on your map at any distance, and on your compass within 150 m ("ResidentMapArrows": "Both",
+  "Map" for the map only, or "Off"). Members following a player, runners (who have their own), outpost stand-ins and a
+  downed resident (0-XNPCCore's red marker shows instead) get none. In multiplayer each player sees only their own
+  community's residents.
 - Residents defend the base: they go after any awake enemy inside the home zone within 22 m of their post (or of
   themselves while roaming) that is after a member or you, even one they cannot see from there, fight it and walk back.
   Sleepers in a base built in a POI are left asleep, and Cowardly members stay put.
@@ -1828,11 +1835,13 @@ walk back.
   already uses. A runner in a lent vehicle may go up to 1500 m (see "Runs in a lent vehicle" below).
 - The trip: they run there, spend 6 game hours searching the site, run home and walk the last stretch to their post. The
   community window shows each leg ("Walking to...", "Searching...", "On the way home...", "At the gate").
+
+<!-- AWAITING APPROVAL (round FV1) -->
 - Near you they are a real NPC: you can follow them, escort them, talk to them ("Head home now.") or watch them fight.
   Far away they are carried along their route on the game clock, and come back as the same person when you get near.
   While they are near enough to be a real NPC, a pale-blue arrow with their name shows them on your map and compass
-  (0-XNPCCore 3.4.07's hire arrow; "RunnerMapArrows"). Residents at home never get one, also not during a work shift or
-  a talk.
+  (0-XNPCCore 3.4.07's hire arrow; "RunnerMapArrows"), for every player of their community. Residents at home show the
+  same arrow (section 4, "Staying home, roaming and defending"; "ResidentMapArrows").
 - Getting past trouble: a runner who would run from a fight (Cowardly, or badly hurt with nothing to heal with) does not
   run from a zombie only to walk straight back into it. While something that is after them or can see them stands in
   their way, they step around it, or hold back and shoot. After 30 seconds of waiting on one leg of the trip they move
@@ -3319,6 +3328,9 @@ Community
   "MaxFollowers"
 - PostRadius = 8: Residents' posts are within this many blocks of the land claim block
 - ResidentRoamZone = true: Residents walk about the whole base by day (false: they stay near their post)
+- ResidentMapArrows = Both: <!-- AWAITING APPROVAL (round FV1) --> Your residents show as a pale-blue arrow with their
+  name while near enough to be loaded: "Both" on your map and on your compass within 150 m, "Map" on your map only,
+  "Off" none
 - StraightWalks = true: With 0-XNPCCore 3.4.07: residents, enclave people and runners walk straight across open ground
   (their roam, the walk to the campfire, the walk back to their post, a run's legs); false: every walk takes a planned
   route. Fights always take routes

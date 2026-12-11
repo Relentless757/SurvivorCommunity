@@ -619,6 +619,19 @@ activity [<gym|range|latrine> <phase> [id|name]]`
   counts them too.
 - The log's `config: voices ...` line shows the new settings: `flank 0.6, cover 0.4, reload 0.5, hurt below 0.3`.
 
+## Resident arrows and the runners' arrows for clients *(round FV1)*
+
+- **`sc xnpc`** has a line after the hire arrows: `resident arrows (round FV1): Both (sc_resident), shown now N, placed
+  N, removed N, class changes N` (`Map (sc_resident_map)`, or `Off` with no class). With the class missing from the
+  game's nav classes it says `(sc_resident: missing from Config/nav_objects.xml, none shown)`. `sc` runs on the server,
+  so these are the host's own arrows (single player, a listen host); a dedicated server draws none and shows 0.
+- A client's own arrows show in its own log, once a world each: `resident arrows (round FV1): the first one here - <name>
+  (<id>), sc_resident, from this client's copy of the registry` and `hire arrows (round FV1): the first runner arrow here
+  - <name> (<id>), from this client's copy of the registry` (`from the registry` on the host or in single player).
+- The log's config line has `residentArrows=Both|Map|Off`; a wrong value warns `config: ResidentMapArrows '<value>' is not
+  Both, Map or Off - Both kept`. A missing nav class warns once a world: `resident arrows (round FV1): the nav class
+  sc_resident is not loaded (an older Config/nav_objects.xml?) - no resident arrows`.
+
 ---
 
 ## Not SC, but useful alongside it
